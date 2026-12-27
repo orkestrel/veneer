@@ -2,10 +2,9 @@ import type { ComponentContext } from './types.js'
 import type { VeneerWakeInterface, VeneerWakeOptions } from './types.js'
 import { attempt } from '@orkestrel/contract'
 import { CLASS_NAMES } from '@src/core'
-import { bindEventMap, emitEngineEvent } from './helpers.js'
+import { bindEventMap, collectCommandButtons, emitEngineEvent } from './helpers.js'
 import { VENEER_WAKE_DEFAULTS, VENEER_WAKE_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
-import { isBrowserButton } from './validators.js'
 
 /** Owns a host's screen wake lock, retained intent, and visibility lifetime. */
 export class VeneerWake implements VeneerWakeInterface {
@@ -194,24 +193,13 @@ export class VeneerWake implements VeneerWakeInterface {
 	// Writes the retained intent onto each bound button that can wear `aria-pressed`, with the class that paints it, and holds the authored values for destroy.
 	#project(): void {
 		if (this.destroyed) return
-		for (const button of this.#element.ownerDocument.querySelectorAll(
-			'button[command="--wake"][commandfor]',
-		)) {
+		const paint = CLASS_NAMES.bootstrap.composables.active
+		for (const button of collectCommandButtons(this.#element, '--wake')) {
 			if (this.destroyed) return
-			// ARIA admits `aria-pressed` on a button only, so a bound button that wears another
-			// role, such as a palette option, keeps its own state.
-			const role = button.getAttribute('role')
-			if (
-				isBrowserButton(button) &&
-				button.commandForElement === this.#element &&
-				(role === null || role === 'button')
-			) {
-				const paint = CLASS_NAMES.bootstrap.composables.active
-				this.#hold.attributes.acquire(button, 'aria-pressed')
-				this.#hold.classes.acquire(button, paint)
-				button.classList.toggle(paint, this.#pressed)
-				button.setAttribute('aria-pressed', String(this.#pressed))
-			}
+			this.#hold.attributes.acquire(button, 'aria-pressed')
+			this.#hold.classes.acquire(button, paint)
+			button.classList.toggle(paint, this.#pressed)
+			button.setAttribute('aria-pressed', String(this.#pressed))
 		}
 	}
 }

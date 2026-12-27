@@ -4678,6 +4678,39 @@ describe('Tip markup options', () => {
 			root.remove()
 		}
 	})
+	it('takes back the name it gave a trigger at its teardown, so the next tip names the trigger again', () => {
+		const root = render('<button data-bs-title="Mute"><i></i></button>')
+		const trigger = requireValue(root.querySelector('button'))
+		const first = createBootstrapTooltip(trigger)
+		try {
+			expect(trigger.ariaLabel).toBe('Mute')
+			first.destroy()
+			expect(trigger.hasAttribute('aria-label')).toBe(false)
+			trigger.setAttribute('data-bs-title', 'Unmute')
+			const second = createBootstrapTooltip(trigger)
+			expect(trigger.ariaLabel).toBe('Unmute')
+			second.destroy()
+		} finally {
+			first.destroy()
+			root.remove()
+		}
+	})
+	it('keeps the trigger named while a second tip of the trigger lives', () => {
+		const root = render('<button data-bs-title="Mute"><i></i></button>')
+		const trigger = requireValue(root.querySelector('button'))
+		const tooltip = createBootstrapTooltip(trigger)
+		const popover = createBootstrapPopover(trigger)
+		try {
+			tooltip.destroy()
+			expect(trigger.ariaLabel).toBe('Mute')
+			popover.destroy()
+			expect(trigger.hasAttribute('aria-label')).toBe(false)
+		} finally {
+			tooltip.destroy()
+			popover.destroy()
+			root.remove()
+		}
+	})
 	it('keeps stock markup as Bootstrap leaves it with every added option off', async () => {
 		const root = render(
 			'<button type="button" data-bs-title="Rates" data-bs-content="At 06:00." data-bs-animation="false">Rates</button><button type="button" title="Next">Next</button>',

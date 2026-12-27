@@ -543,6 +543,7 @@ describe('src browser entry', () => {
 				'resolveDropdownToggle',
 				'findSibling',
 				'collectAncestors',
+				'collectCommandButtons',
 				'hasButtonText',
 				'escapeSelector',
 				'resolveElement',

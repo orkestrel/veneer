@@ -11,14 +11,14 @@ What the command button of `VeneerFullscreen`, `VeneerWake`, `VeneerPassword`, `
 
 ## Axes
 
-| column   | part      | from                                                                                                                                                |
-| -------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| engine   | condition | fullscreen, wake, password, player for its `--mute` button, or popout                                                                               |
-| phase    | condition | pressed after a change that turned the engine on, released after one that turned it off, or destroyed after a teardown while the button was pressed |
-| role     | condition | the `role` of the bound button: absent, button, or option                                                                                           |
-| authored | condition | whether the page wrote the class `active` on the button before the engine                                                                           |
-| pressed  | outcome   | `aria-pressed` of the button: on where it is true, off where it is false, or absent                                                                 |
-| active   | outcome   | worn where the button holds the class `active`, or bare                                                                                             |
+| column   | part      | from                                                                                                                                                             |
+| -------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| engine   | condition | fullscreen, wake, password, player for its `--mute` button, popout for a video, or window for an element that `VeneerPopout` moves out of the page of the button |
+| phase    | condition | pressed after a change that turned the engine on, released after one that turned it off, or destroyed after a teardown while the button was pressed              |
+| role     | condition | the `role` of the bound button: absent, button, or option                                                                                                        |
+| authored | condition | whether the page wrote the class `active` on the button before the engine                                                                                        |
+| pressed  | outcome   | `aria-pressed` of the button: on where it is true, off where it is false, or absent                                                                              |
+| active   | outcome   | worn where the button holds the class `active`, or bare                                                                                                          |
 
 ## Buttons
 

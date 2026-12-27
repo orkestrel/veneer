@@ -5479,6 +5479,24 @@ describe('immutable DOM walks', () => {
 			root.remove()
 		}
 	})
+	it('`collectCommandButtons` lists the pressable buttons one command binds to a host, in each document asked for', () => {
+		const root = render(
+			'<section id="berth"></section><button id="plain" commandfor="berth" command="--wake"></button><button id="named" role="button" commandfor="berth" command="--wake"></button><button role="option" commandfor="berth" command="--wake"></button><button commandfor="berth" command="--popout"></button><button commandfor="yard" command="--wake"></button><button command="--wake"></button><a href="#berth" commandfor="berth" command="--wake"></a>',
+		)
+		const host = requireValue(root.querySelector('section'))
+		const other = document.implementation.createHTMLDocument()
+		try {
+			expect(browser.collectCommandButtons(host, '--wake').map(({ id }) => id)).toEqual([
+				'plain',
+				'named',
+			])
+			expect(browser.collectCommandButtons(host, '--wake', [other])).toEqual([])
+			expect(browser.collectCommandButtons(host, '--wake', [other, document])).toHaveLength(2)
+			expect(browser.collectCommandButtons(host, '"], [command="--wake')).toEqual([])
+		} finally {
+			root.remove()
+		}
+	})
 	it('`collectAncestors` keeps nearest-first order and excludes its boundary', () => {
 		const root = render('<section><nav><button></button></nav></section>')
 		root.remove()
