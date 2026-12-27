@@ -1477,7 +1477,7 @@ describe('page and overview composition', () => {
 			expect(stage.querySelector(`#${target}`)?.classList.contains('collapse')).toBe(true)
 			expect(readName(toggle)).toBe('About')
 			expect(toggle.firstElementChild?.classList.contains('bi-info-circle')).toBe(true)
-			expect(toggle.parentElement?.className).toBe('d-flex align-items-center gap-2')
+			expect(toggle.parentElement?.className).toBe('d-flex flex-shrink-0 align-items-center gap-2')
 			expect(toggle.parentElement?.parentElement?.className).toContain(
 				'd-flex flex-wrap column-gap-2',
 			)

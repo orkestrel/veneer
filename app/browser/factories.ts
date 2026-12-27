@@ -1686,8 +1686,8 @@ export function createOverview(document: Document): HTMLElement {
  *
  * @remarks
  * The compact row pairs the lead and a pill naming the storage boundary ("Page session" or "This device")
- * with the About button. Below `lg` the lead takes its own line, the pill and the button share the
- * next, and the task follows. The full-width Collapse holds `example.note` and names each
+ * with the About button. From `lg` the pair stands at the end of the row; below it the lead takes its
+ * own line, the pair the next, and the task follows. The full-width Collapse holds `example.note` and names each
  * run's export and package entry with its role, a Veneer export followed by the `Veneer` badge, then
  * links to each section in
  * `example.links`. The stage holds no `output`, so a controller's first `output` stays its own
@@ -1718,7 +1718,7 @@ export function createExample(document: Document, example: ExampleSection): HTML
 	const scope = buildElement(
 		document,
 		'div',
-		'd-flex flex-wrap column-gap-2 row-gap-1 row-gap-lg-2 small align-items-center',
+		'd-flex flex-wrap flex-lg-nowrap justify-content-lg-between column-gap-4 row-gap-1 small align-items-center',
 	)
 	const badge = buildElement(
 		document,
@@ -1741,7 +1741,7 @@ export function createExample(document: Document, example: ExampleSection): HTML
 	summary.setAttribute('data-bs-target', `#${example.id}-runs`)
 	summary.setAttribute('aria-controls', `${example.id}-runs`)
 	summary.setAttribute('aria-expanded', 'false')
-	const pair = buildElement(document, 'div', 'd-flex align-items-center gap-2')
+	const pair = buildElement(document, 'div', 'd-flex flex-shrink-0 align-items-center gap-2')
 	pair.append(badge, summary)
 	scope.append(
 		buildElement(
