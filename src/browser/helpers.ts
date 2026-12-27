@@ -7,6 +7,7 @@ import type {
 	VeneerRegistryInterface,
 	PluginInput,
 	PluginInterface,
+	PluginRouteInput,
 	BootstrapTipRenderOptions,
 	BootstrapTipProfile,
 	BootstrapCarouselOptions,
@@ -161,6 +162,52 @@ export function resolveCollaborator<T extends ComponentInterface>(
 }
 
 /**
+ * Finds or creates a plugin's component on each host in order and performs a handler on each live one.
+ * @typeParam T - Component kind the plugin builds.
+ * @param plugin - Plugin that keys and creates the components.
+ * @param hosts - Hosts to adopt.
+ * @param interaction - Trigger, registry, and optional event and signal; an aborted signal ends the walk before the next step.
+ * @param execute - Handler called with no receiver on each live component. Default: creation only.
+ * @param defer - Decides whether a construction failure waits for the next interaction, as `PluginInput.defer` states. Default: every failure is thrown.
+ * @throws Rethrows a construction failure `defer` does not accept, a cleanup failure that leaves the component live, and any failure of `defer` or `execute`.
+ * @example
+ * adoptHosts(plugin, [host], { trigger: host, registry }, (component) => component.toggle())
+ */
+export function adoptHosts<T extends ComponentInterface>(
+	plugin: PluginInterface<T>,
+	hosts: readonly HTMLElement[],
+	interaction: VeneerInteraction,
+	execute?: PluginRouteInput<T>['execute'],
+	defer?: PluginInput<T>['defer'],
+): void {
+	const { trigger, event, registry, signal } = interaction
+	for (const host of hosts) {
+		if (signal?.aborted) return
+		const existing = registry.component(plugin, host)
+		if (signal?.aborted) return
+		const created =
+			existing === undefined ? attempt(() => plugin.create(host, registry)) : undefined
+		if (created?.success === false) {
+			const retained = registry.component(plugin, host)
+			if (defer?.(created.error) !== true) throw created.error
+			if (retained !== undefined) {
+				const cleanup = attempt(() => retained.destroy())
+				if (!cleanup.success && retained.destroyed !== true) throw cleanup.error
+			}
+			continue
+		}
+		if (signal?.aborted) return
+		const component = created?.value ?? existing
+		if (component?.destroyed === false)
+			execute?.(component, {
+				trigger,
+				...(event ? { event } : {}),
+				context: registry.context(plugin),
+			})
+	}
+}
+
+/**
  * Binds typed plugin routes and boot work into executable descriptors.
  * @param input - Plugin identity, construction, and typed handlers.
  * @returns A frozen plugin with bound routing and boot work.
@@ -187,7 +234,7 @@ export function buildPlugin<T extends ComponentInterface>(
 						event: name,
 						selector,
 						execute: (interaction: VeneerInteraction) => {
-							const { trigger, event, registry, signal } = interaction
+							const { trigger, event, signal } = interaction
 							if (signal?.aborted) return
 							const hosts = (resolve ? resolve(trigger) : [trigger]).filter(isBrowserElement)
 							if (signal?.aborted) return
@@ -200,32 +247,7 @@ export function buildPlugin<T extends ComponentInterface>(
 								if (prevented) event.preventDefault()
 							}
 							if (restricted === true && isDisabled(trigger, true)) return
-							for (const host of hosts) {
-								if (signal?.aborted) return
-								const existing = registry.component(plugin, host)
-								if (signal?.aborted) return
-								const created =
-									existing === undefined ? attempt(() => plugin.create(host, registry)) : undefined
-								if (created?.success === false) {
-									const retained = registry.component(plugin, host)
-									if (defer?.(created.error) === true) {
-										if (retained !== undefined) {
-											const cleanup = attempt(() => retained.destroy())
-											if (!cleanup.success && retained.destroyed !== true) throw cleanup.error
-										}
-										continue
-									}
-									throw created.error
-								}
-								if (signal?.aborted) return
-								const component = created?.value ?? existing
-								if (component?.destroyed === false)
-									execute?.(component, {
-										trigger,
-										...(event ? { event } : {}),
-										context: registry.context(plugin),
-									})
-							}
+							adoptHosts(plugin, hosts, interaction, execute, defer)
 						},
 					}),
 			),
@@ -235,31 +257,9 @@ export function buildPlugin<T extends ComponentInterface>(
 					boot: Object.freeze({
 						selector: bootSelector,
 						execute: (interaction: VeneerInteraction) => {
-							const { trigger, event, registry, signal } = interaction
-							if (signal?.aborted || !isBrowserElement(trigger)) return
-							const existing = registry.component(plugin, trigger)
-							if (signal?.aborted) return
-							const created =
-								existing === undefined ? attempt(() => plugin.create(trigger, registry)) : undefined
-							if (created?.success === false) {
-								const retained = registry.component(plugin, trigger)
-								if (defer?.(created.error) === true) {
-									if (retained !== undefined) {
-										const cleanup = attempt(() => retained.destroy())
-										if (!cleanup.success && retained.destroyed !== true) throw cleanup.error
-									}
-									return
-								}
-								throw created.error
-							}
-							if (signal?.aborted) return
-							const component = created?.value ?? existing
-							if (component?.destroyed === false)
-								bootExecute?.(component, {
-									trigger,
-									...(event ? { event } : {}),
-									context: registry.context(plugin),
-								})
+							const { trigger } = interaction
+							if (isBrowserElement(trigger))
+								adoptHosts(plugin, [trigger], interaction, bootExecute, defer)
 						},
 					}),
 				}
@@ -610,6 +610,17 @@ export function resolveScalar(
 }
 
 /**
+ * Escapes each ID of a selector, as Bootstrap's `parseSelector` does.
+ * @param selector - Selector whose IDs can hold characters CSS reserves.
+ * @returns The selector with every ID after a `#` escaped up to the next space, quotation mark, or `#`.
+ * @example
+ * escapeSelector('#123/target') // '#\\31 23\\/target'
+ */
+export function escapeSelector(selector: string): string {
+	return selector.replace(/#([^\s"#']+)/gu, (_match, id: string) => `#${CSS.escape(id)}`)
+}
+
+/**
  * Resolves a Bootstrap selector input to an HTML element in its document.
  * @param value - Selector or element.
  * @param root - Document to query. Default: document.
@@ -621,9 +632,7 @@ export function resolveElement(value: unknown, root: Document = document): HTMLE
 	if (isBrowserElement(value)) return value
 	if (!isString(value) || value.length === 0) return undefined
 	try {
-		const element = root.querySelector(
-			value.replace(/#([^\s"#']+)/gu, (_match, id: string) => `#${CSS.escape(id)}`),
-		)
+		const element = root.querySelector(escapeSelector(value))
 		return isBrowserElement(element) ? element : undefined
 	} catch {
 		return undefined
@@ -1181,7 +1190,7 @@ export function resolveSelector(element: Element): string | undefined {
 	return selector
 		? selector
 				.split(',')
-				.map((part) => part.replace(/#([^\s"#']+)/gu, (_match, id: string) => `#${CSS.escape(id)}`))
+				.map((part) => escapeSelector(part))
 				.join(',')
 		: undefined
 }
@@ -2192,17 +2201,30 @@ export function findSlot(input: VeneerDragSlotInput): VeneerDragSlotResult | und
 export function collectGridRows(
 	boxes: VeneerDragSlotInput['boxes'],
 ): ReadonlyArray<readonly number[]> {
-	const rows: Array<{ indexes: number[]; top: number; bottom: number }> = []
+	const records: Array<{
+		readonly index: number
+		readonly row: number
+		readonly top: number
+		readonly bottom: number
+	}> = []
 	for (const [index, box] of boxes.entries()) {
-		const row = rows.at(-1)
+		const previous = records.at(-1)
 		const bottom = box.top + box.height
-		if (row && box.top < row.bottom && bottom > row.top) {
-			row.indexes.push(index)
-			row.top = Math.min(row.top, box.top)
-			row.bottom = Math.max(row.bottom, bottom)
-		} else rows.push({ indexes: [index], top: box.top, bottom })
+		records.push(
+			previous && box.top < previous.bottom && bottom > previous.top
+				? {
+						index,
+						row: previous.row,
+						top: Math.min(previous.top, box.top),
+						bottom: Math.max(previous.bottom, bottom),
+					}
+				: { index, row: index, top: box.top, bottom },
+		)
 	}
-	return Object.freeze(rows.map((row) => Object.freeze(row.indexes)))
+	const rows = Map.groupBy(records, (record) => record.row).values()
+	return Object.freeze(
+		Array.from(rows, (members) => Object.freeze(members.map((member) => member.index))),
+	)
 }
 
 /**
@@ -2401,9 +2423,12 @@ export function projectEngineProperty(
 	category: EngineProjection['category'],
 	priority = '',
 ): readonly EngineProjection[] {
-	const previous = states.find(
+	// Scan a copy, because Chromium scans a frozen array many times slower than a plain one.
+	const held = [...states]
+	const position = held.findIndex(
 		(state) => state.element === element && state.name === name && state.category === category,
 	)
+	const previous = held[position]
 	const original =
 		previous?.original ??
 		(category === 'attribute'
@@ -2439,7 +2464,7 @@ export function projectEngineProperty(
 						: value,
 		projected: category === 'style' ? element.style.getPropertyPriority(name) : '',
 	})
-	return Object.freeze([...states.filter((entry) => entry !== previous), state])
+	return Object.freeze([...(previous ? held.toSpliced(position, 1) : held), state])
 }
 
 /**
@@ -3381,14 +3406,20 @@ export function computeMatch(
 			last
 		ranges.push({ start: first, end })
 	}
-	const merged: VeneerListboxRange[] = []
-	for (const range of ranges.sort((left, right) => left.start - right.start)) {
-		const previous = merged.at(-1)
-		if (previous && range.start <= previous.end)
-			merged[merged.length - 1] = { start: previous.start, end: Math.max(previous.end, range.end) }
-		else merged.push(range)
-	}
-	return Object.freeze(merged.map((range) => Object.freeze(range)))
+	const sorted = ranges.toSorted((left, right) => left.start - right.start)
+	// A range that starts past the end of every range before it opens a merged range, which runs to the next opening.
+	const openings = sorted.flatMap((range, index) =>
+		sorted.slice(0, index).every((earlier) => earlier.end < range.start) ? [index] : [],
+	)
+	return Object.freeze(
+		openings.map((opening, index) => {
+			const members = sorted.slice(opening, openings[index + 1])
+			return Object.freeze({
+				start: Math.min(...members.map((range) => range.start)),
+				end: Math.max(...members.map((range) => range.end)),
+			})
+		}),
+	)
 }
 
 /**
@@ -3578,11 +3609,8 @@ export function hasListboxPopover(anatomy: VeneerListboxAnatomy): boolean {
  * hasHiddenAncestor(option, readListboxAnatomy(host).listbox)
  */
 export function hasHiddenAncestor(element: Element, listbox: Element): boolean {
-	return (
-		element !== listbox &&
-		listbox.contains(element) &&
-		collectAncestors(element.parentElement, listbox).some((node) => node.hasAttribute('hidden'))
-	)
+	const hidden = element.parentElement?.closest('[hidden]') ?? undefined
+	return hidden !== undefined && hidden !== listbox && listbox.contains(hidden)
 }
 
 /**

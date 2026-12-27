@@ -10,7 +10,7 @@ import {
 	createBootstrapButtonPlugin,
 	createBootstrapToastPlugin,
 } from '@src/browser'
-import { build } from '@orkestrel/test/browser'
+import { build, sendProtocol } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 
 describe('document component contexts', () => {
@@ -119,6 +119,26 @@ describe('document component contexts', () => {
 			second.destroy()
 		}
 		expect(context.component(host)).toBeUndefined()
+	})
+	it('lets the host of a live component be collected after the page drops it', async () => {
+		const kept = build('button')
+		const component = createBootstrapButton(kept)
+		const dropped = Array.from({ length: 3 }, () => {
+			const host = build('button')
+			document.body.append(host)
+			createBootstrapButton(host, { on: { toggle: () => host.remove() } })
+			host.remove()
+			return new WeakRef(host)
+		})
+		const held = new WeakRef(kept)
+		try {
+			await sendProtocol('HeapProfiler.collectGarbage')
+			expect(dropped.map((host) => host.deref())).toEqual([undefined, undefined, undefined])
+			expect(held.deref()).toBe(kept)
+			expect(createBootstrapButton(kept)).toBe(component)
+		} finally {
+			component.destroy()
+		}
 	})
 	it('settles retained, configured, replaced, and destroyed lifetimes', () => {
 		const host = build('button')

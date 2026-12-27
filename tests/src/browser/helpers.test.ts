@@ -66,6 +66,8 @@ import {
 	resolveCarouselOptions,
 	resolveCollapseOptions,
 	resolveDropdownOptions,
+	adoptHosts,
+	escapeSelector,
 	resolveElement,
 	resolveModalOptions,
 	resolveOffcanvasOptions,
@@ -726,6 +728,75 @@ describe('touch workaround ownership', () => {
 	})
 })
 describe('plugin binding helpers', () => {
+	it('adopts each host in order, borrows a live component, creates a missing one, and hands both to the handler', () => {
+		const hosts = [build('button'), build('button')]
+		const [borrowed, missing] = hosts
+		const registry = new VeneerRegistry(document)
+		const plugin = createBootstrapButtonPlugin()
+		const incumbent = new BootstrapButton(requireValue(borrowed), registry.context(plugin))
+		const adopted =
+			createRecorder<readonly [BootstrapButtonInterface, boolean, Event | undefined]>()
+		const trigger = build('a')
+		const event = new MouseEvent('click')
+		try {
+			adoptHosts(plugin, hosts, { trigger, event, registry }, (component, interaction) =>
+				adopted.handler(component, interaction.trigger === trigger, interaction.event),
+			)
+			const created = requireValue(registry.component(plugin, requireValue(missing)))
+			expect(adopted.calls).toEqual([
+				[incumbent, true, event],
+				[created, true, event],
+			])
+			// Without a handler or an event, adoption keeps both components.
+			adoptHosts(plugin, hosts, { trigger, registry })
+			expect(hosts.map((host) => registry.component(plugin, host))).toEqual([incumbent, created])
+			adoptHosts(plugin, [], { trigger, registry }, () => adopted.handler(created, false, event))
+			expect(adopted.count).toBe(2)
+		} finally {
+			for (const host of hosts) registry.component(plugin, host)?.destroy()
+		}
+	})
+	it('adopts no further host after a handler aborts the signal', () => {
+		const hosts = [build('button'), build('button')]
+		const registry = new VeneerRegistry(document)
+		const plugin = createBootstrapButtonPlugin()
+		const controller = new AbortController()
+		const [first, second] = hosts
+		const trigger = requireValue(first)
+		const { signal } = controller
+		try {
+			adoptHosts(plugin, hosts, { trigger, registry, signal }, () => controller.abort())
+			expect(registry.component(plugin, trigger)?.destroyed).toBe(false)
+			expect(registry.component(plugin, requireValue(second))).toBeUndefined()
+		} finally {
+			registry.component(plugin, trigger)?.destroy()
+		}
+	})
+	it('adopts the hosts after a deferred failure and rethrows a failure no `defer` accepts', () => {
+		const hosts = [build('button'), build('button')]
+		const [refused, accepted] = hosts
+		const registry = new VeneerRegistry(document)
+		const failure = new Error('The host is not ready')
+		const plugin = buildPlugin({
+			name: 'button',
+			is: createBootstrapButtonPlugin().is,
+			create: (element, context) => {
+				const component = new BootstrapButton(element, context)
+				if (element === refused) throw failure
+				return component
+			},
+		})
+		const interaction = { trigger: requireValue(accepted), registry }
+		try {
+			adoptHosts(plugin, hosts, interaction, undefined, (error) => error === failure)
+			expect(registry.component(plugin, requireValue(refused))).toBeUndefined()
+			expect(registry.component(plugin, requireValue(accepted))?.destroyed).toBe(false)
+			expect(() => adoptHosts(plugin, hosts, interaction)).toThrow(failure)
+			expect(registry.component(plugin, requireValue(refused))?.destroyed).toBe(false)
+		} finally {
+			for (const host of hosts) registry.component(plugin, host)?.destroy()
+		}
+	})
 	it('keeps SVG triggers out of default hosts and boot construction', () => {
 		const root = render('<svg data-host /><button data-host>Host</button>')
 		const svg = requireValue(root.querySelector('svg'))
@@ -2164,6 +2235,12 @@ describe('Bootstrap input projection', () => {
 		} finally {
 			dropdown.destroy()
 		}
+	})
+	it('escapes each ID of a selector and leaves every other part as written', () => {
+		expect(escapeSelector('#123/target')).toBe('#\\31 23\\/target')
+		expect(escapeSelector('.card #a/b #c')).toBe('.card #a\\/b #c')
+		expect(escapeSelector('[href="#"] .d/e')).toBe('[href="#"] .d/e')
+		expect(escapeSelector('')).toBe('')
 	})
 	it('resolves element options and observer inputs without widening selectors', () => {
 		const parent = build('div', { attributes: { id: 'mechanics-parent' } })
@@ -3620,6 +3697,16 @@ describe('helpers', () => {
 		expect(rows).toEqual([[0, 1, 2], [3, 4], [5]])
 		expect(Object.isFrozen(rows) && rows.every((row) => Object.isFrozen(row))).toBe(true)
 		expect(collectGridRows([])).toEqual([])
+		// A row keeps the extent of its tallest member, and a return to an earlier height starts a row.
+		expect(
+			collectGridRows([
+				{ top: 0, left: 0, width: 80, height: 100 },
+				{ top: 0, left: 90, width: 80, height: 10 },
+				{ top: 50, left: 180, width: 80, height: 10 },
+				{ top: 100, left: 0, width: 80, height: 40 },
+				{ top: 0, left: 270, width: 80, height: 40 },
+			]),
+		).toEqual([[0, 1, 2], [3], [4]])
 	})
 
 	it('slots a pointer into the nearest rendered row of a wrapped grid, before the first center at or past it, and ends a row on its last item', () => {
@@ -4137,6 +4224,27 @@ describe('file and pane engine leaves', () => {
 		expect(Object.isFrozen(completed.detail)).toBe(true)
 	})
 
+	it('moves a projected slot to the end of a fresh frozen list and leaves the list it received', () => {
+		const host = document.createElement('div')
+		host.title = 'Authored'
+		const first = projectEngineProperty([], host, 'title', 'First', 'attribute')
+		const second = projectEngineProperty(first, host, 'title', '', 'class')
+		const third = projectEngineProperty(second, host, 'title', 'Third', 'attribute')
+		expect(second.map(({ category, value }) => [category, value])).toEqual([
+			['attribute', 'First'],
+			['class', ''],
+		])
+		expect(third.map(({ category, value }) => [category, value])).toEqual([
+			['class', ''],
+			['attribute', 'Third'],
+		])
+		expect(third.map(({ original }) => original)).toEqual([null, 'Authored'])
+		expect([first, second, third].every((states) => Object.isFrozen(states))).toBe(true)
+		restoreEngineProperties(third)
+		expect(host.title).toBe('Authored')
+		expect(host.classList.contains('title')).toBe(false)
+	})
+
 	it('projects an important inline width and restores a value the element serializes in its own form', () => {
 		const host = document.createElement('div')
 		document.body.append(host)
@@ -4334,6 +4442,11 @@ describe('listbox leaves', () => {
 		expect(computeMatch(text, 'resizable panes')).toEqual(computeMatch(text, 'panes resizable'))
 		expect(computeMatch(text, 'res resiz')).toEqual([{ start: 6, end: 11 }])
 		expect(computeMatch(text, 'resiz able')).toEqual([{ start: 6, end: 15 }])
+		// The last token starts past the end of the shorter range before it and still lies inside the first.
+		expect(computeMatch(text, 'panes able res resizable')).toEqual([
+			{ start: 6, end: 15 },
+			{ start: 32, end: 37 },
+		])
 		expect(computeMatch(text, '  ')).toEqual([])
 		expect(computeMatch(text, '')).toEqual([])
 		expect(computeMatch(text, 'panes boards')).toBeUndefined()

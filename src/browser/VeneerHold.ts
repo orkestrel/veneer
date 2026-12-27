@@ -15,7 +15,7 @@ import type {
  * hold.release()
  */
 export class VeneerHold implements VeneerHoldInterface {
-	static #elements = new WeakMap<HTMLElement, VeneerHoldGroup>()
+	static #groups = new WeakMap<HTMLElement, VeneerHoldGroup>()
 	#records: VeneerHoldRecord[] = []
 	#attributes: VeneerHoldSlotInterface
 	#classes: VeneerHoldSlotInterface
@@ -30,14 +30,14 @@ export class VeneerHold implements VeneerHoldInterface {
 					element.ownerDocument.contentType === 'text/html'
 						? name.replace(/[A-Z]/gu, (letter) => letter.toLowerCase())
 						: name
-				const slots = this.#slots(element)
-				VeneerHold.#elements.set(element, {
-					...slots,
+				const group = this.#group(element)
+				VeneerHold.#groups.set(element, {
+					...group,
 					attributes: this.#retain(
 						element,
 						attribute,
 						'attributes',
-						slots.attributes,
+						group.attributes,
 						element.getAttribute(attribute) ?? undefined,
 					),
 				})
@@ -45,14 +45,14 @@ export class VeneerHold implements VeneerHoldInterface {
 		})
 		this.#classes = Object.freeze({
 			acquire: (element: HTMLElement, name: string): void => {
-				const slots = this.#slots(element)
-				VeneerHold.#elements.set(element, {
-					...slots,
+				const group = this.#group(element)
+				VeneerHold.#groups.set(element, {
+					...group,
 					classes: this.#retain(
 						element,
 						name,
 						'classes',
-						slots.classes,
+						group.classes,
 						element.classList.contains(name),
 					),
 				})
@@ -60,10 +60,10 @@ export class VeneerHold implements VeneerHoldInterface {
 		})
 		this.#styles = Object.freeze({
 			acquire: (element: HTMLElement, name: string): void => {
-				const slots = this.#slots(element)
-				VeneerHold.#elements.set(element, {
-					...slots,
-					styles: this.#retain(element, name, 'styles', slots.styles, {
+				const group = this.#group(element)
+				VeneerHold.#groups.set(element, {
+					...group,
+					styles: this.#retain(element, name, 'styles', group.styles, {
 						value: element.style.getPropertyValue(name),
 						priority: element.style.getPropertyPriority(name),
 					}),
@@ -88,20 +88,20 @@ export class VeneerHold implements VeneerHoldInterface {
 	/** Releases acquisitions in order and restores each slot whose final owner this was. */
 	release(): void {
 		for (const { element, shape, name } of this.#records) {
-			const slots = VeneerHold.#elements.get(element)
-			if (!slots) continue
+			const group = VeneerHold.#groups.get(element)
+			if (!group) continue
 			if (shape === 'attributes') {
-				VeneerHold.#elements.set(element, {
-					...slots,
-					attributes: this.#drop(slots.attributes, name, (original) => {
+				VeneerHold.#groups.set(element, {
+					...group,
+					attributes: this.#drop(group.attributes, name, (original) => {
 						if (original === undefined) element.removeAttribute(name)
 						else element.setAttribute(name, original)
 					}),
 				})
 			} else if (shape === 'classes') {
-				VeneerHold.#elements.set(element, {
-					...slots,
-					classes: this.#drop(slots.classes, name, (original) => {
+				VeneerHold.#groups.set(element, {
+					...group,
+					classes: this.#drop(group.classes, name, (original) => {
 						// The last token leaves with its attribute, so an element that had no class has none again.
 						if (original || [...element.classList].some((token) => token !== name))
 							element.classList.toggle(name, original)
@@ -109,29 +109,29 @@ export class VeneerHold implements VeneerHoldInterface {
 					}),
 				})
 			} else {
-				VeneerHold.#elements.set(element, {
-					...slots,
-					styles: this.#drop(slots.styles, name, (original) => {
+				VeneerHold.#groups.set(element, {
+					...group,
+					styles: this.#drop(group.styles, name, (original) => {
 						if (original.value) element.style.setProperty(name, original.value, original.priority)
 						else element.style.removeProperty(name)
 					}),
 				})
 			}
-			const remaining = VeneerHold.#elements.get(element)
+			const remaining = VeneerHold.#groups.get(element)
 			if (
 				remaining &&
 				!remaining.attributes.size &&
 				!remaining.classes.size &&
 				!remaining.styles.size
 			)
-				VeneerHold.#elements.delete(element)
+				VeneerHold.#groups.delete(element)
 		}
 		this.#records = []
 	}
 
-	#slots(element: HTMLElement): VeneerHoldGroup {
+	#group(element: HTMLElement): VeneerHoldGroup {
 		return (
-			VeneerHold.#elements.get(element) ?? {
+			VeneerHold.#groups.get(element) ?? {
 				attributes: new Map(),
 				classes: new Map(),
 				styles: new Map(),

@@ -13,9 +13,12 @@ import { VeneerError } from '@src/core'
  * registry.component(createBootstrapModalPlugin(), element)
  */
 export class VeneerRegistry implements VeneerRegistryInterface {
-	static #registries = new WeakMap<Document, Map<HTMLElement, Map<string, ComponentInterface>>>()
+	static #registries = new WeakMap<
+		Document,
+		WeakMap<HTMLElement, Map<string, ComponentInterface>>
+	>()
 	static #configured = new WeakSet<ComponentInterface>()
-	#entries: Map<HTMLElement, Map<string, ComponentInterface>>
+	#entries: WeakMap<HTMLElement, Map<string, ComponentInterface>>
 	#document: Document
 
 	/**
@@ -24,7 +27,7 @@ export class VeneerRegistry implements VeneerRegistryInterface {
 	 */
 	constructor(document: Document) {
 		this.#document = document
-		this.#entries = VeneerRegistry.#registries.get(document) ?? new Map()
+		this.#entries = VeneerRegistry.#registries.get(document) ?? new WeakMap()
 		VeneerRegistry.#registries.set(document, this.#entries)
 	}
 
