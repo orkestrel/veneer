@@ -1105,7 +1105,7 @@ describe('Combobox', () => {
 		},
 	)
 
-	it('leaves a bound field to its select when the combobox is destroyed and restores the input after the adapter', () => {
+	it('leaves a bound field to its select and restores the input when the combobox is destroyed before the adapter', async () => {
 		const fixture = renderComboboxFixture({ form: true })
 		const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
 		const names = ['id', 'aria-invalid', 'aria-describedby', 'hidden', 'class']
@@ -1121,6 +1121,12 @@ describe('Combobox', () => {
 			combobox.destroy()
 			expect(fixture.input.hidden).toBe(true)
 			expect(fixture.input.classList.contains('is-invalid')).toBe(false)
+			// The binding reads the ended pair as it sees the change the teardown made to the page.
+			await waitForCondition(
+				'the binding restores the input',
+				() => !fixture.input.hasAttribute('aria-invalid'),
+			)
+			expect(names.map((name) => fixture.input.getAttribute(name))).toEqual(authored)
 			fixture.next.focus()
 			form.requestSubmit()
 			expect(document.activeElement).toBe(fixture.control)

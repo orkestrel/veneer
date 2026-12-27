@@ -174,7 +174,6 @@
 - Answer a query in the select: replace its options with `new Option(label, value)`, and keep the chosen one.
 - For unlisted text, write no validity of your own: the engine sets the message on the input and on the select.
 - After your script writes the value of the select, call `refresh()`. After a form reset, call nothing: the engine reads the select itself.
-- Destroy the `VeneerForm` of the field before the combobox.
 - After `destroy()`, expect the select shown again with its value.
 
 ## VeneerListbox

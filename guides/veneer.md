@@ -7051,13 +7051,13 @@ and `is-invalid` onto the input, and writes `aria-required` beside `required`. T
 `takes the required attribute of its select, so was-validated paints the field as the browser judges it`
 and `counts a required combobox one time in the summary, the feedback, the touches, and the receipt, %s`
 cases pin. `destroy` removes the rendered options, restores each projected attribute and class, and
-leaves the select's value. Destroy the `VeneerForm` before the combobox: a combobox destroyed first leaves the binding's `aria-invalid`
-and feedback token on its hidden input until the adapter is destroyed. The
+leaves the select's value. You can destroy a combobox and its `VeneerForm` in either order: a form
+that outlives the combobox restores the input and marks the select instead. The
 `renders options and groups from the select and rereads on mutation`,
 `mirrors aria-invalid, describedby, required, disabled, and is-invalid onto the input`,
 `moves focus from the label through the select to the input without touching the field, %s`,
 `focuses the input from a refused submit and the form summary link and marks it invalid, %s`,
-`leaves a bound field to its select when the combobox is destroyed and restores the input after the adapter`,
+`leaves a bound field to its select and restores the input when the combobox is destroyed before the adapter`,
 and `restores the select and removes generated options on destroy` cases pin the projection.
 
 While the input shows the chosen option's label, a press on it opens and closes the whole list with
