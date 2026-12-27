@@ -903,7 +903,7 @@ describe('src core entry', () => {
 			padding: 'data-bs-padding',
 			role: 'data-bs-role',
 		})
-		expect(leaves).toHaveLength(160)
+		expect(leaves).toHaveLength(161)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			format: 'data-vn-format',
 			copied: 'data-vn-copied',
