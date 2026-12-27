@@ -50,4 +50,70 @@ describe('input tags paint', () => {
 		// Control: a field without the class keeps the height of a stock field inside the frame.
 		expect(bare).toBeGreaterThan(requireValue(stock))
 	})
+
+	it.each([
+		{ name: 'bare', tokens: '' },
+		{ name: 'spaced', tokens: '\n\t' },
+	])(
+		'starts the text of an empty field where a stock field beside it starts its own, over a $name token list',
+		({ tokens }) => {
+			for (const text of [bootstrap, styles]) {
+				const sheet = adoptSheet(text)
+				teardown.add(() => sheet.release())
+			}
+			const list =
+				'class="d-flex flex-wrap gap-1 list-unstyled m-0" data-vn-tokens aria-label="Tags"'
+			const fixture = render(
+				`<input class="form-control" aria-label="Stock"><div class="form-control tags"><ul ${list}>${tokens}</ul><input class="tags-input" aria-label="Empty"></div><div class="form-control tags"><ul ${list}><li class="chip">Desk</li></ul><input class="tags-input" aria-label="Held"></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const stock = requireValue(fixture.querySelector('input'))
+			const [empty, held] = Array.from(
+				fixture.querySelectorAll('.tags'),
+				(field) =>
+					requireValue(field.querySelector('input')).getBoundingClientRect().left -
+					field.getBoundingClientRect().left,
+			)
+			expect(empty).toBe(
+				Number.parseFloat(readStyle(stock, 'border-left-width')) +
+					Number.parseFloat(readStyle(stock, 'padding-left')),
+			)
+			// Control: a held chip takes its own width and the gap before the text.
+			expect(held).toBeGreaterThan(requireValue(empty) + 6)
+		},
+	)
+
+	it('shows the placeholder only while the field holds no chip', () => {
+		for (const text of [bootstrap, styles]) {
+			const sheet = adoptSheet(text)
+			teardown.add(() => sheet.release())
+		}
+		const input =
+			'<input class="tags-input" aria-label="Status" placeholder="For example, Delayed">'
+		const fixture = render(
+			[
+				'<ul data-vn-tokens aria-label="Statuses"></ul>',
+				'<span aria-hidden="true">Glyph</span>',
+				'<ul data-vn-tokens aria-label="Statuses"><li class="chip">Delayed</li></ul>',
+				'<span class="chip">Delayed</span>',
+			]
+				.map((held) => `<div class="form-control tags">${held}${input}</div>`)
+				.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		const fields = Array.from(fixture.querySelectorAll('input'))
+		expect(fields.map((field) => readStyle(field, 'opacity', '::placeholder'))).toStrictEqual([
+			'1',
+			'1',
+			'0',
+			'0',
+		])
+		for (const chip of fixture.querySelectorAll('.chip')) chip.remove()
+		expect(fields.map((field) => readStyle(field, 'opacity', '::placeholder'))).toStrictEqual([
+			'1',
+			'1',
+			'1',
+			'1',
+		])
+	})
 })

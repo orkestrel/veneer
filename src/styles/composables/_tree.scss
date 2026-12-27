@@ -39,6 +39,13 @@ $reserve: calc(var(--bs-border-width) * 7 + #{$caret-gap});
 		transform: translateY(-35%) rotate(45deg);
 	}
 
+	// Bootstrap rounds the last child, which a closed branch hides, so the last visible row takes the
+	// corners of the list.
+	[data-vn-tree] > .list-group-item:nth-last-child(1 of :not([hidden])) {
+		border-end-end-radius: inherit;
+		border-end-start-radius: inherit;
+	}
+
 	// Bootstrap's own focus ring, drawn inside the row so the tree's scroller or a neighbouring row
 	// never cuts it.
 	[data-vn-tree] > [role='treeitem']:focus-visible {

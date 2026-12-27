@@ -6044,7 +6044,7 @@ page's sections and commands, where `GLYPH` stands for the path of a search icon
 				<span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true"></span>
 				<input class="form-control form-control-lg border-0 bg-transparent shadow-none ps-1 pe-0"
 					type="text" placeholder="Find a command" aria-label="Find a command"
-					autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" />
+					autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" />
 				<button type="button" class="btn-close flex-shrink-0 p-3" data-bs-dismiss="modal"
 					aria-label="Close"></button>
 			</div>
@@ -7015,7 +7015,10 @@ and the chevron pulls back into it, so a wrapped label's later lines start under
 text in either direction. A current row that is a `list-group-item` takes the
 list group's solid active fill, and the chevron takes the row's ink. A focused row draws
 the pack's ring as an inset shadow and no outline, and under forced colors a `Highlight`
-outline of twice the border width. See the
+outline of twice the border width. The last visible `list-group-item` takes the bottom corners of the
+list, because a closed branch can hide the last child, as the
+`rounds the last visible row as Bootstrap rounds the first, while a closed branch hides the last child and after it opens`
+case pins. See the
 [Tree engine proofs](../tests/src/browser/VeneerTree.test.ts) and
 [Tree style proofs](../tests/src/styles/composables/tree.test.ts).
 
@@ -7298,12 +7301,17 @@ case reads; see the [forced colors proofs](../tests/src/styles/components/forced
 `./styles` writes a rule on Bootstrap classes alone only under one of these admissions:
 
 - `token`: the rule routes a compiled literal through a token whose default equals Bootstrap's
-  value. `--vn-caret-gap` is the one exception: it holds the space between a text and its caret at
+  value. Two rules are exceptions. `--vn-caret-gap` holds the space between a text and its caret at
   0.75rem for a summary, a tree row, a table row toggle, a sort mark, an accordion header, and a
   dropdown toggle, where Bootstrap gives its carets three spaces. Set it on any host to move the
   carets under that host, as the
   `keeps the space caret.md rules between a text and its caret, at each size, in each direction, and under a host with a wider gap`
-  case pins; see the [design library proofs](../tests/src/styles/integration.test.ts).
+  case pins; see the [design library proofs](../tests/src/styles/integration.test.ts). The placeholder
+  of an `input` with `form-select` takes `--bs-secondary-color`, the ink Bootstrap gives the
+  placeholder of `form-control`, because Bootstrap leaves it at the browser's gray, 3.35:1 in dark
+  mode. It reads 4.5:1 or more, as the
+  `paints the placeholder of an input with form-select in the ink of form-control at 4.5:1 or more, in $name`
+  case pins; see the [paint proofs](../tests/src/styles/components/paint.test.ts).
 - `state`: the rule paints an item that carries `aria-current`, `aria-disabled="true"`, or
   `aria-busy="true"` with declarations that Bootstrap's own rule for the state's class declares:
   `active` for `aria-current`, and `disabled` for the other two. The rule never matches an item
@@ -7401,6 +7409,7 @@ other rule takes `token`. Chromium discards a rule whose selector holds an unkno
 | `.blockquote-footer, .form-floating > :disabled ~ label, .form-floating > .form-control:disabled ~ label`                                                                                                                                                                                                                                                                                                                            | `components` | all                                       | `token`   |
 | `.form-control:focus:not(.is-valid, .is-invalid, .was-validated :valid, .was-validated :invalid), .form-select:focus:not(.is-valid, .is-invalid, .was-validated :valid, .was-validated :invalid), .form-check-input:focus:not(.is-valid, .is-invalid, .was-validated :valid, .was-validated :invalid)`                                                                                                                               | `components` | all                                       | `token`   |
 | `.form-check-input:checked:not(.is-valid, .is-invalid, .was-validated :valid, .was-validated :invalid), .form-check-input[type="checkbox"]:indeterminate:not(.is-valid, .is-invalid, .was-validated :valid, .was-validated :invalid)`                                                                                                                                                                                                | `components` | all                                       | `token`   |
+| `.form-select::placeholder`                                                                                                                                                                                                                                                                                                                                                                                                          | `components` | all                                       | `token`   |
 | `.was-validated .form-control:valid:focus, .form-control.is-valid:focus, .was-validated .form-select:valid:focus, .form-select.is-valid:focus, .was-validated .form-check-input:valid:focus, .form-check-input.is-valid:focus`                                                                                                                                                                                                       | `components` | all                                       | `token`   |
 | `.was-validated .form-control:invalid:focus, .form-control.is-invalid:focus, .was-validated .form-select:invalid:focus, .form-select.is-invalid:focus, .was-validated .form-check-input:invalid:focus, .form-check-input.is-invalid:focus`                                                                                                                                                                                           | `components` | all                                       | `token`   |
 | `.form-range::-webkit-slider-thumb`                                                                                                                                                                                                                                                                                                                                                                                                  | `components` | all                                       | `token`   |
@@ -7557,7 +7566,12 @@ with no text: Bootstrap draws the glyph, ring, and disabled opacity, and `chip-r
 geometry and a 24 px hit area. The
 `tags` class composes a wrapping token field on `form-control`; `tags-input` removes the
 inner input's chrome. Focus within the wrapper paints its border with
-`--vn-form-focus-border`, and each chip remove button keeps the `btn-close` focus ring.
+`--vn-form-focus-border`, and each chip remove button keeps the `btn-close` focus ring. An empty
+token list takes no room, so the text of an empty field starts where the text of a `form-control`
+starts, and the placeholder shows only while the field holds no `chip`, as the
+`starts the text of an empty field where a stock field beside it starts its own, over a $name token list`
+and `shows the placeholder only while the field holds no chip` cases pin; see the
+[tags proofs](../tests/src/styles/components/tags.test.ts).
 
 The `./styles` sheet is Veneer's own layer: it records additions against the Bootstrap pin and
 does not copy the Bootstrap cascade. It can declare a Bootstrap class name to
@@ -7739,7 +7753,7 @@ The sheet holds the following partials:
 | `composables/_splitter.scss`   | `composables` | The separator's resize cursor, its full-length divider, its centered grip, the focus ring on that grip, and its transparent fill, which takes the host's surface                                                                                                            |
 | `composables/_sticky.scss`     | `composables` | The root's zero `--vn-sticky-size` default and the `scroll-padding-top` it sets                                                                                                                                                                                             |
 | `composables/_toaster.scss`    | `composables` | The column, spacing, edges, room, and print rule of a Toaster stack, the line cap and the time line of its toasts, and the danger subtle paint of an alert toast                                                                                                            |
-| `composables/_tree.scss`       | `composables` | The tree's level indentation, parent chevron, and focus ring                                                                                                                                                                                                                |
+| `composables/_tree.scss`       | `composables` | The tree's level indentation, parent chevron, last visible row, and focus ring                                                                                                                                                                                              |
 | `modifiers/_carousel.scss`     | `modifiers`   | The `carousel-body-emphasis` chevrons, indicators, caption, resting opacity, and forced-colors chevron fill                                                                                                                                                                 |
 | `modifiers/_contrast.scss`     | `modifiers`   | The `contrast-check` and `contrast-field` boundaries, `contrast-outline` buttons, `contrast-disabled` ink, and `contrast-progress` fills, each scope stopping at `contrast-none`                                                                                            |
 | `modifiers/_drag.scss`         | `modifiers`   | The sortable's `drag-KEY` variant classes                                                                                                                                                                                                                                   |
@@ -9708,7 +9722,10 @@ derived through `li:has(~ [aria-current="step"])`, keep body ink and end in a 1e
 `--bs-secondary-color`. Add a `visually-hidden` span saying Completed to each completed
 step; update those spans when the current step changes. An `aria-invalid="true"` step uses the danger
 triad and also needs authored error text. CSS cannot announce derived completion. The
-`components/_steps.scss` partial keeps Bootstrap's counter and responsive direction.
+`components/_steps.scss` partial keeps Bootstrap's counter and responsive direction. A `button` that is a
+direct child of a step stands on the baseline of the step's number, as the
+`stands the number on the baseline of its word at each text size, in a column at 390 px and in a row at 1280 px, with $name`
+case pins; see the [steps proofs](../tests/src/styles/components/steps.test.ts).
 
 Add `timeline` to a list group for a chronological list. The `components/_timeline.scss` partial
 reads list-group padding and border tokens. It draws the connecting line in `--bs-border-color` and
@@ -11279,7 +11296,8 @@ Escape goes back one step: it empties the field first, and closes Go to from an 
 option is an `a.dropdown-item.text-wrap.ps-4[role="option"]` linking to its
 section, with no icon, so its text starts 0.5rem in from its group label's text. Its accessible name is the section title, and its Veneer mark, `badge text-bg-secondary
 ms-2`, is described separately. The field declares
-`autocomplete="off"`, `autocapitalize="none"`, `spellcheck="false"`, and `enterkeyhint="go"`.
+`autocomplete="off"`, `autocapitalize="none"`, `autocorrect="off"`, `spellcheck="false"`, and
+`enterkeyhint="go"`.
 
 `Showcase.start` composes `createVeneerPalette` on it with `key: 'k'` and `describeSections` for the
 status sentence, before the reference scope boots, and `destroy` destroys it. The header button

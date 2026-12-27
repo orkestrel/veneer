@@ -13,6 +13,12 @@
 			flex: 1 1 0;
 		}
 
+		// The element rules center a button without a class in its line, which lifts the number off the
+		// baseline of the word.
+		> .list-group-item > button {
+			vertical-align: baseline;
+		}
+
 		// The current step takes the solid current paint of `components/_current.scss`, the paint
 		// Bootstrap's `.active` draws.
 
