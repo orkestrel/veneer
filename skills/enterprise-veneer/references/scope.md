@@ -6,6 +6,7 @@
 - Link the stylesheet from the page. Import it from the entry module only where `types` of `tsconfig.json` holds `vite/client`.
 - Refuse a sheet route in a TypeScript import, as in `import '@orkestrel/veneer/styles'`: the compiler fails with TS2882.
 - Refuse Bootstrap's own sheet beside these routes.
+- On a page with no bundler, map these names in one `<script type="importmap">` before the first module, each to the `import` file of its package's `exports`: `@orkestrel/veneer`, `@orkestrel/contract`, `@orkestrel/form`, and `@orkestrel/table`, with the `/browser` route of the first, the third, and the fourth, and `@orkestrel/emitter`.
 - In a Sass file under Vite, write `@use '@orkestrel/veneer/styles/scss'`. Each of the three routes takes `/scss`.
 
 ## Boot a scope

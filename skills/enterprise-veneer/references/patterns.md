@@ -67,6 +67,8 @@
 - Write `autocomplete` on each `input`, `select`, and `textarea` that takes text or a choice: the token of the reader's own data, as `email`, or `off` on a search, a filter, and a value of the product.
 - In a `modal`, listen to `hide.bs.modal` while `model.dirty` reads `true`: call `preventDefault()`, then `click()` on the gated `Cancel` where its `armed` reads `false`. On the second press, call `model.clear()`, then `hide()`.
 - Ask before your own router leaves a form whose `model.dirty` reads `true`: the engine guards the unload of the page alone.
+- To keep a draft over a reload, write `JSON.stringify(model.values)` in `localStorage` on the form's `input` and `change`. After the bind, call `model.fill(values)` with the stored object, and `model.dirty` reads `true`. Remove it after a save and on `Discard`. Say `Draft saved.` in the `status` line.
+- Without a model, write the fields back before you construct an engine.
 
 ## Edit rows in place
 
@@ -194,6 +196,11 @@ export function bindRates(
 - Keep the words of the badge in one line of a `col` at 320 px: `pts` for points.
 - Leave the badge out where the figure has no earlier value.
 - Write the compared period one time, beside the heading of the set: `vs. yesterday`.
+
+## Show formatted text
+
+- Store the words as Markdown. Write `host.innerHTML = renderMarkdownHTML(parseMarkdown(text))` of `@orkestrel/markdown` in an element with `prose`: it writes markup in the words as text, and drops a link with a script.
+- Put `mw-measure` beside `prose` where the column is wide, and `text-break` where an address can be long.
 
 ## Compose a screen
 

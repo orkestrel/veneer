@@ -47,37 +47,37 @@
 
 ## Content
 
-| Task                                                | Take                                                          | Layer     | Open                                         |
-| --------------------------------------------------- | ------------------------------------------------------------- | --------- | -------------------------------------------- |
-| Write running text                                  | `h2`, `p`, `ul`, `code`, `del`, `ins`, `address`              | element   | Design craft § Typography that fits the task |
-| Size a heading or a lead                            | `h1` to `h6`, `display-N`, `lead`                             | bootstrap | Utilities § Text                             |
-| Tune how text breaks and lines up                   | `text-balance`, `text-pretty`, `hyphens-auto`, `font-tabular` | class     | `classes.md` § Utilities                     |
-| Run items in columns                                | `columns-N`, `columns-BREAKPOINT-N`, `break-inside-avoid`     | class     | `classes.md` § Utilities                     |
-| Number clauses, or mark points as done              | `list-multilevel`, `list-check`                               | class     | `classes.md` § Utilities                     |
-| Show or edit a whole document                       | `prose`                                                       | class     | `classes.md` § Components                    |
-| Name a key to press                                 | `keycap`                                                      | class     | `classes.md` § Components                    |
-| Color the tokens of code, or draw a diff            | `syntax`, `syntax-FAMILY`, `syntax-line`, `syntax-inserted`   | class     | `classes.md` § Components                    |
-| Let the reader edit code in color                   | `syntax-field`                                                | class     | `classes.md` § Components                    |
-| Show a picture                                      | `img-fluid`, `img-thumbnail`                                  | bootstrap | Components § Content Components              |
-| Open a picture large from a set                     | `modal`, `carousel`                                           | bootstrap | Components § Modal                           |
-| Compare two pictures in one frame                   | `image-compare`                                               | class     | `classes.md` § Components                    |
-| Mark points on a map                                | `svg`, a `button` for each point, `list-group`                | bootstrap | Components § List Group                      |
-| Show rows and columns                               | `table`, `table-sm`, `table-hover`, `table-responsive`        | bootstrap | Components § Tables                          |
-| Keep a table's head in view                         | `table-sticky`, `table-sticky-start`                          | class     | `classes.md` § Components                    |
-| Keep the heading of a section in view               | `sticky-raised`                                               | class     | `classes.md` § Components                    |
-| Sort, filter, select, or page rows                  | `createVeneerTable`                                           | engine    | `engines-content.md` § VeneerTable           |
-| Let the reader set column widths                    | `createVeneerResizer`                                         | engine    | `engines-content.md` § VeneerResizer         |
-| Draw a chart                                        | `chart`, `chart-bar`                                          | class     | `classes.md` § Components                    |
-| Show a log that grows                               | `createVeneerFollow`                                          | engine    | `engines-content.md` § VeneerFollow          |
-| Show the date of an event                           | `time` with `datetime`                                        | element   | `patterns.md` § Write a time                 |
-| Show the age of an event                            | `createVeneerTime`                                            | engine    | `engines-content.md` § VeneerTime            |
-| Show the time of day                                | `createVeneerTime`                                            | engine    | `engines-content.md` § VeneerTime            |
-| Count down or up                                    | `createVeneerTimer`                                           | engine    | `engines-content.md` § VeneerTimer           |
-| Play one sound or video                             | `audio` or `video` with `controls`                            | element   | `engines-content.md` § VeneerPlayer          |
-| Play a track list, or draw the controls of a player | `createVeneerPlayer`                                          | engine    | `engines-content.md` § VeneerPlayer          |
-| Keep a part over other windows                      | `createVeneerPopout`                                          | engine    | `engines-content.md` § VeneerPopout          |
-| Give a picture a caption                            | `figure`, `figure-img`, `figure-caption`                      | bootstrap | Components § Content Components              |
-| Set text of another script                          | `lang`, `writing-vertical`, `text-upright`                    | class     | `classes.md` § Utilities                     |
+| Task                                                | Take                                                          | Layer     | Open                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------- | --------- | -------------------------------------------------------------- |
+| Write running text                                  | `h2`, `p`, `ul`, `code`, `del`, `ins`, `address`              | element   | Design craft § Typography that fits the task                   |
+| Size a heading or a lead                            | `h1` to `h6`, `display-N`, `lead`                             | bootstrap | Utilities § Text                                               |
+| Tune how text breaks and lines up                   | `text-balance`, `text-pretty`, `hyphens-auto`, `font-tabular` | class     | `classes.md` § Utilities                                       |
+| Run items in columns                                | `columns-N`, `columns-BREAKPOINT-N`, `break-inside-avoid`     | class     | `classes.md` § Utilities                                       |
+| Number clauses, or mark points as done              | `list-multilevel`, `list-check`                               | class     | `classes.md` § Utilities                                       |
+| Show or edit a whole document                       | `prose`                                                       | class     | `patterns.md` § Show formatted text; `classes.md` § Components |
+| Name a key to press                                 | `keycap`                                                      | class     | `classes.md` § Components                                      |
+| Color the tokens of code, or draw a diff            | `syntax`, `syntax-FAMILY`, `syntax-line`, `syntax-inserted`   | class     | `classes.md` § Components                                      |
+| Let the reader edit code in color                   | `syntax-field`                                                | class     | `classes.md` § Components                                      |
+| Show a picture                                      | `img-fluid`, `img-thumbnail`                                  | bootstrap | Components § Content Components                                |
+| Open a picture large from a set                     | `modal`, `carousel`                                           | bootstrap | Components § Modal                                             |
+| Compare two pictures in one frame                   | `image-compare`                                               | class     | `classes.md` § Components                                      |
+| Mark points on a map                                | `svg`, a `button` for each point, `list-group`                | bootstrap | Components § List Group                                        |
+| Show rows and columns                               | `table`, `table-sm`, `table-hover`, `table-responsive`        | bootstrap | Components § Tables                                            |
+| Keep a table's head in view                         | `table-sticky`, `table-sticky-start`                          | class     | `classes.md` § Components                                      |
+| Keep the heading of a section in view               | `sticky-raised`                                               | class     | `classes.md` § Components                                      |
+| Sort, filter, select, or page rows                  | `createVeneerTable`                                           | engine    | `engines-content.md` § VeneerTable                             |
+| Let the reader set column widths                    | `createVeneerResizer`                                         | engine    | `engines-content.md` § VeneerResizer                           |
+| Draw a chart                                        | `chart`, `chart-bar`                                          | class     | `classes.md` § Components                                      |
+| Show a log that grows                               | `createVeneerFollow`                                          | engine    | `engines-content.md` § VeneerFollow                            |
+| Show the date of an event                           | `time` with `datetime`                                        | element   | `patterns.md` § Write a time                                   |
+| Show the age of an event                            | `createVeneerTime`                                            | engine    | `engines-content.md` § VeneerTime                              |
+| Show the time of day                                | `createVeneerTime`                                            | engine    | `engines-content.md` § VeneerTime                              |
+| Count down or up                                    | `createVeneerTimer`                                           | engine    | `engines-content.md` § VeneerTimer                             |
+| Play one sound or video                             | `audio` or `video` with `controls`                            | element   | `engines-content.md` § VeneerPlayer                            |
+| Play a track list, or draw the controls of a player | `createVeneerPlayer`                                          | engine    | `engines-content.md` § VeneerPlayer                            |
+| Keep a part over other windows                      | `createVeneerPopout`                                          | engine    | `engines-content.md` § VeneerPopout                            |
+| Give a picture a caption                            | `figure`, `figure-img`, `figure-caption`                      | bootstrap | Components § Content Components                                |
+| Set text of another script                          | `lang`, `writing-vertical`, `text-upright`                    | class     | `classes.md` § Utilities                                       |
 
 ## Forms
 

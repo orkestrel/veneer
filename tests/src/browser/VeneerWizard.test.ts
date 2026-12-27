@@ -13,7 +13,7 @@ import { createRecorder, requireValue } from '@orkestrel/test'
 import { pressKeys, readAccessibilityNode, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { findBookingParts, readWizard } from '../../setupBrowser.js'
+import { createPortFormDocument, findBookingParts, readWizard } from '../../setupBrowser.js'
 
 // Three steps: a text field with a rule, a set of radios beside a field no check reads, and a check.
 const FIXTURE = `
@@ -411,6 +411,50 @@ describe('VeneerWizard', () => {
 			root.remove()
 		}
 	})
+
+	it.each(['bare', 'bound'] as const)(
+		'counts a combobox with text that names no option as one field and marks no other field, %s',
+		async (kind) => {
+			const root = render(`
+				<form id="ports" data-vn-wizard>
+					<p role="status" data-vn-wizard-status></p>
+					<fieldset name="route" data-vn-wizard-step>
+						<legend>Route</legend>
+						<div data-vn-combobox>
+							<select name="port" aria-label="Port" required><option value=""></option><option value="gdansk">Gdansk</option></select>
+							<input type="text" aria-label="Port" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ports-list" autocomplete="off" hidden>
+							<div popover="manual"><div id="ports-list" role="listbox" aria-label="Ports"></div><p data-vn-empty hidden>None</p></div>
+						</div>
+						<input name="note" aria-label="Note">
+					</fieldset>
+					<fieldset name="review" data-vn-wizard-step><legend>Review</legend></fieldset>
+				</form>`)
+			const form = requireValue(root.querySelector('form'))
+			const model = createPortFormDocument()
+			const adapter = kind === 'bound' ? createVeneerForm(form, model) : undefined
+			const combobox = createVeneerCombobox(requireValue(root.querySelector('div')))
+			const wizard = createVeneerWizard(form)
+			try {
+				const input = requireValue(root.querySelector<HTMLInputElement>('[data-vn-combobox] input'))
+				input.focus()
+				await userEvent.keyboard('Ri{Escape}{Tab}')
+				// Control: the browser refuses both controls of the combobox.
+				expect([...form.elements].filter((control) => control.matches(':invalid'))).toHaveLength(3)
+				wizard.show(requireValue(root.querySelector<HTMLFieldSetElement>('[name="review"]')))
+				expect(root.querySelector('[role="status"]')?.textContent).toBe(
+					'Route: 1 field needs attention.',
+				)
+				expect(document.activeElement).toBe(input)
+				expect(wizard.step.classList.contains('was-validated')).toBe(kind === 'bare')
+			} finally {
+				wizard.destroy()
+				combobox.destroy()
+				adapter?.destroy()
+				model.destroy()
+				root.remove()
+			}
+		},
+	)
 
 	it('takes every sentence and the word of a finished marker from describe', () => {
 		const root = render(FIXTURE)

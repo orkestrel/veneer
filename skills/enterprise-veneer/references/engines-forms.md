@@ -444,5 +444,6 @@ Rules:
 
 - Put the submit button in the last step: Enter in an earlier step moves forward through it. Send the form from its own `submit` event, which fires after every step passes. After that button, add one with `formnovalidate` to save an unfinished form.
 - Fill a review step on `change.vn.wizard`, and call `show(step)` from its Edit buttons. Read `event.detail.to.name`.
+- Name each step unlike every field, as `step-cost` beside the field `cost`: `form.elements` reads both names.
 - To take the messages from § VeneerForm, add `data-vn-form` to the same form and leave out each `invalid-feedback`.
 - Phone: hide the markers under `md`, and keep the status line: `screen.md` § Mark the current step.

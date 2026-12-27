@@ -24,6 +24,8 @@ Which step `VeneerWizard` shows after each press and call, which events it repor
 | reports | outcome   | the events in order: move, one for each proposal, and change                                                                                                                            |
 | field   | condition | bound where a live `VeneerForm` holds a document that declares the refused field, or native                                                                                             |
 | marks   | outcome   | the field where it carries `is-invalid`, or the step where it carries `was-validated`                                                                                                   |
+| kind    | condition | what the refused step holds: a text field, a set of radios, or a combobox, whose text field and select the check both refuse                                                            |
+| count   | outcome   | the number of refused fields the status line says                                                                                                                                       |
 | place   | condition | whether a marker stands before the current step, at it, or after it                                                                                                                     |
 | button  | outcome   | open, or held where the button of the marker is disabled                                                                                                                                |
 | holds   | outcome   | the word Completed in the button, `aria-current="step"` on the marker as current, or nothing                                                                                            |
@@ -70,6 +72,14 @@ Which step `VeneerWizard` shows after each press and call, which events it repor
 | --------- | ------ | --------- | ---------------------------------------------------------------------- | ----- | ----- |
 | wizard-22 | bound  | the field | The form document marks its own field and shows its own feedback.      | holds |       |
 | wizard-23 | native | the step  | Bootstrap marks each field of a step that carries its validated class. | holds |       |
+
+## Counts
+
+| id        | kind     | count | why                                                            | state | today |
+| --------- | -------- | ----- | -------------------------------------------------------------- | ----- | ----- |
+| wizard-27 | text     | one   | One control is one field.                                      | holds |       |
+| wizard-28 | radios   | one   | A set of radios is one choice.                                 | holds |       |
+| wizard-29 | combobox | one   | The reader sees one field, though the form holds two controls. | holds |       |
 
 ## Markers
 

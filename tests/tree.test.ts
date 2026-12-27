@@ -3189,12 +3189,13 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		).toContain('conflict')
 	})
 
-	it('proves wizard.md moves, jumps, handlers, refusals, markers, and planted faults', () => {
+	it('proves wizard.md moves, jumps, handlers, refusals, counts, markers, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'wizard')
 		const moves = filterMatrixRows(matrix, (row) => row.section === 'Moves')
 		const jumps = filterMatrixRows(matrix, (row) => row.section === 'Jumps')
 		const handlers = filterMatrixRows(matrix, (row) => row.section === 'Handlers of move')
 		const refusals = filterMatrixRows(matrix, (row) => row.section === 'Refusals')
+		const counts = filterMatrixRows(matrix, (row) => row.section === 'Counts')
 		const markers = filterMatrixRows(matrix, (row) => row.section === 'Markers')
 		const presses = buildMatrixSubjects({
 			from: ['first', 'middle', 'last', 'destroyed'],
@@ -3209,6 +3210,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		})
 		const answers = buildMatrixSubjects({ handler: ['prevents', 'shows', 'destroys'] })
 		const fields = buildMatrixSubjects({ field: ['bound', 'native'] })
+		const kinds = buildMatrixSubjects({ kind: ['text', 'radios', 'combobox'] })
 		const places = buildMatrixSubjects({ place: ['before', 'at', 'after'] })
 		for (const key of ['to', 'emits']) {
 			expect(scanMatrixSilent(moves, presses, key)).toStrictEqual([])
@@ -3217,13 +3219,16 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		for (const key of ['shows', 'reports'])
 			expect(scanMatrixSilent(handlers, answers, key)).toStrictEqual([])
 		expect(scanMatrixSilent(refusals, fields, 'marks')).toStrictEqual([])
+		expect(scanMatrixSilent(counts, kinds, 'count')).toStrictEqual([])
 		for (const key of ['button', 'holds'])
 			expect(scanMatrixSilent(markers, places, key)).toStrictEqual([])
 		expect(scanMatrixIdle(moves, presses)).toStrictEqual([])
 		expect(scanMatrixIdle(jumps, calls)).toStrictEqual([])
 		expect(scanMatrixIdle(handlers, answers)).toStrictEqual([])
 		expect(scanMatrixIdle(refusals, fields)).toStrictEqual([])
+		expect(scanMatrixIdle(counts, kinds)).toStrictEqual([])
 		expect(scanMatrixIdle(markers, places)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(counts, 'wizard-29'), kinds, 'count')).toHaveLength(1)
 		expect(scanMatrixSilent(dropMatrixRow(moves, 'wizard-1'), presses, 'to')).toHaveLength(2)
 		expect(scanMatrixSilent(dropMatrixRow(jumps, 'wizard-18'), calls, 'emits')).toHaveLength(2)
 		expect(scanMatrixSilent(dropMatrixRow(markers, 'wizard-26'), places, 'button')).toHaveLength(1)

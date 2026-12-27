@@ -165,7 +165,8 @@ export class VeneerWizard implements VeneerWizardInterface {
 		})
 	}
 
-	// Reads the fields of a step that its check refuses, a set of radios as its first one.
+	// Reads the fields of a step that its check refuses, a set of radios as its first one and a combobox
+	// as its select, because the select carries the name.
 	#refused(step: HTMLFieldSetElement): readonly FormControl[] {
 		return [...this.#element.elements]
 			.filter(isFormControl)
@@ -178,6 +179,14 @@ export class VeneerWizard implements VeneerWizardInterface {
 					controls.findIndex(({ name, type }) => type === 'radio' && name === control.name) ===
 						index,
 			)
+			.filter((control, _index, controls) => {
+				const host = control.closest(`[${ATTRIBUTE_NAMES.veneer.combobox.host}]`)
+				return (
+					host === null ||
+					control.localName === 'select' ||
+					!controls.some((other) => other.localName === 'select' && host.contains(other))
+				)
+			})
 	}
 
 	// Marks the refused fields of the step that shows, says their count, and focuses the first.

@@ -3948,11 +3948,11 @@ whole form one time, from the last step. The following form asks for a parcel an
 
 The following table lists the parts of the form. Only the steps are required.
 
-| Attribute                | Part                                                                                                                                          |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-vn-wizard-step`    | A `fieldset` whose `legend` names the step. The engine writes `hidden` on each step but the one that shows.                                   |
-| `data-vn-wizard-markers` | A list with one item for each step and one `button` in each item. The engine writes `aria-current="step"` on the item of the step that shows. |
-| `data-vn-wizard-status`  | The element whose text says the step, or the count of refused fields. Give it `role="status"`.                                                |
+| Attribute                | Part                                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `data-vn-wizard-step`    | A `fieldset` whose `legend` names the step. The engine writes `hidden` on each step but the one that shows.                                      |
+| `data-vn-wizard-markers` | A list with one item for each step and one `button` in each item. The engine writes `aria-current="step"` on the item of the step that shows.    |
+| `data-vn-wizard-status`  | The element whose text says the step, or the count of refused fields. A set of radios and a combobox count as one each. Give it `role="status"`. |
 
 A form without a step, a step that is no `fieldset` or holds no `legend`, and a list whose items or buttons
 differ in number from the steps are refused with `WIZARD_ANATOMY`. Without a script every step shows, and the
@@ -3993,9 +3993,9 @@ A review is a step of the page: fill it from a `change` handler, and call `show(
 The engine stores no answers, so a reload starts the form again. `destroy()` shows every step, returns the
 authored markup, and leaves the answers in their fields.
 
-`tests/fixtures/matrices/wizard.md` rules every move, jump, refusal, and marker. The
+`tests/fixtures/matrices/wizard.md` rules every move, jump, refusal, count, and marker. The
 `shows the step, and reports the events, that wizard.md rules for each press, jump, and move handler` and
-`marks a refused field, and opens and names each marker, as wizard.md rules` cases prove the engine against it.
+`marks a refused field, counts each kind of field, and opens and names each marker, as wizard.md rules` cases prove the engine against it.
 The [wizard proofs](../tests/src/browser/VeneerWizard.test.ts) cover the focus, the keys, the words, a live
 form document, and teardown.
 

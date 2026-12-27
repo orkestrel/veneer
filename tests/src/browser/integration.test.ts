@@ -2138,6 +2138,21 @@ const CALENDAR_MOVES: Readonly<
 	},
 }
 
+const WIZARD_KINDS: ReadonlyArray<readonly [kind: string, markup: string]> = [
+	['text', '<input name="city" aria-label="City" required>'],
+	[
+		'radios',
+		'<input type="radio" name="slot" value="a" aria-label="Morning" required><input type="radio" name="slot" value="b" aria-label="Evening" required>',
+	],
+	[
+		'combobox',
+		`<div data-vn-combobox>
+			<select name="port" aria-label="Port" required><option value=""></option><option value="OSL">Oslo</option></select>
+			<input type="text" aria-label="Port" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="wizard-ports" autocomplete="off" hidden>
+			<div popover="manual"><div id="wizard-ports" role="listbox" aria-label="Ports"></div><p data-vn-empty hidden>None</p></div>
+		</div>`,
+	],
+]
 const WIZARD_MARKUP = `
 	<form id="wizard-form">
 		<ol data-vn-wizard-markers><li><button type="button">First</button></li><li><button type="button">Middle</button></li><li><button type="button">Last</button></li></ol>
@@ -10084,7 +10099,7 @@ describe('decision matrix parity', () => {
 		).not.toStrictEqual([])
 	})
 
-	it('marks a refused field, and opens and names each marker, as wizard.md rules', () => {
+	it('marks a refused field, counts each kind of field, and opens and names each marker, as wizard.md rules', async () => {
 		const matrix = parseMatrix('wizard', wizardMatrix)
 		const refusals = buildMatrixSubjects({ field: ['bound', 'native'] }).map(
 			(subject): MatrixCase => {
@@ -10123,6 +10138,34 @@ describe('decision matrix parity', () => {
 				}
 			},
 		)
+		const counts: MatrixCase[] = []
+		for (const [kind, markup] of WIZARD_KINDS) {
+			const root = render(
+				`<form><p data-vn-wizard-status></p><fieldset data-vn-wizard-step><legend>Route</legend>${markup}</fieldset><fieldset data-vn-wizard-step><legend>Review</legend></fieldset></form>`,
+			)
+			const form = requireValue(root.querySelector('form'))
+			const comboboxes = [...root.querySelectorAll<HTMLElement>('[data-vn-combobox]')].map((host) =>
+				createVeneerCombobox(host),
+			)
+			for (const { input } of comboboxes) {
+				input.focus()
+				await userEvent.keyboard('Ri{Escape}{Tab}')
+			}
+			const wizard = createVeneerWizard(form, {
+				describe: ({ count }) => (count === 1 ? 'one' : String(count)),
+			})
+			try {
+				wizard.show(requireValue(form.querySelectorAll('fieldset')[1]))
+				counts.push({
+					subject: { kind },
+					observed: { count: requireValue(form.querySelector('p')).textContent },
+				})
+			} finally {
+				wizard.destroy()
+				for (const combobox of comboboxes) combobox.destroy()
+				root.remove()
+			}
+		}
 		const root = render(WIZARD_MARKUP)
 		const form = requireValue(root.querySelector('form'))
 		const wizard = createVeneerWizard(form)
@@ -10148,6 +10191,10 @@ describe('decision matrix parity', () => {
 			...scanMatrixCases(
 				filterMatrixRows(matrix, (row) => row.section === 'Refusals'),
 				refusals,
+			),
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Counts'),
+				counts,
 			),
 			...scanMatrixCases(
 				filterMatrixRows(matrix, (row) => row.section === 'Markers'),
