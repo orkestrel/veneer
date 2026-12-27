@@ -2,27 +2,27 @@
 
 ## Write copy
 
-- Word a button by `screen.md` § Write a button: a verb, as in `Save`, or the part that opens, as in `Filters`.
+- Word a button as a verb, `Save`, or as the part that it opens, `Filters`: `screen.md` § Write a button.
 - Write a caption, a lead, or a help line as one short sentence of plain words. Leave it out where the part speaks for itself.
 - Write the reader's words. Refuse the name of an engine, a class, or a code.
 - Write the noun beside each count, and the singular for one: `1 shipment`, `3 shipments`.
 - End the label of a required field with `(required)`.
-- On a page that failed, write what happened in the `h1`, the next step in one sentence, and one `btn btn-primary` that leads out. Put the code last, with a `Copy` button.
+- On a page that failed, write what happened in the `h1`, the next step in one sentence, and one `btn btn-primary` that leads out. Put the code last, with the copy button of `screen.md` § Build the frame.
 
 ## Report a result
 
-| Result                                      | Take                                                                                                       |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| A button changed one thing                  | An `output` in the row of the button: `screen.md` § Report without a jump                                  |
-| A filter, a sort, or a bulk action ran      | One `role="status"` line in the region that changed                                                        |
-| The line must stand out                     | `rounded px-2 py-2 bg-KEY-subtle text-KEY-emphasis` on the line, with a glyph before the words             |
-| A value was copied                          | The button itself: `engines-platform.md` § VeneerCopier                                                    |
-| The part that held the button left the page | A toast: `engines-components.md` § VeneerToaster                                                           |
-| The reader can take the change back         | A toast with an `Undo` button beside the words                                                             |
-| Work runs                                   | `aria-busy="true"` and a `spinner-border spinner-border-sm` in the button; what runs, in the `status` line |
-| A field was refused                         | The words under the field: § Save a form                                                                   |
-| An action failed, and the reader must act   | `alert alert-danger` with `role="alert"`, a glyph, and the button that recovers, where the work stopped    |
-| No row matches                              | In the place of the rows: an `h2 class="h6"`, one sentence, and a `Clear` button                           |
+| Result                                      | Take                                                                                                           |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| A button changed one thing                  | An `output` in the row of the button: `screen.md` § Report without a jump                                      |
+| A filter, a sort, or a bulk action ran      | One `role="status"` line in the region that changed                                                            |
+| The line must stand out                     | `rounded px-2 py-2 bg-KEY-subtle text-KEY-emphasis` on the line while it speaks, with a glyph before the words |
+| A value was copied                          | The button itself: `engines-platform.md` § VeneerCopier                                                        |
+| The part that held the button left the page | A toast: `engines-components.md` § VeneerToaster                                                               |
+| The reader can take the change back         | A toast with an `Undo` button beside the words                                                                 |
+| Work runs                                   | `aria-busy="true"` and a `spinner-border spinner-border-sm` in the button; what runs, in the `status` line     |
+| A field was refused                         | The words under the field: § Save a form                                                                       |
+| An action failed, and the reader must act   | `alert alert-danger` with `role="alert"`, a glyph, and the button that recovers, where the work stopped        |
+| No row matches                              | In the place of the rows: an `h2 class="h6"`, one sentence, and a `Clear` button                               |
 
 - Report each result in one place.
 - Keep the `output` and the `status` line in the page from the start, and change their words alone.
@@ -72,7 +72,7 @@
 
 ```html
 <form class="card" aria-label="Rates">
-	<div class="table-responsive svh-lg-50">
+	<div class="table-responsive max-svh-lg-50">
 		<table class="table align-middle mb-0" data-vn-table aria-label="Rates">
 			<thead class="text-nowrap">
 				<tr>
@@ -89,9 +89,13 @@
 			<input class="form-control form-control-flush" type="number" step="any" autocomplete="off" />
 		</td>
 	</template>
-	<div class="card-footer">
+	<div class="card-footer d-flex align-items-center gap-2">
 		<button type="submit" class="btn btn-primary">Save</button>
 		<button type="reset" class="btn btn-body">Discard</button>
+		<output
+			class="d-flex align-items-center flex-grow-1 min-w-0 min-lh-2 small"
+			aria-label="Save result"
+		></output>
 	</div>
 </form>
 ```
@@ -158,9 +162,8 @@ export function bindRates(
 | Screen                   | Parts                                                                                                                                                                                                                                | Rule                                                                                                                                                                                             |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Board of cards in stages | A `card` for each stage; `createVeneerDrag` on its list, with `drag-primary`; a `Move` `dropdown` on each item, with the commands of the engine; `modal` for the fields                                                              | Stack the stages, `col-12 col-lg-4`, and give each list a `data-vn-hint` for the time it is empty                                                                                                |
-| Settings                 | One `card`; a section with a `border-bottom` for each group: its name in `col-lg-4`, its fields in `col-lg-8`; `createVeneerForm`; `card-footer`                                                                                     | Let the name of a group stand over its fields, and stack `Save` over `Discard` by `d-grid gap-2 d-sm-flex`                                                                                       |
+| Settings                 | One `card`; a section with a `border-bottom` for each group: its name in `col-lg-4`, its fields in `col-lg-8`; `createVeneerForm`; `card-footer`                                                                                     | Save all the groups by one `card-footer`                                                                                                                                                         |
 | Records                  | A search and a filter with `Clear`; a strip in `border rounded-3 bg-body` with `data-table-page`, the count, and the bulk buttons; `createVeneerTable`; `createVeneerResizer`; `pagination`                                          | Scroll the table alone sideways: `text-nowrap` on its cells, and show a line of `small text-body-secondary` over it, `Swipe for more columns.`, while its `scrollWidth` passes its `clientWidth` |
-| Prices                   | A search; the form of § Edit rows in place; `pagination` in that form                                                                                                                                                                | Write `d-flex flex-column flex-sm-row-reverse gap-2` on the `card-footer`, with the `status` line last                                                                                           |
 | Files                    | A `card` as the host of `createVeneerIntake`; `drop-zone` around the input; `createVeneerSplitter` over the list and the details; `active` on the open file                                                                          | Stack the list over the details by `screen.md` § Stack on a phone                                                                                                                                |
 | Workspace of documents   | A list with a search; one draft under `createVeneerForm`; a `modal` for a name; `createVeneerConfirm` on `Remove`                                                                                                                    | Put the list before the draft, each at its own height                                                                                                                                            |
 | Mail                     | Folders in `offcanvas-lg offcanvas-start`; the list; the reader in `offcanvas-lg offcanvas-end`; a `modal` with `createVeneerTagger` for a message; `createVeneerToaster` with `Undo`                                                | Keep the list in the page, open the reader over it, and return the focus to the message                                                                                                          |
@@ -169,7 +172,6 @@ export function bindRates(
 | Sign in                  | One `card` with `nav-tabs` and `tab-content level`; `createVeneerForm` on each form; `createVeneerPassword`; a `modal` over the page when a session ends                                                                             | Hide the text of the panel beside the form, `d-none d-lg-block`, and stretch the main button by `d-grid`                                                                                         |
 | Article                  | `mw-measure` on the text; a `list-group` of its parts in `sticky-lg-below`, under `createBootstrapScrollspy(article, { target: list, edges: true })`; a Popover for a note; `command="--copy"`; `command="--fullscreen"` on a figure | Write the parts as links over the text, `d-lg-none`, and scroll code and tables in their own region                                                                                              |
 
-- Lay out each window, drawer, and bar by `layout.md`.
 - Write `btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none` on a sort button, with `text-start`, or with `text-end` over a column of figures.
 - Write `position-relative` on a `table-responsive` whose table holds a `visually-hidden` label.
 - Put a check box on `bg-body`, and refuse `bg-body-tertiary` under it.
@@ -205,7 +207,7 @@ export function choosePack(button: HTMLButtonElement, on: boolean): boolean {
 
 - Take `engines-lists.md` § VeneerPalette, with `data-vn-key="k"`.
 - Build its options from the list that draws the visible navigation. Refuse a place that Go to alone reaches.
-- Open it from a `Go to` button in the header, `d-none d-md-inline-flex`, and keep the menu for a narrow screen.
+- Open it from a search icon alone in the header, named `Go to`, `d-none d-md-inline-flex`. Keep the menu for a narrow screen.
 - Write the `Recent` group first, then one group for each group of the navigation, in the same order. Label a group by `engines-lists.md` § VeneerListbox.
 - Write each place as `a class="dropdown-item text-wrap ps-4"` with `role="option"`, its title alone, and no icon.
 - Word the count by `describe`: `1 matching page`, `4 matching pages`, `No matching pages`.
