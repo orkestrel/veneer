@@ -60,7 +60,8 @@ import {
 	Wizard,
 	createRemotePlugin,
 } from './sections/index.js'
-import type { BootstrapCarouselInterface } from '@src/browser'
+import type { Owner } from './types.js'
+import type { BootstrapCarouselInterface, PluginInterface } from '@src/browser'
 import {
 	createVeneer,
 	createVeneerConfirmPlugin,
@@ -97,10 +98,18 @@ import {
 	createVeneerIntakePlugin,
 	createVeneerSplitterPlugin,
 } from '@src/browser'
-import { ATTRIBUTE_NAMES, TOKEN_NAMES } from '@src/core'
-import { SPECIMENS } from './constants.js'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, TOKEN_NAMES } from '@src/core'
+import { FRAGMENTS, OWNERSHIP, SECTIONS, SPECIMENS } from './constants.js'
+import { createScreen } from './factories.js'
 import { Playground } from './Playground.js'
-import { buildElement, collectNames, describeColor } from './helpers.js'
+import {
+	buildElement,
+	collectFamilies,
+	collectNames,
+	describeColor,
+	inferSection,
+	scanFragments,
+} from './helpers.js'
 
 /** Composes the retained reference specimens through their production controllers. */
 export class Reference {
@@ -169,27 +178,65 @@ export class Reference {
 	readonly #root: HTMLElement
 	readonly #cycling = new Set<BootstrapCarouselInterface>()
 	readonly #absent = new WeakMap<HTMLElement, string>()
-	readonly #playground: Playground
+	readonly #plugins: readonly PluginInterface[] = [
+		...createBootstrapPlugins(),
+		createBootstrapTooltipPlugin({ boot: true }),
+		createBootstrapPopoverPlugin({ boot: true }),
+		createVeneerCopierPlugin(),
+		createRemotePlugin(),
+		createVeneerAutocompletePlugin(),
+		createVeneerComboboxPlugin(),
+		createVeneerTaggerPlugin(),
+		createVeneerPalettePlugin(),
+		createVeneerMenuPlugin(),
+		createVeneerDragPlugin(),
+		createVeneerFollowPlugin(),
+		createVeneerToasterPlugin(),
+		createVeneerFullscreenPlugin(),
+		createVeneerTimePlugin(),
+		createVeneerTimerPlugin(),
+		createVeneerPasswordPlugin(),
+		createVeneerCalendarPlugin(),
+		createVeneerWizardPlugin(),
+		createVeneerPlayerPlugin(),
+		createVeneerPopoutPlugin(),
+		createVeneerRovePlugin(),
+		createVeneerOverflowPlugin(),
+		createVeneerWakePlugin(),
+		createVeneerTreePlugin(),
+		createVeneerSplitterPlugin(),
+		createVeneerIntakePlugin(),
+		createVeneerAttachPlugin(),
+	]
+	// The page creates these two by itself, with words of its own, so its scopes leave them out.
+	readonly #playground = new Playground({
+		plugins: [...this.#plugins, createVeneerConfirmPlugin(), createVeneerResizerPlugin()],
+	})
+	// Holds each screen that stands empty until `mount` fills it, under the id of its section.
+	readonly #screens: ReadonlyMap<string, HTMLElement>
+	// The first call of `mount` that needs one of these builds it, so an opening page pays for neither.
+	#families: ReadonlyMap<Owner, readonly string[]> | undefined
+	#index: ReadonlyMap<string, string> | undefined
 
-	/** Binds the reference within its owned page scope.
+	/** Binds the reference within its owned page scope and leaves each empty screen to `mount`.
 	 * @param root - The mounted showcase page.
 	 */
 	constructor(root: HTMLElement) {
 		this.#root = root
-		const document = root.ownerDocument
-		const lifetime = this.#lifetime
-		for (const section of root.querySelectorAll<HTMLElement>('#tokens')) this.#catalog(section)
-		this.#read(root)
+		const { signal } = this.#lifetime
+		this.#screens = new Map(
+			Array.from(
+				root.querySelectorAll<HTMLElement>('[data-workbench-screen]:empty'),
+				(screen): [string, HTMLElement] => [screen.dataset.workbenchScreen ?? '', screen],
+			),
+		)
 		// A color mode or a pack changes what every reading resolves, so each change rereads them.
 		const modes = new MutationObserver(() => this.#read(root))
-		modes.observe(document.documentElement, {
+		modes.observe(root.ownerDocument.documentElement, {
 			attributes: true,
 			attributeFilter: ['data-bs-theme', ATTRIBUTE_NAMES.veneer.theme],
 		})
-		lifetime.signal.addEventListener('abort', () => modes.disconnect(), { once: true })
-		// The boundary reading follows a check.
-		for (const section of root.querySelectorAll<HTMLElement>('#contrast'))
-			section.addEventListener('change', () => this.#read(section), { signal: lifetime.signal })
+		signal.addEventListener('abort', () => modes.disconnect(), { once: true })
 		// The engine writes no focus when an alert leaves, so the figure takes the focus that the alert held.
 		root.addEventListener(
 			BOOTSTRAP_ALERT_EVENTS.close,
@@ -198,66 +245,51 @@ export class Reference {
 				if (target.contains(root.ownerDocument.activeElement))
 					target.closest('figure')?.focus({ preventScroll: true })
 			},
-			{ signal: lifetime.signal },
+			{ signal },
 		)
-		const plugins = [
-			...createBootstrapPlugins(),
-			createBootstrapTooltipPlugin({ boot: true }),
-			createBootstrapPopoverPlugin({ boot: true }),
-			createVeneerCopierPlugin(),
-			createRemotePlugin(),
-			createVeneerAutocompletePlugin(),
-			createVeneerComboboxPlugin(),
-			createVeneerTaggerPlugin(),
-			createVeneerPalettePlugin(),
-			createVeneerMenuPlugin(),
-			createVeneerDragPlugin(),
-			createVeneerFollowPlugin(),
-			createVeneerToasterPlugin(),
-			createVeneerFullscreenPlugin(),
-			createVeneerTimePlugin(),
-			createVeneerTimerPlugin(),
-			createVeneerPasswordPlugin(),
-			createVeneerCalendarPlugin(),
-			createVeneerWizardPlugin(),
-			createVeneerPlayerPlugin(),
-			createVeneerPopoutPlugin(),
-			createVeneerRovePlugin(),
-			createVeneerOverflowPlugin(),
-			createVeneerWakePlugin(),
-			createVeneerTreePlugin(),
-			createVeneerSplitterPlugin(),
-			createVeneerIntakePlugin(),
-			createVeneerAttachPlugin(),
-		]
-		createVeneer(root, { plugins })
-		// The page creates these two by itself, with words of its own, so its scope leaves them out.
-		this.#playground = new Playground({
-			plugins: [...plugins, createVeneerConfirmPlugin(), createVeneerResizerPlugin()],
-		})
-		for (const [name, selector] of SPECIMENS)
-			for (const host of root.querySelectorAll<HTMLElement>(selector)) {
-				const specimen = new Reference.#types[name](host)
-				lifetime.signal.addEventListener('abort', () => specimen.destroy(), { once: true })
-			}
-		lifetime.signal.addEventListener('abort', () => createVeneer(root).destroy(), {
-			once: true,
-		})
+		this.#start(root, signal)
 		window.addEventListener(
 			'pagehide',
 			(event) => {
-				if (!event.persisted) lifetime.abort()
+				if (!event.persisted) this.#lifetime.abort()
 			},
-			{ signal: lifetime.signal },
+			{ signal },
 		)
-		const registry = new VeneerRegistry(document)
-		for (const element of root.querySelectorAll<HTMLElement>('.carousel')) {
-			const carousel = registry.component(createBootstrapCarouselPlugin(), element)
-			if (carousel?.cycling && element.closest('[hidden]') !== null) {
-				this.#cycling.add(carousel)
-				carousel.pause()
-			}
+	}
+
+	/** Fills the empty screen that holds an id and starts its specimens, in one synchronous step.
+	 * @remarks
+	 * A filled screen stays until `destroy`, so it keeps its state through every later departure.
+	 * @param id - The id of a section, or of any element of its screen.
+	 * @returns True if the call filled a screen; false when the id stands in the page already, when no
+	 * section holds it, or after teardown.
+	 * @throws What a specimen throws while it starts. The screen is empty again, so a later call tries anew.
+	 */
+	mount(id: string): boolean {
+		if (this.#lifetime.signal.aborted) return false
+		if (this.#root.querySelector(`#${CSS.escape(id)}`) !== null) return false
+		const section =
+			SECTIONS.find((entry) => entry.id === id) ??
+			inferSection(id, (this.#index ??= scanFragments(FRAGMENTS)), SECTIONS)
+		const screen = this.#screens.get(section?.id ?? '')
+		if (section === undefined || screen === undefined || screen.hasChildNodes()) return false
+		// The reference shows Veneer's own utilities beside Bootstrap's classes; Veneer's component
+		// names repeat Bootstrap names the Bootstrap registry already routes.
+		this.#families ??= collectFamilies(
+			[...collectNames(CLASS_NAMES.bootstrap), ...collectNames(CLASS_NAMES.veneer.utilities)],
+			OWNERSHIP,
+		)
+		const lifetime = new AbortController()
+		try {
+			screen.append(createScreen(screen.ownerDocument, section, this.#families))
+			this.#start(screen, lifetime.signal)
+		} catch (error) {
+			lifetime.abort()
+			screen.replaceChildren()
+			throw error
 		}
+		this.#lifetime.signal.addEventListener('abort', () => lifetime.abort(), { once: true })
+		return true
 	}
 
 	/** Refreshes visibility-sensitive engines for example, page, and reference destinations.
@@ -322,6 +354,34 @@ export class Reference {
 		this.#cycling.clear()
 	}
 
+	// Starts the readings, the scope, and the specimens of the page or of one screen. The signal ends
+	// the specimens first and the scope after them.
+	#start(root: HTMLElement, signal: AbortSignal): void {
+		for (const section of root.querySelectorAll<HTMLElement>('#tokens')) this.#catalog(section)
+		this.#read(root)
+		// The boundary reading follows a check.
+		for (const section of root.querySelectorAll<HTMLElement>('#contrast'))
+			section.addEventListener('change', () => this.#read(section), { signal })
+		const scope = createVeneer(root, { plugins: this.#plugins })
+		try {
+			for (const [name, selector] of SPECIMENS)
+				for (const host of root.querySelectorAll<HTMLElement>(selector)) {
+					const specimen = new Reference.#types[name](host)
+					signal.addEventListener('abort', () => specimen.destroy(), { once: true })
+				}
+		} finally {
+			signal.addEventListener('abort', () => scope.destroy(), { once: true })
+		}
+		const registry = new VeneerRegistry(root.ownerDocument)
+		for (const element of root.querySelectorAll<HTMLElement>('.carousel')) {
+			const carousel = registry.component(createBootstrapCarouselPlugin(), element)
+			if (carousel?.cycling && element.closest('[hidden]') !== null) {
+				this.#cycling.add(carousel)
+				carousel.pause()
+			}
+		}
+	}
+
 	// Lists each Veneer token in its component's figure with the first styles rule that declares it,
 	// and marks its resolved cell to read the token on the first element that rule matches.
 	#catalog(section: HTMLElement): void {
@@ -381,25 +441,30 @@ export class Reference {
 	}
 
 	// Writes each reading's resolved value: the property named by `data-workbench-read` on the first
-	// element `data-workbench-probe` matches in the reading's section, on the root, in the page, or in
-	// the document, or on the reading itself. A color prints as hex, and a reading with no value keeps the text it was
-	// authored with.
+	// element `data-workbench-probe` matches in the reading's section, on the root element, or in the
+	// page outside every other screen that `mount` fills, or on the reading itself. So a reading holds
+	// one value whichever screens stand filled. A color prints as hex, and a reading with no value keeps
+	// the text it was authored with.
 	#read(scope: ParentNode): void {
 		const document = this.#root.ownerDocument
 		for (const reading of scope.querySelectorAll<HTMLElement>('[data-workbench-read]')) {
 			const absent = this.#absent.get(reading) ?? reading.textContent
 			this.#absent.set(reading, absent)
 			const selector = reading.dataset.workbenchProbe
+			const screen = reading.closest('[data-workbench-screen]')
 			const probe =
 				selector === undefined
 					? reading
 					: (reading.closest('section')?.querySelector(selector) ??
 						(document.documentElement.matches(selector)
 							? document.documentElement
-							: this.#root.querySelector(selector)) ??
-						document.querySelector(selector))
+							: [...this.#root.querySelectorAll(selector)].find((element) => {
+									const holder = element.closest<HTMLElement>('[data-workbench-screen]')
+									const name = holder?.dataset.workbenchScreen ?? ''
+									return holder === screen || !this.#screens.has(name)
+								})))
 			const value =
-				probe === null
+				probe === undefined
 					? ''
 					: getComputedStyle(probe)
 							.getPropertyValue(reading.dataset.workbenchRead ?? '')

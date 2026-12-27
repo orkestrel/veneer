@@ -9,6 +9,7 @@ import type {
 	Owner,
 	Pack,
 	PriceCell,
+	Section,
 	SettingsPane,
 	SettingsState,
 	SpecimenTone,
@@ -1139,6 +1140,60 @@ export function resolveFigureId(root: Element, id: string): string {
 	return root.querySelector(`#${CSS.escape(id)}`) === null
 		? id
 		: resolveFigureId(root, `${id}-figure`)
+}
+
+/**
+ * Maps each id that the fragments author to the section whose fragment holds it.
+ *
+ * @param fragments - The markup of each fragment, under the id of its section.
+ * @returns The section id under each authored element id. The first fragment that holds an id owns it.
+ *
+ * @example
+ * ```ts
+ * scanFragments({ badge: '<span id="badge-count">4</span>' }).get('badge-count') // 'badge'
+ * ```
+ */
+export function scanFragments(
+	fragments: Readonly<Record<string, string>>,
+): ReadonlyMap<string, string> {
+	return new Map(
+		Object.entries(fragments)
+			.flatMap(([section, markup]) =>
+				Array.from(
+					markup.matchAll(/<[a-z][^<>]*?\sid="([^"]+)"/gu),
+					([, id = '']): [string, string] => [id, section],
+				),
+			)
+			.toReversed(),
+	)
+}
+
+/**
+ * Infers the section whose screen holds an id, before that screen is built.
+ *
+ * @param id - The id a hash names.
+ * @param index - The section id under each authored id, as `scanFragments` returns it.
+ * @param sections - The sections to choose from.
+ * @returns The section that the id names, or whose fragment authors it or the id with `-title` after
+ * it. Any other id drops its last hyphenated part until one of these answers, because `createSection`
+ * names a figure after its title and extends the id of a section or a figure with a hyphen.
+ * `undefined` when none ever answers.
+ *
+ * @example
+ * ```ts
+ * inferSection('spacing-tab-top', new Map(), SECTIONS)?.id // 'spacing'
+ * ```
+ */
+export function inferSection(
+	id: string,
+	index: ReadonlyMap<string, string>,
+	sections: readonly Section[],
+): Section | undefined {
+	const name = index.get(id) ?? index.get(`${id}-title`)
+	const owner =
+		sections.find((section) => section.id === id) ?? sections.find((section) => section.id === name)
+	const end = id.lastIndexOf('-')
+	return owner ?? (end === -1 ? undefined : inferSection(id.slice(0, end), index, sections))
 }
 
 /**

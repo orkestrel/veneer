@@ -826,6 +826,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'intake',
 	'listbox',
 	'menu',
+	'mount',
 	'overflow',
 	'palette',
 	'password',

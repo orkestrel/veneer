@@ -1,4 +1,6 @@
+import type { MatrixCase } from '@orkestrel/test'
 import derived from '../../fixtures/styles/one-half.json'
+import mountMatrix from '../../fixtures/matrices/mount.md?raw'
 import * as browser from '@src/browser'
 import {
 	createVeneerTime,
@@ -7,8 +9,22 @@ import {
 	createVeneerFullscreen,
 	createVeneerSplitter,
 	Veneer,
+	VeneerRegistry,
+	createBootstrapCarouselPlugin,
+	createBootstrapModalPlugin,
+	createVeneerSplitterPlugin,
+	BOOTSTRAP_MODAL_EVENTS,
 } from '@src/browser'
-import { requireValue, waitForCondition } from '@orkestrel/test'
+import {
+	buildMatrixSubjects,
+	createRecorder,
+	filterMatrixRows,
+	parseMatrix,
+	replaceMatrixOutcome,
+	requireValue,
+	scanMatrixCases,
+	waitForCondition,
+} from '@orkestrel/test'
 import {
 	adoptSheet,
 	clickAccessible,
@@ -27,12 +43,24 @@ import {
 	tapTouch,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES, TOKEN_NAMES } from '@src/core'
-import { isObject, isString } from '@orkestrel/contract'
+import { attempt, isObject, isString } from '@orkestrel/contract'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { EVENT_ROWS, PACK_STORAGE } from '../../../app/browser/constants.js'
-import { createShell } from '../../../app/browser/factories.js'
-import { collectNames, describeColor } from '../../../app/browser/helpers.js'
+import {
+	EVENT_ROWS,
+	FRAGMENTS,
+	OWNERSHIP,
+	PACK_STORAGE,
+	SECTIONS,
+} from '../../../app/browser/constants.js'
+import { createScreen, createShell } from '../../../app/browser/factories.js'
+import {
+	collectFamilies,
+	collectNames,
+	describeColor,
+	inferSection,
+	scanFragments,
+} from '../../../app/browser/helpers.js'
 import { Reference } from '../../../app/browser/Reference.js'
 import tokens from '../../../app/browser/sections/tokens.html?raw'
 import tree from '../../../app/browser/sections/tree.html?raw'
@@ -61,6 +89,33 @@ import {
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
+// One address of each kind, each on a screen of its own, so a first pass meets every screen empty.
+const MOUNT_ADDRESSES = [
+	{ hash: 'section', id: 'badge', owner: 'badge' },
+	{ hash: 'authored', id: 'splitter-horizontal-host', owner: 'splitter' },
+	{ hash: 'generated', id: 'sequence-timeline', owner: 'steps-timeline' },
+	{ hash: 'generated', id: 'spacing-tab-gap', owner: 'spacing' },
+	{ hash: 'stale', id: 'accordion-nothing', owner: 'accordion' },
+	{ hash: 'unknown', id: 'nowhere', owner: 'nowhere' },
+] as const
+const FILLED_SCREENS = '[data-workbench-screen]:not(:empty)'
+const SHOWN_SCREEN = '[data-workbench-screen]:not([hidden])'
+const MOUNT_STATES: Readonly<Record<string, (reference: Reference) => unknown>> = {
+	empty: () => undefined,
+	filled: (reference) => reference.mount('charts'),
+	ended: (reference) => reference.destroy(),
+}
+const MOUNT_EVENTS: Readonly<Record<string, (reference: Reference) => unknown>> = {
+	arrive: (reference) => reference.mount('charts'),
+	// The Charts specimen measures through this interface, so it refuses to start without it.
+	throw: (reference) => {
+		Reflect.deleteProperty(window, 'ResizeObserver')
+		return reference.mount('charts')
+	},
+	hide: () => {
+		window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+	},
+}
 const TREE_SPECIMENS = ['Lines between levels', 'Checkbox outline', 'Reporting lines'] as const
 // The first press only waits, so the shape at rest is read beside each later one.
 const LANE_PRESSES: ReadonlyArray<(parent: HTMLElement, leaf: HTMLElement) => Promise<unknown>> = [
@@ -374,6 +429,7 @@ describe('Reference', () => {
 		const scope = createVeneer(root)
 		try {
 			for (const id of ['wake-lock', 'fullscreen']) {
+				expect(reference.mount(id)).toBe(true)
 				const section = requireValue(root.querySelector<HTMLElement>(`#${id}`))
 				requireValue(section.closest<HTMLElement>('[data-workbench-screen]')).hidden = false
 			}
@@ -426,7 +482,14 @@ describe('Reference', () => {
 	})
 
 	it('refuses a File drop file over the size its own host states, and holds a host that states none to no limit', () => {
-		const root = mount(createShell(document, 'light'))
+		const root = mount(document.createElement('div'))
+		root.append(
+			createScreen(
+				document,
+				requireValue(SECTIONS.find(({ id }) => id === 'file-drop')),
+				collectFamilies([], OWNERSHIP),
+			),
+		)
 		const [area, form] = ['file-drop-input', 'file-drop-attach-input'].map((id) =>
 			requireValue(root.querySelector<HTMLElement>(`[data-vn-intake="${id}"]`)),
 		)
@@ -511,6 +574,7 @@ describe('Reference', () => {
 
 	it('uses the same reference lifetime for a test mount and production departure', async () => {
 		await buildShowcase()
+		await enterShowcaseRegion('Relative time')
 		const time = createVeneerTime(
 			requireValue(document.querySelector<HTMLElement>('#relative-time time')),
 		)
@@ -519,6 +583,423 @@ describe('Reference', () => {
 		window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }))
 		expect(time.destroyed).toBe(true)
 		expect(document.querySelector('main')).toBeNull()
+	})
+})
+
+describe('mount.md', () => {
+	const matrix = parseMatrix('mount', mountMatrix)
+	const families = collectFamilies(
+		[...collectNames(CLASS_NAMES.bootstrap), ...collectNames(CLASS_NAMES.veneer.utilities)],
+		OWNERSHIP,
+	)
+
+	afterEach(() => {
+		destroyShowcase()
+		localStorage.removeItem(PACK_STORAGE)
+		history.replaceState(null, '', `${location.pathname}${location.search}`)
+	})
+
+	it('fills a screen on its first arrival alone, and shows and focuses what each address names', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Arrivals')
+		const cases: MatrixCase[] = []
+		await buildShowcase()
+		for (const screen of ['empty', 'filled'])
+			for (const { hash, id, owner } of MOUNT_ADDRESSES) {
+				location.hash = '#board'
+				await waitForCondition('Board shows', () => document.activeElement?.id === 'board-title')
+				const count = document.querySelectorAll(FILLED_SCREENS).length
+				location.hash = `#${id}`
+				await waitForCondition(
+					`${id} arrives`,
+					() =>
+						document.querySelector<HTMLElement>(SHOWN_SCREEN)?.dataset.workbenchScreen !== 'board',
+				)
+				const shown = document.querySelector<HTMLElement>(SHOWN_SCREEN)?.dataset.workbenchScreen
+				cases.push({
+					subject: { screen, hash, departure: 'accepted' },
+					observed: {
+						fills: document.querySelectorAll(FILLED_SCREENS).length > count ? 'yes' : 'no',
+						shows: shown === owner ? 'section' : (shown ?? 'nothing'),
+						lands:
+							new Map([
+								[id, 'element'],
+								[`${owner}-title`, 'heading'],
+								['missing-title', 'heading'],
+							]).get(document.activeElement?.id ?? '') ?? 'nothing',
+						address: location.hash === `#${id}` ? 'kept' : 'restored',
+					},
+				})
+			}
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+		// Control: the same cases contradict a table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'mount-2', 'fills', 'yes'), cases),
+		).not.toHaveLength(0)
+	}, 60_000)
+
+	it('keeps the screen and the address of a refused departure and focuses no target, with the screen of the target filled behind it', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Arrivals')
+		const cases: MatrixCase[] = []
+		await buildShowcase()
+		await enterShowcaseRegion('JavaScript')
+		await clickAccessible('button', 'Dialog')
+		const host = requireValue(document.getElementById('example-modal'))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), host),
+		)
+		await waitForCondition('the dialog opens', () => modal.phase === 'shown', COMPONENT_WAIT)
+		host.addEventListener(BOOTSTRAP_MODAL_EVENTS.hide, (event) => event.preventDefault())
+		for (const screen of ['empty', 'filled'])
+			for (const { hash, id, owner } of MOUNT_ADDRESSES) {
+				const count = document.querySelectorAll(FILLED_SCREENS).length
+				location.hash = `#${id}`
+				await waitForCondition(
+					`${id} is refused`,
+					() => location.hash === '#javascript',
+					COMPONENT_WAIT,
+				)
+				const shown = document.querySelector<HTMLElement>(SHOWN_SCREEN)?.dataset.workbenchScreen
+				cases.push({
+					subject: { screen, hash, departure: 'refused' },
+					observed: {
+						fills: document.querySelectorAll(FILLED_SCREENS).length > count ? 'yes' : 'no',
+						shows: shown === 'javascript' ? 'current' : (shown ?? 'nothing'),
+						lands: [id, `${owner}-title`, 'missing-title'].includes(
+							document.activeElement?.id ?? '',
+						)
+							? 'element'
+							: 'nothing',
+						address: 'restored',
+					},
+				})
+			}
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+	}, 60_000)
+
+	it('fills and shows the last address alone when one task changes the address two times', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Changes in one task')
+		await buildShowcase()
+		location.hash = '#badge'
+		location.hash = '#splitter'
+		await waitForCondition(
+			'the last address arrives',
+			() => document.activeElement?.id === 'splitter-title',
+		)
+		const shown = [...document.querySelectorAll<HTMLElement>(SHOWN_SCREEN)].map(
+			(screen) => screen.dataset.workbenchScreen,
+		)
+		expect(shown).toStrictEqual(['splitter'])
+		expect(
+			scanMatrixCases(
+				table,
+				[
+					['first', 'badge'],
+					['last', 'splitter'],
+				].map(([turn = '', name = '']) => ({
+					subject: { turn },
+					observed: {
+						builds:
+							document.querySelector(`[data-workbench-screen="${name}"]:empty`) === null
+								? 'yes'
+								: 'no',
+						arrives: shown.includes(name) ? 'yes' : 'no',
+					},
+				})),
+			),
+		).toStrictEqual([])
+	})
+
+	it('answers each call from an empty, a filled, and an ended page, and takes back a mount whose specimen throws', () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Lifecycle transitions')
+		const cases: MatrixCase[] = []
+		const observer = requireValue(Object.getOwnPropertyDescriptor(window, 'ResizeObserver'))
+		for (const subject of buildMatrixSubjects({
+			from: Object.keys(MOUNT_STATES),
+			event: Object.keys(MOUNT_EVENTS),
+		})) {
+			const { from, event } = subject
+			const root = mount(createShell(document, 'light'))
+			const reference = new Reference(root)
+			const carrier = requireValue(root.querySelector('[data-workbench-screen="charts"]'))
+			try {
+				requireValue(MOUNT_STATES[String(from)])(reference)
+				const before = [...carrier.childNodes]
+				const answer = attempt(() => requireValue(MOUNT_EVENTS[String(event)])(reference))
+				Object.defineProperty(window, 'ResizeObserver', observer)
+				const after = [...carrier.childNodes]
+				cases.push({
+					subject,
+					observed: {
+						to: from === 'ended' ? 'ended' : after.length === 0 ? 'empty' : 'filled',
+						answers: answer.success
+							? (new Map<unknown, string>([
+									[true, 'yes'],
+									[false, 'no'],
+								]).get(answer.value) ?? 'nothing')
+							: 'error',
+						nodes:
+							after.length === 0
+								? 'nothing'
+								: after.every((node, index) => node === before[index])
+									? 'same'
+									: 'fresh',
+					},
+				})
+			} finally {
+				Object.defineProperty(window, 'ResizeObserver', observer)
+				reference.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+	})
+
+	it('ends the scope of a mount whose specimen throws, and starts the same screen on the next call', () => {
+		const root = mount(createShell(document, 'light'))
+		const reference = new Reference(root)
+		const carrier = requireValue(
+			root.querySelector<HTMLElement>('[data-workbench-screen="charts"]'),
+		)
+		const observer = requireValue(Object.getOwnPropertyDescriptor(window, 'ResizeObserver'))
+		try {
+			Reflect.deleteProperty(window, 'ResizeObserver')
+			expect(() => reference.mount('charts')).toThrow('ResizeObserver is not defined')
+			Object.defineProperty(window, 'ResizeObserver', observer)
+			expect(carrier.childNodes).toHaveLength(0)
+			// A live scope refuses a second one, so this scope can start only where the first one ended.
+			new Veneer(carrier).destroy()
+			expect(reference.mount('charts')).toBe(true)
+			expect(carrier.querySelector('#charts-title')).not.toBeNull()
+			// Control: the filled screen has a live scope.
+			expect(() => new Veneer(carrier)).toThrow('The root has a live scope')
+		} finally {
+			Object.defineProperty(window, 'ResizeObserver', observer)
+			reference.destroy()
+			root.remove()
+		}
+	})
+
+	it('ends every filled screen without an error, and starts again with empty screens', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Lifecycle transitions')
+		const errors = createRecorder<readonly [string]>()
+		const lifetime = new AbortController()
+		window.addEventListener('error', ({ message }) => errors.handler(message), {
+			signal: lifetime.signal,
+		})
+		try {
+			const showcase = await buildShowcase()
+			await enterShowcaseRegion('Splitter')
+			await enterShowcaseRegion('Badge')
+			expect(
+				Array.from(
+					document.querySelectorAll<HTMLElement>(
+						'[data-workbench-screen].sticky-target:not(:empty)',
+					),
+					(screen) => screen.dataset.workbenchScreen,
+				),
+			).toStrictEqual(['reference', 'splitter', 'badge', 'missing'])
+			const splitter = requireValue(
+				new VeneerRegistry(document).component(
+					createVeneerSplitterPlugin(),
+					requireValue(document.getElementById('splitter-horizontal-host')),
+				),
+			)
+			history.replaceState(null, '', '#board')
+			showcase.destroy()
+			expect(splitter.destroyed).toBe(true)
+			expect(document.querySelector('[data-workbench-screen]')).toBeNull()
+			showcase.destroy()
+			showcase.start()
+			const screens = SECTIONS.map(({ id }) =>
+				requireValue(document.querySelector(`[data-workbench-screen="${id}"]`)),
+			)
+			expect(screens.filter((screen) => screen.hasChildNodes())).toStrictEqual([])
+			expect(errors.calls).toStrictEqual([])
+			const observed = { to: 'ended', answers: 'nothing', nodes: 'nothing' }
+			expect(
+				scanMatrixCases(table, [
+					{ subject: { from: 'empty', event: 'destroy' }, observed },
+					{ subject: { from: 'filled', event: 'destroy' }, observed },
+					{ subject: { from: 'ended', event: 'destroy' }, observed },
+					{
+						subject: { from: 'ended', event: 'start' },
+						observed: { to: 'empty', answers: 'nothing', nodes: 'nothing' },
+					},
+				]),
+			).toStrictEqual([])
+		} finally {
+			lifetime.abort()
+		}
+	})
+
+	it('keeps the nodes and the typed value of a filled screen through a departure, a persisted pagehide, and a return', async () => {
+		await buildShowcase()
+		await enterShowcaseRegion('Form state')
+		const field = requireValue(document.querySelector<HTMLInputElement>('#form-state input'))
+		await userEvent.fill(field, 'Southbound parcels')
+		await enterShowcaseRegion('Badge')
+		window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+		await enterShowcaseRegion('Form state')
+		expect(document.querySelector('#form-state input')).toBe(field)
+		expect(field.value).toBe('Southbound parcels')
+		expect(document.querySelectorAll('#form-state')).toHaveLength(1)
+	})
+
+	it('reads an element of its section, of the root, or of the shell, and never of another screen', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Readings')
+		await buildShowcase()
+		const root = mount(createShell(document, 'light'))
+		const holder = requireValue(root.querySelector('[data-workbench-screen="reference"]'))
+		const probes = {
+			section: '#mount-probe',
+			root: 'html',
+			shell: '[data-workbench-banner]',
+			another: '#badge-title',
+			nowhere: '#nowhere',
+		}
+		const section = document.createElement('section')
+		section.innerHTML = [
+			'<p id="mount-probe"></p>',
+			...Object.values(probes).map(
+				(probe) =>
+					`<code data-workbench-read="display" data-workbench-probe="${probe}">words</code>`,
+			),
+		].join('')
+		holder.append(section)
+		const reference = new Reference(root)
+		try {
+			reference.mount('badge')
+			// A change of the pack rereads every reading, with the other screen filled.
+			document.documentElement.setAttribute('data-vn-theme', 'one-half')
+			await waitForPaint()
+			const readings = [...section.querySelectorAll('code')].map((code) => code.textContent)
+			expect(
+				scanMatrixCases(
+					table,
+					Object.keys(probes).map((match, index) => ({
+						subject: { match },
+						observed: { reads: readings[index] === 'words' ? 'words' : 'value' },
+					})),
+				),
+			).toStrictEqual([])
+			// Control: the element of the other screen stands in the page.
+			expect(root.querySelector(probes.another)).not.toBeNull()
+		} finally {
+			reference.destroy()
+			root.remove()
+		}
+	})
+
+	it('resolves every token of Tokens to one text with its screen alone and with every screen filled, and again after a change of mode and pack', async () => {
+		await buildShowcase()
+		const root = mount(createShell(document, 'light'))
+		const reference = new Reference(root)
+		const twin = mount(createShell(document, 'light'))
+		const alone = new Reference(twin)
+		try {
+			expect(SECTIONS.filter(({ id }) => !reference.mount(id))).toStrictEqual([])
+			expect(alone.mount('tokens')).toBe(true)
+			const readings = new Set<string>()
+			for (const [mode, pack] of [
+				['light', 'default'],
+				['dark', 'default'],
+				['dark', 'one-half'],
+			] as const) {
+				document.documentElement.setAttribute('data-bs-theme', mode)
+				document.documentElement.setAttribute('data-vn-theme', pack)
+				await waitForPaint()
+				const [all, one] = [root, twin].map((host) =>
+					Array.from(
+						host.querySelectorAll<HTMLElement>('#tokens [data-workbench-read]'),
+						(reading) => `${reading.dataset.workbenchRead ?? ''} ${reading.textContent}`,
+					),
+				)
+				expect(one?.length).toBeGreaterThan(100)
+				expect(all).toStrictEqual(one)
+				expect(one?.filter((text) => text.endsWith('Not resolved on this page'))).toStrictEqual([])
+				readings.add(one?.join() ?? '')
+			}
+			// Control: each look resolves the tokens to other values.
+			expect(readings.size).toBe(3)
+		} finally {
+			alone.destroy()
+			reference.destroy()
+			twin.remove()
+			root.remove()
+		}
+	}, 120_000)
+
+	it('names the screen of every id that a built screen holds, and holds no id on two screens or on the shell', () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Ids')
+		const index = scanFragments(FRAGMENTS)
+		const shell = createShell(document, 'light')
+		const ids = SECTIONS.flatMap((section) =>
+			Array.from(createScreen(document, section, families).querySelectorAll('[id]'), ({ id }) => ({
+				id,
+				owner: section.id,
+				part: id === section.id ? 'section' : index.has(id) ? 'authored' : 'generated',
+			})),
+		)
+		expect(new Set(ids.map(({ part }) => part))).toStrictEqual(
+			new Set(['section', 'authored', 'generated']),
+		)
+		const strays = ids.filter(({ id, owner }) => inferSection(id, index, SECTIONS)?.id !== owner)
+		expect(strays).toStrictEqual([])
+		const names = [
+			...ids.map(({ id }) => id),
+			...Array.from(shell.querySelectorAll('[id]'), ({ id }) => id),
+		]
+		const repeated = names.filter((id, place) => names.indexOf(id) !== place)
+		expect(repeated).toStrictEqual([])
+		expect(
+			scanMatrixCases(
+				table,
+				['section', 'authored', 'generated'].map((part) => ({
+					subject: { part },
+					observed: { owner: 'own', holders: 1 },
+				})),
+			),
+		).toStrictEqual([])
+	})
+
+	it('holds a carousel that cycles by itself until its screen shows, and again after the screen leaves', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Carousels')
+		await buildShowcase()
+		const root = mount(createShell(document, 'light'))
+		const screen = requireValue(
+			root.querySelector<HTMLElement>('[data-workbench-screen="reference"]'),
+		)
+		const host = document.createElement('div')
+		host.className = 'carousel slide'
+		host.dataset.bsRide = 'carousel'
+		host.innerHTML =
+			'<div class="carousel-inner"><div class="carousel-item active">1</div><div class="carousel-item">2</div></div>'
+		screen.append(host)
+		// The page and a first visit start a screen in one step, and no authored carousel cycles by itself.
+		const reference = new Reference(root)
+		try {
+			const carousel = requireValue(
+				new VeneerRegistry(document).component(createBootstrapCarouselPlugin(), host),
+			)
+			const cycles = [carousel.cycling]
+			screen.hidden = false
+			reference.reveal(screen)
+			cycles.push(carousel.cycling)
+			await reference.depart(screen, new AbortController().signal)
+			cycles.push(carousel.cycling)
+			expect(
+				scanMatrixCases(
+					table,
+					['filled', 'shown', 'left'].map((moment, index) => ({
+						subject: { moment },
+						observed: { cycles: cycles[index] === true ? 'yes' : 'no' },
+					})),
+				),
+			).toStrictEqual([])
+		} finally {
+			reference.destroy()
+			root.remove()
+		}
 	})
 })
 

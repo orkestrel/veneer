@@ -2522,6 +2522,61 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		).toStrictEqual(['menu-25'])
 	})
 
+	it('proves mount.md arrivals, changes in one task, transitions, readings, carousels, ids, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'mount')
+		const arrivals = filterMatrixRows(matrix, (row) => row.section === 'Arrivals')
+		const changes = filterMatrixRows(matrix, (row) => row.section === 'Changes in one task')
+		const lifecycle = filterMatrixRows(matrix, (row) => row.section === 'Lifecycle transitions')
+		const readings = filterMatrixRows(matrix, (row) => row.section === 'Readings')
+		const carousels = filterMatrixRows(matrix, (row) => row.section === 'Carousels')
+		const ids = filterMatrixRows(matrix, (row) => row.section === 'Ids')
+		const states = ['empty', 'filled', 'ended']
+		const events = ['arrive', 'throw', 'hide', 'destroy', 'start']
+		const chart = { states, events, initial: ['empty'], terminal: [] }
+		const visits = buildMatrixSubjects({
+			screen: ['empty', 'filled'],
+			hash: ['section', 'authored', 'generated', 'stale', 'unknown'],
+			departure: ['accepted', 'refused'],
+		})
+		const accepted = visits.filter(({ departure }) => departure === 'accepted')
+		const turns = buildMatrixSubjects({ turn: ['first', 'last'] })
+		const cells = buildMatrixSubjects({ from: states, event: events })
+		const matches = buildMatrixSubjects({
+			match: ['section', 'root', 'shell', 'another', 'nowhere'],
+		})
+		const moments = buildMatrixSubjects({ moment: ['filled', 'shown', 'left'] })
+		const parts = buildMatrixSubjects({ part: ['section', 'authored', 'generated'] })
+		for (const key of ['fills', 'shows', 'lands', 'address'])
+			expect(scanMatrixSilent(arrivals, visits, key)).toStrictEqual([])
+		for (const key of ['builds', 'arrives'])
+			expect(scanMatrixSilent(changes, turns, key)).toStrictEqual([])
+		expect(scanMatrixTransitions(lifecycle, chart)).toStrictEqual([])
+		for (const key of ['to', 'answers', 'nodes'])
+			expect(scanMatrixSilent(lifecycle, cells, key)).toStrictEqual([])
+		expect(scanMatrixSilent(readings, matches, 'reads')).toStrictEqual([])
+		expect(scanMatrixSilent(carousels, moments, 'cycles')).toStrictEqual([])
+		for (const key of ['owner', 'holders'])
+			expect(scanMatrixSilent(ids, parts, key)).toStrictEqual([])
+		expect(scanMatrixIdle(arrivals, visits)).toStrictEqual([])
+		expect(scanMatrixIdle(changes, turns)).toStrictEqual([])
+		expect(scanMatrixIdle(lifecycle, cells)).toStrictEqual([])
+		expect(scanMatrixIdle(readings, matches)).toStrictEqual([])
+		expect(scanMatrixIdle(carousels, moments)).toStrictEqual([])
+		expect(scanMatrixIdle(ids, parts)).toStrictEqual([])
+		expect(scanMatrixIdle(arrivals, accepted).map(({ id }) => id)).toStrictEqual(['mount-7'])
+		expect(scanMatrixSilent(dropMatrixRow(arrivals, 'mount-7'), visits, 'shows')).toHaveLength(10)
+		expect(scanMatrixSilent(dropMatrixRow(changes, 'mount-8'), turns, 'builds')).toHaveLength(1)
+		expect(scanMatrixTransitions(dropMatrixRow(lifecycle, 'mount-11'), chart)).toHaveLength(1)
+		expect(scanMatrix(appendMatrixConflict(lifecycle, 'mount-13', 'to', 'empty'))).not.toHaveLength(
+			0,
+		)
+		expect(scanMatrixSilent(dropMatrixRow(readings, 'mount-20'), matches, 'reads')).toHaveLength(2)
+		expect(scanMatrixSilent(dropMatrixRow(carousels, 'mount-22'), moments, 'cycles')).toHaveLength(
+			1,
+		)
+		expect(scanMatrixSilent(dropMatrixRow(ids, 'mount-23'), parts, 'owner')).toHaveLength(3)
+	})
+
 	it('proves resizer.md transitions, gesture endings, steps, requests, Escape, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'resizer')
 		const lifecycle = filterMatrixRows(matrix, (row) => row.section === 'Lifecycle transitions')

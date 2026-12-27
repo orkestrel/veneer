@@ -574,7 +574,10 @@ export class Showcase {
 			return
 		}
 		const id = requested === 'content' ? 'overview' : requested
-		const target = this.#document.getElementById(id === 'overview' ? 'board' : id)
+		const anchor = id === 'overview' ? 'board' : id
+		// The target of a first visit stands in the page only after its screen fills.
+		this.#reference?.mount(anchor)
+		const target = this.#document.getElementById(anchor)
 		const opening = page.querySelector<HTMLElement>('[data-workbench-overview]')
 		const overview = id === 'overview' || (target !== null && opening?.contains(target) === true)
 		const screen =

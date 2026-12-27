@@ -90,6 +90,11 @@
 					The <a class="link-body-emphasis" href="#syntax">Syntax</a> section inks code from these
 					tokens.
 				</p>
+				<pre
+					class="small border rounded mb-0 py-2"
+				><code class="syntax syntax-numbered"><span class="syntax-line px-3"><span class="syntax-keyword">const</span> <span class="syntax-variable">pallets</span> <span class="syntax-punctuation">=</span> <span class="syntax-constant">12</span>
+</span><span class="syntax-line px-3"><span class="syntax-function">load</span><span class="syntax-punctuation">(</span><span class="syntax-variable">pallets</span><span class="syntax-punctuation">)</span>
+</span></code></pre>
 				<table class="table table-sm small mb-0">
 					<thead>
 						<tr>
@@ -386,6 +391,27 @@
 					<a class="link-body-emphasis" href="#sortable-list">Sortable list</a> section paints these
 					tokens on its live lists.
 				</p>
+				<div class="row row-cols-1 row-cols-md-2 g-3" role="group" aria-label="Drag probes">
+					<div class="col">
+						<ul
+							class="list-group drag-primary"
+							data-vn-drag="tokens"
+							data-vn-hint="Drop a parcel here"
+							aria-label="Waiting parcels"
+						>
+							<li class="list-group-item" draggable="true" tabindex="0">LF-2041</li>
+							<li class="list-group-item" draggable="true" tabindex="-1">LF-2042</li>
+						</ul>
+					</div>
+					<div class="col">
+						<ul
+							class="list-group drag-primary"
+							data-vn-drag="tokens"
+							data-vn-hint="Drop a parcel here"
+							aria-label="Loaded parcels"
+						></ul>
+					</div>
+				</div>
 				<table class="table table-sm small mb-0">
 					<thead>
 						<tr>
@@ -414,6 +440,33 @@
 					<a class="link-body-emphasis" href="#autocomplete">Autocomplete</a> section opens a
 					suggestion list at this height.
 				</p>
+				<div>
+					<label class="form-label" for="tokens-listbox-port">Port of arrival</label>
+					<div data-vn-autocomplete>
+						<input
+							class="form-control"
+							id="tokens-listbox-port"
+							type="text"
+							autocomplete="off"
+							autocapitalize="none"
+							autocorrect="off"
+							spellcheck="false"
+							enterkeyhint="done"
+							data-1p-ignore
+							data-lpignore="true"
+							data-bwignore
+							data-form-type="other"
+							placeholder="Type a port"
+						/>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Port suggestions">
+								<div role="option" class="dropdown-item">Gdańsk</div>
+								<div role="option" class="dropdown-item">Hamburg</div>
+								<div role="option" class="dropdown-item">Rotterdam</div>
+							</div>
+						</div>
+					</div>
+				</div>
 				<table class="table table-sm small mb-0">
 					<thead>
 						<tr>
@@ -464,6 +517,15 @@
 					The <a class="link-body-emphasis" href="#splitter">Splitter</a> section resizes its panes
 					through these tokens.
 				</p>
+				<div class="border rounded" data-vn-splitter>
+					<div id="tokens-splitter-primary" class="overflow-hidden" data-vn-pane="primary">
+						<p class="p-3 mb-0 text-truncate">Parcels</p>
+					</div>
+					<div data-vn-separator aria-label="Parcel list size"></div>
+					<div class="overflow-hidden" data-vn-pane="secondary">
+						<p class="p-3 mb-0 text-truncate">Details</p>
+					</div>
+				</div>
 				<table class="table table-sm small mb-0">
 					<thead>
 						<tr>

@@ -27,7 +27,6 @@ import {
 	FRAGMENTS,
 	GROUPS,
 	NAMED_TEMPLATES,
-	OWNERSHIP,
 	PACKS,
 	SEARCH_ATTRIBUTES,
 	SECTIONS,
@@ -38,7 +37,6 @@ import {
 } from './constants.js'
 import {
 	buildElement,
-	collectFamilies,
 	collectFigures,
 	collectMatrix,
 	collectNames,
@@ -1970,6 +1968,52 @@ export function createNeighbors(document: Document, section: Section): HTMLEleme
 }
 
 /**
+ * Creates the content of one reference screen: the section under its breadcrumb, then its neighbors.
+ *
+ * @param document - The document that owns the content.
+ * @param section - The section the screen shows.
+ * @param families - Every ownership row with the registry names it owns, as `collectFamilies`
+ * returns them.
+ * @returns A fragment holding the `createSection` section and its `createNeighbors` navigation. The
+ * section opens with a `nav` named "Breadcrumb", whose links lead to the reference index and to the
+ * section's group there.
+ *
+ * @example
+ * ```ts
+ * const families = collectFamilies(collectNames(CLASS_NAMES.bootstrap), OWNERSHIP)
+ * createScreen(document, SECTIONS[0], families).childElementCount // 2
+ * ```
+ */
+export function createScreen(
+	document: Document,
+	section: Section,
+	families: ReadonlyMap<Owner, readonly string[]>,
+): DocumentFragment {
+	const breadcrumb = buildElement(document, 'nav')
+	breadcrumb.setAttribute('aria-label', 'Breadcrumb')
+	const trail = buildElement(document, 'ol', 'breadcrumb small mb-2')
+	const group = GROUPS.find(({ id }) => id === section.group)
+	for (const [target, label] of [
+		['reference', 'Reference'],
+		[`reference-${section.group}`, group?.title ?? section.group],
+	]) {
+		const link = buildElement(document, 'a', 'link-body-emphasis', label)
+		link.href = `#${target}`
+		const crumb = buildElement(document, 'li', 'breadcrumb-item')
+		crumb.append(link)
+		trail.append(crumb)
+	}
+	breadcrumb.append(trail)
+	// The breadcrumb opens the section itself, so a direct load of the section's hash, which
+	// scrolls the section and not its screen into view, still shows where the page sits.
+	const article = createSection(document, section, families)
+	article.prepend(breadcrumb)
+	const screen = document.createDocumentFragment()
+	screen.append(article, createNeighbors(document, section))
+	return screen
+}
+
+/**
  * Creates the page footer: the mark, the identity sentence, and the version and build pins.
  *
  * @param document - The document that owns the footer and whose `meta[name="build-id"]` it reads.
@@ -2069,10 +2113,10 @@ export function createFooter(document: Document): HTMLElement {
  * is a sticky rail on reference destinations. At every width the same element holds the title and
  * the search in place while its list scrolls. The main region holds the
  * `createOverview` opening, the Examples switcher, one `createExample` stage per example, the
- * `createReferenceIndex` index, each section between its breadcrumb and its `createNeighbors`
- * navigation, and the missing page; `createFooter` closes the page, and the `createGoTo` palette
- * over area and reference destinations follows it. Native hidden wrappers keep inactive
- * destinations mounted while withholding their controls.
+ * `createReferenceIndex` index, one empty carrier for each section of `SECTIONS`, which
+ * `Reference.mount` fills with `createScreen`, and the missing page; `createFooter` closes the page,
+ * and the `createGoTo` palette over area and reference destinations follows it. Native hidden
+ * wrappers keep inactive destinations mounted while withholding their controls.
  *
  * @example
  * ```ts
@@ -2417,40 +2461,13 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	reference.hidden = true
 	reference.append(createReferenceIndex(document))
 	main.append(reference)
-	// The reference shows Veneer's own utilities beside Bootstrap's classes; Veneer's component
-	// names repeat Bootstrap names the Bootstrap registry already routes.
-	const families = collectFamilies(
-		[...collectNames(CLASS_NAMES.bootstrap), ...collectNames(CLASS_NAMES.veneer.utilities)],
-		OWNERSHIP,
-	)
-	for (const group of GROUPS.filter((entry) => !entry.area)) {
-		const members = group.sections
-		for (const section of members) {
-			const screen = buildElement(document, 'div', 'sticky-target')
-			screen.setAttribute('data-workbench-screen', section.id)
-			screen.setAttribute('data-workbench-title', section.title)
-			screen.hidden = true
-			const breadcrumb = buildElement(document, 'nav')
-			breadcrumb.setAttribute('aria-label', 'Breadcrumb')
-			const trail = buildElement(document, 'ol', 'breadcrumb small mb-2')
-			for (const [target, label] of [
-				['reference', 'Reference'],
-				[`reference-${group.id}`, group.title],
-			]) {
-				const link = buildElement(document, 'a', 'link-body-emphasis', label)
-				link.href = `#${target}`
-				const crumb = buildElement(document, 'li', 'breadcrumb-item')
-				crumb.append(link)
-				trail.append(crumb)
-			}
-			breadcrumb.append(trail)
-			// The breadcrumb opens the section itself, so a direct load of the section's hash, which
-			// scrolls the section and not its screen into view, still shows where the page sits.
-			const article = createSection(document, section, families)
-			article.prepend(breadcrumb)
-			screen.append(article, createNeighbors(document, section))
-			main.append(screen)
-		}
+	// Each reference carrier stands empty until its first arrival, when `Reference.mount` fills it.
+	for (const section of SECTIONS) {
+		const screen = buildElement(document, 'div', 'sticky-target')
+		screen.setAttribute('data-workbench-screen', section.id)
+		screen.setAttribute('data-workbench-title', section.title)
+		screen.hidden = true
+		main.append(screen)
 	}
 	const missing = buildElement(document, 'div', 'sticky-target')
 	missing.setAttribute('data-workbench-screen', 'missing')
