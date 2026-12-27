@@ -570,11 +570,22 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		if (this.destroyed || event.target !== this.#control.form) return
 		// A native reset writes the controls after its event's dispatch, so the reread waits a task;
 		// a reset a listener cancels leaves the field as it stands.
+		const text = this.#anatomy.input.value
 		const timer = setTimeout(() => {
 			this.#rereads.delete(timer)
-			if (!event.defaultPrevented) this.#reflect(true)
+			if (this.#stale(event, text)) this.#reflect(true)
 		})
 		this.#rereads.add(timer)
+	}
+
+	// A form binding prevents the reset and writes the defaults itself, so the controls tell.
+	#stale(event: Event, text: string): boolean {
+		const { value, defaultValue } = this.#anatomy.input
+		return (
+			!event.defaultPrevented ||
+			(value !== text && value === defaultValue) ||
+			this.#control.value !== this.#value
+		)
 	}
 
 	#refuse(by: VeneerListboxSelection['by']): void {

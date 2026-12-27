@@ -46,6 +46,8 @@ export class VeneerAttach implements VeneerAttachInterface {
 	#files: readonly File[] = Object.freeze([])
 	#rows: ReadonlyArray<readonly [File, HTMLLIElement]> = []
 	#pending: readonly Event[] = []
+	// Holds the files a prevented reset left in the input where they differ from the list.
+	#returned: readonly File[] | undefined
 
 	/**
 	 * Validates the host, borrows or constructs its intake, and adopts the input's current files.
@@ -121,6 +123,9 @@ export class VeneerAttach implements VeneerAttachInterface {
 				capture: true,
 			})
 			const realm = element.ownerDocument.defaultView ?? window
+			// A form binding writes the input while it handles the event. The window compares after it,
+			// because a pick in the same task gives the input other files than the reset did.
+			realm.addEventListener('reset', () => this.#compare(), settings)
 			this.#observer = new realm.MutationObserver(() => this.#render())
 			const root = input.getRootNode()
 			const fieldsets =
@@ -153,7 +158,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 	}
 	/** Returns the retained files in submission order, equal to the native input's files. */
 	get files(): readonly File[] {
-		return this.#cleared() ? Object.freeze([]) : this.#files
+		return this.#stale() ? (this.#returned ?? Object.freeze([])) : this.#files
 	}
 
 	/**
@@ -230,23 +235,37 @@ export class VeneerAttach implements VeneerAttachInterface {
 	#reset(event: Event): void {
 		if (event.target !== this.#intake.input.form) return
 		this.#pending = [...this.#pending, event]
-		const timer = setTimeout(() => this.#flush(), 0)
+		const timer = setTimeout(() => {
+			this.#compare()
+			this.#flush()
+		}, 0)
 		this.#lifetime.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+	}
+
+	#compare(): void {
+		const { input } = this.#intake
+		if (this.#pending.length > 0 && !hasAttachFiles(input, this.#files))
+			this.#returned = Object.freeze(Array.from(input.files ?? []))
 	}
 
 	#flush(): void {
 		if (this.destroyed || !this.#delivered()) return
-		const cleared = this.#cleared()
+		const stale = this.#stale()
+		const { files } = this
 		this.#pending = []
-		if (cleared) this.#commit(Object.freeze([]))
+		this.#returned = undefined
+		if (stale) this.#commit(files)
 	}
 
 	#delivered(): boolean {
 		return this.#pending.every((event) => event.eventPhase === event.NONE)
 	}
 
-	#cleared(): boolean {
-		return this.#delivered() && this.#pending.some((event) => !event.defaultPrevented)
+	#stale(): boolean {
+		return (
+			this.#delivered() &&
+			(this.#returned !== undefined || this.#pending.some((event) => !event.defaultPrevented))
+		)
 	}
 
 	#drop(index: number): boolean {

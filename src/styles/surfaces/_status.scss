@@ -1,0 +1,35 @@
+// Each `status-tooltip` follows its host, so the host itself can name no anchor for it: the last of
+// two sibling hosts would answer for both. A box out of flow over the host names the anchor instead,
+// because a browser places such boxes in document order and a line reads the last one placed before
+// it. The scope keeps each box on its own host.
+@layer surfaces {
+	:where(
+		[data-vn-drag]:not(thead, tbody, tfoot, .nav-indicator),
+		[data-vn-tree],
+		[data-vn-tagger],
+		table:has(> [data-vn-drag])
+	) {
+		anchor-name: --vn-status-host;
+		anchor-scope: --vn-status-host;
+
+		&::after {
+			position: fixed;
+			position-anchor: --vn-status-host;
+			position-area: center;
+			place-self: stretch;
+			pointer-events: none;
+			content: '';
+			anchor-name: --vn-status;
+		}
+	}
+
+	// The token field scopes the anchor of its popup too, and one declaration holds both names.
+	[data-vn-tagger] {
+		anchor-scope: --vn-listbox, --vn-status-host;
+	}
+
+	// A `nav-indicator` draws its mark with that pseudo-element, so its line reads the host itself.
+	[data-vn-drag].nav-indicator {
+		anchor-name: --vn-status;
+	}
+}

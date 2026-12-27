@@ -15,7 +15,7 @@ import type {
 	VeneerTreeRow,
 } from './types.js'
 import { attempt, isString } from '@orkestrel/contract'
-import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VENEER_TREE_EVENTS, VENEER_TREE_SETTLE } from './constants.js'
 import {
 	bindEventMap,
@@ -131,6 +131,8 @@ export class VeneerTree implements VeneerTreeInterface {
 			this.refresh()
 			if (this.#reorder !== undefined) {
 				const output = element.ownerDocument.createElement('output')
+				// A move shows itself on the page and a refused one says nothing, so the line only speaks.
+				output.className = `${CLASS_NAMES.veneer.components.status.tooltip} ${CLASS_NAMES.bootstrap.components.visually.hidden.base}`
 				output.setAttribute('aria-live', 'polite')
 				output.setAttribute('aria-atomic', 'true')
 				output.setAttribute('aria-label', this.#describe())
@@ -154,7 +156,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			)
 			if (this.#check === true) {
 				element.addEventListener('change', (event) => this.#toggle(event), settings)
-				element.ownerDocument.addEventListener('reset', (event) => this.#reset(event), settings)
+				element.ownerDocument.addEventListener('reset', () => this.#reset(), settings)
 			}
 			const realm = element.ownerDocument.defaultView ?? window
 			this.#observer = new realm.MutationObserver(() => {
@@ -591,11 +593,10 @@ export class VeneerTree implements VeneerTreeInterface {
 		)
 	}
 
-	#reset(event: Event): void {
+	#reset(): void {
 		// A native reset writes the checkboxes after its event's dispatch, and leaves the parents mixed.
-		const timer = window.setTimeout(() => {
-			if (!event.defaultPrevented) this.#tally()
-		})
+		// A form binding prevents the event and writes them itself. A tally of unchanged ones writes nothing.
+		const timer = window.setTimeout(() => this.#tally())
 		this.#lifetime.signal.addEventListener('abort', () => window.clearTimeout(timer), {
 			once: true,
 		})

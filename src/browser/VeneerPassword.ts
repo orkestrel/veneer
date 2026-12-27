@@ -373,7 +373,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		return [...this.#element.querySelectorAll(`[${name}]`)].filter(isBrowserElement)
 	}
 
-	// Writes the state onto each bound button that can wear `aria-pressed`, as the fullscreen engine does.
+	// Writes the state onto each bound button that can wear `aria-pressed`, with the class that paints it, as the fullscreen engine does.
 	#project(revealed: boolean): void {
 		for (const button of this.#element.ownerDocument.querySelectorAll(
 			'button[command="--reveal"][commandfor]',
@@ -384,7 +384,10 @@ export class VeneerPassword implements VeneerPasswordInterface {
 				button.commandForElement === this.#element &&
 				(role === null || role === 'button')
 			) {
+				const paint = CLASS_NAMES.bootstrap.composables.active
 				this.#hold.attributes.acquire(button, 'aria-pressed')
+				this.#hold.classes.acquire(button, paint)
+				button.classList.toggle(paint, revealed)
 				button.setAttribute('aria-pressed', String(revealed))
 			}
 		}

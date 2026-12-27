@@ -30,4 +30,40 @@
 			}
 		}
 	}
+
+	// The words of a refusal stand out of flow under the start edge of their host, or over it where
+	// the room under it is short, and let the pointer through to the content they cover. The least
+	// width keeps them from one word to a line: a host near the end edge turns them to its start side.
+	.status-tooltip {
+		--vn-status-tooltip-bg: var(--bs-danger-bg-subtle);
+		--vn-status-tooltip-color: var(--bs-danger-text-emphasis);
+
+		position: fixed;
+		z-index: 5;
+		position-anchor: --vn-status;
+		position-area: self-block-end span-self-inline-end;
+		position-try-fallbacks:
+			flip-block,
+			flip-inline,
+			flip-block flip-inline;
+		position-visibility: anchors-visible;
+		min-inline-size: calc-size(max-content, min(size, 12rem));
+		max-inline-size: max(12rem, anchor-size(inline, 24rem));
+		padding: 0.25rem 0.5rem;
+		margin-block: 0.125rem;
+		font-size: 0.875rem;
+		color: var(--vn-status-tooltip-color);
+		text-align: start;
+		overflow-wrap: anywhere;
+		pointer-events: none;
+		background-color: var(--vn-status-tooltip-bg);
+		border: var(--bs-border-width) solid var(--bs-danger-border-subtle);
+		border-radius: var(--bs-border-radius);
+
+		// A browser keeps the last turn that fit, so the line drops its turns while it is hidden. The
+		// attribute form adds no rule on a Bootstrap class.
+		&[class~='visually-hidden'] {
+			position-try-fallbacks: none;
+		}
+	}
 }

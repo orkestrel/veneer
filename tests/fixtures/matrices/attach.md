@@ -11,28 +11,28 @@ Which files `VeneerAttach` retains after each batch, removal, and form reset, wh
 
 ## Axes
 
-| column   | part      | from                                                                                        |
-| -------- | --------- | ------------------------------------------------------------------------------------------- |
-| verdict  | condition | accepted, refused, or vetoed by the intake, or empty for a dismissed chooser                |
-| door     | condition | picker or drop for a batch; remove, clear, or press on a row control for a request          |
-| multiple | condition | kept, absent, folder for a `webkitdirectory` input without it, or lost during the intake    |
-| room     | condition | free or passed, the retained total against the `limit` option                               |
-| fault    | condition | nothing, input or fieldset for what disables the input, foreign for a File never retained   |
-| block    | condition | what disables the input: its attribute, a fieldset around the host, or one around the input |
-| moment   | condition | adopted for a block in place at construction, or later                                      |
-| phase    | condition | blocked, or released after the block ends                                                   |
-| reset    | condition | allowed, or prevented by a listener                                                         |
-| step     | condition | what follows the reset in the same task                                                     |
-| enabled  | condition | whether the input is enabled at the reset                                                   |
-| seat     | condition | where focus is before the removal: removed row, other row, or page                          |
-| next     | condition | whether a row follows the removed one                                                       |
-| twin     | condition | whether that row holds the same File reference                                              |
-| retained | outcome   | appended, replaced, or kept                                                                 |
-| error    | outcome   | the reason of `error.vn.attach`, or nothing without the event                               |
-| answer   | outcome   | accepted or refused                                                                         |
-| control  | outcome   | enabled or disabled                                                                         |
-| files    | outcome   | empty, kept, reduced by the removed file, appended to, or picked for the pick alone         |
-| lands    | outcome   | next, input, or kept                                                                        |
+| column   | part      | from                                                                                                    |
+| -------- | --------- | ------------------------------------------------------------------------------------------------------- |
+| verdict  | condition | accepted, refused, or vetoed by the intake, or empty for a dismissed chooser                            |
+| door     | condition | picker or drop for a batch; remove, clear, or press on a row control for a request                      |
+| multiple | condition | kept, absent, folder for a `webkitdirectory` input without it, or lost during the intake                |
+| room     | condition | free or passed, the retained total against the `limit` option                                           |
+| fault    | condition | nothing, input or fieldset for what disables the input, foreign for a File never retained               |
+| block    | condition | what disables the input: its attribute, a fieldset around the host, or one around the input             |
+| moment   | condition | adopted for a block in place at construction, or later                                                  |
+| phase    | condition | blocked, or released after the block ends                                                               |
+| reset    | condition | allowed; prevented by a listener; or bound, prevented by a listener that empties the input in the event |
+| step     | condition | what follows the reset in the same task, with again for a second reset, or picked for a pick before it  |
+| enabled  | condition | whether the input is enabled at the reset                                                               |
+| seat     | condition | where focus is before the removal: removed row, other row, or page                                      |
+| next     | condition | whether a row follows the removed one                                                                   |
+| twin     | condition | whether that row holds the same File reference                                                          |
+| retained | outcome   | appended, replaced, or kept                                                                             |
+| error    | outcome   | the reason of `error.vn.attach`, or nothing without the event                                           |
+| answer   | outcome   | accepted or refused                                                                                     |
+| control  | outcome   | enabled or disabled                                                                                     |
+| files    | outcome   | empty, kept, reduced by the removed file, appended to, or picked for the pick alone                     |
+| lands    | outcome   | next, input, or kept                                                                                    |
 
 ## Batches
 
@@ -63,15 +63,17 @@ Which files `VeneerAttach` retains after each batch, removal, and form reset, wh
 
 ## Form resets
 
-| id        | reset     | step                                        | enabled | files    | why                                                                     | state | today |
-| --------- | --------- | ------------------------------------------- | ------- | -------- | ----------------------------------------------------------------------- | ----- | ----- |
-| attach-11 | allowed   | nothing \| read \| remove \| clear \| press |         | empty    | An allowed reset empties the list and the input together.               | holds |       |
-| attach-12 | allowed   | refused                                     |         | empty    | A refused pick after an allowed reset brings no file back.              | holds |       |
-| attach-13 | allowed   | pick \| drop                                |         | picked   | A batch after an allowed reset stays, without the files the reset took. | holds |       |
-| attach-14 | prevented | nothing \| read \| refused                  |         | kept     | A prevented reset takes no file.                                        | holds |       |
-| attach-15 | prevented | pick \| drop                                |         | appended | A batch after a prevented reset joins the files.                        | holds |       |
-| attach-16 | prevented | remove \| press                             |         | reduced  | A removal after a prevented reset takes its own file.                   | holds |       |
-| attach-17 | prevented | clear                                       |         | empty    | A clear after a prevented reset empties the list itself.                | holds |       |
+| id        | reset     | step                                                                                 | enabled | files    | why                                                                     | state | today |
+| --------- | --------- | ------------------------------------------------------------------------------------ | ------- | -------- | ----------------------------------------------------------------------- | ----- | ----- |
+| attach-11 | allowed   | nothing \| read \| remove \| clear \| press \| picked \| again \| destroy            |         | empty    | An allowed reset empties the list and the input together.               | holds |       |
+| attach-12 | allowed   | refused                                                                              |         | empty    | A refused pick after an allowed reset brings no file back.              | holds |       |
+| attach-13 | allowed   | pick \| drop                                                                         |         | picked   | A batch after an allowed reset stays, without the files the reset took. | holds |       |
+| attach-14 | prevented | nothing \| read \| refused \| again \| destroy                                       |         | kept     | A prevented reset takes no file.                                        | holds |       |
+| attach-15 | prevented | pick \| drop \| picked                                                               |         | appended | A batch beside a prevented reset joins the files.                       | holds |       |
+| attach-16 | prevented | remove \| press                                                                      |         | reduced  | A removal after a prevented reset takes its own file.                   | holds |       |
+| attach-17 | prevented | clear                                                                                |         | empty    | A clear after a prevented reset empties the list itself.                | holds |       |
+| attach-23 | bound     | nothing \| read \| remove \| clear \| press \| refused \| picked \| again \| destroy |         | empty    | A binding that empties the input in the reset empties the list.         | holds |       |
+| attach-24 | bound     | pick \| drop                                                                         |         | picked   | A batch after a bound reset stays, without the files the reset took.    | holds |       |
 
 ## Focus after a removal
 

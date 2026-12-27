@@ -2,18 +2,22 @@ import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import themes from '../../../dist/src/styles/themes/index.css?raw'
 import caretMatrix from '../../fixtures/matrices/caret.md?raw'
+import statusMatrix from '../../fixtures/matrices/status.md?raw'
 import type { MatrixCase } from '@orkestrel/test'
 import {
+	createRecorder,
 	createTeardown,
 	filterMatrixRows,
 	parseMatrix,
 	requireValue,
 	scanMatrixCases,
+	waitForDelay,
 } from '@orkestrel/test'
 import {
 	CANVAS_COLOR,
 	adoptSheet,
 	blendColor,
+	createKeyboardEvent,
 	matchesColor,
 	measureContrast,
 	paintImage,
@@ -34,10 +38,15 @@ import {
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import {
+	VENEER_LISTBOX_SETTLE,
+	createVeneer,
 	createVeneerAutocomplete,
 	createVeneerCombobox,
+	createVeneerDragPlugin,
 	createVeneerPalette,
 	createVeneerTagger,
+	createVeneerTaggerPlugin,
+	createVeneerTreePlugin,
 	hasListboxPopover,
 	readListboxAnatomy,
 } from '@src/browser'
@@ -75,6 +84,103 @@ const MARK_INKS: ReadonlyMap<string, string> = new Map([
 	['danger', '--bs-white'],
 ])
 const NEUTRAL_MARKS: ReadonlySet<string> = new Set(['light', 'dark'])
+
+// The class of the box that holds two hosts of an engine and the element after them.
+const STATUS_PARENTS: Readonly<Record<string, string>> = {
+	block: '',
+	vstack: 'vstack gap-3',
+	row: 'd-flex gap-3',
+	table: '',
+}
+
+// The input that a step sends to its element.
+const STATUS_ACTS: Readonly<Record<string, (element: HTMLElement, value: string) => unknown>> = {
+	key: (element, key) => element.dispatchEvent(createKeyboardEvent('keydown', { key })),
+	move: (element, key) =>
+		element.dispatchEvent(createKeyboardEvent('keydown', { key, altKey: true })),
+	text: (element, value) => element instanceof HTMLInputElement && element.setRangeText(value),
+	press: (element) => element.click(),
+}
+
+// The markup of one host of each engine, and the steps that lead to each sentence: the act, the
+// place of its element among the rows, or the fields and chip buttons, of both hosts, and its value.
+// The second host sends its item, so the first one refuses while a later host stands beside it.
+const STATUS_ENGINES: Readonly<
+	Record<
+		string,
+		{
+			readonly markup: Readonly<Record<string, string>>
+			readonly settle: number
+			readonly steps: Readonly<
+				Record<string, ReadonlyArray<readonly [act: string, place: number, value: string]>>
+			>
+		}
+	>
+> = {
+	drag: {
+		markup: {
+			block:
+				'<ul class="list-group" style="flex:0 0 7rem" data-vn-drag="crates" aria-label="Dock"><li class="list-group-item" draggable="true" tabindex="0" data-step>Lamps</li><li class="list-group-item" draggable="true" tabindex="0" data-step>Boots</li></ul>',
+			table:
+				'<table class="table mb-0"><tbody data-vn-drag="crates" aria-label="Dock"><tr draggable="true" tabindex="0" data-step><td>Lamps</td></tr><tr draggable="true" tabindex="0" data-step><td>Boots</td></tr></tbody></table>',
+		},
+		settle: 60,
+		steps: {
+			empty: [],
+			seen: [['move', 0, 'ArrowDown']],
+			refusal: [['move', 3, 'ArrowLeft']],
+			spent: [
+				['move', 3, 'ArrowLeft'],
+				['key', 0, 'Shift'],
+			],
+			retried: [
+				['move', 3, 'ArrowLeft'],
+				['key', 3, 'Shift'],
+			],
+		},
+	},
+	tree: {
+		markup: {
+			block:
+				'<div class="list-group" style="flex:0 0 7rem" role="tree" aria-label="Dock" data-vn-tree data-vn-reorder><div class="list-group-item" role="treeitem" aria-level="1" data-step>Lamps</div><div class="list-group-item" role="treeitem" aria-level="1" data-step>Boots</div></div>',
+		},
+		settle: 60,
+		steps: {
+			empty: [],
+			seen: [['move', 0, 'ArrowDown']],
+			refusal: [['move', 1, 'ArrowRight']],
+			spent: [
+				['move', 1, 'ArrowRight'],
+				['key', 1, 'Shift'],
+			],
+		},
+	},
+	tagger: {
+		markup: {
+			block:
+				'<div style="flex:0 0 7rem" data-vn-tagger><select aria-label="Dock" multiple autocomplete="off"><option value="Lamps" selected>Lamps</option></select><div class="form-control tags"><ul class="d-flex flex-wrap gap-1 list-unstyled m-0" data-vn-tokens aria-label="Dock"></ul><input class="tags-input" aria-label="Dock" autocomplete="off" type="text" data-step></div><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Crates"><div role="option" class="dropdown-item" data-vn-value="Crew">Crew</div></div></div></div>',
+		},
+		settle: VENEER_LISTBOX_SETTLE + 60,
+		steps: {
+			empty: [],
+			seen: [
+				['text', 1, 'Boots'],
+				['key', 1, 'Enter'],
+			],
+			removed: [['press', 0, '']],
+			refusal: [
+				['text', 1, 'Lamps'],
+				['key', 1, 'Enter'],
+			],
+			spent: [
+				['text', 1, 'Lamps'],
+				['key', 1, 'Enter'],
+				['key', 1, 'Shift'],
+			],
+		},
+	},
+}
+
 describe('design library integration', () => {
 	afterEach(() => teardown.destroy())
 
@@ -126,6 +232,76 @@ describe('design library integration', () => {
 			measureCaretSpace(requireValue(planted.querySelector('[data-subject]')), '::after'),
 		).toBeCloseTo(4.08, 1)
 	})
+
+	it('stands the status line of a sortable list, a tree, and a token field where status.md rules, inside 320 px', async () => {
+		const [width, height] = [innerWidth, innerHeight]
+		teardown.add(() => page.viewport(width, height))
+		await page.viewport(320, 720)
+		const cases: MatrixCase[] = []
+		for (const [engine, { markup, settle, steps }] of Object.entries(STATUS_ENGINES))
+			for (const [parent, box] of Object.entries(STATUS_PARENTS).filter(
+				([name]) => name !== 'table' || markup.table,
+			))
+				for (const [sentence, path] of Object.entries(steps)) {
+					const host = markup[parent] ?? markup.block ?? ''
+					const root = render(`<div class="${box}">${host}${host}<p class="m-0">Yard</p></div>`)
+					const scope = createVeneer(root, {
+						plugins: [
+							createVeneerDragPlugin({
+								refuse: () =>
+									'The dock is full until the crane leaves, so it takes no crate today.',
+							}),
+							createVeneerTreePlugin({ reorder: { accept: ({ level }) => level === 1 } }),
+							createVeneerTaggerPlugin(),
+						],
+					})
+					const written = createRecorder<readonly [readonly MutationRecord[]]>()
+					const observer = new MutationObserver((records) => written.handler(records))
+					try {
+						const outputs = [...root.querySelectorAll<HTMLElement>(':scope > div > output')]
+						const line = requireValue(outputs[0])
+						const own = requireValue(line.previousElementSibling)
+						const after = requireValue(root.querySelector('p'))
+						observer.observe(line, { childList: true })
+						for (const [act, place, value] of path) {
+							const element = [
+								...root.querySelectorAll<HTMLElement>('[data-step], [data-vn-tokens] button'),
+							][place]
+							STATUS_ACTS[act]?.(requireValue(element), value)
+							await waitForDelay(settle)
+						}
+						const shown = line.getBoundingClientRect()
+						const anchor = own.getBoundingClientRect()
+						const stood = after.getBoundingClientRect()
+						for (const output of outputs) output.style.setProperty('display', 'none', 'important')
+						const bare = after.getBoundingClientRect()
+						const count = written.calls
+							.flat(2)
+							.filter(({ addedNodes }) => addedNodes.length > 0).length
+						const under =
+							Math.abs(shown.left - anchor.left) < 1 &&
+							shown.top >= anchor.bottom - 0.5 &&
+							shown.top <= anchor.bottom + 8 &&
+							shown.right <= innerWidth
+						const line320 = shown.height > 1 ? 'shown' : 'hidden'
+						cases.push({
+							subject: { engine, parent, sentence },
+							observed: {
+								line: line320,
+								next: stood.top === bare.top && stood.left === bare.left ? 'kept' : 'moved',
+								...(line320 === 'shown' ? { place: under ? 'under' : 'away' } : {}),
+								said: ['nothing', 'once'][count] ?? 'repeated',
+							},
+						})
+					} finally {
+						observer.disconnect()
+						scope.destroy()
+						root.remove()
+					}
+				}
+		expect(cases).toHaveLength(47)
+		expect(scanMatrixCases(parseMatrix('status', statusMatrix), cases)).toStrictEqual([])
+	}, 120_000)
 
 	it('turns each chevron in place as caret.md rules, beside one that turns with no shift', () => {
 		const cases: MatrixCase[] = []

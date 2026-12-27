@@ -7,6 +7,7 @@ import type {
 	BootstrapOffcanvasInterface,
 	BootstrapPopoverInterface,
 	BootstrapTooltipInterface,
+	ComponentInterface,
 	VeneerAttachEventMap,
 	VeneerAttachInterface,
 	VeneerAutocompleteInterface,
@@ -103,6 +104,7 @@ import {
 	createVeneerDrag,
 	createVeneerDragPlugin,
 	createVeneerForm,
+	createVeneerFullscreen,
 	createVeneerIntake,
 	createVeneerMenuPlugin,
 	createVeneerPalette,
@@ -116,12 +118,14 @@ import {
 	createVeneerTimer,
 	createVeneerToaster,
 	createVeneerTreePlugin,
+	createVeneerWake,
 	createVeneerWizard,
 	createVeneerPlayer,
 	createVeneerPopout,
 	createVeneerOverflowPlugin,
 	createVeneerRovePlugin,
 	describeListboxCount,
+	describeTaggerNotice,
 	readListboxAnatomy,
 	createBootstrapAlert,
 	createBootstrapPlugins,
@@ -166,6 +170,7 @@ import {
 	resizeWindow,
 	buildSilence,
 	observePlayer,
+	recordClip,
 	renderAlone,
 	nameCalendarValue,
 	pressMouse,
@@ -208,6 +213,8 @@ import menuMatrix from '../../fixtures/matrices/menu.md?raw'
 import paletteMatrix from '../../fixtures/matrices/palette.md?raw'
 import passwordMatrix from '../../fixtures/matrices/password.md?raw'
 import playerMatrix from '../../fixtures/matrices/player.md?raw'
+import pressedMatrix from '../../fixtures/matrices/pressed.md?raw'
+import resetMatrix from '../../fixtures/matrices/reset.md?raw'
 import resizerMatrix from '../../fixtures/matrices/resizer.md?raw'
 import roveMatrix from '../../fixtures/matrices/rove.md?raw'
 import overflowMatrix from '../../fixtures/matrices/overflow.md?raw'
@@ -531,6 +538,13 @@ const TAGGER_OUTCOMES: Readonly<Record<string, string>> = {
 	duplicate: 'duplicate',
 	unlisted: 'unlisted',
 	maximum: 'maximum',
+}
+
+// Pastes into a field of two tokens that holds Booked, so the first added token fills it.
+const TAGGER_BATCHES: Readonly<Record<string, string>> = {
+	distinct: 'Customs, Docked',
+	repeated: 'Customs, Docked, Loaded',
+	parted: 'Booked, Customs, Booked',
 }
 
 const TAGGER_CALLS: Readonly<Record<string, (field: VeneerTaggerInterface) => () => boolean>> = {
@@ -1743,6 +1757,23 @@ const ATTACH_STEPS: Readonly<
 		intake.input.accept = '.pdf'
 		dispatchIntakeSelection(intake.input, [added])
 	},
+	picked: () => undefined,
+	again: ({ intake }) => intake.input.form?.reset(),
+	destroy: (attach) => attach.destroy(),
+}
+
+// `bound` stands in for `@orkestrel/form`, which writes the controls in the event that it prevents.
+const FORM_RESETS: Readonly<Record<string, (event: Event, form: HTMLFormElement) => void>> = {
+	allowed: () => undefined,
+	prevented: (event) => event.preventDefault(),
+	bound: (event, form) => {
+		event.preventDefault()
+		for (const field of form.querySelectorAll('input')) {
+			field.value = field.defaultValue
+			field.checked = field.defaultChecked
+		}
+		for (const option of form.querySelectorAll('option')) option.selected = option.defaultSelected
+	},
 }
 
 const ATTACH_READINGS: Readonly<Record<string, string>> = {
@@ -2291,6 +2322,164 @@ const POPOUT_HOSTS: Readonly<Record<string, string>> = {
 	video: '<video id="popout-host"></video>',
 	refused: '<video id="popout-host" disablepictureinpicture></video>',
 	element: '<section id="popout-host"></section>',
+}
+
+// The `aria-pressed` of a bound button in each phase of its engine, none after a teardown.
+const PRESSED_PHASES: Readonly<Record<string, string>> = { pressed: 'true', released: 'false' }
+
+// Each engine that states itself on its command button, with its host, its command, and the call that turns it.
+const PRESSED_ENGINES: Readonly<
+	Record<
+		string,
+		readonly [
+			command: string,
+			markup: string,
+			create: (host: HTMLElement) => readonly [engine: ComponentInterface, turn: () => unknown],
+		]
+	>
+> = {
+	fullscreen: [
+		'--fullscreen',
+		'<section id="pressed-host">Yard map</section>',
+		(host) => {
+			const fullscreen = createVeneerFullscreen(host)
+			return [fullscreen, () => fullscreen.toggle()]
+		},
+	],
+	wake: [
+		'--wake',
+		'<section id="pressed-host">Departures</section>',
+		(host) => {
+			const wake = createVeneerWake(host)
+			return [wake, () => wake.toggle()]
+		},
+	],
+	password: [
+		'--reveal',
+		'<div id="pressed-host" data-vn-password><input type="password" aria-label="Password"></div>',
+		(host) => {
+			const password = createVeneerPassword(host)
+			return [password, () => password.reveal() || password.conceal()]
+		},
+	],
+	player: [
+		'--mute',
+		`<section id="pressed-host"><audio src="${buildSilence(20)}"></audio></section>`,
+		(host) => {
+			const player = createVeneerPlayer(host)
+			return [
+				player,
+				() => {
+					player.media.muted = !player.media.muted
+				},
+			]
+		},
+	],
+	popout: [
+		'--popout',
+		'<video id="pressed-host" muted></video>',
+		(host) => {
+			const popout = createVeneerPopout(host)
+			return [popout, () => popout.toggle()]
+		},
+	],
+}
+
+// Each change returns the choice that the controls default to after it.
+const RESET_ENGINES: Readonly<
+	Record<
+		string,
+		(
+			trees: ConstructorParameters<typeof VeneerTree>[1],
+			drags: ConstructorParameters<typeof VeneerTree>[2],
+		) => {
+			readonly root: HTMLElement
+			readonly component: ComponentInterface
+			readonly field?: HTMLInputElement
+			readonly status?: Element
+			readonly changes: Readonly<Record<string, () => string>>
+			readonly settled: () => string
+			readonly shown: () => string
+			readonly held: () => string
+		}
+	>
+> = {
+	tagger: () => {
+		const { root, host, control, input } = renderStatusFixture({ held: ['booked'] })
+		const tags = createVeneerTagger(host)
+		return {
+			root,
+			component: tags,
+			field: input,
+			status: requireValue(root.querySelector('[data-vn-tagger] + [data-vn-status]')),
+			changes: {
+				replaced: () => {
+					tags.remove('booked')
+					tags.add('transit')
+					return 'booked'
+				},
+				added: () => {
+					tags.add('transit')
+					return 'booked'
+				},
+				accepted: () => {
+					tags.add('transit')
+					for (const option of control.options) option.defaultSelected = true
+					tags.add('customs')
+					return 'booked,transit'
+				},
+				typed: () => 'booked',
+			},
+			settled: () => '',
+			shown: () =>
+				Array.from(host.querySelectorAll('[data-vn-tokens] > li'), (chip) => chip.textContent).join(
+					',',
+				),
+			held: () => tags.values.map(({ label }) => label).join(','),
+		}
+	},
+	tree: (trees, drags) => {
+		const root = render(TREE_CHECKS)
+		const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+		const boxes = Array.from(root.querySelectorAll('input'))
+		return {
+			root,
+			component: new VeneerTree(host, trees, drags),
+			changes: {
+				replaced: () => {
+					boxes[1]?.click()
+					return 'false,false,false,false,false'
+				},
+			},
+			settled: () => '',
+			shown: () => Array.from(host.children, (row) => row.getAttribute('aria-checked')).join(','),
+			held: () => boxes.map((box) => (box.indeterminate ? 'mixed' : box.checked)).join(','),
+		}
+	},
+	combobox: () => {
+		const { root, host, control, input, listbox } = renderComboboxFixture({
+			form: true,
+			value: 'kiel',
+		})
+		const combobox = createVeneerCombobox(host)
+		return {
+			root,
+			component: combobox,
+			field: input,
+			changes: {
+				replaced: () => {
+					combobox.select(
+						requireValue(listbox.querySelector<HTMLElement>('[data-vn-value="tallinn"]')),
+					)
+					return 'Kiel'
+				},
+				typed: () => 'Kiel',
+			},
+			settled: () => control.selectedOptions[0]?.label ?? '',
+			shown: () => listbox.querySelector('[data-vn-chosen]')?.textContent ?? '',
+			held: () => control.selectedOptions[0]?.label ?? '',
+		}
+	},
 }
 
 const MENU_MARKUP =
@@ -6646,6 +6835,51 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('says each sentence of a pasted batch one time as tagger.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tagger', taggerMatrix),
+			(row) => row.section === 'Batches',
+		)
+		const cases: MatrixCase[] = []
+		for (const [batch, text] of Object.entries(TAGGER_BATCHES)) {
+			const fixture = renderStatusFixture({ held: ['booked'] })
+			const said: string[] = []
+			const field = createVeneerTagger(fixture.host, {
+				maximum: 2,
+				describe: (notice) => {
+					const sentence = describeTaggerNotice(notice)
+					said.push(...(notice.reason === 'label' ? [] : [sentence]))
+					return sentence
+				},
+			})
+			const clipboardData = new DataTransfer()
+			clipboardData.setData('text/plain', text)
+			try {
+				fixture.input.dispatchEvent(
+					new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }),
+				)
+				const output = requireValue(fixture.root.querySelector('[data-vn-status]'))
+				await waitForCondition('the batch is said', () => output.textContent !== '')
+				const words = output.textContent
+				const last = requireValue(said.at(-1))
+				cases.push({
+					subject: { batch },
+					observed: {
+						said: said.every((sentence) => words.split(sentence).length === 2)
+							? 'once'
+							: 'repeated',
+						place: words.indexOf(last) === words.length - last.length ? 'last' : 'earlier',
+					},
+				})
+			} finally {
+				field.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(cases).toHaveLength(3)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
 	it('moves the dropdown between the states dropdown.md rules for every event', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('dropdown', dropdownMatrix),
@@ -8588,12 +8822,12 @@ describe('decision matrix parity', () => {
 		const cases: MatrixCase[] = []
 		for (const subject of [
 			...buildMatrixSubjects({
-				reset: ['allowed', 'prevented'],
+				reset: Object.keys(FORM_RESETS),
 				step: Object.keys(ATTACH_STEPS),
 				enabled: [true],
 			}),
 			...buildMatrixSubjects({
-				reset: ['allowed', 'prevented'],
+				reset: Object.keys(FORM_RESETS),
 				step: ['nothing', 'read'],
 				enabled: [false],
 			}),
@@ -8604,10 +8838,10 @@ describe('decision matrix parity', () => {
 			try {
 				dispatchIntakeSelection(input, [requireValue(held), requireValue(other)])
 				const button = requireValue(list.querySelector('button'))
-				form.addEventListener('reset', (event) =>
-					subject.reset === 'prevented' ? event.preventDefault() : undefined,
-				)
+				form.addEventListener('reset', (event) => FORM_RESETS[String(subject.reset)]?.(event, form))
 				input.disabled = subject.enabled === false
+				for (const pick of subject.step === 'picked' ? [requireValue(added)] : [])
+					dispatchIntakeSelection(input, [pick])
 				form.reset()
 				const read = attach.files
 				requireValue(ATTACH_STEPS[String(subject.step)])(
@@ -8617,18 +8851,16 @@ describe('decision matrix parity', () => {
 					button,
 				)
 				await waitForDelay(5)
-				expect(Array.from(input.files ?? [], ({ name }) => name)).toStrictEqual(
-					attach.files.map(({ name }) => name),
-				)
-				expect(list.children).toHaveLength(attach.files.length)
+				const [submitted, retained] = [
+					input.files ?? [],
+					subject.step === 'read' ? read : attach.files,
+				].map((files) => Array.from(files, ({ name }) => name).join(','))
+				expect(list.children).toHaveLength(attach.destroyed ? 0 : attach.files.length)
 				cases.push({
 					subject,
 					observed: {
-						files: requireValue(
-							ATTACH_READINGS[
-								(subject.step === 'read' ? read : attach.files).map(({ name }) => name).join(',')
-							],
-						),
+						files:
+							submitted === retained ? (ATTACH_READINGS[String(retained)] ?? 'mixed') : 'parted',
 					},
 				})
 			} finally {
@@ -8636,6 +8868,69 @@ describe('decision matrix parity', () => {
 				form.remove()
 			}
 		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('shows what reset.md rules in a token field, a tree, and a combobox after each form reset', async () => {
+		const matrix = parseMatrix('reset', resetMatrix)
+		const registry = new VeneerRegistry(document)
+		const contexts = [
+			registry.context(createVeneerTreePlugin()),
+			registry.context(createVeneerDragPlugin()),
+		] as const
+		const cases: MatrixCase[] = []
+		for (const [engine, create] of Object.entries(RESET_ENGINES))
+			for (const reset of Object.keys(FORM_RESETS))
+				for (const change of ['replaced', 'added', 'accepted', 'typed']) {
+					const { root, component, field, status, changes, settled, shown, held } = create(
+						...contexts,
+					)
+					const form = requireValue(root.closest('form') ?? root.querySelector('form'))
+					try {
+						for (const turn of [changes[change]].filter((entry) => entry !== undefined)) {
+							const defaults = turn()
+							const changed = shown()
+							expect(changed).toBe(held())
+							for (const input of field && change === 'typed' ? [field] : []) {
+								input.focus()
+								input.value = 'l'
+								input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+							}
+							// The engine answers its own change before the reset, as it does after a person's.
+							await waitForDelay(0)
+							form.addEventListener('reset', (event) => FORM_RESETS[reset]?.(event, form))
+							form.reset()
+							await waitForDelay(status ? VENEER_LISTBOX_SETTLE + 60 : 5)
+							cases.push({
+								subject: { engine, reset, change },
+								observed: {
+									view:
+										shown() !== held()
+											? 'stale'
+											: (new Map([
+													[changed, 'kept'],
+													[defaults, 'defaults'],
+												]).get(shown()) ?? 'mixed'),
+									text: field
+										? (new Map([
+												['l', 'kept'],
+												[settled(), 'settled'],
+											]).get(field.value) ?? 'lost')
+										: 'absent',
+									says: status
+										? status.textContent === 'Tags reset.'
+											? 'reset'
+											: 'other'
+										: 'absent',
+								},
+							})
+						}
+					} finally {
+						component.destroy()
+						root.remove()
+					}
+				}
+		expect(cases).toHaveLength(21)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
@@ -10031,6 +10326,69 @@ describe('decision matrix parity', () => {
 			),
 		]).toStrictEqual([])
 	})
+
+	it('paints the command button of each engine that states itself as pressed.md rules', async () => {
+		const matrix = parseMatrix('pressed', pressedMatrix)
+		const clip = await recordClip()
+		const cases: MatrixCase[] = []
+		const buttons = buildMatrixSubjects({
+			role: ['absent', 'button', 'option'],
+			authored: [true, false],
+		})
+		for (const [engine, [command, markup, create]] of Object.entries(PRESSED_ENGINES)) {
+			const root = render(
+				`${markup}${buttons
+					.map(
+						({ role, authored }) =>
+							`<button type="button" commandfor="pressed-host" command="${command}" class="btn btn-secondary${authored === true ? ' active' : ''}" ${role === 'absent' ? '' : `role="${role}"`}>Turn</button>`,
+					)
+					.join('')}<p>Yard</p>`,
+			)
+			const [first, ...others] = root.querySelectorAll('button')
+			for (const video of root.querySelectorAll('video')) {
+				video.src = clip
+				await waitForCondition('the clip loads', () => video.readyState > 0)
+			}
+			const authored = root.cloneNode(true)
+			const [component, turn] = create(
+				requireValue(root.querySelector<HTMLElement>('#pressed-host')),
+			)
+			try {
+				for (const phase of ['pressed', 'released', 'pressed', 'destroyed']) {
+					// A person has pressed the page, so the browser lets the engine turn on.
+					for (const page of phase === 'pressed' ? root.querySelectorAll('p') : [])
+						await userEvent.click(page)
+					await (phase === 'destroyed' ? component.destroy() : turn())
+					await waitForCondition(
+						`the ${engine} button is ${phase}`,
+						() => first?.ariaPressed === (PRESSED_PHASES[phase] ?? null),
+					)
+					for (const [index, button] of [requireValue(first), ...others].entries())
+						cases.push({
+							subject: { engine, phase, ...buttons[index] },
+							observed: {
+								pressed:
+									button.ariaPressed === null
+										? 'absent'
+										: button.ariaPressed === 'true'
+											? 'on'
+											: 'off',
+								active: button.classList.contains('active') ? 'worn' : 'bare',
+							},
+						})
+				}
+				expect(root.isEqualNode(authored)).toBe(true)
+			} finally {
+				component.destroy()
+				await document.fullscreenElement?.ownerDocument.exitFullscreen()
+				await document.pictureInPictureElement?.ownerDocument.exitPictureInPicture()
+				root.remove()
+			}
+		}
+		URL.revokeObjectURL(clip)
+		expect(cases).toHaveLength(120)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	}, 60_000)
 
 	it('leaves the label confirm.md rules when a handler destroys the confirmation', () => {
 		const matrix = filterMatrixRows(

@@ -385,7 +385,7 @@ describe('Tagger', () => {
 		const tags = entry.createVeneerTagger(fixture.host)
 		try {
 			expect(tags.add({ value: 'ops@example.test', label: 'Operations' })).toBe(true)
-			expect(fixture.control.options[1]?.defaultSelected).toBe(true)
+			expect(fixture.control.options[1]?.defaultSelected).toBe(false)
 			expect(new FormData(fixture.root).getAll('recipients')).toEqual([
 				'desk@example.test',
 				'ops@example.test',
@@ -401,7 +401,10 @@ describe('Tagger', () => {
 				() => tags.values.length === 1 && tags.values[0]?.value === 'desk@example.test',
 			)
 			expect(new FormData(fixture.root).getAll('recipients')).toEqual(['desk@example.test'])
-			expect(fixture.control.options).toHaveLength(1)
+			await waitForCondition(
+				'the reset task removes the created option',
+				() => fixture.control.options.length === 1,
+			)
 			tags.remove('desk@example.test')
 			expect(fixture.control.validity.valueMissing).toBe(true)
 			fixture.root.requestSubmit()
@@ -684,7 +687,7 @@ describe('Tagger listed values and chosen options', () => {
 				'each refusal is announced in order',
 				() =>
 					status.textContent ===
-					'docked is not in the list. Docked is not in the list. Delivered is not in the list. Delivered is not in the list. Held is not in the list. Held is not in the list.',
+					'docked is not in the list. Docked is not in the list. Delivered is not in the list. Held is not in the list.',
 			)
 			// A held label is a duplicate, and an option the query hides stays listed.
 			expect(tags.add('in  TRANSIT')).toBe(false)

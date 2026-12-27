@@ -1860,11 +1860,27 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			moment: ['adopted', 'later'],
 			phase: ['blocked', 'released'],
 		})
-		const steps = ['nothing', 'read', 'remove', 'clear', 'press', 'refused', 'pick', 'drop']
+		const steps = [
+			'nothing',
+			'read',
+			'remove',
+			'clear',
+			'press',
+			'refused',
+			'pick',
+			'drop',
+			'picked',
+			'again',
+			'destroy',
+		]
 		const returns = [
-			...buildMatrixSubjects({ reset: ['allowed', 'prevented'], step: steps, enabled: [true] }),
 			...buildMatrixSubjects({
-				reset: ['allowed', 'prevented'],
+				reset: ['allowed', 'bound', 'prevented'],
+				step: steps,
+				enabled: [true],
+			}),
+			...buildMatrixSubjects({
+				reset: ['allowed', 'bound', 'prevented'],
 				step: ['nothing', 'read'],
 				enabled: [false],
 			}),
@@ -3046,6 +3062,78 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(dropMatrixRow(windows, 'player-41'), pages, 'offers')).toHaveLength(2)
 	})
 
+	it('proves pressed.md engines, phases, roles, authored classes, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'pressed')
+		const buttons = buildMatrixSubjects({
+			engine: ['fullscreen', 'wake', 'password', 'player', 'popout'],
+			phase: ['pressed', 'released', 'destroyed'],
+			role: ['absent', 'button', 'option'],
+			authored: [true, false],
+		})
+		for (const key of ['pressed', 'active'])
+			expect(scanMatrixSilent(matrix, buttons, key)).toStrictEqual([])
+		expect(scanMatrixIdle(matrix, buttons)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(matrix, 'pressed-4'), buttons, 'active')).toHaveLength(10)
+		expect(
+			scanMatrix(appendMatrixConflict(matrix, 'pressed-2', 'active', 'worn')).map(
+				({ rule }) => rule,
+			),
+		).toContain('conflict')
+	})
+
+	it('proves reset.md engines, resets, changes, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'reset')
+		const resets = buildMatrixSubjects({
+			engine: ['tagger', 'tree', 'combobox'],
+			reset: ['allowed', 'bound', 'prevented'],
+			change: ['replaced', 'added', 'accepted', 'typed'],
+		}).filter(
+			({ engine, change }) =>
+				change === 'replaced' ||
+				engine === 'tagger' ||
+				(engine === 'combobox' && change === 'typed'),
+		)
+		for (const key of ['view', 'text', 'says'])
+			expect(scanMatrixSilent(matrix, resets, key)).toStrictEqual([])
+		expect(scanMatrixIdle(matrix, resets)).toStrictEqual([])
+		expect(scanMatrixUnlisted(matrix, 'engine', ['tagger', 'tree', 'combobox'])).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(matrix, 'reset-3'), resets, 'view')).toHaveLength(2)
+		expect(
+			scanMatrix(appendMatrixConflict(matrix, 'reset-2', 'view', 'stale')).map(({ rule }) => rule),
+		).toContain('conflict')
+	})
+
+	it('proves status.md engines, parents, sentences, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'status')
+		const parent = ['block', 'vstack', 'row']
+		const lines = [
+			{
+				engine: ['drag'],
+				parent: [...parent, 'table'],
+				sentence: ['empty', 'seen', 'refusal', 'spent', 'retried'],
+			},
+			{ engine: ['tree'], parent, sentence: ['empty', 'seen', 'refusal', 'spent'] },
+			{
+				engine: ['tagger'],
+				parent,
+				sentence: ['empty', 'seen', 'removed', 'refusal', 'spent'],
+			},
+		].flatMap((axes) => buildMatrixSubjects(axes))
+		const words = lines.filter(
+			({ engine, sentence }) => engine !== 'tree' && sentence === 'refusal',
+		)
+		for (const key of ['line', 'next', 'said'])
+			expect(scanMatrixSilent(matrix, lines, key)).toStrictEqual([])
+		expect(scanMatrixSilent(matrix, words, 'place')).toStrictEqual([])
+		expect(scanMatrixIdle(matrix, lines)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(matrix, 'status-4'), lines, 'line')).toHaveLength(7)
+		expect(
+			scanMatrix(appendMatrixConflict(matrix, 'status-4', 'line', 'hidden')).map(
+				({ rule }) => rule,
+			),
+		).toContain('conflict')
+	})
+
 	it('proves wizard.md moves, jumps, handlers, refusals, markers, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'wizard')
 		const moves = filterMatrixRows(matrix, (row) => row.section === 'Moves')
@@ -3123,7 +3211,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(dropMatrixRow(marks, 'timer-37'), ticks, 'says')).toHaveLength(1)
 	})
 
-	it('proves tagger.md admission, field keys, reentrant calls, and planted faults', () => {
+	it('proves tagger.md admission, field keys, reentrant calls, batches, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'tagger')
 		const admission = filterMatrixRows(matrix, (row) => row.section === 'Admission')
 		const keys = filterMatrixRows(matrix, (row) => row.section === 'Field keys')
@@ -3148,10 +3236,16 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			tokens: flags,
 		})
 		const nested = buildMatrixSubjects({ during, call })
+		const batches = filterMatrixRows(matrix, (row) => row.section === 'Batches')
+		const pastes = buildMatrixSubjects({ batch: ['distinct', 'repeated', 'parted'] })
 		expect(scanMatrixUnlisted(admission, 'token', tokens)).toStrictEqual([])
 		expect(scanMatrixUnlisted(keys, 'guard', guards)).toStrictEqual([])
 		expect(scanMatrixUnlisted(calls, 'during', during)).toStrictEqual([])
 		expect(scanMatrixUnlisted(calls, 'call', call)).toStrictEqual([])
+		for (const key of ['said', 'place'])
+			expect(scanMatrixSilent(batches, pastes, key)).toStrictEqual([])
+		expect(scanMatrixIdle(batches, pastes)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(batches, 'tagger-26'), pastes, 'said')).toHaveLength(3)
 		for (const key of ['outcome', 'popup', 'text'])
 			expect(scanMatrixSilent(admission, admissions, key)).toStrictEqual([])
 		for (const key of ['act', 'default'])

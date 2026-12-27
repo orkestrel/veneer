@@ -32,6 +32,11 @@ import { VeneerListbox } from './VeneerListbox.js'
 /** Owns token entry, chip removal, and suggestions over a borrowed native multiple select, and keeps chosen options out of the suggestions. */
 export class VeneerTagger implements VeneerTaggerInterface {
 	static #serial = 0
+	static #refusals: ReadonlyArray<VeneerTaggerNotice['reason']> = Object.freeze([
+		'duplicate',
+		'maximum',
+		'unlisted',
+	])
 	#element: HTMLElement
 	#context: ComponentContext<VeneerTaggerInterface>
 	#anatomy: VeneerListboxAnatomy
@@ -123,6 +128,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			const { input, frame } = anatomy
 			const document = element.ownerDocument
 			const settings = { signal: this.#lifetime.signal }
+			element.addEventListener('keydown', () => this.#hide(), { ...settings, capture: true })
 			input.addEventListener('keydown', (event) => this.#keyboard(event), settings)
 			input.addEventListener(
 				'beforeinput',
@@ -230,7 +236,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				settings,
 			)
 			const output = document.createElement('output')
-			output.className = 'd-block small text-body-secondary mt-2'
+			output.className = `${CLASS_NAMES.veneer.components.status.tooltip} ${CLASS_NAMES.bootstrap.components.visually.hidden.base}`
 			output.setAttribute(ATTRIBUTE_NAMES.veneer.tagger.status, '')
 			output.setAttribute('aria-live', 'polite')
 			output.setAttribute('aria-atomic', 'true')
@@ -339,7 +345,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			)
 			if (existing) existing.selected = true
 			else {
-				const option = new realm.Option(label, value, true, true)
+				// The page's defaults do not hold the token, so a reset that writes them deselects it.
+				const option = new realm.Option(label, value, false, true)
 				this.#created.add(option)
 				this.#control.add(option)
 			}
@@ -735,10 +742,15 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	#reset(event: Event): void {
 		if (event.target !== this.#control.form) return
 		const signal = this.#lifetime.signal
+		const text = this.input.value
 		const timer = setTimeout(() => {
-			if (this.destroyed || event.defaultPrevented) return
-			for (const option of this.#created) option.remove()
-			this.#created.clear()
+			if (this.destroyed || !this.#stale(event, text)) return
+			// A form binding selects a created token again where its own defaults hold one.
+			for (const option of this.#created)
+				if (!option.selected) {
+					option.remove()
+					this.#created.delete(option)
+				}
 			this.input.value = this.input.defaultValue
 			this.#listbox?.collapse()
 			this.#silence()
@@ -746,6 +758,17 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#announce('reset', '')
 		}, 0)
 		signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+	}
+
+	#stale(event: Event, text: string): boolean {
+		const { selectedOptions } = this.#control
+		const { value, defaultValue } = this.input
+		return (
+			!event.defaultPrevented ||
+			(value !== text && value === defaultValue) ||
+			selectedOptions.length !== this.#chips.size ||
+			Array.from(selectedOptions).some((option) => !this.#chips.has(option))
+		)
 	}
 
 	#announce(reason: VeneerTaggerNotice['reason'], label: string, count = this.values.length): void {
@@ -760,15 +783,28 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			...(this.#options.maximum === undefined ? {} : { maximum: this.#options.maximum }),
 		})
 		this.#output.textContent = ''
+		this.#hide()
 		this.#timer = setTimeout(() => {
 			this.#timer = undefined
-			if (this.#output)
+			if (this.#output) {
 				this.#output.textContent = this.#messages
 					.map(this.#options.describe ?? describeTaggerNotice)
 					.filter(Boolean)
+					.filter((said, index, all) => all.lastIndexOf(said) === index)
 					.join(' ')
+				// The page shows a chip that came or went, so only a batch that refuses one is drawn.
+				if (
+					this.#output.textContent !== '' &&
+					this.#messages.some(({ reason: each }) => VeneerTagger.#refusals.includes(each))
+				)
+					this.#output.classList.remove(CLASS_NAMES.bootstrap.components.visually.hidden.base)
+			}
 			this.#messages = []
 		}, VENEER_LISTBOX_SETTLE)
+	}
+
+	#hide(): void {
+		this.#output?.classList.add(CLASS_NAMES.bootstrap.components.visually.hidden.base)
 	}
 
 	#silence(): void {
@@ -776,5 +812,6 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		this.#timer = undefined
 		this.#messages = []
 		if (this.#output) this.#output.textContent = ''
+		this.#hide()
 	}
 }

@@ -218,7 +218,19 @@ describe('styles entry', () => {
 				incomplete.release()
 			}
 			const modifiers = collectLeaves(CLASS_NAMES.veneer.modifiers).map(([, name]) => name)
-			const colors = declared.filter(({ name }) => /^--vn-.*-color$/u.test(name))
+			// The words of a refusal have one role, so their component declares both of their colors.
+			const tooltip: readonly string[] = Object.values(TOKEN_NAMES.veneer.status.tooltip)
+			for (const name of tooltip)
+				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
+					{
+						selector: `.${CLASS_NAMES.veneer.components.status.tooltip}`,
+						context: '',
+						layer: 'components',
+					},
+				])
+			const colors = declared.filter(
+				({ name }) => /^--vn-.*-color$/u.test(name) && !tooltip.includes(name),
+			)
 			expect(colors.length).toBeGreaterThan(0)
 			for (const { sites } of colors)
 				expect(
@@ -244,7 +256,7 @@ describe('styles entry', () => {
 			)
 			expect(
 				collectSheetNames(adopted.sheet)
-					.filter(({ name }) => /^--vn-.*-color$/u.test(name))
+					.filter(({ name }) => /^--vn-.*-color$/u.test(name) && !tooltip.includes(name))
 					.flatMap(({ sites }) => sites)
 					.every(
 						({ layer, selector }) =>

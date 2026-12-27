@@ -11,26 +11,29 @@ Which rule a `VeneerTagger` token meets first, what each key in the field does, 
 
 ## Axes
 
-| column    | part      | from                                                                             |
-| --------- | --------- | -------------------------------------------------------------------------------- |
-| available | condition | whether the input accepts changes                                                |
-| token     | condition | blank, free, value, label, withheld, or disabled, against the listbox's options  |
-| held      | condition | whether the field holds the value the token resolves to                          |
-| strict    | condition | the `strict` option                                                              |
-| full      | condition | whether the field holds `maximum` values                                         |
-| key       | condition | `KeyboardEvent.key`                                                              |
-| guard     | condition | nothing, a modifier key, composition, or a listener that prevented the key first |
-| draft     | condition | whether the input holds text                                                     |
-| active    | condition | whether a suggestion is active                                                   |
-| tokens    | condition | whether the field holds a token                                                  |
-| during    | condition | idle, or the event a listener calls from: input, change, or settled              |
-| call      | condition | `add`, `remove`, `refresh`, `show`, or `hide`                                    |
-| outcome   | outcome   | added, duplicate, unlisted, maximum, or ignored                                  |
-| popup     | outcome   | open or closed                                                                   |
-| text      | outcome   | cleared or kept                                                                  |
-| act       | outcome   | adds, picks, removes, enters, or nothing                                         |
-| default   | outcome   | prevented or kept                                                                |
-| answer    | outcome   | accepted or refused                                                              |
+| column    | part      | from                                                                                                           |
+| --------- | --------- | -------------------------------------------------------------------------------------------------------------- |
+| available | condition | whether the input accepts changes                                                                              |
+| token     | condition | blank, free, value, label, withheld, or disabled, against the listbox's options                                |
+| held      | condition | whether the field holds the value the token resolves to                                                        |
+| strict    | condition | the `strict` option                                                                                            |
+| full      | condition | whether the field holds `maximum` values                                                                       |
+| key       | condition | `KeyboardEvent.key`                                                                                            |
+| guard     | condition | nothing, a modifier key, composition, or a listener that prevented the key first                               |
+| draft     | condition | whether the input holds text                                                                                   |
+| active    | condition | whether a suggestion is active                                                                                 |
+| tokens    | condition | whether the field holds a token                                                                                |
+| during    | condition | idle, or the event a listener calls from: input, change, or settled                                            |
+| call      | condition | `add`, `remove`, `refresh`, `show`, or `hide`                                                                  |
+| batch     | condition | a paste of tokens that earn distinct sentences, repeated ones side by side, or repeated ones parted by another |
+| said      | outcome   | once where the output holds each sentence of the batch one time, else repeated                                 |
+| place     | outcome   | last where the output ends in the last sentence of the batch, and no copy stands before it, else earlier       |
+| outcome   | outcome   | added, duplicate, unlisted, maximum, or ignored                                                                |
+| popup     | outcome   | open or closed                                                                                                 |
+| text      | outcome   | cleared or kept                                                                                                |
+| act       | outcome   | adds, picks, removes, enters, or nothing                                                                       |
+| default   | outcome   | prevented or kept                                                                                              |
+| answer    | outcome   | accepted or refused                                                                                            |
 
 ## Admission
 
@@ -71,3 +74,10 @@ Which rule a `VeneerTagger` token meets first, what each key in the field does, 
 | tagger-19 | input \| change | add \| remove \| show \| hide | refused  | A commit in progress refuses every call that opens, closes, or commits.  | holds |       |
 | tagger-20 | input \| change | refresh                       | accepted | A refresh reads the select again after each selection a listener writes. | holds |       |
 | tagger-21 | settled         |                               | accepted | The settled commit's own event reports a finished commit.                | holds |       |
+
+## Batches
+
+| id        | batch                          | said | place | why                                                   | state | today |
+| --------- | ------------------------------ | ---- | ----- | ----------------------------------------------------- | ----- | ----- |
+| tagger-26 | distinct \| repeated \| parted | once |       | A batch says each of its sentences one time.          | holds |       |
+| tagger-27 | distinct \| repeated \| parted |      | last  | A repeated sentence keeps the place of its last copy. | holds |       |
