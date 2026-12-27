@@ -1,6 +1,8 @@
 import engineSource from '../../fixtures/bootstrap/engine.json?raw'
 import * as veneer from '@src/browser'
 import * as form from '@orkestrel/form'
+import * as html from '@orkestrel/html'
+import * as markdown from '@orkestrel/markdown'
 import * as table from '@orkestrel/table'
 import * as binding from '@orkestrel/table/browser'
 import * as contract from '@orkestrel/contract'
@@ -1094,6 +1096,8 @@ describe('showcase metadata', () => {
 			'@orkestrel/contract': contract,
 			'@orkestrel/form': form,
 			'@orkestrel/form/browser': fields,
+			'@orkestrel/html': html,
+			'@orkestrel/markdown': markdown,
 			'@orkestrel/table': table,
 			'@orkestrel/table/browser': binding,
 			'@src/browser': veneer,

@@ -822,6 +822,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'copier',
 	'drag',
 	'dropdown',
+	'editor',
 	'form',
 	'intake',
 	'listbox',

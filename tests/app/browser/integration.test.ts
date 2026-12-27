@@ -1,4 +1,4 @@
-import { readPaintedContrast, readPriceFeedback } from '../../setupBrowser.js'
+import { readPaintedContrast, readPriceFeedback, selectText } from '../../setupBrowser.js'
 import type { CensusResult, JournalStep } from '@orkestrel/test/browser'
 import type { CapturePlacement, GeometryReading } from '../../setupBrowser.js'
 import type { TestContext } from 'vitest'
@@ -3672,6 +3672,50 @@ describe('showcase journeys', () => {
 			await parkPointer()
 			await placeShowcaseCapture(PORTFOLIO, 'tree-reordered', CAPTURE, region)
 			placed.add('tree-reordered')
+		},
+	)
+
+	it(
+		'types, formats, undoes, and pastes in the Rich text editing surface, whose Markdown follows each step',
+		buildCaptureTest(
+			{
+				states: [],
+				owner: resolveRegistryOwner(GROUPS, 'rich-text'),
+				variant: VARIANT,
+			},
+			RULES,
+		),
+		async () => {
+			await MOUNTS.section()
+			await clickContents('Rich text')
+			const scope = page.getByRole('figure', { name: 'Editing surface', exact: true })
+			const region = scope.getByRole('textbox', { name: 'Shift note', exact: true })
+			const source = scope.getByRole('group', { name: 'Markdown', exact: true }).element()
+			const undo = scope.getByRole('button', { name: 'Undo', exact: true })
+			const last = 'Call the foreman when the *wind* rises.'
+			await region.click()
+			await pressKeys('{Control>}{End}{/Control}{Enter}')
+			await pressKeys('Gate 4 is shut')
+			expect(readText(source)).toMatch(/rises\.\s+Gate 4 is shut$/u)
+			await scope.getByRole('button', { name: 'More', exact: true }).click()
+			await scope.getByRole('button', { name: 'Quote', exact: true }).click()
+			expect(readText(source)).toMatch(/> Gate 4 is shut$/u)
+			expect(document.activeElement).toBe(region.element())
+			await scope.getByRole('button', { name: 'More', exact: true }).click()
+			expect(readStates(resolveRendered('button', 'Quote')).includes('pressed=true')).toBe(true)
+			await pressKeys('{Escape}')
+			await undo.click()
+			expect(readText(source)).toMatch(/rises\.\s+Gate 4 is shut$/u)
+			// The heading of the document beside it arrives from the clipboard with its markup.
+			const heading = page.getByRole('heading', { name: 'Loading the night train', exact: true })
+			selectText(heading.element(), 0, 7)
+			await pressKeys('{Control>}c{/Control}')
+			selectText(requireValue(region.element().lastElementChild), 0, 14)
+			await pressKeys('{Control>}v{/Control}')
+			expect(source.textContent).toContain(last)
+			expect(region.element().lastElementChild?.outerHTML).toBe('<p>Loading</p>')
+			await undo.click()
+			expect(readText(source)).toMatch(/rises\.\s+Gate 4 is shut$/u)
 		},
 	)
 

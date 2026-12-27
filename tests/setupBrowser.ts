@@ -13480,3 +13480,175 @@ export async function openArticleContents(): Promise<void> {
 		COMPONENT_WAIT,
 	)
 }
+
+/**
+ * Selects a stretch of the text of an element, as a drag from its first character to its last one leaves it.
+ * @param root - Holds the text.
+ * @param start - The place before the first character, counted over every text node.
+ * @param end - The place after the last character. An equal start leaves a caret.
+ * @remarks An element without text takes a caret at the line break that holds its line.
+ * @throws Thrown when the text ends before the place.
+ * @example
+ * ```ts
+ * selectText(render('<p>Late <b>load</b></p>'), 5, 9)
+ * String(document.getSelection()) // 'load'
+ * ```
+ */
+export function selectText(root: Element, start: number, end: number): void {
+	const nodes = collectTextNodes(root).filter((node) => node instanceof Text)
+	if (nodes.length === 0) {
+		document.getSelection()?.collapse(root.querySelector('br')?.parentElement ?? root)
+		return
+	}
+	const [from, to] = [start, end].map((place, index) => {
+		const count = nodes.findIndex((_, last) => {
+			const size = nodes.slice(0, last + 1).reduce((sum, { data }) => sum + data.length, 0)
+			return index === 0 && start !== end ? size > place : size >= place
+		})
+		const before = nodes.slice(0, count).reduce((sum, { data }) => sum + data.length, 0)
+		return [requireValue(nodes[count]), place - before] as const
+	})
+	const [node, offset] = requireValue(from)
+	document.getSelection()?.setBaseAndExtent(node, offset, ...requireValue(to))
+}
+
+/**
+ * Reads which characters of a text stand in a mark.
+ * @param root - Holds the text.
+ * @param selector - The elements that mark a text.
+ * @returns One `#` for each character in a mark and one `.` for each other one.
+ * @example
+ * ```ts
+ * readMarks(render('<p>Late <b>load</b></p>'), 'b') // '.....####'
+ * ```
+ */
+export function readMarks(root: Element, selector: string): string {
+	return collectTextNodes(root)
+		.filter((node) => node instanceof Text)
+		.map(({ data, parentElement }) =>
+			(parentElement?.closest(selector) ? '#' : '.').repeat(data.length),
+		)
+		.join('')
+}
+
+/** Maps each inline command of the rich text toolbar to the elements that mark a text with its format. */
+export const FORMAT_MARKS: Readonly<Record<string, string>> = Object.freeze({
+	bold: 'b, strong',
+	italic: 'i, em',
+})
+
+/**
+ * Maps each `context` that `editor.md` rules on to the markup before and after the text of the block. The
+ * name of a command stands for the text that holds its format.
+ */
+export const FORMAT_CONTEXTS: Readonly<Record<string, readonly [string, string]>> = Object.freeze({
+	plain: ['<p>', '</p>'],
+	heading: ['<h4>', '</h4>'],
+	quote: ['<blockquote>', '</blockquote>'],
+	fence: ['<pre>', '</pre>'],
+	loaded: ['<blockquote><p>', '</p></blockquote>'],
+	list: ['<ul><li>', '</li></ul>'],
+	bold: ['<p><b>', '</b></p>'],
+	italic: ['<p><i>', '</i></p>'],
+} as const)
+
+/**
+ * Maps each `selection` that `editor.md` rules on to its first and last place in the text. The first block
+ * holds 6 characters and each block under test holds 15, and the caret stands in its last line.
+ */
+export const FORMAT_PLACES: Readonly<Record<string, readonly [number, number]>> = Object.freeze({
+	caret: [18, 18],
+	word: [14, 21],
+	block: [6, 21],
+	triple: [6, 21],
+	two: [14, 25],
+	empty: [0, 0],
+} as const)
+
+/**
+ * Reads where a format stands in a region, so that two readings compare in one step.
+ * @param region - The editable region.
+ * @param command - The name of the command, such as `bold` or `quote`.
+ * @returns For an inline command, one character for each character of the text. For a block command, one line
+ * for each block with its state and its text, then the count of the blocks that stand in another block.
+ * @example
+ * ```ts
+ * readFormat(render('<p>Late <b>load</b></p>'), 'bold') // '.....####'
+ * ```
+ */
+export function readFormat(region: Element, command: string): string {
+	const mark = FORMAT_MARKS[command]
+	if (mark !== undefined) return readMarks(region, mark)
+	const block = ':is(p, h4, li, blockquote, pre)'
+	const [open] = requireValue(FORMAT_CONTEXTS[command])
+	return [...region.children]
+		.map((child) => `${`<${child.localName}>` === open ? '#' : '.'} ${child.textContent}`)
+		.concat(`${region.querySelectorAll(`${block} ${block}`).length}`)
+		.join('\n')
+}
+
+/**
+ * Sets a block of `editor.md` in the region with its selection, presses the button of the command, takes
+ * one step back, and returns what each stage shows.
+ * @param figure - The example that holds the toolbar and the region.
+ * @param subject - The `command`, `selection`, `context`, and `lines` of one case.
+ * @param press - Runs the command of the button.
+ * @returns The case, whose outcome names the markup that no rule of the sheet accounts for.
+ * @example
+ * ```ts
+ * await driveFormat(resolveSpecimen('Editing surface'), subject, (button) => button.click())
+ * ```
+ */
+export async function driveFormat(
+	figure: Element,
+	subject: MatrixCase['subject'],
+	press: (button: HTMLButtonElement) => void,
+): Promise<MatrixCase> {
+	const [command, selection, context, lines] = ['command', 'selection', 'context', 'lines'].map(
+		(column) => String(subject[column]),
+	)
+	const region = requireValue(figure.querySelector<HTMLElement>('[contenteditable]'))
+	const button = requireValue(
+		figure.querySelector<HTMLButtonElement>(`[role="toolbar"] [command="--${command}"]`),
+	)
+	const name = requireValue(command)
+	const [open, close] = requireValue(
+		FORMAT_CONTEXTS[context === 'same' ? name : requireValue(context)],
+	)
+	const [start, end] = requireValue(FORMAT_PLACES[requireValue(selection)])
+	const empty = selection === 'empty'
+	const block = `${open}${empty ? '<br>' : lines === 'several' ? 'Seal the<br>trailer' : 'Seal thetrailer'}${close}`
+	region.innerHTML = empty
+		? block
+		: `<p>Before</p>${block}${selection === 'two' ? block : ''}<p>After</p>`
+	region.focus({ preventScroll: true })
+	selectText(region, start, end)
+	if (selection === 'triple') document.getSelection()?.extend(requireValue(region.children[2]), 0)
+	await waitForEvent((handler: () => void) => {
+		document.addEventListener('selectionchange', handler, { once: true })
+		return () => document.removeEventListener('selectionchange', handler)
+	}, 'the selection reports its change')
+	const { ariaDisabled, ariaPressed } = button
+	const before = region.innerHTML
+	const held = readFormat(region, name)
+	press(button)
+	// A mark at a caret stands on no text, so it shows on the character that a person types next.
+	const typed = Object.hasOwn(FORMAT_MARKS, name) && start === end && ariaDisabled !== 'true'
+	if (typed) document.execCommand('insertText', false, 'x')
+	const after = region.innerHTML
+	const targets = ['#', '.'].map((state) =>
+		Object.hasOwn(FORMAT_MARKS, name)
+			? `${held.slice(0, start)}${state.repeat(typed ? 1 : end - start)}${held.slice(end)}`
+			: held.replace(empty ? /^[#.]/u : /^[#.](?= Seal)/mu, state),
+	)
+	const does = ['apply', 'remove'][targets.indexOf(readFormat(region, name))] ?? after
+	const undone = after !== before && document.execCommand('undo')
+	return {
+		subject,
+		observed: {
+			does: after === before ? 'refuse' : does,
+			undo: region.innerHTML === before ? (undone ? 'exact' : 'nothing') : region.innerHTML,
+			button: ariaDisabled === 'true' ? 'rests' : ariaPressed === 'true' ? 'on' : 'off',
+		},
+	}
+}

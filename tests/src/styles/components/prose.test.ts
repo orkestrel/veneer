@@ -205,26 +205,37 @@ describe('prose component', () => {
 	})
 
 	it.each(CONTRAST_LOOKS)(
-		'shows the placeholder of an empty editable region in the secondary color, outside its accessible name, and draws the form control ring on focus in each pack, in $name',
+		'shows the placeholder of an empty or cleared editable region in the secondary color, on the line of its caret and outside its accessible name, and draws the form control ring on focus in each pack, in $name',
 		(look) => {
 			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
 			const region =
 				'contenteditable="true" role="textbox" aria-multiline="true" aria-label="Reply" aria-placeholder="Write to the night shift"'
 			const fixture = render(
-				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body"><div class="form-control ${NAME}" ${region}></div><div class="form-control ${NAME}" ${region}><p>Loaded</p></div><input class="form-control" aria-label="Berth"></div>`,
+				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body"><div class="form-control ${NAME}" ${region}></div><div class="form-control ${NAME}" ${region}><p>Loaded</p></div><div class="form-control ${NAME}" data-vn-editor-empty ${region}><p><br></p></div><div class="form-control ${NAME}" ${region}><p><br></p></div><input class="form-control" aria-label="Berth"></div>`,
 			)
 			teardown.add(() => fixture.remove())
-			const [empty, filled, field] = [
+			const [empty, filled, cleared, bare, field] = [
 				...fixture.querySelectorAll<HTMLElement>('[contenteditable], input'),
 			]
-			if (!empty || !filled || !field) throw new Error('Missing region')
-			expect(readStyle(empty, 'content', '::before')).toBe('"Write to the night shift" / ""')
-			expect(
-				matchesColor(
-					readStyle(empty, 'color', '::before'),
-					readToken(empty, '--bs-secondary-color'),
-				),
-			).toBe(true)
+			if (!empty || !filled || !cleared || !bare || !field) throw new Error('Missing region')
+			for (const shown of [empty, cleared]) {
+				expect(readStyle(shown, 'content', '::before')).toBe('"Write to the night shift" / ""')
+				expect(
+					matchesColor(
+						readStyle(shown, 'color', '::before'),
+						readToken(shown, '--bs-secondary-color'),
+					),
+				).toBe(true)
+			}
+			// Without the mark the block of a cleared region hides the words, and with it the words take no
+			// room of their own.
+			expect(readStyle(bare, 'content', '::before')).toBe('none')
+			expect(cleared.offsetHeight).toBe(bare.offsetHeight)
+			expect(cleared.firstElementChild?.getBoundingClientRect().left).toBe(
+				cleared.getBoundingClientRect().left +
+					Number.parseFloat(readStyle(cleared, 'padding-left')) +
+					Number.parseFloat(readStyle(cleared, 'border-left-width')),
+			)
 			expect(readStyle(filled, 'content', '::before')).toBe('none')
 			const rings = [empty, field].map((control) => {
 				const rest = readStyle(control, 'box-shadow')

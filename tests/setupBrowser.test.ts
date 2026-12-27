@@ -252,6 +252,10 @@ import {
 	readTokens,
 	readTopOffset,
 	readTreeLines,
+	driveFormat,
+	readFormat,
+	readMarks,
+	selectText,
 	readTrend,
 	readWrapReading,
 	replaceTipHtml,
@@ -7678,6 +7682,63 @@ describe('page readers', () => {
 				readable: 'no',
 			})
 			expect(() => readTrend(requireValue(bare))).toThrow('Value is required')
+		} finally {
+			root.remove()
+		}
+	})
+})
+
+describe('editing helpers', () => {
+	it('selects a stretch across the nodes of a text, a caret at one place, and the line of an empty block, and refuses a place past the text', () => {
+		const root = render('<p>Late <b>load</b></p><p><br></p>')
+		try {
+			selectText(root, 3, 7)
+			expect(String(document.getSelection())).toBe('e lo')
+			selectText(root, 5, 9)
+			expect(document.getSelection()?.anchorNode?.parentElement?.localName).toBe('b')
+			selectText(root, 9, 9)
+			expect([
+				document.getSelection()?.isCollapsed,
+				document.getSelection()?.focusOffset,
+			]).toStrictEqual([true, 4])
+			selectText(requireValue(root.lastElementChild), 0, 0)
+			expect(document.getSelection()?.anchorNode).toBe(root.lastElementChild)
+			expect(() => selectText(root, 3, 40)).toThrow('Value is required')
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('reads the marks of a text and the state of each block, a nested one counted', () => {
+		const root = render('<p>Late <b>load</b></p><blockquote><p>Seal</p></blockquote>')
+		try {
+			expect(readMarks(root, 'b')).toBe('.....####....')
+			expect(readFormat(root, 'bold')).toBe('.....####....')
+			expect(readFormat(root, 'quote')).toBe('. Late load\n# Seal\n1')
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('reports an applied format, a refusal, and the markup that no rule accounts for', async () => {
+		const root = render(
+			'<div role="toolbar"><button command="--quote" aria-pressed="false">Quote</button></div><div contenteditable="true"></div>',
+		)
+		const subject = { command: 'quote', selection: 'word', context: 'plain', lines: 'one' }
+		try {
+			const cases = [
+				await driveFormat(root, subject, () =>
+					document.execCommand('formatBlock', false, 'blockquote'),
+				),
+				await driveFormat(root, subject, () => undefined),
+				await driveFormat(root, subject, () => document.execCommand('insertText', false, 'Late')),
+			]
+			expect(cases.map(({ observed }) => observed)).toStrictEqual([
+				{ does: 'apply', undo: 'exact', button: 'off' },
+				{ does: 'refuse', undo: 'nothing', button: 'off' },
+				{ does: '<p>Before</p><p>Seal theLate</p><p>After</p>', undo: 'exact', button: 'off' },
+			])
+			expect(cases[0]?.subject).toBe(subject)
 		} finally {
 			root.remove()
 		}
