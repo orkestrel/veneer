@@ -229,6 +229,28 @@ describe('VeneerDrag', () => {
 		}
 	})
 
+	it('speaks a move beside a host that an end listener moves to another parent', async () => {
+		const root = render(
+			'<div><ol data-vn-drag><li draggable="true" tabindex="0">First</li><li>Second</li></ol></div><div></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('ol'))
+		const first = requireValue(host.querySelector<HTMLElement>('li'))
+		const aside = requireValue(root.lastElementChild)
+		host.addEventListener('end.vn.drag', () => aside.append(host))
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			await userEvent.click(first)
+			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+			await expect.poll(() => host.nextElementSibling?.textContent).toBe('Moved to position 2 of 2')
+			expect(host.parentElement).toBe(aside)
+			expect(document.querySelectorAll('output')).toHaveLength(1)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	it('clears identical drag announcements and cancels a pending fill on destruction', async () => {
 		const root = render(
 			'<ol data-vn-drag><li draggable="true" tabindex="0">First</li><li>Second</li></ol>',

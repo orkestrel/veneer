@@ -287,20 +287,33 @@ export class VeneerDrag implements VeneerDragInterface {
 		return Array.from(this.#element.children)
 	}
 
-	// A table admits no output between its sections, so the output of a section follows the table.
-	#seat(): void {
+	// A table admits no output between its sections, so the output of a section follows the table. The
+	// answer tells whether the output changed its place, which a host outside every parent has not.
+	#seat(): boolean {
 		const section = this.#element.matches('thead, tbody, tfoot')
 		const place = (section && this.#element.closest('table')) || this.#element
-		if (this.#output.previousElementSibling !== place) place.after(this.#output)
+		if (place.parentNode === null || this.#output.previousElementSibling === place) return false
+		place.after(this.#output)
+		return true
 	}
 
 	// The output empties before a later task fills it, so an equal sentence is announced again.
 	#say(sentence: string, refused = false): void {
 		this.#empty()
 		this.#announced = this.#children()
+		this.#fill(sentence, refused)
+	}
+
+	// The application can move the host before the sentence is due, and an output stands in its
+	// place for a task before its words reach a screen reader.
+	#fill(sentence: string, refused: boolean): void {
 		this.#announcement = window.setTimeout(() => {
 			this.#announcement = undefined
 			if (this.destroyed || !this.#announced || !this.#matches(this.#announced)) return
+			if (this.#seat()) {
+				this.#fill(sentence, refused)
+				return
+			}
 			this.#output.value = sentence
 			// The page shows a move itself, so only the words of a refusal are drawn.
 			if (refused && sentence !== '')
