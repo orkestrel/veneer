@@ -19,6 +19,7 @@ import {
 	buildOverlay,
 	buildPopperInput,
 	driveRange,
+	collectTextNodes,
 	parseDraft,
 	buildPreviousOverlay,
 	buildThrowingOffset,
@@ -195,6 +196,8 @@ import {
 	computeEditorLines,
 	fillEditorMarkup,
 	findEditorMark,
+	VENEER_EDITOR_SCHEMES,
+	isEditorAddress,
 	isEditorBlock,
 	markEditorNodes,
 	measureEditorLine,
@@ -1924,10 +1927,71 @@ describe('editor helpers', () => {
 		}
 	})
 
+	it('takes the four schemes and an address without one, and refuses each other one in every spelling', () => {
+		for (const [address, takes] of [
+			['https://example.test/plan', true],
+			['HTTP://example.test/', true],
+			['mailto:crew@example.test', true],
+			['tel:+431234567', true],
+			['/plan?berth=4:5', true],
+			['#berth', true],
+			['//example.test/plan', true],
+			['plan.html', true],
+			['', false],
+			[' \t', false],
+			['javascript:stop()', false],
+			['JaVaScRiPt:stop()', false],
+			['java\tscript:stop()', false],
+			['java\nscript:stop()', false],
+			['\u0001javascript:stop()', false],
+			[' vbscript:stop()', false],
+			['data:text/html,Seal', false],
+			['blob:https://example.test/plan', false],
+			['file:///plan', false],
+			['ftp://example.test/', false],
+		] as const)
+			expect([address, isEditorAddress(address)]).toStrictEqual([address, takes])
+		expect(VENEER_EDITOR_SCHEMES).toHaveLength(4)
+	})
+
+	it('keeps the side of a mark on which a caret stands, and a caret of an item in front of each of its lists', () => {
+		const root = parseDraft('<p>Read <a href="#berth">the <b>plan</b></a> out</p>')
+		const texts = [...collectTextNodes(root)]
+		const places = texts.flatMap((node) =>
+			[0, node.nodeValue?.length ?? 0].map((offset) => [node, offset] as const),
+		)
+		expect(places).toHaveLength(8)
+		for (const [node, offset] of places) {
+			const range = document.createRange()
+			range.setStart(node, offset)
+			const seat = requireValue(readEditorSeat(root, range))
+			const built = buildEditorRange(root, seat)
+			expect([built.startContainer, built.startOffset]).toStrictEqual([node, offset])
+			expect(seat.start.opens).toBe(offset === 0 && node !== texts[0] ? true : undefined)
+		}
+		const item = parseDraft(
+			'<ul><li>One<br><ol><li>Two</li></ol><ul><li>Three</li></ul></li><li>Four</li></ul>',
+		)
+		const caret = { line: 0, offset: 4 }
+		expect(
+			readEditorSeat(item, buildEditorRange(item, { start: caret, end: caret })),
+		).toStrictEqual({ start: caret, end: caret })
+	})
+
 	it('finds a mark around the whole text of a range, wraps a range in another, and cleans what the browser wrote', () => {
 		for (const [tag, markup, start, end, wrapped] of [
 			['code', '<p>Load <b>Seal</b><br>Tide</p>', 5, 14, '<p>Load <code>Seal Tide</code></p>'],
 			['a', '<p>Load <code>Seal</code></p>', 6, 8, '<p>Load <a><code>Seal</code></a></p>'],
+			['a', '<p>Load <code>Seal</code></p>', 0, 7, '<p><a>Load <code>Seal</code></a></p>'],
+			['a', '<p><code>Seal</code> Load</p>', 2, 7, '<p><a><code>Seal</code> Lo</a>ad</p>'],
+			['a', '<p><code>Seal</code> Load</p>', 4, 9, '<p><code>Seal</code><a> Load</a></p>'],
+			[
+				'a',
+				'<p><code>Seal</code> or <code>Tide</code></p>',
+				2,
+				10,
+				'<p><a><code>Seal</code> or <code>Tide</code></a></p>',
+			],
 			[
 				'a',
 				'<p>Load <a href="#berth">Seal</a></p>',

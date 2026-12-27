@@ -5235,6 +5235,8 @@ export interface VeneerEditorPlace {
 	readonly line: number
 	/** Counts the characters of the line before the place; a line break is one. */
 	readonly offset: number
+	/** Reports a caret in front of the first character of a mark or of the text after one. Absent for a caret that stands behind a character, and for each end of a selection. */
+	readonly opens?: true
 }
 
 /**
@@ -5250,6 +5252,27 @@ export interface VeneerEditorSeat {
 	readonly start: VeneerEditorPlace
 	/** Holds the later end, equal to the start for a caret. */
 	readonly end: VeneerEditorPlace
+}
+
+/**
+ * Describes one step that an Undo of an editor takes back: a command, a paste, or the words of one go.
+ *
+ * @example
+ * ```ts
+ * const step: VeneerEditorStep = { start: '<p>One</p>', end: '<p>Ones</p>', size: 1, limit: 1 }
+ * ```
+ */
+export interface VeneerEditorStep {
+	/** Holds the markup of the region before the step. */
+	readonly start: string
+	/** Holds the markup of the region after the step. */
+	readonly end: string
+	/** Counts the steps of the browser's history that the step took. */
+	readonly size: number
+	/** Counts the changes of the step, which the browser's own steps never pass. */
+	readonly limit: number
+	/** Holds the selection before a command. Absent for typed and pasted words, whose selection the browser returns itself. */
+	readonly seat?: VeneerEditorSeat | undefined
 }
 
 /**

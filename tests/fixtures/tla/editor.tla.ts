@@ -1,8 +1,7 @@
-// Traces: src/browser/VeneerEditor.ts:217-228, src/browser/VeneerEditor.ts:231-240, src/browser/VeneerEditor.ts:269-283, src/browser/VeneerEditor.ts:297-309, src/browser/VeneerEditor.ts:348-357, src/browser/VeneerEditor.ts:370-411
+// Traces: src/browser/VeneerEditor.ts:195-226, src/browser/VeneerEditor.ts:229-245, src/browser/VeneerEditor.ts:248-258, src/browser/VeneerEditor.ts:285-300, src/browser/VeneerEditor.ts:385-395, src/browser/VeneerEditor.ts:408-432, src/browser/VeneerEditor.ts:442-450, src/browser/VeneerEditor.ts:507-522
 interface EditorState {
 	region: 0 | 1 | 2 | 3
 	control: 0 | 1 | 2 | 3
-	stale: boolean
 	composing: boolean
 	waiting: boolean
 	reset: 'none' | 'taken' | 'prevented'
@@ -13,13 +12,11 @@ interface EditorState {
 	revertedAt: boolean
 	erasedAt: boolean
 	rebuiltAt: boolean
-	leftAt: boolean
 }
 
 const state: EditorState = {
 	region: 0,
 	control: 0,
-	stale: false,
 	composing: false,
 	waiting: false,
 	reset: 'none',
@@ -30,31 +27,27 @@ const state: EditorState = {
 	revertedAt: false,
 	erasedAt: false,
 	rebuiltAt: false,
-	leftAt: false,
 }
 
 function rebuild(): void {
 	state.rebuiltAt = state.control === state.region
 	state.lostAt = state.composing
 	state.region = state.control
-	state.stale = false
 }
 
 function draw(): void {
 	if (state.destroyed) return
-	state.waiting = true
+	state.waiting = state.composing && state.control !== state.region
 	if (state.composing) return
-	state.waiting = false
 	if (state.control === state.region) return
 	rebuild()
 }
 
 function sync(): void {
-	if (!state.stale) return
+	if (state.control === state.region) return
 	if (state.waiting || state.reset !== 'none') return
 	state.revertedAt = state.waiting || state.reset !== 'none'
 	state.control = state.region
-	state.stale = false
 	// A binding hears the write and asks for a refresh in the same step.
 	draw()
 }
@@ -62,13 +55,6 @@ function sync(): void {
 export function type(turn: 1 | 2): void {
 	if (state.destroyed || state.region !== turn - 1) return
 	state.region = turn
-	state.stale = true
-}
-
-export function command(turn: 1 | 2): void {
-	if (state.destroyed || state.composing || state.region !== turn - 1) return
-	state.region = turn
-	state.stale = true
 	sync()
 }
 
@@ -82,13 +68,8 @@ export function commit(): void {
 	if (state.waiting) draw()
 }
 
-export function leave(): void {
-	if (!state.destroyed) sync()
-}
-
 export function read(): void {
 	if (state.destroyed) return
-	sync()
 	state.missedAt = !state.waiting && state.reset === 'none' && state.control !== state.region
 }
 
@@ -96,7 +77,6 @@ export function write(): void {
 	if (state.destroyed || state.written || state.reset !== 'none') return
 	state.written = true
 	state.control = 3
-	state.stale = false
 	draw()
 }
 
@@ -109,20 +89,21 @@ export function reset(answer: 'taken' | 'prevented'): void {
 export function settle(): void {
 	if (state.reset === 'none') return
 	const before = state.region
-	if (state.reset === 'taken') draw()
-	state.erasedAt = state.reset === 'prevented' && state.region !== before
+	const answer = state.reset
 	state.reset = 'none'
+	if (answer === 'taken') draw()
+	else if (!state.destroyed) sync()
+	state.erasedAt = answer === 'prevented' && state.region !== before
 }
 
 export function destroy(): void {
 	if (state.destroyed) return
-	sync()
-	state.leftAt = !state.waiting && state.reset === 'none' && state.control !== state.region
+	state.missedAt = !state.waiting && state.reset === 'none' && state.control !== state.region
 	state.waiting = false
 	state.destroyed = true
 }
 
-export function readsTheRegion(): boolean {
+export function holdsTheRegion(): boolean {
 	return !state.missedAt
 }
 
@@ -140,8 +121,4 @@ export function keepsThePrevented(): boolean {
 
 export function keepsItsOwnWrite(): boolean {
 	return !state.rebuiltAt
-}
-
-export function writesOnDestroy(): boolean {
-	return !state.leftAt
 }

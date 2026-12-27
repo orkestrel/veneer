@@ -267,6 +267,7 @@ import {
 	driveEdit,
 	driveRange,
 	parseDraft,
+	pasteText,
 	readFormat,
 	readHolds,
 	readLaw,
@@ -7801,6 +7802,9 @@ describe('editing helpers', () => {
 			resolveEditContext('link', 'coded').join(''),
 			resolveEditContext('unlink', 'same').join(''),
 			resolveEditContext('link', 'heading').join(''),
+			resolveEditContext('ordered', 'mixed').join(''),
+			resolveEditContext('list', 'blocked').join(''),
+			resolveEditContext('link', 'split').join(''),
 		]).toStrictEqual([
 			'<ol><li></li></ol>',
 			'<ul><li></li></ul>',
@@ -7809,6 +7813,9 @@ describe('editing helpers', () => {
 			'<p><code></code></p>',
 			'<p><a href="https://example.org/"></a></p>',
 			'<h4></h4>',
+			'<ul><li></li></ul>',
+			'<p></p>',
+			'<p></p>',
 		])
 		expect(() => resolveEditContext('link', 'aside')).toThrow('Value is required')
 	})
@@ -7868,6 +7875,22 @@ describe('editing helpers', () => {
 		}
 	})
 
+	it('hands the text of a clipboard to a paste listener, and reports a paste that no listener took', () => {
+		const region = render('<p>Seal</p>')
+		const texts: string[] = []
+		try {
+			expect(pasteText(region, 'Late\nload')).toBe(true)
+			region.addEventListener('paste', (event) => {
+				event.preventDefault()
+				texts.push(event.clipboardData?.getData('text/plain') ?? '')
+			})
+			expect(pasteText(region, 'Late\nload')).toBe(false)
+			expect(texts).toStrictEqual(['Late\nload'])
+		} finally {
+			region.remove()
+		}
+	})
+
 	it('brings an editor into each mode, and opens the prompt of its Link button', () => {
 		for (const enter of Object.values(EDIT_MODES)) {
 			const { root, editor, region, press } = renderEditor('<p>Seal</p>')
@@ -7889,8 +7912,12 @@ describe('editing helpers', () => {
 		expect(Object.keys(EDIT_ADDRESSES)).toStrictEqual([
 			'web',
 			'mail',
+			'phone',
 			'place',
 			'script',
+			'document',
+			'split',
+			'other',
 			'blank',
 			'absent',
 		])

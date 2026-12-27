@@ -876,6 +876,14 @@ export const VENEER_EDITOR_WRAPPERS =
 export const VENEER_EDITOR_REFUSED =
 	'applet, audio, base, canvas, datalist, embed, frame, frameset, head, iframe, link, math, meta, noembed, noframes, noscript, object, picture, script, select, style, svg, template, textarea, title, video'
 
+/** Lists the schemes that a link of an editor takes; an address without a scheme needs none. */
+export const VENEER_EDITOR_SCHEMES: readonly string[] = Object.freeze([
+	'http',
+	'https',
+	'mailto',
+	'tel',
+])
+
 /** Names the Trusted Types policy that writes the markup of a tip, as a page's `trusted-types` directive lists it. */
 export const TRUSTED_MARKUP_POLICY = 'veneer'
 

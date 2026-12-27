@@ -113,6 +113,7 @@ import {
 	VENEER_EDITOR_BLOCKS,
 	VENEER_EDITOR_MARKS,
 	VENEER_EDITOR_REFUSED,
+	VENEER_EDITOR_SCHEMES,
 	VENEER_EDITOR_WRAPPERS,
 } from './constants.js'
 import { parseIntakeAccept, parseMarkupNumber, parsePopper } from './parsers.js'
@@ -4083,6 +4084,22 @@ export function buildEditorFence(source: Element, page: Document): Element {
 }
 
 /**
+ * Checks whether a link of an editor takes an address: one with a scheme of `VENEER_EDITOR_SCHEMES`, or one without a scheme.
+ * @remarks
+ * A browser reads a scheme in any letter case and past a tab or a line break inside it, so the check drops white space and control characters first.
+ * @param address - Address from a page or a field.
+ * @returns True if a link takes the address; false for every other scheme and for an address without a character.
+ * @example
+ * isEditorAddress('mailto:crew@example.org') // true
+ * isEditorAddress('java\tscript:stop()') // false
+ */
+export function isEditorAddress(address: string): boolean {
+	const text = address.replaceAll(/[\s\p{Cc}]/gu, '')
+	const scheme = /^([a-z][a-z0-9+.-]*):/iu.exec(text)?.[1]?.toLowerCase()
+	return text !== '' && (scheme === undefined || VENEER_EDITOR_SCHEMES.includes(scheme))
+}
+
+/**
  * Wraps each run of inline nodes in the lawful mark of an element.
  * @param nodes - Lawful nodes of the element.
  * @param source - Element whose name is a key of `VENEER_EDITOR_MARKS`.
@@ -4098,7 +4115,7 @@ export function markEditorNodes(
 ): readonly Node[] {
 	const tag = VENEER_EDITOR_MARKS[source.localName] ?? source.localName
 	const href = source.getAttribute('href') ?? ''
-	if (tag === 'a' && (href.trim() === '' || !HTML_URI_PATTERN.test(href))) return nodes
+	if (tag === 'a' && !isEditorAddress(href)) return nodes
 	const marked = nodes.every((node) => node.nodeName !== 'BR' && !node.textContent?.trim())
 		? nodes
 		: wrapEditorNodes(nodes, tag, page)
@@ -4217,6 +4234,9 @@ export function measureEditorLine(line: Element, point?: Range): number {
  */
 export function readEditorSeat(region: Element, range: Range): VeneerEditorSeat | undefined {
 	const lines = collectEditorLines(region)
+	const { startContainer: node, startOffset: index } = range
+	const leads =
+		range.collapsed && index === 0 && (node.nodeType === node.TEXT_NODE || node.hasChildNodes())
 	const [start, end] = [true, false].map((opens) => {
 		const point = range.cloneRange()
 		point.collapse(opens)
@@ -4227,9 +4247,13 @@ export function readEditorSeat(region: Element, range: Range): VeneerEditorSeat 
 			: lines.findLastIndex((line) => point.comparePoint(line, 0) <= 0)
 		const seat = holder >= 0 ? holder : nearest >= 0 ? nearest : opens ? lines.length - 1 : 0
 		const line = lines[seat]
-		return line === undefined
-			? undefined
-			: Object.freeze({ line: seat, offset: measureEditorLine(line, point) })
+		if (line === undefined) return undefined
+		const offset = measureEditorLine(line, point)
+		return Object.freeze({
+			line: seat,
+			offset,
+			...(leads && offset > 0 ? { opens: true as const } : {}),
+		})
 	})
 	if (start === undefined || end === undefined) return undefined
 	const previous = lines[end.line - 1]
@@ -4253,11 +4277,11 @@ export function readEditorSeat(region: Element, range: Range): VeneerEditorSeat 
 export function buildEditorRange(region: Element, seat: VeneerEditorSeat): Range {
 	const lines = collectEditorLines(region)
 	const range = region.ownerDocument.createRange()
-	for (const [index, { line, offset }] of [seat.start, seat.end].entries()) {
+	for (const [index, { line, offset, opens }] of [seat.start, seat.end].entries()) {
 		const element = lines[line] ?? lines.at(-1) ?? region
 		const list = element.querySelector(':scope > :is(ul, ol)')
 		const walker = region.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_ALL, (node) =>
-			node === list
+			node.parentNode === element && ['UL', 'OL'].includes(node.nodeName)
 				? NodeFilter.FILTER_REJECT
 				: node.nodeType === node.TEXT_NODE || node.nodeName === 'BR'
 					? NodeFilter.FILTER_ACCEPT
@@ -4270,9 +4294,14 @@ export function buildEditorRange(region: Element, seat: VeneerEditorSeat): Range
 			sizes.push([node, from, from + (node.nodeName === 'BR' ? 1 : (node.nodeValue ?? '').length)])
 		}
 		const [node, from] =
+			sizes.find(
+				([entry, before, after]) =>
+					opens && entry.nodeName !== 'BR' && before === offset && after > offset,
+			) ??
 			sizes.find(([entry, before, after]) =>
 				entry.nodeName === 'BR' ? before === offset : before <= offset && offset <= after,
-			) ?? []
+			) ??
+			[]
 		if (node === undefined || from === undefined) {
 			const point = region.ownerDocument.createRange()
 			point.selectNodeContents(element)
@@ -4322,15 +4351,24 @@ export function findEditorMark(range: Range, selector: string): Element | undefi
 
 /**
  * Wraps the text of a range inside one line in a mark, and keeps the markup law of the line.
- * @param range - Selection inside one line; a link takes the whole `code` around it.
+ * @param range - Selection inside one line; a link takes the whole of each `code` that the selection reaches.
  * @param mark - Detached `code` or `a` element that takes the text.
  * @example
  * wrapEditorRange(range, document.createElement('code'))
  */
 export function wrapEditorRange(range: Range, mark: Element): void {
 	const tag = mark.localName
-	const code = tag === 'code' ? undefined : findEditorMark(range, 'code')
-	if (code !== undefined) range.selectNode(code)
+	const [first, last] = [range.startContainer, range.endContainer].map((node) =>
+		tag === 'code'
+			? undefined
+			: (isRealmElement(node) ? node : node.parentElement)?.closest('code'),
+	)
+	// Code holds no other mark, so the mark takes the whole of each code that gives it a character.
+	const [head, tail] = [range.cloneRange(), range.cloneRange()]
+	if (first) head.setEndAfter(first)
+	if (last) tail.setStartBefore(last)
+	if (first && (first === last || head.toString() !== '')) range.setStartBefore(first)
+	if (last && (first === last || tail.toString() !== '')) range.setEndAfter(last)
 	const text = range.extractContents()
 	if (tag === 'code') {
 		for (const line of text.querySelectorAll('br')) line.replaceWith(' ')

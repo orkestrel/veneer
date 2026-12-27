@@ -5,13 +5,13 @@ import type {
 	VeneerEditorInterface,
 	VeneerEditorOptions,
 	VeneerEditorSeat,
+	VeneerEditorStep,
 } from './types.js'
 import { attempt } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { BootstrapPolicy } from './bootstrap/BootstrapPolicy.js'
 import {
 	BOOTSTRAP_TIP_EVENTS,
-	HTML_URI_PATTERN,
 	VENEER_EDITOR_COMMANDS,
 	VENEER_EDITOR_DEFAULTS,
 	VENEER_EDITOR_EVENTS,
@@ -27,6 +27,7 @@ import {
 	fillEditorMarkup,
 	findEditorMark,
 	isDisabled,
+	isEditorAddress,
 	isEditorBlock,
 	readEditorLines,
 	readEditorMarkup,
@@ -69,14 +70,14 @@ export class VeneerEditor implements VeneerEditorInterface {
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#hold = new VeneerHold()
+	// The attributes of a region whose control a person cannot change.
+	#lock = new VeneerHold()
 	#mutations: MutationObserver | undefined
 	// The value that the last notice carried.
 	#value = ''
-	// The markup of the region after the last step of the browser's history.
+	// The markup of the region after the last change that the engine read.
 	#markup = ''
-	// The control lacks the last change of a person, whose typing step a write into it would end.
-	#stale = false
-	// A refresh waits for the end of a composition.
+	// A refresh waits for the end of a composition, because the page wrote the control during it.
 	#waiting = false
 	// The reset of a form writes the control after its event.
 	#reset = false
@@ -86,11 +87,21 @@ export class VeneerEditor implements VeneerEditorInterface {
 	#seat: VeneerEditorSeat | undefined
 	// The paragraph separator of the page, held while the focus stands in the region.
 	#separator: string | undefined
-	// Each command with the markup after every step of it, because one press can take several steps of the browser.
-	#steps: ReadonlyArray<{
-		readonly states: readonly string[]
-		readonly seat: VeneerEditorSeat | undefined
-	}> = []
+	// Each step of a person with the count of the browser's own steps in it, because one command takes several, and a write into the control ends the browser's step at each letter.
+	#steps: readonly VeneerEditorStep[] = []
+	// The count of the steps that an Undo has not taken back.
+	#at = 0
+	// The step that the next letter joins, with the caret after its last one.
+	#typing:
+		| {
+				readonly removes: boolean
+				readonly node: Node | null
+				readonly offset: number
+				readonly written: boolean
+		  }
+		| undefined
+	// The part of the page outside the region that holds the last step, because a page has one history for all of its fields.
+	#other: Element | undefined
 	#states: string[] = []
 
 	/**
@@ -131,6 +142,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 			this.#value = source === '' ? renderEditorMarkup(region) : this.#clean(source)
 			this.#write(this.#value)
 			this.#listen()
+			this.#secure()
 			if (this.#page.activeElement === region) this.#open()
 			this.#project()
 		} catch (error) {
@@ -200,15 +212,15 @@ export class VeneerEditor implements VeneerEditorInterface {
 			this.#states = [this.#region.innerHTML]
 			this.#run(command, address, range)
 			const states = this.#states
-			// A heading that the page draws bold takes no mark, so the steps that changed nothing leave the history.
-			if (states.length > 1 && states[0] === states.at(-1))
-				for (const _ of states.slice(1)) this.#page.execCommand('undo')
-			else if (states.length > 1) this.#steps = [...this.#steps, { states, seat }].slice(-100)
+			const size = states.length - 1
+			const [start = '', end = ''] = [states.at(0), states.at(-1)]
+			// Steps that changed nothing together leave the history.
+			if (start === end) for (const _ of states.slice(1)) this.#page.execCommand('undo')
+			else this.#keep({ start, end, size, limit: size, seat })
 		} finally {
 			this.#busy = false
 		}
 		this.#settle()
-		this.#sync()
 		this.#dismiss(trigger)
 		return true
 	}
@@ -216,25 +228,30 @@ export class VeneerEditor implements VeneerEditorInterface {
 	/** Writes the value of the control into the region under the markup law, after a composition ends. */
 	refresh(): void {
 		if (this.destroyed || this.#busy) return
-		this.#waiting = true
-		if (this.#composing) return
-		this.#waiting = false
-		if (this.#control !== undefined) {
-			const markup = this.#clean(this.#control.value)
-			if (markup === this.value) return
+		const control = this.#control
+		// A form that hears the editor's own write asks for a refresh, and nothing differs then.
+		const own = control?.value === this.#value && this.#region.innerHTML === this.#markup
+		this.#waiting = this.#composing && control !== undefined && !own
+		if (this.#composing || own) return
+		if (control !== undefined) {
+			const markup = this.#clean(control.value)
+			if (markup === this.value) {
+				if (control.value !== markup) control.value = markup
+				return
+			}
 			this.#write(markup)
 		}
 		this.#settle()
 	}
 
-	/** Writes the value into the control, releases every listener, restores each projection, leaves the region as the person left it, and releases registry ownership last. */
+	/** Releases every listener, restores each projection, leaves the region and the control as the person left them, and releases registry ownership last. */
 	destroy(): void {
 		if (this.destroyed) return
-		this.#sync()
 		this.#shut()
 		this.#lifetime.abort()
 		this.#mutations?.disconnect()
 		this.#unbind?.()
+		this.#lock.release()
 		this.#hold.release()
 		this.#context.release(this)
 	}
@@ -262,7 +279,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 			'focusout',
 			() => {
 				this.#shut()
-				this.#sync()
+				this.#typing = undefined
 			},
 			settings,
 		)
@@ -294,18 +311,8 @@ export class VeneerEditor implements VeneerEditorInterface {
 			},
 			settings,
 		)
+		this.#page.addEventListener('input', (event) => this.#hear(event), capture)
 		this.#page.addEventListener('submit', (event) => this.#submit(event), capture)
-		this.#page.addEventListener(
-			'formdata',
-			(event) => {
-				const control = this.#control
-				if (control === undefined || event.target !== control.form || !this.#stale) return
-				this.#sync()
-				if (control.name !== '' && !control.matches(':disabled'))
-					event.formData.set(control.name, control.value)
-			},
-			capture,
-		)
 		this.#page.addEventListener('reset', (event) => this.#restore(event), capture)
 		// Overflow writes back the classes that a button wore before it moved.
 		this.#page.addEventListener(VENEER_OVERFLOW_EVENTS.change, () => this.#project(), settings)
@@ -314,13 +321,43 @@ export class VeneerEditor implements VeneerEditorInterface {
 			(event) => this.#prompt(event),
 			settings,
 		)
-		this.#mutations = new this.#realm.MutationObserver(() => this.#project())
+		this.#mutations = new this.#realm.MutationObserver(() => {
+			this.#secure()
+			this.#project()
+		})
 		this.#mutations.observe(region, { attributes: true, attributeFilter: ['contenteditable'] })
-		if (this.#control !== undefined)
-			this.#mutations.observe(this.#control, {
+		const control = this.#control
+		if (control === undefined) return
+		const fieldsets = [...this.#page.querySelectorAll('fieldset')].filter((fieldset) =>
+			fieldset.contains(control),
+		)
+		for (const target of [control, ...fieldsets])
+			this.#mutations.observe(target, {
 				attributes: true,
 				attributeFilter: ['disabled', 'readonly'],
 			})
+	}
+
+	// Closes the region to typing while its control takes no change: a disabled one leaves the Tab order, and a read-only one stays in it.
+	#secure(): void {
+		const control = this.#control
+		const disabled = control?.matches(':disabled') === true
+		if (!disabled && control?.readOnly !== true) {
+			this.#lock.release()
+			return
+		}
+		const region = this.#region
+		const states: ReadonlyArray<readonly [string, string | undefined]> = [
+			['contenteditable', 'false'],
+			['aria-disabled', disabled ? 'true' : undefined],
+			['aria-readonly', disabled ? undefined : 'true'],
+			['tabindex', disabled ? undefined : '0'],
+		]
+		for (const [name, value] of states) {
+			this.#lock.attributes.acquire(region, name)
+			if (value === undefined) region.removeAttribute(name)
+			else if (region.getAttribute(name) !== value) region.setAttribute(name, value)
+		}
 	}
 
 	// Holds the paragraph as the block that Enter opens, which is a setting of the whole page.
@@ -350,8 +387,9 @@ export class VeneerEditor implements VeneerEditorInterface {
 		if (this.#region.innerHTML !== markup) this.#region.innerHTML = this.#policy.trust(markup)
 		if (this.#control !== undefined && this.#control.value !== value) this.#control.value = value
 		this.#markup = markup
-		this.#stale = false
 		this.#steps = []
+		this.#at = 0
+		this.#typing = undefined
 		this.#seat = undefined
 		this.#mark()
 	}
@@ -366,7 +404,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		)
 	}
 
-	// Reads the document after a change, and reports a value that differs.
+	// Reads the document after a change, writes a value that differs into the control, and reports it.
 	#settle(): void {
 		const markup = this.#region.innerHTML
 		const value = this.value
@@ -377,22 +415,23 @@ export class VeneerEditor implements VeneerEditorInterface {
 		this.#project()
 		if (value === this.#value) return
 		this.#value = value
-		this.#stale = this.#control !== undefined && this.#control.value !== value
-		emitEngineEvent(this.#element, VENEER_EDITOR_EVENTS.change, { value }, false)
+		this.#sync()
+		// A listener of the control can write the document again or destroy the editor.
+		if (this.#value === value && !this.destroyed)
+			emitEngineEvent(this.#element, VENEER_EDITOR_EVENTS.change, { value }, false)
 	}
 
 	// Writes the value into the control, except where the page wrote it last.
 	#sync(): void {
 		const control = this.#control
-		if (control === undefined || !this.#stale) return
+		if (control === undefined || control.value === this.#value) return
 		if (this.#waiting || this.#reset) return
-		control.value = this.value
-		this.#stale = false
+		control.value = this.#value
+		if (this.#typing !== undefined) this.#typing = { ...this.#typing, written: true }
 		control.dispatchEvent(new this.#realm.InputEvent('input', { bubbles: true }))
 	}
 
 	#submit(event: SubmitEvent): void {
-		if (this.#control !== undefined && event.target === this.#control.form) this.#sync()
 		const button = event.submitter
 		if (!isBrowserButton(button) || !this.#buttons().includes(button)) return
 		event.preventDefault()
@@ -405,8 +444,8 @@ export class VeneerEditor implements VeneerEditorInterface {
 		this.#reset = true
 		this.#realm.queueMicrotask(() => {
 			this.#reset = false
-			if (event.defaultPrevented) return
-			this.refresh()
+			if (!event.defaultPrevented) this.refresh()
+			else if (!this.destroyed) this.#sync()
 		})
 	}
 
@@ -428,12 +467,16 @@ export class VeneerEditor implements VeneerEditorInterface {
 
 	// Takes the two formats of the browser's own shortcuts, and refuses each one outside the markup law.
 	#guard(event: InputEvent): void {
+		this.#track()
+		if (this.#typing === undefined) this.#markup = this.#region.innerHTML
 		if (!event.inputType.startsWith('format')) return
 		event.preventDefault()
 		if (!event.isComposing) this.#ask(`--${event.inputType.slice(6).toLowerCase()}`)
 	}
 
 	#key(event: KeyboardEvent): void {
+		// Two arrow keys in one frame can return the caret to its place before the page reports a move.
+		this.#track()
 		if (event.defaultPrevented || event.isComposing || event.altKey) return
 		if (!event.ctrlKey && !event.metaKey) return
 		const command = VeneerEditor.#keys.get(`${event.shiftKey ? 'Shift+' : ''}${event.code}`)
@@ -447,18 +490,28 @@ export class VeneerEditor implements VeneerEditorInterface {
 
 	#paste(event: ClipboardEvent): void {
 		event.preventDefault()
-		const text = event.clipboardData?.getData('text/plain') ?? ''
-		if (text !== '' && this.#editable()) this.#page.execCommand('insertText', false, text)
+		const text = (event.clipboardData?.getData('text/plain') ?? '').replaceAll(/\r\n?/gu, '\n')
+		if (text === '' || this.#composing || !this.#editable() || this.#held() === undefined) return
+		const start = this.#region.innerHTML
+		this.#busy = true
+		try {
+			this.#page.execCommand('insertText', false, text)
+		} finally {
+			this.#busy = false
+		}
+		this.#keep({ start, end: this.#region.innerHTML, size: 1, limit: 1 })
+		this.#settle()
 	}
 
-	// Follows a change of the browser, and takes the steps of one command back or forth together.
+	// Follows a change of the browser, and takes the browser's steps of one step back or forth together.
 	#follow(event: Event): void {
 		if (this.#busy) return
-		const name = 'inputType' in event ? event.inputType : ''
-		if (name === 'historyUndo' || name === 'historyRedo') {
+		const name = 'inputType' in event ? String(event.inputType) : ''
+		if (name !== 'historyUndo' && name !== 'historyRedo') this.#type(name)
+		else {
 			this.#busy = true
 			try {
-				this.#trace(name === 'historyUndo' ? 'undo' : 'redo')
+				this.#trace(name === 'historyUndo' ? 'undo' : 'redo', 1)
 			} finally {
 				this.#busy = false
 			}
@@ -466,24 +519,86 @@ export class VeneerEditor implements VeneerEditorInterface {
 		this.#settle()
 	}
 
-	#trace(name: 'undo' | 'redo'): void {
-		const before = this.#markup
-		const now = this.#region.innerHTML
-		this.#markup = now
-		const step = this.#steps.findLast(({ states }) => {
-			const at = states.indexOf(before)
-			return at >= 0 && states[at + (name === 'undo' ? -1 : 1)] === now
-		})
+	// Marks the history of the page as another field's, whose step an Undo of this toolbar would take back.
+	#hear(event: Event): void {
+		const target = event.target
+		if (!event.isTrusted || !('inputType' in event) || !isRealmElement(target)) return
+		if (this.#region.contains(target)) return
+		const heard = this.#other === target
+		this.#other = target
+		this.#typing = undefined
+		// The browser drops what stands before a Redo at each step of the page.
+		if (!String(event.inputType).startsWith('history')) this.#steps = this.#steps.slice(0, this.#at)
+		if (!heard) this.#project()
+	}
+
+	// Adds a step behind the ones that stand, which ends every Redo.
+	#keep(step: VeneerEditorStep): void {
+		this.#typing = undefined
+		this.#steps = [...this.#steps.slice(0, this.#at), step].slice(-300)
+		this.#at = this.#steps.length
+		this.#other = undefined
+	}
+
+	// Joins the letters of one go into one step, as the browser does: a moved caret starts the next step, and so does a deletion after a letter.
+	#type(name: string): void {
+		const end = this.#region.innerHTML
+		const typing = this.#typing
+		const last = this.#steps[this.#at - 1]
+		const removes = /^delete\w*(?:Backward|Forward)$/u.test(name)
+		const types = removes || /^insert(?:Text|Paragraph|LineBreak|CompositionText)$/u.test(name)
+		if (types && typing !== undefined && last !== undefined && (typing.removes || !removes)) {
+			// The browser holds a composition as one step, whatever the page writes during it.
+			const grows = typing.written && !(this.#composing && name === 'insertCompositionText')
+			const joined = { ...last, end, size: last.size + (grows ? 1 : 0), limit: last.limit + 1 }
+			this.#steps = [...this.#steps.slice(0, this.#at - 1), joined]
+		} else this.#keep({ start: this.#markup, end, size: 1, limit: 1 })
+		const selection = this.#page.getSelection()
+		this.#typing = types
+			? {
+					removes,
+					node: selection?.anchorNode ?? null,
+					offset: selection?.anchorOffset ?? 0,
+					written: false,
+				}
+			: undefined
+	}
+
+	// Ends the step of typing where the caret left the place behind its last letter.
+	#track(): void {
+		const selection = this.#page.getSelection()
+		if (
+			selection?.isCollapsed !== true ||
+			selection.anchorNode !== this.#typing?.node ||
+			selection.anchorOffset !== this.#typing.offset
+		)
+			this.#typing = undefined
+	}
+
+	// Runs the browser's steps of one step after the ones that ran, and moves the count of the steps that stand.
+	#trace(name: 'undo' | 'redo', ran: number): void {
+		const back = name === 'undo'
+		const place = back ? this.#at - 1 : this.#at
+		const step = this.#steps[place]
+		this.#typing = undefined
 		if (step === undefined) return
-		const at = step.states.indexOf(now)
-		if (at > 0 && at < step.states.length - 1) {
-			this.#page.execCommand(name)
-			this.#trace(name)
-		} else if (step.seat !== undefined) this.#select(buildEditorRange(this.#region, step.seat))
+		const aim = back ? step.start : step.end
+		for (const count of Array.from({ length: step.limit - ran }).keys()) {
+			if (count + ran >= step.size && this.#region.innerHTML === aim) break
+			if (!this.#page.execCommand(name)) break
+		}
+		const now = this.#region.innerHTML
+		// The browser can take two steps in one, where a letter after a command joined it.
+		const met = this.#steps.findLastIndex(({ start }, index) => index < place && start === now)
+		const next = this.#steps.findIndex(({ end }, index) => index > place && end === now)
+		const other = back ? met : next < 0 ? next : next + 1
+		this.#at = now === aim || other < 0 ? place + (back ? 0 : 1) : other
+		if (step.seat !== undefined) this.#select(buildEditorRange(this.#region, step.seat))
 	}
 
 	#move(): void {
 		if (this.#busy) return
+		this.#track()
 		const range = this.#held()
 		if (range !== undefined) this.#seat = readEditorSeat(this.#region, range)
 		this.#project()
@@ -528,8 +643,20 @@ export class VeneerEditor implements VeneerEditorInterface {
 		)
 	}
 
+	// Checks for a selection that reaches into the region from outside, which no command and no paste can take.
+	#crosses(): boolean {
+		const selection = this.#page.getSelection()
+		return (
+			selection !== null &&
+			!selection.isCollapsed &&
+			this.#held() === undefined &&
+			selection.getRangeAt(0).intersectsNode(this.#region)
+		)
+	}
+
 	#admits(command: VeneerEditorCommand, range: Range): boolean {
-		return this.#editable() && !this.#composing && this.#takes(command, this.#read(range))
+		if (!this.#editable() || this.#composing || this.#crosses()) return false
+		return this.#takes(command, this.#read(range))
 	}
 
 	// Reads what every rule asks of a range, so that the buttons share one reading.
@@ -553,10 +680,22 @@ export class VeneerEditor implements VeneerEditorInterface {
 		switch (command) {
 			case '--undo':
 			case '--redo':
-				return this.#page.queryCommandEnabled(command.slice(2))
+				return (
+					this.#steps[command === '--undo' ? this.#at - 1 : this.#at] !== undefined &&
+					this.#other?.isConnected !== true &&
+					this.#page.queryCommandEnabled(command.slice(2))
+				)
 			case '--bold':
 			case '--italic':
-				return lines.length > 0 && !fenced && !coded
+				// The browser reads a line that is bold by its own style as marked, and no command takes that off.
+				return (
+					!fenced &&
+					!coded &&
+					lines.some((line) => {
+						const { fontStyle, fontWeight } = this.#realm.getComputedStyle(line)
+						return command === '--bold' ? Number(fontWeight) < 600 : fontStyle === 'normal'
+					})
+				)
 			case '--code':
 				return lines.length === 1 && !fenced && (code !== undefined || !caret)
 			case '--link':
@@ -615,21 +754,21 @@ export class VeneerEditor implements VeneerEditorInterface {
 			(entry) => isBrowserInput(entry) && entry.type === 'url',
 		)
 		const address = trigger?.value.trim() || (isBrowserInput(field) ? field.value.trim() : '')
-		return address !== '' && HTML_URI_PATTERN.test(address) ? address : undefined
+		return isEditorAddress(address) ? address : undefined
 	}
 
 	#run(command: VeneerEditorCommand, address: string, range: Range): void {
+		// A region that lost its last block still takes a step back.
+		if (command === '--undo' || command === '--redo') {
+			this.#trace(command === '--undo' ? 'undo' : 'redo', 0)
+			return
+		}
 		const seat = readEditorSeat(this.#region, range)
 		const { code, lines, link } = this.#read(range)
 		const [line] = lines
 		if (seat === undefined || line === undefined) return
 		const { start, end } = seat
 		switch (command) {
-			case '--undo':
-			case '--redo':
-				this.#page.execCommand(command.slice(2))
-				this.#trace(command === '--undo' ? 'undo' : 'redo')
-				return
 			case '--bold':
 			case '--italic':
 				this.#execute(command.slice(2))
@@ -835,13 +974,13 @@ export class VeneerEditor implements VeneerEditorInterface {
 		const range = this.#range()
 		const held = this.#held() !== undefined
 		const facts = this.#read(range)
-		const editable = this.#editable()
+		const closed = !this.#editable() || this.#crosses()
 		const paint = CLASS_NAMES.bootstrap.composables.active
 		const disabled = CLASS_NAMES.bootstrap.components.disabled
 		for (const button of this.#buttons()) {
 			const command = this.#name(button.getAttribute('command'))
 			if (command === undefined) continue
-			const rests = !editable || !this.#takes(command, facts)
+			const rests = closed || !this.#takes(command, facts)
 			this.#hold.attributes.acquire(button, 'aria-disabled')
 			this.#hold.classes.acquire(button, disabled)
 			button.setAttribute('aria-disabled', String(rests))

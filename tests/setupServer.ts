@@ -112,24 +112,23 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		subjects: Object.freeze(['src/browser/VeneerEditor.ts']),
 		deadlock: false,
 		invariants: Object.freeze([
-			'readsTheRegion',
+			'holdsTheRegion',
 			'keepsTheComposition',
 			'keepsTheReset',
 			'keepsThePrevented',
 			'keepsItsOwnWrite',
-			'writesOnDestroy',
 		]),
 		states: 380,
 		controls: Object.freeze([
 			Object.freeze({
-				target: 'readsTheRegion',
-				from: '	sync()\n	state.missedAt',
-				to: '	state.missedAt',
+				target: 'holdsTheRegion',
+				from: '	state.region = turn\n	sync()\n',
+				to: '	state.region = turn\n',
 			}),
 			Object.freeze({
 				target: 'keepsTheComposition',
-				from: '	if (state.composing) return\n	state.waiting = false\n',
-				to: '	state.waiting = false\n',
+				from: '	if (state.composing) return\n	if',
+				to: '	if',
 			}),
 			Object.freeze({
 				target: 'keepsTheReset',
@@ -138,18 +137,13 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 			Object.freeze({
 				target: 'keepsThePrevented',
-				from: "	if (state.reset === 'taken') draw()\n",
+				from: "	if (answer === 'taken') draw()\n	else if (!state.destroyed) sync()\n",
 				to: '	draw()\n',
 			}),
 			Object.freeze({
 				target: 'keepsItsOwnWrite',
-				from: '	if (state.control === state.region) return\n',
-				to: '',
-			}),
-			Object.freeze({
-				target: 'writesOnDestroy',
-				from: '	sync()\n	state.leftAt',
-				to: '	state.leftAt',
+				from: '	if (state.control === state.region) return\n	rebuild',
+				to: '	rebuild',
 			}),
 		]),
 	}),

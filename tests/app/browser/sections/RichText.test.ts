@@ -71,11 +71,11 @@ const PRESSES: Readonly<Record<string, (button: HTMLButtonElement) => void>> = {
 const FORMATS = buildMatrixSubjects({
 	command: ['bold', 'italic', 'heading', 'quote', 'fence'],
 	selection: ['caret', 'word', 'block', 'triple', 'two', 'empty'],
-	context: ['plain', 'same', 'heading', 'quote', 'fence', 'loaded', 'list'],
+	context: ['plain', 'same', 'heading', 'quote', 'fence', 'loaded', 'list', 'coded'],
 	lines: ['one', 'several'],
 }).filter(
 	({ command, context, lines, selection }) =>
-		command !== context && (selection !== 'empty' || lines === 'one'),
+		command !== context && (selection !== 'empty' || (lines === 'one' && context !== 'coded')),
 )
 const CLIPBOARDS: Readonly<Record<string, ReadonlyArray<readonly [string, string]>>> = {
 	markup: [
@@ -98,6 +98,8 @@ const CONTENTS: Readonly<Record<string, string>> = {
 	heading: '<h4><br></h4>',
 	item: '<ul><li><br></li></ul>',
 	quote: '<blockquote><br></blockquote>',
+	fence: '<pre><br></pre>',
+	several: '<p><br></p><p><br></p>',
 }
 
 describe('RichText', () => {
@@ -145,7 +147,10 @@ describe('RichText', () => {
 
 		it.each([
 			['editor', []],
-			['browser', ['editor-3', 'editor-4', 'editor-5', 'editor-6', 'editor-7', 'editor-8']],
+			[
+				'browser',
+				['editor-3', 'editor-4', 'editor-5', 'editor-6', 'editor-66', 'editor-7', 'editor-8'],
+			],
 		] as const)(
 			'formats, refuses, and undoes as editor.md rules through the %s, where the browser alone breaks each row that the editor adds',
 			{ timeout: 120_000 },
@@ -296,14 +301,14 @@ describe('RichText', () => {
 			undo.click()
 			expect(region.textContent).toBe('Gate')
 			expect(source.textContent?.trim()).toBe('Gate')
-			// Control: a node that leaves the page after each letter splits the phrase.
+			// A node that leaves the page after each letter splits the phrase for the browser, and the engine takes the steps together.
 			region.addEventListener('input', () => {
 				source.append(buildElement(document, 'i'))
 				source.lastChild?.remove()
 			})
 			await userEvent.keyboard(' opens')
 			undo.click()
-			expect(region.textContent).toBe('Gate open')
+			expect(region.textContent).toBe('Gate')
 		})
 
 		it('writes no Markdown for a region cleared from a heading, and shows a shortcut at a caret before the next word', async () => {

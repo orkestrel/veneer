@@ -285,6 +285,8 @@ describe('src browser entry', () => {
 				'VENEER_EDITOR_MARKS',
 				'VENEER_EDITOR_WRAPPERS',
 				'VENEER_EDITOR_REFUSED',
+				'VENEER_EDITOR_SCHEMES',
+				'isEditorAddress',
 				'VeneerEditor',
 				'createVeneerEditor',
 				'createVeneerEditorPlugin',

@@ -1,6 +1,9 @@
 import type { MatrixCase } from '@orkestrel/test'
+import type { VeneerEditorInterface } from '@src/browser'
 import {
 	VENEER_EDITOR_COMMANDS,
+	VENEER_EDITOR_EVENTS,
+	buildEditorRange,
 	createBootstrapPopoverPlugin,
 	createVeneer,
 	createVeneerEditor,
@@ -34,6 +37,8 @@ import {
 	buildLaw,
 	driveDraft,
 	driveEdit,
+	driveFormat,
+	pasteText,
 	readLaw,
 	renderEditor,
 	selectText,
@@ -56,12 +61,79 @@ const EDITS = [
 		'Code and links',
 		'editor-30',
 		['code', 'link', 'unlink'],
-		['caret', 'word', 'block', 'triple', 'two'],
+		['caret', 'word', 'block', 'triple', 'two', 'empty'],
 	],
 ] as const
 const CONTEXTS: Readonly<Record<string, readonly string[]>> = {
-	Lists: ['plain', 'heading', 'same', 'other', 'part', 'quote', 'loaded', 'fence'],
-	'Code and links': ['plain', 'heading', 'same', 'quote', 'loaded', 'list', 'fence', 'coded'],
+	Lists: [
+		'plain',
+		'heading',
+		'same',
+		'other',
+		'part',
+		'mixed',
+		'blocked',
+		'quote',
+		'loaded',
+		'fence',
+		'coded',
+	],
+	'Code and links': [
+		'plain',
+		'heading',
+		'same',
+		'quote',
+		'loaded',
+		'list',
+		'fence',
+		'coded',
+		'split',
+	],
+}
+// The commands and the selections that a context can take; a context without an entry takes each one.
+const TAKES: Readonly<Record<string, readonly string[]>> = {
+	part: ['two'],
+	mixed: ['two'],
+	blocked: ['two'],
+	split: ['word', 'two'],
+	coded: ['caret', 'word', 'block', 'triple', 'two'],
+}
+// What the keyboard types for each step of the Runs table, and the text before its last part.
+const RUNS: Readonly<Record<string, readonly [string, string]>> = {
+	words: ['ab cd', '<p>One</p>'],
+	lines: ['a{Enter}b', '<p>One</p>'],
+	moved: ['ab{ArrowLeft}{ArrowRight}cd', '<p>Oneab</p>'],
+	corrected: ['ab{Backspace}cd', '<p>Oneab</p>'],
+}
+// What brings the control of an editor to each path of the Control table.
+const PATHS: Readonly<
+	Record<string, (editor: VeneerEditorInterface, control: HTMLTextAreaElement) => unknown>
+> = {
+	letter: () => userEvent.keyboard('s'),
+	composing: ({ region }) => {
+		region.dispatchEvent(new CompositionEvent('compositionstart'))
+		return userEvent.keyboard('s')
+	},
+	paste: ({ region }) => pasteText(region, 'load'),
+	cut: ({ region }) => {
+		selectText(region, 0, 2)
+		return pressKeys('{Control>}x{/Control}')
+	},
+	undo: async () => {
+		await userEvent.keyboard('s')
+		await pressKeys('{Control>}z{/Control}')
+	},
+	redo: async () => {
+		await userEvent.keyboard('s')
+		await pressKeys('{Control>}z{/Control}')
+		await pressKeys('{Control>}y{/Control}')
+	},
+	command: (editor) => editor.apply('--list'),
+	reset: (_editor, control) => control.form?.reset(),
+	write: (editor, control) => {
+		control.value = '<div>One</div>'
+		editor.refresh()
+	},
 }
 
 describe('VeneerEditor', () => {
@@ -81,7 +153,9 @@ describe('VeneerEditor', () => {
 					context: requireValue(CONTEXTS[section]),
 				}).filter(
 					({ command: name, context, selection: place }) =>
-						(context !== 'part' || place === 'two') && (context !== 'coded' || name !== 'code'),
+						(TAKES[String(context)] ?? selection.map(String)).includes(String(place)) &&
+						(!['coded', 'split'].includes(String(context)) || name !== 'code') &&
+						(place !== 'empty' || context !== 'same' || section === 'Lists'),
 				))
 					cases.push(await driveEdit(host, subject))
 			} finally {
@@ -116,6 +190,330 @@ describe('VeneerEditor', () => {
 		},
 	)
 
+	it('refuses bold on a heading that reads as bold by its own weight and on code, and slants and formats them as editor.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Formats')
+		const { root, editor } = renderEditor('', { level: 4 })
+		const cases: MatrixCase[] = []
+		try {
+			for (const subject of buildMatrixSubjects({
+				command: ['bold', 'italic', 'heading', 'quote', 'fence'],
+				selection: ['caret', 'word', 'block', 'triple', 'two'],
+				context: ['coded', 'loud'],
+				lines: ['one'],
+			}).filter(({ command, context }) => context === 'coded' || String(command).length < 7))
+				cases.push(
+					await driveFormat(editor.element, subject, (button) => {
+						button.click()
+					}),
+				)
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+		const slants = cases.filter(
+			({ subject }) =>
+				subject.context !== 'loud' || ['bold', 'italic'].includes(`${subject.command}`),
+		)
+		expect(scanMatrixCases(table, slants).map(({ id, detail }) => `${id} ${detail}`)).toStrictEqual(
+			[],
+		)
+		// Control: the same cases contradict a table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'editor-67', 'does', 'apply'), slants),
+		).toHaveLength(5)
+	})
+
+	it('pastes the text of the clipboard into an open region alone as editor.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Paste places')
+		const modes = ['open', 'locked', 'readonly', 'disabled', 'fieldset', 'composing', 'crossing']
+		const cases: MatrixCase[] = []
+		for (const [place, markup, after] of [
+			['fence', '<pre>Seal</pre>', '<pre>Late\nload</pre>'],
+			...modes.map((mode) => [mode, '<p>Seal</p>', '<p>Late</p><p>load</p>'] as const),
+		] as const) {
+			const { root, editor, region } = renderEditor(markup)
+			try {
+				region.focus()
+				selectText(region, 0, 4)
+				await waitForFrame()
+				EDIT_MODES[place]?.(editor)
+				await waitForFrame()
+				pasteText(region, 'Late\nload')
+				const pastes = new Map<string, string>([
+					[after, 'yes'],
+					[markup, 'no'],
+				]).get(region.innerHTML.replace('<br>', '\n'))
+				cases.push({ subject: { place }, observed: { pastes: pastes ?? region.innerHTML } })
+			} finally {
+				editor.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+		// Control: the same cases contradict a table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'editor-73', 'pastes', 'yes'), cases),
+		).toHaveLength(4)
+	})
+
+	it('locks the region with its control and with a disabled fieldset around it, and opens it again, as editor.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Locks')
+		const { root, editor, region, control } = renderEditor('<p>Seal</p>')
+		const fieldset = requireValue(control.closest('fieldset'))
+		const locks = {
+			open: [region, 'data-lock'],
+			readonly: [control, 'readonly'],
+			disabled: [control, 'disabled'],
+			fieldset: [fieldset, 'disabled'],
+		} as const
+		const cases: MatrixCase[] = []
+		try {
+			for (const [lock, [owner, name]] of Object.entries(locks)) {
+				owner.toggleAttribute(name, true)
+				await waitForFrame()
+				const before = region.innerHTML
+				region.focus()
+				selectText(region, 4, 4)
+				await userEvent.keyboard('s')
+				cases.push({
+					subject: { lock },
+					observed: {
+						types: region.innerHTML === before ? 'no' : 'yes',
+						tab: region.isContentEditable || region.tabIndex === 0 ? 'yes' : 'no',
+						says:
+							[
+								...(region.ariaReadOnly === 'true' ? ['readonly'] : []),
+								...(region.ariaDisabled === 'true' ? ['disabled'] : []),
+							].join() || 'nothing',
+					},
+				})
+				expect(control.value).toBe(region.innerHTML)
+				owner.toggleAttribute(name, false)
+				await waitForFrame()
+				expect(region.isContentEditable).toBe(true)
+			}
+			expect(scanMatrixCases(table, cases)).toStrictEqual([])
+			// Control: the same cases contradict a table with one planted outcome.
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(table, 'editor-84', 'types', 'yes'), cases),
+			).toHaveLength(2)
+			control.toggleAttribute('readonly', true)
+			await waitForFrame()
+			editor.destroy()
+			expect(
+				['contenteditable', 'tabindex', 'aria-readonly', 'aria-disabled'].map((name) =>
+					region.getAttribute(name),
+				),
+			).toStrictEqual(['true', null, null, null])
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
+	it('holds the value in the control after each step of a person, a form, and a page as editor.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Control')
+		const cases: MatrixCase[] = []
+		for (const [path, step] of Object.entries(PATHS)) {
+			const { root, editor, region, control } = renderEditor('<div>One</div>')
+			const heard: string[] = []
+			editor.element.addEventListener(VENEER_EDITOR_EVENTS.change, () => heard.push(control.value))
+			try {
+				region.focus()
+				selectText(region, 3, 3)
+				await waitForFrame()
+				await step(editor, control)
+				await Promise.resolve()
+				const kind = ['reset', 'write'].includes(path) ? 'lawful' : 'region'
+				cases.push({
+					subject: { path },
+					observed: { control: control.value === editor.value ? kind : control.value },
+				})
+				// A listener of the change reads the same value in the control.
+				expect(heard.at(-1) ?? editor.value).toBe(editor.value)
+			} finally {
+				editor.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+		// Control: the same cases contradict a table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'editor-86', 'control', 'region'), cases),
+		).toHaveLength(2)
+	})
+
+	it('returns the words that a person types in one go with one Undo of the keyboard as editor.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Runs')
+		const cases: MatrixCase[] = []
+		for (const [step, [keys, start]] of Object.entries(RUNS)) {
+			const { root, editor, region, press } = renderEditor('<p>One</p>')
+			try {
+				region.focus()
+				selectText(region, 3, 3)
+				await waitForFrame()
+				await userEvent.keyboard(keys)
+				const after = region.innerHTML
+				await pressKeys('{Control>}z{/Control}')
+				const kind = start === '<p>One</p>' ? 'whole' : 'last'
+				cases.push({
+					subject: { step },
+					observed: { takes: region.innerHTML === start ? kind : region.innerHTML },
+				})
+				await pressKeys('{Control>}y{/Control}')
+				expect(region.innerHTML).toBe(after)
+				await waitForFrame()
+				expect([press('--undo').ariaDisabled, press('--redo').ariaDisabled]).toStrictEqual([
+					'false',
+					'true',
+				])
+			} finally {
+				editor.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+		// Control: the same cases contradict a table with one planted outcome.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'editor-70', 'takes', 'last'), cases),
+		).toHaveLength(2)
+	})
+
+	it('rests Undo and Redo while the last step of the page stands in another editor or field, as editor.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'History')
+		const first = renderEditor('<p>One</p>')
+		const host = document.createElement('div')
+		host.id = 'edit-other'
+		host.innerHTML =
+			'<button type="button" command="--undo" commandfor="edit-other">Undo</button><div contenteditable="true" data-vn-editor-region><p>Two</p></div><input aria-label="Title">'
+		first.root.append(host)
+		const second = createVeneerEditor(host)
+		const field = requireValue(host.querySelector('input'))
+		const undo = requireValue(host.querySelector('button'))
+		const cases: MatrixCase[] = []
+		try {
+			for (const target of [first.region, field]) {
+				second.region.focus()
+				selectText(second.region, 3, 3)
+				await userEvent.keyboard('!')
+				await waitForFrame()
+				expect(undo.ariaDisabled).toBe('false')
+				await userEvent.click(target)
+				await userEvent.keyboard('x')
+				await waitForFrame()
+				const before = [first.region.innerHTML, second.region.innerHTML, field.value]
+				cases.push({
+					subject: { history: 'other' },
+					observed: {
+						back: undo.ariaDisabled === 'true' ? 'rests' : 'ready',
+						forth: second.apply('--redo') ? 'ready' : 'rests',
+					},
+				})
+				expect(second.apply('--undo')).toBe(false)
+				expect([first.region.innerHTML, second.region.innerHTML, field.value]).toStrictEqual(before)
+			}
+			expect(scanMatrixCases(table, cases)).toStrictEqual([])
+			// The step of a field that leaves the page leaves the history with it.
+			field.remove()
+			second.region.focus()
+			await waitForFrame()
+			expect(second.apply('--undo')).toBe(true)
+			expect(second.region.innerHTML).toBe('<p>Two!</p>')
+		} finally {
+			second.destroy()
+			first.editor.destroy()
+			first.root.remove()
+		}
+	})
+
+	it('takes a step back in a region that lost its last block, and brings the block back', async () => {
+		const { root, editor, region, press } = renderEditor('<ul><li>One</li></ul>')
+		try {
+			region.focus()
+			selectText(region, 1, 1)
+			await waitForFrame()
+			// The browser leaves bare words where the page takes the one item out of its list.
+			document.execCommand('outdent')
+			await waitForFrame()
+			expect(region.children).toHaveLength(0)
+			press('--undo').click()
+			expect(region.innerHTML).toBe('<ul><li>One</li></ul>')
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps the lists of an item without words, and the caret of an item before two lists', async () => {
+		const { root, editor, region } = renderEditor()
+		try {
+			for (const [before, place, command, after] of [
+				[
+					'<ul><li><br><ul><li>Two</li></ul></li></ul>',
+					1,
+					'--ordered',
+					'<ul><li><br><ol><li>Two</li></ol></li></ul>',
+				],
+				[
+					'<ul><li><br><ul><li>Two</li></ul></li></ul>',
+					1,
+					'--list',
+					'<ul><li><br></li></ul><p>Two</p>',
+				],
+			] as const) {
+				region.innerHTML = before
+				region.focus()
+				selectText(region, place, place)
+				await waitForFrame()
+				expect(editor.apply(command)).toBe(true)
+				expect(region.innerHTML).toBe(after)
+				expect(editor.apply('--undo')).toBe(true)
+				expect(region.innerHTML).toBe(before)
+			}
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps a caret behind the words of an item in front of each of its two lists', () => {
+		const { root, editor, region } = renderEditor()
+		try {
+			region.innerHTML =
+				'<ul><li>One<br><ol><li>Two</li></ol><ul><li>Three</li></ul></li><li>Four</li></ul>'
+			const caret = { line: 0, offset: 4 }
+			const range = buildEditorRange(region, { start: caret, end: caret })
+			expect(readEditorSeat(region, range)).toStrictEqual({ start: caret, end: caret })
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
+	it('submits the words that a person typed in a required control, and blocks a cleared one', async () => {
+		const { root, editor, region, form, control } = renderEditor()
+		const submits = createRecorder<readonly [Event]>()
+		form.addEventListener('submit', (event) => {
+			event.preventDefault()
+			submits.handler(event)
+		})
+		control.required = true
+		try {
+			region.focus()
+			expect(form.checkValidity()).toBe(false)
+			await userEvent.keyboard('Late')
+			form.requestSubmit()
+			expect(submits.count).toBe(1)
+			await pressKeys('{Control>}a{/Control}')
+			await pressKeys('{Backspace}')
+			form.requestSubmit()
+			expect([submits.count, control.value]).toStrictEqual([1, ''])
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
 	it('links an address that passes the pattern and refuses each other one as editor.md rules', () => {
 		const table = filterMatrixRows(matrix, (row) => row.section === 'Address')
 		const { root, editor, region, press } = renderEditor()
@@ -142,6 +540,28 @@ describe('VeneerEditor', () => {
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(table, 'editor-35', 'links', 'yes'), cases),
 		).toHaveLength(3)
+		// The markup law refuses what the prompt refuses, and an address with a space in front of its scheme.
+		expect(
+			[...Object.entries(EDIT_ADDRESSES), ['script', ' VbScript:stop()']]
+				.filter(([, value]) => value !== '')
+				.map(([address, value = '']) => {
+					const holder = document.createElement('div')
+					holder.innerHTML = '<p><a>Seal</a></p>'
+					holder.querySelector('a')?.setAttribute('href', value)
+					return `${address} ${renderEditorMarkup(holder).includes('<a')}`
+				}),
+		).toStrictEqual([
+			'web true',
+			'mail true',
+			'phone true',
+			'place true',
+			'script false',
+			'document false',
+			'split false',
+			'other false',
+			'blank false',
+			'script false',
+		])
 	})
 
 	it.each([...VENEER_EDITOR_COMMANDS])(
@@ -165,8 +585,10 @@ describe('VeneerEditor', () => {
 						['selectAll', ''],
 						['insertText', 'Tide'],
 						['undo', ''],
-					] as const)
+					] as const) {
 						document.execCommand(step, false, text)
+						await waitForFrame()
+					}
 					selectText(region, 0, 4)
 					enter(editor)
 					await waitForFrame()
@@ -285,7 +707,7 @@ describe('VeneerEditor', () => {
 		}
 	})
 
-	it('writes the control where the region loses the focus, after a command, and as a form reads it, and never at a letter', async () => {
+	it('writes the control at each letter and command with one input event, and takes a run of letters back with one Undo', async () => {
 		const { root, editor, region, press, form, control } = renderEditor('<p>One</p>')
 		const inputs = createRecorder<readonly [Event]>()
 		control.addEventListener('input', inputs.handler)
@@ -294,18 +716,21 @@ describe('VeneerEditor', () => {
 			region.focus()
 			selectText(region, 3, 3)
 			await userEvent.keyboard(' more words')
-			expect([editor.value, control.value, inputs.count]).toStrictEqual([
+			expect([editor.value, control.value]).toStrictEqual([
 				'<p>One more words</p>',
-				'<p>One</p>',
-				0,
+				'<p>One more words</p>',
 			])
-			// One Undo takes the whole typing step, which a write into the control would end at each letter.
+			const letters = inputs.count
+			expect(letters).toBeGreaterThan(8)
+			// The write into the control ends the typing step of the browser at each letter, and the engine takes the steps together.
 			await pressKeys('{Control>}z{/Control}')
-			expect(region.innerHTML).toBe('<p>One</p>')
-			await userEvent.keyboard(' load')
-			expect(new FormData(form).get('note')).toBe('<p>One load</p>')
-			expect([control.value, inputs.count]).toStrictEqual(['<p>One load</p>', 1])
-			await userEvent.keyboard('s')
+			expect([region.innerHTML, control.value, inputs.count]).toStrictEqual([
+				'<p>One</p>',
+				'<p>One</p>',
+				letters + 1,
+			])
+			await userEvent.keyboard(' loads')
+			expect(new FormData(form).get('note')).toBe('<p>One loads</p>')
 			const seen: string[] = []
 			form.addEventListener('submit', (event) => {
 				event.preventDefault()
@@ -316,7 +741,6 @@ describe('VeneerEditor', () => {
 			press('--quote').click()
 			expect(control.value).toBe('<blockquote><p>One loads</p></blockquote>')
 			await userEvent.keyboard('!')
-			region.blur()
 			expect(control.value).toBe('<blockquote><p>One loads!</p></blockquote>')
 		} finally {
 			editor.destroy()
@@ -336,7 +760,7 @@ describe('VeneerEditor', () => {
 			form.addEventListener('reset', (event) => event.preventDefault(), { once: true })
 			form.reset()
 			await Promise.resolve()
-			expect([region.innerHTML, control.value]).toStrictEqual(['<p>Ones</p>', '<p>One</p>'])
+			expect([region.innerHTML, control.value]).toStrictEqual(['<p>Ones</p>', '<p>Ones</p>'])
 			form.reset()
 			// The reset stands in the control, and a read before the region follows keeps it.
 			expect(new FormData(form).get('note')).toBe('<p>One</p>')
@@ -407,7 +831,13 @@ describe('VeneerEditor', () => {
 			await pressKeys('{Control>}z{/Control}')
 			await pressKeys('{Control>}z{/Control}')
 			expect(region.innerHTML).toBe('<p>Read the <a href="https://example.org/">plan</a> now</p>')
+			// A caret in front of the first letter of the link stands in it, and after the last one too.
+			region.focus()
+			document.getSelection()?.collapse(requireValue(region.querySelector('a')?.firstChild), 0)
+			await waitForFrame()
 			await userEvent.click(opener)
+			const filled = requireValue(document.querySelector<HTMLInputElement>('.popover input'))
+			expect(filled.value).toBe('https://example.org/')
 			await userEvent.click(requireValue(document.querySelector('.popover [command="--unlink"]')))
 			expect(region.innerHTML).toBe('<p>Read the plan now</p>')
 			expect(opener.ariaDisabled).toBe('true')
@@ -464,6 +894,9 @@ describe('VeneerEditor', () => {
 		const attributes: Readonly<Record<string, string>> = {
 			address: 'href="https://example.test/"',
 			script: 'href="javascript:stop()"',
+			document: 'href="DATA:text/html,Seal"',
+			split: 'href="java\tscript:stop()"',
+			locked: 'contenteditable="false"',
 			style: 'style="color: red"',
 			class: 'class="btn"',
 			id: 'id="berth"',
@@ -472,7 +905,7 @@ describe('VeneerEditor', () => {
 			title: 'title="Berth"',
 		}
 		const cases = Object.entries(attributes).map(([attribute, text]) => {
-			const base = ['address', 'script'].includes(attribute) ? '' : 'href="#berth" '
+			const base = text.startsWith('href') ? '' : 'href="#berth" '
 			const page = new DOMParser().parseFromString(`<p><a ${base}${text}>Seal</a></p>`, 'text/html')
 			return {
 				subject: { attribute },
@@ -514,7 +947,20 @@ describe('renderEditorMarkup', () => {
 			cases.push({ subject, observed: { becomes: readLaw(root, node, parent) } })
 			seconds.push(...(renderEditorMarkup(root) === root.innerHTML ? [] : [before]))
 		}
-		expect(cases).toHaveLength(129)
+		for (const [node, tag] of [
+			['code', 'code'],
+			['mark', 'em'],
+			['link', 'a'],
+		] as const) {
+			const source = document.createElement('div')
+			source.innerHTML = `<pre>${LAW_NODES[node]}</pre>`
+			const kept = renderEditorMarkup(source).startsWith(`<pre><${tag}`)
+			cases.push({
+				subject: { node, parent: 'bare' },
+				observed: { becomes: kept ? 'keep' : 'unwrap' },
+			})
+		}
+		expect(cases).toHaveLength(132)
 		expect(scanMatrixCases(table, cases).map(({ id, detail }) => `${id} ${detail}`)).toStrictEqual(
 			[],
 		)

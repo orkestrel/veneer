@@ -13524,6 +13524,24 @@ export function selectText(root: Element, start: number, end: number): void {
 }
 
 /**
+ * Pastes a text into an editable region, as a page hears it from the clipboard.
+ * @param region - The region that holds the focus.
+ * @param text - The plain text of the clipboard.
+ * @returns True where the page left the paste to the browser, which inserts nothing for a scripted event.
+ * @example
+ * ```ts
+ * pasteText(editor.region, 'Late load')
+ * ```
+ */
+export function pasteText(region: Element, text: string): boolean {
+	const clipboardData = new DataTransfer()
+	clipboardData.setData('text/plain', text)
+	return region.dispatchEvent(
+		new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }),
+	)
+}
+
+/**
  * Reads which characters of a text stand in a mark.
  * @param root - Holds the text.
  * @param selector - The elements that mark a text.
@@ -13682,8 +13700,12 @@ export const EDITOR_PROMPT = `
 export const EDIT_ADDRESSES: Readonly<Record<string, string>> = Object.freeze({
 	web: 'https://example.test/plan?berth=4',
 	mail: 'mailto:crew@example.test',
+	phone: 'tel:+431234567',
 	place: '#berth',
 	script: 'javascript:stop()',
+	document: 'DATA:text/html,Seal',
+	split: 'java\tscript:stop()',
+	other: 'blob:https://example.test/plan',
 	blank: '  ',
 	absent: '',
 })
@@ -13695,13 +13717,18 @@ export const EDIT_MODES: Readonly<Record<string, (editor: VeneerEditorInterface)
 		locked: ({ region }) => region.setAttribute('contenteditable', 'false'),
 		readonly: ({ control }) => control?.setAttribute('readonly', ''),
 		disabled: ({ control }) => control?.setAttribute('disabled', ''),
+		fieldset: ({ control }) => control?.closest('fieldset')?.setAttribute('disabled', ''),
 		composing: ({ region }) => region.dispatchEvent(new CompositionEvent('compositionstart')),
+		crossing: ({ region }) =>
+			document
+				.getSelection()
+				?.setBaseAndExtent(document.body, 0, region.firstElementChild ?? region, 1),
 		prevented: ({ element }) =>
 			element.addEventListener(VENEER_EDITOR_EVENTS.command, (event) => event.preventDefault()),
 	})
 
 /**
- * Renders {@link EDITOR_MARKUP} with a control that belongs to a form, and creates its editor.
+ * Renders {@link EDITOR_MARKUP} with a control that belongs to a form and stands in a `fieldset`, and creates its editor.
  * @param value - The markup that the control brings.
  * @param options - The options of the editor.
  * @returns The mounted root, the editor and its parts, the form, and `press`, which finds the button of a command.
@@ -13729,7 +13756,9 @@ export function renderEditor(
 	control.name = 'note'
 	control.hidden = true
 	control.defaultValue = value
-	host.append(control)
+	const fieldset = document.createElement('fieldset')
+	fieldset.append(control)
+	host.append(fieldset)
 	const editor = createVeneerEditor(host, options)
 	return {
 		root,
@@ -13766,11 +13795,12 @@ export function resolveEditContext(command: string, context: string): readonly [
 	const lists = { list: 'ul', ordered: 'ol' }
 	const kind = command === 'ordered' ? lists.ordered : lists.list
 	const other = kind === 'ul' ? 'ol' : 'ul'
-	const listed: Readonly<Record<string, string>> = { same: kind, other, part: kind }
+	const listed: Readonly<Record<string, string>> = { same: kind, other, part: kind, mixed: other }
 	const list = Object.hasOwn(lists, command) ? listed[context] : undefined
 	if (list !== undefined) return [`<${list}><li>`, `</li></${list}>`]
 	if (context === 'coded' || (context === 'same' && command === 'code'))
 		return ['<p><code>', '</code></p>']
+	if (context === 'blocked' || context === 'split') return ['<p>', '</p>']
 	if (context === 'same') return ['<p><a href="https://example.org/">', '</a></p>']
 	return requireValue(FORMAT_CONTEXTS[context])
 }
@@ -13972,10 +14002,16 @@ export async function driveEdit(
 	const button = requireValue(host.querySelector<HTMLButtonElement>(`[command="--${command}"]`))
 	const [own, peer] = requireValue(EDIT_TARGETS[command])
 	const [open, close] = resolveEditContext(command, context)
-	const [start, end] = requireValue(FORMAT_PLACES[selection])
-	const [empty, two] = [selection === 'empty', selection === 'two']
-	const block = `${open}Seal thetrailer${close}`
-	const second = context === 'part' ? '<p>Seal thetrailer</p>' : block
+	const [empty, two, split] = [selection === 'empty', selection === 'two', context === 'split']
+	const [start, end] = split && !two ? [6, 14] : requireValue(FORMAT_PLACES[selection])
+	const block = `${open}Seal ${split ? '<code>thetrailer</code>' : 'thetrailer'}${close}`
+	const paragraph = '<p>Seal thetrailer</p>'
+	const seconds: Readonly<Record<string, string>> = {
+		part: paragraph,
+		mixed: paragraph,
+		blocked: '<pre>Seal thetrailer</pre>',
+	}
+	const second = seconds[context] ?? block
 	region.innerHTML = empty
 		? `${open}<br>${close}`
 		: `<p>Before</p>${block}${two ? second : ''}<p>After</p>`
@@ -13989,7 +14025,8 @@ export async function driveEdit(
 	const [before, text] = [region.innerHTML, region.textContent]
 	const [held, taken] = [readHolds(region, own), readHolds(region, peer)]
 	const whole = ['list', 'ordered'].includes(command) || ['same', 'coded'].includes(context)
-	const [from, to] = empty ? [0, 1] : whole ? [6, two ? 36 : 21] : [start, end]
+	const code = split ? ([two ? 11 : 6, two ? 25 : 21] as const) : ([start, end] as const)
+	const [from, to] = empty ? [0, 1] : whole ? [6, two ? 36 : 21] : code
 	button.click()
 	const after = region.innerHTML
 	const lawful =
@@ -14030,6 +14067,8 @@ export const FORMAT_CONTEXTS: Readonly<Record<string, readonly [string, string]>
 	quote: ['<blockquote>', '</blockquote>'],
 	fence: ['<pre>', '</pre>'],
 	loaded: ['<blockquote><p>', '</p></blockquote>'],
+	coded: ['<p><code>', '</code></p>'],
+	loud: ['<h4>', '</h4>'],
 	list: ['<ul><li>', '</li></ul>'],
 	bold: ['<p><b>', '</b></p>'],
 	italic: ['<p><i>', '</i></p>'],
@@ -14125,7 +14164,11 @@ export async function driveFormat(
 			: held.replace(empty ? /^[#.]/u : /^[#.](?= Seal)/mu, state),
 	)
 	const does = ['apply', 'remove'][targets.indexOf(readFormat(region, name))] ?? after
-	const undone = after !== before && document.execCommand('undo')
+	const back = document.querySelector<HTMLButtonElement>(
+		`button[command="--undo"][commandfor="${button.getAttribute('commandfor')}"]`,
+	)
+	const undone = after !== before
+	if (undone) press(requireValue(back))
 	return {
 		subject,
 		observed: {
