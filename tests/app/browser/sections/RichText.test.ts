@@ -16,8 +16,9 @@ import {
 	readStyle,
 	render,
 } from '@orkestrel/test/browser'
+import { createVeneerEditor } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
-import { RICH_TEXT_COMMANDS, RichText, buildElement, collectNames } from '@app/browser'
+import { RichText, buildElement, collectNames } from '@app/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
@@ -48,12 +49,17 @@ const LOOKS = [
 const matrix = parseMatrix('editor', matrixSource)
 // The hint has no words for a screen reader, which reads `aria-placeholder`.
 const HINT = '"Write to the night shift" / ""'
-// What each press runs: the button of the class, or the bare command of the browser as its twin.
+const BLOCKS: Readonly<Record<string, string>> = {
+	'--heading': 'h4',
+	'--quote': 'blockquote',
+	'--fence': 'pre',
+}
+// What each press runs: the button of the editor, or the bare command of the browser as its twin.
 const PRESSES: Readonly<Record<string, (button: HTMLButtonElement) => void>> = {
-	class: (button) => button.click(),
+	editor: (button) => button.click(),
 	browser: (button) => {
 		const name = requireValue(button.getAttribute('command'))
-		const tag = RICH_TEXT_COMMANDS[name]
+		const tag = BLOCKS[name]
 		const block = document.getSelection()?.anchorNode?.parentElement
 		document.execCommand(
 			tag === undefined ? name.slice(2) : 'formatBlock',
@@ -138,10 +144,10 @@ describe('RichText', () => {
 		})
 
 		it.each([
-			['class', []],
+			['editor', []],
 			['browser', ['editor-3', 'editor-4', 'editor-5', 'editor-6', 'editor-7', 'editor-8']],
 		] as const)(
-			'formats, refuses, and undoes as editor.md rules through the %s, where the browser alone breaks each row that the class adds',
+			'formats, refuses, and undoes as editor.md rules through the %s, where the browser alone breaks each row that the editor adds',
 			{ timeout: 120_000 },
 			async (route, broken) => {
 				const figure = resolveSpecimen('Editing surface')
@@ -371,6 +377,60 @@ describe('RichText', () => {
 			expect(scrollY).toBe(top)
 		})
 
+		it('lists and numbers from More, links through the prompt, and moves no box above the change', async () => {
+			const figure = resolveSpecimen('Editing surface')
+			const region = requireValue(figure.querySelector<HTMLElement>('[contenteditable]'))
+			const toolbar = requireValue(figure.querySelector('[role="toolbar"]'))
+			const source = requireValue(figure.querySelector('[data-rich-text-source]'))
+			const more = page.elementLocator(figure).getByRole('button', { name: 'More', exact: true })
+			const link = page.elementLocator(figure).getByRole('button', { name: 'Link', exact: true })
+			region.innerHTML = '<p>One</p><p>Two</p><p>Three</p><p>After</p>'
+			region.scrollIntoView({ behavior: 'instant', block: 'center' })
+			region.focus()
+			selectText(region, 4, 8)
+			await waitForPaint()
+			const boxes = readOffsetBoxes([toolbar, region], figure).map((box) =>
+				box.split(' ').slice(0, 3),
+			)
+			const top = scrollY
+			await userEvent.click(more)
+			await userEvent.click(requireValue(figure.querySelector('[command="--ordered"]')))
+			expect(region.innerHTML).toBe('<p>One</p><ol><li>Two</li><li>Three</li></ol><p>After</p>')
+			await userEvent.click(more)
+			await userEvent.click(requireValue(figure.querySelector('[command="--list"]')))
+			expect(source.textContent?.trim()).toBe('One\n\n- Two\n- Three\n\nAfter')
+			selectText(region, 0, 3)
+			await userEvent.click(link)
+			await waitForPaint()
+			const prompt = requireValue(figure.querySelector('.popover'))
+			const field = requireValue(prompt.querySelector('input'))
+			expect(document.activeElement).toBe(field)
+			expect((await readAccessibilityNode(prompt)).name).toBe('Link')
+			await userEvent.keyboard('https://example.org/{Enter}')
+			await parkPointer()
+			await waitForPaint()
+			expect(region.firstElementChild?.innerHTML).toBe('<a href="https://example.org/">One</a>')
+			expect(document.activeElement).toBe(region)
+			expect(prompt.isConnected).toBe(false)
+			expect(link.element().ariaPressed).toBe('true')
+			expect(
+				readOffsetBoxes([toolbar, region], figure).map((box) => box.split(' ').slice(0, 3)),
+			).toStrictEqual(boxes)
+			expect(scrollY).toBe(top)
+		})
+
+		it.each([320, 360, 390])(
+			'keeps the Link button in the row at %i px, because a prompt closes with a button that folds',
+			async (width) => {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				const figure = resolveSpecimen('Editing surface')
+				const folded = figure.querySelectorAll('.dropdown-menu > [command]')
+				expect(folded.length).toBeGreaterThan(0)
+				expect(figure.querySelector('.dropdown-menu > [command="--link"]')).toBeNull()
+			},
+		)
+
 		it.each(LOOKS)(
 			'stands every control in one row of one height, no wider than the region, and reads clearly in the %s pack and %s mode',
 			async (_pack, mode, custom) => {
@@ -401,40 +461,41 @@ describe('RichText', () => {
 		)
 	})
 
-	it('releases every listener and leaves the text and the browser paste as they stand', () => {
+	it('follows the changes that the editor reports and none after its teardown', () => {
 		const host = render(markup)
+		const figure = requireValue(host.querySelector<HTMLElement>('#rich-text-editor'))
+		const region = requireValue(figure.querySelector<HTMLElement>('[contenteditable]'))
+		const source = requireValue(figure.querySelector('[data-rich-text-source]'))
+		const text = new RichText(figure)
+		const editor = createVeneerEditor(
+			requireValue(figure.querySelector<HTMLElement>('[data-vn-editor]')),
+		)
 		try {
-			const figure = requireValue(host.querySelector<HTMLElement>('#rich-text-editor'))
-			const region = requireValue(figure.querySelector<HTMLElement>('[contenteditable]'))
-			const source = requireValue(figure.querySelector('[data-rich-text-source]'))
-			const bold = requireValue(figure.querySelector<HTMLElement>('[command="--bold"]'))
-			const editor = new RichText(figure)
-			expect([editor.element, editor.destroyed]).toStrictEqual([figure, false])
-			const [text, readout] = [region.innerHTML, source.innerHTML]
-			editor.destroy()
-			editor.destroy()
-			expect(editor.destroyed).toBe(true)
+			expect([text.element, text.destroyed]).toStrictEqual([figure, false])
 			region.focus()
-			selectText(region, 7, 16)
-			bold.click()
-			expect(region.innerHTML).toBe(text)
-			region.dispatchEvent(new InputEvent('input', { bubbles: true }))
-			region.textContent = 'Late'
-			region.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			selectText(requireValue(region.children[1]), 0, 9)
+			expect(editor.apply('--code')).toBe(true)
+			expect(source.textContent).toContain('`The crane` **stops at 23:00**')
+			const readout = source.innerHTML
+			text.destroy()
+			text.destroy()
+			expect(text.destroyed).toBe(true)
+			expect(editor.apply('--code')).toBe(true)
 			expect(source.innerHTML).toBe(readout)
-			expect(region.dispatchEvent(new ClipboardEvent('paste', { cancelable: true }))).toBe(true)
-			expect(
-				bold.parentElement?.dispatchEvent(new PointerEvent('pointerdown', { cancelable: true })),
-			).toBe(true)
 		} finally {
+			editor.destroy()
 			host.remove()
 		}
 	})
 
-	it('refuses a host without a region', () => {
-		expect(() => new RichText(document.createElement('div'))).toThrow(
-			'Rich text fragment lacks its region',
-		)
+	it('refuses a host without a region or a place for its Markdown', () => {
+		const host = document.createElement('div')
+		for (const part of ['', '<div data-vn-editor-region></div>', '<i data-rich-text-source></i>']) {
+			host.innerHTML = part
+			expect(() => new RichText(host)).toThrow(
+				'Rich text fragment lacks its region or its Markdown',
+			)
+		}
 	})
 
 	it('writes registered class names alone', () => {

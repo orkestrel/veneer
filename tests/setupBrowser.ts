@@ -13782,10 +13782,10 @@ export function resolveEditContext(command: string, context: string): readonly [
  * @returns An integer below the limit.
  * @example
  * ```ts
- * computeDraw(7, 3) // the same number at each call
+ * computePick(7, 3) // the same number at each call
  * ```
  */
-export function computeDraw(seed: number, limit: number): number {
+export function computePick(seed: number, limit: number): number {
 	const mixed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d)
 	const spread = Math.imul(mixed ^ (mixed >>> 12), 0x297a2d39)
 	return ((spread ^ (spread >>> 15)) >>> 0) % limit
@@ -13853,14 +13853,14 @@ export function driveRange(
  * ```
  */
 export function buildDraft(seed: number): string {
-	return Array.from({ length: 1 + computeDraw(seed, 5) }, (_, index) => {
+	return Array.from({ length: 1 + computePick(seed, 5) }, (_, index) => {
 		const at = seed * 31 + index * 101
 		const [inner = '', first = '', second = '', deep = '', other = '', last = ''] = [
 			0, 13, 17, 19, 23, 29,
-		].map((step) => DRAFT_LINES[computeDraw(at + step, DRAFT_LINES.length)])
-		const tag = computeDraw(at + 7, 2) === 0 ? 'ul' : 'ol'
+		].map((step) => DRAFT_LINES[computePick(at + step, DRAFT_LINES.length)])
+		const tag = computePick(at + 7, 2) === 0 ? 'ul' : 'ol'
 		const nested =
-			computeDraw(at + 11, 3) === 0
+			computePick(at + 11, 3) === 0
 				? ''
 				: `<${tag}><li>${first}</li><li>${second}<ul><li>${deep}</li></ul></li></${tag}>`
 		return requireValue(
@@ -13873,7 +13873,7 @@ export function buildDraft(seed: number): string {
 				`<ol><li>${other}</li><li>${inner}${nested}</li><li>${last}</li></ol>`,
 				`<blockquote><p>${inner}</p></blockquote>`,
 				'<pre>const berth = 4</pre>',
-			][computeDraw(at + 3, 8)],
+			][computePick(at + 3, 8)],
 		)
 	}).join('')
 }
@@ -13898,11 +13898,11 @@ export function driveDraft(
 	region.innerHTML = buildDraft(seed)
 	region.focus({ preventScroll: true })
 	const text = region.textContent ?? ''
-	const start = computeDraw(seed + 1, text.length + 1)
-	selectText(region, start, start + computeDraw(seed + 2, text.length + 1 - start))
+	const start = computePick(seed + 1, text.length + 1)
+	selectText(region, start, start + computePick(seed + 2, text.length + 1 - start))
 	const seat = readEditorSeat(region, selection.getRangeAt(0))
 	const before = region.innerHTML
-	const command = requireValue(VENEER_EDITOR_COMMANDS.slice(0, 10)[computeDraw(seed + 3, 10)])
+	const command = requireValue(VENEER_EDITOR_COMMANDS.slice(0, 10)[computePick(seed + 3, 10)])
 	const ran = editor.apply(command, link)
 	const after = region.innerHTML
 	const held = readEditorSeat(region, selection.getRangeAt(0))

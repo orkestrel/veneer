@@ -262,7 +262,7 @@ import {
 	LAW_PARENTS,
 	buildDraft,
 	buildLaw,
-	computeDraw,
+	computePick,
 	driveDraft,
 	driveEdit,
 	driveRange,
@@ -7814,7 +7814,7 @@ describe('editing helpers', () => {
 	})
 
 	it('draws the same document from the same seed, below its limit and of every block', () => {
-		const draws = [...Array(400).keys()].map((seed) => computeDraw(seed, 8))
+		const draws = [...Array(400).keys()].map((seed) => computePick(seed, 8))
 		expect(new Set(draws).size).toBe(8)
 		expect(Math.max(...draws)).toBe(7)
 		expect(buildDraft(4)).toBe(buildDraft(4))

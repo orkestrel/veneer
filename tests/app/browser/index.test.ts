@@ -145,8 +145,6 @@ describe('app browser entry', () => {
 			'RECORD_ROW_TEMPLATE',
 			'RECORD_SCHEMA',
 			'RECORD_TONES',
-			'RICH_TEXT_BLOCKS',
-			'RICH_TEXT_COMMANDS',
 			'Ranges',
 			'Records',
 			'Reference',
