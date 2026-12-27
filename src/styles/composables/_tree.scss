@@ -39,8 +39,13 @@ $reserve: calc(var(--bs-border-width) * 7 + #{$caret-gap});
 		transform: translateY(-35%) rotate(45deg);
 	}
 
-	// Bootstrap rounds the last child, which a closed branch hides, so the last visible row takes the
-	// corners of the list.
+	// Bootstrap rounds the first and the last child, which a filter or a closed branch hides, so the
+	// first and the last visible row take the corners of the list.
+	[data-vn-tree] > .list-group-item:nth-child(1 of :not([hidden])) {
+		border-start-start-radius: inherit;
+		border-start-end-radius: inherit;
+	}
+
 	[data-vn-tree] > .list-group-item:nth-last-child(1 of :not([hidden])) {
 		border-end-end-radius: inherit;
 		border-end-start-radius: inherit;

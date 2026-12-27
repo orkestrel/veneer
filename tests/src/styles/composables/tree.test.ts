@@ -134,6 +134,24 @@ describe('tree composables', () => {
 		])
 	})
 
+	it('rounds the first visible row as Bootstrap rounds the first child, while a filter hides that child', () => {
+		for (const sheet of [bootstrap, styles]) teardown.add(adoptSheet(sheet).release)
+		const fixture = render(
+			'<div class="list-group" role="tree" aria-label="Folders" data-vn-tree><div class="list-group-item" role="treeitem" aria-level="1" hidden>Harbor</div><div class="list-group-item" role="treeitem" aria-level="1">Archive</div><div class="list-group-item" role="treeitem" aria-level="1">Baltic</div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const [, first, last] = fixture.querySelectorAll('[role="treeitem"]')
+		const corners = ['border-top-left-radius', 'border-top-right-radius']
+		const radius = readStyle(requireValue(last), 'border-bottom-left-radius')
+		expect(Number.parseFloat(radius)).toBeGreaterThan(0)
+		expect(
+			[first, last].map((row) => corners.map((corner) => readStyle(requireValue(row), corner))),
+		).toStrictEqual([
+			[radius, radius],
+			['0px', '0px'],
+		])
+	})
+
 	it("draws Bootstrap's own focus ring inside a focused row, with no outline beside it", () => {
 		for (const sheet of [bootstrap, styles]) teardown.add(adoptSheet(sheet).release)
 		const { host, nodes } = renderTreeFixture()

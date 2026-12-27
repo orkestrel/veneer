@@ -10233,8 +10233,8 @@ cases read every role in light, dark, One Half light, and One Half dark. The
 reads the widths in views of 1000 px and 320 px. The
 `scrolls the body of a scrollable popover inside its room and keeps the header and the actions in view, where the stock panel overflows`
 case reads the scrolling panel beside a stock one. Without a class the panel is stock: the
-`leaves the stock popover every value of Bootstrap's in %s, beside a role class that changes some (P3)`
-and `leaves the stock tooltip every value of Bootstrap's in %s, beside a role class that changes some (P3)`
+`leaves the stock popover every value of Bootstrap's in %s but the named color scheme, beside a role class that changes some (P3)`
+and `leaves the stock tooltip every value of Bootstrap's in %s but the named color scheme, beside a role class that changes some (P3)`
 cases compare every computed value with and without `./styles`. See the
 [popover proofs](../tests/src/styles/components/popover.test.ts) and the
 [tooltip proofs](../tests/src/styles/components/tooltip.test.ts).

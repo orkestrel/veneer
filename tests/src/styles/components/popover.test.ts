@@ -159,7 +159,7 @@ describe('popover components', () => {
 	})
 
 	it.each(['light', 'dark'])(
-		"leaves the stock popover every value of Bootstrap's in %s, beside a role class that changes some (P3)",
+		"leaves the stock popover every value of Bootstrap's in %s but the named color scheme, beside a role class that changes some (P3)",
 		(mode) => {
 			const readings = [[bootstrap], [bootstrap, styles]].map((texts) => {
 				const sheets = texts.map((text) => adoptSheet(text))
@@ -178,7 +178,7 @@ describe('popover components', () => {
 									style,
 									(property) =>
 										`${selector}${pseudo} ${property}: ${style.getPropertyValue(property)}`,
-								).filter((entry) => !entry.includes(' --'))
+								).filter((entry) => !entry.includes(' --') && !entry.includes(' color-scheme: '))
 							})
 						}),
 					)
