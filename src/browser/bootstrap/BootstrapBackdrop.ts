@@ -12,8 +12,8 @@ import { awaitTransition, reflow } from '../helpers.js'
 export class BootstrapBackdrop implements BootstrapBackdropInterface {
 	#options: BootstrapBackdropOptions
 	#element: HTMLElement | undefined
-	#controller = new AbortController()
-	#transition: AbortController | undefined
+	#lifetime = new AbortController()
+	readonly #pending = new Set<AbortController>()
 	#listeners: AbortController | undefined
 
 	/**
@@ -29,15 +29,15 @@ export class BootstrapBackdrop implements BootstrapBackdropInterface {
 	}
 	/** Reports whether teardown ran. */
 	get destroyed(): boolean {
-		return this.#controller.signal.aborted
+		return this.#lifetime.signal.aborted
 	}
 
 	/** Appends and shows the backdrop, resolving after its transition. */
 	async show(): Promise<void> {
 		if (this.destroyed || this.#options.enabled === false) return
-		this.#transition?.abort()
+		this.#discard()
 		const transition = new AbortController()
-		this.#transition = transition
+		this.#pending.add(transition)
 		const root = this.#options.root ?? document.body
 		if (!this.#element) {
 			this.#element = root.ownerDocument.createElement('div')
@@ -57,30 +57,34 @@ export class BootstrapBackdrop implements BootstrapBackdropInterface {
 		if (this.#options.animation) reflow(this.#element)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		if (this.#options.animation) await awaitTransition(this.#element, true, transition.signal)
-		if (transition.signal.aborted) return
-		this.#transition = undefined
+		this.#pending.delete(transition)
 	}
 
 	/** Hides and removes the backdrop after its transition. */
 	async hide(): Promise<void> {
 		if (this.destroyed || !this.#element) return
-		this.#transition?.abort()
+		this.#discard()
 		const transition = new AbortController()
-		this.#transition = transition
+		this.#pending.add(transition)
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		if (this.#options.animation) await awaitTransition(this.#element, true, transition.signal)
+		this.#pending.delete(transition)
 		if (transition.signal.aborted) return
 		this.#element.remove()
 		this.#listeners?.abort()
-		this.#transition = undefined
 	}
 
 	/** Aborts pending work and removes the node and all owned listeners. */
 	destroy(): void {
 		if (this.destroyed) return
-		this.#transition?.abort()
-		this.#controller.abort()
+		this.#discard()
+		this.#lifetime.abort()
 		this.#listeners?.abort()
 		this.#element?.remove()
+	}
+
+	#discard(): void {
+		for (const transition of this.#pending) transition.abort()
+		this.#pending.clear()
 	}
 }

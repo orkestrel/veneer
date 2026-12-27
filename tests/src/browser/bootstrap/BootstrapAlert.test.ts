@@ -420,6 +420,26 @@ describe('Alert', () => {
 			fixture.element.remove()
 		}
 	})
+	it.each([
+		{ classes: 'alert', visible: true },
+		{ classes: 'alert show', visible: true },
+		{ classes: 'alert fade show', visible: true },
+		{ classes: 'alert fade', visible: false },
+	])('reads visible as $visible on a host with class "$classes"', ({ classes, visible }) => {
+		const host = build('div', { classes, text: 'Saved' })
+		document.body.append(host)
+		const alert = createBootstrapAlert(host)
+		try {
+			expect(Number.parseFloat(getComputedStyle(host).opacity)).toBe(Number(visible))
+			expect(alert.visible).toBe(visible)
+			expect(alert.phase).toBe(visible ? 'shown' : 'hidden')
+			alert.close()
+			expect(alert.visible).toBe(false)
+		} finally {
+			alert.destroy()
+			host.remove()
+		}
+	})
 	it('aborts close without restoring the removed show class and observes a bounded no-event window', async () => {
 		const fixture = buildAlert({ fade: true })
 		fixture.element.style.transition = 'opacity 0.03s linear'

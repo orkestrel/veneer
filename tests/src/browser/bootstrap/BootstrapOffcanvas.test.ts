@@ -444,8 +444,8 @@ describe('offcanvas', () => {
 						requireValue(host.querySelector<HTMLElement>('button')).click()
 						reopen()
 						for (const { label, keys } of [
-							{ label: 'reopen settled', keys: [] },
-							{ label: 'after Escape', keys: ['Escape'] },
+							{ label: 'offcanvas:reopen', keys: [] },
+							{ label: 'offcanvas:reopen-closed', keys: ['Escape'] },
 						]) {
 							for (const key of keys)
 								host.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key }))
@@ -490,7 +490,10 @@ describe('offcanvas', () => {
 							}),
 						)
 					}
-					expect(transcripts[1]).toEqual(transcripts[0])
+					const rows = ledger.rows.filter((row) => row.scenario === 'offcanvas:reopen')
+					expect(
+						ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), rows),
+					).toEqual({ differences: [], unused: [] })
 				} finally {
 					scope.destroy()
 					oracle.destroy()
@@ -694,7 +697,7 @@ describe('offcanvas', () => {
 				)
 				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 				expect(actual[2]?.readings.find((reading) => reading.property === 'trap')?.value).toBe(
-					reverse ? 'hold-outside' : 'hold-inside',
+					reverse ? 'hold-opener' : 'hold-inside',
 				)
 				expect(actual[3]?.readings.find((reading) => reading.property === 'trap')?.value).toBe(
 					'hold-outside',
@@ -1140,6 +1143,88 @@ describe('offcanvas', () => {
 			host.remove()
 			document.body.setAttribute('style', original ?? '')
 			document.body.toggleAttribute('style', original !== null)
+		}
+	})
+
+	it('leaves the page free when a focus listener hides the panel as its trap activates', async () => {
+		const root = render(
+			'<section><div class="offcanvas offcanvas-start" tabindex="-1"><button>Inside</button></div><button id="outside">Outside</button></section>',
+		)
+		const original = document.body.getAttribute('style')
+		const host = requireValue(root.querySelector<HTMLElement>('.offcanvas'))
+		const outside = requireValue(root.querySelector<HTMLElement>('#outside'))
+		const oracle = await createOracle({ plugin: 'Offcanvas', markup: root.innerHTML })
+		const panel = createBootstrapOffcanvas(host)
+		const transcripts: Array<readonly string[]> = []
+		try {
+			for (const container of [oracle.root, root]) {
+				const surface = requireValue(container.querySelector<HTMLElement>('.offcanvas'))
+				const hide =
+					container === root ? panel.hide.bind(panel) : oracle.call.bind(oracle, surface, 'hide')
+				const show =
+					container === root ? panel.show.bind(panel) : oracle.call.bind(oracle, surface, 'show')
+				const events = createRecorder<readonly [string]>()
+				for (const name of ['show', 'shown', 'hide', 'hidden'])
+					surface.addEventListener(`${name}.bs.offcanvas`, () => events.handler(name))
+				surface.addEventListener('focus', () => hide(), { once: true })
+				show()
+				await waitForCondition('the panel closes', () =>
+					events.calls.some(([name]) => name === 'hidden'),
+				)
+				transcripts.push(events.calls.map(([name]) => name))
+			}
+			expect(transcripts[1]).toEqual(transcripts[0])
+			expect(panel.trap.active).toBe(false)
+			outside.focus()
+			expect(document.activeElement).toBe(outside)
+			panel.show()
+			await waitForCondition('panel shown again', () => panel.phase === 'shown')
+			expect(document.activeElement).toBe(host)
+			expect(panel.trap.active).toBe(true)
+		} finally {
+			panel.destroy()
+			oracle.destroy()
+			root.remove()
+			document.body.setAttribute('style', original ?? '')
+			document.body.toggleAttribute('style', original !== null)
+		}
+	})
+
+	it('hides a responsive panel that reopened before its hide completed when its window widens', async () => {
+		const host = build('div', {
+			classes: 'offcanvas-lg offcanvas-start',
+			attributes: { tabindex: '-1' },
+		})
+		document.body.append(host)
+		const original = document.body.getAttribute('style')
+		const viewport = { width: innerWidth, height: innerHeight }
+		const hidden = createRecorder<readonly [Event]>()
+		host.addEventListener('hidden.bs.offcanvas', hidden.handler)
+		await page.viewport(390, 800)
+		await waitForCondition('viewport at 390', () => innerWidth === 390)
+		const panel = createBootstrapOffcanvas(host)
+		try {
+			panel.show()
+			await waitForCondition('panel shown', () => panel.phase === 'shown')
+			panel.hide()
+			panel.show()
+			await waitForCondition(
+				'the panel reopens after the hide it superseded',
+				() => hidden.count === 1 && panel.phase === 'shown',
+			)
+			expect(host.getAttribute('aria-modal')).toBe('true')
+			expect(host.getAttribute('role')).toBe('dialog')
+			await page.viewport(1280, 800)
+			await waitForCondition('widened panel hides', () => panel.phase === 'hidden')
+			expect(panel.lock.active).toBe(false)
+			expect(host.hasAttribute('aria-modal')).toBe(false)
+			expect(host.hasAttribute('role')).toBe(false)
+		} finally {
+			panel.destroy()
+			host.remove()
+			document.body.setAttribute('style', original ?? '')
+			document.body.toggleAttribute('style', original !== null)
+			await page.viewport(viewport.width, viewport.height)
 		}
 	})
 

@@ -1447,6 +1447,18 @@ export function bindEventMap<TMap>(
 }
 
 /**
+ * Reads the width the scrollbar of a document takes, as Bootstrap measures it.
+ * @param root - Document whose window and root element are measured.
+ * @returns The difference in pixels between the window and the root element; 0 for a document without a window.
+ * @example
+ * readScrollbar(document)
+ */
+export function readScrollbar(root: Document): number {
+	const { clientWidth } = root.documentElement
+	return Math.abs((root.defaultView?.innerWidth ?? clientWidth) - clientWidth)
+}
+
+/**
  * Flushes layout at the point Bootstrap separates its transition writes.
  * @param element - Element whose box must be resolved.
  * @returns The measured offset height.

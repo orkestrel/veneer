@@ -10,7 +10,7 @@ import { isRealmNode } from '../validators.js'
  * trap.destroy()
  */
 export class BootstrapTrap implements BootstrapTrapInterface {
-	static #owners = new WeakMap<Document, BootstrapTrap>()
+	static #owners = new WeakMap<Document, Set<BootstrapTrap>>()
 	#element: HTMLElement
 	#options: BootstrapTrapOptions
 	#lifetime = new AbortController()
@@ -30,50 +30,45 @@ export class BootstrapTrap implements BootstrapTrapInterface {
 	get element(): HTMLElement {
 		return this.#element
 	}
-	/** Reports whether this trap owns focus wrapping in its document. */
+	/** Reports whether this trap owns focus wrapping in its document: it is the last activated trap whose container is connected. */
 	get active(): boolean {
-		return BootstrapTrap.#owners.get(this.#element.ownerDocument) === this
+		return (
+			Array.from(BootstrapTrap.#owners.get(this.#element.ownerDocument) ?? []).findLast(
+				(trap) => trap.element.isConnected,
+			) === this
+		)
 	}
 	/** Reports whether teardown ran. */
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
 
-	/** Activates document focus wrapping and applies the autofocus option. */
+	/** Takes document focus wrapping from the earlier traps and applies the autofocus option. */
 	activate(): void {
 		if (this.destroyed || this.active) return
 		const root = this.#element.ownerDocument
-		if (this.#options.autofocus !== false) {
-			const target = Array.from(this.#element.querySelectorAll<HTMLElement>('[autofocus]')).find(
-				(candidate) =>
-					isVisible(candidate) &&
-					!isDisabled(candidate) &&
-					!candidate.matches(':disabled') &&
-					!candidate.closest('[inert]'),
-			)
-			;(target ?? this.#element).focus()
-		}
-		if (this.destroyed) return
-		BootstrapTrap.#owners.get(root)?.deactivate()
-		this.#listeners = new AbortController()
-		BootstrapTrap.#owners.set(root, this)
-		root.addEventListener('focusin', (event) => this.#focus(event), {
-			signal: this.#listeners.signal,
-		})
-		root.addEventListener(
-			'keydown',
-			(event) => {
-				if (event.key === 'Tab') this.#backward = event.shiftKey
-			},
-			{ signal: this.#listeners.signal },
+		const owners = BootstrapTrap.#owners.get(root) ?? new Set<BootstrapTrap>()
+		owners.delete(this)
+		owners.add(this)
+		BootstrapTrap.#owners.set(root, owners)
+		if (!this.#listeners) this.#listen(root)
+		if (this.#options.autofocus === false) return
+		const target = Array.from(this.#element.querySelectorAll<HTMLElement>('[autofocus]')).find(
+			(candidate) =>
+				isVisible(candidate) &&
+				!isDisabled(candidate) &&
+				!candidate.matches(':disabled') &&
+				!candidate.closest('[inert]'),
 		)
+		// A focus listener can deactivate or destroy this trap, so no write follows the focus.
+		;(target ?? this.#element).focus()
 	}
 
-	/** Releases this trap's listeners without disturbing another trap. */
+	/** Releases this trap alone, so the trap activated before it owns focus wrapping again. */
 	deactivate(): void {
 		this.#listeners?.abort()
 		this.#listeners = undefined
-		if (this.active) BootstrapTrap.#owners.delete(this.#element.ownerDocument)
+		BootstrapTrap.#owners.get(this.#element.ownerDocument)?.delete(this)
 	}
 
 	/** Releases focus wrapping and permanently ends this lifetime. */
@@ -82,8 +77,22 @@ export class BootstrapTrap implements BootstrapTrapInterface {
 		this.#lifetime.abort()
 	}
 
+	#listen(root: Document): void {
+		this.#listeners = new AbortController()
+		const { signal } = this.#listeners
+		root.addEventListener('focusin', (event) => this.#focus(event), { signal })
+		root.addEventListener(
+			'keydown',
+			(event) => {
+				if (event.key === 'Tab') this.#backward = event.shiftKey
+			},
+			{ signal },
+		)
+	}
+
 	#focus(event: FocusEvent): void {
 		if (
+			!this.active ||
 			event.target === this.#element.ownerDocument ||
 			event.target === this.#element ||
 			(isRealmNode(event.target) && this.#element.contains(event.target))

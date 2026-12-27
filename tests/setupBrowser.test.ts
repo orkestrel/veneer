@@ -85,6 +85,7 @@ import {
 	readDestinations,
 	readOpenGroups,
 	readOutlineColors,
+	readLayoutCount,
 	readOverlayHolds,
 	readReferenceIsolation,
 	readShellSheets,
@@ -4851,6 +4852,21 @@ describe('browser setup', () => {
 				await parkPointer()
 			}
 		})
+	})
+
+	it('counts each forced layout of the page', async () => {
+		const host = render('<div>Box</div>')
+		document.body.append(host)
+		try {
+			const before = await readLayoutCount()
+			for (const width of Array.from({ length: 30 }, (_, index) => 100 + index)) {
+				host.style.width = `${width}px`
+				expect(host.offsetWidth).toBe(width)
+			}
+			expect((await readLayoutCount()) - before).toBeGreaterThanOrEqual(30)
+		} finally {
+			host.remove()
+		}
 	})
 
 	describe('bootstrap oracle', () => {

@@ -6113,6 +6113,22 @@ window.helperOracle = {
 	}
 }
 
+/** Reads how many times the browser laid the test page out since the page opened.
+ * @returns The browser protocol's `LayoutCount` metric.
+ * @throws Thrown when the protocol reply carries no `LayoutCount` number.
+ */
+export async function readLayoutCount(): Promise<number> {
+	await sendProtocol('Performance.enable')
+	const reply = await sendProtocol('Performance.getMetrics')
+	const metrics: readonly unknown[] =
+		isRecord(reply) && Array.isArray(reply['metrics']) ? reply['metrics'] : []
+	const count = metrics.filter(isRecord).find((metric) => metric['name'] === 'LayoutCount')?.[
+		'value'
+	]
+	if (typeof count !== 'number') throw new Error('The protocol reply carries no LayoutCount')
+	return count
+}
+
 /** Reads compensation styles and saved attributes for a body and its fixed content.
  * @param root - Document whose lock state is observed.
  * @returns Inline, computed, and saved values at each compensation target.

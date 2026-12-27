@@ -1,5 +1,5 @@
-import { VeneerHold, BootstrapLock } from '@src/browser'
-import { build } from '@orkestrel/test/browser'
+import { VeneerHold, BootstrapLock, reflow } from '@src/browser'
+import { build, render } from '@orkestrel/test/browser'
 import { requireValue } from '@orkestrel/test'
 import {
 	DepartureLedger,
@@ -7,6 +7,7 @@ import {
 	createOracle,
 	createHelperOracle,
 	compareTranscripts,
+	readLayoutCount,
 	readLockStyles,
 } from '../../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
@@ -116,6 +117,66 @@ body { min-height: 2600px; padding-right: 3px }
 			)
 			expect(requireValue(engine.document.getElementById('full-sticky')).style.marginRight).toBe(
 				`${9 - width}px`,
+			)
+		} finally {
+			lock.destroy()
+			scrollbar.call('reset')
+			engine.destroy()
+			oracle.destroy()
+		}
+	})
+	it('lays the page out as often for many fixed and sticky elements as for few', async () => {
+		const costs: number[] = []
+		for (const count of [2, 22]) {
+			const root = render(
+				`<style>.fixed-top, .sticky-top { padding-right: 1% }</style>${Array.from({ length: count }, (_, index) => `<div class="${index % 2 ? 'sticky-top' : 'fixed-top'}" style="width:100vw">Bar</div>`).join('')}`,
+			)
+			document.body.append(root)
+			const lock = new BootstrapLock(document)
+			try {
+				reflow(root)
+				const before = await readLayoutCount()
+				lock.acquire()
+				costs.push((await readLayoutCount()) - before)
+				expect(root.querySelectorAll('[style*="padding-right"]')).toHaveLength(count)
+			} finally {
+				lock.destroy()
+				root.remove()
+			}
+		}
+		expect(costs[0]).toBeGreaterThan(0)
+		// The runner's own page can lay out between the two readings, so a few layouts are free.
+		expect(requireValue(costs[1]) - requireValue(costs[0])).toBeLessThan(10)
+	})
+	it('matches Bootstrap on a full-width element inside another one', async () => {
+		const markup = `<style>
+body { min-height: 2600px; margin: 0 }
+.fixed-top, .sticky-top { box-sizing: border-box; padding-right: 7px }
+</style>
+<div id="outer" class="fixed-top" style="left:0;right:0"><div id="inner" class="sticky-top" style="margin-right:-7px">Inner</div></div>
+<div id="wrapper" class="sticky-top"><div id="nested" class="sticky-top" style="margin-right:-7px">Nested</div></div>`
+		const oracle = await createHelperOracle(markup)
+		const engine = await createOracle({ plugin: 'Modal', markup })
+		const lock = new BootstrapLock(engine.document)
+		const scrollbar = oracle.utility('ScrollBarHelper')
+		try {
+			const width = lock.width
+			expect(width).toBeGreaterThan(import.meta.env.MODE === 'classic' ? 0 : -1)
+			expect(width).toBe(scrollbar.call('getWidth'))
+			scrollbar.call('hide')
+			lock.acquire()
+			const [expected, actual] = [oracle.document, engine.document].map((document) =>
+				['outer', 'inner', 'wrapper', 'nested'].map((id) => {
+					const element = requireValue(document.getElementById(id))
+					return [id, element.getAttribute('style'), element.clientWidth]
+				}),
+			)
+			expect(actual).toEqual(expected)
+			expect(requireValue(engine.document.getElementById('outer')).style.paddingRight).toBe(
+				`${7 + width}px`,
+			)
+			expect(requireValue(engine.document.getElementById('inner')).style.paddingRight).toBe(
+				width > 0 ? '' : '7px',
 			)
 		} finally {
 			lock.destroy()

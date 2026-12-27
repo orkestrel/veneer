@@ -1,4 +1,4 @@
-// Traces: src/browser/bootstrap/BootstrapOffcanvas.ts:144-152, src/browser/bootstrap/BootstrapOffcanvas.ts:164-205, src/browser/bootstrap/BootstrapOffcanvas.ts:217-234, src/browser/bootstrap/BootstrapOffcanvas.ts:236-272, src/browser/bootstrap/BootstrapBackdrop.ts:36-85, src/browser/bootstrap/BootstrapDropdown.ts:309-322, src/browser/bootstrap/BootstrapDropdown.ts:338-340
+// Traces: src/browser/bootstrap/BootstrapOffcanvas.ts:144-152, src/browser/bootstrap/BootstrapOffcanvas.ts:164-205, src/browser/bootstrap/BootstrapOffcanvas.ts:217-234, src/browser/bootstrap/BootstrapOffcanvas.ts:236-274, src/browser/bootstrap/BootstrapBackdrop.ts:36-89, src/browser/bootstrap/BootstrapTrap.ts:47-78, src/browser/bootstrap/BootstrapDropdown.ts:309-322, src/browser/bootstrap/BootstrapDropdown.ts:338-340
 // Contract boundary: src/browser/bootstrap/BootstrapOffcanvas.ts:175
 interface OffcanvasState {
 	turn: 0 | 1 | 2 | 3 | 4
@@ -9,6 +9,8 @@ interface OffcanvasState {
 	shown: boolean
 	entering: boolean
 	leaving: boolean
+	dialog: boolean
+	focusing: 0 | 1 | 3
 	lock: boolean
 	trap: boolean
 	backdrop: 'absent' | 'shown' | 'fading' | 'reshown'
@@ -25,6 +27,8 @@ const state: OffcanvasState = {
 	shown: false,
 	entering: false,
 	leaving: false,
+	dialog: false,
+	focusing: 0,
 	lock: false,
 	trap: false,
 	backdrop: 'absent',
@@ -45,6 +49,7 @@ export function show(turn: 1 | 3): void {
 	state.pending[turn] = true
 	state.resting = false
 	state.lock = true
+	state.dialog = true
 	state.entering = true
 }
 
@@ -59,10 +64,17 @@ export function hide(turn: 2 | 4): void {
 }
 
 export function open(turn: 1 | 3): void {
-	if (!state.pending[turn]) return
+	if (!state.pending[turn] || state.focusing !== 0) return
 	state.pending[turn] = false
 	if (state.destroyed || turn < state.settled) return
 	if (visible()) state.trap = true
+	state.focusing = turn
+}
+
+export function announce(turn: 1 | 3): void {
+	if (state.focusing !== turn) return
+	state.focusing = 0
+	if (state.destroyed) return
 	state.shown = true
 	state.entering = false
 	if (turn === state.turn) state.leaving = false
@@ -71,12 +83,13 @@ export function open(turn: 1 | 3): void {
 }
 
 export function close(turn: 2 | 4): void {
-	if (!state.pending[turn]) return
+	if (!state.pending[turn] || state.focusing !== 0) return
 	state.pending[turn] = false
 	if (state.destroyed || turn < state.settled) return
 	state.shown = false
 	state.leaving = false
 	if (turn === state.turn) state.entering = false
+	if (!visible()) state.dialog = false
 	if (!visible()) state.lock = false
 	state.settled = turn
 	if (turn === state.turn) state.resting = true
@@ -88,6 +101,7 @@ export function unfold(): void {
 }
 
 export function fade(): void {
+	if (state.focusing !== 0) return
 	if (state.backdrop === 'fading' || state.backdrop === 'reshown') state.backdrop = 'absent'
 }
 
@@ -97,6 +111,7 @@ export function destroy(): void {
 	state.trap = false
 	state.backdrop = 'absent'
 	state.lock = false
+	state.dialog = false
 	state.shown = false
 	state.entering = false
 	state.leaving = false
@@ -120,7 +135,7 @@ export function settlesClosed(): boolean {
 	return (
 		!state.resting ||
 		visible() ||
-		(!state.shown && !state.entering && !state.leaving && !state.lock)
+		(!state.shown && !state.entering && !state.leaving && !state.lock && !state.dialog)
 	)
 }
 
@@ -131,6 +146,10 @@ export function settlesOpen(): boolean {
 		!visible() ||
 		(state.shown && !state.entering && !state.leaving && state.lock)
 	)
+}
+
+export function namesOpenDialog(): boolean {
+	return state.destroyed || !visible() || state.dialog
 }
 
 export function dimsWhileOpen(): boolean {
@@ -146,6 +165,7 @@ export function releasesOnDestroy(): boolean {
 		!state.destroyed ||
 		(!state.trap &&
 			!state.lock &&
+			!state.dialog &&
 			!state.shown &&
 			!state.entering &&
 			!state.leaving &&

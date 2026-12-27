@@ -799,7 +799,7 @@ export interface VeneerInterface {
  * ```
  */
 export interface BootstrapAlertInterface extends ComponentInterface {
-	/** If `true`, the alert is in the document and no close is in flight; if `false`, it is closing or removed. */
+	/** If `true`, the alert is in the document, no close is in flight, and no `fade` class without `show` conceals it; if `false`, it is closing, concealed, or removed. */
 	readonly visible: boolean
 	/** Reports the alert's phase: `shown` while it stays, `hiding` during its fade, and `hidden` after its removal. */
 	readonly phase: VisibilityPhase
@@ -2713,9 +2713,9 @@ export interface BootstrapTrapOptions {
 
 /** Describes the active document focus trap and its owned listeners. */
 export interface BootstrapTrapInterface extends ComponentInterface {
-	/** If true, this trap owns the document's focus wrapping; if false, it does not. */
+	/** If true, this trap owns the document's focus wrapping, as the last activated trap whose container is connected; if false, it does not. */
 	readonly active: boolean
-	/** Activates wrapping and replaces the document's previous active trap. */
+	/** Activates wrapping and suspends the document's earlier traps until this one releases. */
 	activate(): void
 	/** Removes this trap's wrapping without destroying its lifetime. */
 	deactivate(): void

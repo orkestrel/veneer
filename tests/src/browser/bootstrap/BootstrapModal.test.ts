@@ -1152,6 +1152,93 @@ describe('modal', () => {
 		}
 	})
 
+	it('emits no shown event when a focus listener destroys the modal as its trap activates', async () => {
+		const hold = new VeneerHold()
+		hold.attributes.acquire(document.body, 'class')
+		hold.attributes.acquire(document.body, 'style')
+		const fixture = buildModal()
+		document.body.append(fixture.element)
+		const modal = createBootstrapModal(fixture.element)
+		const opens = createRecorder<readonly [Event]>()
+		fixture.element.addEventListener('shown.bs.modal', opens.handler)
+		fixture.element.addEventListener('focus', () => modal.destroy(), { once: true })
+		try {
+			modal.show()
+			await waitForCondition('the listener destroys the modal', () => modal.destroyed)
+			expect(opens.count).toBe(0)
+			expect(modal.phase).toBe('hidden')
+		} finally {
+			modal.destroy()
+			fixture.element.remove()
+			hold.release()
+		}
+	})
+
+	it.each(['true', 'static'])(
+		'records a press that sends no click before a drag out of the dialog, backdrop %s',
+		async (backdrop) => {
+			const hold = new VeneerHold()
+			hold.attributes.acquire(document.body, 'class')
+			hold.attributes.acquire(document.body, 'style')
+			const fixture = buildModal()
+			fixture.element.setAttribute('data-bs-backdrop', backdrop)
+			const oracle = await createOracle({ plugin: 'Modal', markup: fixture.element.outerHTML })
+			document.body.append(fixture.element)
+			const modal = createBootstrapModal(fixture.element)
+			const label = `modal:stale-press:${backdrop}`
+			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
+			try {
+				for (const container of [oracle.root, document.body]) {
+					const host = requireValue(container.querySelector<HTMLElement>('#modal'))
+					const content = requireValue(host.querySelector<HTMLElement>('.modal-body'))
+					const show =
+						container === oracle.root
+							? oracle.call.bind(oracle, host, 'show')
+							: modal.show.bind(modal)
+					const shown = createRecorder<readonly [Event]>()
+					const events = createRecorder<readonly [string]>()
+					host.addEventListener('shown.bs.modal', shown.handler, { once: true })
+					show()
+					await waitForCondition('modal shown', () => shown.count === 1)
+					for (const type of ['click', 'hide.bs.modal', 'hidePrevented.bs.modal'])
+						host.addEventListener(type, () => events.handler(type))
+					// A right button presses the backdrop twice, and the browser sends no click for it.
+					for (const [target, button] of [
+						[host, 2],
+						[host, 2],
+						[content, 0],
+					] as const)
+						target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button }))
+					host.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+					host.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+					host.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+					transcripts.push([
+						{
+							label,
+							readings: [
+								{
+									path: '$',
+									property: 'events',
+									value: JSON.stringify(events.calls.map(([type]) => type)),
+								},
+							],
+						},
+					])
+				}
+				const rows = ledger.rows.filter((row) => row.scenario === label)
+				expect(rows).toHaveLength(1)
+				expect(
+					ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), rows),
+				).toEqual({ differences: [], unused: [] })
+			} finally {
+				modal.destroy()
+				oracle.destroy()
+				fixture.element.remove()
+				hold.release()
+			}
+		},
+	)
+
 	it('releases the body lock when a hiding modal is destroyed beside a frozen specimen, and keeps it for another shown modal', async () => {
 		const fixture = buildModal({ fade: true })
 		const second = buildModal({ fade: true })
