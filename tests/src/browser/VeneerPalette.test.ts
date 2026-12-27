@@ -13,6 +13,7 @@ import {
 	adoptSheet,
 	createKeyboardEvent,
 	releaseTouch,
+	render,
 	sendProtocol,
 	tapTouch,
 	waitForFrame,
@@ -562,6 +563,62 @@ describe('Palette', () => {
 		} finally {
 			palette.destroy()
 			fixture.root.remove()
+		}
+	})
+
+	it.each([
+		{ layout: 'Colemak', key: 'e', code: 'KeyK', shortcut: 'k' },
+		{ layout: 'AZERTY', key: 'q', code: 'KeyA', shortcut: 'a' },
+		{ layout: 'Dvorak', key: ',', code: 'KeyW', shortcut: 'w' },
+	])(
+		'leaves a chord of another Latin key at the physical place of its letter to the page: $layout',
+		({ key, code, shortcut }) => {
+			const fixture = renderPaletteFixture()
+			const palette = createVeneerPalette(fixture.host, { key: shortcut })
+			try {
+				const event = createKeyboardEvent('keydown', { key, code, ctrlKey: true })
+				fixture.opener.dispatchEvent(event)
+				expect([event.defaultPrevented, palette.modal.visible]).toEqual([false, false])
+			} finally {
+				palette.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
+	it('opens on the shortcut beside a hidden dialog that keeps aria-modal in its markup', () => {
+		const fixture = renderPaletteFixture()
+		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const panel = render('<div role="dialog" aria-modal="true" aria-label="Dispatch" hidden></div>')
+		try {
+			const event = createKeyboardEvent('keydown', { key: 'k', ctrlKey: true })
+			fixture.opener.dispatchEvent(event)
+			expect([event.defaultPrevented, palette.modal.visible]).toEqual([true, true])
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+			panel.remove()
+		}
+	})
+
+	it('leaves the shortcut to the page while a native dialog holds it, and opens after the dialog closes', () => {
+		const fixture = renderPaletteFixture()
+		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const root = render('<dialog aria-label="Terms"><button type="button">Agree</button></dialog>')
+		const dialog = requireValue(root.querySelector('dialog'))
+		try {
+			dialog.showModal()
+			const held = createKeyboardEvent('keydown', { key: 'k', ctrlKey: true })
+			dialog.dispatchEvent(held)
+			expect([held.defaultPrevented, palette.modal.visible]).toEqual([false, false])
+			dialog.close()
+			fixture.opener.dispatchEvent(createKeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
+			expect(palette.modal.visible).toBe(true)
+		} finally {
+			dialog.close()
+			palette.destroy()
+			fixture.root.remove()
+			root.remove()
 		}
 	})
 
@@ -1436,6 +1493,36 @@ describe('Palette', () => {
 			])
 			await userEvent.click(copy)
 			expect([palette.modal.phase, clicks.count]).toEqual(['hidden', 2])
+		} finally {
+			palette.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('runs nothing on the rest of the multi-click run that arms an option, and runs it on a later press', async () => {
+		const fixture = renderPaletteFixture()
+		const option = requireValue(fixture.options[4])
+		option.setAttribute('data-vn-confirm', '')
+		const clicks = createRecorder<readonly [Event]>()
+		option.addEventListener('click', clicks.handler)
+		const selects = createRecorder<readonly [VeneerPaletteEventMap['select']]>()
+		const palette = createVeneerPalette(fixture.host, { on: { select: selects.handler } })
+		try {
+			palette.modal.show()
+			for (const clickCount of [2, 3]) {
+				await userEvent.click(option, { clickCount })
+				expect([
+					palette.modal.phase,
+					option.hasAttribute('data-vn-armed'),
+					clicks.count,
+					selects.count,
+				]).toEqual(['shown', true, 0, 0])
+				await userEvent.keyboard('{Escape}')
+				expect(option.hasAttribute('data-vn-armed')).toBe(false)
+			}
+			await userEvent.click(option)
+			await userEvent.click(option)
+			expect([palette.modal.phase, clicks.count, selects.count]).toEqual(['hidden', 1, 1])
 		} finally {
 			palette.destroy()
 			fixture.root.remove()

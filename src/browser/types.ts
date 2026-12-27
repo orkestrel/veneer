@@ -3187,6 +3187,20 @@ export interface VeneerConfirmOptions {
 	readonly when?: (button: HTMLButtonElement) => boolean
 }
 
+/**
+ * Carries what one armed confirmation button gives back when it disarms.
+ * @example
+ * function release(gate: VeneerConfirmGate): void { gate.hold.release() }
+ */
+export interface VeneerConfirmGate {
+	/** Restores the attributes the armed button wears. */
+	readonly hold: VeneerHoldInterface
+	/** Carries the resting child nodes the armed word replaced; empty under the `keep` option. */
+	readonly rest: readonly Node[]
+	/** Ends the window of the second press; absent when the window has no end. */
+	readonly timer: ReturnType<typeof setTimeout> | undefined
+}
+
 /** Describes a scroller whose end sentinel anchors appended and streaming content. */
 export interface VeneerFollowInterface extends ComponentInterface {
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
@@ -5019,6 +5033,56 @@ export interface VeneerPaletteTarget {
 	readonly label?: string
 	/** Supplies the field's placeholder while the page is open. Default: the container's `data-vn-placeholder`, or the field's own placeholder. */
 	readonly placeholder?: string
+}
+
+/**
+ * Carries the page a palette shows and the words of its label and its field.
+ *
+ * @example
+ * ```ts
+ * const view: VeneerPaletteView = { page: 'status', label: 'DSP-2051' }
+ * ```
+ */
+export interface VeneerPaletteView {
+	/** Names the open page, absent on the first one. */
+	readonly page: string | undefined
+	/** Carries the words beside the field, empty on the first page. */
+	readonly label: string
+	/** Carries the placeholder a script gave the page; absent for the container's own. */
+	readonly placeholder?: string | undefined
+}
+
+/**
+ * Carries a palette page to go to with the text its field takes.
+ *
+ * @example
+ * ```ts
+ * const step: VeneerPaletteStep = { page: 'status', label: 'DSP-2051', text: 'late' }
+ * ```
+ */
+export interface VeneerPaletteStep extends VeneerPaletteView {
+	/** Carries the text the field takes. */
+	readonly text: string
+}
+
+/**
+ * Carries the option that waits for its second press.
+ *
+ * @example
+ * ```ts
+ * function release(gate: VeneerPaletteGate): void {
+ * 	clearTimeout(gate.timer)
+ * 	gate.note.remove()
+ * }
+ * ```
+ */
+export interface VeneerPaletteGate {
+	/** Names the armed option, or the armed recent copy of one. */
+	readonly option: HTMLElement
+	/** Names the element whose words ask for the second press. */
+	readonly note: HTMLElement
+	/** Ends the wait. */
+	readonly timer: ReturnType<typeof setTimeout>
 }
 
 /**

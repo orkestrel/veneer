@@ -1912,6 +1912,62 @@ export function isDisabled(value: Element, aria = false): boolean {
 }
 
 /**
+ * Checks whether an open modal surface holds the page away from an element.
+ * @param element - Element that can stand inside the surface.
+ * @returns True if a visible `[aria-modal="true"]` or `:modal` element does not contain the element; false otherwise.
+ * @example
+ * hasModalOutside(document.body) // false while no dialog is open
+ */
+export function hasModalOutside(element: HTMLElement): boolean {
+	return Array.from(element.ownerDocument.querySelectorAll('[aria-modal="true"], :modal')).some(
+		(surface) => isBrowserElement(surface) && !surface.contains(element) && isVisible(surface),
+	)
+}
+
+/**
+ * Checks whether a key press is Control or Meta with one letter or digit.
+ * @param event - Key press to read.
+ * @param key - Lowercase letter or digit.
+ * @returns True if the press is new, unprevented, and outside composition, holds neither Alt nor Shift, and names the key; false otherwise.
+ * @remarks
+ * A letter also matches by its physical `event.code` when `event.key` is one character outside ASCII, as on a Cyrillic layout.
+ * @example
+ * matchesShortcut(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }), 'k') // true
+ */
+export function matchesShortcut(event: KeyboardEvent, key: string): boolean {
+	if (
+		event.defaultPrevented ||
+		event.repeat ||
+		event.isComposing ||
+		event.altKey ||
+		event.shiftKey ||
+		!(event.ctrlKey || event.metaKey)
+	)
+		return false
+	return (
+		event.key.toLowerCase() === key ||
+		(/^[a-z]$/u.test(key) &&
+			/^\P{ASCII}$/u.test(event.key) &&
+			event.code.toLowerCase() === `key${key}`)
+	)
+}
+
+/**
+ * Generates an id that no element of the document has.
+ * @param document - Document whose elements the id differs from.
+ * @param prefix - Text the id opens with, its separator included.
+ * @returns The prefix followed by a random number.
+ * @example
+ * generateId(document, 'vn-listbox-').startsWith('vn-listbox-') // true
+ */
+export function generateId(document: Document, prefix: string): string {
+	for (;;) {
+		const id = `${prefix}${Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)}`
+		if (document.getElementById(id) === null) return id
+	}
+}
+
+/**
  * Describes a clipboard result with English wording derived from its platform error name.
  * @param error - Platform failure, absent for success.
  * @returns The result sentence.
@@ -2001,6 +2057,8 @@ export function holdWidth(element: HTMLElement, hold: VeneerHoldInterface): void
 
 /**
  * Builds the warning glyph an armed confirmation button shows before its label.
+ * @remarks
+ * The glyph takes no pointer events, so a press on it targets the button, which outlives the glyph.
  * @param document - Document that owns the glyph.
  * @returns A decorative 16 by 16 SVG drawn in the current text color.
  * @example
@@ -2017,6 +2075,7 @@ export function buildConfirmIcon(document: Document): SVGSVGElement {
 		fill: 'currentColor',
 		'aria-hidden': 'true',
 		focusable: 'false',
+		'pointer-events': 'none',
 	}))
 		icon.setAttribute(name, value)
 	path.setAttribute('d', VENEER_CONFIRM_ICON)
@@ -3354,19 +3413,17 @@ export function computeFolding(text: string): VeneerListboxFolding {
 /**
  * Matches every whitespace-separated query token as a folded substring of the text, in any order.
  * @param text - Source text an option shows, or the folding `computeFolding` returned for it.
- * @param query - Typed query.
+ * @param query - Typed query, or the folding `computeFolding` returned for it.
  * @returns The source ranges of each token's first occurrence, sorted and merged; an empty array for a blank query; undefined when any token is absent.
  * @example
  * computeMatch('Files Resizable and collapsible panes', 'panes resizable') // [{ start: 6, end: 15 }, { start: 32, end: 37 }]
  */
 export function computeMatch(
 	text: string | VeneerListboxFolding,
-	query: string,
+	query: string | VeneerListboxFolding,
 ): readonly VeneerListboxRange[] | undefined {
-	const tokens = query
-		.split(/\s+/u)
-		.map((token) => computeFolding(token).text)
-		.filter((token) => token !== '')
+	const typed = isString(query) ? computeFolding(query) : query
+	const tokens = typed.text.split(/\s+/u).filter((token) => token !== '')
 	if (tokens.length === 0) return Object.freeze([])
 	const folding = isString(text) ? computeFolding(text) : text
 	const ranges: VeneerListboxRange[] = []
@@ -3418,18 +3475,19 @@ export function computeListboxWords(
 /**
  * Matches every whitespace-separated query token in an option's text or its keywords.
  * @param words - Folded words of the option.
- * @param query - Typed query.
+ * @param query - Typed query, or the folding `computeFolding` returned for it.
  * @returns The ranges the text holds, sorted and merged, which leave out a token that the keywords alone hold; undefined when a token is in neither.
  * @example
  * computeListboxMatch(computeListboxWords('Copy the note', 'Copy the note', 'clipboard'), 'clip copy') // [{ start: 0, end: 4 }]
  */
 export function computeListboxMatch(
 	words: VeneerListboxWords,
-	query: string,
+	query: string | VeneerListboxFolding,
 ): readonly VeneerListboxRange[] | undefined {
-	const matched = computeMatch(words.folding, query)
+	const typed = isString(query) ? computeFolding(query) : query
+	const matched = computeMatch(words.folding, typed)
 	if (matched || words.aliases === '') return matched
-	const tokens = query.split(/\s+/u).map((token) => computeFolding(token).text)
+	const tokens = typed.text.split(/\s+/u)
 	const shown = tokens.filter((token) => words.folding.text.includes(token))
 	return tokens.every((token) => shown.includes(token) || words.aliases.includes(token))
 		? computeMatch(words.folding, shown.join(' '))
@@ -3439,18 +3497,22 @@ export function computeListboxMatch(
 /**
  * Ranks how well a query names an option.
  * @param words - Folded words of the option.
- * @param query - Typed query.
+ * @param query - Typed query, or the folding `computeFolding` returned for it.
  * @returns 0 for the whole label and for a blank query, 1 for the start of the label, 2 for query tokens that each start a word of the label, 3 for any other match in the text, and 4 for a match in the keywords alone or none.
  * @example
  * computeListboxRank(computeListboxWords('New Port', 'New Port', ''), 'port') // 2
  */
-export function computeListboxRank(words: VeneerListboxWords, query: string): number {
-	const text = computeFolding(query).text.replace(/\s+/gu, ' ').trim()
+export function computeListboxRank(
+	words: VeneerListboxWords,
+	query: string | VeneerListboxFolding,
+): number {
+	const typed = isString(query) ? computeFolding(query) : query
+	const text = typed.text.replace(/\s+/gu, ' ').trim()
 	if (text === '' || words.name === text) return 0
 	if (words.name.startsWith(text)) return 1
 	const starts = [...words.name.split(' '), ...words.name.split(/[^\p{L}\p{N}]+/u)]
 	if (text.split(' ').every((token) => starts.some((start) => start.startsWith(token)))) return 2
-	return computeMatch(words.folding, query) === undefined ? 4 : 3
+	return computeMatch(words.folding, typed) === undefined ? 4 : 3
 }
 
 /**
@@ -3563,7 +3625,9 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
  * @example
  * hasListboxPopover(readListboxAnatomy(host))
  */
-export function hasListboxPopover(anatomy: VeneerListboxAnatomy): boolean {
+export function hasListboxPopover(
+	anatomy: VeneerListboxAnatomy<HTMLInputElement | HTMLTextAreaElement>,
+): boolean {
 	return anatomy.frame.hasAttribute('popover')
 }
 

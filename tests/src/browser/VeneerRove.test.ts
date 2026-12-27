@@ -7,7 +7,7 @@ import {
 } from '@src/browser'
 import { isVeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
-import { requireValue } from '@orkestrel/test'
+import { createRecorder, requireValue } from '@orkestrel/test'
 import { adoptSheet, pressKeys, render, waitForFrame } from '@orkestrel/test/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -324,6 +324,33 @@ describe('VeneerRove', () => {
 			expect(readRove(host)).toStrictEqual({ focus: 'File', stops: ['File'], open: [] })
 		} finally {
 			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('measures no item of a toolbar for a mouse that crosses it', async () => {
+		const root = render(TOOLBAR)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-rove]'))
+		const send = requireValue(root.querySelector<HTMLElement>('#rove-send'))
+		const rove = createVeneerRovePlugin().create(host, new VeneerRegistry(document))
+		const readings = createRecorder<readonly []>()
+		// The size observer of the group reports one time at the end of the first frame.
+		await waitForFrame()
+		await waitForFrame()
+		Object.defineProperty(send, 'getClientRects', {
+			value: () => {
+				readings.handler()
+				return Element.prototype.getClientRects.call(send)
+			},
+		})
+		try {
+			await userEvent.hover(requireValue(root.querySelector('#rove-open')))
+			expect(readings.count).toBe(0)
+			requireValue(root.querySelector<HTMLElement>('#rove-print')).focus()
+			await pressKeys('{End}')
+			expect([readRove(host).focus, readings.count > 0]).toStrictEqual(['Send', true])
+		} finally {
+			rove.destroy()
 			root.remove()
 		}
 	})

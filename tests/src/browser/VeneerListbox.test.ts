@@ -1490,6 +1490,105 @@ describe('Listbox', () => {
 		}
 	})
 
+	it('reads the text of an option one time for a query that limits and ranks the options', () => {
+		const fixture = renderListboxFixture()
+		const second = requireValue(fixture.options[1])
+		const readings = createRecorder<readonly []>()
+		Object.defineProperty(second, 'textContent', {
+			get() {
+				readings.handler()
+				return 'Gdynia'
+			},
+		})
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			automatic: true,
+			limit: 1,
+			select: () => undefined,
+		})
+		try {
+			expect(listbox.filter('gd')).toBe(1)
+			expect(listbox.active).toBe(fixture.options[0])
+			expect(readings.count).toBe(1)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('stays closed and paints nothing when a beforetoggle listener prevents the opening, and opens on the next request', async () => {
+		const fixture = renderListboxFixture()
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			automatic: true,
+			select: () => undefined,
+		})
+		try {
+			fixture.frame.addEventListener('beforetoggle', (event) => event.preventDefault(), {
+				once: true,
+			})
+			fixture.input.value = 'gd'
+			expect(listbox.expand()).toBe(false)
+			expect(fixture.frame.matches(':popover-open')).toBe(false)
+			expect([listbox.expanded, listbox.active]).toStrictEqual([false, undefined])
+			expect(
+				['aria-expanded', 'aria-activedescendant'].map((name) => fixture.input.getAttribute(name)),
+			).toStrictEqual(['false', null])
+			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toStrictEqual([])
+			fixture.input.focus()
+			await userEvent.keyboard('{ArrowDown}')
+			expect(listbox.expanded).toBe(true)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('refuses to open in a disabled fieldset, and opens after the fieldset is enabled', () => {
+		const fixture = renderListboxFixture()
+		const fieldset = document.createElement('fieldset')
+		fixture.host.before(fieldset)
+		fieldset.append(fixture.host)
+		fieldset.disabled = true
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			expect([listbox.expand(), listbox.expanded]).toStrictEqual([false, false])
+			fieldset.disabled = false
+			expect([listbox.expand(), listbox.expanded]).toStrictEqual([true, true])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('shows the row it activates past the height of the frame, on the letter that opens the list and after a deletion brings the rows before it back', async () => {
+		const fixture = renderListboxFixture()
+		fixture.frame.style.maxBlockSize = '6rem'
+		fixture.frame.style.overflowY = 'auto'
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+			automatic: true,
+			select: () => undefined,
+		})
+		const best = requireValue(
+			fixture.options.find((option) => readListboxOption(option).label === 'Århus'),
+		)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('a')
+			expect(listbox.active).toBe(best)
+			const frame = fixture.frame.getBoundingClientRect()
+			expect(best.getBoundingClientRect().bottom).toBeLessThanOrEqual(frame.bottom)
+			await userEvent.keyboard('rh')
+			expect(readListboxOptions(fixture.listbox)).toStrictEqual(['Århus'])
+			await userEvent.keyboard('{Backspace}{Backspace}')
+			expect(listbox.active).toBe(best)
+			expect(best.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				fixture.frame.getBoundingClientRect().bottom,
+			)
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('writes an id on the active option alone and reads the words of an option again after they change', () => {
 		const fixture = renderListboxFixture()
 		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })

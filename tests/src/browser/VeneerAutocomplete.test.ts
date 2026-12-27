@@ -195,6 +195,57 @@ describe('Autocomplete', () => {
 		}
 	})
 
+	it('leaves no anchor in the host when a text area scrolls over its closed list', async () => {
+		const root = render(AREA)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]'))
+		const field = requireValue(host.querySelector('textarea'))
+		const frame = requireValue(host.querySelector<HTMLElement>('[popover]'))
+		const autocomplete = createVeneerAutocomplete(host)
+		field.value = `${'Bay\n'.repeat(40)}Ask @ha`
+		field.focus()
+		field.setSelectionRange(field.value.length, field.value.length)
+		try {
+			expect(autocomplete.show()).toBe(true)
+			expect(host.querySelectorAll('span[aria-hidden]')).toHaveLength(1)
+			await userEvent.keyboard('{Escape}')
+			expect(host.querySelectorAll('span[aria-hidden]')).toHaveLength(0)
+			field.scrollTop = 0
+			await waitForDelay(50)
+			expect(host.querySelectorAll('span[aria-hidden]')).toHaveLength(0)
+			frame.addEventListener('beforetoggle', (event) => event.preventDefault(), { once: true })
+			expect(autocomplete.show()).toBe(false)
+			expect(host.querySelectorAll('span[aria-hidden]')).toHaveLength(0)
+		} finally {
+			autocomplete.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		{ name: 'disabled', block: (input: HTMLInputElement) => (input.disabled = true) },
+		{ name: 'read-only', block: (input: HTMLInputElement) => (input.readOnly = true) },
+	])(
+		'writes nothing from a click on a row of an open list whose field turned $name',
+		async ({ block }) => {
+			const fixture = renderListboxFixture()
+			const autocomplete = createVeneerAutocomplete(fixture.host)
+			const inputs = createRecorder<readonly [Event]>()
+			try {
+				fixture.input.focus()
+				await userEvent.keyboard('gd')
+				expect(autocomplete.visible).toBe(true)
+				block(fixture.input)
+				fixture.input.addEventListener('input', inputs.handler)
+				fixture.input.addEventListener('change', inputs.handler)
+				requireValue(fixture.options[0]).click()
+				expect([fixture.input.value, inputs.calls.length]).toStrictEqual(['gd', 0])
+			} finally {
+				autocomplete.destroy()
+				fixture.root.remove()
+			}
+		},
+	)
+
 	it('opens the list of a text area under the field in a browser that gives no range over its text', async () => {
 		const root = render(AREA)
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]'))

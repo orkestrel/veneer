@@ -19,6 +19,8 @@ How many items of a row `VeneerOverflow` folds behind its More button at each wi
 | change | condition | narrower, wider, added for an item the page puts first in the row, or removed for the first item, which the page takes out |
 | during | condition | rest, press for a pointer that is down in the row, or menu for the open menu of More                                       |
 | moves  | outcome   | when the items move: at once, by the second frame, or after the press or the menu ends                                     |
+| folds  | condition | the items a narrower row folds: the same ones, or further for one more                                                     |
+| moved  | outcome   | the count of items that leave their place for that width                                                                   |
 | seat   | condition | the element that holds the focus: stays for an item that no width folds, folds for the one a narrower row folds, or more   |
 | focus  | outcome   | kept, more for the button, or last for the last item of the row                                                            |
 | item   | condition | row or folded, where the item of the page that is current stands, or the tab that is asked for                             |
@@ -47,6 +49,13 @@ How many items of a row `VeneerOverflow` folds behind its More button at each wi
 | ---------- | ------ | ------------- | ------- | -------------------------------------------------------------- | ----- | ----- |
 | overflow-6 |        | rest          | at once | The row follows its width and its items.                       | holds |       |
 | overflow-7 |        | press \| menu | after   | Nothing moves under a pointer that is down or in an open menu. | holds |       |
+
+## Moves
+
+| id          | folds   | moved | why                                                            | state | today |
+| ----------- | ------- | ----- | -------------------------------------------------------------- | ----- | ----- |
+| overflow-24 | same    | 0     | A width that folds the same items leaves each one where it is. | holds |       |
+| overflow-25 | further | 1     | A width that folds one more item moves that item alone.        | holds |       |
 
 ## Focus
 
