@@ -5379,9 +5379,9 @@ suppresses the end.
 The move uses the platform's state-preserving `moveBefore` method. When that method is absent
 or throws a `DOMException`, the controller attempts `insertBefore` and restores focus with
 `preventScroll`. See the [DOM move contract](https://dom.spec.whatwg.org/#dom-parentnode-movebefore).
-Chromium 141 and 153 ship `moveBefore`, so the `insertBefore` fallback has no proof under this
-harness. The fixtures don't replace platform methods. The fallback cannot promise every state
-preserved by an atomic move. An idle controller holds no listeners: its plugin routes
+The drag suite runs in a browser that ships `moveBefore`, so it proves no `insertBefore` step; the
+Tagger and Attach suites prove the fallback on a list without the method. The fallback cannot
+promise every state preserved by an atomic move. An idle controller holds no listeners: its plugin routes
 `pointerdown`, the native drag events, `keydown`, and clicks on command buttons through the scope.
 A touch or pen session listens on the document for `pointermove`, `pointerup`, `pointercancel`,
 and `lostpointercapture` events, because a pen has no implicit capture before the slop, and
