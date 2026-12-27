@@ -161,7 +161,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	/**
 	 * Commits an option through the cancelable select event.
 	 * @param option - Enabled option of this field's listbox.
-	 * @returns True if the value was written; false when the option is refused or the select event is prevented.
+	 * @returns True if the value was written; false when the field is disabled or read-only, the option is refused, or the select event is prevented.
 	 */
 	select(option: HTMLElement): boolean {
 		return this.#commit(option, 'api')
@@ -302,10 +302,13 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 
 	#commit(option: HTMLElement, by: VeneerListboxSelection['by']): boolean {
 		const listbox = this.#listbox
+		const { input } = this.#anatomy
 		if (
 			this.#busy ||
 			this.destroyed ||
 			!listbox ||
+			input.matches(':disabled') ||
+			input.readOnly ||
 			option.getAttribute('role') !== 'option' ||
 			!this.#anatomy.listbox.contains(option) ||
 			option.getAttribute('aria-disabled') === 'true' ||

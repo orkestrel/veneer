@@ -450,6 +450,22 @@ const QUERY_ENGINES = [
 	},
 ] as const
 
+// Each withholds a field that stands in a fieldset, and `free` leaves it.
+const FIELD_GATES: Readonly<
+	Record<string, (field: HTMLInputElement | HTMLSelectElement, input: HTMLInputElement) => unknown>
+> = {
+	free: () => undefined,
+	disabled: (field) => field.setAttribute('disabled', ''),
+	fieldset: (field) => field.closest('fieldset')?.setAttribute('disabled', ''),
+	readonly: (_field, input) => input.setAttribute('readonly', ''),
+}
+
+const LISTBOX_GATES: typeof FIELD_GATES = {
+	...FIELD_GATES,
+	prevented: (field) =>
+		field.nextElementSibling?.addEventListener('beforetoggle', (event) => event.preventDefault()),
+}
+
 const AUTOCOMPLETE_CALLS: Readonly<
 	Record<string, (field: VeneerAutocompleteInterface, option: HTMLElement) => () => boolean>
 > = {
@@ -644,6 +660,7 @@ const PALETTE_KEYS: Readonly<Record<string, KeyboardEventInit>> = {
 	text: { key: 'k', code: 'KeyK' },
 	code: { key: 'л', code: 'KeyK' },
 	other: { key: 'j', code: 'KeyJ' },
+	place: { key: 'e', code: 'KeyK' },
 }
 
 const PALETTE_DOORS: Readonly<
@@ -703,6 +720,10 @@ const PALETTE_ENDS: Readonly<Record<string, (palette: VeneerPaletteInterface) =>
 	turn: (palette) => palette.open({ page: 'status' }),
 	close: (palette) => palette.modal.hide(),
 	filter: (palette) => palette.choices?.filter('zebra'),
+	run: ({ active }) =>
+		active?.dispatchEvent(
+			new PointerEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 2 }),
+		),
 }
 
 // Each step leaves an opened page for the place it names.
@@ -3906,6 +3927,78 @@ describe('decision matrix parity', () => {
 		)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
+
+	it('opens the listbox past the gates listbox.md rules', () => {
+		const cases = Object.entries(LISTBOX_GATES).map(([gate, close]): MatrixCase => {
+			const fixture = renderListboxFixture()
+			const fieldset = build('fieldset')
+			fixture.host.before(fieldset)
+			fieldset.append(fixture.host)
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				select: () => undefined,
+			})
+			try {
+				close(fixture.input, fixture.input)
+				listbox.expand()
+				return {
+					subject: { gate },
+					observed: { expansion: listbox.expanded ? 'shown' : 'refused' },
+				}
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		})
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Opening gate',
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it.each([
+		{
+			scope: 'autocomplete',
+			source: autocompleteMatrix,
+			render: renderListboxFixture,
+			create: createVeneerAutocomplete,
+		},
+		{
+			scope: 'combobox',
+			source: comboboxMatrix,
+			render: renderComboboxFixture,
+			create: createVeneerCombobox,
+		},
+	])(
+		'commits a pressed row of the $scope into the fields its matrix rules',
+		({ scope, source, render: draw, create }) => {
+			const cases = Object.entries(FIELD_GATES).map(([gate, close]): MatrixCase => {
+				const { root, host, input } = draw()
+				const fieldset = build('fieldset')
+				host.before(fieldset)
+				fieldset.append(host)
+				const field = create(host)
+				try {
+					expect(field.show()).toBe(true)
+					const before = input.value
+					close(host.querySelector('select') ?? input, input)
+					requireValue(host.querySelectorAll<HTMLElement>('[role="option"]')[3]).click()
+					return {
+						subject: { gate },
+						observed: { commits: input.value === before ? 'nothing' : 'written' },
+					}
+				} finally {
+					field.destroy()
+					root.remove()
+				}
+			})
+			const matrix = filterMatrixRows(
+				parseMatrix(scope, source),
+				(row) => row.section === 'Unavailable field',
+			)
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		},
+	)
 
 	it('spaces a completed word as autocomplete.md rules', () => {
 		const matrix = filterMatrixRows(
@@ -12614,6 +12707,41 @@ describe('browser composition', () => {
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(kept, 'overflow-2', 'folded', 2), widths),
 		).not.toStrictEqual([])
+	})
+
+	it('moves the items that overflow.md rules for a narrower row', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('overflow', overflowMatrix),
+			(row) => row.section === 'Moves',
+		)
+		const cases: MatrixCase[] = []
+		for (const [folds, width] of [
+			['same', 235],
+			['further', 200],
+		] as const) {
+			const root = render(OVERFLOW_MARKUP)
+			const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+			frame.style.width = '250px'
+			const overflow = createVeneerOverflowPlugin().create(host, new VeneerRegistry(document))
+			const moves = createRecorder<readonly [readonly MutationRecord[]]>()
+			const observer = new MutationObserver(moves.handler)
+			try {
+				await waitForFrame()
+				await waitForFrame()
+				observer.observe(host, { childList: true, subtree: true })
+				await resizeOverflow(frame, width)
+				const { length } = moves.calls.flatMap(([records]) =>
+					records.flatMap(({ addedNodes }) => [...addedNodes]),
+				)
+				cases.push({ subject: { folds }, observed: { moved: length } })
+			} finally {
+				observer.disconnect()
+				overflow.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
 	it('gives each folded item a line of the menu, and its classes back, as overflow.md rules', async () => {

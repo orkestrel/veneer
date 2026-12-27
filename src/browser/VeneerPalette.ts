@@ -7,10 +7,13 @@ import type {
 	VeneerListboxInterface,
 	VeneerListboxSelection,
 	VeneerPaletteEventMap,
+	VeneerPaletteGate,
 	VeneerPaletteInterface,
 	VeneerPaletteOptions,
 	VeneerPaletteSelection,
+	VeneerPaletteStep,
 	VeneerPaletteTarget,
+	VeneerPaletteView,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, TOKEN_NAMES, VeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
@@ -28,6 +31,8 @@ import {
 	emitEngineEvent,
 	findOpener,
 	hasHiddenAncestor,
+	hasModalOutside,
+	matchesShortcut,
 	returnFocus,
 	projectEngineProperty,
 	readListboxAnatomy,
@@ -79,26 +84,15 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	// Holds the modal's show event until the list fills for it, and the page a script asked it to open on.
 	#opening: Event | undefined
 	#target: VeneerPaletteTarget | undefined
-	// Names the open page, absent on the first one, with the pages and texts to go back to.
-	#page: string | undefined
-	#label = ''
-	// Holds the placeholder a script gave the open page, absent for the container's own.
-	#placeholder: string | undefined
-	#trail: ReadonlyArray<{
-		readonly page: string | undefined
-		readonly label: string
-		readonly text: string
-		readonly placeholder?: string | undefined
-	}> = []
+	#view: VeneerPaletteView = { page: undefined, label: '' }
+	// Holds the pages and texts to go back to.
+	#trail: readonly VeneerPaletteStep[] = []
 	// Holds the placeholder projected on the field while a page is open.
 	#prompt: readonly EngineProjection[] = []
 	// Holds each page container's authored `hidden` attribute, absent as null, which destroy restores.
 	#covers = new Map<HTMLElement, string | null>()
 	#chip: HTMLElement | undefined
-	// Holds the option that waits for its second press, the words the engine shows in it, and its timer.
-	#armed: HTMLElement | undefined
-	#note: HTMLElement | undefined
-	#timer: ReturnType<typeof setTimeout> | undefined
+	#gate: VeneerPaletteGate | undefined
 	// Holds the text each page's rows answer, absent as undefined for a text whose answer never came.
 	#asked = new Map<string | undefined, string | undefined>()
 	// Holds what the query hook returned for the event in dispatch.
@@ -252,13 +246,13 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				limit: resolved.limit ?? Number.POSITIVE_INFINITY,
 				delay: resolved.delay,
 				describe: (count, query, disabled, more) => {
-					if (this.#armed) return VeneerPalette.#hint
+					if (this.#gate) return VeneerPalette.#hint
 					const sentence = this.#bare()
 						? ''
 						: (resolved.describe ?? describeListboxCount)(count, query, disabled, more)
-					return this.#page === undefined || query.trim() !== ''
+					return this.#view.page === undefined || query.trim() !== ''
 						? sentence
-						: [this.#label, sentence].filter((part) => part !== '').join('. ')
+						: [this.#view.label, sentence].filter((part) => part !== '').join('. ')
 				},
 				query: async (query) => {
 					this.#answer = undefined
@@ -266,7 +260,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 					await this.#answer
 				},
 				state: (state) => {
-					if (this.#armed && state.active !== this.#armed) this.#disarm()
+					if (this.#gate && state.active !== this.#gate.option) this.#disarm()
 					emitEngineEvent(element, VENEER_PALETTE_EVENTS.state, state, false)
 				},
 				// Every press reaches the palette's own window listener first, so the listbox commits keys alone.
@@ -274,7 +268,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 					if (by === 'keyboard') this.#commit(option, by)
 				},
 			})
-			this.#release()
+			this.#projectStops()
 			this.#observer = new realm.MutationObserver((records) => this.#follow(records))
 			this.#observer.observe(anatomy.listbox, {
 				childList: true,
@@ -442,8 +436,13 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		this.#trail = []
 		if (target) {
 			this.#trail = [{ page: undefined, label: '', text: '' }]
-			this.#turn(target.page, target.label ?? this.#name(target.page), '', target.placeholder)
-		} else this.#turn(undefined, '', '')
+			this.#turn({
+				page: target.page,
+				label: target.label ?? this.#name(target.page),
+				placeholder: target.placeholder,
+				text: '',
+			})
+		} else this.#turn({ page: undefined, label: '', text: '' })
 	}
 
 	#reveal(): void {
@@ -468,10 +467,10 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		returnFocus(this.#element, opener)
 		if (!pending?.isConnected || !this.#anatomy.listbox.contains(pending)) return
 		this.#record(pending)
-		if (!pending.matches(':disabled')) this.#run(pending)
+		if (!pending.matches(':disabled')) this.#dispatch(pending)
 	}
 
-	#run(option: HTMLElement): void {
+	#dispatch(option: HTMLElement): void {
 		this.#dispatching = true
 		try {
 			const realm = this.#element.ownerDocument.defaultView ?? window
@@ -526,14 +525,15 @@ export class VeneerPalette implements VeneerPaletteInterface {
 
 	#admit(option: HTMLElement): boolean | undefined {
 		if (option === this.#anatomy.empty) return this.#bare() ? false : undefined
-		if (option === this.#armed || this.#recent.some(([, copy]) => copy === option)) return true
-		return this.#home(option) === this.#page ? undefined : false
+		if (option === this.#gate?.option || this.#recent.some(([, copy]) => copy === option))
+			return true
+		return this.#home(option) === this.#view.page ? undefined : false
 	}
 
 	// Reports a page that holds no option to search, so its pinned row is the whole answer.
 	#bare(): boolean {
-		if (this.#page === undefined || this.#remote()) return false
-		return this.#containers(this.#page).every(
+		if (this.#view.page === undefined || this.#remote()) return false
+		return this.#containers(this.#view.page).every(
 			(container) =>
 				container.querySelector(
 					`[role="option"]:not([${ATTRIBUTE_NAMES.veneer.listbox.pinned}])`,
@@ -550,18 +550,16 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			if (late && this.#covers.has(container)) continue
 			if (!this.#covers.has(container))
 				this.#covers.set(container, container.getAttribute('hidden'))
-			container.hidden = container.getAttribute(ATTRIBUTE_NAMES.veneer.palette.page) !== this.#page
+			container.hidden =
+				container.getAttribute(ATTRIBUTE_NAMES.veneer.palette.page) !== this.#view.page
 		}
 	}
 
 	#enter(page: string, label: string, placeholder?: string): boolean {
 		const text = this.#anatomy.input.value
-		if (page !== this.#page)
-			this.#trail = [
-				...this.#trail,
-				{ page: this.#page, label: this.#label, text, placeholder: this.#placeholder },
-			]
-		this.#turn(page, label, page === this.#page ? text : '', placeholder)
+		const same = page === this.#view.page
+		if (!same) this.#trail = [...this.#trail, { ...this.#view, text }]
+		this.#turn({ page, label, placeholder, text: same ? text : '' })
 		return true
 	}
 
@@ -569,35 +567,35 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		const last = this.#trail.at(-1)
 		if (!last) return false
 		this.#trail = this.#trail.slice(0, -1)
-		this.#turn(last.page, last.label, last.text, last.placeholder)
+		this.#turn(last)
 		return true
 	}
 
 	// Shows one page over one text: the running query ends, and a source is asked for a text its rows
 	// do not answer.
-	#turn(page: string | undefined, label: string, text: string, placeholder?: string): void {
+	#turn({ text, ...view }: VeneerPaletteStep): void {
 		const listbox = this.#listbox
 		const { input } = this.#anatomy
 		// A failure stands on the page it met: its text asks again there, and no other page shows it.
 		const failed = listbox?.failed === true
 		this.#disarm()
 		this.#interrupt()
-		if (failed) this.#asked.set(this.#page, undefined)
+		if (failed) this.#asked.set(this.#view.page, undefined)
 		listbox?.collapse()
-		this.#page = page
-		this.#label = label
-		this.#placeholder = placeholder
+		this.#view = view
 		this.#cover()
 		this.#tag()
-		this.#suggest()
+		this.#writePlaceholder()
 		input.value = text
 		this.#spell()
 		this.#arrange()
 		// Nobody is typing, so the source is asked with no debounce and can answer before the next frame.
-		if (this.#resume(failed)) listbox?.retry()
-		else listbox?.filter(text)
+		const resumed = this.#resume(failed)
+		if (resumed) listbox?.retry()
+		// Showing the list filters it, so a separate filter serves a list that did not show alone.
+		const expanded = this.#modal.phase === 'shown' && listbox?.expand() === true
+		if (!expanded && !resumed) listbox?.filter(text)
 		if (this.destroyed || this.#modal.phase !== 'shown') return
-		listbox?.expand()
 		input.focus()
 		attempt(() => input.setSelectionRange(text.length, text.length))
 	}
@@ -606,13 +604,13 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#tag(): void {
 		this.#chip?.remove()
 		this.#chip = undefined
-		if (this.#page === undefined) return
+		if (this.#view.page === undefined) return
 		const document = this.#element.ownerDocument
 		const chip = document.createElement('span')
 		const label = document.createElement('span')
 		const button = document.createElement('button')
 		chip.className = CLASS_NAMES.veneer.components.chip.base
-		label.textContent = this.#label
+		label.textContent = this.#view.label
 		button.type = 'button'
 		button.className = `btn-close ${CLASS_NAMES.veneer.components.chip.remove}`
 		button.tabIndex = -1
@@ -627,10 +625,10 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	}
 
 	// Writes the open page's placeholder into the field, or gives the field its own back.
-	#suggest(): void {
-		const [container] = this.#page === undefined ? [] : this.#containers(this.#page)
-		const words =
-			this.#placeholder ?? container?.getAttribute(ATTRIBUTE_NAMES.veneer.palette.placeholder)
+	#writePlaceholder(): void {
+		const { page, placeholder } = this.#view
+		const [container] = page === undefined ? [] : this.#containers(page)
+		const words = placeholder ?? container?.getAttribute(ATTRIBUTE_NAMES.veneer.palette.placeholder)
 		restoreEngineProperties(this.#prompt)
 		this.#prompt =
 			words === undefined || words === null
@@ -640,28 +638,29 @@ export class VeneerPalette implements VeneerPaletteInterface {
 
 	#interrupt(): void {
 		if (this.#remote() && this.#element.getAttribute('aria-busy') === 'true')
-			this.#asked.set(this.#page, undefined)
+			this.#asked.set(this.#view.page, undefined)
 	}
 
 	// Asks a source for the field's text while its rows answer another one, as the typed text itself does.
 	#resume(failed = false): boolean {
 		const { input } = this.#anatomy
 		if (this.destroyed || !this.#remote() || !this.#modal.visible) return false
-		const last = this.#asked.has(this.#page) ? this.#asked.get(this.#page) : ''
+		const { page } = this.#view
+		const last = this.#asked.has(page) ? this.#asked.get(page) : ''
 		if (last === input.value && !failed) return false
 		this.#send('insertReplacementText')
 		return true
 	}
 
-	#send(type: string): void {
+	#send(inputType: string): void {
 		const { input } = this.#anatomy
 		const realm = input.ownerDocument.defaultView ?? window
-		input.dispatchEvent(new realm.InputEvent('input', { bubbles: true, inputType: type }))
+		input.dispatchEvent(new realm.InputEvent('input', { bubbles: true, inputType }))
 	}
 
 	#type(): void {
 		this.#disarm()
-		if (this.#remote()) this.#asked.set(this.#page, this.#anatomy.input.value)
+		if (this.#remote()) this.#asked.set(this.#view.page, this.#anatomy.input.value)
 		this.#spell()
 		this.#arrange()
 	}
@@ -681,28 +680,26 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		note.className = 'd-block'
 		note.setAttribute(ATTRIBUTE_NAMES.veneer.listbox.aside, '')
 		note.textContent = VeneerPalette.#hint
-		this.#armed = option
-		this.#note = note
 		option.setAttribute(ATTRIBUTE_NAMES.veneer.confirm.armed, '')
 		option.append(note)
-		this.#timer = setTimeout(() => this.#disarm(), VENEER_CONFIRM_DURATION)
+		const timer = setTimeout(() => this.#disarm(), VENEER_CONFIRM_DURATION)
+		this.#gate = { option, note, timer }
 	}
 
 	#disarm(): void {
-		if (this.#timer !== undefined) clearTimeout(this.#timer)
-		this.#timer = undefined
-		this.#note?.remove()
-		this.#note = undefined
-		const option = this.#armed
-		this.#armed = undefined
-		option?.removeAttribute(ATTRIBUTE_NAMES.veneer.confirm.armed)
+		const gate = this.#gate
+		if (!gate) return
+		this.#gate = undefined
+		clearTimeout(gate.timer)
+		gate.note.remove()
+		gate.option.removeAttribute(ATTRIBUTE_NAMES.veneer.confirm.armed)
 	}
 
 	#arrange(): void {
 		const group = this.#group
 		// The copies stay while the query is nonblank or a page is open; the group's own `hidden` state
 		// keeps them out of the listbox's candidates.
-		this.#blank = this.#page === undefined && this.#anatomy.input.value.trim() === ''
+		this.#blank = this.#view.page === undefined && this.#anatomy.input.value.trim() === ''
 		if (!group) return
 		if (this.#blank) {
 			this.#seed()
@@ -751,7 +748,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		for (const [source, copy] of this.#recent) {
 			const hidden = this.#listbox?.excluded(source) === true
 			if (copy.hidden !== hidden) copy.hidden = hidden
-			if (this.#armed !== source && this.#armed !== copy) this.#renew(source, copy)
+			if (this.#gate?.option !== source && this.#gate?.option !== copy) this.#renew(source, copy)
 		}
 	}
 
@@ -770,7 +767,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	}
 
 	// Projects one `tabindex` for each option, so the Tab key passes the list the arrows move through.
-	#release(): void {
+	#projectStops(): void {
 		for (const [option, states] of this.#stops) {
 			if (this.#anatomy.listbox.contains(option)) continue
 			restoreEngineProperties(states)
@@ -785,7 +782,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		if (this.destroyed) return
 		if (records.some(({ type }) => type === 'childList')) {
 			this.#cover(true)
-			this.#release()
+			this.#projectStops()
 			this.#spell()
 		}
 		const group = this.#group
@@ -846,7 +843,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			hasHiddenAncestor(option, this.#anatomy.listbox)
 		)
 			return false
-		if (source.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.host) && this.#armed !== option) {
+		if (source.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.host) && this.#gate?.option !== option) {
 			this.#arm(option)
 			return false
 		}
@@ -898,7 +895,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		const { input } = this.#anatomy
 		this.#listbox?.activate(option)
 		this.#record(source)
-		this.#run(source)
+		this.#dispatch(source)
 		if (this.destroyed || this.#modal.destroyed || this.#modal.phase !== 'shown') return true
 		input.focus()
 		input.select()
@@ -909,14 +906,8 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		if (
 			this.destroyed ||
 			!this.#element.isConnected ||
-			event.defaultPrevented ||
-			event.repeat ||
-			event.isComposing ||
-			event.altKey ||
-			event.shiftKey ||
-			!(event.ctrlKey || event.metaKey) ||
-			(event.key.toLowerCase() !== this.#key &&
-				!(/^[a-z]$/u.test(this.#key ?? '') && event.code.toLowerCase() === `key${this.#key}`))
+			this.#key === undefined ||
+			!matchesShortcut(event, this.#key)
 		)
 			return
 		const modal = this.#modal
@@ -926,10 +917,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		// focus out of sight.
 		const screen = document.fullscreenElement
 		if (screen && !screen.contains(this.#element)) return
-		// The Modal and Offcanvas engines write aria-modal only while they hold the page, so the
-		// attribute names an open dialog or drawer of any class; frozen markup never carries it.
-		const open = document.querySelectorAll('[aria-modal="true"]')
-		if (Array.from(open).some((element) => element !== this.#element)) return
+		if (hasModalOutside(this.#element)) return
 		event.preventDefault()
 		if (modal.visible) {
 			modal.hide()
@@ -970,13 +958,13 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			event.stopPropagation()
 			return
 		}
-		if (!event.repeat && !this.#armed && this.#anatomy.input.value === '' && !this.#trail.length)
+		if (!event.repeat && !this.#gate && this.#anatomy.input.value === '' && !this.#trail.length)
 			return
 		event.preventDefault()
 		event.stopPropagation()
 		// One press takes one step.
 		if (event.repeat) return
-		if (this.#armed) this.#disarm()
+		if (this.#gate) this.#disarm()
 		else if (this.#anatomy.input.value !== '') {
 			this.#anatomy.input.value = ''
 			this.#send('deleteContentBackward')
@@ -1049,6 +1037,8 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			return
 		event.preventDefault()
 		event.stopPropagation()
+		// The rest of the multi-click run that armed the option is no second press.
+		if (option === this.#gate?.option && pressed !== undefined && pressed.detail > 1) return
 		this.#commit(option, pressed?.detail === 0 ? 'keyboard' : 'pointer', secondary)
 	}
 }

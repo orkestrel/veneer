@@ -29,11 +29,17 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 	#hold = new VeneerHold()
 	#sizes: ResizeObserver | undefined
 	#mutations: MutationObserver | undefined
-	// Each folded item with the classes its link gave up, in the order of the row.
-	// Holds what each folded item takes back: its authored classes, and the node it stood in front of.
-	#folded: ReadonlyMap<HTMLElement, { readonly classes: string; readonly place: Node }> = new Map()
-	// The sizes the last fit left, so a change that alters none of them moves nothing.
-	#reading = ''
+	// Holds each folded item in the order of the row, with its width there and what it takes back: its
+	// authored classes, and the node it stood in front of.
+	#folded: ReadonlyMap<
+		HTMLElement,
+		{ readonly classes: string; readonly place: Node; readonly width: number }
+	> = new Map()
+	// Holds the width of the row and the space and sizes of its children that the last fit left, so
+	// a change that alters none of them moves nothing.
+	#reading: readonly [width: number, sizes: string] = [0, '']
+	// Reports nodes that came or went by another hand since the last fit.
+	#changed = false
 	#pressed = false
 	// The item of the row that held the focus when a tab change began.
 	#seat: HTMLElement | undefined
@@ -99,7 +105,7 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 			)
 			element.addEventListener(BOOTSTRAP_TAB_EVENTS.open, (event) => this.#follow(event), settings)
 			this.#sizes = new this.#realm.ResizeObserver(() => this.#check())
-			this.#mutations = new this.#realm.MutationObserver(() => this.#check())
+			this.#mutations = new this.#realm.MutationObserver((records) => this.#check(records))
 			this.#mutations.observe(element, {
 				attributes: true,
 				attributeFilter: ['class', 'aria-current'],
@@ -194,20 +200,28 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		this.#realm.requestAnimationFrame(() => this.#check())
 	}
 
-	#check(): void {
+	#check(records: readonly MutationRecord[] = []): void {
 		if (this.destroyed) return
+		const waiting = [...records, ...(this.#mutations?.takeRecords() ?? [])]
+		if (waiting.some(({ type }) => type === 'childList')) this.#changed = true
 		this.#prune()
 		this.#mark()
 		if (this.#pressed || this.#open() || this.#element.clientWidth === 0) return
-		if (this.#read() !== this.#reading) this.#fit()
+		const [width, sizes] = this.#read()
+		const [last, before] = this.#reading
+		if (width !== last || sizes !== before)
+			this.#fit(this.#changed || sizes !== before, width > last)
 	}
 
-	#read(): string {
-		return [
-			this.#folded.size,
-			this.#element.clientWidth,
-			...this.#shown().map((child) => child.getBoundingClientRect().width),
-		].join(' ')
+	#read(): readonly [width: number, sizes: string] {
+		const row = this.#realm.getComputedStyle(this.#element)
+		// A breakpoint can change the space around the items with the width, which asks for a whole fit.
+		const sizes = this.#shown().flatMap((child) => {
+			const { marginLeft, marginRight } = this.#realm.getComputedStyle(child)
+			return [marginLeft, child.getBoundingClientRect().width, marginRight]
+		})
+		const space = [row.paddingLeft, row.paddingRight, row.columnGap]
+		return [this.#element.clientWidth, [this.#folded.size, ...space, ...sizes].join(' ')]
 	}
 
 	// Gives an item that the page took out of the menu its classes back.
@@ -218,29 +232,63 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		this.#folded = new Map([...this.#folded].filter(([item]) => item.parentElement === this.#menu))
 	}
 
-	// Starts from the whole row, because More gives its own room back when nothing folds.
-	#fit(): void {
+	// Starts from the whole row where its items changed, and from the folding that stands where the
+	// width of the row alone did, so a window that is dragged moves an item only when its place changes.
+	#fit(whole: boolean, wider: boolean): void {
 		const { size } = this.#folded
 		const focused = this.#focused()
 		this.#sizes?.disconnect()
-		this.#unfold()
-		this.#more.hidden = this.#menu.childElementCount === 0
-		if (!this.#fits()) {
-			this.#more.hidden = false
-			for (const item of this.#items().toReversed()) {
-				if (this.#fits()) break
-				const place = item.nextSibling ?? this.#more
-				this.#folded = new Map([[item, { classes: this.#undress(item), place }], ...this.#folded])
-				this.#menu.prepend(item)
-			}
+		if (whole) {
+			this.#unfold()
+			this.#more.hidden = this.#menu.childElementCount === 0
 		}
+		if (!this.#fits()) this.#narrow()
+		else if (wider) this.#widen()
 		this.#mark()
 		this.#reading = this.#read()
+		this.#changed = false
+		// The moves of the fit itself ask for no other one.
+		this.#mutations?.takeRecords()
 		this.#watch()
 		if (focused !== undefined) this.#keep(focused)
 		const count = this.#folded.size
 		if (count !== size)
 			emitEngineEvent(this.#element, VENEER_OVERFLOW_EVENTS.change, { count }, false)
+	}
+
+	#narrow(): void {
+		this.#more.hidden = false
+		for (const item of this.#items().toReversed()) {
+			if (this.#fits()) break
+			this.#fold(item)
+		}
+	}
+
+	#widen(): void {
+		const { width } = this.#more.getBoundingClientRect()
+		const folded = [...this.#folded]
+		for (const [index, [item]] of folded.entries()) {
+			const rest = folded.slice(index + 1).reduce((sum, [, entry]) => sum + entry.width, 0)
+			// More gives its own room back when nothing folds, so items narrower than it return together.
+			if (rest < width) {
+				this.#unfold()
+				this.#more.hidden = this.#menu.childElementCount === 0
+				if (!this.#fits()) this.#narrow()
+				return
+			}
+			this.#unfold(1)
+			if (this.#fits()) continue
+			this.#fold(item)
+			return
+		}
+	}
+
+	#fold(item: HTMLElement): void {
+		const { width } = item.getBoundingClientRect()
+		const place = item.nextSibling ?? this.#more
+		const entry = { classes: this.#undress(item), place, width }
+		this.#folded = new Map([[item, entry], ...this.#folded])
+		this.#menu.prepend(item)
 	}
 
 	// Hands on the focus of an item that folded, and of a More button that left.
@@ -265,13 +313,14 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		return last.left >= left - 0.5 && last.right <= right + 0.5 && last.top < first.bottom - 0.5
 	}
 
-	#unfold(): void {
-		for (const [item, { classes, place }] of this.#folded) {
+	#unfold(count: number = this.#folded.size): void {
+		const folded = [...this.#folded]
+		for (const [item, { classes, place }] of folded.slice(0, count)) {
 			this.#dress(item, classes)
 			// The text between two items stays in the row, so an item returns in front of its own.
 			this.#element.insertBefore(item, place.parentNode === this.#element ? place : this.#more)
 		}
-		this.#folded = new Map()
+		this.#folded = new Map(folded.slice(count))
 	}
 
 	// A menu item takes the paint and the line of the menu, so the classes that paint a row link or a

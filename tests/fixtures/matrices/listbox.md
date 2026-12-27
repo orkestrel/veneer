@@ -58,6 +58,8 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 | sentence  | outcome   | the counting sentence: count, unavailable, or empty                                                                                                         |
 | pressed   | outcome   | what a press on a plain row commits: pointer or nothing                                                                                                     |
 | asked     | outcome   | what a press or another opening of the closed field of a remote host asks its source for: the field's text or nothing                                       |
+| expansion | outcome   | whether the list opens past the gate: shown or refused                                                                                                      |
+| gate      | condition | what stands before an opening: free, disabled, fieldset for a disabled `fieldset` around the field, readonly, or prevented for a prevented `beforetoggle`   |
 | opens     | outcome   | what that opening shows at once: the plain rows, or the loading row alone                                                                                   |
 
 ## Lifecycle transitions
@@ -263,6 +265,14 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 | listbox-83 | commit  | unsent | skipped | The end of a composition filters no text a second time.    | holds |       |
 | listbox-84 | compose | sent   | skipped | A host that sends queries asks for no text in composition. | holds |       |
 | listbox-85 | commit  | sent   | ran     | A host that sends queries asks for the committed text.     | holds |       |
+
+## Opening gate
+
+| id          | gate                             | expansion | why                                                         | state | today |
+| ----------- | -------------------------------- | --------- | ----------------------------------------------------------- | ----- | ----- |
+| listbox-138 | free                             | shown     | A field that takes text opens its list.                     | holds |       |
+| listbox-139 | disabled \| fieldset \| readonly | refused   | A field that takes no text opens no list.                   | holds |       |
+| listbox-140 | prevented                        | refused   | A list whose opening a page prevents reports itself closed. | holds |       |
 
 ## State report
 

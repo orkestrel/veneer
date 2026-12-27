@@ -89,7 +89,10 @@ import {
 	resolveToastOptions,
 	resolveTargets,
 	resolveSelector,
+	generateId,
+	hasModalOutside,
 	isDisabled,
+	matchesShortcut,
 	describeCopyResult,
 	buildButtonLabel,
 	buildConfirmIcon,
@@ -534,6 +537,59 @@ describe('touch workaround ownership', () => {
 		button.setAttribute('aria-disabled', 'false')
 		expect(isDisabled(button, true)).toBe(false)
 	})
+	it('finds a visible modal surface outside an element and passes one that is hidden or holds it', () => {
+		const root = render(
+			'<div role="dialog" aria-modal="true" hidden>Draft</div><div role="dialog" aria-modal="true" id="open"><button>Send</button></div><dialog>Native</dialog><button id="page">Page</button>',
+		)
+		const open = requireValue(root.querySelector<HTMLElement>('#open'))
+		const page = requireValue(root.querySelector<HTMLElement>('#page'))
+		const native = requireValue(root.querySelector('dialog'))
+		try {
+			expect(hasModalOutside(page)).toBe(true)
+			expect(hasModalOutside(requireValue(open.querySelector('button')))).toBe(false)
+			open.hidden = true
+			expect(hasModalOutside(page)).toBe(false)
+			native.show()
+			expect(hasModalOutside(page)).toBe(false)
+			native.close()
+			native.showModal()
+			expect([hasModalOutside(page), hasModalOutside(native)]).toStrictEqual([true, false])
+		} finally {
+			native.close()
+			root.remove()
+		}
+	})
+	it.each<readonly [name: string, init: KeyboardEventInit, matched: boolean]>([
+		['Control and the letter', { key: 'k', code: 'KeyK', ctrlKey: true }, true],
+		['Meta and the letter under Caps Lock', { key: 'K', code: 'KeyK', metaKey: true }, true],
+		['the place of a Cyrillic letter', { key: 'л', code: 'KeyK', ctrlKey: true }, true],
+		['the place of another Latin letter', { key: 'e', code: 'KeyK', ctrlKey: true }, false],
+		['the place of a punctuation mark', { key: ',', code: 'KeyK', ctrlKey: true }, false],
+		['a named key', { key: 'Enter', code: 'KeyK', ctrlKey: true }, false],
+		['the letter alone', { key: 'k', code: 'KeyK' }, false],
+		['Shift too', { key: 'K', code: 'KeyK', ctrlKey: true, shiftKey: true }, false],
+		['Alt too', { key: 'k', code: 'KeyK', ctrlKey: true, altKey: true }, false],
+		['a repeat', { key: 'k', code: 'KeyK', ctrlKey: true, repeat: true }, false],
+		['a composition', { key: 'k', code: 'KeyK', ctrlKey: true, isComposing: true }, false],
+	])('reads the shortcut of a letter from %s', (_name, init, matched) => {
+		expect(matchesShortcut(new KeyboardEvent('keydown', init), 'k')).toBe(matched)
+	})
+	it('reads the shortcut of a digit from its key alone, and no press that a listener prevented', () => {
+		const digit = new KeyboardEvent('keydown', { key: '1', code: 'Digit1', ctrlKey: true })
+		const accent = new KeyboardEvent('keydown', { key: 'é', code: 'Digit2', ctrlKey: true })
+		const held = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true })
+		held.preventDefault()
+		expect([
+			matchesShortcut(digit, '1'),
+			matchesShortcut(accent, '2'),
+			matchesShortcut(held, 'k'),
+		]).toStrictEqual([true, false, false])
+	})
+	it('generates an id with the prefix it takes, and another one for each call', () => {
+		const ids = Array.from({ length: 50 }, () => generateId(document, 'port-'))
+		expect(ids.filter((id) => !/^port-\d+$/u.test(id))).toStrictEqual([])
+		expect(new Set(ids).size).toBe(50)
+	})
 	it('builds a one-word button label that keeps icons and a hidden name hidden', () => {
 		const root = render(
 			'<button id="text">Copy<span class="visually-hidden"> link</span></button><button id="icon-text"><svg aria-hidden="true"></svg> Copy note</button><button id="icon-only"><svg aria-hidden="true"></svg><span class="visually-hidden">Copy number</span></button><button id="blank"></button>',
@@ -579,6 +635,7 @@ describe('touch workaround ownership', () => {
 		expect(icon.getAttribute('focusable')).toBe('false')
 		expect(icon.getAttribute('fill')).toBe('currentColor')
 		expect(icon.getAttribute('viewBox')).toBe('0 0 16 16')
+		expect(icon.getAttribute('pointer-events')).toBe('none')
 		expect(icon.querySelector('path')?.getAttribute('d')).toBe(VENEER_CONFIRM_ICON)
 		expect(icon.textContent).toBe('')
 	})
@@ -4842,6 +4899,9 @@ describe('listbox leaves', () => {
 		expect(computeMatch('Gdańsk', 'dan')).toEqual([{ start: 1, end: 5 }])
 		expect(computeMatch('Århus', 'arh')).toEqual([{ start: 0, end: 3 }])
 		expect(computeMatch('Łódź', 'lodz')).toBeUndefined()
+		expect(computeMatch(text, computeFolding('PANES resizable'))).toEqual(
+			computeMatch(text, 'PANES resizable'),
+		)
 		expect(Object.isFrozen(computeMatch(text, 'panes'))).toBe(true)
 	})
 

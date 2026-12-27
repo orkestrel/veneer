@@ -327,6 +327,13 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			silenced: 'filter',
 		},
 		{
+			section: 'Opening gate',
+			axes: { gate: ['free', 'disabled', 'fieldset', 'readonly', 'prevented'] },
+			outcomes: ['expansion'],
+			dropped: 'listbox-139',
+			silenced: 'expansion',
+		},
+		{
 			section: 'State report',
 			axes: { change: ['expansion', 'active', 'count', 'reverted', 'destroyed'] },
 			outcomes: ['report'],
@@ -359,6 +366,13 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const calls = filterMatrixRows(matrix, (row) => row.section === 'Reentrant calls')
 		const borrowed = filterMatrixRows(matrix, (row) => row.section === 'Borrowed list')
 		const completed = filterMatrixRows(matrix, (row) => row.section === 'Completed words')
+		const barred = filterMatrixRows(matrix, (row) => row.section === 'Unavailable field')
+		const gates = buildMatrixSubjects({ gate: ['free', 'disabled', 'fieldset', 'readonly'] })
+		expect(scanMatrixSilent(barred, gates, 'commits')).toStrictEqual([])
+		expect(scanMatrixIdle(barred, gates)).toStrictEqual([])
+		expect(
+			scanMatrixSilent(dropMatrixRow(barred, 'autocomplete-36'), gates, 'commits'),
+		).toHaveLength(3)
 		const doors = ['type', 'show', 'down', 'up', 'lower', 'press', 'plain']
 		const text = ['blank', 'match', 'miss', 'short']
 		const interim = ['nothing', 'hide', 'leave', 'escape', 'fail', 'retry']
@@ -497,6 +511,11 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 				['aside'],
 			],
 			[
+				'Unavailable field',
+				buildMatrixSubjects({ gate: ['free', 'disabled', 'fieldset', 'readonly'] }),
+				['commits'],
+			],
+			[
 				'Rendered elements',
 				buildMatrixSubjects({ element: ['label', 'member', 'single'] }),
 				['form'],
@@ -597,7 +616,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const doors = ['select', 'press', 'script']
 		const presses = buildMatrixSubjects({
 			held,
-			key: ['text', 'code', 'other'],
+			key: ['text', 'code', 'other', 'place'],
 			fault: faults,
 			other: [true, false],
 			screen: screens,
@@ -681,7 +700,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 				name: 'Gate',
 				outcomes: ['gate'],
 				cells: buildMatrixSubjects({
-					event: ['move', 'type', 'time', 'turn', 'close', 'filter'],
+					event: ['move', 'type', 'time', 'turn', 'close', 'filter', 'run'],
 				}),
 			},
 			{
@@ -3088,6 +3107,11 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const line = filterMatrixRows(matrix, (row) => row.section === 'Line')
 		for (const key of ['line', 'back']) expect(scanMatrixSilent(line, lines, key)).toStrictEqual([])
 		expect(scanMatrixSilent(dropMatrixRow(line, 'overflow-20'), lines, 'line')).toHaveLength(1)
+		const moves = filterMatrixRows(matrix, (row) => row.section === 'Moves')
+		const folds = buildMatrixSubjects({ folds: ['same', 'further'] })
+		expect(scanMatrixSilent(moves, folds, 'moved')).toStrictEqual([])
+		expect(scanMatrixIdle(moves, folds)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(moves, 'overflow-24'), folds, 'moved')).toHaveLength(1)
 		for (const key of ['folded', 'more'])
 			expect(scanMatrixSilent(fit, widths, key)).toStrictEqual([])
 		expect(scanMatrixSilent(moment, moments, 'moves')).toStrictEqual([])

@@ -210,6 +210,8 @@ export class VeneerRove implements VeneerRoveInterface {
 	// A finger sends no hover, so its press opens a menu as the Dropdown opens it.
 	#enter(event: PointerEvent): void {
 		if (event.pointerType === 'touch' || !isRealmElement(event.target)) return
+		// A mouse moves the menu of a bar alone, so another role measures none of its items.
+		if (this.#element.getAttribute('role') !== 'menubar') return
 		const items = this.#items()
 		const item = this.#find(items, event.target)
 		const opened = this.#opened(items)
