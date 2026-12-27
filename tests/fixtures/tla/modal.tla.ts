@@ -1,4 +1,4 @@
-// Traces: src/browser/bootstrap/BootstrapModal.ts:181-209, src/browser/bootstrap/BootstrapModal.ts:234-275, src/browser/bootstrap/BootstrapModal.ts:277-324, src/browser/bootstrap/BootstrapModal.ts:326-351, src/browser/bootstrap/BootstrapBackdrop.ts:36-89, src/browser/bootstrap/BootstrapTrap.ts:47-78
+// Traces: src/browser/bootstrap/BootstrapModal.ts:181-209, src/browser/bootstrap/BootstrapModal.ts:234-275, src/browser/bootstrap/BootstrapModal.ts:277-331, src/browser/bootstrap/BootstrapModal.ts:333-358, src/browser/bootstrap/BootstrapBackdrop.ts:36-89, src/browser/bootstrap/BootstrapTrap.ts:47-78
 // Contract boundary: tests/src/browser/bootstrap/BootstrapModal.test.ts:934
 interface ModalState {
 	phase: Record<

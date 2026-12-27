@@ -311,9 +311,10 @@ Rules:
 | ---------- | ---------------------------- | ------------------------------------------------------------------------------------------- |
 | `dropdown` | `BootstrapDropdownInterface` | The Dropdown of the button: open it by `dropdown.show()`, and close it by `dropdown.hide()` |
 
-| Code            | Thrown when                       |
-| --------------- | --------------------------------- |
-| `DROPDOWN_MENU` | The button has no `dropdown-menu` |
+| Code            | Thrown when                                                                              |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| `DROPDOWN_MENU` | The button has no `dropdown-menu`                                                        |
+| `MENU_OPTIONS`  | An option stands in no `Option` row, or its value is of another form than its row states |
 
 After:
 
@@ -418,9 +419,10 @@ Rules:
 | `current` | `HTMLElement \| undefined`                      | The item that holds the Tab stop                         |
 | `holds`   | `ReadonlyMap<HTMLElement, VeneerHoldInterface>` | The owner of the `tabindex` of each item, by its element |
 
-| Code           | Thrown when            |
-| -------------- | ---------------------- |
-| `ROVE_ANATOMY` | The host has no `role` |
+| Code           | Thrown when                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| `ROVE_ANATOMY` | The host has no `role`                                                                   |
+| `ROVE_OPTIONS` | An option stands in no `Option` row, or its value is of another form than its row states |
 
 After:
 

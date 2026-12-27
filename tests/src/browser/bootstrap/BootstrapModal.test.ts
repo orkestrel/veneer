@@ -26,6 +26,25 @@ import 'bootstrap/dist/css/bootstrap.css'
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapModal')
 
 describe('modal', () => {
+	it('leaves the markup and the body as the page wrote them when a modal at rest is disposed', () => {
+		const body = new VeneerHold()
+		body.attributes.acquire(document.body, 'class')
+		document.body.classList.add('modal-open')
+		const root = render(
+			'<div class="modal" tabindex="-1" style="padding-right: 4px"><div class="modal-dialog"></div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('.modal'))
+		const before = host.outerHTML
+		try {
+			createBootstrapModal(host).dispose()
+			expect(host.outerHTML).toBe(before)
+			expect(document.body.classList.contains('modal-open')).toBe(true)
+		} finally {
+			root.remove()
+			body.release()
+		}
+	})
+
 	it.each([false, true])('exposes parent-owned modal collaborators with backdrop=%s', (enabled) => {
 		const body = new VeneerHold()
 		body.attributes.acquire(document.body, 'class')

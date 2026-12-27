@@ -193,6 +193,45 @@ describe('VeneerRove', () => {
 		},
 	)
 
+	it('refuses an option of another name or form with ROVE_OPTIONS', () => {
+		const host = document.createElement('div')
+		host.setAttribute('role', 'toolbar')
+		for (const options of [{ wrap: 'yes' }, { wraps: true }])
+			expect(
+				attempt(() =>
+					Reflect.apply(createVeneerRovePlugin, undefined, [options]).create(
+						host,
+						new VeneerRegistry(document),
+					),
+				),
+			).toMatchObject({ success: false, error: { code: 'ROVE_OPTIONS' } })
+		expect(host.outerHTML).toBe('<div role="toolbar"></div>')
+	})
+
+	it('measures no item for a key that moves nothing', () => {
+		const root = render('<div role="toolbar"><button>Print</button><button>Send</button></div>')
+		const host = requireValue(root.querySelector<HTMLElement>('div'))
+		const rove = createVeneerRovePlugin().create(host, new VeneerRegistry(document))
+		const recorder = createRecorder<readonly []>()
+		const send = requireValue(host.querySelector<HTMLElement>('button:last-child'))
+		Object.defineProperty(send, 'getClientRects', {
+			value: () => {
+				recorder.handler()
+				return Element.prototype.getClientRects.call(send)
+			},
+		})
+		const print = requireValue(host.querySelector('button'))
+		try {
+			print.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }))
+			expect(recorder.count).toBe(0)
+			print.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+			expect(recorder.count).toBeGreaterThan(0)
+		} finally {
+			rove.destroy()
+			root.remove()
+		}
+	})
+
 	it('takes in an item that arrives, and hands the Tab stop on when its item leaves', async () => {
 		const root = render(TOOLBAR)
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-rove]'))

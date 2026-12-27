@@ -5,7 +5,7 @@ import type {
 	VeneerRoveInterface,
 	VeneerRoveOptions,
 } from './types.js'
-import { attempt } from '@orkestrel/contract'
+import { attempt, defaultOption, isBoolean, pickDefined, resolveOptions } from '@orkestrel/contract'
 import { CLASS_NAMES, VeneerError } from '@src/core'
 import {
 	BOOTSTRAP_DROPDOWN_SUBMENU,
@@ -13,6 +13,7 @@ import {
 	VENEER_ROVE_DEFAULTS,
 } from './constants.js'
 import {
+	buildVeneerError,
 	findNeighbor,
 	matchesDisabledElement,
 	matchesVisibleElement,
@@ -52,7 +53,7 @@ export class VeneerRove implements VeneerRoveInterface {
 	 * @param context - Registry ownership for this component kind.
 	 * @param dropdowns - Dropdown registry ownership, which supplies the Dropdown of each item of a menu bar or registers the one an open bar moves to.
 	 * @param options - What an arrow key does at an end; it overrides the host's `data-vn-rove-wrap`.
-	 * @throws Thrown when the host has no `role`: VeneerError with code ROVE_ANATOMY.
+	 * @throws Thrown when the host has no `role`: VeneerError with code ROVE_ANATOMY. Thrown for an option of another name or form: code ROVE_OPTIONS.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -64,11 +65,15 @@ export class VeneerRove implements VeneerRoveInterface {
 			throw new VeneerError('The host of the arrow keys requires a role, such as toolbar', {
 				code: 'ROVE_ANATOMY',
 			})
-		const resolved = { ...VENEER_ROVE_DEFAULTS, ...readRoveMarkup(element), ...options }
+		const resolved = resolveOptions(
+			{ ...readRoveMarkup(element), ...pickDefined(options) },
+			{ wrap: defaultOption(isBoolean, VENEER_ROVE_DEFAULTS.wrap) },
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerRove', 'ROVE_OPTIONS') },
+		)
 		this.#element = element
 		this.#context = context
 		this.#dropdowns = dropdowns
-		this.#wrap = resolved.wrap ?? false
+		this.#wrap = resolved.wrap
 		context.own(this)
 		try {
 			const realm = element.ownerDocument.defaultView ?? window
@@ -190,6 +195,7 @@ export class VeneerRove implements VeneerRoveInterface {
 		const mirrored = !vertical && getComputedStyle(this.#element).direction === 'rtl'
 		const row = mirrored ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight']
 		const [back, ahead] = vertical ? ['ArrowUp', 'ArrowDown'] : row
+		if (![back, ahead, 'Home', 'End'].includes(event.key)) return
 		const items = this.#items()
 		const opened = this.#opened(items)
 		const menu = target.closest(VeneerRove.#menu)

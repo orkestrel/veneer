@@ -1442,7 +1442,7 @@ export function emitBootstrapEvent(
  * Toggles an overlay from its Element trigger, hides another open overlay, and restores focus to a visible HTML trigger after close.
  * @param component - Modal or offcanvas the trigger targets.
  * @param trigger - Control the data API routed.
- * @param names - The plugin's wire names; show and close are read.
+ * @param names - The plugin's wire names; show and hidden are read.
  * @param previous - Open overlay of the same plugin to hide first, when one exists.
  * @param deferred - If `true`, arms the focus restoration only after a show event nobody prevented, as Bootstrap's modal does; if `false`, arms it at once, as Bootstrap's offcanvas does.
  * @example
@@ -2727,7 +2727,7 @@ export function placeNode(
  * @param element - Intake host.
  * @returns Only the declared leaves; a size or count that is not a valid number reads as NaN so the constructor's validation refuses it.
  * @remarks
- * Both leaves read through {@link parseMarkupNumber}: `data-vn-size` is bytes per file and `data-vn-count` is files per batch.
+ * Both leaves read through {@link parseMarkupNumber}: `data-vn-limit-size` is bytes per file and `data-vn-limit-count` is files per batch.
  * @example
  * readIntakeMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.intake.host}]`))
  */
@@ -2795,7 +2795,7 @@ export function matchesAttachFiles(input: HTMLInputElement, files: readonly File
  * @param element - Selection host.
  * @returns Only the declared leaves; a limit that is not a valid number reads as NaN so the constructor's validation refuses it.
  * @remarks
- * The limit reads through {@link parseMarkupNumber}: `data-vn-limit` is the retained total, separate from the intake's per-batch `data-vn-count`.
+ * The limit reads through {@link parseMarkupNumber}: `data-vn-limit` is the retained total, separate from the intake's per-batch `data-vn-limit-count`.
  * @example
  * readAttachMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.attach.host}]`))
  */
@@ -3527,7 +3527,7 @@ export function readRoveMarkup(element: HTMLElement): VeneerRoveOptions {
  * @param element - Palette host.
  * @returns Only the declared leaves: `shortcut` from a nonblank `data-vn-shortcut`, and `limit` when `data-vn-limit` holds a valid number.
  * @example
- * readPaletteMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.palette.host}]`)) // { key: 'k' }
+ * readPaletteMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.palette.host}]`)) // { shortcut: 'k' }
  */
 export function readPaletteMarkup(element: HTMLElement): VeneerPaletteOptions {
 	const names = ATTRIBUTE_NAMES.veneer.palette
@@ -4105,10 +4105,10 @@ export function computeTreeBranchEnd(
  * Resolves the placement a structural step implies for a branch over a valid flat preorder.
  * @param rows - Valid flat preorder of rows.
  * @param node - Root row of the branch.
- * @param command - `up` and `down` exchange the branch with its neighboring sibling branch, `indent` appends it to its preceding sibling, and `outdent` places it after its parent's branch.
+ * @param command - `previous` and `next` exchange the branch with its neighboring sibling branch, `indent` appends it to its preceding sibling, and `outdent` places it after its parent's branch.
  * @returns The placement, `missing` for an absent node, or `boundary` when no sibling or parent lies in the step's direction.
  * @example
- * computeTreeStep([{ node: 'a', level: 1 }, { node: 'b', level: 1 }], 'b', 'up') // { success: true, value: { parent: undefined, before: 'a' } }
+ * computeTreeStep([{ node: 'a', level: 1 }, { node: 'b', level: 1 }], 'b', 'previous') // { success: true, value: { parent: undefined, before: 'a' } }
  */
 export function computeTreeStep<T>(
 	rows: ReadonlyArray<VeneerTreeRow<T>>,
@@ -4124,7 +4124,7 @@ export function computeTreeStep<T>(
 	const previous = rows[above]?.level === root.level ? rows[above]?.node : undefined
 	const end = computeTreeBranchEnd(rows, index)
 	switch (command) {
-		case 'up':
+		case 'previous':
 			return previous === undefined
 				? { success: false, error: 'boundary' }
 				: { success: true, value: { parent: parent?.node, before: previous } }
@@ -4132,7 +4132,7 @@ export function computeTreeStep<T>(
 			return previous === undefined
 				? { success: false, error: 'boundary' }
 				: { success: true, value: { parent: previous } }
-		case 'down': {
+		case 'next': {
 			if (rows[end]?.level !== root.level) return { success: false, error: 'boundary' }
 			const beyond = rows[computeTreeBranchEnd(rows, end)]
 			return {

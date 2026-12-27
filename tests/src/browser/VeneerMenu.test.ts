@@ -9,6 +9,7 @@ import {
 	createVeneerMenuPlugin,
 } from '@src/browser'
 import { ATTRIBUTE_NAMES } from '@src/core'
+import { attempt } from '@orkestrel/contract'
 import { createRecorder, requireValue } from '@orkestrel/test'
 import {
 	adoptSheet,
@@ -976,6 +977,28 @@ describe('Menu', () => {
 			).toThrow(expect.objectContaining({ code: 'DROPDOWN_MENU' }))
 			expect(registry.component(createBootstrapDropdownPlugin(), toggle)).toBeUndefined()
 			expect(registry.component(createVeneerMenuPlugin(), toggle)).toBeUndefined()
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('refuses an option of another name or form with MENU_OPTIONS before it builds a Dropdown', () => {
+		const root = render(MARKUP)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
+		toggle.removeAttribute('data-vn-targets')
+		try {
+			for (const options of [{ targets: 'menu-file' }, { detached: 1 }, { pointer: true }])
+				expect(
+					attempt(() =>
+						Reflect.apply(createVeneerMenuPlugin, undefined, [options]).create(
+							toggle,
+							new VeneerRegistry(document),
+						),
+					),
+				).toMatchObject({ success: false, error: { code: 'MENU_OPTIONS' } })
+			expect(
+				new VeneerRegistry(document).component(createBootstrapDropdownPlugin(), toggle),
+			).toBeUndefined()
 		} finally {
 			root.remove()
 		}

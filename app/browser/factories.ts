@@ -1741,6 +1741,8 @@ export function createExample(document: Document, example: ExampleSection): HTML
 	summary.setAttribute('data-bs-target', `#${example.id}-runs`)
 	summary.setAttribute('aria-controls', `${example.id}-runs`)
 	summary.setAttribute('aria-expanded', 'false')
+	const pair = buildElement(document, 'div', 'd-flex align-items-center gap-2')
+	pair.append(badge, summary)
 	scope.append(
 		buildElement(
 			document,
@@ -1748,8 +1750,7 @@ export function createExample(document: Document, example: ExampleSection): HTML
 			'text-body-secondary mb-2 mb-lg-0 mw-measure col-12 col-lg-auto',
 			example.lead,
 		),
-		badge,
-		summary,
+		pair,
 	)
 	const runs = buildElement(document, 'div', 'collapse')
 	// The space over the body lies inside the panel, so it folds with it.
@@ -1819,7 +1820,8 @@ export function createExample(document: Document, example: ExampleSection): HTML
  * The lead defines the reference. Each rail group derives page and Veneer addition counts and prints
  * its icon, title, derived counts ("1 page" or "N pages", then "1 Veneer addition" or "N Veneer
  * additions"), and `group.lead`, followed by
- * list-group links in page order. Each rail group has its own card. The group titles are the
+ * list-group links in page order. Each rail group has its own card, and from `md` the cards run
+ * down two columns, so a short card leaves no hole beside a long one. The group titles are the
  * index's only `h2` headings.
  *
  * @example
@@ -1846,7 +1848,7 @@ export function createReferenceIndex(document: Document): HTMLElement {
 		GROUPS.flatMap((group) => group.sections).find((section) => section.id === 'reference')?.lead,
 	)
 	index.append(eyebrow, heading, lead)
-	const grid = buildElement(document, 'div', 'row row-cols-1 row-cols-md-2 g-4 align-items-start')
+	const grid = buildElement(document, 'div', 'columns-md-2')
 	for (const group of GROUPS.filter((entry) => !entry.area)) {
 		const members = group.sections
 		const additions = members.filter(
@@ -1892,7 +1894,7 @@ export function createReferenceIndex(document: Document): HTMLElement {
 		}
 		column.append(list)
 		row.append(header, column)
-		const cell = buildElement(document, 'div', 'col')
+		const cell = buildElement(document, 'div', 'break-inside-avoid pb-4')
 		cell.append(row)
 		grid.append(cell)
 	}

@@ -1,21 +1,24 @@
 import type {
 	ComponentContext,
 	VeneerHoldInterface,
+	VeneerPopoutEventMap,
 	VeneerPopoutInterface,
 	VeneerPopoutOpener,
 	VeneerPopoutOptions,
 	VeneerPopoutStay,
 } from './types.js'
-import { attempt, isString } from '@orkestrel/contract'
+import { attempt, isString, optionalOption, resolveOptions } from '@orkestrel/contract'
 import { VENEER_POPOUT_EVENTS } from './constants.js'
 import {
 	bindEventMap,
+	buildVeneerError,
 	collectCommandButtons,
 	emitVeneerEvent,
 	matchesDisabledElement,
 	projectPressed,
 } from './helpers.js'
 import {
+	isComponentHooks,
 	isHTMLButtonElement,
 	isHTMLElement,
 	isHTMLVideoElement,
@@ -63,7 +66,11 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		context: ComponentContext<VeneerPopoutInterface>,
 		options: VeneerPopoutOptions = {},
 	) {
-		const resolved = Object.freeze({ ...options })
+		const resolved = resolveOptions(
+			options,
+			{ on: optionalOption(isComponentHooks<VeneerPopoutEventMap>) },
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerPopout', 'POPOUT_OPTIONS') },
+		)
 		this.#element = element
 		this.#context = context
 		this.#home = element.ownerDocument

@@ -32,7 +32,7 @@ export class BootstrapTab implements BootstrapTabInterface {
 	#parent: Element | null
 	#failed = false
 	#lifetime = new AbortController()
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 	#hold: VeneerHoldInterface = new VeneerHold()
 	readonly #fades = new Map<Promise<void>, HTMLElement>()
 
@@ -166,7 +166,7 @@ export class BootstrapTab implements BootstrapTabInterface {
 	dispose(): void {
 		if (this.isDisposed()) return
 		this.#lifetime.abort()
-		this.#unbind()
+		this.#unbind?.()
 		this.#hold.release()
 		this.#context.release(this)
 		if (this.#children().some((child) => this.#context.component(child) !== undefined))

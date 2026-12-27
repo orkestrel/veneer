@@ -49,7 +49,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 	#trap: BootstrapTrapInterface
 	#lock: BootstrapLockInterface
 	#closer: BootstrapCloserInterface
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 	#role: string | undefined
 	#opener: HTMLElement | undefined
 
@@ -256,20 +256,24 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 	/** Aborts completions and releases the backdrop, focus, lock, hooks, and registry. */
 	dispose(): void {
 		if (this.isDisposed()) return
+		// A panel at rest holds none of the writes of an opening, so its markup stays as the page wrote it.
+		const resting = this.phase === 'hidden'
 		this.#lifetime.abort()
 		this.#closer.dispose()
 		this.#trap.dispose()
 		this.#backdrop.dispose()
 		this.#lock.dispose()
-		this.#element.classList.remove(
-			CLASS_NAMES.bootstrap.composables.show,
-			CLASS_NAMES.bootstrap.composables.showing,
-			CLASS_NAMES.bootstrap.composables.hiding,
-		)
-		this.#element.removeAttribute('aria-modal')
-		if (this.#role === undefined) this.#element.removeAttribute('role')
-		else this.#element.setAttribute('role', this.#role)
-		this.#unbind()
+		if (!resting) {
+			this.#element.classList.remove(
+				CLASS_NAMES.bootstrap.composables.show,
+				CLASS_NAMES.bootstrap.composables.showing,
+				CLASS_NAMES.bootstrap.composables.hiding,
+			)
+			this.#element.removeAttribute('aria-modal')
+			if (this.#role === undefined) this.#element.removeAttribute('role')
+			else this.#element.setAttribute('role', this.#role)
+		}
+		this.#unbind?.()
 		this.#context.release(this)
 	}
 

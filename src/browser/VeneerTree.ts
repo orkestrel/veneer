@@ -58,15 +58,15 @@ import {
 export class VeneerTree implements VeneerTreeInterface {
 	// The invoker commands a reorder-mode tree serves; the sibling pair shares Drag's names.
 	static #commands: ReadonlyMap<string, VeneerTreeCommand> = new Map([
-		['--previous', 'up'],
-		['--next', 'down'],
+		['--previous', 'previous'],
+		['--next', 'next'],
 		['--indent', 'indent'],
 		['--outdent', 'outdent'],
 	])
 	// The Alt chords as they read left to right.
 	static #chords: ReadonlyMap<string, VeneerTreeCommand> = new Map([
-		['ArrowUp', 'up'],
-		['ArrowDown', 'down'],
+		['ArrowUp', 'previous'],
+		['ArrowDown', 'next'],
 		['ArrowRight', 'indent'],
 		['ArrowLeft', 'outdent'],
 	])

@@ -3832,7 +3832,7 @@ export function buildDisabledControls(disabled: boolean): string {
 		`<input type="checkbox" class="btn-check" id="toggle-solid-${tag}" ${state}><label class="btn btn-primary" for="toggle-solid-${tag}" data-state="toggle-solid">Solid</label>`,
 		`<div class="form-check"><input class="form-check-input" type="checkbox" id="check-${tag}" ${state}><label class="form-check-label" for="check-${tag}" data-state="check-label">Hold at the gate</label></div>`,
 		`<div class="form-floating"><input class="form-control" id="floating-${tag}" placeholder="Name" value="Ada" ${state}><label for="floating-${tag}" data-state="floating">Name</label></div>`,
-		`<div class="dropdown-menu show position-static"><a class="dropdown-item ${state}" href="#" data-state="item-anchor" ${aria}>Archive</a><button type="button" class="dropdown-item" data-state="item-button" ${state}>Export</button></div>`,
+		`<div class="dropdown-menu show position-static"><a class="dropdown-item ${state}" href="#" data-state="item-anchor" ${aria}>Archive</a><button type="button" class="dropdown-item" data-state="item-button" ${state}>Export</button><div class="dropdown-item" role="option" data-state="item-option" ${aria}>Print</div></div>`,
 		`<input class="form-control" value="North pier" data-state="control" aria-label="Berth" ${state}>`,
 		`<select class="form-select" data-state="select" aria-label="Pier" ${state}><option>North pier</option></select>`,
 		`<ul class="nav"><li class="nav-item"><a class="nav-link ${state}" href="#" data-state="nav" ${aria}>Reports</a></li></ul>`,

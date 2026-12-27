@@ -21,7 +21,7 @@ export class BootstrapAlert implements BootstrapAlertInterface {
 	#context: ComponentContext<BootstrapAlertInterface>
 	#lifetime = new AbortController()
 	readonly #pending = new Set<AbortController>()
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 
 	/**
 	 * Binds the alert's hooks to its owning lifetime.
@@ -112,7 +112,7 @@ export class BootstrapAlert implements BootstrapAlertInterface {
 		this.#lifetime.abort()
 		for (const pending of this.#pending) pending.abort()
 		this.#pending.clear()
-		this.#unbind()
+		this.#unbind?.()
 		this.#context.release(this)
 	}
 

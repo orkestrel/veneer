@@ -33,7 +33,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 	#options: ReturnType<typeof resolveCollapseOptions>
 	#triggers: readonly Element[]
 	#lifetime = new AbortController()
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 	#hold: VeneerHoldInterface = new VeneerHold()
 
 	/** Initializes trigger attributes and optionally toggles the panel.
@@ -198,7 +198,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 	dispose(): void {
 		if (this.isDisposed()) return
 		this.#lifetime.abort()
-		this.#unbind()
+		this.#unbind?.()
 		this.#hold.release()
 		this.#context.release(this)
 	}

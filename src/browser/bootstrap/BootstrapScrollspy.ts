@@ -36,7 +36,7 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 	#root: HTMLElement | undefined
 	#options: ReturnType<typeof resolveScrollspyOptions>
 	#lifetime = new AbortController()
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 	#observer: IntersectionObserver
 	#links = new Map<string, HTMLAnchorElement | HTMLAreaElement>()
 	#sections = new Map<string, HTMLElement>()
@@ -165,7 +165,7 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 		if (this.isDisposed()) return
 		this.#lifetime.abort()
 		this.#observer.disconnect()
-		this.#unbind()
+		this.#unbind?.()
 		this.#context.release(this)
 	}
 

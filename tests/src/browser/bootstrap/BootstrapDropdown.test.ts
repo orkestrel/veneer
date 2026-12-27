@@ -943,6 +943,31 @@ describe('Dropdown oracle', () => {
 			fixture.element.remove()
 		}
 	})
+	it('carries the clickEvent of an outside click to an open submenu too', () => {
+		const root = render(SUBMENU_MARKUP)
+		const scope = createVeneer(document, { plugins: [createBootstrapDropdownPlugin()] })
+		const carrier = requireValue(root.querySelector<HTMLElement>('#carrier'))
+		const recorder = createRecorder<readonly [string, unknown]>()
+		for (const name of ['hide.bs.dropdown', 'hidden.bs.dropdown'])
+			carrier.addEventListener(name, (event) =>
+				recorder.handler(event.type, Reflect.get(event, 'clickEvent')),
+			)
+		try {
+			requireValue(root.querySelector<HTMLElement>('#root')).click()
+			carrier.click()
+			expect(root.querySelector('#second')?.classList.contains('show')).toBe(true)
+			const click = new MouseEvent('click', { bubbles: true })
+			requireValue(root.querySelector('#page')).dispatchEvent(click)
+			expect(recorder.calls).toEqual([
+				['hide.bs.dropdown', click],
+				['hidden.bs.dropdown', click],
+			])
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	it('keeps inside clicks when inside dismissal is disabled', () => {
 		const fixture = buildDropdown()
 		document.body.append(fixture.element)

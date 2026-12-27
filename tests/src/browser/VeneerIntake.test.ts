@@ -618,11 +618,11 @@ describe('Intake', () => {
 		const sized = renderIntakeFixture()
 		const fixtures = [tight, loose, bare, sized]
 		for (const { input } of fixtures) input.multiple = true
-		tight.host.setAttribute('data-vn-size', '4')
-		tight.host.setAttribute('data-vn-count', '1')
-		loose.host.setAttribute('data-vn-size', '100')
-		loose.host.setAttribute('data-vn-count', '3')
-		sized.host.setAttribute('data-vn-size', '100')
+		tight.host.setAttribute('data-vn-limit-size', '4')
+		tight.host.setAttribute('data-vn-limit-count', '1')
+		loose.host.setAttribute('data-vn-limit-size', '100')
+		loose.host.setAttribute('data-vn-limit-count', '3')
+		sized.host.setAttribute('data-vn-limit-size', '100')
 		const root = document.createElement('div')
 		root.append(...fixtures.map(({ host }) => host))
 		document.body.append(root)
@@ -666,9 +666,9 @@ describe('Intake', () => {
 		const planned = renderIntakeFixture()
 		const barred = renderIntakeFixture()
 		for (const { input } of [planned, barred]) input.multiple = true
-		planned.host.setAttribute('data-vn-size', '100')
-		barred.host.setAttribute('data-vn-size', '4')
-		barred.host.setAttribute('data-vn-count', '3')
+		planned.host.setAttribute('data-vn-limit-size', '100')
+		barred.host.setAttribute('data-vn-limit-size', '4')
+		barred.host.setAttribute('data-vn-limit-count', '3')
 		const root = document.createElement('div')
 		root.append(planned.host)
 		document.body.append(root)
@@ -724,17 +724,17 @@ describe('Intake', () => {
 
 	it('refuses a malformed host size or count with the engine limit error', () => {
 		const malformed = [
-			{ name: 'data-vn-size', value: 'abc' },
-			{ name: 'data-vn-size', value: '' },
-			{ name: 'data-vn-size', value: '-1' },
-			{ name: 'data-vn-size', value: '1.5' },
-			{ name: 'data-vn-size', value: '+4' },
-			{ name: 'data-vn-size', value: ' 7' },
-			{ name: 'data-vn-size', value: '0x10' },
-			{ name: 'data-vn-size', value: '9007199254740993' },
-			{ name: 'data-vn-count', value: '0' },
-			{ name: 'data-vn-count', value: '2.5' },
-			{ name: 'data-vn-count', value: '' },
+			{ name: 'data-vn-limit-size', value: 'abc' },
+			{ name: 'data-vn-limit-size', value: '' },
+			{ name: 'data-vn-limit-size', value: '-1' },
+			{ name: 'data-vn-limit-size', value: '1.5' },
+			{ name: 'data-vn-limit-size', value: '+4' },
+			{ name: 'data-vn-limit-size', value: ' 7' },
+			{ name: 'data-vn-limit-size', value: '0x10' },
+			{ name: 'data-vn-limit-size', value: '9007199254740993' },
+			{ name: 'data-vn-limit-count', value: '0' },
+			{ name: 'data-vn-limit-count', value: '2.5' },
+			{ name: 'data-vn-limit-count', value: '' },
 		]
 		const reported: unknown[] = []
 		const listener = lifecycle.createErrorListener((event) => reported.push(event.error))
@@ -768,8 +768,8 @@ describe('Intake', () => {
 
 	it('boots a host that declares a zero size or an exponent count', () => {
 		const zero = renderIntakeFixture()
-		zero.host.setAttribute('data-vn-size', '0')
-		zero.host.setAttribute('data-vn-count', '2e0')
+		zero.host.setAttribute('data-vn-limit-size', '0')
+		zero.host.setAttribute('data-vn-limit-count', '2e0')
 		zero.input.multiple = true
 		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
 		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()

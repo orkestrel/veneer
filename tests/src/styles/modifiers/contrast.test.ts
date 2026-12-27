@@ -139,6 +139,7 @@ const DISABLED_PAINTED = [
 	'check-label',
 	'floating',
 	'item-anchor',
+	'item-option',
 	'item-button',
 ]
 // Bootstrap's own dimming: a solid button, a link button, and a check label stay dimmed outside the scope.
@@ -742,7 +743,7 @@ describe('contrast modifiers', () => {
 	)
 
 	it.each(CONTRAST_LOOKS)(
-		'keeps the focus border and ring of a field and a Tagger host as the stock twin draws them, reached by Tab, in $name',
+		'lifts the focus border of a field and a Tagger host to 3:1 and keeps the ring of the stock twin, reached by Tab, in $name',
 		async (look) => {
 			for (const text of [bootstrap, styles, themes]) {
 				const adopted = adoptSheet(text)
@@ -761,7 +762,15 @@ describe('contrast modifiers', () => {
 				lifting.map(([state]) => state),
 				`${look.name}`,
 			).toEqual(expect.arrayContaining(['input', 'select', 'tagger', 'grouped']))
-			expect(lifting, `${look.name}`).toEqual(bootstrapPaint)
+			for (const [state = '', border = ''] of lifting)
+				for (const field of collectPlanted(scoped, state))
+					expect(readColorContrast(field, border), `${look.name} ${state}`).toBeGreaterThanOrEqual(
+						3,
+					)
+			expect(
+				lifting.map(([state, , ...ring]) => [state, ...ring]),
+				`${look.name} ring`,
+			).toEqual(bootstrapPaint.map(([state, , ...ring]) => [state, ...ring]))
 		},
 	)
 

@@ -802,8 +802,8 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.intake).toStrictEqual({
 			host: 'data-vn-intake',
 			over: 'data-vn-over',
-			size: 'data-vn-size',
-			count: 'data-vn-count',
+			size: 'data-vn-limit-size',
+			count: 'data-vn-limit-count',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.attach).toStrictEqual({
 			host: 'data-vn-attach',

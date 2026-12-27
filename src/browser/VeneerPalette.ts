@@ -176,17 +176,17 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		)
 		const key = resolved.shortcut?.toLowerCase()
 		if (key !== undefined && !/^[\p{L}\p{N}]$/u.test(key))
-			throw new VeneerError('The palette key must be one letter or digit', {
+			throw new VeneerError('The palette shortcut must be one letter or digit', {
 				code: 'PALETTE_KEY',
-				context: { key },
+				context: { shortcut: key },
 			})
 		const document = element.ownerDocument
 		const claims = VeneerPalette.#claims.get(document) ?? new Map<string, VeneerPalette>()
 		// A palette outside the document answers no key, so it holds no claim against one inside.
 		if (key !== undefined && claims.get(key)?.element.isConnected === true)
-			throw new VeneerError('A live palette in this document claims the key', {
+			throw new VeneerError('A live palette in this document claims the shortcut', {
 				code: 'PALETTE_KEY',
-				context: { key },
+				context: { shortcut: key },
 			})
 		this.#element = element
 		this.#context = context

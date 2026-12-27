@@ -3125,7 +3125,7 @@ export interface TreeCaseRow {
 }
 
 /** Names a structural tree step over string-keyed rows. */
-export type TreeCaseStep = 'up' | 'down' | 'indent' | 'outdent'
+export type TreeCaseStep = 'previous' | 'next' | 'indent' | 'outdent'
 
 /** Carries one structural resolver case and the preorder or refusal it must produce. */
 export interface TreeMoveCase {
@@ -3154,7 +3154,7 @@ export const TREE_MOVE_CASES: readonly TreeMoveCase[] = Object.freeze([
 		name: 'moves Guides down past the Reference branch',
 		rows: TREE_OUTLINE,
 		node: 'Guides',
-		target: 'down',
+		target: 'next',
 		expected: 'Reference(1), Events(2), Guides(1), Setup(2), Install(2), Archive(1)',
 	},
 	{
@@ -3175,14 +3175,14 @@ export const TREE_MOVE_CASES: readonly TreeMoveCase[] = Object.freeze([
 		name: 'moves the whole Reference branch up',
 		rows: TREE_OUTLINE,
 		node: 'Reference',
-		target: 'up',
+		target: 'previous',
 		expected: 'Reference(1), Events(2), Guides(1), Setup(2), Install(2), Archive(1)',
 	},
 	{
 		name: 'moves Archive up across a sibling branch',
 		rows: TREE_OUTLINE,
 		node: 'Archive',
-		target: 'up',
+		target: 'previous',
 		expected: 'Guides(1), Setup(2), Install(2), Archive(1), Reference(1), Events(2)',
 	},
 	{
@@ -3244,14 +3244,14 @@ export const TREE_MOVE_CASES: readonly TreeMoveCase[] = Object.freeze([
 		name: 'refuses moving the first root up',
 		rows: TREE_OUTLINE,
 		node: 'Guides',
-		target: 'up',
+		target: 'previous',
 		expected: 'refused:boundary',
 	},
 	{
 		name: 'refuses moving the last root down',
 		rows: TREE_OUTLINE,
 		node: 'Archive',
-		target: 'down',
+		target: 'next',
 		expected: 'refused:boundary',
 	},
 	{
@@ -3286,7 +3286,7 @@ export const TREE_MOVE_CASES: readonly TreeMoveCase[] = Object.freeze([
 		name: 'refuses a repeated row',
 		rows: [...TREE_OUTLINE, { node: 'Setup', level: 1 }],
 		node: 'Archive',
-		target: 'up',
+		target: 'previous',
 		expected: 'refused:duplicate',
 	},
 	{
@@ -3296,28 +3296,28 @@ export const TREE_MOVE_CASES: readonly TreeMoveCase[] = Object.freeze([
 			{ node: 'B', level: 3 },
 		],
 		node: 'A',
-		target: 'down',
+		target: 'next',
 		expected: 'refused:preorder',
 	},
 	{
 		name: 'refuses a disabled root',
 		rows: TREE_OUTLINE.map((row) => (row.node === 'Guides' ? { ...row, disabled: true } : row)),
 		node: 'Guides',
-		target: 'down',
+		target: 'next',
 		expected: 'refused:disabled',
 	},
 	{
 		name: 'refuses a branch holding a disabled descendant',
 		rows: TREE_OUTLINE.map((row) => (row.node === 'Setup' ? { ...row, disabled: true } : row)),
 		node: 'Guides',
-		target: 'down',
+		target: 'next',
 		expected: 'refused:disabled',
 	},
 	{
 		name: 'refuses a branch holding a pending descendant',
 		rows: TREE_OUTLINE.map((row) => (row.node === 'Setup' ? { ...row, pending: true } : row)),
 		node: 'Guides',
-		target: 'down',
+		target: 'next',
 		expected: 'refused:pending',
 	},
 	{
@@ -3370,7 +3370,7 @@ export const TREE_MOVE_CASES: readonly TreeMoveCase[] = Object.freeze([
 			{ node: 'October', level: 2, created: true },
 		],
 		node: 'October',
-		target: 'up',
+		target: 'previous',
 		expected: 'Archive(1), October(2), September(2)',
 	},
 	{
@@ -3381,14 +3381,14 @@ export const TREE_MOVE_CASES: readonly TreeMoveCase[] = Object.freeze([
 			{ node: 'Shared', level: 1 },
 		],
 		node: 'Archive',
-		target: 'down',
+		target: 'next',
 		expected: 'Shared(1), Archive(1), September(2)',
 	},
 	{
 		name: 'refuses an absent row',
 		rows: TREE_OUTLINE,
 		node: 'Notes',
-		target: 'up',
+		target: 'previous',
 		expected: 'refused:missing',
 	},
 	{
@@ -3408,14 +3408,14 @@ export const TREE_STEP_CASES: ReadonlyArray<
 		{ readonly parent?: string | undefined; readonly before?: string | undefined } | string,
 	]
 > = Object.freeze([
-	['Guides', 'down', { parent: undefined, before: 'Archive' }],
-	['Archive', 'up', { parent: undefined, before: 'Reference' }],
+	['Guides', 'next', { parent: undefined, before: 'Archive' }],
+	['Archive', 'previous', { parent: undefined, before: 'Reference' }],
 	['Archive', 'indent', { parent: 'Reference' }],
 	['Events', 'outdent', { parent: undefined, before: 'Archive' }],
-	['Install', 'up', { parent: 'Guides', before: 'Setup' }],
-	['Setup', 'down', { parent: 'Guides', before: undefined }],
-	['Install', 'down', 'boundary'],
-	['Notes', 'up', 'missing'],
+	['Install', 'previous', { parent: 'Guides', before: 'Setup' }],
+	['Setup', 'next', { parent: 'Guides', before: undefined }],
+	['Install', 'next', 'boundary'],
+	['Notes', 'previous', 'missing'],
 ])
 
 /** Lists the kinds of name a skill file holds that a registry of the package owns. */

@@ -63,7 +63,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	#position: BootstrapPlacementInterface | undefined
 	#navbar: boolean
 	#closer: BootstrapCloserInterface
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 	#opening: AbortController | undefined
 	#resting: HTMLElement | undefined
 	#timer: number | undefined
@@ -318,7 +318,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		this.#position?.dispose()
 		this.#position = undefined
 		this.#leave()
-		this.#unbind()
+		this.#unbind?.()
 		this.#context.release(this)
 	}
 
@@ -503,7 +503,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 			return
 		for (const toggle of collectSubmenus(menu)) {
 			const component = this.#context.component(toggle)
-			if (component && #close in component && component.isShown()) component.#close()
+			if (component && #close in component && component.isShown()) component.#close(event)
 		}
 		if (this.isDisposed()) return
 		this.#touch?.abort()

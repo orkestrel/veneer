@@ -36,7 +36,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 	#context: ComponentContext<BootstrapCarouselInterface>
 	#options: ReturnType<typeof resolveCarouselOptions>
 	#lifetime = new AbortController()
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 	#timer: number | undefined
 	#resumption: number | undefined
 	#interval: number
@@ -252,7 +252,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 		this.#pending = undefined
 		this.#swipe?.dispose()
 		this.#hold.release()
-		this.#unbind()
+		this.#unbind?.()
 		this.#context.release(this)
 	}
 

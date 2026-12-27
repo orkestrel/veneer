@@ -414,7 +414,7 @@ export const PRICE_ROW_TEMPLATE = `<th scope="row" class="ps-3 text-nowrap fw-se
  * and the inspector.
  *
  * @remarks
- * The whole window is the Intake host, a `card` whose `data-vn-size` and `data-vn-count` state the
+ * The whole window is the Intake host, a `card` whose `data-vn-limit-size` and `data-vn-limit-count` state the
  * limits the engine reads, and carries no background utility, because a `bg-*` utility's important
  * declaration would suppress the composable's over tint. The band is the card's header, whose
  * translucent paint lets that tint show through, so a file drag tints the band with the rest of the
@@ -429,7 +429,7 @@ export const PRICE_ROW_TEMPLATE = `<th scope="row" class="ps-3 text-nowrap fw-se
  * columns, two to a row below sm. Narrow panes take their natural height and scroll with the page.
  */
 export const FILES_TEMPLATE = `
-<div class="card shadow-sm svh-lg-75" data-vn-intake="files-input" data-vn-size="${FILE_LIMITS.size}" data-vn-count="${FILE_LIMITS.count}">
+<div class="card shadow-sm svh-lg-75" data-vn-intake="files-input" data-vn-limit-size="${FILE_LIMITS.size}" data-vn-limit-count="${FILE_LIMITS.count}">
  <div class="card-header p-3 flex-shrink-0">
   <label class="form-label small text-uppercase fw-semibold font-monospace text-body-secondary mb-2" for="files-input">Add files</label>
   <div class="drop-zone rounded-3 p-3 mb-3"><div class="row g-3 align-items-center">

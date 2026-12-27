@@ -5386,8 +5386,8 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		intake: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-intake' as const,
 			over: 'data-vn-over' as const,
-			size: 'data-vn-size' as const,
-			count: 'data-vn-count' as const,
+			size: 'data-vn-limit-size' as const,
+			count: 'data-vn-limit-count' as const,
 		}),
 		attach: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-attach' as const,
@@ -5583,6 +5583,7 @@ export const VENEER_ERROR_CODES = /* @__PURE__ */ Object.freeze([
 	'FULLSCREEN_OPTIONS',
 	'MODE_OPTIONS',
 	'WAKE_OPTIONS',
+	'POPOUT_OPTIONS',
 	'TIME_OPTIONS',
 	'CLOCK_OPTIONS',
 	'TIMER_OPTIONS',
@@ -5603,7 +5604,9 @@ export const VENEER_ERROR_CODES = /* @__PURE__ */ Object.freeze([
 	'PALETTE_MARKER',
 	'PALETTE_PRESENTATION',
 	'PALETTE_OPTIONS',
+	'MENU_OPTIONS',
 	'ROVE_ANATOMY',
+	'ROVE_OPTIONS',
 	'OVERFLOW_ANATOMY',
 	'OVERFLOW_OPTIONS',
 	'EDITOR_ANATOMY',

@@ -129,8 +129,8 @@ describe('Files', () => {
 		await enterExample('Files')
 		const intake = requireValue(document.querySelector<HTMLElement>('#files [data-vn-intake]'))
 		expect([
-			intake.getAttribute('data-vn-size'),
-			intake.getAttribute('data-vn-count'),
+			intake.getAttribute('data-vn-limit-size'),
+			intake.getAttribute('data-vn-limit-count'),
 		]).toStrictEqual(['5242880', '5'])
 		const six = Array.from({ length: 6 }, () => NOTE)
 		const large = new File([new Uint8Array(5_242_881)], 'large.txt', { type: 'text/plain' })

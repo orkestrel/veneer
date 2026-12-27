@@ -97,7 +97,7 @@ Rules:
 	<div class="d-flex align-items-center gap-2">
 		<span class="font-monospace small" data-vn-player-elapsed>0:00</span>
 		<input class="form-range" type="range" value="0" aria-label="Time" data-vn-player-seek />
-		<span class="font-monospace small" data-vn-player-duration>-:--</span>
+		<span class="font-monospace small text-nowrap" data-vn-player-duration>-:--</span>
 	</div>
 	<div class="d-flex gap-2">
 		<button
@@ -255,6 +255,10 @@ Rules:
 | `enter.vn.popout`, `exit.vn.popout` | Yes        | none         | Before a move out; before a move back; prevented, the host stays. A window that the reader closes fires no `exit` |
 | `change.vn.popout`                  | No         | `{ active }` | After a move, a window that the reader closed included                                                            |
 | `error.vn.popout`                   | No         | `{ error }`  | After the browser refused a move, or offers no small window                                                       |
+
+| Code             | Thrown when                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `POPOUT_OPTIONS` | An option stands in no `Option` row, or its value is of another form than its row states |
 
 After:
 

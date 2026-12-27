@@ -51,7 +51,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 	#trap: BootstrapTrapInterface
 	#lock: BootstrapLockInterface
 	#closer: BootstrapCloserInterface
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 	#press: AbortController | undefined
 	#role: string | undefined
 	#opener: HTMLElement | undefined
@@ -275,6 +275,8 @@ export class BootstrapModal implements BootstrapModalInterface {
 	/** Aborts completion work and releases the backdrop, focus, lock, hooks, and registry. */
 	dispose(): void {
 		if (this.isDisposed()) return
+		// A modal at rest holds none of the writes of an opening, so its markup and the body stay as the page wrote them.
+		const resting = !this.isShown() && this.#pending.size === 0 && this.#bounces.size === 0
 		this.#lifetime.abort()
 		this.#press?.abort()
 		for (const transition of this.#pending.keys()) transition.abort()
@@ -284,32 +286,37 @@ export class BootstrapModal implements BootstrapModalInterface {
 		this.#trap.dispose()
 		this.#backdrop.dispose()
 		this.#lock.dispose()
-		this.#element.classList.remove(
+		if (!resting) this.#clear()
+		this.#unbind?.()
+		this.#context.release(this)
+	}
+
+	#clear(): void {
+		const element = this.#element
+		element.classList.remove(
 			CLASS_NAMES.bootstrap.composables.show,
 			CLASS_NAMES.bootstrap.components.modal.static,
 		)
-		this.#element.style.display = 'none'
-		this.#element.setAttribute('aria-hidden', 'true')
-		this.#element.removeAttribute('aria-modal')
-		if (this.#role === undefined) this.#element.removeAttribute('role')
-		else this.#element.setAttribute('role', this.#role)
-		this.#element.style.paddingLeft = ''
-		this.#element.style.paddingRight = ''
-		for (const overflow of this.#bounces.values()) this.#element.style.overflowY = overflow
+		element.style.display = 'none'
+		element.setAttribute('aria-hidden', 'true')
+		element.removeAttribute('aria-modal')
+		if (this.#role === undefined) element.removeAttribute('role')
+		else element.setAttribute('role', this.#role)
+		element.style.paddingLeft = ''
+		element.style.paddingRight = ''
+		for (const overflow of this.#bounces.values()) element.style.overflowY = overflow
 		this.#bounces.clear()
 		// The body keeps modal-open only while another engine-owned modal is visible: a frozen
 		// `.modal.show` drawn in flow, such as a reference specimen, holds no lock on the body.
 		const shown = Array.from(
-			this.#element.ownerDocument.querySelectorAll<HTMLElement>(
+			element.ownerDocument.querySelectorAll<HTMLElement>(
 				`.${CLASS_NAMES.bootstrap.components.modal.base}`,
 			),
-		).some((element) => {
-			const other = this.#context.component(element)
+		).some((host) => {
+			const other = this.#context.component(host)
 			return other !== undefined && other !== this && !other.isDisposed() && other.isShown()
 		})
-		if (!shown) this.#element.ownerDocument.body.classList.remove(UNDECLARED_CLASS_NAMES.modal.open)
-		this.#unbind()
-		this.#context.release(this)
+		if (!shown) element.ownerDocument.body.classList.remove(UNDECLARED_CLASS_NAMES.modal.open)
 	}
 
 	#transits(phase: 'showing' | 'hiding'): boolean {

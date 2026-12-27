@@ -160,7 +160,7 @@ Gap 54. Owner: `file-drop` at S11; closes at S15 after its consumer adopts it; c
 
 **Contract**
 
-- Resolve the `data-vn-size` and `data-vn-count` attributes on each host before the plugin's shared `limit` fallbacks. Gap 53 reads `data-vn-size` on a Splitter host, so the sitting settles whether the attribute registry admits that name under both Intake and Splitter.
+- Resolve the `data-vn-limit-size` and `data-vn-limit-count` attributes on each host before the plugin's shared `limit` fallbacks. Gap 53 reads `data-vn-limit-size` on a Splitter host, so the sitting settles whether the attribute registry admits that name under both Intake and Splitter.
 - Size is bytes per file. Count is the batch count, never an accumulated queue count.
 - Validate size as a nonnegative safe integer and count as a positive safe integer, as the `VeneerIntake` constructor in `src/browser/VeneerIntake.ts` validates the `limit` option. Never use a `Number(value) || default` path.
 - Keep the native single-file constraints.
@@ -179,7 +179,7 @@ Gap 54. Owner: `file-drop` at S11; closes at S15 after its consumer adopts it; c
 - Accidental partial acceptance.
 
 
-Precedence is ruled (tenet E5, 2026-11-11): default, then the plugin's shared `limit`, then the host's `data-vn-size` and `data-vn-count`, then the factory's options, per leaf. The registry admits `data-vn-size` under both Intake and Splitter, each in its own unit.
+Precedence is ruled (tenet E5, 2026-11-11): default, then the plugin's shared `limit`, then the host's `data-vn-limit-size` and `data-vn-limit-count`, then the factory's options, per leaf. The registry admits `data-vn-limit-size` under both Intake and Splitter, each in its own unit.
 ## C5: Closed-vocabulary multiple selection
 
 Gap 72. Owner: `combobox` at S13, with `suggestion-lists` and `tags-input` compatibility; coordinate gap 44's inset and gap 52's height. Depends on: candidate C3 (gap 36). Unverified premise: none; the source page is verified, and the reads of 2026-11-10 settle its keys: Enter as a toggle, PageUp, and PageDown are Veneer's own, and Listbox support for `aria-multiselectable` is unconfirmed verbatim. Demonstrate a concrete finite-choice reference consumer before adoption. The mode is fail-closed: when Tagger with unlisted text refused serves the task, gap 72 closes under D4.

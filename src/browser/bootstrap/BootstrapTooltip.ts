@@ -66,7 +66,7 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 	// Bootstrap evaluates the class function one time, with the first panel.
 	#classes: string | undefined
 	#lifetime = new AbortController()
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 	// Retains Bootstrap's enabled switch; neither the DOM nor the platform records this permission to show.
 	#enabled = true
 	#panel: HTMLElement | undefined
@@ -461,7 +461,7 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 		this.#hold.release()
 		// A tip that stays on the host names the trigger in place of this one.
 		for (const tip of tips ?? []) if (isInstance(tip, BootstrapTooltip)) tip.#entitle()
-		this.#unbind()
+		this.#unbind?.()
 		this.#context.release(this)
 	}
 

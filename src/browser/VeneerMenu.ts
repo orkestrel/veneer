@@ -5,9 +5,17 @@ import type {
 	VeneerMenuOptions,
 } from './types.js'
 import { CLASS_NAMES, VeneerError } from '@src/core'
-import { attempt } from '@orkestrel/contract'
+import {
+	arrayOf,
+	attempt,
+	defaultOption,
+	isBoolean,
+	pickDefined,
+	resolveOptions,
+} from '@orkestrel/contract'
 import { BOOTSTRAP_DROPDOWN_EVENTS } from './constants.js'
 import {
+	buildVeneerError,
 	executeCleanup,
 	focusDropdownItem,
 	matchesDisabledElement,
@@ -43,7 +51,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 	 * @param context - Component registry ownership.
 	 * @param dropdowns - Dropdown registry ownership, which supplies the toggle's live Dropdown or registers the one the menu constructs.
 	 * @param options - Targets and placement; they override the host's `data-vn-targets` ids and `data-vn-detached`.
-	 * @throws Thrown when the toggle has no menu: VeneerError with code DROPDOWN_MENU; partial work is rolled back.
+	 * @throws Thrown when the toggle has no menu: VeneerError with code DROPDOWN_MENU; partial work is rolled back. Thrown for an option of another name or form: code MENU_OPTIONS.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -51,9 +59,16 @@ export class VeneerMenu implements VeneerMenuInterface {
 		dropdowns: ComponentContext<BootstrapDropdownInterface>,
 		options: VeneerMenuOptions = {},
 	) {
-		const resolved = Object.freeze({ ...readMenuMarkup(element), ...options })
+		const resolved = resolveOptions(
+			{ ...readMenuMarkup(element), ...pickDefined(options) },
+			{
+				targets: defaultOption(arrayOf(isHTMLElement), []),
+				detached: defaultOption(isBoolean, false),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerMenu', 'MENU_OPTIONS') },
+		)
 		this.#element = element
-		this.#pointer = resolved.detached ?? false
+		this.#pointer = resolved.detached
 		this.#context = context
 		this.#dropdowns = dropdowns
 		const dropdown = resolveCollaborator(
@@ -86,7 +101,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 			element.addEventListener('focus', () => this.#forward(), settings)
 			realm.addEventListener('keydown', (event) => this.#press(event), capture)
 			realm.addEventListener('pointerdown', () => this.#clear(), capture)
-			for (const target of new Set(resolved.targets ?? []))
+			for (const target of new Set(resolved.targets))
 				target.addEventListener('contextmenu', (event) => this.#invoke(event, target), settings)
 		} catch (error) {
 			attempt(() => this.destroy())

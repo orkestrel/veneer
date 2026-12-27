@@ -147,6 +147,8 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 	/** Returns every item to the row, restores the authored markup, and releases registry ownership last. */
 	destroy(): void {
 		if (this.destroyed) return
+		// The close of the menu runs listeners of the page, and one that calls this method again finds the row destroyed.
+		this.#lifetime.abort()
 		const focused = this.#focused()
 		// The menu closes first, because its button leaves with More.
 		if (this.#open()) this.#toggle.click()
@@ -156,7 +158,6 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 				part.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 			this.#toggle.setAttribute('aria-expanded', 'false')
 		}
-		this.#lifetime.abort()
 		this.#sizes?.disconnect()
 		this.#mutations?.disconnect()
 		this.#unfold()

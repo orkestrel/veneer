@@ -4972,16 +4972,16 @@ describe('file and pane engine leaves', () => {
 		const { host } = renderIntakeFixture()
 		try {
 			expect(readIntakeMarkup(host)).toEqual({})
-			host.setAttribute('data-vn-size', '2.5e3')
+			host.setAttribute('data-vn-limit-size', '2.5e3')
 			expect(readIntakeMarkup(host)).toEqual({ size: 2500 })
-			host.setAttribute('data-vn-count', '3')
+			host.setAttribute('data-vn-limit-count', '3')
 			expect(readIntakeMarkup(host)).toEqual({ size: 2500, count: 3 })
-			host.removeAttribute('data-vn-size')
+			host.removeAttribute('data-vn-limit-size')
 			expect(readIntakeMarkup(host)).toEqual({ count: 3 })
 			for (const text of ['', 'abc', '+4', ' 7', '0x10', 'Infinity', '4.'])
-				for (const name of ['data-vn-size', 'data-vn-count']) {
+				for (const name of ['data-vn-limit-size', 'data-vn-limit-count']) {
 					host.setAttribute(name, text)
-					expect(readIntakeMarkup(host)[name === 'data-vn-size' ? 'size' : 'count']).toBeNaN()
+					expect(readIntakeMarkup(host)[name === 'data-vn-limit-size' ? 'size' : 'count']).toBeNaN()
 					host.removeAttribute(name)
 				}
 		} finally {
@@ -5021,7 +5021,7 @@ describe('file and pane engine leaves', () => {
 			host.setAttribute('data-vn-limit', text)
 			expect(browser.readAttachMarkup(host).limit).toBeNaN()
 		}
-		host.setAttribute('data-vn-count', '2')
+		host.setAttribute('data-vn-limit-count', '2')
 		host.removeAttribute('data-vn-limit')
 		expect(browser.readAttachMarkup(host)).toEqual({})
 	})
@@ -6346,7 +6346,7 @@ describe('structural tree resolver', () => {
 
 	it('reports the members, placements, shift, and direct-sibling ranks of each worked case', () => {
 		const worked: ReadonlyArray<readonly [string, VeneerTreeCommand]> = [
-			['Guides', 'down'],
+			['Guides', 'next'],
 			['Archive', 'indent'],
 			['Events', 'outdent'],
 		]

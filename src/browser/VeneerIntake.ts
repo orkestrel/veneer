@@ -54,7 +54,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 	 * Borrows the file input that the marker names and binds its admission lifetime.
 	 * @param element - Host whose `data-vn-intake` holds the id of a native file input inside it.
 	 * @param context - Component registry ownership.
-	 * @param options - Metadata limits and hooks. Each `limit` leaf resolves the host's `data-vn-size` and `data-vn-count`, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
+	 * @param options - Metadata limits and hooks. Each `limit` leaf resolves the host's `data-vn-limit-size` and `data-vn-limit-count`, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
 	 * @throws Thrown for a marker that names no file input of the host with code INTAKE_INPUT, an input another live intake owns with code INTAKE_OWNER, or an invalid limit with code INTAKE_OPTIONS: VeneerError.
 	 */
 	constructor(

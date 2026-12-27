@@ -496,14 +496,17 @@ describe('Reference', () => {
 		)
 		const hosts = [requireValue(area), requireValue(form)]
 		expect(
-			hosts.map((host) => [host.getAttribute('data-vn-size'), host.getAttribute('data-vn-count')]),
+			hosts.map((host) => [
+				host.getAttribute('data-vn-limit-size'),
+				host.getAttribute('data-vn-limit-count'),
+			]),
 		).toStrictEqual([
 			['5242880', '5'],
 			['5242880', '5'],
 		])
 		// The form's host loses its size before the scope boots, so a limit the plugin carried would
 		// still refuse its file.
-		requireValue(form).removeAttribute('data-vn-size')
+		requireValue(form).removeAttribute('data-vn-limit-size')
 		const reference = new Reference(root)
 		try {
 			const large = new File([new Uint8Array(5_242_881)], 'large.txt', { type: 'text/plain' })

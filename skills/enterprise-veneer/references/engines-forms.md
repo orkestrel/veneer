@@ -312,11 +312,11 @@
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Take when | A type, size, or count rule, or a drop target                                                                                          |
 | Refuse    | A `dragover` handler of your own; a plain pick of any file: take `form-control`; a form that posts the files: take `VeneerAttach`      |
-| Create    | `createVeneerIntake(host, input, options)`; `createVeneerIntakePlugin(options)`                                                        |
+| Create    | `createVeneerIntake(host, options)`; `createVeneerIntakePlugin(options)`                                                               |
 | Host      | `data-vn-intake`, which holds the id of the input, on a `div` that wraps the input, or on one that wraps the page, without `drop-zone` |
 
 ```html
-<div class="drop-zone rounded-3 p-3" data-vn-intake="papers" data-vn-size="5242880">
+<div class="drop-zone rounded-3 p-3" data-vn-intake="papers" data-vn-limit-size="5242880">
 	<div class="d-flex align-items-center gap-2 mb-2">
 		<label class="form-label mb-0" for="papers">Papers</label>
 		<output
@@ -343,10 +343,10 @@
 | -------------- | -------- | ---------- | --------------------------------------------- |
 | `data-vn-over` | The host | Engine     | Files are dragged over it; the sheet tints it |
 
-| Option  | Attribute                       | Default | Effect                                                                                                           |
-| ------- | ------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
-| `limit` | `data-vn-size`, `data-vn-count` | none    | `{ size, count }`: most bytes of a file, a whole number from `0`; most files of a batch, a whole number from `1` |
-| `on`    | none                            | none    | Listeners `intake`, `accept`, `refuse`                                                                           |
+| Option  | Attribute                                   | Default | Effect                                                                                                           |
+| ------- | ------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `limit` | `data-vn-limit-size`, `data-vn-limit-count` | none    | `{ size, count }`: most bytes of a file, a whole number from `0`; most files of a batch, a whole number from `1` |
+| `on`    | none                                        | none    | Listeners `intake`, `accept`, `refuse`                                                                           |
 
 | Member  | Returns            | Effect                          |
 | ------- | ------------------ | ------------------------------- |
@@ -359,11 +359,11 @@
 | `accept.vn.intake` | No         | `{ files, by }`         | With each valid batch                                                                     |
 | `refuse.vn.intake` | No         | `{ files, by, issues }` | With a batch refused whole; each entry of `issues` holds `{ reason, index, file }`        |
 
-| Code             | Thrown when                                                                                                                                                                                 |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `INTAKE_INPUT`   | The host lacks `data-vn-intake`, or the id names no `type="file"` input inside the host                                                                                                     |
-| `INTAKE_OPTIONS` | `size` or `data-vn-size` is no whole number from `0`, `count` or `data-vn-count` is none from `1`, an option stands in no `Option` row, or its value is of another form than its row states |
-| `INTAKE_OWNER`   | Another live intake owns the input, or the factory names another input for a live host                                                                                                      |
+| Code             | Thrown when                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `INTAKE_INPUT`   | The host lacks `data-vn-intake`, or the id names no `type="file"` input inside the host                                                                                                                 |
+| `INTAKE_OPTIONS` | `size` or `data-vn-limit-size` is no whole number from `0`, `count` or `data-vn-limit-count` is none from `1`, an option stands in no `Option` row, or its value is of another form than its row states |
+| `INTAKE_OWNER`   | Another live intake owns the input, or the factory names another input for a live host                                                                                                                  |
 
 - Take the files from `accept.vn.intake` and send them yourself: the engine empties the input and keeps no file.
 - List extensions and types in `accept`, as in `.png,image/png`. Write no wildcard but `image/*`, `audio/*`, and `video/*`: any other refuses every batch.

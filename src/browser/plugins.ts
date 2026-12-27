@@ -1216,7 +1216,7 @@ export function createVeneerWakePlugin(
  * Creates the intake plugin without registering components or listeners.
  * @remarks
  * Resolves the native input by the exact id its marker names. A host this plugin boots resolves each
- * `limit` leaf as default, then these options, then the host's `data-vn-size` and `data-vn-count`,
+ * `limit` leaf as default, then these options, then the host's `data-vn-limit-size` and `data-vn-limit-count`,
  * so hosts under one scope can differ. A factory call that passes options on that host rebuilds the
  * intake from the host's markup and its own options alone, so these options do not carry over.
  * @param options - Metadata limits and admission hooks; the host's markup overrides the limit leaves on the boot path.

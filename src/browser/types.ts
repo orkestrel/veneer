@@ -103,7 +103,7 @@ export interface VeneerTreePlacement<T = HTMLElement> {
 }
 
 /** Names a structural step: a sibling exchange or a change of parent. */
-export type VeneerTreeCommand = 'up' | 'down' | 'indent' | 'outdent'
+export type VeneerTreeCommand = 'previous' | 'next' | 'indent' | 'outdent'
 
 /**
  * Names why the structural resolver refused a move.
@@ -3411,7 +3411,7 @@ export interface VeneerCalendarInterface extends VeneerComponentInterface {
 
 /** Maps calendar notifications to their payloads. */
 export interface VeneerCalendarEventMap {
-	/** Proposes a choice before any write; prevention keeps the choice as it is. */
+	/** Cancelable. Proposes a choice before any write; prevention keeps the choice as it is. */
 	readonly select: CustomEvent<{ readonly value: VeneerCalendarRange }>
 	/** Not cancelable. Carries the changed choice, absent after a clear. */
 	readonly change: CustomEvent<{ readonly value: VeneerCalendarRange | undefined }>
@@ -3484,7 +3484,7 @@ export interface VeneerWizardInterface extends VeneerComponentInterface {
 
 /** Maps wizard notifications to their payloads. */
 export interface VeneerWizardEventMap {
-	/** Proposes a move before any write; prevention keeps the step. A refused check proposes none for the step it refuses; a refused submit can propose the move to the first step that holds an invalid field. */
+	/** Cancelable. Proposes a move before any write; prevention keeps the step. A refused check proposes none for the step it refuses; a refused submit can propose the move to the first step that holds an invalid field. */
 	readonly show: CustomEvent<VeneerWizardChange>
 	/** Not cancelable. Reports a move after the step shows and its heading takes the focus. */
 	readonly change: CustomEvent<VeneerWizardChange>
@@ -3689,7 +3689,7 @@ export interface VeneerIntakeIssue {
 
 /** Configures file metadata limits and admission hooks. */
 export interface VeneerIntakeOptions {
-	/** Bounds bytes per file with a nonnegative safe integer `size` and files per batch with a positive safe integer `count`; absent leaves impose no extra limit. Booted by a plugin: each leaf resolves the plugin option, then the host's `data-vn-size` or `data-vn-count`. A factory call that passes options: each leaf resolves the host's attribute, then this option; the plugin's option does not carry over. */
+	/** Bounds bytes per file with a nonnegative safe integer `size` and files per batch with a positive safe integer `count`; absent leaves impose no extra limit. Booted by a plugin: each leaf resolves the plugin option, then the host's `data-vn-limit-size` or `data-vn-limit-count`. A factory call that passes options: each leaf resolves the host's attribute, then this option; the plugin's option does not carry over. */
 	readonly limit?: { readonly size?: number; readonly count?: number }
 	/** Supplies lifetime hooks. Only intake is cancelable. */
 	readonly on?: ComponentHooks<VeneerIntakeEventMap>
@@ -4400,7 +4400,7 @@ export interface VeneerAutocompleteInterface extends VeneerComponentInterface {
 export interface VeneerAutocompleteEventMap {
 	/** Requests suggestions after the host's debounce; the next input or teardown aborts the signal. A hook that returns a promise fails the query when the promise rejects. */
 	readonly query: CustomEvent<VeneerListboxQuery>
-	/** Proposes a commit before any write; prevention keeps the text and the popup. */
+	/** Cancelable. Proposes a commit before any write; prevention keeps the text and the popup. */
 	readonly select: CustomEvent<VeneerListboxSelection>
 	/** Reports the written value after the input and change events and the popup's closing. */
 	readonly change: CustomEvent<VeneerListboxSelection>
@@ -4565,7 +4565,7 @@ export interface VeneerPaletteSelection extends VeneerListboxSelection {
 export interface VeneerPaletteEventMap {
 	/** Requests options for the text of a host that carries `data-vn-filter="none"`, after the host's debounce for typed text and at once for the text a page opens on; the next input, a page change, a close, or teardown aborts the signal. A hook that returns a promise fails the query when the promise rejects. */
 	readonly query: CustomEvent<VeneerListboxQuery>
-	/** Proposes an activation before the modal hides, the option runs in place, or its page opens; prevention keeps the palette as it stands. The detail names the source option, never a recent copy. */
+	/** Cancelable. Proposes an activation before the modal hides, the option runs in place, or its page opens; prevention keeps the palette as it stands. The detail names the source option, never a recent copy. */
 	readonly select: CustomEvent<VeneerPaletteSelection>
 	/** Reports the listbox's state after its expansion, active option, or match count changes. */
 	readonly state: CustomEvent<VeneerListboxState>
@@ -4865,7 +4865,7 @@ export interface VeneerEditorInterface extends VeneerComponentInterface {
  * ```
  */
 export interface VeneerEditorEventMap {
-	/** Proposes a command before any write; prevention keeps the region. Undo and Redo of a key propose none. */
+	/** Cancelable. Proposes a command before any write; prevention keeps the region. Undo and Redo of a key propose none. */
 	readonly command: CustomEvent<{
 		readonly command: VeneerEditorCommand
 		readonly trigger?: HTMLButtonElement
@@ -4996,7 +4996,7 @@ export interface VeneerComboboxRefusal {
 export interface VeneerComboboxEventMap {
 	/** Requests options for the borrowed select; complete through native Option nodes and clear the host's aria-busy. A hook that returns a promise fails the query when the promise rejects. */
 	readonly query: CustomEvent<VeneerListboxQuery>
-	/** Proposes a commit before any write; prevention keeps the text, the select, and the popup. */
+	/** Cancelable. Proposes a commit before any write; prevention keeps the text, the select, and the popup. */
 	readonly select: CustomEvent<VeneerListboxSelection>
 	/** Reports a changed value after the select's input and change events and the popup's closing. */
 	readonly change: CustomEvent<VeneerComboboxChange>

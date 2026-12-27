@@ -19,7 +19,7 @@ export class BootstrapButton implements BootstrapButtonInterface {
 	#element: HTMLElement
 	#context: ComponentContext<BootstrapButtonInterface>
 	#lifetime = new AbortController()
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 
 	/**
 	 * Binds hooks for one registered button lifetime.
@@ -98,7 +98,7 @@ export class BootstrapButton implements BootstrapButtonInterface {
 	dispose(): void {
 		if (this.isDisposed()) return
 		this.#lifetime.abort()
-		this.#unbind()
+		this.#unbind?.()
 		this.#context.release(this)
 	}
 }

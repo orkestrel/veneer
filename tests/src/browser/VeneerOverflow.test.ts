@@ -544,6 +544,35 @@ describe('VeneerOverflow', () => {
 		}
 	})
 
+	it('ends one time when a listener of the closing menu ends it again', () => {
+		const root = render(TABS)
+		const row = requireValue(root.querySelector<HTMLElement>('[role="tablist"]'))
+		const more = requireValue(root.querySelector<HTMLElement>('#overflow-more'))
+		resizeOverflow(row, 250)
+		const scope = createVeneer(document, { plugins: createBootstrapPlugins() })
+		const overflow = createVeneerOverflowPlugin().create(row, new VeneerRegistry(document))
+		const recorder = createRecorder<readonly [boolean]>()
+		more.addEventListener('hide.bs.dropdown', () => {
+			recorder.handler(overflow.destroyed)
+			overflow.destroy()
+		})
+		try {
+			more.click()
+			expect(more.getAttribute('aria-expanded')).toBe('true')
+			overflow.destroy()
+			expect(recorder.calls).toEqual([[true]])
+			expect(readOverflow(row)).toMatchObject({
+				row: ['Parcels', 'Lanes', 'Drivers', 'Claims'],
+				menu: [],
+				open: false,
+			})
+		} finally {
+			overflow.destroy()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	it('closes its open menu when a scope ends with its Dropdown engine, so a scope after it folds the row again', () => {
 		const root = render(BUTTONS.replace('width: 400px', 'width: 200px'))
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))

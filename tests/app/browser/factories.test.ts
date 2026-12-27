@@ -1474,7 +1474,10 @@ describe('page and overview composition', () => {
 			expect(stage.querySelector(`#${target}`)?.classList.contains('collapse')).toBe(true)
 			expect(readName(toggle)).toBe('About')
 			expect(toggle.firstElementChild?.classList.contains('bi-info-circle')).toBe(true)
-			expect(toggle.parentElement?.className).toContain('d-flex flex-wrap column-gap-2')
+			expect(toggle.parentElement?.className).toBe('d-flex align-items-center gap-2')
+			expect(toggle.parentElement?.parentElement?.className).toContain(
+				'd-flex flex-wrap column-gap-2',
+			)
 		}
 	})
 
@@ -1492,7 +1495,9 @@ describe('page and overview composition', () => {
 				host.replaceChildren(stage)
 				const title = requireValue(stage.querySelector('h1')).getBoundingClientRect()
 				const button = requireValue(stage.querySelector('button'))
-				const lead = requireValue(button.parentElement?.querySelector('p')).getBoundingClientRect()
+				const lead = requireValue(
+					button.parentElement?.previousElementSibling,
+				).getBoundingClientRect()
 				const badge = requireValue(button.previousElementSibling).getBoundingClientRect()
 				const about = button.getBoundingClientRect()
 				const gaps = [

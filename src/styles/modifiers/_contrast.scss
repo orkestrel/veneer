@@ -83,8 +83,7 @@
 	}
 
 	// The rest boundary of a text control, a select, and an input group's addon. A flush field draws its
-	// own underline, a field keeps the focus border its `components` paint draws (a Tagger host paints
-	// that border through `:focus-within`), a validated field keeps the validation border, and a
+	// own underline, a field with the focus takes the edge of the rule after this one, a validated field keeps the validation border, and a
 	// disabled field, or a host that holds a disabled input, select, text area, or button, drops the
 	// boundary so that the boundary is what tells it from a field at rest. A select that holds a disabled
 	// option, Bootstrap's placeholder pattern, is not disabled and keeps the boundary, as does a read-only
@@ -100,6 +99,18 @@
 			.was-validated :where(:valid, :invalid)
 		) {
 			border-color: var(--bs-secondary-color);
+		}
+
+		// Bootstrap paints the edge of a field in focus in a pale tint that reads under 3:1 in light, so it
+		// takes the link color, which each mode and pack holds at text contrast. A Tagger host has the
+		// focus through `:focus-within`, and the ring stays the ring of the pack.
+		:is(.form-control, .form-select):focus-within:not(
+				.form-control-flush,
+				.is-valid,
+				.is-invalid,
+				.was-validated :where(:valid, :invalid)
+			) {
+			border-color: var(--bs-link-color);
 		}
 
 		// The neutral button draws a field's edge, so the edge lifts with it. The button changes no edge
@@ -183,8 +194,10 @@
 			color: var(--bs-secondary-color);
 		}
 
-		// The dark menu keeps its own paint, as the paint partial's routing does.
-		.dropdown-menu:not(.dropdown-menu-dark) :is(.dropdown-item.disabled, .dropdown-item:disabled) {
+		// An option of a listbox is disabled by ARIA alone. The dark menu keeps its own paint, as the paint
+		// partial's routing does.
+		.dropdown-menu:not(.dropdown-menu-dark)
+			.dropdown-item:is(.disabled, :disabled, [role='option'][aria-disabled='true']) {
 			color: var(--bs-secondary-color);
 		}
 	}

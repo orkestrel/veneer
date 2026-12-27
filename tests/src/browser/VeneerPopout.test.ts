@@ -7,6 +7,7 @@ import {
 	createVeneerPopout,
 	createVeneerPopoutPlugin,
 } from '@src/browser'
+import { attempt } from '@orkestrel/contract'
 import {
 	createRecorder,
 	createTeardown,
@@ -85,6 +86,14 @@ describe('VeneerPopout', () => {
 		await popout.enter()
 		await popout.exit()
 		expect([popout.active, errors.count]).toStrictEqual([false, 1])
+	})
+
+	it('refuses an option of another name or form with POPOUT_OPTIONS', () => {
+		const host = document.createElement('div')
+		for (const options of [{ on: 'enter' }, { hooks: {} }])
+			expect(
+				attempt(() => Reflect.apply(createVeneerPopout, undefined, [host, options])),
+			).toMatchObject({ success: false, error: { code: 'POPOUT_OPTIONS' } })
 	})
 
 	it('hides its buttons where the page offers no small window, says so when a script asks, and shows them again after its teardown', async () => {

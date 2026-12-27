@@ -45,7 +45,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 	#pressed = false
 	#returning = false
 	#hold: VeneerHoldInterface = new VeneerHold()
-	#unbind: () => void
+	#unbind: (() => void) | undefined
 
 	/**
 	 * Resolves markup options and binds hooks and interaction listeners.
@@ -194,7 +194,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 		this.#pending.clear()
 		if (this.isShown()) this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		this.#hold.release()
-		this.#unbind()
+		this.#unbind?.()
 		this.#context.release(this)
 	}
 

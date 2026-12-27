@@ -1,4 +1,4 @@
-// Traces: src/browser/bootstrap/BootstrapOffcanvas.ts:144-152, src/browser/bootstrap/BootstrapOffcanvas.ts:164-205, src/browser/bootstrap/BootstrapOffcanvas.ts:217-234, src/browser/bootstrap/BootstrapOffcanvas.ts:236-274, src/browser/bootstrap/BootstrapBackdrop.ts:36-89, src/browser/bootstrap/BootstrapTrap.ts:47-78, src/browser/bootstrap/BootstrapDropdown.ts:309-322, src/browser/bootstrap/BootstrapDropdown.ts:338-340
+// Traces: src/browser/bootstrap/BootstrapOffcanvas.ts:144-152, src/browser/bootstrap/BootstrapOffcanvas.ts:164-205, src/browser/bootstrap/BootstrapOffcanvas.ts:217-234, src/browser/bootstrap/BootstrapOffcanvas.ts:236-278, src/browser/bootstrap/BootstrapBackdrop.ts:36-89, src/browser/bootstrap/BootstrapTrap.ts:47-78, src/browser/bootstrap/BootstrapDropdown.ts:309-322, src/browser/bootstrap/BootstrapDropdown.ts:338-340
 // Contract boundary: src/browser/bootstrap/BootstrapOffcanvas.ts:175
 interface OffcanvasState {
 	turn: 0 | 1 | 2 | 3 | 4

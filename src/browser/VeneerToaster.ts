@@ -124,7 +124,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		if (shortcut !== undefined && !/^[\p{L}\p{N}]$/u.test(shortcut))
 			throw new VeneerError('The toast shortcut must be one letter or digit', {
 				code: 'TOASTER_OPTIONS',
-				context: { key: shortcut },
+				context: { shortcut },
 			})
 		this.#element = element
 		this.#context = context

@@ -819,7 +819,7 @@ export const VENEER_PALETTE_DEFAULTS: Required<Pick<VeneerPaletteOptions, 'delay
 })
 
 /** Supplies options for a group of controls whose arrow keys stay at its ends. */
-export const VENEER_ROVE_DEFAULTS: VeneerRoveOptions = Object.freeze({ wrap: false })
+export const VENEER_ROVE_DEFAULTS: Required<VeneerRoveOptions> = Object.freeze({ wrap: false })
 
 /** Maps overflow hooks to their wire events. */
 export const VENEER_OVERFLOW_EVENTS: Readonly<Record<keyof VeneerOverflowEventMap, string>> =
