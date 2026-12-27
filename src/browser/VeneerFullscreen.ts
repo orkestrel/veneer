@@ -1,8 +1,7 @@
 import type { ComponentContext } from './types.js'
 import type { VeneerFullscreenInterface, VeneerFullscreenOptions } from './types.js'
 import { attempt } from '@orkestrel/contract'
-import { CLASS_NAMES } from '@src/core'
-import { bindEventMap, collectCommandButtons, emitEngineEvent } from './helpers.js'
+import { bindEventMap, collectCommandButtons, emitEngineEvent, projectPressed } from './helpers.js'
 import { VENEER_FULLSCREEN_DEFAULTS, VENEER_FULLSCREEN_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
 
@@ -16,7 +15,7 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 	// Retains the last notified state, a fact neither the DOM nor the platform holds, so a change notifies once per transition; active always reads the platform.
 	#observed: boolean
 	#refusals = 0
-	readonly #exits = new Set<Promise<void>>()
+	readonly #moves = new Map<Promise<void>, 'enter' | 'exit'>()
 
 	/**
 	 * Registers a host and listens for its platform transitions.
@@ -41,6 +40,8 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 			element.ownerDocument.addEventListener('fullscreenerror', (event) => this.#error(event), {
 				signal,
 			})
+			// A session that already runs sends no change of its own.
+			if (this.#observed) this.#project(true)
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error
@@ -72,20 +73,7 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 	 */
 	async enter(): Promise<void> {
 		if (this.destroyed || this.active) return
-		if (
-			emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.enter, null, true).defaultPrevented ||
-			this.destroyed
-		)
-			return
-		try {
-			await this.#element.requestFullscreen({ navigationUI: 'hide' })
-			this.#change()
-		} catch (error) {
-			// A refused request queues fullscreenerror after rejecting its promise.
-			this.#refusals += 1
-			if (!this.destroyed)
-				emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error }, false)
-		}
+		await this.#move('enter', () => this.#request())
 	}
 
 	/**
@@ -95,23 +83,7 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 	 */
 	async exit(): Promise<void> {
 		if (this.destroyed || !this.active) return
-		if (
-			this.#exits.size === 0 &&
-			(emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.exit, null, true).defaultPrevented ||
-				this.destroyed)
-		)
-			return
-		if (this.#exits.size > 0) {
-			await Promise.all(this.#exits)
-			return
-		}
-		const exit = this.#leave()
-		this.#exits.add(exit)
-		try {
-			await exit
-		} finally {
-			this.#exits.delete(exit)
-		}
+		await this.#move('exit', () => this.#element.ownerDocument.exitFullscreen())
 	}
 
 	/**
@@ -132,13 +104,40 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		this.#context.release(this)
 	}
 
-	async #leave(): Promise<void> {
+	// Joins a second call for a direction to the move that runs there; the other direction runs beside it.
+	async #move(direction: 'enter' | 'exit', execute: () => Promise<void>): Promise<void> {
+		const pending = [...this.#moves].find(([, entry]) => entry === direction)
+		if (pending !== undefined) {
+			await pending[0]
+			return
+		}
+		// The move stands before its event, so a call from a listener joins it.
+		const { promise, resolve } = Promise.withResolvers<void>()
+		this.#moves.set(promise, direction)
 		try {
-			await this.#element.ownerDocument.exitFullscreen()
+			const name = VENEER_FULLSCREEN_EVENTS[direction]
+			const proposal = emitEngineEvent(this.#element, name, null, true)
+			if (proposal.defaultPrevented || this.destroyed) return
+			await execute()
 			this.#change()
 		} catch (error) {
+			// A refused move leaves before its event, so a listener can ask again.
+			this.#moves.delete(promise)
 			if (!this.destroyed)
 				emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error }, false)
+		} finally {
+			this.#moves.delete(promise)
+			resolve()
+		}
+	}
+
+	async #request(): Promise<void> {
+		try {
+			await this.#element.requestFullscreen({ navigationUI: 'hide' })
+		} catch (error) {
+			// A refused request queues fullscreenerror after rejecting its promise.
+			this.#refusals += 1
+			throw error
 		}
 	}
 
@@ -152,17 +151,13 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		this.#project(this.active)
 	}
 
-	// Writes the active state onto each bound button that can wear `aria-pressed`, with the class that paints it, and holds the authored values for destroy.
 	#project(active: boolean): void {
-		if (this.destroyed) return
-		const paint = CLASS_NAMES.bootstrap.composables.active
-		for (const button of collectCommandButtons(this.#element, '--fullscreen')) {
-			if (this.destroyed) return
-			this.#hold.attributes.acquire(button, 'aria-pressed')
-			this.#hold.classes.acquire(button, paint)
-			button.classList.toggle(paint, active)
-			button.setAttribute('aria-pressed', String(active))
-		}
+		projectPressed(
+			collectCommandButtons(this.#element, '--fullscreen'),
+			this.#hold,
+			() => active,
+			this.#lifetime.signal,
+		)
 	}
 
 	#error(event: Event): void {

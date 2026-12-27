@@ -8,7 +8,14 @@ import type {
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { attempt, isFiniteNumber } from '@orkestrel/contract'
 import { VENEER_TIMER_DEFAULTS, VENEER_TIMER_EVENTS, VENEER_TIMER_UNITS } from './constants.js'
-import { bindEventMap, emitEngineEvent, readTimerMarkup, renderTimerDuration } from './helpers.js'
+import {
+	bindEventMap,
+	emitEngineEvent,
+	readLanguage,
+	readTimerMarkup,
+	renderTimerDuration,
+	writeText,
+} from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'
 
 /** Owns a host's stopwatch, timer, or deadline: its phase, its parts, and what follows at zero. */
@@ -113,7 +120,7 @@ export class VeneerTimer implements VeneerTimerInterface {
 	start(): void {
 		if (this.destroyed || this.#phase === 'running' || this.#options.deadline !== undefined) return
 		this.#rest()
-		this.#run('start')
+		this.#enterRunning('start')
 	}
 
 	/** Holds the reading of a running timer, and writes it. */
@@ -123,7 +130,7 @@ export class VeneerTimer implements VeneerTimerInterface {
 			this.#end()
 			return
 		}
-		this.#stop('paused')
+		this.#leaveRunning('paused')
 		this.#write()
 		emitEngineEvent(this.#element, VENEER_TIMER_EVENTS.pause, null, false)
 	}
@@ -131,7 +138,7 @@ export class VeneerTimer implements VeneerTimerInterface {
 	/** Runs a paused timer on from its reading. */
 	resume(): void {
 		if (this.destroyed || this.#phase !== 'paused') return
-		this.#run('resume')
+		this.#enterRunning('resume')
 	}
 
 	/** Records a lap of a running stopwatch. A timer that counts down records none. */
@@ -154,14 +161,14 @@ export class VeneerTimer implements VeneerTimerInterface {
 	/** Removes the timeout and listeners, restores what follows, and releases registry ownership last. */
 	destroy(): void {
 		if (this.destroyed) return
-		if (this.#phase === 'running') this.#stop('paused')
+		if (this.#phase === 'running') this.#leaveRunning('paused')
 		this.#lifetime.abort()
 		this.#unbind?.()
 		this.#hold.release()
 		this.#context.release(this)
 	}
 
-	#run(event: 'start' | 'resume'): void {
+	#enterRunning(event: 'start' | 'resume'): void {
 		this.#origin = Date.now() - this.#elapsed
 		this.#phase = 'running'
 		this.#left = this.reading
@@ -177,14 +184,14 @@ export class VeneerTimer implements VeneerTimerInterface {
 		this.#laps = []
 	}
 
-	#stop(phase: 'paused' | 'ended'): void {
+	#leaveRunning(phase: 'paused' | 'ended'): void {
 		this.#release()
 		this.#elapsed = Date.now() - this.#origin
 		this.#phase = phase
 	}
 
 	#end(): void {
-		this.#stop('ended')
+		this.#leaveRunning('ended')
 		this.#write()
 		emitEngineEvent(this.#element, VENEER_TIMER_EVENTS.end, null, false)
 	}
@@ -235,12 +242,10 @@ export class VeneerTimer implements VeneerTimerInterface {
 		const counts = this.#length !== undefined
 		// A part of a second is still left, so a timer that counts down rounds up and reaches zero at its end.
 		const shown = counts ? Math.ceil(reading / 1000) * 1000 : reading
-		const language =
-			element.closest('[lang]')?.getAttribute('lang') ||
-			element.ownerDocument.defaultView?.navigator.language
+		const language = readLanguage(element)
 		const digits = counts || this.#phase === 'running' ? 0 : 1
 		for (const part of element.querySelectorAll(`[${names.text}]`))
-			this.#print(part, renderTimerDuration(shown, digits))
+			writeText(part, renderTimerDuration(shown, digits))
 		// The largest unit the host shows takes the whole count, so no hour is lost where minutes come first.
 		const largest = VENEER_TIMER_UNITS.find(
 			({ unit }) => element.querySelector(`[${names.value}="${unit}"]`) !== null,
@@ -249,9 +254,9 @@ export class VeneerTimer implements VeneerTimerInterface {
 			const whole = Math.floor(shown / span)
 			const count = unit === largest?.unit ? whole : whole % size
 			for (const part of element.querySelectorAll(`[${names.value}="${unit}"]`))
-				this.#print(part, String(count).padStart(2, '0'))
+				writeText(part, String(count).padStart(2, '0'))
 			for (const part of element.querySelectorAll(`[${names.word}="${unit}"]`))
-				this.#print(
+				writeText(
 					part,
 					new Intl.NumberFormat(language, { style: 'unit', unit, unitDisplay: 'long' })
 						.formatToParts(count)
@@ -267,10 +272,6 @@ export class VeneerTimer implements VeneerTimerInterface {
 				bar.value = reading
 			}
 		if (next !== undefined) next.hidden = this.#phase !== 'ended'
-	}
-
-	#print(part: Element, text: string): void {
-		if (part.textContent !== text) part.textContent = text
 	}
 
 	#release(): void {

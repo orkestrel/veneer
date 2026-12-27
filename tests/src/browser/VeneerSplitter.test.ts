@@ -7,6 +7,7 @@ import {
 	createPointerEvent,
 	sendProtocol,
 	readProtocolPoint,
+	waitForFrame,
 } from '@orkestrel/test/browser'
 import {
 	createVeneerSplitter,
@@ -845,6 +846,104 @@ describe('Splitter', () => {
 				buttons: 0,
 			})
 			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		}
+	})
+
+	it('keeps a side-by-side gesture while its panes wrap and change the height of the host', async () => {
+		const { host, primary, separator } = renderSplitterFixture()
+		host.style.height = 'auto'
+		primary.textContent = 'The crane lifts the container onto the deck of the ship. '.repeat(12)
+		const ended = createRecorder<readonly [VeneerSplitterEventMap['end']]>()
+		const splitter = createVeneerSplitter(host, { on: { end: ended.handler } })
+		try {
+			const { height } = host.getBoundingClientRect()
+			const point = readProtocolPoint(separator, { x: 12, y: 20 })
+			await pressMouse(point)
+			await waitForCondition('the press starts a gesture', () => splitter.resizing)
+			const destination = { x: point.x - 150, y: point.y }
+			await dragMouse(destination)
+			await waitForCondition('the pane shrinks', () => splitter.size < 30)
+			const { size } = splitter
+			await waitForFrame()
+			await waitForFrame()
+			expect(host.getBoundingClientRect().height).toBeGreaterThan(height + 10)
+			expect([splitter.resizing, splitter.size, ended.count]).toStrictEqual([true, size, 0])
+			await releaseMouse(destination)
+			await waitForCondition('the gesture ends', () => ended.count === 1)
+			expect(ended.calls[0]?.[0].detail).toStrictEqual({ from: 50, to: size, canceled: false })
+		} finally {
+			splitter.destroy()
+			host.remove()
+			await releaseNativeDrag()
+		}
+	})
+
+	it('reads the layout one time for each move of a gesture, and never for another change of the page', async () => {
+		const { host, primary, separator } = renderSplitterFixture()
+		const reads = createRecorder<readonly []>()
+		const moves = createRecorder<readonly [PointerEvent]>()
+		const splitter = createVeneerSplitter(host)
+		Object.defineProperty(host, 'getBoundingClientRect', {
+			configurable: true,
+			value: () => {
+				reads.handler()
+				return HTMLElement.prototype.getBoundingClientRect.call(host)
+			},
+		})
+		try {
+			const point = readProtocolPoint(separator, { x: 12, y: 20 })
+			await pressMouse(point)
+			await waitForCondition('the press starts a gesture', () => splitter.resizing)
+			// The size observer reports its first reading in the frame after the press.
+			await waitForFrame()
+			await waitForFrame()
+			reads.clear()
+			separator.addEventListener('pointermove', moves.handler)
+			await dragMouse({ x: point.x + 40, y: point.y })
+			await waitForCondition('the pane grows', () => splitter.size > 50)
+			await waitForFrame()
+			await waitForFrame()
+			expect(reads.count).toBe(moves.count)
+			primary.append(document.createElement('p'))
+			primary.title = 'Files'
+			await waitForFrame()
+			await waitForFrame()
+			expect([reads.count, splitter.resizing]).toStrictEqual([moves.count, true])
+			separator.remove()
+			await waitForCondition('a removed separator ends the gesture', () => !splitter.resizing)
+			expect(splitter.size).toBe(50)
+		} finally {
+			splitter.destroy()
+			host.remove()
+			await releaseNativeDrag()
+		}
+	})
+
+	it('names whole percentages and keeps the exact size on the host', () => {
+		const { host, separator } = renderSplitterFixture()
+		const splitter = createVeneerSplitter(host, { size: 53.6231884057971, min: 33.4, max: 66.6 })
+		const names = ['aria-valuemin', 'aria-valuenow', 'aria-valuemax', 'aria-valuetext']
+		try {
+			expect(names.map((name) => separator.getAttribute(name))).toStrictEqual([
+				'33',
+				'54',
+				'67',
+				'54%',
+			])
+			expect([splitter.size, host.style.getPropertyValue('--vn-splitter-size')]).toStrictEqual([
+				53.6231884057971,
+				'53.6231884057971',
+			])
+			expect(splitter.resize(33.4)).toBe(true)
+			expect(names.map((name) => separator.getAttribute(name))).toStrictEqual([
+				'33',
+				'33',
+				'67',
+				'33%',
+			])
+		} finally {
+			splitter.destroy()
+			host.remove()
 		}
 	})
 

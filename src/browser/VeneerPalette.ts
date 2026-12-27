@@ -42,6 +42,7 @@ import {
 	resolveDropdownToggle,
 	restoreEngineProperties,
 	hasListboxPopover,
+	writeText,
 } from './helpers.js'
 import { isBrowserElement, isRealmElement, isRealmMouseEvent, isRealmNode } from './validators.js'
 import { BootstrapModal } from './bootstrap/BootstrapModal.js'
@@ -670,7 +671,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		for (const element of this.#anatomy.listbox.querySelectorAll(
 			`[${ATTRIBUTE_NAMES.veneer.palette.query}]`,
 		))
-			if (element.textContent !== text) element.textContent = text
+			writeText(element, text)
 	}
 
 	#arm(option: HTMLElement): void {

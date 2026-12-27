@@ -250,6 +250,33 @@ describe('Resizer', () => {
 		}
 	})
 
+	it('keeps the sideways scroll of a wide table when a separator takes the focus and a press', async () => {
+		const { host, table, cells, separators } = renderResizerFixture()
+		host.style.cssText = 'width:600px;overflow-x:auto;scroll-behavior:smooth'
+		table.style.width = '1200px'
+		requireValue(cells[0]).style.width = '70%'
+		const separator = requireValue(separators[0])
+		const resizer = createVeneerResizer(table)
+		try {
+			host.scrollTo({ left: 600, behavior: 'instant' })
+			expect(host.scrollLeft).toBe(600)
+			separator.focus({ preventScroll: true })
+			expect(host.scrollLeft).toBe(600)
+			await pressMouse(readSeparatorPoint(separator))
+			await waitForCondition('the press starts a gesture', () => resizer.resizing)
+			expect(host.scrollLeft).toBe(600)
+			await releaseMouse(readSeparatorPoint(separator))
+			host.dir = 'rtl'
+			host.scrollTo({ left: -600, behavior: 'instant' })
+			expect(resizer.resize(0, 30)).toBe(true)
+			expect(host.scrollLeft).toBe(-600)
+		} finally {
+			resizer.destroy()
+			host.remove()
+			await releaseNativeDrag()
+		}
+	})
+
 	it('drags a captured pointer without a jump, rolls Escape back to the widths before the gesture, and clears on a double click', async () => {
 		const { host, table, cells, separators } = renderResizerFixture()
 		const started = createRecorder<readonly [VeneerResizerEventMap['start']]>()

@@ -1,7 +1,7 @@
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
-import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import { render, readAccessibilityNode } from '@orkestrel/test/browser'
+import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
+import { render, readAccessibilityNode, waitForFrame } from '@orkestrel/test/browser'
 import * as entry from '@src/browser'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -170,6 +170,119 @@ describe('following log', () => {
 			scope.destroy()
 			expect(button.hidden).toBe(true)
 			expect(host.hasAttribute('data-vn-following')).toBe(false)
+			root.remove()
+		}
+	})
+
+	it('settles a log that shrinks to fit, and one that first overflows, where nothing scrolls', async () => {
+		const root = render(
+			`<style>${styles}</style><div id="fitting-log" data-vn-follow style="height:80px;overflow:auto;overflow-anchor:none"><p style="height:300px">Earlier activity</p><div data-vn-follow-end></div></div><button command="--follow" commandfor="fitting-log">Jump</button>`,
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+		const row = requireValue(host.querySelector('p'))
+		const button = requireValue(root.querySelector('button'))
+		const events = createRecorder<readonly [Event]>()
+		const scrolls = createRecorder<readonly [Event]>()
+		const follow = engines.createVeneerFollow(host, {
+			on: { follow: events.handler, leave: events.handler },
+		})
+		try {
+			await waitForCondition('the log opens at its end', () => follow.following)
+			host.scrollTo({ top: 0, behavior: 'instant' })
+			await waitForCondition('the reader leaves', () => events.count === 1 && !button.hidden)
+			await waitForFrame()
+			host.addEventListener('scrollend', scrolls.handler)
+			row.remove()
+			await waitForCondition(
+				'the cleared log follows',
+				() => follow.following && button.hidden === true,
+			)
+			host.prepend(row)
+			await waitForCondition('the filled log rests above its end', () => !follow.following)
+			expect([host.scrollTop, button.hidden, scrolls.count]).toStrictEqual([0, false, 0])
+			expect(events.calls.map(([{ type }]) => type)).toStrictEqual([
+				'leave.vn.follow',
+				'follow.vn.follow',
+				'leave.vn.follow',
+			])
+		} finally {
+			follow.destroy()
+			root.remove()
+		}
+	})
+
+	it('counts the bottom padding of its host as part of the end, at the start, after a jump, and in a log that shrinks to fit', async () => {
+		const root = render(
+			`<style>${styles}</style><div id="padded-log" data-vn-follow style="box-sizing:border-box;height:80px;overflow:auto;padding-bottom:24px;scroll-behavior:auto"><p style="height:300px;margin:0">Earlier activity</p><div data-vn-follow-end></div></div><button command="--follow" commandfor="padded-log">Jump</button>`,
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+		const row = requireValue(host.querySelector('p'))
+		const button = requireValue(root.querySelector('button'))
+		const events = createRecorder<readonly [Event]>()
+		const scrolls = createRecorder<readonly [Event]>()
+		const follow = engines.createVeneerFollow(host, {
+			on: { follow: events.handler, leave: events.handler },
+		})
+		host.addEventListener('scrollend', scrolls.handler)
+		try {
+			await waitForCondition(
+				'the log opens at its end',
+				() => follow.following && button.hidden === true,
+			)
+			host.scrollTo({ top: 0 })
+			await waitForCondition('the reader leaves', () => !follow.following && scrolls.count === 1)
+			follow.jump()
+			expect([follow.following, button.hidden]).toStrictEqual([true, true])
+			await waitForCondition('the jump settles', () => scrolls.count === 2)
+			host.scrollTo({ top: 0 })
+			await waitForCondition('the reader leaves again', () => !follow.following)
+			// The end of the last entry stands in view, and the padding alone runs out of it.
+			row.style.height = '67px'
+			await waitForCondition('the shorter log follows', () => follow.following)
+			expect(host.scrollHeight - host.clientHeight).toBe(12)
+			row.style.height = '20px'
+			await waitForFrame()
+			await waitForFrame()
+			expect([host.scrollTop, follow.following, button.hidden]).toStrictEqual([0, true, true])
+			expect(events.calls.map(([{ type }]) => type)).toStrictEqual([
+				'leave.vn.follow',
+				'follow.vn.follow',
+				'leave.vn.follow',
+				'follow.vn.follow',
+			])
+		} finally {
+			follow.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps its last reading and stays silent while the log renders no box, and after teardown', async () => {
+		const root = render(
+			`<style>${styles}</style><div data-vn-follow style="height:80px;overflow:auto"><p style="height:300px">Earlier activity</p><div data-vn-follow-end></div></div>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+		const events = createRecorder<readonly [Event]>()
+		const follow = entry.createVeneerFollow(host, {
+			on: { follow: events.handler, leave: events.handler },
+		})
+		try {
+			await waitForCondition('the log opens at its end', () => follow.following)
+			host.scrollTo({ top: 0, behavior: 'instant' })
+			await waitForCondition('the reader leaves', () => events.count === 1)
+			host.style.display = 'none'
+			// The observer reports in the frame of a change, so 100 ms holds any late report.
+			await waitForDelay(100)
+			expect([follow.following, events.count]).toStrictEqual([false, 1])
+			host.style.display = 'block'
+			await waitForDelay(100)
+			follow.destroy()
+			host.querySelector('p')?.remove()
+			await waitForDelay(100)
+			expect(events.count).toBe(1)
+		} finally {
+			follow.destroy()
 			root.remove()
 		}
 	})

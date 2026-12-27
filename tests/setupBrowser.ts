@@ -9773,6 +9773,53 @@ export function renderAlone(markup: string): Readonly<{ root: HTMLElement; view:
 }
 
 /**
+ * Builds an element that runs a callback in the browser's synchronous reaction to a write of one attribute, or to its own removal.
+ * @param name - The tag, whose own behavior the element keeps.
+ * @param attributes - The attributes it starts with, which run no callback.
+ * @param observed - The attribute whose later writes run the callback.
+ * @param execute - The callback.
+ * @returns The detached element.
+ * @example
+ * ```ts
+ * host.prepend(buildReaction('input', { type: 'range' }, 'disabled', () => player.destroy()))
+ * ```
+ */
+export function buildReaction(
+	name: 'a' | 'input' | 'p' | 'span',
+	attributes: Readonly<Record<string, string>>,
+	observed: string,
+	execute: () => unknown,
+): HTMLElement {
+	const is = `vn-reaction-${crypto.randomUUID()}`
+	const Base: new () => HTMLElement = {
+		a: HTMLAnchorElement,
+		input: HTMLInputElement,
+		p: HTMLParagraphElement,
+		span: HTMLSpanElement,
+	}[name]
+	const start = new Set<string>()
+	customElements.define(
+		is,
+		class extends Base {
+			static get observedAttributes(): readonly string[] {
+				return [observed]
+			}
+			attributeChangedCallback(): void {
+				if (start.has('ready')) execute()
+			}
+			disconnectedCallback(): void {
+				execute()
+			}
+		},
+		{ extends: name },
+	)
+	const element = document.createElement(name, { is })
+	for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value)
+	start.add('ready')
+	return element
+}
+
+/**
  * Records what a player does after a case acts on it, when its media has settled.
  * @param player - The player the case acts on, with links that carry `data-name`.
  * @param execute - The press or the call.

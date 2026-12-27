@@ -453,7 +453,7 @@ await new GuideCommand({
 			const source = requireValue(files['src/browser/VeneerCopier.ts'])
 			const row = requireValue(/^\| `result\.vn\.copier` .*$/mu.exec(guide)?.[0])
 			const names = [...source.matchAll(/'(\w+Error)',?\s*\)/gu)].map((match) => match[1])
-			expect(names).toEqual(['NotAllowedError', 'NotSupportedError', 'UnknownError'])
+			expect(names.toSorted()).toEqual(['NotAllowedError', 'NotSupportedError', 'UnknownError'])
 			expect(row).toContain('`NotAllowedError`')
 			expect(row).toContain('`NotSupportedError`')
 			expect(row).toContain('`UnknownError`')

@@ -827,6 +827,11 @@ const SPLITTER_CALLS: Readonly<
 	geometry: ({ element }) => {
 		element.style.width = '640px'
 	},
+	grow: async ({ element }) => {
+		element.style.height = '340px'
+		await waitForFrame()
+		await waitForFrame()
+	},
 	destroy: (splitter) => splitter.destroy(),
 }
 
@@ -2311,6 +2316,7 @@ const PLAYER_TEXTS: Readonly<Record<string, readonly TextTrackMode[]>> = {
 	absent: [],
 	off: ['disabled'],
 	on: ['showing'],
+	second: ['disabled', 'showing'],
 }
 
 // Each small change a key can make, read from half the volume at 10 seconds.
@@ -8115,7 +8121,7 @@ describe('decision matrix parity', () => {
 			from: Object.keys(SPLITTER_STATES),
 			event: [
 				...['resize', 'collapse', 'expand', 'arrow', 'home', 'enter', 'press', 'drag'],
-				...['release', 'escape', 'cancel', 'lost', 'blur', 'disable', 'destroy'],
+				...['release', 'escape', 'cancel', 'lost', 'blur', 'disable', 'grow', 'destroy'],
 			],
 			collapsible: [true, false],
 			origin: ['expanded', 'collapsed'],
@@ -10700,7 +10706,7 @@ describe('decision matrix parity', () => {
 			captions.push({
 				subject,
 				observed: {
-					mode: audio.textTracks[0]?.mode ?? 'absent',
+					mode: [...audio.textTracks].at(-1)?.mode ?? 'absent',
 					button:
 						button.ariaDisabled === 'true' ? 'held' : button.ariaPressed === 'true' ? 'on' : 'off',
 				},

@@ -158,6 +158,7 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `findSibling`                           | function  | `(element: Element \| null, direction: 'nextElementSibling' \| 'previousElementSibling', accepts: (element: Element) => boolean) => Element \| undefined`                                                                                                                                                          | Finds the first sibling accepted by a predicate, starting at the supplied element.                                                                                 |
 | `collectAncestors`                      | function  | `(element: Element \| null, boundary?: Element) => readonly Element[]`                                                                                                                                                                                                                                             | Collects an element and its light-DOM ancestors, stopping before an optional boundary on that chain.                                                               |
 | `collectCommandButtons`                 | function  | `(element: HTMLElement, command: string, documents?: readonly Document[]) => readonly HTMLButtonElement[]`                                                                                                                                                                                                         | Collects the buttons bound to a host by one command that can wear `aria-pressed`.                                                                                  |
+| `projectPressed`                        | function  | `(buttons: readonly HTMLButtonElement[], hold: VeneerHoldInterface, pressed: () => boolean, signal: AbortSignal) => void`                                                                                                                                                                                          | Projects a pressed state onto buttons as `aria-pressed`, with the class that paints it.                                                                            |
 | `focusDropdownItem`                     | function  | `(menu: HTMLElement, target: HTMLElement, forward: boolean) => void`                                                                                                                                                                                                                                               | Focuses the next visible enabled dropdown entry of one menu under Bootstrap's wrapping rules, leaving out the entries of its submenus.                             |
 | `findParentMenu`                        | function  | `(toggle: Element) => HTMLElement \| undefined`                                                                                                                                                                                                                                                                    | Finds the menu that holds a submenu's toggle.                                                                                                                      |
 | `collectSubmenus`                       | function  | `(menu: HTMLElement) => readonly HTMLElement[]`                                                                                                                                                                                                                                                                    | Collects the items of one menu that open a submenu, leaving out the items its submenus hold.                                                                       |
@@ -447,6 +448,9 @@ The stack and announcement contracts are exported from the browser entry.
 | `describeWizardNotice`      | function  | `(notice: VeneerWizardNotice) => string`                                                                                                                                                     | Describes the step a wizard shows, a move it refuses, or a finished marker in English.                                        |
 | `readPlayerMarkup`          | function  | `(element: HTMLElement) => VeneerPlayerOptions`                                                                                                                                              | Reads the player leaves a host declares, for the layer between the plugin option and the instance option.                     |
 | `computeTimeReading`        | function  | `(instant: number, zone?: string) => VeneerTimeReading`                                                                                                                                      | Computes the time of day in a zone and the zone's offset from UTC at an instant.                                              |
+| `computeMonthCount`         | function  | `(earlier: Date, later: Date) => number`                                                                                                                                                     | Computes the whole local months between two dates.                                                                            |
+| `readLanguage`              | function  | `(element: Element) => string`                                                                                                                                                               | Reads the language that governs an element's text.                                                                            |
+| `writeText`                 | function  | `(element: Element, text: string) => void`                                                                                                                                                   | Writes an element's text only where it differs, so an equal text replaces no node.                                            |
 | `renderTimerDuration`       | function  | `(milliseconds: number, digits?: number) => string`                                                                                                                                          | Renders a length of time as hours, minutes, and seconds at a width that holds up to 99 hours.                                 |
 | `readTaggerMarkup`          | function  | `(element: HTMLElement) => VeneerTaggerOptions`                                                                                                                                              | Reads the token field leaves a host declares, for the layer between the plugin option and the instance option.                |
 | `describeToasterCount`      | function  | `(count: number) => string`                                                                                                                                                                  | Describes the waiting toast count in English.                                                                                 |
@@ -476,6 +480,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VENEER_CONFIRM_DURATION`        | const     | `number`                                                                                                                                                                                                                                              | Sets how long an armed button waits for its second press, in milliseconds.                                                                                                            |
 | `VENEER_COPIER_DELAY`            | const     | `200`                                                                                                                                                                                                                                                 | Sets how long a clipboard write runs before its button shows a spinner, in milliseconds.                                                                                              |
 | `VENEER_COPIER_ICONS`            | const     | `Readonly<Record<'copied' \| 'failed', string>>`                                                                                                                                                                                                      | Holds the glyph paths a copy button shows in the place of its icon: a check for `copied` and an x for `failed`, Bootstrap Icons `check-lg` and `x-lg` on a 16 by 16 grid.             |
+| `buildIcon`                      | function  | `(document: Document, path: string, width?: number, height?: number) => SVGSVGElement`                                                                                                                                                                | Builds a decorative SVG that draws one path on a 16 by 16 grid in the current text color.                                                                                             |
 | `buildCopierIcon`                | function  | `(icon: Element, state: 'wait' \| 'copied' \| 'failed') => Element`                                                                                                                                                                                   | Builds the mark that takes the place of a copy button's icon while the button waits or reports.                                                                                       |
 | `VENEER_CONFIRM_ICON`            | const     | `"M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"`          | Draws the armed button's warning glyph, Bootstrap Icons 1.13.2 `exclamation-triangle-fill`, on a 16 by 16 view box.                                                                   |
 | `VeneerConfirmGate`              | interface | `{ hold, rest, timer }`                                                                                                                                                                                                                               | Carries what one armed confirmation button gives back when it disarms.                                                                                                                |
@@ -692,8 +697,8 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VeneerSplitterChange`           | interface | `{ from, to, by }`                                                                                                                                                                                                                                    | Carries one proposed or committed pane percentage transition.                                                                                                                         |
 | `VeneerSplitterEventMap`         | interface | `{ start, resize, change, end }`                                                                                                                                                                                                                      | Maps captured gesture and pane transition notifications.                                                                                                                              |
 | `VeneerSplitterAnatomy`          | interface | `{ primary, separator, secondary }`                                                                                                                                                                                                                   | Carries validated direct paired-pane anatomy.                                                                                                                                         |
-| `VeneerSplitterGeometry`         | interface | `{ start, end, cross, extent, available, sign }`                                                                                                                                                                                                      | Carries physical pane geometry used by one captured gesture.                                                                                                                          |
-| `VeneerSplitterGesture`          | interface | `{ pointer, coordinate, size, expanded, geometry }`                                                                                                                                                                                                   | Carries a captured pointer's starting size and physical geometry.                                                                                                                     |
+| `VeneerSplitterGeometry`         | interface | `{ start, end, available, sign }`                                                                                                                                                                                                                     | Carries physical pane geometry used by one captured gesture.                                                                                                                          |
+| `VeneerSplitterGesture`          | interface | `{ pointer, coordinate, size, expanded, geometry, observers }`                                                                                                                                                                                        | Carries a captured pointer's starting size, physical geometry, and observers.                                                                                                         |
 | `VENEER_SPLITTER_EVENTS`         | const     | `Readonly<Record<keyof VeneerSplitterEventMap, string>>`                                                                                                                                                                                              | Maps pane interaction hooks to their wire events.                                                                                                                                     |
 | `VENEER_SPLITTER_DEFAULTS`       | const     | `Required<Omit<VeneerSplitterOptions, 'on'>>`                                                                                                                                                                                                         | Supplies expanded pane bounds and physical interaction defaults.                                                                                                                      |
 | `createVeneerSplitter`           | function  | `(element: HTMLElement, options?: VeneerSplitterOptions) => VeneerSplitterInterface`                                                                                                                                                                  | Creates or returns the registered paired-pane separator engine.                                                                                                                       |
@@ -3256,7 +3261,9 @@ bounds. Enter toggles collapse when configured. Collapse keeps the separator rea
 focus out of the primary only after proposal acceptance, before hiding it. Expansion restores the
 last committed expanded ratio. The engine projects separator role, tabindex, aria-controls,
 orientation, range, value, and value text, plus pane hidden and inert attributes. Collapsible
-range includes zero, while expanded requests remain bounded by min and max.
+range includes zero, while expanded requests remain bounded by min and max. The range, the value,
+and the value text hold whole percentages, and `size` and the host's property hold the exact one, as the
+`names whole percentages and keeps the exact size on the host` case pins.
 
 A primary-button press on the separator starts a single captured pointer with no initial jump.
 A collapsed pane opens only when the pointer travels toward a larger size, and it opens at the
@@ -3264,7 +3271,10 @@ minimum. Failed capture leaves the engine idle, and a second pointer cannot comp
 and resize events precede writes; noncancelable change follows size and ARIA projection.
 End follows capture and gesture cleanup. Transition records carry from, to, and by, whose value
 is pointer, keyboard, api, or restore. Escape, pointer cancellation, lost capture, blur, a hidden
-document, disconnection, or changed host geometry restores the starting ratio without a veto.
+document, disconnection, a disabled host or separator, or a change of the host's edges or of the pane
+space on the resizing axis restores the starting ratio without a veto. A change across that axis keeps
+the gesture, as when a pane's text wraps and the host grows taller; the
+`keeps a side-by-side gesture while its panes wrap and change the height of the host` case pins it.
 A changed rollback emits change by restore before canceled end. Observers run only during a
 captured gesture and disconnect while idle or destroyed. Teardown emits no late completion.
 
@@ -4139,14 +4149,14 @@ native element. The following player plays two tones.
 `TONE_ONE` and `TONE_TWO` are the addresses of two sound files. The following table lists the parts, and
 each one is optional.
 
-| Attribute                 | Part                                                                                                                                    |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-vn-player-seek`     | A range input that shows and moves the time. The engine writes its `max` in seconds and disables it while the length is unknown.        |
-| `data-vn-player-volume`   | A range input that shows and sets the volume. Raising it ends the mute.                                                                 |
-| `data-vn-player-elapsed`  | The element that takes the present time, such as `1:05`.                                                                                |
-| `data-vn-player-duration` | The element that takes the length, or `-:--` while it is unknown.                                                                       |
-| `data-vn-player-tracks`   | A list of links to sounds or videos. The engine writes `aria-current="true"` on the link whose media the element holds.                 |
-| `data-vn-player-captions` | The element that takes the cues of the present time from the first `captions` or `subtitles` track. Without it, the browser draws them. |
+| Attribute                 | Part                                                                                                                                         |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-player-seek`     | A range input that shows and moves the time. The engine writes its `max` in seconds and disables it while the length is unknown.             |
+| `data-vn-player-volume`   | A range input that shows and sets the volume. Raising it ends the mute.                                                                      |
+| `data-vn-player-elapsed`  | The element that takes the present time, such as `1:05`.                                                                                     |
+| `data-vn-player-duration` | The element that takes the length, or `-:--` while it is unknown.                                                                            |
+| `data-vn-player-tracks`   | A list of links to sounds or videos. The engine writes `aria-current="true"` on the link whose media the element holds.                      |
+| `data-vn-player-captions` | The element that takes the cues of the present time from the `captions` or `subtitles` track that is on. Without it, the browser draws them. |
 
 A host that holds no `audio` or `video` element, or more than one, is refused with `PLAYER_ANATOMY`. Without
 a script the native controls and the links work, so write `controls` on the media element.
@@ -4160,12 +4170,17 @@ The following table lists the options.
 
 A `button` whose `commandfor` names the host sends one of the commands of the following table.
 
-| Command                | Behavior                                                                                                                                           |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--play`               | Plays, or pauses what plays. The engine writes `aria-pressed` on the button.                                                                       |
-| `--mute`               | Takes the sound off, and brings it back at the same volume. The engine writes `aria-pressed`.                                                      |
-| `--captions`           | Turns the first `captions` or `subtitles` track on and off. The engine writes `aria-pressed`, and `aria-disabled="true"` where the media has none. |
-| `--previous`, `--next` | Loads the track beside the current one. The engine writes `aria-disabled="true"` where none stands on that side.                                   |
+| Command                | Behavior                                                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--play`               | Plays, or pauses what plays. The engine writes `aria-pressed` on the button.                                                                                       |
+| `--mute`               | Takes the sound off, and brings it back at the same volume. The engine writes `aria-pressed`.                                                                      |
+| `--captions`           | Turns the `captions` or `subtitles` track that the player holds on and off. The engine writes `aria-pressed`, and `aria-disabled="true"` where the media has none. |
+| `--previous`, `--next` | Loads the track beside the current one. The engine writes `aria-disabled="true"` where none stands on that side.                                                   |
+
+The player holds one `captions` or `subtitles` track. It keeps the held track while that one is on, and
+otherwise takes a track that is on, such as one that the page marks `default`. While every track is off, it
+keeps the one it held last, or takes the first, as the
+`holds the text track that shows, whatever its place, and hears its cues alone` case pins.
 
 The engine writes Bootstrap's `active` beside each `aria-pressed="true"`, so the button wears its pressed paint.
 Keep one name on a button that wears `aria-pressed`, such as Play, because the pressed state says that the
@@ -4236,7 +4251,9 @@ The host dispatches the bubbling events of the following table.
 | `error.vn.popout`  | `error: unknown` | Carries the unchanged rejection, or a `NotSupportedError` in a page without the window. Not cancelable. |
 
 `enter()` requires a press by a person, and no method rejects. A call from a listener of `enter.vn.popout` or
-`exit.vn.popout` joins the move that the event proposes. In headless Chromium 161 on 2026-12-26, a reload of the
+`exit.vn.popout` joins the move that the event proposes. The other direction runs beside it, so an `exit()` from a
+listener of `change.vn.popout` returns the host. A controller that is built while its video stands in the window, such
+as one that replaces the scope's own, writes the pressed state at construction and reports no change. In headless Chromium 161 on 2026-12-26, a reload of the
 page closed the window of a moved element, and the page kept nothing of its state. A player that starts in the small window
 does not pause the `exclusive` players of the page, because its start reaches the document of that window alone;
 pause them from its `play.vn.player` event. The
@@ -4520,8 +4537,15 @@ Keep chronological DOM order.
 
 Place a named `button[command="--follow"][commandfor="LOG_ID"]` outside the host. Jump scrolls to
 the sentinel and focuses the host before the engine hides that button. The surface's smooth scroll
-becomes instant under reduced motion. `following` retains the engine's last settled reading, taken
-on the first animation frame, on `scrollend`, and by `jump()` on a settled scroller; before the first
+becomes instant under reduced motion. A bottom padding of the host is part of the end, so a log is at
+its end when the sentinel stands in view. `following` retains the engine's last settled reading, taken
+on the first animation frame, on `scrollend`, when the end sentinel enters or leaves the view, and by
+`jump()` on a settled scroller. A log that the page clears or that first overflows settles through its
+sentinel, because nothing scrolls there, and a log that renders no box keeps its last reading; the
+`settles a log that shrinks to fit, and one that first overflows, where nothing scrolls` case pins the
+first two, and the
+`counts the bottom padding of its host as part of the end, at the start, after a jump, and in a log that shrinks to fit`
+case pins the padding. Before the first
 frame it reads the authored `data-vn-following` presence. The present-only attribute projects it.
 External marker writes do not change the committed reading or cause a repeated arrival at the next
 settlement. Arrival emits
@@ -4534,8 +4558,7 @@ The `follows appended and streaming content and leaves a reader above the end al
 `jumps instantly with reduced motion and restores borrowed attributes on destroy` cases exercise
 the [follow controller](../tests/src/browser/VeneerFollow.test.ts). The reference fragment is
 `app/browser/sections/log-tail.html`. `app/browser/Reference.ts` composes the plugin and appends
-a finite word-stream sample through Stream. The specimen leaves no padding after
-the end sentinel so Follow reaches the scroll boundary. The Follow host is the only scroller of the
+a finite word-stream sample through Stream. The Follow host is the only scroller of the
 specimen and keeps `overflow-auto svh-25`.
 
 ### Sticky offset
@@ -4689,8 +4712,10 @@ The host receives these notifications.
 
 The `enter()` and `exit()` methods settle after the host's change notification, so a caller that
 awaits them reads the button's `aria-pressed` current, as the `emits its change before enter and exit settle when the platform resolves ahead of fullscreenchange` case proves.
-A second `exit()` joins the exit in flight: it settles with that exit and fires no second
-`exit.vn.fullscreen` event.
+A second `enter()` or `exit()` joins the one in flight: it settles with that one and fires no second
+`enter.vn.fullscreen` or `exit.vn.fullscreen` event. A controller that is built while its host is
+fullscreen, such as one that replaces the scope's own, writes the pressed state at construction and
+reports no change.
 
 No capture shows a host held in fullscreen, so the rendered look of that state is unverified.
 

@@ -22,9 +22,9 @@ What `VeneerPlayer` plays, loads, draws, and reports after each command and key,
 | target    | condition | the element that holds the focus: a link, a button, a range input, or a text field of the host, or the page beside it |
 | key       | condition | Space, K, one of the four arrow keys, or K with Control                                                               |
 | does      | outcome   | toggles play, seeks back or on by 5 seconds, turns the volume up or down by 5%, or nothing                            |
-| text      | condition | the first captions or subtitles track: absent, off, or on                                                             |
+| text      | condition | the captions and subtitles tracks: absent, off, on, or second where the first is off and a later one is on            |
 | part      | condition | whether the host holds the element of `data-vn-player-captions`                                                       |
-| mode      | outcome   | the `mode` of the track, or absent                                                                                    |
+| mode      | outcome   | the `mode` of the last track, or absent                                                                               |
 | button    | outcome   | `aria-pressed` of the captions button as on or off, or held where `aria-disabled` is true                             |
 | exclusive | condition | whether the host carries `data-vn-player-exclusive`                                                                   |
 | starts    | condition | what starts while the player plays: another player of the page, or an audio element of no player                      |
@@ -84,6 +84,8 @@ What `VeneerPlayer` plays, loads, draws, and reports after each command and key,
 | player-35 | absent |      | absent   | held   | No track answers to the button.                                        | holds |       |
 | player-36 | off    |      | disabled | off    | The state of the track is the state of the button.                     | holds |       |
 | player-37 | on     | yes  | hidden   | on     | The browser reads the cues and draws none, and the player writes them. | holds |       |
+| player-45 | second | yes  | hidden   | on     | The track that is on answers to the part, whatever its place.          | holds |       |
+| player-46 | second | no   | showing  | on     | The track that is on answers to the button, whatever its place.        | holds |       |
 | player-38 | on     | no   | showing  | on     | The browser draws the cues where the page has no place for them.       | holds |       |
 
 ## Exclusive

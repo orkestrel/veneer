@@ -1,8 +1,7 @@
 import type { ComponentContext } from './types.js'
 import type { VeneerWakeInterface, VeneerWakeOptions } from './types.js'
 import { attempt } from '@orkestrel/contract'
-import { CLASS_NAMES } from '@src/core'
-import { bindEventMap, collectCommandButtons, emitEngineEvent } from './helpers.js'
+import { bindEventMap, collectCommandButtons, emitEngineEvent, projectPressed } from './helpers.js'
 import { VENEER_WAKE_DEFAULTS, VENEER_WAKE_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
 
@@ -16,7 +15,7 @@ export class VeneerWake implements VeneerWakeInterface {
 	#sentinel: WakeLockSentinel | undefined
 	// Retains the requested lock across a platform release, a fact neither the DOM nor the platform holds; active reads the sentinel.
 	#pressed = false
-	#request: object | undefined
+	readonly #requests = new Set<AbortController>()
 
 	/**
 	 * Registers a host and listens for visible-document recovery.
@@ -79,20 +78,16 @@ export class VeneerWake implements VeneerWakeInterface {
 	 * @returns Completion of the attempt, including prevention or failure.
 	 */
 	async acquire(): Promise<void> {
-		if (this.destroyed || this.active || this.#request !== undefined) return
-		const request = {}
-		this.#request = request
-		if (
-			emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.acquire, null, true).defaultPrevented ||
-			this.destroyed ||
-			this.#request !== request
-		) {
-			if (this.#request === request) this.#request = undefined
-			return
-		}
-		this.#press(true)
-		if (this.destroyed || this.#request !== request) return
+		if (this.destroyed || this.active) return
+		if ([...this.#requests].some(({ signal }) => !signal.aborted)) return
+		const request = new AbortController()
+		const { signal } = request
+		this.#requests.add(request)
 		try {
+			const proposal = emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.acquire, null, true)
+			if (proposal.defaultPrevented || signal.aborted) return
+			this.#press(true)
+			if (signal.aborted) return
 			const realm = this.#element.ownerDocument.defaultView ?? window
 			if (!realm.isSecureContext)
 				throw new realm.DOMException(
@@ -105,11 +100,12 @@ export class VeneerWake implements VeneerWakeInterface {
 					'NotSupportedError',
 				)
 			const sentinel = await realm.navigator.wakeLock.request('screen')
-			if (this.destroyed || this.#request !== request) {
+			if (signal.aborted) {
 				await sentinel.release()
 				return
 			}
-			this.#request = undefined
+			// A settled request leaves before its events, so a listener can ask again.
+			this.#requests.delete(request)
 			this.#sentinel = sentinel
 			sentinel.addEventListener(
 				'release',
@@ -128,12 +124,14 @@ export class VeneerWake implements VeneerWakeInterface {
 			emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.change, { active: this.active }, false)
 			this.#project()
 		} catch (error) {
-			if (this.destroyed || this.#request !== request) return
-			this.#request = undefined
+			if (signal.aborted) return
+			this.#requests.delete(request)
 			this.#press(false)
 			if (this.destroyed) return
 			emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.error, { error }, false)
 			this.#project()
+		} finally {
+			this.#requests.delete(request)
 		}
 	}
 
@@ -150,7 +148,7 @@ export class VeneerWake implements VeneerWakeInterface {
 				this.destroyed)
 		)
 			return
-		this.#request = undefined
+		for (const request of this.#requests) request.abort()
 		this.#press(false)
 		try {
 			await sentinel?.release()
@@ -175,7 +173,7 @@ export class VeneerWake implements VeneerWakeInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		this.#request = undefined
+		for (const request of this.#requests) request.abort()
 		this.#pressed = false
 		const sentinel = this.#sentinel
 		this.#sentinel = undefined
@@ -190,16 +188,12 @@ export class VeneerWake implements VeneerWakeInterface {
 		this.#project()
 	}
 
-	// Writes the retained intent onto each bound button that can wear `aria-pressed`, with the class that paints it, and holds the authored values for destroy.
 	#project(): void {
-		if (this.destroyed) return
-		const paint = CLASS_NAMES.bootstrap.composables.active
-		for (const button of collectCommandButtons(this.#element, '--wake')) {
-			if (this.destroyed) return
-			this.#hold.attributes.acquire(button, 'aria-pressed')
-			this.#hold.classes.acquire(button, paint)
-			button.classList.toggle(paint, this.#pressed)
-			button.setAttribute('aria-pressed', String(this.#pressed))
-		}
+		projectPressed(
+			collectCommandButtons(this.#element, '--wake'),
+			this.#hold,
+			() => this.#pressed,
+			this.#lifetime.signal,
+		)
 	}
 }

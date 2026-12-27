@@ -20,6 +20,8 @@ export class VeneerFollow implements VeneerFollowInterface {
 	#hold: VeneerHoldInterface = new VeneerHold()
 	#unbind: (() => void) | undefined
 	#frame: number | undefined
+	// Hears the end enter or leave the view where nothing scrolls.
+	#observer: IntersectionObserver | undefined
 	// Owns the committed following state projected onto the DOM; external projection writes do not change the committed state.
 	#following: boolean
 
@@ -67,7 +69,10 @@ export class VeneerFollow implements VeneerFollowInterface {
 					signal: this.#lifetime.signal,
 				},
 			)
-			this.#frame = realm.requestAnimationFrame(() => this.#settle(false))
+			this.#frame = realm.requestAnimationFrame(() => {
+				this.#settle(false)
+				this.#watch(realm)
+			})
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error
@@ -87,7 +92,7 @@ export class VeneerFollow implements VeneerFollowInterface {
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
-	/** Reports the committed following state, settled on the first animation frame, on `scrollend`, and by `jump()` on a settled scroller. Before the first frame it reads the authored `data-vn-following` presence; external marker writes do not change the committed state. */
+	/** Reports the committed following state, settled on the first animation frame, on `scrollend`, when the end sentinel enters or leaves the view of a rendered host, and by `jump()` on a settled scroller. Before the first frame it reads the authored `data-vn-following` presence; external marker writes do not change the committed state. */
 	get following(): boolean {
 		return this.#following
 	}
@@ -104,8 +109,7 @@ export class VeneerFollow implements VeneerFollowInterface {
 		this.#end.scrollIntoView(options)
 		this.#element.focus({ preventScroll: true })
 		// An already settled scroller emits no scrollend.
-		if (this.#element.scrollHeight - this.#element.clientHeight - this.#element.scrollTop <= 1)
-			this.#settle(true)
+		if (this.#arrived()) this.#settle(true)
 	}
 
 	/** Releases listeners and restores the host's attributes and every borrowed Jump's hidden state. */
@@ -114,15 +118,37 @@ export class VeneerFollow implements VeneerFollowInterface {
 		this.#lifetime.abort()
 		if (this.#frame !== undefined)
 			(this.#element.ownerDocument.defaultView ?? window).cancelAnimationFrame(this.#frame)
+		this.#observer?.disconnect()
 		this.#unbind?.()
 		this.#hold.release()
 		this.#context.release(this)
 	}
 
+	// Starts after the first reading, which settles in silence. A log that renders no box measures as one at its end.
+	#watch(realm: Window & typeof globalThis): void {
+		if (this.destroyed) return
+		const host = this.#element
+		this.#observer = new realm.IntersectionObserver(
+			() => {
+				if (host.getClientRects().length > 0) this.#settle(true)
+			},
+			{ root: host },
+		)
+		this.#observer.observe(this.#end)
+	}
+
+	// Reads whether the scroll stands at the sentinel, which the host's bottom padding keeps short of the scrolled size.
+	#arrived(): boolean {
+		const host = this.#element
+		const view = host.ownerDocument.defaultView ?? window
+		const padding = Number.parseFloat(view.getComputedStyle(host).paddingBottom) || 0
+		return host.scrollHeight - host.clientHeight - host.scrollTop <= padding + 1
+	}
+
 	#settle(notify: boolean): void {
 		if (this.destroyed) return
 		const host = this.#element
-		const following = host.scrollHeight - host.clientHeight - host.scrollTop <= 1
+		const following = this.#arrived()
 		const changed = following !== this.#following
 		this.#following = following
 		host.toggleAttribute(ATTRIBUTE_NAMES.veneer.follow.following, following)

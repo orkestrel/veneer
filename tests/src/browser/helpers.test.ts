@@ -96,6 +96,10 @@ import {
 	describeCopyResult,
 	buildButtonLabel,
 	buildConfirmIcon,
+	buildIcon,
+	computeMonthCount,
+	readLanguage,
+	writeText,
 	buildCopierIcon,
 	inferCopierPaint,
 	holdWidth,
@@ -627,6 +631,23 @@ describe('touch workaround ownership', () => {
 		} finally {
 			root.remove()
 		}
+	})
+	it('builds an icon of one path at the size it receives, and at 16 by 16 without one', () => {
+		const icons = [
+			buildIcon(document, 'M0 8h16'),
+			buildIcon(document.implementation.createHTMLDocument(), 'M8 0v16', 24, 12.5),
+		]
+		expect(
+			icons.map((icon) => [
+				icon.getAttribute('width'),
+				icon.getAttribute('height'),
+				icon.querySelector('path')?.getAttribute('d'),
+				icon.ownerDocument === document,
+			]),
+		).toStrictEqual([
+			['16', '16', 'M0 8h16', true],
+			['24', '12.5', 'M8 0v16', false],
+		])
 	})
 	it('builds the decorative confirmation glyph', () => {
 		const icon = buildConfirmIcon(document)
@@ -4669,6 +4690,20 @@ describe('file and pane engine leaves', () => {
 		expect(Object.isFrozen(completed.detail)).toBe(true)
 	})
 
+	it('leaves an attribute that holds the projected value unwritten, and still owns it', () => {
+		const host = document.createElement('div')
+		host.title = 'Authored'
+		const writes = new MutationObserver(() => undefined)
+		writes.observe(host, { attributes: true })
+		const first = projectEngineProperty([], host, 'title', 'Held', 'attribute')
+		const second = projectEngineProperty(first, host, 'title', 'Held', 'attribute')
+		expect(writes.takeRecords()).toHaveLength(1)
+		expect(second.map(({ value, original }) => [value, original])).toEqual([['Held', 'Authored']])
+		restoreEngineProperties(second)
+		expect(host.title).toBe('Authored')
+		writes.disconnect()
+	})
+
 	it('moves a projected slot to the end of a fresh frozen list and leaves the list it received', () => {
 		const host = document.createElement('div')
 		host.title = 'Authored'
@@ -5159,6 +5194,39 @@ describe('listbox leaves', () => {
 	] as const)('computes the time of day and the offset in %s at %i', ([zone, instant, fields]) => {
 		const [hour, minute, second, offset] = fields
 		expect(computeTimeReading(instant, zone)).toStrictEqual({ hour, minute, second, offset })
+	})
+
+	it.each([
+		['2026-01-31T12:00', '2026-02-28T12:00', 0],
+		['2026-01-31T12:00', '2026-03-31T00:00', 2],
+		['2026-12-15T12:00', '2027-01-14T23:59', 0],
+		['2026-12-15T12:00', '2027-01-15T00:00', 1],
+		['2024-02-29T12:00', '2027-02-28T12:00', 35],
+		['2026-05-05T12:00', '2026-05-05T12:00', 0],
+	])('counts the whole local months from %s to %s', (earlier, later, count) => {
+		expect(computeMonthCount(new Date(earlier), new Date(later))).toBe(count)
+	})
+
+	it('reads the closest language, and the one of the window where the closest is empty or absent', () => {
+		const root = render('<div lang="nl"><p>Loods</p><p lang=""><b>Loods</b></p></div>')
+		const [first, second] = root.querySelectorAll('p')
+		expect(
+			[first, second?.firstElementChild, document.createElement('p')].map((element) =>
+				readLanguage(requireValue(element)),
+			),
+		).toStrictEqual(['nl', navigator.language, navigator.language])
+		expect(readLanguage(document.implementation.createHTMLDocument().body)).toBe(navigator.language)
+		root.remove()
+	})
+
+	it('writes a text only where it differs, and keeps the node that holds an equal one', () => {
+		const element = document.createElement('span')
+		writeText(element, '0:05')
+		const node = element.firstChild
+		writeText(element, '0:05')
+		expect([element.firstChild === node, element.textContent]).toStrictEqual([true, '0:05'])
+		writeText(element, '')
+		expect(element.childNodes).toHaveLength(0)
 	})
 
 	it("computes the time of day in the reader's zone, and refuses an unknown zone", () => {
@@ -5659,6 +5727,49 @@ describe('immutable DOM walks', () => {
 			expect(browser.collectCommandButtons(host, '--wake', [other, document])).toHaveLength(2)
 			expect(browser.collectCommandButtons(host, '"], [command="--wake')).toEqual([])
 		} finally {
+			root.remove()
+		}
+	})
+	it('`projectPressed` reads the state at each button, holds the authored values, and stops where its signal aborts', () => {
+		const root = render(
+			'<button aria-pressed="mixed">Crane</button><button class="btn">Ramp</button><button>Gate</button>',
+		)
+		const buttons = [...root.querySelectorAll('button')]
+		const authored = root.innerHTML
+		const hold = new browser.VeneerHold()
+		const lifetime = new AbortController()
+		const reads = createRecorder<readonly []>()
+		try {
+			browser.projectPressed(
+				buttons,
+				hold,
+				() => root.children[0]?.ariaPressed !== 'true',
+				lifetime.signal,
+			)
+			expect(buttons.map(({ ariaPressed, className }) => [ariaPressed, className])).toEqual([
+				['true', 'active'],
+				['false', 'btn'],
+				['false', ''],
+			])
+			browser.projectPressed(
+				buttons,
+				hold,
+				() => {
+					reads.handler()
+					if (reads.count === 3) lifetime.abort()
+					return true
+				},
+				lifetime.signal,
+			)
+			expect(buttons.map(({ ariaPressed, className }) => [ariaPressed, className])).toEqual([
+				['true', 'active'],
+				['false', 'btn active'],
+				['false', ''],
+			])
+			hold.release()
+			expect(root.innerHTML).toBe(authored)
+		} finally {
+			hold.release()
 			root.remove()
 		}
 	})

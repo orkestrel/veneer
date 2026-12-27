@@ -364,4 +364,66 @@ describe('VeneerPopout', () => {
 			['enter.vn.popout', 'change.vn.popout'],
 		])
 	})
+
+	it('runs an exit that a change listener asks for, and an entry that an error listener asks for again', async () => {
+		const press = render('<button>Press</button>')
+		teardown.add(() => press.remove())
+		const { root } = renderAlone('<section>Northline Freight</section>')
+		teardown.add(() => root.remove())
+		const changes = createRecorder<readonly [VeneerPopoutEventMap['change']]>()
+		const popout = createVeneerPopout(requireValue(root.querySelector('section')), {
+			on: { change: changes.handler },
+		})
+		teardown.add(() => popout.destroy())
+		popout.element.addEventListener('change.vn.popout', () => void popout.exit(), { once: true })
+		await userEvent.click(requireValue(press.querySelector('button')))
+		await popout.enter()
+		await waitForCondition('the host returns', () => changes.count === 2)
+		expect([popout.active, changes.calls.map(([{ detail }]) => detail.active)]).toStrictEqual([
+			false,
+			[true, false],
+		])
+		const errors = createRecorder<readonly [Event]>()
+		const refused = createVeneerPopout(document.createElement('video'), {
+			on: { error: errors.handler },
+		})
+		teardown.add(() => refused.destroy())
+		refused.element.addEventListener('error.vn.popout', () => void refused.enter(), { once: true })
+		await refused.enter()
+		await waitForCondition('the second entry reports', () => errors.count === 2)
+		expect(refused.active).toBe(false)
+	})
+
+	it('projects a video that already stands in the small window onto its buttons when a replacement controller is built', async () => {
+		const clip = await recordClip()
+		teardown.add(() => URL.revokeObjectURL(clip))
+		const root = render(
+			`<div><video id="floating" muted src="${clip}"></video><button commandfor="floating" command="--popout" aria-pressed="false">Small window</button></div>`,
+		)
+		teardown.add(() => root.remove())
+		const video = requireValue(root.querySelector('video'))
+		const button = requireValue(root.querySelector('button'))
+		const plugin = createVeneerPopoutPlugin()
+		const scope = createVeneer(root, { plugins: [plugin] })
+		teardown.add(() => scope.destroy())
+		await waitForCondition('the clip loads', () => video.readyState > 0)
+		await userEvent.click(button)
+		await waitForCondition('the video moves', () => button.ariaPressed === 'true')
+		const first = new VeneerRegistry(document).component(plugin, video)
+		const changes = createRecorder<readonly [Event]>()
+		const replacement = createVeneerPopout(video, { on: { change: changes.handler } })
+		teardown.add(() => replacement.destroy())
+		expect(replacement).not.toBe(first)
+		expect([
+			replacement.active,
+			button.ariaPressed,
+			button.classList.contains('active'),
+			changes.count,
+		]).toStrictEqual([true, 'true', true, 0])
+		await replacement.exit()
+		expect([button.ariaPressed, button.classList.contains('active')]).toStrictEqual([
+			'false',
+			false,
+		])
+	})
 })

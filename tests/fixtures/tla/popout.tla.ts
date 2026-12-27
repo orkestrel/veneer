@@ -1,8 +1,8 @@
-// Traces: src/browser/VeneerPopout.ts:35-47, src/browser/VeneerPopout.ts:110-113, src/browser/VeneerPopout.ts:120-123, src/browser/VeneerPopout.ts:135-142, src/browser/VeneerPopout.ts:145-160, src/browser/VeneerPopout.ts:162-170, src/browser/VeneerPopout.ts:187-206, src/browser/VeneerPopout.ts:214-256, src/browser/VeneerPopout.ts:259-272, src/browser/VeneerPopout.ts:310-318, src/browser/VeneerPopout.ts:332-342
-// Contract boundary: src/browser/VeneerPopout.ts:200
+// Traces: src/browser/VeneerPopout.ts:40-52, src/browser/VeneerPopout.ts:116-119, src/browser/VeneerPopout.ts:126-129, src/browser/VeneerPopout.ts:141-148, src/browser/VeneerPopout.ts:150-175, src/browser/VeneerPopout.ts:192-211, src/browser/VeneerPopout.ts:219-261, src/browser/VeneerPopout.ts:264-277, src/browser/VeneerPopout.ts:315-323, src/browser/VeneerPopout.ts:337-339
+// Contract boundary: src/browser/VeneerPopout.ts:205
 interface PopoutState {
 	turn: 0 | 1 | 2
-	pending: boolean
+	moves: Record<1 | 2, 'rest' | 'pending' | 'settling'>
 	stay: 0 | 1 | 2
 	open: Record<1 | 2, boolean>
 	notices: Record<1 | 2, boolean>
@@ -12,11 +12,12 @@ interface PopoutState {
 	pressed: boolean
 	destroyed: boolean
 	lostAt: boolean
+	asked: boolean
 }
 
 const state: PopoutState = {
 	turn: 0,
-	pending: false,
+	moves: { 1: 'rest', 2: 'rest' },
 	stay: 0,
 	open: { 1: false, 2: false },
 	notices: { 1: false, 2: false },
@@ -26,6 +27,7 @@ const state: PopoutState = {
 	pressed: false,
 	destroyed: false,
 	lostAt: false,
+	asked: false,
 }
 
 function close(turn: 1 | 2): void {
@@ -46,6 +48,7 @@ function land(): void {
 	state.stay = 0
 	state.home = true
 	state.kept = false
+	state.asked = false
 	close(turn)
 }
 
@@ -54,15 +57,15 @@ function change(): void {
 }
 
 export function enter(turn: 1 | 2): void {
-	if (state.destroyed || !state.home || !state.framed || state.pending) return
-	if (state.turn !== turn - 1) return
+	if (state.destroyed || !state.home || !state.framed || state.turn !== turn - 1) return
+	if (state.moves[1] !== 'rest' || state.moves[2] !== 'rest') return
 	state.turn = turn
-	state.pending = true
+	state.moves[turn] = 'pending'
 }
 
 export function grant(turn: 1 | 2): void {
-	if (!state.pending || state.turn !== turn) return
-	state.pending = false
+	if (state.moves[turn] !== 'pending') return
+	state.moves[turn] = 'settling'
 	if (turn === 2) state.notices[1] = false
 	state.open[turn] = true
 	if (state.destroyed) {
@@ -75,17 +78,23 @@ export function grant(turn: 1 | 2): void {
 	change()
 }
 
+// An entry rests after its change event, whose listeners can ask for an exit.
+export function settle(turn: 1 | 2): void {
+	if (state.moves[turn] === 'settling') state.moves[turn] = 'rest'
+}
+
 export function rerender(): void {
 	if (state.stay === 0) return
 	state.framed = false
 }
 
-export function refuse(): void {
-	state.pending = false
+export function refuse(turn: 1 | 2): void {
+	if (state.moves[turn] === 'pending') state.moves[turn] = 'rest'
 }
 
 export function exit(): void {
-	if (state.destroyed || state.home || state.pending) return
+	if (state.destroyed || state.home) return
+	state.asked = true
 	land()
 	change()
 }
@@ -118,7 +127,16 @@ export function returnsHostAfterWindow(): boolean {
 }
 
 export function closesWindowOnDestroy(): boolean {
-	return !state.destroyed || state.pending || (!state.open[1] && !state.open[2])
+	const pending = state.moves[1] === 'pending' || state.moves[2] === 'pending'
+	return !state.destroyed || pending || (!state.open[1] && !state.open[2])
+}
+
+export function runsOneEntryAtATime(): boolean {
+	return state.moves[1] !== 'pending' || state.moves[2] !== 'pending'
+}
+
+export function runsExitDuringEntry(): boolean {
+	return !state.asked || state.home
 }
 
 export function projectsPlace(): boolean {

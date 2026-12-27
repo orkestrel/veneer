@@ -1260,7 +1260,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const states = ['expanded', 'collapsed', 'grabbed', 'destroyed']
 		const events = [
 			...['resize', 'collapse', 'expand', 'arrow', 'home', 'enter', 'press', 'drag'],
-			...['release', 'escape', 'cancel', 'lost', 'blur', 'disable', 'destroy'],
+			...['release', 'escape', 'cancel', 'lost', 'blur', 'disable', 'grow', 'destroy'],
 		]
 		const axes = { collapsible: [true, false], origin: ['expanded', 'collapsed'] }
 		const chart = {
@@ -3320,7 +3320,10 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			target: ['link', 'button', 'range', 'field', 'page'],
 			key: ['space', 'k', 'left', 'right', 'up', 'down', 'control k'],
 		})
-		const texts = buildMatrixSubjects({ text: ['absent', 'off', 'on'], part: ['yes', 'no'] })
+		const texts = buildMatrixSubjects({
+			text: ['absent', 'off', 'on', 'second'],
+			part: ['yes', 'no'],
+		})
 		const starts = buildMatrixSubjects({ exclusive: ['yes', 'no'], starts: ['player', 'audio'] })
 		const pages = buildMatrixSubjects({
 			host: ['video', 'refused', 'element'],
