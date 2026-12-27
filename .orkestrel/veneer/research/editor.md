@@ -72,7 +72,17 @@ A document of 16,083 characters in 838 elements, 21 runs each, on a shared machi
 | `insertHTML` over one block, with its undo            | 0.60 ms  | 0.90 ms  |
 | `insertHTML` over the whole region                    | 23.20 ms | 35.10 ms |
 
-So the value follows each `input` in the same task, and a command writes the blocks that it changes and no more.
+So a command writes the blocks that it changes and no more.
+
+The first row read a stand-in for the markup law. `renderEditorMarkup` itself, 15 runs each, over a denser document of 16,200 characters in 1,500 elements with nested lists:
+
+| Work                                                        | Median before | Median after |
+| ----------------------------------------------------------- | ------------- | ------------ |
+| `renderEditorMarkup` over the region                        | 71.6 ms       | 5.9 ms       |
+| One letter through `insertText`, with the engine's reading  | 49.8 ms       | 8.5 ms       |
+| One `selectionchange`, with the state of the buttons        | 2.0 ms        | 2.0 ms       |
+
+The difference is one habit: `isRealmElement` and `isBrowserForm` answer false through a caught `TypeError`, and the walk asked them of every text and every element. The walk reads `nodeType` and the native `matches` first. So `value` follows each `input` in the same task.
 
 ## Not read
 

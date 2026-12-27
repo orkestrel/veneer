@@ -106,6 +106,7 @@
 | Take a one-time code                                    | `form-control-code`                                        | class     | `classes.md` § Components                       |
 | Take or show a star rating                              | `form-rating`, `rating`                                    | class     | `classes.md` § Components                       |
 | Pick a color from a set                                 | `form-swatch`                                              | class     | `classes.md` § Components                       |
+| Write a note with lists, links, and bold words          | `createVeneerEditor`                                       | engine    | `engines-forms.md` § VeneerEditor               |
 | Split a form into steps                                 | `createVeneerWizard`                                       | engine    | `engines-forms.md` § VeneerWizard               |
 
 ## Search and selection

@@ -81,6 +81,143 @@ Rules:
 - Set the types, the size, and the count of one pick by § VeneerIntake: its attributes, events, and codes hold on this host, with no plugin of its own.
 - Write the refusals of `refuse.vn.intake` and `error.vn.attach` in the `output`.
 
+## VeneerEditor
+
+| Field     | Value                                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| Take when | The reader writes a note or a reply with headings, lists, links, or bold words                             |
+| Refuse    | A `textarea` of Markdown; `execCommand` in your script; a document with a table, a picture, or a task item |
+| Create    | `createVeneerEditor(host, options)`; `createVeneerEditorPlugin(options)`                                   |
+| Host      | `data-vn-editor` with an `id`, on a `card` around the toolbar and the region                               |
+| Symbols   | `bold`, `list`, `link`                                                                                     |
+
+```html
+<div class="card" id="reply" data-vn-editor data-vn-editor-level="3">
+	<div
+		class="card-header d-flex gap-1 p-1"
+		role="toolbar"
+		aria-label="Reply formats"
+		aria-controls="reply-text"
+		data-vn-rove
+	>
+		<button
+			class="btn btn-body"
+			type="button"
+			command="--link"
+			commandfor="reply"
+			aria-label="Link"
+			data-bs-toggle="popover"
+			data-bs-placement="bottom-start"
+			data-bs-auto-close="outside"
+			data-bs-role="dialog"
+			data-bs-return-focus="true"
+			data-vn-popover="reply-link"
+		>
+			<svg width="1em" height="1em" fill="currentColor" aria-hidden="true">
+				<use href="#link" />
+			</svg>
+		</button>
+		<button
+			class="btn btn-body"
+			type="button"
+			command="--bold"
+			commandfor="reply"
+			aria-label="Bold"
+		>
+			<svg width="1em" height="1em" fill="currentColor" aria-hidden="true">
+				<use href="#bold" />
+			</svg>
+		</button>
+		<button
+			class="btn btn-body"
+			type="button"
+			command="--list"
+			commandfor="reply"
+			aria-label="List"
+		>
+			<svg width="1em" height="1em" fill="currentColor" aria-hidden="true">
+				<use href="#list" />
+			</svg>
+		</button>
+	</div>
+	<div
+		class="form-control prose border-0 rounded-top-0"
+		id="reply-text"
+		contenteditable="true"
+		role="textbox"
+		aria-multiline="true"
+		aria-label="Reply"
+		aria-placeholder="Write the reply"
+		data-vn-editor-region
+	></div>
+	<textarea name="reply" hidden data-vn-editor-control></textarea>
+</div>
+<template data-vn-popover="reply-link">
+	<div class="popover" aria-label="Link">
+		<div class="popover-arrow"></div>
+		<form class="popover-body d-flex gap-1 p-2">
+			<input
+				class="form-control"
+				type="url"
+				required
+				autofocus
+				aria-label="Address"
+				placeholder="https://"
+			/>
+			<button class="btn btn-body" type="submit" command="--link" commandfor="reply">Set</button>
+			<button class="btn btn-body" type="button" command="--unlink" commandfor="reply">
+				Remove
+			</button>
+		</form>
+	</div>
+</template>
+```
+
+| Part                     | On                            | Written by | Meaning                                                               |
+| ------------------------ | ----------------------------- | ---------- | --------------------------------------------------------------------- |
+| `data-vn-editor-region`  | The `contenteditable` element | You        | Holds the document                                                    |
+| `data-vn-editor-control` | A `textarea` with `hidden`    | You        | Carries the markup in a form; leave it out where no form reads it     |
+| `data-vn-editor-empty`   | The region                    | Engine     | Stands while the region has no text, and shows its `aria-placeholder` |
+
+| Option     | Attribute              | Default | Effect                                                             |
+| ---------- | ---------------------- | ------- | ------------------------------------------------------------------ |
+| `level`    | `data-vn-editor-level` | `2`     | The heading that `--heading` writes, `1` to `6`                    |
+| `sanitize` | none                   | none    | A function from the markup of the control to the markup that loads |
+| `on`       | none                   | none    | Listeners `command` and `change`                                   |
+
+| Member                                      | Returns       | Effect                                                              |
+| ------------------------------------------- | ------------- | ------------------------------------------------------------------- |
+| `value`                                     | `string`      | The markup of the document; an empty string without text            |
+| `active`                                    | `ReadonlySet` | The commands whose format holds the selection                       |
+| `apply(command)`                            | `boolean`     | Runs a command; `false` for a refusal                               |
+| `refresh()`                                 | none          | Loads the `value` that your script wrote into the `textarea`        |
+| `region`, `control`                         | `HTMLElement` | The two parts; `control` is absent without a `textarea`             |
+| `command="--bold"`, `--italic`, `--code`    | none          | Marks the selected words                                            |
+| `command="--link"`, `--unlink`              | none          | Links the words to the `url` field of the form, or removes the link |
+| `command="--heading"`, `--quote`, `--fence` | none          | Turns one block, and a second press turns it back                   |
+| `command="--list"`, `--ordered`             | none          | Lists each selected line, and a second press returns the paragraphs |
+| `command="--undo"`, `--redo`                | none          | Takes one step back; takes it again                                 |
+
+| Event               | Cancelable | Detail                 | Fires                                                         |
+| ------------------- | ---------- | ---------------------- | ------------------------------------------------------------- |
+| `command.vn.editor` | Yes        | `{ command, trigger }` | Before a command writes                                       |
+| `change.vn.editor`  | No         | `{ value }`            | After a letter, a paste, a command, an undo, or a `refresh()` |
+
+| Code             | Thrown when                                                |
+| ---------------- | ---------------------------------------------------------- |
+| `EDITOR_ANATOMY` | The host has no region, or its control is not a `textarea` |
+
+After:
+
+- `destroy()`: the `textarea` carries the value, the text stays, and each button has its own classes back.
+
+Rules:
+
+- Pass `createBootstrapPopoverPlugin({ boot: true })` beside the engine, or the Link button opens nothing. Give the popover a `data-bs-container` outside your own form.
+- Write Link early in a toolbar that folds by `data-vn-overflow`: a popover closes with a button that hides.
+- Set an `error` or a count from `change.vn.editor`: the `textarea` takes the value after a command, as the region loses the focus, and as the form submits.
+- Expect the text of a paste without its look. Clean the markup again where your server takes it.
+
 ## VeneerForm
 
 | Field     | Value                                                                                                                         |

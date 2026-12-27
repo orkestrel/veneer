@@ -7,10 +7,10 @@ description: >-
   class, and a Veneer engine; writing an engine's host markup, options,
   commands, events, and teardown; forms, data tables, suggestion fields, command
   palettes, toast stacks, calendars, wizards, trees, splitters, file intake,
-  media players, clipboard copy, fullscreen, and color modes; windows of one
-  height, fixed banners, theme packs, and contrast. The `enterprise-bootstrap`
-  skill owns Bootstrap markup, layout, and design craft; load it beside this
-  skill.
+  rich text editors, media players, clipboard copy, fullscreen, and color modes;
+  windows of one height, fixed banners, theme packs, and contrast. The
+  `enterprise-bootstrap` skill owns Bootstrap markup, layout, and design craft;
+  load it beside this skill.
 ---
 
 # Enterprise Veneer
@@ -23,7 +23,7 @@ description: >-
 | Find the element, class, or engine of a task                     | `references/selection.md`, by a search for the task                   |
 | Bootstrap markup, layout, and design craft                       | `enterprise-bootstrap`                                                |
 | Plugins, options, events, commands, errors, or teardown          | `references/scope.md`                                                 |
-| Form, wizard, password, or file field                            | `references/engines-forms.md`; `references/patterns.md` § Save a form |
+| Form, wizard, password, file field, or document editor           | `references/engines-forms.md`; `references/patterns.md` § Save a form |
 | Suggestions, searched choice, chips, or command palette          | `references/engines-lists.md`                                         |
 | Table, panes, log, time, sound, or video                         | `references/engines-content.md`                                       |
 | Calendar, menu, toasts, tree, reorder, or two-press confirmation | `references/engines-components.md`                                    |

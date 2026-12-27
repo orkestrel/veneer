@@ -3939,7 +3939,9 @@ export function findTreeSlot(input: VeneerTreeSlotInput): VeneerTreeSlot | undef
  * isEditorBlock(document.createElement('li')) // true
  */
 export function isEditorBlock(node: Node): node is Element {
+	// The brand check throws and catches for a text, which costs more than the rest of the walk.
 	return (
+		node.nodeType === node.ELEMENT_NODE &&
 		isRealmElement(node) &&
 		(node.localName === 'li' || VENEER_EDITOR_BLOCKS.includes(node.localName))
 	)
@@ -3962,7 +3964,9 @@ export function wrapEditorNodes(
 	const runs: Node[][] = []
 	for (const node of nodes) {
 		const last = runs.at(-1)
-		if (last === undefined || [node, ...last].some(isEditorBlock)) runs.push([node])
+		const [lead] = last ?? []
+		if (last === undefined || lead === undefined || [node, lead].some(isEditorBlock))
+			runs.push([node])
 		else last.push(node)
 	}
 	return runs.flatMap((run) => {
@@ -4099,7 +4103,7 @@ export function markEditorNodes(
 		? nodes
 		: wrapEditorNodes(nodes, tag, page)
 	for (const mark of marked) {
-		if (!isRealmElement(mark) || mark.localName !== tag) continue
+		if (mark.nodeName.toLowerCase() !== tag || !isRealmElement(mark)) continue
 		if (tag === 'a') mark.setAttribute('href', href)
 		if (tag === 'code') mark.replaceChildren(mark.textContent ?? '')
 		for (const inner of mark.querySelectorAll(tag)) inner.replaceWith(...inner.childNodes)
@@ -4119,8 +4123,8 @@ export function collectEditorNodes(parent: Node, page: Document): readonly Node[
 	return [...parent.childNodes].flatMap((child): readonly Node[] => {
 		if (child.nodeType === child.TEXT_NODE) return [page.createTextNode(child.nodeValue ?? '')]
 		if (!isRealmElement(child)) return []
-		// A field named `childNodes` hides that property of its form, and a range reads past it.
-		if (isBrowserForm(child)) {
+		// A field named `childNodes` or `matches` hides that member of its form, which a range and the prototype read past.
+		if (Reflect.apply(Element.prototype.matches, child, ['form']) && isBrowserForm(child)) {
 			const range = child.ownerDocument.createRange()
 			range.selectNodeContents(child)
 			return wrapEditorNodes(collectEditorNodes(range.cloneContents(), page), 'p', page)
