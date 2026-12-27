@@ -858,7 +858,7 @@ export function createVeneerPlayer(
 /**
  * Creates or returns the registered editor for a host.
  * @param element - Host that holds the `data-vn-editor-region` part and can hold a `textarea` with `data-vn-editor-control`.
- * @param options - Heading level, transform of a control's markup, and initial hooks, applied when configuring the lifetime.
+ * @param options - Heading level, transform of the markup the editor reads, and initial hooks, applied when configuring the lifetime.
  * @returns The host's live editor.
  * @throws Thrown for a host without a region, or with a control that is no `textarea`: VeneerError with code EDITOR_ANATOMY.
  * @throws Thrown for a level outside 1 to 6, a transform that is no function, or hooks that are no record: VeneerError with code EDITOR_OPTIONS.

@@ -2232,6 +2232,25 @@ describe('VeneerEditor', () => {
 		}
 	})
 
+	it('passes the markup a region starts with through the transform of the page, with no control and beside an empty one', () => {
+		const root = document.body.appendChild(document.createElement('main'))
+		const starts = ['', '<textarea data-vn-editor-control></textarea>'].map((control) => {
+			const host = root.appendChild(document.createElement('div'))
+			host.innerHTML = `<div contenteditable="true" data-vn-editor-region><p>Seal</p></div>${control}`
+			const editor = createVeneerEditor(host, {
+				sanitize: (html) => html.replace('Seal', 'Moor'),
+			})
+			const read = [editor.value, editor.region.innerHTML, editor.control?.value]
+			editor.destroy()
+			return read
+		})
+		root.remove()
+		expect(starts).toStrictEqual([
+			['<p>Moor</p>', '<p>Moor</p>', undefined],
+			['<p>Moor</p>', '<p>Moor</p>', '<p>Moor</p>'],
+		])
+	})
+
 	it.each([
 		['a level outside of 1 to 6', { level: 7 }],
 		['a transform that is no function', { sanitize: 'strip' }],

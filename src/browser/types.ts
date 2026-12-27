@@ -4831,7 +4831,7 @@ export interface VeneerEditorFacts {
  * Describes a region that a person edits as a formatted document, and the buttons and the control that belong to it.
  *
  * @remarks
- * The region is a native `contenteditable` element, so typing, composition, spelling, and undo stay the browser's. A `button` whose `commandfor` names the host answers each command, and one Undo returns the markup before it. The engine projects `aria-pressed`, `aria-disabled`, and the classes `active` and `disabled` onto those buttons, and `data-vn-editor-empty` onto a region without text.
+ * The region is a native `contenteditable` element, so typing, composition, spelling, and undo stay the browser's. A `button` whose `commandfor` names the host answers each command, and one Undo returns the markup before it. The engine projects `aria-pressed`, `aria-disabled`, and the classes `active` and `disabled` onto those buttons, `data-vn-editor-empty` onto a region without text, `aria-required`, `aria-invalid`, and `is-invalid` onto a region as its control says, and `aria-invalid` and `is-invalid` onto the field of a prompt whose address it refuses.
  *
  * @example
  * ```ts
@@ -4876,12 +4876,12 @@ export interface VeneerEditorEventMap {
 		readonly command: VeneerEditorCommand
 		readonly trigger?: HTMLButtonElement
 	}>
-	/** Not cancelable. Carries the value after a person, a command, an undo, or a refresh changed it. */
+	/** Not cancelable. Carries the value after a person, a command, an undo, a redo, a refresh, or a reset of the form changed it. */
 	readonly change: CustomEvent<{ readonly value: string }>
 }
 
 /**
- * Configures the heading level, the cleaning of a control's markup, and the initial hooks of an editor.
+ * Configures the heading level, the transform of the markup an editor reads, and its initial hooks.
  *
  * @example
  * ```ts
@@ -4891,7 +4891,7 @@ export interface VeneerEditorEventMap {
 export interface VeneerEditorOptions {
 	/** Names the level that `--heading` writes. Booted by a plugin: default 2, the plugin option, then the host's `data-vn-editor-level`. A factory call that passes options: default 2, that attribute, then this option. */
 	readonly level?: 1 | 2 | 3 | 4 | 5 | 6
-	/** Transforms the markup of the control and of a paste before the markup law reads it. Default: none. */
+	/** Transforms the markup of the control, of the region at the start, and of a paste before the markup law reads it. Default: none. */
 	readonly sanitize?: (html: string) => string
 	/** Supplies hooks for this component lifetime. Only command is cancelable. Default: none. */
 	readonly on?: ComponentHooks<VeneerEditorEventMap>

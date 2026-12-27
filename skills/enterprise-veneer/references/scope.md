@@ -127,7 +127,7 @@ Key a hook of a Bootstrap replacement by Bootstrap's own word, as the following 
 | `--reveal`                                                             | The `data-vn-password` host                            | A live `VeneerPassword`                                                           |
 | `--bold`, `--italic`, `--code`, `--link`, `--unlink`                   | The `data-vn-editor` host                              | A live `VeneerEditor`                                                             |
 | `--heading`, `--quote`, `--fence`, `--list`, `--ordered`               | The `data-vn-editor` host                              | A live `VeneerEditor`                                                             |
-| `--undo`, `--redo`                                                     | The `data-vn-editor` host                              | A live `VeneerEditor`                                                             |
+| `--task`, `--check`, `--undo`, `--redo`                                | The `data-vn-editor` host                              | A live `VeneerEditor`                                                             |
 
 ## Catch errors
 

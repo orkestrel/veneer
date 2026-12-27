@@ -790,6 +790,8 @@ await new GuideCommand({
 		it('resolves every attribute, token, class, event, code, and export the skill names in its registry, beside a planted name of each kind', async () => {
 			const form = await import('@orkestrel/form')
 			const table = await import('@orkestrel/table')
+			const html = await import('@orkestrel/html')
+			const markdown = await import('@orkestrel/markdown')
 			const {
 				'node_modules/bootstrap/dist/css/bootstrap.css': sheet = '',
 				'node_modules/bootstrap/dist/js/bootstrap.js': script = '',
@@ -835,6 +837,8 @@ await new GuideCommand({
 						.map(({ name }) => name),
 					...Object.keys(form),
 					...Object.keys(table),
+					...Object.keys(html),
+					...Object.keys(markdown),
 				]),
 			}
 			const planted = [

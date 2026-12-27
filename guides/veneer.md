@@ -792,7 +792,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `createVeneerOverflowPlugin`     | function  | `(options?: VeneerOverflowOptions) => PluginInterface<VeneerOverflowInterface>`                                                                                                                                                                                               | Creates the overflow plugin without registering components or listeners.                                                                                                     |
 | `VeneerEditor`                   | class     | `new (element: HTMLElement, context: ComponentContext<VeneerEditorInterface>, options?: VeneerEditorOptions) => VeneerEditorInterface`                                                                                                                                        | Edits a region as a formatted document through the editing commands of the browser, whose undo history it keeps whole.                                                       |
 | `VeneerEditorInterface`          | interface | `{ region, control, value, formats, apply(), refresh() }`                                                                                                                                                                                                                     | Describes a region that a person edits as a formatted document, and the buttons and the control that belong to it.                                                           |
-| `VeneerEditorOptions`            | interface | `{ level?, sanitize?, on? }`                                                                                                                                                                                                                                                  | Configures the heading level, the cleaning of a control's markup, and the initial hooks of an editor.                                                                        |
+| `VeneerEditorOptions`            | interface | `{ level?, sanitize?, on? }`                                                                                                                                                                                                                                                  | Configures the heading level, the transform of the markup an editor reads, and its initial hooks.                                                                            |
 | `VeneerEditorEventMap`           | interface | `{ command, change }`                                                                                                                                                                                                                                                         | Maps editor notifications to their payloads.                                                                                                                                 |
 | `VeneerEditorCommand`            | type      | `'--bold' \| '--italic' \| '--code' \| '--link' \| '--unlink' \| '--heading' \| '--quote' \| '--fence' \| '--list' \| '--ordered' \| '--task' \| '--check' \| '--undo' \| '--redo'`                                                                                           | Names a command of an editor, as the `command` attribute of its button writes it.                                                                                            |
 | `VeneerEditorLine`               | interface | `{ tag, depth, html, selected, start?, checked? }`                                                                                                                                                                                                                            | Describes one paragraph, heading, or list item of an editor, apart from the lists inside it.                                                                                 |
@@ -6860,8 +6860,10 @@ go. The following markup edits a note inside a form:
 </div>
 ```
 
-The host takes the following parts and attributes, and a host without a region, or with a control that is
-no `textarea`, is refused with `EDITOR_ANATOMY`:
+The engine refuses a host without a region, or with a control that is no `textarea`, with
+`EDITOR_ANATOMY`. It refuses a `level` outside `1` to `6`, a `sanitize` that is no function, an `on` that
+is no record of hooks, and a key that `VeneerEditorOptions` lacks with `EDITOR_OPTIONS`, and leaves the
+host as it stands. A `data-vn-editor-level` with another value than `1` to `6` reads as the default. The host takes the following parts and attributes:
 
 | Attribute                | On                            | Written by | Meaning                                                                 |
 | ------------------------ | ----------------------------- | ---------- | ----------------------------------------------------------------------- |
@@ -6893,9 +6895,23 @@ table lists the commands, the shortcut of each, and the selection that rests its
 
 The `Command` key takes the place of `Ctrl` on macOS. A button that rests keeps its place in the Tab order: it wears
 `aria-disabled="true"` and the class `disabled`, and a press on it does nothing. A button of a format
-wears `aria-pressed`, with the class `active` while the format holds the whole selection. A press on a
-button in a `role="toolbar"` leaves the focus and the selection in the region. Where one end of the
-selection stands outside the region, every button rests, and a command and a paste change nothing.
+wears `aria-pressed`, with the class `active` while the format holds the whole selection. The `--list`
+and `--ordered` buttons name the kind of list, and the `--task` button says that each selected item has a
+box, so the `--list` and the `--task` button both show pressed on a bulleted task. A press on a button of
+the host in a `role="toolbar"` leaves the focus and the selection in the region. The engine holds the
+focus for the buttons of its own host alone: in a toolbar that also serves another host, a press on a
+button whose `commandfor` names that host takes the focus. Where one end of the selection stands outside
+the region, every button rests, and a command and a paste change nothing.
+
+A task is a list item whose line opens with a box. Two keys of a task run a command, and one Undo returns
+the markup before each. Enter in a task without words runs the command of its list, `--list` or
+`--ordered`, and the item returns to a paragraph without its box. Backspace in front of the first word of
+a task, or in a task without words, runs `--task`, and the box leaves while the item stays. Enter at any
+other place of a task stays the browser's, and the engine gives the item after the caret an open box;
+with the caret in front of the first word, an empty open task stands in front, and the check stays with
+the words. A press on a box runs `--check` on its item and sets the caret behind the words of that item.
+A press on the words sets the caret alone, and a press on a box of a region that takes no edit changes
+nothing.
 
 A page has one undo history for all of its fields. Undo and Redo therefore rest while the last change of
 the page stands in another field or in another editor, and they return at the next change in the region
@@ -6909,25 +6925,41 @@ alone.
 
 ```text
 <button type="button" class="btn btn-body" aria-label="Link" command="--link" commandfor="note-editor"
-	data-bs-toggle="popover" data-bs-placement="bottom-start" data-bs-auto-close="outside"
-	data-bs-role="dialog" data-bs-return-focus="true" data-vn-popover="note-link">Link</button>
+	data-bs-toggle="popover" data-bs-placement="bottom" data-bs-fallback-placements='["top"]'
+	data-bs-auto-close="outside" data-bs-role="dialog" data-bs-return-focus="true"
+	data-vn-popover="note-link">Link</button>
 <template data-vn-popover="note-link">
 	<div class="popover" aria-label="Link">
 		<div class="popover-arrow"></div>
-		<form class="popover-body d-flex gap-1 p-2">
-			<input class="form-control" type="url" required autofocus aria-label="Address">
-			<button type="submit" class="btn btn-body" command="--link" commandfor="note-editor">Set</button>
-			<button type="button" class="btn btn-body" command="--unlink" commandfor="note-editor">Remove</button>
+		<form class="popover-body p-2" novalidate>
+			<div class="input-group has-validation">
+				<input class="form-control" type="url" autocomplete="off" autofocus aria-label="Address"
+					aria-describedby="note-link-refusal">
+				<button type="submit" class="btn btn-body" command="--link" commandfor="note-editor">Set</button>
+				<button type="button" class="btn btn-body" command="--unlink" commandfor="note-editor">Remove</button>
+				<div id="note-link-refusal" class="invalid-feedback">Enter an address, such as /plan.</div>
+			</div>
 		</form>
 	</div>
 </template>
 ```
 
 The engine fills the field with the address of the link around the selection, holds the selection that the
-field takes away, runs the command as the form submits, and closes the popover. A `--link` button with a
+field takes away, runs the command as the form submits, and closes the popover. While the prompt is open,
+the field holds the focus and the browser paints no selection in the region. The engine therefore
+registers the text that the address takes, the selection or the whole link that holds it, under
+`HIGHLIGHT_NAMES.selection`, the `vn-selection` highlight of the CSS Custom Highlight API, and the sheet
+paints it in the selection colors of the system. Every editor of a page shares that one registration, and
+each removes its own range alone. A `--link` button with a
 `value` takes that address and needs no form. A link takes an address with the scheme `http:`, `https:`,
 `mailto:`, or `tel:`, and an address without a scheme, such as `/plan` or `#berth`; every other address
-changes nothing, and the markup law takes its link off a text that you load. A popover closes with a
+changes nothing, and the markup law takes its link off a text that you load. The form carries
+`novalidate`, because the browser's own check of a `url` field refuses an address without a scheme and
+holds the submit back before the engine hears it. For an address that it refuses, the engine writes
+`aria-invalid="true"` and `is-invalid` on the field until the next letter there, which shows the
+`invalid-feedback` that follows the field in its `input-group has-validation`. An address that a button
+carries in its `value` marks no field. The `data-bs-fallback-placements` attribute names the one other
+side that the prompt can take, so it stands under the row or over it. A popover closes with a
 button that hides, so where the toolbar folds by `data-vn-overflow`, write Link early in the row. Where
 the editor stands in your own form, give the popover a `data-bs-container` outside it, because a form
 cannot hold a form.
@@ -6935,16 +6967,79 @@ cannot hold a form.
 The `value` property returns the markup under one law. The blocks are `p`, `h1` to `h6`, `ul`, `ol`,
 `blockquote`, and `pre`; the marks are `strong`, `em`, `code`, and `a` with its `href`; and `br` parts a
 line. Every other element leaves and its text stays, a table gives a paragraph for each cell, and a
-script, a picture, and a style leave with their content. A paste brings its text and no markup. An
-image, a table, and a task item thus leave a document that you load, so keep a document with one of them
-out of the editor. The law holds no locked part: an element with `contenteditable="false"` loses its lock
-and keeps its text.
+script, a picture, and a style leave with their content. The law holds no locked part: an element with
+`contenteditable="false"` loses its lock and keeps its text. The engine writes the lawful value into the
+control as it boots, so a control that loads a table or an image holds no table and no image after that.
+
+Three parts of a document keep more than their element:
+
+- An ordered list keeps its `start`, a whole number of up to 9 digits other than `1`. A `ul` keeps none.
+- A code block keeps the first `language-` class of the `code` in its `pre`, and the `data-meta` beside
+  that class. A `data-meta` without a language leaves, and so does a class on the `pre` or on `code` in a
+  line.
+- A task item keeps one `<input type="checkbox" disabled>` in front of its words, with `checked` on a
+  checked task. A task without words, a box outside a list item, and a radio lose the box.
+
+Markdown writes each of the three, and `@orkestrel/markdown` 0.0.46 writes and reads each: `htmlToMarkdown`
+and `renderMarkdown` write `3.` in front of the first item, the language and the `data-meta` behind the
+opening of a fence, and `- [x]` in front of a task, and `renderMarkdownHTML` returns markup that the law
+reads as the same value. A document therefore survives both ways.
+
+A paste brings the words of the clipboard's page with their marks, and no style. The engine first repairs
+what a page writes as a style or a role: an element that is bold or italic by its own `style` takes a
+mark, except a heading for its weight; a `b` or an `i` that its `style` returns to normal leaves, and its
+words stay; a list item with the `checkbox` role takes a box; and a line break between two blocks and a
+paragraph without words leave. The page then passes through `sanitize`, and the law reads the result. A
+pasted task, `start`, and language therefore stay, a table arrives as a paragraph for each cell, a handler
+and a script address leave and their words stay, and a script, a picture, and a `style` element leave
+whole.
+
+The page and the place rule where the words land:
+
+- A page of one paragraph or heading gives its words and marks to the line of the selection.
+- A page of several blocks parts a paragraph or a heading of the region around the blocks, and takes the
+  place of the document where the selection holds every word.
+- In a list item, in a quote, and across a paragraph and a list, a page of several blocks arrives as its
+  plain text, each line as a person types it.
+- In a fence, and with an end of the selection in `code`, every paste arrives as plain text.
+- A clipboard without text, such as a picture alone, changes nothing, and neither does a paste during a
+  composition.
+
+One Undo returns the markup before a paste.
+
+Pass `sanitize` to transform markup before the law reads it. The engine calls it with the text of the
+control at the start and at each `refresh`, with the markup of the region at the start where the control is
+empty or absent, and with the repaired page of each paste that lands as markup. The repair of a paste runs first, because a sanitizer removes the `style` that the repair
+reads. The Reference page of this repository passes the sanitizer of `@orkestrel/html` with the elements
+and the attributes of Markdown:
+
+```ts
+import { createHTML, renderHTML } from '@orkestrel/html'
+import { MARKDOWN_ATTRIBUTES, MARKDOWN_ELEMENTS } from '@orkestrel/markdown'
+import { createVeneerEditorPlugin } from '@orkestrel/veneer/browser'
+
+const plugin = createVeneerEditorPlugin({
+	sanitize: (html) =>
+		renderHTML(
+			createHTML(html).sanitize({
+				elements: MARKDOWN_ELEMENTS,
+				attributes: MARKDOWN_ATTRIBUTES,
+			}).document,
+		),
+})
+```
+
+That sanitizer removes an element that it refuses with its words, where the law alone keeps the words: a
+pasted `<b>one</b><button>Open</button>` arrives as `<strong>one</strong>`.
 
 A `textarea` part makes the editor a form control. The engine reads its text at the start, and writes the
 value into it at each letter, paste, command, undo, and redo, with an `input` event each time, so
-`required`, a `FormData`, and a listener of the control read the words that stand in the region. Pass
-`sanitize` to transform the markup of the control before the law reads it, and call `refresh()` after your
-script writes the control. A reset of the form runs `refresh` by itself.
+`required`, a `FormData`, and a listener of the control read the words that stand in the region. Call
+`refresh()` after your script writes the control. A reset of the form needs no call: the browser resets
+the control after the `reset` event, and the engine writes the region one task after that event. A script
+that calls `form.reset()` therefore reads the reset text in the control and in a `FormData` directly, and
+in the region, in `value`, and in `change.vn.editor` one task later. A `reset` listener that prevents the
+event keeps the region and the control.
 
 The region follows the state of its control, and a disabled `fieldset` around the control counts as
 `disabled`:
@@ -6958,12 +7053,48 @@ Every button rests in both states, and every command and paste is refused. The e
 attributes of the region as the state leaves. Set `contenteditable="false"` on the region to lock an
 editor without a control.
 
+The region also says what its control says of a check, because the browser shows no message beside a
+hidden control:
+
+| Control                           | Region                                                             |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `required`                        | `aria-required="true"`                                             |
+| Fails a check of its form         | `aria-invalid="true"` and `is-invalid`, until the control is valid |
+| `aria-invalid` that a page writes | The same `aria-invalid`                                            |
+| `is-invalid` that a page writes   | `is-invalid`                                                       |
+
+A check is a submit, `reportValidity()`, or `checkValidity()`: each fires `invalid` on a control that
+fails. The engine prevents that event and marks the region. Where the control is the first invalid control
+of its form, the engine moves the focus to the region one task later; where an earlier control fails, the
+focus stays with that control. A reset of the form ends the mark of a failed check. To show a message,
+write an `invalid-feedback` element after the region in the host, and name it in the `aria-describedby` of
+the region: the sheet shows it while the region wears `is-invalid`. The following markup refuses an empty
+note:
+
+```text
+<form>
+	<div data-vn-editor>
+		<p class="form-label" id="gate-label">Gate note (required)</p>
+		<div class="form-control prose" contenteditable="true" role="textbox" aria-multiline="true"
+			aria-labelledby="gate-label" aria-describedby="gate-refusal" data-vn-editor-region></div>
+		<textarea name="note" hidden required data-vn-editor-control></textarea>
+		<div class="invalid-feedback" id="gate-refusal">Write a note before you save it.</div>
+	</div>
+	<button type="submit" class="btn btn-primary">Save</button>
+</form>
+```
+
 The engine reports two events on the host:
 
 | Event               | Cancelable | Detail                 | Fires                                                                               |
 | ------------------- | ---------- | ---------------------- | ----------------------------------------------------------------------------------- |
 | `command.vn.editor` | Yes        | `{ command, trigger }` | Before a command writes; a key that undoes or redoes proposes none                  |
 | `change.vn.editor`  | No         | `{ value }`            | After a letter, a paste, a command, an undo, a redo, or `refresh` changed the value |
+
+Except for `Ctrl+K`, `Ctrl+Z`, and `Ctrl+Shift+Z`, each shortcut fires `command.vn.editor` with its command
+and no `trigger`, and so do a press on a box and the two keys of a task, so one listener can prevent a
+command however a person asks for it. `Ctrl+K` presses the Link button, and the event that follows carries
+the button that ran the command.
 
 `destroy` returns each button and each attribute, and leaves the region and the control as the person left
 them. The decisions stand in `tests/fixtures/matrices/editor.md`, and the model in
@@ -6973,8 +7104,20 @@ them. The decisions stand in `tests/fixtures/matrices/editor.md`, and the model 
 `opens the prompt of its Link button with the address of the link, links the selection the field took away, and closes it`,
 `rests Undo and Redo while the last step of the page stands in another editor or field, as editor.md rules`,
 `locks the region with its control and with a disabled fieldset around it, and opens it again, as editor.md rules`,
+`writes the control at each letter and command with one input event, and takes a run of letters back with one Undo`,
+`gives the item after a split task item an open box, returns a task item without words to a paragraph at Enter, and takes the box off at Backspace before the first word, as editor.md rules`,
+`checks the item of a pressed box in one step, and leaves a locked region as it stands, as editor.md rules`,
+`keeps the start of an ordered list and the language and meta of a fence under the markup law, as editor.md rules`,
+`writes %s in one step at a paste, and one Undo returns the markup before, as editor.md rules`,
+`keeps %s of a pasted page, as editor.md rules`,
+`passes a pasted page through the transform of the page before the markup law`,
+`says required and invalid on the region as its control does, and takes the focus as the first invalid control of its form, as editor.md rules`,
+`returns the saved words at a press of the Reset button of its form, whose reset follows the event`,
+`marks the field of a prompt whose address it refuses, and clears the mark at the next letter, as editor.md rules`,
+`paints the text that the address takes while the prompt is open, and removes the paint as it closes, as editor.md rules`,
+`keeps the focus in the region through a press on its own button of a toolbar, and gives it to a pressed button of another host`,
 and
-`writes the control at each letter and command with one input event, and takes a run of letters back with one Undo`
+`refuses %s before it takes the host`
 cases read the engine; see the [editor proofs](../tests/src/browser/VeneerEditor.test.ts).
 
 ### Combobox field
@@ -10692,16 +10835,41 @@ and
 `shows the placeholder of an empty or cleared editable region in the secondary color, on the line of its caret and outside its accessible name, and draws the form control ring on focus in each pack, in $name`
 cases read the document, a task list, a wide table, and the region; see the
 [prose proofs](../tests/src/styles/components/prose.test.ts). The Rich text reference shows a
-Markdown document, the parts that HTML adds, and an editing surface with its toolbar.
+Markdown document, the parts that HTML adds, an editing surface with its toolbar, an empty region, and a
+note in a form.
 
-The editing surface runs on `createVeneerEditorPlugin()`: § Document editor states its commands, its
-shortcuts, and its markup law. Its toolbar holds one Tab stop by `data-vn-rove` and folds into More by
-`data-vn-overflow`. The `RichText` class in `app/browser/sections/RichText.ts` keeps the Markdown beside
-the region alone: it renders it at each `change.vn.editor`, and the code button prints it. The table in
+The editing surface runs on `createVeneerEditorPlugin(options)`, and `app/browser/Reference.ts` passes it
+the `sanitize` that § Document editor shows. That section states the commands, the shortcuts, the markup
+law, the paste, and the states of a region. The toolbar holds one Tab stop by `data-vn-rove` and folds
+into More by `data-vn-overflow`. Each button of the row shows its icon alone, and its icon and its word in
+the More menu, under the one name of its `aria-label`.
+
+The section holds two forms. The prompt of the Link button is a `form` with `novalidate` around an
+`input-group has-validation`, which holds the field, the two buttons, and an `invalid-feedback`; its
+button names `data-bs-fallback-placements='["top"]'`, so the prompt stands under the row or over it and
+covers no button of it. The Note in a form specimen is a `form` whose hidden `textarea` with `required` is
+the control of its editor: an empty note blocks Save, the region takes the focus, and the
+`invalid-feedback` after the region shows.
+
+The `RichText` class in `app/browser/sections/RichText.ts` serves both specimens. Beside the editing
+surface it keeps the Markdown: at each `change.vn.editor` it writes `renderEditorMarkup` of the region
+through `parseDocument` of `@orkestrel/html` and `htmlToMarkdown` and `renderMarkdown` of
+`@orkestrel/markdown`, and the code button prints it. In the form it keeps the save state: Save holds the
+send back, makes the value of the control its default value, and says the time; each change says whether
+the control differs from that value; and Reset asks for a second press through `createVeneerConfirm` while
+it differs. The table in
 `tests/fixtures/matrices/editor.md` rules on each command, selection, and block; see the
 [rich text proofs](../tests/app/browser/sections/RichText.test.ts). The
 `types, formats, undoes, and pastes in the Rich text editing surface, whose Markdown follows each step`
-journey drives the row, the More menu, and the clipboard.
+journey drives the row, the More menu, and the clipboard. The
+`returns the same value from the Markdown of a document with task items, a start, a language, and a quote`,
+`passes a paste through the sanitizer of the page, which drops the words of an element it refuses`,
+`shows the icon alone of each button in the row, and its icon and word in the More menu, under one name`,
+`keeps the editor, its prompt, and its form inside the page at %i px`,
+`blocks a submit of an empty required note, and moves the focus into the region`, and
+`returns the saved note at the second press of Reset, and says so at the first one`
+cases of the rich text proofs read the way to Markdown and back, the sanitizer, the buttons, the prompt,
+and the form.
 
 ### Popover and tooltip looks
 

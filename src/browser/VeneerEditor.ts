@@ -142,7 +142,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 	 * Registers a host, writes its document under the markup law, and follows its buttons and its form.
 	 * @param element - Host that holds the `data-vn-editor-region` part and can hold a `textarea` with `data-vn-editor-control`.
 	 * @param context - Registry ownership for this component kind.
-	 * @param options - Heading level, transform of a control's markup, and initial hooks. The level resolves the host's markup, then this record, the last winning.
+	 * @param options - Heading level, transform of the markup the editor reads, and initial hooks. The level resolves the host's markup, then this record, the last winning.
 	 * @throws Thrown for a host without a region, or with a control that is no `textarea`: VeneerError with code EDITOR_ANATOMY.
 	 * @throws Thrown for a level outside 1 to 6, a transform that is no function, or hooks that are no record: VeneerError with code EDITOR_OPTIONS.
 	 */
@@ -181,8 +181,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		try {
 			this.#unbind = bindEventMap(element, VENEER_EDITOR_EVENTS, this.#options.on)
 			this.#hold.attributes.acquire(region, names.empty)
-			const source = this.#control?.value ?? ''
-			this.#value = source === '' ? renderEditorMarkup(region) : this.#clean(source)
+			this.#value = this.#clean(this.#control?.value || region.innerHTML)
 			this.#write(this.#value)
 			this.#listen()
 			this.#secure()

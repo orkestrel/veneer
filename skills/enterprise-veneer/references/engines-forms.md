@@ -71,13 +71,13 @@
 
 ## VeneerEditor
 
-| Field     | Value                                                                                                                                                             |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Take when | The reader writes a note or a reply with headings, lists, links, or bold words                                                                                    |
-| Refuse    | A `textarea` of Markdown; `execCommand` or a key handler for a format in your script; a document with a table, a picture, or a task item: the engine removes them |
-| Create    | `createVeneerEditor(host, options)`; `createVeneerEditorPlugin(options)`                                                                                          |
-| Host      | `data-vn-editor` with an `id`, on a `card` around the toolbar and the region                                                                                      |
-| Symbols   | `bold`, `list`, `link`                                                                                                                                            |
+| Field     | Value                                                                                                                                                                                                     |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Take when | The reader writes a note or a reply with headings, lists, links, or bold words                                                                                                                            |
+| Refuse    | A `textarea` of Markdown; `execCommand` or a key handler for a format in your script; a document that must keep a table or a picture: the engine writes one paragraph for each cell and drops the picture |
+| Create    | `createVeneerEditor(host, options)`; `createVeneerEditorPlugin(options)`                                                                                                                                  |
+| Host      | `data-vn-editor` with an `id`, on a `card` around the toolbar and the region                                                                                                                              |
+| Symbols   | `bold`, `list`, `link`                                                                                                                                                                                    |
 
 ```html
 <div class="card" id="reply" data-vn-editor data-vn-editor-level="3">
@@ -95,7 +95,8 @@
 			commandfor="reply"
 			aria-label="Link"
 			data-bs-toggle="popover"
-			data-bs-placement="bottom-start"
+			data-bs-placement="bottom"
+			data-bs-fallback-placements='["top"]'
 			data-bs-auto-close="outside"
 			data-bs-role="dialog"
 			data-bs-return-focus="true"
@@ -143,71 +144,91 @@
 <template data-vn-popover="reply-link">
 	<div class="popover" aria-label="Link">
 		<div class="popover-arrow"></div>
-		<form class="popover-body d-flex gap-1 p-2">
-			<input
-				class="form-control"
-				type="url"
-				required
-				autofocus
-				aria-label="Address"
-				placeholder="https://"
-			/>
-			<button class="btn btn-body" type="submit" command="--link" commandfor="reply">Set</button>
-			<button class="btn btn-body" type="button" command="--unlink" commandfor="reply">
-				Remove
-			</button>
+		<form class="popover-body p-2" novalidate>
+			<div class="input-group has-validation">
+				<input
+					class="form-control"
+					type="url"
+					autocomplete="off"
+					autofocus
+					aria-label="Address"
+					aria-describedby="reply-link-refusal"
+					placeholder="https://"
+				/>
+				<button class="btn btn-body" type="submit" command="--link" commandfor="reply">Set</button>
+				<button class="btn btn-body" type="button" command="--unlink" commandfor="reply">
+					Remove
+				</button>
+				<div class="invalid-feedback" id="reply-link-refusal">Enter an address, such as /plan.</div>
+			</div>
 		</form>
 	</div>
 </template>
 ```
 
-| Part                        | On                            | Written by | Meaning                                                               |
-| --------------------------- | ----------------------------- | ---------- | --------------------------------------------------------------------- |
-| `data-vn-editor-region`     | The `contenteditable` element | You        | Holds the document                                                    |
-| `data-vn-editor-control`    | A `textarea` with `hidden`    | You        | Carries the markup in a form; leave it out where no form reads it     |
-| `data-vn-editor-empty`      | The region                    | Engine     | Stands while the region has no text, and shows its `aria-placeholder` |
-| `aria-pressed`, `active`    | A button of a format          | Engine     | The format holds the whole selection                                  |
-| `aria-disabled`, `disabled` | A button of a command         | Engine     | The selection refuses the command; a press does nothing               |
+| Part                                          | On                            | Written by | Meaning                                                                               |
+| --------------------------------------------- | ----------------------------- | ---------- | ------------------------------------------------------------------------------------- |
+| `data-vn-editor-region`                       | The `contenteditable` element | You        | Holds the document                                                                    |
+| `data-vn-editor-control`                      | A `textarea` with `hidden`    | You        | Carries the markup in a form; leave it out where no form reads it                     |
+| `data-vn-editor-empty`                        | The region                    | Engine     | Stands while the region has no text, and shows its `aria-placeholder`                 |
+| `aria-pressed`, `active`                      | A button of a format          | Engine     | The format holds the whole selection                                                  |
+| `aria-disabled`, `disabled`                   | A button of a command         | Engine     | The selection refuses the command; a press does nothing                               |
+| `aria-required`, `aria-invalid`, `is-invalid` | The region                    | Engine     | The `textarea` is `required`; it failed a check of its form, or wears the mark itself |
+| `aria-invalid`, `is-invalid`                  | The `url` field of the prompt | Engine     | The engine refused its address; the next letter clears the mark                       |
 
-| Option     | Attribute              | Default | Effect                                                         |
-| ---------- | ---------------------- | ------- | -------------------------------------------------------------- |
-| `level`    | `data-vn-editor-level` | `2`     | The heading that `--heading` writes, `1` to `6`                |
-| `sanitize` | none                   | none    | Returns, from the markup of the control, the markup that loads |
-| `on`       | none                   | none    | Listeners `command`, `change`                                  |
+| Option     | Attribute              | Default | Effect                                                                                                               |
+| ---------- | ---------------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| `level`    | `data-vn-editor-level` | `2`     | The heading that `--heading` writes, `1` to `6`                                                                      |
+| `sanitize` | none                   | none    | Returns, from the markup of the control, of the region at the start, or of a paste, the markup that the engine reads |
+| `on`       | none                   | none    | Listeners `command`, `change`                                                                                        |
 
-| Member                                      | Returns       | Effect                                                                                            |
-| ------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------- |
-| `value`                                     | `string`      | The markup of the document; an empty string without text                                          |
-| `formats`                                   | `ReadonlySet` | The commands whose format holds the whole selection                                               |
-| `apply(command, trigger)`                   | `boolean`     | Runs a command; `false` for a refusal                                                             |
-| `refresh()`                                 | `void`        | Loads the value that your script wrote into the `textarea`                                        |
-| `region`, `control`                         | elements      | The two parts; `control` is absent without a `textarea`                                           |
-| `command="--bold"`, `--italic`, `--code`    | none          | Marks the selected words                                                                          |
-| `command="--link"`, `--unlink`              | none          | Links the words to the `value` of the button, or to the `url` field of its form; removes the link |
-| `command="--heading"`, `--quote`, `--fence` | none          | Turns one block, and a second press turns it back                                                 |
-| `command="--list"`, `--ordered`             | none          | Lists each selected line, and a second press returns the paragraphs                               |
-| `command="--undo"`, `--redo`                | none          | Takes one step back; takes it again                                                               |
+| Member                                      | Returns       | Effect                                                                                                                                 |
+| ------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`                                     | `string`      | The markup of the document; an empty string without text                                                                               |
+| `formats`                                   | `ReadonlySet` | The commands whose format holds the whole selection                                                                                    |
+| `apply(command, trigger)`                   | `boolean`     | Runs a command; `false` for a refusal                                                                                                  |
+| `refresh()`                                 | `void`        | Loads the value that your script wrote into the `textarea`                                                                             |
+| `region`, `control`                         | elements      | The two parts; `control` is absent without a `textarea`                                                                                |
+| `command="--bold"`, `--italic`, `--code`    | none          | Marks the selected words                                                                                                               |
+| `command="--link"`, `--unlink`              | none          | Links the words to the `value` of the button, or to the `url` field of its form; removes the link                                      |
+| `command="--heading"`, `--quote`, `--fence` | none          | Turns one block, and a second press turns it back                                                                                      |
+| `command="--list"`, `--ordered`             | none          | Lists each selected line, and a second press returns the paragraphs                                                                    |
+| `command="--task"`, `--check`               | none          | Gives each selected line a box, and a second press takes the boxes off; checks each selected box, and opens them where all are checked |
+| `command="--undo"`, `--redo`                | none          | Takes one step back; takes it again                                                                                                    |
 
-| Event               | Cancelable | Detail                 | Fires                                                                 |
-| ------------------- | ---------- | ---------------------- | --------------------------------------------------------------------- |
-| `command.vn.editor` | Yes        | `{ command, trigger }` | Before a command writes; a key that undoes or redoes fires none       |
-| `change.vn.editor`  | No         | `{ value }`            | After a letter, a paste, a command, an undo, a redo, or a `refresh()` |
+| Event               | Cancelable | Detail                 | Fires                                                                                                                                                                                    |
+| ------------------- | ---------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command.vn.editor` | Yes        | `{ command, trigger }` | Before a command writes, from a button, a shortcut, a press on a box, Enter in a task without words, Backspace before its first word, or `apply`; a key that undoes or redoes fires none |
+| `change.vn.editor`  | No         | `{ value }`            | After a letter, a paste, a command, an undo, a redo, or a `refresh()`                                                                                                                    |
 
-| Code             | Thrown when                                                |
-| ---------------- | ---------------------------------------------------------- |
-| `EDITOR_ANATOMY` | The host has no region, or its control is not a `textarea` |
+| Code             | Thrown when                                                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `EDITOR_ANATOMY` | The host has no region, or its control is not a `textarea`                                                              |
+| `EDITOR_OPTIONS` | `level` is outside `1` to `6`, an option stands in no `Option` row, or its value is of another form than its row states |
 
 - Pass `createBootstrapPopoverPlugin({ boot: true })` beside the engine: without it the Link button opens nothing.
 - Where the editor stands in a form of yours, give the Link button a `data-bs-container` outside that form: a form cannot hold a form.
 - In a toolbar that folds by `data-vn-overflow`, write Link early: a popover closes with a button that hides.
+- Keep `novalidate` on the form of the prompt: without it the browser refuses an address without a scheme, such as `/plan`, and the engine hears no submit.
+- Keep the `invalid-feedback` after the field and the buttons, in the `input-group has-validation`: the engine writes `aria-invalid="true"` and `is-invalid` on the field for an address that it refuses, until the next letter.
+- Paint no selection of your own while the prompt is open: the engine paints the text that the address takes under `HIGHLIGHT_NAMES.selection`, the `vn-selection` highlight.
+- Keep a button whose `commandfor` names another host out of the toolbar of the editor: a press on it takes the focus from the region.
+- Expect `aria-pressed="true"` on both the `--list` and the `--task` button in a bulleted task: `--list` and `--ordered` name the kind of list, and `--task` its boxes.
+- Write no key handler for a task: a press on a box runs `--check`, Enter in a task without words returns the item to a paragraph, and Backspace before its first word takes the box off.
 - Set `required`, `readonly`, and `disabled` on the `textarea`: the engine writes the value there at each change, and the state of the `textarea` locks the region.
+- For a required note, write an `invalid-feedback` after the region in the host, and name its id in `aria-describedby` of the region: after a failed check the engine writes `aria-invalid="true"` and `is-invalid` on the region.
+- Move no focus after a failed submit, `reportValidity()`, or `checkValidity()`: the engine focuses the region one task later where the `textarea` is the first invalid control of its form.
 - Without a `textarea`, lock the region with `contenteditable="false"`.
 - Count the characters, or check the value, in `change.vn.editor`.
-- After your script writes the `textarea`, call `refresh()`. After a form reset, call nothing: the engine loads the `textarea` itself.
+- After your script writes the `textarea`, call `refresh()`. After a form reset, call nothing: the engine loads the `textarea` one task after the `reset` event. After `form.reset()` in your script, read the region, `value`, and `change.vn.editor` in that task: the `textarea` holds the reset text before it.
 - Write a link with `http:`, `https:`, `mailto:`, `tel:`, or no scheme: the engine refuses every other address.
 - Undo in a script by `apply('--undo')`, never by `document.execCommand('undo')`, which takes back one letter.
 - Expect the Undo and Redo buttons to rest while the last change of the page stands in another field.
-- Expect a paste to bring its text without its markup. Where your server takes the value, sanitize the markup again.
+- Expect a paste to bring its words with their marks, lists, tasks, `start`, and code language, and no style; expect one paragraph for each cell of a table, and no picture.
+- Expect plain text from every paste in a fence or in `code`, and from a page of several blocks in a list item or a quote.
+- To drop each element that Markdown lacks with its words, pass `sanitize: (html) => renderHTML(createHTML(html).sanitize({ elements: MARKDOWN_ELEMENTS, attributes: MARKDOWN_ATTRIBUTES }).document)`, with `createHTML` and `renderHTML` of `@orkestrel/html` and both lists of `@orkestrel/markdown`: the engine calls it on the `textarea`, on the region at the start, and on each paste, before its own markup law.
+- Where your server takes the value, sanitize the markup again.
+- Store the value as Markdown by `patterns.md` § Show formatted text.
 - After `destroy()`, expect the `textarea` to keep the value, the text to stay, and each button to have its own classes back.
 
 ## VeneerForm

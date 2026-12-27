@@ -1,4 +1,4 @@
-// Traces: src/browser/VeneerEditor.ts:217-253, src/browser/VeneerEditor.ts:256-272, src/browser/VeneerEditor.ts:275-287, src/browser/VeneerEditor.ts:297-380, src/browser/VeneerEditor.ts:500-511, src/browser/VeneerEditor.ts:524-543, src/browser/VeneerEditor.ts:546-553, src/browser/VeneerEditor.ts:563-575, src/browser/VeneerEditor.ts:776-791
+// Traces: src/browser/VeneerEditor.ts:216-252, src/browser/VeneerEditor.ts:255-271, src/browser/VeneerEditor.ts:274-286, src/browser/VeneerEditor.ts:296-379, src/browser/VeneerEditor.ts:499-510, src/browser/VeneerEditor.ts:523-542, src/browser/VeneerEditor.ts:545-552, src/browser/VeneerEditor.ts:562-574, src/browser/VeneerEditor.ts:775-790
 interface EditorState {
 	region: 0 | 1 | 2 | 3
 	control: 0 | 1 | 2 | 3

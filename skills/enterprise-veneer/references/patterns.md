@@ -205,6 +205,7 @@ export function bindRates(
 
 - Store formatted words as Markdown, and write `host.innerHTML = renderMarkdownHTML(parseMarkdown(text))` of `@orkestrel/markdown` in an element with `prose`: the call writes markup of the source as text.
 - Where the column is wide, put `mw-measure` beside `prose`. Where an address can be long, put `text-break` beside it.
+- Where the reader edits those words, load `renderMarkdownHTML(parseMarkdown(text))` through the `textarea` of `engines-forms.md` § VeneerEditor, and store `renderMarkdown(htmlToMarkdown(parseDocument(editor.value)))`, with `parseDocument` of `@orkestrel/html`: a task, the `start` of a list, and the language of a code block return as they left.
 
 ## Compose a screen
 

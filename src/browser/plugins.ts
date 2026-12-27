@@ -1515,7 +1515,7 @@ export function createVeneerOverflowPlugin(
  * Creates the editor plugin without registering components or listeners.
  * @remarks
  * Boots each host that carries `data-vn-editor`. The Popover plugin opens the prompt of its Link button.
- * @param options - Heading level, transform of a control's markup, and initial hooks shared by the hosts this plugin creates; a host's own level overrides the first.
+ * @param options - Heading level, transform of the markup the editor reads, and initial hooks shared by the hosts this plugin creates; a host's own level overrides the first.
  * @returns The frozen editor plugin.
  * @example
  * createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerEditorPlugin({ level: 3 })] })
