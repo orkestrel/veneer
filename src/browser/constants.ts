@@ -61,6 +61,9 @@ import type {
 	VeneerRoveOptions,
 	VeneerOverflowEventMap,
 	VeneerOverflowOptions,
+	VeneerEditorCommand,
+	VeneerEditorEventMap,
+	VeneerEditorOptions,
 	VeneerComboboxEventMap,
 	VeneerComboboxOptions,
 	VeneerTaggerEventMap,
@@ -815,6 +818,71 @@ export const VENEER_OVERFLOW_EVENTS: Readonly<Record<keyof VeneerOverflowEventMa
 
 /** Supplies overflow options with no initial hooks. */
 export const VENEER_OVERFLOW_DEFAULTS: VeneerOverflowOptions = Object.freeze({})
+
+/** Maps editor hooks to their wire events. */
+export const VENEER_EDITOR_EVENTS: Readonly<Record<keyof VeneerEditorEventMap, string>> =
+	Object.freeze({ command: 'command.vn.editor', change: 'change.vn.editor' })
+
+/** Supplies editor options with a second-level heading, no transform, and no initial hooks. */
+export const VENEER_EDITOR_DEFAULTS: VeneerEditorOptions &
+	Required<Pick<VeneerEditorOptions, 'level'>> = Object.freeze({ level: 2 })
+
+/** Lists the commands of an editor, in the order that its state follows. */
+export const VENEER_EDITOR_COMMANDS: readonly VeneerEditorCommand[] = Object.freeze([
+	'--bold',
+	'--italic',
+	'--code',
+	'--link',
+	'--unlink',
+	'--heading',
+	'--quote',
+	'--fence',
+	'--list',
+	'--ordered',
+	'--undo',
+	'--redo',
+])
+
+/** Names the elements the markup law admits as a block. */
+export const VENEER_EDITOR_BLOCKS: readonly string[] = Object.freeze([
+	'p',
+	'h1',
+	'h2',
+	'h3',
+	'h4',
+	'h5',
+	'h6',
+	'ul',
+	'ol',
+	'blockquote',
+	'pre',
+])
+
+/** Maps each inline element the markup law reads to the one it writes. */
+export const VENEER_EDITOR_MARKS: Readonly<Record<string, string>> = Object.freeze({
+	strong: 'strong',
+	b: 'strong',
+	em: 'em',
+	i: 'em',
+	code: 'code',
+	a: 'a',
+})
+
+/** Selects the elements outside the markup law whose content takes a paragraph of its own. */
+export const VENEER_EDITOR_WRAPPERS =
+	'address, article, aside, caption, center, dd, details, dialog, dir, div, dl, dt, fieldset, figcaption, figure, footer, form, header, hgroup, legend, li, main, menu, nav, search, section, summary, table, tbody, td, tfoot, th, thead, tr'
+
+/** Selects the elements the markup law removes with their content, because it is no text of the document. */
+export const VENEER_EDITOR_REFUSED =
+	'applet, audio, base, canvas, datalist, embed, frame, frameset, head, iframe, link, math, meta, noembed, noframes, noscript, object, picture, script, select, style, svg, template, textarea, title, video'
+
+/** Lists the schemes that a link of an editor takes; an address without a scheme needs none. */
+export const VENEER_EDITOR_SCHEMES: readonly string[] = Object.freeze([
+	'http',
+	'https',
+	'mailto',
+	'tel',
+])
 
 /** Names the Trusted Types policy that writes the markup of a tip, as a page's `trusted-types` directive lists it. */
 export const TRUSTED_MARKUP_POLICY = 'veneer'

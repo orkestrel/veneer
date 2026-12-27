@@ -108,6 +108,46 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		]),
 	}),
 	Object.freeze({
+		name: 'editor',
+		subjects: Object.freeze(['src/browser/VeneerEditor.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'holdsTheRegion',
+			'keepsTheComposition',
+			'keepsTheReset',
+			'keepsThePrevented',
+			'keepsItsOwnWrite',
+		]),
+		states: 380,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'holdsTheRegion',
+				from: '	state.region = turn\n	sync()\n',
+				to: '	state.region = turn\n',
+			}),
+			Object.freeze({
+				target: 'keepsTheComposition',
+				from: '	if (state.composing) return\n	if',
+				to: '	if',
+			}),
+			Object.freeze({
+				target: 'keepsTheReset',
+				from: "	if (state.waiting || state.reset !== 'none') return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'keepsThePrevented',
+				from: "	if (answer === 'taken') draw()\n	else if (!state.destroyed) sync()\n",
+				to: '	draw()\n',
+			}),
+			Object.freeze({
+				target: 'keepsItsOwnWrite',
+				from: '	if (state.control === state.region) return\n	rebuild',
+				to: '	rebuild',
+			}),
+		]),
+	}),
+	Object.freeze({
 		name: 'fullscreen',
 		subjects: Object.freeze(['src/browser/VeneerFullscreen.ts']),
 		deadlock: false,

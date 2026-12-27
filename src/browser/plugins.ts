@@ -76,6 +76,8 @@ import type {
 	VeneerRoveOptions,
 	VeneerOverflowInterface,
 	VeneerOverflowOptions,
+	VeneerEditorInterface,
+	VeneerEditorOptions,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, isVeneerError, VeneerError } from '@src/core'
 import { BootstrapAlert } from './bootstrap/BootstrapAlert.js'
@@ -129,6 +131,7 @@ import {
 	readPasswordMarkup,
 	readCalendarMarkup,
 	readPlayerMarkup,
+	readEditorMarkup,
 	readDragMarkup,
 } from './helpers.js'
 import { parseDatum } from './parsers.js'
@@ -171,6 +174,7 @@ import { VeneerTree } from './VeneerTree.js'
 import { VeneerMenu } from './VeneerMenu.js'
 import { VeneerRove } from './VeneerRove.js'
 import { VeneerOverflow } from './VeneerOverflow.js'
+import { VeneerEditor } from './VeneerEditor.js'
 
 /**
  * Creates the toast stack plugin without registering components or listeners.
@@ -1515,6 +1519,27 @@ export function createVeneerOverflowPlugin(
 		is: (value): value is VeneerOverflow => isInstance(value, VeneerOverflow),
 		create: (element, context) => new VeneerOverflow(element, context, options),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.overflow.host}]` },
+	})
+}
+
+/**
+ * Creates the editor plugin without registering components or listeners.
+ * @remarks
+ * Boots each host that carries `data-vn-editor`. The Popover plugin opens the prompt of its Link button.
+ * @param options - Heading level, transform of a control's markup, and initial hooks shared by the hosts this plugin creates; a host's own level overrides the first.
+ * @returns The frozen editor plugin.
+ * @example
+ * createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerEditorPlugin({ level: 3 })] })
+ */
+export function createVeneerEditorPlugin(
+	options: VeneerEditorOptions = {},
+): PluginInterface<VeneerEditorInterface> {
+	return buildPlugin<VeneerEditorInterface>({
+		name: 'editor',
+		is: (value): value is VeneerEditor => isInstance(value, VeneerEditor),
+		create: (element, context) =>
+			new VeneerEditor(element, context, { ...options, ...readEditorMarkup(element) }),
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.editor.host}]` },
 	})
 }
 

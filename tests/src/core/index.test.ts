@@ -741,7 +741,13 @@ describe('src core entry', () => {
 		])
 		expect(ATTRIBUTE_NAMES.veneer.theme).toBe('data-vn-theme')
 		expect(ATTRIBUTE_NAMES.veneer.chart).toStrictEqual({ share: 'data-vn-share' })
-		expect(ATTRIBUTE_NAMES.veneer.editor).toStrictEqual({ empty: 'data-vn-editor-empty' })
+		expect(ATTRIBUTE_NAMES.veneer.editor).toStrictEqual({
+			host: 'data-vn-editor',
+			region: 'data-vn-editor-region',
+			control: 'data-vn-editor-control',
+			level: 'data-vn-editor-level',
+			empty: 'data-vn-editor-empty',
+		})
 		expect(ATTRIBUTE_NAMES.veneer.confirm).toStrictEqual({
 			host: 'data-vn-confirm',
 			armed: 'data-vn-armed',
@@ -916,7 +922,7 @@ describe('src core entry', () => {
 			padding: 'data-bs-padding',
 			role: 'data-bs-role',
 		})
-		expect(leaves).toHaveLength(161)
+		expect(leaves).toHaveLength(165)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			format: 'data-vn-format',
 			copied: 'data-vn-copied',

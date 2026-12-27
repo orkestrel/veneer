@@ -83,6 +83,9 @@ import type {
 	VeneerTreeSlotInput,
 	VeneerCopierOptions,
 	VeneerCopierPaint,
+	VeneerEditorLine,
+	VeneerEditorOptions,
+	VeneerEditorSeat,
 	VeneerHoldInterface,
 } from './types.js'
 
@@ -108,11 +111,17 @@ import {
 	VENEER_INTAKE_MIME,
 	VENEER_CONFIRM_ICON,
 	VENEER_COPIER_ICONS,
+	VENEER_EDITOR_BLOCKS,
+	VENEER_EDITOR_MARKS,
+	VENEER_EDITOR_REFUSED,
+	VENEER_EDITOR_SCHEMES,
+	VENEER_EDITOR_WRAPPERS,
 } from './constants.js'
 import { parseIntakeAccept, parseMarkupNumber, parsePopper } from './parsers.js'
 import {
 	isBrowserElement,
 	isBrowserButton,
+	isBrowserForm,
 	isBrowserInput,
 	isRealmElement,
 	isRealmCSSTransition,
@@ -3110,6 +3119,19 @@ export function readPlayerMarkup(element: HTMLElement): VeneerPlayerOptions {
 }
 
 /**
+ * Reads the heading level an editor host declares, for the layer between the plugin option and the instance option.
+ * @param element - Editor host.
+ * @returns The level when `data-vn-editor-level` names 1 to 6; no leaf otherwise.
+ * @example
+ * readEditorMarkup(host) // { level: 3 }
+ */
+export function readEditorMarkup(element: HTMLElement): VeneerEditorOptions {
+	const value = element.getAttribute(ATTRIBUTE_NAMES.veneer.editor.level)
+	const level = ([1, 2, 3, 4, 5, 6] as const).find((entry) => String(entry) === value)
+	return level === undefined ? {} : { level }
+}
+
+/**
  * Renders a length of time as hours, minutes, and seconds at a width that holds up to 99 hours.
  * @param milliseconds - Length to render; the digits after the last one are cut.
  * @param digits - Digits of the second after its point, 0 to 3. Default: 0.
@@ -3936,4 +3958,593 @@ export function findTreeSlot(input: VeneerTreeSlotInput): VeneerTreeSlot | undef
 		cue: shown.filter((row) => remaining.indexOf(row) < index).at(-1)?.at ?? target.at,
 		edge: 'bottom',
 	})
+}
+
+/**
+ * Checks whether a node is a block of the markup law of an editor, or an item of a list.
+ * @param node - Node to check.
+ * @returns True for a paragraph, heading, list, item, quote, or fence; false otherwise.
+ * @example
+ * isEditorBlock(document.createElement('li')) // true
+ */
+export function isEditorBlock(node: Node): node is Element {
+	// The brand check throws and catches for a text, which costs more than the rest of the walk.
+	return (
+		node.nodeType === node.ELEMENT_NODE &&
+		isRealmElement(node) &&
+		(node.localName === 'li' || VENEER_EDITOR_BLOCKS.includes(node.localName))
+	)
+}
+
+/**
+ * Wraps each run of inline nodes in an element, and leaves each block between them as it stands.
+ * @param nodes - Lawful nodes in the order of the document.
+ * @param tag - Name of the element that takes a run.
+ * @param page - Document that creates the elements.
+ * @returns The blocks; a run of white space alone leaves.
+ * @example
+ * wrapEditorNodes([document.createTextNode('Seal')], 'p', document) // [<p>Seal</p>]
+ */
+export function wrapEditorNodes(
+	nodes: readonly Node[],
+	tag: string,
+	page: Document,
+): readonly Element[] {
+	const runs: Node[][] = []
+	for (const node of nodes) {
+		const last = runs.at(-1)
+		const [lead] = last ?? []
+		if (last === undefined || lead === undefined || [node, lead].some(isEditorBlock))
+			runs.push([node])
+		else last.push(node)
+	}
+	return runs.flatMap((run) => {
+		const blocks = run.filter(isEditorBlock)
+		if (blocks.length > 0) return blocks
+		if (run.every((node) => node.nodeName !== 'BR' && !node.textContent?.trim())) return []
+		const element = page.createElement(tag)
+		element.append(...run)
+		return [element]
+	})
+}
+
+/**
+ * Builds the items that hold the blocks of one list item, whose lines a line break parts.
+ * @param nodes - Lawful nodes of the item.
+ * @param page - Document that creates the elements.
+ * @returns At least one item; text after a list inside the item takes an item of its own.
+ * @example
+ * buildEditorItems([document.createTextNode('Seal')], document) // [<li>Seal</li>]
+ */
+export function buildEditorItems(nodes: readonly Node[], page: Document): readonly Element[] {
+	const items = [page.createElement('li')]
+	for (const block of wrapEditorNodes(nodes, 'p', page)) {
+		if (block.matches('ul, ol')) {
+			items.at(-1)?.append(block)
+			continue
+		}
+		const fence = page.createElement('code')
+		fence.textContent = block.textContent
+		const lines = block.matches('blockquote')
+			? [...block.children].map(({ childNodes }) => [...childNodes])
+			: [block.matches('pre') ? [fence] : [...block.childNodes]]
+		for (const line of lines) {
+			if (items.at(-1)?.lastElementChild?.matches('ul, ol') === true)
+				items.push(page.createElement('li'))
+			const item = items.at(-1)
+			if (item?.hasChildNodes() === true) item.append(page.createElement('br'))
+			item?.append(...line)
+		}
+	}
+	return items
+}
+
+/**
+ * Builds a list from the blocks and inline runs inside it.
+ * @param nodes - Lawful nodes of the list, whose items are `li` elements.
+ * @param tag - `ul` or `ol`.
+ * @param page - Document that creates the elements.
+ * @returns The list, where a list that stood beside an item joins that item; no element for a list without items.
+ * @example
+ * buildEditorList([document.createElement('li')], 'ul', document) // [<ul><li></li></ul>]
+ */
+export function buildEditorList(
+	nodes: readonly Node[],
+	tag: string,
+	page: Document,
+): readonly Element[] {
+	const list = page.createElement(tag)
+	for (const block of wrapEditorNodes(nodes, 'p', page)) {
+		const item = list.lastElementChild
+		if (block.matches('ul, ol') && item !== null) item.append(block)
+		else list.append(...(block.localName === 'li' ? [block] : buildEditorItems([block], page)))
+	}
+	return list.hasChildNodes() ? [list] : []
+}
+
+/**
+ * Builds the quotes that hold the paragraphs of one quote, with each other block between them.
+ * @param nodes - Lawful nodes of the quote.
+ * @param page - Document that creates the elements.
+ * @returns At least one block; a quote inside the quote gives its paragraphs to it.
+ * @example
+ * buildEditorQuotes([document.createTextNode('Seal')], document) // [<blockquote><p>Seal</p></blockquote>]
+ */
+export function buildEditorQuotes(nodes: readonly Node[], page: Document): readonly Element[] {
+	const blocks: Element[] = []
+	const quotes = new Set<Element>()
+	for (const block of wrapEditorNodes(nodes, 'p', page)) {
+		if (!block.matches('p, blockquote')) {
+			blocks.push(block)
+			continue
+		}
+		const last = blocks.at(-1)
+		const quote = last !== undefined && quotes.has(last) ? last : page.createElement('blockquote')
+		quote.append(...(block.localName === 'p' ? [block] : block.childNodes))
+		if (quote !== last) blocks.push(quote)
+		quotes.add(quote)
+	}
+	if (blocks.length > 0) return blocks
+	const quote = page.createElement('blockquote')
+	quote.append(page.createElement('p'))
+	return [quote]
+}
+
+/**
+ * Builds a fence that holds the text of an element, its line breaks as characters.
+ * @param source - `pre` element, which stays as it stands.
+ * @param page - Document that creates the elements.
+ * @returns A `pre` with its text, inside one `code` where the source holds one.
+ * @example
+ * buildEditorFence(fence, document) // <pre>Seal\nLoad</pre>
+ */
+export function buildEditorFence(source: Element, page: Document): Element {
+	const copy = page.importNode(source, true)
+	for (const part of copy.querySelectorAll(VENEER_EDITOR_REFUSED)) part.remove()
+	for (const line of copy.querySelectorAll('br')) line.replaceWith('\n')
+	const text = copy.textContent ?? ''
+	const fence = page.createElement('pre')
+	// A parser drops a line break that follows the opening tag of `pre`, and keeps it in `code`.
+	const code = copy.querySelector(':scope > code')?.textContent === text || text.startsWith('\n')
+	const seat = code ? fence.appendChild(page.createElement('code')) : fence
+	seat.textContent = text
+	return fence
+}
+
+/**
+ * Checks whether a link of an editor takes an address: one with a scheme of `VENEER_EDITOR_SCHEMES`, or one without a scheme.
+ * @remarks
+ * A browser reads a scheme in any letter case and past a tab or a line break inside it, so the check drops white space and control characters first.
+ * @param address - Address from a page or a field.
+ * @returns True if a link takes the address; false for every other scheme and for an address without a character.
+ * @example
+ * isEditorAddress('mailto:crew@example.org') // true
+ * isEditorAddress('java\tscript:stop()') // false
+ */
+export function isEditorAddress(address: string): boolean {
+	const text = address.replaceAll(/[\s\p{Cc}]/gu, '')
+	const scheme = /^([a-z][a-z0-9+.-]*):/iu.exec(text)?.[1]?.toLowerCase()
+	return text !== '' && (scheme === undefined || VENEER_EDITOR_SCHEMES.includes(scheme))
+}
+
+/**
+ * Wraps each run of inline nodes in the lawful mark of an element.
+ * @param nodes - Lawful nodes of the element.
+ * @param source - Element whose name is a key of `VENEER_EDITOR_MARKS`.
+ * @param page - Document that creates the elements.
+ * @returns The marked runs with each block between them; the nodes themselves for a link without a safe address.
+ * @example
+ * markEditorNodes([document.createTextNode('Seal')], document.createElement('b'), document) // [<strong>Seal</strong>]
+ */
+export function markEditorNodes(
+	nodes: readonly Node[],
+	source: Element,
+	page: Document,
+): readonly Node[] {
+	const tag = VENEER_EDITOR_MARKS[source.localName] ?? source.localName
+	const href = source.getAttribute('href') ?? ''
+	if (tag === 'a' && !isEditorAddress(href)) return nodes
+	const marked = nodes.every((node) => node.nodeName !== 'BR' && !node.textContent?.trim())
+		? nodes
+		: wrapEditorNodes(nodes, tag, page)
+	for (const mark of marked) {
+		if (mark.nodeName.toLowerCase() !== tag || !isRealmElement(mark)) continue
+		if (tag === 'a') mark.setAttribute('href', href)
+		if (tag === 'code') mark.replaceChildren(mark.textContent ?? '')
+		for (const inner of mark.querySelectorAll(tag)) inner.replaceWith(...inner.childNodes)
+	}
+	return marked
+}
+
+/**
+ * Collects the lawful copies of the nodes inside a node, whose blocks and inline runs stand side by side.
+ * @param parent - Node whose content is read and stays as it stands.
+ * @param page - Inert document that creates the copies.
+ * @returns Text, line breaks, marks, and blocks of the markup law in the order of the document.
+ * @example
+ * collectEditorNodes(region, document.implementation.createHTMLDocument(''))
+ */
+export function collectEditorNodes(parent: Node, page: Document): readonly Node[] {
+	return [...parent.childNodes].flatMap((child): readonly Node[] => {
+		if (child.nodeType === child.TEXT_NODE) return [page.createTextNode(child.nodeValue ?? '')]
+		if (!isRealmElement(child)) return []
+		// A field named `childNodes` or `matches` hides that member of its form, which a range and the prototype read past.
+		if (Reflect.apply(Element.prototype.matches, child, ['form']) && isBrowserForm(child)) {
+			const range = child.ownerDocument.createRange()
+			range.selectNodeContents(child)
+			return wrapEditorNodes(collectEditorNodes(range.cloneContents(), page), 'p', page)
+		}
+		const tag = child.localName
+		if (tag === 'br') return [page.createElement('br')]
+		if (child.matches(VENEER_EDITOR_REFUSED)) return []
+		if (tag === 'pre') return [buildEditorFence(child, page)]
+		const nodes = collectEditorNodes(child, page)
+		if (Object.hasOwn(VENEER_EDITOR_MARKS, tag)) return markEditorNodes(nodes, child, page)
+		if (tag === 'ul' || tag === 'ol') return buildEditorList(nodes, tag, page)
+		if (tag === 'li' && ['UL', 'OL'].includes(parent.nodeName)) return buildEditorItems(nodes, page)
+		if (tag === 'blockquote') return buildEditorQuotes(nodes, page)
+		if (!VENEER_EDITOR_BLOCKS.includes(tag))
+			return child.matches(VENEER_EDITOR_WRAPPERS) ? wrapEditorNodes(nodes, 'p', page) : nodes
+		const blocks = wrapEditorNodes(nodes, tag, page)
+		return blocks.length > 0 ? blocks : [page.createElement(tag)]
+	})
+}
+
+/**
+ * Renders the markup of an editor under its markup law, and leaves the element as it stands.
+ * @param source - Element that holds the document.
+ * @returns The markup of the lawful document; an empty string for a document without text.
+ * @example
+ * renderEditorMarkup(region) // '<p>Check the <strong>seal</strong></p>'
+ */
+export function renderEditorMarkup(source: Element): string {
+	const page = source.ownerDocument.implementation.createHTMLDocument('')
+	page.body.append(...wrapEditorNodes(collectEditorNodes(source, page), 'p', page))
+	const trailing = [...page.querySelectorAll('br')].filter((line) => {
+		const block = line.closest('p, h1, h2, h3, h4, h5, h6, li') ?? page.body
+		const range = page.createRange()
+		range.selectNodeContents(block)
+		range.setStartAfter(line)
+		const list = block.querySelector(':scope > :is(ul, ol)')
+		if (list !== null) range.setEndBefore(list)
+		return range.toString().trim() === ''
+	})
+	for (const line of trailing) line.remove()
+	for (const mark of page.querySelectorAll('strong, em, a, :not(pre) > code'))
+		if (mark.textContent === '' && mark.querySelector('br') === null) mark.remove()
+	return page.body.textContent === '' ? '' : page.body.innerHTML
+}
+
+/**
+ * Collects the elements of an editor that hold a line of text: each paragraph, heading, item, and fence, and a quote without a paragraph.
+ * @param region - Element that holds the document.
+ * @returns The lines in the order of the document.
+ * @example
+ * collectEditorLines(region) // [<p>, <li>, <li>]
+ */
+export function collectEditorLines(region: Element): readonly Element[] {
+	return [
+		...region.querySelectorAll(
+			'p, h1, h2, h3, h4, h5, h6, li, pre, blockquote:not(:has(> :is(p, h1, h2, h3, h4, h5, h6, ul, ol, pre)))',
+		),
+	]
+}
+
+/**
+ * Measures the characters of a line of an editor, without the lists inside it.
+ * @param line - Line from `collectEditorLines`.
+ * @param point - Collapsed range that ends the count; absent for the whole line.
+ * @returns The count of characters, where a line break is one; 0 for a point before the line.
+ * @example
+ * measureEditorLine(line) // 14
+ */
+export function measureEditorLine(line: Element, point?: Range): number {
+	const body = line.ownerDocument.createRange()
+	body.selectNodeContents(line)
+	const list = line.querySelector(':scope > :is(ul, ol)')
+	if (list !== null) body.setEndBefore(list)
+	if (point !== undefined && body.isPointInRange(point.startContainer, point.startOffset))
+		body.setEnd(point.startContainer, point.startOffset)
+	else if (point !== undefined && point.comparePoint(line, 0) > 0) return 0
+	const content = body.cloneContents()
+	return (content.textContent?.length ?? 0) + content.querySelectorAll('br').length
+}
+
+/**
+ * Reads a range of an editor as places that hold while the blocks around its lines change.
+ * @remarks
+ * A triple click ends its range at the start of the next line, and takes nothing of it, so the seat ends with the line before.
+ * @param region - Element that holds the document.
+ * @param range - Range whose ends stand in the region.
+ * @returns The places of both ends; undefined for a region without a line.
+ * @example
+ * readEditorSeat(region, selection.getRangeAt(0)) // { start: { line: 1, offset: 0 }, end: { line: 1, offset: 4 } }
+ */
+export function readEditorSeat(region: Element, range: Range): VeneerEditorSeat | undefined {
+	const lines = collectEditorLines(region)
+	const { startContainer: node, startOffset: index } = range
+	const leads =
+		range.collapsed && index === 0 && (node.nodeType === node.TEXT_NODE || node.hasChildNodes())
+	const [start, end] = [true, false].map((opens) => {
+		const point = range.cloneRange()
+		point.collapse(opens)
+		const holder = lines.findLastIndex((line) => line.contains(point.startContainer))
+		// A point between two lines opens a range at the later one and ends it at the earlier one.
+		const nearest = opens
+			? lines.findIndex((line) => point.comparePoint(line, 0) >= 0)
+			: lines.findLastIndex((line) => point.comparePoint(line, 0) <= 0)
+		const seat = holder >= 0 ? holder : nearest >= 0 ? nearest : opens ? lines.length - 1 : 0
+		const line = lines[seat]
+		if (line === undefined) return undefined
+		const offset = measureEditorLine(line, point)
+		return Object.freeze({
+			line: seat,
+			offset,
+			...(leads && offset > 0 ? { opens: true as const } : {}),
+		})
+	})
+	if (start === undefined || end === undefined) return undefined
+	const previous = lines[end.line - 1]
+	return Object.freeze({
+		start,
+		end:
+			end.offset > 0 || end.line === start.line || previous === undefined
+				? end
+				: Object.freeze({ line: end.line - 1, offset: measureEditorLine(previous) }),
+	})
+}
+
+/**
+ * Builds the range that a seat of an editor names.
+ * @param region - Element that holds the document.
+ * @param seat - Places from `readEditorSeat`.
+ * @returns The range; a place past the document stands at the end of its last line.
+ * @example
+ * buildEditorRange(region, { start: { line: 0, offset: 0 }, end: { line: 0, offset: 4 } })
+ */
+export function buildEditorRange(region: Element, seat: VeneerEditorSeat): Range {
+	const lines = collectEditorLines(region)
+	const range = region.ownerDocument.createRange()
+	for (const [index, { line, offset, opens }] of [seat.start, seat.end].entries()) {
+		const element = lines[line] ?? lines.at(-1) ?? region
+		const list = element.querySelector(':scope > :is(ul, ol)')
+		const walker = region.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_ALL, (node) =>
+			node.parentNode === element && ['UL', 'OL'].includes(node.nodeName)
+				? NodeFilter.FILTER_REJECT
+				: node.nodeType === node.TEXT_NODE || node.nodeName === 'BR'
+					? NodeFilter.FILTER_ACCEPT
+					: NodeFilter.FILTER_SKIP,
+		)
+		const sizes: Array<readonly [Node, number, number]> = []
+		while (walker.nextNode() !== null) {
+			const node = walker.currentNode
+			const from = sizes.at(-1)?.[2] ?? 0
+			sizes.push([node, from, from + (node.nodeName === 'BR' ? 1 : (node.nodeValue ?? '').length)])
+		}
+		const [node, from] =
+			sizes.find(
+				([entry, before, after]) =>
+					opens && entry.nodeName !== 'BR' && before === offset && after > offset,
+			) ??
+			sizes.find(([entry, before, after]) =>
+				entry.nodeName === 'BR' ? before === offset : before <= offset && offset <= after,
+			) ??
+			[]
+		if (node === undefined || from === undefined) {
+			const point = region.ownerDocument.createRange()
+			point.selectNodeContents(element)
+			if (list !== null) point.setEndBefore(list)
+			if (index === 0) range.setStart(point.endContainer, point.endOffset)
+			range.setEnd(point.endContainer, point.endOffset)
+		} else if (node.nodeName === 'BR') {
+			if (index === 0) range.setStartBefore(node)
+			range.setEndBefore(node)
+		} else {
+			if (index === 0) range.setStart(node, offset - from)
+			range.setEnd(node, offset - from)
+		}
+	}
+	return range
+}
+
+/**
+ * Finds the inline element that holds the whole text of a range.
+ * @param range - Caret or selection in an editor.
+ * @param selector - Elements that count.
+ * @returns The nearest element around both ends of the text; undefined where none holds it all.
+ * @example
+ * findEditorMark(range, 'a[href]') // <a href="https://example.test/">
+ */
+export function findEditorMark(range: Range, selector: string): Element | undefined {
+	const root = range.commonAncestorContainer
+	const walker = (root.ownerDocument ?? document).createTreeWalker(root, NodeFilter.SHOW_TEXT)
+	const texts: Node[] = root.nodeType === root.TEXT_NODE || range.collapsed ? [root] : []
+	while (texts[0] !== root && walker.nextNode() !== null) {
+		const node = walker.currentNode
+		const length = node.nodeValue?.length ?? 0
+		// A selection can start after the last character of a node, and takes nothing of it.
+		if (length > 0 && range.comparePoint(node, length) >= 0 && range.comparePoint(node, 0) <= 0)
+			if (
+				(node !== range.startContainer || range.startOffset < length) &&
+				(node !== range.endContainer || range.endOffset > 0)
+			)
+				texts.push(node)
+	}
+	const [first, last] = [texts.at(0), texts.at(-1)].map((node) => {
+		const element = isRealmElement(node) ? node : node?.parentElement
+		return element?.closest(selector) ?? undefined
+	})
+	return first === last ? first : undefined
+}
+
+/**
+ * Wraps the text of a range inside one line in a mark, and keeps the markup law of the line.
+ * @param range - Selection inside one line; a link takes the whole of each `code` that the selection reaches.
+ * @param mark - Detached `code` or `a` element that takes the text.
+ * @example
+ * wrapEditorRange(range, document.createElement('code'))
+ */
+export function wrapEditorRange(range: Range, mark: Element): void {
+	const tag = mark.localName
+	const [first, last] = [range.startContainer, range.endContainer].map((node) =>
+		tag === 'code'
+			? undefined
+			: (isRealmElement(node) ? node : node.parentElement)?.closest('code'),
+	)
+	// Code holds no other mark, so the mark takes the whole of each code that gives it a character.
+	const [head, tail] = [range.cloneRange(), range.cloneRange()]
+	if (first) head.setEndAfter(first)
+	if (last) tail.setStartBefore(last)
+	if (first && (first === last || head.toString() !== '')) range.setStartBefore(first)
+	if (last && (first === last || tail.toString() !== '')) range.setEndAfter(last)
+	const text = range.extractContents()
+	if (tag === 'code') {
+		for (const line of text.querySelectorAll('br')) line.replaceWith(' ')
+		mark.replaceChildren(text.textContent ?? '')
+	} else {
+		mark.replaceChildren(text)
+		for (const inner of mark.querySelectorAll(tag)) inner.replaceWith(...inner.childNodes)
+	}
+	range.insertNode(mark)
+	// The cut leaves an empty copy of each mark whose whole text it took.
+	const line = mark.closest('p, h1, h2, h3, h4, h5, h6, li, blockquote')
+	for (const part of line?.querySelectorAll('strong, b, em, i, code, a') ?? [])
+		if (part.textContent === '' && part.querySelector('br') === null) part.remove()
+}
+
+/**
+ * Returns a line to the markup law after the browser wrote a mark in it.
+ * @remarks
+ * The browser writes a mark inside `code`, which moves around it. It writes a style in place of a mark that leaves a part of its text, and the style turns into a mark or leaves.
+ * @param node - Node of a line, whose line changes in place.
+ * @example
+ * cleanEditorLine(line) // '<code><b>Seal</b></code>' turns into '<b><code>Seal</code></b>'
+ */
+export function cleanEditorLine(node: Node): void {
+	const line = (isRealmElement(node) ? node : node.parentElement)?.closest(
+		'p, h1, h2, h3, h4, h5, h6, li, blockquote',
+	)
+	for (const part of line?.querySelectorAll<HTMLElement>('[style]') ?? []) {
+		const names = [
+			...(part.style.fontWeight === 'bold' ? ['b'] : []),
+			...(part.style.fontStyle === 'italic' ? ['i'] : []),
+		]
+		part.removeAttribute('style')
+		for (const name of names) {
+			const mark = part.ownerDocument.createElement(name)
+			mark.append(...part.childNodes)
+			part.append(mark)
+		}
+	}
+	for (const code of line?.querySelectorAll('code') ?? []) {
+		const marks = [...code.children].flatMap((mark) => [mark, ...mark.querySelectorAll('*')])
+		const text = code.textContent ?? ''
+		const shells = marks
+			.filter((mark) => mark.matches('strong, b, em, i') && mark.textContent === text)
+			.map((mark) => code.ownerDocument.createElement(mark.localName))
+		code.replaceChildren(text)
+		for (const shell of shells) {
+			code.replaceWith(shell)
+			shell.append(code)
+		}
+	}
+	for (const part of line?.querySelectorAll('span, font') ?? [])
+		part.replaceWith(...part.childNodes)
+}
+
+/**
+ * Reads blocks of an editor as lines whose list and depth can change.
+ * @param blocks - Paragraphs, headings, and lists that stand side by side in the region.
+ * @param selected - Lines of the blocks that the selection touches.
+ * @returns One entry for each paragraph, heading, and item, in the order of the document.
+ * @example
+ * readEditorLines([list], [item]) // [{ tag: 'ul', depth: 1, html: 'Check the seal', selected: true }]
+ */
+export function readEditorLines(
+	blocks: readonly Element[],
+	selected: readonly Element[],
+): readonly VeneerEditorLine[] {
+	return blocks.flatMap((block) =>
+		(block.matches('ul, ol') ? [...block.querySelectorAll('li')] : [block]).map((line) => {
+			const copy = line.ownerDocument.createElement('div')
+			copy.append(...[...line.childNodes].map((node) => node.cloneNode(true)))
+			for (const list of copy.querySelectorAll(':scope > :is(ul, ol)')) list.remove()
+			const lists = [...block.querySelectorAll('ul, ol'), block].filter(
+				(list) => list !== line && list.contains(line),
+			)
+			return Object.freeze({
+				tag: line === block ? block.localName : (line.parentElement?.localName ?? ''),
+				depth: lists.length,
+				html: copy.innerHTML || '<br>',
+				selected: selected.includes(line),
+			})
+		}),
+	)
+}
+
+/**
+ * Computes the lines after a list command, which lists each selected line, or returns each to a paragraph where all stand in such a list.
+ * @param lines - Lines of the blocks that the command changes.
+ * @param tag - `ul` or `ol`.
+ * @returns The same count of lines in the same order; an item under one that left its list takes the depth of that item.
+ * @example
+ * computeEditorLines([{ tag: 'p', depth: 0, html: 'Seal', selected: true }], 'ul') // [{ tag: 'ul', depth: 1, … }]
+ */
+export function computeEditorLines(
+	lines: readonly VeneerEditorLine[],
+	tag: 'ul' | 'ol',
+): readonly VeneerEditorLine[] {
+	const leaves = lines.every((line) => !line.selected || line.tag === tag)
+	if (!leaves)
+		return lines.map((line) =>
+			line.selected ? Object.freeze({ ...line, tag, depth: Math.max(1, line.depth) }) : line,
+		)
+	const moved = lines.map((line) =>
+		line.selected ? Object.freeze({ ...line, tag: 'p', depth: 0 }) : line,
+	)
+	return moved.map((line, index) => {
+		if (line.depth === 0) return line
+		const edge = moved.slice(0, index).findLastIndex(({ depth }) => depth === 0)
+		// The first line of the blocks can stand in a list, and that list then keeps its depths.
+		if (edge < 0) return line
+		const top = Math.min(...moved.slice(edge + 1, index + 1).map(({ depth }) => depth))
+		return Object.freeze({ ...line, depth: line.depth - top + 1 })
+	})
+}
+
+/**
+ * Renders lines of an editor as its paragraphs, headings, and lists.
+ * @param lines - Lines in the order of the document.
+ * @returns The markup, where items of one kind and depth share one list.
+ * @example
+ * renderEditorLines([{ tag: 'ul', depth: 1, html: 'Seal', selected: false }]) // '<ul><li>Seal</li></ul>'
+ */
+export function renderEditorLines(lines: readonly VeneerEditorLine[]): string {
+	const open: string[] = []
+	const parts: string[] = []
+	for (const { tag, depth, html } of [...lines, { tag: '', depth: 0, html: '' }]) {
+		// A line of another kind closes the list at its depth, and opens its own in the same place.
+		const shares = depth > 0 && open[depth - 1] === tag
+		const closed = open.splice(shares ? depth : Math.max(0, depth - 1))
+		const added = Array.from({ length: depth - open.length }, () => tag)
+		open.push(...added)
+		parts.push(
+			...closed.toReversed().map((name) => `</li></${name}>`),
+			...(shares ? ['</li><li>'] : []),
+			...added.map((name) => `<${name}><li>`),
+			depth > 0 || tag === '' ? html : `<${tag}>${html}</${tag}>`,
+		)
+	}
+	return parts.join('')
+}
+
+/**
+ * Fills each line without text with the line break that holds its caret.
+ * @param markup - Markup from `renderEditorMarkup`.
+ * @returns The markup that an editable region holds; one empty paragraph for an empty string.
+ * @example
+ * fillEditorMarkup('') // '<p><br></p>'
+ */
+export function fillEditorMarkup(markup: string): string {
+	return (markup || '<p></p>').replaceAll(/<(p|h[1-6]|li|pre)>(?=<\/\1>|<[uo]l>)/gu, '<$1><br>')
 }

@@ -58,6 +58,8 @@ import type {
 	VeneerWizardOptions,
 	VeneerPlayerInterface,
 	VeneerPlayerOptions,
+	VeneerEditorInterface,
+	VeneerEditorOptions,
 	VeneerPopoutInterface,
 	VeneerPopoutOptions,
 	VeneerWakeInterface,
@@ -127,6 +129,7 @@ import {
 	createVeneerCalendarPlugin,
 	createVeneerWizardPlugin,
 	createVeneerPlayerPlugin,
+	createVeneerEditorPlugin,
 	createVeneerPopoutPlugin,
 	createVeneerWakePlugin,
 	createVeneerIntakePlugin,
@@ -148,6 +151,7 @@ import { VeneerPassword } from './VeneerPassword.js'
 import { VeneerCalendar } from './VeneerCalendar.js'
 import { VeneerWizard } from './VeneerWizard.js'
 import { VeneerPlayer } from './VeneerPlayer.js'
+import { VeneerEditor } from './VeneerEditor.js'
 import { VeneerPopout } from './VeneerPopout.js'
 import { Veneer } from './Veneer.js'
 import { VeneerWake } from './VeneerWake.js'
@@ -801,6 +805,32 @@ export function createVeneerPlayer(
 		element,
 		options,
 		(context) => new VeneerPlayer(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered editor for a host.
+ * @param element - Host that holds the `data-vn-editor-region` part and can hold a `textarea` with `data-vn-editor-control`.
+ * @param options - Heading level, transform of a control's markup, and initial hooks, applied when configuring the lifetime.
+ * @returns The host's live editor.
+ * @throws Thrown for a host without a region, or with a control that is no `textarea`: VeneerError with code EDITOR_ANATOMY.
+ * @example
+ * const host = document.createElement('div')
+ * host.innerHTML = '<div contenteditable="true" data-vn-editor-region></div>'
+ * const editor = createVeneerEditor(host)
+ * editor.value // ''
+ * editor.destroy()
+ */
+export function createVeneerEditor(
+	element: HTMLElement,
+	options: VeneerEditorOptions = {},
+): VeneerEditorInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	return registry.settle(
+		createVeneerEditorPlugin(),
+		element,
+		options,
+		(context) => new VeneerEditor(element, context, options),
 	)
 }
 

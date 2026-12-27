@@ -3077,6 +3077,174 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(dropMatrixRow(tabs, 'overflow-17'), picks, 'menu')).toHaveLength(1)
 	})
 
+	it('proves editor.md lists, marks, addresses, modes, typing, pastes, locks, the control, the markup law, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'editor')
+		const selections = ['caret', 'word', 'block', 'triple', 'two', 'empty']
+		const blocks = [
+			'paragraph',
+			'heading',
+			'list',
+			'quote',
+			'fence',
+			'wrapper',
+			'table',
+			'refused',
+			'picture',
+		]
+		const marks = ['mark', 'code', 'link']
+		const grids = [
+			[
+				'Lists',
+				['does', 'undo', 'button'],
+				'editor-19',
+				36,
+				{
+					command: ['list', 'ordered'],
+					selection: selections,
+					context: ['plain', 'heading', 'same', 'other', 'quote', 'loaded', 'fence', 'coded'],
+				},
+			],
+			[
+				'Lists',
+				['does', 'undo', 'button'],
+				'editor-77',
+				6,
+				{ command: ['list', 'ordered'], selection: ['two'], context: ['part', 'mixed', 'blocked'] },
+			],
+			[
+				'Code and links',
+				['does', 'undo', 'button'],
+				'editor-79',
+				6,
+				{ command: ['link'], selection: ['word', 'two'], context: ['coded', 'split'] },
+			],
+			['Runs', ['takes'], 'editor-71', 2, { step: ['words', 'lines', 'moved', 'corrected'] }],
+			[
+				'Paste places',
+				['pastes'],
+				'editor-73',
+				4,
+				{
+					place: [
+						'open',
+						'fence',
+						'locked',
+						'readonly',
+						'disabled',
+						'fieldset',
+						'composing',
+						'crossing',
+					],
+				},
+			],
+			[
+				'Locks',
+				['types', 'tab', 'says'],
+				'editor-84',
+				6,
+				{ lock: ['open', 'readonly', 'disabled', 'fieldset'] },
+			],
+			[
+				'Control',
+				['control'],
+				'editor-86',
+				2,
+				{
+					path: [
+						'letter',
+						'paste',
+						'cut',
+						'undo',
+						'redo',
+						'command',
+						'composing',
+						'reset',
+						'write',
+					],
+				},
+			],
+			[
+				'Address',
+				['links'],
+				'editor-35',
+				3,
+				{
+					address: [
+						'web',
+						'mail',
+						'phone',
+						'place',
+						'script',
+						'document',
+						'split',
+						'other',
+						'blank',
+						'absent',
+					],
+				},
+			],
+			[
+				'Modes',
+				['runs', 'shows'],
+				'editor-37',
+				8,
+				{
+					mode: [
+						'open',
+						'locked',
+						'readonly',
+						'disabled',
+						'fieldset',
+						'composing',
+						'crossing',
+						'prevented',
+					],
+				},
+			],
+			[
+				'Attributes',
+				['stays'],
+				'editor-61',
+				9,
+				{
+					attribute: [
+						'address',
+						'script',
+						'document',
+						'split',
+						'locked',
+						'style',
+						'class',
+						'id',
+						'handler',
+						'target',
+						'title',
+					],
+				},
+			],
+		] as const
+		for (const [section, keys, id, silent, axes] of grids) {
+			const table = filterMatrixRows(matrix, (row) => row.section === section)
+			const subjects = buildMatrixSubjects(axes)
+			for (const key of keys) expect(scanMatrixSilent(table, subjects, key)).toStrictEqual([])
+			expect(
+				keys.flatMap((key) => scanMatrixSilent(dropMatrixRow(table, id), subjects, key)),
+			).toHaveLength(silent)
+		}
+		const law = filterMatrixRows(matrix, (row) => row.section === 'Law')
+		const cells = [
+			...buildMatrixSubjects({
+				node: [...blocks, ...marks, 'synonym', 'unlisted', 'unsafe', 'text'],
+				parent: ['region', 'paragraph', 'item', 'quote', 'fence', ...marks],
+			}).filter(({ node, parent }) => node !== parent || !['code', 'link'].includes(String(node))),
+			...buildMatrixSubjects({ node: ['same'], parent: marks }),
+			...buildMatrixSubjects({ node: marks, parent: ['bare'] }),
+		]
+		expect(scanMatrixSilent(law, cells, 'becomes')).toStrictEqual([])
+		expect(scanMatrixIdle(law, cells)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(law, 'editor-53'), cells, 'becomes')).toHaveLength(1)
+	})
+
 	it('proves player.md commands, keys, captions, exclusive starts, small windows, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'player')
 		const commands = filterMatrixRows(matrix, (row) => row.section === 'Commands')
