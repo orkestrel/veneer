@@ -62,16 +62,10 @@ export class Navbar implements VeneerComponentInterface {
 	}
 
 	// Writes the line of a specimen. An open drawer hides the page from a screen reader, so the line
-	// waits for the drawer to close. BootstrapDropdown returns focus for `.dropdown-item` presses;
-	// headed columns hold `.nav-link` links, so their toggle takes focus here.
+	// waits for the drawer to close.
 	#report(source: Element, text: string): void {
 		const line = findExample(source).querySelector('[data-navbar-line]')
 		if (!line) return
-		if (!source.matches('.dropdown-item'))
-			source
-				.closest('.dropdown-menu')
-				?.parentElement?.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]')
-				?.focus()
 		const panel = this.#panel(source)
 		if (panel === undefined) {
 			line.textContent = text

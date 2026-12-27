@@ -1434,7 +1434,7 @@ export interface BootstrapDropdownOptions {
 	 * Default: `'toggle'`.
 	 */
 	readonly reference?: BootstrapDropdownReference | Element
-	/** Returns focus after an item click when enabled. Default: `false`. */
+	/** Returns focus to the toggle after any press inside the menu closes it when enabled. Default: `false`. */
 	readonly returnFocus?: boolean | FocusReturnOptions
 	/** Lists the hooks the factory binds to the toggle's wire events. */
 	readonly on?: ComponentHooks<BootstrapDropdownEventMap>

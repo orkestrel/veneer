@@ -279,6 +279,116 @@ describe('Dropdown oracle', () => {
 			fixture.element.remove()
 		}
 	})
+	it('returns focus to the toggle on a press whose own click listener removes the item', () => {
+		const fixture = buildDropdown()
+		document.body.append(fixture.element)
+		const scope = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
+		const dropdown = createBootstrapDropdown(fixture.toggle, { returnFocus: true })
+		try {
+			dropdown.show()
+			const item = requireValue(fixture.menu.querySelector<HTMLElement>('.dropdown-item'))
+			item.addEventListener('click', () => item.remove())
+			item.focus()
+			item.click()
+			expect(dropdown.isShown()).toBe(false)
+			expect(document.activeElement).toBe(fixture.toggle)
+		} finally {
+			dropdown.dispose()
+			scope.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('returns focus to the toggle on a press of a nav-link inside the menu', () => {
+		const root = render(
+			'<div class="dropdown"><button id="toggle" type="button" data-bs-toggle="dropdown">Services</button><div class="dropdown-menu"><ul class="navbar-nav flex-column"><li><a class="nav-link" id="customs" href="#">Customs</a></li></ul></div></div>',
+		)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#toggle'))
+		const link = requireValue(root.querySelector<HTMLElement>('#customs'))
+		link.addEventListener('click', (event) => event.preventDefault())
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const dropdown = createBootstrapDropdown(toggle, { returnFocus: true })
+		try {
+			dropdown.show()
+			link.focus()
+			link.click()
+			expect(dropdown.isShown()).toBe(false)
+			expect(document.activeElement).toBe(toggle)
+		} finally {
+			dropdown.dispose()
+			scope.destroy()
+			root.remove()
+		}
+	})
+	it('keeps focus on a form field inside a menu that stays open under autoClose outside', () => {
+		const root = render(
+			'<div class="dropdown"><button id="toggle" type="button" data-bs-toggle="dropdown">Filter</button><div class="dropdown-menu"><form><input id="field" type="text" aria-label="Search"></form></div></div>',
+		)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#toggle'))
+		const field = requireValue(root.querySelector<HTMLElement>('#field'))
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const dropdown = createBootstrapDropdown(toggle, { autoClose: 'outside', returnFocus: true })
+		try {
+			dropdown.show()
+			field.focus()
+			field.click()
+			expect(dropdown.isShown()).toBe(true)
+			expect(document.activeElement).toBe(field)
+		} finally {
+			dropdown.dispose()
+			scope.destroy()
+			root.remove()
+		}
+	})
+	it('returns focus to the outermost toggle on a press inside a nested menu', () => {
+		const root = render(SUBMENU_MARKUP)
+		const rootToggle = requireValue(root.querySelector<HTMLElement>('#root'))
+		const carrier = requireValue(root.querySelector<HTMLElement>('#carrier'))
+		const abroad = requireValue(root.querySelector<HTMLElement>('#abroad'))
+		const oslo = requireValue(root.querySelector<HTMLElement>('#oslo'))
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const outer = createBootstrapDropdown(rootToggle, { returnFocus: true })
+		const middle = createBootstrapDropdown(carrier, { returnFocus: true })
+		const inner = createBootstrapDropdown(abroad, { returnFocus: true })
+		try {
+			outer.show()
+			middle.show()
+			inner.show()
+			oslo.focus()
+			oslo.click()
+			expect([outer.isShown(), middle.isShown(), inner.isShown()]).toStrictEqual([
+				false,
+				false,
+				false,
+			])
+			expect(document.activeElement).toBe(rootToggle)
+		} finally {
+			inner.dispose()
+			middle.dispose()
+			outer.dispose()
+			scope.destroy()
+			root.remove()
+		}
+	})
+	it('leaves focus on an outside control whose press closes the menu', () => {
+		const root = render(
+			'<div class="dropdown"><button id="toggle" type="button" data-bs-toggle="dropdown">Actions</button><div class="dropdown-menu"><button class="dropdown-item" type="button">Archive</button></div></div><button id="outside" type="button">Outside</button>',
+		)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#toggle'))
+		const outside = requireValue(root.querySelector<HTMLElement>('#outside'))
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const dropdown = createBootstrapDropdown(toggle, { returnFocus: true })
+		try {
+			dropdown.show()
+			outside.focus()
+			outside.click()
+			expect(dropdown.isShown()).toBe(false)
+			expect(document.activeElement).toBe(outside)
+		} finally {
+			dropdown.dispose()
+			scope.destroy()
+			root.remove()
+		}
+	})
 	it.each([
 		{
 			scenario: 'virtual-reference',
@@ -1401,7 +1511,7 @@ describe('Dropdown oracle', () => {
 					expected,
 					actual.map((checkpoint) => ({
 						...checkpoint,
-						readings: [
+						results: [
 							...checkpoint.results,
 							{ path: '$', property: 'undeclared', value: 'mutation' },
 						],
@@ -1475,7 +1585,7 @@ describe('Dropdown oracle', () => {
 				const [expected, actual] = transcripts.map((transcript) =>
 					transcript.map((checkpoint) => ({
 						...checkpoint,
-						readings: checkpoint.results
+						results: checkpoint.results
 							.filter(
 								(reading) =>
 									reading.property !== 'style' &&
@@ -1810,7 +1920,7 @@ describe('Dropdown oracle', () => {
 			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			const planted = actual.map((checkpoint) => ({
 				...checkpoint,
-				readings: [...checkpoint.results, { path: '$', property: 'data-planted', value: 'wrong' }],
+				results: [...checkpoint.results, { path: '$', property: 'data-planted', value: 'wrong' }],
 			}))
 			expect(ledger.compare(expected, planted, []).differences.length).toBeGreaterThan(0)
 		} finally {

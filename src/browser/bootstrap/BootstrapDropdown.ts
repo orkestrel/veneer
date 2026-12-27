@@ -481,16 +481,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	#close(event?: Event): void {
 		const menu = this.#menu
 		if (!menu) return
-		const item =
-			event?.type === 'click' &&
-			event
-				.composedPath()
-				.some(
-					(target) =>
-						isHTMLElement(target) &&
-						menu.contains(target) &&
-						target.matches(`.${CLASS_NAMES.bootstrap.components.dropdown.item.base}`),
-				)
+		const inside = event?.type === 'click' && event.composedPath().includes(menu)
 		const properties = {
 			relatedTarget: this.#element,
 			...(event?.type === 'click' ? { clickEvent: event } : {}),
@@ -517,7 +508,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		this.#element.setAttribute('aria-expanded', 'false')
 		menu.removeAttribute('data-bs-popper')
 		emitBootstrapEvent(this.#element, BOOTSTRAP_DROPDOWN_EVENTS.hidden, properties)
-		if (item && this.#options.returnFocus && !this.isDisposed() && !this.isShown()) {
+		if (inside && this.#options.returnFocus && !this.isDisposed() && !this.isShown()) {
 			const options = this.#options.returnFocus
 			returnFocus(menu, this.#element, typeof options === 'object' ? options : {})
 		}
