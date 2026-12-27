@@ -238,187 +238,179 @@
 	<div class="col d-flex">
 		<figure id="tags-forms" class="card flex-fill mb-0" aria-labelledby="tags-forms-title">
 			<div class="card-body vstack gap-3">
-				<template data-options-chip>
-					<span class="chip"
-						><span data-options-name></span
-						><button type="button" class="btn-close chip-remove"></button
-					></span>
-				</template>
-				<template data-options-fault>
-					<span class="chip bg-danger-subtle text-danger-emphasis border-danger-subtle"
-						><svg
-							class="flex-shrink-0"
-							width="16"
-							height="16"
-							fill="currentColor"
-							aria-hidden="true"
-							focusable="false"
-						>
-							<use href="#tags-input-glyph-exclamation-circle" /></svg
-						><button
-							type="button"
-							class="btn btn-link btn-sm border-0 p-0 text-reset"
-							data-options-name
-						></button
-						><span>Unknown</span><button type="button" class="btn-close chip-remove"></button
-					></span>
-				</template>
-				<div data-options-tokens>
+				<template data-options-fault
+					><svg
+						class="flex-shrink-0 text-danger-emphasis"
+						width="16"
+						height="16"
+						fill="currentColor"
+						aria-hidden="true"
+						focusable="false"
+					>
+						<use href="#tags-input-glyph-exclamation-circle" /></svg
+					><button type="button" class="btn btn-link btn-sm border-0 p-0 text-reset"></button
+					><span>Unknown</span></template
+				>
+				<div>
 					<label class="form-label" for="tags-forms-drivers">Drivers</label>
-					<div class="form-control tags align-content-start lh-lg min-lh-3 mb-2">
-						<span class="chip"
-							><span
-								class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
-								aria-hidden="true"
-								>A</span
-							><span data-options-name>Ana</span
-							><button type="button" class="btn-close chip-remove" aria-label="Remove Ana"></button
-						></span>
-						<span class="chip bg-danger-subtle text-danger-emphasis border-danger-subtle"
-							><svg
-								class="flex-shrink-0"
-								width="16"
-								height="16"
-								fill="currentColor"
-								aria-hidden="true"
-								focusable="false"
-							>
-								<use href="#tags-input-glyph-exclamation-circle" /></svg
-							><button
-								type="button"
-								class="btn btn-link btn-sm border-0 p-0 text-reset"
-								aria-label="Jona, correct"
-								data-options-name
-							>
-								Jona
-							</button>
-							<span>Unknown</span
-							><button type="button" class="btn-close chip-remove" aria-label="Remove Jona"></button
-						></span>
-						<input
-							class="tags-input"
+					<div data-vn-tagger data-options-chips>
+						<select
+							class="form-select"
 							id="tags-forms-drivers"
-							type="text"
+							name="drivers"
+							multiple
 							autocomplete="off"
-							autocapitalize="none"
-							autocorrect="off"
-							spellcheck="false"
-							enterkeyhint="done"
-						/>
-					</div>
-					<div class="d-flex flex-wrap gap-2" role="group" aria-label="Suggested drivers">
-						<button
-							type="button"
-							class="btn btn-body btn-sm d-inline-flex align-items-center gap-2"
-							aria-disabled="true"
-							data-options-add="Ana"
 						>
-							<span
-								class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
-								aria-hidden="true"
-								>A</span
-							>Ana
-						</button>
-						<button
-							type="button"
-							class="btn btn-body btn-sm d-inline-flex align-items-center gap-2"
-							aria-disabled="false"
-							data-options-add="Jonas"
-						>
-							<span
-								class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
-								aria-hidden="true"
-								>J</span
-							>Jonas
-						</button>
-						<button
-							type="button"
-							class="btn btn-body btn-sm d-inline-flex align-items-center gap-2"
-							aria-disabled="false"
-							data-options-add="Mette"
-						>
-							<span
-								class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
-								aria-hidden="true"
-								>M</span
-							>Mette
-						</button>
+							<option value="ana" selected>Ana</option>
+							<option value="Jona" selected>Jona</option>
+						</select>
+						<div class="form-control tags align-content-start fs-5 lh-lg min-lh-2">
+							<ul
+								class="d-flex flex-wrap gap-1 list-unstyled fs-6 lh-base m-0"
+								data-vn-tokens
+								aria-label="Drivers"
+							></ul>
+							<input
+								class="tags-input fs-6 lh-base"
+								type="text"
+								autocomplete="off"
+								autocapitalize="none"
+								autocorrect="off"
+								spellcheck="false"
+								enterkeyhint="done"
+								placeholder="For example, Jonas"
+							/>
+						</div>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Suggested drivers">
+								<div role="option" class="dropdown-item" data-vn-value="ana" data-vn-label="Ana">
+									<span class="d-flex align-items-center gap-2">
+										<span
+											class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+											aria-hidden="true"
+											data-vn-aside
+											>A</span
+										>
+										<span>Ana</span>
+									</span>
+								</div>
+								<div
+									role="option"
+									class="dropdown-item"
+									data-vn-value="jonas"
+									data-vn-label="Jonas"
+								>
+									<span class="d-flex align-items-center gap-2">
+										<span
+											class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+											aria-hidden="true"
+											data-vn-aside
+											>J</span
+										>
+										<span>Jonas</span>
+									</span>
+								</div>
+								<div
+									role="option"
+									class="dropdown-item"
+									data-vn-value="mette"
+									data-vn-label="Mette"
+								>
+									<span class="d-flex align-items-center gap-2">
+										<span
+											class="avatar small bg-secondary-subtle text-secondary-emphasis fw-semibold"
+											aria-hidden="true"
+											data-vn-aside
+											>M</span
+										>
+										<span>Mette</span>
+									</span>
+								</div>
+							</div>
+							<p class="dropdown-item-text mb-0" data-vn-empty>No matching drivers left</p>
+						</div>
 					</div>
 				</div>
-				<div data-options-tokens>
+				<div>
 					<label class="form-label" for="tags-forms-labels">Labels</label>
-					<div class="form-control tags align-content-start lh-lg min-lh-3 mb-2">
-						<span class="chip bg-warning-subtle text-warning-emphasis border-warning-subtle"
-							><span class="status-dot status-dot-warning" aria-hidden="true"></span
-							><span data-options-name>Fragile</span
-							><button
-								type="button"
-								class="btn-close chip-remove"
-								aria-label="Remove Fragile"
-							></button
-						></span>
-						<input
-							class="tags-input"
+					<div data-vn-tagger data-options-chips>
+						<select
+							class="form-select"
 							id="tags-forms-labels"
-							type="text"
+							name="labels"
+							multiple
 							autocomplete="off"
-							autocapitalize="none"
-							autocorrect="off"
-							spellcheck="false"
-							enterkeyhint="done"
-						/>
+						>
+							<option value="fragile" selected>Fragile</option>
+						</select>
+						<div class="form-control tags align-content-start fs-5 lh-lg min-lh-2">
+							<ul
+								class="d-flex flex-wrap gap-1 list-unstyled fs-6 lh-base m-0"
+								data-vn-tokens
+								aria-label="Labels"
+							></ul>
+							<input
+								class="tags-input fs-6 lh-base"
+								type="text"
+								autocomplete="off"
+								autocapitalize="none"
+								autocorrect="off"
+								spellcheck="false"
+								enterkeyhint="done"
+								placeholder="For example, Chilled"
+							/>
+						</div>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Suggested labels">
+								<div
+									role="option"
+									class="dropdown-item"
+									data-vn-value="fragile"
+									data-vn-label="Fragile"
+								>
+									<span class="d-flex align-items-center gap-2">
+										<span
+											class="status-dot status-dot-warning"
+											aria-hidden="true"
+											data-vn-aside
+										></span>
+										<span>Fragile</span>
+									</span>
+								</div>
+								<div
+									role="option"
+									class="dropdown-item"
+									data-vn-value="chilled"
+									data-vn-label="Chilled"
+								>
+									<span class="d-flex align-items-center gap-2">
+										<span
+											class="status-dot status-dot-info"
+											aria-hidden="true"
+											data-vn-aside
+										></span>
+										<span>Chilled</span>
+									</span>
+								</div>
+								<div
+									role="option"
+									class="dropdown-item"
+									data-vn-value="priority"
+									data-vn-label="Priority"
+								>
+									<span class="d-flex align-items-center gap-2">
+										<span
+											class="status-dot status-dot-primary"
+											aria-hidden="true"
+											data-vn-aside
+										></span>
+										<span>Priority</span>
+									</span>
+								</div>
+							</div>
+							<p class="dropdown-item-text mb-0" data-vn-empty>No matching labels left</p>
+						</div>
 					</div>
-					<div class="d-flex flex-wrap gap-2" role="group" aria-label="Suggested labels">
-						<button
-							type="button"
-							class="btn btn-body btn-sm d-inline-flex align-items-center gap-2"
-							aria-disabled="true"
-							data-options-add="Fragile"
-							data-options-tone="warning"
-						>
-							<span class="status-dot status-dot-warning" aria-hidden="true"></span>Fragile
-						</button>
-						<button
-							type="button"
-							class="btn btn-body btn-sm d-inline-flex align-items-center gap-2"
-							aria-disabled="false"
-							data-options-add="Chilled"
-							data-options-tone="info"
-						>
-							<span class="status-dot status-dot-info" aria-hidden="true"></span>Chilled
-						</button>
-						<button
-							type="button"
-							class="btn btn-body btn-sm d-inline-flex align-items-center gap-2"
-							aria-disabled="false"
-							data-options-add="Priority"
-							data-options-tone="primary"
-						>
-							<span class="status-dot status-dot-primary" aria-hidden="true"></span>Priority
-						</button>
-					</div>
-				</div>
-				<div class="d-flex align-items-center gap-2">
-					<div
-						class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 bg-danger-subtle text-danger-emphasis"
-						data-tone="danger"
-						data-options-state
-					>
-						<span class="status-dot status-dot-danger flex-shrink-0 mt-1" aria-hidden="true"></span>
-						<span
-							class="d-block flex-grow-1 min-w-0 min-lh-1"
-							role="status"
-							aria-label="Driver and label state"
-							>Jona is not on the list.</span
-						>
-					</div>
-					<button
-						type="button"
-						class="btn btn-body btn-sm flex-shrink-0 invisible"
-						data-options-undo
-					>
-						Undo
-					</button>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -426,8 +418,8 @@
 					>Avatar, color, and fault chips</span
 				>
 				<span class="d-block text-body-secondary"
-					>A driver takes an avatar, a label takes a color, and a name the list does not hold takes
-					a fault that a press returns to the field.</span
+					>A driver takes an avatar, a label takes a color dot, and a name the list does not hold
+					takes a fault that a press returns to the field.</span
 				>
 			</figcaption>
 		</figure>
@@ -738,6 +730,10 @@
 					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-strict</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Turns strict on from the host's markup. The factory's own option still wins.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">render</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Builds the content of a chip, such as an avatar and a name, before its remove button.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">describe</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">

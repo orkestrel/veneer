@@ -1307,4 +1307,325 @@ describe('Tagger listed values and chosen options', () => {
 			fixture.root.remove()
 		}
 	})
+
+	it('renders each chip once before its removal button and replaces content only when a reread finds another label', async () => {
+		const fixture = renderStatusFixture({ held: ['booked', 'transit'] })
+		const rendered = createRecorder<readonly [string, string, boolean]>()
+		const tags = entry.createVeneerTagger(fixture.host, {
+			render: (token) => {
+				rendered.handler(token.value, token.label, Object.isFrozen(token))
+				const fragment = document.createDocumentFragment()
+				const label = document.createElement('span')
+				label.textContent = token.label
+				const button = document.createElement('button')
+				button.type = 'button'
+				button.textContent = 'Edit'
+				button.setAttribute('aria-label', `Edit ${token.label}`)
+				fragment.append(label, button)
+				return fragment
+			},
+		})
+		try {
+			expect(rendered.calls).toStrictEqual([
+				['booked', 'booked', true],
+				['transit', 'transit', true],
+			])
+			const [firstChip, secondChip] = Array.from(
+				fixture.host.querySelectorAll<HTMLLIElement>('[data-vn-tokens] > li'),
+			)
+			const [firstPage, firstRemove] = Array.from(
+				requireValue(firstChip).querySelectorAll<HTMLButtonElement>('button'),
+			)
+			expect(requireValue(firstChip).firstElementChild?.textContent).toBe('booked')
+			expect(requireValue(firstChip).lastElementChild).toBe(firstRemove)
+			expect(requireValue(firstPage).getAttribute('aria-label')).toBe('Edit booked')
+			expect(requireValue(firstRemove).getAttribute('aria-label')).toBe('Remove booked')
+			tags.refresh()
+			expect(tags.add('Customs')).toBe(true)
+			expect(tags.remove('transit')).toBe(true)
+			expect(rendered.calls).toStrictEqual([
+				['booked', 'booked', true],
+				['transit', 'transit', true],
+				['customs', 'Customs', true],
+			])
+			expect(secondChip?.isConnected).toBe(false)
+			requireValue(firstPage).focus()
+			expect(document.activeElement).toBe(firstPage)
+			const bookedOption = requireValue(fixture.control.selectedOptions[0])
+			bookedOption.textContent = 'Booked urgent'
+			await waitForCondition(
+				'the reread replaces the renamed chip content',
+				() => requireValue(firstChip).firstElementChild?.textContent === 'Booked urgent',
+			)
+			expect(rendered.calls).toStrictEqual([
+				['booked', 'booked', true],
+				['transit', 'transit', true],
+				['customs', 'Customs', true],
+				['booked', 'Booked urgent', true],
+			])
+			expect(requireValue(firstChip).lastElementChild).toBe(firstRemove)
+			expect(requireValue(firstRemove).getAttribute('aria-label')).toBe('Remove Booked urgent')
+			expect(document.activeElement).toBe(firstRemove)
+			bookedOption.textContent = 'Booked final'
+			tags.refresh()
+			expect(requireValue(firstChip).firstElementChild?.textContent).toBe('Booked final')
+			expect(requireValue(firstChip).lastElementChild).toBe(firstRemove)
+			expect(document.activeElement).toBe(firstRemove)
+			expect(requireValue(firstRemove).getAttribute('aria-label')).toBe('Remove Booked final')
+			expect(rendered.calls).toHaveLength(5)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('passes render and describe through the plugin and markup boot', () => {
+		const fixture = renderStatusFixture()
+		fixture.host.setAttribute('data-vn-limit', '2')
+		fixture.host.setAttribute('data-vn-strict', '')
+		const root = document.createElement('div')
+		root.append(fixture.root)
+		document.body.append(root)
+		const opened = createRecorder<readonly [string]>()
+		const scope = entry.createVeneer(root, {
+			plugins: [
+				entry.createVeneerTaggerPlugin({
+					limit: 4,
+					describe: (notice) =>
+						notice.reason === 'label'
+							? `Clear ${notice.label}`
+							: entry.describeTaggerNotice(notice),
+					render: (token) => {
+						const button = document.createElement('button')
+						button.type = 'button'
+						button.textContent = `Inspect ${token.label}`
+						button.addEventListener('click', () => opened.handler(token.value))
+						return button
+					},
+				}),
+			],
+		})
+		const registry = new entry.VeneerRegistry(document)
+		try {
+			const tags = requireValue(registry.component(entry.createVeneerTaggerPlugin(), fixture.host))
+			expect(tags.add('unlisted-value')).toBe(false)
+			expect(tags.add('booked')).toBe(true)
+			expect(tags.add('transit')).toBe(true)
+			expect(tags.add('customs')).toBe(false)
+			expect(tags.tokens.map(({ value }) => value)).toStrictEqual(['booked', 'transit'])
+			const chip = requireValue(fixture.host.querySelector<HTMLLIElement>('[data-vn-tokens] > li'))
+			const [pageButton, removeButton] = Array.from(
+				chip.querySelectorAll<HTMLButtonElement>('button'),
+			)
+			expect(requireValue(pageButton).textContent).toBe('Inspect Booked')
+			expect(requireValue(removeButton).getAttribute('aria-label')).toBe('Clear Booked')
+			requireValue(pageButton).click()
+			expect(opened.calls).toStrictEqual([['booked']])
+			expect(tags.tokens.map(({ value }) => value)).toStrictEqual(['booked', 'transit'])
+			requireValue(removeButton).click()
+			expect(tags.tokens.map(({ value }) => value)).toStrictEqual(['transit'])
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('leaves the token in place and keeps arrow focus when a person operates a button the page rendered in a chip', async () => {
+		const fixture = renderStatusFixture({ held: ['booked', 'transit', 'customs'] })
+		const opened = createRecorder<readonly [string]>()
+		const tags = entry.createVeneerTagger(fixture.host, {
+			render: (token) => {
+				const fragment = document.createDocumentFragment()
+				const button = document.createElement('button')
+				button.type = 'button'
+				button.textContent = token.label
+				button.addEventListener('click', () => opened.handler(token.value))
+				const note = document.createElement('span')
+				note.textContent = 'Note'
+				fragment.append(button, note)
+				return fragment
+			},
+		})
+		try {
+			const chips = Array.from(
+				fixture.host.querySelectorAll<HTMLLIElement>('[data-vn-tokens] > li'),
+			)
+			const removes = chips.map((chip) =>
+				requireValue(chip.querySelector<HTMLButtonElement>('button.chip-remove')),
+			)
+			const transitPage = requireValue(
+				requireValue(chips[1]).querySelector<HTMLButtonElement>('button:not(.chip-remove)'),
+			)
+			await userEvent.click(transitPage)
+			expect(opened.calls).toStrictEqual([['transit']])
+			expect(tags.tokens.map(({ value }) => value)).toStrictEqual(['booked', 'transit', 'customs'])
+			transitPage.focus()
+			await userEvent.keyboard('{Enter}')
+			await userEvent.keyboard(' ')
+			expect(opened.calls).toStrictEqual([['transit'], ['transit'], ['transit']])
+			expect(tags.tokens.map(({ value }) => value)).toStrictEqual(['booked', 'transit', 'customs'])
+			expect(document.activeElement).toBe(transitPage)
+			for (const sequence of [
+				'{Backspace}',
+				'{Delete}',
+				'{ArrowLeft}',
+				'{ArrowRight}',
+				'{Escape}',
+			]) {
+				await userEvent.keyboard(sequence)
+				expect(tags.tokens.map(({ value }) => value)).toStrictEqual([
+					'booked',
+					'transit',
+					'customs',
+				])
+				expect(document.activeElement).toBe(transitPage)
+			}
+			for (const key of ['ArrowLeft', 'ArrowRight', 'Backspace', 'Delete', 'Escape']) {
+				const event = createKeyboardEvent('keydown', { key })
+				transitPage.dispatchEvent(event)
+				expect(event.defaultPrevented).toBe(false)
+			}
+			fixture.input.focus()
+			await userEvent.keyboard('{ArrowLeft}')
+			expect(document.activeElement).toBe(removes[2])
+			await userEvent.keyboard('{ArrowLeft}')
+			expect(document.activeElement).toBe(removes[1])
+			await userEvent.keyboard('{ArrowLeft}')
+			expect(document.activeElement).toBe(removes[0])
+			await userEvent.keyboard('{ArrowRight}')
+			expect(document.activeElement).toBe(removes[1])
+			await userEvent.keyboard('{Backspace}')
+			expect(tags.tokens.map(({ value }) => value)).toStrictEqual(['booked', 'customs'])
+			expect(document.activeElement).toBe(removes[2])
+			await userEvent.keyboard('{Delete}')
+			expect(tags.tokens.map(({ value }) => value)).toStrictEqual(['booked'])
+			expect(document.activeElement).toBe(fixture.input)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('leaves focus where the page puts it when a token is removed inside its own rendered button', async () => {
+		const fixture = renderStatusFixture({ held: ['booked', 'transit'] })
+		const target = document.createElement('button')
+		target.type = 'button'
+		target.textContent = 'Target'
+		fixture.root.append(target)
+		const actions = new Map<string, (token: entry.VeneerListboxOption) => void>([
+			[
+				'booked',
+				(token) => {
+					tags.remove(token.value)
+					tags.input.value = token.label
+					tags.input.focus()
+				},
+			],
+			[
+				'transit',
+				(token) => {
+					target.focus()
+					tags.remove(token.value)
+				},
+			],
+		])
+		const tags = entry.createVeneerTagger(fixture.host, {
+			render: (token) => {
+				const button = document.createElement('button')
+				button.type = 'button'
+				button.textContent = token.label
+				button.addEventListener('click', () => actions.get(token.value)?.(token))
+				return button
+			},
+		})
+		try {
+			const [bookedChip, transitChip] = Array.from(
+				fixture.host.querySelectorAll<HTMLLIElement>('[data-vn-tokens] > li'),
+			)
+			const bookedButton = requireValue(
+				requireValue(bookedChip).querySelector<HTMLButtonElement>('button:not(.chip-remove)'),
+			)
+			const transitButton = requireValue(
+				requireValue(transitChip).querySelector<HTMLButtonElement>('button:not(.chip-remove)'),
+			)
+			await userEvent.click(bookedButton)
+			expect(tags.tokens.map(({ value }) => value)).toStrictEqual(['transit'])
+			expect(fixture.input.value).toBe('booked')
+			expect(document.activeElement).toBe(fixture.input)
+			await waitForDelay(20)
+			expect(document.activeElement).toBe(fixture.input)
+			await userEvent.click(transitButton)
+			expect(tags.tokens).toStrictEqual([])
+			expect(document.activeElement).toBe(target)
+			await waitForDelay(20)
+			expect(document.activeElement).toBe(target)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('disables the removal button alone when the field is disabled or read-only and leaves a page button untouched', async () => {
+		const fixture = renderStatusFixture({ held: ['booked', 'transit'] })
+		const tags = entry.createVeneerTagger(fixture.host, {
+			render: (token) => {
+				const button = document.createElement('button')
+				button.type = 'button'
+				button.textContent = token.label
+				button.disabled = token.value === 'transit'
+				return button
+			},
+		})
+		try {
+			const [firstChip, secondChip] = Array.from(
+				fixture.host.querySelectorAll<HTMLLIElement>('[data-vn-tokens] > li'),
+			)
+			const [firstPage, firstRemove] = Array.from(
+				requireValue(firstChip).querySelectorAll<HTMLButtonElement>('button'),
+			)
+			const [secondPage, secondRemove] = Array.from(
+				requireValue(secondChip).querySelectorAll<HTMLButtonElement>('button'),
+			)
+			expect([
+				requireValue(firstPage).disabled,
+				requireValue(firstRemove).disabled,
+				requireValue(secondPage).disabled,
+				requireValue(secondRemove).disabled,
+			]).toStrictEqual([false, false, true, false])
+			fixture.control.disabled = true
+			await waitForCondition(
+				'the disabled select disables only the removal buttons',
+				() => requireValue(firstRemove).disabled && requireValue(secondRemove).disabled,
+			)
+			expect([requireValue(firstPage).disabled, requireValue(secondPage).disabled]).toStrictEqual([
+				false,
+				true,
+			])
+			fixture.control.disabled = false
+			await waitForCondition(
+				'the re-enabled select enables only the removal buttons',
+				() => !requireValue(firstRemove).disabled && !requireValue(secondRemove).disabled,
+			)
+			expect([requireValue(firstPage).disabled, requireValue(secondPage).disabled]).toStrictEqual([
+				false,
+				true,
+			])
+			fixture.input.readOnly = true
+			tags.refresh()
+			expect([
+				requireValue(firstPage).disabled,
+				requireValue(firstRemove).disabled,
+				requireValue(secondPage).disabled,
+				requireValue(secondRemove).disabled,
+			]).toStrictEqual([false, true, true, true])
+			requireValue(firstPage).focus()
+			requireValue(fixture.control.selectedOptions[0]).textContent = 'Booked urgent'
+			tags.refresh()
+			expect(requireValue(firstPage).isConnected).toBe(false)
+			expect(document.activeElement).toBe(fixture.input)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
 })

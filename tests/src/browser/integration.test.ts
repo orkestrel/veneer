@@ -7127,19 +7127,28 @@ describe('decision matrix parity', () => {
 			fieldset.append(fixture.host)
 			const block = requireValue(TAGGER_BLOCKS[String(subject.block)])
 			for (const early of subject.moment === 'adopted' ? [block] : []) early(fixture, true)
-			const field = createVeneerTagger(fixture.host)
+			const field = createVeneerTagger(fixture.host, {
+				render: ({ label }) =>
+					Object.assign(document.createElement('button'), { type: 'button', textContent: label }),
+			})
+			const [own, removal] = [...fixture.host.querySelectorAll<HTMLButtonElement>('li button')]
 			try {
 				for (const blocked of [true, false]) {
 					block(fixture, blocked)
 					await waitForDelay(0)
-					cases.push({
-						subject: { ...subject, phase: blocked ? 'blocked' : 'released' },
-						observed: {
-							control: requireValue(fixture.host.querySelector('li button')).matches(':disabled')
-								? 'disabled'
-								: 'enabled',
+					const phase = blocked ? 'blocked' : 'released'
+					cases.push(
+						{
+							subject: { ...subject, phase, button: 'remove' },
+							observed: {
+								control: requireValue(removal).matches(':disabled') ? 'disabled' : 'enabled',
+							},
 						},
-					})
+						{
+							subject: { ...subject, phase, button: 'page' },
+							observed: { control: requireValue(own).disabled ? 'disabled' : 'kept' },
+						},
+					)
 				}
 			} finally {
 				field.destroy()
@@ -9218,21 +9227,32 @@ describe('decision matrix parity', () => {
 			input.files = transfer.files
 			const block = subject.block === 'input' ? input : subject.block === 'host' ? outer : inner
 			block.disabled = subject.moment === 'adopted'
-			const attach = createVeneerAttach(host)
+			const attach = createVeneerAttach(host, {
+				render: (file) =>
+					Object.assign(document.createElement('button'), {
+						type: 'button',
+						textContent: file.name,
+					}),
+			})
 			try {
 				await waitForDelay()
 				block.disabled = true
 				await waitForDelay()
 				block.disabled = subject.phase === 'blocked'
 				await waitForDelay()
-				cases.push({
-					subject,
-					observed: {
-						control: requireValue(list.querySelector('button')).matches(':disabled')
-							? 'disabled'
-							: 'enabled',
+				const [own, removal] = [...list.querySelectorAll('button')]
+				cases.push(
+					{
+						subject: { ...subject, button: 'remove' },
+						observed: {
+							control: requireValue(removal).matches(':disabled') ? 'disabled' : 'enabled',
+						},
 					},
-				})
+					{
+						subject: { ...subject, button: 'page' },
+						observed: { control: requireValue(own).disabled ? 'disabled' : 'kept' },
+					},
+				)
 			} finally {
 				attach.destroy()
 				form.remove()

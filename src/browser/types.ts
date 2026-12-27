@@ -5257,6 +5257,9 @@ export type VeneerTaggerNotice = { readonly count: number; readonly limit?: numb
 /** Returns the wording for a token operation, remove button, or suggestion count. */
 export type VeneerTaggerDescribeHandler = (notice: VeneerTaggerNotice) => string
 
+/** Builds the content of one token's chip, placed before its removal button. */
+export type VeneerTaggerRenderHandler = (token: VeneerListboxOption) => Node
+
 /** Maps token changes to the committed values the native select holds. */
 export interface VeneerTaggerEventMap {
 	/** Not cancelable. Carries the committed tokens in form order, after the select's own events. */
@@ -5265,12 +5268,14 @@ export interface VeneerTaggerEventMap {
 	readonly state: CustomEvent<VeneerListboxState>
 }
 
-/** Configures the token limit, the listed-values rule, localized wording, and change hooks. */
+/** Configures the token limit, the listed-values rule, the chip content, localized wording, and change hooks. */
 export interface VeneerTaggerOptions {
 	/** Limits committed tokens to a nonnegative safe integer. Booted by a plugin: default no limit, the plugin option, then the host's `data-vn-limit`. A factory call that passes options: default no limit, that attribute, then this option; the plugin's option does not carry over. */
 	readonly limit?: number
 	/** If true, refuses a token whose value no listed option carries, under the `unlisted` reason; if false, admits free text. A listed option is one the listbox holds that is neither `aria-disabled` nor withheld by an author's `hidden` state. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-strict`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
 	readonly strict?: boolean
+	/** Supplies the content of each token's chip, called one time for each chip built and placed before its removal button, and again when a reread finds another label on the option. Default: a `span` holding the token's label. */
+	readonly render?: VeneerTaggerRenderHandler
 	/** Supplies every engine-written sentence and remove label. Default: `describeTaggerNotice`. */
 	readonly describe?: VeneerTaggerDescribeHandler
 	readonly on?: ComponentHooks<VeneerTaggerEventMap>

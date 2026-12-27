@@ -1,6 +1,6 @@
 # Tagger
 
-Which rule a `VeneerTagger` token meets first, what each key in the field does, which calls the engine answers inside its own commit, and when its removal buttons answer a press.
+Which rule a `VeneerTagger` token meets first, what each key in the field or on a chip button does, which calls the engine answers inside its own commit, and when its removal buttons answer a press.
 
 ## Reading
 
@@ -29,7 +29,13 @@ Which rule a `VeneerTagger` token meets first, what each key in the field does, 
 | block     | condition | what stops the field: its select, a fieldset around the host, a read-only input, or a composition              |
 | moment    | condition | adopted for a block in place at construction, or later                                                         |
 | phase     | condition | blocked, or released after the block ends                                                                      |
-| control   | outcome   | enabled or disabled, as the removal button of a token matches `:disabled`                                      |
+| button    | condition | remove for the engine's removal button, or page for a button rendered by the page                              |
+| input     | condition | press, Enter, Space, Backspace, Delete, ArrowLeft, ArrowRight, or Escape on a chip button                      |
+| neighbor  | condition | whether an adjacent chip stands in the direction of an arrow key or after a removed chip                       |
+| control   | outcome   | enabled, disabled, or kept, as a chip's button matches `:disabled` or keeps its own state                      |
+| chip      | outcome   | kept or removed                                                                                                |
+| focus     | outcome   | kept, neighbor for an adjacent chip's removal button, or input                                                 |
+| event     | outcome   | prevented or kept, as the engine prevents the chip button event's default or leaves it                         |
 | said      | outcome   | once where the output holds each sentence of the batch one time, else repeated                                 |
 | place     | outcome   | last where the output ends in the last sentence of the batch, and no copy stands before it, else earlier       |
 | outcome   | outcome   | added, duplicate, unlisted, limit, or ignored                                                                  |
@@ -88,8 +94,22 @@ Which rule a `VeneerTagger` token meets first, what each key in the field does, 
 
 ## Removal controls
 
-| id        | block                          | moment | phase    | control  | why                                                                      | state | today |
-| --------- | ------------------------------ | ------ | -------- | -------- | ------------------------------------------------------------------------ | ----- | ----- |
-| tagger-28 | select \| fieldset \| readonly |        | blocked  | disabled | A field that takes no change shows its removal buttons disabled.         | holds |       |
-| tagger-29 | composing                      |        | blocked  | enabled  | A press on a removal button ends the text in progress before it answers. | holds |       |
-| tagger-30 |                                |        | released | enabled  | A field that takes changes again answers each removal button.            | holds |       |
+| id        | button | block                          | moment | phase    | control  | why                                                                      | state | today |
+| --------- | ------ | ------------------------------ | ------ | -------- | -------- | ------------------------------------------------------------------------ | ----- | ----- |
+| tagger-28 | remove | select \| fieldset \| readonly |        | blocked  | disabled | A field that takes no change shows its removal buttons disabled.         | holds |       |
+| tagger-29 | remove | composing                      |        | blocked  | enabled  | A press on a removal button ends the text in progress before it answers. | holds |       |
+| tagger-30 | remove |                                |        | released | enabled  | A field that takes changes again answers each removal button.            | holds |       |
+| tagger-31 | page   |                                |        |          | kept     | A button rendered by the page keeps its own disabled state.              | holds |       |
+
+## Chip controls
+
+| id        | button | input                                                                               | neighbor | chip    | focus    | event     | why                                                                                                                                                     | state | today |
+| --------- | ------ | ----------------------------------------------------------------------------------- | -------- | ------- | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| tagger-32 | remove | press \| Enter \| Space                                                             | true     | removed | neighbor | kept      | A press, Enter, or Space on a removal button removes the token and moves focus to the next removal button.                                              | holds |       |
+| tagger-33 | remove | press \| Enter \| Space                                                             | false    | removed | input    | kept      | A press, Enter, or Space on the last removal button removes the token and returns focus to the input.                                                   | holds |       |
+| tagger-34 | remove | Backspace \| Delete                                                                 | true     | removed | neighbor | prevented | Backspace or Delete on a removal button removes the token and moves focus to the next removal button.                                                   | holds |       |
+| tagger-35 | remove | Backspace \| Delete                                                                 | false    | removed | input    | prevented | Backspace or Delete on the last removal button removes the token and returns focus to the input.                                                        | holds |       |
+| tagger-36 | remove | ArrowLeft \| ArrowRight                                                             | true     | kept    | neighbor | prevented | ArrowLeft or ArrowRight on a removal button moves focus to the adjacent removal button.                                                                 | holds |       |
+| tagger-37 | remove | ArrowLeft \| ArrowRight                                                             | false    | kept    | input    | prevented | ArrowLeft or ArrowRight past the edge of the removal buttons returns focus to the input.                                                                | holds |       |
+| tagger-38 | remove | Escape                                                                              |          | kept    | input    | prevented | Escape on a removal button returns focus to the input.                                                                                                  | holds |       |
+| tagger-39 | page   | press \| Enter \| Space \| Backspace \| Delete \| ArrowLeft \| ArrowRight \| Escape |          | kept    | kept     | kept      | A press, Enter, Space, Backspace, Delete, ArrowLeft, ArrowRight, or Escape on a button rendered by the page leaves the token, focus, and default alone. | holds |       |

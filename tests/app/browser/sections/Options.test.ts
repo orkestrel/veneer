@@ -384,66 +384,113 @@ describe('Options', () => {
 			expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
 		})
 
-		it('adds a chip from a suggestion, returns an unknown name to its field to correct, and restores a removed chip in one box', async () => {
+		it('renders avatar, color dot, and fault chips through the tag fields, corrects an unlisted name, and keeps every chip, button, and popup inside 390 px', async () => {
 			await enterShowcaseRegion('Tags input')
 			await page.viewport(390, 844)
 			const figure = resolveSpecimen('Avatar, color, and fault chips')
 			figure.setAttribute('data-observed', '')
 			await waitForPaint()
 			const scope = page.elementLocator(figure)
-			const [drivers, labels] = [
-				...figure.querySelectorAll<HTMLElement>('[data-options-tokens] .tags'),
-			]
-			if (!drivers || !labels) throw new Error('Missing tag field')
-			const input = requireValue(drivers.querySelector('input'))
-			const fault = requireValue(drivers.querySelector<HTMLElement>('.bg-danger-subtle'))
-			expect(fault.textContent.replace(/\s+/gu, ' ').trim()).toBe('Jona Unknown')
-			for (const chip of figure.querySelectorAll('.chip'))
-				expect(readPaintedContrast(chip)).toBeGreaterThan(4.5)
-			await scope.getByRole('button', { name: 'Jona, correct', exact: true }).click()
-			expect([input.value, document.activeElement === input]).toStrictEqual(['Jona', true])
-			await pressKeys('s{Enter}')
-			expect(drivers.querySelector('.bg-danger-subtle')).toBeNull()
+			const hosts = [...figure.querySelectorAll<HTMLElement>('[data-vn-tagger]')]
+			const drivers = requireValue(hosts[0])
+			const labels = requireValue(hosts[1])
+			const driverInput = requireValue(drivers.querySelector<HTMLInputElement>('.tags-input'))
+			const labelInput = requireValue(labels.querySelector<HTMLInputElement>('.tags-input'))
+			const driverStatus = requireValue(drivers.nextElementSibling)
 			expect(
-				[...drivers.querySelectorAll('[data-options-name]')].map((name) => name.textContent),
+				[...drivers.querySelectorAll('.chip')].map((chip) =>
+					[...chip.children]
+						.map((part) => part.textContent.trim())
+						.filter(Boolean)
+						.join(' '),
+				),
+			).toStrictEqual(['A Ana', 'Jona Unknown'])
+			expect(drivers.querySelector('.chip svg')?.classList.contains('text-danger-emphasis')).toBe(
+				true,
+			)
+			expect(labels.querySelector('.chip .status-dot-warning')).not.toBeNull()
+			for (const chip of figure.querySelectorAll('.chip')) {
+				expect(readPaintedContrast(chip)).toBeGreaterThan(4.5)
+				expect(chip.className).toBe('chip')
+			}
+			for (const part of figure.querySelectorAll('.chip, .chip button')) {
+				const box = part.getBoundingClientRect()
+				expect([box.left >= 0, box.right <= 390]).toStrictEqual([true, true])
+			}
+			driverInput.focus()
+			await pressKeys('Li')
+			await scope.getByRole('button', { name: 'Jona, correct', exact: true }).click()
+			expect([driverInput.value, document.activeElement === driverInput]).toStrictEqual([
+				'Jona',
+				true,
+			])
+			await scope.getByRole('button', { name: 'Remove Li', exact: true }).click()
+			driverInput.focus()
+			await pressKeys('s')
+			await waitForPaint()
+			expect(readSuggestionList(driverInput)).toMatchObject({
+				open: true,
+				inside: true,
+				covers: false,
+				options: ['Jonas'],
+			})
+			expect(readSuggestionList(driverInput).least).toBeGreaterThanOrEqual(44)
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
+			await pressKeys('{ArrowDown}{Enter}')
+			expect(drivers.querySelector('.chip svg')).toBeNull()
+			expect(
+				[...drivers.querySelectorAll('.chip > span:last-of-type')].map((name) => name.textContent),
 			).toStrictEqual(['Ana', 'Jonas'])
 			expect(drivers.querySelectorAll('.chip .avatar')).toHaveLength(2)
-			const spent = scope.getByRole('button', { name: 'Jonas', exact: true })
-			expect(spent.element().getAttribute('aria-disabled')).toBe('true')
-			const mette = scope.getByRole('button', { name: 'Mette', exact: true })
-			await mette.click()
-			expect(document.activeElement).toBe(mette.element())
+			await pressKeys('{ArrowDown}')
+			await waitForPaint()
+			expect(readSuggestionList(driverInput)).toMatchObject({
+				open: true,
+				inside: true,
+				covers: false,
+				options: ['Mette'],
+			})
+			await pressKeys('{Enter}')
+			expect(drivers.querySelectorAll('.chip .avatar')).toHaveLength(3)
 			await scope.getByRole('button', { name: 'Remove Jonas', exact: true }).click()
 			expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove Mette')
-			await scope.getByRole('button', { name: 'Undo', exact: true }).click()
-			expect(
-				[...drivers.querySelectorAll('[data-options-name]')].map((name) => name.textContent),
-			).toStrictEqual(['Ana', 'Jonas', 'Mette'])
-			expect(document.activeElement).toBe(input)
 			await pressKeys('{Backspace}')
+			expect(document.activeElement).toBe(driverInput)
 			await pressKeys('mette{Enter}')
+			expect(
+				[...drivers.querySelectorAll('.chip > span:last-of-type')].map((name) => name.textContent),
+			).toStrictEqual(['Ana', 'Mette'])
 			await pressKeys('ana{Enter}')
+			await waitForCondition(
+				'the duplicate refusal shows',
+				() =>
+					driverStatus.textContent === 'Ana is already added.' &&
+					!driverStatus.classList.contains('visually-hidden'),
+				COMPONENT_WAIT,
+			)
+			expect(driverInput.value).toBe('ana')
 
-			await scope.getByRole('button', { name: 'Chilled', exact: true }).click()
+			labelInput.focus()
+			await pressKeys('{ArrowDown}')
+			await waitForPaint()
+			expect(readSuggestionList(labelInput)).toMatchObject({
+				open: true,
+				inside: true,
+				covers: false,
+				options: ['Chilled', 'Priority'],
+			})
+			expect(readSuggestionList(labelInput).least).toBeGreaterThanOrEqual(44)
+			await pressKeys('{Enter}')
 			await waitForPaint()
 			const chips = [...labels.querySelectorAll('.chip')]
+			expect(chips.map((chip) => chip.textContent.trim())).toStrictEqual(['Fragile', 'Chilled'])
+			expect(labels.querySelector('.chip .status-dot-info')).not.toBeNull()
 			expect(chips.map((chip) => readPaintedContrast(chip) > 4.5)).toStrictEqual([true, true])
-			expect(
-				new Set([...chips, drivers].map((node) => readStyle(node, 'background-color'))).size,
-			).toBe(3)
-			await pressKeys('{Shift>}{Tab}{/Shift}')
-			expect(words.get(figure.id)).toStrictEqual([
-				'Correct Jona, then press Enter.',
-				'Jonas added.',
-				'Mette added.',
-				'Jonas removed.',
-				'Jonas is back.',
-				'Mette removed.',
-				'Mette added.',
-				'Ana is already added.',
-				'Chilled added.',
-			])
-			expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
+			for (const part of figure.querySelectorAll('.chip, .chip button')) {
+				const box = part.getBoundingClientRect()
+				expect([box.left >= 0, box.right <= 390]).toStrictEqual([true, true])
+			}
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390)
 		})
 
 		it('toggles a filter, names it in the applied row, and hands the focus on as each applied filter leaves', async () => {

@@ -99,12 +99,12 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 
 ## Focus after a close
 
-| id          | returnFocus | by       | focus        | lands  | why                                                                    | state | today |
-| ----------- | ----------- | -------- | ------------ | ------ | ---------------------------------------------------------------------- | ----- | ----- |
-| dropdown-20 | false       |          |              | kept   | Without the returnFocus option, a close moves no focus.                | holds |       |
-| dropdown-21 | true        | not item |              | kept   | Only an item click returns focus.                                      | holds |       |
-| dropdown-22 | true        | item     | menu \| body | toggle | An item click that leaves focus abandoned returns focus to the toggle. | holds |       |
-| dropdown-23 | true        | item     | elsewhere    | kept   | Focus the page already moved elsewhere stays there.                    | holds |       |
+| id          | returnFocus | by              | focus        | lands  | why                                                                       | state | today |
+| ----------- | ----------- | --------------- | ------------ | ------ | ------------------------------------------------------------------------- | ----- | ----- |
+| dropdown-20 | false       |                 |              | kept   | Without the returnFocus option, a close moves no focus.                   | holds |       |
+| dropdown-21 | true        | page \| hide    |              | kept   | A press on the page or a hide call returns no focus.                      | holds |       |
+| dropdown-22 | true        | item \| content | menu \| body | toggle | A press in the menu that leaves focus abandoned returns it to the toggle. | holds |       |
+| dropdown-23 | true        | item \| content | elsewhere    | kept   | Focus the page already moved elsewhere stays there.                       | holds |       |
 
 ## Calls inside events
 

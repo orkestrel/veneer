@@ -11,7 +11,7 @@ import {
 	createVeneerTagger,
 	describeTaggerNotice,
 } from '@src/browser'
-import { describeMatches, fillReset, findExample, writeState } from '../helpers.js'
+import { buildElement, describeMatches, fillReset, findExample, writeState } from '../helpers.js'
 
 /** Runs the suggestion field, checkbox menu, chip field, and filter specimens from their own controls; nothing starts on load. */
 export class Options implements VeneerComponentInterface {
@@ -31,14 +31,11 @@ export class Options implements VeneerComponentInterface {
 		this.#comboboxes()
 		this.#forms()
 		this.#menus()
-		this.#tokens()
+		this.#chips()
 		this.#filters()
 		this.#lines()
 		for (const undo of element.querySelectorAll<HTMLElement>('[data-options-undo]'))
-			this.#listen(undo, 'click', () => {
-				const figure = findExample(undo)
-				this.#restores.get(figure)?.()
-			})
+			this.#listen(undo, 'click', () => this.#restores.get(findExample(undo))?.())
 		this.#reviewers()
 		this.#recipients()
 		this.#source()
@@ -248,17 +245,11 @@ export class Options implements VeneerComponentInterface {
 		line.textContent = `${picked.length} of ${boxes.length} statuses picked.`
 	}
 
-	// Draws a chip from a template of the section.
-	// Fills the chip that the example of the group holds in a template.
-	#chip(group: HTMLElement, kind: 'chip' | 'fault', name: string): HTMLElement | undefined {
-		const template = findExample(group).querySelector<HTMLTemplateElement>(
-			`template[data-options-${kind}]`,
-		)
-		const chip = template?.content.querySelector<HTMLElement>('.chip')?.cloneNode(true)
+	#chip(group: HTMLElement, name: string): HTMLElement | undefined {
+		const chip = group.querySelector('template')?.content.firstElementChild?.cloneNode(true)
 		if (!(chip instanceof HTMLElement)) return undefined
 		const text = chip.querySelector('[data-options-name]')
 		if (text) text.textContent = name
-		if (kind === 'fault') text?.setAttribute('aria-label', `${name}, correct`)
 		chip.querySelector('.chip-remove')?.setAttribute('aria-label', `Remove ${name}`)
 		return chip
 	}
@@ -267,114 +258,37 @@ export class Options implements VeneerComponentInterface {
 		return chip.querySelector('[data-options-name]')?.textContent.trim() ?? ''
 	}
 
-	#tokens(): void {
-		for (const group of this.#element.querySelectorAll<HTMLElement>('[data-options-tokens]')) {
-			const box = group.querySelector<HTMLElement>('.tags')
-			const input = box?.querySelector('input')
-			if (!box || !input) continue
-			const authored = [...box.childNodes]
-			this.#resets.push(() => {
-				box.replaceChildren(...authored)
-				input.value = input.defaultValue
-				this.#spend(group)
+	#chips(): void {
+		for (const host of this.#element.querySelectorAll<HTMLElement>('[data-options-chips]')) {
+			const document = host.ownerDocument
+			const fault = findExample(host).querySelector<HTMLTemplateElement>(
+				'template[data-options-fault]',
+			)
+			const tags = createVeneerTagger(host, {
+				render: ({ value, label }) => {
+					const mark = host.querySelector(`[data-vn-value="${CSS.escape(value)}"] [data-vn-aside]`)
+					const content = document.createDocumentFragment()
+					if (mark) {
+						content.append(mark.cloneNode(true), buildElement(document, 'span', '', label))
+						return content
+					}
+					if (fault) content.append(document.importNode(fault.content, true))
+					const button = content.querySelector('button')
+					if (!button) return content
+					button.textContent = label
+					button.ariaLabel = `${label}, correct`
+					// Text in progress becomes a chip first, so a correction drops nothing.
+					this.#listen(button, 'click', () => {
+						if (tags.input.value.trim() !== '') tags.add(tags.input.value.trim())
+						tags.remove(value)
+						tags.input.value = label
+						tags.input.focus()
+					})
+					return content
+				},
 			})
-			for (const button of group.querySelectorAll<HTMLElement>('[data-options-add]'))
-				this.#listen(button, 'click', () => {
-					if (button.getAttribute('aria-disabled') !== 'true')
-						this.#add(group, input, button.dataset.optionsAdd ?? '')
-				})
-			// The box wears its ring while it holds focus, so a press on its own surface goes to the input.
-			this.#listen(box, 'mousedown', (event) => {
-				if (event.target === input) return
-				if (event.target instanceof Element && event.target.closest('button')) return
-				event.preventDefault()
-				input.focus()
-			})
-			this.#listen(box, 'click', (event) => {
-				const button = event.target instanceof Element ? event.target.closest('button') : null
-				const chip = button?.closest('.chip')
-				if (!button || !chip) return
-				if (button.matches('.chip-remove')) {
-					const focus = this.#neighbor(chip) ?? input
-					this.#take(group, input, chip)
-					focus.focus()
-				} else this.#correct(group, input, chip)
-			})
-			this.#listen(input, 'keydown', (event) => {
-				if (!(event instanceof KeyboardEvent) || event.isComposing) return
-				const text = input.value.trim()
-				const last = [...box.querySelectorAll('.chip')].at(-1)
-				if (event.key === 'Enter') {
-					event.preventDefault()
-					input.value = ''
-					if (text !== '') this.#add(group, input, text)
-				} else if (event.key === 'Backspace' && input.value === '' && last)
-					this.#take(group, input, last)
-			})
+			this.#resets.push(() => tags.destroy())
 		}
-	}
-
-	// Adds a listed name with the glyph and the tint of its suggestion, and any other text as a fault.
-	#add(group: HTMLElement, input: HTMLInputElement, text: string): void {
-		const source = [...group.querySelectorAll<HTMLElement>('[data-options-add]')].find(
-			(button) => button.dataset.optionsAdd?.toLowerCase() === text.toLowerCase(),
-		)
-		const name = source?.dataset.optionsAdd ?? text
-		if ([...group.querySelectorAll('.chip')].some((chip) => this.#name(chip) === name)) {
-			this.#report(group, `${name} is already added.`, 'warning')
-			return
-		}
-		const chip = this.#chip(group, source ? 'chip' : 'fault', name)
-		if (!chip) return
-		if (source?.firstElementChild) chip.prepend(source.firstElementChild.cloneNode(true))
-		const tone = source?.dataset.optionsTone
-		if (tone !== undefined)
-			chip.classList.add(`bg-${tone}-subtle`, `text-${tone}-emphasis`, `border-${tone}-subtle`)
-		input.before(chip)
-		this.#spend(group)
-		if (source) this.#report(group, `${name} added.`, 'success')
-		else this.#report(group, `${name} is not on the list.`, 'danger')
-	}
-
-	// Removes a chip and offers it back where it stood.
-	#take(group: HTMLElement, input: HTMLInputElement, chip: Element): void {
-		const name = this.#name(chip)
-		const next = chip.nextElementSibling ?? input
-		chip.remove()
-		this.#spend(group)
-		this.#report(group, `${name} removed.`, 'secondary', () => {
-			next.before(chip)
-			this.#spend(group)
-			input.focus()
-			this.#report(group, `${name} is back.`, 'secondary')
-		})
-	}
-
-	// Puts the text of a fault back in the field; text already typed there becomes a chip first.
-	#correct(group: HTMLElement, input: HTMLInputElement, chip: Element): void {
-		const name = this.#name(chip)
-		const typed = input.value.trim()
-		if (typed !== '') this.#add(group, input, typed)
-		chip.remove()
-		input.value = name
-		input.focus()
-		this.#report(group, `Correct ${name}, then press Enter.`, 'warning')
-	}
-
-	// Rests each suggestion whose chip stands in the field; the button keeps its place and its focus.
-	#spend(group: HTMLElement): void {
-		const names = new Set([...group.querySelectorAll('.chip')].map((chip) => this.#name(chip)))
-		for (const button of group.querySelectorAll<HTMLElement>('[data-options-add]'))
-			button.setAttribute('aria-disabled', String(names.has(button.dataset.optionsAdd ?? '')))
-	}
-
-	// Finds the remove button that takes the focus of a chip that leaves: the next, or the previous.
-	#neighbor(chip: Element): HTMLElement | undefined {
-		return (
-			[chip.nextElementSibling, chip.previousElementSibling]
-				.map((side) => side?.querySelector<HTMLElement>('.chip-remove'))
-				.find((button) => button !== null && button !== undefined) ?? undefined
-		)
 	}
 
 	#filters(): void {
@@ -437,7 +351,7 @@ export class Options implements VeneerComponentInterface {
 		const row = group.querySelector('[data-options-applied]')
 		const none = group.querySelector('[data-options-none]')
 		for (const chip of row?.querySelectorAll('.chip') ?? []) chip.remove()
-		row?.append(...on.flatMap((input) => this.#chip(group, 'chip', input.value) ?? []))
+		row?.append(...on.flatMap((input) => this.#chip(group, input.value) ?? []))
 		none?.classList.toggle('d-none', on.length > 0)
 		const total = group.querySelector('[data-options-count]')
 		if (total) total.textContent = String(on.length)

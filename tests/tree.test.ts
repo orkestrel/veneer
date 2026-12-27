@@ -4188,15 +4188,45 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const batches = filterMatrixRows(matrix, (row) => row.section === 'Batches')
 		const pastes = buildMatrixSubjects({ batch: ['distinct', 'repeated', 'parted'] })
 		const controls = filterMatrixRows(matrix, (row) => row.section === 'Removal controls')
+		const chips = filterMatrixRows(matrix, (row) => row.section === 'Chip controls')
+		const buttons = ['remove', 'page']
+		const chipInputs = [
+			'press',
+			'Enter',
+			'Space',
+			'Backspace',
+			'Delete',
+			'ArrowLeft',
+			'ArrowRight',
+			'Escape',
+		]
 		const blocks = buildMatrixSubjects({
+			button: buttons,
 			block: ['select', 'fieldset', 'readonly', 'composing'],
 			moment: ['adopted', 'later'],
 			phase: ['blocked', 'released'],
 		})
+		const chipSubjects = buildMatrixSubjects({
+			button: buttons,
+			input: chipInputs,
+			neighbor: flags,
+		})
+		expect(scanMatrixUnlisted(controls, 'button', buttons)).toStrictEqual([])
+		expect(scanMatrixUnlisted(chips, 'button', buttons)).toStrictEqual([])
+		expect(scanMatrixUnlisted(chips, 'input', chipInputs)).toStrictEqual([])
 		expect(scanMatrixSilent(controls, blocks, 'control')).toStrictEqual([])
 		expect(scanMatrixIdle(controls, blocks)).toStrictEqual([])
 		expect(scanMatrixSilent(dropMatrixRow(controls, 'tagger-30'), blocks, 'control')).toHaveLength(
 			8,
+		)
+		expect(scanMatrixSilent(dropMatrixRow(controls, 'tagger-31'), blocks, 'control')).toHaveLength(
+			16,
+		)
+		for (const key of ['chip', 'focus', 'event'])
+			expect(scanMatrixSilent(chips, chipSubjects, key)).toStrictEqual([])
+		expect(scanMatrixIdle(chips, chipSubjects)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(chips, 'tagger-39'), chipSubjects, 'chip')).toHaveLength(
+			16,
 		)
 		expect(scanMatrixUnlisted(admission, 'token', tokens)).toStrictEqual([])
 		expect(scanMatrixUnlisted(keys, 'guard', guards)).toStrictEqual([])

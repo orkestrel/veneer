@@ -9,6 +9,7 @@ import type {
 	VeneerTaggerOptions,
 	VeneerTaggerEventMap,
 	VeneerTaggerDescribeHandler,
+	VeneerTaggerRenderHandler,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import {
@@ -48,7 +49,7 @@ import {
 	isHTMLElement,
 	isHTMLSelectElement,
 	isHTMLUListElement,
-	isRealmElement,
+	isRealmNode,
 	isComponentHooks,
 	isComponentHandler,
 } from './validators.js'
@@ -78,7 +79,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	// Holds the `hidden` this engine wrote on options whose values the field holds; an author's later write on one hands it back.
 	#concealed: readonly VeneerProjectionEntry[] = []
 	#classed: boolean | undefined
-	#chips = new Map<HTMLOptionElement, HTMLLIElement>()
+	#chips = new Map<HTMLOptionElement, readonly [HTMLLIElement, HTMLButtonElement, string]>()
 	#created = new Set<HTMLOptionElement>()
 	#timer: ReturnType<typeof setTimeout> | undefined
 	#deletion: ReturnType<typeof setTimeout> | undefined
@@ -93,7 +94,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	/** Borrows the select and composes the token list and suggestion popup.
 	 * @param element - Host with `data-vn-tagger`, a parent node, a multiple select, an empty `ul` that carries `data-vn-tokens`, a text input, and a manual listbox popup.
 	 * @param context - Component registry ownership.
-	 * @param options - Token limit, the listed-values rule, wording, and hooks. Each leaf resolves default, then the host's markup, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
+	 * @param options - Token limit, the listed-values rule, chip content, wording, and hooks. Each leaf resolves default, then the host's markup, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
 	 * @throws Thrown for invalid controls with code TAGGER_CONTROL, a host with no parent with code TAGGER_PARENT, invalid popup presentation with code TAGGER_PRESENTATION, invalid shared anatomy with code LISTBOX_ANATOMY, or a limit that is not a nonnegative safe integer with code TAGGER_OPTIONS; partial work is restored.
 	 */
 	constructor(
@@ -140,6 +141,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 					limit: 'a nonnegative safe integer',
 				}),
 				strict: defaultOption(isBoolean, false),
+				render: optionalOption(isComponentHandler<VeneerTaggerRenderHandler>),
 				describe: defaultOption(
 					isComponentHandler<VeneerTaggerDescribeHandler>,
 					describeTaggerNotice,
@@ -211,9 +213,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			tokens.addEventListener(
 				'click',
 				(event) => {
-					const button = isRealmElement(event.target) ? event.target.closest('button') : undefined
-					for (const [option, chip] of this.#chips)
-						if (button && chip.contains(button)) {
+					if (!isRealmNode(event.target)) return
+					for (const [option, [, button]] of this.#chips)
+						if (button.contains(event.target)) {
 							this.remove(option.value)
 							break
 						}
@@ -413,9 +415,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		if (!option) return false
 		this.#busy = true
 		try {
-			const chip = this.#chips.get(option)
+			const chip = this.#chips.get(option)?.[0]
 			if (chip?.contains(this.#element.ownerDocument.activeElement))
-				returnFocus(chip, chip.nextElementSibling?.querySelector('button') ?? undefined, {
+				returnFocus(chip, this.#button(chip.nextElementSibling), {
 					fallback: [this.input],
 				})
 			if (this.#created.delete(option)) option.remove()
@@ -478,7 +480,12 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			() => {
 				this.#concealed = []
 			},
-			...Array.from(this.#chips.values(), (chip) => () => chip.remove()),
+			...Array.from(
+				this.#chips.values(),
+				([chip]) =>
+					() =>
+						chip.remove(),
+			),
 			() => this.#chips.clear(),
 			() => this.#created.clear(),
 			() => this.#output?.remove(),
@@ -522,44 +529,75 @@ export class VeneerTagger implements VeneerTaggerInterface {
 
 	#render(): void {
 		const selected = Array.from(this.#control.selectedOptions)
-		for (const [option, chip] of this.#chips) {
+		for (const [option, [chip]] of this.#chips) {
 			if (selected.includes(option)) continue
 			if (chip.contains(this.#element.ownerDocument.activeElement)) this.input.focus()
 			chip.remove()
 			this.#chips.delete(option)
 		}
 		for (const [index, option] of selected.entries()) {
-			const chip = this.#chips.get(option) ?? this.#element.ownerDocument.createElement('li')
-			if (!this.#chips.has(option)) {
-				chip.className = CLASS_NAMES.veneer.components.chip.base
-				const label = this.#element.ownerDocument.createElement('span')
-				const button = this.#element.ownerDocument.createElement('button')
-				button.type = 'button'
-				button.className = `${CLASS_NAMES.bootstrap.components.btn.close.base} ${CLASS_NAMES.veneer.components.chip.remove}`
-				button.tabIndex = -1
-				chip.append(label, button)
-				this.#tokens.append(chip)
-				this.#chips.set(option, chip)
-			}
+			const held = this.#chips.get(option) ?? this.#build(option)
+			const [chip, button, label] =
+				held[2] === option.label ? held : this.#replace(option, held[0], held[1])
 			const position = this.#tokens.children[index]
 			if (position !== chip) placeNode(this.#tokens, chip, position ?? null)
-			const label = chip.querySelector('span')
-			const button = chip.querySelector('button')
-			if (label) label.textContent = option.label
-			if (button) {
-				button.setAttribute(
-					'aria-label',
-					this.#options.describe({
-						reason: 'label',
-						label: option.label,
-						count: selected.length,
-					}),
-				)
-				// A fieldset disables the button itself, and a composition ends before a press on it.
-				button.disabled = this.#control.disabled || this.input.readOnly
-			}
+			button.setAttribute(
+				'aria-label',
+				this.#options.describe({
+					reason: 'label',
+					label,
+					count: selected.length,
+				}),
+			)
+			// A fieldset disables the button itself, and a composition ends before a press on it.
+			button.disabled = this.#control.disabled || this.input.readOnly
 		}
 		this.#conceal(true)
+	}
+
+	#build(option: HTMLOptionElement): readonly [HTMLLIElement, HTMLButtonElement, string] {
+		const document = this.#element.ownerDocument
+		const chip = document.createElement('li')
+		chip.className = CLASS_NAMES.veneer.components.chip.base
+		const button = document.createElement('button')
+		button.type = 'button'
+		button.className = `${CLASS_NAMES.bootstrap.components.btn.close.base} ${CLASS_NAMES.veneer.components.chip.remove}`
+		button.tabIndex = -1
+		chip.append(this.#content(option), button)
+		this.#tokens.append(chip)
+		const entry: readonly [HTMLLIElement, HTMLButtonElement, string] = [chip, button, option.label]
+		this.#chips.set(option, entry)
+		return entry
+	}
+
+	#replace(
+		option: HTMLOptionElement,
+		chip: HTMLLIElement,
+		button: HTMLButtonElement,
+	): readonly [HTMLLIElement, HTMLButtonElement, string] {
+		const active = this.#element.ownerDocument.activeElement
+		const inside = active !== null && chip.contains(active) && !button.contains(active)
+		const next = this.#content(option)
+		if (inside) (button.disabled ? this.input : button).focus()
+		for (const node of Array.from(chip.childNodes)) if (node !== button) node.remove()
+		button.before(next)
+		const entry: readonly [HTMLLIElement, HTMLButtonElement, string] = [chip, button, option.label]
+		this.#chips.set(option, entry)
+		return entry
+	}
+
+	#content(option: HTMLOptionElement): Node {
+		if (this.#options.render)
+			return this.#options.render(Object.freeze({ value: option.value, label: option.label }))
+		const span = this.#element.ownerDocument.createElement('span')
+		span.textContent = option.label
+		return span
+	}
+
+	#button(element: Element | null): HTMLButtonElement | undefined {
+		if (!element) return undefined
+		for (const [chip, button] of this.#chips.values()) if (chip === element) return button
+		return undefined
 	}
 
 	#collect(): readonly HTMLElement[] {
@@ -698,7 +736,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.input.selectionStart === 0 &&
 			this.input.selectionEnd === 0
 		) {
-			const button = this.#tokens.lastElementChild?.querySelector('button')
+			const button = this.#button(this.#tokens.lastElementChild)
 			if (button) {
 				event.preventDefault()
 				this.#listbox?.hide()
@@ -718,8 +756,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		)
 			return
 		const active = this.#element.ownerDocument.activeElement
-		for (const [option, chip] of this.#chips) {
-			if (!chip.contains(active)) continue
+		for (const [option, [chip, remove]] of this.#chips) {
+			if (active !== remove) continue
 			if (event.key === 'Backspace' || event.key === 'Delete') {
 				event.preventDefault()
 				this.remove(option.value)
@@ -727,7 +765,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				event.preventDefault()
 				const sibling =
 					event.key === 'ArrowLeft' ? chip.previousElementSibling : chip.nextElementSibling
-				const button = sibling?.querySelector('button')
+				const button = this.#button(sibling)
 				if (button) button.focus()
 				else this.input.focus()
 			} else if (event.key === 'Escape') {
