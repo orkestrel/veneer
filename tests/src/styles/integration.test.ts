@@ -250,7 +250,7 @@ describe('design library integration', () => {
 								refuse: () =>
 									'The dock is full until the crane leaves, so it takes no crate today.',
 							}),
-							createVeneerTreePlugin({ reorder: { refuse: ({ level }) => level === 1 } }),
+							createVeneerTreePlugin({ reorder: { refuse: ({ level }) => level !== 1 } }),
 							createVeneerTaggerPlugin(),
 						],
 					})

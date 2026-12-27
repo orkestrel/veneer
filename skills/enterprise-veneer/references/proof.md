@@ -60,7 +60,7 @@ export function readPage() {
 	const lists = {
 		overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
 		classes: parts.flatMap((part) => [...part.classList].filter((name) => !names.has(`.${name}`))),
-		fields: shown.filter((part) => part.matches(field) && !part.hasAttribute('autocomplete')),
+		fields: shown.filter((part) => part.matches(`:is(${field}):not([type=file], [autocomplete])`)),
 		scrollers,
 		nested: scrollers.filter((part) => scrollers.some((one) => one !== part && one.contains(part))),
 		faint,

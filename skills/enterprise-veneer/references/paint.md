@@ -87,14 +87,14 @@ Take the bars from `enterprise-bootstrap` § Contrast bars and pattern rules, an
 ></body>
 ```
 
-| Class               | Lifts                                                                                                                   |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `contrast-check`    | The edge of a check box, a radio, and a switch at rest                                                                  |
-| `contrast-field`    | The edge of `form-control`, `form-select`, `input-group-text`, and `btn-body`                                           |
-| `contrast-outline`  | The ink and the edge of `btn-outline-primary`, `btn-outline-secondary`, `btn-outline-success`, and `btn-outline-danger` |
-| `contrast-disabled` | The words of a disabled button, check label, floating label, and menu item                                              |
-| `contrast-progress` | The fill of a `progress-bar` and of a native `progress` in dark                                                         |
-| `contrast-none`     | Nothing: it keeps a part out of every class of this table                                                               |
+| Class               | Lifts                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `contrast-check`    | The edge of a check box, a radio, and a switch at rest                                                                          |
+| `contrast-field`    | The edge of `form-control`, `form-select`, `input-group-text`, and `btn-body`, at rest and with the focus                       |
+| `contrast-outline`  | The ink and the edge of `btn-outline-primary`, `btn-outline-secondary`, `btn-outline-success`, and `btn-outline-danger`         |
+| `contrast-disabled` | The words of a disabled button, check label, floating label, and menu item, and of a listbox option with `aria-disabled="true"` |
+| `contrast-progress` | The fill of a `progress-bar` and of a native `progress` in dark                                                                 |
+| `contrast-none`     | Nothing: it keeps a part out of every class of this table                                                                       |
 
 - To hold the bars on each control of the page, write every lifting class on the `body`. To hold them on one part alone, write them on that part.
 - Where the reader's device asks for more contrast, expect every lift with no class. Refuse a `prefers-contrast` rule of your own.

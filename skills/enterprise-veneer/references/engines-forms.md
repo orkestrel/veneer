@@ -305,6 +305,7 @@
 - Submit by a `type="submit"` button, never by `form.submit()`: it fires no `submit` event, and no save runs.
 - After a form reset, expect the saved values in the fields and no message.
 - After `destroy()`, expect the messages and the marks gone and the model live: call `model.destroy()` after it.
+- For a dialog that opens empty each time, or on another record, build a model and call the factory at `show.bs.modal`, and call `destroy()`, then `model.destroy()`, at `hidden.bs.modal`: after `model.accept(receipt)`, a kept model opens on the saved values, and `model.clear()` returns to them.
 
 ## VeneerIntake
 

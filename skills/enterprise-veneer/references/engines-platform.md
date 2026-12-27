@@ -148,7 +148,7 @@ After:
 
 Rules:
 
-- Put the button in the host, and give the host `bg-body overflow-auto`.
+- Put the button in the host, and give the host `bg-body overflow-auto`. Keep the space around its content in the padding of the host or of a part in it, as the `card-body` of the fence does: the sheet has no rule for a part that fills the screen, and the engine writes nothing on the host.
 - Put in the host each part that must show with it. Pass `container: host` to `createBootstrapTooltip()` or `createBootstrapPopover()` for a trigger in the host.
 
 ## VeneerMode

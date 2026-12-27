@@ -121,7 +121,7 @@
 
 ## Hold panes at one height
 
-- Where views differ in height, write `tab-content level`, with each view a `tab-pane` child and `active` on the one that shows. In a window, leave `level` off.
+- Where a switch between views that differ in height would move a part in sight, such as a button, a status line, the next card, or the edge of a centered card, write `tab-content level`, with each view a `tab-pane` child and `active` on the one that shows. In a window, and where no part in sight would move, as under the main tabs of a page, leave `level` off: it holds the height of the tallest view empty under a short one at every width.
 - For messages that replace one another in one place, take the same classes with no tabs, and move `active` in your script.
 - Refuse `d-none`, `hidden`, `inert`, and `aria-hidden` on a pane.
 

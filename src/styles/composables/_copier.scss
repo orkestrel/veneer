@@ -4,7 +4,7 @@
 	// scope. Its label takes the emphasis ink Bootstrap pairs with that surface, and a press keeps the
 	// outline variant's own paint.
 	@each $key, $state in (success: copied, danger: failed) {
-		.btn-outline-#{$key}[data-vn-#{$state}]:not(:active, .active) {
+		.btn-outline-#{$key}[data-vn-copier-#{$state}]:not(:active, .active) {
 			color: var(--bs-#{$key}-text-emphasis);
 			background-color: var(--bs-#{$key}-bg-subtle);
 		}

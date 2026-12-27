@@ -459,7 +459,7 @@ host
 | `PALETTE_OPTIONS`      | An option stands in no `Option` row, or its value is of another form than its row states                                                                |
 
 - Leave `n`, `t`, and `w` out of `shortcut`: the browser keeps them.
-- Do the work in the option's own `click`: a link navigates, a `button` with `command` and `commandfor` runs its command, and any other option takes your listener.
+- Do the work in the option's own `click`: a link navigates, a `button` with `command` and `commandfor` runs its command, and any other option takes your listener. Where the choice closes the palette, the `click` runs after the close and after the focus returned to the opener: move the focus in that `click`, never in `hidden.bs.modal`, which fires before that return. For a link to a part of the page, move no focus: give that part `tabindex="-1"`, and the browser focuses it after the `click`.
 - In `select.vn.palette`, refuse a choice, read `secondary` or `query`, and store the values of `recent`.
 - Name a page with `aria-label` or `aria-labelledby` on its `data-vn-page` container.
 - For typed text, give the page an option with `data-vn-pinned` that holds a `data-vn-query` element.

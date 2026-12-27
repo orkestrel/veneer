@@ -140,7 +140,8 @@ export function createSpecimen(document: Document, template: Template, name: str
  * width, color, or removal class needs.
  * The `size` track clips its bar to its rounded border, and every shape that stands a demonstration
  * bar fills it with `bg-primary bg-opacity-50` and a `border-primary` edge, which read against a
- * light and a dark surface where the subtle pair vanishes on a dark one.
+ * light and a dark surface where the subtle pair vanishes on a dark one. The `margin` shape's bar fills
+ * its band inside its margins, and an `auto` margin takes `col-9`, because it shares out spare width.
  * The `scroll` shape draws a `w-50 ratio-4x3` frame around three fixed lines, which `createMatrix`
  * pads below by the room visible overflow spills into, and it hints that the frame scrolls
  * sideways only where its overflow class scrolls that axis, from the breakpoint a responsive class
@@ -341,7 +342,13 @@ export function createShape(document: Document, template: Template, name: string
 			)
 		case 'margin': {
 			const band = buildElement(document, 'div', 'bg-primary bg-opacity-50 border border-primary')
-			band.append(buildElement(document, 'div', `bg-body col-9 ${name} p-2`))
+			band.append(
+				buildElement(
+					document,
+					'div',
+					`bg-body ${name.endsWith('-auto') ? 'col-9 ' : ''}${name} p-2`,
+				),
+			)
 			return band
 		}
 		case 'padding': {
@@ -451,7 +458,8 @@ export function createShape(document: Document, template: Template, name: string
  * other matrix pins its Value column to the region's start edge with
  * `position-sticky start-0 z-1`, on the Value header and on each row header, so a value stays in view
  * while the region scrolls sideways under it; the cell is already opaque, so nothing shows through.
- * The `viewport` shape returns `createViewport`'s table, which lists its values across the header,
+ * Six infix columns take `col-2`, an equal sixth each, so a breakpoint wider than the window keeps a
+ * column as wide as its peers. The `viewport` shape returns `createViewport`'s table, which lists its values across the header,
  * and the `prose` shape returns `createProse`'s stack, which sets each value in a frame of its own.
  *
  * @example
@@ -483,7 +491,7 @@ export function createMatrix(
 			buildElement(
 				document,
 				'th',
-				`text-start ${FLUID_TEMPLATES.has(template) || template === 'float' || template === 'wrap' || template === 'scroll' ? 'px-5' : ''}`,
+				`text-start ${matrix.columns.length === 6 ? 'col-2 ' : ''}${FLUID_TEMPLATES.has(template) || template === 'float' || template === 'wrap' || template === 'scroll' ? 'px-5' : ''}`,
 				column ?? 'Base',
 			),
 		)

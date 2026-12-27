@@ -190,12 +190,14 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 - Refuse a second sidebar or a second list of links for the phone.
 - Start each `id` of a group title with `nav-`, as `nav-freight` does, so that no field of a screen takes the same one.
 - For a banner over every screen, put it before the frame, write `sticky-offset` on the frame, and write `sticky-lg-below` in the place of `sticky-lg-top` on the sidebar. Keep `svh-lg-100`. Take the banner from `layout.md` § Clear a fixed banner.
+- Where the reader chooses the color mode, put the `btn-group` of `engines-platform.md` § VeneerMode in the `header`, after the `h1`: it shows at every width, with the sidebar closed.
+- Where the product has no account page, write a `div` in the place of the `Person` `nav`, with `d-flex align-items-center gap-2 px-3 pt-3 mt-auto border-top`: an `avatar` with `aria-hidden="true"`, then the name in `flex-grow-1 min-w-0 text-truncate`. Where the person has actions, such as `Sign out`, keep the classes of the `nav` on the `div`, and make the `avatar` and the name the `nav-link dropdown-toggle d-flex align-items-center gap-2 w-100 text-start` button of a `nav-item dropup` in it, with the menu of `layout.md` § Open a drawer under a breakpoint.
 
 ## Write a button
 
 - Show an icon, an icon and one word, or one word: `New`, `Save`, `Delete`, `Edit`. Refuse a word that the heading, the title, or the row says: `New shipment`, `Change password`, `Delete account`.
 - On an icon alone, write `aria-label` and the same `title`. On an icon with a word, write `d-inline-flex align-items-center gap-2`.
-- Give a page one `btn btn-primary`, with its word, and `btn-body` to each other button.
+- Give each page, each open dialog, and each open popover one `btn btn-primary` at most, with its word, and `btn-body` to each other button.
 - Where buttons of a region look alike, name the object in the accessible name alone: `aria-label="Remove manifest.pdf"`.
 - For a copy, show the icon alone: `engines-platform.md` § VeneerCopier draws the green check and the red x.
 - For a password, show an eye icon alone, a `btn btn-body` in the field's `input-group`, named `Show password`: `engines-forms.md` § VeneerPassword.

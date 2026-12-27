@@ -97,7 +97,7 @@ Rules:
 - Write `value` from `change.vn.calendar` into the hidden `input` and the `output`: the engine writes no field. Take a range with equal ends as one day.
 - Say in words why a day is refused.
 - Set `lang` on the host or a parent for the words and the first day of the week.
-- Call `refresh()` after the entries of the marks list change.
+- Call `refresh()` after the entries of the marks list change, or after your script changes the `marks` map in place.
 
 ## VeneerConfirm
 
@@ -606,7 +606,7 @@ After:
 
 Rules:
 
-- Write a place as an `a` row, with `active` and `aria-current="page"` on the present one. Act in the `click` of any other row: Enter clicks a row too.
+- Write a place as an `a` row, with `active` and `aria-current="page"` on the present one. Act in the `click` of any other row: Enter clicks a row too. To show such a row as the chosen one, move `active` and `aria-current="true"` to it in that `click`: the engine writes neither, and no `aria-selected`.
 - Write `aria-disabled="true"` on a row that must not open.
 - Call `respond(children)` inside the `request.vn.tree` listener, with detached `role="treeitem"` rows or a promise of them, and pass `signal` to the source. Write the wait and the fault in a `role="status"` line of your own.
 - Offer the four commands as buttons, under `data-vn-reorder`. Alt with an arrow key on the row does the same.

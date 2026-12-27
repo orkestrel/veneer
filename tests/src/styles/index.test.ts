@@ -406,7 +406,7 @@ describe('styles entry', () => {
 						texts.flatMap((source) =>
 							Array.from(
 								source.matchAll(
-									/(?:\.setAttribute|\.toggleAttribute|\.removeAttribute|\.#write|projectVeneerProperty)\(\s*(?:[^,()]+,\s*){0,2}(?:(ATTRIBUTE_NAMES(?:\.\w+)+)|['"`](data-vn-[\w-]+)['"`])/gu,
+									/(?:\.setAttribute|\.toggleAttribute|\.removeAttribute|\.#(?:write|set)|projectVeneerProperty)\(\s*(?:[^,()]+,\s*){0,2}(?:(ATTRIBUTE_NAMES(?:\.\w+)+)|['"`](data-vn-[\w-]+)['"`])/gu,
 								),
 								(match) =>
 									match[2] === undefined
@@ -430,6 +430,7 @@ describe('styles entry', () => {
 			'data-vn-dragging',
 			'data-vn-editor-empty',
 			'data-vn-insert',
+			'data-vn-loading',
 			'data-vn-over',
 			'data-vn-paused',
 			'data-vn-resizing',

@@ -63,7 +63,6 @@ $short: 36rem;
 		position-anchor: --vn-listbox;
 		position-area: block-end span-inline-end;
 		position-try-fallbacks: flip-block, --vn-listbox-fit;
-		position-visibility: anchors-visible;
 		inline-size: anchor-size(inline);
 		max-block-size: var(--vn-listbox-height, #{$height});
 		background-clip: border-box;
