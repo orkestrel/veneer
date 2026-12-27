@@ -170,10 +170,15 @@ Pictures, charts, and paper:
 | `paper-alone`                               | A button prints the sheet with nothing around it | `paper`; a script that adds it before `window.print()` and removes it on `afterprint`        | The class in the markup; a second page for print                        |
 
 ```html
-<svg class="chart w-100" viewBox="0 0 120 40" role="img" aria-label="Loads rose from 12 to 31">
-	<line x1="0" y1="38" x2="120" y2="38" />
-	<g class="text-primary"><polyline points="0,30 60,20 120,6" /></g>
-	<g class="text-success"><polyline points="0,34 60,28 120,18" stroke-dasharray="4 3" /></g>
+<svg
+	class="chart w-100"
+	viewBox="0 0 640 160"
+	role="img"
+	aria-label="Loads rose from 12 to 31, and returns from 6 to 20"
+>
+	<line x1="0" y1="158" x2="640" y2="158" />
+	<g class="text-primary"><polyline points="0,120 320,80 640,24" /></g>
+	<g class="text-success"><polyline points="0,136 320,112 640,72" stroke-dasharray="8 6" /></g>
 </svg>
 
 <div

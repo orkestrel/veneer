@@ -72,7 +72,7 @@
 
 ```html
 <form class="card" aria-label="Rates">
-	<div class="table-responsive svh-lg-50">
+	<div class="table-responsive max-svh-lg-50">
 		<table class="table align-middle mb-0" data-vn-table aria-label="Rates">
 			<thead class="text-nowrap">
 				<tr>
