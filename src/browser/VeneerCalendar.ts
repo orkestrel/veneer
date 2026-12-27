@@ -12,6 +12,8 @@ import {
 	describeCalendarCount,
 	emitEngineEvent,
 	readCalendarMarkup,
+	readLanguage,
+	writeText,
 } from './helpers.js'
 import { isCalendarDay, isRealmElement } from './validators.js'
 
@@ -221,20 +223,12 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 
 	// Counts the days from the start of the week of the closest language to a day.
 	#place(day: string): number {
-		const locale = new Intl.Locale(this.#language())
+		const locale = new Intl.Locale(readLanguage(this.#element))
 		// A browser without week data starts the week on Monday, as ISO 8601 does.
 		const info: unknown =
 			'getWeekInfo' in locale && isFunction(locale.getWeekInfo) ? locale.getWeekInfo() : undefined
 		const first = isRecord(info) && isNumber(info.firstDay) ? info.firstDay : 1
 		return (new Date(`${day}T00:00:00Z`).getUTCDay() - first + 7) % 7
-	}
-
-	#language(): string {
-		const element = this.#element
-		return (
-			element.closest('[lang]')?.getAttribute('lang') ||
-			(element.ownerDocument.defaultView ?? window).navigator.language
-		)
 	}
 
 	// Moves the Tab stop to a day, and brings its month into view.
@@ -253,7 +247,7 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 	#draw(): void {
 		const document = this.#element.ownerDocument
 		const held = this.#table.contains(document.activeElement)
-		const language = this.#language()
+		const language = readLanguage(this.#element)
 		const format = VeneerCalendar.#format
 		const { caption, tHead: head } = this.#table
 		const [body] = this.#table.tBodies
@@ -267,7 +261,7 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		})
 		const title = new Intl.DateTimeFormat(language, { ...format, year: 'numeric', month: 'long' })
 		const text = title.format(first)
-		if (caption.textContent !== text) caption.textContent = text
+		writeText(caption, text)
 		const row = document.createElement('tr')
 		for (const date of dates.slice(0, 7)) {
 			const cell = document.createElement('th')

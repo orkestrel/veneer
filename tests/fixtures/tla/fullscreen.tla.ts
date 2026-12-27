@@ -1,10 +1,10 @@
-// Traces: src/browser/VeneerFullscreen.ts:39-42, src/browser/VeneerFullscreen.ts:73-89, src/browser/VeneerFullscreen.ts:96-115, src/browser/VeneerFullscreen.ts:127-153, src/browser/VeneerFullscreen.ts:176-189
+// Traces: src/browser/VeneerFullscreen.ts:41-46, src/browser/VeneerFullscreen.ts:76-89, src/browser/VeneerFullscreen.ts:101-107, src/browser/VeneerFullscreen.ts:110-154, src/browser/VeneerFullscreen.ts:157-193
 interface FullscreenState {
 	outer: boolean
 	active: boolean
 	pressed: boolean
 	destroyed: boolean
-	pending: boolean
+	enters: Record<'first' | 'second', boolean>
 	events: Array<'entry' | 'page'>
 	refusals: number
 	unrelayed: number
@@ -16,7 +16,7 @@ const state: FullscreenState = {
 	active: false,
 	pressed: false,
 	destroyed: false,
-	pending: false,
+	enters: { first: false, second: false },
 	events: [],
 	refusals: 0,
 	unrelayed: 0,
@@ -28,21 +28,22 @@ function change(): void {
 	state.pressed = state.active
 }
 
-export function enter(): void {
-	if (state.destroyed || state.active || state.pending) return
-	state.pending = true
+export function enter(caller: 'first' | 'second'): void {
+	if (state.destroyed || state.active) return
+	if (state.enters.first || state.enters.second) return
+	state.enters[caller] = true
 }
 
-export function grant(): void {
-	if (!state.pending || !state.outer) return
-	state.pending = false
+export function grant(caller: 'first' | 'second'): void {
+	if (!state.enters[caller] || !state.outer) return
+	state.enters[caller] = false
 	state.active = true
 	change()
 }
 
-export function refuse(): void {
-	if (!state.pending || state.events.length === 2) return
-	state.pending = false
+export function refuse(caller: 'first' | 'second'): void {
+	if (!state.enters[caller] || state.events.length === 2) return
+	state.enters[caller] = false
 	state.refusals += 1
 	state.events.push('entry')
 }
@@ -83,6 +84,16 @@ export function destroy(): void {
 	state.pressed = false
 }
 
+// A replacement controller binds after the old one ends, with no request or native event left between them.
+export function replace(): void {
+	if (!state.destroyed || state.events.length > 0) return
+	if (state.enters.first || state.enters.second || state.exits.first || state.exits.second) return
+	state.destroyed = false
+	state.refusals = 0
+	state.unrelayed = 0
+	state.pressed = state.active
+}
+
 export function keepsOuterSession(): boolean {
 	return state.outer
 }
@@ -93,6 +104,10 @@ export function relaysPageRefusal(): boolean {
 
 export function reportsOwnRefusalOnce(): boolean {
 	return state.unrelayed >= 0
+}
+
+export function runsOneEntryAtATime(): boolean {
+	return !state.enters.first || !state.enters.second
 }
 
 export function projectsActive(): boolean {

@@ -5,6 +5,7 @@ import { createRecorder, requireValue, waitForCondition, waitForEvent } from '@o
 import { render, waitForFrame } from '@orkestrel/test/browser'
 import {
 	VENEER_FULLSCREEN_EVENTS,
+	createVeneer,
 	createVeneerFullscreen,
 	createVeneerFullscreenPlugin,
 	VeneerRegistry,
@@ -305,6 +306,96 @@ describe('VeneerFullscreen', () => {
 			fullscreen.destroy()
 			await document.fullscreenElement?.ownerDocument.exitFullscreen()
 			host.remove()
+		}
+	})
+
+	it('joins a second entry to the one that runs, and proposes and refuses it one time', async () => {
+		const host = document.createElement('section')
+		const enters = createRecorder<readonly [Event]>()
+		const errors = createRecorder<readonly [Event]>()
+		const nested = createRecorder<readonly []>()
+		const fullscreen = createVeneerFullscreen(host, {
+			on: { enter: enters.handler, error: errors.handler },
+		})
+		host.addEventListener(
+			VENEER_FULLSCREEN_EVENTS.enter,
+			() => void fullscreen.enter().then(nested.handler),
+			{ once: true },
+		)
+		try {
+			// A host outside the document refuses each request that reaches the platform.
+			await Promise.all([fullscreen.enter(), fullscreen.enter()])
+			await waitForCondition('the nested entry settles', () => nested.count === 1)
+			expect([enters.count, errors.count]).toStrictEqual([1, 1])
+		} finally {
+			fullscreen.destroy()
+		}
+	})
+
+	it('runs an exit that a change listener asks for, and an entry that an error listener asks for again', async () => {
+		const root = render('<section><button type="button">Enter</button></section>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector('section'))
+		const button = requireValue(root.querySelector('button'))
+		const changes = createRecorder<readonly [VeneerFullscreenEventMap['change']]>()
+		const errors = createRecorder<readonly [Event]>()
+		const fullscreen = createVeneerFullscreen(host, {
+			on: { change: changes.handler, error: errors.handler },
+		})
+		host.addEventListener(VENEER_FULLSCREEN_EVENTS.change, () => void fullscreen.exit(), {
+			once: true,
+		})
+		host.addEventListener(VENEER_FULLSCREEN_EVENTS.error, () => void fullscreen.enter(), {
+			once: true,
+		})
+		button.addEventListener('click', () => void fullscreen.enter())
+		try {
+			await userEvent.click(button)
+			await waitForCondition('the session ends', () => changes.count === 2)
+			expect(changes.calls.map(([{ detail }]) => detail.active)).toStrictEqual([true, false])
+			root.remove()
+			await fullscreen.enter()
+			await waitForCondition('the second entry reports', () => errors.count === 2)
+			expect(fullscreen.active).toBe(false)
+		} finally {
+			fullscreen.destroy()
+			await document.fullscreenElement?.ownerDocument.exitFullscreen()
+			root.remove()
+		}
+	})
+
+	it('projects a session that already runs onto its buttons when a replacement controller is built', async () => {
+		const root = render(
+			'<section id="fullscreen-running"><button type="button" commandfor="fullscreen-running" command="--fullscreen" aria-pressed="false">Fullscreen</button></section>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('section'))
+		const button = requireValue(root.querySelector('button'))
+		const plugin = createVeneerFullscreenPlugin()
+		const scope = createVeneer(root, { plugins: [plugin] })
+		const changes = createRecorder<readonly [Event]>()
+		try {
+			await userEvent.click(button)
+			await waitForCondition('the session shows', () => button.ariaPressed === 'true')
+			const first = new VeneerRegistry(document).component(plugin, host)
+			const replacement = createVeneerFullscreen(host, { on: { change: changes.handler } })
+			expect(replacement).not.toBe(first)
+			expect([
+				replacement.active,
+				button.ariaPressed,
+				button.classList.contains('active'),
+				changes.count,
+			]).toStrictEqual([true, 'true', true, 0])
+			await replacement.exit()
+			expect([button.ariaPressed, button.classList.contains('active')]).toStrictEqual([
+				'false',
+				false,
+			])
+		} finally {
+			scope.destroy()
+			new VeneerRegistry(document).component(plugin, host)?.destroy()
+			await document.fullscreenElement?.ownerDocument.exitFullscreen()
+			root.remove()
 		}
 	})
 

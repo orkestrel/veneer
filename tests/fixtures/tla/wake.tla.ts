@@ -1,4 +1,4 @@
-// Traces: src/browser/VeneerWake.ts:38-45, src/browser/VeneerWake.ts:81-138, src/browser/VeneerWake.ts:144-163, src/browser/VeneerWake.ts:175-191
+// Traces: src/browser/VeneerWake.ts:39-46, src/browser/VeneerWake.ts:82-138, src/browser/VeneerWake.ts:144-163, src/browser/VeneerWake.ts:175-191
 interface WakeState {
 	current: 'none' | 'first' | 'second'
 	held: 'none' | 'first' | 'second'

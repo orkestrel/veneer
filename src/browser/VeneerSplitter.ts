@@ -36,8 +36,6 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	#expanded: number
 	// Retains the captured gesture's origin and rollback state, which the DOM and platform do not expose.
 	#gesture: VeneerSplitterGesture | undefined
-	#resizeObserver: ResizeObserver | undefined
-	#mutationObserver: MutationObserver | undefined
 	#busy = false
 
 	/**
@@ -91,23 +89,21 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			const settings = { signal: this.#lifetime.signal }
 			separator.addEventListener('pointerdown', (event) => this.#start(event), settings)
 			separator.addEventListener('pointermove', (event) => this.#move(event), settings)
-			separator.addEventListener(
-				'pointerup',
-				(event) => {
-					if (event.pointerId === this.#gesture?.pointer) this.#finish(false)
-				},
-				settings,
-			)
-			for (const name of ['pointercancel', 'lostpointercapture'])
-				separator.addEventListener(
+			separator.addEventListener('keydown', (event) => this.#keyboard(event), settings)
+			// The document hears the gesture's end in the capture phase, so a separator removed mid-drag still ends it.
+			for (const [name, canceled] of new Map([
+				['pointerup', false],
+				['pointercancel', true],
+				['lostpointercapture', true],
+			]))
+				element.ownerDocument.addEventListener(
 					name,
 					(event) => {
 						if (isRealmPointerEvent(event) && event.pointerId === this.#gesture?.pointer)
-							this.#finish(true)
+							this.#finish(canceled)
 					},
-					settings,
+					{ ...settings, capture: true },
 				)
-			separator.addEventListener('keydown', (event) => this.#keyboard(event), settings)
 			element.ownerDocument.addEventListener(
 				'keydown',
 				(event) => {
@@ -199,11 +195,10 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		this.#lifetime.abort()
 		const gesture = this.#gesture
 		this.#gesture = undefined
-		this.#resizeObserver?.disconnect()
-		this.#mutationObserver?.disconnect()
-		this.#resizeObserver = undefined
-		this.#mutationObserver = undefined
-		if (gesture) attempt(() => this.#anatomy.separator.releasePointerCapture(gesture.pointer))
+		if (gesture) {
+			for (const observer of gesture.observers) observer.disconnect()
+			attempt(() => this.#anatomy.separator.releasePointerCapture(gesture.pointer))
+		}
 		this.#unbind?.()
 		restoreEngineProperties(this.#projections)
 		this.#projections = []
@@ -264,11 +259,15 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		this.#write(
 			separator,
 			'aria-valuemin',
-			String(this.#options.collapsible ? 0 : this.#options.min),
+			String(this.#options.collapsible ? 0 : Math.round(this.#options.min)),
 		)
-		this.#write(separator, 'aria-valuemax', String(this.#options.max))
-		this.#write(separator, 'aria-valuenow', String(this.#size))
-		this.#write(separator, 'aria-valuetext', this.collapsed ? 'Collapsed' : `${this.#size}%`)
+		this.#write(separator, 'aria-valuemax', String(Math.round(this.#options.max)))
+		this.#write(separator, 'aria-valuenow', String(Math.round(this.#size)))
+		this.#write(
+			separator,
+			'aria-valuetext',
+			this.collapsed ? 'Collapsed' : `${Math.round(this.#size)}%`,
+		)
 		this.#write(this.#anatomy.primary, 'hidden', this.collapsed ? '' : null)
 		this.#write(this.#anatomy.primary, 'inert', this.collapsed ? '' : null)
 		this.#write(this.#anatomy.secondary, 'hidden', null)
@@ -342,23 +341,21 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 				return
 			}
 			event.preventDefault()
+			const realm = this.#element.ownerDocument.defaultView ?? window
+			const size = new realm.ResizeObserver(() => this.#checkGeometry())
+			const state = new realm.MutationObserver(() => this.#checkGeometry())
 			this.#gesture = Object.freeze({
 				pointer: event.pointerId,
 				coordinate: this.#options.vertical ? event.clientY : event.clientX,
 				size: this.#size,
 				expanded: this.#expanded,
 				geometry,
+				observers: Object.freeze([size, state]),
 			})
+			size.observe(this.#element)
+			for (const target of [this.#element, separator])
+				state.observe(target, { attributes: true, attributeFilter: ['aria-disabled'] })
 			this.#write(this.#element, ATTRIBUTE_NAMES.veneer.splitter.resizing, '')
-			const realm = this.#element.ownerDocument.defaultView ?? window
-			this.#resizeObserver = new realm.ResizeObserver(() => this.#checkGeometry())
-			this.#resizeObserver.observe(this.#element)
-			this.#mutationObserver = new realm.MutationObserver(() => this.#checkGeometry())
-			this.#mutationObserver.observe(this.#element.ownerDocument, {
-				childList: true,
-				subtree: true,
-				attributes: true,
-			})
 		} finally {
 			this.#busy = false
 		}
@@ -401,10 +398,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		const gesture = this.#gesture
 		if (!gesture || this.destroyed) return
 		this.#gesture = undefined
-		this.#resizeObserver?.disconnect()
-		this.#mutationObserver?.disconnect()
-		this.#resizeObserver = undefined
-		this.#mutationObserver = undefined
+		for (const observer of gesture.observers) observer.disconnect()
 		this.#write(this.#element, ATTRIBUTE_NAMES.veneer.splitter.resizing, null)
 		attempt(() => this.#anatomy.separator.releasePointerCapture(gesture.pointer))
 		const previous = this.#busy

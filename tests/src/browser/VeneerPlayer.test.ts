@@ -23,6 +23,7 @@ import { buildSilence, observePlayer, recordClip } from '../../setupBrowser.js'
 const teardown = createTeardown()
 const [FIRST, MIDDLE, LAST] = [20, 21, 22].map(buildSilence)
 const CUES = `data:text/vtt,${encodeURIComponent('WEBVTT\n\n00:00.000 --> 00:05.000\nThe truck <b>reverses</b>.\n\n00:05.000 --> 00:10.000\nThe driver opens the doors.\n\n00:06.000 --> 00:10.000\nThe clerk waits.')}`
+const DUTCH_CUES = `data:text/vtt,${encodeURIComponent('WEBVTT\n\n00:00.000 --> 00:05.000\nDe truck rijdt.')}`
 const FIXTURE = `
 	<section id="tones" lang="en" data-vn-player data-vn-player-exclusive>
 		<audio controls src="${FIRST}"></audio>
@@ -273,6 +274,73 @@ describe('VeneerPlayer', () => {
 		])
 	})
 
+	it('holds the text track that shows, whatever its place, and hears its cues alone', async () => {
+		const root = render(
+			`<section id="tongues" data-vn-player><audio src="${FIRST}"><track kind="subtitles" srclang="en" label="English" src="${CUES}"><track kind="subtitles" srclang="nl" label="Nederlands" src="${DUTCH_CUES}" default></audio><p data-vn-player-captions></p><button commandfor="tongues" command="--captions">Captions</button></section>`,
+		)
+		teardown.add(() => root.remove())
+		const part = requireValue(root.querySelector('p'))
+		const button = requireValue(root.querySelector('button'))
+		const player = createVeneerPlayer(requireValue(root.querySelector('section')))
+		teardown.add(() => player.destroy())
+		const [english, dutch] = player.media.textTracks
+		const modes = createRecorder<readonly [TextTrackMode | undefined, TextTrackMode | undefined]>()
+		await waitForCondition('the default cues load', () => dutch?.cues?.length === 1)
+		player.media.currentTime = 2
+		await waitForCondition('the default track shows', () => part.textContent === 'De truck rijdt.')
+		expect([english?.mode, dutch?.mode, button.ariaPressed]).toStrictEqual([
+			'disabled',
+			'hidden',
+			'true',
+		])
+		await userEvent.click(button)
+		modes.handler(english?.mode, dutch?.mode)
+		expect([part.hidden, button.ariaPressed]).toStrictEqual([true, 'false'])
+		await userEvent.click(button)
+		modes.handler(english?.mode, dutch?.mode)
+		expect(modes.calls).toStrictEqual([
+			['disabled', 'disabled'],
+			['disabled', 'hidden'],
+		])
+		for (const [shown, rested, text] of [
+			[english, dutch, 'The truck reverses.'],
+			[dutch, english, 'De truck rijdt.'],
+			[english, dutch, 'The truck reverses.'],
+		] as const) {
+			requireValue(rested).mode = 'disabled'
+			requireValue(shown).mode = 'showing'
+			await waitForCondition(`the part reads ${text}`, () => part.textContent === text)
+		}
+		// Each draw of a held cue replaces the part's children one time.
+		const draws = new MutationObserver(() => undefined)
+		draws.observe(part, { childList: true })
+		teardown.add(() => draws.disconnect())
+		dutch?.dispatchEvent(new Event('cuechange'))
+		expect(draws.takeRecords()).toHaveLength(0)
+		english?.dispatchEvent(new Event('cuechange'))
+		expect(draws.takeRecords()).toHaveLength(1)
+		player.destroy()
+		draws.takeRecords()
+		english?.dispatchEvent(new Event('cuechange'))
+		expect(draws.takeRecords()).toHaveLength(0)
+	})
+
+	it('leaves a removed text track for the one that the media still holds', async () => {
+		const root = render(
+			`<section id="swap" data-vn-player><audio><track kind="captions" srclang="en" label="English" default></audio><button commandfor="swap" command="--captions">Captions</button></section>`,
+		)
+		teardown.add(() => root.remove())
+		const button = requireValue(root.querySelector('button'))
+		const player = createVeneerPlayer(requireValue(root.querySelector('section')))
+		teardown.add(() => player.destroy())
+		const removed = requireValue(player.media.textTracks[0])
+		removed.mode = 'showing'
+		await waitForCondition('the track is on', () => button.ariaPressed === 'true')
+		requireValue(root.querySelector('track')).remove()
+		await waitForCondition('the button is held', () => button.ariaDisabled === 'true')
+		expect([removed.mode, button.ariaPressed]).toStrictEqual(['showing', 'false'])
+	})
+
 	it('drives a list of videos, gives the captions to the browser while the video stands in the small window, and holds the seek bar while the length is unknown', async () => {
 		const clips = [await recordClip(), await recordClip()]
 		teardown.add(() => clips.forEach((clip) => URL.revokeObjectURL(clip)))
@@ -352,6 +420,43 @@ describe('VeneerPlayer', () => {
 			{ success: false, error: { code: 'PLAYER_ANATOMY', message, context: { count: 0 } } },
 			{ success: false, error: { code: 'PLAYER_ANATOMY', message, context: { count: 2 } } },
 		])
+	})
+
+	it('leaves every later button as authored when an attribute reaction destroys the player', () => {
+		const root = render(
+			'<section id="reaction"><audio></audio></section><button commandfor="reaction" command="--mute">Mute</button><button commandfor="reaction" command="--mute">Mute too</button><button commandfor="reaction" command="--captions">Captions</button><button commandfor="reaction" command="--captions">Captions too</button>',
+		)
+		document.body.append(root)
+		teardown.add(() => root.remove())
+		const host = requireValue(root.querySelector('section'))
+		const buttons = [...root.querySelectorAll('button')]
+		const authored = buttons.map((button) => button.outerHTML)
+		const stopping = createVeneerPlayer(host)
+		teardown.add(() => stopping.destroy())
+		const reaction = `player-reaction-${crypto.randomUUID()}`
+		const destroys = createRecorder<readonly []>()
+		customElements.define(
+			reaction,
+			class extends HTMLButtonElement {
+				static get observedAttributes(): string[] {
+					return ['aria-pressed', 'aria-disabled']
+				}
+				attributeChangedCallback(): void {
+					destroys.handler()
+					stopping.destroy()
+				}
+			},
+			{ extends: 'button' },
+		)
+		const first = document.createElement('button', { is: reaction })
+		first.setAttribute('commandfor', 'reaction')
+		first.setAttribute('command', '--captions')
+		root.prepend(first)
+		stopping.media.addTextTrack('captions').mode = 'showing'
+		stopping.media.textTracks.dispatchEvent(new Event('change'))
+		expect([destroys.count > 0, stopping.destroyed]).toStrictEqual([true, true])
+		expect(buttons.map((button) => button.outerHTML)).toStrictEqual(authored)
+		expect(first.getAttributeNames()).toStrictEqual(['commandfor', 'command'])
 	})
 
 	it('stays silent after its teardown while the media plays on', async () => {

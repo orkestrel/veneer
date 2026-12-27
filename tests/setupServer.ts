@@ -41,10 +41,12 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'keepsNewestCopy',
 			'fillsNewestAttempt',
 			'alertsWithText',
+			'spinsUntilResult',
+			'stopsEachSpinner',
 			'restoresOnDestroy',
 			'reportsWhileLive',
 		]),
-		states: 426,
+		states: 1074,
 		controls: Object.freeze([
 			Object.freeze({
 				target: 'keepsNewestCopy',
@@ -60,6 +62,16 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 				target: 'alertsWithText',
 				from: '	if (!state.text[other]) state.alert[other] = false\n',
 				to: '',
+			}),
+			Object.freeze({
+				target: 'spinsUntilResult',
+				from: "	state.phase[attempt] = 'waiting'\n",
+				to: "	state.phase[attempt] = 'waiting'\n	state.spinner[attempt] = false\n",
+			}),
+			Object.freeze({
+				target: 'stopsEachSpinner',
+				from: "	state.phase[attempt] = 'settled'\n	state.spinner[attempt] = false\n",
+				to: "	state.phase[attempt] = 'settled'\n",
 			}),
 			Object.freeze({
 				target: 'restoresOnDestroy',
@@ -155,9 +167,10 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'keepsOuterSession',
 			'relaysPageRefusal',
 			'reportsOwnRefusalOnce',
+			'runsOneEntryAtATime',
 			'projectsActive',
 		]),
-		states: 232,
+		states: 184,
 		controls: Object.freeze([
 			Object.freeze({
 				target: 'keepsOuterSession',
@@ -173,6 +186,16 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 				target: 'reportsOwnRefusalOnce',
 				from: '	state.refusals += 1\n',
 				to: '',
+			}),
+			Object.freeze({
+				target: 'runsOneEntryAtATime',
+				from: '	if (state.enters.first || state.enters.second) return\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'projectsActive',
+				from: '	state.unrelayed = 0\n	state.pressed = state.active\n',
+				to: '	state.unrelayed = 0\n',
 			}),
 			Object.freeze({
 				target: 'projectsActive',
@@ -709,7 +732,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 	Object.freeze({
 		name: 'player',
 		subjects: Object.freeze(['src/browser/VeneerPlayer.ts']),
-		contract: 'src/browser/VeneerPlayer.ts:163',
+		contract: 'src/browser/VeneerPlayer.ts:166',
 		deadlock: false,
 		invariants: Object.freeze([
 			'reportsRefusalOneTime',

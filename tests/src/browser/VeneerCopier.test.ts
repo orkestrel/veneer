@@ -279,6 +279,75 @@ describe('Copier', () => {
 		}
 	})
 
+	it('trades the spinner of a slow write for its result with no resting look between them', async () => {
+		const root = render(
+			'<pre id="trade-host">Dispatch note</pre><button id="trade-copy" class="btn btn-body" command="--copy" commandfor="trade-host"><svg class="bi" aria-hidden="true" width="16" height="16"></svg> Copy</button><output for="trade-copy"></output>',
+		)
+		document.body.append(root)
+		const button = requireValue(root.querySelector('button'))
+		const copier = createVeneerCopier(requireValue(root.querySelector('pre')))
+		const held = Promise.withResolvers<undefined>()
+		const looks = createRecorder<readonly [string]>()
+		// The observer hears each task's writes together, so it reads each look the browser can paint.
+		const watch = new MutationObserver(() => looks.handler(button.className))
+		// A clipboard whose write settles when the case says so stands in for a slow one.
+		Object.defineProperty(navigator, 'clipboard', {
+			value: { writeText: () => held.promise },
+			configurable: true,
+		})
+		try {
+			const settled = copier.copy(button)
+			await waitForCondition('the spinner shows', () => button.ariaBusy === 'true')
+			watch.observe(button, { attributes: true, childList: true })
+			held.resolve(undefined)
+			await settled
+			expect(root.querySelector('output')?.value).toBe('Copied')
+			expect(looks.calls).toStrictEqual([['btn btn-outline-success']])
+		} finally {
+			watch.disconnect()
+			Reflect.deleteProperty(navigator, 'clipboard')
+			copier.destroy()
+			root.remove()
+		}
+	})
+
+	it('rests the button of an overtaken write that ran slowly before its result reports', async () => {
+		const root = render(
+			'<pre id="overtaken-host">Dispatch note</pre><button class="btn btn-body" command="--copy" commandfor="overtaken-host">First</button><button class="btn btn-body" command="--copy" commandfor="overtaken-host">Second</button>',
+		)
+		document.body.append(root)
+		const [first, second] = root.querySelectorAll('button')
+		const busy = createRecorder<readonly [string | null | undefined]>()
+		const copier = createVeneerCopier(requireValue(root.querySelector('pre')), {
+			on: { result: () => busy.handler(first?.ariaBusy) },
+		})
+		const writes = [Promise.withResolvers<undefined>(), Promise.withResolvers<undefined>()]
+		const queue = writes.values()
+		Object.defineProperty(navigator, 'clipboard', {
+			value: { writeText: () => queue.next().value?.promise },
+			configurable: true,
+		})
+		try {
+			const early = copier.copy(first)
+			await waitForCondition('the spinner shows', () => first?.ariaBusy === 'true')
+			const late = copier.copy(second)
+			writes[0]?.resolve(undefined)
+			await early
+			expect([busy.calls, first?.textContent, first?.className]).toStrictEqual([
+				[[null]],
+				'First',
+				'btn btn-body',
+			])
+			writes[1]?.resolve(undefined)
+			await late
+			expect(busy.count).toBe(2)
+		} finally {
+			Reflect.deleteProperty(navigator, 'clipboard')
+			copier.destroy()
+			root.remove()
+		}
+	})
+
 	it('keeps success feedback off for a zero duration and restores an armed label on destroy', async () => {
 		const root = render(
 			'<pre id="quiet-host">Dispatch note</pre><button id="quiet-copy" class="btn btn-outline-secondary" command="--copy" commandfor="quiet-host">Copy</button>',

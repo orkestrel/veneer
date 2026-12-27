@@ -6,8 +6,10 @@ import {
 	bindEventMap,
 	emitEngineEvent,
 	isDisabled,
+	readLanguage,
 	readPlayerMarkup,
 	renderTimerDuration,
+	writeText,
 } from './helpers.js'
 import {
 	isBrowserButton,
@@ -40,8 +42,9 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	#failed = false
 	#active: boolean
 	#link: HTMLAnchorElement | undefined
-	// The text track that already answers to the caption part.
+	// The text track that answers to the caption part, and what ends its listener.
 	#text: TextTrack | undefined
+	#cues: AbortController | undefined
 	readonly #authored = new Map<HTMLElement, readonly ChildNode[]>()
 
 	/**
@@ -179,6 +182,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
+		this.#cues?.abort()
 		this.#unbind?.()
 		for (const [part, nodes] of this.#authored) part.replaceChildren(...nodes)
 		this.#authored.clear()
@@ -296,9 +300,9 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 		const names = ATTRIBUTE_NAMES.veneer.player
 		const { currentTime, duration } = this.#media
 		const known = Number.isFinite(duration)
-		for (const part of this.#parts(names.elapsed)) this.#print(part, this.#render(currentTime))
+		for (const part of this.#parts(names.elapsed)) writeText(part, this.#render(currentTime))
 		for (const part of this.#parts(names.duration))
-			this.#print(part, known ? this.#render(duration) : '-:--')
+			writeText(part, known ? this.#render(duration) : '-:--')
 		for (const input of this.#ranges(names.seek)) {
 			this.#hold.attributes.acquire(input, 'max')
 			this.#hold.attributes.acquire(input, 'disabled')
@@ -316,19 +320,32 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 		this.#project('--mute', muted)
 		for (const input of this.#ranges(ATTRIBUTE_NAMES.veneer.player.volume)) {
 			input.value = String(share * Number(input.max || 100))
-			this.#say(input, new Intl.NumberFormat(this.#language(), { style: 'percent' }).format(share))
+			this.#say(
+				input,
+				new Intl.NumberFormat(readLanguage(this.#element), { style: 'percent' }).format(share),
+			)
 		}
+	}
+
+	// Keeps the held track while it is on, or takes one that is on; with none on, keeps the held one or takes the first.
+	#find(): TextTrack | undefined {
+		const tracks = [...this.#media.textTracks].filter(
+			({ kind }) => kind === 'captions' || kind === 'subtitles',
+		)
+		const held = tracks.find((track) => track === this.#text)
+		const on = tracks.filter(({ mode }) => mode !== 'disabled')
+		return on.find((track) => track === held) ?? on[0] ?? held ?? tracks[0]
 	}
 
 	// Draws the cues in the caption part, or lets the browser draw them where the page has no part or a small window shows no page.
 	#caption(): void {
 		if (this.destroyed) return
-		const text = [...this.#media.textTracks].find(
-			({ kind }) => kind === 'captions' || kind === 'subtitles',
-		)
+		const text = this.#find()
 		if (text !== this.#text) {
+			this.#cues?.abort()
+			this.#cues = new AbortController()
 			this.#text = text
-			text?.addEventListener('cuechange', () => this.#cue(), { signal: this.#lifetime.signal })
+			text?.addEventListener('cuechange', () => this.#cue(), { signal: this.#cues.signal })
 		}
 		const active = text !== undefined && text.mode !== 'disabled'
 		if (active) {
@@ -454,6 +471,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	#project(command: string, active: boolean): void {
 		const paint = CLASS_NAMES.bootstrap.composables.active
 		for (const button of this.#buttons(command)) {
+			if (this.destroyed) return
 			this.#hold.attributes.acquire(button, 'aria-pressed')
 			this.#hold.classes.acquire(button, paint)
 			button.classList.toggle(paint, active)
@@ -464,13 +482,10 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	// A held button keeps the focus, so a person at the last track loses no place.
 	#block(command: string, held: boolean): void {
 		for (const button of this.#buttons(command)) {
+			if (this.destroyed) return
 			this.#hold.attributes.acquire(button, 'aria-disabled')
 			button.setAttribute('aria-disabled', String(held))
 		}
-	}
-
-	#print(part: Element, text: string): void {
-		if (part.textContent !== text) part.textContent = text
 	}
 
 	#say(input: HTMLInputElement, text: string): void {
@@ -485,7 +500,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 
 	#describe(seconds: number): string {
 		const whole = Math.floor(seconds)
-		return new Intl.DurationFormat(this.#language(), {
+		return new Intl.DurationFormat(readLanguage(this.#element), {
 			style: 'long',
 			secondsDisplay: 'always',
 		}).format({
@@ -493,13 +508,5 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 			minutes: Math.floor(whole / 60) % 60,
 			seconds: whole % 60,
 		})
-	}
-
-	#language(): string | undefined {
-		const element = this.#element
-		return (
-			element.closest('[lang]')?.getAttribute('lang') ||
-			element.ownerDocument.defaultView?.navigator.language
-		)
 	}
 }

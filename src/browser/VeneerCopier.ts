@@ -56,7 +56,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 	#revision = 0
 	#written: VeneerCopierFormat | undefined
 	#alerts = new Map<HTMLOutputElement, VeneerHoldInterface>()
-	#hooks = new Map<HTMLButtonElement, VeneerHoldInterface>()
+	#buttons = new Map<HTMLButtonElement, VeneerHoldInterface>()
 	#timers = new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>()
 	// The revision of the write that each button waits on, so a write clears its own spinner alone.
 	#waits = new Map<HTMLButtonElement, number>()
@@ -95,7 +95,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 
 	/** Returns a fresh snapshot of the buttons that show a slow write, a success, or a failure, and their restoration owners. Empty before feedback and after restoration; the parent owns the live values and releases them on restoration or destruction. */
 	get buttons(): ReadonlyMap<HTMLButtonElement, VeneerHoldInterface> {
-		return new Map(this.#hooks)
+		return new Map(this.#buttons)
 	}
 
 	/** Returns the format that the newest settled copy wrote beside the plain text, and undefined before a copy, after a failure, and after a copy that wrote the plain text alone. It settles before the result event. */
@@ -111,18 +111,6 @@ export class VeneerCopier implements VeneerCopierInterface {
 	/** Reports whether teardown ran. */
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
-	}
-
-	// Names the reason a page holds no clipboard to write to.
-	#refuse(realm: Window & typeof globalThis): DOMException | undefined {
-		if (!realm.isSecureContext)
-			return new realm.DOMException('The clipboard needs a secure context', 'NotAllowedError')
-		if (realm.navigator.clipboard === undefined)
-			return new realm.DOMException(
-				'This browser does not support the clipboard API',
-				'NotSupportedError',
-			)
-		return undefined
 	}
 
 	/**
@@ -165,7 +153,6 @@ export class VeneerCopier implements VeneerCopierInterface {
 			? { success: false, error: refusal }
 			: await this.#write(realm, text, revision)
 		clearTimeout(delay)
-		for (const [button, wait] of [...this.#waits]) if (wait === revision) this.#rest(button)
 		if (this.destroyed) return
 		if (written.success) {
 			await this.#result(text, buttons, revision, written.value)
@@ -186,6 +173,29 @@ export class VeneerCopier implements VeneerCopierInterface {
 			undefined,
 			isRealmDOMException(error) ? error : new realm.DOMException(String(error), 'UnknownError'),
 		)
+	}
+
+	/** Suppresses pending result notifications, removes hooks, restores every button's resting label and paint and every output's role, and releases registry ownership last. */
+	destroy(): void {
+		if (this.destroyed) return
+		this.#lifetime.abort()
+		this.#unbind?.()
+		for (const button of [...this.#buttons.keys()]) this.#rest(button)
+		for (const hold of this.#alerts.values()) hold.release()
+		this.#alerts.clear()
+		this.#context.release(this)
+	}
+
+	// Names the reason a page holds no clipboard to write to.
+	#refuse(realm: Window & typeof globalThis): DOMException | undefined {
+		if (!realm.isSecureContext)
+			return new realm.DOMException('The clipboard needs a secure context', 'NotAllowedError')
+		if (realm.navigator.clipboard === undefined)
+			return new realm.DOMException(
+				'This browser does not support the clipboard API',
+				'NotSupportedError',
+			)
+		return undefined
 	}
 
 	// Writes the formatted item, then the plain text alone where the browser refuses that item.
@@ -360,6 +370,8 @@ export class VeneerCopier implements VeneerCopierInterface {
 				)
 			}
 		} finally {
+			// A painted result ends the wait of its button, so an overtaken write alone rests one here.
+			for (const [button, wait] of [...this.#waits]) if (wait === revision) this.#rest(button)
 			if (!this.destroyed)
 				emitEngineEvent(
 					this.#element,
@@ -404,7 +416,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 			hold.classes.acquire(button, paint[state])
 			button.classList.replace(paint.rest, paint[state])
 		}
-		this.#hooks.set(button, hold)
+		this.#buttons.set(button, hold)
 		return hold
 	}
 
@@ -465,17 +477,6 @@ export class VeneerCopier implements VeneerCopierInterface {
 		}
 	}
 
-	/** Suppresses pending result notifications, removes hooks, restores every button's resting label and paint and every output's role, and releases registry ownership last. */
-	destroy(): void {
-		if (this.destroyed) return
-		this.#lifetime.abort()
-		this.#unbind?.()
-		for (const button of [...this.#hooks.keys()]) this.#rest(button)
-		for (const hold of this.#alerts.values()) hold.release()
-		this.#alerts.clear()
-		this.#context.release(this)
-	}
-
 	// Returns a button to its resting label, paint, and attributes.
 	#rest(button: HTMLButtonElement): void {
 		clearTimeout(this.#timers.get(button))
@@ -487,7 +488,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 			VeneerCopier.#labels.delete(button)
 			VeneerCopier.#holders.delete(button)
 		}
-		this.#hooks.get(button)?.release()
-		this.#hooks.delete(button)
+		this.#buttons.get(button)?.release()
+		this.#buttons.delete(button)
 	}
 }

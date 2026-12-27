@@ -2,7 +2,14 @@ import type { ComponentContext } from './types.js'
 import type { VeneerTimeInterface, VeneerTimeOptions } from './types.js'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
-import { bindEventMap, computeTimeReading, emitEngineEvent, readTimeMarkup } from './helpers.js'
+import {
+	bindEventMap,
+	computeMonthCount,
+	computeTimeReading,
+	emitEngineEvent,
+	readLanguage,
+	readTimeMarkup,
+} from './helpers.js'
 import { VENEER_TIME_DEFAULTS, VENEER_TIME_EVENTS } from './constants.js'
 
 /** Owns a host's relative text or time of day, boundary timeout, and visibility lifetime. */
@@ -107,17 +114,13 @@ export class VeneerTime implements VeneerTimeInterface {
 		const difference = instant.getTime() - clock.getTime()
 		const earlier = difference < 0 ? instant : clock
 		const later = difference < 0 ? clock : instant
-		const months =
-			(later.getFullYear() - earlier.getFullYear()) * 12 +
-			later.getMonth() -
-			earlier.getMonth() -
-			Number(later.getDate() < earlier.getDate())
+		const months = computeMonthCount(earlier, later)
 		const days =
 			(Date.UTC(instant.getFullYear(), instant.getMonth(), instant.getDate()) -
 				Date.UTC(clock.getFullYear(), clock.getMonth(), clock.getDate())) /
 			86400000
 		const { unit, value, span } = this.#measure(difference, months, days)
-		const text = new Intl.RelativeTimeFormat(this.#language(), {
+		const text = new Intl.RelativeTimeFormat(readLanguage(this.#element), {
 			// "Last week" and "next month" name calendar units, which an elapsed length does not reach.
 			numeric: unit === 'day' || unit === 'second' ? 'auto' : 'always',
 			style: 'long',
@@ -144,19 +147,11 @@ export class VeneerTime implements VeneerTimeInterface {
 		this.#context.release(this)
 	}
 
-	#language(): string {
-		return (
-			this.#element.closest('[lang]')?.getAttribute('lang') ||
-			this.#element.ownerDocument.defaultView?.navigator.language ||
-			navigator.language
-		)
-	}
-
 	// Writes the time of day to the host and its dial, and arms the next second or minute.
 	#tell(revision: number, seconds: boolean): void {
 		const { zone, dial } = this.#options
 		const instant = Date.now()
-		const text = new Intl.DateTimeFormat(this.#language(), {
+		const text = new Intl.DateTimeFormat(readLanguage(this.#element), {
 			timeZone: zone,
 			hour: '2-digit',
 			minute: '2-digit',
@@ -246,11 +241,7 @@ export class VeneerTime implements VeneerTimeInterface {
 		while (midnight.getTime() < deadline) {
 			const before = instant < midnight ? instant : midnight
 			const after = instant < midnight ? midnight : instant
-			const count =
-				(after.getFullYear() - before.getFullYear()) * 12 +
-				after.getMonth() -
-				before.getMonth() -
-				Number(after.getDate() < before.getDate())
+			const count = computeMonthCount(before, after)
 			const next = unit === 'year' ? Math.floor(count / 12) : count
 			if (unit === 'month' || unit === 'year' ? next !== Math.abs(value) : count >= 1)
 				return midnight.getTime()

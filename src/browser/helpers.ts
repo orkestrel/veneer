@@ -2042,6 +2042,39 @@ export function holdWidth(element: HTMLElement, hold: VeneerHoldInterface): void
 }
 
 /**
+ * Builds a decorative SVG that draws one path on a 16 by 16 grid in the current text color.
+ * @param document - Document that owns the icon.
+ * @param path - Path data to draw.
+ * @param width - Rendered width in CSS pixels. Default: 16.
+ * @param height - Rendered height in CSS pixels. Default: 16.
+ * @returns The icon, hidden from assistive technology and out of the Tab order.
+ * @example
+ * buildIcon(document, 'M0 8h16', 24).getAttribute('width') // '24'
+ */
+export function buildIcon(
+	document: Document,
+	path: string,
+	width = 16,
+	height = 16,
+): SVGSVGElement {
+	const namespace = 'http://www.w3.org/2000/svg'
+	const icon = document.createElementNS(namespace, 'svg')
+	const line = document.createElementNS(namespace, 'path')
+	for (const [name, value] of Object.entries({
+		width: String(width),
+		height: String(height),
+		viewBox: '0 0 16 16',
+		fill: 'currentColor',
+		'aria-hidden': 'true',
+		focusable: 'false',
+	}))
+		icon.setAttribute(name, value)
+	line.setAttribute('d', path)
+	icon.append(line)
+	return icon
+}
+
+/**
  * Builds the warning glyph an armed confirmation button shows before its label.
  * @param document - Document that owns the glyph.
  * @returns A decorative 16 by 16 SVG drawn in the current text color.
@@ -2049,21 +2082,7 @@ export function holdWidth(element: HTMLElement, hold: VeneerHoldInterface): void
  * buildConfirmIcon(document).getAttribute('aria-hidden') // 'true'
  */
 export function buildConfirmIcon(document: Document): SVGSVGElement {
-	const namespace = 'http://www.w3.org/2000/svg'
-	const icon = document.createElementNS(namespace, 'svg')
-	const path = document.createElementNS(namespace, 'path')
-	for (const [name, value] of Object.entries({
-		width: '16',
-		height: '16',
-		viewBox: '0 0 16 16',
-		fill: 'currentColor',
-		'aria-hidden': 'true',
-		focusable: 'false',
-	}))
-		icon.setAttribute(name, value)
-	path.setAttribute('d', VENEER_CONFIRM_ICON)
-	icon.append(path)
-	return icon
+	return buildIcon(document, VENEER_CONFIRM_ICON)
 }
 
 /**
@@ -2091,22 +2110,9 @@ export function buildCopierIcon(icon: Element, state: 'wait' | 'copied' | 'faile
 		spinner.setAttribute('aria-hidden', 'true')
 		return spinner
 	}
-	const namespace = 'http://www.w3.org/2000/svg'
-	const mark = document.createElementNS(namespace, 'svg')
-	const path = document.createElementNS(namespace, 'path')
-	for (const [name, value] of Object.entries({
-		width: String(width),
-		height: String(height),
-		viewBox: '0 0 16 16',
-		fill: 'currentColor',
-		'aria-hidden': 'true',
-		focusable: 'false',
-	}))
-		mark.setAttribute(name, value)
+	const mark = buildIcon(document, VENEER_COPIER_ICONS[state], width, height)
 	mark.classList.add('bi', ...classes)
 	mark.style.verticalAlign = align
-	path.setAttribute('d', VENEER_COPIER_ICONS[state])
-	mark.append(path)
 	return mark
 }
 
@@ -2475,7 +2481,7 @@ export function projectEngineProperty(
 		previous?.priority ?? (category === 'style' ? element.style.getPropertyPriority(name) : '')
 	if (category === 'attribute') {
 		if (value === null) element.removeAttribute(name)
-		else element.setAttribute(name, value)
+		else if (element.getAttribute(name) !== value) element.setAttribute(name, value)
 	} else if (category === 'class') {
 		if (element.classList.contains(name) !== (value !== null))
 			element.classList.toggle(name, value !== null)
@@ -2831,7 +2837,7 @@ export function hasAuthoredName(element: Element): boolean {
  * @param element - Host container.
  * @param anatomy - Direct paired panes.
  * @param vertical - Whether panes stack vertically.
- * @returns The host geometry and pane-only distributable extent.
+ * @returns The host's edges on the resizing axis, the pane-only distributable extent, and the sign of a growing primary pane.
  * @example
  * readSplitterGeometry(host, anatomy, false)
  */
@@ -2856,8 +2862,6 @@ export function readSplitterGeometry(
 	return Object.freeze({
 		start: vertical ? host.top : host.left,
 		end: vertical ? host.bottom : host.right,
-		cross: vertical ? host.left : host.top,
-		extent: vertical ? host.width : host.height,
 		available,
 		sign,
 	})
@@ -2989,6 +2993,48 @@ export function computeTimeReading(instant: number, zone?: string): VeneerTimeRe
 		second,
 		offset: (local - Math.floor(instant / 1000) * 1000) / 60_000,
 	})
+}
+
+/**
+ * Reads the language that governs an element's text.
+ * @param element - Element whose text the language formats.
+ * @returns The closest `lang` attribute, or the language of the document's window where that one is empty or absent.
+ * @example
+ * readLanguage(document.body) // 'en'
+ */
+export function readLanguage(element: Element): string {
+	return (
+		element.closest('[lang]')?.getAttribute('lang') ||
+		(element.ownerDocument.defaultView ?? window).navigator.language
+	)
+}
+
+/**
+ * Writes an element's text only where it differs, so an equal text replaces no node.
+ * @param element - Element that takes the text.
+ * @param text - Text to hold.
+ * @example
+ * writeText(document.createElement('span'), '0:05')
+ */
+export function writeText(element: Element, text: string): void {
+	if (element.textContent !== text) element.textContent = text
+}
+
+/**
+ * Computes the whole local months between two dates.
+ * @param earlier - Earlier date.
+ * @param later - Later date.
+ * @returns The count; a month is whole from the day of the month that the earlier date holds.
+ * @example
+ * computeMonthCount(new Date(2026, 0, 31), new Date(2026, 2, 30)) // 1
+ */
+export function computeMonthCount(earlier: Date, later: Date): number {
+	return (
+		(later.getFullYear() - earlier.getFullYear()) * 12 +
+		later.getMonth() -
+		earlier.getMonth() -
+		Number(later.getDate() < earlier.getDate())
+	)
 }
 
 /**
@@ -3313,8 +3359,8 @@ export function readResizerAnatomy(element: HTMLTableElement): VeneerResizerAnat
  * @remarks
  * A column's minimum is the larger of `min` and the width the table's automatic layout gives it at
  * zero table width, which is its content minimum. The measurement writes an important zero width
- * on the table and restores the authored value and priority before it returns. A hidden table
- * measures a zero width.
+ * on the table, and restores the authored value and priority and the sideways scroll of each
+ * ancestor before it returns. A hidden table measures a zero width.
  * @example
  * readResizerGeometry(table, readResizerAnatomy(table), 48).width
  */
@@ -3327,10 +3373,16 @@ export function readResizerGeometry(
 	const width = widths.reduce((total, value) => total + value, 0)
 	const value = element.style.getPropertyValue('width')
 	const priority = element.style.getPropertyPriority('width')
+	// The narrow layout holds less to scroll, so the browser moves each scroller of a wide table.
+	const places = collectAncestors(element.parentElement)
+		.filter(({ scrollLeft }) => scrollLeft !== 0)
+		.map((scroller) => ({ scroller, left: scroller.scrollLeft }))
 	element.style.setProperty('width', '0px', 'important')
 	const contents = anatomy.cells.map((cell) => cell.getBoundingClientRect().width)
 	if (value) element.style.setProperty('width', value, priority)
 	else element.style.removeProperty('width')
+	for (const { scroller, left } of places)
+		if (scroller.scrollLeft !== left) scroller.scrollTo({ left, behavior: 'instant' })
 	const first = anatomy.cells[0]?.getBoundingClientRect().left ?? 0
 	const last = anatomy.cells.at(-1)?.getBoundingClientRect().left ?? 0
 	return Object.freeze({

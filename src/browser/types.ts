@@ -3193,7 +3193,7 @@ export interface VeneerConfirmOptions {
 export interface VeneerFollowInterface extends ComponentInterface {
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
 	readonly hold: VeneerHoldInterface
-	/** Reports the committed following state, settled on the first animation frame, on `scrollend`, and by `jump()` on a settled scroller. Before the first frame it reads the authored `data-vn-following` presence; external marker writes do not change the committed state. */
+	/** Reports the committed following state, settled on the first animation frame, on `scrollend`, when the end sentinel enters or leaves the view of a rendered host, and by `jump()` on a settled scroller. Before the first frame it reads the authored `data-vn-following` presence; external marker writes do not change the committed state. */
 	readonly following: boolean
 	/** Scrolls to the end sentinel and focuses the log before hiding its Jump controls. */
 	jump(): void
@@ -4339,7 +4339,7 @@ export interface VeneerAttachEventMap {
 
 /** Describes an explicit paired-pane separator and its lifetime. */
 export interface VeneerSplitterInterface extends ComponentInterface {
-	/** Returns the committed primary percentage projected onto `aria-valuenow` and the host's splitter size property. External projection writes do not change this state. */
+	/** Returns the committed primary percentage. The host's splitter size property takes it whole, and `aria-valuenow` takes it rounded; external projection writes do not change this state. */
 	readonly size: number
 	/** Reports whether the primary is collapsed to zero. */
 	readonly collapsed: boolean
@@ -4415,19 +4415,19 @@ export interface VeneerSplitterAnatomy {
 export interface VeneerSplitterGeometry {
 	readonly start: number
 	readonly end: number
-	readonly cross: number
-	readonly extent: number
 	readonly available: number
 	readonly sign: number
 }
 
-/** Carries a captured pointer's starting size and physical geometry. */
+/** Carries a captured pointer's starting size, physical geometry, and observers. */
 export interface VeneerSplitterGesture {
 	readonly pointer: number
 	readonly coordinate: number
 	readonly size: number
 	readonly expanded: number
 	readonly geometry: VeneerSplitterGeometry
+	/** Watches the host's box and the disabled state until the gesture ends. */
+	readonly observers: ReadonlyArray<ResizeObserver | MutationObserver>
 }
 
 /** Describes the resizable columns of a native table and the widths the user chose for them. */
