@@ -274,6 +274,24 @@ describe('RichText', () => {
 			expect(source.querySelector('.syntax-string')?.textContent).toContain('the trailer')
 		})
 
+		it('writes no Markdown for a region cleared from a heading, and shows a shortcut at a caret before the next word', async () => {
+			const figure = resolveSpecimen('Editing surface')
+			const region = requireValue(figure.querySelector<HTMLElement>('[contenteditable]'))
+			const source = requireValue(figure.querySelector('[data-rich-text-source]'))
+			const bold = requireValue(figure.querySelector<HTMLElement>('[aria-label="Bold"]'))
+			region.focus()
+			await pressKeys('{Control>}a{/Control}')
+			await pressKeys('{Backspace}')
+			// Control: the browser keeps the element of the heading in the cleared region.
+			expect(region.querySelector('h4')).not.toBeNull()
+			expect(source.textContent).toBe('')
+			expect(bold.ariaPressed).toBe('false')
+			await pressKeys('{Control>}b{/Control}')
+			expect(bold.ariaPressed).toBe('true')
+			await userEvent.keyboard('Late')
+			expect(source.textContent?.trim()).toBe('#### **Late**')
+		})
+
 		it('formats the last block after a press before any caret, and gives the region the focus', () => {
 			const figure = resolveSpecimen('Editing surface')
 			const region = requireValue(figure.querySelector<HTMLElement>('[contenteditable]'))

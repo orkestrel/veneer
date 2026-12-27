@@ -80,6 +80,8 @@ export class RichText implements ComponentInterface {
 			{ signal },
 		)
 		document.addEventListener('selectionchange', () => this.#read(), { signal })
+		// A shortcut at a caret changes the format of the next word and moves no selection.
+		this.#region.addEventListener('keyup', () => this.#read(), { signal })
 		this.#read()
 	}
 
@@ -154,14 +156,14 @@ export class RichText implements ComponentInterface {
 	// Writes the Markdown of the region, and marks a region with no text so that its hint shows.
 	#write(): void {
 		const region = this.#region
-		region.toggleAttribute(
-			'data-vn-editor-empty',
+		const empty =
 			(region.firstElementChild ?? region).textContent === '' &&
-				region.querySelector(':scope > * + *, ul, ol, blockquote, pre') === null,
-		)
+			region.querySelector(':scope > * + *, ul, ol, blockquote, pre') === null
+		region.toggleAttribute('data-vn-editor-empty', empty)
 		const source = this.#element.querySelector('[data-rich-text-source]')
 		if (source === null) return
-		const text = renderMarkdown(htmlToMarkdown(parseDocument(region.innerHTML)))
+		// A region cleared from a heading keeps the empty heading, which Markdown writes as bare signs.
+		const text = empty ? '' : renderMarkdown(htmlToMarkdown(parseDocument(region.innerHTML)))
 		source.replaceChildren(
 			...tokenizeText(text, MARKDOWN_GRAMMAR).map((token) =>
 				token.family === undefined
