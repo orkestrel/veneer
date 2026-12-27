@@ -650,7 +650,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VeneerIntake`                   | class     | `new (element: HTMLElement, context: ComponentContext<VeneerIntakeInterface>, options?: VeneerIntakeOptions) => VeneerIntakeInterface`                                                                                                                                        | Owns atomic file admission from a contained native input and external file and folder drops.                                                                                 |
 | `VeneerIntakeInterface`          | interface | `{ input, over }`                                                                                                                                                                                                                                                             | Describes atomic delivery from a contained native file input or file drop.                                                                                                   |
 | `VeneerIntakeBatch`              | interface | `{ files, by }`                                                                                                                                                                                                                                                               | Carries an ordered immutable snapshot of native file references.                                                                                                             |
-| `VeneerIntakeIssue`              | interface | `{ reason, index? }`                                                                                                                                                                                                                                                          | Describes a batch or indexed file admission failure.                                                                                                                         |
+| `VeneerIntakeIssue`              | interface | `{ reason, index?, file? }`                                                                                                                                                                                                                                                   | Describes a batch or indexed file admission failure.                                                                                                                         |
 | `VeneerIntakeOptions`            | interface | `{ limit?, on? }`                                                                                                                                                                                                                                                             | Configures file metadata limits and admission hooks.                                                                                                                         |
 | `VeneerIntakeEventMap`           | interface | `{ intake, accept, refuse }`                                                                                                                                                                                                                                                  | Maps file admission proposals, deliveries, and atomic refusals.                                                                                                              |
 | `VeneerIntakeSnapshot`           | interface | `{ accept, multiple, disabled, size?, count? }`                                                                                                                                                                                                                               | Carries the immutable native validation constraints of one batch.                                                                                                            |
@@ -3139,7 +3139,9 @@ with a `format` issue that has no index. The input's multiple flag still restric
 
 The cancelable intake event proposes a valid batch before accept delivery. A veto emits neither
 accept nor refuse. The noncancelable refuse event reports validation issues, while the
-noncancelable accept event delivers references without upload or persistence. Intake itself
+noncancelable accept event delivers references without upload or persistence. The `index` of an issue
+counts the chosen or dropped entries, a folder and an unreadable entry among them, so read a refused
+file from the `file` of its issue, never from `files[index]`. Intake itself
 holds no file collection; § Retained file selection keeps one across picker visits. Batch records carry files and by, whose value is picker or drop. Validation keeps
 its batch-start snapshot across callbacks; delivery rechecks lifetime, input ownership,
 connection, containment, and effective disabled state. Recursive admission is ignored until
@@ -3149,15 +3151,15 @@ admission guard is released after dispatch.
 A recognized file drop prevents navigation within the nearest registered intake in its composed
 path, including disabled or vetoed drops. A disabled child retains ownership against an enabled
 parent. Disabled input and host aria-disabled drops produce no admission notifications.
-Text-only and unidentified drags remain untouched. The payload of a drop without a folder is read synchronously;
-unreadable file entries and declared Files transfers without readable files refuse with payload
+Text-only and unidentified drags remain untouched. A drop without a folder is read synchronously;
+unreadable file entries and declared Files transfers without readable files refuse with `unreadable`
 issues. An absent item list falls back to the file list. The engine leaves effectAllowed intact.
 
 An input that carries `webkitdirectory` takes folders. The engine reads a dropped folder through
 `webkitGetAsEntry`, at every depth and in name order, and delivers its files in one batch with the
 loose files of the same drop. The count and size limits apply to the files read, and `multiple` does
 not bind such a field. A drop whose folders hold no file, with no loose file beside them, refuses
-with a payload issue, and a file or a folder that the browser cannot read refuses the batch with an indexed payload issue. A folder dropped
+with an `unreadable` issue, and a file or a folder that the browser cannot read refuses the batch with an indexed `unreadable` issue. A folder dropped
 on an input without `webkitdirectory` refuses its batch the same way, by the folder's place in the
 drop. The read takes time, and the batch keeps the constraints that stood at the drop. A host that is
 disabled, detached, or destroyed before the read ends receives nothing, and a second drop during the
@@ -3184,7 +3186,7 @@ The `reads each dropped folder as intake.md rules through every bound and every 
 folders from disk through the browser protocol and proves each case of the decision matrix; see the
 [engine contracts](../tests/src/browser/integration.test.ts). The
 `delivers every file of a dropped folder past one listing part and at every depth` and
-`refuses a folder on a plain field by its place among the dropped entries` cases read the batches.
+`refuses a folder on a plain field by its place among the dropped entries, and names the file of a format issue beside it` cases read the batches.
 
 See the [intake proofs](../tests/src/browser/VeneerIntake.test.ts),
 [accept parser proofs](../tests/src/browser/parsers.test.ts), and
@@ -12213,9 +12215,8 @@ case reads. A list of refusals that needs more than two lines, a long filename, 
 sentence at 320 px grow past the reservation.
 The first action that admits no file, Hide, Show, Smaller, Larger, a list row,
 or a keyboard or pointer resize of the panes, returns a refusal to the count of held files, because
-the refusal described the batch and not the list a person now works on. When an indexed unreadable
-drop entry breaks filename correspondence, per-file constraints use an unnamed subject; picker and
-wholly readable drop batches retain filenames. Issue order and Add files recovery remain intact.
+the refusal described the batch and not the list a person now works on. Each sentence of a
+`format` or a `size` issue names the `file` that the issue carries. Issue order and Add files recovery remain intact.
 Empty changes preserve the list and status. File references stay on this page; reloading, Reset, or
 final destruction clears the list. There is no upload, storage, content read, object URL, or preview
 processing.

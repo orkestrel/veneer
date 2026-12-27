@@ -2910,9 +2910,9 @@ export function auditIntakeFiles(
 						: file.type.toLowerCase() === token,
 			)
 		)
-			issues.push(Object.freeze({ reason: 'format', index }))
+			issues.push(Object.freeze({ reason: 'format', index, file }))
 		if (snapshot.size !== undefined && file.size > snapshot.size)
-			issues.push(Object.freeze({ reason: 'size', index }))
+			issues.push(Object.freeze({ reason: 'size', index, file }))
 	}
 	return Object.freeze(issues)
 }

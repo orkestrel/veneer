@@ -102,16 +102,11 @@ export class Files {
 					)
 				},
 				refuse: (event) => {
-					const files = event.detail.issues.some(
-						(issue) => issue.reason === 'unreadable' && issue.index !== undefined,
-					)
-						? []
-						: event.detail.files
 					const issues = event.detail.issues
 					this.#announce(
 						issues.length > 1
-							? issues.map((issue) => describeFileRow(issue, files))
-							: `No files added. ${issues.map((issue) => describeFileRefusal(issue, files)).join(' ')}`,
+							? issues.map((issue) => describeFileRow(issue))
+							: `No files added. ${issues.map((issue) => describeFileRefusal(issue)).join(' ')}`,
 						'danger',
 					)
 				},

@@ -21,11 +21,11 @@
 | `one-half`      | The One Half palette, light and dark                   |
 | `default`       | Bootstrap's look again, on a part of a `one-half` page |
 
-- Import `@orkestrel/veneer/styles/themes` for either value: `scope.md` § Load the sheets.
+- For either value, import `@orkestrel/veneer/styles/themes`: `scope.md` § Load the sheets.
 - Pick the pack and the mode apart: `data-vn-theme` holds the pack, and `data-bs-theme` holds `light` or `dark`.
 - Write the pack on `html`. To change it at a press, set or remove `data-vn-theme` there, and leave the mode as it stands.
-- Write `data-bs-theme` beside `data-vn-theme` on a part: without it, the part shows the light map on a dark page.
-- Write `bg-body text-body` on a part that carries either attribute: the attribute alone paints nothing.
+- On a part, write `data-bs-theme` beside `data-vn-theme`: without it, the part shows the light map on a dark page.
+- On a part that carries either attribute, write `bg-body text-body`: the attribute alone paints nothing.
 - Let the reader choose the mode by `engines-platform.md` § VeneerMode, and the pack by `patterns.md` § Offer a theme choice.
 - Refuse a `data-vn-theme` value of your own, and a token map of your own beside a pack.
 
@@ -55,8 +55,8 @@
 - Write the rule in your application's own stylesheet, after its imports and outside every `@layer`.
 - Name the scope by a `data-*` attribute of your own, or by a class that the application has.
 - Point a color at another token of the palette, as in `var(--bs-tertiary-bg)`.
-- Write a second rule under `[data-bs-theme='dark'] [data-depot]` for a value that differs by mode.
-- Write a color again under `[data-depot] [data-bs-theme]` for a part of the scope with a mode of its own: the part takes the colors of its mode afresh.
+- For a value that differs by mode, write a second rule under `[data-bs-theme='dark'] [data-depot]`.
+- For a part of the scope with a mode of its own, write the color again under `[data-depot] [data-bs-theme]`: the part takes the colors of its mode afresh.
 - For the fill and the buttons of a role, set together `--bs-KEY`, `--bs-KEY-rgb`, `--vn-btn-KEY-hover-bg`, `--vn-btn-KEY-hover-border`, `--vn-btn-KEY-active-bg`, `--vn-btn-KEY-active-border`, `--vn-btn-KEY-focus-rgb`, `--vn-btn-outline-KEY-ink`, and `--vn-btn-outline-KEY-focus-rgb`. Pick a fill that holds the ink of `text-bg-KEY`, which stays.
 - Refuse a write of a token that an engine's card marks `Engine`.
 
@@ -96,14 +96,14 @@ Take the bars from `enterprise-bootstrap` § Contrast bars and pattern rules, an
 | `contrast-progress` | The fill of a `progress-bar` and of a native `progress` in dark                                                         |
 | `contrast-none`     | Nothing: it keeps a part out of every class of this table                                                               |
 
-- Write every lifting class on the `body` to hold the bars on each control of the page, or on one part for that part alone.
-- Expect every lift with no class where the reader's device asks for more contrast. Refuse a `prefers-contrast` rule of your own.
+- To hold the bars on each control of the page, write every lifting class on the `body`. To hold them on one part alone, write them on that part.
+- Where the reader's device asks for more contrast, expect every lift with no class. Refuse a `prefers-contrast` rule of your own.
 - Refuse the `--bs-btn-color` repair of `btn-outline-secondary` that `enterprise-bootstrap` gives: take `btn-body`, or `contrast-outline`.
 - Write a word that tells a state in `text-KEY-emphasis`, and a quiet word in `text-body-secondary`. Refuse `text-KEY` for a word.
-- Write `link-body-emphasis` on a link or a `btn-link` that stands on `bg-page` or `bg-body-tertiary`.
-- Write `text-body-secondary` on a `blockquote-footer`.
+- On a link or a `btn-link` that stands on `bg-page` or `bg-body-tertiary`, write `link-body-emphasis`.
+- On a `blockquote-footer`, write `text-body-secondary`.
 - Put a validated field on a `card`, not on `bg-page`.
-- Write `carousel-body-emphasis` on a `carousel` whose slides wear `bg-body` or `bg-body-tertiary`.
+- On a `carousel` whose slides wear `bg-body` or `bg-body-tertiary`, write `carousel-body-emphasis`.
 
 ## Ink a mark
 
@@ -117,7 +117,7 @@ Take the bars from `enterprise-bootstrap` § Contrast bars and pattern rules, an
 <span role="status">Matching</span>
 ```
 
-- Keep the `status-dot` and its word in one `span`, as the first line does. In a `d-flex` row, a dot that is a child of the row stands over the line of its word.
+- Keep the `status-dot` and its word in one `span`, as the first line does: in a `d-flex` row, a dot that is a child of the row stands over the line of its word.
 
 | Class                  | Draws                               | Take for            |
 | ---------------------- | ----------------------------------- | ------------------- |
@@ -140,7 +140,7 @@ Take the bars from `enterprise-bootstrap` § Contrast bars and pattern rules, an
 | A `spinner-border`, a `spinner-grow`, or a `progress-ring` | `text-KEY` on a plain surface, no class on a tint; the word or the figure beside it tells the state |
 | A thing that no role describes                             | `bg-purple-subtle text-purple-emphasis`, with `border border-purple-subtle` for an edge             |
 
-- Write a word beside each mark and `aria-hidden="true"` on the mark. Write `role="img"` and an `aria-label` on a mark that stands alone.
+- Beside each mark, write a word, and `aria-hidden="true"` on the mark. On a mark that stands alone, write `role="img"` and an `aria-label`.
 - Change a state by its `status-dot-KEY` class and its word together.
 - Refuse `text-KEY-emphasis` on a mark that stands on a plain surface.
 
@@ -156,17 +156,17 @@ Take the bars from `enterprise-bootstrap` § Contrast bars and pattern rules, an
 - Leave the focus ring to the pack: it draws one on every element that the keyboard reaches. Refuse `outline: none` and a ring of your own.
 - Give each `btn` a variant class, `btn-body` for a neutral one: a bare `btn` draws no ring.
 - Refuse `shadow`, `shadow-sm`, `shadow-lg`, and `shadow-none` on a control: each one hides its ring.
-- Change every ring together by `--bs-focus-ring-width` on a scope. Leave its color to the pack.
-- Mark the one current item by `active`, with `aria-current` on a link and `aria-selected` on a tab. Let the engine write both where an engine owns the item.
+- To change every ring together, set `--bs-focus-ring-width` on a scope. Leave its color to the pack.
+- Mark the one current item by `active`, with `aria-current` on a link and `aria-selected` on a tab. Where an engine owns the item, let the engine write both.
 - Refuse a tint, an edge mark, and a font weight of your own for a current item.
 - Take `text-body-secondary` and `text-KEY-emphasis` off the words inside an active item.
-- Mark a checked item among many by the check of its own control. Add `border-primary bg-primary-subtle` to its `card` or its tile where the whole item answers the press.
+- Mark a checked item among many by the check of its own control. Where the whole item answers the press, add `border-primary bg-primary-subtle` to its `card` or its tile.
 - Mark a selected table row by `table-active` beside its checked box.
 
 ## Paint a floating surface
 
-- Write `bg-body` on a `toast`: Bootstrap's own fill lets the page show through. Leave it off the `template` of an alert, which takes the danger tint.
-- Write `bg-body border-bottom` on a `fixed-top` bar, and `bg-body border-top` on a `fixed-bottom` bar: a `navbar` has no fill.
-- Write `shadow-lg` on a `modal-content` and on an `offcanvas` that covers the page. Refuse it on `offcanvas-BREAKPOINT`, which stands in the page from that width.
+- On a `toast`, write `bg-body`: Bootstrap's own fill lets the page show through. Leave it off the `template` of an alert, which takes the danger tint.
+- On a `fixed-top` bar, write `bg-body border-bottom`, and on a `fixed-bottom` bar, `bg-body border-top`: a `navbar` has no fill.
+- On a `modal-content`, and on an `offcanvas` that covers the page, write `shadow-lg`. Refuse it on `offcanvas-BREAKPOINT`, which stands in the page from that width.
 - Leave `dropdown-menu`, `popover`, and `tooltip` their own fill. Tell a state by `popover-KEY` or `tooltip-KEY` in `data-bs-custom-class`; refuse `bg-*` and `text-*` on the panel.
-- Pass `container`, the part, to the factory of a Popover or a Tooltip in a part that carries `data-bs-theme` or `data-vn-theme`: a panel stands in the `body` and takes the look of the page.
+- In a part that carries `data-bs-theme` or `data-vn-theme`, pass `container`, the part, to the factory of a Popover or a Tooltip: without it, the panel stands in the `body` and takes the look of the page.

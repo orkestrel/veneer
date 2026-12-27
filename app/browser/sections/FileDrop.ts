@@ -129,7 +129,7 @@ export class FileDrop implements VeneerComponentInterface {
 					refuse: (event) => {
 						const [issue] = event.detail.issues
 						if (!issue) return
-						const reason = describeFileRefusal(issue, event.detail.files, 'Upload files')
+						const reason = describeFileRefusal(issue, 'Upload files')
 						writeState(line, `Refused. ${reason}`, 'danger')
 					},
 				},
@@ -351,11 +351,10 @@ export class FileDrop implements VeneerComponentInterface {
 						},
 						refuse: (event) => {
 							const [issue] = event.detail.issues
-							const file = event.detail.files[issue?.index ?? 0]
 							writeState(
 								line,
-								issue?.reason === 'format' && file
-									? `${file.name} is not a picture.`
+								issue?.reason === 'format'
+									? `${issue.file?.name ?? 'A file'} is not a picture.`
 									: issue?.reason === 'count'
 										? `${name} takes one picture.`
 										: 'An entry could not be read as a file.',
@@ -472,11 +471,11 @@ export class FileDrop implements VeneerComponentInterface {
 					refuse: (event) => {
 						const [issue] = event.detail.issues
 						if (!issue) return
-						const file = issue.index === undefined ? undefined : event.detail.files[issue.index]
+						const name = issue.file?.name ?? 'A file'
 						const reasons = {
 							count: 'The folder holds more than 10 files.',
-							size: `${file?.name ?? 'A file'} exceeds 5 MiB.`,
-							format: `${file?.name ?? 'A file'} has a format this area does not take.`,
+							size: `${name} exceeds 5 MiB.`,
+							format: `${name} has a format this area does not take.`,
 							unreadable:
 								issue.index === undefined
 									? 'The folder holds no file.'
@@ -521,7 +520,7 @@ export class FileDrop implements VeneerComponentInterface {
 					const reason =
 						issue.reason === 'unreadable'
 							? 'An entry could not be read as a file.'
-							: describeFileRefusal(issue, event.detail.files)
+							: describeFileRefusal(issue)
 					writeState(line, `Refused. ${reason}`, 'danger')
 				},
 			},
@@ -562,14 +561,13 @@ export class FileDrop implements VeneerComponentInterface {
 					writeState(line, `Added ${added}. ${this.#papers} held on this page.`, 'success')
 				},
 				refuse: (event) => {
-					const { files, issues } = event.detail
-					const [issue] = issues
+					const [issue] = event.detail.issues
 					if (!issue) return
 					// The unreadable-entry sentence runs past the two lines the status reserves on a phone.
 					const reason =
 						issue.reason === 'unreadable'
 							? 'An entry could not be read as a file.'
-							: describeFileRefusal(issue, files)
+							: describeFileRefusal(issue)
 					writeState(line, `Refused. ${reason}`, 'danger')
 				},
 			},
@@ -600,18 +598,9 @@ export class FileDrop implements VeneerComponentInterface {
 						refused.replaceChildren(this.#blank(refused))
 					},
 					refuse: ({ detail }) => {
-						// An entry that the browser cannot read breaks the match between the issues and the
-						// files, so no reason names a file then.
-						const files = detail.issues.some(
-							({ index, reason }) => reason === 'unreadable' && index !== undefined,
-						)
-							? []
-							: detail.files
 						writeState(line, `No files accepted from ${this.#source(detail)}.`, 'danger')
 						refused.replaceChildren(
-							...detail.issues.map((issue) =>
-								this.#reason(describeFileRefusal(issue, files), refused),
-							),
+							...detail.issues.map((issue) => this.#reason(describeFileRefusal(issue), refused)),
 						)
 						accepted.replaceChildren(this.#blank(accepted))
 					},
@@ -687,9 +676,7 @@ export class FileDrop implements VeneerComponentInterface {
 								line,
 								[
 									'Nothing attached.',
-									...detail.issues.map((issue) =>
-										describeFileRefusal(issue, detail.files, 'Attach files'),
-									),
+									...detail.issues.map((issue) => describeFileRefusal(issue, 'Attach files')),
 								].join(' '),
 								'danger',
 							),

@@ -25,7 +25,7 @@ description: >-
 | Plugins, options, events, commands, errors, or teardown          | `references/scope.md`                                                 |
 | Form, wizard, password, file field, or document editor           | `references/engines-forms.md`; `references/patterns.md` § Save a form |
 | Suggestions, searched choice, chips, or command palette          | `references/engines-lists.md`                                         |
-| Table, panes, log, time, sound, or video                         | `references/engines-content.md`                                       |
+| Table, panes, log, time, clock, timer, sound, or video           | `references/engines-content.md`                                       |
 | Calendar, menu, toasts, tree, reorder, or two-press confirmation | `references/engines-components.md`                                    |
 | Copy, fullscreen, color mode, fixed banner, or wake lock         | `references/engines-platform.md`                                      |
 | Look that Bootstrap lacks                                        | `references/classes.md`                                               |
@@ -35,14 +35,15 @@ description: >-
 | Report, where a browser runs                                     | `references/proof.md`                                                 |
 
 - Resolve each path against the directory of this file.
-- Open one section at a time of every file but `screen.md`: the heading that the route or the `Open` cell names.
-- Read `enterprise-bootstrap` at `node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap/SKILL.md`, or at `.agents/skills/enterprise-bootstrap/SKILL.md`. When neither file stands, name the missing skill in the report.
+- In every file but `screen.md`, open one section at a time: the heading that the route or the `Open` cell names.
+- Read `enterprise-bootstrap` at `node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap/SKILL.md`, or at `.agents/skills/enterprise-bootstrap/SKILL.md`. Where neither file stands, name the missing skill in the report.
 
 ## Install
 
 - Install `@orkestrel/veneer`, with `@orkestrel/form` for `VeneerForm` and `@orkestrel/table` for `VeneerTable`.
+- Where the application must run in a browser other than Chromium 153 or later, name it in the report: the browser entry requires that floor.
 - For a field, a rule, or a column that a card leaves out, search `node_modules/@orkestrel/scaffold/dist/host/guides/form.md` or `node_modules/@orkestrel/scaffold/dist/host/guides/table.md` by its name.
-- Follow the workspace's `AGENTS.md` and lint rules for code law.
+- For code law, follow the workspace's `AGENTS.md` and lint rules.
 
 ## Selection ladder
 

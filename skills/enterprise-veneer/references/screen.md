@@ -9,7 +9,9 @@ With a bundler, write the sheets in a stylesheet of your own, in this order:
 @import '@orkestrel/veneer/styles';
 ```
 
-With no bundler, `link` `dist/src/bootstrap/index.css`, then `dist/src/styles/index.css`, both from `node_modules/@orkestrel/veneer/`. Write an import map that names each `@orkestrel` package the modules import.
+- With no bundler, `link` `dist/src/bootstrap/index.css`, then `dist/src/styles/index.css`, both from `node_modules/@orkestrel/veneer/`, and map the modules by `scope.md` § Load the sheets.
+
+In the entry module, boot one scope:
 
 ```ts
 import {
@@ -76,8 +78,8 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 			<div
 				class="offcanvas-body d-flex flex-column flex-lg-grow-1 overflow-y-lg-auto gap-3 pt-0 px-lg-3 pb-lg-3"
 			>
-				<nav aria-labelledby="freight">
-					<p class="small text-body-secondary px-3 mb-1" id="freight">Freight</p>
+				<nav aria-labelledby="nav-freight">
+					<p class="small text-body-secondary px-3 mb-1" id="nav-freight">Freight</p>
 					<ul class="nav nav-pills nav-body flex-column gap-1">
 						<li class="nav-item">
 							<a
@@ -183,20 +185,20 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 </body>
 ```
 
-- Write this frame on every screen of an application. Change only the `h1`, the content of `main`, and the link with `active` and `aria-current="page"`.
-- Write one `nav` with a title for each group of links, and put a count in a link with `ms-auto`.
+- On every screen of an application, write this frame. Change only the `h1`, the content of `main`, and the link with `active` and `aria-current="page"`.
+- For each group of links, write one `nav` with a title. Put a count in a link with `ms-auto`.
 - Refuse a second sidebar or a second list of links for the phone.
-- Write `nav-` before each `id` of a group title, so that no field of a screen takes the same one.
-- For a banner over every screen, put it before the frame, write `sticky-offset` on the frame, and write `sticky-lg-below` in the place of `sticky-lg-top` on the sidebar. Keep `svh-lg-100`. `layout.md` § Clear a fixed banner gives the banner.
+- Start each `id` of a group title with `nav-`, as `nav-freight` does, so that no field of a screen takes the same one.
+- For a banner over every screen, put it before the frame, write `sticky-offset` on the frame, and write `sticky-lg-below` in the place of `sticky-lg-top` on the sidebar. Keep `svh-lg-100`. Take the banner from `layout.md` § Clear a fixed banner.
 
 ## Write a button
 
 - Show an icon, an icon and one word, or one word: `New`, `Save`, `Delete`, `Edit`. Refuse a word that the heading, the title, or the row says: `New shipment`, `Change password`, `Delete account`.
-- Write `aria-label` and the same `title` on an icon alone. Write `d-inline-flex align-items-center gap-2` on an icon with a word.
+- On an icon alone, write `aria-label` and the same `title`. On an icon with a word, write `d-inline-flex align-items-center gap-2`.
 - Give a page one `btn btn-primary`, with its word, and `btn-body` to each other button.
 - Where buttons of a region look alike, name the object in the accessible name alone: `aria-label="Remove manifest.pdf"`.
-- Copy by the icon alone. `engines-platform.md` § VeneerCopier draws the green check and the red x.
-- Show a password by an eye icon alone, a `btn btn-body` in the field's `input-group`, named `Show password`: `engines-forms.md` § VeneerPassword.
+- For a copy, show the icon alone: `engines-platform.md` § VeneerCopier draws the green check and the red x.
+- For a password, show an eye icon alone, a `btn btn-body` in the field's `input-group`, named `Show password`: `engines-forms.md` § VeneerPassword.
 
 ## Draw an icon
 
@@ -211,7 +213,7 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 
 ## Report without a jump
 
-- Put the status line of a card in the row of its button, by the `output` of the frame. Hold its words to two lines at 390 pixels.
+- In a card with a button, put the status line in the row of the button, by the `output` of the frame. Hold its words to two lines at 390 pixels.
 - In a card with no button, put it in the row of the title: `flex-grow-1 text-end small min-lh-1`.
 - Where the change itself shows, write `visually-hidden` on the line.
 - Refuse an empty line on a row of its own.
@@ -222,7 +224,7 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 
 ## Say what a field refuses
 
-- Write a `div class="invalid-feedback"` under each field that a rule can refuse. After a refused submit, show the words of every refused field, and focus the first.
+- Under each field that a rule can refuse, write a `div class="invalid-feedback"`. After a refused submit, show the words of every refused field, and focus the first.
 - Take `engines-forms.md` § VeneerForm, which does both. Without it, and with no `data-vn-password-required`, write `novalidate` on the form, and add `was-validated` to it where `form.checkValidity()` is `false`.
 - Refuse one sentence beside the button in the place of the words under the fields.
 
@@ -233,5 +235,5 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 
 ## Mark the current step
 
-- Write `aria-current="step"` on the step in progress of a `steps` list: `classes.md` § Components.
-- Put the `data-vn-wizard-markers` list inside the `data-vn-wizard` form, with `d-none d-md-flex`. Show the `data-vn-wizard-status` line at every width, and write `visually-hidden` on the `legend` of each step, because the line names it.
+- On the step in progress of a `steps` list, write `aria-current="step"`: `classes.md` § Components.
+- Put the `data-vn-wizard-markers` list inside the `data-vn-wizard` form, with `d-none d-md-flex`. Show the `data-vn-wizard-status` line at every width, and write `visually-hidden` on the `legend` of each step: the line names the step.

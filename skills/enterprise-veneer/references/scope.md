@@ -2,7 +2,7 @@
 
 ## Load the sheets
 
-- Load the two sheets of every page by `screen.md` § Load and boot. Add `@import '@orkestrel/veneer/styles/themes'` after them only where the page offers a theme pack.
+- Load the two sheets of every page by `screen.md` § Load and boot. Where the page offers a theme pack, add `@import '@orkestrel/veneer/styles/themes'` after them.
 - Link the stylesheet from the page. Import it from the entry module only where `types` of `tsconfig.json` holds `vite/client`.
 - Refuse a sheet route in a TypeScript import, as in `import '@orkestrel/veneer/styles'`: the compiler fails with TS2882.
 - Refuse Bootstrap's own sheet beside these routes.
@@ -30,11 +30,14 @@ createVeneer(document, {
 })
 ```
 
-- Call `createVeneer` one time for a page, in the entry module, and list every plugin in that call: with no `plugins` it runs nothing. A later call on the same root returns the live scope and reads no plugin.
-- Spread `createBootstrapPlugins()` first. A later plugin of the same family replaces the earlier one.
-- Add the plugin of an engine for its marked hosts and for its commands. The scope starts each marked host after the window's `load` event, and a host that a command button names at the first press.
+- Call `createVeneer` one time for a page, in the entry module, ahead of every other call, and list every plugin in that call: a scope with no plugin serves nothing. A later call on the same root returns the live scope and ignores its options.
+- To change the plugins of a root, call `destroy()` on its scope, then `createVeneer`.
+- Spread `createBootstrapPlugins()` first. A later plugin of the same family replaces the earlier one in its place.
+- On a page that calls factories alone, boot the scope all the same: without the Dropdown plugin, no press outside a menu closes it.
+- For the marked hosts and the commands of an engine, add its plugin. The scope starts each marked host as it boots, or at the window's `load` event while the document loads, and each other host at the first press that names it.
+- After you add markup to a booted page, call `start(element)` on the scope that `createVeneer` returned, with the element that holds the markup. Before you remove markup, call `stop(element)`: the scope ends the engines that it started there, and stays live.
 - Refuse a host in a plugin factory, as in `createVeneerSplitterPlugin(host)`: it takes options.
-- Give a scope on an element, `createVeneer(host, { plugins })`, its own full list. The nearest scope alone serves an element.
+- Give a scope on an element, `createVeneer(host, { plugins })`, its own full list: the nearest scope alone serves an element, and a family that its list lacks does nothing there.
 
 ## Construct one engine
 
@@ -50,46 +53,52 @@ const splitter = createVeneerSplitter(host, {
 splitter.resize(40)
 ```
 
-- Take the factory for one host, for a host you insert after `load`, and for a controller to call. Take the plugin for every marked host of the page at boot. Copy the call from the `Create` cell of the card.
+- For one host, or for a controller to call, take the factory. For every marked host of the page, take the plugin. Copy the call from the `Create` cell of the card.
 - Pass the factory the element that carries the `Host` attribute. Refuse a selector, a list, and `document`.
 - Narrow the element with `isHTMLElement`, `isHTMLButtonElement`, `isHTMLFormElement`, `isHTMLTableElement`, or `isHTMLInputElement`.
-- Call the factory again without options, from any module, to reach the live engine of a host. Wait for `load` where the scope starts that engine.
+- To reach the live engine of a host from any module, call the factory again without options. Where the scope starts that engine, wait for `load`.
+- To reach a Bootstrap replacement without making one, call `getInstance` on its class, as in `BootstrapModal.getInstance(host)`: it returns `null` where none lives. `getOrCreateInstance(host, options)` makes a missing one. A Veneer engine has neither.
 
 ## Resolve options
 
 Read the sources of an option in this order; the last source that sets it wins.
 
 1. The engine's default.
-2. The options of the plugin.
-3. The attribute of the host: `data-vn-*` for a Veneer engine; `data-bs-config`, then `data-bs-*`, for a Bootstrap family; `data-bs-*` alone for a Popover and a Tooltip.
+2. The options of the plugin, for a Veneer engine: a Bootstrap plugin takes none beside `boot`.
+3. The attribute of the host: `data-vn-*` for a Veneer engine; `data-bs-config`, then `data-bs-*`, for a Bootstrap replacement; `data-bs-*` alone for a Popover and a Tooltip.
 4. The options of the factory call.
 
-- Repeat a plugin's options in a factory call that passes options: that call reads sources 1, 3, and 4 alone.
-- Pass options in the first factory call for a host. To change them, call `destroy()`, then the factory.
+- In a factory call that passes options, repeat the plugin's options: that call reads sources 1, 3, and 4 alone.
+- Pass options in the first factory call for a host: that call replaces an engine that the scope built from markup, and a later call ignores its options. To change them, end the engine by § Tear down, then call the factory.
 - Write a number attribute as digits, as in `data-vn-min="20"`, with no unit and no `+`.
-- Leave out an attribute that a card marks `by presence` to keep it off: `data-vn-overlay="false"` turns it on. Write `"false"` to turn a `data-bs-*` attribute off.
+- To keep off an attribute that a card marks `by presence`, leave it out: `data-vn-overlay="false"` turns it on. To turn a `data-bs-*` attribute off, write `"false"`.
+- Pass a function, `allowList`, `sanitize`, and `sanitizeFn` in a factory call: markup carries none of them.
 
 ## Listen to events
 
-- Key a listener of the `on` option by the first word of the event: `on: { change }` hears `change.vn.splitter`. Take `on` first in TypeScript: it types `event.detail`.
-- Listen on an ancestor for many hosts: `NAME.vn.ENGINE` fires on the host and bubbles, as `change.vn.mode` does. Compare `event.target` with the host where hosts nest.
+- Key a hook of the `on` option by the first word of the event: `on: { change }` hears `change.vn.splitter`. In TypeScript, take `on` first: it types `event.detail`.
+- Pass `on` in the first factory call for a host: the engine binds its hooks at construction alone, and releases them at its teardown.
+- For many hosts, listen on an ancestor: `NAME.vn.ENGINE` fires on the host and bubbles, as `change.vn.mode` does. Where hosts nest, compare `event.target` with the host.
 - Call `preventDefault()` only on an event whose card reads `Yes` under `Cancelable`.
-- Read the first state from the controller, as in `createVeneerMode(host).mode`. Pass `on` in the factory call to hear an event that fires as the engine starts.
+- Read the first state from the controller, as in `createVeneerMode(host).mode`. To hear an event that fires as the engine starts, pass `on` in the factory call.
 
-Key a listener of a Bootstrap family by the following table, with the family's name in the place of `FAMILY`.
+Key a hook of a Bootstrap replacement by Bootstrap's own word, as the following table gives it, with the family's name in the place of `FAMILY`.
 
-| Key in `on`     | Event                                 | Families                                                           | Cancelable    |
-| --------------- | ------------------------------------- | ------------------------------------------------------------------ | ------------- |
-| `show`, `hide`  | `show.bs.FAMILY`, `hide.bs.FAMILY`    | Collapse, Dropdown, Modal, Offcanvas, Popover, Tab, Toast, Tooltip | Yes           |
-| `open`, `close` | `shown.bs.FAMILY`, `hidden.bs.FAMILY` | The same                                                           | No            |
-| `prevent`       | `hidePrevented.bs.FAMILY`             | Modal, Offcanvas                                                   | On Modal only |
-| `insert`        | `inserted.bs.FAMILY`                  | Popover, Tooltip                                                   | No            |
-| `close`         | `close.bs.alert`                      | Alert                                                              | Yes           |
-| `remove`        | `closed.bs.alert`                     | Alert                                                              | No            |
-| `slide`         | `slide.bs.carousel`                   | Carousel                                                           | Yes           |
-| `change`        | `slid.bs.carousel`                    | Carousel                                                           | No            |
-| `activate`      | `activate.bs.scrollspy`               | Scrollspy                                                          | No            |
-| `toggle`        | `toggle.vn.button`                    | Button                                                             | No            |
+| Hook in `on`      | Event                                 | Families                                                           | Cancelable    |
+| ----------------- | ------------------------------------- | ------------------------------------------------------------------ | ------------- |
+| `show`, `hide`    | `show.bs.FAMILY`, `hide.bs.FAMILY`    | Collapse, Dropdown, Modal, Offcanvas, Popover, Tab, Toast, Tooltip | Yes           |
+| `shown`, `hidden` | `shown.bs.FAMILY`, `hidden.bs.FAMILY` | The same                                                           | No            |
+| `hidePrevented`   | `hidePrevented.bs.FAMILY`             | Modal, Offcanvas                                                   | On Modal only |
+| `inserted`        | `inserted.bs.FAMILY`                  | Popover, Tooltip                                                   | No            |
+| `close`           | `close.bs.alert`                      | Alert                                                              | Yes           |
+| `closed`          | `closed.bs.alert`                     | Alert                                                              | No            |
+| `slide`           | `slide.bs.carousel`                   | Carousel                                                           | Yes           |
+| `slid`            | `slid.bs.carousel`                    | Carousel                                                           | No            |
+| `activate`        | `activate.bs.scrollspy`               | Scrollspy                                                          | No            |
+| `toggle`          | `toggle.vn.button`                    | Button                                                             | No            |
+
+- Read the properties of a `.bs.` event itself: it carries no `detail`. `relatedTarget` names the opener on `show` and `shown` of a Modal or an Offcanvas, the toggle on a Dropdown, the other tab on a Tab, the incoming item on a Carousel, and the link on a Scrollspy. `clickEvent` holds the press on the page that closed a Dropdown. `direction`, `from`, and `to` tell a Carousel slide. On a Button, read `event.detail.active`.
+- Listen for a Dropdown event on the toggle, for a Popover or a Tooltip event on the trigger, and for a Scrollspy event on the part that scrolls.
 
 ## Invoke commands
 
@@ -97,10 +106,10 @@ Key a listener of a Bootstrap family by the following table, with the family's n
 <button class="btn btn-body" type="button" commandfor="book" command="--next">Next</button>
 ```
 
-- Name the target's id in `commandfor` and the command in `command`, on a `button` with `type="button"`.
+- On a `button` with `type="button"`, name the target's id in `commandfor` and the command in `command`.
 - Meet the `Needs` cell of the command: without it, the press does nothing.
-- Write `aria-disabled="true"` on the button to refuse the press and keep the focus.
-- Call the controller's method from a script: `command` serves a press alone.
+- To refuse the press and keep the focus, write `aria-disabled="true"` on the button.
+- From a script, call the controller's method: `command` serves a press alone.
 
 | Command                                                                | Target                                                 | Needs                                                                             |
 | ---------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------- |
@@ -111,11 +120,14 @@ Key a listener of a Bootstrap family by the following table, with the family's n
 | `--popout`                                                             | The element to move out                                | `createVeneerPopoutPlugin()`                                                      |
 | `--wake`                                                               | The element that keeps the screen on                   | `createVeneerWakePlugin()`                                                        |
 | `--previous`, `--next`, `--first`, `--last`, `--backward`, `--forward` | The `data-vn-drag` host; the button stands in the item | `createVeneerDragPlugin()`                                                        |
-| `--previous`, `--next`, `--indent`, `--outdent`                        | The `data-vn-tree` host with `data-vn-reorder`         | `createVeneerTreePlugin()`                                                        |
+| `--previous`, `--next`, `--indent`, `--outdent`                        | The `data-vn-tree` host with `data-vn-reorder`         | A live `VeneerTree`                                                               |
 | `--previous`, `--today`, `--next`                                      | The `data-vn-calendar` host                            | A live `VeneerCalendar`                                                           |
 | `--previous`, `--next`                                                 | The `data-vn-wizard` form                              | A live `VeneerWizard`                                                             |
 | `--play`, `--mute`, `--captions`, `--previous`, `--next`               | The `data-vn-player` host                              | A live `VeneerPlayer`                                                             |
 | `--reveal`                                                             | The `data-vn-password` host                            | A live `VeneerPassword`                                                           |
+| `--bold`, `--italic`, `--code`, `--link`, `--unlink`                   | The `data-vn-editor` host                              | A live `VeneerEditor`                                                             |
+| `--heading`, `--quote`, `--fence`, `--list`, `--ordered`               | The `data-vn-editor` host                              | A live `VeneerEditor`                                                             |
+| `--undo`, `--redo`                                                     | The `data-vn-editor` host                              | A live `VeneerEditor`                                                             |
 
 ## Catch errors
 
@@ -129,17 +141,19 @@ window.addEventListener('error', (event) => {
 
 - Expect a throw from a factory call and from a method. Expect a window `error` event from a boot and from a press.
 - Read `code`, then correct the markup or the option that the engine's card names for it. Refuse a `catch` that hides it.
+- Find a code that the following table lacks in the card of the engine that its first word names.
 
-| Code                 | Thrown when                                                                                        |
-| -------------------- | -------------------------------------------------------------------------------------------------- |
-| `VENEER_ROOT`        | `new Veneer()` meets a live scope on its root: call `createVeneer`                                 |
-| `VENEER_DESTROYED`   | An engine starts through a destroyed scope                                                         |
-| `VENEER_DESTROY`     | An engine failed as its scope was destroyed; `context.errors` holds each failure                   |
-| `REGISTRY_CONFLICT`  | `create()` or `new` meets a live engine of the same family on the host                             |
-| `REGISTRY_COMPONENT` | The host belongs to another document, or the plugin does not admit the engine                      |
-| `DROPDOWN_MENU`      | `show()` on a Dropdown toggle with no `dropdown-menu`                                              |
-| `TIP_HIDDEN`         | `show()` on a Tooltip or a Popover whose trigger has `display: none` in its `style`                |
-| `TIP_OPTIONS`        | A function stands as a title, a body, a class, or a side; `data-vn-popover` names no full template |
+| Code                 | Thrown when                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `COMPONENT_ELEMENT`  | `getOrCreateInstance` finds no element for its host or its selector                                        |
+| `VENEER_ROOT`        | `new Veneer()` meets a live scope on its root: call `createVeneer`                                         |
+| `VENEER_DESTROYED`   | `start(element)` runs on a destroyed scope, or an engine starts through one                                |
+| `VENEER_DESTROY`     | An engine failed as its scope ran `stop(element)` or `destroy()`; `context.errors` holds each failure      |
+| `REGISTRY_CONFLICT`  | `create()` or `new` meets a live engine of the same family on the host                                     |
+| `REGISTRY_COMPONENT` | The host belongs to another document, or the plugin does not admit the engine                              |
+| `DROPDOWN_MENU`      | `show()` on a Dropdown toggle with no `dropdown-menu`                                                      |
+| `TIP_HIDDEN`         | `show()` on a Tooltip or a Popover whose trigger has `display: none` in its `style`                        |
+| `TIP_OPTIONS`        | `data-vn-popover` names no template that holds an element; `trusted-types` of the page leaves out `veneer` |
 
 ## Tear down
 
@@ -152,18 +166,25 @@ export function mountPanes(host: HTMLElement): () => void {
 }
 ```
 
-- Call `destroy()` on each engine that your factory call made, before its host leaves the page, then on the scope that `createVeneer` returned. The scope destroys only the engines that it started.
-- In a framework component, construct in the mount hook and destroy in the unmount hook. Keep its bindings off each attribute, class, and child that the engine writes.
-- Expect `destroy()` to remove what the engine drew and to restore the attributes, classes, and styles that it wrote. Expect the values, the text, and the order that the reader set to stay.
-- Call `hide()` on a shown Modal, Offcanvas, or Toast, and call `destroy()` in its `close` listener: `destroy()` alone hides it at once, with no motion and no event.
-- Read `destroyed`, not an event, to learn that an engine ended.
+| Lifetime                       | End it by   | Read its end by |
+| ------------------------------ | ----------- | --------------- |
+| A Veneer engine, and the scope | `destroy()` | `destroyed`     |
+| A Bootstrap replacement        | `dispose()` | `isDisposed()`  |
+
+- Before its host leaves the page, end each engine that your factory call made. Then call `destroy()` on the scope that `createVeneer` returned: the scope ends only the engines that it started.
+- For markup that leaves a live page, call `stop(element)` by § Boot a scope.
+- In a framework component, construct in the mount hook and end in the unmount hook. Keep its bindings off each attribute, class, and child that the engine writes. When the framework swaps the element, end the engine and construct it on the element that stands.
+- Leave the cleanup to the teardown: it removes what the engine drew and restores the attributes, classes, and styles that it wrote. The values, the text, and the order that the reader set stay.
+- On a Modal, an Offcanvas, or a Toast whose `phase` is not `hidden`, call `hide()`, and call `dispose()` at its `hidden.bs.FAMILY` event: `dispose()` alone hides it at once, with no motion, no event, no return of the focus, and no close of a menu inside it.
+- Before you destroy a scope, call `dispose()` on each Popover and Tooltip that your factory made inside a Modal or an Offcanvas of that scope: the scope hides the panel with no event, and the tip keeps its panel.
+- To learn that an engine ended, read `destroyed` or `isDisposed()`: no teardown fires an event.
 
 ## Bootstrap families
 
-- Refuse Bootstrap's own script and Popper on the page. Call the factory of the family, as `createBootstrapModal(host, options)` in the place of `new bootstrap.Modal(host, options)`.
+- Refuse Bootstrap's own script and Popper on the page. In the place of `new bootstrap.Modal(host, options)`, call the factory of the family, as `createBootstrapModal(host, options)`.
+- Refuse Bootstrap's class statics, as `VERSION` and `Default`, a selector string in a constructor, and the jQuery interface: the entry has none.
 - Take the whole markup and the `data-bs-*` options from `enterprise-bootstrap`, and write the parts of the following table: the plugins read them.
 - Start a Popover or a Tooltip by its factory, or by its plugin with `{ boot: true }` after the spread. Show a Toast by `createBootstrapToast(host).show()`. Any other family starts at boot or at its first press.
-- Call the factory for a Carousel with `data-bs-ride`, a Scrollspy, or a searchable Collapse that you insert after `load`.
 
 | Family    | Parts                                                                                                                                                                                             |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -180,41 +201,69 @@ export function mountPanes(host: HTMLElement): () => void {
 | Toast     | `data-bs-dismiss="toast"` on a `button` in the `toast`                                                                                                                                            |
 | Tooltip   | `data-bs-toggle="tooltip"` and `title` on the trigger                                                                                                                                             |
 
-Add an attribute of the following table to the host, or to the toggle of a Dropdown, a Popover, or a Tooltip.
+- Leave to the engine what it writes: `aria-expanded` on each trigger of a Collapse and on each toggle of a Dropdown; `hidden="until-found"` on a searchable `collapse`; `aria-modal` on a Modal, and `role="dialog"` where its markup names no role; `aria-describedby` on the trigger of a shown Popover or Tooltip; `aria-label` on a Tooltip trigger with no name of its own; `aria-haspopup`, `aria-expanded`, and `aria-controls` on the trigger of a dialog Popover.
+
+Add an attribute of the following table to the host, or to the toggle of a Dropdown, a Popover, or a Tooltip. In a factory call, pass the same name in camel case, as `returnFocus: true`.
 
 | Veneer attribute               | Family                    | Effect                                                                |
 | ------------------------------ | ------------------------- | --------------------------------------------------------------------- |
 | `data-bs-searchable="true"`    | Collapse                  | The browser's search finds the text of the closed panel and opens it  |
 | `data-bs-return-focus="true"`  | Dropdown                  | The focus returns to the toggle after a press on an item              |
 | `data-bs-return-focus="true"`  | Modal, Offcanvas, Popover | The focus returns to the opener after a close                         |
+| `data-bs-edges="true"`         | Scrollspy                 | Marks the first link at the start of the scroll, the last at its end  |
+| `data-bs-overlay="true"`       | Toast                     | Hides the toast when a Modal or an Offcanvas opens                    |
 | `data-vn-popover="NAME"`       | Popover                   | Shows a clone of the `popover` in `<template data-vn-popover="NAME">` |
 | `data-bs-role="dialog"`        | Popover                   | Makes the panel a dialog that takes the focus                         |
 | `data-bs-persistent="true"`    | Popover, Tooltip          | Escape closes it, and the pointer over the panel holds it             |
 | `data-bs-auto-close="outside"` | Popover, Tooltip          | A press outside closes it                                             |
-| `data-bs-padding="N"`          | Popover, Tooltip          | Keeps `N` pixels between the panel and the edge of its boundary       |
+| `data-bs-padding="N"`          | Popover, Tooltip          | Keeps `N` pixels, 8 by default, between the panel and its boundary    |
 
 - Put every space beside a `collapse` panel inside it, as padding of one child: `div class="collapse"`, then `div class="pt-3"`, then the content. Refuse a `gap` of the parent, a margin on the content, and a border, a padding, or `card` on the panel: each makes the page jump at an end of the motion.
 - Put a `collapse-horizontal` panel in a `d-flex` row with no wrap, and give its content one width with `text-nowrap`. Refuse `flex-wrap`: the panel drops under the button as it grows.
-- Write `data-bs-return-focus='{"fallback":["#next-row"]}'` where the opener can leave the page.
-- Give a Popover that holds controls a named template with a `popover-header`, `data-bs-role="dialog"`, and `data-bs-return-focus="true"`. Close it by a `button` of the template with `data-bs-dismiss="popover"`.
-- Open a submenu by a `dropdown-item` with `data-bs-toggle="dropdown"`, directly in a `dropend` of the menu.
-- Write `aria-labelledby` on a Modal, and `aria-describedby` where it asks a question: the engine writes `aria-modal`, and `role="dialog"` where the markup names no role.
-- Expect a Modal with a `'static'` backdrop or `escape: false` to bounce at a refused close and to fire `hidePrevented.bs.modal`.
-- Name the policy `veneer` in `trusted-types` where the page requires Trusted Types.
+- In a factory call for a Collapse, pass `toggle: false`: without it, the call opens or closes the panel.
+- Where the opener can leave the page, write `data-bs-return-focus='{"fallback":["#next-row"]}'`.
+- Give a Popover that holds controls a named template with a `popover-header`, `data-bs-role="dialog"`, and `data-bs-return-focus="true"`. In the `template`, write one whole `popover` with its `popover-arrow`, `popover-header`, and `popover-body`. Close it by a `button` of the template with `data-bs-dismiss="popover"`: the sanitizer removes a `button` from a string.
+- Refuse untrusted text in a named template: the engine does not sanitize it. Refuse `sanitize: false` and a `sanitizeFn` of your own on text that a reader wrote.
+- For a Popover or a Tooltip with controls inside a Modal or an Offcanvas, pass `container`, an element inside the panel: the focus reaches no control outside it.
+- At the `hide.bs.offcanvas` event, call `hide()` on each Popover and Tooltip inside the panel: a closed Offcanvas keeps the box of each trigger, and so its tip.
+- Open a submenu by a `dropdown-item dropdown-toggle` with `data-bs-toggle="dropdown"` and `aria-haspopup="menu"`, directly in a `dropend` of the menu.
+- On a Modal, write `aria-labelledby`, and `aria-describedby` where it asks a question.
+- To refuse both Escape and a press on the backdrop, pass `backdrop: 'static'` and `keyboard: false` to a Modal or an Offcanvas: a static backdrop alone refuses no Escape. Expect `hidePrevented` at each refused close, and a bounce of the Modal.
+- After the content of a shown Modal changes height, call `handleUpdate()`.
+- Where the page requires Trusted Types, name the policy `veneer` in `trusted-types`.
 
-Set a factory's options by the names of the following table: Bootstrap's own names serve the attributes alone. Read the value after a name as its default.
+Pass a factory the options of the following table, flat and under Bootstrap's own names. Expect the default of Bootstrap 5.3.8 for each, and `false` for each option of the preceding table but `padding`.
 
-| Family    | Options beside `on`                                                                                                                                                                                                                                                                                                                                                        | Members beside `visible`, `element`, `destroyed`, and `destroy()`                                                        |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Alert     | none                                                                                                                                                                                                                                                                                                                                                                       | `close()`                                                                                                                |
-| Button    | none                                                                                                                                                                                                                                                                                                                                                                       | `active`, `toggle()`; no `visible`                                                                                       |
-| Carousel  | `autoplay: { interval: 5000, ride: false, hover: true }`, `keyboard: true`, `touch: true`, `wrap: true`; `ride` is `false`, `'interaction'`, or `'load'`                                                                                                                                                                                                                   | `index`, `cycling`, `sliding`, `next()`, `previous()`, `select(index)`, `start()`, `pause()`, `resume()`; no `visible`   |
-| Collapse  | `parent`, `toggle: true`, `searchable: false`; pass `toggle: false`, or the call opens or closes the panel                                                                                                                                                                                                                                                                 | `show()`, `hide()`, `toggle()`                                                                                           |
-| Dropdown  | `dismiss: { inside: true, outside: true }`, `position: { reference: 'toggle', display: 'dynamic', offset, boundary, config }`, `returnFocus: false`                                                                                                                                                                                                                        | `menu`, `placement`, `show()`, `hide()`, `toggle()`, `update()`                                                          |
-| Modal     | `dismiss: { backdrop: true, escape: true }`, `focus: true`, `returnFocus: false`; `backdrop` is `true`, `false`, or `'static'`                                                                                                                                                                                                                                             | `show(opener)`, `hide()`, `toggle(opener)`, `update()`                                                                   |
-| Offcanvas | `dismiss` of Modal, `scroll: false`, `returnFocus: false`                                                                                                                                                                                                                                                                                                                  | `modal`, `show(opener)`, `hide()`, `toggle(opener)`                                                                      |
-| Popover   | Those of Tooltip, with `side: 'right'` and `click` alone in `trigger`; `body` in `content`; `role: 'tooltip'`, `returnFocus: false`                                                                                                                                                                                                                                        | Those of Tooltip; `write({ title, body })`                                                                               |
-| Scrollspy | `target`, `intersection: { margin: '0px 0px -25%', threshold: [0.1, 0.5, 1], offset }`, `scroll: { smooth: false }`, `edges: false`                                                                                                                                                                                                                                        | `current`, `refresh()`; no `visible`                                                                                     |
-| Tab       | none                                                                                                                                                                                                                                                                                                                                                                       | `active`, `panel`, `show()`; no `visible`                                                                                |
-| Toast     | `animation: true`, `dismiss: { automatic: true, delay: 5000, overlay: false }`; pass `automatic: false` to keep the toast until a press                                                                                                                                                                                                                                    | `show()`, `hide()`                                                                                                       |
-| Tooltip   | `content: { title, html: false, template, class }`, `position: { side: 'top', fallback, boundary, offset, padding: 8, config }`, `trigger: { click: false, hover: true, focus: true }`, `delay: { show: 0, hide: 0 }`, `dismiss: { outside: false }`, `persistent: false`, `animation: true`, `container`, `selector`, `sanitize: { enabled: true, allowlist, transform }` | `enabled`, `panel`, `placement`, `show()`, `hide()`, `toggle()`, `enable()`, `disable()`, `update()`, `write({ title })` |
+| Family               | Options beside `on`                                                                             |
+| -------------------- | ----------------------------------------------------------------------------------------------- |
+| Alert, Button, Tab   | None                                                                                            |
+| Carousel             | `interval`, `keyboard`, `pause`, `ride`, `touch`, `wrap`                                        |
+| Collapse             | `parent`, `toggle`, `searchable`                                                                |
+| Dropdown             | `autoClose`, `boundary`, `display`, `offset`, `popperConfig`, `reference`, `returnFocus`        |
+| Modal                | `backdrop`, `focus`, `keyboard`, `returnFocus`                                                  |
+| Offcanvas            | `backdrop`, `keyboard`, `scroll`, `returnFocus`                                                 |
+| Scrollspy            | `offset`, `rootMargin`, `smoothScroll`, `target`, `threshold`, `edges`                          |
+| Toast                | `animation`, `autohide`, `delay`, `overlay`                                                     |
+| Tooltip, its words   | `title`, `html`, `template`, `customClass`, `sanitize`, `sanitizeFn`, `allowList`               |
+| Tooltip, its place   | `placement`, `fallbackPlacements`, `offset`, `padding`, `boundary`, `container`, `popperConfig` |
+| Tooltip, its opening | `trigger`, `delay`, `animation`, `selector`, `autoClose`, `persistent`                          |
+| Popover              | Those of Tooltip, with `content`, `returnFocus`, and `role`                                     |
+
+Call the members of the following table: Bootstrap's own methods, and the reads that Veneer adds.
+
+| Family           | Members beside `element`, `isDisposed()`, and `dispose()`                                                |
+| ---------------- | -------------------------------------------------------------------------------------------------------- |
+| Alert            | `isShown()`, `phase`, `close()`                                                                          |
+| Button           | `isActive()`, `toggle()`                                                                                 |
+| Carousel         | `index`, `isCycling()`, `isSliding()`, `next()`, `prev()`, `to(index)`, `cycle()`, `pause()`, `resume()` |
+| Collapse         | `isShown()`, `phase`, `show()`, `hide()`, `toggle()`                                                     |
+| Dropdown         | `isShown()`, `menu`, `placement`, `show(reference)`, `hide()`, `toggle()`, `update()`                    |
+| Modal            | `isShown()`, `phase`, `show(relatedTarget)`, `hide()`, `toggle(relatedTarget)`, `handleUpdate()`         |
+| Offcanvas        | `isShown()`, `phase`, `isFixed()`, `show(relatedTarget)`, `hide()`, `toggle(relatedTarget)`              |
+| Popover, Tooltip | `isShown()`, `phase`, `isEnabled()`, `tip`, `placement`, `show()`, `hide()`, `toggle()`, `update()`      |
+| Scrollspy        | `current`, `refresh()`                                                                                   |
+| Tab              | `isActive()`, `pane`, `show()`                                                                           |
+| Toast            | `isShown()`, `phase`, `show()`, `hide()`                                                                 |
+
+- Read `phase` as `hidden`, `showing`, `shown`, or `hiding`. Read `isShown()` as `true` from the start of a show to the start of a hide; on a Toast, to the end of the hide.
+- On a Popover or a Tooltip, also call `enable()`, `disable()`, and `toggleEnabled()`. To change its words, call `setContent` with a record of slots: `'.tooltip-inner'`, or `'.popover-header'` and `'.popover-body'`. On a shown panel, the call fills the slots in place.

@@ -340,7 +340,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			const validation = auditIntakeFiles(batch.files, snapshot).map((issue) =>
 				issue.index === undefined || positions === undefined
 					? issue
-					: Object.freeze({ reason: issue.reason, index: positions[issue.index] ?? issue.index }),
+					: Object.freeze({ ...issue, index: positions[issue.index] ?? issue.index }),
 			)
 			const count = snapshot.multiple ? snapshot.count : Math.min(1, snapshot.count ?? 1)
 			const length =

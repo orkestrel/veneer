@@ -3681,8 +3681,10 @@ export interface VeneerIntakeBatch {
 export interface VeneerIntakeIssue {
 	/** Names the failed admission constraint. */
 	readonly reason: 'format' | 'size' | 'count' | 'unreadable'
-	/** Identifies the file, absent for a batch issue. */
+	/** Counts the entry's place among the chosen or dropped entries from 0, absent for a batch issue. */
 	readonly index?: number
+	/** Carries the refused file, present for an indexed `format` or `size` issue. */
+	readonly file?: File
 }
 
 /** Configures file metadata limits and admission hooks. */

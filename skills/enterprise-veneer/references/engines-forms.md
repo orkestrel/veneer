@@ -357,7 +357,7 @@
 | ------------------ | ---------- | ----------------------- | ----------------------------------------------------------------------------------------- |
 | `intake.vn.intake` | Yes        | `{ files, by }`         | Before a valid batch is delivered; prevented, nothing follows; `by` is `picker` or `drop` |
 | `accept.vn.intake` | No         | `{ files, by }`         | With each valid batch                                                                     |
-| `refuse.vn.intake` | No         | `{ files, by, issues }` | With a batch refused whole; each entry of `issues` holds `{ reason, index }`              |
+| `refuse.vn.intake` | No         | `{ files, by, issues }` | With a batch refused whole; each entry of `issues` holds `{ reason, index, file }`        |
 
 | Code             | Thrown when                                                                                                                                                                                 |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -368,7 +368,7 @@
 - Take the files from `accept.vn.intake` and send them yourself: the engine empties the input and keeps no file.
 - List extensions and types in `accept`, as in `.png,image/png`. Write no wildcard but `image/*`, `audio/*`, and `video/*`: any other refuses every batch.
 - For each `reason`, write one sentence in the `output`: `format`, `size`, `count`, or `unreadable`, an entry that the browser cannot read.
-- Name `files[index]` in the sentence of a `format` or a `size` issue alone: a `count` issue has no `index`, and the `index` of an `unreadable` issue counts the dropped entries.
+- Name the `file` of a `format` or a `size` issue in its sentence. Refuse `files[index]`: `index` counts every dropped entry, and `files` holds the readable ones alone.
 - For folders, write `webkitdirectory` on the input: an input without it refuses a dropped folder.
 - To refuse files, write `disabled` on the input. To refuse drops alone, write `aria-disabled="true"` on the host.
 - To follow a drag, observe `data-vn-over` on the host: no event reports it.

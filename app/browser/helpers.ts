@@ -134,19 +134,13 @@ export function describeFileSize(size: number): string {
 
 /** Translates an intake issue into a plain-language refusal.
  * @param issue - Engine-owned validation issue.
- * @param files - Borrowed files aligned with issue indexes; empty when unreadable entries break correspondence.
  * @param control - Name of the file control an unreadable entry sends the person to. Default: `Add files`.
  * @returns A sentence naming the refused constraint.
  * @example
- * describeFileRefusal({ reason: 'unreadable' }, [], 'Attach files') // 'A dropped entry could not be read as a file. Choose files with Attach files instead.'
+ * describeFileRefusal({ reason: 'unreadable' }, 'Attach files') // 'A dropped entry could not be read as a file. Choose files with Attach files instead.'
  */
-export function describeFileRefusal(
-	issue: VeneerIntakeIssue,
-	files: readonly File[],
-	control = 'Add files',
-): string {
-	const file = issue.index === undefined ? undefined : files[issue.index]
-	const subject = file === undefined ? 'A file' : file.name
+export function describeFileRefusal(issue: VeneerIntakeIssue, control = 'Add files'): string {
+	const subject = issue.file?.name ?? 'A file'
 	if (issue.reason === 'count') return 'Choose up to 5 files per batch.'
 	if (issue.reason === 'size') return `${subject} exceeds 5 MiB.`
 	if (issue.reason === 'format') return `${subject} must be PDF, PNG, JPEG, or plain text.`
@@ -155,17 +149,16 @@ export function describeFileRefusal(
 
 /** Translates an intake issue into one row of a refusal list.
  * @param issue - Engine-owned validation issue.
- * @param files - Borrowed files aligned with issue indexes; empty when unreadable entries break correspondence.
  * @returns A `name: reason` row for an issue that names its file, otherwise the plain-language refusal.
  * @example
- * describeFileRow({ reason: 'size', index: 0 }, [new File([], 'a.txt')]) // 'a.txt: exceeds 5 MiB.'
+ * describeFileRow({ reason: 'size', index: 0, file: new File([], 'a.txt') }) // 'a.txt: exceeds 5 MiB.'
  */
-export function describeFileRow(issue: VeneerIntakeIssue, files: readonly File[]): string {
-	const file = issue.index === undefined ? undefined : files[issue.index]
+export function describeFileRow(issue: VeneerIntakeIssue): string {
+	const { file } = issue
 	if (file !== undefined && issue.reason === 'size') return `${file.name}: exceeds 5 MiB.`
 	if (file !== undefined && issue.reason === 'format')
 		return `${file.name}: must be PDF, PNG, JPEG, or plain text.`
-	return describeFileRefusal(issue, files)
+	return describeFileRefusal(issue)
 }
 
 /** Chooses the pane that holds the one slot over the Settings fields.

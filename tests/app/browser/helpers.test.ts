@@ -190,26 +190,23 @@ describe('file metadata descriptions', () => {
 	})
 	it('translates every issue including an absent file and an unreadable drop payload', () => {
 		const file = new File(['text'], 'plan.txt')
-		expect(describeFileRefusal({ reason: 'format', index: 0 }, [file])).toBe(
+		expect(describeFileRefusal({ reason: 'format', index: 0, file })).toBe(
 			'plan.txt must be PDF, PNG, JPEG, or plain text.',
 		)
-		expect(describeFileRefusal({ reason: 'size', index: 0 }, [file])).toBe(
-			'plan.txt exceeds 5 MiB.',
-		)
-		expect(describeFileRefusal({ reason: 'size' }, [])).toBe('A file exceeds 5 MiB.')
-		expect(describeFileRefusal({ reason: 'count' }, [])).toBe('Choose up to 5 files per batch.')
-		expect(describeFileRefusal({ reason: 'unreadable' }, [])).toBe(
+		expect(describeFileRefusal({ reason: 'size', index: 0, file })).toBe('plan.txt exceeds 5 MiB.')
+		expect(describeFileRefusal({ reason: 'size' })).toBe('A file exceeds 5 MiB.')
+		expect(describeFileRefusal({ reason: 'count' })).toBe('Choose up to 5 files per batch.')
+		expect(describeFileRefusal({ reason: 'unreadable' })).toBe(
 			'A dropped entry could not be read as a file. Choose files with Add files instead.',
 		)
 	})
-	it('uses unnamed constraint subjects when the batch supplies no aligned name source', () => {
-		expect(describeFileRefusal({ reason: 'format', index: 1 }, [])).toBe(
+	it('names the file that the issue carries whatever its index, and an unnamed subject without one', () => {
+		expect(describeFileRefusal({ reason: 'format', index: 1 })).toBe(
 			'A file must be PDF, PNG, JPEG, or plain text.',
 		)
-		expect(describeFileRefusal({ reason: 'size', index: 3 }, [])).toBe('A file exceeds 5 MiB.')
+		expect(describeFileRefusal({ reason: 'size', index: 3 })).toBe('A file exceeds 5 MiB.')
 		const bad = new File(['bad'], 'bad.exe')
-		const good = new File(['good'], 'good.txt')
-		expect(describeFileRefusal({ reason: 'format', index: 0 }, [bad, good])).toBe(
+		expect(describeFileRefusal({ reason: 'format', index: 1, file: bad })).toBe(
 			'bad.exe must be PDF, PNG, JPEG, or plain text.',
 		)
 	})

@@ -394,14 +394,9 @@ export class Conversation implements VeneerComponentInterface {
 		const intake = createVeneerIntake(host, {
 			on: {
 				refuse: (event) => {
-					const { files, issues } = event.detail
-					const [issue] = issues
+					const [issue] = event.detail.issues
 					if (issue)
-						this.#state(
-							line,
-							`Not attached. ${describeFileRefusal(issue, files, 'Attach')}`,
-							'danger',
-						)
+						this.#state(line, `Not attached. ${describeFileRefusal(issue, 'Attach')}`, 'danger')
 				},
 			},
 		})

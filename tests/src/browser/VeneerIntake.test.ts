@@ -127,12 +127,13 @@ describe('Intake', () => {
 		}
 	})
 
-	it('refuses a folder on a plain field by its place among the dropped entries', async () => {
+	it('refuses a folder on a plain field by its place among the dropped entries, and names the file of a format issue beside it', async () => {
 		const root = 'tmp/drag/intake-plain'
 		await commands.writeFile(`${root}/loose.txt`, 'loose')
 		await commands.writeFile(`${root}/lane/north.txt`, 'north')
 		const { host, input } = renderIntakeFixture()
 		input.multiple = true
+		input.accept = '.png'
 		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
 		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
 		const intake = createVeneerIntake(host, {
@@ -145,14 +146,18 @@ describe('Intake', () => {
 					...readProtocolPoint(host),
 					data: {
 						items: [],
-						files: ['loose.txt', 'lane'].map((path) => `${server.config.root}/${root}/${path}`),
+						files: ['lane', 'loose.txt'].map((path) => `${server.config.root}/${root}/${path}`),
 						dragOperationsMask: 1,
 					},
 				})
 			await waitForCondition('the folder is refused', () => refused.count === 1)
 			const { files, issues } = requireValue(refused.calls[0]?.[0]).detail
 			expect(files.map(({ name }) => name)).toEqual(['loose.txt'])
-			expect(issues).toEqual([{ reason: 'unreadable', index: 1 }])
+			// The folder stands first, so the index of the format issue points past the one file read.
+			expect(issues).toEqual([
+				{ reason: 'unreadable', index: 0 },
+				{ reason: 'format', index: 1, file: files[0] },
+			])
 			expect(accepted.count).toBe(0)
 		} finally {
 			intake.destroy()
@@ -232,8 +237,8 @@ describe('Intake', () => {
 			expect(accepted.count).toBe(1)
 			expect(refused.calls[0]?.[0].detail.issues).toEqual([
 				{ reason: 'count' },
-				{ reason: 'format', index: 1 },
-				{ reason: 'size', index: 1 },
+				{ reason: 'format', index: 1, file: expect.any(File) },
+				{ reason: 'size', index: 1, file: expect.any(File) },
 			])
 			expect(refused.calls[0]?.[0].cancelable).toBe(false)
 			expect(Object.isFrozen(refused.calls[0]?.[0].detail.issues)).toBe(true)
@@ -782,7 +787,7 @@ describe('Intake', () => {
 			])
 			expect(accepted.count).toBe(1)
 			expect(refused.calls.map(([event]) => event.detail.issues)).toEqual([
-				[{ reason: 'size', index: 0 }],
+				[{ reason: 'size', index: 0, file: expect.any(File) }],
 				[{ reason: 'count' }],
 			])
 		} finally {

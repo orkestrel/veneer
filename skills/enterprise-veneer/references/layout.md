@@ -56,11 +56,11 @@
 ```
 
 - Put the window in the `main` of the frame: `screen.md` § Build the frame.
-- Write `flex-lg-nowrap svh-lg-75`, or another `svh-lg-N`, on the `row` that holds the panes, and `d-flex flex-column` on each column. Refuse `vh-N`, and `h-N` beside `svh-lg-N`.
+- On the `row` that holds the panes, write `flex-lg-nowrap svh-lg-75`, or another `svh-lg-N`. On each column, write `d-flex flex-column`. Refuse `vh-N`, and `h-N` beside `svh-lg-N`.
 - Under `lg`, keep the list in the page and open the record over it: § Open a drawer under a breakpoint. Where the reader compares the two, stack them by `screen.md` § Stack on a phone.
 - Move `active` and `aria-current="true"` to the row of the open record.
 - Put the words for an empty list inside the region that scrolls.
-- Set the `scrollTop` of a region to `0` when it takes other content: a folder, a filter, a sort, a page, a tab, or a record. Leave it when the same record changes.
+- When a region takes other content (a folder, a filter, a sort, a page, a tab, or a record), set its `scrollTop` to `0`. When the same record changes, leave it.
 
 ## Own one scroll region
 
@@ -74,9 +74,9 @@
 | A long `dropdown-menu`             | `max-svh-50 overflow-y-auto`                                                                      |
 | The host of `VeneerFollow`         | `overflow-auto svh-N`, at every width                                                             |
 
-- Let the page alone scroll up and down under `lg`. Refuse `svh-N` and `overflow-y-auto` with no breakpoint on any other part of the page.
+- Under `lg`, let the page alone scroll up and down. Refuse `svh-N` and `overflow-y-auto` with no breakpoint on any other part of the page.
 - Give each pane one region that scrolls up and down. Refuse a second one inside it.
-- Write `role="region"`, a name, and `tabindex="0"` on a region that holds no control, and `position-relative` on a region that holds `visually-hidden` words.
+- On a region that holds no control, write `role="region"`, a name, and `tabindex="0"`. On a region that holds `visually-hidden` words, write `position-relative`.
 
 ## Clear a fixed banner
 
@@ -97,9 +97,9 @@
 ```
 
 - Construct the engine by `engines-platform.md` § VeneerSticky.
-- Write `sticky-offset` one time, on the first part after the banner. Refuse `m-N`, `mt-N`, and `my-N` beside it.
-- Write `sticky-below` or `sticky-BREAKPOINT-below` on a part that sticks as the page scrolls. Put the space over its words in its own padding.
-- Write `sticky-target` on each part that a `#` link or a script goes to. Call `scrollIntoView()` with no offset of your own.
+- On the first part after the banner, write `sticky-offset`, one time. Refuse `m-N`, `mt-N`, and `my-N` beside it.
+- On a part that sticks as the page scrolls, write `sticky-below` or `sticky-BREAKPOINT-below`. Put the space over its words in its own padding.
+- On each part that a `#` link or a script goes to, write `sticky-target`. Call `scrollIntoView()` with no offset of your own.
 
 ## Place a bar at an edge
 
@@ -111,8 +111,8 @@
 | At the foot of a region that scrolls from `lg` | `sticky-lg-bottom bg-body border-top`, the last child of the region  |
 | Over or under the region of a pane             | No class: a child of the `flex-column`, beside the region            |
 
-- Write `pb-5 mb-5` on the content before a `fixed-bottom` bar, and `pb-5` on the `body`.
-- Write `viewport-fit=cover` in the `content` of the `viewport` `meta`.
+- Before a `fixed-bottom` bar, write `pb-5 mb-5` on the content, and `pb-5` on the `body`.
+- In the `content` of the `viewport` `meta`, write `viewport-fit=cover`.
 - Refuse `sticky-bottom` for a bar of the screen, and an `env()` padding of your own on a bar.
 
 ## Align a bar to the grid
@@ -121,8 +121,8 @@
 
 ## Hold panes at one height
 
-- Write `tab-content level` where views differ in height, with each view a `tab-pane` child and `active` on the one that shows. Leave `level` off in a window.
-- Take the same classes, with no tabs, for messages that replace one another in one place: move `active` in your script.
+- Where views differ in height, write `tab-content level`, with each view a `tab-pane` child and `active` on the one that shows. In a window, leave `level` off.
+- For messages that replace one another in one place, take the same classes with no tabs, and move `active` in your script.
 - Refuse `d-none`, `hidden`, `inert`, and `aria-hidden` on a pane.
 
 ## Open a drawer under a breakpoint
@@ -134,9 +134,9 @@
 | A record that a press in a list opens   | `#lane` of § Hold a window at one height, with no opener                                                         |
 
 - Write one breakpoint on the panel, on the opener, and on each class that serves one side of it. Refuse `offcanvas` beside `offcanvas-lg`.
-- Write `nav-body` on a nested `nav` too.
-- Write `data-bs-display="static"` and `w-100` on a menu inside the panel. Write no script that closes it.
-- Show a panel from a press in a list by `createBootstrapOffcanvas(element)`: call its `show(link)` only while its `modal` is `true`.
+- On a nested `nav` too, write `nav-body`.
+- On a menu inside the panel, write `data-bs-display="static"` and `w-100`. Write no script that closes it: the menu closes with the panel.
+- To show a panel from a press in a list, call `show(link)` on `createBootstrapOffcanvas(element)`, only while its `isFixed()` returns `true`.
 
 ## Turn a column of links into a row
 
@@ -158,8 +158,8 @@
 </div>
 ```
 
-- Use a row for a few links with short names. Use a drawer for groups, counts, or more links.
-- Call `scrollIntoView({ block: 'nearest', inline: 'nearest' })` on a link after its press.
+- For a few links with short names, use a row. For groups, counts, or more links, use a drawer.
+- After a press on a link, call `scrollIntoView({ block: 'nearest', inline: 'nearest' })` on it.
 
 ## Fold a sidebar to its icons
 
@@ -189,8 +189,7 @@
 </nav>
 ```
 
-Symbols: `layout-sidebar`, `box-seam`, by `screen.md` § Draw an icon.
-
-- Fold on a press: put `visually-hidden` on each word, write `aria-expanded="false"`, change `Fold` to `Unfold`, and construct `createBootstrapTooltip(link, { content: { title: NAME }, position: { side: 'right' } })` on each row. `NAME` is the word of the row.
-- Unfold on the next press: undo each step, and call `destroy()` on each tooltip.
+- Draw the symbols `layout-sidebar` and `box-seam` by `screen.md` § Draw an icon.
+- On a press, fold: put `visually-hidden` on each word, write `aria-expanded="false"`, change `Fold` to `Unfold`, and construct `createBootstrapTooltip(link, { title: NAME, placement: 'right' })` on each row, where `NAME` is the word of the row.
+- On the next press, unfold: undo each step, and call `dispose()` on each tooltip.
 - Refuse a rail that hides a link, and a second list of icons.

@@ -71,7 +71,7 @@ export function readPage() {
 }
 ```
 
-- Open the built page, with every sheet on its own origin, in a browser that reports `prefers-reduced-motion: reduce`. Call `readPage()` in the page, in each state that a rule of this file reaches.
+- Open the built page, with every sheet on its own origin, in a browser that `SKILL.md` § Install admits and that reports `prefers-reduced-motion: reduce`. In each state that a rule of this file reaches, call `readPage()` in the page.
 - Before you trust a list, plant its fault in the page, read it in the list, and remove it: a class that no sheet holds, an `input` with no `autocomplete`, a `div` wider than the page, a region that scrolls inside another, and a pale word.
 - Open the page in a tab of its own. Refuse a preview frame whose `sandbox` lacks `allow-forms`: the browser drops each submission in it, and Save does nothing.
 - Act by real presses, taps, and keys. Refuse `click()`, `dispatchEvent()`, and a method of the engine in their place.
@@ -127,8 +127,8 @@ export function readPage() {
 
 ## Read the teardown
 
-- Take `const before = host.cloneNode(true)` ahead of the factory call. After `destroy()`, remove each empty `class` and `style`, and pass where `host.isEqualNode(before)` is `true`, or where the card names the difference beside `destroy()`.
-- Read `destroyed` as `true`, and press the host: nothing happens, and no `error` fires.
+- Ahead of the factory call, take `const before = host.cloneNode(true)`. End the engine by `scope.md` § Tear down, remove each empty `class` and `style`, and pass where `host.isEqualNode(before)` is `true`, or where the card names the difference beside `destroy()`.
+- Read `destroyed` of a Veneer engine, or `isDisposed()` of a Bootstrap replacement, as `true`. Where no plugin of the scope serves the host, press it: nothing happens, and no `error` fires.
 - Construct again on the same host, or leave the view and return: no `REGISTRY_CONFLICT`, one event for each press, and one toast stack.
 - Destroy the scope with a `modal` open: no `modal-backdrop`, no `modal-open`, and no `overflow` in the `style` of the `body`.
 - Destroy a list engine while a query runs: its `signal.aborted` reads `true`, and the late answer changes nothing.
@@ -138,4 +138,4 @@ export function readPage() {
 - Correct each check that fails, then run it again with every check that the change reaches.
 - List each check with what you read, and the browser, the widths, the modes, and the packs that you read it in.
 - List each check that you left out, with its cause, and each gap by `SKILL.md` § Report a gap. Never report either as passed.
-- Tell that no phone was read where a desktop browser stood in for one: its toolbar changes the height of an `svh-lg-N` part, and its keyboard covers a list.
+- Where a desktop browser stood in for a phone, tell that no phone was read: its toolbar changes the height of an `svh-lg-N` part, and its keyboard covers a list.

@@ -4886,7 +4886,9 @@ describe('file and pane engine leaves', () => {
 			const other = new File(['fixture'], 'other.bin', {
 				type: type.replace('DRAFT', 'OTHER'),
 			})
-			expect(auditIntakeFiles([other], snapshot)).toEqual([{ reason: 'format', index: 0 }])
+			expect(auditIntakeFiles([other], snapshot)).toEqual([
+				{ reason: 'format', index: 0, file: expect.any(File) },
+			])
 			for (const family of ['image', 'audio', 'video']) {
 				const file = new File(['fixture'], 'review.bin', {
 					type: `${family}/X${punctuation}DRAFT`,
@@ -4910,7 +4912,7 @@ describe('file and pane engine leaves', () => {
 			'',
 		])
 			expect(auditIntakeFiles([new File([''], 'a.bin', { type })], snapshot)).toEqual([
-				{ reason: 'format', index: 0 },
+				{ reason: 'format', index: 0, file: expect.any(File) },
 			])
 		expect(
 			auditIntakeFiles([new File([''], 'review.PDF')], { ...snapshot, accept: ['.pdf'] }),
@@ -4923,7 +4925,11 @@ describe('file and pane engine leaves', () => {
 				],
 				{ ...snapshot, size: 3, count: 1 },
 			),
-		).toEqual([{ reason: 'count' }, { reason: 'format', index: 1 }, { reason: 'size', index: 1 }])
+		).toEqual([
+			{ reason: 'count' },
+			{ reason: 'format', index: 1, file: expect.any(File) },
+			{ reason: 'size', index: 1, file: expect.any(File) },
+		])
 	})
 	it('reads frozen native constraints and audits file metadata without MIME or extension guesswork', () => {
 		const { host, input } = renderIntakeFixture()
@@ -4940,15 +4946,15 @@ describe('file and pane engine leaves', () => {
 			expect(
 				auditIntakeFiles([new File(['abc'], 'a', { type: 'image/png;bad' })], snapshot),
 			).toEqual([
-				{ reason: 'format', index: 0 },
-				{ reason: 'size', index: 0 },
+				{ reason: 'format', index: 0, file: expect.any(File) },
+				{ reason: 'size', index: 0, file: expect.any(File) },
 			])
 			expect(auditIntakeFiles([new File([''], 'a')], snapshot)).toEqual([
-				{ reason: 'format', index: 0 },
+				{ reason: 'format', index: 0, file: expect.any(File) },
 			])
 			expect(
 				auditIntakeFiles([new File([''], 'a', { type: 'application/unknown' })], snapshot),
-			).toEqual([{ reason: 'format', index: 0 }])
+			).toEqual([{ reason: 'format', index: 0, file: expect.any(File) }])
 			expect(
 				auditIntakeFiles([new File([''], 'a.pdf')], {
 					...snapshot,
