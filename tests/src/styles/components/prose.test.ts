@@ -19,12 +19,12 @@ import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 const NAME = CLASS_NAMES.veneer.components.prose
-// The output of `renderMarkdownHTML(parseMarkdown(text))` in `@orkestrel/markdown` 0.0.43, with the
-// address of its picture put in. A task item keeps its brackets as text.
+// The output of `renderMarkdownHTML(parseMarkdown(text))` in `@orkestrel/markdown` 0.0.44, with the
+// address of its picture put in.
 const PICTURE =
 	"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='240'/%3E"
 const DOCUMENT = `<h1>Loading the night train</h1><p>The <strong>night train</strong> leaves Pier 4 at <em>22:10</em>. Read the <a href="https://example.com/plan">loading plan</a> first, then open <code>dock.json</code>.
-Trucks wait on the quay,<br>and drivers wait in the yard.</p><h2>Before the gate opens</h2><ol><li>Check the seal of each container.</li><li><p>Weigh the load:</p><ul><li>the full pallets</li><li><p>the loose crates</p><ul><li>marked <code>HL-24071</code></li></ul></li></ul></li><li>Hand the papers to the foreman.</li></ol><ul><li>[ ] Clear the ramp</li><li>[x] Charge the scanner</li></ul><h2>Tonight</h2><h3>Weights</h3><table><thead><tr><th align="left">Container</th><th align="center">Pallets</th><th align="right">Weight</th></tr></thead><tbody><tr><td align="left">HL-24071</td><td align="center">24</td><td align="right">8,120 kg</td></tr></tbody></table><blockquote><p>A load over 10,000 kg waits for the crane.</p><p>It never crosses the ramp.</p></blockquote><pre><code class="language-ts">const load = await weigh('HL-24071')
+Trucks wait on the quay,<br>and drivers wait in the yard.</p><h2>Before the gate opens</h2><ol><li>Check the seal of each container.</li><li><p>Weigh the load:</p><ul><li>the full pallets</li><li><p>the loose crates</p><ul><li>marked <code>HL-24071</code></li></ul></li></ul></li><li>Hand the papers to the foreman.</li></ol><ul><li><input type="checkbox" disabled> Clear the ramp</li><li><input type="checkbox" checked disabled> Charge the scanner</li></ul><h2>Tonight</h2><h3>Weights</h3><table><thead><tr><th align="left">Container</th><th align="center">Pallets</th><th align="right">Weight</th></tr></thead><tbody><tr><td align="left">HL-24071</td><td align="center">24</td><td align="right">8,120 kg</td></tr></tbody></table><blockquote><p>A load over 10,000 kg waits for the crane.</p><p>It never crosses the ramp.</p></blockquote><pre><code class="language-ts">const load = await weigh('HL-24071')
 if (load.weight &gt; 10_000) await crane.request(load)</code></pre><p><img src="${PICTURE}" alt="Containers on the quay" title="Quay"></p><hr><ul><li><p>The crane stops at 23:00.</p><p>The inspection takes one hour.</p></li><li>The gate stays open.</li></ul><p>The foreman signs the plan.</p>`
 
 describe('prose component', () => {
@@ -156,6 +156,56 @@ describe('prose component', () => {
 			),
 		)
 	})
+
+	it.each(CONTRAST_LOOKS)(
+		'draws the box of a task item in the place of its marker, in $name',
+		(look) => {
+			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const list =
+				'<ul><li>Words</li><li><input type="checkbox" disabled> <b>Tight</b></li><li><input type="checkbox" checked disabled> <b>Checked</b></li><li><p><input type="checkbox" checked disabled> <b>Loose</b></p><p>More</p></li><li><input class="form-check-input" type="checkbox" checked disabled> <b>Classed</b></li><li><b>Late</b> <input type="checkbox" disabled></li></ul>'
+			const fixture = render(
+				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body"><div class="${NAME}">${list}</div>${list}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const [items, stock] = [`.${NAME} li`, `.${NAME} + ul li`].map((selector) =>
+				Array.from(fixture.querySelectorAll(selector)),
+			)
+			expect(items?.map((item) => readStyle(item, 'list-style-type'))).toEqual([
+				'disc',
+				'none',
+				'none',
+				'none',
+				'none',
+				'disc',
+			])
+			// Control: outside the class every item keeps its marker.
+			expect(new Set(stock?.map((item) => readStyle(item, 'list-style-type')))).toEqual(
+				new Set(['disc']),
+			)
+			const drawn = items?.slice(1, 4) ?? []
+			for (const [index, item] of drawn.entries()) {
+				const box = requireValue(item.querySelector('input'))
+				const edges = box.getBoundingClientRect()
+				const start = item.getBoundingClientRect().left
+				const words = requireValue(item.querySelector('b')).getBoundingClientRect()
+				expect([edges.width, edges.height]).toEqual([16, 16])
+				expect(edges.right).toBeLessThan(start)
+				expect(Math.abs(words.left - start)).toBeLessThan(1)
+				expect(Math.abs((edges.top + edges.bottom - words.top - words.bottom) / 2)).toBeLessThan(2)
+				expect(
+					matchesColor(
+						readStyle(box, 'background-color'),
+						readToken(box, index === 0 ? '--bs-secondary-color' : '--bs-primary'),
+					),
+				).toBe(true)
+			}
+			// A box with a class of Bootstrap, and one after the words of its item, keep their own look.
+			for (const index of [4, 5])
+				expect(readStyle(requireValue(items?.[index]?.querySelector('input')), 'mask-image')).toBe(
+					'none',
+				)
+		},
+	)
 
 	it('marks a quote with a start edge, gives a code block the tertiary surface, and holds an image inside its column at 390', async () => {
 		const original = { width: innerWidth, height: innerHeight }

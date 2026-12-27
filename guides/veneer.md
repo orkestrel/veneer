@@ -10220,8 +10220,13 @@ The `components/_prose.scss` partial leaves the text itself to Reboot and adds w
 Each rule weighs one class, and the partial loads first, so a component class of Veneer on an element
 wins, and so does every Bootstrap utility. A `table`, a `blockquote`, and a
 `blockquote-footer` keep the look of their own class. Set the width with `mw-measure`, and add
-`text-break` for a document that can hold long addresses. The class draws no check box: Markdown
-writes a task item as the text `[ ]` or `[x]`, and the default `sanitize` removes an `input`.
+`text-break` for a document that can hold long addresses.
+
+A task item, `- [x] Charge the scanner` in Markdown, draws its box in the place of its marker. The box
+takes `--bs-primary` where it is checked and `--bs-secondary-color` where it is not. Open the item with
+the box: a box that opens no item keeps the look of the browser, and one with `form-check-input` keeps
+the look of Bootstrap. The default `sanitize` of `@orkestrel/html` removes an `input`, so give it
+`elements` that name `input`, and it writes the box with `disabled`.
 
 Write `form-control prose` on a `contenteditable` region to edit a document in the same look. The
 region draws the field's own focus ring in each pack, and shows its `aria-placeholder` in
@@ -10229,10 +10234,11 @@ region draws the field's own focus ring in each pack, and shows its `aria-placeh
 and the hint returns only after a script removes it. The `CLASS_NAMES.veneer.components.prose` leaf
 names the class. The
 `trims the outer margins, spaces a heading from the text before it, and leaves a classed descendant its own values`,
+`draws the box of a task item in the place of its marker, in $name`,
 `scrolls a table wider than its column inside itself at 390, and leaves the page its width and the table its role`,
 and
 `shows the placeholder of an empty editable region in the secondary color, outside its accessible name, and draws the form control ring on focus in each pack, in $name`
-cases read the document, a wide table, and the region; see the
+cases read the document, a task list, a wide table, and the region; see the
 [prose proofs](../tests/src/styles/components/prose.test.ts). The Rich text reference shows a
 Markdown document, the parts that HTML adds, and an editing surface with its toolbar.
 

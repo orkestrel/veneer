@@ -1,5 +1,8 @@
+@use '../mixins' as *;
+
 $headings: 'h1, h2, h3, h4, h5, h6';
 $lists: 'ul, ol';
+$boxes: "li > input[type='checkbox']:first-child, li > p:first-child > input[type='checkbox']:first-child";
 
 // A document that arrives as plain elements, as Markdown and sanitized HTML write it. Each descendant
 // stands in `:where()`, so a rule weighs one class. This partial loads first, so a component class of
@@ -23,6 +26,38 @@ $lists: 'ul, ol';
 	// words of the items beside it.
 	.prose :where(li > p:first-child:has(+ :is(#{$lists}))) {
 		margin-block-end: 0;
+	}
+
+	// The box of a task item takes the place of its marker, so its words line up with the items beside
+	// it. The mask cuts the check out, so the box needs no ink of its own on the color of a pack.
+	.prose
+		:where(
+			li:has(
+				> input[type='checkbox']:first-child,
+				> p:first-child > input[type='checkbox']:first-child
+			)
+		) {
+		list-style: none;
+	}
+
+	.prose :where(:is(#{$boxes}):not([class~='form-check-input'])) {
+		inline-size: 1em;
+		block-size: 1em;
+		margin: 0;
+		margin-inline: -1.5em 0.25em;
+		vertical-align: -0.125em;
+		appearance: none;
+		background-color: var(--bs-secondary-color);
+		mask: icon('square') center / contain no-repeat;
+
+		@include forced-fill;
+	}
+
+	.prose :where(:is(#{$boxes}):checked:not([class~='form-check-input'])) {
+		background-color: var(--bs-primary);
+		mask-image: icon('check-square-fill');
+
+		@include forced-fill;
 	}
 
 	.prose :where(details) {

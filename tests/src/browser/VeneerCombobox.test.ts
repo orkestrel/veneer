@@ -954,6 +954,8 @@ describe('Combobox', () => {
 					fixture.control.validity.customError,
 				]).toEqual(['gdansk', 'Ri', true, true])
 				form.reset()
+				// The binding returns the typed text to its default, so the label follows one task later.
+				await waitForDelay()
 				expect([
 					fixture.control.value,
 					fixture.input.value,
