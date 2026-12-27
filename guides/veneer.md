@@ -11311,6 +11311,15 @@ body and the destination heading takes no `tabindex`.
 Every later arrival, through a link, a repeated link, Back, or Forward, focuses the destination
 heading, so a screen reader announces the destination.
 
+The page opens with the examples, the pages, and the Reference index in place, and with an empty
+screen for each reference section. The first arrival at a section, or at the id of any element
+inside it, fills its screen and starts its specimens before the heading takes the focus. A filled
+screen stays until `Showcase.destroy`, so a return finds what the reader typed. A script that reads
+a reference section visits the section first. `tests/fixtures/matrices/mount.md` rules each arrival,
+call, and teardown, and the
+`fills a screen on its first arrival alone, and shows and focuses what each address names` case
+drives it; see the [Reference proofs](../tests/app/browser/Reference.test.ts).
+
 An in-app arrival lands where the content starts at rest. The `[data-workbench-body]` container
 carries `sticky-offset`, so its top margin is the banner's rendered height and its `py-4` top
 padding is the gap under the banner at rest. The shell scrolls the window so the arrival carrier
@@ -15102,8 +15111,9 @@ body whose specimens sit side by side keeps the `d-flex` and `flex-wrap` classes
 The Customize group holds Tokens, Color modes, Themes, and Contrast, each a fragment with no
 ownership row. Each reading these sections show is a `code` element whose `data-workbench-read`
 attribute names a property and whose `data-workbench-probe` attribute names a selector; the reference controller
-writes the property the first matching element resolves, searched in the reading's section, then the
-page, then the document, and keeps the authored text while nothing resolves. A mutation observer on
+writes the property the first matching element resolves, and keeps the authored text while nothing
+resolves. The search takes the reading's section, then the root element, then the shell, the
+examples, the pages, and the Reference index, so no reading depends on the sections visited before. A mutation observer on
 the root's `data-bs-theme` and `data-vn-theme` attributes rereads every reading, and a change inside
 Contrast rereads that section.
 
@@ -15561,7 +15571,8 @@ The page refuses what the markup refuses: a `disabled` button, the controls of a
 ### Engine states
 
 The component sections carry Bootstrap's `data-bs-*` attributes, and the `Showcase` entity owns the
-Veneer scope that `Reference` creates on the mounted page element, so the alerts dismiss, the toggle buttons press, the
+Veneer scopes that `Reference` creates, one on the mounted page element and one on each reference
+screen at its first arrival, so the alerts dismiss, the toggle buttons press, the
 carousels slide, the collapses and accordions open, every dropdown opens and closes, the modal and
 offcanvas triggers open real dialogs and panels, the tooltips and popovers show, the tabs, pills,
 and list group tabs switch, and the toast buttons show their toasts. The

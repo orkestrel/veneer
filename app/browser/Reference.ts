@@ -111,7 +111,7 @@ import {
 	scanFragments,
 } from './helpers.js'
 
-/** Composes the retained reference specimens through their production controllers. */
+/** Composes the reference specimens through their production controllers, each screen from its first visit. */
 export class Reference {
 	static readonly #types = Object.freeze({
 		Alerts,
