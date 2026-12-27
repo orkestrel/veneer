@@ -102,7 +102,10 @@ export class VeneerHold implements VeneerHoldInterface {
 				VeneerHold.#elements.set(element, {
 					...slots,
 					classes: this.#drop(slots.classes, name, (original) => {
-						element.classList.toggle(name, original)
+						// The last token leaves with its attribute, so an element that had no class has none again.
+						if (original || [...element.classList].some((token) => token !== name))
+							element.classList.toggle(name, original)
+						else element.removeAttribute('class')
 					}),
 				})
 			} else {

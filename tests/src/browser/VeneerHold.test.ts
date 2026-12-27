@@ -106,6 +106,18 @@ describe('counted DOM holds', () => {
 		expect(element.className).toBe('author')
 		expect(element.style.height).toBe('')
 	})
+	it('removes the class attribute with the last held token of an element that had no class', () => {
+		for (const held of [true, false]) {
+			const element = build('div')
+			const hold = new VeneerHold()
+			hold.classes.acquire(element, 'active')
+			element.classList.add('active')
+			element.classList.toggle('active', held)
+			expect(element.hasAttribute('class')).toBe(true)
+			hold.release()
+			expect(element.hasAttribute('class')).toBe(false)
+		}
+	})
 	it('restores in acquisition order across shapes and reacquires after an idempotent release', () => {
 		const element = build('div')
 		const hold = new VeneerHold()

@@ -2015,7 +2015,7 @@ resize; see the [engine contracts](../tests/src/browser/integration.test.ts).
 
 ### Hold
 
-Create one `VeneerHold` per owner. Acquire the whole known restoration footprint before its first write, including an absent-only write, and acquire again before a later write reaches another slot. The `attributes`, `classes`, and `styles` groups each expose `acquire(element,name)`. Acquisition changes no DOM value. `release()` drops that owner's slots in acquisition order and restores only a slot with no remaining owner. Repeated acquisition and release are idempotent, and acquisition after release records again. An HTML element's attribute names share a slot regardless of ASCII case when its document's `contentType` is `text/html`; other namespaces and content types retain case. `BootstrapSwipe` acquires its `pointer-event` class through a `VeneerHold`, so the class remains while another owner lives and an author-supplied class survives release. Class restoration preserves other tokens; style restoration preserves other properties and restores priority. Collapse, Tab, and Carousel use this engine for teardown. Tab's dropdown coupling leaves Bootstrap's live writes on the dropdown toggle, menu, and outer item.
+Create one `VeneerHold` per owner. Acquire the whole known restoration footprint before its first write, including an absent-only write, and acquire again before a later write reaches another slot. The `attributes`, `classes`, and `styles` groups each expose `acquire(element,name)`. Acquisition changes no DOM value. `release()` drops that owner's slots in acquisition order and restores only a slot with no remaining owner. Repeated acquisition and release are idempotent, and acquisition after release records again. An HTML element's attribute names share a slot regardless of ASCII case when its document's `contentType` is `text/html`; other namespaces and content types retain case. `BootstrapSwipe` acquires its `pointer-event` class through a `VeneerHold`, so the class remains while another owner lives and an author-supplied class survives release. Class restoration preserves other tokens, and removes the attribute with the last one, so an element that had no class has none again; style restoration preserves other properties and restores priority. Collapse, Tab, and Carousel use this engine for teardown. Tab's dropdown coupling leaves Bootstrap's live writes on the dropdown toggle, menu, and outer item.
 
 Placement keeps its own snapshots because it reads its original width during layout. List slots and the tip's live-title restoration remain outside Hold. See the [counted-slot proofs](../tests/src/browser/VeneerHold.test.ts) and `retains a shared pointer class until the last owner: author=%s` in the [gesture proofs](../tests/src/browser/bootstrap/BootstrapSwipe.test.ts).
 
@@ -3244,7 +3244,7 @@ A page can call `createVeneerWake(host)` for its own controls. The controller re
 Its `active` property reads the held sentinel; its `pressed` property retains intent after a
 platform release. The controller accepts any host element, because the route resolves the host
 from `commandfor`. Every bound button with `command="--wake"` whose role is absent or `button`
-reflects intent through `aria-pressed`. A button bound to the same host by another command keeps
+reflects intent through `aria-pressed`, and wears Bootstrap's `active` while it is pressed. A button bound to the same host by another command keeps
 its own `aria-pressed` value, as the
 `writes pressed intent only onto --wake buttons on a host that other commands target` case pins,
 and projection leaves a bound button that wears another role, such as `option`, unchanged, as the
@@ -3258,7 +3258,9 @@ projects the effective intent again, including buttons that the listener inserte
 if an attribute reaction destroys the controller, and no notification follows that teardown.
 The role guard governs projection. `destroy()` returns every projected button's authored
 `aria-pressed` value whatever its role at teardown, or removes the attribute when none was authored, as the
-`returns an authored aria-pressed to each bound button when destroyed` case pins.
+`returns an authored aria-pressed to each bound button when destroyed` case pins, and returns the authored
+`active` class too, as the
+`paints the command button of each engine that states itself as pressed.md rules` case pins.
 
 The controller publishes the following events.
 
@@ -3809,7 +3811,7 @@ carries.
 | `describe` | None                        | `describePasswordNotice` | Words a met rule, an unmet rule, and the count.                                                                                            |
 | `on`       | None                        | None                     | Takes a hook for the event of this section.                                                                                                |
 
-A `button` whose `commandfor` names the host sends `--reveal`, and wears `aria-pressed`. Name it one time, as
+A `button` whose `commandfor` names the host sends `--reveal`, and wears `aria-pressed`, with Bootstrap's `active` while the text shows. Name it one time, as
 "Show password": the pressed state says the rest, so the name stays. A press keeps the caret and the
 selection. The text hides before any listener of the form reads a submission or its data, and at teardown.
 
@@ -4052,6 +4054,7 @@ A `button` whose `commandfor` names the host sends one of the commands of the fo
 | `--captions`           | Turns the first `captions` or `subtitles` track on and off. The engine writes `aria-pressed`, and `aria-disabled="true"` where the media has none. |
 | `--previous`, `--next` | Loads the track beside the current one. The engine writes `aria-disabled="true"` where none stands on that side.                                   |
 
+The engine writes Bootstrap's `active` beside each `aria-pressed="true"`, so the button wears its pressed paint.
 Keep one name on a button that wears `aria-pressed`, such as Play, because the pressed state says that the
 media plays. A plain press on a track link plays it, and a press with a modifier key opens the link as the
 browser does. A player that plays goes on with the track that `--next` loads, a paused one stays paused, and
@@ -4102,7 +4105,8 @@ its place in the page. A sound goes on through the move. A sheet that the page a
 Chromium prints its rules, and that text drops a shorthand that holds `var()` beside one of its longhands, such
 as the border of `spinner-border`; bring the sheets of this package by a `link` or a `style` element.
 
-The engine writes `aria-pressed` on each bound button at every move. It hides each bound button while it lives
+The engine writes `aria-pressed` on each bound button at every move, with Bootstrap's `active` while the
+element is in the small window. It hides each bound button while it lives
 in a page without such a window: a page inside a frame offers one for a `video` alone, and a `video` with
 `disablepictureinpicture` stays in its place. `destroy()` shows the buttons again, returns a moved element to its
 place, and leaves a video in its window.
@@ -4543,7 +4547,7 @@ event still reaches the host's listeners; another command acquires no controller
 the document's fullscreen element. The controller accepts any host element, because the route
 resolves the host from `commandfor`. At each change, the controller discovers every button with
 `command="--fullscreen"` that is bound to the host in its document, whose role is absent or
-`button`, and updates `aria-pressed`, including buttons added after entry and with no plugin
+`button`, and updates `aria-pressed` and Bootstrap's `active`, including buttons added after entry and with no plugin
 listed in a scope, as the
 `projects aria-pressed onto bound buttons on change when no scope lists the plugin` case pins. A
 button bound to the same host by another command keeps its own `aria-pressed` value, as the

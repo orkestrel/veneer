@@ -6,6 +6,7 @@ import type {
 	VeneerPopoutStay,
 } from './types.js'
 import { attempt, isString } from '@orkestrel/contract'
+import { CLASS_NAMES } from '@src/core'
 import { VENEER_POPOUT_DEFAULTS, VENEER_POPOUT_EVENTS } from './constants.js'
 import { bindEventMap, emitEngineEvent, isDisabled } from './helpers.js'
 import {
@@ -311,9 +312,12 @@ export class VeneerPopout implements VeneerPopoutInterface {
 
 	#project(active: boolean): void {
 		if (this.destroyed) return
+		const paint = CLASS_NAMES.bootstrap.composables.active
 		for (const button of this.#buttons()) {
 			if (this.destroyed) return
 			this.#hold.attributes.acquire(button, 'aria-pressed')
+			this.#hold.classes.acquire(button, paint)
+			button.classList.toggle(paint, active)
 			button.setAttribute('aria-pressed', String(active))
 		}
 	}

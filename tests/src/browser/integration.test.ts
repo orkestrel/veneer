@@ -7,6 +7,7 @@ import type {
 	BootstrapOffcanvasInterface,
 	BootstrapPopoverInterface,
 	BootstrapTooltipInterface,
+	ComponentInterface,
 	VeneerAttachEventMap,
 	VeneerAttachInterface,
 	VeneerAutocompleteInterface,
@@ -103,6 +104,7 @@ import {
 	createVeneerDrag,
 	createVeneerDragPlugin,
 	createVeneerForm,
+	createVeneerFullscreen,
 	createVeneerIntake,
 	createVeneerMenuPlugin,
 	createVeneerPalette,
@@ -116,6 +118,7 @@ import {
 	createVeneerTimer,
 	createVeneerToaster,
 	createVeneerTreePlugin,
+	createVeneerWake,
 	createVeneerWizard,
 	createVeneerPlayer,
 	createVeneerPopout,
@@ -166,6 +169,7 @@ import {
 	resizeWindow,
 	buildSilence,
 	observePlayer,
+	recordClip,
 	renderAlone,
 	nameCalendarValue,
 	pressMouse,
@@ -208,6 +212,7 @@ import menuMatrix from '../../fixtures/matrices/menu.md?raw'
 import paletteMatrix from '../../fixtures/matrices/palette.md?raw'
 import passwordMatrix from '../../fixtures/matrices/password.md?raw'
 import playerMatrix from '../../fixtures/matrices/player.md?raw'
+import pressedMatrix from '../../fixtures/matrices/pressed.md?raw'
 import resizerMatrix from '../../fixtures/matrices/resizer.md?raw'
 import roveMatrix from '../../fixtures/matrices/rove.md?raw'
 import overflowMatrix from '../../fixtures/matrices/overflow.md?raw'
@@ -2278,6 +2283,67 @@ const POPOUT_HOSTS: Readonly<Record<string, string>> = {
 	video: '<video id="popout-host"></video>',
 	refused: '<video id="popout-host" disablepictureinpicture></video>',
 	element: '<section id="popout-host"></section>',
+}
+
+// The `aria-pressed` of a bound button in each phase of its engine, none after a teardown.
+const PRESSED_PHASES: Readonly<Record<string, string>> = { pressed: 'true', released: 'false' }
+
+// Each engine that states itself on its command button, with its host, its command, and the call that turns it.
+const PRESSED_ENGINES: Readonly<
+	Record<
+		string,
+		readonly [
+			command: string,
+			markup: string,
+			create: (host: HTMLElement) => readonly [engine: ComponentInterface, turn: () => unknown],
+		]
+	>
+> = {
+	fullscreen: [
+		'--fullscreen',
+		'<section id="pressed-host">Yard map</section>',
+		(host) => {
+			const fullscreen = createVeneerFullscreen(host)
+			return [fullscreen, () => fullscreen.toggle()]
+		},
+	],
+	wake: [
+		'--wake',
+		'<section id="pressed-host">Departures</section>',
+		(host) => {
+			const wake = createVeneerWake(host)
+			return [wake, () => wake.toggle()]
+		},
+	],
+	password: [
+		'--reveal',
+		'<div id="pressed-host" data-vn-password><input type="password" aria-label="Password"></div>',
+		(host) => {
+			const password = createVeneerPassword(host)
+			return [password, () => password.reveal() || password.conceal()]
+		},
+	],
+	player: [
+		'--mute',
+		`<section id="pressed-host"><audio src="${buildSilence(20)}"></audio></section>`,
+		(host) => {
+			const player = createVeneerPlayer(host)
+			return [
+				player,
+				() => {
+					player.media.muted = !player.media.muted
+				},
+			]
+		},
+	],
+	popout: [
+		'--popout',
+		'<video id="pressed-host" muted></video>',
+		(host) => {
+			const popout = createVeneerPopout(host)
+			return [popout, () => popout.toggle()]
+		},
+	],
 }
 
 const MENU_MARKUP =
@@ -10018,6 +10084,69 @@ describe('decision matrix parity', () => {
 			),
 		]).toStrictEqual([])
 	})
+
+	it('paints the command button of each engine that states itself as pressed.md rules', async () => {
+		const matrix = parseMatrix('pressed', pressedMatrix)
+		const clip = await recordClip()
+		const cases: MatrixCase[] = []
+		const buttons = buildMatrixSubjects({
+			role: ['absent', 'button', 'option'],
+			authored: [true, false],
+		})
+		for (const [engine, [command, markup, create]] of Object.entries(PRESSED_ENGINES)) {
+			const root = render(
+				`${markup}${buttons
+					.map(
+						({ role, authored }) =>
+							`<button type="button" commandfor="pressed-host" command="${command}" class="btn btn-secondary${authored === true ? ' active' : ''}" ${role === 'absent' ? '' : `role="${role}"`}>Turn</button>`,
+					)
+					.join('')}<p>Yard</p>`,
+			)
+			const [first, ...others] = root.querySelectorAll('button')
+			for (const video of root.querySelectorAll('video')) {
+				video.src = clip
+				await waitForCondition('the clip loads', () => video.readyState > 0)
+			}
+			const authored = root.cloneNode(true)
+			const [component, turn] = create(
+				requireValue(root.querySelector<HTMLElement>('#pressed-host')),
+			)
+			try {
+				for (const phase of ['pressed', 'released', 'pressed', 'destroyed']) {
+					// A person has pressed the page, so the browser lets the engine turn on.
+					for (const page of phase === 'pressed' ? root.querySelectorAll('p') : [])
+						await userEvent.click(page)
+					await (phase === 'destroyed' ? component.destroy() : turn())
+					await waitForCondition(
+						`the ${engine} button is ${phase}`,
+						() => first?.ariaPressed === (PRESSED_PHASES[phase] ?? null),
+					)
+					for (const [index, button] of [requireValue(first), ...others].entries())
+						cases.push({
+							subject: { engine, phase, ...buttons[index] },
+							observed: {
+								pressed:
+									button.ariaPressed === null
+										? 'absent'
+										: button.ariaPressed === 'true'
+											? 'on'
+											: 'off',
+								active: button.classList.contains('active') ? 'worn' : 'bare',
+							},
+						})
+				}
+				expect(root.isEqualNode(authored)).toBe(true)
+			} finally {
+				component.destroy()
+				await document.fullscreenElement?.ownerDocument.exitFullscreen()
+				await document.pictureInPictureElement?.ownerDocument.exitPictureInPicture()
+				root.remove()
+			}
+		}
+		URL.revokeObjectURL(clip)
+		expect(cases).toHaveLength(120)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	}, 60_000)
 
 	it('leaves the label confirm.md rules when a handler destroys the confirmation', () => {
 		const matrix = filterMatrixRows(

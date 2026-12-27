@@ -3554,8 +3554,8 @@ export interface VeneerToasterEntry {
 /**
  * Describes a host's platform fullscreen session.
  * @remarks
- * Projects `aria-pressed` onto each `--fullscreen` button bound to the host whose role is absent or
- * `button`, on every change notification. The role guard governs projection; destroy returns every
+ * Projects `aria-pressed` and class `active` onto each `--fullscreen` button bound to the host whose
+ * role is absent or `button`, on every change notification. The role guard governs projection; destroy returns every
  * projected button to its authored value whatever its role at teardown.
  */
 export interface VeneerFullscreenInterface extends ComponentInterface {
@@ -3864,8 +3864,8 @@ export interface VeneerPasswordState {
  * Describes a host whose password field shows its text on request, ticks its rules, and warns of Caps Lock.
  * @remarks
  * The engine reads the value to check the rules, and keeps, sends, and reports no copy of it. A `button`
- * whose `commandfor` names the host shows and hides the text with `--reveal` and takes `aria-pressed`.
- * The level is a count of met rules and estimates no strength.
+ * whose `commandfor` names the host shows and hides the text with `--reveal` and takes `aria-pressed`
+ * and class `active`. The level is a count of met rules and estimates no strength.
  * @example
  * function readLevel(password: VeneerPasswordInterface): number { return password.state.level }
  */
@@ -4106,9 +4106,9 @@ export interface VeneerPlayerOptions {
  * Describes a host that moves to a small window over other windows and back.
  * @remarks
  * A `video` host takes the browser's picture-in-picture window; any other host moves into a document
- * picture-in-picture window. Projects `aria-pressed` onto each `--popout` button bound to the host whose
- * role is absent or `button`, on every change notification, and hides each bound button where the page
- * has no such window.
+ * picture-in-picture window. Projects `aria-pressed` and class `active` onto each `--popout` button
+ * bound to the host whose role is absent or `button`, on every change notification, and hides each bound
+ * button where the page has no such window.
  * @example
  * function readPlace(popout: VeneerPopoutInterface): string { return popout.active ? 'on top' : 'in the page' }
  */
@@ -4160,8 +4160,8 @@ export interface VeneerPopoutStay {
 /**
  * Describes a host's screen wake lock and retained intent.
  * @remarks
- * Projects `aria-pressed` onto each `--wake` button bound to the host whose role is absent or
- * `button`, whenever the intent or the sentinel changes. The role guard governs projection; destroy
+ * Projects `aria-pressed` and class `active` onto each `--wake` button bound to the host whose role
+ * is absent or `button`, whenever the intent or the sentinel changes. The role guard governs projection; destroy
  * returns every projected button to its authored value whatever its role at teardown.
  */
 export interface VeneerWakeInterface extends ComponentInterface {

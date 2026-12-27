@@ -3040,6 +3040,25 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(dropMatrixRow(windows, 'player-41'), pages, 'offers')).toHaveLength(2)
 	})
 
+	it('proves pressed.md engines, phases, roles, authored classes, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'pressed')
+		const buttons = buildMatrixSubjects({
+			engine: ['fullscreen', 'wake', 'password', 'player', 'popout'],
+			phase: ['pressed', 'released', 'destroyed'],
+			role: ['absent', 'button', 'option'],
+			authored: [true, false],
+		})
+		for (const key of ['pressed', 'active'])
+			expect(scanMatrixSilent(matrix, buttons, key)).toStrictEqual([])
+		expect(scanMatrixIdle(matrix, buttons)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(matrix, 'pressed-4'), buttons, 'active')).toHaveLength(10)
+		expect(
+			scanMatrix(appendMatrixConflict(matrix, 'pressed-2', 'active', 'worn')).map(
+				({ rule }) => rule,
+			),
+		).toContain('conflict')
+	})
+
 	it('proves wizard.md moves, jumps, handlers, refusals, markers, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'wizard')
 		const moves = filterMatrixRows(matrix, (row) => row.section === 'Moves')

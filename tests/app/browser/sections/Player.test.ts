@@ -107,7 +107,7 @@ describe('Player', () => {
 					[play, 'pause-fill'],
 					[mute, 'volume-mute-fill'],
 				] as const)
-					expect(button?.querySelector('.active use')?.getAttribute('href')).toBe(
+					expect(button?.querySelector('.tab-pane.active use')?.getAttribute('href')).toBe(
 						`#media-player-glyph-${glyph}`,
 					)
 				expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
@@ -129,7 +129,9 @@ describe('Player', () => {
 				control.focus({ focusVisible: true })
 				expect(readRing(control)).toBeDefined()
 			}
-			for (const glyph of figure.querySelectorAll('button:not([hidden]) .active svg, button > svg'))
+			for (const glyph of figure.querySelectorAll(
+				'button:not([hidden]) .tab-pane.active svg, button > svg',
+			))
 				expect(readColorContrast(glyph, readStyle(glyph, 'color'))).toBeGreaterThanOrEqual(3)
 		}, 60_000)
 
@@ -333,11 +335,11 @@ describe('Player', () => {
 			false,
 			'In a small window on top.',
 		])
-		expect(play?.querySelector('.active [href$="pause-fill"]')).not.toBeNull()
+		expect(play?.querySelector('.tab-pane.active [href$="pause-fill"]')).not.toBeNull()
 		play?.click()
 		await waitForCondition(
 			'the glyph turns in the small window',
-			() => play?.querySelector('.active [href$="play-fill"]') !== null,
+			() => play?.querySelector('.tab-pane.active [href$="play-fill"]') !== null,
 		)
 		expect(line?.textContent).toMatch(/^Dock call (?:paused at 0:0\d|is ready)\.$/u)
 		player.destroy()

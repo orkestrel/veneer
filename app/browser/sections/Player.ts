@@ -248,13 +248,11 @@ export class Player implements ComponentInterface {
 		)
 	}
 
-	// Shows the state of a pressed button: its second glyph where it has two, and the active paint where it has one.
+	// Shows the second glyph of a pressed button that has two; the engine paints the button itself.
 	#paint(button: Node): void {
 		if (!isBrowserElement(button)) return
-		const pressed = button.ariaPressed === 'true'
 		const level = button.querySelector('.level')
-		if (level) showPane(level, pressed ? 1 : 0)
-		else button.classList.toggle('active', pressed)
+		if (level) showPane(level, button.ariaPressed === 'true' ? 1 : 0)
 	}
 
 	#say(line: HTMLElement, player: VeneerPlayerInterface): void {

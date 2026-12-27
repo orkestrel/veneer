@@ -1,5 +1,5 @@
 import type { ComponentContext, VeneerPlayerInterface, VeneerPlayerOptions } from './types.js'
-import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { attempt, isString } from '@orkestrel/contract'
 import { VENEER_PLAYER_DEFAULTS, VENEER_PLAYER_EVENTS } from './constants.js'
 import {
@@ -452,8 +452,11 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	}
 
 	#project(command: string, active: boolean): void {
+		const paint = CLASS_NAMES.bootstrap.composables.active
 		for (const button of this.#buttons(command)) {
 			this.#hold.attributes.acquire(button, 'aria-pressed')
+			this.#hold.classes.acquire(button, paint)
+			button.classList.toggle(paint, active)
 			button.setAttribute('aria-pressed', String(active))
 		}
 	}

@@ -1,6 +1,7 @@
 import type { ComponentContext } from './types.js'
 import type { VeneerFullscreenInterface, VeneerFullscreenOptions } from './types.js'
 import { attempt } from '@orkestrel/contract'
+import { CLASS_NAMES } from '@src/core'
 import { bindEventMap, emitEngineEvent } from './helpers.js'
 import { VENEER_FULLSCREEN_DEFAULTS, VENEER_FULLSCREEN_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
@@ -123,7 +124,7 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		else await this.enter()
 	}
 
-	/** Releases listeners, the projected `aria-pressed` values, and registry ownership last, without ending a granted fullscreen session. */
+	/** Releases listeners, the projected `aria-pressed` values and `active` classes, and registry ownership last, without ending a granted fullscreen session. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
@@ -152,7 +153,7 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		this.#project(this.active)
 	}
 
-	// Writes the active state onto each bound button that can wear `aria-pressed`, and holds its authored value for destroy.
+	// Writes the active state onto each bound button that can wear `aria-pressed`, with the class that paints it, and holds the authored values for destroy.
 	#project(active: boolean): void {
 		if (this.destroyed) return
 		for (const button of this.#element.ownerDocument.querySelectorAll(
@@ -167,7 +168,10 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 				button.commandForElement === this.#element &&
 				(role === null || role === 'button')
 			) {
+				const paint = CLASS_NAMES.bootstrap.composables.active
 				this.#hold.attributes.acquire(button, 'aria-pressed')
+				this.#hold.classes.acquire(button, paint)
+				button.classList.toggle(paint, active)
 				button.setAttribute('aria-pressed', String(active))
 			}
 		}
