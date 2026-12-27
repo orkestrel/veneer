@@ -9,7 +9,6 @@
 - Key a listener of `on` by the first word of its event, as in `on: { select: (event) => {} }`, and read `event.detail`. Call `preventDefault()` only where `Cancelable` reads `Yes`.
 - Run a `command` from a `button` whose `commandfor` holds the host's `id`: `scope.md` § Invoke commands.
 - Expect `element`, `destroyed`, and `destroy()` on every controller: no card lists them.
-- Read `Section` as a showcase id and `Guide` as a heading of `guides/veneer.md`. No task needs either.
 
 ## VeneerCalendar
 
@@ -19,8 +18,6 @@
 | Refuse    | A date script of another library; a plain date: take an `input` with `type="date"` |
 | Create    | `createVeneerCalendar(host, options)`; `createVeneerCalendarPlugin(options)`       |
 | Host      | `data-vn-calendar` on an empty `div`                                               |
-| Section   | `calendar`                                                                         |
-| Guide     | § Calendar                                                                         |
 
 ```html
 <button type="button" class="btn btn-body" commandfor="hire" command="--previous">Previous</button>
@@ -78,8 +75,6 @@ Rules:
 | Refuse    | `confirm()`; a dialog for a small loss; a link; an option of `VeneerPalette`, which gates its own |
 | Create    | `createVeneerConfirm(host, options)`; `createVeneerConfirmPlugin(options)`                        |
 | Host      | `data-vn-confirm` on a `button`                                                                   |
-| Section   | `button-states`                                                                                   |
-| Guide     | § Two-press confirmation                                                                          |
 
 ```html
 <button type="button" class="btn btn-body" data-vn-confirm>Delete draft</button>
@@ -127,8 +122,6 @@ Rules:
 | Refuse    | `draggable` with handlers of your own; a drag with no keys or buttons; files from outside: take `VeneerIntake`            |
 | Create    | `createVeneerDragPlugin(options)`; `createVeneerDrag(host, options)` beside it for one host                               |
 | Host      | `data-vn-drag` on a named `ul`, `ol`, `tbody`, or `div` with `role="list"`; one same value on each list that shares items |
-| Section   | `sortable-list`                                                                                                           |
-| Guide     | § Sortable list                                                                                                           |
 
 ```html
 <ul class="list-group" id="tasks" aria-label="Tasks" data-vn-drag>
@@ -196,8 +189,6 @@ Rules:
 | Refuse    | A `contextmenu` handler; an action in that menu alone                                     |
 | Create    | `createVeneerMenuPlugin(options)` beside `createBootstrapPlugins()`; no factory           |
 | Host      | `data-vn-menu` on a `button` with `data-bs-toggle="dropdown"`, beside its `dropdown-menu` |
-| Section   | `dropdowns`                                                                               |
-| Guide     | § Context menu                                                                            |
 
 ```html
 <div class="dropdown">
@@ -252,8 +243,6 @@ Rules:
 | Refuse    | Tabs that wrap to a second row; a copy of an item in the menu                       |
 | Create    | `createVeneerOverflowPlugin(options)` beside `createBootstrapPlugins()`; no factory |
 | Host      | `data-vn-overflow` on the row                                                       |
-| Section   | `navs-tabs`                                                                         |
-| Guide     | § Rows that fold behind More                                                        |
 
 ```html
 <nav class="nav nav-pills" aria-label="Records" data-vn-overflow>
@@ -310,8 +299,6 @@ Rules:
 | Refuse    | `tabindex` writes of your own; a `tablist`, whose keys Bootstrap's tabs own     |
 | Create    | `createVeneerRovePlugin(options)` beside `createBootstrapPlugins()`; no factory |
 | Host      | `data-vn-rove` on a named element with a `role`, such as `toolbar` or `menubar` |
-| Section   | `button-group`                                                                  |
-| Guide     | § Arrow keys in a group                                                         |
 
 ```html
 <div class="btn-toolbar gap-2" role="toolbar" aria-label="Label text" data-vn-rove>
@@ -357,8 +344,6 @@ Rules:
 | Refuse    | A toast for an error that needs action: write it in the page or the dialog; one timer for each toast; a padding utility on a fixed host |
 | Create    | `createVeneerToaster(host, options)`; `createVeneerToasterPlugin(options)`; either beside `createBootstrapPlugins()`                    |
 | Host      | `data-vn-toaster` on the `toast-container`                                                                                              |
-| Section   | `toasts`, `toast-queue`                                                                                                                 |
-| Guide     | § Toast stack                                                                                                                           |
 
 ```html
 <div
@@ -440,8 +425,6 @@ Rules:
 | Refuse    | Arrow keys of your own; a nested list in the host; two levels with few entries: take `details` in a `ul` |
 | Create    | `createVeneerTreePlugin(options)`; no factory                                                            |
 | Host      | `data-vn-tree` on a named element with `role="tree"`                                                     |
-| Section   | `tree`                                                                                                   |
-| Guide     | § Navigation tree                                                                                        |
 
 ```html
 <div class="list-group" role="tree" aria-label="Folders" data-vn-tree>

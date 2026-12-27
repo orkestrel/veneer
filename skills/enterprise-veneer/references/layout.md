@@ -117,7 +117,6 @@
 - Write `tab-content level` where views differ in height, with each view a `tab-pane` child and `active` on the one that shows. Leave `level` off in a window.
 - Take the same classes, with no tabs, for messages that replace one another in one place: move `active` in your script.
 - Refuse `d-none`, `hidden`, `inert`, and `aria-hidden` on a pane.
-- Write `min-lh-1` on a line of words that stands empty at first.
 
 ## Open a drawer under a breakpoint
 
@@ -162,9 +161,8 @@
 ```
 
 - Write one breakpoint on the panel, on the opener, and on each class that serves one side of it. Refuse `offcanvas` beside `offcanvas-lg`.
-- Turn the one panel from a drawer into a column by classes. Refuse a second panel, a second list, and a script for the phone.
-- Write `nav-body` on each `nav`, a nested one too. Put an icon at the start of a link, and a count or a caret at its end with `ms-auto`.
-- Put the menu of the person at the foot with `mt-auto border-top pt-3`, on an `offcanvas-body` that is `d-flex flex-column flex-lg-grow-1`.
+- Turn the one panel from a drawer into a column by classes. Refuse a script for the phone.
+- Take the sidebar of an application, its groups, and its foot from `screen.md` § Build the frame. Write `nav-body` on a nested `nav` too.
 - Write `data-bs-display="static"` and `w-100` on a menu inside the panel. Write no script that closes the menu: it closes with the panel, and when the page narrows into the closed drawer.
 - Show a panel from a press in a list by `createBootstrapOffcanvas(element)`: call its `show(link)` only while its `modal` is `true`.
 

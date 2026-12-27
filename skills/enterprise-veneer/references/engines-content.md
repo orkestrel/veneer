@@ -11,7 +11,6 @@
 - Run a `command` from a `button` whose `commandfor` holds the host's `id`: `scope.md` § Invoke commands.
 - Write what the reader must hear on a `role="status"` line of your own: no engine of this file adds one.
 - Expect `element`, `destroyed`, and `destroy()` on every controller: no card lists them.
-- Read `Section` as a showcase id and `Guide` as a heading of `guides/veneer.md`. No task needs either.
 
 ## VeneerFollow
 
@@ -21,8 +20,6 @@
 | Refuse    | A `scrollTop` write on each line; a jump to the end while the reader reads up |
 | Create    | `createVeneerFollow(host, options)`; `createVeneerFollowPlugin(options)`      |
 | Host      | `data-vn-follow` on the element that scrolls                                  |
-| Section   | `log-tail`, `conversation`                                                    |
-| Guide     | § Follow log                                                                  |
 
 ```html
 <div class="overflow-auto svh-25" id="log" role="log" aria-label="Log" tabindex="0" data-vn-follow>
@@ -73,8 +70,6 @@ Rules:
 | Refuse    | A `play()` or `keydown` handler of your own; a video with no captions; a file that starts by itself; one file that the browser serves: write `controls`, no engine |
 | Create    | `createVeneerPlayer(host, options)`; `createVeneerPlayerPlugin(options)`                                                                                           |
 | Host      | `data-vn-player` on an element that wraps one `audio` or `video` and its parts                                                                                     |
-| Section   | `media-player`                                                                                                                                                     |
-| Guide     | § Media player                                                                                                                                                     |
 
 ```html
 <div id="alarms" data-vn-player>
@@ -140,8 +135,6 @@ Rules:
 | Refuse    | `window.open()`                                                                                  |
 | Create    | `createVeneerPopout(host, options)`; `createVeneerPopoutPlugin(options)`                         |
 | Host      | The `video`, or any other element, whose `id` a `--popout` button names; no attribute of its own |
-| Section   | `media-player`                                                                                   |
-| Guide     | § Small window                                                                                   |
 
 ```html
 <section class="card card-body" id="steps" aria-label="Loading steps">
@@ -192,8 +185,6 @@ Rules:
 | Refuse    | A pointer handler of your own; a separator in the last column; `colspan` in the last header row |
 | Create    | `createVeneerResizer(table, options)`; `createVeneerResizerPlugin(options)`                     |
 | Host      | `data-vn-resizer` on a `table` with a `thead`                                                   |
-| Section   | `data-tables`                                                                                   |
-| Guide     | § Column widths                                                                                 |
 
 ```html
 <table class="table" data-vn-resizer>
@@ -255,8 +246,6 @@ Rules:
 | Refuse    | The CSS `resize` property; a pointer handler of your own; a padding utility on a pane: pad an element in it |
 | Create    | `createVeneerSplitter(host, options)`; `createVeneerSplitterPlugin(options)`                                |
 | Host      | `data-vn-splitter` on a `div` that holds a pane, the separator, and a pane, in this order                   |
-| Section   | `splitter`                                                                                                  |
-| Guide     | § Pane interaction                                                                                          |
 
 ```html
 <div class="border rounded" data-vn-splitter>
@@ -322,8 +311,6 @@ Rules:
 | Refuse    | A sort of the rows in your script; a table that the reader only reads: take `table`                                               |
 | Create    | `createVeneerTable(table, model, options)`; `createVeneerTablePlugin(resolve, options)`, where `resolve(table)` returns the model |
 | Host      | `data-vn-table` on a `table` with one `tbody`                                                                                     |
-| Section   | `data-tables`                                                                                                                     |
-| Guide     | § Table presentation                                                                                                              |
 
 ```html
 <table class="table" data-vn-table data-table-key="load" aria-label="Loads">
@@ -403,8 +390,6 @@ Rules:
 | Refuse    | A timer of your own; a capital letter on the words; a count of seconds for a date weeks away                |
 | Create    | `createVeneerTime(host, options)`; `createVeneerTimePlugin(options)`                                        |
 | Host      | `data-vn-time` on a `time`                                                                                  |
-| Section   | `relative-time`, `clock`, `coming-soon`                                                                     |
-| Guide     | § Relative time; § Clock                                                                                    |
 
 ```html
 <p>Updated <time datetime="2026-10-07T09:30:00Z" data-vn-time>2026-10-07</time></p>
@@ -455,8 +440,6 @@ Rules:
 | Refuse    | A live region that speaks each second; a `setInterval()` count of your own; a deadline weeks away: take `VeneerTime` |
 | Create    | `createVeneerTimer(host, options)`; `createVeneerTimerPlugin(options)`                                               |
 | Host      | `data-vn-timer` on an element that wraps its parts                                                                   |
-| Section   | `clock`                                                                                                              |
-| Guide     | § Timer                                                                                                              |
 
 ```html
 <div data-vn-timer data-vn-timer-duration="300000" data-vn-timer-next="release">

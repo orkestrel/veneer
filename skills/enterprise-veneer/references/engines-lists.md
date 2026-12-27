@@ -11,7 +11,6 @@
 - Call `preventDefault()` only where `Cancelable` reads `Yes`.
 - Read `by` as `keyboard`, `pointer`, `api`, or `blur`.
 - Expect `element`, `destroyed`, and `destroy()` on every controller: no card lists them.
-- Read `Section` as a showcase id and `Guide` as a heading of `guides/veneer.md`. No task needs either.
 
 ## VeneerAutocomplete
 
@@ -21,8 +20,6 @@
 | Refuse    | A `fetch()` on each `input` event; a value that must be listed: take `VeneerCombobox`; many values: take `VeneerTagger` |
 | Create    | `createVeneerAutocomplete(host, options)`; `createVeneerAutocompletePlugin(options)`                                    |
 | Host      | `data-vn-autocomplete` on a `div` that wraps the field and the frame                                                    |
-| Section   | `autocomplete`, `clear-button`                                                                                          |
-| Guide     | § Autocomplete field                                                                                                    |
 
 ```html
 <label class="form-label" for="port">Destination port</label>
@@ -89,8 +86,6 @@ Rules:
 | Refuse    | `role="combobox"` of your own; `VeneerAutocomplete` where the value must be listed; a list that the reader sees at a glance: take `form-select`; many values: `VeneerTagger` |
 | Create    | `createVeneerCombobox(host, options)`; `createVeneerComboboxPlugin(options)`                                                                                                 |
 | Host      | `data-vn-combobox` on a `div` that wraps one `select`, the input, and the frame                                                                                              |
-| Section   | `combobox`                                                                                                                                                                   |
-| Guide     | § Combobox field                                                                                                                                                             |
 
 ```html
 <label class="form-label" for="terminal">Terminal</label>
@@ -165,8 +160,6 @@ Rules:
 | Refuse    | A direct construction in an application: take one of the four; a filter in your script                                                         |
 | Create    | `new VeneerListbox(readListboxAnatomy(host), options)`; no factory, no plugin                                                                  |
 | Host      | The host of the engine that shows the list                                                                                                     |
-| Section   | `suggestion-lists`                                                                                                                             |
-| Guide     | § Listbox                                                                                                                                      |
 
 ```html
 <div data-vn-autocomplete data-vn-filter="none" data-vn-debounce="150">
@@ -259,8 +252,6 @@ Rules:
 | Refuse    | A `keydown` handler of your own; `fade` on the modal; a second text input in the modal                       |
 | Create    | `createVeneerPalette(host, options)`; `createVeneerPalettePlugin(options)` beside `createBootstrapPlugins()` |
 | Host      | `data-vn-palette` on a `modal`                                                                               |
-| Section   | `command-palette`                                                                                            |
-| Guide     | § Command palette                                                                                            |
 
 ```html
 <div class="modal" id="find" tabindex="-1" aria-label="Find" data-vn-palette data-vn-key="k">
@@ -348,8 +339,6 @@ Rules:
 | Refuse    | A `select` with `multiple` alone; a comma list in one field; a few answers that fit on screen: take `form-check` |
 | Create    | `createVeneerTagger(host, options)`; `createVeneerTaggerPlugin(options)`                                         |
 | Host      | `data-vn-tagger` on a `div` that wraps one `select` with `multiple`, the token list, the input, and the frame    |
-| Section   | `tags-input`                                                                                                     |
-| Guide     | § Tags input                                                                                                     |
 
 ```html
 <label class="form-label" for="recipients">Recipients</label>

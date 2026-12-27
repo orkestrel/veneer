@@ -36,7 +36,7 @@ Before an edit, read in this order:
 1. Veneer `AGENTS.md` and every scaffold file it names, resolved as it directs.
 2. `tenets.md`.
 3. The `guides/veneer.md` section for the surface you change.
-4. `skills/enterprise-veneer/SKILL.md` before composing an interface, then each reference that its layer table routes the task to.
+4. `skills/enterprise-veneer/SKILL.md` before composing an interface, then each reference that its `Load` table routes the task to.
 5. `plan.md`, then the open chunk your work belongs to, then the design or research file that chunk names.
 
 ## Start a session

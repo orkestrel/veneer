@@ -8,7 +8,6 @@
 - Key a listener of `on` by the first word of its event, as in `on: { change: (event) => {} }`, and read `event.detail`. Call `preventDefault()` only where `Cancelable` reads `Yes`.
 - Run a `command` from a `button` whose `commandfor` holds the host's `id`: `scope.md` § Invoke commands.
 - Expect `element`, `destroyed`, and `destroy()` on every controller: no card lists them. Expect each field to keep its value after `destroy()`.
-- Read `Section` as a showcase id and `Guide` as a heading of `guides/veneer.md`. No task needs either.
 
 ## VeneerAttach
 
@@ -18,8 +17,6 @@
 | Refuse    | A file list of your own; `VeneerIntake` alone in a form that posts: it empties the input         |
 | Create    | `createVeneerAttach(host, options)`; `createVeneerAttachPlugin(options)`                         |
 | Host      | `data-vn-attach` beside `data-vn-intake="INPUT_ID"` on a `div` that wraps the input and the list |
-| Section   | `file-drop`                                                                                      |
-| Guide     | § Retained file selection                                                                        |
 
 ```html
 <div class="drop-zone rounded-3 p-3" data-vn-attach data-vn-intake="permits">
@@ -70,8 +67,6 @@ Rules:
 | Refuse    | `is-invalid` writes of your own; a copy of the values that you compare; a form that the browser's own rules serve             |
 | Create    | `createVeneerForm(form, model, options)`; `createVeneerFormPlugin(resolve, options)`, where `resolve(form)` returns the model |
 | Host      | `data-vn-form` on a `form`                                                                                                    |
-| Section   | `form-state`, `validation`                                                                                                    |
-| Guide     | § Form presentation                                                                                                           |
 
 ```html
 <form data-vn-form>
@@ -128,8 +123,6 @@ Rules:
 | Refuse    | A `dragover` handler of your own; a plain pick of any file: take `form-control`; a form that posts the files: take `VeneerAttach` |
 | Create    | `createVeneerIntake(host, input, options)`; `createVeneerIntakePlugin(options)`                                                   |
 | Host      | `data-vn-intake="INPUT_ID"` on a `div` that wraps the input, or on one that wraps the page, without `drop-zone`                   |
-| Section   | `file-drop`                                                                                                                       |
-| Guide     | § File intake                                                                                                                     |
 
 ```html
 <div class="drop-zone rounded-3 p-3" data-vn-intake="papers" data-vn-size="5242880">
@@ -182,8 +175,6 @@ Rules:
 | Refuse    | A word for strength; a script that switches `type`; a block on paste         |
 | Create    | `createVeneerPassword(host, options)`; `createVeneerPasswordPlugin(options)` |
 | Host      | `data-vn-password` on a `div` that wraps one `input` with `type="password"`  |
-| Section   | `password-fields`                                                            |
-| Guide     | § Password                                                                   |
 
 ```html
 <div id="secret" data-vn-password>
@@ -244,8 +235,6 @@ Rules:
 | Refuse    | One form for each step; a step that a script of yours hides              |
 | Create    | `createVeneerWizard(form, options)`; `createVeneerWizardPlugin(options)` |
 | Host      | `data-vn-wizard` on a `form`                                             |
-| Section   | `form-wizard`                                                            |
-| Guide     | § Wizard                                                                 |
 
 ```html
 <form id="book" data-vn-wizard>

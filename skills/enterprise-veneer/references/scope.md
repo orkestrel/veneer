@@ -2,14 +2,8 @@
 
 ## Load the sheets
 
-```css
-@import '@orkestrel/veneer/bootstrap';
-@import '@orkestrel/veneer/styles';
-@import '@orkestrel/veneer/styles/themes';
-```
-
-- Write the first two imports for every page, in this order. Add the third only where the page offers a theme pack.
-- Write the imports in a stylesheet of your own, and link that stylesheet from the page. Import it from the entry module only where `types` of `tsconfig.json` holds `vite/client`.
+- Load the two sheets of every page by `screen.md` § Load and boot. Add `@import '@orkestrel/veneer/styles/themes'` after them only where the page offers a theme pack.
+- Link the stylesheet from the page. Import it from the entry module only where `types` of `tsconfig.json` holds `vite/client`.
 - Refuse a sheet route in a TypeScript import, as in `import '@orkestrel/veneer/styles'`: the compiler fails with TS2882.
 - Refuse Bootstrap's own sheet beside these routes.
 - In a Sass file under Vite, write `@use '@orkestrel/veneer/styles/scss'`. Each of the three routes takes `/scss`.

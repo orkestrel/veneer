@@ -40,7 +40,7 @@ import {
 	readSkill,
 	roundTrip,
 } from './setupServer.js'
-import { readSkillCards, readSkillFences, readSkillHost, readSkillLayers } from './setup.js'
+import { readSkillCards, readSkillFences, readSkillHost, readSkillRoutes } from './setup.js'
 import { build } from 'vite'
 import { resolveBrowser, resolvePinnedBrowser } from '../configs/browsers.js'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -1609,7 +1609,7 @@ describe('distribution', () => {
 			}
 		})
 
-		it('packs the enterprise-veneer skill with every file of its layer table', (context) => {
+		it('packs the enterprise-veneer skill with every file its Load table routes to', (context) => {
 			const stage = requireConsumer(STAGE, context)
 			const packed = readSkill(stage.installed)
 			expect(packed).toEqual(SKILL)
@@ -1617,15 +1617,16 @@ describe('distribution', () => {
 				true,
 			)
 			const main = requireValue(packed['SKILL.md'])
-			const row = main.split('\n').find((line) => line.includes('](references/proof.md)'))
-			// Control: a layer row beside the real ones, whose file no archive holds.
+			const row = main.split('\n').find((line) => /^\|.*`references\/proof\.md`/u.test(line))
+			// Control: a route beside the real ones, whose file no archive holds.
 			const planted = main.replace(
 				requireValue(row),
 				(line) => `${line}\n${line.replaceAll('proof.md', 'planted.md')}`,
 			)
-			const layers = readSkillLayers(planted).map(({ file }) => file)
-			expect(layers.filter((file) => packed[file] === undefined)).toEqual(['references/planted.md'])
-			expect(Object.keys(packed).filter((file) => !layers.includes(file))).toEqual([])
+			const routes = readSkillRoutes(planted)
+			expect(routes.filter((file) => packed[file] === undefined)).toEqual(['references/planted.md'])
+			// The main file holds the table, so it is the one file that no row names.
+			expect(Object.keys(packed).filter((file) => !routes.includes(file))).toEqual(['SKILL.md'])
 		})
 
 		it("compiles every ts fence of the skill against the packed package and matches each card's options and events to its types", (context) => {

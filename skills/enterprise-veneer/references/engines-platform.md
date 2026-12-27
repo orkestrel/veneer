@@ -11,7 +11,6 @@
 - Keep one label on a button with `aria-pressed`: the attribute tells the state.
 - Tell the refusal of an `error` event on a `role="status"` line of your own.
 - Expect `element`, `destroyed`, and `destroy()` on every controller, and no error code of its own: no card lists them.
-- Read `Section` as a showcase id and `Guide` as a heading of `guides/veneer.md`. No task needs either.
 
 ## VeneerCopier
 
@@ -21,8 +20,6 @@
 | Refuse    | Clipboard calls of your own; a tooltip as the only receipt                                                             |
 | Create    | `createVeneerCopier(host, options)`; `createVeneerCopierPlugin(options)`                                               |
 | Host      | The element whose `id` a `--copy` button names; an `input` or a `textarea` gives its value, any other element its text |
-| Section   | `clipboard-copy`                                                                                                       |
-| Guide     | § Copy button                                                                                                          |
 
 ```html
 <code id="reference">NWF-55120-RT</code>
@@ -84,8 +81,6 @@ Rules:
 | Refuse    | `requestFullscreen()` in your script                                             |
 | Create    | `createVeneerFullscreen(host, options)`; `createVeneerFullscreenPlugin(options)` |
 | Host      | The element whose `id` a `--fullscreen` button names; no attribute of its own    |
-| Section   | `fullscreen`                                                                     |
-| Guide     | § Fullscreen toggle                                                              |
 
 ```html
 <section class="bg-body overflow-auto p-3" id="yard" aria-label="Yard map">
@@ -136,8 +131,6 @@ Rules:
 | Refuse    | A media query of your own; a write of `data-bs-theme` on the host; a part that stays in one mode: write `data-bs-theme` on it, no engine |
 | Create    | `createVeneerMode(host, options)`; `createVeneerModePlugin(options)`                                                                     |
 | Host      | `data-vn-mode` on `html` for the page, or on a part with a mode of its own                                                               |
-| Section   | `color-modes`                                                                                                                            |
-| Guide     | § Color mode                                                                                                                             |
 
 ```html
 <section class="bg-body text-body p-3" data-vn-mode="system">
@@ -186,8 +179,6 @@ Rules:
 | Refuse    | A banner height written in CSS; a write of `--vn-sticky-size` |
 | Create    | `createVeneerSticky(host)`; `createVeneerStickyPlugin()`      |
 | Host      | `data-vn-sticky` on the `fixed-top` part, one for a page      |
-| Section   | `sticky-offset`                                               |
-| Guide     | § Sticky offset                                               |
 
 ```html
 <header class="navbar fixed-top bg-body border-bottom" data-vn-sticky>
@@ -232,8 +223,6 @@ Rules:
 | Refuse    | A lock with no switch; a `visibilitychange` handler that asks again     |
 | Create    | `createVeneerWake(host, options)`; `createVeneerWakePlugin(options)`    |
 | Host      | The element whose `id` a `--wake` button names; no attribute of its own |
-| Section   | `wake-lock`                                                             |
-| Guide     | § Keep-screen-on toggle                                                 |
 
 ```html
 <section id="checklist" aria-label="Dispatch checklist">

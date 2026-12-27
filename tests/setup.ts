@@ -3541,6 +3541,26 @@ export function readSkillLayers(markdown: string): readonly SkillLayer[] {
 }
 
 /**
+ * Reads the files that the `Load` table of a skill's main file routes a task to.
+ *
+ * @param markdown - The text of `SKILL.md`.
+ * @returns Each distinct `references/` path of a `Read` cell, in source order.
+ * @throws Thrown when no table opens with the columns `Task` and `Read`.
+ */
+export function readSkillRoutes(markdown: string): readonly string[] {
+	const rows = requireValue(
+		readSkillTables(markdown).find(([row]) => row?.Task !== undefined && row.Read !== undefined),
+	)
+	return [
+		...new Set(
+			rows
+				.flatMap(({ Read = '' }) => readSkillSpans(Read))
+				.filter((span) => span.startsWith('references/')),
+		),
+	]
+}
+
+/**
  * Reads the engine cards of one skill file: every `## Veneer<Name>` section.
  *
  * @remarks
@@ -3621,9 +3641,9 @@ export function readSkillHost(card: SkillCard): SkillHost {
  * @remarks
  * The file of a citation is, in this order: the code span before the mark, the layer title that
  * opens the cell before the mark, the file after `of`, the file of the citation that the mark
- * continues with a comma, a semicolon, `or`, or `and`, the guide in a card's `Guide` row, and the
- * citing file. A heading in a cell ends at punctuation, at the cell's edge, or at a joining word; a
- * heading in a sentence can also stand before a word in lower case.
+ * continues with a comma, a semicolon, `or`, or `and`, and the citing file. A heading in a cell ends
+ * at punctuation, at the cell's edge, or at a joining word; a heading in a sentence can also stand
+ * before a word in lower case.
  *
  * @param path - The citing file's name among `headings`.
  * @param markdown - The citing file's text.
@@ -3639,7 +3659,6 @@ export function inspectSkillCitations(
 	const cited: string[] = []
 	for (const line of markdown.replaceAll(SKILL_FENCE, '').split('\n')) {
 		const [head = '', ...rest] = line.split('§ ')
-		const origin = /^\| Guide +\|/u.test(line) ? 'guides/veneer.md' : path
 		const edge = line.startsWith('|')
 			? /^(?:\s*$|[.,;:)]| +\|| (?:or|and) $| of `)/u
 			: /^(?:\s*$|[.,;:)]| [a-z])/u
@@ -3653,7 +3672,7 @@ export function inspectSkillCitations(
 				/^[^|`]* of `([^`]+\.md)`/u.exec(text)?.[1] ??
 				(last !== undefined && /^(?:[,;]| or| and) $/u.test(before.slice(last.heading.length))
 					? last.file
-					: origin)
+					: path)
 			const [heading] = (headings[file] ?? [])
 				.filter((name) => text.startsWith(name) && edge.test(text.slice(name.length)))
 				.sort((left, right) => right.length - left.length)
