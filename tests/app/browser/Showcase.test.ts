@@ -220,10 +220,10 @@ describe('Showcase', () => {
 						}
 					}
 				}
-				expect(document.getElementById('contents')?.classList.contains('d-lg-none')).toBe(
+				expect(document.getElementById('contents')?.classList.contains('d-xl-none')).toBe(
 					area !== 'reference',
 				)
-				expect(page.getByRole('main').element().classList.contains('col-lg-9')).toBe(
+				expect(page.getByRole('main').element().classList.contains('col-xl-9')).toBe(
 					area === 'reference',
 				)
 			}
@@ -296,16 +296,16 @@ describe('Showcase', () => {
 			expect(
 				document.querySelector('[data-workbench-screen="board"]')?.hasAttribute('hidden'),
 			).toBe(true)
-			expect(() => resolveRendered('button', 'Add')).toThrow(
-				'Interactive target "Add" is not visible and focus-reachable',
+			expect(() => resolveRendered('button', 'Help')).toThrow(
+				'Interactive target "Help" is not visible and focus-reachable',
 			)
 			const inactive = requireValue(
 				document.querySelector<HTMLElement>('[data-workbench-screen="board"]'),
 			)
 			inactive.hidden = false
 			try {
-				expect(resolveRendered('button', 'Add')).toBe(
-					document.querySelector('#board [data-board-add]'),
+				expect(resolveRendered('button', 'Help')).toBe(
+					document.querySelector('#board [data-vn-popover="board-help"]'),
 				)
 			} finally {
 				inactive.hidden = true
@@ -1882,6 +1882,9 @@ describe('shell', () => {
 		await buildShowcase()
 		const header = requireValue(document.querySelector('header'))
 		const readings = []
+		// A classic scrollbar takes up to 17 px of the window.
+		const scrollbar = 17
+		header.style.insetInlineEnd = `${scrollbar}px`
 		for (const width of [320, 575, 576, 767, 768, 991, 992, 1199, 1200]) {
 			await page.viewport(width, 844)
 			await waitForFrame()
@@ -1890,7 +1893,7 @@ describe('shell', () => {
 				width,
 				outside: Array.from(header.querySelectorAll('.btn, a:not(.visually-hidden-focusable)'))
 					.filter(isRendered)
-					.filter((control) => control.getBoundingClientRect().right > width)
+					.filter((control) => control.getBoundingClientRect().right > width - scrollbar)
 					.map((control) => readName(control)),
 				rows: new Set(areas.map((area) => area.getBoundingClientRect().top)).size,
 			})
@@ -2205,12 +2208,12 @@ describe('contents.md', () => {
 		).toStrictEqual(['contents-39', 'contents-40'])
 	}, 120_000)
 
-	it('keeps every section name on one line in the 320 px drawer and wraps the longest names cleanly inside the 992 px panel without sideways scroll', async () => {
+	it('keeps every name of the contents on one line in the 320 px drawer and in the 1200 px rail, without sideways scroll', async () => {
 		const wrapped: Record<string, readonly string[]> = {}
 		const overflow: Record<string, number> = {}
 		for (const [label, width, drawer] of [
 			['320', 320, true],
-			['992', 992, false],
+			['1200', 1200, false],
 		] as const) {
 			await stageContents('rail', false)
 			await page.viewport(width, 860)
@@ -2237,7 +2240,7 @@ describe('contents.md', () => {
 				tree.expand(group)
 			await waitForFrame()
 			wrapped[label] = Array.from(
-				treeHost.querySelectorAll<HTMLElement>('[aria-level="2"]'),
+				treeHost.querySelectorAll<HTMLElement>('[role="treeitem"]'),
 			).flatMap((row) => {
 				const lines = readLineBoxes(row).length
 				return lines > 1 ? [`${row.textContent.trim()} (${lines})`] : []
@@ -2252,11 +2255,8 @@ describe('contents.md', () => {
 				)
 			}
 		}
-		expect(wrapped['320']).toStrictEqual([])
-		expect(wrapped['992']).toEqual(
-			expect.arrayContaining(['Color and background (2)', 'Notification center (2)']),
-		)
-		expect(overflow).toStrictEqual({ '320': 0, '992': 0 })
+		expect(wrapped).toStrictEqual({ '320': [], '1200': [] })
+		expect(overflow).toStrictEqual({ '320': 0, '1200': 0 })
 	}, 60_000)
 })
 

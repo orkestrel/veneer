@@ -801,7 +801,7 @@ export function createTabs(
  * @remarks
  * Each "Shown in" cell links to the row's sections, each link named by its title from `SECTIONS`
  * and the links separated by commas. A row with no `classes` shows a dash in "What it toggles",
- * hidden from assistive technology beside the visually hidden word "None". Below `xl` a `min-w-N`
+ * hidden from assistive technology beside the visually hidden word "None". Below `lg` a `min-w-N`
  * floor on each list and prose header holds the column's text to three lines.
  *
  * @example
@@ -818,9 +818,9 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
 	const heading = buildElement(document, 'tr')
 	for (const [title, floor] of [
 		['Module', ''],
-		['What it toggles', 'min-w-24 min-w-xl-0'],
-		['Shown in', 'min-w-12 min-w-xl-0'],
-		['What the engine adds', 'min-w-36 min-w-xl-0'],
+		['What it toggles', 'min-w-24 min-w-lg-0'],
+		['Shown in', 'min-w-12 min-w-lg-0'],
+		['What the engine adds', 'min-w-36 min-w-lg-0'],
 	] as const) {
 		const cell = buildElement(document, 'th', floor, title)
 		cell.setAttribute('scope', 'col')
@@ -873,7 +873,7 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * The engine section opens with the engine table. Each templated row the section owns adds one
  * matrix figure titled `owner.title`, with the id `SECTION-TITLE` where `TITLE` is the title in
  * lowercase with each run of other characters as one hyphen. A matrix with an infix column spans
- * the grid and opens with a hint that the table scrolls sideways. The hint shows below the `xl`
+ * the grid and opens with a hint that the table scrolls sideways. The hint shows below the `lg`
  * breakpoint alone, except over an `edge` matrix, where it shows at every width. A
  * matrix that holds a Veneer utility, in a section of the `bootstrap-class` or `veneer-engine`
  * kind, carries a `Veneer` badge after its caption title.
@@ -883,7 +883,7 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
  * through `createTabs`, so one tab's matrices show at a time, and it carries no `createStrip`
  * navigation, because a link to a figure in a hidden pane lands nowhere.
  * The engine section's table sits in a `div.card` with its sideways hint, which shows only below
- * the `xl` breakpoint where the table scrolls.
+ * the `lg` breakpoint where the table scrolls.
  * The section's fragment markup from `FRAGMENTS` follows when it exists; a fragment section whose
  * file is absent renders its heading and lead alone. The caption of each fragment figure outside a
  * card body, a card or a bare `figure.flex-fill`, takes the parts `createFigure` draws: each class
@@ -924,11 +924,11 @@ export function createSection(
 	const badge = buildElement(document, 'span', 'badge text-bg-secondary mb-2', provenance)
 	element.append(heading, badge, lead)
 	if (section.id === ENGINE_SECTION) {
-		// The table fits its card from the `xl` breakpoint, so only a narrower page needs the hint.
+		// The table fits its card from the `lg` breakpoint, so only a narrower page needs the hint.
 		const hint = buildElement(
 			document,
 			'p',
-			'd-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2',
+			'd-flex d-lg-none align-items-center gap-2 small text-body-secondary mb-2',
 		)
 		hint.append(
 			createIcon(document, 'arrow-left-right'),
@@ -940,7 +940,7 @@ export function createSection(
 		frame.append(body)
 		element.append(frame)
 	}
-	const columns = 'row row-cols-1 row-cols-xl-2 g-4 align-items-start'
+	const columns = 'row row-cols-1 row-cols-lg-2 g-4 align-items-start'
 	const grid = buildElement(document, 'div', columns)
 	const bootstrap = section.kind === 'bootstrap-class' || section.kind === 'veneer-engine'
 	const additions = new Set(collectNames(CLASS_NAMES.veneer.utilities))
@@ -963,7 +963,7 @@ export function createSection(
 			const hint = buildElement(
 				document,
 				'p',
-				`d-flex ${template === 'edge' ? '' : 'd-xl-none '}align-items-center gap-2 small text-body-secondary mb-2`,
+				`d-flex ${template === 'edge' ? '' : 'd-lg-none '}align-items-center gap-2 small text-body-secondary mb-2`,
 			)
 			hint.append(
 				createIcon(document, 'arrow-left-right'),
@@ -976,7 +976,7 @@ export function createSection(
 			document,
 			'div',
 			responsive || section.id === 'background' || template === 'viewport'
-				? 'col-12 col-xl-12 d-flex'
+				? 'col-12 col-lg-12 d-flex'
 				: 'col d-flex',
 		)
 		const figure = createFigure(document, {
@@ -1166,7 +1166,7 @@ export function createContents(
 		const label = buildElement(
 			document,
 			'p',
-			'nav-link fw-semibold text-body-emphasis lh-lg py-2 py-lg-1 mx-2 mb-0',
+			'nav-link fw-semibold text-body-emphasis lh-lg py-2 py-xl-1 mx-2 mb-0',
 			group.title,
 		)
 		label.setAttribute('role', 'treeitem')
@@ -1178,7 +1178,7 @@ export function createContents(
 			const link = buildElement(
 				document,
 				'a',
-				'nav-link d-flex align-items-center lh-lg py-2 py-lg-1 mx-2',
+				'nav-link d-flex align-items-center lh-lg py-2 py-xl-1 mx-2',
 				section.title,
 			)
 			link.href = `#${section.id}`
@@ -2088,7 +2088,7 @@ export function createFooter(document: Document): HTMLElement {
  * @remarks
  * The header holds the brand link with its `bi-layers-half` mark, the Bootstrap pin from `lg`, the
  * Primary navigation, which takes a second row below `md`, the Color mode group and the Theme group
- * from `createChoices`, the Go to button from `md`, the Contents button below `lg`, and the status
+ * from `createChoices`, the Go to button from `md`, the Contents button below `xl`, and the status
  * line that reads `describeState(theme, pack)`. Its only `.btn` elements are the Light, Dark, and
  * System buttons, the One Half button, Go to, and Contents. A pack with a description points its
  * button at a visually hidden `span` that follows the status line, and carries the sentence as the
@@ -2096,8 +2096,8 @@ export function createFooter(document: Document): HTMLElement {
  * `section#contents` renders search, a `type="search"` field with every `SEARCH_ATTRIBUTES` entry,
  * its search glyph, and its Clear button in one box, and one navigation inside
  * `div#contents-panel`, an
- * `offcanvas-lg offcanvas-start offcanvas-titled` panel on the page's own surface: below the `lg`
- * breakpoint it is a hidden fixed drawer that the header's `Contents` button controls. From `lg` it
+ * `offcanvas-xl offcanvas-start offcanvas-titled` panel on the page's own surface: below the `xl`
+ * breakpoint it is a hidden fixed drawer that the header's `Contents` button controls. From `xl` it
  * is a sticky rail on reference destinations. At every width the same element holds the title and
  * the search in place while its list scrolls. The main region holds the
  * `createOverview` opening, the Examples switcher, one `createExample` stage per example, the
@@ -2173,7 +2173,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		'div',
 		'd-flex flex-shrink-0 align-items-center gap-1 gap-sm-2 ms-auto btn-group-sm text-nowrap',
 	)
-	const disclosure = buildElement(document, 'div', 'd-lg-none')
+	const disclosure = buildElement(document, 'div', 'd-xl-none')
 	// The row has no room for the word at 320, so the button shows the list glyph alone wherever it
 	// renders.
 	const summary = buildElement(document, 'button', 'btn btn-sm btn-body')
@@ -2196,7 +2196,8 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const jumpIcon = createIcon(document, 'search')
 	jumpIcon.classList.add('me-1')
 	jump.prepend(jumpIcon)
-	const shortcut = buildElement(document, 'kbd', 'keycap ms-2 lh-1')
+	// From lg to xl one row holds the areas and the Contents button, with no room for the keys.
+	const shortcut = buildElement(document, 'kbd', 'keycap ms-2 lh-1 d-lg-none d-xl-inline')
 	shortcut.append(
 		buildElement(document, 'kbd', '', inferModifier(navigator.userAgent)),
 		' ',
@@ -2277,21 +2278,22 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const body = buildElement(document, 'div', 'container-xxl px-3 px-lg-4 py-4 sticky-offset')
 	body.setAttribute('data-workbench-body', '')
 	const row = buildElement(document, 'div', 'row gx-4 gx-xl-5')
-	const contents = buildElement(document, 'section', 'col-lg-3')
+	const contents = buildElement(document, 'section', 'col-xl-3 pe-xl-0 pe-xxl-4')
 	contents.id = 'contents'
 	contents.setAttribute('aria-label', 'Contents')
-	// One panel is the drawer below lg and the sticky rail from lg, on the page's own surface at both.
+	// One panel is the drawer below xl and the sticky rail from xl, on the page's own surface at both.
+	// A rail in the lg container is too narrow for the longest names of the sections.
 	// The rail sticks flush under the banner and stops at the viewport's bottom. The head and the
 	// search hold their place, and the list alone scrolls.
 	const panel = buildElement(
 		document,
 		'div',
-		'offcanvas-lg offcanvas-start offcanvas-titled bg-page sticky-lg-below svh-lg-100 d-flex flex-column',
+		'offcanvas-xl offcanvas-start offcanvas-titled bg-page sticky-xl-below svh-xl-100 d-flex flex-column',
 	)
 	panel.id = 'contents-panel'
 	panel.tabIndex = -1
 	panel.setAttribute('aria-labelledby', 'contents-title')
-	const panelHeader = buildElement(document, 'div', 'offcanvas-header px-lg-3')
+	const panelHeader = buildElement(document, 'div', 'offcanvas-header px-xl-3')
 	const panelTitle = buildElement(document, 'h2', 'offcanvas-title h6', 'Contents')
 	panelTitle.id = 'contents-title'
 	const close = buildElement(document, 'button', 'btn-close')
@@ -2305,7 +2307,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const results = buildElement(
 		document,
 		'output',
-		'flex-grow-1 text-end small text-body-secondary min-lh-1 ms-2 me-2 me-lg-0',
+		'flex-grow-1 text-end small text-body-secondary min-lh-1 ms-2 me-2 me-xl-0',
 	)
 	results.id = 'contents-results'
 	results.setAttribute('aria-live', 'polite')
@@ -2358,7 +2360,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const panelBody = buildElement(
 		document,
 		'div',
-		'offcanvas-body d-block flex-grow-1 overflow-y-lg-auto position-relative px-2 pt-0 pb-3',
+		'offcanvas-body d-block flex-grow-1 overflow-y-xl-auto position-relative px-2 pt-0 pb-3',
 	)
 	const destinations = GROUPS.flatMap((group) => group.sections)
 	panelBody.append(

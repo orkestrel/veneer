@@ -11,8 +11,8 @@ The Orchestrator wrote this standard on 2026-12-25 from a scan of the 105 sectio
 ## Page
 
 1. A section file holds, in order: an optional sprite (`svg.d-none`), one root row, and one Related line. It holds no other top-level element.
-2. The root row is `div.row.row-cols-1.row-cols-xl-2.g-4`. It carries no other class; a script hook (`data-NAME`) can stand on it.
-3. Each child of the root row is one column that holds one figure. A column is `div.col.d-flex`. A specimen that needs the whole width from `xl` takes `div.col-xl-12.d-flex`. No other column form stands.
+2. The root row is `div.row.row-cols-1.row-cols-lg-2.g-4`. It carries no other class; a script hook (`data-NAME`) can stand on it.
+3. Each child of the root row is one column that holds one figure. A column is `div.col.d-flex`. A specimen that needs the whole width from `lg` takes `div.col-lg-12.d-flex`. No other column form stands.
 4. The Related line is `p.small.text-body-secondary.mt-4.mb-0`. It reads `Related: A, B, and C.`, with one to five links, each to the hash of a section or a page that the registry holds, in the order a reader would go to them, with serial commas and a closing period. Every reference section has one.
 5. Specimens stand in this order: the forms Bootstrap documents, then the forms Veneer adds, then the reference tables (attributes, options, events, and state).
 6. The registry row of a section holds a title in sentence case and a lead of one sentence that says what the page shows. A lead counts nothing.
@@ -49,7 +49,7 @@ The Orchestrator wrote this standard on 2026-12-25 from a scan of the 105 sectio
 ## What the scan of 2026-12-25 found
 
 - **Root.** 59 sections hold rule 2. 16 hold `row row-cols-1 g-3`, 10 hold `vstack gap-4`, 5 hold `row row-cols-1 g-4`, 4 open with a bare `figure`, 6 hold `gx-4 gy-5`, and 3 hold another form.
-- **Column.** 81 sections use `col d-flex`, 19 use `col-xl-12 d-flex`, and 18 use one of five other forms.
+- **Column.** 81 sections use `col d-flex`, 19 use `col-lg-12 d-flex`, and 18 use one of five other forms.
 - **Caption shape.** Of 511 captions, 156 hold title, class list, and description; 147 hold title and description; 111 hold title and class list with no description; 61 hold a badge; 20 hold two descriptions; and 16 hold another shape.
 - **Caption class.** 452 hold the card form, 52 the bare form, and 7 another.
 - **Related line.** 23 of 105 sections have one, in two forms.

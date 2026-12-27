@@ -503,7 +503,7 @@ describe('OWNERSHIP', () => {
 			'sizing',
 			'sizing',
 		])
-		const names = ['min-w-0', 'min-w-max', 'min-w-24', 'min-w-xl-0']
+		const names = ['min-w-0', 'min-w-max', 'min-w-24', 'min-w-lg-0']
 		expect(names.map((name) => matchOwner(name, OWNERSHIP))).toStrictEqual(names.map(() => width))
 		expect(matchOwner('min-h-0', OWNERSHIP)).toBe(height)
 		expect(['min-vw-100', 'min-vh-100'].map((name) => matchOwner(name, OWNERSHIP))).toStrictEqual([

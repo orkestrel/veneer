@@ -694,9 +694,9 @@ describe('createEngineTable', () => {
 			])
 			expect([...host.querySelectorAll('thead th')].map((cell) => cell.className)).toStrictEqual([
 				'',
-				'min-w-24 min-w-xl-0',
-				'min-w-12 min-w-xl-0',
-				'min-w-36 min-w-xl-0',
+				'min-w-24 min-w-lg-0',
+				'min-w-12 min-w-lg-0',
+				'min-w-36 min-w-lg-0',
 			])
 			const rows = [...host.querySelectorAll('tbody tr')]
 			expect(rows.map((row) => row.querySelector('th')?.textContent)).toStrictEqual(
@@ -983,7 +983,7 @@ describe('createSection', () => {
 				// Control: put the responsive card beside the minimum card, then stretch the row.
 				// The shipped responsive card occupies its own row.
 				const grid = requireValue(small.closest('.row'))
-				for (const column of grid.children) column.classList.remove('col-12', 'col-xl-12')
+				for (const column of grid.children) column.classList.remove('col-12', 'col-lg-12')
 				grid.classList.remove('align-items-start')
 				expect(readCardReach(small) > 50).toBe(width === 1280)
 			} finally {
@@ -1075,8 +1075,8 @@ describe('createSection', () => {
 				),
 			)
 			host.setAttribute('data-workbench-area', 'reference')
-			requireValue(host.querySelector('#contents')).classList.remove('d-lg-none')
-			requireValue(host.querySelector('main')).classList.add('col-lg-9')
+			requireValue(host.querySelector('#contents')).classList.remove('d-xl-none')
+			requireValue(host.querySelector('main')).classList.add('col-xl-9')
 			try {
 				requireValue(host.querySelector<HTMLElement>('[data-workbench-screen="overflow"]')).hidden =
 					false
@@ -1176,7 +1176,7 @@ describe('createSection', () => {
 			expect([...host.querySelectorAll('figure')].map((figure) => figure.id)).toStrictEqual([
 				'display-display-values',
 			])
-			expect(host.querySelector('figure')?.parentElement?.className).toBe('col-12 col-xl-12 d-flex')
+			expect(host.querySelector('figure')?.parentElement?.className).toBe('col-12 col-lg-12 d-flex')
 			expect(readName(requireValue(host.querySelector('figure')))).toBe('Display values')
 		} finally {
 			host.remove()
@@ -1196,7 +1196,7 @@ describe('createSection', () => {
 		const shadows = requireValue(SECTIONS.find((section) => section.id === 'shadows'))
 		expect(
 			createSection(document, shadows, FAMILIES).querySelector('figure')?.parentElement?.className,
-		).toBe('col d-flex col-12 col-xl-12')
+		).toBe('col d-flex col-12 col-lg-12')
 	})
 
 	it('hints that a matrix with infix columns scrolls below the xl breakpoint, and no other', () => {
@@ -1205,7 +1205,7 @@ describe('createSection', () => {
 			const hints = [...host.querySelectorAll('figure p')]
 			expect(hints.map((hint) => [hint.className, hint.textContent.trim()])).toStrictEqual([
 				[
-					'd-flex d-xl-none align-items-center gap-2 small text-body-secondary mb-2',
+					'd-flex d-lg-none align-items-center gap-2 small text-body-secondary mb-2',
 					'Scroll sideways when the table runs past the card.',
 				],
 			])
@@ -1304,7 +1304,7 @@ describe('createSection', () => {
 			return [...element.querySelectorAll('.row')]
 				.filter((row) => row.closest('figure') === null)
 				.flatMap((row) => {
-					const wide = [...row.children].map((cell) => cell.classList.contains('col-xl-12'))
+					const wide = [...row.children].map((cell) => cell.classList.contains('col-lg-12'))
 					return [...row.children].filter(
 						(_cell, index) =>
 							wide[index] === false &&
@@ -1321,7 +1321,7 @@ describe('createSection', () => {
 			'figure[aria-labelledby="input-group-compound-field-title"]',
 		)
 		expect(compound?.classList.contains('card')).toBe(false)
-		expect(compound?.parentElement?.className).toBe('col d-flex col-12 col-xl-12')
+		expect(compound?.parentElement?.className).toBe('col d-flex col-12 col-lg-12')
 	})
 
 	it('lists each caption class as its own unbreakable token in every figure', () => {
@@ -1756,7 +1756,7 @@ describe('createContents', () => {
 		expect(tree.classList.contains('nav-body')).toBe(true)
 		for (const parent of parents) {
 			expect(
-				['nav-link', 'fw-semibold', 'py-2', 'py-lg-1', 'mx-2'].every((name) =>
+				['nav-link', 'fw-semibold', 'py-2', 'py-xl-1', 'mx-2'].every((name) =>
 					parent.classList.contains(name),
 				),
 			).toBe(true)
@@ -1769,7 +1769,7 @@ describe('createContents', () => {
 		}
 		for (const leaf of leaves) {
 			expect(
-				['nav-link', 'd-flex', 'align-items-center', 'lh-lg', 'py-2', 'py-lg-1', 'mx-2'].every(
+				['nav-link', 'd-flex', 'align-items-center', 'lh-lg', 'py-2', 'py-xl-1', 'mx-2'].every(
 					(name) => leaf.classList.contains(name),
 				),
 			).toBe(true)
@@ -1779,7 +1779,7 @@ describe('createContents', () => {
 		// moves no row.
 		const results = requireValue(shell.querySelector('#contents-results'))
 		expect(results.className).toBe(
-			'flex-grow-1 text-end small text-body-secondary min-lh-1 ms-2 me-2 me-lg-0',
+			'flex-grow-1 text-end small text-body-secondary min-lh-1 ms-2 me-2 me-xl-0',
 		)
 		expect(results.previousElementSibling?.id).toBe('contents-title')
 	})
@@ -2119,7 +2119,7 @@ describe('createShell', () => {
 					jump.getAttribute(name),
 				),
 			).toStrictEqual(['button', 'modal', '#go-to', 'Control+K Meta+K'])
-			expect(jump.nextElementSibling?.className).toBe('d-lg-none')
+			expect(jump.nextElementSibling?.className).toBe('d-xl-none')
 			const status = requireValue(page.querySelector('[role="status"]'))
 			expect(readName(status)).toBe('Showcase state')
 			expect(status.textContent).toBe(describeState(theme))
@@ -2260,7 +2260,7 @@ describe('createShell', () => {
 			expect(trigger.getAttribute('data-bs-target')).toBe('#contents-panel')
 			expect(trigger.hasAttribute('aria-expanded')).toBe(false)
 			const panel = requireValue(host.querySelector('#contents-panel'))
-			expect(panel.classList.contains('offcanvas-lg')).toBe(true)
+			expect(panel.classList.contains('offcanvas-xl')).toBe(true)
 			expect(
 				[...panel.querySelectorAll('nav a')].map((link) => link.getAttribute('href')),
 			).toStrictEqual(SECTIONS.map((section) => '#' + section.id))
@@ -2274,7 +2274,7 @@ describe('createShell', () => {
 		}
 	})
 
-	it('keeps the sticky contents inside its scrolling box from the lg breakpoint', async () => {
+	it('keeps the sticky contents inside its scrolling box from the xl breakpoint', async () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const adopted = adoptSheet(sheet + appSheet)
 		await browserPage.viewport(1280, 800)
@@ -2282,7 +2282,7 @@ describe('createShell', () => {
 		host.setAttribute('data-workbench-area', 'reference')
 		try {
 			const sticky = requireValue(
-				host.querySelector('section[aria-label="Contents"] > .sticky-lg-below'),
+				host.querySelector('section[aria-label="Contents"] > .sticky-xl-below'),
 			)
 			expect(sticky.clientWidth).toBeGreaterThan(0)
 			expect(

@@ -54,17 +54,21 @@ $edges: (
 
 	// An empty host that carries an authored hint shows it as its content, with a dashed boundary, both
 	// in the secondary text color, which reads 4.5:1 and 3:1 on the page in every look where
-	// Bootstrap's border color reads under 3:1. The over outline below follows this rule and recolors
-	// the boundary.
+	// Bootstrap's border color reads under 3:1. A host whose items are all hidden is empty too. The
+	// boundary stands on the box its items fill, and the words take the padding of an item: a list
+	// group states it, and any other host takes the padding of a card. The over outline that follows
+	// this rule recolors the boundary.
 	$hint: var(--bs-secondary-color);
 
-	[data-vn-drag][data-vn-hint]:not(:has(> *)) {
+	[data-vn-drag][data-vn-hint]:not(:has(> :not([hidden]))) {
+		border-radius: var(--bs-border-radius);
 		outline: var(--vn-drag-size) dashed $hint;
+		outline-offset: calc(var(--vn-drag-size) * -1);
 	}
 
-	[data-vn-drag][data-vn-hint]:not(:has(> *))::before {
+	[data-vn-drag][data-vn-hint]:not(:has(> :not([hidden])))::before {
 		display: block;
-		padding: var(--bs-list-group-item-padding-y, 0) var(--bs-list-group-item-padding-x, 0);
+		padding: var(--bs-list-group-item-padding-y, 1rem) var(--bs-list-group-item-padding-x, 1rem);
 		color: $hint;
 		content: attr(data-vn-hint);
 	}
@@ -82,8 +86,9 @@ $edges: (
 		background-color: var(--vn-drag-tint, color-mix(in oklab, #{$color} 15%, transparent));
 	}
 
-	[data-vn-drag][data-vn-over]:not(:has(> *)) {
+	[data-vn-drag][data-vn-over]:not(:has(> :not([hidden]))) {
 		outline: var(--vn-drag-size) dashed $color;
+		outline-offset: calc(var(--vn-drag-size) * -1);
 	}
 
 	@media (forced-colors: active) {
@@ -92,7 +97,7 @@ $edges: (
 			border-color: Highlight;
 		}
 
-		[data-vn-drag][data-vn-over]:not(:has(> *)) {
+		[data-vn-drag][data-vn-over]:not(:has(> :not([hidden]))) {
 			outline-color: Highlight;
 		}
 	}

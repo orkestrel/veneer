@@ -12584,9 +12584,9 @@ export type CaptionPart = 'title' | 'badge' | 'list' | 'description' | 'other'
 /** Lists the element forms the section standard fixes, each as a tag and its whole class list. */
 export const SECTION_FORMS = Object.freeze({
 	sprite: 'svg.d-none',
-	row: 'div.row.row-cols-1.row-cols-xl-2.g-4',
+	row: 'div.row.row-cols-1.row-cols-lg-2.g-4',
 	column: 'div.col.d-flex',
-	wide: 'div.col-xl-12.d-flex',
+	wide: 'div.col-lg-12.d-flex',
 	related: 'p.small.text-body-secondary.mt-4.mb-0',
 	reference: 'a.link-body-emphasis',
 	card: 'figure.card.flex-fill.mb-0',
@@ -12600,7 +12600,7 @@ export const SECTION_FORMS = Object.freeze({
 	table: 'dl.row.small.mb-0',
 	name: 'dt.col-12.col-md-4.font-monospace.text-break',
 	sense: 'dd.col-12.col-md-8.text-body-secondary',
-	hint: 'p.d-flex.d-xl-none.align-items-center.gap-2.small.text-body-secondary.mb-2',
+	hint: 'p.d-flex.d-lg-none.align-items-center.gap-2.small.text-body-secondary.mb-2',
 	scroller: 'div.table-responsive',
 	grid: 'table.table.table-sm.align-middle.mb-0',
 })

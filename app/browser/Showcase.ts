@@ -217,7 +217,7 @@ export class Showcase {
 		if (this.#banner !== undefined) this.#sticky = createVeneerSticky(this.#banner)
 		if (panel !== null) {
 			this.#navigation = createBootstrapOffcanvas(panel)
-			// A change of width to lg closes the drawer and hides the button that would take focus back,
+			// A change of width to xl closes the drawer and hides the button that would take focus back,
 			// while the same panel stays beside the page, so the panel keeps the focus it held.
 			panel.addEventListener(
 				BOOTSTRAP_OFFCANVAS_EVENTS.hidden,
@@ -581,8 +581,8 @@ export class Showcase {
 		const pageNavigation = page.querySelector<HTMLElement>('[data-workbench-pages]')
 		if (pageNavigation !== null) pageNavigation.hidden = !pages
 		const reference = page.dataset.workbenchArea === 'reference'
-		page.querySelector('#contents')?.classList.toggle('d-lg-none', !reference)
-		page.querySelector('#content')?.classList.toggle('col-lg-9', reference)
+		page.querySelector('#contents')?.classList.toggle('d-xl-none', !reference)
+		page.querySelector('#content')?.classList.toggle('col-xl-9', reference)
 		this.#location = hash
 		this.#document.title = overview
 			? `Overview · ${TITLE}`

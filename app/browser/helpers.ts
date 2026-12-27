@@ -1120,20 +1120,20 @@ export function syncCommands(root: ParentNode): void {
  *
  * @example
  * ```ts
- * widenStrayCells([...row.children]) // the unpaired final cell gains `col-12 col-xl-12`
+ * widenStrayCells([...row.children]) // the unpaired final cell gains `col-12 col-lg-12`
  * ```
  */
 export function widenStrayCells(cells: readonly Element[]): void {
 	for (const cell of cells) {
 		if (cell.querySelector('[class*="display-"]') !== null)
-			cell.classList.add('col-12', 'col-xl-12')
+			cell.classList.add('col-12', 'col-lg-12')
 	}
 	const wide = cells.map(
-		(cell) => cell.classList.contains('col-12') || cell.classList.contains('col-xl-12'),
+		(cell) => cell.classList.contains('col-12') || cell.classList.contains('col-lg-12'),
 	)
 	for (const [index, cell] of cells.entries()) {
 		if (wide[index] === true || wide[index + 1] === false) continue
-		if ((index - wide.lastIndexOf(true, index)) % 2 === 1) cell.classList.add('col-12', 'col-xl-12')
+		if ((index - wide.lastIndexOf(true, index)) % 2 === 1) cell.classList.add('col-12', 'col-lg-12')
 	}
 }
 

@@ -468,6 +468,30 @@ describe('sortable composables', () => {
 		}).toEqual({ wide: true, tall: true, fits: true, wraps: true, inside: true })
 	})
 
+	it('leaves the words of an empty host the padding of an item, draws the frame inside its box, and counts a host of hidden items as empty', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			`<ul class="list-group" data-vn-drag="orders" ${HINT}="Drop an order here"></ul><ul class="list-unstyled" data-vn-drag="cards" ${HINT}="Drop a card here"></ul><ul class="list-unstyled" data-vn-drag="cards" ${HINT}="Drop a card here"><li hidden>Navigation labels</li></ul><ul class="list-unstyled" data-vn-drag="cards" ${HINT}="Drop a card here"><li hidden>Navigation labels</li><li>Keyboard flow</li></ul>`,
+		)
+		teardown.add(() => fixture.remove())
+		expect(
+			Array.from(fixture.children, (host) => [
+				readStyle(host, 'content', '::before'),
+				readStyle(host, 'padding', '::before'),
+				readStyle(host, 'outline-style'),
+				readStyle(host, 'outline-offset'),
+			]),
+		).toEqual([
+			['"Drop an order here"', '8px 16px', 'dashed', '-2px'],
+			['"Drop a card here"', '16px', 'dashed', '-2px'],
+			['"Drop a card here"', '16px', 'dashed', '-2px'],
+			['none', '0px', 'none', '0px'],
+		])
+	})
+
 	it('lets a Listbox frame beside a hinted Drag host construct and never toggles the host hidden', () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)

@@ -153,7 +153,7 @@ describe('section census', () => {
 								: / min-w-0$/u,
 							'',
 						) !==
-						(figure.parentElement?.matches('.row > .col.d-flex, .row > .col-xl-12.d-flex') === true
+						(figure.parentElement?.matches('.row > .col.d-flex, .row > .col-lg-12.d-flex') === true
 							? 'card flex-fill mb-0'
 							: 'card mb-0'),
 				),

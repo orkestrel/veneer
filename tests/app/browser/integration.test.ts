@@ -1014,7 +1014,7 @@ describe('showcase matrix', () => {
 						.map(({ element, ratio }) => describeSubject(element, ratio)),
 				).toEqual([])
 				placed.add(screen.state)
-				// A reference screen is captured as its section, as every reference state is: from 992
+				// A reference screen is captured as its section, as every reference state is: from 1200
 				// the viewport-high rail grows the document with the capture pane, so no pane settles.
 				await placeShowcaseCapture(
 					PORTFOLIO,
@@ -1121,14 +1121,14 @@ describe('showcase matrix', () => {
 			expect(readShellSheets()).toEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
 			expect([...sticky.style]).toEqual([])
 			expect(readRootToken('--workbench-header')).toBe('')
-			// From lg the rail sticks under the banner and stops at the viewport's bottom, so its height is
-			// the viewport less the root's sticky size; below lg it is the full-height drawer.
+			// From xl the rail sticks under the banner and stops at the viewport's bottom, so its height is
+			// the viewport less the root's sticky size; below xl it is the full-height drawer.
 			const banner = Number.parseFloat(readRootToken(TOKEN_NAMES.veneer.sticky.size))
 			expect(banner).toBeGreaterThan(0)
 			expect(readStyle(sticky, 'height')).toBe(
-				`${OWN.width >= 992 ? innerHeight - banner : innerHeight}px`,
+				`${OWN.width >= 1200 ? innerHeight - banner : innerHeight}px`,
 			)
-			expect(readStyle(sticky, 'position')).toBe(OWN.width >= 992 ? 'sticky' : 'fixed')
+			expect(readStyle(sticky, 'position')).toBe(OWN.width >= 1200 ? 'sticky' : 'fixed')
 			// Splitter projects its size on every host it runs: the Splitter specimens, the Environments
 			// split-pane specimen the Reference scope's plugin boots, and the Files panes from 768 px.
 			// Under that width the Files panes stack, carry no marker, and so run no engine.
@@ -2846,7 +2846,7 @@ describe('showcase journeys', () => {
 			const summary = requireValue(document.querySelector('button[aria-controls="contents-panel"]'))
 			expect(isRendered(summary)).toBe(OWN.width === 390)
 			await openContents()
-			JOURNAL.record('open', 'Contents', OWN.width < 992 ? 'expanded' : 'Reference rail visible')
+			JOURNAL.record('open', 'Contents', OWN.width < 1200 ? 'expanded' : 'Reference rail visible')
 			// The fixed drawer paints outside its zero-height region wrapper at narrow widths.
 			const panel = requireValue(document.getElementById('contents-panel'))
 			expect(isRendered(panel)).toBe(true)

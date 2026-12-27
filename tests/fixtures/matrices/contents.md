@@ -14,7 +14,7 @@ What the Contents panel of the showcase shows, and where focus stands, after eac
 | column   | part      | from                                                                                                                                                                                                           |
 | -------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | width    | condition | phone, 412 px wide, or rail, 1280 px wide                                                                                                                                                                      |
-| panel    | condition | closed or open, the drawer before the event, or standing, the sidebar from `lg`                                                                                                                                |
+| panel    | condition | closed or open, the drawer before the event, or standing, the sidebar from `xl`                                                                                                                                |
 | event    | condition | what a person does: a control of the panel, a key, an address that arrives, a change of width, or an act on the search field                                                                                   |
 | query    | condition | empty, matched, or matchless, the text in the search field before the event                                                                                                                                    |
 | mode     | condition | light or dark, the color mode                                                                                                                                                                                  |
@@ -58,8 +58,8 @@ What the Contents panel of the showcase shows, and where focus stands, after eac
 | contents-9  | rail  | standing       | choose \| arrive                                       | yes     | standing | heading | inside  | hidden   | The sidebar stays, and the heading of the destination takes focus.                           | holds |       |
 | contents-10 | rail  | standing       | narrow                                                 | yes     | closed   | heading | inside  | hidden   | The same panel becomes a closed drawer, and focus stays where it was.                        | holds |       |
 | contents-11 | rail  | standing       | open \| close-button \| escape \| backdrop \| widen    | no      | standing | heading | inside  | hidden   | A sidebar never opens or closes, so it shows no button for it and answers no Escape.         | holds |       |
-| contents-12 | phone | standing       |                                                        | no      |          |         |         |          | Below `lg` the panel is a drawer, so no phone holds a standing panel.                        | out   |       |
-| contents-13 | rail  | closed \| open |                                                        | no      |          |         |         |          | From `lg` the panel always stands, so it is never closed or open.                            | out   |       |
+| contents-12 | phone | standing       |                                                        | no      |          |         |         |          | Below `xl` the panel is a drawer, so no phone holds a standing panel.                        | out   |       |
+| contents-13 | rail  | closed \| open |                                                        | no      |          |         |         |          | From `xl` the panel always stands, so it is never closed or open.                            | out   |       |
 
 ## Search
 

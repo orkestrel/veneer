@@ -1152,7 +1152,7 @@ describe('widenStrayCells', () => {
 				['a', 'b', 'c', 'd', 'e'].map(
 					(id) =>
 						root.querySelector(`#${id}`)?.classList.contains('col-12') === true &&
-						root.querySelector(`#${id}`)?.classList.contains('col-xl-12') === true,
+						root.querySelector(`#${id}`)?.classList.contains('col-lg-12') === true,
 				),
 			).toStrictEqual([false, false, true, true, true])
 		} finally {
@@ -1164,7 +1164,7 @@ describe('widenStrayCells', () => {
 		const root = render('<div class="row"><div id="a"></div><div id="b"></div></div>')
 		try {
 			widenStrayCells([...requireValue(root.querySelector('.row')).children])
-			expect(root.querySelectorAll('.col-12, .col-xl-12')).toHaveLength(0)
+			expect(root.querySelectorAll('.col-12, .col-lg-12')).toHaveLength(0)
 		} finally {
 			root.remove()
 		}
@@ -2207,6 +2207,7 @@ describe('findStrayClass', () => {
 			'bi-arrow-right',
 			'bi-arrow-up',
 			'bi-arrows-fullscreen',
+			'bi-arrows-move',
 			'bi-bell',
 			'bi-box-arrow-in-right',
 			'bi-box-seam',
@@ -2243,6 +2244,7 @@ describe('findStrayClass', () => {
 			'bi-three-dots',
 			'bi-trash',
 			'bi-x-lg',
+			'bi-zoom-out',
 			'hide',
 			'language-ts',
 			'modal-open',
