@@ -108,6 +108,52 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		]),
 	}),
 	Object.freeze({
+		name: 'editor',
+		subjects: Object.freeze(['src/browser/VeneerEditor.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'readsTheRegion',
+			'keepsTheComposition',
+			'keepsTheReset',
+			'keepsThePrevented',
+			'keepsItsOwnWrite',
+			'writesOnDestroy',
+		]),
+		states: 380,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'readsTheRegion',
+				from: '	sync()\n	state.missedAt',
+				to: '	state.missedAt',
+			}),
+			Object.freeze({
+				target: 'keepsTheComposition',
+				from: '	if (state.composing) return\n	state.waiting = false\n',
+				to: '	state.waiting = false\n',
+			}),
+			Object.freeze({
+				target: 'keepsTheReset',
+				from: "	if (state.waiting || state.reset !== 'none') return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'keepsThePrevented',
+				from: "	if (state.reset === 'taken') draw()\n",
+				to: '	draw()\n',
+			}),
+			Object.freeze({
+				target: 'keepsItsOwnWrite',
+				from: '	if (state.control === state.region) return\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'writesOnDestroy',
+				from: '	sync()\n	state.leftAt',
+				to: '	state.leftAt',
+			}),
+		]),
+	}),
+	Object.freeze({
 		name: 'fullscreen',
 		subjects: Object.freeze(['src/browser/VeneerFullscreen.ts']),
 		deadlock: false,

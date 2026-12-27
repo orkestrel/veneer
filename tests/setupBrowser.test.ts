@@ -43,6 +43,7 @@ import {
 	createVeneer,
 	createVeneerWizard,
 	createVeneerPlayer,
+	VENEER_EDITOR_EVENTS,
 } from '@src/browser'
 import {
 	BROWSER_PROOFS,
@@ -253,8 +254,25 @@ import {
 	readTopOffset,
 	readTreeLines,
 	driveFormat,
+	DRAFT_LINES,
+	EDITOR_PROMPT,
+	EDIT_ADDRESSES,
+	EDIT_MODES,
+	LAW_NODES,
+	LAW_PARENTS,
+	buildDraft,
+	buildLaw,
+	computeDraw,
+	driveDraft,
+	driveEdit,
+	driveRange,
+	parseDraft,
 	readFormat,
+	readHolds,
+	readLaw,
 	readMarks,
+	renderEditor,
+	resolveEditContext,
 	selectText,
 	readTrend,
 	readWrapReading,
@@ -7742,5 +7760,139 @@ describe('editing helpers', () => {
 		} finally {
 			root.remove()
 		}
+	})
+
+	it('builds a node of the law in each parent, and names each result of a law by what stands around its word', () => {
+		expect([
+			buildLaw('heading', 'paragraph').innerHTML,
+			buildLaw('same', 'mark').innerHTML,
+			buildLaw('same', 'link').querySelectorAll('a[href] > a[href]').length,
+		]).toStrictEqual([
+			'<p>Tug <h3>Seal</h3> out</p>',
+			'<p><strong>Tug <strong>Seal</strong> out</strong></p>',
+			1,
+		])
+		expect(() => buildLaw('paragraph', 'aside')).toThrow('Value is required')
+		expect(() => buildLaw('aside', 'paragraph')).toThrow('Value is required')
+		for (const [node, parent, markup, becomes] of [
+			['heading', 'paragraph', '<p>Tug <h3>Seal</h3> out</p>', 'keep'],
+			['heading', 'paragraph', '<p>Tug</p><h3>Seal</h3><p>out</p>', 'lift'],
+			['heading', 'paragraph', '<p>Tug Seal out</p>', 'unwrap'],
+			['heading', 'paragraph', '<p>Tug</p><p>Seal</p><p>out</p>', 'wrap'],
+			['heading', 'paragraph', '<p>Tug out</p>', 'drop'],
+			['synonym', 'paragraph', '<p>Tug <em>Seal</em> out</p>', 'rename'],
+			['same', 'mark', '<p><strong>Tug Seal out</strong></p>', 'unwrap'],
+		] as const) {
+			const root = parseDraft('')
+			// A parser moves a block out of a paragraph, so a document builds the case that keeps one there.
+			root.append(...(becomes === 'keep' ? buildLaw(node, parent) : parseDraft(markup)).childNodes)
+			expect(readLaw(root, node, parent)).toBe(becomes)
+		}
+		expect(Object.keys(LAW_NODES)).toContain('same')
+		expect(Object.keys(LAW_PARENTS)).toContain('region')
+	})
+
+	it('returns the block of each context of a list, a code, and a link command', () => {
+		expect([
+			resolveEditContext('ordered', 'same').join(''),
+			resolveEditContext('ordered', 'other').join(''),
+			resolveEditContext('list', 'part').join(''),
+			resolveEditContext('code', 'same').join(''),
+			resolveEditContext('link', 'coded').join(''),
+			resolveEditContext('unlink', 'same').join(''),
+			resolveEditContext('link', 'heading').join(''),
+		]).toStrictEqual([
+			'<ol><li></li></ol>',
+			'<ul><li></li></ul>',
+			'<ul><li></li></ul>',
+			'<p><code></code></p>',
+			'<p><code></code></p>',
+			'<p><a href="https://example.org/"></a></p>',
+			'<h4></h4>',
+		])
+		expect(() => resolveEditContext('link', 'aside')).toThrow('Value is required')
+	})
+
+	it('draws the same document from the same seed, below its limit and of every block', () => {
+		const draws = [...Array(400).keys()].map((seed) => computeDraw(seed, 8))
+		expect(new Set(draws).size).toBe(8)
+		expect(Math.max(...draws)).toBe(7)
+		expect(buildDraft(4)).toBe(buildDraft(4))
+		const text = [...Array(80).keys()].map(buildDraft).join('')
+		for (const part of ['<p>', '<h2>', '<ul>', '<ol>', '<blockquote>', '<pre>', ...DRAFT_LINES])
+			expect(text).toContain(part)
+	})
+
+	it('changes a range of a parsed document, and reads what holds a text or an empty region', () => {
+		expect(driveRange('<p>Late <b>load</b></p>', 5, 7, (range) => range.deleteContents())).toBe(
+			'<p>Late <b>ad</b></p>',
+		)
+		expect([
+			readHolds(parseDraft('<p>Late <b>load</b></p>'), 'b'),
+			readHolds(parseDraft('<ul><li><br></li></ul>'), 'ul > li'),
+			readHolds(parseDraft('<p><br></p>'), 'ul > li'),
+		]).toStrictEqual(['.....####', '#', '.'])
+	})
+
+	it('renders an editor with its parts, and drives a command, its refusal, and a document whose Undo another writer took', async () => {
+		const { root, editor, region, control, form, press } = renderEditor('<p>Seal</p>')
+		try {
+			expect([region.innerHTML, control.form === form, press('--list').value]).toStrictEqual([
+				'<p>Seal</p>',
+				true,
+				'',
+			])
+			expect(() => press('--aside')).toThrow('Value is required')
+			const subject = { command: 'list', selection: 'two', context: 'plain' }
+			const cases = [
+				await driveEdit(editor.element, subject),
+				await driveEdit(editor.element, { ...subject, context: 'fence' }),
+			]
+			expect(cases).toStrictEqual([
+				{ subject, observed: { does: 'apply', undo: 'exact', button: 'off' } },
+				{
+					subject: { ...subject, context: 'fence' },
+					observed: { does: 'refuse', undo: 'nothing', button: 'rests' },
+				},
+			])
+			const seed = [...Array(40).keys()].find((entry) => driveDraft(editor, entry).ran) ?? 0
+			expect(driveDraft(editor, seed).faults).toStrictEqual([])
+			// Control: a listener that changes the text after the command breaks a promise of the walk.
+			editor.element.addEventListener(VENEER_EDITOR_EVENTS.change, () => region.append('Late'), {
+				once: true,
+			})
+			expect(driveDraft(editor, seed).faults.join()).toContain(' text ')
+		} finally {
+			editor.destroy()
+			root.remove()
+		}
+	})
+
+	it('brings an editor into each mode, and opens the prompt of its Link button', () => {
+		for (const enter of Object.values(EDIT_MODES)) {
+			const { root, editor, region, press } = renderEditor('<p>Seal</p>')
+			try {
+				region.focus()
+				selectText(region, 0, 4)
+				enter(editor)
+				expect(editor.apply('--bold', press('--bold'))).toBe(enter === EDIT_MODES['open'])
+			} finally {
+				editor.destroy()
+				root.remove()
+			}
+		}
+		const prompt = parseDraft(EDITOR_PROMPT)
+		const names = [...prompt.querySelectorAll('[data-vn-popover]')].map((part) =>
+			part.getAttribute('data-vn-popover'),
+		)
+		expect(names).toStrictEqual(['edit-prompt', 'edit-prompt'])
+		expect(Object.keys(EDIT_ADDRESSES)).toStrictEqual([
+			'web',
+			'mail',
+			'place',
+			'script',
+			'blank',
+			'absent',
+		])
 	})
 })

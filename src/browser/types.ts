@@ -5269,7 +5269,7 @@ export interface VeneerEditorFacts {
 	readonly code: Element | undefined
 	/** Holds the link around the whole selection; absent where none holds it all. */
 	readonly link: Element | undefined
-	/** Reports whether the selection takes no text. */
+	/** Reports whether the selection takes no text, or spaces alone. */
 	readonly caret: boolean
 	/** Reports whether a fence holds a touched line. */
 	readonly fenced: boolean

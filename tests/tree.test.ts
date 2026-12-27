@@ -3077,6 +3077,82 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(dropMatrixRow(tabs, 'overflow-17'), picks, 'menu')).toHaveLength(1)
 	})
 
+	it('proves editor.md lists, marks, addresses, modes, the markup law, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'editor')
+		const selections = ['caret', 'word', 'block', 'triple', 'two', 'empty']
+		const blocks = [
+			'paragraph',
+			'heading',
+			'list',
+			'quote',
+			'fence',
+			'wrapper',
+			'table',
+			'refused',
+			'picture',
+		]
+		const marks = ['mark', 'code', 'link']
+		const grids = [
+			[
+				'Lists',
+				['does', 'undo', 'button'],
+				'editor-19',
+				36,
+				{
+					command: ['list', 'ordered'],
+					selection: selections,
+					context: ['plain', 'heading', 'same', 'other', 'quote', 'loaded', 'fence'],
+				},
+			],
+			[
+				'Address',
+				['links'],
+				'editor-35',
+				3,
+				{
+					address: ['web', 'mail', 'place', 'script', 'blank', 'absent'],
+				},
+			],
+			[
+				'Modes',
+				['runs', 'shows'],
+				'editor-37',
+				6,
+				{
+					mode: ['open', 'locked', 'readonly', 'disabled', 'composing', 'prevented'],
+				},
+			],
+			[
+				'Attributes',
+				['stays'],
+				'editor-61',
+				7,
+				{
+					attribute: ['address', 'script', 'style', 'class', 'id', 'handler', 'target', 'title'],
+				},
+			],
+		] as const
+		for (const [section, keys, id, silent, axes] of grids) {
+			const table = filterMatrixRows(matrix, (row) => row.section === section)
+			const subjects = buildMatrixSubjects(axes)
+			for (const key of keys) expect(scanMatrixSilent(table, subjects, key)).toStrictEqual([])
+			expect(
+				keys.flatMap((key) => scanMatrixSilent(dropMatrixRow(table, id), subjects, key)),
+			).toHaveLength(silent)
+		}
+		const law = filterMatrixRows(matrix, (row) => row.section === 'Law')
+		const cells = [
+			...buildMatrixSubjects({
+				node: [...blocks, ...marks, 'synonym', 'unlisted', 'unsafe', 'text'],
+				parent: ['region', 'paragraph', 'item', 'quote', 'fence', ...marks],
+			}).filter(({ node, parent }) => node !== parent || !['code', 'link'].includes(String(node))),
+			...buildMatrixSubjects({ node: ['same'], parent: marks }),
+		]
+		expect(scanMatrixSilent(law, cells, 'becomes')).toStrictEqual([])
+		expect(scanMatrixIdle(law, cells)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(law, 'editor-53'), cells, 'becomes')).toHaveLength(1)
+	})
+
 	it('proves player.md commands, keys, captions, exclusive starts, small windows, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'player')
 		const commands = filterMatrixRows(matrix, (row) => row.section === 'Commands')
