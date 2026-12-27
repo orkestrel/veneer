@@ -30,7 +30,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 	})
 	#element: HTMLElement
 	#context: ComponentContext<BootstrapCollapseInterface>
-	#options: BootstrapCollapseOptions
+	#options: ReturnType<typeof resolveCollapseOptions>
 	#triggers: readonly Element[]
 	#lifetime = new AbortController()
 	#unbind: () => void

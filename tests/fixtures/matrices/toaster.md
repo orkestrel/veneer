@@ -35,7 +35,7 @@ Which toasts `VeneerToaster` admits, which of them leave on a timer, what holds 
 | match       | condition | shown, waiting, leaving, or absent, the toast that carries the pushed `key`                                                                              |
 | order       | condition | ascending or descending                                                                                                                                  |
 | cause       | condition | timer, dismiss, call, escape, swipe, or clear                                                                                                            |
-| swipe       | condition | whether the `swipe` option is on                                                                                                                         |
+| swipe       | condition | whether the `swipeable` option is on                                                                                                                     |
 | part        | condition | title, body, control, small, or hidden, a part of the toast's markup                                                                                     |
 | silent      | condition | whether the toast carries `data-vn-silent`                                                                                                               |
 | channel     | condition | filled, cleared, or lost                                                                                                                                 |

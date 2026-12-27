@@ -231,6 +231,9 @@ await new GuideCommand({
 			expectTypeOf<Pick<Browser.BootstrapLockInterface, 'hold'>>().toEqualTypeOf<
 				Pick<Browser.BootstrapCollapseInterface, 'hold'>
 			>()
+			expectTypeOf<Pick<Browser.BootstrapToastInterface, 'hold'>>().toEqualTypeOf<
+				Pick<Browser.BootstrapCollapseInterface, 'hold'>
+			>()
 			expectTypeOf<Pick<Browser.VeneerAutocompleteInterface, 'choices'>>().toEqualTypeOf<{
 				readonly choices: Browser.VeneerListboxInterface | undefined
 			}>()
@@ -250,11 +253,13 @@ await new GuideCommand({
 				readonly hold: Browser.VeneerHoldInterface | undefined
 			}>()
 			expectTypeOf<
-				Pick<Browser.VeneerToasterInterface, 'hold' | 'toasts' | 'holds'>
+				Pick<Browser.VeneerToasterInterface, 'hold' | 'room' | 'toasts' | 'holds' | 'swipes'>
 			>().toEqualTypeOf<{
 				readonly hold: Browser.VeneerHoldInterface
+				readonly room: Browser.VeneerHoldInterface
 				readonly toasts: ReadonlyMap<HTMLElement, Browser.BootstrapToastInterface>
 				readonly holds: ReadonlyMap<HTMLElement, Browser.VeneerHoldInterface>
+				readonly swipes: ReadonlyMap<HTMLElement, Browser.BootstrapSwipeInterface>
 			}>()
 			expectTypeOf<Pick<Browser.VeneerCopierInterface, 'alerts' | 'buttons'>>().toEqualTypeOf<{
 				readonly alerts: ReadonlyMap<HTMLOutputElement, Browser.VeneerHoldInterface>

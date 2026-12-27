@@ -131,7 +131,11 @@ export const BOOTSTRAP_COLLAPSE_EVENTS: Readonly<Record<keyof BootstrapCollapseE
 	})
 
 /** Supplies Bootstrap collapse option defaults. */
-export const BOOTSTRAP_COLLAPSE_DEFAULTS = Object.freeze({ toggle: true, searchable: false })
+export const BOOTSTRAP_COLLAPSE_DEFAULTS = Object.freeze({
+	parent: null,
+	toggle: true,
+	searchable: false,
+})
 
 /** Maps dropdown hooks to their wire events. */
 export const BOOTSTRAP_DROPDOWN_EVENTS: Readonly<Record<keyof BootstrapDropdownEventMap, string>> =
@@ -162,8 +166,9 @@ export const BOOTSTRAP_MODAL_EVENTS: Readonly<Record<keyof BootstrapModalEventMa
 /** Supplies Bootstrap modal option defaults. */
 export const BOOTSTRAP_MODAL_DEFAULTS = Object.freeze({
 	backdrop: true,
-	keyboard: true,
 	focus: true,
+	keyboard: true,
+	returnFocus: false,
 })
 
 /** Maps offcanvas hooks to their wire events. */
@@ -182,6 +187,7 @@ export const BOOTSTRAP_OFFCANVAS_DEFAULTS = Object.freeze({
 	backdrop: true,
 	keyboard: true,
 	scroll: false,
+	returnFocus: false,
 })
 
 /** Maps scrollspy hooks to their wire events. */
@@ -193,9 +199,12 @@ export const BOOTSTRAP_SCROLLSPY_EVENTS: Readonly<
 
 /** Supplies Bootstrap scrollspy option defaults. */
 export const BOOTSTRAP_SCROLLSPY_DEFAULTS = Object.freeze({
-	margin: '0px 0px -25%',
+	offset: null,
+	rootMargin: '0px 0px -25%',
+	smoothScroll: false,
+	target: null,
 	threshold: Object.freeze([0.1, 0.5, 1]),
-	smooth: false,
+	edges: false,
 })
 
 /** Maps tab hooks to their wire events. */
@@ -221,6 +230,7 @@ export const BOOTSTRAP_TOAST_DEFAULTS = Object.freeze({
 	animation: true,
 	autohide: true,
 	delay: 5000,
+	overlay: false,
 })
 
 /** Supplies toast stack capacity, ordinary duration, and order defaults. */

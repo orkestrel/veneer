@@ -569,7 +569,8 @@ describe('Toast', () => {
 		const events = createRecorder<readonly [Event]>()
 		const toast = createBootstrapToast(fixture.element, {
 			animation: false,
-			dismiss: { automatic: true, delay: 30 },
+			autohide: true,
+			delay: 30,
 			on: {
 				show: events.handler,
 				shown: events.handler,
@@ -655,10 +656,10 @@ describe('Toast', () => {
 			fixture.element.remove()
 		}
 	})
-	it('keeps explicit automatic false over markup true and observes bounded no-hide and no-write windows', async () => {
+	it('keeps a typed autohide of false over markup true and observes bounded no-hide and no-write windows', async () => {
 		const fixture = buildToast({ fade: true }, true)
 		document.body.append(fixture.element)
-		const toast = createBootstrapToast(fixture.element, { dismiss: { automatic: false } })
+		const toast = createBootstrapToast(fixture.element, { autohide: false })
 		try {
 			await runSteps(
 				{
@@ -673,7 +674,7 @@ describe('Toast', () => {
 			expect(toast.phase).toBe('shown')
 			toast.hide()
 			expect(toast.phase).toBe('hiding')
-			expect(toast.isShown()).toBe(false)
+			expect(toast.isShown()).toBe(true)
 			toast.dispose()
 			await waitForDelay(60)
 			expect(fixture.element.classList.contains('hide')).toBe(false)
@@ -687,7 +688,7 @@ describe('Toast', () => {
 		const fixture = buildToast({ fade: true })
 		document.body.append(fixture.element)
 		const events = createRecorder<readonly [string]>()
-		const toast = createBootstrapToast(fixture.element, { dismiss: { automatic: false } })
+		const toast = createBootstrapToast(fixture.element, { autohide: false })
 		try {
 			toast.show()
 			await waitForCondition('toast shown', () => toast.phase === 'shown')
@@ -714,7 +715,7 @@ describe('Toast', () => {
 		for (const name of ['show', 'shown', 'hide', 'hidden'])
 			fixture.element.addEventListener(`${name}.bs.toast`, () => events.handler(name))
 		const observer = new MutationObserver(() => classes.handler(fixture.element.className))
-		const toast = createBootstrapToast(fixture.element, { dismiss: { automatic: false } })
+		const toast = createBootstrapToast(fixture.element, { autohide: false })
 		try {
 			toast.show()
 			await waitForDelay(60)
@@ -739,7 +740,8 @@ describe('Toast', () => {
 		for (const name of ['shown', 'hide'])
 			fixture.element.addEventListener(`${name}.bs.toast`, () => events.handler(name))
 		const toast = createBootstrapToast(fixture.element, {
-			dismiss: { automatic: true, delay: 200 },
+			autohide: true,
+			delay: 200,
 		})
 		try {
 			toast.show()
@@ -765,7 +767,8 @@ describe('Toast', () => {
 			document.body.append(fixture.element)
 			const events = createRecorder<readonly [string]>()
 			const toast = createBootstrapToast(fixture.element, {
-				dismiss: { automatic: true, delay: 40 },
+				autohide: true,
+				delay: 40,
 			})
 			try {
 				toast.show()
@@ -829,9 +832,10 @@ describe('Toast', () => {
 		document.body.append(root)
 		const hosts = root.querySelectorAll<HTMLElement>('.toast')
 		const opted = createBootstrapToast(requireValue(hosts[0]), {
-			dismiss: { automatic: false, overlay: true },
+			autohide: false,
+			overlay: true,
 		})
-		const ordinary = createBootstrapToast(requireValue(hosts[1]), { dismiss: { automatic: false } })
+		const ordinary = createBootstrapToast(requireValue(hosts[1]), { autohide: false })
 		try {
 			for (const name of ['show.bs.modal', 'show.bs.offcanvas']) {
 				await oracle.call(expected, 'show')
@@ -849,7 +853,7 @@ describe('Toast', () => {
 						readings: [
 							{
 								path: '$',
-								property: 'visible',
+								property: 'shown',
 								value: String(expected.classList.contains('show')),
 							},
 						],
@@ -858,7 +862,7 @@ describe('Toast', () => {
 				const engine = [
 					{
 						label: 'toast:overlay-dismiss',
-						readings: [{ path: '$', property: 'visible', value: String(opted.isShown()) }],
+						readings: [{ path: '$', property: 'shown', value: String(opted.isShown()) }],
 					},
 				]
 				const rows = ledger.rows.filter((row) => row.scenario === 'toast:overlay-dismiss')
@@ -938,6 +942,104 @@ describe('Toast', () => {
 			expect(document.activeElement).toBe(main)
 			main.blur()
 			expect(main.hasAttribute('tabindex')).toBe(false)
+		} finally {
+			toast.dispose()
+			root.remove()
+		}
+	})
+
+	it('restores the main landmark through its hold and keeps the hold after teardown', async () => {
+		const root = render(
+			'<main><button type="button">Origin</button><div class="toast" data-bs-animation="false" data-bs-autohide="false"><button type="button">Close</button></div></main>',
+		)
+		const main = requireValue(root.querySelector('main'))
+		const origin = requireValue(root.querySelector('button'))
+		const toast = createBootstrapToast(requireValue(root.querySelector<HTMLElement>('.toast')))
+		const { hold } = toast
+		try {
+			toast.show()
+			origin.focus()
+			await pressKeys('{Tab}')
+			origin.remove()
+			toast.hide()
+			expect([document.activeElement, main.getAttribute('tabindex')]).toStrictEqual([main, '-1'])
+			hold.release()
+			expect(main.hasAttribute('tabindex')).toBe(false)
+			toast.dispose()
+			expect(toast.hold).toBe(hold)
+		} finally {
+			toast.dispose()
+			root.remove()
+		}
+	})
+
+	it('reports isShown as Bootstrap does before a show, through a hide, and after it', async () => {
+		const fixture = buildToast({ fade: true })
+		const oracle = await createOracle({ plugin: 'Toast', markup: fixture.markup })
+		document.body.append(fixture.element)
+		const expected = requireValue(oracle.root.querySelector('.toast'))
+		const toast = createBootstrapToast(fixture.element)
+		const bootstrap: unknown[] = []
+		const engine: unknown[] = []
+		try {
+			bootstrap.push(oracle.call(expected, 'isShown'))
+			engine.push(toast.isShown())
+			for (const method of ['show', 'hide'] as const) {
+				oracle.call(expected, method)
+				toast[method]()
+				bootstrap.push(oracle.call(expected, 'isShown'))
+				engine.push(toast.isShown())
+				expect(toast.phase).toBe(method === 'show' ? 'showing' : 'hiding')
+				await waitForCondition(
+					'both transitions end',
+					() =>
+						!expected.classList.contains('showing') &&
+						!fixture.element.classList.contains('showing'),
+				)
+				bootstrap.push(oracle.call(expected, 'isShown'))
+				engine.push(toast.isShown())
+			}
+			expect(bootstrap).toStrictEqual([false, true, true, true, false])
+			expect(engine).toStrictEqual(bootstrap)
+		} finally {
+			toast.dispose()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+
+	it.each([
+		{ source: 'data-bs-overlay', attributes: 'data-bs-overlay="true"', options: {}, shown: false },
+		{
+			source: 'data-bs-config',
+			attributes: `data-bs-config='{"overlay":true}'`,
+			options: {},
+			shown: false,
+		},
+		{
+			source: 'data-bs-overlay over data-bs-config',
+			attributes: `data-bs-overlay="false" data-bs-config='{"overlay":true}'`,
+			options: {},
+			shown: true,
+		},
+		{
+			source: 'the typed option over the markup',
+			attributes: 'data-bs-overlay="true"',
+			options: { overlay: false },
+			shown: true,
+		},
+	])('reads overlay from $source', ({ attributes, options, shown }) => {
+		const root = render(
+			`<div class="toast" data-bs-animation="false" data-bs-autohide="false" ${attributes}></div>`,
+		)
+		const toast = createBootstrapToast(
+			requireValue(root.querySelector<HTMLElement>('.toast')),
+			options,
+		)
+		try {
+			toast.show()
+			document.dispatchEvent(new Event('show.bs.modal'))
+			expect(toast.isShown()).toBe(shown)
 		} finally {
 			toast.dispose()
 			root.remove()

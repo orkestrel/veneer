@@ -266,6 +266,7 @@ export function buildPlugin<T extends ComponentContract>(
 ): PluginInterface<T> {
 	const { create, defer, boot, dismiss } = input
 	const bootSelector = boot?.selector
+	const bootHosts = boot?.hosts
 	const bootExecute = boot?.execute
 	const dismissEvents = dismiss?.events
 	const dismissExecute = dismiss?.execute
@@ -304,9 +305,10 @@ export function buildPlugin<T extends ComponentContract>(
 					boot: Object.freeze({
 						selector: bootSelector,
 						execute: (interaction: VeneerInteraction) => {
-							const { trigger } = interaction
-							if (isHTMLElement(trigger))
-								adoptHosts(plugin, [trigger], interaction, bootExecute, defer)
+							const { trigger, signal } = interaction
+							if (signal?.aborted) return
+							const hosts = bootHosts ? bootHosts(trigger) : [trigger]
+							adoptHosts(plugin, hosts.filter(isHTMLElement), interaction, bootExecute, defer)
 						},
 					}),
 				}
@@ -724,65 +726,66 @@ export function escapeSelector(selector: string): string {
 }
 
 /**
- * Resolves a Bootstrap selector input to an HTML element in its document.
+ * Resolves a Bootstrap selector input to an element in its document.
  * @param value - Selector or element.
  * @param root - Document to query. Default: document.
- * @returns The matching HTML element, or undefined for absent and invalid selectors.
+ * @returns The matching element, or undefined for absent and invalid selectors.
  * @example
  * resolveElement('body')
  */
-export function resolveElement(value: unknown, root: Document = document): HTMLElement | undefined {
-	if (isHTMLElement(value)) return value
-	if (!isString(value) || value.length === 0) return undefined
-	try {
-		const element = root.querySelector(escapeSelector(value))
-		return isHTMLElement(element) ? element : undefined
-	} catch {
-		return undefined
-	}
+export function resolveElement(value: unknown, root: Document = document): Element | undefined {
+	if (isRealmElement(value)) return value
+	if (!isString(value)) return undefined
+	const match = attempt(() => root.querySelector(escapeSelector(value)))
+	return match.success ? (match.value ?? undefined) : undefined
 }
 
 /**
- * Projects Bootstrap carousel keys into grouped typed options.
+ * Resolves carousel options over the markup record and Bootstrap's defaults.
  * @param input - Untrusted Bootstrap record.
- * @param options - Explicit typed leaves overriding markup.
- * @returns Carousel options with defaults and preserved hooks.
+ * @param options - Explicit typed options overriding markup.
+ * @returns The options with every default filled, the interval in milliseconds, and the hooks preserved.
  * @example
  * resolveCarouselOptions({ ride: 'carousel' })
  */
 export function resolveCarouselOptions(
 	input: unknown,
 	options: BootstrapCarouselOptions = {},
-): BootstrapCarouselOptions {
+): BootstrapCarouselOptions &
+	Required<Omit<BootstrapCarouselOptions, 'on'>> & { readonly interval: number } {
 	const record = isInputRecord(input) ? input : {}
 	const defaults = BOOTSTRAP_CAROUSEL_DEFAULTS
-	const ride = isString(record.ride) || isBoolean(record.ride) ? record.ride : false
+	const interval = options.interval ?? record.interval
+	const { pause, ride } = record
 	return {
 		...options,
+		interval: interval === false ? 0 : resolveScalar(interval, defaults.interval),
 		keyboard: options.keyboard ?? resolveScalar(record.keyboard, defaults.keyboard),
+		pause:
+			options.pause ??
+			(isBoolean(pause)
+				? pause
+				: isString(pause) && pause !== defaults.pause
+					? false
+					: defaults.pause),
+		ride:
+			options.ride ??
+			(ride === 'carousel'
+				? ride
+				: isString(ride)
+					? ride !== ''
+					: resolveScalar(ride, defaults.ride)),
 		touch: options.touch ?? resolveScalar(record.touch, defaults.touch),
 		wrap: options.wrap ?? resolveScalar(record.wrap, defaults.wrap),
-		autoplay: {
-			interval:
-				options.autoplay?.interval ??
-				(isBoolean(record.interval)
-					? Number(record.interval)
-					: resolveScalar(record.interval, defaults.interval)),
-			ride: options.autoplay?.ride ?? (ride === 'carousel' ? 'load' : ride ? 'interaction' : false),
-			hover:
-				options.autoplay?.hover ??
-				(isString(record.pause) || isBoolean(record.pause) ? record.pause : defaults.pause) ===
-					'hover',
-		},
 	}
 }
 
 /**
- * Projects Bootstrap collapse keys into typed options.
+ * Resolves collapse options over the markup record and Bootstrap's defaults.
  * @param input - Untrusted Bootstrap record.
- * @param options - Explicit typed leaves overriding markup.
+ * @param options - Explicit typed options overriding markup.
  * @param root - Document for parent resolution. Default: document.
- * @returns Collapse options with the resolved parent when present.
+ * @returns The options with every default filled, the parent as an element or null, and the hooks preserved.
  * @example
  * resolveCollapseOptions({ toggle: false })
  */
@@ -790,27 +793,26 @@ export function resolveCollapseOptions(
 	input: unknown,
 	options: BootstrapCollapseOptions = {},
 	root: Document = document,
-): BootstrapCollapseOptions {
+): BootstrapCollapseOptions &
+	Required<Omit<BootstrapCollapseOptions, 'on'>> & { readonly parent: Element | null } {
 	const record = isInputRecord(input) ? input : {}
-	const parent = options.parent ?? resolveElement(record.parent, root)
+	const defaults = BOOTSTRAP_COLLAPSE_DEFAULTS
+	const parent = options.parent === undefined ? record.parent : options.parent
 	return {
 		...options,
+		parent: resolveElement(parent, root) ?? defaults.parent,
 		toggle:
-			options.toggle ??
-			Boolean(record.toggle === undefined ? BOOTSTRAP_COLLAPSE_DEFAULTS.toggle : record.toggle),
-		searchable:
-			options.searchable ??
-			resolveScalar(record.searchable, BOOTSTRAP_COLLAPSE_DEFAULTS.searchable),
-		...(parent ? { parent } : {}),
+			options.toggle ?? Boolean(record.toggle === undefined ? defaults.toggle : record.toggle),
+		searchable: options.searchable ?? resolveScalar(record.searchable, defaults.searchable),
 	}
 }
 
 /**
- * Projects Bootstrap modal keys into grouped typed options.
+ * Resolves each modal option from its default, the markup record, and the typed options, the last winning.
  * @param input - Untrusted Bootstrap record.
  * @param options - Explicit typed leaves overriding markup.
  * @param root - Document containing fallback focus targets.
- * @returns Modal options with default dismissal and focus behavior.
+ * @returns Modal options with every leaf present.
  * @example
  * resolveModalOptions({ backdrop: 'static' })
  */
@@ -821,29 +823,30 @@ export function resolveModalOptions(
 ): BootstrapModalOptions {
 	const record = isInputRecord(input) ? input : {}
 	const defaults = BOOTSTRAP_MODAL_DEFAULTS
+	const backdrop: unknown = options.backdrop ?? record.backdrop
 	return {
 		...options,
-		focus: options.focus ?? resolveScalar(record.focus, defaults.focus),
-		returnFocus: options.returnFocus ?? resolveFocusReturn(record.returnFocus, root),
-		dismiss: {
-			backdrop:
-				options.dismiss?.backdrop ??
-				(record.backdrop === 'static'
-					? 'static'
-					: isString(record.backdrop)
-						? Boolean(record.backdrop)
-						: resolveScalar(record.backdrop, true)),
-			escape: options.dismiss?.escape ?? resolveScalar(record.keyboard, defaults.keyboard),
-		},
+		backdrop:
+			backdrop === 'static'
+				? 'static'
+				: isString(backdrop)
+					? backdrop !== ''
+					: resolveScalar(backdrop, defaults.backdrop),
+		focus: resolveScalar(options.focus ?? record.focus, defaults.focus),
+		keyboard: resolveScalar(options.keyboard ?? record.keyboard, defaults.keyboard),
+		returnFocus: resolveFocusReturn(
+			options.returnFocus ?? record.returnFocus ?? defaults.returnFocus,
+			root,
+		),
 	}
 }
 
 /**
- * Projects Bootstrap offcanvas keys into grouped typed options.
+ * Resolves each offcanvas option from its default, the markup record, and the typed options, the last winning.
  * @param input - Untrusted Bootstrap record.
  * @param options - Explicit typed leaves overriding markup.
  * @param root - Document containing fallback focus targets.
- * @returns Offcanvas options with default scrolling and dismissal behavior.
+ * @returns Offcanvas options with every leaf present.
  * @example
  * resolveOffcanvasOptions({ scroll: true })
  */
@@ -854,28 +857,29 @@ export function resolveOffcanvasOptions(
 ): BootstrapOffcanvasOptions {
 	const record = isInputRecord(input) ? input : {}
 	const defaults = BOOTSTRAP_OFFCANVAS_DEFAULTS
+	const backdrop: unknown = options.backdrop ?? record.backdrop
 	return {
 		...options,
-		scroll: options.scroll ?? resolveScalar(record.scroll, defaults.scroll),
-		returnFocus: options.returnFocus ?? resolveFocusReturn(record.returnFocus, root),
-		dismiss: {
-			backdrop:
-				options.dismiss?.backdrop ??
-				(record.backdrop === 'static'
-					? 'static'
-					: isString(record.backdrop)
-						? Boolean(record.backdrop)
-						: resolveScalar(record.backdrop, true)),
-			escape: options.dismiss?.escape ?? resolveScalar(record.keyboard, defaults.keyboard),
-		},
+		backdrop:
+			backdrop === 'static'
+				? 'static'
+				: isString(backdrop)
+					? backdrop !== ''
+					: resolveScalar(backdrop, defaults.backdrop),
+		keyboard: resolveScalar(options.keyboard ?? record.keyboard, defaults.keyboard),
+		scroll: resolveScalar(options.scroll ?? record.scroll, defaults.scroll),
+		returnFocus: resolveFocusReturn(
+			options.returnFocus ?? record.returnFocus ?? defaults.returnFocus,
+			root,
+		),
 	}
 }
 
 /**
- * Projects Bootstrap toast keys into grouped typed options.
+ * Resolves each toast option from its default, the markup record, and the typed options, the last winning.
  * @param input - Untrusted Bootstrap record.
  * @param options - Explicit typed leaves overriding markup.
- * @returns Toast options with default animation and automatic dismissal.
+ * @returns Toast options with every leaf present.
  * @example
  * resolveToastOptions({ autohide: false })
  */
@@ -887,12 +891,10 @@ export function resolveToastOptions(
 	const defaults = BOOTSTRAP_TOAST_DEFAULTS
 	return {
 		...options,
-		animation: options.animation ?? resolveScalar(record.animation, defaults.animation),
-		dismiss: {
-			automatic: options.dismiss?.automatic ?? resolveScalar(record.autohide, defaults.autohide),
-			delay: options.dismiss?.delay ?? resolveScalar(record.delay, defaults.delay),
-			overlay: options.dismiss?.overlay ?? false,
-		},
+		animation: resolveScalar(options.animation ?? record.animation, defaults.animation),
+		autohide: resolveScalar(options.autohide ?? record.autohide, defaults.autohide),
+		delay: resolveScalar(options.delay ?? record.delay, defaults.delay),
+		overlay: resolveScalar(options.overlay ?? record.overlay, defaults.overlay),
 	}
 }
 
@@ -1041,11 +1043,11 @@ export function resolveDropdownOptions(
 }
 
 /**
- * Projects Bootstrap scrollspy keys into grouped typed options.
+ * Resolves scrollspy options over the markup record and Bootstrap's defaults.
  * @param input - Untrusted Bootstrap record.
- * @param options - Explicit typed leaves overriding markup.
+ * @param options - Explicit typed options overriding markup.
  * @param root - Document for navigation resolution. Default: document.
- * @returns Scrollspy options with observer defaults.
+ * @returns The options with every default filled, the target as an element, a truthy offset merged into the root margin, the threshold as a list, and the hooks preserved.
  * @example
  * resolveScrollspyOptions({ smoothScroll: true })
  */
@@ -1053,31 +1055,34 @@ export function resolveScrollspyOptions(
 	input: unknown,
 	options: BootstrapScrollspyOptions = {},
 	root: Document = document,
-): BootstrapScrollspyOptions {
+): BootstrapScrollspyOptions &
+	Required<Omit<BootstrapScrollspyOptions, 'on'>> & {
+		readonly target: Element
+		readonly threshold: readonly number[]
+	} {
 	const record = isInputRecord(input) ? input : {}
 	const defaults = BOOTSTRAP_SCROLLSPY_DEFAULTS
-	const threshold: readonly unknown[] = isString(record.threshold)
-		? record.threshold.split(',').map((part) => Number.parseFloat(part))
-		: isArray(record.threshold)
-			? record.threshold
-			: defaults.threshold
-	const offset =
-		options.intersection?.offset ?? (isNumber(record.offset) ? record.offset : undefined)
+	const offset = options.offset === undefined ? record.offset : options.offset
+	const target = options.target === undefined ? record.target : options.target
+	const threshold = options.threshold ?? record.threshold
+	const ratios: unknown = isString(threshold)
+		? threshold.split(',').map((part) => Number.parseFloat(part))
+		: threshold
 	return {
 		...options,
-		target: options.target ?? resolveElement(record.target, root) ?? root.body,
-		scroll: {
-			smooth: options.scroll?.smooth ?? resolveScalar(record.smoothScroll, defaults.smooth),
-		},
-		intersection: {
-			margin: options.intersection?.margin ?? resolveScalar(record.rootMargin, defaults.margin),
-			threshold:
-				options.intersection?.threshold ??
-				(threshold.every((entry): entry is number => isNumber(entry) && Number.isFinite(entry))
-					? threshold
-					: defaults.threshold),
-			...(offset === undefined ? {} : { offset }),
-		},
+		offset: isNumber(offset) ? offset : defaults.offset,
+		rootMargin:
+			isNumber(offset) && offset
+				? `${offset}px 0px -30%`
+				: (options.rootMargin ?? resolveScalar(record.rootMargin, defaults.rootMargin)),
+		smoothScroll: options.smoothScroll ?? resolveScalar(record.smoothScroll, defaults.smoothScroll),
+		target: resolveElement(target, root) ?? root.body,
+		threshold:
+			isArray(ratios) &&
+			ratios.every((ratio): ratio is number => isNumber(ratio) && Number.isFinite(ratio))
+				? ratios
+				: defaults.threshold,
+		edges: options.edges ?? resolveScalar(record.edges, defaults.edges),
 	}
 }
 
@@ -1118,7 +1123,8 @@ export function resolveTipOptions(
 		: isInputRecord(record.delay)
 			? record.delay
 			: {}
-	const boundary = options.position?.boundary ?? resolveElement(record.boundary, root)
+	const boundary =
+		options.position?.boundary ?? [resolveElement(record.boundary, root)].find(isHTMLElement)
 	const config = parsePopper(options.position?.config ?? record.popperConfig)
 	const selector = options.selector ?? (isString(record.selector) ? record.selector : undefined)
 	const title = isNumber(record.title) ? String(record.title) : resolveScalar(record.title, '')
@@ -1145,7 +1151,10 @@ export function resolveTipOptions(
 						(record.role === 'dialog' ? 'dialog' : 'tooltip'),
 				}
 			: {}),
-		container: options.container ?? resolveElement(record.container, root) ?? root.body,
+		container:
+			options.container ??
+			[resolveElement(record.container, root)].find(isHTMLElement) ??
+			root.body,
 		...(selector === undefined ? {} : { selector }),
 		position: {
 			side:
@@ -1346,8 +1355,8 @@ export function collectFocusable(element: HTMLElement): readonly HTMLElement[] {
 		.filter((candidate) => !matchesDisabledElement(candidate))
 }
 
-/** Resolves the opt-in focus policy and its markup fallback selectors.
- * @param input - Boolean or object with an ordered fallback selector list.
+/** Resolves the opt-in focus policy and its fallback targets.
+ * @param input - Boolean, or an object with an ordered list of selectors or elements.
  * @param root - Document containing fallback targets.
  * @returns Disabled policy or resolved fallback targets.
  * @example
@@ -1384,7 +1393,7 @@ export function findOpener(element: HTMLElement, related?: Element): HTMLElement
 /** Returns abandoned focus to an available opener or ordered fallback.
  * @param element - Closed surface whose focus may be returned.
  * @param opener - Previously focused trigger.
- * @param options - Optional fallback targets, tried after the opener.
+ * @param options - Optional fallback elements or selectors, tried after the opener.
  * @example
  * returnFocus(document.body, document.querySelector('button') ?? undefined)
  */
@@ -1396,9 +1405,11 @@ export function returnFocus(
 	const root = element.ownerDocument
 	const focused = root.activeElement
 	if (focused !== null && focused !== root.body && !element.contains(focused)) return
-	for (const target of [opener, ...(options.fallback ?? [])]) {
+	for (const value of [opener, ...(options.fallback ?? [])]) {
+		const target = resolveElement(value, root)
 		if (
-			!target?.isConnected ||
+			!isHTMLElement(target) ||
+			!target.isConnected ||
 			target.ownerDocument !== root ||
 			element.contains(target) ||
 			!matchesVisibleElement(target) ||

@@ -3,6 +3,7 @@ import type {
 	ComponentKey,
 	ComponentContract,
 	VeneerInterface,
+	VeneerOptions,
 	PluginInterface,
 	VeneerRegistryInterface,
 } from './types.js'
@@ -20,7 +21,7 @@ import { isHTMLElement, isRealmDocument, isRealmElement, isRealmNode } from './v
 /**
  * Owns a boot scope, its components, and capture-phase plugin routing.
  * @example
- * const veneer = new Veneer(document, [])
+ * const veneer = new Veneer(document)
  * veneer.destroy()
  */
 export class Veneer implements VeneerInterface {
@@ -37,23 +38,23 @@ export class Veneer implements VeneerInterface {
 	/**
 	 * Creates a scope over an unbooted root with the supplied plugins.
 	 * @param root - Document or subtree whose interactions this scope owns. Default: document.
-	 * @param plugins - Plugins in dispatch order. Default: none.
+	 * @param options - Plugins of the scope. Default: none.
 	 * @throws Thrown when the root has a live scope: VeneerError with code VENEER_ROOT.
 	 */
-	constructor(root: Document | HTMLElement = document, plugins: readonly PluginInterface[] = []) {
+	constructor(root: Document | HTMLElement = document, options: VeneerOptions = {}) {
 		const existing = Veneer.#scopes.get(root)
 		if (existing && !existing.destroyed)
 			throw new VeneerError('The root has a live scope', { code: 'VENEER_ROOT', context: { root } })
 		this.#root = root
 		this.#document = isRealmDocument(root) ? root : root.ownerDocument
-		this.#plugins = resolvePlugins(plugins)
+		this.#plugins = resolvePlugins(options.plugins ?? [])
 		const store = new VeneerRegistry(this.#document)
 		this.#registry = Object.freeze<VeneerRegistryInterface>({
 			component: (key, element) => store.component(key, element),
 			context: (key) => this.#componentContext(store, key),
-			settle: (plugin, element, options, build) => {
+			settle: (plugin, element, config, build) => {
 				this.#requireLive()
-				return store.settle(plugin, element, options, () =>
+				return store.settle(plugin, element, config, () =>
 					build(this.#componentContext(store, plugin)),
 				)
 			},
@@ -87,9 +88,9 @@ export class Veneer implements VeneerInterface {
 				signal: this.#lifetime.signal,
 			})
 		if (this.#plugins.some((plugin) => plugin.boot)) {
-			if (this.#document.readyState === 'complete') this.#boot()
+			if (this.#document.readyState === 'complete') this.#boot(root)
 			else
-				this.#document.defaultView?.addEventListener('load', () => this.#boot(), {
+				this.#document.defaultView?.addEventListener('load', () => this.#boot(root), {
 					once: true,
 					signal: this.#lifetime.signal,
 				})
@@ -108,15 +109,31 @@ export class Veneer implements VeneerInterface {
 	/**
 	 * Returns the live scope for a root, creating it with the plugins when absent.
 	 * @param root - Root to boot.
-	 * @param plugins - Plugins used only when creating a scope.
+	 * @param options - Plugins used only when creating a scope. Default: none.
 	 * @returns The unique live scope for this root.
 	 */
-	static resolve(
-		root: Document | HTMLElement,
-		plugins: readonly PluginInterface[],
-	): VeneerInterface {
+	static resolve(root: Document | HTMLElement, options: VeneerOptions = {}): VeneerInterface {
 		const existing = Veneer.#scopes.get(root)
-		return existing && !existing.destroyed ? existing : new Veneer(root, plugins)
+		return existing && !existing.destroyed ? existing : new Veneer(root, options)
+	}
+
+	/**
+	 * Boots the plugins on hosts that entered the root after the scope booted.
+	 * @param element - Element that holds the added hosts, or is one.
+	 * @throws Thrown after teardown: VeneerError with code VENEER_DESTROYED.
+	 */
+	start(element: Element): void {
+		this.#requireLive()
+		this.#boot(element)
+	}
+
+	/**
+	 * Destroys the owned components on an element and inside it, and leaves the scope live.
+	 * @param element - Element that holds the hosts, or is one.
+	 * @throws Thrown when component teardown fails: VeneerError with code VENEER_DESTROY and context containing errors.
+	 */
+	stop(element: Element): void {
+		this.#release([...this.#owned].filter(([component]) => element.contains(component.element)))
 	}
 
 	/**
@@ -137,9 +154,13 @@ export class Veneer implements VeneerInterface {
 			}
 		}
 		if (!listeners?.size) Veneer.#listeners.delete(this.#document)
+		if (Veneer.#scopes.get(this.#root) === this) Veneer.#scopes.delete(this.#root)
+		this.#release([...this.#owned])
+	}
+
+	// Tears each component down whatever the others throw, and reports every failure in one error.
+	#release(owned: ReadonlyArray<[ComponentContract, ComponentKey<ComponentContract>]>): void {
 		const errors: unknown[] = []
-		const owned = [...this.#owned]
-		this.#owned.clear()
 		for (const [component, key] of owned) {
 			if (!matchesDestroyedComponent(component)) {
 				const result = attempt(() => destroyComponent(component))
@@ -147,7 +168,6 @@ export class Veneer implements VeneerInterface {
 			}
 			this.#registry.context(key).release(component)
 		}
-		if (Veneer.#scopes.get(this.#root) === this) Veneer.#scopes.delete(this.#root)
 		if (errors.length)
 			throw new VeneerError('Component teardown failed', {
 				code: 'VENEER_DESTROY',
@@ -274,33 +294,27 @@ export class Veneer implements VeneerInterface {
 		}
 	}
 
-	#boot(): void {
+	#boot(root: Document | Element): void {
 		for (const plugin of this.#plugins) {
 			if (this.destroyed) return
 			const boot = plugin.boot
 			if (!boot) continue
 			const matches = attempt(() => {
-				const hosts = Array.from(this.#root.querySelectorAll(boot.selector))
-				if (isHTMLElement(this.#root) && this.#root.matches(boot.selector))
-					hosts.unshift(this.#root)
-				return hosts
+				const triggers = Array.from(root.querySelectorAll(boot.selector))
+				if (isRealmElement(root) && root.matches(boot.selector)) triggers.unshift(root)
+				return triggers
 			})
 			if (!matches.success) {
 				this.#report(matches.error)
 				continue
 			}
-			for (const host of matches.value) {
+			for (const trigger of matches.value) {
 				if (this.destroyed) return
-				if (isHTMLElement(host) && this.#nearest(host) === this) {
-					const result = attempt(() =>
-						boot.execute({
-							trigger: host,
-							registry: this.#registry,
-							signal: this.#lifetime.signal,
-						}),
-					)
-					if (!result.success) this.#report(result.error)
-				}
+				if (this.#nearest(trigger) !== this) continue
+				const result = attempt(() =>
+					boot.execute({ trigger, registry: this.#registry, signal: this.#lifetime.signal }),
+				)
+				if (!result.success) this.#report(result.error)
 			}
 		}
 	}

@@ -14,9 +14,8 @@ describe('Scrollspy', () => {
 		const spy = createBootstrapScrollspy(log)
 		const link = requireValue(host.querySelector('#scrollspy-list-nav > a:last-child'))
 		log.dispatchEvent(
-			new CustomEvent(BOOTSTRAP_SCROLLSPY_EVENTS.activate, {
-				bubbles: true,
-				detail: { related: link },
+			Object.assign(new Event(BOOTSTRAP_SCROLLSPY_EVENTS.activate, { bubbles: true }), {
+				relatedTarget: link,
 			}),
 		)
 		expect(output.textContent).toBe('Berthed')

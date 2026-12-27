@@ -14,8 +14,8 @@ Which open `BootstrapModal`, `BootstrapOffcanvas`, or `BootstrapDropdown` answer
 | column   | part      | from                                                                                |
 | -------- | --------- | ----------------------------------------------------------------------------------- |
 | layer    | condition | modal, offcanvas, or dropdown, the kind of the one open layer                       |
-| keyboard | condition | the `dismiss.escape` option, Bootstrap's `keyboard`                                 |
-| backdrop | condition | dimmed, static, or none, the `dismiss.backdrop` option                              |
+| keyboard | condition | the `keyboard` option                                                               |
+| backdrop | condition | dimmed, static, or none, the `backdrop` option                                      |
 | phase    | condition | showing or shown, read from `phase` when the request arrives                        |
 | vetoed   | condition | whether a listener prevents the hide event                                          |
 | upper    | condition | closes or refuses, the answer of the layer that opened last                         |

@@ -4571,7 +4571,7 @@ export const ENGINE_ROWS: readonly EngineRow[] = Object.freeze([
  *
  * @example
  * ```ts
- * EVENT_ROWS.find((row) => row.component === 'Modal')?.cancelable // ['show', 'hide', 'prevent']
+ * EVENT_ROWS.find((row) => row.component === 'Modal')?.cancelable // ['show', 'hide', 'hidePrevented']
  * ```
  */
 export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
@@ -4612,8 +4612,8 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 		component: 'Carousel',
 		events: BOOTSTRAP_CAROUSEL_EVENTS,
 		payload: Object.freeze({
-			slide: 'related, direction, from, to',
-			change: 'related, direction, from, to',
+			slide: 'relatedTarget, direction, from, to',
+			slid: 'relatedTarget, direction, from, to',
 		}),
 		cancelable: Object.freeze(['slide']),
 	}),
@@ -4626,7 +4626,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	Object.freeze({
 		component: 'Collapse',
 		events: BOOTSTRAP_COLLAPSE_EVENTS,
-		payload: Object.freeze({ show: 'None', open: 'None', hide: 'None', close: 'None' }),
+		payload: Object.freeze({ show: 'None', shown: 'None', hide: 'None', hidden: 'None' }),
 		cancelable: Object.freeze(['show', 'hide']),
 	}),
 	Object.freeze({
@@ -4748,23 +4748,23 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 		component: 'Modal',
 		events: BOOTSTRAP_MODAL_EVENTS,
 		payload: Object.freeze({
-			show: 'related',
-			open: 'related',
+			show: 'relatedTarget',
+			shown: 'relatedTarget',
 			hide: 'None',
-			close: 'None',
-			prevent: 'None',
+			hidden: 'None',
+			hidePrevented: 'None',
 		}),
-		cancelable: Object.freeze(['show', 'hide', 'prevent']),
+		cancelable: Object.freeze(['show', 'hide', 'hidePrevented']),
 	}),
 	Object.freeze({
 		component: 'Offcanvas',
 		events: BOOTSTRAP_OFFCANVAS_EVENTS,
 		payload: Object.freeze({
-			show: 'related',
-			open: 'related',
+			show: 'relatedTarget',
+			shown: 'relatedTarget',
 			hide: 'None',
-			close: 'None',
-			prevent: 'None',
+			hidden: 'None',
+			hidePrevented: 'None',
 		}),
 		cancelable: Object.freeze(['show', 'hide']),
 	}),
@@ -4822,7 +4822,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	Object.freeze({
 		component: 'Scrollspy',
 		events: BOOTSTRAP_SCROLLSPY_EVENTS,
-		payload: Object.freeze({ activate: 'related' }),
+		payload: Object.freeze({ activate: 'relatedTarget' }),
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
@@ -4849,7 +4849,12 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	Object.freeze({
 		component: 'Tab',
 		events: BOOTSTRAP_TAB_EVENTS,
-		payload: Object.freeze({ show: 'related', open: 'related', hide: 'related', close: 'related' }),
+		payload: Object.freeze({
+			show: 'relatedTarget',
+			shown: 'relatedTarget',
+			hide: 'relatedTarget',
+			hidden: 'relatedTarget',
+		}),
 		cancelable: Object.freeze(['show', 'hide']),
 	}),
 	Object.freeze({
@@ -4869,7 +4874,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	Object.freeze({
 		component: 'Toast',
 		events: BOOTSTRAP_TOAST_EVENTS,
-		payload: Object.freeze({ show: 'None', open: 'None', hide: 'None', close: 'None' }),
+		payload: Object.freeze({ show: 'None', shown: 'None', hide: 'None', hidden: 'None' }),
 		cancelable: Object.freeze(['show', 'hide']),
 	}),
 	Object.freeze({

@@ -541,7 +541,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(238)
+		expect(leaves).toHaveLength(239)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar', 'base'], 'avatar'],
 			[['avatar', 'group'], 'avatar-group'],
@@ -623,6 +623,7 @@ describe('src core entry', () => {
 			[['accordion', 'plus'], 'accordion-plus'],
 			[['breadcrumb', 'chevron'], 'breadcrumb-chevron'],
 			[['btn', 'body'], 'btn-body'],
+			[['btn', 'icon'], 'btn-icon'],
 			[['btn', 'xl'], 'btn-xl'],
 			[['btn', 'xs'], 'btn-xs'],
 			[['form', 'check', 'default'], 'form-check-default'],
@@ -701,10 +702,13 @@ describe('src core entry', () => {
 			'tip',
 			'overlay',
 			'collapse',
+			'scrollspy',
 		])
 		expect(ATTRIBUTE_NAMES.bootstrap.collapse.searchable).toBe('data-bs-searchable')
+		expect(ATTRIBUTE_NAMES.bootstrap.scrollspy.edges).toBe('data-bs-edges')
 		expect(ATTRIBUTE_NAMES.bootstrap.tip.persistent).toBe('data-bs-persistent')
 		expect(ATTRIBUTE_NAMES.bootstrap.overlay.returnFocus).toBe('data-bs-return-focus')
+		expect(ATTRIBUTE_NAMES.bootstrap.toast.overlay).toBe('data-bs-overlay')
 		expect(Object.keys(ATTRIBUTE_NAMES.veneer)).toStrictEqual([
 			'follow',
 			'sticky',
@@ -759,8 +763,8 @@ describe('src core entry', () => {
 		})
 		expect(ATTRIBUTE_NAMES.veneer.menu).toStrictEqual({
 			host: 'data-vn-menu',
-			context: 'data-vn-targets',
-			pointer: 'data-vn-detached',
+			targets: 'data-vn-targets',
+			detached: 'data-vn-detached',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.rove).toStrictEqual({
 			host: 'data-vn-rove',
@@ -772,7 +776,7 @@ describe('src core entry', () => {
 		})
 		expect(ATTRIBUTE_NAMES.veneer.drag).toStrictEqual({
 			host: 'data-vn-drag',
-			availability: 'data-vn-disabling',
+			disabling: 'data-vn-disabling',
 			layout: 'data-vn-layout',
 			key: 'data-vn-key',
 			dragging: 'data-vn-dragging',
@@ -815,12 +819,12 @@ describe('src core entry', () => {
 			arrivals: 'data-vn-toast-arrivals',
 			time: 'data-vn-toast-time',
 			more: 'data-vn-toaster-more',
-			count: 'data-vn-toaster-waiting',
+			waiting: 'data-vn-toaster-waiting',
 			severity: 'data-vn-severity',
 			silent: 'data-vn-silent',
 			delay: 'data-vn-delay',
 			order: 'data-vn-order',
-			swipe: 'data-vn-swipeable',
+			swipeable: 'data-vn-swipeable',
 			shortcut: 'data-vn-shortcut',
 			overlay: 'data-vn-overlay',
 			paused: 'data-vn-paused',
@@ -846,13 +850,13 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.listbox.short).toBe('data-vn-short')
 		expect(ATTRIBUTE_NAMES.veneer.autocomplete).toStrictEqual({
 			host: 'data-vn-autocomplete',
-			press: 'data-vn-pressable',
+			pressable: 'data-vn-pressable',
 			min: 'data-vn-min',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.palette).toStrictEqual({
 			host: 'data-vn-palette',
 			recent: 'data-vn-recent',
-			key: 'data-vn-shortcut',
+			shortcut: 'data-vn-shortcut',
 			limit: 'data-vn-limit',
 			page: 'data-vn-page',
 			placeholder: 'data-vn-placeholder',
@@ -896,7 +900,7 @@ describe('src core entry', () => {
 			month: 'data-vn-calendar-month',
 			min: 'data-vn-calendar-min',
 			max: 'data-vn-calendar-max',
-			range: 'data-vn-calendar-ranged',
+			ranged: 'data-vn-calendar-ranged',
 			refuse: 'data-vn-calendar-refuse',
 			marks: 'data-vn-calendar-marks',
 		})
@@ -914,7 +918,7 @@ describe('src core entry', () => {
 			duration: 'data-vn-player-duration',
 			tracks: 'data-vn-player-tracks',
 			captions: 'data-vn-player-captions',
-			exclusive: 'data-vn-player-yielding',
+			yielding: 'data-vn-player-yielding',
 		})
 		expect(ATTRIBUTE_NAMES.bootstrap.tip).toStrictEqual({
 			persistent: 'data-bs-persistent',
@@ -922,7 +926,7 @@ describe('src core entry', () => {
 			padding: 'data-bs-padding',
 			role: 'data-bs-role',
 		})
-		expect(leaves).toHaveLength(165)
+		expect(leaves).toHaveLength(167)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			format: 'data-vn-copier-format',
 			copied: 'data-vn-copier-copied',

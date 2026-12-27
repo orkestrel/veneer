@@ -4,7 +4,7 @@ import {
 	BOOTSTRAP_MODAL_EVENTS,
 	createBootstrapCarousel,
 } from '@src/browser'
-import { isNumber, isObject } from '@orkestrel/contract'
+import { isNumber } from '@orkestrel/contract'
 import { findExample, showPane, writeState } from '../helpers.js'
 
 /** Opens each picture of a gallery large, moves the divider between two versions of a picture, and matches the pins of a map to its list; nothing moves on load. */
@@ -52,16 +52,14 @@ export class Pictures implements VeneerComponentInterface {
 		if (!host) return
 		const pictures = this.#find('[data-bs-toggle="modal"]', findExample(dialog))
 		this.#listen(dialog, BOOTSTRAP_MODAL_EVENTS.show, (event) => {
-			const detail: unknown = event instanceof CustomEvent ? event.detail : undefined
-			const related = isObject(detail) && 'related' in detail ? detail.related : undefined
-			const index = pictures.findIndex((picture) => picture === related)
+			const opener = 'relatedTarget' in event ? event.relatedTarget : undefined
+			const index = pictures.findIndex((picture) => picture === opener)
 			if (index >= 0) this.#stand(dialog, host, index)
 		})
 		// The thumbnail takes its mark as the slide starts to move, and the line speaks as it rests.
 		this.#listen(host, BOOTSTRAP_CAROUSEL_EVENTS.slide, (event) => {
-			const detail: unknown = event instanceof CustomEvent ? event.detail : undefined
-			if (event.defaultPrevented || !isObject(detail)) return
-			if ('to' in detail && isNumber(detail.to)) this.#pick(dialog, detail.to)
+			if (!event.defaultPrevented && 'to' in event && isNumber(event.to))
+				this.#pick(dialog, event.to)
 		})
 		this.#listen(host, BOOTSTRAP_CAROUSEL_EVENTS.slid, () => this.#count(dialog, host))
 		// The carousel answers the arrow keys while it holds the focus, and the dialog does the rest.

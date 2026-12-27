@@ -36,7 +36,7 @@ describe('modal', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector<HTMLElement>('.modal'))
 		const outside = requireValue(root.querySelector('button'))
-		const modal = createBootstrapModal(host, { dismiss: { backdrop: enabled } })
+		const modal = createBootstrapModal(host, { backdrop: enabled })
 		try {
 			const backdrop = requireValue(modal.backdrop)
 			const trap = requireValue(modal.trap)
@@ -157,7 +157,7 @@ describe('modal', () => {
 			const outside = requireValue(root.querySelector<HTMLButtonElement>('#outside'))
 			const inside = requireValue(root.querySelector<HTMLButtonElement>('#inside'))
 			const component = createBootstrapModal(host, {
-				returnFocus: { fallback: [opener, fallback] },
+				returnFocus: { fallback: [opener, '#fallback'] },
 			})
 			try {
 				opener.focus()
@@ -686,7 +686,7 @@ describe('modal', () => {
 		const originalStyle = document.body.getAttribute('style')
 		const fixture = buildModal()
 		document.body.append(fixture.element)
-		const modal = createBootstrapModal(fixture.element, { dismiss: { escape: false } })
+		const modal = createBootstrapModal(fixture.element, { keyboard: false })
 		try {
 			modal.show()
 			await waitForCondition('modal shown', () => modal.phase === 'shown')
@@ -1328,7 +1328,7 @@ describe('modal', () => {
 		)
 		document.body.append(fixture.element)
 		const dialog = requireValue(fixture.element.querySelector('.modal-dialog'))
-		const modal = createBootstrapModal(fixture.element, { dismiss: { escape: false } })
+		const modal = createBootstrapModal(fixture.element, { keyboard: false })
 		try {
 			modal.show()
 			await waitForCondition('tall modal shown', () => modal.phase === 'shown')
@@ -1362,7 +1362,7 @@ describe('modal', () => {
 			build('div', { attributes: { style: 'height:2000px' } }),
 		)
 		document.body.append(fixture.element)
-		const modal = createBootstrapModal(fixture.element, { dismiss: { escape: false } })
+		const modal = createBootstrapModal(fixture.element, { keyboard: false })
 		try {
 			modal.show()
 			await waitForCondition('tall modal shown', () => modal.phase === 'shown')
@@ -1420,12 +1420,12 @@ describe('modal', () => {
 		const refusals = createRecorder<readonly [Event]>()
 		fixture.element.addEventListener('hidePrevented.bs.modal', refusals.handler)
 		try {
-			for (const [dismiss, closed] of [
-				[{ escape: false }, false],
+			for (const [options, closed] of [
+				[{ keyboard: false }, false],
 				[{ backdrop: 'static' }, false],
-				[{ escape: true }, true],
+				[{ keyboard: true }, true],
 			] as const) {
-				const modal = createBootstrapModal(fixture.element, { dismiss })
+				const modal = createBootstrapModal(fixture.element, options)
 				expect([modal.closer.isActive(), modal.closer.watcher]).toStrictEqual([false, undefined])
 				modal.show()
 				expect(modal.closer.isActive()).toBe(true)

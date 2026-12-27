@@ -22,6 +22,7 @@ import {
 	parseDraft,
 	buildPreviousOverlay,
 	buildThrowingOffset,
+	compareOptionForms,
 	createOracle,
 	createHelperOracle,
 	HELPER_SANITIZER_URLS,
@@ -834,6 +835,10 @@ describe('touch workaround ownership', () => {
 			root.prepend(opener)
 			returnFocus(surface, opener)
 			expect(document.activeElement).toBe(fallback)
+			opener.remove()
+			fallback.blur()
+			returnFocus(surface, opener, { fallback: ['#missing', '#disabled', '#fallback'] })
+			expect(document.activeElement).toBe(fallback)
 			expect(resolveFocusReturn({ fallback: ['#missing', '#fallback'] }, document)).toEqual({
 				fallback: [fallback],
 			})
@@ -1092,6 +1097,10 @@ describe('plugin binding helpers', () => {
 			],
 			boot: {
 				selector: 'button',
+				hosts(this: unknown) {
+					calls.handler('boot hosts', this)
+					return [host]
+				},
 				execute(this: unknown) {
 					calls.handler('boot', this)
 				},
@@ -1113,6 +1122,7 @@ describe('plugin binding helpers', () => {
 				['prevent', undefined],
 				['create', undefined],
 				['route', undefined],
+				['boot hosts', undefined],
 				['boot', undefined],
 				['clear', undefined],
 			])
@@ -1177,6 +1187,32 @@ describe('plugin binding helpers', () => {
 			}
 		},
 	)
+	it('boots each host that the trigger names, and none after an abort', () => {
+		const root = render('<svg></svg><button></button><button></button>')
+		const trigger = requireValue(root.querySelector('svg'))
+		const hosts = Array.from(root.querySelectorAll('button'))
+		const booted = createRecorder<readonly [Element, Element]>()
+		const plugin = buildPlugin({
+			name: 'button',
+			is: createBootstrapButtonPlugin().is,
+			create: (element, context) => new BootstrapButton(element, context),
+			boot: {
+				selector: 'svg',
+				hosts: () => hosts,
+				execute: (component, interaction) => booted.handler(component.element, interaction.trigger),
+			},
+		})
+		const registry = new VeneerRegistry(document)
+		try {
+			plugin.boot?.execute({ trigger, registry, signal: AbortSignal.abort() })
+			expect(booted.count).toBe(0)
+			plugin.boot?.execute({ trigger, registry })
+			expect(booted.calls).toEqual(hosts.map((host) => [host, trigger]))
+		} finally {
+			for (const host of hosts) registry.component(plugin, host)?.dispose()
+			root.remove()
+		}
+	})
 	it('captures route, construction, boot, and clear leaves without freezing caller input', () => {
 		const host = build('button', { classes: 'disabled' })
 		const calls = createRecorder<readonly [string]>()
@@ -1197,7 +1233,11 @@ describe('plugin binding helpers', () => {
 					execute: () => calls.handler('route'),
 				},
 			],
-			boot: { selector: 'button', execute: () => calls.handler('boot') },
+			boot: {
+				selector: 'button',
+				hosts: () => [host],
+				execute: () => calls.handler('boot'),
+			},
 			dismiss: { events: ['click'], execute: () => calls.handler('dismiss') },
 		})
 		const plugin = buildPlugin(input)
@@ -1215,7 +1255,11 @@ describe('plugin binding helpers', () => {
 				throw new Error('Mutated constructor')
 			},
 		})
-		Object.assign(input.boot, { selector: '.changed', execute: () => calls.handler('mutated') })
+		Object.assign(input.boot, {
+			selector: '.changed',
+			hosts: () => [],
+			execute: () => calls.handler('mutated'),
+		})
 		Object.assign(input.dismiss, { execute: () => calls.handler('mutated') })
 		input.dismiss.events.push('changed')
 		try {
@@ -2527,11 +2571,232 @@ describe('Bootstrap input projection', () => {
 			const bootstrap = oracle.call(host, '_getConfig', [{}])
 			expect(bootstrap).toMatchObject({ backdrop: 'static', keyboard: true, focus: false })
 			expect(resolveModalOptions(parseBootstrapInput(fixture.element))).toMatchObject({
-				dismiss: { backdrop: 'static', escape: true },
+				backdrop: 'static',
 				focus: false,
+				keyboard: true,
+				returnFocus: false,
 			})
 		} finally {
 			oracle.destroy()
+		}
+	})
+	it.each([
+		{
+			source: 'the defaults',
+			attributes: {},
+			options: {},
+			expected: { backdrop: true, focus: true, keyboard: true },
+		},
+		{
+			source: 'attributes',
+			attributes: {
+				'data-bs-backdrop': 'static',
+				'data-bs-focus': 'false',
+				'data-bs-keyboard': 'false',
+			},
+			options: {},
+			expected: { backdrop: 'static', focus: false, keyboard: false },
+		},
+		{
+			source: 'data-bs-config',
+			attributes: { 'data-bs-config': '{"backdrop":false,"focus":false,"keyboard":false}' },
+			options: {},
+			expected: { backdrop: false, focus: false, keyboard: false },
+		},
+		{
+			source: 'attributes over data-bs-config',
+			attributes: {
+				'data-bs-config': '{"backdrop":"static","focus":false,"keyboard":false}',
+				'data-bs-backdrop': 'false',
+				'data-bs-keyboard': 'true',
+			},
+			options: {},
+			expected: { backdrop: false, focus: false, keyboard: true },
+		},
+		{
+			source: 'typed options over both',
+			attributes: {
+				'data-bs-config': '{"backdrop":false,"focus":false}',
+				'data-bs-backdrop': 'false',
+				'data-bs-keyboard': 'false',
+			},
+			options: { backdrop: 'static', focus: true, keyboard: true },
+			expected: { backdrop: 'static', focus: true, keyboard: true },
+		},
+	] as const)(
+		'resolves the modal options from $source as Bootstrap merges them',
+		async ({ attributes, options, expected }) => {
+			const host = build('div', { classes: 'modal', attributes })
+			const oracle = await createOracle({ plugin: 'Modal', markup: host.outerHTML })
+			try {
+				const target = requireValue(oracle.root.querySelector('.modal'))
+				expect(oracle.call(target, '_getConfig', [options])).toMatchObject(expected)
+				expect(resolveModalOptions(parseBootstrapInput(host), options)).toEqual({
+					...expected,
+					returnFocus: false,
+				})
+			} finally {
+				oracle.destroy()
+			}
+		},
+	)
+	it.each([
+		{
+			source: 'the defaults',
+			attributes: {},
+			options: {},
+			expected: { backdrop: true, keyboard: true, scroll: false },
+		},
+		{
+			source: 'attributes',
+			attributes: {
+				'data-bs-backdrop': 'static',
+				'data-bs-keyboard': 'false',
+				'data-bs-scroll': 'true',
+			},
+			options: {},
+			expected: { backdrop: 'static', keyboard: false, scroll: true },
+		},
+		{
+			source: 'data-bs-config',
+			attributes: { 'data-bs-config': '{"backdrop":false,"keyboard":false,"scroll":true}' },
+			options: {},
+			expected: { backdrop: false, keyboard: false, scroll: true },
+		},
+		{
+			source: 'attributes over data-bs-config',
+			attributes: {
+				'data-bs-config': '{"backdrop":"static","keyboard":false,"scroll":true}',
+				'data-bs-backdrop': 'false',
+				'data-bs-scroll': 'false',
+			},
+			options: {},
+			expected: { backdrop: false, keyboard: false, scroll: false },
+		},
+		{
+			source: 'typed options over both',
+			attributes: {
+				'data-bs-config': '{"backdrop":false,"keyboard":false}',
+				'data-bs-backdrop': 'false',
+				'data-bs-scroll': 'false',
+			},
+			options: { backdrop: 'static', keyboard: true, scroll: true },
+			expected: { backdrop: 'static', keyboard: true, scroll: true },
+		},
+	] as const)(
+		'resolves the offcanvas options from $source as Bootstrap merges them',
+		async ({ attributes, options, expected }) => {
+			const host = build('div', { classes: 'offcanvas', attributes })
+			const oracle = await createOracle({ plugin: 'Offcanvas', markup: host.outerHTML })
+			try {
+				const target = requireValue(oracle.root.querySelector('.offcanvas'))
+				expect(oracle.call(target, '_getConfig', [options])).toMatchObject(expected)
+				expect(resolveOffcanvasOptions(parseBootstrapInput(host), options)).toEqual({
+					...expected,
+					returnFocus: false,
+				})
+			} finally {
+				oracle.destroy()
+			}
+		},
+	)
+	it.each([
+		{
+			source: 'the defaults',
+			attributes: {},
+			options: {},
+			expected: { animation: true, autohide: true, delay: 5000 },
+		},
+		{
+			source: 'attributes',
+			attributes: {
+				'data-bs-animation': 'false',
+				'data-bs-autohide': 'false',
+				'data-bs-delay': '800',
+			},
+			options: {},
+			expected: { animation: false, autohide: false, delay: 800 },
+		},
+		{
+			source: 'data-bs-config',
+			attributes: { 'data-bs-config': '{"animation":false,"autohide":false,"delay":900}' },
+			options: {},
+			expected: { animation: false, autohide: false, delay: 900 },
+		},
+		{
+			source: 'attributes over data-bs-config',
+			attributes: {
+				'data-bs-config': '{"animation":false,"autohide":false,"delay":900}',
+				'data-bs-autohide': 'true',
+				'data-bs-delay': '0',
+			},
+			options: {},
+			expected: { animation: false, autohide: true, delay: 0 },
+		},
+		{
+			source: 'typed options over both',
+			attributes: {
+				'data-bs-config': '{"animation":false,"delay":900}',
+				'data-bs-autohide': 'false',
+				'data-bs-delay': '800',
+			},
+			options: { animation: true, autohide: true, delay: 700 },
+			expected: { animation: true, autohide: true, delay: 700 },
+		},
+	])(
+		'resolves the toast options from $source as Bootstrap merges them',
+		async ({ attributes, options, expected }) => {
+			const host = build('div', { classes: 'toast', attributes })
+			const oracle = await createOracle({ plugin: 'Toast', markup: host.outerHTML })
+			try {
+				const target = requireValue(oracle.root.querySelector('.toast'))
+				expect(oracle.call(target, '_getConfig', [options])).toMatchObject(expected)
+				expect(resolveToastOptions(parseBootstrapInput(host), options)).toEqual({
+					...expected,
+					overlay: false,
+				})
+			} finally {
+				oracle.destroy()
+			}
+		},
+	)
+	it.each([
+		{ attributes: { 'data-bs-backdrop': 'blurred' }, backdrop: true },
+		{ attributes: { 'data-bs-config': '{"backdrop":""}' }, backdrop: false },
+	])(
+		'shows a backdrop for a string that Bootstrap reads as truthy: $backdrop',
+		async ({ attributes, backdrop }) => {
+			const host = build('div', { classes: 'modal', attributes })
+			host.append(build('div', { classes: 'modal-dialog' }))
+			const oracle = await createOracle({ plugin: 'Modal', markup: host.outerHTML })
+			try {
+				oracle.call(requireValue(oracle.root.querySelector('.modal')), 'show')
+				expect(oracle.root.querySelector('.modal-backdrop') !== null).toBe(backdrop)
+				const input = parseBootstrapInput(host)
+				expect([
+					resolveModalOptions(input).backdrop,
+					resolveOffcanvasOptions(input).backdrop,
+				]).toStrictEqual([backdrop, backdrop])
+			} finally {
+				oracle.destroy()
+			}
+		},
+	)
+	it('resolves typed and markup focus fallbacks by one rule, the typed option last', () => {
+		const root = render('<button id="first">First</button><button id="second">Second</button>')
+		const first = requireValue(root.querySelector<HTMLElement>('#first'))
+		const second = requireValue(root.querySelector<HTMLElement>('#second'))
+		const input = { returnFocus: { fallback: ['#first'] } }
+		try {
+			for (const resolve of [resolveModalOptions, resolveOffcanvasOptions]) {
+				expect(resolve(input).returnFocus).toEqual({ fallback: [first] })
+				expect(
+					resolve(input, { returnFocus: { fallback: ['#second', '#missing', first] } }).returnFocus,
+				).toEqual({ fallback: [second, first] })
+				expect(resolve(input, { returnFocus: false }).returnFocus).toBe(false)
+			}
+		} finally {
+			root.remove()
 		}
 	})
 	it('merges config before attributes and strips protected tip data', () => {
@@ -2558,28 +2823,44 @@ describe('Bootstrap input projection', () => {
 		expect(
 			resolveCarouselOptions(
 				{ interval: false, ride: 'carousel', pause: false, keyboard: 'bad' },
-				{ autoplay: { hover: true } },
+				{ pause: 'hover' },
 			),
-		).toMatchObject({
-			autoplay: { interval: 0, ride: 'load', hover: true },
+		).toEqual({
+			interval: 0,
 			keyboard: true,
+			pause: 'hover',
+			ride: 'carousel',
 			touch: true,
 			wrap: true,
 		})
-		expect(resolveCarouselOptions({ ride: 'other' }).autoplay?.ride).toBe('interaction')
+		expect(resolveCarouselOptions({ interval: true, ride: 'other', pause: 'never' })).toMatchObject(
+			{
+				interval: 5000,
+				ride: true,
+				pause: false,
+			},
+		)
+		expect(resolveCarouselOptions({ interval: 'soon', ride: '', pause: 1 })).toMatchObject({
+			interval: 5000,
+			ride: false,
+			pause: 'hover',
+		})
 		expect(
 			resolveModalOptions(
 				{ backdrop: 'static', focus: false, keyboard: false },
-				{ dismiss: { escape: true } },
+				{ keyboard: true },
 			),
-		).toMatchObject({ focus: false, dismiss: { backdrop: 'static', escape: true } })
+		).toMatchObject({ focus: false, backdrop: 'static', keyboard: true })
 		expect(resolveOffcanvasOptions({ scroll: true, backdrop: false })).toMatchObject({
 			scroll: true,
-			dismiss: { backdrop: false, escape: true },
+			backdrop: false,
+			keyboard: true,
 		})
 		expect(resolveToastOptions({ delay: 'wrong', animation: false })).toMatchObject({
 			animation: false,
-			dismiss: { delay: 5000, automatic: true },
+			delay: 5000,
+			autohide: true,
+			overlay: false,
 		})
 		expect(
 			resolveDropdownOptions({
@@ -2614,7 +2895,7 @@ describe('Bootstrap input projection', () => {
 					[
 						{
 							label: 'mistyped-input',
-							readings: [{ path: 'toast', property: 'dismiss.delay', value: error }],
+							readings: [{ path: 'toast', property: 'delay', value: error }],
 						},
 					],
 					[
@@ -2623,8 +2904,8 @@ describe('Bootstrap input projection', () => {
 							readings: [
 								{
 									path: 'toast',
-									property: 'dismiss.delay',
-									value: String(resolveToastOptions({ delay: 'wrong' }).dismiss?.delay),
+									property: 'delay',
+									value: String(resolveToastOptions({ delay: 'wrong' }).delay),
 								},
 							],
 						},
@@ -2692,6 +2973,80 @@ describe('Bootstrap input projection', () => {
 			dropdown.destroy()
 		}
 	})
+	it('resolves each carousel option form as Bootstrap does', async () => {
+		const { expected, actual } = await compareOptionForms(
+			'Carousel',
+			{ interval: 70, keyboard: false, pause: false, ride: true, touch: false, wrap: false },
+			[
+				{},
+				{ interval: 1200 },
+				{ keyboard: true },
+				{ keyboard: false },
+				{ pause: 'hover' },
+				{ pause: true },
+				{ pause: false },
+				{ ride: 'carousel' },
+				{ ride: true },
+				{ ride: false },
+				{ touch: true },
+				{ touch: false },
+				{ wrap: true },
+				{ wrap: false },
+			],
+			resolveCarouselOptions,
+		)
+		expect(actual).toEqual(expected)
+		expect(actual).toHaveLength(70)
+	})
+	it('resolves each collapse option form as Bootstrap does', async () => {
+		const { expected, actual } = await compareOptionForms(
+			'Collapse',
+			{ parent: '#option-parent', toggle: false },
+			[
+				{},
+				{ parent: '#option-target' },
+				{ parent: '#option-drawing' },
+				{ parent: null },
+				{ toggle: true },
+				{ toggle: false },
+			],
+			resolveCollapseOptions,
+		)
+		expect(actual).toEqual(expected)
+		expect(actual).toHaveLength(30)
+	})
+	it('resolves each scrollspy option form as Bootstrap does', async () => {
+		const { expected, actual } = await compareOptionForms(
+			'ScrollSpy',
+			{
+				offset: 40,
+				rootMargin: '0px 0px -60%',
+				smoothScroll: true,
+				target: '#option-target',
+				threshold: '0.4,1',
+			},
+			[
+				{},
+				{ offset: 80 },
+				{ offset: 0 },
+				{ offset: null },
+				{ offset: 80, rootMargin: '0px 0px -10%' },
+				{ offset: 0, rootMargin: '0px 0px -10%' },
+				{ rootMargin: '0px 0px -10%' },
+				{ smoothScroll: true },
+				{ smoothScroll: false },
+				{ target: '#option-parent' },
+				{ target: '#option-drawing' },
+				{ target: '#option-absent' },
+				{ target: null },
+				{ threshold: [0.2, 0.8] },
+				{ threshold: '0.2, 0.8' },
+			],
+			resolveScrollspyOptions,
+		)
+		expect(actual).toEqual(expected)
+		expect(actual).toHaveLength(75)
+	})
 	it('escapes each ID of a selector and leaves every other part as written', () => {
 		expect(escapeSelector('#123/target')).toBe('#\\31 23\\/target')
 		expect(escapeSelector('.card #a/b #c')).toBe('.card #a\\/b #c')
@@ -2724,12 +3079,24 @@ describe('Bootstrap input projection', () => {
 				}),
 			).toMatchObject({
 				target: parent,
-				intersection: { threshold: [0.2, 0.8], offset: 8 },
-				scroll: { smooth: true },
+				threshold: [0.2, 0.8],
+				offset: 8,
+				rootMargin: '8px 0px -30%',
+				smoothScroll: true,
+				edges: false,
 			})
-			expect(resolveScrollspyOptions({ threshold: [() => 1] }).intersection?.threshold).toEqual([
-				0.1, 0.5, 1,
-			])
+			expect(resolveScrollspyOptions({ threshold: [() => 1] }).threshold).toEqual([0.1, 0.5, 1])
+			expect(resolveScrollspyOptions({ edges: true }).edges).toBe(true)
+			expect(resolveScrollspyOptions({ edges: true }, { edges: false }).edges).toBe(false)
+			expect(resolveCollapseOptions({}, { parent }).parent).toBe(parent)
+			expect(
+				resolveCollapseOptions({ parent: '#mechanics-parent' }, { parent: '#absent' }),
+			).toEqual({
+				parent: null,
+				toggle: true,
+				searchable: false,
+			})
+			expect(resolveScrollspyOptions({}, { target: parent }).target).toBe(parent)
 		} finally {
 			parent.remove()
 		}
@@ -3287,7 +3654,7 @@ describe('overlay activation', () => {
 			const host = requireValue(root.querySelector<HTMLElement>(`.${family}`))
 			const events = createRecorder<readonly [BootstrapRelatedEvent]>()
 			const options = {
-				dismiss: { backdrop: false },
+				backdrop: false,
 				on: { show: events.handler, shown: events.handler },
 			} as const
 			const component =

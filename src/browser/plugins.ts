@@ -1147,10 +1147,18 @@ export function createVeneerPopoutPlugin(
 	options: VeneerPopoutOptions = {},
 ): PluginInterface<VeneerPopoutInterface> {
 	const selector = 'button[command="--popout"][commandfor]'
-	const plugin = buildPlugin<VeneerPopoutInterface>({
+	return buildPlugin<VeneerPopoutInterface>({
 		name: 'popout',
 		is: (value): value is VeneerPopout => isInstance(value, VeneerPopout),
 		create: (element, context) => new VeneerPopout(element, context, options),
+		boot: {
+			selector,
+			// The attribute that marks a host is its button's, so the boot too reads the host from the button.
+			hosts: (trigger) => {
+				const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
+				return isHTMLElement(host) ? [host] : []
+			},
+		},
 		routes: [
 			{
 				event: 'click',
@@ -1162,18 +1170,6 @@ export function createVeneerPopoutPlugin(
 				},
 			},
 		],
-	})
-	return Object.freeze({
-		...plugin,
-		// The attribute that marks a host is its button's, so the boot reads the host from the button.
-		boot: Object.freeze({
-			selector,
-			execute: ({ trigger, registry, signal }: VeneerInteraction) => {
-				const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
-				if (signal?.aborted || !isHTMLElement(host)) return
-				if (registry.component(plugin, host) === undefined) plugin.create(host, registry)
-			},
-		}),
 	})
 }
 

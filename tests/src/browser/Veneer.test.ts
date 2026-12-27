@@ -79,8 +79,8 @@ describe('engine contexts and routing', () => {
 				},
 			],
 		})
-		const inner = new Veneer(target, [])
-		const outer = new Veneer(root, [fixture.plugin])
+		const inner = new Veneer(target)
+		const outer = new Veneer(root, { plugins: [fixture.plugin] })
 		try {
 			target.click()
 			expect(calls.calls).toEqual([[button]])
@@ -97,7 +97,7 @@ describe('engine contexts and routing', () => {
 		const fixture = buildEnginePlugin({
 			routes: [{ event: 'click', selector: '[data-notice]', execute: calls.handler }],
 		})
-		const scope = new Veneer(root, [fixture.plugin])
+		const scope = new Veneer(root, { plugins: [fixture.plugin] })
 		try {
 			requireValue(root.querySelector('button')).click()
 			expect(calls.count).toBe(1)
@@ -126,7 +126,10 @@ describe('engine contexts and routing', () => {
 				{ event: 'click', selector: '[data-outer]', execute: () => routed.handler('outer') },
 			],
 		})
-		const scopes = [new Veneer(form, [inner.plugin]), new Veneer(root, [outer.plugin])]
+		const scopes = [
+			new Veneer(form, { plugins: [inner.plugin] }),
+			new Veneer(root, { plugins: [outer.plugin] }),
+		]
 		try {
 			expect(inner.creations.calls.map(([host]) => host)).toEqual([button])
 			button.click()
@@ -142,20 +145,24 @@ describe('engine contexts and routing', () => {
 		const root = render('<div data-notice><button data-notice>Notice</button></div>')
 		const button = requireValue(root.querySelector('button'))
 		const calls = createRecorder<readonly [string]>()
-		const outer = new Veneer(root, [
-			buildEnginePlugin({
-				routes: [
-					{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('outer') },
-				],
-			}).plugin,
-		])
-		const inner = new Veneer(button, [
-			buildEnginePlugin({
-				routes: [
-					{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('inner') },
-				],
-			}).plugin,
-		])
+		const outer = new Veneer(root, {
+			plugins: [
+				buildEnginePlugin({
+					routes: [
+						{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('outer') },
+					],
+				}).plugin,
+			],
+		})
+		const inner = new Veneer(button, {
+			plugins: [
+				buildEnginePlugin({
+					routes: [
+						{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('inner') },
+					],
+				}).plugin,
+			],
+		})
 		try {
 			button.click()
 			expect(calls.calls).toEqual([['inner']])
@@ -185,8 +192,8 @@ describe('engine contexts and routing', () => {
 				},
 			],
 		})
-		const outer = new Veneer(section, [fixture.plugin])
-		const inner = new Veneer(button, [fixture.plugin])
+		const outer = new Veneer(section, { plugins: [fixture.plugin] })
+		const inner = new Veneer(button, { plugins: [fixture.plugin] })
 		const event = new Event('click', { bubbles: true })
 		try {
 			button.dispatchEvent(event)
@@ -204,36 +211,40 @@ describe('engine contexts and routing', () => {
 		const notice = requireValue(root.querySelector('div'))
 		const button = requireValue(root.querySelector('button'))
 		const calls = createRecorder<readonly [Element, string]>()
-		const outer = new Veneer(root, [
-			buildEnginePlugin({
-				routes: [
-					{
-						event: 'click',
-						selector: '[data-notice]',
-						execute: (_component, { trigger }) => calls.handler(trigger, 'notice'),
-					},
-					{
-						event: 'click',
-						selector: '[data-later]',
-						execute: (_component, { trigger }) => calls.handler(trigger, 'later'),
-					},
-				],
-			}).plugin,
-		])
-		const inner = new Veneer(button, [
-			buildEnginePlugin({
-				routes: [
-					{
-						event: 'click',
-						selector: '[data-detail]',
-						execute: () => {
-							button.setAttribute('data-notice', '')
-							notice.setAttribute('data-later', '')
+		const outer = new Veneer(root, {
+			plugins: [
+				buildEnginePlugin({
+					routes: [
+						{
+							event: 'click',
+							selector: '[data-notice]',
+							execute: (_component, { trigger }) => calls.handler(trigger, 'notice'),
 						},
-					},
-				],
-			}).plugin,
-		])
+						{
+							event: 'click',
+							selector: '[data-later]',
+							execute: (_component, { trigger }) => calls.handler(trigger, 'later'),
+						},
+					],
+				}).plugin,
+			],
+		})
+		const inner = new Veneer(button, {
+			plugins: [
+				buildEnginePlugin({
+					routes: [
+						{
+							event: 'click',
+							selector: '[data-detail]',
+							execute: () => {
+								button.setAttribute('data-notice', '')
+								notice.setAttribute('data-later', '')
+							},
+						},
+					],
+				}).plugin,
+			],
+		})
 		try {
 			button.click()
 			expect(calls.calls).toEqual([[notice, 'notice']])
@@ -251,7 +262,7 @@ describe('engine contexts and routing', () => {
 	it('admits the leaf of a 20000-deep chain through its scope context', () => {
 		const root = render('<button data-notice>Context</button>')
 		const fixture = buildEnginePlugin()
-		const scope = new Veneer(root, [fixture.plugin])
+		const scope = new Veneer(root, { plugins: [fixture.plugin] })
 		try {
 			requireValue(root.querySelector('button')).dispatchEvent(
 				new Event('mechanics-route', { bubbles: true }),
@@ -280,28 +291,32 @@ describe('engine contexts and routing', () => {
 				{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('added') },
 			],
 		})
-		const outer = new Veneer(root, [
-			buildEnginePlugin({
-				routes: [
-					{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('outer') },
-				],
-			}).plugin,
-		])
-		const inner = new Veneer(target, [
-			buildEnginePlugin({
-				routes: [
-					{
-						event: 'click',
-						selector: '[data-detail]',
-						execute: () => {
-							calls.handler('inner')
-							scopes.handler(new Veneer(button, [added.plugin]))
-							inner.destroy()
+		const outer = new Veneer(root, {
+			plugins: [
+				buildEnginePlugin({
+					routes: [
+						{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('outer') },
+					],
+				}).plugin,
+			],
+		})
+		const inner = new Veneer(target, {
+			plugins: [
+				buildEnginePlugin({
+					routes: [
+						{
+							event: 'click',
+							selector: '[data-detail]',
+							execute: () => {
+								calls.handler('inner')
+								scopes.handler(new Veneer(button, { plugins: [added.plugin] }))
+								inner.destroy()
+							},
 						},
-					},
-				],
-			}).plugin,
-		])
+					],
+				}).plugin,
+			],
+		})
 		try {
 			target.click()
 			expect(calls.calls).toEqual([['inner'], ['outer']])
@@ -331,8 +346,8 @@ describe('engine contexts and routing', () => {
 				{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('later') },
 			],
 		})
-		const inner = new Veneer(root, [fixture.plugin])
-		const outer = new Veneer(document, [fixture.plugin])
+		const inner = new Veneer(root, { plugins: [fixture.plugin] })
+		const outer = new Veneer(document, { plugins: [fixture.plugin] })
 		try {
 			button.click()
 			expect(calls.calls).toEqual([['route']])
@@ -361,7 +376,7 @@ describe('engine contexts and routing', () => {
 					selector: '[data-notice]',
 					execute: () => {
 						calls.handler('first')
-						scopes.handler(new Veneer(root, [nested.plugin]))
+						scopes.handler(new Veneer(root, { plugins: [nested.plugin] }))
 					},
 				},
 				{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('same plugin') },
@@ -371,7 +386,7 @@ describe('engine contexts and routing', () => {
 			name: 'next',
 			routes: [{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('next') }],
 		})
-		const outer = new Veneer(document, [first.plugin, next.plugin])
+		const outer = new Veneer(document, { plugins: [first.plugin, next.plugin] })
 		try {
 			button.click()
 			expect(calls.calls).toEqual([['first'], ['same plugin'], ['next']])
@@ -404,8 +419,8 @@ describe('engine contexts and routing', () => {
 				{ event: 'click', selector: '[data-notice]', execute: () => calls.handler('outer') },
 			],
 		})
-		const inner = new Veneer(root, [first.plugin])
-		const outer = new Veneer(document, [next.plugin])
+		const inner = new Veneer(root, { plugins: [first.plugin] })
+		const outer = new Veneer(document, { plugins: [next.plugin] })
 		const event = new Event('click', { bubbles: true })
 		try {
 			button.dispatchEvent(event)
@@ -444,7 +459,7 @@ describe('engine contexts and routing', () => {
 				name: 'next',
 				dismiss: { events: ['probe-clear'], execute: () => calls.handler('next') },
 			})
-			const scope = new Veneer(host, [first.plugin, next.plugin])
+			const scope = new Veneer(host, { plugins: [first.plugin, next.plugin] })
 			try {
 				document.body.dispatchEvent(new Event('probe-clear', { bubbles: true }))
 				expect(host.getRootNode()).toBe(shadow)
@@ -464,11 +479,11 @@ describe('engine contexts and routing', () => {
 		const fixture = buildEnginePlugin({
 			routes: DRAG_POINTER_EVENTS.map((event) => ({ event, selector: '[data-notice]' })),
 		})
-		const blank = new Veneer(document, [])
-		const first = new Veneer(root, [fixture.plugin])
+		const blank = new Veneer(document)
+		const first = new Veneer(root, { plugins: [fixture.plugin] })
 		try {
 			expect(await readDragListeners(button)).toEqual(before.map((count) => count + 1))
-			const next = new Veneer(button, [fixture.plugin])
+			const next = new Veneer(button, { plugins: [fixture.plugin] })
 			try {
 				expect(await readDragListeners(button)).toEqual(before.map((count) => count + 1))
 				first.destroy()
@@ -477,7 +492,7 @@ describe('engine contexts and routing', () => {
 				next.destroy()
 			}
 			expect(await readDragListeners(button)).toEqual(before)
-			const replacement = new Veneer(root, [fixture.plugin])
+			const replacement = new Veneer(root, { plugins: [fixture.plugin] })
 			try {
 				expect(await readDragListeners(button)).toEqual(before.map((count) => count + 1))
 			} finally {
@@ -744,16 +759,18 @@ describe('engine contexts and routing', () => {
 			const later = requireValue(root.querySelectorAll<HTMLElement>('button')[1])
 			const captured = createRecorder<readonly [VeneerRegistryInterface]>()
 			const plugin = createBootstrapButtonPlugin()
-			const scope = new Veneer(root, [
-				{
-					...plugin,
-					routes: source === 'route' ? buildCaptureRoutes(captured) : [],
-					dismiss: {
-						events: source === 'clear' ? ['click'] : [],
-						execute: (_event, registry) => captured.handler(registry),
+			const scope = new Veneer(root, {
+				plugins: [
+					{
+						...plugin,
+						routes: source === 'route' ? buildCaptureRoutes(captured) : [],
+						dismiss: {
+							events: source === 'clear' ? ['click'] : [],
+							execute: (_event, registry) => captured.handler(registry),
+						},
 					},
-				},
-			])
+				],
+			})
 			const plain = new VeneerRegistry(document)
 			try {
 				host.click()
@@ -814,25 +831,27 @@ describe('engine contexts and routing', () => {
 			try {
 				const result = attempt(
 					() =>
-						new Veneer(root, [
-							{
-								...plugin,
-								boot: {
-									selector: 'button',
-									execute: ({ registry }) => {
-										created.handler(
-											registry.settle(
-												plugin,
-												host,
-												{},
-												(context) => new BootstrapButton(host, context),
-											),
-										)
-										throw failure
+						new Veneer(root, {
+							plugins: [
+								{
+									...plugin,
+									boot: {
+										selector: 'button',
+										execute: ({ registry }) => {
+											created.handler(
+												registry.settle(
+													plugin,
+													host,
+													{},
+													(context) => new BootstrapButton(host, context),
+												),
+											)
+											throw failure
+										},
 									},
 								},
-							},
-						]),
+							],
+						}),
 				)
 				expect(result.success).toBe(true)
 				for (const target of deferred ? [realm] : []) target.dispatchEvent(new Event('load'))
@@ -1119,7 +1138,7 @@ describe('engine contexts and routing', () => {
 		const host = build('button', { attributes: { 'data-notice': '' } })
 		document.body.append(host)
 		const fixture = buildEnginePlugin({ boot: { selector: '[data-notice]' } })
-		const engine = new Veneer(host, [fixture.plugin])
+		const engine = new Veneer(host, { plugins: [fixture.plugin] })
 		try {
 			expect(fixture.creations.count).toBe(1)
 			host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
@@ -1170,7 +1189,7 @@ describe('engine contexts and routing', () => {
 				},
 			],
 		})
-		const engine = new Veneer(host, [first.plugin, second.plugin])
+		const engine = new Veneer(host, { plugins: [first.plugin, second.plugin] })
 		try {
 			host.click()
 			expect(calls.count).toBe(0)
@@ -1206,8 +1225,8 @@ describe('engine contexts and routing', () => {
 				},
 			],
 		})
-		const outer = new Veneer(root, [fixture.plugin])
-		const inner = new Veneer(nested, [fixture.plugin])
+		const outer = new Veneer(root, { plugins: [fixture.plugin] })
+		const inner = new Veneer(nested, { plugins: [fixture.plugin] })
 		try {
 			button.addEventListener('click', (event) => event.stopPropagation())
 			child.dispatchEvent(createPointerEvent('click'))
@@ -1242,8 +1261,8 @@ describe('engine contexts and routing', () => {
 				},
 			],
 		})
-		const inner = new Veneer(root, [fixture.plugin])
-		const outer = new Veneer(document, [fixture.plugin])
+		const inner = new Veneer(root, { plugins: [fixture.plugin] })
+		const outer = new Veneer(document, { plugins: [fixture.plugin] })
 		try {
 			button.click()
 			expect(calls.count).toBe(1)
@@ -1264,8 +1283,8 @@ describe('engine contexts and routing', () => {
 			boot: { selector: '[data-notice]' },
 			dismiss: { events: ['click'], execute: (_event, context) => contexts.handler(context) },
 		})
-		const inner = new Veneer(nested, [fixture.plugin])
-		const outer = new Veneer(root, [fixture.plugin])
+		const inner = new Veneer(nested, { plugins: [fixture.plugin] })
+		const outer = new Veneer(root, { plugins: [fixture.plugin] })
 		try {
 			document.body.click()
 			expect(contexts.count).toBe(2)
@@ -1370,7 +1389,7 @@ describe('engine contexts and routing', () => {
 		root.write('<!doctype html><html><body><button data-notice>Tip</button></body></html>')
 		expect(root.readyState).toBe('loading')
 		const fixture = buildEnginePlugin({ boot: { selector: '[data-notice]' } })
-		const engine = new Veneer(root, [fixture.plugin])
+		const engine = new Veneer(root, { plugins: [fixture.plugin] })
 		try {
 			expect(fixture.creations.count).toBe(0)
 			const loaded = waitForEvent<readonly [Event]>((listener) => {
@@ -1384,6 +1403,153 @@ describe('engine contexts and routing', () => {
 		} finally {
 			engine.destroy()
 			frame.remove()
+		}
+	})
+	it('starts the hosts added on an element and inside it, and no host that stands outside its root', () => {
+		const root = render('<div></div>')
+		const fixture = buildEnginePlugin({ boot: { selector: '[data-notice]' } })
+		const scope = createVeneer(root, { plugins: [fixture.plugin] })
+		const added = build('section', { attributes: { 'data-notice': '' } })
+		const inner = build('button', { attributes: { 'data-notice': '' } })
+		const outside = build('button', { attributes: { 'data-notice': '' } })
+		added.append(inner)
+		document.body.append(outside)
+		try {
+			root.append(added)
+			expect(fixture.creations.count).toBe(0)
+			scope.start(added)
+			expect(fixture.creations.calls.map(([host]) => host)).toEqual([added, inner])
+			scope.start(added)
+			scope.start(outside)
+			expect(fixture.creations.count).toBe(2)
+		} finally {
+			scope.destroy()
+			outside.remove()
+			root.remove()
+		}
+	})
+	it('stops the components it owns inside an element, keeps one made by hand, and serves the host again', () => {
+		const root = render(
+			'<section><button data-notice id="owned"></button><button data-notice id="manual"></button></section><button data-notice id="sibling"></button>',
+		)
+		const section = requireValue(root.querySelector('section'))
+		const owned = requireValue(root.querySelector<HTMLElement>('#owned'))
+		const manual = requireValue(root.querySelector<HTMLElement>('#manual'))
+		const sibling = requireValue(root.querySelector<HTMLElement>('#sibling'))
+		const fixture = buildEnginePlugin({ boot: { selector: '[data-notice]' } })
+		const registry = new VeneerRegistry(document)
+		const kept = fixture.plugin.create(manual, registry)
+		const scope = createVeneer(root, { plugins: [fixture.plugin] })
+		try {
+			const component = requireValue(registry.component(fixture.plugin, owned))
+			scope.stop(section)
+			expect(component.destroyed).toBe(true)
+			expect(registry.component(fixture.plugin, owned)).toBeUndefined()
+			expect(registry.component(fixture.plugin, manual)).toBe(kept)
+			expect(registry.component(fixture.plugin, sibling)?.destroyed).toBe(false)
+			expect(scope.destroyed).toBe(false)
+			owned.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
+			expect(registry.component(fixture.plugin, owned)?.destroyed).toBe(false)
+		} finally {
+			scope.destroy()
+			expect(kept.destroyed).toBe(false)
+			kept.destroy()
+			root.remove()
+		}
+	})
+	it('leaves the hosts of a nested scope to that scope in a start and in a stop', () => {
+		const root = render('<section><div><button data-notice></button></div></section>')
+		const section = requireValue(root.querySelector('section'))
+		const button = requireValue(root.querySelector('button'))
+		const outer = buildEnginePlugin({ boot: { selector: '[data-notice]' } })
+		const inner = buildEnginePlugin({ boot: { selector: '[data-notice]' }, name: 'inner' })
+		const nested = createVeneer(requireValue(root.querySelector<HTMLElement>('div')), {
+			plugins: [inner.plugin],
+		})
+		const scope = createVeneer(root, { plugins: [outer.plugin] })
+		try {
+			scope.start(section)
+			expect(outer.creations.count).toBe(0)
+			scope.stop(section)
+			expect(new VeneerRegistry(document).component(inner.plugin, button)?.destroyed).toBe(false)
+			nested.stop(section)
+			expect(new VeneerRegistry(document).component(inner.plugin, button)).toBeUndefined()
+		} finally {
+			scope.destroy()
+			nested.destroy()
+			root.remove()
+		}
+	})
+	it('keeps the component of a host that left the element ahead of the stop, until destroy', () => {
+		const root = render('<section><button data-notice></button></section>')
+		const section = requireValue(root.querySelector('section'))
+		const button = requireValue(root.querySelector('button'))
+		const fixture = buildEnginePlugin({ boot: { selector: '[data-notice]' } })
+		const scope = createVeneer(root, { plugins: [fixture.plugin] })
+		const component = requireValue(new VeneerRegistry(document).component(fixture.plugin, button))
+		try {
+			root.append(button)
+			scope.stop(section)
+			expect(component.destroyed).toBe(false)
+			scope.destroy()
+			expect(component.destroyed).toBe(true)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+	it('ends every component of a stop when one teardown throws, and stays live', () => {
+		const root = render(
+			'<section><button data-notice="throws"></button><button data-notice></button></section>',
+		)
+		const section = requireValue(root.querySelector('section'))
+		const hosts = Array.from(root.querySelectorAll('button'))
+		const fixture = buildEnginePlugin({
+			boot: { selector: '[data-notice]' },
+			create: (element) => {
+				const lifetime = buildComponentLifetime(element)
+				return {
+					element,
+					get destroyed() {
+						return lifetime.destroyed
+					},
+					destroy() {
+						lifetime.destroy()
+						if (element.dataset.notice === 'throws') throw new Error('Stop boundary failure')
+					},
+				}
+			},
+		})
+		const scope = createVeneer(root, { plugins: [fixture.plugin] })
+		const registry = new VeneerRegistry(document)
+		try {
+			expect(fixture.creations.count).toBe(2)
+			expect(captureError(() => scope.stop(section))).toMatchObject({
+				code: 'VENEER_DESTROY',
+				context: { errors: [new Error('Stop boundary failure')] },
+			})
+			expect(hosts.map((host) => registry.component(fixture.plugin, host))).toEqual([
+				undefined,
+				undefined,
+			])
+			expect(scope.destroyed).toBe(false)
+			expect(() => scope.destroy()).not.toThrow()
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+	it('refuses a start after destroy and does nothing for a stop', () => {
+		const root = render('<button data-notice></button>')
+		const fixture = buildEnginePlugin({ boot: { selector: '[data-notice]' } })
+		const scope = createVeneer(root, { plugins: [fixture.plugin] })
+		scope.destroy()
+		try {
+			expect(() => scope.start(root)).toThrow(expect.objectContaining({ code: 'VENEER_DESTROYED' }))
+			expect(() => scope.stop(root)).not.toThrow()
+			expect(fixture.creations.count).toBe(1)
+		} finally {
+			root.remove()
 		}
 	})
 	it('collects teardown failures, releases entries, and survives reentrant destruction', () => {
@@ -1403,7 +1569,7 @@ describe('engine contexts and routing', () => {
 				},
 			}),
 		})
-		const engine = new Veneer(host, [fixture.plugin])
+		const engine = new Veneer(host, { plugins: [fixture.plugin] })
 		try {
 			host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
 			const failure = captureError(() => engine.destroy())
@@ -1624,8 +1790,8 @@ describe('engine oracle departures', () => {
 		const fixture = buildEnginePlugin({
 			routes: [{ event: 'click', selector: '[data-notice]', hosts: () => [panel] }],
 		})
-		const outer = new Veneer(root, [fixture.plugin])
-		const inner = new Veneer(nested, [fixture.plugin])
+		const outer = new Veneer(root, { plugins: [fixture.plugin] })
+		const inner = new Veneer(nested, { plugins: [fixture.plugin] })
 		try {
 			trigger.click()
 			trigger.click()
@@ -1655,12 +1821,12 @@ describe('engine oracle departures', () => {
 			},
 			boot: { selector: '[data-capture]' },
 		})
-		const settling = new Veneer(requireValue(root.querySelector<HTMLElement>('[data-capture]')), [
-			capture.plugin,
-		])
-		const building = new Veneer(requireValue(root.querySelector<HTMLElement>('[data-markup]')), [
-			createBootstrapButtonPlugin(),
-		])
+		const settling = new Veneer(requireValue(root.querySelector<HTMLElement>('[data-capture]')), {
+			plugins: [capture.plugin],
+		})
+		const building = new Veneer(requireValue(root.querySelector<HTMLElement>('[data-markup]')), {
+			plugins: [createBootstrapButtonPlugin()],
+		})
 		try {
 			host.click()
 			const plugin = createBootstrapButtonPlugin()
@@ -1696,24 +1862,28 @@ describe('engine oracle departures', () => {
 			boot: { selector: '[data-boot]' },
 		})
 		const clears = createRecorder<readonly [string, VeneerRegistryInterface]>()
-		const outer = new Veneer(light, [
-			{
-				...fixture.plugin,
-				dismiss: {
-					events: ['mechanics-clear'],
-					execute: (_event, registry) => clears.handler('outer', registry),
+		const outer = new Veneer(light, {
+			plugins: [
+				{
+					...fixture.plugin,
+					dismiss: {
+						events: ['mechanics-clear'],
+						execute: (_event, registry) => clears.handler('outer', registry),
+					},
 				},
-			},
-		])
-		const inner = new Veneer(requireValue(shadow.querySelector<HTMLElement>('div')), [
-			{
-				...fixture.plugin,
-				dismiss: {
-					events: ['mechanics-clear'],
-					execute: (_event, registry) => clears.handler('inner', registry),
+			],
+		})
+		const inner = new Veneer(requireValue(shadow.querySelector<HTMLElement>('div')), {
+			plugins: [
+				{
+					...fixture.plugin,
+					dismiss: {
+						events: ['mechanics-clear'],
+						execute: (_event, registry) => clears.handler('inner', registry),
+					},
 				},
-			},
-		])
+			],
+		})
 		try {
 			button.click()
 			document.body.dispatchEvent(new Event('mechanics-clear', { bubbles: true }))
@@ -1747,8 +1917,8 @@ describe('engine oracle departures', () => {
 		const buttons = root.querySelectorAll<HTMLElement>('button')
 		const first = buildEnginePlugin({ routes: [{ event: 'click', selector: '[data-notice]' }] })
 		const second = buildEnginePlugin({ routes: [{ event: 'click', selector: '[data-notice]' }] })
-		const left = new Veneer(requireValue(sections[0]), [first.plugin])
-		const right = new Veneer(requireValue(sections[1]), [second.plugin])
+		const left = new Veneer(requireValue(sections[0]), { plugins: [first.plugin] })
+		const right = new Veneer(requireValue(sections[1]), { plugins: [second.plugin] })
 		try {
 			for (const button of buttons) button.click()
 			expect(first.plugin.name).toBe(second.plugin.name)

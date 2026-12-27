@@ -616,16 +616,9 @@ const COLLAPSE_CALLS: Readonly<Record<string, (collapse: BootstrapCollapseInterf
 	show: (collapse) => collapse.show(),
 	hide: (collapse) => collapse.hide(),
 	toggle: (collapse) => collapse.toggle(),
-	destroy: (collapse) => collapse.dispose(),
+	dispose: (collapse) => collapse.dispose(),
 	match: (collapse) =>
 		void collapse.element.dispatchEvent(new Event('beforematch', { bubbles: true })),
-}
-
-const COLLAPSE_PHASES = {
-	hidden: 'closed',
-	showing: 'opening',
-	shown: 'open',
-	hiding: 'closing',
 }
 
 const COLLAPSE_HIDDEN: Readonly<Record<string, string>> = {
@@ -638,15 +631,15 @@ const COLLAPSE_HIDDEN: Readonly<Record<string, string>> = {
 const COLLAPSE_MOMENTS: Readonly<
 	Record<string, ReadonlyArray<readonly [call: string, end?: string]>>
 > = {
-	closed: [],
-	opening: [['show']],
-	open: [['show', 'shown.bs.collapse']],
-	closing: [['show', 'shown.bs.collapse'], ['hide']],
+	hidden: [],
+	showing: [['show']],
+	shown: [['show', 'shown.bs.collapse']],
+	hiding: [['show', 'shown.bs.collapse'], ['hide']],
 	again: [
 		['show', 'shown.bs.collapse'],
 		['hide', 'hidden.bs.collapse'],
 	],
-	destroyed: [['show', 'shown.bs.collapse'], ['destroy']],
+	disposed: [['show', 'shown.bs.collapse'], ['dispose']],
 }
 
 // The matrix word of each value the `hidden` attribute of a panel takes, absence included.
@@ -931,24 +924,26 @@ const CLOSER_LAYERS: Readonly<
 		string,
 		(
 			root: HTMLElement,
-			escape: boolean,
+			keyboard: boolean,
 			backdrop: boolean | 'static',
 		) => BootstrapModalInterface | BootstrapOffcanvasInterface | BootstrapDropdownInterface
 	>
 > = {
-	modal: (root, escape, backdrop) =>
+	modal: (root, keyboard, backdrop) =>
 		createBootstrapModal(requireValue(root.querySelector<HTMLElement>('.modal')), {
-			dismiss: { escape, backdrop },
+			backdrop,
 			focus: false,
+			keyboard,
 		}),
-	offcanvas: (root, escape, backdrop) =>
+	offcanvas: (root, keyboard, backdrop) =>
 		createBootstrapOffcanvas(requireValue(root.querySelector<HTMLElement>('.offcanvas')), {
-			dismiss: { escape, backdrop },
+			backdrop,
+			keyboard,
 			scroll: true,
 		}),
-	dropdown: (root, escape) => {
+	dropdown: (root, keyboard) => {
 		const toggle = requireValue(root.querySelector<HTMLElement>('.dropdown > button'))
-		if (!escape) toggle.addEventListener('hide.bs.dropdown', (event) => event.preventDefault())
+		if (!keyboard) toggle.addEventListener('hide.bs.dropdown', (event) => event.preventDefault())
 		return createBootstrapDropdown(toggle)
 	},
 }
@@ -6197,19 +6192,19 @@ describe('decision matrix parity', () => {
 				(row) => row.section === 'Lifecycle transitions',
 			)
 			const steps: Readonly<Record<string, readonly string[]>> = {
-				opening: ['show'],
-				closing: ['hide'],
-				destroyed: ['destroy'],
+				showing: ['show'],
+				hiding: ['hide'],
+				disposed: ['dispose'],
 			}
 			const cases: MatrixCase[] = []
 			for (const subject of buildMatrixSubjects({
-				from: ['closed', 'opening', 'open', 'closing', 'destroyed'],
+				from: ['hidden', 'showing', 'shown', 'hiding', 'disposed'],
 				event: Object.keys(COLLAPSE_CALLS),
 				vetoed: [true, false],
 			})) {
 				const from = String(subject.from)
 				const root = render(
-					`<div class="collapse ${['open', 'closing'].includes(from) ? 'show' : ''}">Lane four</div>`,
+					`<div class="collapse ${['shown', 'hiding'].includes(from) ? 'show' : ''}">Lane four</div>`,
 				)
 				const panel = requireValue(root.querySelector<HTMLElement>('.collapse'))
 				const collapse = createBootstrapCollapse(panel, { toggle: false, searchable: true })
@@ -6221,7 +6216,7 @@ describe('decision matrix parity', () => {
 					cases.push({
 						subject,
 						observed: {
-							to: collapse.isDisposed() ? 'destroyed' : COLLAPSE_PHASES[collapse.phase],
+							to: collapse.isDisposed() ? 'disposed' : collapse.phase,
 						},
 					})
 				} finally {
@@ -6231,7 +6226,7 @@ describe('decision matrix parity', () => {
 			}
 			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 			expect(
-				scanMatrixCases(replaceMatrixOutcome(matrix, 'collapse-2', 'to', 'closed'), cases).map(
+				scanMatrixCases(replaceMatrixOutcome(matrix, 'collapse-2', 'to', 'hidden'), cases).map(
 					({ rule }) => rule,
 				),
 			).toContain('outcome')
@@ -6320,7 +6315,7 @@ describe('decision matrix parity', () => {
 			)
 			const cases: MatrixCase[] = []
 			for (const [index, subject] of buildMatrixSubjects({
-				sibling: ['missing', 'open'],
+				sibling: ['missing', 'shown'],
 				vetoed: [true, false],
 			}).entries()) {
 				const root = render(
@@ -6344,7 +6339,7 @@ describe('decision matrix parity', () => {
 					cases.push({
 						subject,
 						observed: {
-							panel: COLLAPSE_PHASES[collapse.phase],
+							panel: collapse.phase,
 							trigger:
 								root.querySelector('button')?.getAttribute('aria-expanded') === 'true'
 									? 'expanded'
@@ -6353,8 +6348,8 @@ describe('decision matrix parity', () => {
 							beside: !sibling.isConnected
 								? 'missing'
 								: sibling.classList.contains('show')
-									? 'open'
-									: 'closed',
+									? 'shown'
+									: 'hidden',
 						},
 					})
 				} finally {
@@ -6376,11 +6371,11 @@ describe('decision matrix parity', () => {
 			)
 			const cases: MatrixCase[] = []
 			for (const [index, subject] of buildMatrixSubjects({
-				outer: ['closed', 'open'],
+				outer: ['hidden', 'shown'],
 				text: ['inner', 'outer'],
 			}).entries()) {
 				const root = render(
-					`${COLLAPSE_STYLES}<div class="collapse ${subject.outer === 'open' ? 'show' : ''}"><p id="nested-outer-${index}">Lane four</p><div class="collapse"><p id="nested-inner-${index}">Gate two</p></div></div>`,
+					`${COLLAPSE_STYLES}<div class="collapse ${subject.outer === 'shown' ? 'show' : ''}"><p id="nested-outer-${index}">Lane four</p><div class="collapse"><p id="nested-inner-${index}">Gate two</p></div></div>`,
 				)
 				const [outer, inner] = [...root.querySelectorAll<HTMLElement>('.collapse')].map((panel) =>
 					createBootstrapCollapse(panel, { toggle: false, searchable: true }),
@@ -6391,8 +6386,8 @@ describe('decision matrix parity', () => {
 					cases.push({
 						subject,
 						observed: {
-							around: COLLAPSE_PHASES[requireValue(outer).phase],
-							inner: COLLAPSE_PHASES[requireValue(inner).phase],
+							around: requireValue(outer).phase,
+							inner: requireValue(inner).phase,
 						},
 					})
 				} finally {

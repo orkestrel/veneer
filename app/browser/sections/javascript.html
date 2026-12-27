@@ -387,9 +387,10 @@
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">Registry</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						Shares one table of components per document, keyed by host element and plugin. The data
-						API and the factories read the same entries, so a factory called on a host that a click
-						already initialized returns the component that click created.
+						Holds one component for each host element and plugin. The data API, the factories, and
+						getOrCreateInstance read the same entries, so a call on a host that a click already
+						initialized returns the component that click created. An entry follows its host into
+						another document.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">Nested scope</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
@@ -398,10 +399,20 @@
 						fixes matches. Admitted routes run from the innermost scope outward, each in its
 						trigger's owner. Destroying a scope stops its remaining callbacks.
 					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">start(element)</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Boots the scope's plugins on the hosts that a page added after the scope booted, on the
+						element and inside it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">stop(element)</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Destroys the components that the scope owns on the element and inside it, and leaves the
+						scope live. Call it before the page removes the element.
+					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">destroy</dt>
 					<dd class="col-12 col-md-8 text-body-secondary mb-0">
 						Removes the scope's listeners and destroys only the components that scope created. A
-						component a factory created lives until its own destroy call.
+						component a factory created lives until its own dispose or destroy call.
 					</dd>
 				</dl>
 			</div>

@@ -7,7 +7,7 @@ import type {
 import { attempt, isInstance } from '@orkestrel/contract'
 import { parseBootstrapInput } from '../parsers.js'
 import { CLASS_NAMES } from '@src/core'
-import { BOOTSTRAP_SCROLLSPY_DEFAULTS, BOOTSTRAP_SCROLLSPY_EVENTS } from '../constants.js'
+import { BOOTSTRAP_SCROLLSPY_EVENTS } from '../constants.js'
 import {
 	bindEventMap,
 	emitBootstrapEvent,
@@ -33,9 +33,8 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 	})
 	#element: HTMLElement
 	#context: ComponentContext<BootstrapScrollspyInterface>
-	#target: HTMLElement
 	#root: HTMLElement | undefined
-	#options: BootstrapScrollspyOptions
+	#options: ReturnType<typeof resolveScrollspyOptions>
 	#lifetime = new AbortController()
 	#unbind: () => void
 	#observer: IntersectionObserver
@@ -52,7 +51,7 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 
 	/** Initializes the observer and binds the activation hooks.
 	 * @param element - Container whose descendant sections are observed.
-	 * @param options - Typed navigation, intersection, scrolling, and hook leaves overriding markup.
+	 * @param options - Typed options and hooks overriding markup.
 	 * @param context - Context for lookup and ownership of this kind.
 	 */
 	constructor(
@@ -67,19 +66,15 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 			options,
 			element.ownerDocument,
 		)
-		this.#target = resolved.target ?? element.ownerDocument.body
 		this.#root = getComputedStyle(element).overflowY === 'visible' ? undefined : element
 		this.#options = resolved
 		context.own(this)
 		this.#unbind = bindEventMap(element, BOOTSTRAP_SCROLLSPY_EVENTS, resolved.on)
-		const intersection = resolved.intersection
 		const realm = element.ownerDocument.defaultView ?? window
 		this.#observer = new realm.IntersectionObserver((entries) => this.#observe(entries), {
 			root: this.#root ?? null,
-			rootMargin: intersection?.offset
-				? `${intersection.offset}px 0px -30%`
-				: (intersection?.margin ?? BOOTSTRAP_SCROLLSPY_DEFAULTS.margin),
-			threshold: [...(intersection?.threshold ?? BOOTSTRAP_SCROLLSPY_DEFAULTS.threshold)],
+			rootMargin: resolved.rootMargin,
+			threshold: [...resolved.threshold],
 		})
 		// Edges follow the scroll position, which the observer reports only when a section crosses the band.
 		if (resolved.edges)
@@ -88,8 +83,8 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 				signal: this.#lifetime.signal,
 			})
 		// Bootstrap delegates in capture phase and reads the original target's hash.
-		if (resolved.scroll?.smooth)
-			this.#target.addEventListener('click', (event) => this.#scroll(event), {
+		if (resolved.smoothScroll)
+			resolved.target.addEventListener('click', (event) => this.#scroll(event), {
 				capture: true,
 				signal: this.#lifetime.signal,
 			})
@@ -144,7 +139,7 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 		if (this.isDisposed()) return
 		this.#links = new Map()
 		this.#sections.clear()
-		for (const anchor of this.#target.querySelectorAll('[href]')) {
+		for (const anchor of this.#options.target.querySelectorAll('[href]')) {
 			if (
 				!(isHTMLAnchorElement(anchor) || isHTMLAreaElement(anchor)) ||
 				!anchor.hash ||
@@ -268,7 +263,7 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 
 	#activate(link: HTMLAnchorElement | HTMLAreaElement): void {
 		if (this.#processed === link) return
-		this.#clear(this.#target)
+		this.#clear(this.#options.target)
 		this.#processed = link
 		const active = CLASS_NAMES.bootstrap.composables.active
 		const classes = CLASS_NAMES.bootstrap.components
@@ -307,7 +302,7 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 		for (const link of parent.querySelectorAll(`[href].${active}`)) link.classList.remove(active)
 	}
 
-	#scroll(event: MouseEvent): void {
+	#scroll(event: Event): void {
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		if (!(isHTMLAnchorElement(event.target) || isHTMLAreaElement(event.target))) return
 		const section = this.#sections.get(event.target.hash)

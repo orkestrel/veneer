@@ -13,7 +13,6 @@ import { CLASS_NAMES } from '@src/core'
 import {
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
-	BOOTSTRAP_TOAST_DEFAULTS,
 	UNDECLARED_CLASS_NAMES,
 	BOOTSTRAP_TOAST_EVENTS,
 } from '../constants.js'
@@ -64,7 +63,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 		this.#options = resolveToastOptions(parseBootstrapInput(element), options)
 		context.own(this)
 		this.#unbind = bindEventMap(element, BOOTSTRAP_TOAST_EVENTS, options.on)
-		if (this.#options.dismiss?.overlay)
+		if (this.#options.overlay)
 			for (const name of [BOOTSTRAP_MODAL_EVENTS.show, BOOTSTRAP_OFFCANVAS_EVENTS.show])
 				element.ownerDocument.addEventListener(name, () => this.hide(), {
 					signal: this.#lifetime.signal,
@@ -112,6 +111,11 @@ export class BootstrapToast implements BootstrapToastInterface {
 		)
 	}
 
+	/** Returns the DOM restoration owner of the `tabindex` a returned focus writes on the main landmark. Present from construction and retained after release or teardown; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
+	}
+
 	/** Returns the toast host. */
 	get element(): HTMLElement {
 		return this.#element
@@ -120,21 +124,16 @@ export class BootstrapToast implements BootstrapToastInterface {
 	isDisposed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
-	/** Derives the accepted open state from the class and pending transition. */
+	/** Reports whether the host has class `show`, which a hide removes after its transition. */
 	isShown(): boolean {
-		return (
-			this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show) &&
-			this.phase !== 'hiding'
-		)
+		return this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show)
 	}
 	/** Derives the phase from the pending transitions, which share one phase, and the shown class. */
 	get phase(): VisibilityPhase {
 		const phases = new Set(this.#pending.values())
 		if (phases.has('hiding')) return 'hiding'
 		if (phases.has('showing')) return 'showing'
-		return this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show)
-			? 'shown'
-			: 'hidden'
+		return this.isShown() ? 'shown' : 'hidden'
 	}
 
 	/** Writes Bootstrap's show sequence after its vetoable event and schedules dismissal after completion. Supersedes a pending hide, which emits no completion event. */
@@ -163,11 +162,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 
 	/** Writes Bootstrap's hide sequence after its vetoable event. Supersedes a pending show, which emits no completion event. A focus a key gave the toast returns to the element that held it before, or to the main landmark when that element is gone. */
 	hide(): void {
-		if (
-			this.isDisposed() ||
-			!this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show)
-		)
-			return
+		if (this.isDisposed() || !this.isShown()) return
 		if (
 			emitBootstrapEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.hide).defaultPrevented ||
 			this.isDisposed()
@@ -197,8 +192,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 		this.#lifetime.abort()
 		for (const pending of this.#pending.keys()) pending.abort()
 		this.#pending.clear()
-		if (this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show))
-			this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
+		if (this.isShown()) this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		this.#hold.release()
 		this.#unbind()
 		this.#context.release(this)
@@ -234,7 +228,9 @@ export class BootstrapToast implements BootstrapToastInterface {
 			CLASS_NAMES.bootstrap.composables.show,
 		)
 		emitBootstrapEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.hidden)
-		if (this.#returning && !this.isDisposed() && !this.isShown()) this.#restore()
+		const { phase } = this
+		if (this.#returning && !this.isDisposed() && phase !== 'showing' && phase !== 'shown')
+			this.#restore()
 		this.#returning = false
 	}
 
@@ -263,14 +259,10 @@ export class BootstrapToast implements BootstrapToastInterface {
 	}
 
 	#schedule(): void {
-		if (this.isDisposed() || !this.#options.dismiss?.automatic || this.#hovered || this.#focused)
-			return
-		if (!this.isShown()) return
+		if (this.isDisposed() || !this.#options.autohide || this.#hovered || this.#focused) return
+		if (!this.isShown() || this.phase === 'hiding') return
 		this.#clear()
-		this.#timer = window.setTimeout(
-			() => this.hide(),
-			this.#options.dismiss.delay ?? BOOTSTRAP_TOAST_DEFAULTS.delay,
-		)
+		this.#timer = window.setTimeout(() => this.hide(), this.#options.delay)
 	}
 
 	#clear(): void {

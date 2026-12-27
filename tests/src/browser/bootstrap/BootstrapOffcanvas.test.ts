@@ -369,7 +369,7 @@ describe('offcanvas', () => {
 			document.body.append(root)
 			const host = requireValue(root.querySelector<HTMLElement>('.offcanvas'))
 			const outside = requireValue(root.querySelector('button'))
-			const panel = createBootstrapOffcanvas(host, { dismiss: { backdrop: enabled } })
+			const panel = createBootstrapOffcanvas(host, { backdrop: enabled })
 			try {
 				const backdrop = requireValue(panel.backdrop)
 				const trap = requireValue(panel.trap)
@@ -1425,12 +1425,12 @@ describe('offcanvas', () => {
 		const refusals = createRecorder<readonly [Event]>()
 		host.addEventListener('hidePrevented.bs.offcanvas', refusals.handler)
 		try {
-			for (const [dismiss, closed] of [
-				[{ escape: false }, false],
+			for (const [options, closed] of [
+				[{ keyboard: false }, false],
 				[{ backdrop: 'static' }, false],
-				[{ escape: true }, true],
+				[{ keyboard: true }, true],
 			] as const) {
-				const panel = createBootstrapOffcanvas(host, { dismiss })
+				const panel = createBootstrapOffcanvas(host, options)
 				expect([panel.closer.isActive(), panel.closer.watcher]).toStrictEqual([false, undefined])
 				panel.show()
 				expect(panel.closer.isActive()).toBe(true)

@@ -17,7 +17,7 @@ import { isCloseRequestWatcher } from '../validators.js'
  * const closer = new BootstrapCloser(panel, { request: () => closer.release() })
  * closer.acquire()
  * closer.watcher?.requestClose()
- * closer.active // false
+ * closer.isActive() // false
  */
 export class BootstrapCloser implements BootstrapCloserInterface {
 	static #layers = new WeakMap<Document, Set<BootstrapCloser>>()

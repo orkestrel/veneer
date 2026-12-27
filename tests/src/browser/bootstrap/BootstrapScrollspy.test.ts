@@ -153,8 +153,10 @@ describe('Scrollspy lifetime', () => {
 		document.body.append(fixture.element)
 		const options = Object.freeze({
 			target: fixture.navigation,
-			intersection: Object.freeze({ margin: '0px', threshold: Object.freeze([0]), offset: 0 }),
-			scroll: Object.freeze({ smooth: false }),
+			offset: 0,
+			rootMargin: '0px',
+			smoothScroll: false,
+			threshold: Object.freeze([0]),
 		})
 		const component = createBootstrapScrollspy(fixture.spy, options)
 		try {
@@ -162,7 +164,7 @@ describe('Scrollspy lifetime', () => {
 			fixture.spy.scrollTo({ top: 250, behavior: 'instant' })
 			await settleScrollspy(fixture.spy, undefined, { rootMargin: '0px', threshold: [0] })
 			expect(component.current?.id).toBe('second-link')
-			expect(options.intersection).toEqual({ margin: '0px', threshold: [0], offset: 0 })
+			expect(options.threshold).toEqual([0])
 			const cancellations = createRecorder<readonly [boolean]>()
 			fixture.navigation.addEventListener('click', (event) => {
 				cancellations.handler(event.defaultPrevented)
@@ -181,7 +183,7 @@ describe('Scrollspy lifetime', () => {
 	it('removes smooth listeners on destroy and keeps nested click targets unintercepted', async () => {
 		const fixture = buildScrollspy()
 		document.body.append(fixture.element)
-		const component = createBootstrapScrollspy(fixture.spy, { scroll: { smooth: true } })
+		const component = createBootstrapScrollspy(fixture.spy, { smoothScroll: true })
 		const link = requireValue(fixture.navigation.querySelector<HTMLAnchorElement>('#second-link'))
 		const span = build('span', { text: 'Nested link target' })
 		link.append(span)
@@ -283,6 +285,28 @@ describe('Scrollspy edges', () => {
 			)
 			expect(activations.calls.flat()).toContain('edge-first-link')
 			expect(activations.calls.flat()).toContain('edge-last-link')
+		} finally {
+			component.dispose()
+			fixture.element.remove()
+		}
+	})
+
+	it.each([
+		{ name: 'its attribute', attributes: { 'data-bs-edges': 'true' }, current: 'first-link' },
+		{ name: 'a config', attributes: { 'data-bs-config': '{"edges":true}' }, current: 'first-link' },
+		{
+			name: 'a typed refusal over its attribute',
+			attributes: { 'data-bs-edges': 'true' },
+			options: { edges: false },
+			current: undefined,
+		},
+	])('reads the edges option from $name', ({ attributes, options, current }) => {
+		const fixture = buildScrollspy()
+		for (const [name, value] of Object.entries(attributes)) fixture.spy.setAttribute(name, value)
+		document.body.append(fixture.element)
+		const component = createBootstrapScrollspy(fixture.spy, options)
+		try {
+			expect(component.current?.id).toBe(current)
 		} finally {
 			component.dispose()
 			fixture.element.remove()

@@ -153,7 +153,8 @@ export class Access {
 		// The session has ended, so no press outside the dialog and no Escape closes it. A sign-out
 		// hides the button that opened it, and the entry form's email takes the focus instead.
 		this.#dialog = createBootstrapModal(dialog, {
-			dismiss: { backdrop: 'static', escape: false },
+			backdrop: 'static',
+			keyboard: false,
 			returnFocus: { fallback: [email] },
 		})
 		this.#timer = createVeneerTimer(wait, {

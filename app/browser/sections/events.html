@@ -197,11 +197,11 @@
 					<code class="text-body text-break">createBootstrapModal(dialog, {</code>
 					<code class="text-body text-break">&nbsp;&nbsp;on: {</code>
 					<code class="text-body text-break"
-						>&nbsp;&nbsp;&nbsp;&nbsp;prevent: () =&gt; { status.value = 'The dialog stayed open.'
-						},</code
+						>&nbsp;&nbsp;&nbsp;&nbsp;hidePrevented: () =&gt; { status.value = 'The dialog stayed
+						open.' },</code
 					>
 					<code class="text-body text-break"
-						>&nbsp;&nbsp;&nbsp;&nbsp;close: () =&gt; { status.value = 'Released.' },</code
+						>&nbsp;&nbsp;&nbsp;&nbsp;hidden: () =&gt; { status.value = 'Released.' },</code
 					>
 					<code class="text-body text-break">&nbsp;&nbsp;},</code>
 					<code class="text-body text-break">})</code>
@@ -211,7 +211,7 @@
 				<span id="events-hooks-title" class="d-block fw-semibold">Hooks</span>
 				<span class="d-block text-body-secondary"
 					>Each key of the <code class="text-body-secondary">on</code> option is a hook name from
-					the event table. The factory binds each hook to its event and unbinds it on destroy. This
+					the event table. The factory binds each hook to its event and unbinds it on dispose. This
 					code writes the status beside Open in Refused close.</span
 				>
 			</figcaption>

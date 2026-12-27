@@ -4661,11 +4661,11 @@ describe('browser setup', () => {
 			const sibling = requireValue(root.querySelector<HTMLElement>(':scope > .toast'))
 			const inside = createBootstrapToast(panel, {
 				animation: false,
-				dismiss: { automatic: false },
+				autohide: false,
 			})
 			const outside = createBootstrapToast(sibling, {
 				animation: false,
-				dismiss: { automatic: false },
+				autohide: false,
 			})
 			const delivered = createRecorder<readonly [Event]>()
 			const controller = new AbortController()

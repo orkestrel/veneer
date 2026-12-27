@@ -226,7 +226,8 @@ describe('Carousel oracle', () => {
 		document.body.append(fixture.element)
 		const hooks = createRecorder<readonly [Event]>()
 		const carousel = createBootstrapCarousel(fixture.host, {
-			autoplay: { interval: 20, ride: 'interaction' },
+			interval: 20,
+			ride: true,
 			on: { slid: hooks.handler },
 		})
 		try {
@@ -605,6 +606,52 @@ describe('Carousel oracle', () => {
 		expect(result.events).toHaveLength(1)
 		expect(result.index).toBe(1)
 	})
+	it.each([
+		{ scenario: 'animated', until: { until: 'slid.bs.carousel' }, index: 1 },
+		{ scenario: 'hidden', until: {}, index: 0 },
+	])('matches nextWhenVisible on a carousel that is $scenario', async (row) => {
+		const result = await compareCarousel(ledger, row.scenario, [
+			{ action: 'call', selector: '#carousel', method: 'nextWhenVisible', ...row.until },
+		])
+		expect(result.comparison).toEqual({ differences: [], unused: [] })
+		expect(result.index).toBe(row.index)
+	})
+	it('keeps the default interval for `true`, where Bootstrap slides each millisecond', async () => {
+		const fixture = buildCarousel(false)
+		const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.element.outerHTML })
+		document.body.append(fixture.element)
+		const expectedHost = requireValue(oracle.root.querySelector('#carousel'))
+		const slides = [expectedHost, fixture.host].map((host) => {
+			const recorder = createRecorder<readonly [Event]>()
+			host.addEventListener('slid.bs.carousel', recorder.handler)
+			return recorder
+		})
+		const bootstrap = oracle.construct(expectedHost, 'Carousel', { interval: true })
+		const carousel = createBootstrapCarousel(fixture.host, { interval: true })
+		try {
+			bootstrap.call('cycle')
+			carousel.cycle()
+			// A cycle of one millisecond slides many times within this window.
+			await waitForDelay(120)
+			const [expected, actual] = slides.map(({ count }) => [
+				{
+					label: 'carousel:interval',
+					readings: [{ path: '$', property: 'slid', value: String(count > 1) }],
+				},
+			])
+			const rows = ledger.rows.filter((row) => row.scenario === 'carousel:interval')
+			expect(rows).toHaveLength(1)
+			expect(ledger.compare(requireValue(expected), requireValue(actual), rows)).toEqual({
+				differences: [],
+				unused: [],
+			})
+			expect(carousel.isCycling()).toBe(true)
+		} finally {
+			carousel.dispose()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
 	it('refuses an arrow during a pending slide', async () => {
 		const result = await compareCarousel(ledger, 'animated', [
 			{ action: 'key', selector: '#carousel', key: 'ArrowRight' },
@@ -874,7 +921,8 @@ describe('Carousel oracle', () => {
 		document.body.append(fixture.element)
 		const slides = createRecorder<readonly [Event]>()
 		const carousel = createBootstrapCarousel(fixture.host, {
-			autoplay: { interval: 50, ride: 'interaction' },
+			interval: 50,
+			ride: true,
 			on: { slide: slides.handler },
 		})
 		try {
@@ -894,7 +942,7 @@ describe('Carousel oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	it('stays paused when a change hook pauses ahead of the resume that waits for the slide', async () => {
+	it('stays paused when a slid listener pauses ahead of the resume that waits for the slide', async () => {
 		const fixture = buildCarousel()
 		fixture.element.append(
 			build('style', { text: '.carousel-item{transition-duration:.05s!important}' }),
@@ -902,7 +950,8 @@ describe('Carousel oracle', () => {
 		document.body.append(fixture.element)
 		const changes = createRecorder<readonly [Event]>()
 		const carousel = createBootstrapCarousel(fixture.host, {
-			autoplay: { interval: 50, ride: 'interaction' },
+			interval: 50,
+			ride: true,
 		})
 		try {
 			fixture.host.addEventListener('slid.bs.carousel', () => carousel.pause(), { once: true })
@@ -924,7 +973,8 @@ describe('Carousel oracle', () => {
 		document.body.append(fixture.element)
 		const changes = createRecorder<readonly [Event]>()
 		const carousel = createBootstrapCarousel(fixture.host, {
-			autoplay: { interval: 5000, ride: 'interaction' },
+			interval: 5000,
+			ride: true,
 		})
 		try {
 			fixture.host.addEventListener('slid.bs.carousel', changes.handler)
@@ -939,7 +989,7 @@ describe('Carousel oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	it('stays paused when a change hook pauses an unanimated timer slide, where Bootstrap cycles on', async () => {
+	it('stays paused when a slid listener pauses an unanimated timer slide, where Bootstrap cycles on', async () => {
 		const fixture = buildCarousel(false)
 		fixture.host.setAttribute('data-bs-interval', '30')
 		const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.element.outerHTML })

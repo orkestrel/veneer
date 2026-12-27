@@ -1,5 +1,6 @@
 import type {
 	VeneerHoldInterface,
+	BootstrapSwipeInterface,
 	BootstrapToastInterface,
 	ComponentContext,
 	VeneerToasterEntry,
@@ -192,6 +193,11 @@ export class VeneerToaster implements VeneerToasterInterface {
 		return this.#hold
 	}
 
+	/** Returns the restoration owner of the room a stack at the foot of the view reserves on the root element. Present from construction and retained after release; the parent owns its lifetime. */
+	get room(): VeneerHoldInterface {
+		return this.#room
+	}
+
 	/** Returns a fresh snapshot of queued and admitted toast controllers, excluding unrelated registry incumbents. Empty when no entries are managed and after destruction; the parent owns each controller lifetime. */
 	get toasts(): ReadonlyMap<HTMLElement, BootstrapToastInterface> {
 		return new Map([...this.#entries].map(([node, entry]) => [node, entry.toast]))
@@ -200,6 +206,13 @@ export class VeneerToaster implements VeneerToasterInterface {
 	/** Returns a fresh snapshot of queued and admitted toast restoration owners. Empty when no entries are managed and after destruction; the parent owns their lifetimes and releases them with their entries. */
 	get holds(): ReadonlyMap<HTMLElement, VeneerHoldInterface> {
 		return new Map([...this.#entries].map(([node, entry]) => [node, entry.hold]))
+	}
+
+	/** Returns a fresh snapshot of the gesture controllers of the queued and admitted toasts. Empty when `swipeable` is off, when no entries are managed, and after destruction; the parent owns their lifetimes and releases them with their entries. */
+	get swipes(): ReadonlyMap<HTMLElement, BootstrapSwipeInterface> {
+		return new Map(
+			Array.from(this.#entries).flatMap(([node, { swipe }]) => (swipe ? [[node, swipe]] : [])),
+		)
 	}
 
 	/** Returns the stack host. */
@@ -225,7 +238,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			key === undefined
 				? undefined
 				: Array.from(this.#entries).find(
-						([, entry]) => entry.key === key && (!entry.active || entry.toast.isShown()),
+						([, entry]) => entry.key === key && (!entry.active || this.#stays(entry.toast)),
 					)
 		if (live) {
 			this.#rewrite(live[0], toast)
@@ -376,6 +389,12 @@ export class VeneerToaster implements VeneerToasterInterface {
 		else this.#element.append(toast)
 	}
 
+	// Bootstrap counts a toast as shown until its hide completes, but a toast that leaves takes no
+	// rewrite, no key, and no focus.
+	#stays({ phase }: BootstrapToastInterface): boolean {
+		return phase === 'showing' || phase === 'shown'
+	}
+
 	#matches(child: Element): boolean {
 		return child.classList.contains(CLASS_NAMES.bootstrap.components.toast.base)
 	}
@@ -449,7 +468,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			if (!isHTMLElement(node) || !this.#matches(node) || this.#seen.has(node)) continue
 			this.#seen.add(node)
 			if (this.#toasts.component(node)) continue
-			const toast = new BootstrapToast(node, this.#toasts, { dismiss: { automatic: false } })
+			const toast = new BootstrapToast(node, this.#toasts, { autohide: false })
 			const hold = new VeneerHold()
 			const { fade, show, showing } = CLASS_NAMES.bootstrap.composables
 			for (const name of [show, showing, UNDECLARED_CLASS_NAMES.hide, fade])
@@ -502,16 +521,12 @@ export class VeneerToaster implements VeneerToasterInterface {
 		).some((control) => !control.matches(dismiss))
 		const input = parseBootstrapInput(node)
 		const fallback = 'delay' in input ? undefined : this.#options.delay
-		const policy = resolveToastOptions(
+		const { delay = BOOTSTRAP_TOAST_DEFAULTS.delay, autohide } = resolveToastOptions(
 			input,
-			fallback === undefined ? {} : { dismiss: { delay: fallback } },
-		).dismiss
-		const delay = policy?.delay ?? BOOTSTRAP_TOAST_DEFAULTS.delay
-		const automatic = policy?.automatic ?? BOOTSTRAP_TOAST_DEFAULTS.autohide
+			fallback === undefined ? {} : { delay: fallback },
+		)
 		const persistent =
-			'autohide' in input
-				? !automatic
-				: interactive || node.getAttribute(names.severity) === 'alert'
+			'autohide' in input ? !autohide : interactive || node.getAttribute(names.severity) === 'alert'
 		if (persistent) this.#delays.delete(node)
 		else this.#delays.set(node, delay)
 		if (node.querySelector(`[${names.time}]`)) {
@@ -592,7 +607,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			if (this.#obstructed) return
 			this.#entries.set(node, { ...entry, active: true })
 			entry.toast.show()
-			if (!this.destroyed && !entry.toast.isShown()) this.#refuse(node)
+			if (!this.destroyed && !this.#stays(entry.toast)) this.#refuse(node)
 		}
 	}
 
@@ -841,7 +856,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		const { target } = event
 		if (!isRealmNode(target)) return
 		for (const [node, entry] of this.#entries) {
-			if (!entry.active || !entry.toast.isShown() || !node.contains(target)) continue
+			if (!entry.active || !this.#stays(entry.toast) || !node.contains(target)) continue
 			event.preventDefault()
 			event.stopPropagation()
 			this.#leave(node, 'escape')
@@ -851,11 +866,12 @@ export class VeneerToaster implements VeneerToasterInterface {
 
 	#leave(node: HTMLElement, reason: VeneerToasterReason): void {
 		const entry = this.#entries.get(node)
-		if (!entry?.toast.isShown()) return
+		if (!entry || !this.#stays(entry.toast)) return
 		this.#entries.set(node, { ...entry, reason })
 		entry.toast.hide()
 		const current = this.#entries.get(node)
-		if (current?.toast.isShown()) this.#entries.set(node, { ...current, reason: undefined })
+		if (current && this.#stays(current.toast))
+			this.#entries.set(node, { ...current, reason: undefined })
 	}
 
 	#release(node: HTMLElement, reason?: VeneerToasterReason): void {
@@ -880,7 +896,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		const shown = Array.from(this.#element.children).filter((child) => {
 			if (child === node) return true
 			const entry = isHTMLElement(child) ? this.#entries.get(child) : undefined
-			return entry !== undefined && entry.active && entry.toast.isShown()
+			return entry !== undefined && entry.active && this.#stays(entry.toast)
 		})
 		const index = shown.indexOf(node)
 		const controls = [shown[index + 1], shown[index - 1]]
@@ -924,7 +940,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			.filter(isHTMLElement)
 			.find((child) => {
 				const entry = this.#entries.get(child)
-				return entry?.active === true && entry.toast.isShown()
+				return entry?.active === true && this.#stays(entry.toast)
 			})
 		if (!node || hasModalOutside(this.#element)) return
 		event.preventDefault()

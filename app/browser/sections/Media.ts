@@ -1,6 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
 import { BOOTSTRAP_CAROUSEL_EVENTS, createBootstrapCarousel } from '@src/browser'
-import { isNumber, isObject } from '@orkestrel/contract'
+import { isNumber } from '@orkestrel/contract'
 import { findExample, showPane, writeState } from '../helpers.js'
 
 /** Runs the picture, carousel, and card strip specimens from their own controls; no slide moves on load. */
@@ -111,9 +111,7 @@ export class Media implements VeneerComponentInterface {
 
 	#slide(host: HTMLElement, execute: (index: number) => void): void {
 		this.#listen(host, BOOTSTRAP_CAROUSEL_EVENTS.slide, (event) => {
-			const detail: unknown = event instanceof CustomEvent ? event.detail : undefined
-			if (event.defaultPrevented || !isObject(detail)) return
-			if ('to' in detail && isNumber(detail.to)) execute(detail.to)
+			if (!event.defaultPrevented && 'to' in event && isNumber(event.to)) execute(event.to)
 		})
 	}
 

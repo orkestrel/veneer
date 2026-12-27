@@ -515,6 +515,8 @@ describe('src browser entry', () => {
 				'isHTMLAreaElement',
 				'isCloseRequestWatcher',
 				'isTrustedMarkupFactory',
+				'destroyComponent',
+				'matchesDestroyedComponent',
 				'matchesDisabledElement',
 				'hasModalOutside',
 				'matchesShortcut',

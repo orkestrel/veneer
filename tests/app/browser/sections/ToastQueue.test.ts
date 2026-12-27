@@ -59,7 +59,10 @@ describe('ToastQueue', () => {
 			)
 			await clickAccessible('button', 'Silent')
 			await clickAccessible('button', 'Push')
-			await waitForCondition('one receipt waits', () => stack.textContent.includes('1 more'))
+			await waitForCondition(
+				'one receipt waits behind two shown ones',
+				() => stack.textContent.includes('1 more') && collectShownToasts(stack).length === 2,
+			)
 			expect(collectShownToasts(stack).map((toast) => toast.innerText.trim())).toStrictEqual([
 				'Receipt saved.',
 				'Background receipt saved.',
@@ -344,9 +347,9 @@ describe('ToastQueue', () => {
 				...Object.values(VENEER_TOASTER_EVENTS),
 				...Object.values(TOKEN_NAMES.veneer.toast),
 				...Object.values(TOKEN_NAMES.veneer.toaster),
-				...['limit', 'delay', 'order', 'swipe', 'shortcut', 'overlay', 'describe(count)', 'on'],
+				...['limit', 'delay', 'order', 'swipeable', 'shortcut', 'overlay', 'describe(count)', 'on'],
 				...['text', 'title', 'template', 'autohide', 'severity', 'silent', 'key'],
-				...['push(input)', 'clear()', 'destroy()', 'toasts', 'hold', 'holds'],
+				...['push(input)', 'clear()', 'destroy()', 'toasts', 'swipes', 'hold', 'holds', 'room'],
 				...['element', 'destroyed'],
 			]),
 		)

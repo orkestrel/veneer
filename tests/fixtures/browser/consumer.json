@@ -8,6 +8,7 @@
 		["BootstrapOffcanvasInterface", "trap", "BootstrapTrapInterface"],
 		["BootstrapOffcanvasInterface", "lock", "BootstrapLockInterface"],
 		["BootstrapOffcanvasInterface", "closer", "BootstrapCloserInterface"],
+		["BootstrapToastInterface", "hold", "VeneerHoldInterface"],
 		["BootstrapDropdownInterface", "closer", "BootstrapCloserInterface"],
 		["BootstrapDropdownInterface", "position", "BootstrapPlacementInterface | undefined"],
 		["BootstrapTipInterface", "position", "BootstrapPlacementInterface | undefined"],
@@ -26,10 +27,12 @@
 		["VeneerFollowInterface", "hold", "VeneerHoldInterface"],
 		["VeneerConfirmInterface", "hold", "VeneerHoldInterface | undefined"],
 		["VeneerToasterInterface", "hold", "VeneerHoldInterface"],
+		["VeneerToasterInterface", "room", "VeneerHoldInterface"],
 		["VeneerCopierInterface", "alerts", "ReadonlyMap<HTMLOutputElement, VeneerHoldInterface>"],
 		["VeneerCopierInterface", "buttons", "ReadonlyMap<HTMLButtonElement, VeneerHoldInterface>"],
 		["VeneerToasterInterface", "toasts", "ReadonlyMap<HTMLElement, BootstrapToastInterface>"],
 		["VeneerToasterInterface", "holds", "ReadonlyMap<HTMLElement, VeneerHoldInterface>"],
+		["VeneerToasterInterface", "swipes", "ReadonlyMap<HTMLElement, BootstrapSwipeInterface>"],
 		["VeneerTableInterface", "collapses", "ReadonlyMap<HTMLElement, BootstrapCollapseInterface>"]
 	],
 	"plugins": [

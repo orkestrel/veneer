@@ -278,7 +278,7 @@ describe('engine boot factory', () => {
 				{ event: 'click', selector: '[data-bs-toggle="button"]', execute: () => clicks.handler() },
 			],
 		})
-		const engine = new Veneer(host, [...createBootstrapPlugins(), replacement])
+		const engine = new Veneer(host, { plugins: [...createBootstrapPlugins(), replacement] })
 		try {
 			host.click()
 			expect(clicks.count).toBe(1)
@@ -306,7 +306,8 @@ describe('engine boot factory', () => {
 			const open = createRecorder<readonly [Event]>()
 			const lifted = new AbortController()
 			const component = factory(element, {
-				dismiss: { backdrop: false, escape: true },
+				backdrop: false,
+				keyboard: true,
 				on: {
 					show: (event) => {
 						expect(event.relatedTarget).toBe(opener)

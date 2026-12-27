@@ -281,7 +281,7 @@ export function createVeneer(
 	root: Document | HTMLElement = document,
 	options: VeneerOptions = {},
 ): VeneerInterface {
-	return Veneer.resolve(root, options.plugins ?? [])
+	return Veneer.resolve(root, options)
 }
 
 /**
@@ -378,7 +378,7 @@ export function createBootstrapButton(
  * @param options - Typed leaves and initial hooks, applied only when creating the lifetime.
  * @returns The host's live toast controller.
  * @example
- * const toast = createBootstrapToast(document.createElement('div'), { dismiss: { automatic: false } })
+ * const toast = createBootstrapToast(document.createElement('div'), { autohide: false })
  * toast.show()
  */
 export function createBootstrapToast(
@@ -400,7 +400,7 @@ export function createBootstrapToast(
  * @param options - Explicit options overriding markup leaves.
  * @returns The live modal registered in the document scope.
  * @example
- * createBootstrapModal(element, { dismiss: { backdrop: 'static' } }).show()
+ * createBootstrapModal(element, { backdrop: 'static' }).show()
  */
 export function createBootstrapModal(
 	element: HTMLElement,

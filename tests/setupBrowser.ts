@@ -133,6 +133,7 @@ import {
 	resolveTipOptions,
 } from '../src/browser/helpers.js'
 import { parseBootstrapInput, parseTipInput } from '../src/browser/parsers.js'
+import { isRealmElement } from '../src/browser/validators.js'
 import { BootstrapPlacement } from '../src/browser/bootstrap/BootstrapPlacement.js'
 import {
 	BootstrapAlert,
@@ -6052,6 +6053,14 @@ export async function createOracle(options: OracleOptions) {
 				const instance: unknown = Reflect.construct(constructor, [element, config])
 				if (!isObject(instance)) throw new Error('Missing Bootstrap instance')
 				return {
+					get config(): Readonly<Record<string, unknown>> {
+						const defaults: unknown = Reflect.get(constructor, 'Default')
+						const settings: unknown = Reflect.get(instance, '_config')
+						if (!isObject(defaults) || !isObject(settings)) throw new Error('Missing options')
+						return Object.fromEntries(
+							Object.keys(defaults).map((key) => [key, Reflect.get(settings, key)]),
+						)
+					},
 					call(method: string, args: readonly unknown[] = []): unknown {
 						const operation: unknown = Reflect.get(instance, method)
 						if (typeof operation !== 'function')
@@ -6089,6 +6098,84 @@ export async function createOracle(options: OracleOptions) {
 	} catch (error) {
 		frame.remove()
 		throw error
+	}
+}
+
+/** Prints resolved options, with each element as its tag and ID and with the two loose carousel
+ * options as the comparison that Bootstrap makes with them.
+ * @param config - Resolved options of either side.
+ * @param keys - Options to print, in order.
+ * @returns One line of JSON.
+ */
+export function readOptionForm(config: object, keys: readonly string[]): string {
+	return JSON.stringify(
+		Object.fromEntries(
+			keys.map((key) => {
+				const value: unknown = Reflect.get(config, key)
+				if (key === 'pause') return [key, value === 'hover']
+				if (key === 'ride') return [key, value === 'carousel' ? value : Boolean(value)]
+				return [key, isRealmElement(value) ? `${value.tagName}#${value.id}` : value]
+			}),
+		),
+	)
+}
+
+/** Resolves each option form on both sides, as a typed option, an attribute, and a config record, alone
+ * and over an earlier record.
+ * @param plugin - Bootstrap constructor whose options the forms configure.
+ * @param base - Config record that a later form overrides.
+ * @param forms - Options that markup and a script both express; a selector names an element of the markup.
+ * @param resolve - Resolver of the engine.
+ * @returns The printed options of Bootstrap and of the engine, one line for each form and channel.
+ */
+export async function compareOptionForms<T extends object>(
+	plugin: 'Carousel' | 'Collapse' | 'ScrollSpy',
+	base: NoInfer<T>,
+	forms: ReadonlyArray<NoInfer<T>>,
+	resolve: (input: unknown, options: T | undefined, root: Document) => object,
+): Promise<{ readonly expected: readonly string[]; readonly actual: readonly string[] }> {
+	const root = render(
+		'<div id="option-parent"></div><nav id="option-target"></nav><svg id="option-drawing"></svg>',
+	)
+	const oracle = await createOracle({ plugin, markup: root.innerHTML })
+	const expected: string[] = []
+	const actual: string[] = []
+	try {
+		for (const form of forms)
+			for (const channel of ['typed', 'attribute', 'config'])
+				for (const earlier of channel === 'config' ? [undefined] : [undefined, base]) {
+					const label = `${channel}${earlier ? ' over a config' : ''} ${JSON.stringify(form)}`
+					const [theirs, ours] = [oracle.root, root].map((container) => {
+						const host = container.ownerDocument.createElement('div')
+						const record = channel === 'config' ? form : earlier
+						if (record) host.setAttribute('data-bs-config', JSON.stringify(record))
+						if (channel === 'attribute')
+							for (const [key, value] of Object.entries(form))
+								host.setAttribute(
+									`data-bs-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`,
+									typeof value === 'string' ? value : JSON.stringify(value),
+								)
+						container.append(host)
+						return host
+					})
+					const { config } = oracle.construct(
+						requireValue(theirs),
+						plugin,
+						channel === 'typed' ? { ...form } : {},
+					)
+					const keys = Object.keys(config)
+					expected.push(`${label} ${readOptionForm(config, keys)}`)
+					const options = resolve(
+						parseBootstrapInput(requireValue(ours)),
+						channel === 'typed' ? form : undefined,
+						document,
+					)
+					actual.push(`${label} ${readOptionForm(options, keys)}`)
+				}
+		return { expected, actual }
+	} finally {
+		oracle.destroy()
+		root.remove()
 	}
 }
 
@@ -11122,6 +11209,7 @@ export async function compareCarousel(
 	const fixture = buildCarousel(scenario !== 'synchronous', scenario === 'empty' ? 0 : 3)
 	if (scenario === 'wrap') fixture.host.setAttribute('data-bs-wrap', 'false')
 	if (scenario === 'keyboard off') fixture.host.setAttribute('data-bs-keyboard', 'false')
+	if (scenario === 'hidden') fixture.host.style.visibility = 'hidden'
 	if (scenario === 'gate') {
 		fixture.host.classList.remove('carousel')
 		requireValue(fixture.element.querySelector('#next')).replaceWith(
@@ -11164,6 +11252,7 @@ export async function compareCarousel(
 				root: fixture.element,
 				call(_element, method, args) {
 					if (method === 'next') carousel.next()
+					else if (method === 'nextWhenVisible') carousel.nextWhenVisible()
 					else if (method === 'prev') carousel.prev()
 					else if (method === 'to' && typeof args[0] === 'number') carousel.to(args[0])
 					else if (method === 'pause') carousel.pause()

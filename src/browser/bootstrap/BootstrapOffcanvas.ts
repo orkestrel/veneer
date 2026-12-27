@@ -57,7 +57,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 	 * Binds a panel to its scope without opening it.
 	 * @param element - Bootstrap offcanvas host with its append parent.
 	 * @param context - Registry scope owning this lifetime.
-	 * @param options - Typed dismissal, scrolling, and hook leaves overriding markup.
+	 * @param options - Typed backdrop, keyboard, scroll, focus return, and hook leaves overriding markup.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -77,9 +77,9 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 			root: element.parentElement ?? element.ownerDocument.body,
 			class: CLASS_NAMES.bootstrap.components.offcanvas.backdrop,
 			animation: true,
-			enabled: resolved.dismiss?.backdrop !== false,
+			enabled: resolved.backdrop !== false,
 			click: () => {
-				if (this.#options.dismiss?.backdrop === 'static')
+				if (this.#options.backdrop === 'static')
 					emitBootstrapEvent(element, BOOTSTRAP_OFFCANVAS_EVENTS.hidePrevented)
 				else this.hide()
 			},
@@ -88,7 +88,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		this.#lock = new BootstrapLock(element.ownerDocument)
 		this.#closer = new BootstrapCloser(element, {
 			request: () => {
-				if (resolved.dismiss?.escape === false || resolved.dismiss?.backdrop === 'static')
+				if (resolved.keyboard === false || resolved.backdrop === 'static')
 					emitBootstrapEvent(element, BOOTSTRAP_OFFCANVAS_EVENTS.hidePrevented)
 				else this.hide()
 			},
@@ -99,7 +99,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 			'keydown',
 			(event) => {
 				if (event.key !== 'Escape') return
-				const refused = this.#options.dismiss?.escape === false
+				const refused = this.#options.keyboard === false
 				// A panel that already closes leaves the key to the layer under it.
 				if (!refused && !this.isShown()) return
 				this.#closer.claim(event, () => {
@@ -147,22 +147,22 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		)
 	}
 
-	/** Returns the composed backdrop, present from construction even when disabled. Its element can be absent; the parent owns its lifetime and retains the destroyed controller after teardown. */
+	/** Returns the composed backdrop, present from construction even when disabled. Its element can be absent; the parent owns its lifetime and retains the disposed controller after teardown. */
 	get backdrop(): BootstrapBackdropInterface {
 		return this.#backdrop
 	}
 
-	/** Returns the focus trap, present from construction even when trapping is skipped. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	/** Returns the focus trap, present from construction even when trapping is skipped. The parent owns its lifetime and retains the disposed controller after teardown. */
 	get trap(): BootstrapTrapInterface {
 		return this.#trap
 	}
 
-	/** Returns the scroll lock, present from construction even when scrolling is permitted. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	/** Returns the scroll lock, present from construction even when scrolling is permitted. The parent owns its lifetime and retains the disposed controller after teardown. */
 	get lock(): BootstrapLockInterface {
 		return this.#lock
 	}
 
-	/** Returns the watch on the platform's close requests, present from construction and active while the panel is visible. The parent owns its lifetime and retains the destroyed controller after teardown. */
+	/** Returns the watch on the platform's close requests, present from construction and active while the panel is shown. The parent owns its lifetime and retains the disposed controller after teardown. */
 	get closer(): BootstrapCloserInterface {
 		return this.#closer
 	}
@@ -198,12 +198,12 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 
 	/**
 	 * Opens a panel unless its show event is prevented.
-	 * @param related - Opener carried by the show and shown events.
+	 * @param relatedTarget - Opener carried by the show and shown events.
 	 */
-	show(related?: Element): void {
+	show(relatedTarget?: Element): void {
 		if (this.isDisposed() || this.isShown()) return
 		if (
-			emitBootstrapEvent(this.#element, BOOTSTRAP_OFFCANVAS_EVENTS.show, { relatedTarget: related })
+			emitBootstrapEvent(this.#element, BOOTSTRAP_OFFCANVAS_EVENTS.show, { relatedTarget })
 				.defaultPrevented ||
 			this.isDisposed()
 		)
@@ -211,7 +211,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		const hiding = this.phase === 'hiding'
 		this.#visible = true
 		this.#epoch += 1
-		this.#opener = findOpener(this.#element, related)
+		this.#opener = findOpener(this.#element, relatedTarget)
 		// Bootstrap's pending backdrop removal survives a superseding show.
 		if (hiding && this.#backdrop.element?.isConnected)
 			this.#backdrop.element.classList.add(CLASS_NAMES.bootstrap.composables.show)
@@ -221,7 +221,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		this.#element.setAttribute('aria-modal', 'true')
 		this.#element.setAttribute('role', this.#role ?? 'dialog')
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.showing)
-		void this.#open(related, this.#epoch)
+		void this.#open(relatedTarget, this.#epoch)
 	}
 
 	/** Closes a shown or showing panel unless its hide event is prevented. */
@@ -246,11 +246,11 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 
 	/**
 	 * Switches the accepted open state.
-	 * @param related - Opener carried when opening.
+	 * @param relatedTarget - Opener carried when opening.
 	 */
-	toggle(related?: Element): void {
+	toggle(relatedTarget?: Element): void {
 		if (this.isShown()) this.hide()
-		else this.show(related)
+		else this.show(relatedTarget)
 	}
 
 	/** Aborts completions and releases the backdrop, focus, lock, hooks, and registry. */
@@ -273,10 +273,10 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		this.#context.release(this)
 	}
 
-	async #open(related: Element | undefined, epoch: number): Promise<void> {
+	async #open(relatedTarget: Element | undefined, epoch: number): Promise<void> {
 		await awaitTransition(this.#element, true, this.#lifetime.signal)
 		if (this.isDisposed() || epoch < this.#settled) return
-		if (!this.#options.scroll || this.#options.dismiss?.backdrop !== false) {
+		if (!this.#options.scroll || this.#options.backdrop !== false) {
 			if (this.isShown()) this.#trap.activate()
 			else this.#element.focus()
 			// A focus listener can destroy the panel.
@@ -288,7 +288,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 			...(epoch === this.#epoch ? [CLASS_NAMES.bootstrap.composables.hiding] : []),
 		)
 		this.#settled = epoch
-		emitBootstrapEvent(this.#element, BOOTSTRAP_OFFCANVAS_EVENTS.shown, { relatedTarget: related })
+		emitBootstrapEvent(this.#element, BOOTSTRAP_OFFCANVAS_EVENTS.shown, { relatedTarget })
 	}
 	async #close(epoch: number): Promise<void> {
 		await awaitTransition(this.#element, true, this.#lifetime.signal)

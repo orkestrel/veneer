@@ -1474,6 +1474,34 @@ describe('VeneerToaster', () => {
 		}
 	})
 
+	it('restores the reserved size of the root through room, which stands apart from hold and outlives the stack', async () => {
+		const { style } = document.documentElement
+		const root = render(
+			'<div class="toast-container position-fixed bottom-0 end-0" data-vn-toaster><div class="toast" style="height: 40px" data-vn-silent data-bs-animation="false" data-bs-autohide="false">Saved</div></div>',
+		)
+		style.setProperty('--vn-toaster-size', '7px')
+		const stack = createVeneerToaster(
+			requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]')),
+		)
+		const { hold, room } = stack
+		try {
+			expect(room).not.toBe(hold)
+			await expect
+				.poll(() => parseFloat(style.getPropertyValue('--vn-toaster-size')))
+				.toBeGreaterThan(39)
+			hold.release()
+			expect(parseFloat(style.getPropertyValue('--vn-toaster-size'))).toBeGreaterThan(39)
+			room.release()
+			expect(style.getPropertyValue('--vn-toaster-size')).toBe('7px')
+			stack.destroy()
+			expect(stack.room).toBe(room)
+		} finally {
+			stack.destroy()
+			style.removeProperty('--vn-toaster-size')
+			root.remove()
+		}
+	})
+
 	it('measures the stack on the frame after a landing or a departure, and in no task that writes', async () => {
 		const token = '--vn-toaster-size'
 		const { style } = document.documentElement
@@ -1873,6 +1901,9 @@ describe('VeneerToaster', () => {
 		})
 		try {
 			expect(host.hasAttribute('data-vn-swipeable')).toBe(swipe)
+			const { swipes } = stack
+			expect([...swipes.keys()]).toStrictEqual(swipe ? [node] : [])
+			expect(swipes.get(node)?.isDisposed()).toBe(swipe ? false : undefined)
 			await sendTouch('touchStart', node, { x: 40, y: 20 })
 			await sendTouch('touchMove', node, { x: 90, y: 20 })
 			await sendTouch('touchMove', node, { x: 160, y: 20 })
@@ -1881,6 +1912,8 @@ describe('VeneerToaster', () => {
 			await waitForFrame()
 			expect(stack.toasts.has(node)).toBe(!swipe)
 			expect(reasons.calls).toStrictEqual(swipe ? [['swipe']] : [])
+			expect(stack.swipes.size).toBe(0)
+			expect(swipes.get(node)?.isDisposed()).toBe(swipe ? true : undefined)
 			stack.destroy()
 			expect(host.hasAttribute('data-vn-swipeable')).toBe(by === 'attribute')
 		} finally {
