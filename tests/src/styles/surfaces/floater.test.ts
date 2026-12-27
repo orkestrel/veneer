@@ -5,6 +5,10 @@ import controlSheet from '../../../../src/styles/elements/_controls.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	adoptSheet,
+	matchesColor,
+	parseCSSColor,
+	parseColor,
+	readColorContrast,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -327,5 +331,78 @@ describe('floater surfaces', () => {
 		const extra = adoptSheet(styles)
 		teardown.add(() => extra.release())
 		expect(controls.map((control) => readControlStyles(control))).toEqual(before)
+	})
+
+	it('keeps a visible solid border under forced colors when the host carries border, while shadow-sm drops', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		await stageMedia({ forced: true })
+		const fixture = render(
+			['light', 'dark']
+				.map(
+					(mode) =>
+						`<div data-bs-theme="${mode}" class="position-relative bg-body text-body" style="width: 360px; height: 240px"><div class="position-absolute d-flex gap-1 p-1 bg-body border rounded-3 shadow-sm" data-vn-floater data-vn-place="bottom-end"><button type="button" class="btn btn-body" data-vn-grip aria-label="Move">Move</button></div></div>`,
+				)
+				.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		for (const root of fixture.children) {
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-floater]'))
+			const canvas = requireValue(parseCSSColor('Canvas', root))
+			const borderColor = requireValue(parseColor(readStyle(host, 'border-top-color')))
+			expect(Number.parseFloat(readStyle(host, 'border-top-width'))).toBeGreaterThanOrEqual(1)
+			expect(readStyle(host, 'border-top-style')).toBe('solid')
+			expect(borderColor[3]).toBe(1)
+			expect(matchesColor(borderColor, canvas)).toBe(false)
+			expect(readColorContrast(root, readStyle(host, 'border-top-color'))).toBeGreaterThanOrEqual(3)
+			expect(readStyle(host, 'box-shadow')).toBe('none')
+		}
+	})
+
+	it('lays out the grip at 44 px or more under a coarse pointer, where a fine pointer keeps the smaller button size', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div class="position-relative" style="width: 360px; height: 240px"><div class="position-absolute d-flex p-1 bg-body border rounded-3" data-vn-floater data-vn-place="bottom-end"><button type="button" class="btn btn-sm btn-body" data-vn-grip aria-label="Move">M</button></div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const grip = requireValue(fixture.querySelector<HTMLElement>('[data-vn-grip]'))
+		await stageMedia({ pointer: 'fine' })
+		const fine = grip.getBoundingClientRect()
+		expect(Math.min(fine.width, fine.height)).toBeLessThan(44)
+		await stageMedia({ pointer: 'coarse' })
+		const coarse = grip.getBoundingClientRect()
+		expect(coarse.width).toBeGreaterThanOrEqual(44)
+		expect(coarse.height).toBeGreaterThanOrEqual(44)
+	})
+
+	it('wraps a multi-group toolbar onto multiple rows inside the 320 px cap with no horizontal overflow', async () => {
+		await stageMedia({ motion: false })
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div class="position-relative" style="width: 320px; height: 240px"><div class="position-absolute d-flex flex-wrap gap-1 p-1 border" data-vn-floater data-vn-place="bottom-end"><div class="btn-toolbar flex-wrap gap-1" role="toolbar" aria-label="Tools"><div class="btn-group"><button type="button" class="btn btn-body">Smaller</button><button type="button" class="btn btn-body">Larger</button></div><div class="btn-group"><button type="button" class="btn btn-body">Reset</button><button type="button" class="btn btn-body">Rotate</button></div><div class="btn-group"><button type="button" class="btn btn-body">Fit</button></div></div><button type="button" class="btn btn-body" data-vn-grip aria-label="Move">Move</button></div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const host = requireValue(fixture.querySelector<HTMLElement>('[data-vn-floater]'))
+		const hostBox = host.getBoundingClientRect()
+		const groups = Array.from(host.querySelectorAll<HTMLElement>('.btn-group'))
+		const groupBoxes = groups.map((group) => group.getBoundingClientRect())
+		const buttonBoxes = Array.from(host.querySelectorAll<HTMLElement>('button')).map((button) =>
+			button.getBoundingClientRect(),
+		)
+		expect(hostBox.width).toBeLessThanOrEqual(320 - 32 + 0.6)
+		expect(hostBox.height).toBeLessThanOrEqual(240 - 32 + 0.6)
+		expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth + 1)
+		expect(new Set(groupBoxes.map((box) => Math.round(box.top))).size).toBeGreaterThanOrEqual(2)
+		expect(Math.max(...buttonBoxes.map((box) => box.right))).toBeLessThanOrEqual(
+			hostBox.right + 0.6,
+		)
 	})
 })

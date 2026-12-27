@@ -1,3 +1,4 @@
+import type { VeneerInterface } from '@src/browser'
 import type { WakeRefusal } from '../../../app/browser/types.js'
 import { auditSchema, evaluateField, Form } from '@orkestrel/form'
 import { createGrid } from '@orkestrel/table'
@@ -17,6 +18,7 @@ import {
 	FRAGMENTS,
 	PLAYGROUND_CLASSES,
 	PLAYGROUND_GRAMMARS,
+	PLAYGROUND_MODULES,
 	PRICE_CATEGORIES,
 	PRICE_MESSAGES,
 	PRICE_ROWS,
@@ -27,6 +29,7 @@ import {
 import {
 	bindSubmission,
 	buildElement,
+	buildStageDocument,
 	buildPricePatches,
 	buildPriceSchema,
 	buildPriceValues,
@@ -45,6 +48,8 @@ import {
 	describeFileRefusal,
 	describeFound,
 	describeMatches,
+	describeScriptError,
+	describeScriptSyntax,
 	describeSections,
 	describeState,
 	describeWakeRefusal,
@@ -72,6 +77,9 @@ import {
 	writeState,
 	writeTreeStatus,
 	expandSource,
+	executeScript,
+	extractScriptImports,
+	inspectScript,
 	inspectSource,
 	matchesText,
 	matchesToken,
@@ -82,6 +90,7 @@ import {
 	collectSymbols,
 	collectClasses,
 	findStrayClass,
+	findStrayId,
 	findStrayStyle,
 	findStrayTag,
 	matchesMarkup,
@@ -101,7 +110,12 @@ import {
 } from '../../../app/browser/helpers.js'
 import { createRemotePlugin } from '../../../app/browser/sections/plugins.js'
 import { collectLeaves } from '../../setup.js'
-import { buildCommandRow, readLabelledButton } from '../../setupBrowser.js'
+import {
+	buildCommandRow,
+	isBlobRevoked,
+	observeScriptBlobs,
+	readLabelledButton,
+} from '../../setupBrowser.js'
 
 describe('selectSettingsPane', () => {
 	it.each([
@@ -1632,6 +1646,7 @@ describe('the script grammar', () => {
 			".~punctuation get~function (~punctuation 'it\\'s'~string )~punctuation // key~comment",
 		],
 		["`https://${port}\n'a'`", "`https://${port}\n'a'`~string"],
+		['"double" /* block\ncomment */', '"double"~string /* block\ncomment */~comment'],
 		[
 			'get lane() {}',
 			'get~keyword lane~function (~punctuation )~punctuation {~punctuation }~punctuation',
@@ -2236,6 +2251,23 @@ describe('findStrayClass', () => {
 	})
 })
 
+describe('findStrayId', () => {
+	it('names an icon that repeats inside the example and not one that the sheet of the section holds too', () => {
+		const page = render(
+			'<svg><symbol id="icon-lock"></symbol></svg><p id="port"></p><div><svg><symbol id="icon-lock"></symbol></svg></div>',
+		)
+		const example = requireValue(page.querySelector('div'))
+		expect(findStrayId(example)).toBeUndefined()
+		requireValue(example.querySelector('svg')).insertAdjacentHTML(
+			'beforeend',
+			'<symbol id="icon-lock"></symbol>',
+		)
+		expect(findStrayId(example)).toBe('Two elements have the id icon-lock.')
+		example.innerHTML = '<p id="port"></p>'
+		expect(findStrayId(example)).toBe('Two elements have the id port.')
+	})
+})
+
 describe('findStrayStyle', () => {
 	it.each([
 		[
@@ -2292,5 +2324,189 @@ describe('findStrayStyle', () => {
 		const template = document.createElement('template')
 		template.innerHTML = markup
 		expect(findStrayStyle(template.content)).toBe(expected)
+	})
+})
+
+describe('describeScriptSyntax', () => {
+	it('formats a browser syntax error event without its lead and with its line', () => {
+		expect(
+			describeScriptSyntax(
+				new ErrorEvent('error', {
+					lineno: 3,
+					message: "Uncaught SyntaxError: Identifier 'a' has already been declared",
+				}),
+			),
+		).toBe("Line 3 of the JavaScript: Identifier 'a' has already been declared.")
+		expect(
+			describeScriptSyntax(
+				new ErrorEvent('error', {
+					lineno: 1,
+					error: new SyntaxError('Unexpected end of input'),
+					message: 'Uncaught SyntaxError: Unexpected end of input',
+				}),
+			),
+		).toBe('Line 1 of the JavaScript: Unexpected end of input.')
+		expect(
+			describeScriptSyntax(
+				new ErrorEvent('error', {
+					lineno: 0,
+					message: 'Uncaught SyntaxError: Bad token.',
+				}),
+			),
+		).toBe('The JavaScript has a syntax error: Bad token.')
+	})
+})
+
+describe('describeScriptError', () => {
+	it('formats thrown errors and non-error values into one status sentence', () => {
+		expect(describeScriptError(new ReferenceError('port is not defined'))).toBe(
+			'The JavaScript stopped: port is not defined.',
+		)
+		expect(describeScriptError(new Error('Already closed.'))).toBe(
+			'The JavaScript stopped: Already closed.',
+		)
+		expect(describeScriptError('Timed out')).toBe('The JavaScript stopped: Timed out.')
+		expect(describeScriptError('')).toBe('The JavaScript stopped: Unknown error.')
+	})
+})
+
+describe('inspectScript', () => {
+	it('accepts complete modules, reports syntax errors with exact line numbers, and revokes every blob URL', async () => {
+		const watch = observeScriptBlobs(document.head)
+		try {
+			expect(
+				await inspectScript(
+					document,
+					"import { createVeneer } from '@orkestrel/veneer/browser'\nconst port = 1",
+				),
+			).toBeUndefined()
+			const duplicate = await inspectScript(document, 'const a = 1\n\nconst a = 2')
+			expect(duplicate).toBe("Line 3 of the JavaScript: Identifier 'a' has already been declared.")
+			const incomplete = await inspectScript(document, 'const port = (')
+			expect(incomplete).toMatch(/^Line 1 of the JavaScript: /u)
+			expect(watch.urls).toHaveLength(3)
+			expect(await Promise.all(watch.urls.map((url) => isBlobRevoked(url)))).toStrictEqual([
+				true,
+				true,
+				true,
+			])
+		} finally {
+			watch.destroy()
+		}
+	})
+
+	it('aborts an in-flight check, removes its script element, and revokes its blob URL', async () => {
+		const watch = observeScriptBlobs(document.head)
+		const controller = new AbortController()
+		try {
+			const pending = inspectScript(document, 'const port = 1', controller.signal)
+			controller.abort()
+			expect(await pending).toBeUndefined()
+			expect(watch.urls).toHaveLength(1)
+			expect(await isBlobRevoked(requireValue(watch.urls[0]))).toBe(true)
+			expect(document.head.querySelector(`script[src="${watch.urls[0]}"]`)).toBeNull()
+		} finally {
+			watch.destroy()
+		}
+	})
+})
+
+describe('extractScriptImports', () => {
+	it('strips top-level imports, preserves strings and comments, and resolves aliases and namespaces', () => {
+		const source = [
+			"// import { ghost } from '@orkestrel/veneer'",
+			"import { CLASS_NAMES as classes } from '@orkestrel/veneer'",
+			"import * as contract from '@orkestrel/contract'",
+			'const note = "import { fake } from \'@orkestrel/veneer\'"',
+			'const ready = classes.bootstrap.components.btn.base',
+		].join('\n')
+		const result = extractScriptImports(source, PLAYGROUND_MODULES)
+		expect('fault' in result).toBe(false)
+		expect('names' in result ? result.names : []).toStrictEqual(['classes', 'contract'])
+		expect('values' in result ? result.values : []).toStrictEqual([
+			CLASS_NAMES,
+			PLAYGROUND_MODULES['@orkestrel/contract'],
+		])
+		expect('body' in result ? result.body : '').toContain(
+			"// import { ghost } from '@orkestrel/veneer'",
+		)
+		expect('body' in result ? result.body : '').toContain(
+			'const note = "import { fake } from \'@orkestrel/veneer\'"',
+		)
+		expect('body' in result ? result.body : '').not.toContain('CLASS_NAMES as classes')
+	})
+
+	it('names a missing export or unavailable module', () => {
+		const modules = PLAYGROUND_MODULES
+		expect(
+			extractScriptImports("import { createVener } from '@orkestrel/veneer'", modules),
+		).toStrictEqual({ fault: 'The module @orkestrel/veneer has no createVener.' })
+		expect(extractScriptImports("import veneer from '@orkestrel/veneer'", modules)).toStrictEqual({
+			fault: 'The module @orkestrel/veneer has no default.',
+		})
+		expect(extractScriptImports("import { sample } from 'absent-package'", modules)).toStrictEqual({
+			fault: 'The playground has no module absent-package.',
+		})
+	})
+})
+
+describe('buildStageDocument', () => {
+	it('scopes body, queries, and listeners to the stage while forwarding document creation', () => {
+		const outside = render('<p id="stage-outside" class="probe">Outside</p>')
+		const stage = render('<p id="stage-inside" class="probe" name="berth">Inside</p>')
+		const seen = createRecorder<readonly [string]>()
+		try {
+			const view = buildStageDocument(stage)
+			expect(view.body).toBe(stage)
+			expect(view.getElementById('stage-inside')?.textContent).toBe('Inside')
+			expect(view.getElementById('stage-outside')).toBeNull()
+			expect(view.getElementById('')).toBeNull()
+			expect(view.querySelectorAll('.probe')).toHaveLength(1)
+			expect(view.getElementsByName('berth')).toHaveLength(1)
+			expect(view.createElement('span').localName).toBe('span')
+			view.addEventListener('click', () => seen.handler('stage'))
+			outside.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+			expect(seen.count).toBe(0)
+			stage.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+			expect(seen.count).toBe(1)
+		} finally {
+			stage.remove()
+			outside.remove()
+		}
+	})
+})
+
+describe('executeScript', () => {
+	it('runs complete scripts on the stage, tracks created scopes, and reports missing imports or throws', async () => {
+		const modules = PLAYGROUND_MODULES
+		const stage = render(
+			'<button type="button" data-bs-toggle="collapse" data-bs-target="#exec-panel">Open</button><div id="exec-panel" class="collapse">North</div>',
+		)
+		const scopes: VeneerInterface[] = []
+		try {
+			const clean = executeScript(
+				stage,
+				[
+					"import { createBootstrapCollapsePlugin, createVeneer } from '@orkestrel/veneer/browser'",
+					'createVeneer(document, { plugins: [createBootstrapCollapsePlugin()] })',
+					"document.body.dataset.ran = 'yes'",
+				].join('\n'),
+				modules,
+				scopes,
+			)
+			expect(clean).toBeUndefined()
+			expect(stage.dataset.ran).toBe('yes')
+			expect(scopes).toHaveLength(1)
+			expect(scopes[0]?.root).toBe(stage)
+			expect(
+				executeScript(stage, "import { createVener } from '@orkestrel/veneer'", modules, scopes),
+			).toBe('The module @orkestrel/veneer has no createVener.')
+			expect(executeScript(stage, "throw new Error('Berth occupied')", modules, scopes)).toBe(
+				'The JavaScript stopped: Berth occupied.',
+			)
+		} finally {
+			for (const scope of scopes) scope.destroy()
+			stage.remove()
+		}
 	})
 })

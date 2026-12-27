@@ -94,6 +94,7 @@ const OWNERS: readonly string[] = Object.freeze([
 	'reference:components:buttons',
 	'reference:components:button-states',
 	'reference:components:button-group',
+	'reference:components:floater',
 	'reference:components:calendar',
 	'reference:components:card',
 	'reference:components:carousel',

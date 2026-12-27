@@ -6,7 +6,7 @@ import type {
 	CaptureSources,
 } from '@orkestrel/capture'
 import type { FormInterface } from '@orkestrel/form'
-import type { Owner, Section } from '../app/browser/types.js'
+import type { Owner, Section, SpecimenModule } from '../app/browser/types.js'
 import type { createScreen, createSection } from '../app/browser/factories.js'
 import type {
 	VeneerCalendarRange,
@@ -5647,6 +5647,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'figures',
 				'file-drop',
 				'files',
+				'floater',
 				'focus-ring',
 				'form-controls',
 				'gallery',
@@ -17364,4 +17365,394 @@ export async function driveIntervalSettlement(
 		interval.destroy()
 		root.remove()
 	}
+}
+
+/** Reports what a `blob:` module check observed inside a `sandbox="allow-scripts"` opaque-origin frame. */
+export interface OpaqueBlobProbe {
+	readonly origin: string
+	readonly settled: 'error' | 'load' | 'syntax'
+	readonly ran: boolean
+	readonly message: string
+	readonly line: number
+}
+
+/**
+ * Records every `blob:` module script address appended under `root` until `destroy` runs.
+ * @param root - The container to observe, such as `document.head`.
+ * @param onBlob - Optional callback invoked as soon as each `blob:` script element is appended.
+ * @returns The recorded blob URLs in insertion order and a teardown method.
+ */
+export function observeScriptBlobs(
+	root: Element,
+	onBlob?: (url: string) => void,
+): {
+	readonly urls: readonly string[]
+	destroy(): void
+} {
+	const urls: string[] = []
+	const observer = new MutationObserver((records) => {
+		for (const record of records)
+			for (const node of record.addedNodes)
+				if (node instanceof HTMLScriptElement && node.src.startsWith('blob:')) {
+					urls.push(node.src)
+					onBlob?.(node.src)
+				}
+	})
+	observer.observe(root, { childList: true })
+	return Object.freeze({
+		urls,
+		destroy: () => observer.disconnect(),
+	})
+}
+
+/**
+ * Checks whether a `blob:` URL is revoked in the browser's Blob URL store.
+ * @param url - The `blob:` URL to fetch.
+ * @returns True if fetching the URL rejects; false if the blob still resolves.
+ */
+export async function isBlobRevoked(url: string): Promise<boolean> {
+	try {
+		const response = await fetch(url)
+		return !response.ok
+	} catch {
+		return true
+	}
+}
+
+/**
+ * Probes a `blob:` module script check inside an opaque-origin `sandbox="allow-scripts"` iframe.
+ * @param code - The JavaScript source text placed after `import 'playground:none';`.
+ * @returns The frame's origin (`'null'`) and how the module script settled.
+ */
+export function probeOpaqueBlobScript(code: string): Promise<OpaqueBlobProbe> {
+	const frame = document.createElement('iframe')
+	frame.setAttribute('sandbox', 'allow-scripts')
+	frame.style.display = 'none'
+	const channel = `probe-${crypto.randomUUID()}`
+	const payload = JSON.stringify(`import 'playground:none';${code}`)
+	frame.srcdoc = [
+		'<!doctype html><script>',
+		`const channel = ${JSON.stringify(channel)};`,
+		`const blob = new Blob([${payload}], { type: 'text/javascript' });`,
+		'const url = URL.createObjectURL(blob);',
+		'const script = document.createElement("script");',
+		'script.type = "module";',
+		'script.src = url;',
+		'const done = (settled, message, line) => {',
+		'  if (done.sent) return;',
+		'  done.sent = true;',
+		'  URL.revokeObjectURL(url);',
+		'  parent.postMessage({ channel, origin: window.origin, settled, ran: Boolean(window.__probeRan), message, line }, "*");',
+		'};',
+		'window.addEventListener("error", (event) => {',
+		'  if (event.filename === url) {',
+		'    event.preventDefault();',
+		'    const isSyntax = event.error instanceof SyntaxError || /\\bSyntaxError\\b/u.test(event.message);',
+		'    done(isSyntax ? "syntax" : "error", event.error ? event.error.message : event.message, event.lineno);',
+		'    return;',
+		'  }',
+		'  if (event.error instanceof TypeError && event.message.includes("Failed to resolve module specifier")) {',
+		'    event.preventDefault();',
+		'    done("error", "", 0);',
+		'  }',
+		'});',
+		'script.addEventListener("error", () => done("error", "", 0));',
+		'script.addEventListener("load", () => done("load", "", 0));',
+		'document.head.append(script);',
+		'</script>',
+	].join('\n')
+	return new Promise((resolve) => {
+		const watch = new AbortController()
+		window.addEventListener(
+			'message',
+			(event) => {
+				if (!isRecord(event.data) || event.data.channel !== channel) return
+				watch.abort()
+				frame.remove()
+				resolve({
+					origin: isString(event.data.origin) ? event.data.origin : '',
+					settled:
+						event.data.settled === 'syntax' || event.data.settled === 'load'
+							? event.data.settled
+							: 'error',
+					ran: event.data.ran === true,
+					message: isString(event.data.message) ? event.data.message : '',
+					line: isInteger(event.data.line) ? event.data.line : 0,
+				})
+			},
+			{ signal: watch.signal },
+		)
+		document.body.append(frame)
+	})
+}
+
+const JS_BUILTINS: ReadonlySet<string> = new Set([
+	'Array',
+	'ArrayBuffer',
+	'Boolean',
+	'DataView',
+	'Date',
+	'Error',
+	'EvalError',
+	'Function',
+	'Infinity',
+	'Intl',
+	'JSON',
+	'Map',
+	'Math',
+	'NaN',
+	'Number',
+	'Object',
+	'Promise',
+	'Proxy',
+	'RangeError',
+	'ReferenceError',
+	'Reflect',
+	'RegExp',
+	'Set',
+	'String',
+	'Symbol',
+	'SyntaxError',
+	'TypeError',
+	'URIError',
+	'Uint8Array',
+	'WeakMap',
+	'WeakSet',
+	'decodeURI',
+	'decodeURIComponent',
+	'encodeURI',
+	'encodeURIComponent',
+	'globalThis',
+	'isFinite',
+	'isNaN',
+	'parseFloat',
+	'parseInt',
+	'undefined',
+])
+
+/** Reports one scripted example whose playground run differed from the showcase controller. */
+export interface PlaygroundScriptDiff {
+	readonly section: string
+	readonly figure: string
+	readonly status: string
+	readonly beforeCount: number
+	readonly afterCount: number
+	readonly mismatchIndex: number
+	readonly beforeLine: string
+	readonly afterLine: string
+}
+
+/**
+ * Runs every authored example that carries a script through `Playground` and compares its stage
+ * against the showcase controller's rendered specimen.
+ * @param options - Section descriptors, builders for sections and the showcase reference, and the
+ * resting invitation text.
+ * @returns Total scripted examples run, any script errors, any DOM differences, and any non-script
+ * markup status warnings.
+ */
+export async function auditPlaygroundScripts(options: {
+	readonly sections: readonly Section[]
+	readonly buildSection: (section: Section) => HTMLElement
+	readonly mountReference: (root: HTMLElement) => {
+		reveal(root: HTMLElement): void
+		destroy(): void
+	}
+	readonly invitation: string
+	readonly sheet?: string
+	readonly batchSize?: number
+}): Promise<{
+	readonly count: number
+	readonly scriptErrors: readonly PlaygroundScriptDiff[]
+	readonly domDifferences: readonly PlaygroundScriptDiff[]
+	readonly statusWarnings: readonly PlaygroundScriptDiff[]
+}> {
+	const adopted = options.sheet === undefined ? undefined : adoptSheet(options.sheet)
+	const batchSize = options.batchSize ?? 12
+	const scriptErrors: PlaygroundScriptDiff[] = []
+	const domDifferences: PlaygroundScriptDiff[] = []
+	const statusWarnings: PlaygroundScriptDiff[] = []
+	const counts: number[] = []
+	try {
+		for (let start = 0; start < options.sections.length; start += batchSize) {
+			const batch = options.sections.slice(start, start + batchSize)
+			const screen = document.createElement('main')
+			screen.append(...batch.map((entry) => options.buildSection(entry)))
+			document.body.append(screen)
+			const reference = options.mountReference(screen)
+			try {
+				reference.reveal(screen)
+				await waitForFrame()
+				await waitForFrame()
+				const scripted = [...screen.querySelectorAll<HTMLElement>('figure[id]')].flatMap(
+					(figure) => {
+						const panel = figure.querySelector('figcaption > [id$="-playground"]')
+						if (panel === null) return []
+						panel.dispatchEvent(new CustomEvent('show.bs.collapse'))
+						const editor = figure.querySelector<HTMLTextAreaElement>('textarea[id$="-editor"]')
+						const program = figure.querySelector<HTMLTextAreaElement>(
+							'textarea[id$="-script-editor"]',
+						)
+						const state = figure.querySelector<HTMLElement>('output[for$="-editor"]')
+						const specimen = figure.querySelector<HTMLElement>(':scope > :not(figcaption)')
+						if (
+							editor === null ||
+							program === null ||
+							state === null ||
+							specimen === null ||
+							program.value.trim() === ''
+						)
+							return []
+						const sectionId = figure.closest('section[id]')?.id ?? ''
+						const whole =
+							specimen.classList.contains('card') ||
+							specimen.getAttributeNames().some((attribute) => attribute !== 'class')
+						return [
+							{
+								section: sectionId,
+								figure,
+								editor,
+								state,
+								whole,
+								before: readSpecimen(specimen, /\d+(?= changes)/u),
+							},
+						]
+					},
+				)
+				counts.push(scripted.length)
+				for (const entry of scripted) {
+					entry.editor.value = `${entry.editor.value}\n`
+					entry.editor.dispatchEvent(new Event('input'))
+				}
+				if (scripted.length > 0) {
+					await waitForCondition(
+						'all scripted examples in the batch settle',
+						() => scripted.every(({ state }) => state.textContent !== options.invitation),
+						{ budget: 10_000 },
+					)
+					await waitForCondition(
+						'all scripted stages finish layout and media metadata',
+						() =>
+							scripted.every((entry) => {
+								if (entry.section === 'clock') return true
+								const stage = entry.figure.querySelector<HTMLElement>(':scope > :not(figcaption)')
+								const target =
+									stage === null
+										? null
+										: entry.whole
+											? (stage.querySelector<HTMLElement>(':scope > :not(svg)') ?? stage)
+											: stage
+								const after = target === null ? [] : readSpecimen(target, /\d+(?= changes)/u)
+								return after.join('\n') === entry.before.join('\n')
+							}),
+						{ budget: 2000 },
+					).catch(() => undefined)
+				}
+				for (const entry of scripted) {
+					const stage = entry.figure.querySelector<HTMLElement>(':scope > :not(figcaption)')
+					const target =
+						stage === null
+							? null
+							: entry.whole
+								? (stage.querySelector<HTMLElement>(':scope > :not(svg)') ?? stage)
+								: stage
+					const status = entry.state.textContent
+					const after = target === null ? [] : readSpecimen(target, /\d+(?= changes)/u)
+					const limit = Math.max(entry.before.length, after.length)
+					const mismatchIndex = Array.from({ length: limit }, (_, index) => index).find(
+						(index) => entry.before[index] !== after[index],
+					)
+					const record: PlaygroundScriptDiff = {
+						section: entry.section,
+						figure: entry.figure.id,
+						status,
+						beforeCount: entry.before.length,
+						afterCount: after.length,
+						mismatchIndex: mismatchIndex ?? -1,
+						beforeLine: mismatchIndex === undefined ? '' : (entry.before[mismatchIndex] ?? '<end>'),
+						afterLine: mismatchIndex === undefined ? '' : (after[mismatchIndex] ?? '<end>'),
+					}
+					const isScriptError =
+						status.startsWith('The JavaScript stopped:') ||
+						status.startsWith('Line ') ||
+						status.startsWith('The module ') ||
+						status.startsWith('The playground has no ')
+					if (isScriptError) scriptErrors.push(record)
+					else if (status !== 'Updated.') statusWarnings.push(record)
+					if (mismatchIndex !== undefined) domDifferences.push(record)
+				}
+			} finally {
+				reference.destroy()
+				screen.remove()
+			}
+		}
+	} finally {
+		adopted?.release()
+	}
+	return Object.freeze({
+		count: counts.reduce((sum, value) => sum + value, 0),
+		scriptErrors: Object.freeze(scriptErrors),
+		domDifferences: Object.freeze(domDifferences),
+		statusWarnings: Object.freeze(statusWarnings),
+	})
+}
+
+/**
+ * Collects the sorted browser-page global names read by authored specimen code outside its stage.
+ * @param module - The build-cut specimen module (`SPECIMEN_MODULE`).
+ * @returns Distinct sorted host global names present on `window` outside ECMAScript built-ins.
+ */
+export function collectSpecimenGlobals(module: SpecimenModule): readonly string[] {
+	const chunks = [
+		...Object.values(module.parts).map(({ text }) => text),
+		...Object.values(module.classes).flatMap(({ fields, head, members, destroy, statements }) => [
+			head.text,
+			...Object.values(fields).map(({ text }) => text),
+			...Object.values(members).map(({ text }) => text),
+			...destroy.map(({ text }) => text),
+			...statements.map(({ text }) => text),
+		]),
+	]
+	const declared = new Set([
+		...Object.keys(module.imports),
+		...Object.keys(module.parts),
+		...Object.keys(module.classes),
+		'document',
+	])
+	const found = new Set<string>()
+	for (const chunk of chunks) {
+		const stripped = chunk
+			.replaceAll(/`(?:[^`\\]|\\[\s\S])*`/gu, (literal) =>
+				[...literal.matchAll(/\$\{([^}]*)\}/gu)].map(([, inner = '']) => ` ${inner} `).join(' '),
+			)
+			.replaceAll(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/gu, ' ')
+		const locals = new Set<string>()
+		for (const [, binding] of stripped.matchAll(
+			/(?:const|let|var)\s+(\{[^}]*\}|\[[^\]]*\]|[A-Za-z_$][\w$]*)/gu,
+		)) {
+			if (binding === undefined) continue
+			for (const [name] of binding.matchAll(/[A-Za-z_$][\w$]*/gu)) locals.add(name)
+		}
+		for (const [, name] of stripped.matchAll(/(?:function|class)\s+([A-Za-z_$][\w$]*)/gu))
+			if (name !== undefined) locals.add(name)
+		for (const [, name] of stripped.matchAll(/catch\s*\(\s*([A-Za-z_$][\w$]*)/gu))
+			if (name !== undefined) locals.add(name)
+		for (const [, params] of stripped.matchAll(/\(([^()]*)\)\s*(?:=>|\{)/gu)) {
+			if (params === undefined) continue
+			for (const [name] of params.matchAll(/(?<![\w.#$])([A-Za-z_$][\w$]*)\b(?!\s*:)/gu))
+				locals.add(name)
+		}
+		for (const [, param] of stripped.matchAll(/\b([A-Za-z_$][\w$]*)\s*=>/gu))
+			if (param !== undefined) locals.add(param)
+		for (const [name] of stripped.matchAll(/(?<![\w.#$])([A-Za-z_$][\w$]*)\b(?!\s*:)/gu)) {
+			if (
+				declared.has(name) ||
+				locals.has(name) ||
+				JS_BUILTINS.has(name) ||
+				!Object.hasOwn(window, name)
+			)
+				continue
+			found.add(name)
+		}
+	}
+	return [...found].toSorted((left, right) => left.localeCompare(right, 'en'))
 }

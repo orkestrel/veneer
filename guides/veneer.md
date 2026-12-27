@@ -3564,7 +3564,10 @@ nothing more, and a double click moves the host two places at most and focuses n
 cancellation, lost capture, window blur, a window resize, a hidden host, the removal of the host or of the grip, and a
 prevented `move.vn.floater` return the host to the rest it left, with `aborted: true` and no change event. A Bootstrap
 modal that opens mid-drag does the same, as the `ends an active gesture when a Bootstrap modal opens mid-drag` case
-pins. A grip that turns disabled mid-drag still commits its release, and teardown sends no end.
+pins. A grip that turns disabled mid-drag still commits its release, and teardown sends no end. A picture or a
+`draggable` item under the host starts no drag of its own while the gesture runs, as the
+`completes a real mouse drag that leaves the grip over %s, starts no native drag, and lets one through at rest`
+case reads.
 
 The `surfaces/_floater.scss` partial keys every rule on `[data-vn-floater]` and adds no class. It places the host from
 two fractions of the free room, 0 at the start or top edge and 1 at the end or bottom edge: `data-vn-place` selects a
@@ -11132,7 +11135,10 @@ Add `chart-bar` to an empty `span` to draw a bar without an `svg`, and write its
 Add `chart-bar-sm` to a bar that stands under its number: the bar takes 0.375 of the height of its
 text. The `components/_chart.scss` partial reads the attribute through a typed `attr()`, so no bar carries a
 `style` attribute. A bar without the attribute has no length, and a browser that reads no typed
-`attr()` draws none, so write the number beside the bar. The attribute is markup an author writes, and
+`attr()` draws none, so write the number beside the bar. A bar prints with its fill, and in black on a
+`paper` sheet; the
+`prints a bar with its fill, and in black on a printed sheet, beside a tint that the sheet drops`
+case of the [chart proofs](../tests/src/styles/components/chart.test.ts) reads both. The attribute is markup an author writes, and
 no engine reads it. The `CLASS_NAMES.veneer.components.chart` leaves name the classes, and the
 `ATTRIBUTE_NAMES.veneer.chart.share` leaf names the attribute. A donut takes no added
 class: compose `progress-ring` with one `progress-ring-bar` for each part, a `stroke-dasharray` of its
@@ -11289,7 +11295,8 @@ The `utilities/_print.scss` partial holds the print rules. The classes do the fo
 
 The declarations are important because Bootstrap's `bg-KEY`, `text-KEY`, `shadow`, `p-KEY`, and `d-KEY`
 are. A sheet loses every background, so a mark that a background draws, such as a `status-dot` or a
-`progress-bar`, leaves the paper. Say its state in words beside it. A `form-check-input` keeps its fill,
+`progress-bar`, leaves the paper. Say its state in words beside it. A `chart-bar` keeps its fill in black,
+because the fill is its figure. A `form-check-input` keeps its fill,
 because its tick is white, and an `svg` prints in `currentColor`. The address after a link holds an
 empty spoken text, so a screen reader hears the link alone. The `CLASS_NAMES.veneer.components.paper`
 leaves name the classes.
@@ -16803,10 +16810,13 @@ Enter keeps the indentation of its line, and Tab leaves the editor. The `textare
 entities, comments, and punctuation, and each key repaints the tokens that it changed, with a half-typed
 tag in color too.
 
-An example that needs a script shows it in a second block under the state line, with an `HTML` and a
-`JavaScript` label, each beside a copy button of its own. The block is read-only, takes the focus, and
-scrolls past half the height of the view, as the editor does. While both labels show, the copy button of the title row hides, because the `HTML` label
-copies the same text, and a button that hides gives its focus to the other one.
+An example that needs a script shows it in a second `textarea` editor under the state line, over a
+`syntax` block in a `syntax-field` with the same indentation and live token color as the markup
+editor, with an `HTML` and a `JavaScript` label, each beside a copy button of its own. While both
+labels show, the copy button of the title row hides, because the `HTML` label copies the same text,
+and a button that hides gives its focus to the other one. The JavaScript editor follows each markup
+update until a person edits it. After that, the person's JavaScript stays across markup edits until
+Reset returns both, and an emptied editor stays empty.
 
 An icon that an example draws through `use` stands in the icon sheet of its section, outside the
 example. `collectSymbols` finds each icon that the example refers to, or the whole sheet where its
@@ -16842,7 +16852,7 @@ order:
 lines in under the first. An example that the stylesheets alone run shows no label and no block. An
 edit that adds or removes an attribute of a plugin or a hook of a class adds or removes its code.
 
-The example takes an edit 300 ms after the last keystroke:
+The example takes an edit 300 ms after the last keystroke in either editor:
 
 - An edit that returns to the authored text before the example took one leaves the example alone, and
   the state line returns to its invitation.
@@ -16850,22 +16860,36 @@ The example takes an edit 300 ms after the last keystroke:
   state line names the tag and its line.
 - `cleanSource` removes `script`, `style`, `link`, `meta`, and `base` elements, `on*` attributes, and
   `javascript:` addresses, and it puts an empty `sandbox` on a frame with `srcdoc`.
-- The first edit sets the authored nodes aside with their components and listeners. The edited
-  example starts its components in a `createVeneer` scope of its own with the plugins of the page.
+- When the JavaScript editor holds text, `inspectScript` prepends `import 'playground:none';` before
+  the first character and loads it as a `blob:` module script, revoking the blob URL on every settle
+  or abort. Because `playground:none` resolves on no page, the browser parses the module and never
+  runs it. A syntax error leaves the last stage in place and reports the browser's message with its
+  line, such as `Line 3 of the JavaScript: Identifier 'a' has already been declared.`.
+- The first edit sets the authored element aside with its components and listeners, and each clean
+  run places the markup in a fresh stage so no listener from an earlier run stays on the example.
+  `executeScript` strips static `import` statements (`extractScriptImports`), binds their names from
+  the showcase's bundled modules (`PLAYGROUND_MODULES`), gives `document` as a stage-scoped proxy
+  (`buildStageDocument`) whose `body` is the stage, and gives a `createVeneer` bound to that stage. A
+  missing export reports `The module @orkestrel/veneer has no createVener.`, and a runtime error
+  reports `The JavaScript stopped: …` while leaving the updated markup in place.
 - After a clean parse, the state line names the first finding of the edit in this order: a dropped
-  script or handler; an element that the browser moves or drops (`findStrayTag`), leaving elements
-  the browser keeps where the text puts them — such as `p` in `ul` — unnamed; an id that repeats or
-  an attribute that names an absent id (`findStrayId`); a class outside Bootstrap, Veneer, and the
-  authored source (`findStrayClass`); a style declaration that the browser refuses
-  (`findStrayStyle`), where custom properties pass; and, for an example whose script holds a class,
-  that the page script is off until Reset. A finding that the authored source carries by itself
-  stays quiet.
-- Reset ends the scope of the edit and returns the authored nodes.
+  script or handler; a missing import or runtime error from the script; an element that the browser
+  moves or drops (`findStrayTag`), leaving elements the browser keeps where the text puts them — such
+  as `p` in `ul` — unnamed; an id that repeats or an attribute that names an absent id
+  (`findStrayId`); a class outside Bootstrap, Veneer, and the authored source (`findStrayClass`); and
+  a style declaration that the browser refuses (`findStrayStyle`), where custom properties pass. A
+  finding that the authored source carries by itself stays quiet.
+- Reset cancels any pending pause or check, ends every scope and standalone component on the stage,
+  returns the authored element and both authored editors, and reattaches the JavaScript editor to
+  markup updates.
 
 No edit is stored. The
 `shows an edit in the example, starts its components, and returns the authored nodes on Reset` case
 types into a real example; see the
 [playground proof](../tests/app/browser/Playground.test.ts). The
+`matches every row of Script follow, Script execution, and Script editor beside a planted outcome`
+and `revokes every script blob URL, isolates listeners across runs, and guards check, Reset, and destroy races`
+cases prove the JavaScript editor, blob syntax check, isolated run, fresh stage, and race guards. The
 `shows the %s source in color behind the editor glyph for glyph at 412 px, through keys, undo, and Reset`
 case holds the color under the text on the longest source and on the widest line. The
 `reads the authored code of an example, folds each long path, and expands the same markup back` and
@@ -16881,14 +16905,15 @@ case edits a hook. The
 case refuses a class without an example; see the
 [constant proofs](../tests/app/browser/constants.test.ts).
 
-`tests/fixtures/matrices/playground.md` rules each phase, state line, control, color, and script part
-for each event, text, and view, and the
-`matches every row of the playground matrix that an example can reach, beside a planted outcome` case
-drives real examples through it. `tests/fixtures/matrices/script.md` rules what the script prints for
+`tests/fixtures/matrices/playground.md` rules each phase, state line, control, color, script follow,
+script execution, and script editor rule for each event, text, and view, and the
+`matches every row of the playground matrix that an example can reach, beside a planted outcome` and
+`matches every row of Script follow, Script execution, and Script editor beside a planted outcome`
+cases drive real examples through it. `tests/fixtures/matrices/script.md` rules what the script prints for
 each plugin and class and which statements of a class stay, and the
 `prints for each example the plugins, the class, and the statements that its markup needs, reads every hook that a class reads, declares every name, and matches every row of the script matrix beside a planted outcome`
 case reads it from every equipped example. The `tests/fixtures/tla/playground.tla.ts` model walks each order of a
-key, a pause, Reset, and teardown.
+key, a markup edit, a pause, a syntax check, a run, Reset, and teardown.
 
 The following cases pin the coverage:
 

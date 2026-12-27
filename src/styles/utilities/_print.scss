@@ -16,8 +16,8 @@
 			border: 0 !important;
 		}
 
-		// A check draws its tick in white on its own fill, and Bootstrap prints that fill, so it stays.
-		.paper :not(.form-check-input),
+		// A check draws its tick in white on its own fill, and a chart bar is its fill, so both stay.
+		.paper :not(.form-check-input, .chart-bar),
 		.paper .status-dot::before {
 			background-color: transparent !important;
 		}

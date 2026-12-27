@@ -1,3 +1,12 @@
+import * as contract from '@orkestrel/contract'
+import * as form from '@orkestrel/form'
+import * as formBrowser from '@orkestrel/form/browser'
+import * as html from '@orkestrel/html'
+import * as markdown from '@orkestrel/markdown'
+import * as table from '@orkestrel/table'
+import * as tableBrowser from '@orkestrel/table/browser'
+import * as browser from '@src/browser'
+import * as core from '@src/core'
 import { cloneFormSchema } from '@orkestrel/form'
 import type { GridRow, GridSchema } from '@orkestrel/table'
 import type { FieldRuleName, FormSchema } from '@orkestrel/form'
@@ -53,6 +62,7 @@ import {
 	VENEER_EDITOR_EVENTS,
 	BOOTSTRAP_DROPDOWN_EVENTS,
 	BOOTSTRAP_DROPDOWN_TOGGLE,
+	VENEER_FLOATER_EVENTS,
 	VENEER_FOLLOW_EVENTS,
 	VENEER_FORM_EVENTS,
 	VENEER_FULLSCREEN_EVENTS,
@@ -3004,6 +3014,13 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
+				id: 'floater',
+				title: 'Floater',
+				group: 'components',
+				lead: 'Toolbars and panels a person moves over the work by drag, press, or arrow key, to a named place or free point.',
+				kind: 'veneer-engine',
+			}),
+			Object.freeze({
 				id: 'calendar',
 				title: 'Calendar',
 				group: 'components',
@@ -4734,6 +4751,17 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
+		component: 'Floater',
+		events: VENEER_FLOATER_EVENTS,
+		payload: Object.freeze({
+			start: 'from',
+			move: 'from, to, by',
+			change: 'from, to, by',
+			end: 'from, to, aborted',
+		}),
+		cancelable: Object.freeze(['start', 'move']),
+	}),
+	Object.freeze({
 		component: 'Form state',
 		events: VENEER_FORM_EVENTS,
 		payload: Object.freeze({ dirty: 'None', clean: 'None', render: 'None', error: 'error' }),
@@ -5227,7 +5255,7 @@ export const PLAYGROUND_GRAMMARS = Object.freeze({
 	}),
 	script: Object.freeze({
 		pattern:
-			/(\/\/[^\n]*)|('(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\[\s\S])*`)|(?<![.#\w$])(async|await|break|case|catch|class|const|continue|default|delete|do|else|extends|false|finally|for|from|function|get(?= [\w$#]+\()|if|import|in|instanceof|let|new|null|of|return|static|switch|this|throw|true|try|typeof|undefined|void|while)\b|(#?[A-Za-z_$][\w$]*(?=\())|([{}()[\],.:;=>])|[\w$]+|\s+|[\s\S]/gu,
+			/(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\[\s\S])*`)|(?<![.#\w$])(async|await|break|case|catch|class|const|continue|default|delete|do|else|extends|false|finally|for|from|function|get(?= [\w$#]+\()|if|import|in|instanceof|let|new|null|of|return|static|switch|this|throw|true|try|typeof|undefined|void|while)\b|(#?[A-Za-z_$][\w$]*(?=\())|([{}()[\],.:;=>])|[\w$]+|\s+|[\s\S]/gu,
 		families: Object.freeze(['comment', 'string', 'keyword', 'function', 'punctuation'] as const),
 	}),
 }) satisfies Readonly<Record<string, PlaygroundGrammar>>
@@ -5269,6 +5297,7 @@ export const SPECIMEN_HOSTS = Object.freeze([
 	['Events', '#events'],
 	['Fields', '[data-fields]'],
 	['FileDrop', '[data-file-drop]'],
+	['Floater', '#floater'],
 	['FlushControls', '#flush-controls'],
 	['FormState', '[data-form-state]'],
 	['Fullscreen', '#fullscreen'],
@@ -5342,3 +5371,20 @@ export const PLAYGROUND_PACKAGES: Readonly<Record<string, string>> = Object.free
 	'@src/browser': '@orkestrel/veneer/browser',
 	'@src/core': '@orkestrel/veneer',
 })
+
+/** Pairs each specifier that the script of an example can import with its module in the showcase. */
+export const PLAYGROUND_MODULES: Readonly<Record<string, object>> = Object.freeze({
+	'@orkestrel/contract': contract,
+	'@orkestrel/form': form,
+	'@orkestrel/form/browser': formBrowser,
+	'@orkestrel/html': html,
+	'@orkestrel/markdown': markdown,
+	'@orkestrel/table': table,
+	'@orkestrel/table/browser': tableBrowser,
+	'@orkestrel/veneer': core,
+	'@orkestrel/veneer/browser': browser,
+})
+
+/** Matches comments, string literals, and top-level static import statements in JavaScript source. */
+export const PLAYGROUND_SCRIPT_IMPORTS =
+	/\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\[\s\S])*`|(?<![.\w$])import(?:\s*(?:\*\s+as\s+[\w$]+|\{[^}]*\})\s*from|\s+[\w$]+(?:\s*,\s*(?:\*\s+as\s+[\w$]+|\{[^}]*\}))?\s*from)?\s*(['"])([^'"\n]+)\1\s*;?/gu

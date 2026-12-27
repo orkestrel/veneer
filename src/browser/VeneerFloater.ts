@@ -172,6 +172,17 @@ export class VeneerFloater implements VeneerFloaterInterface {
 				},
 				listenerOptions,
 			)
+			// The browser tests the press point after the host left it, so a picture or a draggable item
+			// there would start its own drag and cancel the pointer.
+			element.ownerDocument.addEventListener(
+				'dragstart',
+				(event) => {
+					if (!this.captured) return
+					event.preventDefault()
+					event.stopImmediatePropagation()
+				},
+				{ ...listenerOptions, capture: true },
+			)
 			element.ownerDocument.addEventListener(
 				'focusin',
 				(event) => {

@@ -1,7 +1,15 @@
 import type { FormField, FormSchema, FormValues } from '@orkestrel/form'
 import type { GridCell, GridFilter, GridRow } from '@orkestrel/table'
 import type { GridRange } from '@orkestrel/table/browser'
-import type { PluginInterface, VeneerIntakeIssue, VeneerToasterInterface } from '@src/browser'
+import type {
+	ComponentContract,
+	ComponentKey,
+	PluginInterface,
+	VeneerIntakeIssue,
+	VeneerInterface,
+	VeneerOptions,
+	VeneerToasterInterface,
+} from '@src/browser'
 import type {
 	Breakpoint,
 	Matrix,
@@ -17,14 +25,24 @@ import type {
 	Variant,
 	WakeRefusal,
 	PlaygroundGrammar,
+	PlaygroundImportEntry,
 	PlaygroundScript,
+	PlaygroundScriptImports,
 	PlaygroundSource,
 	PlaygroundToken,
 	SpecimenClass,
 	SpecimenPart,
 } from './types.js'
-import { isError } from '@orkestrel/contract'
-import { describeListboxCount, isRealmElement } from '@src/browser'
+import { isError, isInstance } from '@orkestrel/contract'
+import {
+	createVeneer,
+	createVeneerModePlugin,
+	createVeneerStickyPlugin,
+	describeListboxCount,
+	isRealmElement,
+	VeneerForm,
+	VeneerTable,
+} from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import {
 	BREAKPOINTS,
@@ -46,6 +64,7 @@ import {
 	PLAYGROUND_OWN,
 	PLAYGROUND_REFERENCES,
 	PLAYGROUND_REFUSED,
+	PLAYGROUND_SCRIPT_IMPORTS,
 	PLAYGROUND_SHARED,
 	PLAYGROUND_VOID,
 	PLAYGROUND_WIDTH,
@@ -1684,6 +1703,10 @@ export function cleanSource(root: DocumentFragment): number {
  * @param root - The example, in its document.
  * @returns One sentence that names the id, or `undefined` where every id resolves.
  *
+ * @remarks
+ * An edited example holds a copy of each icon that it draws, and the icon sheet of its section holds
+ * the original, so the id of a `symbol` counts inside `root` alone.
+ *
  * @example
  * ```ts
  * findStrayId(stage) // 'for names email, and no element has that id.'
@@ -1691,9 +1714,11 @@ export function cleanSource(root: DocumentFragment): number {
  */
 export function findStrayId(root: HTMLElement): string | undefined {
 	const document = root.ownerDocument
-	for (const { id } of root.querySelectorAll('[id]'))
-		if (id !== '' && document.querySelectorAll(`#${CSS.escape(id)}`).length > 1)
+	for (const { id, localName } of root.querySelectorAll('[id]')) {
+		const scope = localName === 'symbol' ? root : document
+		if (id !== '' && scope.querySelectorAll(`#${CSS.escape(id)}`).length > 1)
 			return `Two elements have the id ${id}.`
+	}
 	for (const name of PLAYGROUND_REFERENCES)
 		for (const element of root.querySelectorAll(`[${name}]`))
 			for (const id of (element.getAttribute(name) ?? '').split(/\s+/u))
@@ -2294,6 +2319,332 @@ export function renderScript({ classes, parts, plugins }: PlaygroundScript): str
 			: [classes.map((name) => `new ${name}(document.body)`).join('\n')]),
 		...(events.length === 0 ? [] : [['// Events:', ...events].join('\n')]),
 	].join('\n\n')
+}
+
+/**
+ * Formats a module parse error from a browser error event into the playground's status sentence.
+ *
+ * @param event - The error event dispatched when the browser parsed the module blob.
+ * @returns `Line N of the JavaScript: MESSAGE.`, with the browser's `Uncaught ...Error:` lead
+ * removed and a period at the end.
+ *
+ * @example
+ * ```ts
+ * describeScriptSyntax(new ErrorEvent('error', { lineno: 3, message: "Uncaught SyntaxError: Identifier 'a' has already been declared" }))
+ * // "Line 3 of the JavaScript: Identifier 'a' has already been declared."
+ * ```
+ */
+export function describeScriptSyntax(event: ErrorEvent): string {
+	const raw = isError(event.error)
+		? event.error.message
+		: event.message.replace(/^Uncaught\s+\w+Error:\s*/u, '')
+	const trimmed = raw.trim()
+	const detail = /[.!?]$/u.test(trimmed) ? trimmed : `${trimmed}.`
+	return event.lineno > 0
+		? `Line ${event.lineno} of the JavaScript: ${detail}`
+		: `The JavaScript has a syntax error: ${detail}`
+}
+
+/**
+ * Formats a value thrown while executing an edited script into the playground's status sentence.
+ *
+ * @param error - The thrown value.
+ * @returns `The JavaScript stopped: MESSAGE.`
+ *
+ * @example
+ * ```ts
+ * describeScriptError(new ReferenceError('port is not defined'))
+ * // 'The JavaScript stopped: port is not defined.'
+ * ```
+ */
+export function describeScriptError(error: unknown): string {
+	const raw = (isError(error) ? error.message : String(error)).trim()
+	const detail = raw === '' ? 'Unknown error.' : /[.!?]$/u.test(raw) ? raw : `${raw}.`
+	return `The JavaScript stopped: ${detail}`
+}
+
+/**
+ * Checks JavaScript module syntax through the browser's parser without executing the script.
+ *
+ * @remarks
+ * Prepends `import 'playground:none';` before the first character so line numbers match the editor
+ * and the unresolvable specifier halts the module before execution. Every created blob URL is
+ * revoked when the check settles or aborts.
+ *
+ * @param document - The document that hosts the temporary module script element.
+ * @param text - The JavaScript source text to check.
+ * @param signal - Aborts the check, removes the script element, and revokes its blob URL.
+ * @returns The formatted syntax error sentence, or `undefined` when the syntax is complete or the
+ * check aborted.
+ *
+ * @example
+ * ```ts
+ * await inspectScript(document, 'const port = 1') // undefined
+ * ```
+ */
+export function inspectScript(
+	document: Document,
+	text: string,
+	signal?: AbortSignal,
+): Promise<string | undefined> {
+	if (signal?.aborted) return Promise.resolve(undefined)
+	const view = document.defaultView
+	if (view === null) return Promise.resolve(undefined)
+	const blob = new Blob([`import 'playground:none';${text}`], { type: 'text/javascript' })
+	const url = URL.createObjectURL(blob)
+	const script = document.createElement('script')
+	script.type = 'module'
+	script.src = url
+	return new Promise((resolve) => {
+		const watch = new AbortController()
+		watch.signal.addEventListener(
+			'abort',
+			() => {
+				script.remove()
+				URL.revokeObjectURL(url)
+			},
+			{ once: true },
+		)
+		view.addEventListener(
+			'error',
+			(event) => {
+				if (event.filename === url) {
+					event.preventDefault()
+					watch.abort()
+					resolve(
+						isInstance(event.error, SyntaxError) || /\bSyntaxError\b/u.test(event.message)
+							? describeScriptSyntax(event)
+							: undefined,
+					)
+					return
+				}
+				if (
+					isInstance(event.error, TypeError) &&
+					event.message.includes('Failed to resolve module specifier')
+				) {
+					event.preventDefault()
+				}
+			},
+			{ signal: watch.signal },
+		)
+		script.addEventListener(
+			'error',
+			() => {
+				watch.abort()
+				resolve(undefined)
+			},
+			{ once: true, signal: watch.signal },
+		)
+		script.addEventListener(
+			'load',
+			() => {
+				watch.abort()
+				resolve(undefined)
+			},
+			{ once: true, signal: watch.signal },
+		)
+		signal?.addEventListener(
+			'abort',
+			() => {
+				watch.abort()
+				resolve(undefined)
+			},
+			{ once: true, signal: watch.signal },
+		)
+		;(document.head ?? document.documentElement).append(script)
+	})
+}
+
+/**
+ * Strips top-level static `import` statements from JavaScript source and resolves their bindings
+ * against a map of bundled modules.
+ *
+ * @param text - Complete JavaScript module source text.
+ * @param modules - Available modules keyed by their import specifier.
+ * @returns The import-free body and parallel `names`/`values` arrays, or `{ fault }` naming the
+ * first missing module or missing export.
+ *
+ * @example
+ * ```ts
+ * extractScriptImports("import { createVeneer } from '@orkestrel/veneer/browser'", {
+ * 	'@orkestrel/veneer/browser': { createVeneer },
+ * })
+ * ```
+ */
+export function extractScriptImports(
+	text: string,
+	modules: Readonly<Record<string, object>>,
+): PlaygroundScriptImports {
+	const resolved = [...text.matchAll(PLAYGROUND_SCRIPT_IMPORTS)].flatMap<PlaygroundImportEntry>(
+		(match) => {
+			const [statement, , specifier] = match
+			if (specifier === undefined) return []
+			const record = Object.hasOwn(modules, specifier) ? modules[specifier] : undefined
+			if (record === undefined) return [{ fault: `The playground has no module ${specifier}.` }]
+			const clause = statement
+				.replace(/^import\b/u, '')
+				.replace(/\s*(?:from\s*)?['"][^'"\n]+['"]\s*;?$/u, '')
+				.replaceAll(/\/\/[^\n]*|\/\*[\s\S]*?\*\//gu, '')
+				.trim()
+			if (clause === '') return []
+			const parts = /^(?:([\w$]+)\s*,?)?\s*(?:\*\s+as\s+([\w$]+)|\{([\s\S]*)\})?$/u.exec(clause)
+			const fallback = parts?.[1]
+			const namespace = parts?.[2]
+			const list = parts?.[3]
+			return [
+				...(fallback === undefined
+					? []
+					: Object.hasOwn(record, 'default')
+						? [{ name: fallback, value: Reflect.get(record, 'default') }]
+						: [{ fault: `The module ${specifier} has no default.` }]),
+				...(namespace === undefined ? [] : [{ name: namespace, value: record }]),
+				...(list === undefined
+					? []
+					: list
+							.split(',')
+							.map((part) => part.trim())
+							.filter((part) => part !== '')
+							.flatMap<PlaygroundImportEntry>((entry) => {
+								const pair = /^(?:(['"])([^'"]+)\1|([\w$]+))(?:\s+as\s+([\w$]+))?$/u.exec(entry)
+								const imported = pair?.[2] ?? pair?.[3]
+								const local = pair?.[4] ?? imported
+								if (imported === undefined || local === undefined) return []
+								return Object.hasOwn(record, imported)
+									? [{ name: local, value: Reflect.get(record, imported) }]
+									: [{ fault: `The module ${specifier} has no ${imported}.` }]
+							})),
+			]
+		},
+	)
+	const failed = resolved.find((entry): entry is { readonly fault: string } => 'fault' in entry)
+	if (failed !== undefined) return failed
+	const bindings = new Map<string, unknown>(
+		resolved.flatMap((entry) => ('name' in entry ? [[entry.name, entry.value] as const] : [])),
+	)
+	const body = text.replaceAll(
+		PLAYGROUND_SCRIPT_IMPORTS,
+		(statement, _quote: string | undefined, specifier: string | undefined) =>
+			specifier === undefined ? statement : statement.replaceAll(/[^\n]/gu, ''),
+	)
+	return {
+		body,
+		names: [...bindings.keys()],
+		values: [...bindings.values()],
+	}
+}
+
+/**
+ * Builds a document view scoped to an example's stage so `document.body`, queries, and listeners
+ * stay inside the example alone.
+ *
+ * @param stage - The example's fresh stage element.
+ * @returns A `Document` proxy whose `body` is `stage`, whose queries and listeners target `stage`,
+ * and whose remaining properties forward to `stage.ownerDocument`.
+ *
+ * @example
+ * ```ts
+ * buildStageDocument(stage).body === stage // true
+ * ```
+ */
+export function buildStageDocument(stage: HTMLElement): Document {
+	return new Proxy(stage.ownerDocument, {
+		get: (target, property) => {
+			if (property === 'body') return stage
+			if (property === 'getElementById')
+				return (id: string) => (id === '' ? null : stage.querySelector(`#${CSS.escape(id)}`))
+			if (property === 'getElementsByName')
+				return (name: string) => stage.querySelectorAll(`[name="${CSS.escape(name)}"]`)
+			if (
+				property === 'querySelector' ||
+				property === 'querySelectorAll' ||
+				property === 'getElementsByClassName' ||
+				property === 'getElementsByTagName' ||
+				property === 'getElementsByTagNameNS' ||
+				property === 'addEventListener' ||
+				property === 'removeEventListener'
+			) {
+				const method: unknown = Reflect.get(stage, property, stage)
+				return typeof method === 'function' ? method.bind(stage) : method
+			}
+			const value: unknown = Reflect.get(target, property, target)
+			return typeof value === 'function' ? value.bind(target) : value
+		},
+	})
+}
+
+/**
+ * Builds the registry keys that playground teardown releases on a stage after a script runs.
+ *
+ * @param plugins - The page plugins configured on the playground.
+ * @returns Every configured plugin key plus the standalone mode, sticky, form, and table keys.
+ *
+ * @example
+ * ```ts
+ * collectPlaygroundKeys([]).map(({ name }) => name) // ['mode', 'sticky', 'form', 'table']
+ * ```
+ */
+export function collectPlaygroundKeys(
+	plugins: readonly PluginInterface[],
+): ReadonlyArray<ComponentKey<ComponentContract>> {
+	return [
+		...plugins,
+		createVeneerModePlugin(),
+		createVeneerStickyPlugin(),
+		{ name: 'form', is: (value): value is VeneerForm => isInstance(value, VeneerForm) },
+		{ name: 'table', is: (value): value is VeneerTable => isInstance(value, VeneerTable) },
+	]
+}
+
+/**
+ * Executes a complete example script on its stage alone, supplying imports from the bundled
+ * modules, a stage-scoped `document`, and a `createVeneer` bound to `stage`.
+ *
+ * @param stage - The example's fresh stage element.
+ * @param text - Complete JavaScript module source text.
+ * @param modules - Available bundled modules keyed by import specifier.
+ * @param scopes - Collects every `Veneer` scope created by the script so the caller can destroy it.
+ * @returns An error sentence when an import is absent or the script throws, or `undefined` on a
+ * clean run.
+ *
+ * @example
+ * ```ts
+ * executeScript(stage, 'document.body.dataset.ready = "yes"', {}, []) // undefined
+ * ```
+ */
+export function executeScript(
+	stage: HTMLElement,
+	text: string,
+	modules: Readonly<Record<string, object>>,
+	scopes: VeneerInterface[],
+): string | undefined {
+	const stageDocument = buildStageDocument(stage)
+	const browserModule = modules['@orkestrel/veneer/browser']
+	const scopedModules: Readonly<Record<string, object>> =
+		browserModule === undefined
+			? modules
+			: {
+					...modules,
+					'@orkestrel/veneer/browser': Object.freeze({
+						...browserModule,
+						createVeneer: (
+							root: Document | HTMLElement = stageDocument,
+							options?: VeneerOptions,
+						): VeneerInterface => {
+							const scope = createVeneer(root === stageDocument ? stage : root, options)
+							scopes.push(scope)
+							return scope
+						},
+					}),
+				}
+	const extracted = extractScriptImports(text, scopedModules)
+	if ('fault' in extracted) return extracted.fault
+	try {
+		const execute = new Function('document', ...extracted.names, `'use strict';\n${extracted.body}`)
+		execute(stageDocument, ...extracted.values)
+		return undefined
+	} catch (error) {
+		return describeScriptError(error)
+	}
 }
 
 /**

@@ -25,6 +25,7 @@ import {
 } from '@orkestrel/test/server'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { parseSync } from 'vite'
 import { describe, expect, it } from 'vitest'
 import { SCOPE_ACTS, SCOPE_CALLS } from './setup.js'
 import {
@@ -116,6 +117,19 @@ describe('part reconciliation matrices', () => {
 			expect(homes.has('planted-home')).toBe(false)
 		},
 	)
+})
+
+describe('built showcase pages', () => {
+	it.each(['browser', 'vue'])('holds one script that parses in showcase/%s.html', (name) => {
+		const page = readFileSync(join(WORKSPACE_ROOT, 'showcase', `${name}.html`), 'utf8')
+		const body = page.slice(
+			page.indexOf('>', page.indexOf('<script')) + 1,
+			page.lastIndexOf('</script'),
+		)
+		expect(body.length).toBeGreaterThan(100_000)
+		expect(parseSync('page.js', body).errors.map(({ message }) => message)).toStrictEqual([])
+		expect(parseSync('page.js', `${body}\nvoid 0a1`).errors).toHaveLength(1)
+	})
 })
 
 describe('decision matrices under tests/fixtures/matrices', () => {

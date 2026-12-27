@@ -1698,6 +1698,23 @@ describe('shell', () => {
 		}
 	})
 
+	it('fits every section, example, and page inside 320 px without a sideways scroll', async () => {
+		await stageMedia({ motion: false })
+		await page.viewport(320, 800)
+		await buildShowcase()
+		const wide: string[] = []
+		for (const { id } of SECTIONS) {
+			location.hash = `#${id}`
+			await waitForCondition(
+				`the ${id} destination is active`,
+				() => document.activeElement?.id === `${id}-title`,
+			)
+			const { scrollWidth } = document.documentElement
+			wide.push(...(scrollWidth > 320 ? [`${id} ${scrollWidth}`] : []))
+		}
+		expect(wide).toStrictEqual([])
+	})
+
 	it('bounds every shell lead and help paragraph by the reading measure and by no column', async () => {
 		await page.viewport(1280, 800)
 		await buildShowcase()

@@ -942,6 +942,27 @@ export interface PlaygroundScript {
 	readonly parts: ReadonlyMap<string, SpecimenPart>
 }
 
+/** Holds one resolved import binding or one import refusal produced while scanning a script. */
+export type PlaygroundImportEntry =
+	| {
+			readonly name: string
+			readonly value: unknown
+	  }
+	| {
+			readonly fault: string
+	  }
+
+/** Holds the stripped body and resolved import bindings of an edited script, or a refusal. */
+export type PlaygroundScriptImports =
+	| {
+			readonly body: string
+			readonly names: readonly string[]
+			readonly values: readonly unknown[]
+	  }
+	| {
+			readonly fault: string
+	  }
+
 /** Holds the controls that one example shows, and what its edit replaces. */
 export interface PlaygroundExample {
 	readonly source: PlaygroundSource
@@ -961,19 +982,20 @@ export interface PlaygroundExample {
 	readonly copier: HTMLElement
 	/** The copy button of the `HTML` label. */
 	readonly twin: HTMLElement
-	/** The `code` that shows the script of the example. */
+	/** The `textarea` that edits the script of the example. */
+	readonly program: HTMLTextAreaElement
+	/** The `code` that shows the script of the example in color, behind `program`. */
 	readonly script: HTMLElement
-	/** What shows only beside a script: the label of each block and the block of the script. */
+	/** What shows only beside a script: the label of each block and the editor of the script. */
 	readonly parts: readonly HTMLElement[]
 	readonly reset: HTMLButtonElement
 	readonly state: HTMLElement
 }
 
-/** Holds an edited example: the authored nodes that wait for Reset and the scope of the edit. */
+/** Holds an edited example: the fresh stage, its active scopes, and its authored baselines. */
 export interface PlaygroundEdit {
 	readonly stage: HTMLElement
-	readonly nodes: readonly Node[]
-	readonly scope: VeneerInterface
+	readonly scopes: readonly VeneerInterface[]
 	/** The sentence about an id that the authored example leaves unresolved. */
 	readonly absent: string | undefined
 	/** The classes that the authored example wears. */

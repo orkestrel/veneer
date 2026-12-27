@@ -28,6 +28,7 @@ import {
 	createVeneerConfirmPlugin,
 	createVeneerCopierPlugin,
 	createVeneerDragPlugin,
+	createVeneerFloaterPlugin,
 	createVeneerFollowPlugin,
 	createVeneerFullscreenPlugin,
 	createVeneerIntakePlugin,
@@ -84,11 +85,16 @@ import {
 import { createRemotePlugin } from '../../../app/browser/sections/plugins.js'
 import { Reference } from '../../../app/browser/Reference.js'
 import {
+	auditPlaygroundScripts,
 	closeSpecimen,
+	collectSpecimenGlobals,
 	driveSpecimen,
 	driveSpecimens,
+	isBlobRevoked,
 	measureSpecimen,
+	observeScriptBlobs,
 	openSpecimen,
+	probeOpaqueBlobScript,
 	runScope,
 	readLabelFindings,
 	readSpecimen,
@@ -114,7 +120,6 @@ const PLAYGROUND_TEXTS: Readonly<Record<string, string>> = {
 // The start of each sentence of the state line, the longer of two that start alike first.
 const PLAYGROUND_WORDS = [
 	[PLAYGROUND_INVITATION, 'invitation'],
-	['Updated. The page script is off until Reset.', 'off'],
 	['Updated.', 'updated'],
 	['Scripts and inline handlers do not run here.', 'refused'],
 	['tr has no place in div, so the browser drops it.', 'tag'],
@@ -144,6 +149,7 @@ const SCRIPT_PLUGINS = [
 	createVeneerPalettePlugin(),
 	createVeneerMenuPlugin(),
 	createVeneerDragPlugin(),
+	createVeneerFloaterPlugin(),
 	createVeneerFollowPlugin(),
 	createVeneerToasterPlugin(),
 	createVeneerFullscreenPlugin(),
@@ -219,18 +225,21 @@ describe('Playground', () => {
 				false,
 				'<div>\n  <button type="button" class="btn btn-body" data-bs-toggle="collapse" data-bs-target="#lane" onclick="location.reload()">Lane</button>\n  <div class="collapse" id="lane">North</div>\n</div>',
 			)
-			await waitForCondition('the edit shows', () => specimen.querySelector('#lane') !== null)
-			const button = requireValue(specimen.querySelector('button'))
+			await waitForCondition('the edit shows', () => figure.querySelector('#lane') !== null)
+			const stage = requireValue(figure.querySelector<HTMLElement>(':scope > :not(figcaption)'))
+			expect(stage).not.toBe(specimen)
+			const button = requireValue(stage.querySelector('button'))
 			expect(button.hasAttribute('onclick')).toBe(false)
 			expect(state.textContent).toBe('Scripts and inline handlers do not run here.')
 			await userEvent.click(button)
 			await waitForCondition(
 				'the edited collapse opens',
-				() => specimen.querySelector('#lane.collapse.show') !== null,
+				() => stage.querySelector('#lane.collapse.show') !== null,
 			)
 			const copy = requireValue(figure.querySelector('pre[id$="-text"]'))
 			expect(copy.textContent).toBe(editor.value)
 			await userEvent.click(reset)
+			expect(figure.querySelector(':scope > :not(figcaption)')).toBe(specimen)
 			expect([...specimen.childNodes]).toStrictEqual(authored)
 			expect(copy.textContent).not.toContain('lane')
 		} finally {
@@ -431,23 +440,28 @@ describe('Playground', () => {
 				place,
 			])
 			const script = requireValue(figure.querySelector('pre[id$="-script"]'))
-			const region = requireValue(figure.querySelector<HTMLElement>('[role="region"]'))
+			const program = requireValue(
+				figure.querySelector<HTMLTextAreaElement>('textarea[id$="-script-editor"]'),
+			)
+			const scriptBox = requireValue(program.closest<HTMLElement>('.syntax-field'))
 			const labels = [...figure.querySelectorAll<HTMLElement>('.vstack > .small')].filter(
 				(row) => row.querySelector('[command]') !== null,
 			)
 			const authored = script.textContent
 			expect(labels.map((row) => row.textContent)).toStrictEqual(['HTML', 'JavaScript'])
 			expect(authored).toContain('plugins: [createBootstrapCollapsePlugin()]')
+			expect(program.value).toBe(authored)
 			expect(script.querySelector('.syntax-keyword')?.textContent).toBe('import')
-			region.focus()
-			expect([document.activeElement === region, region.ariaLabel]).toStrictEqual([
+			program.focus()
+			expect([document.activeElement === program, program.ariaLabel]).toStrictEqual([
 				true,
-				`JavaScript of ${figure.querySelector('.fw-semibold')?.textContent}`,
+				`Edit the JavaScript of ${figure.querySelector('.fw-semibold')?.textContent}`,
 			])
-			expect(region.scrollWidth).toBeGreaterThan(region.clientWidth)
+			expect(scriptBox.scrollWidth).toBeGreaterThan(scriptBox.clientWidth)
 			const box = requireValue(editor.closest('.syntax-field'))
 			for (const [part, other, names] of [
-				[region, box, ['border-top-width', 'border-radius', 'background-color', 'max-height']],
+				[scriptBox, box, ['border-top-width', 'border-radius', 'background-color', 'max-height']],
+				[program, editor, ['font-family', 'font-size', 'line-height', 'padding', 'white-space']],
 				[script, editor, ['font-family', 'font-size', 'line-height', 'padding', 'white-space']],
 			] as const)
 				expect(names.map((name) => readStyle(part, name))).toStrictEqual(
@@ -465,7 +479,7 @@ describe('Playground', () => {
 			for (const [text, shown, holder, part] of [
 				['<p>Lane</p>', '', 'html', html],
 				[button, 'createBootstrapButtonPlugin', 'title', title],
-				['<p>Berth</p>', '', 'script', region],
+				['<p>Berth</p>', '', 'script', program],
 			] as const) {
 				editor.focus()
 				editor.select()
@@ -474,7 +488,7 @@ describe('Playground', () => {
 				await waitForCondition('the script follows', () =>
 					shown === '' ? script.textContent === '' : script.textContent.includes(shown),
 				)
-				expect([...labels, region].map((block) => block.checkVisibility())).toStrictEqual(
+				expect([...labels, scriptBox].map((block) => block.checkVisibility())).toStrictEqual(
 					[1, 2, 3].map(() => shown !== ''),
 				)
 				expect(title.checkVisibility()).toBe(shown === '')
@@ -631,7 +645,11 @@ describe('Playground', () => {
 			]) {
 				const taken = examples
 					.filter(({ subject }) => events.includes(String(subject.event)))
-					.map((example) => ({ ...example, before: example.state.textContent }))
+					.map((example) => ({
+						...example,
+						before: example.state.textContent,
+						stageBefore: example.figure.querySelector(':scope > :not(figcaption)'),
+					}))
 				for (const { authored, subject, figure, editor, reset, source } of taken) {
 					editor.focus()
 					editor.select()
@@ -653,6 +671,14 @@ describe('Playground', () => {
 				}
 				for (const ended of events.includes('destroy') ? [playground] : []) ended.destroy()
 				for (const pause of pauses) await waitForDelay(pause)
+				for (const _ of events.includes('settle') ? [true] : [])
+					await waitForCondition('every settled example finishes its check', () =>
+						taken.every(({ figure, stageBefore, state, subject }) =>
+							subject.text === 'clean' || (subject.text === 'same' && subject.held === true)
+								? figure.querySelector(':scope > :not(figcaption)') !== stageBefore
+								: state.textContent !== '',
+						),
+					)
 				for (const example of taken) {
 					const { subject, authored, before, copy, editor, reset, specimen, state } = example
 					const { event, held, text, view } = subject
@@ -662,7 +688,8 @@ describe('Playground', () => {
 							? 'standing'
 							: (PLAYGROUND_WORDS.find(([part]) => said.includes(part))?.[1] ?? said)
 					const off = reset.disabled ? 'disabled' : 'enabled'
-					const runs = specimen.firstChild === example.node ? 'nodes' : 'scope'
+					const current = requireValue(example.figure.querySelector(':scope > :not(figcaption)'))
+					const runs = current === specimen ? 'nodes' : 'scope'
 					const back = event === 'reset' && words === 'back'
 					lines.push({ subject, observed: { words } })
 					for (const live of event === 'destroy' ? [] : [subject])
@@ -679,7 +706,7 @@ describe('Playground', () => {
 						})
 					const script = example.figure.querySelector('pre[id$="-script"]')?.textContent
 					const needed = renderScript(
-						collectScript(specimen, plugins, findSpecimens(example.figure)),
+						collectScript(current, plugins, findSpecimens(example.figure)),
 					)
 					scripts.push({
 						subject: { script: needed !== '', view: requireValue(view) },
@@ -861,14 +888,16 @@ describe('Playground', () => {
 							: markup,
 				)
 			}
-			await waitForDelay(PLAYGROUND_PAUSE + 50)
+			await waitForCondition('every finding pair settles', () =>
+				examples.every(({ state }) => state.textContent !== PLAYGROUND_INVITATION),
+			)
 			const labels: Readonly<Record<string, string>> = {
 				refused: 'removed',
 				tag: 'tag',
 				id: 'id',
 				class: 'class',
 				style: 'style',
-				off: 'page',
+				updated: 'page',
 			}
 			for (const { first, second, state } of examples) {
 				const said = state.textContent
@@ -961,11 +990,17 @@ describe('Playground', () => {
 			expect(authored).toContain('slide')
 			editor.value = `${authored}\n`
 			editor.dispatchEvent(new Event('input'))
-			await waitForDelay(PLAYGROUND_PAUSE + 50)
+			await waitForCondition(
+				'authored non-registry edit settles',
+				() => state.textContent === 'Updated.',
+			)
 			expect(state.textContent).toBe('Updated.')
 			editor.value = `${authored}\n<p class="btn-primry">Lane</p>`
 			editor.dispatchEvent(new Event('input'))
-			await waitForDelay(PLAYGROUND_PAUSE + 50)
+			await waitForCondition(
+				'stray class edit settles',
+				() => state.textContent === 'btn-primry is no class of Bootstrap or Veneer.',
+			)
 			expect(state.textContent).toBe('btn-primry is no class of Bootstrap or Veneer.')
 		} finally {
 			playground.destroy()
@@ -1034,7 +1069,7 @@ describe('Playground', () => {
 				...new Set(
 					[
 						...SCRIPT_PLUGINS.map(({ name }) => name).filter((name) => name !== 'remote'),
-						...['form', 'mode', 'sticky', 'table'],
+						...['form', 'interval', 'mode', 'sticky', 'table'],
 					].map((name) => nameFactory(name)),
 				),
 			].toSorted(),
@@ -1051,6 +1086,7 @@ describe('Playground', () => {
 			},
 			{ signal: lifetime.signal },
 		)
+		const adopted = adoptSheet(bootstrapSheet)
 		const stage = document.createElement('div')
 		document.body.append(stage)
 		const examples = Object.values(FRAGMENTS).flatMap((markup) => {
@@ -1087,6 +1123,7 @@ describe('Playground', () => {
 		} finally {
 			lifetime.abort()
 			stage.remove()
+			adopted.release()
 		}
 		expect(examples.length).toBeGreaterThan(800)
 		expect(lost).toStrictEqual([])
@@ -1114,6 +1151,7 @@ describe('Playground', () => {
 				(entry) => Object.keys(entry),
 			),
 		)
+		const adopted = adoptSheet(bootstrapSheet)
 		const screen = document.createElement('main')
 		screen.append(...SECTIONS.map((section) => createSection(document, section, new Map())))
 		document.body.append(screen)
@@ -1276,6 +1314,7 @@ describe('Playground', () => {
 		} finally {
 			reference.destroy()
 			screen.remove()
+			adopted.release()
 		}
 		expect([strays, unread, [...new Set(undeclared)], wide]).toStrictEqual([[], [], [], []])
 		expect(parts.length).toBeGreaterThan(800)
@@ -1310,6 +1349,7 @@ describe('Playground', () => {
 		'starts the printed scope of every example without a class on its printed markup alone, beside a planted fault',
 		{ timeout: 60_000 },
 		async () => {
+			const adopted = adoptSheet(bootstrapSheet)
 			const screen = document.createElement('main')
 			screen.append(...SECTIONS.map((section) => createSection(document, section, new Map())))
 			document.body.append(screen)
@@ -1328,6 +1368,7 @@ describe('Playground', () => {
 			// The page of every open example takes long to paint, and each run waits for a paint.
 			reference.destroy()
 			screen.remove()
+			adopted.release()
 			expect(scopes.length).toBeGreaterThan(80)
 			const { markup: host, script: base } = requireValue(scopes[0])
 			const frame = await openSpecimen({
@@ -1542,4 +1583,506 @@ describe('Playground', () => {
 			}
 		},
 	)
+
+	it('matches every row of Script follow, Script execution, and Script editor beside a planted outcome', async () => {
+		const matrix = parseMatrix('playground', playgroundMatrix)
+		const section = createSection(
+			document,
+			requireValue(SECTIONS.find(({ id }) => id === 'collapse')),
+			new Map(),
+		)
+		document.body.append(section)
+		const plugins = [...createBootstrapPlugins(), createVeneerCopierPlugin()]
+		const scope = createVeneer(section, { plugins })
+		const playground = new Playground({ plugins })
+		const followCases: MatrixCase[] = []
+		const execCases: MatrixCase[] = []
+		const editorCases: MatrixCase[] = []
+		try {
+			playground.reveal(document.body)
+			const figure = requireValue(section.querySelector<HTMLElement>('figure.card'))
+			const panel = requireValue(figure.querySelector('figcaption > [id$="-playground"]'))
+			panel.dispatchEvent(new CustomEvent('show.bs.collapse'))
+			const editor = requireValue(
+				figure.querySelector<HTMLTextAreaElement>('textarea[id$="-editor"]'),
+			)
+			const program = requireValue(
+				figure.querySelector<HTMLTextAreaElement>('textarea[id$="-script-editor"]'),
+			)
+			const scriptBox = requireValue(program.closest<HTMLElement>('.syntax-field'))
+			const state = requireValue(figure.querySelector<HTMLElement>('output[for$="-editor"]'))
+			const reset = requireValue(figure.querySelector<HTMLButtonElement>('[aria-label="Reset"]'))
+			const copyScript = requireValue(
+				figure.querySelector<HTMLButtonElement>('[aria-label="Copy JavaScript"]'),
+			)
+			const authoredMarkup = editor.value
+			const authoredScript = program.value
+			const copied: string[] = []
+			section.addEventListener('copy.vn.copier', (event) => {
+				copied.push(event instanceof CustomEvent ? String(event.detail.text) : '')
+			})
+
+			// playground-74: custom=false, js=valid -> shown=yes, reads=running
+			copyScript.click()
+			editorCases.push({
+				subject: { custom: false, js: 'valid' },
+				observed: {
+					shown: scriptBox.classList.contains('d-none') ? 'no' : 'yes',
+					reads: copied.at(-1) === authoredScript ? 'running' : 'stale',
+				},
+			})
+
+			// playground-56 & playground-73: markup edit without script edit follows markup to empty
+			editor.value = '<p>Plain</p>'
+			editor.dispatchEvent(new Event('input'))
+			await waitForCondition('plain markup settles', () => program.value === '')
+			followCases.push({
+				subject: { custom: false, source: 'markup' },
+				observed: { follows: program.value === '' ? 'markup' : 'stays' },
+			})
+			editorCases.push({
+				subject: { custom: false, js: 'empty' },
+				observed: {
+					shown: scriptBox.classList.contains('d-none') ? 'no' : 'yes',
+					reads: program.value === '' ? 'running' : 'stale',
+				},
+			})
+
+			// Return to a button so the script reappears before editing JavaScript.
+			editor.value = '<button type="button" data-bs-toggle="button">Toggle</button>'
+			editor.dispatchEvent(new Event('input'))
+			await waitForCondition('button script reappears', () =>
+				program.value.includes('createBootstrapButtonPlugin'),
+			)
+
+			// playground-58 & playground-72: edit JavaScript directly, copy reads typed text at once.
+			const customCode = "document.body.dataset.probe = 'custom'"
+			program.value = customCode
+			program.dispatchEvent(new Event('input'))
+			copyScript.click()
+			editorCases.push({
+				subject: { custom: true, js: 'valid' },
+				observed: {
+					shown: scriptBox.classList.contains('d-none') ? 'no' : 'yes',
+					reads: copied.at(-1) === customCode ? 'typed' : 'stale',
+				},
+			})
+			await waitForCondition(
+				'custom script runs on fresh stage',
+				() =>
+					figure.querySelector<HTMLElement>(':scope > :not(figcaption)')?.dataset.probe ===
+					'custom',
+			)
+			followCases.push({
+				subject: { custom: false, source: 'script' },
+				observed: { follows: program.value === customCode ? 'stays' : 'markup' },
+			})
+
+			// playground-57: markup edit leaves custom JavaScript intact.
+			editor.value = '<p>Still custom</p>'
+			editor.dispatchEvent(new Event('input'))
+			await waitForCondition(
+				'markup edit preserves custom script',
+				() =>
+					figure.querySelector<HTMLElement>(':scope > :not(figcaption)')?.textContent ===
+						'Still custom' &&
+					figure.querySelector<HTMLElement>(':scope > :not(figcaption)')?.dataset.probe ===
+						'custom',
+			)
+			followCases.push({
+				subject: { custom: true, source: 'markup' },
+				observed: { follows: program.value === customCode ? 'stays' : 'markup' },
+			})
+
+			// playground-71: emptying custom script keeps the JavaScript editor shown and reads typed.
+			program.value = ''
+			program.dispatchEvent(new Event('input'))
+			copyScript.click()
+			await waitForDelay(PLAYGROUND_PAUSE + 60)
+			editorCases.push({
+				subject: { custom: true, js: 'empty' },
+				observed: {
+					shown: scriptBox.classList.contains('d-none') ? 'no' : 'yes',
+					reads: program.value === '' ? 'typed' : 'stale',
+				},
+			})
+
+			// playground-60..70: every Script execution row.
+			const runs = [
+				{
+					js: 'syntax',
+					markup: 'clean',
+					html: '<p>Syntax</p>',
+					code: 'const a = 1\n\nconst a = 2',
+					sentence: "Line 3 of the JavaScript: Identifier 'a' has already been declared.",
+					line: 'syntax',
+				},
+				{
+					js: 'empty',
+					markup: 'clean',
+					html: '<p>Empty clean</p>',
+					code: '',
+					sentence: 'Updated.',
+					line: 'updated',
+				},
+				{
+					js: 'empty',
+					markup: 'removed',
+					html: '<p onclick="run()">Empty removed</p>',
+					code: '',
+					sentence: 'Scripts and inline handlers do not run here.',
+					line: 'refused',
+				},
+				{
+					js: 'empty',
+					markup: 'check',
+					html: '<p class="btn-primry">Empty check</p>',
+					code: '',
+					sentence: 'btn-primry is no class of Bootstrap or Veneer.',
+					line: 'markup',
+				},
+				{
+					js: 'valid',
+					markup: 'clean',
+					html: '<p>Valid clean</p>',
+					code: "document.body.dataset.ran = 'yes'",
+					sentence: 'Updated.',
+					line: 'updated',
+				},
+				{
+					js: 'valid',
+					markup: 'removed',
+					html: '<p onclick="run()">Valid removed</p>',
+					code: "document.body.dataset.ran = 'yes'",
+					sentence: 'Scripts and inline handlers do not run here.',
+					line: 'refused',
+				},
+				{
+					js: 'valid',
+					markup: 'check',
+					html: '<p class="btn-primry">Valid check</p>',
+					code: "document.body.dataset.ran = 'yes'",
+					sentence: 'btn-primry is no class of Bootstrap or Veneer.',
+					line: 'markup',
+				},
+				{
+					js: 'absent',
+					markup: 'clean',
+					html: '<p>Absent clean</p>',
+					code: "import { createVener } from '@orkestrel/veneer'",
+					sentence: 'The module @orkestrel/veneer has no createVener.',
+					line: 'missing',
+				},
+				{
+					js: 'absent',
+					markup: 'removed',
+					html: '<p onclick="run()">Absent removed</p>',
+					code: "import { createVener } from '@orkestrel/veneer'",
+					sentence: 'Scripts and inline handlers do not run here.',
+					line: 'refused',
+				},
+				{
+					js: 'throws',
+					markup: 'clean',
+					html: '<p>Throws clean</p>',
+					code: "document.body.dataset.ran = 'yes'; throw new Error('boom')",
+					sentence: 'The JavaScript stopped: boom.',
+					line: 'stopped',
+				},
+				{
+					js: 'throws',
+					markup: 'removed',
+					html: '<p onclick="run()">Throws removed</p>',
+					code: "document.body.dataset.ran = 'yes'; throw new Error('boom')",
+					sentence: 'Scripts and inline handlers do not run here.',
+					line: 'refused',
+				},
+			] as const
+			for (const entry of runs) {
+				const stageBefore = requireValue(
+					figure.querySelector<HTMLElement>(':scope > :not(figcaption)'),
+				)
+				editor.value = entry.html
+				editor.dispatchEvent(new Event('input'))
+				program.value = entry.code
+				program.dispatchEvent(new Event('input'))
+				await waitForCondition(`${entry.js} + ${entry.markup} settles`, () =>
+					entry.js === 'syntax'
+						? state.textContent === entry.sentence
+						: figure.querySelector(':scope > :not(figcaption)') !== stageBefore &&
+							state.textContent === entry.sentence,
+				)
+				const stageAfter = requireValue(
+					figure.querySelector<HTMLElement>(':scope > :not(figcaption)'),
+				)
+				execCases.push({
+					subject: { js: entry.js, markup: entry.markup },
+					observed: {
+						stage: stageAfter === stageBefore ? 'kept' : 'fresh',
+						exec: stageAfter.dataset.ran === 'yes' ? 'yes' : 'no',
+						line: state.textContent === entry.sentence ? entry.line : state.textContent,
+					},
+				})
+			}
+
+			// playground-59: Reset returns authored markup and authored JavaScript and reattaches.
+			reset.click()
+			followCases.push({
+				subject: { custom: true, source: 'reset' },
+				observed: {
+					follows:
+						editor.value === authoredMarkup && program.value === authoredScript
+							? 'authored'
+							: 'stays',
+				},
+			})
+			expect(state.textContent).toBe('The authored example is back.')
+		} finally {
+			playground.destroy()
+			scope.destroy()
+			section.remove()
+		}
+
+		for (const [name, cases, plantedId, plantedKey, plantedValue] of [
+			['Script follow', followCases, 'playground-57', 'follows', 'markup'],
+			['Script execution', execCases, 'playground-60', 'stage', 'fresh'],
+			['Script editor', editorCases, 'playground-71', 'shown', 'no'],
+		] as const) {
+			const rows = filterMatrixRows(matrix, (row) => row.section === name)
+			expect(scanMatrixCases(rows, cases)).toStrictEqual([])
+			expect(
+				scanMatrixIdle(
+					rows,
+					cases.map(({ subject }) => subject),
+				),
+			).toStrictEqual([])
+			expect(
+				scanMatrixCases(replaceMatrixOutcome(rows, plantedId, plantedKey, plantedValue), cases).map(
+					({ rule }) => rule,
+				),
+			).toContain('outcome')
+		}
+	})
+
+	it('revokes every script blob URL, isolates listeners across runs, and guards check, Reset, and destroy races', async () => {
+		const section = createSection(
+			document,
+			requireValue(SECTIONS.find(({ id }) => id === 'collapse')),
+			new Map(),
+		)
+		document.body.append(section)
+		const plugins = createBootstrapPlugins()
+		const scope = createVeneer(section, { plugins })
+		const playground = new Playground({ plugins })
+		const hooks: Array<() => void> = []
+		const watcher = observeScriptBlobs(document.head, () => {
+			hooks.shift()?.()
+		})
+		const ticks: string[] = []
+		const tickKey = '__playgroundStageTick'
+		Reflect.set(window, tickKey, (label: string) => ticks.push(label))
+		try {
+			playground.reveal(document.body)
+			const figure = requireValue(section.querySelector<HTMLElement>('figure.card'))
+			const specimen = requireValue(figure.querySelector<HTMLElement>(':scope > :not(figcaption)'))
+			requireValue(figure.querySelector('figcaption > [id$="-playground"]')).dispatchEvent(
+				new CustomEvent('show.bs.collapse'),
+			)
+			const editor = requireValue(
+				figure.querySelector<HTMLTextAreaElement>('textarea[id$="-editor"]'),
+			)
+			const program = requireValue(
+				figure.querySelector<HTMLTextAreaElement>('textarea[id$="-script-editor"]'),
+			)
+			const state = requireValue(figure.querySelector<HTMLElement>('output[for$="-editor"]'))
+			const reset = requireValue(figure.querySelector<HTMLButtonElement>('[aria-label="Reset"]'))
+
+			// 1. Fresh-stage listener isolation: run 1 attaches a listener to document.body; run 2 drops it.
+			editor.value = '<button type="button" class="btn btn-body">Ping</button>'
+			editor.dispatchEvent(new Event('input'))
+			program.value = `document.body.addEventListener('click', () => window.${tickKey}('first'))`
+			program.dispatchEvent(new Event('input'))
+			await waitForCondition(
+				'first listener run settles',
+				() =>
+					figure.querySelector(':scope > :not(figcaption)') !== specimen &&
+					state.textContent === 'Updated.',
+			)
+			requireValue(
+				figure.querySelector<HTMLButtonElement>(':scope > :not(figcaption) button'),
+			).click()
+			expect(ticks).toStrictEqual(['first'])
+
+			const firstStage = requireValue(
+				figure.querySelector<HTMLElement>(':scope > :not(figcaption)'),
+			)
+			program.value = `document.body.addEventListener('click', () => window.${tickKey}('second'))`
+			program.dispatchEvent(new Event('input'))
+			await waitForCondition(
+				'second listener run gets fresh stage',
+				() => figure.querySelector(':scope > :not(figcaption)') !== firstStage,
+			)
+			requireValue(
+				figure.querySelector<HTMLButtonElement>(':scope > :not(figcaption) button'),
+			).click()
+			expect(ticks).toStrictEqual(['first', 'second'])
+
+			// 2. Key during an active check aborts the check, revokes its blob, and only runs the newer script.
+			const stageBeforeRace = requireValue(
+				figure.querySelector<HTMLElement>(':scope > :not(figcaption)'),
+			)
+			hooks.push(() => {
+				program.value = "document.body.dataset.race = 'fresh'"
+				program.dispatchEvent(new Event('input'))
+			})
+			program.value = "document.body.dataset.race = 'stale'"
+			program.dispatchEvent(new Event('input'))
+			await waitForCondition(
+				'newer script wins over aborted check',
+				() =>
+					figure.querySelector<HTMLElement>(':scope > :not(figcaption)') !== stageBeforeRace &&
+					figure.querySelector<HTMLElement>(':scope > :not(figcaption)')?.dataset.race === 'fresh',
+			)
+
+			// 3. Markup edit during an active check keeps the custom script and supersedes the check.
+			hooks.push(() => {
+				editor.value = '<p>After race</p>'
+				editor.dispatchEvent(new Event('input'))
+			})
+			program.value = "document.body.dataset.mark = 'kept'"
+			program.dispatchEvent(new Event('input'))
+			await waitForCondition(
+				'markup edit after check keeps custom script',
+				() =>
+					figure.querySelector<HTMLElement>(':scope > :not(figcaption)')?.textContent ===
+						'After race' &&
+					figure.querySelector<HTMLElement>(':scope > :not(figcaption)')?.dataset.mark === 'kept',
+			)
+
+			// 4. Reset triggered synchronously during a run restores specimen, tears down late scopes, and stays quiet.
+			program.value = [
+				"import { createBootstrapCollapsePlugin, createVeneer } from '@orkestrel/veneer/browser'",
+				`document.body.parentElement.querySelector('[aria-label="Reset"]').click()`,
+				'createVeneer(document, { plugins: [createBootstrapCollapsePlugin()] })',
+			].join('\n')
+			program.dispatchEvent(new Event('input'))
+			await waitForCondition(
+				'reentrant Reset restores authored specimen',
+				() =>
+					figure.querySelector(':scope > :not(figcaption)') === specimen &&
+					state.textContent === 'The authored example is back.',
+			)
+			expect(reset.disabled).toBe(true)
+
+			// 5. destroy() during an active check aborts the check, revokes its blob, and writes nothing.
+			const beforeDestroy = watcher.urls.length
+			hooks.push(() => {
+				playground.destroy()
+			})
+			program.value = "document.body.dataset.late = 'yes'"
+			program.dispatchEvent(new Event('input'))
+			await waitForCondition('destroy race check starts', () => watcher.urls.length > beforeDestroy)
+			await waitForDelay(PLAYGROUND_PAUSE + 60)
+			expect(figure.querySelector(':scope > :not(figcaption)')).toBe(specimen)
+			expect(watcher.urls.length).toBeGreaterThanOrEqual(5)
+			const revoked = await Promise.all(watcher.urls.map((url) => isBlobRevoked(url)))
+			expect(revoked.every((entry) => entry)).toBe(true)
+		} finally {
+			watcher.destroy()
+			Reflect.deleteProperty(window, tickKey)
+			playground.destroy()
+			scope.destroy()
+			section.remove()
+		}
+	})
+
+	it(
+		'runs every authored scripted example through the playground and compares its stage against the showcase controller',
+		{ timeout: 60_000 },
+		async () => {
+			const result = await auditPlaygroundScripts({
+				sections: SECTIONS,
+				buildSection: (entry) => createSection(document, entry, new Map()),
+				mountReference: (root) => new Reference(root),
+				invitation: PLAYGROUND_INVITATION,
+				sheet: bootstrapSheet + stylesSheet,
+			})
+			expect(result.count).toBeGreaterThan(200)
+			expect(result.scriptErrors).toStrictEqual([])
+			// Live clocks and countdowns advance their seconds during the 300 ms playground pause.
+			expect(
+				result.domDifferences
+					.filter(({ section }) => section !== 'clock')
+					.map(
+						({ afterLine, beforeLine, figure, mismatchIndex, section }) =>
+							`${section}/${figure} @${mismatchIndex}: ${beforeLine} => ${afterLine}`,
+					),
+			).toStrictEqual([])
+			expect(result.statusWarnings).toStrictEqual([])
+		},
+	)
+
+	it('checks blob module syntax inside an opaque-origin frame as a showcase opened from disk does', async () => {
+		const valid = await probeOpaqueBlobScript(
+			"import { createVeneer } from '@orkestrel/veneer/browser'\nwindow.__probeRan = true",
+		)
+		const broken = await probeOpaqueBlobScript('const a = 1\n\nconst a = 2')
+		expect([valid.origin, valid.settled, valid.ran]).toStrictEqual(['null', 'error', false])
+		expect([broken.origin, broken.settled, broken.ran, broken.line]).toStrictEqual([
+			'null',
+			'syntax',
+			false,
+			3,
+		])
+		expect(broken.message).toContain("Identifier 'a' has already been declared")
+	})
+
+	it('lists every browser global that authored specimen code reads outside its stage', () => {
+		expect(collectSpecimenGlobals(SPECIMEN_MODULE)).toStrictEqual([
+			'AbortController',
+			'AbortSignal',
+			'atob',
+			'Blob',
+			'btoa',
+			'ContentVisibilityAutoStateChangeEvent',
+			'crypto',
+			'CustomEvent',
+			'DataTransfer',
+			'DocumentFragment',
+			'Element',
+			'Event',
+			'File',
+			'FormData',
+			'HTMLElement',
+			'HTMLFieldSetElement',
+			'HTMLFormElement',
+			'HTMLInputElement',
+			'HTMLOutputElement',
+			'HTMLSelectElement',
+			'HTMLTableElement',
+			'HTMLTemplateElement',
+			'Image',
+			'InputEvent',
+			'IntersectionObserver',
+			'isSecureContext',
+			'KeyboardEvent',
+			'localStorage',
+			'location',
+			'matchMedia',
+			'MouseEvent',
+			'MutationObserver',
+			'navigator',
+			'Node',
+			'Option',
+			'performance',
+			'queueMicrotask',
+			'requestAnimationFrame',
+			'ResizeObserver',
+			'self',
+			'SVGSVGElement',
+			'top',
+			'URL',
+			'window',
+		])
+	})
 })

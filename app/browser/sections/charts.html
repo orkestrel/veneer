@@ -115,6 +115,174 @@
 		</figure>
 	</div>
 	<div class="col d-flex">
+		<figure
+			id="charts-forecast"
+			class="card flex-fill mb-0"
+			aria-labelledby="charts-forecast-title"
+		>
+			<div class="card-body">
+				<p
+					id="charts-forecast-label"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+				>
+					Loads per month, June 2026 to February 2027
+				</p>
+				<table
+					class="table table-borderless align-middle mb-2"
+					aria-labelledby="charts-forecast-label"
+					aria-describedby="charts-forecast-range"
+				>
+					<thead class="visually-hidden">
+						<tr>
+							<th scope="col">Month</th>
+							<th scope="col">Loads</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th
+								scope="rowgroup"
+								colspan="2"
+								class="ps-0 small text-uppercase fw-semibold font-monospace text-body-secondary"
+							>
+								Actual
+							</th>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">June</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">320</span>
+									<span class="col"
+										><span class="chart-bar text-primary" data-vn-share="64"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">July</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">345</span>
+									<span class="col"
+										><span class="chart-bar text-primary" data-vn-share="69"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">August</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">370</span>
+									<span class="col"
+										><span class="chart-bar text-primary" data-vn-share="74"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">September</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">360</span>
+									<span class="col"
+										><span class="chart-bar text-primary" data-vn-share="72"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">October</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">395</span>
+									<span class="col"
+										><span class="chart-bar text-primary" data-vn-share="79"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">November</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">410</span>
+									<span class="col"
+										><span class="chart-bar text-primary" data-vn-share="82"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+					</tbody>
+					<tbody>
+						<tr>
+							<th
+								scope="rowgroup"
+								colspan="2"
+								class="ps-0 pt-3 border-top border-dashed small text-uppercase fw-semibold font-monospace text-body-secondary"
+							>
+								Forecast
+							</th>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">
+								December<span class="visually-hidden">, forecast</span>
+							</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">455</span>
+									<span class="col"
+										><span class="chart-bar text-body-secondary" data-vn-share="91"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">
+								January<span class="visually-hidden">, forecast</span>
+							</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">400</span>
+									<span class="col"
+										><span class="chart-bar text-body-secondary" data-vn-share="80"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row" class="w-25 ps-0 fw-normal">
+								February<span class="visually-hidden">, forecast</span>
+							</th>
+							<td class="pe-0">
+								<div class="row gx-2 align-items-center">
+									<span class="col-2 text-end font-monospace">380</span>
+									<span class="col"
+										><span class="chart-bar text-body-secondary" data-vn-share="76"></span
+									></span>
+								</div>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+				<p id="charts-forecast-range" class="small text-body-secondary mb-0">
+					Highest: 455 in December, a forecast. Lowest: 320 in June. The forecast starts in December
+					2026.
+				</p>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="charts-forecast-title" class="d-block fw-semibold">Bars with a forecast</span>
+				<code class="text-body-secondary">chart-bar border-top border-dashed</code>
+				<span class="d-block text-body-secondary"
+					>The last rows stand under their own heading and a dashed rule, and a screen reader says
+					forecast with each of their months. The gray of their bars repeats the heading. No script
+					draws them.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="charts-donut-title">
 			<div class="card-body">
 				<p

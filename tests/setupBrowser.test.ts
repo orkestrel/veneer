@@ -462,6 +462,10 @@ import {
 	renderFloaterFixture,
 	dragFloaterPointer,
 	readFloaterState,
+	observeScriptBlobs,
+	isBlobRevoked,
+	probeOpaqueBlobScript,
+	collectSpecimenGlobals,
 	renderSplitterLook,
 	renderSurfaceLook,
 	renderTagsFixture,
@@ -8442,5 +8446,41 @@ describe('Vue fixtures', () => {
 		} finally {
 			root.remove()
 		}
+	})
+
+	it('observes script blob URLs, checks revocation, probes opaque-origin blobs, and lists specimen globals', async () => {
+		const watch = observeScriptBlobs(document.head)
+		const url = URL.createObjectURL(new Blob([''], { type: 'text/javascript' }))
+		const script = document.createElement('script')
+		script.type = 'module'
+		script.src = url
+		try {
+			document.head.append(script)
+			await waitForFrame()
+			expect(watch.urls).toContain(url)
+			expect(await isBlobRevoked(url)).toBe(false)
+			URL.revokeObjectURL(url)
+			expect(await isBlobRevoked(url)).toBe(true)
+		} finally {
+			watch.destroy()
+			script.remove()
+			URL.revokeObjectURL(url)
+		}
+		const clean = await probeOpaqueBlobScript('const port = 1')
+		expect([clean.origin, clean.settled]).toStrictEqual(['null', 'error'])
+		const broken = await probeOpaqueBlobScript('const port = 1\nconst port = 2')
+		expect([broken.origin, broken.settled, broken.line]).toStrictEqual(['null', 'syntax', 2])
+		expect(
+			collectSpecimenGlobals({
+				imports: {},
+				parts: {
+					sample: {
+						text: 'function sample() { return window.innerWidth + location.protocol }',
+						uses: [],
+					},
+				},
+				classes: {},
+			}),
+		).toStrictEqual(['location', 'window'])
 	})
 })

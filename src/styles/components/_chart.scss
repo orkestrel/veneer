@@ -43,6 +43,7 @@
 		inline-size: calc(attr(data-vn-share type(<number>), 0) * 1%);
 		block-size: 1em;
 		background-color: currentcolor;
+		print-color-adjust: exact;
 		@include forced-fill;
 	}
 

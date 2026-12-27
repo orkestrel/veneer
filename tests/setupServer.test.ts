@@ -1,7 +1,9 @@
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
-import { parseMatrix, requireValue } from '@orkestrel/test'
+import { parseMatrix, renderTLAFindings, requireValue } from '@orkestrel/test'
+import { readTLASpec, scanTLA } from '@orkestrel/test/server'
+import * as tla from 'tla'
 import { describe, expect, it } from 'vitest'
 import {
 	BOOTSTRAP_LAYER_CONTROL,
@@ -44,6 +46,8 @@ import {
 	PART_SCOPES,
 	readPartSubjects,
 	readPlatformUse,
+	TLA_CASES,
+	TLA_DIRECTORY,
 } from './setupServer.js'
 
 describe('public Sass compilation', () => {
@@ -1171,5 +1175,12 @@ describe('part catalogs', () => {
 			expect.arrayContaining(['src', 'pagination', 'Files', 'VeneerTable', 'BootstrapModal']),
 		)
 		expect(homes).not.toContain('planted-home')
+	})
+
+	it('pins the exact distinct state count of the playground TLA-ts model', async () => {
+		const entry = requireValue(TLA_CASES.find(({ name }) => name === 'playground'))
+		const result = await scanTLA(tla, entry, readTLASpec(TLA_DIRECTORY, 'playground'))
+		expect(renderTLAFindings(result.findings)).toBe('')
+		expect(result.distinct).toBe(entry.states)
 	})
 })

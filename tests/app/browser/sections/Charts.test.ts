@@ -36,6 +36,7 @@ const LOOKS = [
 ] as const
 const SPECIMENS = [
 	'Bars from table cells',
+	'Bars with a forecast',
 	'Shares of one total',
 	'Two lines over a year',
 	'Area under one line',
@@ -44,6 +45,14 @@ const SPECIMENS = [
 	'Year of days',
 	'Classes and attributes',
 ] as const
+const FOLDED_CHARTS = [
+	'Shares of one total',
+	'Two lines over a year',
+	'Area under one line',
+	'Small charts in table cells',
+	'Tile with a trend',
+] as const
+const NAMED_CHARTS = ['Bars from table cells', 'Bars with a forecast', ...FOLDED_CHARTS] as const
 const HELD = '.card-body, .card-body *:not(.chart *, .status-dot), figcaption'
 // The classes of a day's step, from a day without loads to the days with the most.
 const STEPS = [
@@ -141,13 +150,17 @@ describe('Charts', () => {
 		)
 
 		it('names each chart, states the highest and the lowest value of its table, and opens that table from the keys', async () => {
-			const readings = SPECIMENS.slice(0, 6).flatMap((title) =>
+			const readings = NAMED_CHARTS.flatMap((title) =>
 				[...resolveSpecimen(title).querySelectorAll('[role="img"], table[aria-describedby]')].map(
 					(chart) => ({ title, chart }),
 				),
 			)
 			expect(readings.map(({ title }) => title)).toStrictEqual([
-				...SPECIMENS.slice(0, 4),
+				'Bars from table cells',
+				'Bars with a forecast',
+				'Shares of one total',
+				'Two lines over a year',
+				'Area under one line',
 				...[1, 2, 3].map(() => 'Small charts in table cells'),
 				'Tile with a trend',
 			])
@@ -157,12 +170,17 @@ describe('Charts', () => {
 				const table = requireValue(fold?.querySelector('table') ?? figure.querySelector('table'))
 				const trends = [...figure.querySelectorAll('[data-charts-trend]')]
 				const column = trends.indexOf(chart) + 1
-				const values = [...requireValue(table.tBodies[0]).rows]
+				const values = [...table.tBodies]
+					.flatMap((section) => [...section.rows])
 					.flatMap((row) =>
 						[...row.cells]
 							.slice(column === 0 ? 1 : column, column === 0 ? undefined : column + 1)
 							.map((cell) => ({
-								name: requireValue(row.cells[0]).textContent.trim(),
+								name: [...requireValue(row.cells[0]).childNodes]
+									.filter((node) => node instanceof Text)
+									.map((node) => node.data)
+									.join('')
+									.trim(),
 								value: Number(cell.textContent.replace('%', '').replaceAll(',', '')),
 							})),
 					)
@@ -183,7 +201,7 @@ describe('Charts', () => {
 					)
 				}
 			}
-			for (const title of SPECIMENS.slice(1, 6)) {
+			for (const title of FOLDED_CHARTS) {
 				const fold = requireValue(resolveSpecimen(title).querySelector('details'))
 				const summary = requireValue(fold.querySelector('summary'))
 				expect([summary.innerText.trim(), fold.open]).toStrictEqual(['Data', false])
@@ -225,6 +243,50 @@ describe('Charts', () => {
 				expect(box.width / full).toBeCloseTo(requireValue(counts[index]) / 500, 2)
 				expect(box.right).toBeLessThanOrEqual(room.getBoundingClientRect().right)
 			}
+		})
+
+		it('sets the forecast bars under a dashed Forecast heading with a spoken suffix, at each share of 500, over 3:1 and apart from actual', () => {
+			const figure = resolveSpecimen('Bars with a forecast')
+			const body = requireValue(figure.querySelector('.card-body'))
+			const table = requireValue(figure.querySelector('table'))
+			const [actualBody, forecastBody] = [...table.tBodies]
+			const actualRows = [...requireValue(actualBody).rows]
+			const forecastRows = [...requireValue(forecastBody).rows]
+			const actualHead = requireValue(actualRows[0]?.querySelector('th[scope="rowgroup"]'))
+			const forecastHead = requireValue(forecastRows[0]?.querySelector('th[scope="rowgroup"]'))
+			expect(actualHead.textContent.trim()).toBe('Actual')
+			expect(forecastHead.textContent.trim()).toBe('Forecast')
+			expect(Number.parseFloat(readStyle(forecastHead, 'border-top-width'))).toBeGreaterThan(0)
+			expect(readStyle(forecastHead, 'border-top-style')).toBe('dashed')
+			expect(
+				actualRows.slice(1).map((row) => requireValue(row.querySelector('th')).textContent.trim()),
+			).toStrictEqual(['June', 'July', 'August', 'September', 'October', 'November'])
+			expect(
+				forecastRows
+					.slice(1)
+					.map((row) => requireValue(row.querySelector('th')).textContent.trim()),
+			).toStrictEqual(['December, forecast', 'January, forecast', 'February, forecast'])
+			const bars = [...figure.querySelectorAll('.chart-bar')]
+			const counts = bars.map((bar) => Number(requireValue(bar.closest('td')).innerText.trim()))
+			expect(counts).toStrictEqual([320, 345, 370, 360, 395, 410, 455, 400, 380])
+			expect(new Set(bars.map((bar) => bar.getBoundingClientRect().left)).size).toBe(1)
+			for (const [index, bar] of bars.entries()) {
+				const room = requireValue(bar.parentElement)
+				const box = bar.getBoundingClientRect()
+				const full =
+					room.clientWidth -
+					Number.parseFloat(readStyle(room, 'padding-left')) -
+					Number.parseFloat(readStyle(room, 'padding-right'))
+				expect(box.width / full).toBeCloseTo(requireValue(counts[index]) / 500, 2)
+				expect(box.right).toBeLessThanOrEqual(room.getBoundingClientRect().right)
+			}
+			const actualColor = readStyle(requireValue(bars[0]), 'color')
+			const forecastColor = readStyle(requireValue(bars[6]), 'color')
+			expect(forecastColor).not.toBe(actualColor)
+			expect(readColorContrast(body, forecastColor)).toBeGreaterThanOrEqual(3)
+			expect(requireValue(document.getElementById('charts-forecast-range')).innerText).toBe(
+				'Highest: 455 in December, a forecast. Lowest: 320 in June. The forecast starts in December 2026.',
+			)
 		})
 
 		it('draws each line and the area to the numbers of the table under it, with axis texts that never touch at 320, 390, and 1280 px', async () => {

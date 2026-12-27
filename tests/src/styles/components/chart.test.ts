@@ -142,6 +142,25 @@ describe('chart components', () => {
 		},
 	)
 
+	it('prints a bar with its fill, and in black on a printed sheet, beside a tint that the sheet drops', async () => {
+		teardown.add(() => releaseMedia())
+		for (const text of [bootstrap, styles]) teardown.add(adoptSheet(text).release)
+		const fixture = render(
+			`<div>${BARS}</div><section class="paper">${BARS}<p class="bg-warning-subtle">Fragile</p></section>`,
+		)
+		teardown.add(() => fixture.remove())
+		await stageMedia({ print: true })
+		const [open, sheet] = [...fixture.querySelectorAll('.chart-bar:first-child')]
+		for (const bar of [requireValue(open), requireValue(sheet)]) {
+			expect(readStyle(bar, 'print-color-adjust')).toBe('exact')
+			expect(readStyle(bar, 'background-color')).toBe(readStyle(bar, 'color'))
+		}
+		expect(readStyle(requireValue(sheet), 'background-color')).toBe('rgb(0, 0, 0)')
+		expect(readStyle(requireValue(fixture.querySelector('.paper p')), 'background-color')).toBe(
+			'rgba(0, 0, 0, 0)',
+		)
+	})
+
 	it('keeps the grid, the texts, the lines, the area, the marks, and the bars on the canvas under forced colors', async () => {
 		teardown.add(() => releaseMedia())
 		for (const text of [bootstrap, styles]) teardown.add(adoptSheet(text).release)

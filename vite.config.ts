@@ -690,6 +690,8 @@ async function cutModule(source: string): Promise<SpecimenModule> {
 	for (const [index, node] of scan.program.body.entries()) {
 		if (node.type === 'ImportDeclaration' && !/^\.|\?/u.test(node.source.value))
 			for (const specifier of node.specifiers) {
+				// No printed part uses a whole module; one that did would print a name that nothing declares.
+				if (specifier.type === 'ImportNamespaceSpecifier') continue
 				if (
 					specifier.type !== 'ImportSpecifier' ||
 					specifier.imported.type !== 'Identifier' ||

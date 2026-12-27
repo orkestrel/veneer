@@ -71,6 +71,7 @@ describe('app browser entry', () => {
 			'Fields',
 			'FileDrop',
 			'Files',
+			'Floater',
 			'FlushControls',
 			'FormState',
 			'Fullscreen',

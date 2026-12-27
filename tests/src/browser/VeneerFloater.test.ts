@@ -125,6 +125,17 @@ const LIFECYCLE_EVENTS: Readonly<
 		}
 	},
 	blur: () => window.dispatchEvent(new Event('blur')),
+	focus: (_floater, host) => {
+		const outside = host.ownerDocument.createElement('button')
+		outside.type = 'button'
+		outside.textContent = 'Outside'
+		host.ownerDocument.body.append(outside)
+		try {
+			outside.focus()
+		} finally {
+			outside.remove()
+		}
+	},
 	viewport: () => window.dispatchEvent(new Event('resize')),
 	hide: async (_floater, host) => {
 		host.hidden = true
@@ -134,6 +145,10 @@ const LIFECYCLE_EVENTS: Readonly<
 	disable: (_floater, _host, grip) => {
 		grip.disabled = true
 	},
+	dragstart: (_floater, host) =>
+		requireValue(host.parentElement).dispatchEvent(
+			new DragEvent('dragstart', { bubbles: true, cancelable: true }),
+		),
 	destroy: (floater) => floater.destroy(),
 }
 
@@ -199,6 +214,17 @@ const ENDING_TRIGGERS: Readonly<
 		await waitForCondition('lostpointercapture ends gesture', () => !floater.captured)
 	},
 	blur: () => window.dispatchEvent(new Event('blur')),
+	focus: (_floater, host) => {
+		const outside = host.ownerDocument.createElement('button')
+		outside.type = 'button'
+		outside.textContent = 'Outside'
+		host.ownerDocument.body.append(outside)
+		try {
+			outside.focus()
+		} finally {
+			outside.remove()
+		}
+	},
 	viewport: () => window.dispatchEvent(new Event('resize')),
 	hide: async (_floater, host) => {
 		host.hidden = true
@@ -514,6 +540,7 @@ describe('Floater', () => {
 					'cancel',
 					'lost',
 					'blur',
+					'focus',
 					'viewport',
 					'hide',
 					'disconnect',
@@ -920,6 +947,7 @@ describe('Floater', () => {
 			'point-on-snap',
 			'hidden',
 			'grip',
+			'host',
 			'vetoed',
 			'reentrant',
 			'same',
@@ -939,6 +967,8 @@ describe('Floater', () => {
 			try {
 				for (const item of fault === 'hidden' ? [fixture.host] : []) item.hidden = true
 				for (const item of fault === 'grip' ? [grip] : []) item.disabled = true
+				for (const item of fault === 'host' ? [fixture.host] : [])
+					item.setAttribute('aria-disabled', 'true')
 				const malformedError =
 					fault === 'malformed'
 						? captureError(() => floater.move({ inline: 2, block: 0 }))
@@ -978,6 +1008,7 @@ describe('Floater', () => {
 				'nothing',
 				'hidden',
 				'grip',
+				'host',
 				'vetoed',
 				'reentrant',
 				'same',
@@ -1015,6 +1046,8 @@ describe('Floater', () => {
 					changes.clear()
 					for (const item of fault === 'hidden' ? [fixture.host] : []) item.hidden = true
 					for (const item of fault === 'grip' ? [grip] : []) item.disabled = true
+					for (const item of fault === 'host' ? [fixture.host] : [])
+						item.setAttribute('aria-disabled', 'true')
 					const init: KeyboardEventInit = {
 						key,
 						shiftKey: fault === 'shift',
@@ -1049,6 +1082,7 @@ describe('Floater', () => {
 			'nothing',
 			'hidden',
 			'grip',
+			'host',
 			'vetoed',
 			'reentrant',
 			'same',
@@ -1078,6 +1112,8 @@ describe('Floater', () => {
 			try {
 				for (const item of fault === 'hidden' ? [fixture.host] : []) item.hidden = true
 				for (const item of fault === 'grip' ? [grip] : []) item.disabled = true
+				for (const item of fault === 'host' ? [fixture.host] : [])
+					item.setAttribute('aria-disabled', 'true')
 				for (const item of fault === 'travelled' ? [grip] : []) {
 					// Real drag > slop keeps grip under pointer so Chromium fires a trailing native click after end.
 					await dragFloaterPointer(item, 'mouse', -30, 0)
@@ -1107,6 +1143,7 @@ describe('Floater', () => {
 			'nothing',
 			'hidden',
 			'grip',
+			'host',
 			'vetoed',
 			'reentrant',
 			'prevented',
@@ -1133,6 +1170,8 @@ describe('Floater', () => {
 			try {
 				for (const item of fault === 'hidden' ? [fixture.host] : []) item.hidden = true
 				for (const item of fault === 'grip' ? [grip] : []) item.disabled = true
+				for (const item of fault === 'host' ? [fixture.host] : [])
+					item.setAttribute('aria-disabled', 'true')
 				const event = createPointerEvent('pointerdown', {
 					button: fault === 'secondary' ? 2 : 0,
 					isPrimary: true,
@@ -1351,6 +1390,60 @@ describe('Floater', () => {
 		}
 	})
 
+	it.each([
+		[
+			'a picture',
+			`<img alt="Scan" class="d-block" width="360" height="320" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='320'%3E%3Crect width='360' height='320'/%3E%3C/svg%3E">`,
+		],
+		['a draggable item', '<div draggable="true" class="w-100 h-100">Oslo</div>'],
+	] as const)(
+		'completes a real mouse drag that leaves the grip over %s, starts no native drag, and lets one through at rest',
+		async (_subject, markup) => {
+			await stageMedia({ motion: false })
+			const fixture = renderFloaterFixture({ place: 'bottom-end', places: FOUR_PLACES })
+			fixture.box.insertAdjacentHTML('afterbegin', markup)
+			const native = createRecorder<readonly [DragEvent]>()
+			const ends = createRecorder<readonly [VeneerFloaterEventMap['end']]>()
+			fixture.box.addEventListener('dragstart', native.handler)
+			const floater = createVeneerFloater(fixture.host, { on: { end: ends.handler } })
+			try {
+				const { end } = await dragFloaterPointer(requireValue(fixture.grip), 'mouse', -80, -60, {
+					release: false,
+				})
+				const mouse = { button: 'left', clickCount: 1 } as const
+				for (const travel of [40, 80, 120]) {
+					await waitForFrame()
+					await sendProtocol('Input.dispatchMouseEvent', {
+						...mouse,
+						type: 'mouseMoved',
+						x: end.x - travel,
+						y: end.y - travel,
+						buttons: 1,
+					})
+				}
+				await waitForFrame()
+				expect(floater.captured).toBe(true)
+				await sendProtocol('Input.dispatchMouseEvent', {
+					...mouse,
+					type: 'mouseReleased',
+					x: end.x - 120,
+					y: end.y - 120,
+					buttons: 0,
+				})
+				expect(ends.calls.map(([event]) => event.detail.aborted)).toStrictEqual([false])
+				expect(floater.place).toBe('top-start')
+				expect(native.count).toBe(0)
+				const idle = new DragEvent('dragstart', { bubbles: true, cancelable: true })
+				requireValue(fixture.box.firstElementChild).dispatchEvent(idle)
+				expect(native.count).toBe(1)
+				expect(idle.defaultPrevented).toBe(false)
+			} finally {
+				floater.destroy()
+				fixture.cleanup()
+			}
+		},
+	)
+
 	it('distinguishes a trailing native click after a captured drag from a deliberate press on the grip', async () => {
 		await stageMedia({ motion: false })
 		const fixture = renderFloaterFixture({ place: 'bottom-end', places: FOUR_PLACES })
@@ -1567,4 +1660,97 @@ describe('Floater', () => {
 			}
 		},
 	)
+
+	it('aborts an active drag when focus moves outside the host with no modal or window blur', async () => {
+		await stageMedia({ motion: false })
+		const fixture = renderFloaterFixture({ place: 'bottom-end', places: FOUR_PLACES })
+		const outside = document.createElement('button')
+		outside.type = 'button'
+		outside.textContent = 'Outside target'
+		document.body.append(outside)
+		const changes = createRecorder<readonly [VeneerFloaterEventMap['change']]>()
+		const ends = createRecorder<readonly [VeneerFloaterEventMap['end']]>()
+		const floater = createVeneerFloater(fixture.host, {
+			on: { change: changes.handler, end: ends.handler },
+		})
+		try {
+			const grip = requireValue(fixture.grip)
+			await dragFloaterPointer(grip, 'mouse', -160, -120, { release: false })
+			expect(floater.captured).toBe(true)
+			outside.focus()
+			expect(floater.captured).toBe(false)
+			expect(floater.place).toBe('bottom-end')
+			expect(fixture.host.hasAttribute('data-vn-captured')).toBe(false)
+			expect(changes.count).toBe(0)
+			expect(ends.calls.map(([event]) => event.detail)).toEqual([
+				{ from: 'bottom-end', to: 'bottom-end', aborted: true },
+			])
+		} finally {
+			floater.destroy()
+			outside.remove()
+			fixture.cleanup()
+		}
+	})
+
+	it('refuses grip press, arrow keys, Home, and pointer drag when the host carries aria-disabled="true", while move still commits', async () => {
+		await stageMedia({ motion: false })
+		const fixture = renderFloaterFixture({ place: 'bottom-end', places: FOUR_PLACES })
+		const grip = requireValue(fixture.grip)
+		const starts = createRecorder<readonly [VeneerFloaterEventMap['start']]>()
+		const changes = createRecorder<readonly [VeneerFloaterEventMap['change']]>()
+		const floater = createVeneerFloater(fixture.host, {
+			on: { start: starts.handler, change: changes.handler },
+		})
+		try {
+			floater.move('top-end')
+			changes.clear()
+			fixture.host.setAttribute('aria-disabled', 'true')
+			grip.click()
+			const arrow = createKeyboardEvent('keydown', { key: 'ArrowLeft' })
+			const home = createKeyboardEvent('keydown', { key: 'Home' })
+			grip.dispatchEvent(arrow)
+			grip.dispatchEvent(home)
+			await dragFloaterPointer(grip, 'mouse', -120, 120)
+			expect(floater.place).toBe('top-end')
+			expect(floater.captured).toBe(false)
+			expect(starts.count).toBe(0)
+			expect(changes.count).toBe(0)
+			expect([arrow.defaultPrevented, home.defaultPrevented]).toEqual([false, false])
+			// Public move writes attributes alone and commits on an aria-disabled host.
+			expect(floater.move('bottom-start')).toBe(true)
+			expect(floater.place).toBe('bottom-start')
+			expect(changes.count).toBe(1)
+		} finally {
+			floater.destroy()
+			fixture.cleanup()
+		}
+	})
+
+	it('constructs on a hidden host, reads authored rest, accepts move, refuses grip input, and operates after reveal', async () => {
+		await stageMedia({ motion: false })
+		const fixture = renderFloaterFixture({ place: 'bottom-end', places: FOUR_PLACES })
+		fixture.host.hidden = true
+		const grip = requireValue(fixture.grip)
+		const floater = createVeneerFloater(fixture.host)
+		try {
+			expect(floater.place).toBe('bottom-end')
+			expect(floater.point).toEqual({ inline: 1, block: 1 })
+			// Grip input is refused while hidden.
+			grip.click()
+			grip.dispatchEvent(createKeyboardEvent('keydown', { key: 'ArrowUp' }))
+			expect(floater.place).toBe('bottom-end')
+			// Public move commits while hidden.
+			expect(floater.move('top-start')).toBe(true)
+			expect(floater.place).toBe('top-start')
+			// Once revealed, grip press and drag operate normally.
+			fixture.host.hidden = false
+			grip.click()
+			expect(floater.place).toBe('top-end')
+			await dragFloaterPointer(grip, 'mouse', 0, 220)
+			expect(floater.place).toBe('bottom-end')
+		} finally {
+			floater.destroy()
+			fixture.cleanup()
+		}
+	})
 })

@@ -3499,6 +3499,7 @@ export const SKILL_SECTIONS: Readonly<Record<string, string>> = Object.freeze({
 	breadcrumb: 'Show where a page stands',
 	buttons: 'Offer an action',
 	'button-group': 'Join related buttons',
+	floater: 'Let the reader move a toolbar or a panel over the work',
 	calendar: 'Pick one day',
 	carousel: 'Step through slides',
 	'close-button': 'Close a part',

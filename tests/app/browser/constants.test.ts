@@ -191,6 +191,7 @@ describe('run labels', () => {
 				'buttons',
 				'button-states',
 				'button-group',
+				'floater',
 				'calendar',
 				'card',
 				'carousel',
