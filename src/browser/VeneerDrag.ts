@@ -18,6 +18,7 @@ import type {
 import { attempt, isInstance } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { bindEventMap, emitEngineEvent, describeDragMove, executeCleanup } from './helpers.js'
+import { buildStatusOutput } from './helpers.js'
 import { VENEER_DRAG_DEFAULTS, VENEER_DRAG_EVENTS, VENEER_DRAG_SLOP } from './constants.js'
 import { computeScroll, findSlot, readDragKeys, isDisabled, placeNode } from './helpers.js'
 import { findGridSlot, findGridStep, readDragMarkup } from './helpers.js'
@@ -70,23 +71,22 @@ export class VeneerDrag implements VeneerDragInterface {
 				readonly structural: boolean
 		  }
 		| undefined
-	#mutating = false
-	#ending = false
-	#finishing = false
+	// A move holds both of its controllers in `moving`, an end asked meanwhile waits in `ending`,
+	// and `finishing` releases the session and reports its end.
+	#phase: 'idle' | 'moving' | 'ending' | 'finishing' = 'idle'
 	#revision = 0
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#output: HTMLOutputElement
 	#observer: MutationObserver | undefined
 	#announced: readonly Element[] | undefined
-	#item: HTMLElement | undefined
 	#indicator: Element | undefined
 	#hover: VeneerDrag | undefined
 	#visitor: VeneerDrag | undefined
 	// The host whose line shows why it refused this host's members.
 	#refuser: VeneerDrag | undefined
 	#pressed: Element | undefined
-	#touch: { readonly press: PointerEvent; readonly session: AbortController } | undefined
+	#touch: { readonly press: PointerEvent; readonly lifetime: AbortController } | undefined
 	#receiving = false
 	#describe: VeneerDragDescribeHandler
 	#announcement: number | undefined
@@ -129,15 +129,10 @@ export class VeneerDrag implements VeneerDragInterface {
 			throw new VeneerError('A tree that reorders its branches refuses a grid layout on its host', {
 				code: 'TREE_LAYOUT',
 			})
-		const label = this.#describe()
-		this.#output = element.ownerDocument.createElement('output')
+		this.#output = buildStatusOutput(element.ownerDocument, this.#describe())
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_DRAG_EVENTS, resolved.on)
-			this.#output.className = `${CLASS_NAMES.veneer.components.status.tooltip} ${CLASS_NAMES.bootstrap.components.visually.hidden.base}`
-			this.#output.setAttribute('aria-live', 'polite')
-			this.#output.setAttribute('aria-atomic', 'true')
-			this.#output.setAttribute('aria-label', label)
 			this.#seat()
 			const realm = element.ownerDocument.defaultView ?? window
 			this.#observer = new realm.MutationObserver(() => this.#expire())
@@ -176,7 +171,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	receive(event: Event, item: HTMLElement): void {
 		if (
 			this.destroyed ||
-			this.#mutating ||
+			this.#phase !== 'idle' ||
 			this.#receiving ||
 			(item !== this.#element && item.parentElement !== this.#element)
 		)
@@ -216,7 +211,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	 * @param native - If `true`, leaves a touch or pen session active, including the over state and insertion edge that another host's touch or pen session holds on this host; if `false`, ends either session and clears that state. Default: `false`.
 	 */
 	end(native = false): void {
-		if (native && (this.#touch || (this.#visitor && !this.#item))) return
+		if (native && (this.#touch || (this.#visitor && !this.#session))) return
 		this.#revision++
 		this.#pressed = undefined
 		this.#finish(false)
@@ -327,7 +322,12 @@ export class VeneerDrag implements VeneerDragInterface {
 	// leaves the sentence naming a position the list no longer holds.
 	#expire(): void {
 		const announced = this.#announced
-		if (this.destroyed || this.#mutating || announced === undefined || this.#matches(announced))
+		if (
+			this.destroyed ||
+			this.#phase !== 'idle' ||
+			announced === undefined ||
+			this.#matches(announced)
+		)
 			return
 		this.#announced = undefined
 		this.#empty()
@@ -409,7 +409,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			from: Object.freeze(members.map((member) => children.indexOf(member))),
 			children,
 			keys: keys ? Object.freeze([...keys]) : undefined,
-			focus: this.#element.ownerDocument.activeElement,
+			focus: this.#element.ownerDocument.activeElement ?? undefined,
 		})
 	}
 
@@ -495,7 +495,6 @@ export class VeneerDrag implements VeneerDragInterface {
 		)
 			return false
 		this.#session = session
-		this.#item = session.anchor
 		for (const member of session.members) {
 			if (this.#session !== session || this.destroyed) return false
 			member.setAttribute(ATTRIBUTE_NAMES.veneer.drag.dragging, '')
@@ -563,15 +562,15 @@ export class VeneerDrag implements VeneerDragInterface {
 		return peer
 	}
 
-	// The grabbed attribute identifies a transferred item, so no payload or shared record carries it.
+	// The grabbed attribute identifies a transferred member, so no payload or shared record carries it.
 	#owner(): VeneerDrag | undefined {
-		if (!this.#touch && this.#item?.parentElement === this.#element) return this
+		if (!this.#touch && this.#session?.anchor.parentElement === this.#element) return this
 		const group = this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host)
 		if (!group) return undefined
-		for (const item of this.#element.ownerDocument.querySelectorAll(
+		for (const member of this.#element.ownerDocument.querySelectorAll(
 			`[${ATTRIBUTE_NAMES.veneer.drag.dragging}]`,
 		)) {
-			const host = item.parentElement
+			const host = member.parentElement
 			if (
 				!isBrowserElement(host) ||
 				host === this.#element ||
@@ -579,7 +578,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			)
 				continue
 			const owner = this.#peer(host)
-			if (owner && !owner.#touch && owner.#session?.members.some((member) => member === item))
+			if (owner && !owner.#touch && owner.#session?.members.some((entry) => entry === member))
 				return owner
 		}
 		return undefined
@@ -623,41 +622,41 @@ export class VeneerDrag implements VeneerDragInterface {
 			.trim()
 	}
 
-	// A handle admits a grab when it is the item's only handle or sits inside the item, and no other
-	// control between the press and the item claims the input.
-	#admits(target: Element | undefined, item: HTMLElement): boolean {
+	// A handle admits a grab when it is the anchor's only handle or sits inside the anchor, and no
+	// other control between the press and the anchor claims the input.
+	#admits(target: Element | undefined, anchor: HTMLElement): boolean {
 		const handle = target?.closest('[draggable="true"]')
 		const control = target?.closest(
 			'input, textarea, select, button, a[href], [contenteditable]:not([contenteditable="false"])',
 		)
 		return (
-			item.getAttribute('aria-disabled') !== 'true' &&
+			anchor.getAttribute('aria-disabled') !== 'true' &&
 			!!handle &&
-			(handle === item ? !item.querySelector('[draggable="true"]') : item.contains(handle)) &&
-			(!control || control === item || control === handle)
+			(handle === anchor ? !anchor.querySelector('[draggable="true"]') : anchor.contains(handle)) &&
+			(!control || control === anchor || control === handle)
 		)
 	}
 
 	// The session listens on the document because pen input has no implicit capture before the slop,
 	// and its listeners exist only while it lasts.
-	#arm(event: PointerEvent, item: HTMLElement): void {
+	#arm(event: PointerEvent, anchor: HTMLElement): void {
 		if (
 			this.#touch ||
-			this.#item ||
+			this.#session ||
 			!event.isPrimary ||
 			event.button !== 0 ||
-			!this.#admits(isRealmElement(event.target) ? event.target : undefined, item)
+			!this.#admits(isRealmElement(event.target) ? event.target : undefined, anchor)
 		)
 			return
-		const session = new AbortController()
-		this.#touch = { press: event, session }
+		const lifetime = new AbortController()
+		this.#touch = { press: event, lifetime }
 		for (const name of ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'])
 			this.#element.ownerDocument.addEventListener(
 				name,
 				(input) => {
 					if (isRealmPointerEvent(input)) this.#track(input)
 				},
-				{ capture: true, signal: session.signal },
+				{ capture: true, signal: lifetime.signal },
 			)
 	}
 
@@ -674,34 +673,33 @@ export class VeneerDrag implements VeneerDragInterface {
 	}
 
 	#drag(event: PointerEvent, press: PointerEvent): void {
-		const item = this.#item ?? this.#begin(event, press)
-		if (!item) return
+		if (!this.#session && !this.#begin(event, press)) return
 		this.#scroll(event)
-		const target = this.#under(event, item)
+		const target = this.#under(event)
 		if (this.#hover !== target) {
 			if (this.#hover) this.#hover.#leave()
 			this.#hover = target
 		}
 		if (target) {
 			if (target !== this) target.#visitor = this
-			target.#hold(this, event, item)
+			target.#hold(this, event)
 		}
 	}
 
 	// Capture waits for the slop so that a tap keeps its click target, and it sits on the host so that
-	// a move of the item keeps it.
-	#begin(event: PointerEvent, press: PointerEvent): HTMLElement | undefined {
+	// a move of the child keeps it. Reports whether the travel admitted a session.
+	#begin(event: PointerEvent, press: PointerEvent): boolean {
 		if (
 			Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) <= VENEER_DRAG_SLOP
 		)
-			return undefined
+			return false
 		const pressed = isRealmElement(press.target) ? press.target : undefined
-		const item = pressed && this.#children().find((child) => child.contains(pressed))
-		const capture = item
+		const child = pressed && this.#children().find((entry) => entry.contains(pressed))
+		const capture = child
 			? attempt(() => this.#element.setPointerCapture(press.pointerId))
 			: undefined
 		if (capture && !capture.success && !isRealmDOMException(capture.error)) throw capture.error
-		const session = isBrowserElement(item) ? this.#resolve(item) : undefined
+		const session = isBrowserElement(child) ? this.#resolve(child) : undefined
 		if (
 			!capture?.success ||
 			!session ||
@@ -710,32 +708,29 @@ export class VeneerDrag implements VeneerDragInterface {
 			this.#touch?.press !== press
 		) {
 			if (this.#touch?.press === press) this.#finish(false)
-			return undefined
+			return false
 		}
-		return this.#item
+		return true
 	}
 
 	#drop(event: PointerEvent): void {
-		const item = this.#item
+		const session = this.#session
 		this.#complete(this, () => {
-			const target = item ? this.#under(event, item) : undefined
-			const slot = item && target ? target.#slot(event, item) : undefined
-			return item && target && slot
-				? target.#relocate(item, slot.index, 'pointer', this, slot.placement)
+			const target = session ? this.#under(event) : undefined
+			const slot = target ? target.#slot(this, event) : undefined
+			return session && target && slot
+				? target.#relocate(session, slot.index, 'pointer', this, slot.placement)
 				: false
 		})
 	}
 
 	// Hit testing ignores capture, so an element covering the host refuses the slot as it refuses a native drop.
-	#under(event: PointerEvent, item: HTMLElement): VeneerDrag | undefined {
+	#under(event: PointerEvent): VeneerDrag | undefined {
 		const document = this.#element.ownerDocument
 		const host = document
 			.elementFromPoint(event.clientX, event.clientY)
 			?.closest(`[${ATTRIBUTE_NAMES.veneer.drag.host}]`)
-		if (
-			!isBrowserElement(host) ||
-			(this.#session?.members ?? [item]).some((member) => member.contains(host))
-		)
+		if (!isBrowserElement(host) || this.#session?.members.some((member) => member.contains(host)))
 			return undefined
 		if (host === this.#element) return this
 		// A structural host's branches stay in their tree.
@@ -758,13 +753,13 @@ export class VeneerDrag implements VeneerDragInterface {
 	}
 
 	// Refused members show no slot, because no drop would fill it.
-	#hold(owner: VeneerDrag, event: MouseEvent, item: HTMLElement): void {
+	#hold(owner: VeneerDrag, event: MouseEvent): void {
 		const refused = this.#ask(owner) !== undefined
 		if (!this.#element.hasAttribute(ATTRIBUTE_NAMES.veneer.drag.over))
 			this.#element.setAttribute(ATTRIBUTE_NAMES.veneer.drag.over, '')
 		this.#warn(refused)
 		if (refused) this.#clearIndicator()
-		else this.#indicate(event, item)
+		else this.#indicate(owner, event)
 	}
 
 	// A list always takes its own items back, so a full list still reorders.
@@ -864,7 +859,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		return false
 	}
 
-	#start(event: DragEvent, item: HTMLElement): void {
+	#start(event: DragEvent, anchor: HTMLElement): void {
 		// One gesture never runs native dragging beside a touch or pen session.
 		if (this.#touch) {
 			event.preventDefault()
@@ -872,17 +867,17 @@ export class VeneerDrag implements VeneerDragInterface {
 		}
 		this.#finish(false)
 		const target =
-			this.#pressed && item.contains(this.#pressed)
+			this.#pressed && anchor.contains(this.#pressed)
 				? this.#pressed
 				: isRealmElement(event.target)
 					? event.target
 					: undefined
 		this.#pressed = undefined
-		if (!this.#admits(target, item)) {
+		if (!this.#admits(target, anchor)) {
 			event.preventDefault()
 			return
 		}
-		const session = this.#resolve(item)
+		const session = this.#resolve(anchor)
 		if (!session || !this.#admit(session)) {
 			event.preventDefault()
 			return
@@ -890,17 +885,17 @@ export class VeneerDrag implements VeneerDragInterface {
 		if (event.dataTransfer) {
 			event.dataTransfer.effectAllowed = 'move'
 			event.dataTransfer.dropEffect = 'move'
-			const box = item.getBoundingClientRect()
-			event.dataTransfer.setDragImage(item, event.clientX - box.left, event.clientY - box.top)
+			const box = anchor.getBoundingClientRect()
+			event.dataTransfer.setDragImage(anchor, event.clientX - box.left, event.clientY - box.top)
 		}
 	}
 
 	#target(event: DragEvent): void {
 		const owner = this.#owner()
-		const item = owner && owner.#item
-		if (!owner || !item || owner.#session?.members.some((member) => member.contains(this.#element)))
+		const session = owner && owner.#session
+		if (!owner || !session || session.members.some((member) => member.contains(this.#element)))
 			return
-		// No item crosses into or out of a structural host.
+		// No member crosses into or out of a structural host.
 		if (owner !== this && (owner.#tree() || this.#tree())) return
 		if (event.type === 'dragleave') {
 			if (!isRealmNode(event.relatedTarget) || !this.#element.contains(event.relatedTarget))
@@ -908,21 +903,22 @@ export class VeneerDrag implements VeneerDragInterface {
 		} else if (event.type === 'drop') {
 			event.preventDefault()
 			this.#complete(owner, () => {
-				const slot = this.#slot(event, item)
-				return slot ? this.#relocate(item, slot.index, 'pointer', owner, slot.placement) : false
+				const slot = this.#slot(owner, event)
+				return slot ? this.#relocate(session, slot.index, 'pointer', owner, slot.placement) : false
 			})
 		} else if (event.type === 'dragenter' || event.type === 'dragover') {
 			event.preventDefault()
 			// The browser sends no drop to a target whose effect is `none`, so a host that refuses the
 			// members keeps the effect and says its reason at the drop.
 			if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
-			this.#hold(owner, event, item)
+			this.#hold(owner, event)
 		}
 	}
 
+	// A host that holds a session of its own takes no other host's members.
 	#slot(
+		owner: VeneerDrag,
 		event: MouseEvent,
-		item: HTMLElement,
 	):
 		| (VeneerDragSlotResult & {
 				readonly placement?: VeneerTreePlacement
@@ -930,12 +926,11 @@ export class VeneerDrag implements VeneerDragInterface {
 		  })
 		| undefined {
 		const children = this.#children()
-		const owner = this.#session ? this : (this.#visitor ?? this.#owner())
-		const session = owner && owner.#session
-		if (!owner || !session || !owner.#fresh(session)) return undefined
+		const session = owner.#session
+		if (!session || (owner !== this && this.#session) || !owner.#fresh(session)) return undefined
 		const tree = this.#tree()
 		if (tree)
-			return owner === this && item === session.anchor
+			return owner === this
 				? this.#place(tree, session, { x: event.clientX, y: event.clientY })
 				: undefined
 		// Every call measures, so a gesture that outlives a resize slots by the new geometry.
@@ -948,7 +943,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			this.#layout === 'grid'
 				? findGridSlot({ ...geometry, reversed: this.#rtl() })
 				: findSlot({ ...geometry, axis: this.#axis() })
-		if (!slot || item !== session.anchor) return undefined
+		if (!slot) return undefined
 		const remaining = children.filter(
 			(child) => !session.members.some((member) => member === child),
 		)
@@ -962,14 +957,12 @@ export class VeneerDrag implements VeneerDragInterface {
 			: slot
 	}
 
-	#indicate(event: MouseEvent, item: HTMLElement): void {
-		const slot = this.#slot(event, item)
-		const owner = this.#session ? this : (this.#visitor ?? this.#owner())
-		const members = owner?.element && owner.#session ? owner.#session.members : [item]
+	#indicate(owner: VeneerDrag, event: MouseEvent): void {
+		const slot = this.#slot(owner, event)
 		const remaining = this.#children().filter(
-			(child) => !members.some((member) => member === child),
+			(child) => !owner.#session?.members.some((member) => member === child),
 		)
-		// A grid slot that ends a rendered row marks the trailing edge of the item before it, so the
+		// A grid slot that ends a rendered row marks the trailing edge of the child before it, so the
 		// line stays in the row under the pointer.
 		const adjacent = !slot
 			? undefined
@@ -992,21 +985,26 @@ export class VeneerDrag implements VeneerDragInterface {
 		adjacent.setAttribute(ATTRIBUTE_NAMES.veneer.drag.insert, slot.edge)
 	}
 
-	#command(event: MouseEvent, item: HTMLElement): void {
+	#command(event: MouseEvent, anchor: HTMLElement): void {
 		// The host's Tree serves every command of a structural host.
-		if (item.getAttribute('aria-disabled') === 'true' || this.#item || this.#touch || this.#tree())
+		if (
+			anchor.getAttribute('aria-disabled') === 'true' ||
+			this.#session ||
+			this.#touch ||
+			this.#tree()
+		)
 			return
 		const button = isRealmElement(event.target)
 			? event.target.closest('button[command][commandfor]')
 			: null
-		if (!button || !item.contains(button)) return
+		if (!button || !anchor.contains(button)) return
 		const command = button.getAttribute('command')
 		if (!command || !VeneerDrag.#commands.includes(command)) return
-		const session = this.#resolve(item)
+		const session = this.#resolve(anchor)
 		if (session) this.#execute(session, command, 'command')
 	}
 
-	#keyboard(event: KeyboardEvent, item: HTMLElement): void {
+	#keyboard(event: KeyboardEvent, anchor: HTMLElement): void {
 		if (event.defaultPrevented || event.isComposing) return
 		if (event.key === 'Escape') {
 			this.end()
@@ -1014,12 +1012,12 @@ export class VeneerDrag implements VeneerDragInterface {
 		}
 		// The host's Tree serves every Alt chord of a structural host, so one chord never moves twice.
 		if (
-			item.getAttribute('aria-disabled') === 'true' ||
+			anchor.getAttribute('aria-disabled') === 'true' ||
 			!event.altKey ||
 			event.ctrlKey ||
 			event.metaKey ||
 			event.shiftKey ||
-			this.#item ||
+			this.#session ||
 			this.#touch ||
 			this.#tree()
 		)
@@ -1027,10 +1025,10 @@ export class VeneerDrag implements VeneerDragInterface {
 		const target = event.target
 		if (
 			!isBrowserElement(target) ||
-			(target !== item && target.getAttribute('draggable') !== 'true')
+			(target !== anchor && target.getAttribute('draggable') !== 'true')
 		)
 			return
-		if (item.getAttribute('draggable') !== 'true' && !item.querySelector('[draggable="true"]'))
+		if (anchor.getAttribute('draggable') !== 'true' && !anchor.querySelector('[draggable="true"]'))
 			return
 		// A grid's rows run along the inline axis, so its row keys are the left and right pair,
 		// mirrored on an RTL host, and its up and down pair steps between rendered rows.
@@ -1043,7 +1041,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		const backward = horizontal ? 'ArrowUp' : 'ArrowLeft'
 		const forward = horizontal ? 'ArrowDown' : 'ArrowRight'
 		if (![previous, next, backward, forward].includes(event.key)) return
-		const session = this.#resolve(item)
+		const session = this.#resolve(anchor)
 		if (!session) return
 		// The engine owns the chord once a session resolves, so a refused step at either end of the
 		// list or the group never falls through to the browser's history navigation.
@@ -1163,7 +1161,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		)
 			return
 		if (!this.#admit(session)) return
-		this.#complete(this, () => target.#relocate(session.anchor, to, by, this))
+		this.#complete(this, () => target.#relocate(session, to, by, this))
 	}
 
 	// The owner finishes whether the move returns or throws, and a target that is not the owner ends
@@ -1178,19 +1176,17 @@ export class VeneerDrag implements VeneerDragInterface {
 	// Both controllers stay guarded until callbacks and DOM reactions unwind. A structural host moves
 	// only to a placement its Tree settles, which can change the level and keep the order.
 	#relocate(
-		item: HTMLElement,
+		session: VeneerDragSession,
 		to: number,
 		by: VeneerDragEventMap['move']['detail']['by'],
 		owner: VeneerDrag,
 		placement?: VeneerTreePlacement,
 	): boolean {
-		const session = owner.#session
 		if (
-			!session ||
-			item !== session.anchor ||
+			owner.#session !== session ||
 			!owner.#fresh(session) ||
-			owner.#mutating ||
-			this.#mutating ||
+			owner.#phase !== 'idle' ||
+			this.#phase !== 'idle' ||
 			(placement !== undefined) !== (this.#tree() !== undefined) ||
 			(placement !== undefined && owner !== this)
 		)
@@ -1213,7 +1209,7 @@ export class VeneerDrag implements VeneerDragInterface {
 				: session.children.filter((child) => !session.members.some((member) => member === child))
 		const targetKeys = this.#commit ? readDragKeys(this.#element) : undefined
 		const sourceKeys = session.keys
-		const anchor = item.getAttribute(ATTRIBUTE_NAMES.veneer.drag.key)
+		const anchor = session.anchor.getAttribute(ATTRIBUTE_NAMES.veneer.drag.key)
 		const keys = sourceKeys
 			? Object.freeze(
 					session.from.map((index) => sourceKeys[index]).filter((key) => key !== undefined),
@@ -1229,8 +1225,8 @@ export class VeneerDrag implements VeneerDragInterface {
 					new Set([...sourceKeys, ...targetKeys]).size !== sourceKeys.length + targetKeys.length))
 		)
 			return false
-		owner.#mutating = true
-		this.#mutating = true
+		owner.#phase = 'moving'
+		this.#phase = 'moving'
 		const remainingKeys =
 			targetKeys && keys ? targetKeys.filter((key) => !keys.includes(key)) : undefined
 		const before = remainingKeys?.[to]
@@ -1270,7 +1266,7 @@ export class VeneerDrag implements VeneerDragInterface {
 					this.#element,
 					VENEER_DRAG_EVENTS.move,
 					{
-						anchor: item,
+						anchor: session.anchor,
 						members: session.members,
 						source: owner.#element,
 						from: session.from,
@@ -1287,7 +1283,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			// Tree's own transaction settles the branch: its cancelable `move`, the block move and level
 			// shift, its verification, its `change`, its focus decision, and its one sentence.
 			if (placement !== undefined)
-				return this.#tree()?.move(item, placement) === true && this.#matches(targetOrder)
+				return this.#tree()?.move(session.anchor, placement) === true && this.#matches(targetOrder)
 			const reference = remaining[to] ?? null
 			if (this.#commit && sourceKeys && targetKeys && keys && anchor) {
 				const currentKeys = readDragKeys(this.#element)
@@ -1337,10 +1333,10 @@ export class VeneerDrag implements VeneerDragInterface {
 		})
 		try {
 			owner.#finish(result.success && result.value, true)
-			if (this !== owner && this.#ending) this.#finish(false, true)
+			if (this !== owner && this.#ended()) this.#finish(false, true)
 		} finally {
-			owner.#mutating = false
-			this.#mutating = false
+			owner.#phase = 'idle'
+			this.#phase = 'idle'
 		}
 		if (!result.success) throw result.error
 		return result.value
@@ -1387,12 +1383,16 @@ export class VeneerDrag implements VeneerDragInterface {
 		return result.accepted
 	}
 
+	#ended(): boolean {
+		return this.#phase === 'ending'
+	}
+
 	#eligible(owner: VeneerDrag, session: VeneerDragSession): boolean {
 		return (
 			!this.destroyed &&
 			!owner.destroyed &&
-			!this.#ending &&
-			!owner.#ending &&
+			!this.#ended() &&
+			!owner.#ended() &&
 			owner.#session === session &&
 			(!this.#commit || (this.#element.isConnected && owner.#element.isConnected)) &&
 			this.#context.admits(owner.#element) &&
@@ -1445,24 +1445,24 @@ export class VeneerDrag implements VeneerDragInterface {
 		indicator?.removeAttribute(ATTRIBUTE_NAMES.veneer.drag.insert)
 	}
 
+	// An end asked inside a move waits for its owner to settle it. A finish takes an idle target for
+	// its own length, so an end a listener asks of that target runs after it.
 	#finish(moved: boolean, settling = false): void {
-		if (this.#finishing) {
+		if (this.#phase === 'finishing') {
 			if (this.destroyed) this.#release()
 			return
 		}
-		if (this.#mutating && !settling && !this.destroyed) {
-			this.#ending = true
+		if (this.#phase !== 'idle' && !settling && !this.destroyed) {
+			this.#phase = 'ending'
 			return
 		}
-		const item = this.#item
 		const session = this.#session
 		const destination = this.#destination
 		const target = destination?.controller ?? this.#hover ?? this
-		const mutating = this.#mutating
-		const receiving = target.#mutating
-		this.#mutating = true
-		target.#mutating = true
-		this.#finishing = true
+		const settled = this.#phase === 'idle' ? 'idle' : 'moving'
+		const taken = target !== this && target.#phase === 'idle'
+		this.#phase = 'finishing'
+		if (taken) target.#phase = 'moving'
 		try {
 			this.#release()
 			const structural = destination?.structural === true
@@ -1470,7 +1470,7 @@ export class VeneerDrag implements VeneerDragInterface {
 				target.#restore(session)
 				if (!this.destroyed && !target.destroyed) target.#seat()
 			}
-			if (target !== this && target.#ending) target.#finish(false, true)
+			if (target !== this && target.#ended()) target.#finish(false, true)
 			const sourceOriginal =
 				!session || (session.keys ? this.#ordered(session.keys) : this.#matches(session.children))
 			const targetOriginal =
@@ -1520,28 +1520,29 @@ export class VeneerDrag implements VeneerDragInterface {
 					else host.#revert()
 				}
 			}
-			this.#item = undefined
 			this.#session = undefined
 			this.#destination = undefined
-			if (item && session && !this.destroyed)
+			if (session && !this.destroyed)
 				emitEngineEvent(
 					this.#element,
 					VENEER_DRAG_EVENTS.end,
-					{ anchor: item, members: session.members, outcome },
+					{ anchor: session.anchor, members: session.members, outcome },
 					false,
 				)
 		} finally {
-			this.#ending = false
-			this.#finishing = false
-			this.#mutating = mutating
-			target.#mutating = receiving
+			this.#phase = settled
+			if (taken) {
+				const ended = target.#ended()
+				target.#phase = 'idle'
+				if (ended) target.#finish(false)
+			}
 		}
 	}
 
 	#release(): void {
 		const touch = this.#touch
 		this.#touch = undefined
-		touch?.session.abort()
+		touch?.lifetime.abort()
 		if (touch && this.#element.hasPointerCapture(touch.press.pointerId))
 			this.#element.releasePointerCapture(touch.press.pointerId)
 		const hover = this.#hover

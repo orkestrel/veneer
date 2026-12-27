@@ -311,9 +311,10 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'abortsOnlyOwnRequest',
 			'marksBusyWhilePending',
 			'clearsStaleSentence',
+			'speaksBesideHost',
 			'releasesOnDestroy',
 		]),
-		states: 492,
+		states: 1536,
 		controls: Object.freeze([
 			Object.freeze({
 				target: 'settlesOnlyLiveRequest',
@@ -335,10 +336,79 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 				from: "		if (state.records) state.sentence = 'none'\n",
 				to: '',
 			}),
+			Object.freeze({ target: 'speaksBesideHost', from: "	state.seat = 'beside'\n", to: '' }),
 			Object.freeze({
 				target: 'releasesOnDestroy',
 				from: "	state.destroyed = true\n	abort('caller')\n",
 				to: '	state.destroyed = true\n',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'outline',
+		subjects: Object.freeze(['src/browser/VeneerTree.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'keepsShownStop',
+			'stopsAtFocus',
+			'takesNoOutsideFocus',
+			'releasesOnDestroy',
+		]),
+		states: 438,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'keepsShownStop',
+				from: "	if (state.stop === 'none' || !shown(state.stop)) state.stop = shown('branch') ? 'branch' : 'none'\n",
+				to: '',
+			}),
+			Object.freeze({ target: 'stopsAtFocus', from: '	state.stop = row\n', to: '' }),
+			Object.freeze({ target: 'takesNoOutsideFocus', from: ' && inside', to: '' }),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: "	state.destroyed = true\n	state.stop = 'none'\n",
+				to: '	state.destroyed = true\n',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'drag',
+		subjects: Object.freeze(['src/browser/VeneerDrag.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'freesTakenPeer',
+			'holdsOneGesture',
+			'paintsUnderTouch',
+			'movesOnlyLiveHosts',
+			'returnsFocus',
+			'releasesOnDestroy',
+		]),
+		states: 498,
+		controls: Object.freeze([
+			Object.freeze({ target: 'freesTakenPeer', from: "	state.phase.peer = 'idle'\n", to: '' }),
+			Object.freeze({
+				target: 'holdsOneGesture',
+				from: "	if (host === 'source' && state.touch !== 'none') return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'paintsUnderTouch',
+				from: "	state.touch = 'none'\n	state.over = false\n",
+				to: "	state.touch = 'none'\n",
+			}),
+			Object.freeze({
+				target: 'movesOnlyLiveHosts',
+				from: "	if (host === 'source' && state.taken && state.phase.peer === 'ending') return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'returnsFocus',
+				from: "	if (host === 'source' && !state.destroyed.source) state.focus = 'anchor'\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: '	state.destroyed[host] = true\n	release(host)\n',
+				to: '	state.destroyed[host] = true\n',
 			}),
 		]),
 	}),

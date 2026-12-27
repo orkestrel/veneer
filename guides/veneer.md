@@ -150,6 +150,7 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `createBootstrapOffcanvas`              | function  | `(element: HTMLElement, options?: BootstrapOffcanvasOptions) => BootstrapOffcanvasInterface`                                                                                                                                                                                                                       | Creates or returns the registered panel with resolved markup and typed options.                                                                                    |
 | `adoptHosts`                            | function  | `<T extends ComponentInterface>(plugin: PluginInterface<T>, hosts: readonly HTMLElement[], interaction: VeneerInteraction, execute?: PluginRouteInput<T>['execute'], defer?: PluginInput<T>['defer']) => void`                                                                                                     | Finds or creates a plugin's component on each host in order and performs a handler on each live one.                                                               |
 | `buildPlugin`                           | function  | `<T extends ComponentInterface>(input: PluginInput<T>) => PluginInterface<T>`                                                                                                                                                                                                                                      | Binds typed plugin routes and boot work into executable descriptors.                                                                                               |
+| `buildStatusOutput`                     | function  | `(document: Document, label?: string) => HTMLOutputElement`                                                                                                                                                                                                                                                        | Builds the visually hidden polite output an engine places beside its host.                                                                                         |
 | `executeCleanup`                        | function  | `(steps: ReadonlyArray<() => void>) => void`                                                                                                                                                                                                                                                                       | Executes every cleanup step in order and rethrows the first failure after all steps finish.                                                                        |
 | `resolveCollaborator`                   | function  | `<T extends ComponentInterface>(element: HTMLElement, context: ComponentContext<T>, build: (context: ComponentContext<T>) => NoInfer<T>) => VeneerCollaborator<T>`                                                                                                                                                 | Resolves a live collaborator or constructs one through its context and records ownership.                                                                          |
 | `resolvePlugins`                        | function  | `(plugins: readonly PluginInterface[]) => readonly PluginInterface[]`                                                                                                                                                                                                                                              | Resolves duplicate plugin names by replacing each earlier record in its original position.                                                                         |
@@ -6871,8 +6872,14 @@ createVeneer(document, { plugins: [createVeneerTreePlugin()] })
 ```
 
 Up and Down move through visible rows without wrapping. Right expands or enters a branch; Left
-collapses or climbs. Home and End reach visible ends, `*` expands siblings, and typeahead matches
-folded name prefixes. Repeated letters cycle matching rows; the prefix expires after 500 ms.
+collapses or climbs. In a right-to-left host the two change places, so Left expands or enters and
+Right collapses or climbs, as the
+`opens, enters, closes, and leaves a branch by the logical arrows under a right-to-left direction`
+case reads. Home and End reach visible ends, `*` expands siblings, and typeahead matches
+folded name prefixes. Under a filter, `*` opens the siblings the filter shows and emits one
+`filter.vn.tree`, as the
+`opens every closed sibling with one filter event for a star, and leaves a sibling the filter hides closed`
+case reads. Repeated letters cycle matching rows; the prefix expires after 500 ms.
 Focus remains independent of authored selection and current-location attributes. The
 `drives every APG navigation key without wrapping or selecting` case follows the
 [APG Tree View keyboard pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/).
@@ -6985,7 +6992,10 @@ proves. A `move` listener that adds or removes a row, or destroys the tree, refu
 before any mutation, and a row reaction that breaks the verification gets Tree's own move put back
 with no `change` and no sentence. Tree places one polite `output` after
 the host and writes one sentence per verified move, never for a refusal, so the output stays
-`visually-hidden` and takes no room. `reorder.describe`
+`visually-hidden` and takes no room. Before each sentence Tree places the output beside the host
+again where the host mounted late or moved to another parent, as the
+`speaks a move beside its host after the host mounts late and after it moves to another parent` case
+reads. `reorder.describe`
 receives the branch `label`, the destination `parent` label, empty at the top level, the one-based
 `position` and the `total` among direct siblings, and the `descendants` count; it never receives a
 flat row total. `describeTreeMove` supplies the English default, such as

@@ -622,6 +622,57 @@ describe('VeneerDrag', () => {
 		}
 	})
 
+	it('refuses the members of a touch over a host that holds an item of its own', async () => {
+		const { root, source, target, grip } = renderTouchGroup()
+		document.body.append(root)
+		const orders = [readDragNames(source), readDragNames(target)]
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const targetController = createVeneerDrag(target)
+		const sourceController = createVeneerDrag(source, { on: { end: ends.handler } })
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			requireValue(target.querySelector('[draggable]')).dispatchEvent(createDragEvent('dragstart'))
+			expect(target.querySelector('[data-vn-dragging]')).not.toBeNull()
+			await startTouchDrag(grip)
+			await moveTouchDrag(target, { x: 10, y: 20 })
+			expect(target.querySelector('[data-vn-insert]')).toBeNull()
+			await sendTouch('touchEnd')
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual(['unchanged'])
+			expect([readDragNames(source), readDragNames(target)]).toEqual(orders)
+		} finally {
+			await releaseTouchDrag()
+			scope.destroy()
+			sourceController.destroy()
+			targetController.destroy()
+			root.remove()
+		}
+	})
+
+	it('ends a hovered peer that an end listener ends, so the next step of the peer moves its item', async () => {
+		const { root, source, target, grip } = renderTouchGroup()
+		document.body.append(root)
+		const first = requireValue(target.firstElementChild)
+		const order = readDragNames(target)
+		const targetController = createVeneerDrag(target)
+		const sourceController = createVeneerDrag(source, { on: { end: () => targetController.end() } })
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			await startTouchDrag(grip)
+			await moveTouchDrag(target, { x: 10, y: 20 })
+			expect(target.hasAttribute('data-vn-over')).toBe(true)
+			await sendTouch('touchCancel')
+			requireValue(first.querySelector<HTMLElement>('[draggable]')).focus()
+			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+			expect(readDragNames(target)).toEqual([order[1], order[0]])
+		} finally {
+			await releaseTouchDrag()
+			scope.destroy()
+			sourceController.destroy()
+			targetController.destroy()
+			root.remove()
+		}
+	})
+
 	it('orders a reverse noncontiguous selection, compacts at the edge, and preserves the anchor focus', async () => {
 		const root = renderDragGroup()
 		document.body.append(root)

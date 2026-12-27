@@ -41,6 +41,7 @@ import {
 	renderTreeLazyOutline,
 	renderTreeOutline,
 	renderTreeReactionOutline,
+	renderTreeReadings,
 	renderTreeShelf,
 	sendPen,
 } from '../../setupBrowser.js'
@@ -1187,6 +1188,76 @@ describe('Tree', () => {
 		}
 	})
 
+	it('opens every closed sibling with one filter event for a star, and leaves a sibling the filter hides closed', () => {
+		const root = render(
+			`<div role="tree" aria-label="Folders">${['Projects', 'Ports', 'Quays']
+				.map(
+					(name) =>
+						`<div role="treeitem" aria-level="1" aria-expanded="false">${name}</div><div role="treeitem" aria-level="2">${name} notes</div>`,
+				)
+				.join(
+					'',
+				)}<div role="treeitem" aria-level="1" aria-expanded="false" data-vn-lazy>Archive</div></div>`,
+		)
+		const { host, rows } = readTreeFixture(root)
+		const filters = createRecorder<readonly [VeneerTreeEventMap['filter']['detail']]>()
+		const requests = createRecorder<readonly [HTMLElement]>()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
+			{
+				match: (node) => ['Projects', 'Ports', 'Archive'].includes(node.textContent),
+				on: {
+					filter: (event) => filters.handler(event.detail),
+					request: (event) => requests.handler(event.detail.node),
+				},
+			},
+		)
+		try {
+			tree.filter('p')
+			expect(tree.activate(requireValue(rows[0]))).toBe(true)
+			filters.clear()
+			rows[0]?.dispatchEvent(createKeyboardEvent('keydown', { key: '*' }))
+			expect(filters.calls).toEqual([[{ query: 'p', count: 3, partial: true }]])
+			expect(requests.calls).toEqual([[rows[6]]])
+			tree.filter('')
+			expect([rows[0], rows[2], rows[4]].map((row) => row?.getAttribute('aria-expanded'))).toEqual([
+				'true',
+				'true',
+				'false',
+			])
+			expect([rows[1], rows[3], rows[5]].map((row) => row?.hidden)).toEqual([false, false, true])
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('reads the layout of an untouched row one time for an arrow key, and projects the branches a star opens one time', () => {
+		const { root, host, rows, readings } = renderTreeReadings()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
+		)
+		try {
+			expect(tree.activate(requireValue(rows[0]))).toBe(true)
+			readings.clear()
+			rows[0]?.dispatchEvent(createKeyboardEvent('keydown', { key: 'ArrowDown' }))
+			expect(document.activeElement).toBe(rows[2])
+			expect(readings.count).toBe(1)
+			readings.clear()
+			rows[2]?.dispatchEvent(createKeyboardEvent('keydown', { key: '*' }))
+			expect([rows[1], rows[3], rows[5]].map((row) => row?.hidden)).toEqual([false, false, false])
+			// The key reads the visible rows, the star asks the branch, and one projection reads the rows again.
+			expect(readings.count).toBe(3)
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
 	it('starts no lazy request while a person types a filter query', async () => {
 		const { host, nodes } = renderTreeFixture()
 		const archive = requireValue(nodes[6])
@@ -1778,6 +1849,62 @@ describe('Tree reorder', () => {
 				[{ label: 'Archive', parent: 'Reference', position: 2, total: 2, descendants: 0 }],
 				[{ label: 'Guides', parent: '', position: 2, total: 2, descendants: 2 }],
 			])
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
+	it('speaks a move beside its host after the host mounts late and after it moves to another parent', async () => {
+		const { root, host } = renderTreeOutline()
+		const archive = requireValue(host.querySelectorAll<HTMLElement>('[role="treeitem"]')[5])
+		const aside = document.createElement('div')
+		root.after(aside)
+		host.remove()
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
+		)
+		try {
+			for (const [parent, key, sentence] of [
+				[root, '{ArrowRight}', 'Moved Archive into Reference, position 2 of 2'],
+				[aside, '{ArrowLeft}', 'Moved Archive to the top level, position 3 of 3'],
+			] as const) {
+				parent.append(host)
+				expect(tree.activate(archive)).toBe(true)
+				await pressKeys(`{Alt>}${key}{/Alt}`)
+				await waitForCondition(
+					'the output beside the host speaks',
+					() => host.nextElementSibling?.textContent === sentence,
+				)
+				expect(document.querySelectorAll('output')).toHaveLength(1)
+			}
+		} finally {
+			tree.destroy()
+			aside.remove()
+			root.remove()
+		}
+	})
+
+	it('opens, enters, closes, and leaves a branch by the logical arrows under a right-to-left direction', async () => {
+		const { root, host, rows } = readTreeFixture(renderTreeOutline('dir="rtl"').root)
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
+		)
+		const guides = requireValue(rows[0])
+		try {
+			expect(tree.activate(guides)).toBe(true)
+			await pressKeys('{ArrowRight}')
+			expect(guides.getAttribute('aria-expanded')).toBe('false')
+			await pressKeys('{ArrowLeft}')
+			expect(guides.getAttribute('aria-expanded')).toBe('true')
+			await pressKeys('{ArrowLeft}')
+			expect(document.activeElement).toBe(rows[1])
+			await pressKeys('{ArrowRight}')
+			expect(document.activeElement).toBe(guides)
 		} finally {
 			tree.destroy()
 			root.remove()

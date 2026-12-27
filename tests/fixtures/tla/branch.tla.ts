@@ -1,4 +1,4 @@
-// Traces: src/browser/VeneerTree.ts:160-172, src/browser/VeneerTree.ts:304-346, src/browser/VeneerTree.ts:436-458, src/browser/VeneerTree.ts:962-1081
+// Traces: src/browser/VeneerTree.ts:168-179, src/browser/VeneerTree.ts:309-315, src/browser/VeneerTree.ts:322-343, src/browser/VeneerTree.ts:430-454, src/browser/VeneerTree.ts:999-1011, src/browser/VeneerTree.ts:1013-1035, src/browser/VeneerTree.ts:1037-1107, src/browser/VeneerTree.ts:1109-1114
 interface BranchState {
 	slot: 'none' | 'first' | 'second'
 	phase: Record<'first' | 'second', 'idle' | 'pending' | 'settled'>
@@ -10,6 +10,8 @@ interface BranchState {
 	destroyed: boolean
 	records: boolean
 	sentence: 'none' | 'current' | 'stale'
+	seat: 'beside' | 'apart'
+	spokenAt: 'none' | 'beside' | 'apart'
 }
 
 const state: BranchState = {
@@ -23,6 +25,8 @@ const state: BranchState = {
 	destroyed: false,
 	records: false,
 	sentence: 'none',
+	seat: 'beside',
+	spokenAt: 'none',
 }
 
 function abort(source: 'caller' | 'load'): void {
@@ -75,6 +79,13 @@ export function move(): void {
 	if (state.destroyed || !state.enabled) return
 	state.records = false
 	state.sentence = 'current'
+	state.seat = 'beside'
+	state.spokenAt = state.seat
+}
+
+// The application mounts the host late or gives it another parent, which leaves the output behind.
+export function transplant(): void {
+	if (!state.destroyed) state.seat = 'apart'
 }
 
 export function append(): void {
@@ -118,6 +129,10 @@ export function marksBusyWhilePending(): boolean {
 
 export function clearsStaleSentence(): boolean {
 	return state.sentence !== 'stale' || state.records
+}
+
+export function speaksBesideHost(): boolean {
+	return state.spokenAt !== 'apart'
 }
 
 export function releasesOnDestroy(): boolean {

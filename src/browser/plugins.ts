@@ -808,11 +808,11 @@ export function createVeneerDragPlugin(
 						: [host]
 				},
 				execute: (component, interaction) => {
-					const item = Array.from(component.element.children).find(
-						(child) => child !== interaction.trigger && child.contains(interaction.trigger),
+					const child = Array.from(component.element.children).find(
+						(entry) => entry !== interaction.trigger && entry.contains(interaction.trigger),
 					)
-					if (interaction.event && isBrowserElement(item))
-						component.receive(interaction.event, item)
+					if (interaction.event && isBrowserElement(child))
+						component.receive(interaction.event, child)
 				},
 			},
 			...[

@@ -179,6 +179,7 @@ import {
 	hasHiddenAncestor,
 	describeListboxCount,
 	describeTreeMove,
+	buildStatusOutput,
 	computeTreeBranch,
 	findTreeSlot,
 	placeNode,
@@ -668,6 +669,16 @@ describe('touch workaround ownership', () => {
 		} finally {
 			root.remove()
 		}
+	})
+
+	it('builds an empty polite output that speaks its whole text, named only when a label is given', () => {
+		const named = buildStatusOutput(document, 'Move status')
+		const plain = buildStatusOutput(document)
+		const attributes =
+			'class="status-tooltip visually-hidden" aria-live="polite" aria-atomic="true"'
+		expect(named.outerHTML).toBe(`<output ${attributes} aria-label="Move status"></output>`)
+		expect(plain.outerHTML).toBe(`<output ${attributes}></output>`)
+		expect([named.parentNode, named.ownerDocument]).toEqual([null, document])
 	})
 
 	it('returns abandoned focus through available targets without stealing outside focus', () => {

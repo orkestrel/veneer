@@ -1459,6 +1459,25 @@ const DRAG_ROUTES: Readonly<
 	},
 }
 
+// Each crossing holds the item over the group host; every input but the abort lets it go there.
+const DRAG_CROSSINGS: Readonly<
+	Record<string, (grip: HTMLElement, point: PointerEventInit) => void>
+> = {
+	...Object.fromEntries(
+		Object.entries(DRAG_ROUTES).map(([by, route]) => [
+			by,
+			(grip: HTMLElement, point: PointerEventInit) => {
+				route.hold(grip, point)
+				route.drop(grip, point, false)
+			},
+		]),
+	),
+	abort: (grip, point) => {
+		DRAG_ROUTES.touch?.hold(grip, point)
+		grip.dispatchEvent(createPointerEvent('pointercancel', { ...DRAG_POINT, ...point }))
+	},
+}
+
 const DRAG_ACTS: Readonly<Record<string, (event: Event, drag: VeneerDragInterface) => void>> = {
 	nothing: () => undefined,
 	veto: (event) => event.preventDefault(),
@@ -7779,6 +7798,61 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('frees both hosts of a crossing as drag.md rules after a listener ends one of them', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('drag', dragMatrix),
+			(row) => row.section === 'Ends inside a crossing',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of [
+			...buildMatrixSubjects({
+				by: Object.keys(DRAG_ROUTES),
+				during: ['move', 'end'],
+				asks: ['source', 'peer'],
+			}),
+			...buildMatrixSubjects({ by: ['abort'], during: ['end'], asks: ['source', 'peer'] }),
+		]) {
+			const root = renderDragGroup()
+			const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+			const dock = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+			const grip = requireValue(host.querySelector<HTMLElement>('[draggable]'))
+			const ends = createRecorder<readonly [CustomEvent<{ readonly outcome: string }>]>()
+			const drags = {
+				source: createVeneerDrag(host, { on: { end: ends.handler } }),
+				peer: createVeneerDrag(dock, { on: { end: ends.handler } }),
+			}
+			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+			const box = dock.getBoundingClientRect()
+			try {
+				root.addEventListener(
+					`${String(subject.during)}.vn.drag`,
+					() => drags[subject.asks === 'peer' ? 'peer' : 'source'].end(),
+					{ once: true },
+				)
+				DRAG_CROSSINGS[String(subject.by)]?.(grip, {
+					clientX: box.left + 20,
+					clientY: box.bottom - 5,
+				})
+				const crosses = ends.calls.map(([{ detail }]) => detail.outcome).join('|')
+				ends.clear()
+				for (const list of [dock, host])
+					list
+						.querySelector('[draggable]')
+						?.dispatchEvent(createKeyboardEvent('keydown', { key: 'ArrowDown', altKey: true }))
+				const next = new Set(ends.calls.map(([{ detail }]) => detail.outcome))
+				cases.push({
+					subject,
+					observed: { crosses, next: ends.count === 2 ? [...next].join('|') : 'nothing' },
+				})
+			} finally {
+				scope.destroy()
+				for (const drag of Object.values(drags)) drag.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
 	it('moves the splitter between the states splitter.md rules for every event', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('splitter', splitterMatrix),
@@ -11138,11 +11212,13 @@ describe('decision matrix parity', () => {
 		const registry = new VeneerRegistry(document)
 		const keys = buildMatrixSubjects({
 			key: ['ArrowDown', 'ArrowUp', 'Home', 'End', 'ArrowRight', 'ArrowLeft', '*', 'Enter'],
+			dir: ['ltr', 'rtl'],
 			row: Object.keys(TREE_ROWS),
 			disabled: [true, false],
 		}).map((subject): MatrixCase => {
 			const root = render(TREE_MARKUP)
 			const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+			host.dir = String(subject.dir)
 			const rows = Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))
 			const tree = new VeneerTree(
 				host,

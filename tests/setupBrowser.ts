@@ -11284,6 +11284,38 @@ export function renderTreeReactionOutline(): TreeReorderFixture {
 	return readTreeFixture(fixture.root)
 }
 
+/** Reports each layout reading of a tree row, which the platform answers. */
+export class TreeRowReading extends HTMLElement {
+	/** Reports the reading, then answers with the row's own boxes. */
+	override getClientRects(): DOMRectList {
+		this.dispatchEvent(new Event('reading', { bubbles: true }))
+		return super.getClientRects()
+	}
+}
+
+/**
+ * Renders a tree of the closed branches Guides, Reference, and Archive, each over one item, whose
+ * last branch is a {@link TreeRowReading}, and records each layout reading of that branch.
+ * @returns The attached fixture and its readings; removing its root is the caller's.
+ */
+export function renderTreeReadings(): TreeReorderFixture & {
+	readonly readings: RecorderInterface<readonly [Event]>
+} {
+	if (!customElements.get('vn-tree-row-reading'))
+		customElements.define('vn-tree-row-reading', TreeRowReading)
+	const root = document.createElement('div')
+	root.innerHTML = `<div role="tree" aria-label="Sections">${['Guides', 'Reference', 'Archive']
+		.map((name) => {
+			const tag = name === 'Archive' ? 'vn-tree-row-reading' : 'div'
+			return `<${tag} role="treeitem" aria-level="1" aria-expanded="false" style="display:block">${name}</${tag}><div role="treeitem" aria-level="2">${name} notes</div>`
+		})
+		.join('')}</div>`
+	document.body.append(root)
+	const readings = createRecorder<readonly [Event]>()
+	root.addEventListener('reading', readings.handler)
+	return Object.freeze({ ...readTreeFixture(root), readings })
+}
+
 /**
  * Renders the structural reorder outline of {@link renderTreeOutline} for the pointer path: every
  * row leads with a drag grip, and the host carries `data-vn-drag` beside `data-vn-reorder`.

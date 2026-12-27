@@ -208,6 +208,23 @@ export function adoptHosts<T extends ComponentInterface>(
 }
 
 /**
+ * Builds the visually hidden polite output an engine places beside its host.
+ * @param document - Document that owns the output.
+ * @param label - Accessible name of the output. Default: none.
+ * @returns A detached, empty output with the status tooltip paint, which speaks its whole text.
+ * @example
+ * buildStatusOutput(document, 'Move status').ariaLabel // 'Move status'
+ */
+export function buildStatusOutput(document: Document, label?: string): HTMLOutputElement {
+	const output = document.createElement('output')
+	output.className = `${CLASS_NAMES.veneer.components.status.tooltip} ${CLASS_NAMES.bootstrap.components.visually.hidden.base}`
+	output.setAttribute('aria-live', 'polite')
+	output.setAttribute('aria-atomic', 'true')
+	if (label !== undefined) output.setAttribute('aria-label', label)
+	return output
+}
+
+/**
  * Binds typed plugin routes and boot work into executable descriptors.
  * @param input - Plugin identity, construction, and typed handlers.
  * @returns A frozen plugin with bound routing and boot work.
