@@ -471,7 +471,7 @@ describe('VeneerWizard', () => {
 		})
 		const wizard = createVeneerWizard(form)
 		// The form document can join after the wizard, because each move looks it up.
-		const adapter = createVeneerForm(form, model, { guarded: false })
+		const adapter = createVeneerForm(form, { document: model, guarded: false })
 		const next = requireValue(load?.querySelector('button'))
 		try {
 			model.fill('weight', 1200)
@@ -556,7 +556,7 @@ describe('VeneerWizard', () => {
 				</form>`)
 			const form = requireValue(root.querySelector('form'))
 			const model = createPortFormDocument()
-			const adapter = kind === 'bound' ? createVeneerForm(form, model) : undefined
+			const adapter = kind === 'bound' ? createVeneerForm(form, { document: model }) : undefined
 			const combobox = createVeneerCombobox(requireValue(root.querySelector('div')))
 			const wizard = createVeneerWizard(form)
 			try {
@@ -869,7 +869,7 @@ describe('VeneerWizard', () => {
 			],
 		})
 		const wizard = createVeneerWizard(form)
-		const adapter = createVeneerForm(form, model, { guarded: false })
+		const adapter = createVeneerForm(form, { document: model, guarded: false })
 		try {
 			// Live VeneerForm prevents native reset and writes its defaults: wizard returns to step 1.
 			expect(wizard.show(pickup)).toBe(true)
@@ -912,7 +912,8 @@ describe('VeneerWizard', () => {
 		})
 		const receipts = createRecorder<readonly [AbortSignal]>()
 		const wizard = createVeneerWizard(form)
-		const adapter = createVeneerForm(form, model, {
+		const adapter = createVeneerForm(form, {
+			document: model,
 			guarded: false,
 			binding: {
 				on: {

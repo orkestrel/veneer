@@ -154,6 +154,7 @@ import {
 	createVeneerConfirmPlugin,
 	createVeneerDrag,
 	createVeneerDragPlugin,
+	createVeneerForm,
 	VENEER_DRAG_EVENTS,
 	VENEER_DRAG_SLOP,
 	VENEER_FULLSCREEN_EVENTS,
@@ -2510,7 +2511,7 @@ describe('plugin factories', () => {
 			'<form data-vn-form><input name="title" value="Dispatch"></form><form><input name="other"></form>',
 		)
 		document.body.append(root)
-		const plugin = createVeneerFormPlugin(() => createAdapterFormDocument())
+		const plugin = createVeneerFormPlugin({ document: () => createAdapterFormDocument() })
 		const registry = new VeneerRegistry(document)
 		const host = requireValue(root.querySelector('form'))
 		const plain = requireValue(root.querySelector<HTMLFormElement>('form:not([data-vn-form])'))
@@ -2545,7 +2546,7 @@ describe('plugin factories', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector('form'))
 		const registry = new VeneerRegistry(document)
-		const plugin = createVeneerFormPlugin(() => createAdapterFormDocument())
+		const plugin = createVeneerFormPlugin({ document: () => createAdapterFormDocument() })
 		const blank = createVeneer(root, { plugins: createBootstrapPlugins() })
 		try {
 			await userEvent.type(requireValue(host.querySelector('input')), 'Dispatch')
@@ -2583,9 +2584,12 @@ describe('plugin factories', () => {
 			}),
 		)
 		const accepted = requireValue(root.querySelector<HTMLFormElement>('form:last-child'))
-		const plugin = createVeneerFormPlugin((element) => {
-			if (element === refused) throw new FormError('SCHEMA', 'The application refused this schema')
-			return createAdapterFormDocument()
+		const plugin = createVeneerFormPlugin({
+			document: (element) => {
+				if (element === refused)
+					throw new FormError('SCHEMA', 'The application refused this schema')
+				return createAdapterFormDocument()
+			},
 		})
 		const registry = new VeneerRegistry(document)
 		const errors = createRecorder<readonly [unknown]>()
@@ -2609,8 +2613,10 @@ describe('plugin factories', () => {
 	it('refuses a form or table plugin host that is not its native element with its family code through creation, boot, and routes', () => {
 		const host = document.createElement('div')
 		const registry = new VeneerRegistry(document)
-		const form = createVeneerFormPlugin(() => {
-			throw new Error('The form resolver ran before the host check')
+		const form = createVeneerFormPlugin({
+			document: () => {
+				throw new Error('The form resolver ran before the host check')
+			},
 		})
 		const table = createVeneerTablePlugin(() => {
 			throw new Error('The table resolver ran before the host check')
@@ -3538,7 +3544,7 @@ describe('plugin factories', () => {
 			root.append(fixture.root)
 			document.body.append(root)
 			const model = createPortFormDocument({ default: 'gdansk' })
-			const form = createVeneerFormPlugin(() => model, { guarded: false })
+			const form = createVeneerFormPlugin({ document: () => model, guarded: false })
 			const combobox = createVeneerComboboxPlugin()
 			const scope = createVeneer(root, {
 				plugins: order === 'form-first' ? [form, combobox] : [combobox, form],
@@ -3870,6 +3876,184 @@ describe('plugin factories', () => {
 			disabled.click()
 			ariaDisabled.click()
 			expect(registry.component(plugin, host)?.choice).toBe('dark')
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('boots markup forms without a document, borrows where the handler returns one, and reports refused markup once per host leaving native checks intact', async () => {
+		const root = render(
+			'<form id="borrowed-form" data-vn-form><input name="title" value="Dispatch"></form>' +
+				'<form id="markup-form" data-vn-form data-vn-reserved><input name="email" type="email" required><div data-vn-feedback="email"></div><button type="submit">Send</button></form>' +
+				'<form id="bad-boot" data-vn-form><input type="month" name="period" required><button type="submit">Go</button></form>',
+		)
+		document.body.append(root)
+		const borrowedHost = requireValue(root.querySelector<HTMLFormElement>('#borrowed-form'))
+		const markupHost = requireValue(root.querySelector<HTMLFormElement>('#markup-form'))
+		const badBoot = requireValue(root.querySelector<HTMLFormElement>('#bad-boot'))
+		const borrowed = createAdapterFormDocument()
+		const errors = createRecorder<readonly [ErrorEvent]>()
+		const listener = createCodeErrorListener('FORM_MARKUP', errors.handler)
+		window.addEventListener('error', listener, { capture: true })
+		const plugin = createVeneerFormPlugin({
+			document: (element) => (element === borrowedHost ? borrowed : undefined),
+			reserved: false,
+		})
+		const scope = createVeneer(root, { plugins: [plugin] })
+		const registry = new VeneerRegistry(document)
+		try {
+			const borrowedAdapter = requireValue(registry.component(plugin, borrowedHost))
+			const markupAdapter = requireValue(registry.component(plugin, markupHost))
+			const markupDocument = markupAdapter.document
+			expect(borrowedAdapter.document).toBe(borrowed)
+			expect(markupDocument.field('email')?.rule?.required).toBe(true)
+			// Host data-vn-reserved wins over plugin reserved: false.
+			expect(
+				requireValue(markupHost.querySelector('[data-vn-feedback="email"]')).classList.contains(
+					'min-lh-1',
+				),
+			).toBe(true)
+			// Refused markup at boot reported once, unbound, keeps native check (no novalidate).
+			expect([
+				errors.count,
+				registry.component(plugin, badBoot),
+				badBoot.hasAttribute('novalidate'),
+			]).toStrictEqual([1, undefined, false])
+			// Subsequent routed events on badBoot must NOT report a second time, and native validation still refuses.
+			const badInput = requireValue(badBoot.querySelector('input'))
+			await userEvent.click(badInput)
+			badInput.dispatchEvent(new Event('input', { bubbles: true }))
+			badInput.dispatchEvent(new Event('change', { bubbles: true }))
+			expect(badBoot.checkValidity()).toBe(false)
+			badBoot.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+			expect(errors.count).toBe(1)
+
+			// Refused markup inserted after boot reports once on its first routed interaction, then stays quiet.
+			const badLate = document.createElement('form')
+			badLate.setAttribute('data-vn-form', '')
+			badLate.innerHTML = '<input type="week" name="wk" required>'
+			root.append(badLate)
+			const lateInput = requireValue(badLate.querySelector('input'))
+			await userEvent.click(lateInput)
+			lateInput.dispatchEvent(new Event('input', { bubbles: true }))
+			lateInput.dispatchEvent(new Event('change', { bubbles: true }))
+			expect([
+				errors.count,
+				registry.component(plugin, badLate),
+				badLate.hasAttribute('novalidate'),
+			]).toStrictEqual([2, undefined, false])
+
+			scope.destroy()
+			expect([borrowed.status, markupDocument.status]).toStrictEqual(['editing', 'abandoned'])
+		} finally {
+			scope.destroy()
+			window.removeEventListener('error', listener, { capture: true })
+			borrowed.destroy()
+			root.remove()
+		}
+	})
+
+	it('reports FORM_OPTIONS once per host on bad plugin rules or bad binding leaves without deferring or repeating on routed events', async () => {
+		const root = render(
+			'<form id="bad-rules" data-vn-form><input name="query" required></form>' +
+				'<form id="bad-binding" data-vn-form><input name="a"></form>',
+		)
+		document.body.append(root)
+		const badRules = requireValue(root.querySelector<HTMLFormElement>('#bad-rules'))
+		const badBinding = requireValue(root.querySelector<HTMLFormElement>('#bad-binding'))
+		const errors = createRecorder<readonly [ErrorEvent]>()
+		const listener = createCodeErrorListener('FORM_OPTIONS', errors.handler)
+		window.addEventListener('error', listener, { capture: true })
+		const rulesScope = createVeneer(badRules, {
+			plugins: [createVeneerFormPlugin({ rules: { email: { email: true } } })],
+		})
+		const bindingScope = createVeneer(badBinding, {
+			plugins: [createVeneerFormPlugin(JSON.parse('{"binding":{"summary":"bad"}}'))],
+		})
+		try {
+			expect([
+				errors.count,
+				badRules.hasAttribute('novalidate'),
+				badBinding.hasAttribute('novalidate'),
+			]).toStrictEqual([2, false, false])
+			for (const form of [badRules, badBinding]) {
+				const input = requireValue(form.querySelector('input'))
+				await userEvent.click(input)
+				input.dispatchEvent(new Event('input', { bubbles: true }))
+				input.dispatchEvent(new Event('change', { bubbles: true }))
+				form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+			}
+			expect(errors.count).toBe(2)
+		} finally {
+			rulesScope.destroy()
+			bindingScope.destroy()
+			window.removeEventListener('error', listener, { capture: true })
+			root.remove()
+		}
+	})
+
+	it('lets host data-vn-summary and data-vn-feedback beat plugin binding options on boot while direct factory options win over host markup', () => {
+		const root = render(
+			'<form id="host" data-vn-form>' +
+				'<div id="m-sum" data-vn-summary hidden></div>' +
+				'<input name="a" required>' +
+				'<div id="m-fb-a" data-vn-feedback="a"></div>' +
+				'<input name="b" required>' +
+				'<button type="submit">Go</button>' +
+				'</form>' +
+				'<div id="p-sum" hidden></div><div id="p-fb-a"></div><div id="p-fb-b"></div>' +
+				'<div id="c-sum" hidden></div><div id="c-fb-a"></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLFormElement>('#host'))
+		const mSum = requireValue(root.querySelector<HTMLElement>('#m-sum'))
+		const mFbA = requireValue(root.querySelector<HTMLElement>('#m-fb-a'))
+		const pSum = requireValue(root.querySelector<HTMLElement>('#p-sum'))
+		const pFbA = requireValue(root.querySelector<HTMLElement>('#p-fb-a'))
+		const pFbB = requireValue(root.querySelector<HTMLElement>('#p-fb-b'))
+		const cSum = requireValue(root.querySelector<HTMLElement>('#c-sum'))
+		const cFbA = requireValue(root.querySelector<HTMLElement>('#c-fb-a'))
+		const plugin = createVeneerFormPlugin({
+			guarded: false,
+			binding: {
+				summary: pSum,
+				feedback: new Map([
+					['a', pFbA],
+					['b', pFbB],
+				]),
+			},
+		})
+		const scope = createVeneer(root, { plugins: [plugin] })
+		try {
+			host.requestSubmit()
+			expect([
+				mSum.hidden,
+				pSum.hidden,
+				mFbA.querySelector('[data-form-feedback="a"]') !== null,
+				pFbA.querySelector('[data-form-feedback="a"]') !== null,
+				pFbB.querySelector('[data-form-feedback="b"]') !== null,
+			]).toStrictEqual([false, true, true, false, true])
+
+			// Direct factory call keeps its options over the host markup.
+			const direct = createVeneerForm(host, {
+				guarded: false,
+				binding: {
+					summary: cSum,
+					feedback: new Map([['a', cFbA]]),
+				},
+			})
+			try {
+				host.requestSubmit()
+				expect([
+					cSum.hidden,
+					mSum.hidden,
+					cFbA.querySelector('[data-form-feedback="a"]') !== null,
+					mFbA.querySelector('[data-form-feedback="a"]') !== null,
+				]).toStrictEqual([false, true, true, false])
+			} finally {
+				direct.destroy()
+			}
 		} finally {
 			scope.destroy()
 			root.remove()

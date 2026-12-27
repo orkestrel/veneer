@@ -34,7 +34,7 @@ export class FlushControls implements VeneerComponentInterface {
 	#book(): void {
 		for (const host of this.#element.querySelectorAll<HTMLFormElement>('form[data-vn-form]')) {
 			const model = createForm(BERTH_SCHEMA)
-			const form = createVeneerForm(host, model, { guarded: false })
+			const form = createVeneerForm(host, { document: model, guarded: false })
 			form.binding.emitter.on('submit', (submission) => model.accept(submission))
 			this.#lifetime.signal.addEventListener(
 				'abort',

@@ -3484,7 +3484,7 @@ describe('Tooltip oracle', () => {
 					requireValue(before),
 					requireValue(after).map((checkpoint) => ({
 						...checkpoint,
-						readings: [
+						results: [
 							...checkpoint.results,
 							{ path: '$', property: 'undeclared', value: 'mutation' },
 						],
@@ -4638,7 +4638,7 @@ describe('Tip option and trigger oracle', () => {
 					requireValue(before),
 					requireValue(after).map((checkpoint) => ({
 						...checkpoint,
-						readings: [
+						results: [
 							...checkpoint.results,
 							{ path: '$', property: 'undeclared', value: 'mutation' },
 						],

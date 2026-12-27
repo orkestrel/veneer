@@ -4,6 +4,7 @@ import type {
 	ComponentContext,
 	VeneerProjectionEntry,
 	VeneerComboboxInterface,
+	VeneerFormDocumentHandler,
 	VeneerFormInterface,
 	VeneerFormOptions,
 	VeneerFormEventMap,
@@ -13,10 +14,11 @@ import { createFormBinding, isFormControl } from '@orkestrel/form/browser'
 import {
 	attempt,
 	optionalOption,
+	pickDefined,
 	resolveOptions,
 	defaultOption,
 	isBoolean,
-	isRecord,
+	isFunction,
 } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VENEER_FORM_DEFAULTS, VENEER_FORM_EVENTS } from './constants.js'
@@ -25,20 +27,34 @@ import {
 	emitVeneerEvent,
 	executeCleanup,
 	projectVeneerProperty,
+	readFormDocument,
+	readFormFeedback,
 	restoreVeneerProperties,
 	buildVeneerError,
 } from './helpers.js'
-import { isComponentHooks } from './validators.js'
+import {
+	isComponentHooks,
+	isFormBindingOptions,
+	isFormDocument,
+	isFormMessages,
+	isFormRules,
+	isHTMLElement,
+	isHTMLInputElement,
+} from './validators.js'
 
 /** Presents a native form binding with Bootstrap feedback, changed-control marks, and unsaved departure protection. */
 export class VeneerForm implements VeneerFormInterface {
 	readonly #element: HTMLFormElement
 	readonly #document: FormInterface
+	readonly #owned: boolean
 	readonly #context: ComponentContext<VeneerFormInterface>
 	readonly #comboboxes: ComponentContext<VeneerComboboxInterface>
 	readonly #options: typeof VENEER_FORM_DEFAULTS & VeneerFormOptions
+	readonly #feedback: ReadonlyMap<string, HTMLElement> = new Map()
+	readonly #summary: HTMLElement | undefined
 	readonly #lifetime = new AbortController()
 	readonly #unbind: (() => void) | undefined
+	readonly #submit = this.#onSubmit.bind(this)
 	readonly #render = this.#onRender.bind(this)
 	readonly #clear = this.#onClear.bind(this)
 	readonly #error = this.#onError.bind(this)
@@ -49,52 +65,89 @@ export class VeneerForm implements VeneerFormInterface {
 	readonly #reset = this.#onReset.bind(this)
 	// Holds each element's own projections, so a write scans no other control's.
 	readonly #projections = new Map<HTMLElement, readonly VeneerProjectionEntry[]>()
+	readonly #reported = new Set<string>()
+	readonly #absent = new Set<string>()
 	#binding: FormBindingInterface | undefined
+	#observer: MutationObserver | undefined
 	#observed: boolean
+	#setup = false
+	#released = false
 	#refused = false
 	#submitted = false
 	#receipt: FormSubmission | undefined
 	#aborted = false
 
-	/** Creates a presentation adapter over an explicit borrowed form document.
+	/** Creates a presentation adapter over a borrowed form document or one read from the form's markup.
 	 * @param element - The native form.
-	 * @param document - The caller-owned document.
 	 * @param context - Registry ownership for this component kind.
 	 * @param comboboxes - Combobox registry lookup, which presents each live combobox's input to the binding for its select and refreshes the combobox when the binding writes that select.
-	 * @param options - Native binding, departure guard, and DOM hooks.
+	 * @param options - Document or resolver, markup-read messages and rules, native binding, departure guard, feedback reservation, and DOM hooks.
 	 */
 	constructor(
 		element: HTMLFormElement,
-		document: FormInterface,
 		context: ComponentContext<VeneerFormInterface>,
 		comboboxes: ComponentContext<VeneerComboboxInterface>,
 		options: VeneerFormOptions = {},
 	) {
 		this.#element = element
-		this.#document = document
 		this.#context = context
 		// The binding's first projection writes inside its constructor, so the lookup comes first.
 		this.#comboboxes = comboboxes
 		this.#options = resolveOptions(
-			options,
 			{
-				binding: optionalOption((value): value is FormBindingOptions => isRecord(value)),
+				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.form.reserved) ? { reserved: true } : {}),
+				...pickDefined(options),
+			},
+			{
+				document: optionalOption(
+					(value): value is FormInterface | VeneerFormDocumentHandler =>
+						isFunction(value) || isFormDocument(value),
+				),
+				messages: optionalOption(isFormMessages),
+				rules: optionalOption(isFormRules),
+				binding: optionalOption(isFormBindingOptions),
 				guarded: defaultOption(isBoolean, VENEER_FORM_DEFAULTS.guarded),
 				reserved: defaultOption(isBoolean, VENEER_FORM_DEFAULTS.reserved),
 				on: optionalOption(isComponentHooks<VeneerFormEventMap>),
 			},
 			{ refuse: (fault) => buildVeneerError(fault, 'VeneerForm', 'FORM_OPTIONS') },
 		)
-		this.#observed = document.dirty
-		context.own(this)
+		const supplied = isFunction(this.#options.document)
+			? this.#options.document(element)
+			: this.#options.document
+		if (supplied !== undefined && !isFormDocument(supplied))
+			throw new VeneerError('The form document resolver must return a form document or undefined', {
+				code: 'FORM_OPTIONS',
+			})
+		const document =
+			supplied === undefined
+				? readFormDocument(element, {
+						...(this.#options.rules === undefined ? {} : { rules: this.#options.rules }),
+						...(this.#options.messages === undefined ? {} : { messages: this.#options.messages }),
+					})
+				: supplied
+		this.#document = document
+		this.#owned = supplied === undefined
+		this.#observed = false
 		try {
+			this.#feedback = new Map([
+				...readFormFeedback(element),
+				...(this.#options.binding?.feedback ?? []),
+			])
+			this.#summary =
+				this.#options.binding?.summary ??
+				element.querySelector<HTMLElement>(`[${ATTRIBUTE_NAMES.veneer.form.summary}]`) ??
+				undefined
+			this.#observed = document.dirty
+			context.own(this)
 			this.#unbind = bindEventMap(element, VENEER_FORM_EVENTS, this.#options.on)
 			// Track submit attempts and server refusals before the binding's own listeners run.
 			element.addEventListener(
 				'submit',
 				(event) => {
-					if (!this.destroyed && !event.defaultPrevented && this.#document.pending === undefined)
-						this.#submitted = true
+					if (this.destroyed || event.defaultPrevented) return
+					this.#reconcile()
+					if (!this.destroyed && this.#document.pending === undefined) this.#submitted = true
 				},
 				{ signal: this.#lifetime.signal },
 			)
@@ -103,13 +156,33 @@ export class VeneerForm implements VeneerFormInterface {
 			document.emitter.on('abort', this.#abort)
 			document.emitter.on('accept', this.#accept)
 			document.emitter.on('clear', this.#reset)
-			this.#binding = createFormBinding(element, document, this.#compose(this.#options.binding))
+			this.#setup = true
+			try {
+				this.#binding = createFormBinding(element, document, this.#compose(this.#options.binding))
+			} finally {
+				this.#setup = false
+			}
 			if (this.destroyed) {
-				this.#binding.destroy()
+				try {
+					this.#binding.destroy()
+				} finally {
+					this.#release()
+				}
 				return
 			}
+			this.#binding.emitter.on('submit', this.#submit)
 			this.#binding.emitter.on('render', this.#render)
 			this.#binding.emitter.on('error', this.#error)
+			if (this.#owned) {
+				const realm = element.ownerDocument.defaultView ?? window
+				this.#observer = new realm.MutationObserver(() => this.#reconcile())
+				this.#observer.observe(element.ownerDocument, {
+					subtree: true,
+					childList: true,
+					attributes: true,
+					attributeFilter: ['name', 'form', 'type', 'id'],
+				})
+			}
 			// A clear that leaves a select's answer as it was writes nothing, yet a reset still
 			// discards a refusal the person typed; this runs after the binding's own projection.
 			document.emitter.on('clear', this.#clear)
@@ -129,6 +202,7 @@ export class VeneerForm implements VeneerFormInterface {
 			this.#onRender()
 		} catch (error) {
 			attempt(() => this.destroy())
+			attempt(() => this.#release())
 			throw error
 		}
 	}
@@ -148,11 +222,13 @@ export class VeneerForm implements VeneerFormInterface {
 		return this.#lifetime.signal.aborted
 	}
 
-	/** Releases presentation and binding resources while retaining the borrowed document. */
+	/** Releases presentation and binding resources, destroying a document read from markup after the binding and retaining a borrowed one. */
 	destroy(): void {
 		if (this.destroyed) return
 		executeCleanup([
 			() => this.#lifetime.abort(),
+			() => this.#observer?.disconnect(),
+			() => this.#binding?.emitter.off('submit', this.#submit),
 			() => this.#binding?.emitter.off('render', this.#render),
 			() => this.#binding?.emitter.off('error', this.#error),
 			() => this.#document.emitter.off('prepare', this.#prepare),
@@ -162,6 +238,7 @@ export class VeneerForm implements VeneerFormInterface {
 			() => this.#document.emitter.off('clear', this.#reset),
 			() => this.#document.emitter.off('clear', this.#clear),
 			() => this.#binding?.destroy(),
+			() => this.#release(),
 			() => restoreVeneerProperties(Array.from(this.#projections.values()).flat()),
 			() => this.#projections.clear(),
 			() => this.#unbind?.(),
@@ -169,16 +246,44 @@ export class VeneerForm implements VeneerFormInterface {
 		])
 	}
 
-	// Hands the binding the caller's options with each live combobox presented and refreshed beside
-	// the caller's own presentations and write hook.
+	#release(): void {
+		if (!this.#owned || this.#setup || this.#released) return
+		this.#released = true
+		this.#document.destroy()
+	}
+
+	// Hands the binding the caller's options with markup hosts merged and each live combobox presented
+	// and refreshed beside the caller's own presentations and write hook.
 	#compose(binding: FormBindingOptions | undefined): FormBindingOptions {
 		const authored = binding?.presentations
 		const hook = binding?.on?.write
 		return {
 			...binding,
+			...(this.#feedback.size > 0 ? { feedback: this.#feedback } : {}),
+			...(this.#summary === undefined ? {} : { summary: this.#summary }),
 			presentations: this.#present(authored),
 			on: { ...binding?.on, write: (control) => this.#write(control, hook) },
 		}
+	}
+
+	#bareSpans(): readonly HTMLElement[] {
+		const candidates = new Set<Element>(this.#element.querySelectorAll('span[data-form-feedback]'))
+		if (this.#element.nextElementSibling !== null) candidates.add(this.#element.nextElementSibling)
+		for (const control of this.#element.elements) {
+			if (!isFormControl(control) || this.#element.contains(control)) continue
+			if (control.nextElementSibling !== null) candidates.add(control.nextElementSibling)
+		}
+		return [...candidates].filter((node): node is HTMLElement => {
+			if (!isHTMLElement(node) || node.localName !== 'span') return false
+			const name = node.getAttribute('data-form-feedback')
+			if (name === null || this.#document.field(name) === undefined || this.#feedback.has(name))
+				return false
+			const before = node.previousElementSibling
+			return (
+				before === this.#element ||
+				(isFormControl(before) && before.form === this.#element && before.name === name)
+			)
+		})
 	}
 
 	// Refreshes the combobox the binding wrote, then runs the caller's hook, whose throw reaches the
@@ -243,6 +348,7 @@ export class VeneerForm implements VeneerFormInterface {
 		if (this.destroyed) return
 		this.#receipt = submission
 		this.#aborted = false
+		this.#submitted = false
 	}
 
 	#onValidate(errors: readonly FieldError[]): void {
@@ -262,6 +368,7 @@ export class VeneerForm implements VeneerFormInterface {
 			this.#aborted = false
 			if (this.#receipt === submission) this.#receipt = undefined
 		})
+		this.#reconcile()
 	}
 
 	#onAccept(submission: FormSubmission): void {
@@ -269,6 +376,7 @@ export class VeneerForm implements VeneerFormInterface {
 		this.#receipt = undefined
 		this.#aborted = false
 		this.#refused = false
+		this.#reconcile()
 	}
 
 	#onReset(): void {
@@ -287,7 +395,7 @@ export class VeneerForm implements VeneerFormInterface {
 			return
 		}
 		if (this.#refused) return
-		const summary = this.#options.binding?.summary
+		const summary = this.#summary
 		if (summary !== undefined && this.#listed(summary)) {
 			this.#refused = true
 			this.#onRender()
@@ -300,10 +408,61 @@ export class VeneerForm implements VeneerFormInterface {
 		)
 	}
 
+	#reconcile(): void {
+		if (!this.#owned || this.destroyed) return
+		const declared = new Set(this.#document.schema.fields.map((field) => field.name))
+		const names = new Set<string>()
+		for (const control of this.#element.elements) {
+			if (!isFormControl(control) || control.form !== this.#element) continue
+			if (
+				isHTMLInputElement(control) &&
+				['submit', 'reset', 'button', 'image'].includes(control.type)
+			)
+				continue
+			if (control.name === '') continue
+			names.add(control.name)
+			if (!declared.has(control.name) && !this.#reported.has(control.name)) {
+				this.#reported.add(control.name)
+				emitVeneerEvent(
+					this.#element,
+					VENEER_FORM_EVENTS.error,
+					{
+						error: new VeneerError(`Unknown form control "${control.name}"`, {
+							code: 'FORM_MARKUP',
+							context: { field: control.name },
+						}),
+					},
+					false,
+				)
+				if (this.destroyed) return
+			}
+		}
+		if (this.#document.status !== 'editing' || this.#document.pending !== undefined) return
+		const disabled = this.#document.disabled
+		for (const field of this.#document.schema.fields) {
+			if (this.destroyed) return
+			if (!names.has(field.name)) {
+				if (!disabled.has(field.name)) {
+					this.#absent.add(field.name)
+					this.#document.disable(field.name)
+				}
+			} else if (this.#absent.delete(field.name)) {
+				this.#document.enable(field.name)
+			}
+		}
+	}
+
 	#onClear(): void {
+		if (this.destroyed) return
+		this.#reconcile()
 		if (this.destroyed) return
 		for (const element of this.#element.elements)
 			if (isFormControl(element)) this.#combobox(element)?.refresh()
+	}
+
+	#onSubmit(submission: FormSubmission, submitter: HTMLElement | undefined): void {
+		if (!this.destroyed)
+			emitVeneerEvent(this.#element, VENEER_FORM_EVENTS.submit, { submission, submitter }, false)
 	}
 
 	#onRender(): void {
@@ -338,7 +497,7 @@ export class VeneerForm implements VeneerFormInterface {
 			if (control.hasAttribute(ATTRIBUTE_NAMES.veneer.form.changed) !== changed)
 				this.#set(control, ATTRIBUTE_NAMES.veneer.form.changed, changed, 'attribute')
 		}
-		for (const feedback of this.#options.binding?.feedback?.values() ?? []) {
+		for (const feedback of this.#feedback.values()) {
 			const visible = Array.from(
 				feedback.querySelectorAll<HTMLElement>('[data-form-feedback]'),
 			).some((message) => !message.hidden)
@@ -353,7 +512,16 @@ export class VeneerForm implements VeneerFormInterface {
 				present,
 			)
 		}
-		const summary = this.#options.binding?.summary
+		for (const span of this.#bareSpans())
+			this.#paint(
+				[span],
+				{
+					[components.invalid.feedback]: true,
+					[utilities.d.block]: !span.hidden,
+				},
+				present,
+			)
+		const summary = this.#summary
 		if (summary !== undefined) {
 			const listed = this.#listed(summary)
 			if (!listed) this.#refused = false

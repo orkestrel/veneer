@@ -241,7 +241,7 @@ describe('VeneerInterval', () => {
 				{ control: 'number', name: 'high', label: 'Highest', default: 70 },
 			],
 		})
-		const adapter = createVeneerForm(nativeForm, document)
+		const adapter = createVeneerForm(nativeForm, { document })
 		teardown.add(() => adapter.destroy())
 		interval.refresh()
 		expect([interval.low, interval.high]).toStrictEqual([30, 70])
@@ -397,7 +397,7 @@ describe('VeneerInterval', () => {
 				{ control: 'number', name: 'high', label: 'Highest', default: 60 },
 			],
 		})
-		const adapter = createVeneerForm(nativeForm, document)
+		const adapter = createVeneerForm(nativeForm, { document })
 		teardown.add(() => adapter.destroy())
 		const inputReads = createRecorder<readonly [string, number]>()
 		const formReads = createRecorder<readonly [string, number]>()

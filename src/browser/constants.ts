@@ -572,9 +572,10 @@ export const VENEER_MODE_CHOICES: readonly VeneerModeChoice[] = Object.freeze([
 	'system',
 ])
 
-/** Maps unsaved-changes and render hooks to their wire events. */
+/** Maps submission, unsaved-changes, render, and error hooks to their wire events. */
 export const VENEER_FORM_EVENTS: Readonly<Record<keyof VeneerFormEventMap, string>> = Object.freeze(
 	{
+		submit: 'submit.vn.form',
 		dirty: 'dirty.vn.form',
 		clean: 'clean.vn.form',
 		render: 'render.vn.form',

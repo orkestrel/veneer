@@ -92,6 +92,7 @@ describe('src browser entry', () => {
 		expect(sources).toHaveProperty('../../../src/browser/VeneerTable.ts')
 		for (const source of Object.values(sources)) expect(source).not.toContain('randomUUID')
 		expect(entry.VENEER_FORM_EVENTS).toEqual({
+			submit: 'submit.vn.form',
 			dirty: 'dirty.vn.form',
 			clean: 'clean.vn.form',
 			render: 'render.vn.form',
@@ -366,6 +367,12 @@ describe('src browser entry', () => {
 				'VeneerForm',
 				'createVeneerForm',
 				'createVeneerFormPlugin',
+				'isFormDocument',
+				'isFormMessages',
+				'isFormRules',
+				'isFormBindingOptions',
+				'readFormDocument',
+				'readFormFeedback',
 				'VENEER_FULLSCREEN_EVENTS',
 				'VeneerFullscreen',
 				'createVeneerFullscreen',

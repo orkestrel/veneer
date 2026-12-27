@@ -502,21 +502,26 @@ describe('factories', () => {
 	it('settles one configured form lifetime without transferring document ownership', () => {
 		const host = document.createElement('form')
 		const model = createAdapterFormDocument()
-		const automatic = createVeneerFormPlugin(() => model).create(host, new VeneerRegistry(document))
+		const automatic = createVeneerFormPlugin({ document: () => model }).create(
+			host,
+			new VeneerRegistry(document),
+		)
 		const first = createRecorder<readonly [Event]>()
 		const second = createRecorder<readonly [Event]>()
-		const configured = createVeneerForm(host, model, { on: { dirty: first.handler } })
+		const configured = createVeneerForm(host, { document: model, on: { dirty: first.handler } })
 		try {
 			expect(automatic.destroyed).toBe(true)
 			expect(configured).toBeInstanceOf(VeneerForm)
-			expect(createVeneerForm(host, model)).toBe(configured)
-			expect(createVeneerForm(host, model, { on: { dirty: second.handler } })).toBe(configured)
+			expect(createVeneerForm(host, { document: model })).toBe(configured)
+			expect(createVeneerForm(host, { document: model, on: { dirty: second.handler } })).toBe(
+				configured,
+			)
 			host.dispatchEvent(new Event(VENEER_FORM_EVENTS.dirty))
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 			const other = createAdapterFormDocument()
 			try {
-				expect(() => createVeneerForm(host, other)).toThrow(
+				expect(() => createVeneerForm(host, { document: other })).toThrow(
 					expect.objectContaining({ code: 'FORM_DOCUMENT' }),
 				)
 			} finally {
@@ -525,11 +530,47 @@ describe('factories', () => {
 		} finally {
 			configured.destroy()
 		}
-		const replacement = createVeneerForm(host, model)
+		const replacement = createVeneerForm(host, { document: model })
 		expect(replacement).not.toBe(configured)
 		replacement.destroy()
 		expect(model.status).toBe('editing')
 		model.destroy()
+	})
+
+	it('replaces a plugin-built markup form when a factory call supplies a borrowed document and destroys the read document', () => {
+		const root = render('<form data-vn-form><input name="title" value="Dispatch" required></form>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const plugin = createVeneerFormPlugin()
+		const scope = createVeneer(root, { plugins: [plugin] })
+		const borrowed = createAdapterFormDocument()
+		const other = createAdapterFormDocument()
+		try {
+			const automatic = requireValue(new VeneerRegistry(document).component(plugin, host))
+			const read = automatic.document
+			expect([automatic.destroyed, read.status]).toStrictEqual([false, 'editing'])
+			// Bare factory call returns the plugin-built adapter unchanged.
+			expect(createVeneerForm(host)).toBe(automatic)
+			// Factory call giving a borrowed document replaces the unconfigured markup adapter and destroys its read document.
+			const configured = createVeneerForm(host, { document: borrowed })
+			expect(configured).not.toBe(automatic)
+			expect([automatic.destroyed, read.status, configured.document]).toStrictEqual([
+				true,
+				'abandoned',
+				borrowed,
+			])
+			// Retained configured adapter refuses a different document with FORM_DOCUMENT.
+			expect(() => createVeneerForm(host, { document: other })).toThrow(
+				expect.objectContaining({ code: 'FORM_DOCUMENT' }),
+			)
+			configured.destroy()
+			expect(borrowed.status).toBe('editing')
+		} finally {
+			scope.destroy()
+			borrowed.destroy()
+			other.destroy()
+			root.remove()
+		}
 	})
 
 	it('settles a configured table lifetime and rejects another borrowed document', () => {
@@ -801,7 +842,10 @@ describe('factories', () => {
 		const host = build('form')
 		const model = createAdapterFormDocument()
 		const renders = createRecorder<readonly [Event]>()
-		const plugin = createVeneerFormPlugin(() => model, { on: { render: renders.handler } })
+		const plugin = createVeneerFormPlugin({
+			document: () => model,
+			on: { render: renders.handler },
+		})
 		const component = plugin.create(host, new VeneerRegistry(document))
 		try {
 			expect(renders.count).toBe(1)

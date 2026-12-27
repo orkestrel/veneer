@@ -1,4 +1,3 @@
-import type { FormInterface } from '@orkestrel/form'
 import type { GridInterface } from '@orkestrel/table'
 import type {
 	BootstrapAlertInterface,
@@ -168,7 +167,9 @@ import { VeneerEditor } from './VeneerEditor.js'
 import { VeneerPopout } from './VeneerPopout.js'
 import { Veneer } from './Veneer.js'
 import { VeneerWake } from './VeneerWake.js'
+import { isFunction } from '@orkestrel/contract'
 import { VeneerError } from '@src/core'
+import { isFormDocument } from './validators.js'
 import { VeneerIntake } from './VeneerIntake.js'
 import { VeneerAttach } from './VeneerAttach.js'
 import { VeneerSplitter } from './VeneerSplitter.js'
@@ -629,40 +630,45 @@ export function createVeneerMode(
 }
 
 /**
- * Creates or returns the registered Bootstrap adapter for a borrowed form document.
+ * Creates or returns the registered Bootstrap adapter for a native form, reading a document from the markup when none is given.
  * @param element - The native form host.
- * @param document - The caller-owned form document.
- * @param options - Native binding, departure guard, and DOM hooks.
+ * @param options - Optional borrowed document or resolver, markup-read messages and rules, native binding, departure guard, feedback reservation, and DOM hooks.
  * @returns The form's live presentation adapter.
+ * @throws Thrown when the markup cannot be read: VeneerError with code FORM_MARKUP.
  * @throws Thrown when the native binding refuses the host.
- * @throws Thrown when the host already borrows another document: VeneerError with code FORM_DOCUMENT.
+ * @throws Thrown when the host's retained adapter holds another document: VeneerError with code FORM_DOCUMENT.
  * @example
- * const adapter = createVeneerForm(formElement, formDocument)
+ * const adapter = createVeneerForm(formElement)
  * adapter.document.dirty
  */
 export function createVeneerForm(
 	element: HTMLFormElement,
-	document: FormInterface,
 	options: VeneerFormOptions = {},
 ): VeneerFormInterface {
+	const { document: source, ...rest } = options
+	const resolved = isFunction(source) ? source(element) : source
+	if (resolved !== undefined && !isFormDocument(resolved))
+		throw new VeneerError(
+			isFunction(source)
+				? 'The form document resolver must return a form document or undefined'
+				: 'VeneerForm option "document" must be a form document or resolver',
+			{ code: 'FORM_OPTIONS' },
+		)
+	const forwarded: VeneerFormOptions =
+		source === undefined ? options : resolved === undefined ? rest : { ...rest, document: resolved }
 	const registry = new VeneerRegistry(element.ownerDocument)
-	const plugin = createVeneerFormPlugin(() => document)
+	const plugin = createVeneerFormPlugin(forwarded)
 	const incumbent = registry.component(plugin, element)
-	if (incumbent !== undefined && incumbent.document !== document)
-		throw new VeneerError('The form already borrows another document', { code: 'FORM_DOCUMENT' })
-	return registry.settle(
+	const result = registry.settle(
 		plugin,
 		element,
 		options,
 		(context) =>
-			new VeneerForm(
-				element,
-				document,
-				context,
-				registry.context(createVeneerComboboxPlugin()),
-				options,
-			),
+			new VeneerForm(element, context, registry.context(createVeneerComboboxPlugin()), forwarded),
 	)
+	if (result === incumbent && resolved !== undefined && result.document !== resolved)
+		throw new VeneerError('The form already holds another document', { code: 'FORM_DOCUMENT' })
+	return result
 }
 
 /**

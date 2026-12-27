@@ -1114,7 +1114,8 @@ export class Mail implements PageInterface {
 		}
 		const summary = this.#form.querySelector<HTMLElement>('[data-mail-summary]')
 		this.#draft = draft
-		this.#adapter = createVeneerForm(this.#form, draft, {
+		this.#adapter = createVeneerForm(this.#form, {
+			document: draft,
 			binding: {
 				defer: true,
 				feedback,

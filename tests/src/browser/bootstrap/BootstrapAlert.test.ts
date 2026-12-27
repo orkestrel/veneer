@@ -603,6 +603,174 @@ describe('Alert', () => {
 			root.remove()
 		}
 	})
+	it('returns focus after closed.bs.alert when focus stands inside the alert', async () => {
+		const root = render(
+			'<div id="sync" class="alert show" role="alert"><button id="sync-close" type="button">Close</button></div><div id="fade" class="alert fade show" role="alert" style="transition: opacity 0.03s linear;"><button id="fade-close" type="button">Close</button></div><div id="scroller" style="height: 150px; overflow: auto;"><div style="height: 2000px; position: relative;"><button id="target" type="button" style="position: absolute; top: 1500px;">Target</button></div></div>',
+		)
+		document.body.append(root)
+		const syncHost = requireValue(root.querySelector<HTMLElement>('#sync'))
+		const syncClose = requireValue(root.querySelector<HTMLButtonElement>('#sync-close'))
+		const fadeHost = requireValue(root.querySelector<HTMLElement>('#fade'))
+		const fadeClose = requireValue(root.querySelector<HTMLButtonElement>('#fade-close'))
+		const scroller = requireValue(root.querySelector<HTMLElement>('#scroller'))
+		const target = requireValue(root.querySelector<HTMLButtonElement>('#target'))
+		const order = createRecorder<readonly [string]>()
+		const syncAlert = createBootstrapAlert(syncHost, {
+			returnFocus: {
+				fallback: [
+					() => {
+						order.handler('fallback')
+						return target
+					},
+				],
+				preventScroll: true,
+			},
+			on: { closed: () => order.handler('closed') },
+		})
+		const fadeAlert = createBootstrapAlert(fadeHost, {
+			returnFocus: { fallback: ['#target'], preventScroll: true },
+		})
+		try {
+			scroller.scrollTop = 0
+			syncClose.focus()
+			syncAlert.close()
+			expect(order.calls).toEqual([['closed'], ['fallback']])
+			expect(document.activeElement).toBe(target)
+			expect(scroller.scrollTop).toBe(0)
+			expect(syncAlert.isDisposed()).toBe(true)
+
+			fadeHost.getBoundingClientRect()
+			fadeClose.focus()
+			fadeAlert.close()
+			await waitForCondition('fading alert hidden', () => fadeAlert.phase === 'hidden')
+			expect(document.activeElement).toBe(target)
+			expect(scroller.scrollTop).toBe(0)
+		} finally {
+			syncAlert.dispose()
+			fadeAlert.dispose()
+			root.remove()
+		}
+	})
+	it('lets a closed.bs.alert listener keep the focus it moves', () => {
+		const root = render(
+			'<div class="alert show" role="alert"><button id="dismiss" type="button">Close</button></div><button id="winner" type="button">Winner</button><button id="fallback" type="button">Fallback</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('.alert'))
+		const dismiss = requireValue(root.querySelector<HTMLButtonElement>('#dismiss'))
+		const winner = requireValue(root.querySelector<HTMLButtonElement>('#winner'))
+		const fallback = requireValue(root.querySelector<HTMLButtonElement>('#fallback'))
+		const alert = createBootstrapAlert(host, {
+			returnFocus: { fallback: [fallback] },
+			on: { closed: () => winner.focus() },
+		})
+		try {
+			dismiss.focus()
+			alert.close()
+			expect(document.activeElement).toBe(winner)
+		} finally {
+			alert.dispose()
+			root.remove()
+		}
+	})
+	it('leaves focus untouched when focus stands outside the alert or on body', () => {
+		const root = render(
+			'<div id="first" class="alert show" role="alert"><button type="button">Close</button></div><div id="second" class="alert show" role="alert"><button type="button">Close</button></div><div id="plain" class="alert show" role="alert" data-bs-config=\'{"returnFocus":{"fallback":["#fallback"]}}\'><button id="plain-close" type="button">Close</button></div><button id="outside" type="button">Outside</button><button id="fallback" type="button">Fallback</button>',
+		)
+		document.body.append(root)
+		const first = createBootstrapAlert(requireValue(root.querySelector<HTMLElement>('#first')), {
+			returnFocus: { fallback: ['#fallback'] },
+		})
+		const second = createBootstrapAlert(requireValue(root.querySelector<HTMLElement>('#second')), {
+			returnFocus: { fallback: ['#fallback'] },
+		})
+		const plain = createBootstrapAlert(requireValue(root.querySelector<HTMLElement>('#plain')))
+		const plainClose = requireValue(root.querySelector<HTMLButtonElement>('#plain-close'))
+		const outside = requireValue(root.querySelector<HTMLButtonElement>('#outside'))
+		try {
+			outside.focus()
+			first.close()
+			expect(document.activeElement).toBe(outside)
+
+			outside.blur()
+			expect(document.activeElement).toBe(document.body)
+			second.close()
+			expect(document.activeElement).toBe(document.body)
+
+			plainClose.focus()
+			plain.close()
+			expect(document.activeElement).toBe(document.body)
+		} finally {
+			first.dispose()
+			second.dispose()
+			plain.dispose()
+			root.remove()
+		}
+	})
+	it('keeps focus where the person moved it during an alert fade', async () => {
+		const root = render(
+			'<div class="alert fade show" role="alert" style="transition: opacity 0.04s linear;"><button id="dismiss" type="button">Close</button></div><button id="elsewhere" type="button">Elsewhere</button><button id="fallback" type="button">Fallback</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('.alert'))
+		const dismiss = requireValue(root.querySelector<HTMLButtonElement>('#dismiss'))
+		const elsewhere = requireValue(root.querySelector<HTMLButtonElement>('#elsewhere'))
+		const fallback = requireValue(root.querySelector<HTMLButtonElement>('#fallback'))
+		const alert = createBootstrapAlert(host, { returnFocus: { fallback: [fallback] } })
+		try {
+			host.getBoundingClientRect()
+			dismiss.focus()
+			alert.close()
+			expect(alert.phase).toBe('hiding')
+			elsewhere.focus()
+			await waitForCondition('alert fade finishes', () => alert.phase === 'hidden')
+			expect(document.activeElement).toBe(elsewhere)
+		} finally {
+			alert.dispose()
+			root.remove()
+		}
+	})
+	it('keeps focus return consistent when an alert fallback disposes the alert', () => {
+		const root = render(
+			'<div id="first" class="alert show" role="alert"><button id="first-close" type="button">Close</button></div><div id="second" class="alert show" role="alert"><button id="second-close" type="button">Close</button></div><button id="fallback" type="button">Fallback</button>',
+		)
+		document.body.append(root)
+		const firstHost = requireValue(root.querySelector<HTMLElement>('#first'))
+		const firstClose = requireValue(root.querySelector<HTMLButtonElement>('#first-close'))
+		const secondHost = requireValue(root.querySelector<HTMLElement>('#second'))
+		const secondClose = requireValue(root.querySelector<HTMLButtonElement>('#second-close'))
+		const fallback = requireValue(root.querySelector<HTMLButtonElement>('#fallback'))
+		const first = createBootstrapAlert(firstHost, {
+			returnFocus: {
+				fallback: [
+					() => {
+						first.dispose()
+						return null
+					},
+					fallback,
+				],
+			},
+		})
+		const second = createBootstrapAlert(secondHost, {
+			returnFocus: { fallback: [fallback] },
+			on: { closed: () => second.dispose() },
+		})
+		try {
+			firstClose.focus()
+			first.close()
+			expect(first.isDisposed()).toBe(true)
+			expect(document.activeElement).toBe(fallback)
+
+			secondClose.focus()
+			second.close()
+			expect(second.isDisposed()).toBe(true)
+			expect(document.activeElement).toBe(document.body)
+		} finally {
+			first.dispose()
+			second.dispose()
+			root.remove()
+		}
+	})
 	it('consumes every selected departure', () => {
 		expect(ledger.unused).toEqual([])
 		expect(ledger.unproven).toEqual([])

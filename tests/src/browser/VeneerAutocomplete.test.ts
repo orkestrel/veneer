@@ -668,7 +668,7 @@ describe('Autocomplete', () => {
 				{ name: 'note', control: 'text' },
 			],
 		})
-		const adapter = createVeneerForm(form, model, { guarded: false })
+		const adapter = createVeneerForm(form, { document: model, guarded: false })
 		const autocomplete = createVeneerAutocomplete(fixture.host)
 		try {
 			fixture.input.focus()

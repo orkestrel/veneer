@@ -2050,7 +2050,42 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		).toStrictEqual(['attach-20'])
 	})
 
-	it('proves form.md feedback, summary, render order, reserved line, dirtiness transitions, departure, impossible pairs, and planted faults', () => {
+	it('proves regain.md focus places, targets, outcomes, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'regain')
+		const focus = filterMatrixRows(matrix, (row) => row.section === 'Focus return')
+		const seats = ['inside', 'elsewhere', 'body', 'moved']
+		const targets = ['found', 'empty', 'throws', 'selector', 'element', 'nothing']
+		const pairs = buildMatrixSubjects({ seat: seats, target: targets })
+		expect(focus.rows).toHaveLength(pairs.length)
+		expect(scanMatrixUnlisted(focus, 'seat', seats)).toStrictEqual([])
+		expect(scanMatrixUnlisted(focus, 'target', targets)).toStrictEqual([])
+		for (const key of ['lands', 'error'])
+			expect(scanMatrixSilent(focus, pairs, key)).toStrictEqual([])
+		expect(scanMatrixIdle(focus, pairs)).toStrictEqual([])
+		const spoken: Parameters<typeof scanMatrixSpoken>[1] = [
+			[/\bfade\b/iu, ['seat']],
+			[/\bselector\b/iu, ['target']],
+			[/\belement\b/iu, ['target']],
+			[/\bthrows\b/iu, ['target']],
+		]
+		expect(scanMatrixSpoken(matrix, spoken)).toStrictEqual([])
+
+		expect(scanMatrixSilent(dropMatrixRow(focus, 'regain-3'), pairs, 'lands')).toHaveLength(1)
+		expect(
+			scanMatrix(appendMatrixConflict(focus, 'regain-1', 'lands', 'body')).map(({ rule }) => rule),
+		).toContain('conflict')
+		expect(
+			scanMatrixUnlisted(focus, 'target', [...targets, 'phantom']).map(({ id }) => id),
+		).toStrictEqual(['phantom'])
+		expect(
+			scanMatrixIdle(
+				focus,
+				pairs.filter(({ seat, target }) => seat !== 'moved' || target !== 'throws'),
+			).map(({ id }) => id),
+		).toStrictEqual(['regain-21'])
+	})
+
+	it('proves form.md feedback, summary, render order, reserved line, dirtiness transitions, departure, impossible pairs, document source, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'form')
 		const feedback = filterMatrixRows(matrix, (row) => row.section === 'Feedback')
 		const summary = filterMatrixRows(matrix, (row) => row.section === 'Summary')
@@ -2059,6 +2094,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const dirtiness = filterMatrixRows(matrix, (row) => row.section === 'Dirtiness transitions')
 		const departure = filterMatrixRows(matrix, (row) => row.section === 'Departure')
 		const impossible = filterMatrixRows(matrix, (row) => row.section === 'Impossible pairs')
+		const ownership = filterMatrixRows(matrix, (row) => row.section === 'Document source')
 		const flags = [true, false]
 		const last = ['nothing', 'type', 'blur', 'submit', 'reset']
 		const faults = ['nothing', 'rule', 'native', 'external']
@@ -2068,6 +2104,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			'server-refuse',
 			'server-accept',
 			'server-abort',
+			'edit-after-settle',
 			'duplicate',
 			'defer-blur',
 			'defer-submit',
@@ -2092,6 +2129,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 					'blur',
 					'submit',
 					'server-abort',
+					'edit-after-settle',
 					'duplicate',
 					'defer-blur',
 					'defer-submit',
@@ -2121,7 +2159,17 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		]
 		const lines = buildMatrixSubjects({ reserve: flags, shown: flags })
 		const leaves = buildMatrixSubjects({ guard: flags, from: [...states, 'ended', 'settled'] })
-		expect(matrix.rows).toHaveLength(38)
+		const sources = ['absent', 'document', 'resolver-document', 'resolver-absent']
+		const markups = ['valid', 'invalid']
+		const options = ['valid', 'invalid']
+		const paths = ['factory', 'plugin']
+		const documents = buildMatrixSubjects({
+			source: sources,
+			markup: markups,
+			options,
+			path: paths,
+		})
+		expect(matrix.rows).toHaveLength(45)
 		expect(scanMatrix(matrix)).toStrictEqual([])
 		expect(scanMatrixTransitions(dirtiness, chart)).toStrictEqual([])
 		expect(scanMatrixUnlisted(dirtiness, 'from', states)).toStrictEqual([])
@@ -2130,6 +2178,10 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixUnlisted(summary, 'act', acts)).toStrictEqual([])
 		expect(scanMatrixUnlisted(summary, 'authored', authored)).toStrictEqual([])
 		expect(scanMatrixUnlisted(order, 'listener', listeners)).toStrictEqual([])
+		expect(scanMatrixUnlisted(ownership, 'source', sources)).toStrictEqual([])
+		expect(scanMatrixUnlisted(ownership, 'markup', markups)).toStrictEqual([])
+		expect(scanMatrixUnlisted(ownership, 'options', options)).toStrictEqual([])
+		expect(scanMatrixUnlisted(ownership, 'path', paths)).toStrictEqual([])
 		for (const key of ['control', 'message', 'alert'])
 			expect(scanMatrixSilent(feedback, fields, key)).toStrictEqual([])
 		expect(scanMatrixSilent(summary, summaries, 'summary')).toStrictEqual([])
@@ -2140,6 +2192,8 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			expect(scanMatrixSilent(dirtiness, cells, key)).toStrictEqual([])
 		expect(scanMatrixSilent(departure, leaves, 'leave')).toStrictEqual([])
 		expect(scanMatrixSilent(impossible, impossibleSubjects, 'ruling')).toStrictEqual([])
+		for (const key of ['owner', 'outcome'])
+			expect(scanMatrixSilent(ownership, documents, key)).toStrictEqual([])
 		expect(scanMatrixIdle(feedback, fields)).toStrictEqual([])
 		expect(scanMatrixIdle(summary, summaries)).toStrictEqual([])
 		expect(scanMatrixIdle(order, renders)).toStrictEqual([])
@@ -2147,6 +2201,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixIdle(dirtiness, cells)).toStrictEqual([])
 		expect(scanMatrixIdle(departure, leaves)).toStrictEqual([])
 		expect(scanMatrixIdle(impossible, impossibleSubjects)).toStrictEqual([])
+		expect(scanMatrixIdle(ownership, documents)).toStrictEqual([])
 		const spoken: Parameters<typeof scanMatrixSpoken>[1] = [
 			[/\bdisabled field\b/iu, ['disabled']],
 			[/\bafter a blur\b/iu, ['last']],
@@ -2178,6 +2233,12 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(
 			scanMatrixSilent(dropMatrixRow(impossible, 'form-35'), impossibleSubjects, 'ruling'),
 		).toHaveLength(1)
+		expect(
+			scanMatrixSilent(dropMatrixRow(ownership, 'form-41'), documents, 'outcome'),
+		).toHaveLength(2)
+		expect(
+			scanMatrixSilent(dropMatrixRow(ownership, 'form-44'), documents, 'outcome'),
+		).toHaveLength(8)
 		expect(
 			scanMatrix(appendMatrixConflict(feedback, 'form-4', 'message', 'shown')).map(
 				({ rule }) => rule,

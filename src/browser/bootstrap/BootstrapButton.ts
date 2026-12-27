@@ -79,19 +79,25 @@ export class BootstrapButton implements BootstrapButtonInterface {
 		return this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.active)
 	}
 
-	/** Toggles the class before writing ARIA and notifying observers. */
-	toggle(): void {
+	/** Toggles or sets the class before writing ARIA and notifying observers when state changes. */
+	toggle(force?: boolean): void {
 		if (this.isDisposed()) return
-		this.#element.setAttribute(
-			'aria-pressed',
-			String(this.#element.classList.toggle(CLASS_NAMES.bootstrap.composables.active)),
+		const before = this.isActive()
+		const active = this.#element.classList.toggle(CLASS_NAMES.bootstrap.composables.active, force)
+		const pressed = String(active)
+		if (
+			force === undefined ||
+			active !== before ||
+			this.#element.getAttribute('aria-pressed') !== pressed
 		)
-		emitVeneerEvent(
-			this.#element,
-			BOOTSTRAP_BUTTON_EVENTS.toggle,
-			{ active: this.isActive() },
-			false,
-		)
+			this.#element.setAttribute('aria-pressed', pressed)
+		if (active !== before)
+			emitVeneerEvent(
+				this.#element,
+				BOOTSTRAP_BUTTON_EVENTS.toggle,
+				{ active: this.isActive() },
+				false,
+			)
 	}
 
 	/** Releases hooks and registry ownership while retaining the pressed state. */

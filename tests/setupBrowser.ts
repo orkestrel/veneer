@@ -16233,7 +16233,8 @@ export const VUE_ENGINES: readonly VueEngine[] = Object.freeze([
 			'<form id="dispatch"><label for="dispatch-title">Title</label><input id="dispatch-title" name="title"><button type="submit">Save</button></form>',
 		host: '#dispatch',
 		text: '#dispatch label',
-		create: (element: HTMLFormElement) => createVeneerForm(element, createAdapterFormDocument()),
+		create: (element: HTMLFormElement) =>
+			createVeneerForm(element, { document: createAdapterFormDocument() }),
 		act: (form) => userEvent.fill(requireValue(form.element.querySelector('input')), 'Harbor'),
 		settled: (form) => form.document.values['title'] === 'Harbor',
 	}),
@@ -16681,7 +16682,8 @@ export function driveVueForm(
 ): Promise<VueBindingOwner> {
 	return driveVueBinding({
 		view: (count) => h('form', { ref: 'host' }, [h('p', String(count)), control(count)]),
-		create: (element: HTMLFormElement) => createVeneerForm(element, createAdapterFormDocument()),
+		create: (element: HTMLFormElement) =>
+			createVeneerForm(element, { document: createAdapterFormDocument() }),
 		read: (root) => requireValue(root.querySelector('input')).value,
 		shown: (root) => changed === undefined || root.querySelector('input')?.value === changed,
 	})

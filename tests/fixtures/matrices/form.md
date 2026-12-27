@@ -1,6 +1,6 @@
 # Form
 
-When `VeneerForm` marks a control and shows its feedback, when it holds and reveals a summary, what a reserved line holds, which dirtiness it announces, when it holds a departure, and which pairs the contract refuses.
+When `VeneerForm` marks a control and shows its feedback, when it holds and reveals a summary, what a reserved line holds, which dirtiness it announces, when it holds a departure, how it resolves document ownership and markup refusals, and which pairs the contract refuses.
 
 ## Reading
 
@@ -11,32 +11,38 @@ When `VeneerForm` marks a control and shows its feedback, when it holds and reve
 
 ## Axes
 
-| column   | part      | from                                                                                                                                                                  |
-| -------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| last     | condition | nothing, type, blur, submit, or reset, the last thing the person did with the field                                                                                   |
-| fault    | condition | nothing, rule from the schema, native from the control, or external from `document.invalidate`                                                                        |
-| disabled | condition | whether the document disables the field                                                                                                                               |
-| reserve  | condition | the `reserve` option                                                                                                                                                  |
-| shown    | condition | whether the field's message shows                                                                                                                                     |
-| from     | condition | clean, dirty, sent for a dirty form with a receipt in flight, destroyed, or dirty when its document ended through `destroy()` or settled through `submit()`           |
-| event    | condition | a person's act, a document call, or teardown                                                                                                                          |
-| guard    | condition | the `guard` option                                                                                                                                                    |
-| act      | condition | the summary lifecycle step: blur, submit, server-refuse, server-accept, server-abort, duplicate, defer-blur, defer-submit, clear, reset, blur-after-clear, or destroy |
-| list     | condition | whether the summary list carries visible error links: empty or items                                                                                                  |
-| authored | condition | how the summary element was authored: hidden, shown, or level (inside a `level` pane)                                                                                 |
-| listener | condition | which render event the caller observes: binding (`binding.emitter`) or adapter (`render.vn.form`)                                                                     |
-| control  | outcome   | whether the control carries `is-invalid`: marked or plain                                                                                                             |
-| message  | outcome   | whether the feedback destination is drawn: shown or hidden                                                                                                            |
-| alert    | outcome   | whether the summary reads as an alert, with its heading and links: shown or hidden                                                                                    |
-| slot     | outcome   | whether the feedback destination takes space: held or free                                                                                                            |
-| line     | outcome   | whether the destination has a minimum height of one line: one or unset                                                                                                |
-| to       | outcome   | clean, dirty, sent, or destroyed                                                                                                                                      |
-| note     | outcome   | the notification that follows: dirty for `dirty.vn.form`, clean for `clean.vn.form`, or nothing                                                                       |
-| mark     | outcome   | whether the changed control carries `data-vn-changed`: present or absent                                                                                              |
-| leave    | outcome   | whether `beforeunload` is prevented: held or free                                                                                                                     |
-| summary  | outcome   | the summary element's `hidden` state: hidden, shown, or authored                                                                                                      |
-| reads    | outcome   | whether the listener sees `summary.hidden` before or after `VeneerForm` projects it: before or after                                                                  |
-| ruling   | outcome   | refused for impossible or contract-violating pairs                                                                                                                    |
+| column   | part      | from                                                                                                                                                                                     |
+| -------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| last     | condition | nothing, type, blur, submit, or reset, the last thing the person did with the field                                                                                                      |
+| fault    | condition | nothing, rule from the schema, native from the control, or external from `document.invalidate`                                                                                           |
+| disabled | condition | whether the document disables the field                                                                                                                                                  |
+| reserve  | condition | the `reserve` option                                                                                                                                                                     |
+| shown    | condition | whether the field's message shows                                                                                                                                                        |
+| from     | condition | clean, dirty, sent for a dirty form with a receipt in flight, destroyed, or dirty when its document ended through `destroy()` or settled through `submit()`                              |
+| event    | condition | a person's act, a document call, or teardown                                                                                                                                             |
+| guard    | condition | the `guard` option                                                                                                                                                                       |
+| act      | condition | the summary lifecycle step: blur, submit, server-refuse, server-accept, server-abort, edit-after-settle, duplicate, defer-blur, defer-submit, clear, reset, blur-after-clear, or destroy |
+| list     | condition | whether the summary list carries visible error links: empty or items                                                                                                                     |
+| authored | condition | how the summary element was authored: hidden, shown, or level (inside a `level` pane)                                                                                                    |
+| listener | condition | which render event the caller observes: binding (`binding.emitter`) or adapter (`render.vn.form`)                                                                                        |
+| source   | condition | what `options.document` supplies: absent, document, resolver-document, or resolver-absent                                                                                                |
+| markup   | condition | whether `readForm` admits the form's markup: valid or invalid                                                                                                                            |
+| options  | condition | whether `VeneerFormOptions` (such as `rules` or `binding` leaves) pass validation: valid or invalid                                                                                      |
+| path     | condition | how the adapter is constructed: factory (`createVeneerForm`) or plugin (`createVeneerFormPlugin`)                                                                                        |
+| control  | outcome   | whether the control carries `is-invalid`: marked or plain                                                                                                                                |
+| message  | outcome   | whether the feedback destination is drawn: shown or hidden                                                                                                                               |
+| alert    | outcome   | whether the summary reads as an alert, with its heading and links: shown or hidden                                                                                                       |
+| slot     | outcome   | whether the feedback destination takes space: held or free                                                                                                                               |
+| line     | outcome   | whether the destination has a minimum height of one line: one or unset                                                                                                                   |
+| to       | outcome   | clean, dirty, sent, or destroyed                                                                                                                                                         |
+| note     | outcome   | the notification that follows: dirty for `dirty.vn.form`, clean for `clean.vn.form`, or nothing                                                                                          |
+| mark     | outcome   | whether the changed control carries `data-vn-changed`: present or absent                                                                                                                 |
+| leave    | outcome   | whether `beforeunload` is prevented: held or free                                                                                                                                        |
+| summary  | outcome   | the summary element's `hidden` state: hidden, shown, or authored                                                                                                                         |
+| reads    | outcome   | whether the listener sees `summary.hidden` before or after `VeneerForm` projects it: before or after                                                                                     |
+| owner    | outcome   | who owns and destroys the document: adapter, caller, or unbound                                                                                                                          |
+| outcome  | outcome   | construction result: bound, throw (`FORM_MARKUP` or `FORM_OPTIONS`), or report-once (one `FORM_MARKUP` or `FORM_OPTIONS` report per host)                                                |
+| ruling   | outcome   | refused for impossible or contract-violating pairs                                                                                                                                       |
 
 ## Feedback
 
@@ -58,6 +64,7 @@ When `VeneerForm` marks a control and shows its feedback, when it holds and reve
 | form-26 | server-refuse          | items          | hidden \| shown \| level | shown    | A server refusal that settles after the submit task reveals the summary.                 | holds |       |
 | form-27 | server-accept          | empty          | hidden \| shown \| level | hidden   | An accepted submission clears refusal state and keeps the summary hidden.                | holds |       |
 | form-28 | server-abort           | empty \| items | hidden \| shown \| level | hidden   | An aborted submission without server errors keeps the summary hidden.                    | holds |       |
+| form-45 | edit-after-settle      | empty \| items | hidden \| shown \| level | hidden   | An edit after a submission settled inside its hook does not reopen the summary.          | holds |       |
 | form-29 | duplicate              | empty \| items | hidden \| shown \| level | hidden   | A second submit meeting an in-flight submission does not open the summary.               | holds |       |
 | form-30 | clear \| reset         | empty          | hidden \| shown \| level | hidden   | Clearing or resetting empties the list, hides the summary, and clears refusal state.     | holds |       |
 | form-31 | blur-after-clear       | empty \| items | hidden \| shown \| level | hidden   | A blur fault after the summary emptied does not reopen it before another refused submit. | holds |       |
@@ -110,3 +117,14 @@ When `VeneerForm` marks a control and shows its feedback, when it holds and reve
 | form-36 | server-accept  | items |          | refused | An accepted submission leaves no listed summary errors behind.                                | holds |       |
 | form-37 | clear \| reset | items |          | refused | Clearing or resetting the form leaves no listed summary errors behind.                        | holds |       |
 | form-38 | submit         | items | binding  | refused | Reading `summary.hidden` on the binding's render event sees the state before projection runs. | holds |       |
+
+## Document source
+
+| id      | source                        | markup  | options | path    | owner   | outcome     | why                                                                                                                            | state | today |
+| ------- | ----------------------------- | ------- | ------- | ------- | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ | ----- | ----- |
+| form-39 | document \| resolver-document |         | valid   |         | caller  | bound       | A supplied document is borrowed whether or not the markup can be read, and teardown retains it.                                | holds |       |
+| form-40 | absent \| resolver-absent     | valid   | valid   |         | adapter | bound       | Without a supplied document, valid markup is read into an adapter-owned document that teardown destroys after the binding.     | holds |       |
+| form-41 | absent \| resolver-absent     | invalid | valid   | factory | unbound | throw       | A factory call refuses unreadable markup with `FORM_MARKUP` and leaves the form unbound.                                       | holds |       |
+| form-42 | absent \| resolver-absent     | invalid | valid   | plugin  | unbound | report-once | A plugin reports unreadable markup once per host with `FORM_MARKUP` and leaves the form unbound with its native checks intact. | holds |       |
+| form-43 |                               |         | invalid | factory | unbound | throw       | A factory call refuses invalid options with `FORM_OPTIONS` and leaves the form unbound.                                        | holds |       |
+| form-44 |                               |         | invalid | plugin  | unbound | report-once | A plugin reports invalid options once per host with `FORM_OPTIONS` and leaves the form unbound with its native checks intact.  | holds |       |

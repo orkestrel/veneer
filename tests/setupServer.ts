@@ -358,10 +358,15 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 	Object.freeze({
 		name: 'alert',
 		subjects: Object.freeze(['src/browser/bootstrap/BootstrapAlert.ts']),
-		contract: 'src/browser/bootstrap/BootstrapAlert.ts:82',
+		contract: 'src/browser/bootstrap/BootstrapAlert.ts:138',
 		deadlock: false,
-		invariants: Object.freeze(['removesOneTime', 'staysAfterDestroy', 'removesAfterFade']),
-		states: 30,
+		invariants: Object.freeze([
+			'removesOneTime',
+			'staysAfterDestroy',
+			'removesAfterFade',
+			'keepsMovedFocus',
+		]),
+		states: 90,
 		controls: Object.freeze([
 			Object.freeze({
 				target: 'removesOneTime',
@@ -377,6 +382,11 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 				target: 'removesAfterFade',
 				from: '	state.shown = false\n	state.pending',
 				to: '	state.pending',
+			}),
+			Object.freeze({
+				target: 'keepsMovedFocus',
+				from: "	if (state.focus === 'inside') ",
+				to: '	',
 			}),
 		]),
 	}),
@@ -1313,6 +1323,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'player',
 	'playground',
 	'pressed',
+	'regain',
 	'reset',
 	'resizer',
 	'rove',

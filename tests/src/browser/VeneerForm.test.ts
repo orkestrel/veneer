@@ -1,4 +1,4 @@
-import type { FormSubmission } from '@orkestrel/form'
+import type { FormInterface, FormSubmission } from '@orkestrel/form'
 import type { PluginInterface, VeneerFormEventMap, VeneerFormInterface } from '@src/browser'
 import { attempt, STRING_LIMIT } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
@@ -15,10 +15,14 @@ import {
 	createVeneerComboboxPlugin,
 	createVeneerForm,
 	createVeneerFormPlugin,
+	createVeneerPassword,
+	createVeneerTagger,
+	createVeneerWizard,
 	VeneerRegistry,
 	VENEER_FORM_EVENTS,
 } from '@src/browser'
-import { ATTRIBUTE_NAMES } from '@src/core'
+import { isFormBindingError } from '@orkestrel/form/browser'
+import { ATTRIBUTE_NAMES, isVeneerError } from '@src/core'
 import { userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import stylesheet from '../../../dist/src/bootstrap/index.css?raw'
@@ -32,7 +36,8 @@ describe('VeneerForm', () => {
 		const host = requireValue(root.querySelector('form'))
 		const model = createAdapterFormDocument()
 		const registry = new VeneerRegistry(document)
-		const plugin: PluginInterface<VeneerFormInterface> = createVeneerFormPlugin(() => model, {
+		const plugin: PluginInterface<VeneerFormInterface> = createVeneerFormPlugin({
+			document: () => model,
 			binding: { on: { render: () => registry.component(plugin, host)?.destroy() } },
 		})
 		const adapter = plugin.create(host, registry)
@@ -54,7 +59,8 @@ describe('VeneerForm', () => {
 		const model = createAdapterFormDocument()
 		const registry = new VeneerRegistry(document)
 		const reads = createRecorder<readonly [unknown]>()
-		const plugin: PluginInterface<VeneerFormInterface> = createVeneerFormPlugin(() => model, {
+		const plugin: PluginInterface<VeneerFormInterface> = createVeneerFormPlugin({
+			document: () => model,
 			binding: {
 				on: {
 					render: () => reads.handler(attempt(() => registry.component(plugin, host)?.binding)),
@@ -99,7 +105,8 @@ describe('VeneerForm', () => {
 		host.addEventListener(VENEER_FORM_EVENTS.render, () =>
 			projected.push(input.classList.contains('is-invalid')),
 		)
-		const adapter = createVeneerForm(host, model, {
+		const adapter = createVeneerForm(host, {
+			document: model,
 			binding: { on: { render: native.handler } },
 			on: { render: renders.handler },
 			guarded: false,
@@ -139,7 +146,8 @@ describe('VeneerForm', () => {
 		const model = createAdapterFormDocument()
 		const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
 		const clean = createRecorder<readonly [Event]>()
-		const adapter = createVeneerForm(host, model, {
+		const adapter = createVeneerForm(host, {
+			document: model,
 			binding: { on: { submit: receipts.handler } },
 			on: { clean: clean.handler },
 		})
@@ -176,7 +184,7 @@ describe('VeneerForm', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector('form'))
 		const model = createAdapterFormDocument()
-		const adapter = createVeneerForm(host, model)
+		const adapter = createVeneerForm(host, { document: model })
 		try {
 			await userEvent.type(requireValue(host.querySelector('input')), ' revised')
 			model.destroy()
@@ -196,7 +204,7 @@ describe('VeneerForm', () => {
 		document.body.append(root)
 		const host = requireValue(root.querySelector('form'))
 		const model = createAdapterFormDocument()
-		const adapter = createVeneerForm(host, model)
+		const adapter = createVeneerForm(host, { document: model })
 		try {
 			await userEvent.type(requireValue(host.querySelector('input')), ' revised')
 			const dirty = new Event('beforeunload', { cancelable: true })
@@ -233,7 +241,8 @@ describe('VeneerForm', () => {
 		const model = createForm({
 			fields: [{ name: 'title', control: 'text', rule: { required: true } }],
 		})
-		const adapter = createVeneerForm(host, model, {
+		const adapter = createVeneerForm(host, {
+			document: model,
 			binding: { feedback: new Map([['title', feedback]]), summary },
 			guarded: false,
 		})
@@ -295,7 +304,11 @@ describe('VeneerForm', () => {
 		const model = createForm({
 			fields: [{ name: 'title', control: 'text', rule: { required: true } }],
 		})
-		const adapter = createVeneerForm(host, model, { binding: { summary }, guarded: false })
+		const adapter = createVeneerForm(host, {
+			document: model,
+			binding: { summary },
+			guarded: false,
+		})
 		try {
 			// Control: the same sheet gives a bare list its bottom margin, so a zero below is the projection.
 			expect(getComputedStyle(control).marginBottom).toBe('16px')
@@ -336,7 +349,11 @@ describe('VeneerForm', () => {
 		const model = createForm({
 			fields: [{ name: 'title', control: 'text', rule: { required: true } }],
 		})
-		const adapter = createVeneerForm(host, model, { binding: { summary }, guarded: false })
+		const adapter = createVeneerForm(host, {
+			document: model,
+			binding: { summary },
+			guarded: false,
+		})
 		try {
 			expect(getComputedStyle(heading).display).toBe('none')
 			await userEvent.click(requireValue(host.querySelector('button')))
@@ -374,7 +391,7 @@ describe('VeneerForm', () => {
 				{ name: 'note', control: 'text' },
 			],
 		})
-		const adapter = createVeneerForm(host, model)
+		const adapter = createVeneerForm(host, { document: model })
 		try {
 			await userEvent.type(requireValue(root.querySelector('input[form]')), 'External')
 			expect(model.values.note).toBe('External')
@@ -407,7 +424,8 @@ describe('VeneerForm', () => {
 		const errors = createRecorder<readonly [unknown]>()
 		const model = createAdapterFormDocument()
 		const notices = createRecorder<readonly [unknown]>()
-		const adapter = createVeneerForm(host, model, {
+		const adapter = createVeneerForm(host, {
+			document: model,
 			binding: { on: { error: errors.handler } },
 			on: { error: ({ detail }) => notices.handler(detail.error) },
 		})
@@ -431,7 +449,10 @@ describe('VeneerForm', () => {
 		const model = createAdapterFormDocument()
 		const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
 		host.addEventListener('submit', (event) => event.preventDefault())
-		const adapter = createVeneerForm(host, model, { binding: { on: { submit: receipts.handler } } })
+		const adapter = createVeneerForm(host, {
+			document: model,
+			binding: { on: { submit: receipts.handler } },
+		})
 		try {
 			await userEvent.click(requireValue(host.querySelector('button')))
 			expect(receipts.count).toBe(0)
@@ -455,7 +476,8 @@ describe('VeneerForm', () => {
 		const input = requireValue(host.querySelector('input'))
 		const dirty = createRecorder<readonly [Event]>()
 		const clean = createRecorder<readonly [Event]>()
-		const sentinel = createVeneerForm(host, createAdapterFormDocument(), {
+		const sentinel = createVeneerForm(host, {
+			document: createAdapterFormDocument(),
 			on: { dirty: dirty.handler, clean: clean.handler },
 		})
 		try {
@@ -487,6 +509,7 @@ describe('VeneerForm', () => {
 		const input = requireValue(host.querySelector('input'))
 		const model = createAdapterFormDocument()
 		const declared: ReadonlyArray<readonly [keyof VeneerFormEventMap, boolean]> = [
+			['submit', false],
 			['dirty', false],
 			['clean', false],
 			['render', false],
@@ -497,8 +520,10 @@ describe('VeneerForm', () => {
 			host.addEventListener(VENEER_FORM_EVENTS[name], (event) =>
 				seen.set(event.type, event.cancelable),
 			)
-		const adapter = createVeneerForm(host, model, { guarded: false })
+		const adapter = createVeneerForm(host, { document: model, guarded: false })
 		try {
+			host.requestSubmit()
+			model.abort(requireValue(model.pending))
 			model.fill('title', 'Other')
 			model.fill('title', 'Dispatch')
 			input.value = 'x'.repeat(STRING_LIMIT + 1)
@@ -518,9 +543,8 @@ describe('VeneerForm', () => {
 		)
 		document.body.append(root)
 		const host = requireValue(root.querySelector('form'))
-		const sentinel = createVeneerForm(
-			host,
-			createForm({
+		const sentinel = createVeneerForm(host, {
+			document: createForm({
 				fields: [
 					{ name: 'notify', control: 'confirm' },
 					{
@@ -562,7 +586,7 @@ describe('VeneerForm', () => {
 					{ name: 'note', control: 'editor', default: 'Ready' },
 				],
 			}),
-		)
+		})
 		try {
 			for (const { selector, typed } of [
 				{ selector: 'input[name="notify"]', typed: [] },
@@ -605,7 +629,8 @@ describe('VeneerForm', () => {
 		const host = requireValue(root.querySelector('form'))
 		const input = requireValue(host.querySelector('input'))
 		const readings: string[] = []
-		const sentinel = createVeneerForm(host, createAdapterFormDocument(), {
+		const sentinel = createVeneerForm(host, {
+			document: createAdapterFormDocument(),
 			on: { clean: () => readings.push(input.value) },
 		})
 		try {
@@ -658,7 +683,7 @@ describe('VeneerForm', () => {
 		const submits = createRecorder<readonly [Event]>()
 		const entries = createRecorder<readonly [FormDataEvent]>()
 		host.addEventListener('formdata', entries.handler)
-		const sentinel = createVeneerForm(host, createAdapterFormDocument())
+		const sentinel = createVeneerForm(host, { document: createAdapterFormDocument() })
 		host.addEventListener('submit', submits.handler)
 		try {
 			await userEvent.type(requireValue(host.querySelector('input')), 'saved')
@@ -699,7 +724,7 @@ describe('VeneerForm', () => {
 			host.innerHTML = '<input name="title">'
 			const model = createAdapterFormDocument()
 			const registry = new VeneerRegistry(document)
-			const plugin = createVeneerFormPlugin(() => model)
+			const plugin = createVeneerFormPlugin({ document: () => model })
 			const context = registry.context(plugin)
 			const owned = createRecorder<readonly [VeneerFormInterface]>()
 			const released = createRecorder<readonly [boolean]>()
@@ -711,7 +736,6 @@ describe('VeneerForm', () => {
 					() =>
 						new VeneerForm(
 							host,
-							model,
 							{
 								...context,
 								own: (component) => {
@@ -726,6 +750,7 @@ describe('VeneerForm', () => {
 							},
 							registry.context(createVeneerComboboxPlugin()),
 							{
+								document: model,
 								on: {
 									get render(): never {
 										throw failure
@@ -783,7 +808,8 @@ describe('VeneerForm', () => {
 			const model = createForm({
 				fields: [{ name: 'title', control: 'text', rule: { required: true } }],
 			})
-			const adapter = createVeneerForm(host, model, {
+			const adapter = createVeneerForm(host, {
+				document: model,
 				binding: { feedback: new Map([['title', feedback]]) },
 				guarded: false,
 				reserved: reserve,
@@ -866,7 +892,7 @@ describe('VeneerForm', () => {
 				{ name: 'price', control: 'number', default: 1.5 },
 			],
 		})
-		const adapter = createVeneerForm(host, model, { guarded: false })
+		const adapter = createVeneerForm(host, { document: model, guarded: false })
 		try {
 			expect([title, note, price].map((control) => control?.hasAttribute(CHANGED))).toEqual([
 				false,
@@ -919,7 +945,8 @@ describe('VeneerForm', () => {
 		})
 		const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
 		const immediate = { accept: true }
-		const adapter = createVeneerForm(host, model, {
+		const adapter = createVeneerForm(host, {
+			document: model,
 			binding: {
 				on: {
 					submit: (submission, submitter) => {
@@ -982,7 +1009,8 @@ describe('VeneerForm', () => {
 			],
 		})
 		const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
-		const adapter = createVeneerForm(host, model, {
+		const adapter = createVeneerForm(host, {
+			document: model,
 			binding: { on: { submit: receipts.handler } },
 			guarded: false,
 		})
@@ -1078,7 +1106,7 @@ describe('VeneerForm', () => {
 				},
 			],
 		})
-		const adapter = createVeneerForm(host, model, { guarded: false })
+		const adapter = createVeneerForm(host, { document: model, guarded: false })
 		try {
 			await userEvent.click(requireValue(host.querySelector('input[value="Tuesday"]')))
 			await userEvent.click(requireValue(host.querySelector('input[value="sea"]')))
@@ -1120,7 +1148,7 @@ describe('VeneerForm', () => {
 				{ name: 'note', control: 'text', default: 'Ready' },
 			],
 		})
-		const adapter = createVeneerForm(host, model, { guarded: false })
+		const adapter = createVeneerForm(host, { document: model, guarded: false })
 		try {
 			model.fill('note', 'Changed')
 			const note = document.createElement('input')
@@ -1154,7 +1182,8 @@ describe('VeneerForm', () => {
 			],
 		})
 		const renders = createRecorder<readonly [Event]>()
-		const adapter = createVeneerForm(host, model, {
+		const adapter = createVeneerForm(host, {
+			document: model,
 			guarded: false,
 			on: { render: renders.handler },
 		})
@@ -1200,7 +1229,7 @@ describe('VeneerForm', () => {
 				{ name: 'note', control: 'text', default: 'Ready' },
 			],
 		})
-		const adapter = createVeneerForm(host, model, { guarded: false })
+		const adapter = createVeneerForm(host, { document: model, guarded: false })
 		try {
 			// The adapter owns the mark while it is bound, so an unchanged field loses an authored one.
 			expect(note.hasAttribute(CHANGED)).toBe(false)
@@ -1227,7 +1256,7 @@ describe('VeneerForm', () => {
 		const model = createForm({
 			fields: [{ name: 'title', control: 'text', default: 'Dispatch', rule: { required: true } }],
 		})
-		const adapter = createVeneerForm(host, model, { guarded: false })
+		const adapter = createVeneerForm(host, { document: model, guarded: false })
 		try {
 			await userEvent.click(title)
 			await userEvent.keyboard('{Control>}a{/Control}{Backspace}')
@@ -1256,7 +1285,8 @@ describe('VeneerForm', () => {
 			model.emitter.on('touch', touches.handler)
 			const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
-			const adapter = createVeneerForm(form, model, {
+			const adapter = createVeneerForm(form, {
+				document: model,
 				binding: { summary, on: { submit: receipts.handler } },
 				guarded: false,
 			})
@@ -1297,7 +1327,8 @@ describe('VeneerForm', () => {
 		const errors = createRecorder<readonly [unknown, PropertyKey]>()
 		const failure = new Error('Write hook failed')
 		const combobox = createVeneerCombobox(fixture.host)
-		const adapter = createVeneerForm(form, model, {
+		const adapter = createVeneerForm(form, {
+			document: model,
 			guarded: false,
 			binding: {
 				presentations: new Map([[fixture.control, presenter]]),
@@ -1346,7 +1377,11 @@ describe('VeneerForm', () => {
 				{ name: 'note', control: 'text' },
 			],
 		})
-		const adapter = createVeneerForm(host, model, { binding: { summary }, guarded: false })
+		const adapter = createVeneerForm(host, {
+			document: model,
+			binding: { summary },
+			guarded: false,
+		})
 		try {
 			expect(summary.hidden).toBe(true)
 			await userEvent.click(title)
@@ -1391,7 +1426,11 @@ describe('VeneerForm', () => {
 				{ name: 'note', control: 'text' },
 			],
 		})
-		const adapter = createVeneerForm(host, model, { binding: { summary }, guarded: false })
+		const adapter = createVeneerForm(host, {
+			document: model,
+			binding: { summary },
+			guarded: false,
+		})
 		try {
 			await userEvent.click(requireValue(host.querySelector('button')))
 			expect(summary.hidden).toBe(false)
@@ -1422,7 +1461,8 @@ describe('VeneerForm', () => {
 		})
 		const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
 		const errors = createRecorder<readonly [unknown]>()
-		const adapter = createVeneerForm(host, model, {
+		const adapter = createVeneerForm(host, {
+			document: model,
 			binding: { summary, on: { submit: receipts.handler, error: errors.handler } },
 			guarded: false,
 		})
@@ -1487,7 +1527,8 @@ describe('VeneerForm', () => {
 		const model = createForm({
 			fields: [{ name: 'title', control: 'text', rule: { required: true } }],
 		})
-		const adapter = createVeneerForm(host, model, {
+		const adapter = createVeneerForm(host, {
+			document: model,
 			binding: { summary, defer: true },
 			guarded: false,
 		})
@@ -1527,7 +1568,11 @@ describe('VeneerForm', () => {
 				{ name: 'note', control: 'text' },
 			],
 		})
-		const adapter = createVeneerForm(host, model, { binding: { summary }, guarded: false })
+		const adapter = createVeneerForm(host, {
+			document: model,
+			binding: { summary },
+			guarded: false,
+		})
 		try {
 			await userEvent.click(requireValue(host.querySelector('button[type="submit"]')))
 			expect(summary.hidden).toBe(false)
@@ -1567,7 +1612,8 @@ describe('VeneerForm', () => {
 		})
 		const bindingReads: boolean[] = []
 		const adapterReads: boolean[] = []
-		const adapter = createVeneerForm(host, model, {
+		const adapter = createVeneerForm(host, {
+			document: model,
 			binding: { summary, on: { render: () => bindingReads.push(summary.hidden === true) } },
 			on: { render: () => adapterReads.push(summary.hidden === true) },
 			guarded: false,
@@ -1634,7 +1680,11 @@ describe('VeneerForm', () => {
 			const model = createForm({
 				fields: [{ name: 'title', control: 'text', rule: { required: true } }],
 			})
-			const adapter = createVeneerForm(form, model, { binding: { summary }, guarded: false })
+			const adapter = createVeneerForm(form, {
+				document: model,
+				binding: { summary },
+				guarded: false,
+			})
 			try {
 				const atRest = summary.hidden === true
 				await userEvent.click(requireValue(form.querySelector('button')))
@@ -1653,5 +1703,947 @@ describe('VeneerForm', () => {
 			[true, false, true],
 			[true, false, true],
 		])
+	})
+
+	it('emits submit.vn.form with submission and submitter, accepts nothing, and stays sound through accept and reset inside the hook', async () => {
+		const root = render(
+			'<form><input name="title" value="Dispatch"><button type="submit" name="action" value="save">Save</button></form>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const input = requireValue(host.querySelector('input'))
+		const button = requireValue(host.querySelector('button'))
+		const model = createForm({
+			fields: [{ name: 'title', control: 'text', default: 'Dispatch', rule: { required: true } }],
+		})
+		const bubbled = createRecorder<readonly [VeneerFormEventMap['submit']]>()
+		root.addEventListener(VENEER_FORM_EVENTS.submit, (event) => {
+			bubbled.handler(requireValue(event instanceof CustomEvent ? event : undefined))
+		})
+		const mode: { settle: 'none' | 'accept' | 'reset' } = { settle: 'none' }
+		const adapter = createVeneerForm(host, {
+			document: model,
+			guarded: false,
+			on: {
+				submit: ({ detail: { submission } }) => {
+					for (const action of mode.settle === 'accept' ? ['accept'] : [])
+						expect(action === 'accept' && model.accept(submission)).toBe(true)
+					for (const _ of mode.settle === 'reset' ? [0] : []) host.reset()
+				},
+			},
+		})
+		try {
+			await userEvent.fill(input, 'Dispatch one')
+			await userEvent.click(button)
+			expect(bubbled.count).toBe(1)
+			const first = requireValue(bubbled.calls[0]?.[0])
+			expect([first.type, first.bubbles, first.cancelable]).toStrictEqual([
+				VENEER_FORM_EVENTS.submit,
+				true,
+				false,
+			])
+			expect([first.detail.submission.values, first.detail.submitter]).toStrictEqual([
+				{ title: 'Dispatch one' },
+				button,
+			])
+			// The event accepts nothing on its own; the receipt remains pending until the caller settles it.
+			expect(model.pending).toBe(first.detail.submission)
+			expect(model.dirty).toBe(true)
+			expect(model.accept(first.detail.submission)).toBe(true)
+			expect([model.pending, model.dirty]).toStrictEqual([undefined, false])
+
+			// Settling with document.accept inside the submit hook leaves the binding sound for a second submission.
+			mode.settle = 'accept'
+			await userEvent.fill(input, 'Dispatch one two')
+			await userEvent.click(button)
+			expect([bubbled.count, model.pending, model.dirty, model.baseline.title]).toStrictEqual([
+				2,
+				undefined,
+				false,
+				'Dispatch one two',
+			])
+			await userEvent.fill(input, 'Dispatch one two three')
+			await userEvent.click(button)
+			expect([bubbled.count, model.pending, model.dirty, model.baseline.title]).toStrictEqual([
+				3,
+				undefined,
+				false,
+				'Dispatch one two three',
+			])
+
+			// Settling with host.reset inside the submit hook leaves the binding sound for a second submission.
+			mode.settle = 'reset'
+			await userEvent.fill(input, 'Dispatch draft')
+			await userEvent.click(button)
+			expect([bubbled.count, model.pending, model.dirty, input.value]).toStrictEqual([
+				4,
+				undefined,
+				false,
+				'Dispatch one two three',
+			])
+			await userEvent.fill(input, 'Dispatch next')
+			await userEvent.click(button)
+			expect([
+				bubbled.count,
+				bubbled.calls[4]?.[0].detail.submission.values,
+				model.pending,
+				input.value,
+			]).toStrictEqual([5, { title: 'Dispatch next' }, undefined, 'Dispatch one two three'])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('discovers feedback, summary, and reserved hosts from markup and lets caller feedback entries win', async () => {
+		const root = render(
+			'<form data-vn-reserved>' +
+				'<aside data-vn-summary></aside>' +
+				'<input name="title" class="form-control">' +
+				'<div data-vn-feedback="title" class="markup-title"></div>' +
+				'<input name="note" class="form-control">' +
+				'<div data-vn-feedback="note" class="markup-note"></div>' +
+				'<button type="submit">Save</button>' +
+				'</form>' +
+				'<div class="caller-title"></div>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const summary = requireValue(host.querySelector<HTMLElement>('[data-vn-summary]'))
+		const markupTitle = requireValue(host.querySelector<HTMLElement>('.markup-title'))
+		const markupNote = requireValue(host.querySelector<HTMLElement>('.markup-note'))
+		const callerTitle = requireValue(root.querySelector<HTMLElement>('.caller-title'))
+		const model = createForm({
+			fields: [
+				{ name: 'title', control: 'text', rule: { required: true } },
+				{ name: 'note', control: 'text', rule: { required: true } },
+			],
+		})
+		const adapter = createVeneerForm(host, {
+			document: model,
+			guarded: false,
+			binding: { feedback: new Map([['title', callerTitle]]) },
+		})
+		try {
+			expect([
+				summary.hidden,
+				markupNote.classList.contains('invalid-feedback'),
+				markupNote.classList.contains('d-block'),
+				markupNote.classList.contains('min-lh-1'),
+				callerTitle.classList.contains('min-lh-1'),
+				markupTitle.classList.contains('invalid-feedback'),
+			]).toStrictEqual([true, true, true, true, true, false])
+			await userEvent.click(requireValue(host.querySelector('button')))
+			expect([
+				summary.hidden,
+				summary.classList.contains('alert-danger'),
+				callerTitle.querySelector('[data-form-feedback="title"]')?.textContent,
+				markupTitle.querySelector('[data-form-feedback="title"]'),
+				markupNote.querySelector('[data-form-feedback="note"]')?.textContent,
+			]).toStrictEqual([false, true, 'This field is required', null, 'This field is required'])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('paints the binding span placed beside a control and keeps its paint and place through a second refusal in a wizard, a combobox, and a tagger', async () => {
+		const style = document.createElement('style')
+		style.textContent = stylesheet
+		const root = render(
+			'<form id="span-wizard" data-vn-wizard>' +
+				'<fieldset data-vn-wizard-step><legend>Step 1</legend>' +
+				'<input class="form-control" name="title" required>' +
+				'<div data-vn-combobox>' +
+				'<select name="port" aria-label="Port" required><option value=""></option><option value="riga">Riga</option></select>' +
+				'<input type="text" class="form-control" aria-label="Port" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="span-ports" autocomplete="off" hidden>' +
+				'<div popover="manual"><div id="span-ports" role="listbox" aria-label="Ports"></div><p data-vn-empty hidden>None</p></div>' +
+				'</div>' +
+				'<div data-vn-tagger>' +
+				'<select name="tags" aria-label="Tags" multiple required></select>' +
+				'<div class="form-control tags"><ul data-vn-tokens></ul><input type="text" class="tags-input" aria-label="Tags" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="span-tags" autocomplete="off"></div>' +
+				'<div popover="manual"><div id="span-tags" role="listbox" aria-label="Tags"></div></div>' +
+				'</div>' +
+				'<button type="button" commandfor="span-wizard" command="--next">Next</button>' +
+				'</fieldset>' +
+				'<fieldset data-vn-wizard-step><legend>Step 2</legend><button type="submit">Send</button></fieldset>' +
+				'</form>',
+		)
+		root.prepend(style)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const title = requireValue(host.querySelector<HTMLInputElement>('input[name="title"]'))
+		const portSelect = requireValue(host.querySelector<HTMLSelectElement>('select[name="port"]'))
+		const tagsSelect = requireValue(host.querySelector<HTMLSelectElement>('select[name="tags"]'))
+		const next = requireValue(host.querySelector<HTMLButtonElement>('button[command="--next"]'))
+		const model = createForm({
+			fields: [
+				{ name: 'title', control: 'text', rule: { required: true } },
+				{
+					name: 'port',
+					control: 'select',
+					choices: [{ value: 'riga', label: 'Riga' }],
+					open: true,
+					rule: { required: true },
+				},
+				{ name: 'tags', control: 'list', rule: { required: true } },
+			],
+		})
+		const combobox = createVeneerCombobox(
+			requireValue(host.querySelector<HTMLElement>('[data-vn-combobox]')),
+		)
+		const tagger = createVeneerTagger(
+			requireValue(host.querySelector<HTMLElement>('[data-vn-tagger]')),
+		)
+		const wizard = createVeneerWizard(host)
+		const adapter = createVeneerForm(host, { document: model, guarded: false })
+		try {
+			const controls = [title, portSelect, tagsSelect]
+			const spans = controls.map((control) =>
+				requireValue(
+					control.nextElementSibling instanceof HTMLElement
+						? control.nextElementSibling
+						: undefined,
+				),
+			)
+			expect(
+				spans.map((span) => [
+					span.dataset.formFeedback,
+					span.hidden,
+					span.classList.contains('invalid-feedback'),
+					span.classList.contains('d-block'),
+				]),
+			).toStrictEqual([
+				['title', true, true, false],
+				['port', true, true, false],
+				['tags', true, true, false],
+			])
+			// First refusal through the wizard.
+			await userEvent.click(next)
+			expect(
+				spans.map((span, index) => [
+					controls[index]?.nextElementSibling === span,
+					span.hidden,
+					span.classList.contains('invalid-feedback'),
+					span.classList.contains('d-block'),
+					readStyle(span, 'display'),
+				]),
+			).toStrictEqual([
+				[true, false, true, true, 'block'],
+				[true, false, true, true, 'block'],
+				[true, false, true, true, 'block'],
+			])
+			// Repair all three controls, then empty them again for a second refusal.
+			await userEvent.type(title, 'Cargo')
+			expect(
+				combobox.select(requireValue(combobox.listbox.querySelector('[data-vn-value="riga"]'))),
+			).toBe(true)
+			expect(tagger.add('urgent')).toBe(true)
+			expect(spans.map((span) => [span.hidden, span.classList.contains('d-block')])).toStrictEqual([
+				[true, false],
+				[true, false],
+				[true, false],
+			])
+			await userEvent.clear(title)
+			combobox.clear()
+			expect(tagger.remove('urgent')).toBe(true)
+			await userEvent.click(next)
+			expect(
+				spans.map((span, index) => [
+					controls[index]?.nextElementSibling === span,
+					span.hidden,
+					span.classList.contains('invalid-feedback'),
+					span.classList.contains('d-block'),
+					readStyle(span, 'display'),
+				]),
+			).toStrictEqual([
+				[true, false, true, true, 'block'],
+				[true, false, true, true, 'block'],
+				[true, false, true, true, 'block'],
+			])
+		} finally {
+			wizard.destroy()
+			combobox.destroy()
+			tagger.destroy()
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('reads a document from markup, applies messages and merged rules, destroys it after the binding, and retains a live value restored before the read', async () => {
+		const root = render(
+			'<form data-vn-reserved>' +
+				'<input name="email" type="email" value="default@example.test" required>' +
+				'<div data-vn-feedback="email"></div>' +
+				'<input name="view" type="text" required>' +
+				'<button type="submit">Save</button>' +
+				'</form>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const email = requireValue(host.querySelector<HTMLInputElement>('input[name="email"]'))
+		const view = requireValue(host.querySelector<HTMLInputElement>('input[name="view"]'))
+		const button = requireValue(host.querySelector('button'))
+		// Simulate a browser-restored value that differs from defaultValue before the read.
+		email.value = 'restored@example.test'
+		const submits = createRecorder<readonly [VeneerFormEventMap['submit']]>()
+		const adapter = createVeneerForm(host, {
+			guarded: false,
+			messages: { required: 'Enter this value.' },
+			rules: { view: { custom: (name) => (name === 'All' ? 'That name is taken.' : true) } },
+			on: { submit: submits.handler },
+		})
+		const order: string[] = []
+		const owned = adapter.document
+		owned.emitter.on('abandon', () => order.push(`abandon:${String(adapter.binding.destroyed)}`))
+		try {
+			expect([email.value, owned.values.email, owned.dirty]).toStrictEqual([
+				'restored@example.test',
+				'restored@example.test',
+				false,
+			])
+			// Blank view hits custom required message.
+			await userEvent.click(button)
+			expect([submits.count, document.activeElement]).toStrictEqual([0, view])
+			expect(view.nextElementSibling?.textContent).toBe('Enter this value.')
+			// Taken view hits merged custom validator before receipt and focuses view.
+			await userEvent.fill(view, 'All')
+			await userEvent.click(button)
+			expect([submits.count, document.activeElement]).toStrictEqual([0, view])
+			expect(view.nextElementSibling?.textContent).toBe('That name is taken.')
+			// Valid view submits through submit.vn.form.
+			await userEvent.fill(view, 'Harbor')
+			await userEvent.click(button)
+			expect(submits.count).toBe(1)
+			expect(submits.calls[0]?.[0].detail.submission.values).toStrictEqual({
+				email: 'restored@example.test',
+				view: 'Harbor',
+			})
+			// Editing after the read and resetting returns to the pre-read baseline, not markup defaultValue.
+			await userEvent.fill(email, 'edited@example.test')
+			host.reset()
+			expect([email.value, owned.values.email, owned.dirty]).toStrictEqual([
+				'restored@example.test',
+				'restored@example.test',
+				false,
+			])
+			adapter.destroy()
+			expect([owned.status, order]).toStrictEqual(['abandoned', ['abandon:true']])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses invalid markup with FORM_MARKUP carrying the cause, refuses unknown rules keys with FORM_OPTIONS, and ignores messages and rules beside a borrowed document', () => {
+		const empty = render('<form></form>')
+		const unsupported = render('<form><input type="month" name="period"></form>')
+		const nameless = render('<form><input required></form>')
+		const mixed = render('<form><input name="x"><textarea name="x"></textarea></form>')
+		const valid = render('<form><input name="title" required></form>')
+		const borrowed = createAdapterFormDocument()
+		try {
+			for (const container of [empty, unsupported, nameless, mixed]) {
+				const form = requireValue(container.querySelector('form'))
+				const outcome = attempt(() => createVeneerForm(form, { guarded: false }))
+				expect(outcome.success).toBe(false)
+				const error = outcome.success ? undefined : outcome.error
+				expect(isVeneerError(error) && error.code === 'FORM_MARKUP').toBe(true)
+				expect(isFormBindingError(isVeneerError(error) ? error.context?.cause : undefined)).toBe(
+					true,
+				)
+			}
+			const host = requireValue(valid.querySelector('form'))
+			const badRules = attempt(() =>
+				createVeneerForm(host, {
+					guarded: false,
+					rules: { missing: { required: true } },
+				}),
+			)
+			expect(badRules.success).toBe(false)
+			expect(badRules.success ? undefined : badRules.error).toMatchObject({
+				code: 'FORM_OPTIONS',
+			})
+			// Beside a borrowed document, messages and rules do not apply or throw.
+			const adapter = createVeneerForm(host, {
+				document: borrowed,
+				guarded: false,
+				messages: { required: 'Ignored' },
+				rules: { missing: { required: true } },
+			})
+			expect(adapter.document).toBe(borrowed)
+			adapter.destroy()
+			expect(borrowed.status).toBe('editing')
+		} finally {
+			borrowed.destroy()
+			for (const container of [empty, unsupported, nameless, mixed, valid]) container.remove()
+		}
+	})
+
+	it('reports an added unknown control name once with FORM_MARKUP and disables a removed required control until it returns', async () => {
+		const root = render(
+			'<form><input name="title" required><input name="note" value="Keep"><button type="submit">Save</button></form>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const title = requireValue(host.querySelector<HTMLInputElement>('input[name="title"]'))
+		const button = requireValue(host.querySelector('button'))
+		const errors = createRecorder<readonly [unknown]>()
+		const submits = createRecorder<readonly [VeneerFormEventMap['submit']]>()
+		const adapter = createVeneerForm(host, {
+			guarded: false,
+			on: {
+				error: ({ detail }) => errors.handler(detail.error),
+				submit: (event) => {
+					submits.handler(event)
+					adapter.document.accept(event.detail.submission)
+				},
+			},
+		})
+		try {
+			// Adding an unknown named control reports FORM_MARKUP once per name.
+			const extra = document.createElement('input')
+			extra.name = 'extra'
+			host.append(extra)
+			await waitForCondition('unknown control error arrives', () => errors.count === 1)
+			expect(errors.calls[0]?.[0]).toMatchObject({
+				code: 'FORM_MARKUP',
+				context: { field: 'extra' },
+			})
+			const secondExtra = document.createElement('input')
+			secondExtra.name = 'extra'
+			host.append(secondExtra)
+			await waitForDelay(10)
+			expect(errors.count).toBe(1)
+
+			// Removing the required control disables its field so the next submission passes.
+			title.remove()
+			await userEvent.click(button)
+			expect([submits.count, adapter.document.disabled.has('title')]).toStrictEqual([1, true])
+			expect(submits.calls[0]?.[0].detail.submission.values).toStrictEqual({ note: 'Keep' })
+
+			// Re-adding the required control re-enables its field so empty submission is refused again.
+			host.prepend(title)
+			await waitForCondition(
+				'returned control re-enables its field',
+				() => !adapter.document.disabled.has('title'),
+			)
+			await userEvent.click(button)
+			expect([
+				submits.count,
+				document.activeElement,
+				title.classList.contains('is-invalid'),
+			]).toStrictEqual([1, title, true])
+			await userEvent.fill(title, 'Returned')
+			await userEvent.click(button)
+			expect([submits.count, submits.calls[1]?.[0].detail.submission.values]).toStrictEqual([
+				2,
+				{ title: 'Returned', note: 'Keep' },
+			])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('covers hard markup combinations: blank textarea, required checkbox, radio group enabled and disabled, empty tagger, late select options, revealed password, flex-row control, and wizard on one host', async () => {
+		const style = document.createElement('style')
+		style.textContent = stylesheet
+		const root = render(
+			'<form id="hard-form" data-vn-wizard>' +
+				'<fieldset data-vn-wizard-step><legend>Core</legend>' +
+				'<textarea name="bio" required></textarea>' +
+				'<input type="checkbox" name="terms" required>' +
+				'<fieldset data-radio-group><legend>Route</legend>' +
+				'<input type="radio" name="route" value="road" required>' +
+				'<input type="radio" name="route" value="sea">' +
+				'</fieldset>' +
+				'<div data-vn-tagger>' +
+				'<select name="tags" aria-label="Tags" multiple required></select>' +
+				'<div class="form-control tags"><ul data-vn-tokens></ul><input type="text" class="tags-input" aria-label="Tags" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hard-tags" autocomplete="off"></div>' +
+				'<div popover="manual"><div id="hard-tags" role="listbox" aria-label="Tags"></div></div>' +
+				'</div>' +
+				'<select name="port" required><option value="">Choose</option></select>' +
+				'<div data-vn-password><input type="password" name="secret" autocomplete="current-password" required></div>' +
+				'<div class="d-flex gap-2"><input class="form-control" name="code" required><button type="button">Check</button></div>' +
+				'<button type="button" commandfor="hard-form" command="--next">Next</button>' +
+				'</fieldset>' +
+				'<fieldset data-vn-wizard-step><legend>Confirm</legend><button type="submit">Send</button></fieldset>' +
+				'</form>',
+		)
+		root.prepend(style)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const bio = requireValue(host.querySelector<HTMLTextAreaElement>('textarea[name="bio"]'))
+		const terms = requireValue(host.querySelector<HTMLInputElement>('input[name="terms"]'))
+		const radioGroup = requireValue(host.querySelector<HTMLFieldSetElement>('[data-radio-group]'))
+		const select = requireValue(host.querySelector<HTMLSelectElement>('select[name="port"]'))
+		const secret = requireValue(host.querySelector<HTMLInputElement>('input[name="secret"]'))
+		const code = requireValue(host.querySelector<HTMLInputElement>('input[name="code"]'))
+		const next = requireValue(host.querySelector<HTMLButtonElement>('button[command="--next"]'))
+		const send = requireValue(host.querySelector<HTMLButtonElement>('button[type="submit"]'))
+		// A required textarea holding only blanks is valid natively before binding.
+		bio.value = '   '
+		expect([bio.validity.valueMissing, bio.validity.valid]).toStrictEqual([false, true])
+		const password = createVeneerPassword(
+			requireValue(host.querySelector<HTMLElement>('[data-vn-password]')),
+		)
+		// Reveal the password into type="text" BEFORE reading the form.
+		expect(password.reveal()).toBe(true)
+		expect(secret.type).toBe('text')
+		const tagger = createVeneerTagger(
+			requireValue(host.querySelector<HTMLElement>('[data-vn-tagger]')),
+		)
+		const wizard = createVeneerWizard(host)
+		const submits = createRecorder<readonly [VeneerFormEventMap['submit']]>()
+		const errors = createRecorder<readonly [unknown]>()
+		const adapter = createVeneerForm(host, {
+			guarded: false,
+			on: {
+				submit: submits.handler,
+				error: ({ detail }) => errors.handler(detail.error),
+			},
+		})
+		try {
+			// Password revealed before read still maps to control: 'password', and concealing raises no CONTROL error.
+			expect(adapter.document.field('secret')?.control).toBe('password')
+			expect(password.conceal()).toBe(true)
+			expect([secret.type, errors.count]).toStrictEqual(['password', 0])
+
+			// Single required checkbox carries no document rule and fails natively with platform copy.
+			expect(adapter.document.field('terms')?.rule).toBeUndefined()
+			expect([terms.validity.valueMissing, terms.validationMessage.length > 0]).toStrictEqual([
+				true,
+				true,
+			])
+
+			// Blanks read as absent in the document, so the document refuses required and blocks wizard advance.
+			expect([
+				adapter.document.values.bio,
+				adapter.document.errors.some((error) => error.field === 'bio' && error.rule === 'required'),
+			]).toStrictEqual([undefined, true])
+			await userEvent.click(bio)
+			await userEvent.keyboard('   ')
+			next.focus()
+			expect([adapter.document.values.bio, bio.validity.customError]).toStrictEqual([
+				undefined,
+				true,
+			])
+			await userEvent.click(next)
+			expect([
+				wizard.step.querySelector('legend')?.textContent,
+				bio.classList.contains('is-invalid'),
+				bio.nextElementSibling?.textContent,
+				adapter.document.errors.some(
+					(error) => error.field === 'route' && error.rule === 'required',
+				),
+				code.nextElementSibling?.classList.contains('invalid-feedback'),
+				code.nextElementSibling?.classList.contains('d-block'),
+				code.nextElementSibling?.textContent,
+			]).toStrictEqual([
+				'Core',
+				true,
+				'This field is required',
+				true,
+				true,
+				true,
+				'This field is required',
+			])
+
+			// Fill textarea, check checkbox, disable whole radio group, add tagger token, append select option late, fill secret & code.
+			await userEvent.fill(bio, 'Manifest ready')
+			await userEvent.click(terms)
+			radioGroup.disabled = true
+			await waitForCondition('disabled radio group excludes route field', () =>
+				adapter.document.disabled.has('route'),
+			)
+			expect(tagger.add('urgent')).toBe(true)
+			// Late option appended after read is accepted because single select reads open: true.
+			select.add(new Option('Tallinn', 'tallinn'))
+			select.value = 'tallinn'
+			select.dispatchEvent(new Event('change', { bubbles: true }))
+			await userEvent.fill(secret, 'harbor-secret-12')
+			await userEvent.fill(code, 'A-42')
+
+			// Advance wizard and submit.
+			await userEvent.click(next)
+			expect(wizard.step.querySelector('legend')?.textContent).toBe('Confirm')
+			await userEvent.click(send)
+			expect([errors.count, submits.count]).toStrictEqual([0, 1])
+			expect(submits.calls[0]?.[0].detail.submission.values).toStrictEqual({
+				bio: 'Manifest ready',
+				terms: true,
+				tags: ['urgent'],
+				port: 'tallinn',
+				secret: 'harbor-secret-12',
+				code: 'A-42',
+			})
+		} finally {
+			wizard.destroy()
+			tagger.destroy()
+			password.destroy()
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('destroys a read document once after the binding when a hook destroys the adapter during binding setup or throws, and guards no destroyed document', () => {
+		const root = render('<form><input name="a" value="Seed"></form>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const events: string[] = []
+		const docs: FormInterface[] = []
+		const registry = new VeneerRegistry(document)
+		const plugin = createVeneerFormPlugin()
+		const adapter = createVeneerForm(host, {
+			binding: {
+				on: {
+					render: () => {
+						const live = registry.component(plugin, host)
+						for (const doc of live ? [live.document] : []) {
+							docs.push(doc)
+							const destroy = doc.destroy.bind(doc)
+							Object.defineProperty(doc, 'destroy', {
+								configurable: true,
+								value: () => {
+									events.push(`destroy:novalidate=${String(host.hasAttribute('novalidate'))}`)
+									destroy()
+								},
+							})
+						}
+						live?.destroy()
+					},
+				},
+			},
+		})
+		try {
+			expect([adapter.destroyed, adapter.binding.destroyed, docs[0]?.status, events]).toStrictEqual(
+				[true, true, 'abandoned', ['destroy:novalidate=false']],
+			)
+			// Unknown 1: guarded beforeunload must not prevent departure or read a document destroyed in constructor.
+			const leave = new Event('beforeunload', { cancelable: true })
+			window.dispatchEvent(leave)
+			expect(leave.defaultPrevented).toBe(false)
+
+			// Destroy inside on.render (after beforeunload listener is attached) also disarms guarded beforeunload.
+			const second = document.createElement('form')
+			second.innerHTML = '<input name="a" value="Seed">'
+			root.append(second)
+			const reads: string[] = []
+			const secondAdapter = createVeneerForm(second, {
+				on: {
+					render: () => {
+						const live = registry.component(plugin, second)
+						live?.document.fill('a', 'Changed')
+						live?.destroy()
+						for (const doc of live ? [live.document] : []) {
+							Object.defineProperty(doc, 'dirty', {
+								configurable: true,
+								get: () => {
+									reads.push('dirty')
+									return true
+								},
+							})
+						}
+					},
+				},
+			})
+			expect([secondAdapter.destroyed, secondAdapter.document.status]).toStrictEqual([
+				true,
+				'abandoned',
+			])
+			const secondLeave = new Event('beforeunload', { cancelable: true })
+			window.dispatchEvent(secondLeave)
+			expect([secondLeave.defaultPrevented, reads]).toStrictEqual([false, []])
+
+			// Throwing after read inside constructor destroys the owned document once and rolls back registration.
+			const third = document.createElement('form')
+			third.innerHTML = '<input name="a" value="Seed">'
+			root.append(third)
+			const throwEvents: string[] = []
+			const thirdDocs: FormInterface[] = []
+			const outcome = attempt(() =>
+				createVeneerForm(third, {
+					on: Object.defineProperty({}, 'render', {
+						enumerable: true,
+						get: () => {
+							const live = registry.component(plugin, third)
+							for (const doc of live ? [live.document] : []) {
+								thirdDocs.push(doc)
+								const destroy = doc.destroy.bind(doc)
+								Object.defineProperty(doc, 'destroy', {
+									configurable: true,
+									value: () => {
+										throwEvents.push(
+											`destroy:novalidate=${String(third.hasAttribute('novalidate'))}`,
+										)
+										destroy()
+									},
+								})
+							}
+							throw new Error('hook boom')
+						},
+					}),
+				}),
+			)
+			expect([
+				outcome.success,
+				registry.component(plugin, third),
+				thirdDocs[0]?.status,
+				throwEvents,
+			]).toStrictEqual([false, undefined, 'abandoned', ['destroy:novalidate=false']])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('clears the submit attempt on prepare so an edit after accept or abort inside the submit hook opens no summary alert', () => {
+		const root = render(
+			'<form><div data-vn-summary hidden></div><input name="item" required value="Bolt"><button type="submit">Save</button></form>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const summary = requireValue(host.querySelector<HTMLElement>('[data-vn-summary]'))
+		const mode: { action: 'accept' | 'abort' } = { action: 'accept' }
+		const adapter = createVeneerForm(host, {
+			guarded: false,
+			on: {
+				submit: ({ detail: { submission } }) => {
+					for (const _ of mode.action === 'accept' ? [0] : []) adapter.document.accept(submission)
+					for (const _ of mode.action === 'abort' ? [0] : []) adapter.document.abort(submission)
+					adapter.document.fill('item', '')
+				},
+			},
+		})
+		try {
+			host.requestSubmit()
+			expect([summary.hidden, summary.classList.contains('alert-danger')]).toStrictEqual([
+				true,
+				false,
+			])
+			adapter.document.fill('item', 'Nut')
+			mode.action = 'abort'
+			host.requestSubmit()
+			expect([summary.hidden, summary.classList.contains('alert-danger')]).toStrictEqual([
+				true,
+				false,
+			])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('holds field reconciliation while a submission waits, reconciles after accept and abort, and preserves a page-disabled field when its control returns', async () => {
+		const root = render(
+			'<form><input name="city" value="Riga" required><input name="note" value="Keep"><button type="submit">Save</button></form>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const city = requireValue(host.querySelector<HTMLInputElement>('input[name="city"]'))
+		const receipts: FormSubmission[] = []
+		const adapter = createVeneerForm(host, {
+			guarded: false,
+			on: { submit: ({ detail: { submission } }) => receipts.push(submission) },
+		})
+		try {
+			// Pending submission: removing a control must not disable its field until accept settles.
+			host.requestSubmit()
+			const first = requireValue(receipts[0])
+			expect(adapter.document.pending).toBe(first)
+			city.remove()
+			await waitForDelay(15)
+			expect(adapter.document.disabled.has('city')).toBe(false)
+			expect(adapter.document.accept(first)).toBe(true)
+			expect(adapter.document.disabled.has('city')).toBe(true)
+
+			// Return control, wait for re-enable, submit again, remove while pending, then abort.
+			host.prepend(city)
+			await waitForCondition(
+				'city re-enables on return',
+				() => !adapter.document.disabled.has('city'),
+			)
+			host.requestSubmit()
+			const second = requireValue(receipts[1])
+			expect(adapter.document.pending).toBe(second)
+			city.remove()
+			await waitForDelay(15)
+			expect(adapter.document.disabled.has('city')).toBe(false)
+			expect(adapter.document.abort(second)).toBe(true)
+			expect(adapter.document.disabled.has('city')).toBe(true)
+
+			// Unknown 2: a field the page disabled before its control left stays disabled on return.
+			host.prepend(city)
+			await waitForCondition(
+				'city re-enables before page disable',
+				() => !adapter.document.disabled.has('city'),
+			)
+			adapter.document.disable('city')
+			expect([adapter.document.disabled.has('city'), city.disabled]).toStrictEqual([true, true])
+			city.remove()
+			await waitForDelay(15)
+			host.prepend(city)
+			await waitForDelay(15)
+			expect([adapter.document.disabled.has('city'), city.disabled]).toStrictEqual([true, true])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('reconciles an externally associated control when the form id attribute changes', async () => {
+		const root = render(
+			'<form id="f1"><input name="a" value="ok"><div data-vn-feedback="ext"></div><button type="submit">Go</button></form><input form="f1" name="ext" required>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const adapter = createVeneerForm(host, { guarded: false })
+		try {
+			expect(adapter.document.disabled.has('ext')).toBe(false)
+			host.id = 'f2'
+			await waitForCondition('external control disables after form id change', () =>
+				adapter.document.disabled.has('ext'),
+			)
+			expect(adapter.document.disabled.has('ext')).toBe(true)
+			host.id = 'f1'
+			await waitForCondition(
+				'external control re-enables when form id returns',
+				() => !adapter.document.disabled.has('ext'),
+			)
+			expect(adapter.document.disabled.has('ext')).toBe(false)
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('runs a document resolver once per createVeneerForm call and refuses an invalid document option with FORM_OPTIONS on a retained host', () => {
+		const root = render('<form data-vn-form><input name="title" value="Dispatch"></form>')
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const first = createAdapterFormDocument()
+		const second = createAdapterFormDocument()
+		const calls = createRecorder<readonly [HTMLFormElement]>()
+		const plugin = createVeneerFormPlugin()
+		const registry = new VeneerRegistry(document)
+		try {
+			// Replace an unconfigured plugin-built host: resolver runs once.
+			const automatic = plugin.create(host, registry)
+			const configured = createVeneerForm(host, {
+				document: (element) => {
+					calls.handler(element)
+					return first
+				},
+				guarded: false,
+			})
+			expect([automatic.destroyed, configured.document === first, calls.count]).toStrictEqual([
+				true,
+				true,
+				1,
+			])
+
+			// Retained configured host with matching document: resolver runs once.
+			calls.clear()
+			const kept = createVeneerForm(host, {
+				document: (element) => {
+					calls.handler(element)
+					return first
+				},
+			})
+			expect([kept === configured, calls.count]).toStrictEqual([true, 1])
+
+			// Retained configured host with mismatching document: resolver runs once and throws FORM_DOCUMENT.
+			calls.clear()
+			const mismatch = attempt(() =>
+				createVeneerForm(host, {
+					document: (element) => {
+						calls.handler(element)
+						return second
+					},
+				}),
+			)
+			expect([
+				mismatch.success,
+				!mismatch.success && isVeneerError(mismatch.error) ? mismatch.error.code : undefined,
+				calls.count,
+			]).toStrictEqual([false, 'FORM_DOCUMENT', 1])
+
+			// Retained configured host with invalid document value throws FORM_OPTIONS, not FORM_DOCUMENT.
+			const invalidOptions = Object.assign({}, JSON.parse('{"document":123}'))
+			const bad = attempt(() => createVeneerForm(host, invalidOptions))
+			expect([
+				bad.success,
+				!bad.success && isVeneerError(bad.error) ? bad.error.code : undefined,
+			]).toStrictEqual([false, 'FORM_OPTIONS'])
+
+			configured.destroy()
+		} finally {
+			first.destroy()
+			second.destroy()
+			root.remove()
+		}
+	})
+
+	it('paints a bare feedback span only for the form whose control stands before it, even inside another form', () => {
+		const root = render(
+			'<form id="f1"></form><form id="f2"><input id="ext-f1" form="f1" name="ext" required><input id="own-f2" name="ext" required></form>',
+		)
+		document.body.append(root)
+		const f1 = requireValue(root.querySelector<HTMLFormElement>('#f1'))
+		const f2 = requireValue(root.querySelector<HTMLFormElement>('#f2'))
+		const extF1 = requireValue(root.querySelector<HTMLInputElement>('#ext-f1'))
+		const ownF2 = requireValue(root.querySelector<HTMLInputElement>('#own-f2'))
+		const first = createVeneerForm(f1, { guarded: false })
+		const second = createVeneerForm(f2, { guarded: false })
+		try {
+			const spanF1 = requireValue(
+				extF1.nextElementSibling instanceof HTMLElement ? extF1.nextElementSibling : undefined,
+			)
+			const spanF2 = requireValue(
+				ownF2.nextElementSibling instanceof HTMLElement ? ownF2.nextElementSibling : undefined,
+			)
+			f1.requestSubmit()
+			expect([
+				spanF1.classList.contains('invalid-feedback'),
+				spanF1.classList.contains('d-block'),
+				spanF2.classList.contains('invalid-feedback'),
+				spanF2.classList.contains('d-block'),
+			]).toStrictEqual([true, true, true, false])
+			// Destroying f2 must not strip f1's span even though it sits inside f2.
+			second.destroy()
+			expect([
+				spanF1.classList.contains('invalid-feedback'),
+				spanF1.classList.contains('d-block'),
+			]).toStrictEqual([true, true])
+		} finally {
+			second.destroy()
+			first.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses invalid binding leaves with FORM_OPTIONS', () => {
+		const root = render('<form><input name="a"></form>')
+		const host = requireValue(root.querySelector('form'))
+		try {
+			for (const raw of [
+				'{"binding":{"summary":"bad"}}',
+				'{"binding":{"feedback":{}}}',
+				'{"binding":{"defer":"yes"}}',
+				'{"binding":{"unknown":true}}',
+			]) {
+				const outcome = attempt(() => createVeneerForm(host, JSON.parse(raw)))
+				expect([
+					outcome.success,
+					!outcome.success && isVeneerError(outcome.error) ? outcome.error.code : undefined,
+				]).toStrictEqual([false, 'FORM_OPTIONS'])
+			}
+		} finally {
+			root.remove()
+		}
 	})
 })

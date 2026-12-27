@@ -1,6 +1,7 @@
 import type { FormSubmission } from '@orkestrel/form'
 import type { MatrixCase } from '@orkestrel/test'
 import type {
+	BootstrapAlertOptions,
 	BootstrapCollapseInterface,
 	BootstrapDropdownInterface,
 	BootstrapDropdownOptions,
@@ -106,6 +107,7 @@ import {
 	createVeneerDrag,
 	createVeneerDragPlugin,
 	createVeneerForm,
+	createVeneerFormPlugin,
 	createVeneerFullscreen,
 	createVeneerIntake,
 	createVeneerInterval,
@@ -222,6 +224,7 @@ import paletteMatrix from '../../fixtures/matrices/palette.md?raw'
 import passwordMatrix from '../../fixtures/matrices/password.md?raw'
 import playerMatrix from '../../fixtures/matrices/player.md?raw'
 import pressedMatrix from '../../fixtures/matrices/pressed.md?raw'
+import regainMatrix from '../../fixtures/matrices/regain.md?raw'
 import resetMatrix from '../../fixtures/matrices/reset.md?raw'
 import resizerMatrix from '../../fixtures/matrices/resizer.md?raw'
 import roveMatrix from '../../fixtures/matrices/rove.md?raw'
@@ -9344,7 +9347,9 @@ describe('decision matrix parity', () => {
 									],
 								})
 							: undefined
-					const adapter = model ? createVeneerForm(form, model, { guarded: false }) : undefined
+					const adapter = model
+						? createVeneerForm(form, { document: model, guarded: false })
+						: undefined
 					try {
 						for (const turn of [changes[change]].filter((entry) => entry !== undefined)) {
 							const defaults = turn()
@@ -9445,6 +9450,108 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('returns focus after alert close as regain.md rules for every place and target', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('regain', regainMatrix),
+			(row) => row.section === 'Focus return',
+		)
+		const subjects = buildMatrixSubjects({
+			seat: ['inside', 'elsewhere', 'body', 'moved'],
+			target: ['found', 'empty', 'throws', 'selector', 'element', 'nothing'],
+		})
+		const cases: MatrixCase[] = []
+		for (const subject of subjects) {
+			const fade = subject.seat === 'moved'
+			const root = render(
+				`<div class="alert ${fade ? 'fade ' : ''}show" role="alert" style="${fade ? 'transition: opacity 0.03s linear;' : ''}"><button id="dismiss" type="button">Close</button></div><button id="outside" type="button">Outside</button><button id="moved" type="button">Moved</button><button id="target" type="button">Target</button><button id="next" type="button">Next</button>`,
+			)
+			document.body.append(root)
+			const host = requireValue(root.querySelector<HTMLElement>('.alert'))
+			const dismiss = requireValue(root.querySelector<HTMLButtonElement>('#dismiss'))
+			const outside = requireValue(root.querySelector<HTMLButtonElement>('#outside'))
+			const moved = requireValue(root.querySelector<HTMLButtonElement>('#moved'))
+			const target = requireValue(root.querySelector<HTMLButtonElement>('#target'))
+			const next = requireValue(root.querySelector<HTMLButtonElement>('#next'))
+			const errors = createRecorder<readonly [unknown]>()
+			const stopErrors = recordWindowErrors(window, (event) => errors.handler(event.error))
+			const fault = new Error('regain fallback fault')
+			const options = new Map<string, BootstrapAlertOptions>([
+				['found', { returnFocus: { fallback: [() => target] } }],
+				['empty', { returnFocus: { fallback: [() => null] } }],
+				[
+					'throws',
+					{
+						returnFocus: {
+							fallback: [
+								() => {
+									throw fault
+								},
+								next,
+							],
+						},
+					},
+				],
+				['selector', { returnFocus: { fallback: ['#target'] } }],
+				['element', { returnFocus: { fallback: [target] } }],
+				['nothing', { returnFocus: {} }],
+			])
+			const alert = createBootstrapAlert(host, requireValue(options.get(String(subject.target))))
+			const starters = new Map<string, () => void>([
+				['inside', () => dismiss.focus()],
+				['elsewhere', () => outside.focus()],
+				[
+					'body',
+					() => {
+						outside.focus()
+						outside.blur()
+					},
+				],
+				['moved', () => dismiss.focus()],
+			])
+			const kept = new Map<string, Element>([
+				['elsewhere', outside],
+				['body', document.body],
+				['moved', moved],
+			])
+			const moves = new Map<string, () => void>([
+				['inside', () => undefined],
+				['elsewhere', () => undefined],
+				['body', () => undefined],
+				['moved', () => moved.focus()],
+			])
+			try {
+				host.getBoundingClientRect()
+				requireValue(starters.get(String(subject.seat)))()
+				alert.close()
+				requireValue(moves.get(String(subject.seat)))()
+				await waitForCondition('alert hidden', () => alert.phase === 'hidden')
+				const readings = new Map<Element | null, string>([
+					[target, 'target'],
+					[next, 'next'],
+					[document.body, subject.seat === 'body' ? 'kept' : 'body'],
+				])
+				const retained = kept.get(String(subject.seat))
+				const active = document.activeElement
+				const lands = active === retained ? 'kept' : requireValue(readings.get(active))
+				cases.push({
+					subject,
+					observed: {
+						lands,
+						error: errors.count > 0 ? 'reported' : 'nothing',
+					},
+				})
+			} finally {
+				stopErrors()
+				alert.dispose()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'regain-1', 'lands', 'body'), cases).length,
+		).toBeGreaterThan(0)
+	})
+
 	it('shows form feedback as form.md rules after each act', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('form', formMatrix),
@@ -9473,7 +9580,8 @@ describe('decision matrix parity', () => {
 				],
 			})
 			const receipt = Object.freeze({ values: {}, signal: new AbortController().signal })
-			const form = createVeneerForm(host, model, {
+			const form = createVeneerForm(host, {
+				document: model,
 				binding: { feedback: new Map([['title', feedback]]), summary },
 				guarded: false,
 			})
@@ -9516,7 +9624,8 @@ describe('decision matrix parity', () => {
 				const model = createForm({
 					fields: [{ name: 'title', control: 'text', rule: { required: true } }],
 				})
-				const form = createVeneerForm(host, model, {
+				const form = createVeneerForm(host, {
+					document: model,
 					binding: { feedback: new Map([['title', feedback]]) },
 					guarded: false,
 					reserved: subject.reserve === true,
@@ -9563,7 +9672,7 @@ describe('decision matrix parity', () => {
 			const prepared = model.prepare()
 			const receipt = requireValue(prepared.success ? prepared.value : undefined)
 			model.abort(receipt)
-			const form = createVeneerForm(host, model, { guarded: false })
+			const form = createVeneerForm(host, { document: model, guarded: false })
 			const notes = createRecorder<readonly [Event]>()
 			const stop = new AbortController()
 			window.addEventListener('submit', (event) => event.preventDefault(), { signal: stop.signal })
@@ -9608,7 +9717,10 @@ describe('decision matrix parity', () => {
 			const input = requireValue(host.querySelector('input'))
 			const model = createAdapterFormDocument()
 			const receipt = Object.freeze({ values: {}, signal: new AbortController().signal })
-			const form = createVeneerForm(host, model, { guarded: subject.guard === true })
+			const form = createVeneerForm(host, {
+				document: model,
+				guarded: subject.guard === true,
+			})
 			try {
 				for (const step of requireValue(FORM_STATES[String(subject.from)]))
 					requireValue(FORM_STEPS[step])(form, input, receipt)
@@ -9622,6 +9734,106 @@ describe('decision matrix parity', () => {
 			}
 		})
 		expect(scanMatrixCases(matrix, cases, 'today')).toStrictEqual([])
+	})
+
+	it('resolves form document ownership and markup refusals as form.md rules', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('form', formMatrix),
+			(row) => row.section === 'Document source',
+		)
+		const cases = buildMatrixSubjects({
+			source: ['absent', 'document', 'resolver-document', 'resolver-absent'],
+			markup: ['valid', 'invalid'],
+			options: ['valid', 'invalid'],
+			path: ['factory', 'plugin'],
+		}).map((subject): MatrixCase => {
+			const root = render(
+				subject.markup === 'valid'
+					? '<form data-vn-form><input name="title" required></form>'
+					: '<form data-vn-form><input required></form>',
+			)
+			const host = requireValue(root.querySelector('form'))
+			const input = requireValue(host.querySelector('input'))
+			const borrowed = createAdapterFormDocument()
+			const bad = subject.options === 'invalid' ? JSON.parse('{"binding":{"summary":"bad"}}') : {}
+			const reports: unknown[] = []
+			const listening = new AbortController()
+			window.addEventListener(
+				'error',
+				(event) => {
+					event.preventDefault()
+					reports.push(event.error)
+				},
+				{ signal: listening.signal },
+			)
+			try {
+				const plugin =
+					subject.source === 'absent'
+						? createVeneerFormPlugin({ guarded: false, ...bad })
+						: subject.source === 'document'
+							? createVeneerFormPlugin({ guarded: false, ...bad, document: borrowed })
+							: subject.source === 'resolver-document'
+								? createVeneerFormPlugin({ guarded: false, ...bad, document: () => borrowed })
+								: createVeneerFormPlugin({ guarded: false, ...bad, document: () => undefined })
+				const scope =
+					subject.path === 'plugin' ? createVeneer(root, { plugins: [plugin] }) : undefined
+				const built =
+					subject.path === 'factory'
+						? attempt(() =>
+								subject.source === 'absent'
+									? createVeneerForm(host, { guarded: false, ...bad })
+									: subject.source === 'document'
+										? createVeneerForm(host, { guarded: false, ...bad, document: borrowed })
+										: subject.source === 'resolver-document'
+											? createVeneerForm(host, {
+													guarded: false,
+													...bad,
+													document: () => borrowed,
+												})
+											: createVeneerForm(host, {
+													guarded: false,
+													...bad,
+													document: () => undefined,
+												}),
+							)
+						: attempt(() => new VeneerRegistry(document).component(plugin, host))
+				for (const _ of subject.path === 'plugin' && built.success && built.value === undefined
+					? [0]
+					: []) {
+					input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+					input.dispatchEvent(new Event('input', { bubbles: true }))
+				}
+				const adapter = built.success ? built.value : undefined
+				const doc = adapter?.document
+				scope?.destroy()
+				adapter?.destroy()
+				const expectedCode = subject.options === 'invalid' ? 'FORM_OPTIONS' : 'FORM_MARKUP'
+				const owner =
+					doc === undefined
+						? 'unbound'
+						: doc === borrowed && borrowed.status === 'editing'
+							? 'caller'
+							: 'adapter'
+				const outcome =
+					adapter !== undefined
+						? 'bound'
+						: !built.success && isVeneerError(built.error) && built.error.code === expectedCode
+							? 'throw'
+							: reports.length === 1 &&
+								  isVeneerError(reports[0]) &&
+								  reports[0].code === expectedCode &&
+								  !host.hasAttribute('novalidate')
+								? 'report-once'
+								: 'other'
+				expect(doc === undefined || doc === borrowed || doc.status === 'abandoned').toBe(true)
+				return { subject, observed: { owner, outcome } }
+			} finally {
+				listening.abort()
+				borrowed.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
 	it('moves a table detail row through the transitions table.md rules', async () => {
@@ -10665,7 +10877,7 @@ describe('decision matrix parity', () => {
 						},
 					],
 				})
-				const adapter = createVeneerForm(form, model, { guarded: false })
+				const adapter = createVeneerForm(form, { document: model, guarded: false })
 				const wizard = createVeneerWizard(form)
 				try {
 					field.value = ''

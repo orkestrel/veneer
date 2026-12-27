@@ -222,7 +222,10 @@ Add an attribute of the following table to the host, or to the toggle of a Dropd
 - Put a `collapse-horizontal` panel in a `d-flex` row with no wrap, and give its content one width with `text-nowrap`. Refuse `flex-wrap`: the panel drops under the button as it grows.
 - In a factory call for a Collapse, pass `toggle: false`: without it, the call opens or closes the panel.
 - Expect the focus to return to the element that you hand to `show(opener)` of a Modal, of an Offcanvas, or of the `modal` of a Palette; with none, to the element that held the focus at the show. Where an item of a menu opens it, hand over the toggle of the menu and pass `returnFocus: true`: write no fallback for that.
-- Where the opener can leave the page, write `data-bs-return-focus='{"fallback":["#next-row"]}'`.
+- Where the opener can leave the page, write `data-bs-return-focus='{"fallback":["#next-row"]}'`, or pass `returnFocus: { fallback: [row, '#create', find] }`: after the opener, the engine tries each entry in order, an element, a selector, or a function that returns one.
+- For a target that the page draws after the engine starts, pass a function: the engine resolves a selector as it starts, and calls a function at the return.
+- To return the focus with no scroll, add `preventScroll: true` beside `fallback`, in the option or in the record of the attribute.
+- On an Alert that can hold the focus as it closes, pass `returnFocus: { fallback }` to `createBootstrapAlert` as the page draws the alert: after `closed.bs.alert`, where the alert held the focus, the engine focuses the first entry that takes it. An Alert has no opener, reads no attribute for it, and takes no `true`.
 - Give a Popover that holds controls a named template with a `popover-header`, `data-bs-role="dialog"`, and `data-bs-return-focus="true"`. In the `template`, write one whole `popover` with its `popover-arrow`, `popover-header`, and `popover-body`. Close it by a `button` of the template with `data-bs-dismiss="popover"`: the sanitizer removes a `button` from a string.
 - Refuse untrusted text in a named template: the engine does not sanitize it. Refuse `sanitize: false` and a `sanitizeFn` of your own on text that a reader wrote.
 - For a Popover or a Tooltip with controls inside a Modal or an Offcanvas, pass `container`, an element inside the panel: the focus reaches no control outside it.
@@ -237,7 +240,8 @@ Pass a factory the options of the following table, flat and under Bootstrap's ow
 
 | Family               | Options beside `on`                                                                             |
 | -------------------- | ----------------------------------------------------------------------------------------------- |
-| Alert, Button, Tab   | None                                                                                            |
+| Alert                | `returnFocus`                                                                                   |
+| Button, Tab          | None                                                                                            |
 | Carousel             | `interval`, `keyboard`, `pause`, `ride`, `touch`, `wrap`                                        |
 | Collapse             | `parent`, `toggle`, `searchable`                                                                |
 | Dropdown             | `autoClose`, `boundary`, `display`, `offset`, `popperConfig`, `reference`, `returnFocus`        |
@@ -255,7 +259,7 @@ Call the members of the following table: Bootstrap's own methods, and the reads 
 | Family           | Members beside `element`, `isDisposed()`, and `dispose()`                                                |
 | ---------------- | -------------------------------------------------------------------------------------------------------- |
 | Alert            | `isShown()`, `phase`, `close()`                                                                          |
-| Button           | `isActive()`, `toggle()`                                                                                 |
+| Button           | `isActive()`, `toggle(force)`                                                                            |
 | Carousel         | `index`, `isCycling()`, `isSliding()`, `next()`, `prev()`, `to(index)`, `cycle()`, `pause()`, `resume()` |
 | Collapse         | `isShown()`, `phase`, `show()`, `hide()`, `toggle()`                                                     |
 | Dropdown         | `isShown()`, `menu`, `placement`, `show(reference)`, `hide()`, `toggle()`, `update()`                    |
@@ -266,5 +270,6 @@ Call the members of the following table: Bootstrap's own methods, and the reads 
 | Tab              | `isActive()`, `pane`, `show()`                                                                           |
 | Toast            | `isShown()`, `phase`, `show()`, `hide()`                                                                 |
 
+- On a Button, call `toggle(true)` or `toggle(false)` to set the pressed state: a call that changes no state fires no `toggle.vn.button`. Call `toggle()` to turn it over.
 - Read `phase` as `hidden`, `showing`, `shown`, or `hiding`. Read `isShown()` as `true` from the start of a show to the start of a hide; on a Toast, to the end of the hide.
 - On a Popover or a Tooltip, also call `enable()`, `disable()`, and `toggleEnabled()`. To change its words, call `setContent` with a record of slots: `'.tooltip-inner'`, or `'.popover-header'` and `'.popover-body'`. On a shown panel, the call fills the slots in place.

@@ -41,7 +41,8 @@ const modal = useEngine(dialog, (element) =>
 	}),
 )
 const form = useEngine(fields, (element) =>
-	createVeneerForm(element, model, {
+	createVeneerForm(element, {
+		document: model,
 		binding: {
 			feedback: collectFeedback(element),
 			defer: true,

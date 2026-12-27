@@ -804,7 +804,8 @@ export class Board {
 		const feedback = titleFeedback === null ? undefined : new Map([['title', titleFeedback]])
 		this.#document = document
 		try {
-			this.#adapter = createVeneerForm(this.#form, document, {
+			this.#adapter = createVeneerForm(this.#form, {
+				document,
 				binding: {
 					defer: true,
 					...(feedback === undefined ? {} : { feedback }),

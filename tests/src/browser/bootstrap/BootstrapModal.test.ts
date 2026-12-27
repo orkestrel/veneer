@@ -14,6 +14,7 @@ import { page, userEvent } from 'vitest/browser'
 import { readDepartures } from '../../../setup.js'
 import {
 	readTargetEvents,
+	recordWindowErrors,
 	DepartureLedger,
 	buildModal,
 	isModalSettled,
@@ -194,6 +195,97 @@ describe('modal', () => {
 				outside.focus()
 				await waitForCondition('hidden again', () => component.phase === 'hidden')
 				expect(document.activeElement).toBe(outside)
+			} finally {
+				component.dispose()
+				root.remove()
+				hold.release()
+			}
+		})
+		it('returns focus through a fallback function that finds a replaced control and skips a throwing one', async () => {
+			const hold = new VeneerHold()
+			hold.attributes.acquire(document.body, 'class')
+			hold.attributes.acquire(document.body, 'style')
+			const root = render(
+				'<button id="opener">Open</button><div id="scroller" style="height: 150px; overflow: auto;"><div id="pane" style="height: 2000px; position: relative;"></div></div><div class="modal" tabindex="-1"><div class="modal-dialog"><button id="inside">Inside</button></div></div>',
+			)
+			document.body.append(root)
+			const scroller = requireValue(root.querySelector<HTMLElement>('#scroller'))
+			const pane = requireValue(root.querySelector<HTMLElement>('#pane'))
+			const host = requireValue(root.querySelector<HTMLElement>('.modal'))
+			const opener = requireValue(root.querySelector<HTMLButtonElement>('#opener'))
+			const inside = requireValue(root.querySelector<HTMLButtonElement>('#inside'))
+			const fault = new Error('modal fallback fault')
+			const errors = createRecorder<readonly [unknown]>()
+			const stopErrors = recordWindowErrors(window, (event) => errors.handler(event.error))
+			const component = createBootstrapModal(host, {
+				returnFocus: {
+					fallback: [
+						() => {
+							throw fault
+						},
+						() => root.querySelector('#replacement'),
+					],
+					preventScroll: true,
+				},
+			})
+			try {
+				scroller.scrollTop = 0
+				opener.focus()
+				component.show(opener)
+				await waitForCondition('shown', () => component.phase === 'shown')
+				inside.focus()
+				opener.remove()
+				const replacement = build('button', {
+					attributes: { id: 'replacement', style: 'position: absolute; top: 1500px;' },
+					text: 'Replacement',
+				})
+				pane.append(replacement)
+				component.hide()
+				await waitForCondition('hidden', () => component.phase === 'hidden')
+				expect(document.activeElement).toBe(replacement)
+				expect(scroller.scrollTop).toBe(0)
+				expect(errors.count).toBe(1)
+				expect(errors.calls[0]?.[0]).toBe(fault)
+			} finally {
+				stopErrors()
+				component.dispose()
+				root.remove()
+				hold.release()
+			}
+		})
+		it('keeps focus return consistent when a modal fallback removes and disposes its modal', async () => {
+			const hold = new VeneerHold()
+			hold.attributes.acquire(document.body, 'class')
+			hold.attributes.acquire(document.body, 'style')
+			const root = render(
+				'<button id="opener">Open</button><button id="replacement">Replacement</button><div class="modal" tabindex="-1"><div class="modal-dialog"><button id="inside">Inside</button></div></div>',
+			)
+			document.body.append(root)
+			const host = requireValue(root.querySelector<HTMLElement>('.modal'))
+			const opener = requireValue(root.querySelector<HTMLButtonElement>('#opener'))
+			const replacement = requireValue(root.querySelector<HTMLButtonElement>('#replacement'))
+			const inside = requireValue(root.querySelector<HTMLButtonElement>('#inside'))
+			const component = createBootstrapModal(host, {
+				returnFocus: {
+					fallback: [
+						() => {
+							component.dispose()
+							host.remove()
+							return replacement
+						},
+					],
+				},
+			})
+			try {
+				opener.focus()
+				component.show(opener)
+				await waitForCondition('shown', () => component.phase === 'shown')
+				inside.focus()
+				opener.remove()
+				component.hide()
+				await waitForCondition('hidden and disposed', () => component.isDisposed())
+				expect(host.isConnected).toBe(false)
+				expect(document.activeElement).toBe(replacement)
 			} finally {
 				component.dispose()
 				root.remove()
@@ -903,7 +995,7 @@ describe('modal', () => {
 				const control = [
 					{
 						...checkpoint,
-						readings: checkpoint.results.map((candidate) =>
+						results: checkpoint.results.map((candidate) =>
 							candidate === reading ? { ...candidate, value: 'incorrect' } : candidate,
 						),
 					},

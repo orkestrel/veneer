@@ -586,7 +586,8 @@ export class Access {
 			kind === 'create' ? '[data-sign-in-create-summary]' : '[data-sign-in-summary]',
 		)
 		try {
-			return createVeneerForm(element, document, {
+			return createVeneerForm(element, {
+				document,
 				guarded: false,
 				reserved: true,
 				binding: {

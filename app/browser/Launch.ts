@@ -200,7 +200,8 @@ export class Launch implements PageInterface {
 		}
 		const summary = this.#stage.querySelector<HTMLElement>('[data-launch-summary]')
 		try {
-			this.#adapter = createVeneerForm(this.#form, contact, {
+			this.#adapter = createVeneerForm(this.#form, {
+				document: contact,
 				binding: {
 					defer: true,
 					feedback,

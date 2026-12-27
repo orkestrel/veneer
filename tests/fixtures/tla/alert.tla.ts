@@ -1,5 +1,5 @@
-// Traces: src/browser/bootstrap/BootstrapAlert.ts:59-92
-// Contract boundary: src/browser/bootstrap/BootstrapAlert.ts:82
+// Traces: src/browser/bootstrap/BootstrapAlert.ts:105-155
+// Contract boundary: src/browser/bootstrap/BootstrapAlert.ts:138
 interface AlertState {
 	shown: boolean
 	pending: Record<1 | 2, boolean>
@@ -9,6 +9,8 @@ interface AlertState {
 	removals: number
 	destroyed: boolean
 	lateAt: boolean
+	focus: 'inside' | 'outside' | 'fallback'
+	moved: boolean
 }
 
 const state: AlertState = {
@@ -20,6 +22,8 @@ const state: AlertState = {
 	removals: 0,
 	destroyed: false,
 	lateAt: false,
+	focus: 'inside',
+	moved: false,
 }
 
 export function close(attempt: 1 | 2): void {
@@ -29,6 +33,12 @@ export function close(attempt: 1 | 2): void {
 	state.pending[attempt] = true
 }
 
+export function moveFocus(): void {
+	if (!state.connected || state.focus !== 'inside') return
+	state.focus = 'outside'
+	state.moved = true
+}
+
 export function complete(attempt: 1 | 2): void {
 	if (!state.pending[attempt]) return
 	state.pending[attempt] = false
@@ -36,6 +46,7 @@ export function complete(attempt: 1 | 2): void {
 	state.lateAt = state.destroyed
 	state.connected = false
 	state.removals += 1
+	if (state.focus === 'inside') state.focus = 'fallback'
 	destroy()
 }
 
@@ -56,4 +67,8 @@ export function staysAfterDestroy(): boolean {
 
 export function removesAfterFade(): boolean {
 	return state.connected || (!state.shown && state.removals === 1)
+}
+
+export function keepsMovedFocus(): boolean {
+	return !state.moved || state.focus === 'outside'
 }

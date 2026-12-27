@@ -246,7 +246,8 @@ export class Documents {
 			},
 		})
 		this.#document = document
-		this.#adapter = createVeneerForm(this.#form, document, {
+		this.#adapter = createVeneerForm(this.#form, {
+			document,
 			binding: {
 				on: {
 					submit: (receipt) => this.#save(receipt),
@@ -358,7 +359,8 @@ export class Documents {
 		})
 		this.#dialogForm = form
 		try {
-			this.#dialogAdapter = createVeneerForm(formElement, form, {
+			this.#dialogAdapter = createVeneerForm(formElement, {
+				document: form,
 				binding: {
 					defer: true,
 					feedback: new Map([['name', feedback]]),

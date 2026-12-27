@@ -114,7 +114,8 @@
 | Join a unit or a button to a field                      | `input-group`, `input-group-text`                          | bootstrap | Components § Forms                              |
 | Put the label inside the field                          | `form-floating`                                            | bootstrap | Components § Forms                              |
 | Lay out a form                                          | `col-form-label`, `form-label`, `form-text`                | bootstrap | Bootstrap deep § Layout & labels                |
-| Check the fields by the browser's rules                 | `required`, `pattern`, `was-validated`, `invalid-feedback` | bootstrap | Bootstrap deep § Bootstrap validation mechanics |
+| Check the fields of a form that your script saves       | `data-vn-form`, `required`, `minlength`, `pattern`, `type` | engine    | `engines-forms.md` § VeneerForm                 |
+| Check the fields of a form that the browser sends       | `required`, `pattern`, `was-validated`, `invalid-feedback` | bootstrap | Bootstrap deep § Bootstrap validation mechanics |
 | Check a field against another field                     | `createVeneerForm`                                         | engine    | `engines-forms.md` § VeneerForm                 |
 | Take a password at a sign-in                            | `autocomplete="current-password"`                          | bootstrap | Inputs § A secret                               |
 | Set a password, or show it                              | `createVeneerPassword`                                     | engine    | `engines-forms.md` § VeneerPassword             |

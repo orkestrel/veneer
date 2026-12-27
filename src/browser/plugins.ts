@@ -49,7 +49,6 @@ import type {
 	BootstrapTipPluginOptions,
 	PluginRouteInput,
 	VeneerDragOptions,
-	VeneerFormDocumentHandler,
 	VeneerFormOptions,
 	VeneerFullscreenOptions,
 	VeneerModeOptions,
@@ -133,6 +132,7 @@ import {
 	readToasterMarkup,
 	readAutocompleteMarkup,
 	readMenuMarkup,
+	readFormFeedback,
 	readRoveMarkup,
 	readPaletteMarkup,
 	readTaggerMarkup,
@@ -158,6 +158,7 @@ import { VeneerWizard } from './VeneerWizard.js'
 import { VeneerPlayer } from './VeneerPlayer.js'
 import { VeneerPopout } from './VeneerPopout.js'
 import {
+	isFormBindingOptions,
 	isHTMLButtonElement,
 	isHTMLElement,
 	isHTMLFormElement,
@@ -169,7 +170,7 @@ import {
 	isRealmPointerEvent,
 } from './validators.js'
 import { VeneerWake } from './VeneerWake.js'
-import { isInstance } from '@orkestrel/contract'
+import { attempt, isInstance } from '@orkestrel/contract'
 import { isFormError } from '@orkestrel/form'
 import { isGridError } from '@orkestrel/table'
 import { isFormBindingError } from '@orkestrel/form/browser'
@@ -960,37 +961,69 @@ export function createVeneerModePlugin(
 /**
  * Creates the form presentation plugin without registering components or listeners.
  * @remarks
- * Takes the caller-owned document for each admitted native form from an explicit resolver.
- * @param resolve - Supplies the caller-owned document for each admitted native form.
- * @param options - Native binding, departure guard, and DOM hooks.
+ * Boots and routes every `form[data-vn-form]`. When `options.document` is absent or returns
+ * `undefined` for a host, the adapter reads the document from the form's markup and owns it.
+ * On the boot path, the host's `data-vn-reserved`, `data-vn-summary`, and `data-vn-feedback` win
+ * over `options.reserved` and `options.binding`. A host whose markup or options refuse construction
+ * with `FORM_MARKUP` or `FORM_OPTIONS` is reported once and left to its native checks.
+ * @param options - Document or resolver, markup-read messages and rules, native binding, departure guard, feedback reservation, and DOM hooks.
  * @returns The frozen form presentation plugin.
  * @example
- * createVeneerFormPlugin((element) => forms.get(element))
+ * createVeneerFormPlugin()
  */
 export function createVeneerFormPlugin(
-	resolve: VeneerFormDocumentHandler,
 	options: VeneerFormOptions = {},
 ): PluginInterface<VeneerFormInterface> {
 	const selector = `form[${ATTRIBUTE_NAMES.veneer.form.host}]`
+	const refused = new WeakSet<HTMLElement>()
 	return buildPlugin<VeneerFormInterface>({
 		name: 'form',
 		is: (value): value is VeneerForm => isInstance(value, VeneerForm),
 		create: (element, context, registry) => {
 			if (!isHTMLFormElement(element))
 				throw new VeneerError('The form host must be a native form', { code: 'FORM_HOST' })
-			return new VeneerForm(
-				element,
-				resolve(element),
-				context,
-				registry.context(createVeneerComboboxPlugin()),
-				options,
+			const { binding } = options
+			const summary = element.querySelector<HTMLElement>(`[${ATTRIBUTE_NAMES.veneer.form.summary}]`)
+			const built = attempt(
+				() =>
+					new VeneerForm(element, context, registry.context(createVeneerComboboxPlugin()), {
+						...options,
+						...(isFormBindingOptions(binding)
+							? {
+									binding: {
+										...binding,
+										feedback: new Map([...(binding.feedback ?? []), ...readFormFeedback(element)]),
+										...(summary === null ? {} : { summary }),
+									},
+								}
+							: {}),
+						...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.form.reserved)
+							? { reserved: true }
+							: {}),
+					}),
 			)
+			if (!built.success) {
+				if (
+					isVeneerError(built.error) &&
+					(built.error.code === 'FORM_MARKUP' || built.error.code === 'FORM_OPTIONS')
+				)
+					refused.add(element)
+				throw built.error
+			}
+			return built.value
 		},
 		defer: (error) => isFormError(error) || isFormBindingError(error),
 		routes: ['focusin', 'pointerdown', 'beforeinput', 'input', 'change', 'reset', 'submit'].map(
-			(event) => ({ event, selector }),
+			(event) => ({
+				event,
+				selector,
+				hosts: (trigger) => (isHTMLElement(trigger) && !refused.has(trigger) ? [trigger] : []),
+			}),
 		),
-		boot: { selector },
+		boot: {
+			selector,
+			hosts: (trigger) => (isHTMLElement(trigger) && !refused.has(trigger) ? [trigger] : []),
+		},
 	})
 }
 
@@ -1142,10 +1175,7 @@ export function createVeneerCalendarPlugin(
 export function createVeneerWizardPlugin(
 	options: VeneerWizardOptions = {},
 ): PluginInterface<VeneerWizardInterface> {
-	// The wizard looks a live form up and never creates one, so this resolver never runs.
-	const forms = createVeneerFormPlugin(() => {
-		throw new VeneerError('The wizard creates no form', { code: 'FORM_DOCUMENT' })
-	})
+	const forms = createVeneerFormPlugin()
 	return buildPlugin<VeneerWizardInterface>({
 		name: 'wizard',
 		is: (value): value is VeneerWizard => isInstance(value, VeneerWizard),

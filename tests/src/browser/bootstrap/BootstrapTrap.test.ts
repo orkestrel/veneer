@@ -125,11 +125,11 @@ describe('focus trap', () => {
 			const comparison = compareTranscripts(
 				expected.map((checkpoint) => ({
 					...checkpoint,
-					readings: checkpoint.results.filter((reading) => reading.property === 'focus'),
+					results: checkpoint.results.filter((reading) => reading.property === 'focus'),
 				})),
 				actual.map((checkpoint) => ({
 					...checkpoint,
-					readings: checkpoint.results.filter((reading) => reading.property === 'focus'),
+					results: checkpoint.results.filter((reading) => reading.property === 'focus'),
 				})),
 				[],
 			)

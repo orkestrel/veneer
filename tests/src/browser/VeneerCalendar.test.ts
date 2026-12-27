@@ -812,7 +812,7 @@ describe('VeneerCalendar', () => {
 				view: () => events.handler('view'),
 			},
 		})
-		const adapter = createVeneerForm(form, model, { guarded: false })
+		const adapter = createVeneerForm(form, { document: model, guarded: false })
 		try {
 			// Live VeneerForm prevents the native reset and writes its defaults: calendar resets.
 			calendar.select('2027-04-05')

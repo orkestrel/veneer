@@ -556,7 +556,7 @@ describe('Combobox', () => {
 		const fixture = renderComboboxFixture({ form: true })
 		const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
 		const model = createPortFormDocument()
-		const adapter = createVeneerForm(form, model, { guarded: false })
+		const adapter = createVeneerForm(form, { document: model, guarded: false })
 		const order: string[] = []
 		for (const name of ['input', 'change'])
 			fixture.control.addEventListener(name, () => order.push(name))
@@ -865,7 +865,8 @@ describe('Combobox', () => {
 		})
 		const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
 		const model = createPortFormDocument({ default: 'riga' })
-		const adapter = createVeneerForm(boundForm, model, {
+		const adapter = createVeneerForm(boundForm, {
+			document: model,
 			binding: { on: { submit: receipts.handler } },
 			guarded: false,
 		})
@@ -910,7 +911,7 @@ describe('Combobox', () => {
 			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
 			const model = createPortFormDocument({ default: 'gdansk' })
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
-			const adapter = createVeneerForm(form, model, { guarded: false })
+			const adapter = createVeneerForm(form, { document: model, guarded: false })
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			try {
 				expect([fixture.control.value, fixture.input.value]).toEqual(['gdansk', 'Gdańsk'])
@@ -939,7 +940,8 @@ describe('Combobox', () => {
 			const model = createPortFormDocument({ default: 'gdansk' })
 			const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
-			const adapter = createVeneerForm(form, model, {
+			const adapter = createVeneerForm(form, {
+				document: model,
 				binding: { on: { submit: receipts.handler } },
 				guarded: false,
 			})
@@ -987,7 +989,7 @@ describe('Combobox', () => {
 				signal: listening.signal,
 			})
 			const early = row === 'form-first' ? undefined : createVeneerCombobox(fixture.host)
-			const adapter = createVeneerForm(form, model, { guarded: false })
+			const adapter = createVeneerForm(form, { document: model, guarded: false })
 			const combobox =
 				row === 'rebuilt'
 					? createVeneerCombobox(fixture.host, { message: 'Choose a port.' })
@@ -1023,7 +1025,7 @@ describe('Combobox', () => {
 			const touches = createRecorder<readonly [string]>()
 			model.emitter.on('touch', touches.handler)
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
-			const adapter = createVeneerForm(form, model, { guarded: false })
+			const adapter = createVeneerForm(form, { document: model, guarded: false })
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			try {
 				await userEvent.click(fixture.label)
@@ -1048,7 +1050,11 @@ describe('Combobox', () => {
 			fixture.root.after(summary)
 			const model = createPortFormDocument({ required: true })
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
-			const adapter = createVeneerForm(form, model, { binding: { summary }, guarded: false })
+			const adapter = createVeneerForm(form, {
+				document: model,
+				binding: { summary },
+				guarded: false,
+			})
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			try {
 				fixture.next.focus()
@@ -1086,7 +1092,7 @@ describe('Combobox', () => {
 			const model = createPortFormDocument({ default: 'gdansk' })
 			const clears = model.emitter.count('clear')
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
-			const adapter = createVeneerForm(form, model, { guarded: false })
+			const adapter = createVeneerForm(form, { document: model, guarded: false })
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			const binding = adapter.binding
 			try {
@@ -1112,7 +1118,7 @@ describe('Combobox', () => {
 		const authored = names.map((name) => fixture.input.getAttribute(name))
 		const model = createPortFormDocument({ required: true })
 		const combobox = createVeneerCombobox(fixture.host)
-		const adapter = createVeneerForm(form, model, { guarded: false })
+		const adapter = createVeneerForm(form, { document: model, guarded: false })
 		try {
 			fixture.next.focus()
 			form.requestSubmit()
@@ -1147,7 +1153,7 @@ describe('Combobox', () => {
 		const authored = names.map((name) => fixture.input.getAttribute(name))
 		const model = createPortFormDocument({ required: true })
 		const combobox = createVeneerCombobox(fixture.host)
-		const adapter = createVeneerForm(form, model, { guarded: false })
+		const adapter = createVeneerForm(form, { document: model, guarded: false })
 		try {
 			fixture.next.focus()
 			form.requestSubmit()
@@ -1170,7 +1176,7 @@ describe('Combobox', () => {
 			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
 			const model = createPortFormDocument({ default: 'gdansk' })
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
-			const adapter = createVeneerForm(form, model, { guarded: false })
+			const adapter = createVeneerForm(form, { document: model, guarded: false })
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			try {
 				fixture.input.focus()
@@ -1714,7 +1720,7 @@ describe('Combobox', () => {
 			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
 			const model = createPortFormDocument({ default: 'gdansk' })
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
-			const adapter = createVeneerForm(form, model, { guarded: false })
+			const adapter = createVeneerForm(form, { document: model, guarded: false })
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			const { input } = fixture
 			try {

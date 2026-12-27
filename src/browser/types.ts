@@ -1,5 +1,5 @@
 import type { Guard } from '@orkestrel/contract'
-import type { FormInterface } from '@orkestrel/form'
+import type { FieldRule, FieldRuleName, FormInterface, FormSubmission } from '@orkestrel/form'
 import type { FormBindingInterface, FormBindingOptions } from '@orkestrel/form/browser'
 import type { GridInterface, GridOrder } from '@orkestrel/table'
 import type { TableBindingInterface, TableBindingOptions } from '@orkestrel/table/browser'
@@ -894,8 +894,11 @@ export interface BootstrapAlertInterface extends BootstrapComponentInterface {
 export interface BootstrapButtonInterface extends BootstrapComponentInterface {
 	/** If `true`, the button has class `active`; if `false`, it lacks the class. */
 	isActive(): boolean
-	/** Toggles class `active`, writes `aria-pressed` to match, and dispatches `toggle.vn.button`. */
-	toggle(): void
+	/**
+	 * Toggles class `active`, writes `aria-pressed` to match, and dispatches `toggle.vn.button`.
+	 * @param force - Sets class `active` to this value; when the button already holds it, writes `aria-pressed` only where that attribute differs and dispatches no event.
+	 */
+	toggle(force?: boolean): void
 }
 
 /**
@@ -1283,6 +1286,8 @@ export interface BootstrapTipSanitizeOptions {
  * ```
  */
 export interface BootstrapAlertOptions {
+	/** Returns focus to an ordered fallback after `closed.bs.alert` when the alert held focus before removal; leaves focus alone when focus stood outside or on `body`. Default: off. */
+	readonly returnFocus?: FocusReturnOptions
 	/** Lists the hooks the factory binds to the alert's wire events. */
 	readonly on?: ComponentHooks<BootstrapAlertEventMap>
 }
@@ -1441,13 +1446,25 @@ export interface BootstrapDropdownOptions {
 }
 
 /**
- * Configures ordered focus destinations when an overlay's opener is unavailable.
+ * Finds a fallback focus target when an overlay or alert returns focus.
+ *
+ * @example
+ * ```ts
+ * const findTarget: FocusReturnHandler = () => document.querySelector('#next-row')
+ * ```
+ */
+export type FocusReturnHandler = () => Element | null | undefined
+
+/**
+ * Configures ordered focus destinations when an overlay's opener is unavailable or an alert closes.
  * @example
  * const options: FocusReturnOptions = { fallback: [document.body] }
  */
 export interface FocusReturnOptions {
-	/** Lists fallback targets in priority order after the opener. A selector, the form markup gives, names its first match in the host's document. */
-	readonly fallback?: ReadonlyArray<string | HTMLElement>
+	/** Lists fallback targets in priority order after the opener. A selector, the form markup gives, names its first match in the host's document, and a function runs at the return. */
+	readonly fallback?: ReadonlyArray<string | HTMLElement | FocusReturnHandler>
+	/** If `true`, passes `{ preventScroll: true }` to `focus()`; if `false`, lets the browser scroll the target into view. Default: `false`. */
+	readonly preventScroll?: boolean
 }
 
 /**
@@ -3065,17 +3082,22 @@ export interface VeneerModeOptions {
 	readonly on?: ComponentHooks<VeneerModeEventMap>
 }
 
-/** Presents a borrowed form document through its native binding, Bootstrap feedback, and changed-control marks. */
+/** Presents a form document through its native binding, Bootstrap feedback, and changed-control marks. */
 export interface VeneerFormInterface extends VeneerComponentInterface {
 	readonly element: HTMLFormElement
 	readonly document: FormInterface
 	readonly binding: FormBindingInterface
-	/** Releases presentation and binding resources while retaining the borrowed document. */
+	/** Releases presentation and binding resources, destroying a document read from markup after the binding and retaining a borrowed one. */
 	destroy(): void
 }
 
-/** Maps form dirtiness transitions and binding renders to their notifications. */
+/** Maps form submissions, dirtiness transitions, binding renders, and errors to their notifications. */
 export interface VeneerFormEventMap {
+	/** Not cancelable. Carries the prepared receipt and the submitting control after validation passes, including one that a `binding.on.submit` hook already settled, and accepts nothing. */
+	readonly submit: CustomEvent<{
+		readonly submission: FormSubmission
+		readonly submitter: HTMLElement | undefined
+	}>
 	/** Not cancelable. Announces that the form document differs from its baseline. */
 	readonly dirty: CustomEvent<null>
 	/** Not cancelable. Announces that the form document matches its baseline. */
@@ -3086,8 +3108,14 @@ export interface VeneerFormEventMap {
 	readonly error: CustomEvent<{ readonly error: unknown }>
 }
 
-/** Configures native form binding, departure protection, and dirtiness notifications. */
+/** Configures a form document, markup-read rules and messages, native form binding, departure protection, feedback reservation, and DOM hooks. */
 export interface VeneerFormOptions {
+	/** Supplies a borrowed form document, or a resolver returning one per form. Default: a document read from the markup, owned and destroyed by the adapter; the read document holds the answers (so a returning control takes the document's answer) and the adapter owns the `disabled` state of a field whose control is absent. */
+	readonly document?: FormInterface | VeneerFormDocumentHandler
+	/** Replaces rule failure words for a document the adapter reads from markup, keyed by rule name. */
+	readonly messages?: Readonly<Partial<Record<FieldRuleName, string>>>
+	/** Lays additional rules over fields read from markup, keyed by field name and merged per leaf. */
+	readonly rules?: Readonly<Record<string, FieldRule>>
 	/** Supplies native form binding options. When `binding.summary` is given, `VeneerForm` holds it `hidden` until a submission is refused, hides it again when its list empties, and restores its authored `hidden` state on `destroy()`. */
 	readonly binding?: FormBindingOptions
 	/** Enables unsaved departure protection. Default: true. */
@@ -3126,11 +3154,11 @@ export interface VeneerTableOptions {
 	readonly on?: ComponentHooks<VeneerTableEventMap>
 }
 
-/** Resolves the explicit document borrowed by an admitted native form.
+/** Resolves an optional borrowed document for an admitted native form, or returns undefined to read one from the markup.
  * @param element - The admitted native form.
- * @returns The caller-owned form document.
+ * @returns The caller-owned form document, or undefined to read from the markup.
  */
-export type VeneerFormDocumentHandler = (element: HTMLFormElement) => FormInterface
+export type VeneerFormDocumentHandler = (element: HTMLFormElement) => FormInterface | undefined
 
 /** Resolves the explicit document borrowed by an admitted native table.
  * @param element - The admitted native table.

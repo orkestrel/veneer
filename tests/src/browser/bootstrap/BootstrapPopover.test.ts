@@ -238,7 +238,7 @@ describe('Popover oracle', () => {
 						requireValue(before),
 						requireValue(after).map((checkpoint) => ({
 							...checkpoint,
-							readings: [
+							results: [
 								...checkpoint.results,
 								{ path: '$', property: 'undeclared', value: 'mutation' },
 							],

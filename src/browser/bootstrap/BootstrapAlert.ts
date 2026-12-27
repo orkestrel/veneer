@@ -3,12 +3,19 @@ import type {
 	BootstrapAlertOptions,
 	ComponentContext,
 	ComponentKey,
+	FocusReturnOptions,
 	VisibilityPhase,
 } from '../types.js'
-import { isInstance } from '@orkestrel/contract'
+import { isBoolean, isInstance } from '@orkestrel/contract'
 import { CLASS_NAMES } from '@src/core'
 import { BOOTSTRAP_ALERT_EVENTS } from '../constants.js'
-import { awaitTransition, bindEventMap, emitBootstrapEvent } from '../helpers.js'
+import {
+	awaitTransition,
+	bindEventMap,
+	emitBootstrapEvent,
+	resolveFocusReturn,
+	returnFocus,
+} from '../helpers.js'
 import { VeneerRegistry } from '../VeneerRegistry.js'
 
 /** Owns an alert's cancellable close and detached completion within an engine scope. */
@@ -21,13 +28,14 @@ export class BootstrapAlert implements BootstrapAlertInterface {
 	#context: ComponentContext<BootstrapAlertInterface>
 	#lifetime = new AbortController()
 	readonly #waits = new Set<AbortController>()
+	#returnFocus: FocusReturnOptions | undefined
 	#unbind: (() => void) | undefined
 
 	/**
 	 * Binds the alert's hooks to its owning lifetime.
 	 * @param element - Alert host.
 	 * @param context - Registry context created by the engine.
-	 * @param options - Initial lifecycle hooks.
+	 * @param options - Initial lifecycle hooks and optional focus return.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -37,6 +45,11 @@ export class BootstrapAlert implements BootstrapAlertInterface {
 		this.#element = element
 		this.#context = context
 		context.own(this)
+		const focus =
+			options.returnFocus === undefined
+				? undefined
+				: resolveFocusReturn(options.returnFocus, element.ownerDocument)
+		this.#returnFocus = isBoolean(focus) ? undefined : focus
 		this.#unbind = bindEventMap(element, BOOTSTRAP_ALERT_EVENTS, options.on)
 	}
 
@@ -124,8 +137,14 @@ export class BootstrapAlert implements BootstrapAlertInterface {
 	}
 
 	#remove(): void {
+		const focused = this.#element.contains(this.#element.ownerDocument.activeElement)
 		this.#element.remove()
 		emitBootstrapEvent(this.#element, BOOTSTRAP_ALERT_EVENTS.closed)
-		this.dispose()
+		try {
+			if (focused && !this.isDisposed() && this.#returnFocus)
+				returnFocus(this.#element, undefined, this.#returnFocus)
+		} finally {
+			this.dispose()
+		}
 	}
 }

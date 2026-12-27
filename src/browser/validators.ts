@@ -5,6 +5,8 @@
  * interface. `isInputRecord` is a plain-record guard for Bootstrap input, not a DOM brand check.
  * @module
  */
+import type { FieldRule, FieldRuleName, FormInterface } from '@orkestrel/form'
+import type { FormBindingOptions } from '@orkestrel/form/browser'
 import type {
 	CloseRequestWatcher,
 	ComponentHooks,
@@ -14,7 +16,19 @@ import type {
 	VeneerPopoutOpener,
 } from './types.js'
 import type { Guard } from '@orkestrel/contract'
-import { isString, isFunction, isObject, isRecord, literalOf } from '@orkestrel/contract'
+import { isFieldRule, RULE_MESSAGES } from '@orkestrel/form'
+import { isFormControl } from '@orkestrel/form/browser'
+import {
+	isBoolean,
+	isString,
+	isFunction,
+	isObject,
+	isRecord,
+	literalOf,
+	mapOf,
+	optionalOf,
+	recordOf,
+} from '@orkestrel/contract'
 
 /**
  * Checks whether a value can carry the initial hooks of an engine, without a read of any hook.
@@ -598,4 +612,90 @@ export function isCalendarDay(value: unknown): value is string {
 	if (!isString(value) || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) return false
 	const date = new Date(`${value}T00:00:00Z`)
 	return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value)
+}
+
+/**
+ * Checks whether a value implements the form document contract required by `VeneerForm`.
+ * @param value - Untrusted `document` option or resolver result.
+ * @returns True if the value exposes the document methods, schema, and emitter; false otherwise.
+ * @example
+ * isFormDocument(null) // false
+ */
+export function isFormDocument(value: unknown): value is FormInterface {
+	try {
+		return (
+			isObject(value) &&
+			isFunction(Reflect.get(value, 'field')) &&
+			isFunction(Reflect.get(value, 'fill')) &&
+			isFunction(Reflect.get(value, 'prepare')) &&
+			isFunction(Reflect.get(value, 'destroy')) &&
+			isObject(Reflect.get(value, 'schema')) &&
+			isObject(Reflect.get(value, 'emitter'))
+		)
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value maps known form rule names to replacement failure messages.
+ * @param value - Untrusted `messages` option.
+ * @returns True if the value is a plain record whose keys are declared rule names with string or undefined values; false otherwise.
+ * @example
+ * isFormMessages({ required: 'Enter a value.' }) // true
+ */
+export function isFormMessages(
+	value: unknown,
+): value is Readonly<Partial<Record<FieldRuleName, string>>> {
+	try {
+		return (
+			isRecord(value) &&
+			Object.entries(value).every(
+				([key, entry]) =>
+					Object.hasOwn(RULE_MESSAGES, key) && (entry === undefined || isString(entry)),
+			)
+		)
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value maps field names to valid form field rules.
+ * @param value - Untrusted `rules` option.
+ * @returns True if the value is a plain record whose values satisfy `isFieldRule`; false otherwise.
+ * @example
+ * isFormRules({ title: { required: true } }) // true
+ */
+export function isFormRules(value: unknown): value is Readonly<Record<string, FieldRule>> {
+	try {
+		return isRecord(value) && Object.values(value).every((rule) => isFieldRule(rule))
+	} catch {
+		return false
+	}
+}
+
+/**
+ * Checks whether a value conforms to the `FormBindingOptions` contract leaf by leaf.
+ * @param value - Untrusted `binding` option.
+ * @returns True if every key is declared by `FormBindingOptions` and every leaf matches its type; false otherwise.
+ * @example
+ * isFormBindingOptions({ defer: true }) // true
+ */
+export function isFormBindingOptions(value: unknown): value is FormBindingOptions {
+	const handler = optionalOf(isFunction)
+	return recordOf(
+		{
+			feedback: optionalOf(mapOf(isString, isHTMLElement)),
+			summary: optionalOf(isHTMLElement),
+			presentations: optionalOf(mapOf(isFormControl, isHTMLElement)),
+			defer: optionalOf(isBoolean),
+			reveal: handler,
+			on: optionalOf(
+				recordOf({ render: handler, write: handler, submit: handler, error: handler }, true),
+			),
+			error: handler,
+		},
+		true,
+	)(value)
 }

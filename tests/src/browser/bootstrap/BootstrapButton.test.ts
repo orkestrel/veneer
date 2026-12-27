@@ -307,6 +307,64 @@ describe('Button', () => {
 			root.remove()
 		}
 	})
+	it('sets the pressed state with force and skips the event when state matches', () => {
+		const fixture = buildButton()
+		fixture.element.removeAttribute('aria-pressed')
+		document.body.append(fixture.element)
+		const events = createRecorder<readonly [CustomEvent<BootstrapButtonDetail>]>()
+		const button = createBootstrapButton(fixture.element, { on: { toggle: events.handler } })
+		const observer = new MutationObserver(() => undefined)
+		observer.observe(fixture.element, { attributes: true, attributeFilter: ['aria-pressed'] })
+		try {
+			button.toggle(false)
+			expect(button.isActive()).toBe(false)
+			expect(fixture.element.getAttribute('aria-pressed')).toBe('false')
+			expect(events.count).toBe(0)
+			expect(observer.takeRecords()).toHaveLength(1)
+
+			button.toggle(false)
+			expect(events.count).toBe(0)
+			expect(observer.takeRecords()).toHaveLength(0)
+
+			button.toggle(true)
+			expect(button.isActive()).toBe(true)
+			expect(fixture.element.getAttribute('aria-pressed')).toBe('true')
+			expect(events.count).toBe(1)
+			expect(events.calls[0]?.[0].detail).toEqual({ active: true })
+			expect(observer.takeRecords()).toHaveLength(1)
+
+			button.toggle(true)
+			expect(events.count).toBe(1)
+			expect(observer.takeRecords()).toHaveLength(0)
+
+			fixture.element.setAttribute('aria-pressed', 'false')
+			observer.takeRecords()
+			button.toggle(true)
+			expect(fixture.element.getAttribute('aria-pressed')).toBe('true')
+			expect(events.count).toBe(1)
+			expect(observer.takeRecords()).toHaveLength(1)
+
+			button.toggle(false)
+			expect(button.isActive()).toBe(false)
+			expect(fixture.element.getAttribute('aria-pressed')).toBe('false')
+			expect(events.count).toBe(2)
+			expect(events.calls[1]?.[0].detail).toEqual({ active: false })
+
+			button.toggle()
+			expect(button.isActive()).toBe(true)
+			expect(events.count).toBe(3)
+
+			button.dispose()
+			button.toggle(false)
+			expect(button.isActive()).toBe(true)
+			expect(fixture.element.getAttribute('aria-pressed')).toBe('true')
+			expect(events.count).toBe(3)
+		} finally {
+			observer.disconnect()
+			button.dispose()
+			fixture.element.remove()
+		}
+	})
 	it('consumes every selected departure', () => {
 		expect(ledger.unused).toEqual([])
 		expect(ledger.unproven).toEqual([])

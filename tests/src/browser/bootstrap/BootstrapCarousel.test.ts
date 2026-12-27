@@ -554,7 +554,7 @@ describe('Carousel oracle', () => {
 					const control = [
 						{
 							...checkpoint,
-							readings: checkpoint.results.map((candidate) =>
+							results: checkpoint.results.map((candidate) =>
 								candidate === reading ? { ...candidate, value: 'incorrect' } : candidate,
 							),
 						},

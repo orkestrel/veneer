@@ -5499,6 +5499,9 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		form: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-form' as const,
 			changed: 'data-vn-changed' as const,
+			feedback: 'data-vn-feedback' as const,
+			summary: 'data-vn-summary' as const,
+			reserved: 'data-vn-reserved' as const,
 		}),
 		table: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-table' as const,
@@ -5680,6 +5683,7 @@ export const VENEER_ERROR_CODES = /* @__PURE__ */ Object.freeze([
 	'FORM_HOST',
 	'FORM_BINDING',
 	'FORM_DOCUMENT',
+	'FORM_MARKUP',
 	'FORM_OPTIONS',
 	'TABLE_HOST',
 	'TABLE_BINDING',

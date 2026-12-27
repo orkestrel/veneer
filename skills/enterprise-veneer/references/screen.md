@@ -226,8 +226,8 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 
 ## Say what a field refuses
 
-- Under each field that a rule can refuse, write a `div class="invalid-feedback"`. After a refused submit, show the words of every refused field, and focus the first.
-- Take `engines-forms.md` § VeneerForm, which does both. Without it, and with no `data-vn-password-required`, write `novalidate` on the form, and add `was-validated` to it where `form.checkValidity()` is `false`.
+- After a refused submit, show the words of every refused field under it, and focus the first.
+- Take `engines-forms.md` § VeneerForm, which does both. Without it, write a `div class="invalid-feedback"` under each field that a rule can refuse; and with no `data-vn-password-required`, write `novalidate` on the form, and add `was-validated` to it where `form.checkValidity()` is `false`.
 - Refuse one sentence beside the button in the place of the words under the fields.
 
 ## Stack on a phone

@@ -59,7 +59,7 @@
 | Failed   | Both on                                         | An `alert alert-danger` over the first field, with `Retry`                             |
 | Conflict | Both on                                         | An `alert alert-warning` over the first field, with `Reload` that asks for two presses |
 
-- Bind the form, save it, and end each submission by the rules of `engines-forms.md` § VeneerForm.
+- Bind the form, save it, and end each submission by the rules of `engines-forms.md` § VeneerForm. Where the engine read the markup, take `model` from `createVeneerForm(form).document`.
 - In `on: { render: () => {} }`, read Clean and Changed from `model.dirty`, and count the changes by `extractChanges(model.values, model.baseline).size` of `@orkestrel/form`.
 - While a save runs, leave the fields open. Say `Saved` only after `model.accept(receipt)` returned `true`.
 - Put `Save`, then `Discard`, then the `status` line after the last field, in a `card-footer` or a `modal-footer`. On a button outside the form, write `form="FORM_ID"` with the `id` of the form.
@@ -70,7 +70,7 @@
 - In a `modal` or an `offcanvas`, guard the draft by the rule of `engines-components.md` § VeneerConfirm, with `when: () => model.dirty`. Call `model.clear()` in the `click` of `Cancel`: the second press closes the dialog itself. After a save, call `hide()` only after `model.accept(receipt)` returned `true`.
 - Before your own router leaves a form whose `model.dirty` reads `true`, ask: the engine guards the unload of the page alone.
 - To keep a draft over a reload, write `JSON.stringify(model.values)` in `localStorage` on the form's `input` and `change`, and say `Draft saved.` in the `status` line. After the bind, call `model.fill(values)` with the stored object: `model.dirty` then reads `true`. Remove the draft after a save and on `Discard`.
-- Without a model, write the stored values into the fields before you construct an engine on them.
+- In a form without `VeneerForm`, write the stored values into the fields before you construct an engine on them.
 
 ## Edit rows in place
 
@@ -134,7 +134,10 @@ export function bindRates(
 			},
 		},
 	})
-	createVeneerForm(form, model, { binding: { defer: true, feedback, on: { submit } } })
+	createVeneerForm(form, {
+		document: model,
+		binding: { defer: true, feedback, on: { submit } },
+	})
 }
 ```
 

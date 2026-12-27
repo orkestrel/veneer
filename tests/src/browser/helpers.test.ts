@@ -56,6 +56,8 @@ import {
 	BOOTSTRAP_TOOLTIP_DEFAULTS,
 	readDragKeys,
 	readDragMarkup,
+	readFormDocument,
+	readFormFeedback,
 	matchesDragSources,
 	collectDragGridRows,
 	computeDragGridSlot,
@@ -935,6 +937,124 @@ describe('touch workaround ownership', () => {
 			})
 			expect(resolveFocusReturn(true, document)).toBe(true)
 			expect(resolveFocusReturn('true', document)).toBe(false)
+		} finally {
+			root.remove()
+		}
+	})
+	it('keeps fallback functions and preventScroll when resolving focus return', () => {
+		const root = render(
+			'<button id="fallback">Fallback</button><div id="config" data-bs-config=\'{"returnFocus":{"fallback":["#fallback"],"preventScroll":true}}\'></div><div id="attr" data-bs-return-focus=\'{"fallback":["#fallback"],"preventScroll":true}\'></div>',
+		)
+		document.body.append(root)
+		const fallback = requireValue(root.querySelector<HTMLButtonElement>('#fallback'))
+		const fromConfig = requireValue(root.querySelector<HTMLElement>('#config'))
+		const fromAttr = requireValue(root.querySelector<HTMLElement>('#attr'))
+		const finder = fallback.closest.bind(fallback, '#fallback')
+		try {
+			expect(
+				resolveFocusReturn(
+					{ fallback: ['#missing', finder, '#fallback'], preventScroll: true },
+					document,
+				),
+			).toEqual({ fallback: [finder, fallback], preventScroll: true })
+			expect(resolveFocusReturn({ fallback: [finder], preventScroll: false }, document)).toEqual({
+				fallback: [finder],
+				preventScroll: false,
+			})
+			expect(resolveFocusReturn({ preventScroll: true }, document)).toEqual({
+				fallback: [],
+				preventScroll: true,
+			})
+			expect(
+				resolveFocusReturn({ fallback: ['#fallback'], preventScroll: 'yes' }, document),
+			).toEqual({ fallback: [fallback] })
+			expect(resolveModalOptions(parseBootstrapInput(fromConfig)).returnFocus).toEqual({
+				fallback: [fallback],
+				preventScroll: true,
+			})
+			expect(resolveModalOptions(parseBootstrapInput(fromAttr)).returnFocus).toEqual({
+				fallback: [fallback],
+				preventScroll: true,
+			})
+		} finally {
+			root.remove()
+		}
+	})
+	it('calls fallback functions in order, reports thrown errors, and tries later targets', () => {
+		const root = render(
+			'<button id="disabled" disabled>Disabled</button><svg id="vector"></svg><button id="second">Second</button><div id="surface" tabindex="-1"><button id="inside">Inside</button></div>',
+		)
+		document.body.append(root)
+		const surface = requireValue(root.querySelector<HTMLElement>('#surface'))
+		const inside = requireValue(root.querySelector<HTMLButtonElement>('#inside'))
+		const disabled = requireValue(root.querySelector<HTMLButtonElement>('#disabled'))
+		const vector = requireValue(root.querySelector('#vector'))
+		const second = requireValue(root.querySelector<HTMLButtonElement>('#second'))
+		const late = build('button', { attributes: { id: 'late' }, text: 'Late' })
+		const fault = new Error('fallback fault')
+		const order = createRecorder<readonly [string]>()
+		const errors = createRecorder<readonly [unknown]>()
+		const stopErrors = recordWindowErrors(window, (event) => errors.handler(event.error))
+		try {
+			inside.focus()
+			returnFocus(surface, undefined, {
+				fallback: [
+					() => {
+						order.handler('null')
+						return null
+					},
+					() => {
+						order.handler('svg')
+						return vector
+					},
+					() => {
+						order.handler('disabled')
+						return disabled
+					},
+					() => {
+						order.handler('throw')
+						throw fault
+					},
+					() => {
+						order.handler('dynamic')
+						root.append(late)
+						return late
+					},
+					() => {
+						order.handler('after')
+						return second
+					},
+				],
+			})
+			expect(document.activeElement).toBe(late)
+			expect(order.calls).toEqual([['null'], ['svg'], ['disabled'], ['throw'], ['dynamic']])
+			expect(errors.count).toBe(1)
+			expect(errors.calls[0]?.[0]).toBe(fault)
+		} finally {
+			stopErrors()
+			root.remove()
+		}
+	})
+	it('honors preventScroll when returning focus to an off-screen target', () => {
+		const root = render(
+			'<div id="surface" tabindex="-1"><button id="inside">Inside</button></div><div id="scroller" style="height: 150px; overflow: auto;"><div style="height: 2000px; position: relative;"><button id="far" style="position: absolute; top: 1500px;">Far</button></div></div>',
+		)
+		document.body.append(root)
+		const surface = requireValue(root.querySelector<HTMLElement>('#surface'))
+		const inside = requireValue(root.querySelector<HTMLButtonElement>('#inside'))
+		const scroller = requireValue(root.querySelector<HTMLElement>('#scroller'))
+		const far = requireValue(root.querySelector<HTMLButtonElement>('#far'))
+		try {
+			scroller.scrollTop = 0
+			inside.focus()
+			returnFocus(surface, undefined, { fallback: [far], preventScroll: true })
+			expect(document.activeElement).toBe(far)
+			expect(scroller.scrollTop).toBe(0)
+			inside.focus()
+			scroller.scrollTop = 0
+			returnFocus(surface, undefined, { fallback: [far] })
+			expect(document.activeElement).toBe(far)
+			expect(scroller.scrollTop).toBeGreaterThan(0)
 		} finally {
 			root.remove()
 		}
@@ -6981,6 +7101,64 @@ describe('showPane', () => {
 			showPane(undefined, 0)
 			expect(root.innerHTML).toBe(before)
 		} finally {
+			root.remove()
+		}
+	})
+})
+
+describe('readFormFeedback', () => {
+	it('returns the first host of each named field and leaves out a host without a name', () => {
+		const root = render(
+			'<form><p id="first" data-vn-feedback="title"></p><p data-vn-feedback></p>' +
+				'<p id="note" data-vn-feedback="note"></p><p id="second" data-vn-feedback="title"></p></form>',
+		)
+		const hosts = readFormFeedback(requireValue(root.querySelector('form')))
+		expect([hosts.size, hosts.get('title')?.id, hosts.get('note')?.id]).toStrictEqual([
+			2,
+			'first',
+			'note',
+		])
+	})
+})
+
+describe('readFormDocument', () => {
+	it('reads markup into a form document, merges rules and messages, and refuses unreadable markup or unknown rules', () => {
+		const root = render(
+			'<form id="ok"><input name="title" value="Default" required><input name="note"></form>' +
+				'<form id="empty"></form>',
+		)
+		const form = requireValue(root.querySelector<HTMLFormElement>('#ok'))
+		const title = requireValue(form.querySelector<HTMLInputElement>('input[name="title"]'))
+		const empty = requireValue(root.querySelector<HTMLFormElement>('#empty'))
+		title.value = 'Restored'
+		const doc = readFormDocument(form, {
+			messages: { required: 'Fill title.' },
+			rules: { note: { minimum: 3 } },
+		})
+		try {
+			expect([
+				doc.values.title,
+				doc.baseline.title,
+				doc.field('title')?.rule?.required,
+				doc.field('note')?.rule?.minimum,
+			]).toStrictEqual(['Restored', 'Restored', true, 3])
+			doc.fill('title', undefined)
+			expect(doc.prepare().success).toBe(false)
+			expect(doc.errors.map(({ message }) => message)).toContain('Fill title.')
+			const badMarkup = attempt(() => readFormDocument(empty))
+			expect([
+				badMarkup.success,
+				!badMarkup.success && isVeneerError(badMarkup.error) ? badMarkup.error.code : undefined,
+			]).toStrictEqual([false, 'FORM_MARKUP'])
+			const badRules = attempt(() =>
+				readFormDocument(form, { rules: { missing: { required: true } } }),
+			)
+			expect([
+				badRules.success,
+				!badRules.success && isVeneerError(badRules.error) ? badRules.error.code : undefined,
+			]).toStrictEqual([false, 'FORM_OPTIONS'])
+		} finally {
+			doc.destroy()
 			root.remove()
 		}
 	})

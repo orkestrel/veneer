@@ -161,7 +161,7 @@ Hold each binding of the following table off the host of an engine and off each 
 
 ## Bind a form
 
-- Hold the document of `createForm` in `setup`, and pass it to `createVeneerForm` in `create`.
+- Hold the document of `createForm` in `setup`, and pass it as `document` to `createVeneerForm` in `create`.
 - Pass the first values in `values` of `createForm`. Refuse a `value` that Vue binds on a control of the form: the document writes its value over it.
 - Read `dirty`, a value, and each refusal from the document, through `useEngineValue` with the events of `engines-forms.md` § VeneerForm.
 - End the document with `destroy()` in `onScopeDispose`: `useEngine` ends the engine alone.

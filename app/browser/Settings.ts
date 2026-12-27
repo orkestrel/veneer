@@ -262,7 +262,8 @@ export class Settings {
 			if (name !== undefined) feedback.set(name, destination)
 		}
 		try {
-			this.#adapter = createVeneerForm(this.#form, document, {
+			this.#adapter = createVeneerForm(this.#form, {
+				document,
 				reserved: true,
 				binding: {
 					defer: true,

@@ -893,7 +893,8 @@ export class Accounts {
 		const summary = this.#form.querySelector<HTMLElement>('[data-accounts-summary]')
 		this.#document = document
 		try {
-			this.#adapter = createVeneerForm(this.#form, document, {
+			this.#adapter = createVeneerForm(this.#form, {
+				document,
 				binding: {
 					defer: true,
 					feedback,

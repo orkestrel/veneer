@@ -79,9 +79,7 @@ describe('application browser entry', () => {
 			const registry = new VeneerRegistry(document)
 			const sentinel = requireValue(
 				registry.component(
-					createVeneerFormPlugin(() => {
-						throw new Error('Lookup only')
-					}),
+					createVeneerFormPlugin(),
 					requireValue(document.querySelector<HTMLFormElement>('#form-state form[data-vn-form]')),
 				),
 			)

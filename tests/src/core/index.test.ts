@@ -905,6 +905,9 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.form).toStrictEqual({
 			host: 'data-vn-form',
 			changed: 'data-vn-changed',
+			feedback: 'data-vn-feedback',
+			summary: 'data-vn-summary',
+			reserved: 'data-vn-reserved',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.drag.layout).toBe('data-vn-layout')
 		expect(ATTRIBUTE_NAMES.veneer.tree.reorder).toBe('data-vn-reorder')
@@ -1000,7 +1003,7 @@ describe('src core entry', () => {
 			padding: 'data-bs-padding',
 			role: 'data-bs-role',
 		})
-		expect(leaves).toHaveLength(185)
+		expect(leaves).toHaveLength(188)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			format: 'data-vn-copier-format',
 			copied: 'data-vn-copier-copied',

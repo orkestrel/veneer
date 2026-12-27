@@ -162,7 +162,8 @@ export class Prices {
 			},
 		})
 		this.#resizer = createVeneerResizer(table)
-		this.#adapter = createVeneerForm(form, this.#document, {
+		this.#adapter = createVeneerForm(form, {
+			document: this.#document,
 			binding: {
 				defer: true,
 				feedback: this.#feedback,

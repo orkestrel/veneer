@@ -1,6 +1,11 @@
 import * as browser from '@src/browser'
 import { isFunction } from '@orkestrel/contract'
+import { createForm } from '@orkestrel/form'
 import {
+	isFormBindingOptions,
+	isFormDocument,
+	isFormMessages,
+	isFormRules,
 	isHTMLButtonElement,
 	isHTMLElement,
 	isHTMLFormElement,
@@ -1051,6 +1056,80 @@ describe('browser input guards', () => {
 			expect(matchesDisabledElement(summary)).toBe(true)
 		} finally {
 			details.remove()
+		}
+	})
+	it('exports isFormDocument, isFormMessages, isFormRules, and isFormBindingOptions and validates each contract', () => {
+		const doc = createForm({ fields: [{ name: 'title', control: 'text' }] })
+		const input = build('input')
+		const slot = build('div')
+		const throwing = Object.defineProperty({}, 'summary', {
+			enumerable: true,
+			get: () => {
+				throw new Error('boom')
+			},
+		})
+		try {
+			expect([isFormDocument(doc), isFormDocument({}), isFormDocument(null)]).toStrictEqual([
+				true,
+				false,
+				false,
+			])
+			expect([
+				isFormMessages({ required: 'Enter a value.' }),
+				isFormMessages({ required: undefined }),
+				isFormMessages({ unknown: 'Bad' }),
+				isFormMessages({ required: 1 }),
+				isFormMessages(null),
+			]).toStrictEqual([true, true, false, false, false])
+			expect([
+				isFormRules({ title: { required: true } }),
+				isFormRules({ title: { unknown: true } }),
+				isFormRules({ title: 'bad' }),
+				isFormRules(null),
+			]).toStrictEqual([true, false, false, false])
+			expect([
+				isFormBindingOptions({}),
+				isFormBindingOptions({
+					feedback: new Map([['title', slot]]),
+					summary: slot,
+					presentations: new Map([[input, slot]]),
+					defer: true,
+					reveal: () => undefined,
+					on: { render: () => undefined, submit: () => undefined },
+					error: () => undefined,
+				}),
+				isFormBindingOptions({ summary: 'bad' }),
+				isFormBindingOptions({ feedback: {} }),
+				isFormBindingOptions({ feedback: new Map([[1, slot]]) }),
+				isFormBindingOptions({ feedback: new Map([['title', 'bad']]) }),
+				isFormBindingOptions({ presentations: new Map([[slot, slot]]) }),
+				isFormBindingOptions({ defer: 'yes' }),
+				isFormBindingOptions({ reveal: 'bad' }),
+				isFormBindingOptions({ on: { unknown: () => undefined } }),
+				isFormBindingOptions({ on: { submit: 'bad' } }),
+				isFormBindingOptions({ error: 'bad' }),
+				isFormBindingOptions({ extra: true }),
+				isFormBindingOptions(throwing),
+				isFormBindingOptions(null),
+			]).toStrictEqual([
+				true,
+				true,
+				false,
+				false,
+				false,
+				false,
+				false,
+				false,
+				false,
+				false,
+				false,
+				false,
+				false,
+				false,
+				false,
+			])
+		} finally {
+			doc.destroy()
 		}
 	})
 })

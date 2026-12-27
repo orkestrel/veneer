@@ -85,7 +85,8 @@ export class FormState implements VeneerComponentInterface {
 					},
 				},
 			})
-			const form = createVeneerForm(host, model, {
+			const form = createVeneerForm(host, {
+				document: model,
 				on: {
 					dirty: () => {
 						writeState(line, 'Unsaved changes', 'warning')
@@ -119,7 +120,8 @@ export class FormState implements VeneerComponentInterface {
 			const lines = host.querySelectorAll<HTMLElement>('[data-form-feedback]')
 			const model = createForm(CONTACT_SCHEMA, { messages: CONTACT_MESSAGES })
 			// The feedback line is reserved, so the count under the field keeps its place.
-			const form = createVeneerForm(host, model, {
+			const form = createVeneerForm(host, {
+				document: model,
 				binding: {
 					feedback: new Map([...lines].map((line) => [line.dataset.formFeedback ?? '', line])),
 				},

@@ -235,12 +235,12 @@
 
 ## VeneerForm
 
-| Field     | Value                                                                                                                         |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Take when | One field's rule reads another field, or the reader can leave with edits                                                      |
-| Refuse    | `is-invalid` writes of your own; a copy of the values that you compare; a form that the browser's own rules serve             |
-| Create    | `createVeneerForm(form, model, options)`; `createVeneerFormPlugin(resolve, options)`, where `resolve(form)` returns the model |
-| Host      | `data-vn-form` on a `form`                                                                                                    |
+| Field     | Value                                                                                                                 |
+| --------- | --------------------------------------------------------------------------------------------------------------------- |
+| Take when | A rule can refuse a field, or the reader can leave with edits                                                         |
+| Refuse    | `is-invalid` writes of your own; a copy of the values that you compare; a document where the markup states every rule |
+| Create    | `createVeneerForm(form, options)`; `createVeneerFormPlugin(options)`                                                  |
+| Host      | `data-vn-form` on a `form`                                                                                            |
 
 ```html
 <form class="card shadow-sm" data-vn-form aria-label="Vessel">
@@ -253,8 +253,9 @@
 			type="text"
 			placeholder="Baltic Wind"
 			autocomplete="off"
+			required
 		/>
-		<div id="vessel-feedback"></div>
+		<div data-vn-feedback="vessel"></div>
 	</div>
 	<div class="card-footer d-flex align-items-center gap-2">
 		<button class="btn btn-primary" type="submit">Save</button>
@@ -266,41 +267,56 @@
 </form>
 ```
 
-| Part                          | On                         | Written by | Meaning                                                                    |
-| ----------------------------- | -------------------------- | ---------- | -------------------------------------------------------------------------- |
-| `data-vn-changed`             | A control                  | Engine     | Its value differs from the saved one; `form-control-flush` alone paints it |
-| `is-invalid`                  | A control                  | Engine     | The reader left the field, or submitted, with a refused value              |
-| `invalid-feedback`, `d-block` | Each element of `feedback` | Engine     | Holds the message of its field                                             |
-| `alert alert-danger`          | The element of `summary`   | Engine     | Lists every message while one stands                                       |
+| Part                          | On                             | Written by | Meaning                                                                                                  |
+| ----------------------------- | ------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------- |
+| `data-vn-feedback="NAME"`     | An empty element with no class | You        | Receives the message of the field `NAME`; without one, the message follows the last control of the field |
+| `data-vn-summary`             | One empty element              | You        | Receives the list of every message after a refused submit                                                |
+| `data-vn-changed`             | A control                      | Engine     | Its value differs from the saved one; `form-control-flush` alone paints it                               |
+| `is-invalid`                  | A control                      | Engine     | The reader left the field, or submitted, with a refused value                                            |
+| `invalid-feedback`, `d-block` | The element of each message    | Engine     | Holds the message of its field                                                                           |
+| `alert alert-danger`          | The element of the summary     | Engine     | Stands from a refused submit until its list empties                                                      |
 
-| Option     | Attribute | Default | Effect                                                                                |
-| ---------- | --------- | ------- | ------------------------------------------------------------------------------------- |
-| `binding`  | none      | none    | `{ feedback, summary, defer, reveal, presentations, on, error }` of `@orkestrel/form` |
-| `guarded`  | none      | `true`  | Asks before the page unloads with unsaved changes                                     |
-| `reserved` | none      | `false` | Keeps one line free under each field for its message                                  |
-| `on`       | none      | none    | Listeners `dirty`, `clean`, `render`, `error`                                         |
+| Option     | Attribute                       | Default | Effect                                                                                                   |
+| ---------- | ------------------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `document` | none                            | none    | A document of `createForm`, or `(form) => document`; without one the engine reads the markup             |
+| `rules`    | none                            | none    | `{ NAME: rule }` over the field that the engine read under `NAME`; no effect on a document that you pass |
+| `messages` | none                            | none    | `{ RULE: words }` for each named rule of a document that the engine read                                 |
+| `binding`  | none                            | none    | `{ feedback, summary, defer, reveal, presentations, on, error }` of `@orkestrel/form`                    |
+| `guarded`  | none                            | `true`  | Asks before the page unloads with unsaved changes                                                        |
+| `reserved` | `data-vn-reserved`, by presence | `false` | Keeps one line free in each `data-vn-feedback` host for its message                                      |
+| `on`       | none                            | none    | Listeners `submit`, `dirty`, `clean`, `render`, `error`                                                  |
 
 | Member     | Returns                | Effect                                                                  |
 | ---------- | ---------------------- | ----------------------------------------------------------------------- |
-| `document` | `FormInterface`        | The model                                                               |
+| `document` | `FormInterface`        | The document, read or passed; `model` in this card                      |
 | `binding`  | `FormBindingInterface` | The field binding; after your script adds a field, call its `refresh()` |
 
-| Event                            | Cancelable | Detail      | Fires                                                                     |
-| -------------------------------- | ---------- | ----------- | ------------------------------------------------------------------------- |
-| `dirty.vn.form`, `clean.vn.form` | No         | none        | After the values first differ from the saved ones; after they match again |
-| `render.vn.form`                 | No         | none        | After the engine wrote the fields, the start included                     |
-| `error.vn.form`                  | No         | `{ error }` | After the binding failed to read or to write a field                      |
+| Event                            | Cancelable | Detail                      | Fires                                                                                                                       |
+| -------------------------------- | ---------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `submit.vn.form`                 | No         | `{ submission, submitter }` | After a submit passed every check; the form sends nothing by itself                                                         |
+| `dirty.vn.form`, `clean.vn.form` | No         | none                        | After the values first differ from the saved ones; after they match again                                                   |
+| `render.vn.form`                 | No         | none                        | After the engine wrote the fields, the start included                                                                       |
+| `error.vn.form`                  | No         | `{ error }`                 | After the binding failed to read or to write a field, or a control arrived under a name that the markup lacked at the start |
 
-| Code            | Thrown when                                                                              |
-| --------------- | ---------------------------------------------------------------------------------------- |
-| `FORM_HOST`     | The plugin meets a host that is no `form`                                                |
-| `FORM_BINDING`  | `binding` is read before the factory returns                                             |
-| `FORM_DOCUMENT` | The factory names another model for a live form                                          |
-| `FORM_OPTIONS`  | An option stands in no `Option` row, or its value is of another form than its row states |
+| Code            | Thrown when                                                                                                                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FORM_HOST`     | The plugin meets a host that is no `form`                                                                                                                                                      |
+| `FORM_BINDING`  | `binding` is read before the factory returns                                                                                                                                                   |
+| `FORM_DOCUMENT` | `document` names another document than the live engine of the form holds                                                                                                                       |
+| `FORM_MARKUP`   | The engine reads a form with no named control, a `month` or `week` input, two controls of one name that form no set of radios or of checkboxes, or a constraint on a control with no `name`    |
+| `FORM_OPTIONS`  | An option stands in no `Option` row, or its value is of another form than its row states; a key of `rules` names no field of the markup; `document` returns neither a document nor `undefined` |
 
-- Build the model with `createForm` of `@orkestrel/form`: `createForm({ fields: [{ control: 'text', name: 'vessel', label: 'Vessel', rule: { required: true } }] }, { values, messages })`.
-- Match each `name` of the model to a field of the markup.
-- Write the starting value of each field in `values`: the engine overwrites the value of the markup.
+- Write the form in markup alone: `data-vn-form` on the form, a `name` on each control, and each rule in an attribute of its control. The plugin starts it, and no script of yours builds a document.
+- State a rule by `required`, `minlength`, `maxlength`, `min`, `max`, `step`, `pattern`, or the `type` of an `input`, as `email` or `url`.
+- Leave `novalidate` off the form: the engine sets it while it lives, and a form that the plugin refused keeps the browser's checks.
+- Write the saved value of each field in its control before the engine starts: the engine takes the values that the controls hold as the saved ones, and a reset returns to them.
+- Expect the browser's own words for each refusal but that of `required`, which the engine reads as a rule. To word another refusal, state its rule in `rules` as well.
+- For a rule that no attribute states, pass `rules`, keyed by the `name` of the control: `rules: { port: { custom } }`.
+- Under a document that the engine read, add no control under a name that the form lacked at the start: the engine reports `FORM_MARKUP` in `error.vn.form` and checks no such field. Expect a field with no control on the page to leave the check until a control of its name returns.
+- Pass a document in `document` where a field must stay in the check while its control is off the page, where your script adds a control under another name later, or where the values must outlast the form. For every other form, let the engine read the markup.
+- Build the document with `createForm` of `@orkestrel/form`: `createForm({ fields: [{ control: 'text', name: 'vessel', label: 'Vessel', rule: { required: true } }] }, { values, messages })`.
+- Match each `name` of the document to a field of the markup.
+- Write the starting value of each field in `values`: a document that you pass overwrites the value of the markup.
 - Set `control` by the element, from the following table.
 
 | Element                                                             | `control`                                    |
@@ -313,22 +329,22 @@
 | An `input` of the type `datetime-local`                             | `datetime`                                   |
 | An `input` of the type number, date, time, color, password, or file | The name of the type                         |
 
-- While you write a form, construct it by the factory: a wrong pair of element and `control` throws there, and the plugin leaves that form unbound and reports nothing at boot.
-- Write each rule in `rule`, never in an attribute of the element: `required`, `minimum`, `maximum`, `step`, `pattern`, `email`, `url`, `integer`, `alphanumeric`.
+- While you write a form, construct it by the factory: each refusal throws there. At boot, the plugin reports `FORM_MARKUP` and `FORM_OPTIONS` one time for a form in a window `error` event, leaves the form unbound, and reports no wrong pair of element and `control`.
+- In `rule` of a document and in `rules`, name a rule `required`, `minimum`, `maximum`, `step`, `pattern`, `email`, `url`, `integer`, or `alphanumeric`. Under a document of your own, write no rule in an attribute of the element.
 - Read `minimum` and `maximum` as a count of characters for text, and as the value for a number.
 - Word each rule in `messages` by its name: `messages: { required: 'Enter a vessel.' }`.
 - To read another field, write `custom`, return `true` or the message, and pass a blank field: `custom: (value, values) => value === undefined || value === values.port || 'Choose the same port.'`.
-- Pass `binding` in the factory call: a plugin gives one `binding` to every form.
-- For each field, pass one empty element with no class in `binding: { feedback: new Map([['vessel', element]]) }`.
-- For a list of every message, pass an empty element as `summary`.
+- Pass `rules` and `binding` in a factory call: a plugin gives one of each to every form, and a key of `rules` that a form lacks stops that form with `FORM_OPTIONS`.
+- For a message element outside the form, or one that your script draws, pass `binding: { feedback: new Map([['vessel', element]]) }` in a factory call, and the element of the list as `summary`: there both win over the attributes.
+- Under `reserved`, give each field a message element: the engine keeps no line for a message that it places after the control.
 - Where a message can move a button, pass `defer: true`.
-- Save in `binding: { on: { submit: (receipt) => {} } }`: send `receipt.values`, then call `model.accept(receipt)`.
+- Save in one place: a listener of `submit.vn.form` on the form or on an ancestor, or `on: { submit }` of a factory call, where `event.detail.submission` is the receipt; or `binding: { on: { submit: (receipt) => {} } }`. Send `receipt.values`, then call `model.accept(receipt)`. Without one, the form sends nothing.
 - After a failed save, call `model.invalidate(name, message, receipt)` for each refused field, then `model.abort(receipt)`.
 - Call `accept` or `abort` one time for each receipt: until then the form refuses the next submission.
 - Submit by a `type="submit"` button, never by `form.submit()`: it fires no `submit` event, and no save runs.
 - After a form reset, expect the saved values in the fields and no message.
-- After `destroy()`, expect the messages and the marks gone and the model live: call `model.destroy()` after it.
-- For a dialog that opens empty each time, or on another record, build a model and call the factory at `show.bs.modal`, and call `destroy()`, then `model.destroy()`, at `hidden.bs.modal`: after `model.accept(receipt)`, a kept model opens on the saved values, and `model.clear()` returns to them.
+- After `destroy()`, expect the messages and the marks gone. The engine ends a document that it read. A document that you passed stays live: call `model.destroy()` after it.
+- For a dialog that opens empty each time, or on another record, build a document and pass it to the factory at `show.bs.modal`, and call `destroy()`, then `model.destroy()`, at `hidden.bs.modal`: after `model.accept(receipt)`, a kept document opens on the saved values, and `model.clear()` returns to them.
 
 ## VeneerIntake
 
@@ -491,7 +507,7 @@ window.addEventListener('pageshow', write)
 - Write the `value` of the first input at most the `value` of the second less the gap: at the start the engine keeps the high value and lowers the low one, with no event.
 - After your script writes the `value` of an input, call `refresh()`. Before you write the second input, raise the value to `low` plus the gap: `refresh()` keeps the second input and lowers the first.
 - For a number field beside the track, write `low` or `high` in it at each `input` event of the host. At `change` of the field, write its value in the range, call `refresh()`, and write both fields again.
-- In a form of `VeneerForm`, give each input a `number` field of the model, keep `min`, `max`, and `step` on the inputs, and call `refresh()` after `createVeneerForm` returns: the model writes both values with no event.
+- In a form of `VeneerForm` that takes a document of yours, give each input a `number` field of the document, keep `min`, `max`, and `step` on the inputs, and call `refresh()` after `createVeneerForm` returns: the document writes both values with no event.
 - After a form reset, call nothing: the engine reads both inputs one task after the `reset` event.
 - Where the two values must differ, set `data-vn-gap` to one `step` or more: at `0` both thumbs can stand on one value.
 - To lock one end, write `disabled` on its input: the other thumb still stops at it, and the sheet mutes the fill.
@@ -587,7 +603,7 @@ window.addEventListener('pageshow', write)
 - Keep the button's name `Show password` while the text shows: `aria-pressed` says the rest.
 - Put a second password in a host of its own, with a `match` rule whose `data-vn-password-field` names the first input.
 - With `data-vn-password-required`, leave `novalidate` off the form.
-- In a form of `VeneerForm`, leave `data-vn-password-required` out and write the rule in the model.
+- In a form of `VeneerForm`, leave `data-vn-password-required` out and write the rule in `rules`, or in the document that you pass.
 - At a submission, call nothing: the engine hides the text before a listener of the form runs.
 - After a form reset, call `conceal()`: shown text stays shown. Expect the rules to read the emptied field one task later.
 - After `destroy()`, expect the text hidden, and the words, the marks, and the meter as the page wrote them.

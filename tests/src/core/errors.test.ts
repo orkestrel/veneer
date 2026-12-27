@@ -116,6 +116,7 @@ describe('VeneerError', () => {
 			'FORM_HOST',
 			'FORM_BINDING',
 			'FORM_DOCUMENT',
+			'FORM_MARKUP',
 			'FORM_OPTIONS',
 			'TABLE_HOST',
 			'TABLE_BINDING',

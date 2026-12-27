@@ -1,3 +1,4 @@
+import type { FieldRule, FieldRuleName, FormInterface, FormSchema } from '@orkestrel/form'
 import type {
 	ComponentContext,
 	VeneerCollaborator,
@@ -69,6 +70,7 @@ import type {
 	VeneerMenuOptions,
 	VeneerRoveOptions,
 	VeneerPaletteOptions,
+	FocusReturnHandler,
 	FocusReturnOptions,
 	VeneerTaggerNotice,
 	VeneerTaggerOptions,
@@ -99,6 +101,8 @@ import type {
 	VeneerModeOptions,
 } from './types.js'
 
+import { createForm } from '@orkestrel/form'
+import { readForm } from '@orkestrel/form/browser'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import {
 	BOOTSTRAP_CAROUSEL_DEFAULTS,
@@ -130,6 +134,7 @@ import {
 } from './constants.js'
 import { parseIntakeAccept, parseMarkupNumber, parsePopper } from './parsers.js'
 import {
+	isComponentHandler,
 	isHTMLElement,
 	isHTMLTextAreaElement,
 	isHTMLButtonElement,
@@ -1411,10 +1416,10 @@ export function scheduleFormReset(
 	})
 }
 
-/** Resolves the opt-in focus policy and its fallback targets.
- * @param input - Boolean, or an object with an ordered list of selectors or elements.
+/** Resolves the opt-in focus policy, its fallback targets, and its scroll option.
+ * @param input - Boolean, or an object with an ordered list of selectors, elements, or functions and an optional `preventScroll` flag.
  * @param root - Document containing fallback targets.
- * @returns Disabled policy or resolved fallback targets.
+ * @returns Disabled policy or resolved fallback targets and scroll option.
  * @example
  * resolveFocusReturn(true, document)
  */
@@ -1423,8 +1428,16 @@ export function resolveFocusReturn(input: unknown, root: Document): boolean | Fo
 	if (!isInputRecord(input)) return false
 	return {
 		fallback: isArray(input.fallback)
-			? input.fallback.map((target) => resolveElement(target, root)).filter(isHTMLElement)
+			? input.fallback
+					.map((target) =>
+						isComponentHandler<FocusReturnHandler>(target) ? target : resolveElement(target, root),
+					)
+					.filter(
+						(target): target is HTMLElement | FocusReturnHandler =>
+							isHTMLElement(target) || isComponentHandler<FocusReturnHandler>(target),
+					)
 			: [],
+		...(isBoolean(input.preventScroll) ? { preventScroll: input.preventScroll } : {}),
 	}
 }
 
@@ -1448,7 +1461,7 @@ export function findOpener(element: HTMLElement, related?: Element): HTMLElement
 /** Returns abandoned focus to an available opener or ordered fallback.
  * @param element - Closed surface whose focus may be returned.
  * @param opener - Previously focused trigger.
- * @param options - Optional fallback elements or selectors, tried after the opener.
+ * @param options - Optional fallback elements, selectors, or functions, tried after the opener, and optional `preventScroll`.
  * @example
  * returnFocus(document.body, document.querySelector('button') ?? undefined)
  */
@@ -1460,8 +1473,14 @@ export function returnFocus(
 	const root = element.ownerDocument
 	const focused = root.activeElement
 	if (focused !== null && focused !== root.body && !element.contains(focused)) return
+	const focusOptions: FocusOptions = { preventScroll: options.preventScroll === true }
 	for (const value of [opener, ...(options.fallback ?? [])]) {
-		const target = resolveElement(value, root)
+		const outcome = isComponentHandler<FocusReturnHandler>(value) ? attempt(value) : undefined
+		if (outcome && !outcome.success) {
+			;(root.defaultView ?? window).reportError(outcome.error)
+			continue
+		}
+		const target = outcome ? outcome.value : resolveElement(value, root)
 		if (
 			!isHTMLElement(target) ||
 			!target.isConnected ||
@@ -1473,7 +1492,7 @@ export function returnFocus(
 			target.closest('[inert]')
 		)
 			continue
-		target.focus()
+		target.focus(focusOptions)
 		if (root.activeElement === target) return
 	}
 }
@@ -5706,4 +5725,76 @@ export function fillEditorMarkup(markup: string): string {
 export function showPane(level: Element | null | undefined, index: number): void {
 	for (const [position, pane] of [...(level?.children ?? [])].entries())
 		pane.classList.toggle('active', position === index)
+}
+
+/**
+ * Reads the feedback hosts that a form's markup names, keyed by field.
+ * @param element - Native form whose `data-vn-feedback` descendants are read.
+ * @returns The first host of each named field.
+ * @example
+ * readFormFeedback(document.createElement('form')).size // 0
+ */
+export function readFormFeedback(element: HTMLFormElement): ReadonlyMap<string, HTMLElement> {
+	const attribute = ATTRIBUTE_NAMES.veneer.form.feedback
+	return new Map(
+		[...element.querySelectorAll<HTMLElement>(`[${attribute}]`)]
+			.map((host): [string, HTMLElement] => [host.getAttribute(attribute) ?? '', host])
+			.filter(([name]) => name !== '')
+			.reverse(),
+	)
+}
+
+/**
+ * Reads a native form's markup into a form document, merging any per-field rules and rule messages.
+ * @param element - Native form whose controls declare the schema and initial baseline values.
+ * @param options - Optional per-field rules merged per leaf over read fields and replacement messages per rule name.
+ * @returns A fresh form document seeded with the controls' live values at the time of the read.
+ * @throws Thrown when the markup cannot be read: VeneerError with code FORM_MARKUP.
+ * @throws Thrown when a `rules` key names no read field or produces an invalid schema: VeneerError with code FORM_OPTIONS.
+ * @example
+ * const form = document.createElement('form')
+ * form.innerHTML = '<input name="title" required>'
+ * readFormDocument(form).field('title')?.rule?.required // true
+ */
+export function readFormDocument(
+	element: HTMLFormElement,
+	options: Readonly<{
+		readonly rules?: Readonly<Record<string, FieldRule>>
+		readonly messages?: Readonly<Partial<Record<FieldRuleName, string>>>
+	}> = {},
+): FormInterface {
+	const { rules, messages } = options
+	const projected = attempt(() => readForm(element))
+	if (!projected.success)
+		throw new VeneerError('The form markup could not be read', {
+			code: 'FORM_MARKUP',
+			context: { cause: projected.error },
+		})
+	const { schema: read, values } = projected.value
+	if (rules !== undefined) {
+		const declared = new Set(read.fields.map((field) => field.name))
+		const unknown = Object.keys(rules).find((name) => !declared.has(name))
+		if (unknown !== undefined)
+			throw new VeneerError(`Unknown form rule field "${unknown}"`, {
+				code: 'FORM_OPTIONS',
+				context: { field: unknown },
+			})
+	}
+	const fields =
+		rules === undefined
+			? read.fields
+			: read.fields.map((field) => {
+					const extra = rules[field.name]
+					return extra === undefined ? field : { ...field, rule: { ...field.rule, ...extra } }
+				})
+	const schema: FormSchema = { ...read, fields }
+	const created = attempt(() =>
+		createForm(schema, { values, ...(messages === undefined ? {} : { messages }) }),
+	)
+	if (!created.success)
+		throw new VeneerError('The form document could not be created from markup', {
+			code: rules === undefined ? 'FORM_MARKUP' : 'FORM_OPTIONS',
+			context: { cause: created.error },
+		})
+	return created.value
 }
