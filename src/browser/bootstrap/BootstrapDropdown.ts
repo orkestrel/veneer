@@ -51,7 +51,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	#menu: HTMLElement | undefined
 	#context: ComponentContext<BootstrapDropdownInterface>
 	#options: BootstrapDropdownOptions
-	#controller = new AbortController()
+	#lifetime = new AbortController()
 	#touch: AbortController | undefined
 	#position: BootstrapPlacementInterface | undefined
 	#navbar: boolean
@@ -113,7 +113,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	}
 	/** Reports whether this lifetime has been released. */
 	get destroyed(): boolean {
-		return this.#controller.signal.aborted
+		return this.#lifetime.signal.aborted
 	}
 	/** Returns the menu retained in Bootstrap's next-sibling, previous-sibling, then parent order. */
 	get menu(): HTMLElement | undefined {
@@ -254,7 +254,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	/** Releases positioning, touch listeners, hooks, and registration without dispatching hide. */
 	destroy(): void {
 		if (this.destroyed) return
-		this.#controller.abort()
+		this.#lifetime.abort()
 		this.#closer.destroy()
 		this.#touch?.abort()
 		this.#position?.destroy()

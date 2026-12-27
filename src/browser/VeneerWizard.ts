@@ -10,7 +10,7 @@ import { attempt, isString } from '@orkestrel/contract'
 import { isFormControl } from '@orkestrel/form/browser'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VENEER_WIZARD_DEFAULTS, VENEER_WIZARD_EVENTS } from './constants.js'
-import { bindEventMap, describeWizardNotice, emitEngineEvent } from './helpers.js'
+import { bindEventMap, describeWizardNotice, emitEngineEvent, writeText } from './helpers.js'
 import { isBrowserButton, isBrowserInput, isRealmElement, isRealmNode } from './validators.js'
 import { VeneerHold } from './VeneerHold.js'
 
@@ -109,8 +109,7 @@ export class VeneerWizard implements VeneerWizardInterface {
 			this.#write()
 			const text = this.#describe('step', first)
 			// The same words a page authored stay as they are, so a load speaks nothing twice.
-			if (this.#status !== null && this.#status.textContent !== text)
-				this.#status.textContent = text
+			if (this.#status !== null) writeText(this.#status, text)
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error

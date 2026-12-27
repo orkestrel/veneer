@@ -55,7 +55,7 @@ export class BootstrapTip<
 	#profile: P
 	#options: BootstrapPopoverOptions
 	#supplied: boolean
-	#controller = new AbortController()
+	#lifetime = new AbortController()
 	#unbind: () => void
 	// Retains Bootstrap's enabled switch; neither the DOM nor the platform records this permission to show.
 	#enabled = true
@@ -78,7 +78,7 @@ export class BootstrapTip<
 	#sights: IntersectionObserver | undefined
 	#panelListeners: AbortController | undefined
 	#touch: AbortController | undefined
-	#pending = new Map<AbortController, boolean>()
+	readonly #pending = new Map<AbortController, boolean>()
 	#content: BootstrapPopoverContent | undefined
 	#rendered: BootstrapPopoverContent | undefined
 
@@ -106,7 +106,7 @@ export class BootstrapTip<
 		tips.add(this)
 		BootstrapTip.#hosts.set(element, tips)
 		this.#unbind = bindEventMap(element, BOOTSTRAP_TIP_EVENTS[profile], options.on)
-		const signal = this.#controller.signal
+		const signal = this.#lifetime.signal
 		if (this.#options.persistent && !this.#options.selector)
 			element.ownerDocument.addEventListener(
 				'keydown',
@@ -205,7 +205,7 @@ export class BootstrapTip<
 	}
 	/** Reports whether the lifetime has been released. */
 	get destroyed(): boolean {
-		return this.#controller.signal.aborted
+		return this.#lifetime.signal.aborted
 	}
 	/** Reads the generated tip's show class. */
 	get visible(): boolean {
@@ -396,7 +396,7 @@ export class BootstrapTip<
 	/** Releases timers, placement, listeners, hooks, and registration; the last tip on a host restores a nonempty live data-bs-original-title value to title and retains the saved attribute. */
 	destroy(): void {
 		if (this.destroyed) return
-		this.#controller.abort()
+		this.#lifetime.abort()
 		this.#element.ownerDocument.defaultView?.clearTimeout(this.#timer)
 		this.#touch?.abort()
 		const tips = BootstrapTip.#hosts.get(this.#element)

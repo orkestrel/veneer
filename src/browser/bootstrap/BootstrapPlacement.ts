@@ -35,7 +35,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 	#options: BootstrapPlacementOptions
 	#settings: BootstrapPlacementSettings
 	#window: Window
-	#controller = new AbortController()
+	#lifetime = new AbortController()
 	#observer: ResizeObserver
 	#frame: number | undefined
 	#task: number | undefined
@@ -108,11 +108,11 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 			(event) => {
 				if (this.#moves(event.target)) this.update()
 			},
-			{ capture: true, passive: true, signal: this.#controller.signal },
+			{ capture: true, passive: true, signal: this.#lifetime.signal },
 		)
 		this.#window.addEventListener('resize', () => this.update(), {
 			passive: true,
-			signal: this.#controller.signal,
+			signal: this.#lifetime.signal,
 		})
 		this.#observer = new ResizeObserver(() => this.update())
 		for (const element of new Set([
@@ -129,7 +129,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 
 	/** Returns the resolved physical side after forced layout, or absence after teardown. */
 	get placement(): FloatingPlacement | undefined {
-		if (this.#controller.signal.aborted) return undefined
+		if (this.#lifetime.signal.aborted) return undefined
 		const resolved = readPlacement(this.#options.element)
 		if (
 			resolved &&
@@ -141,7 +141,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 
 	/** Coalesces trigger bursts into one requested frame and its correction task without an idle loop. */
 	update(): void {
-		if (this.#controller.signal.aborted || this.#frame !== undefined || this.#task !== undefined)
+		if (this.#lifetime.signal.aborted || this.#frame !== undefined || this.#task !== undefined)
 			return
 		this.#frame = this.#window.requestAnimationFrame(() => {
 			this.#frame = undefined
@@ -155,8 +155,8 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 
 	/** Restores original declarations and attributes and releases the frame, task, observers, and listeners. */
 	destroy(): void {
-		if (this.#controller.signal.aborted) return
-		this.#controller.abort()
+		if (this.#lifetime.signal.aborted) return
+		this.#lifetime.abort()
 		this.#observer.disconnect()
 		if (this.#frame !== undefined) this.#window.cancelAnimationFrame(this.#frame)
 		if (this.#task !== undefined) this.#window.clearTimeout(this.#task)

@@ -23,7 +23,7 @@ export class Veneer implements VeneerInterface {
 	#root: Document | HTMLElement
 	#document: Document
 	#plugins: readonly PluginInterface[]
-	#controller = new AbortController()
+	#lifetime = new AbortController()
 	#owned = new Map<ComponentInterface, PluginInterface>()
 	#registry: VeneerRegistryInterface
 	#scoped: VeneerRegistryInterface
@@ -78,14 +78,14 @@ export class Veneer implements VeneerInterface {
 		}
 		for (const name of new Set(this.#plugins.flatMap((plugin) => plugin.clear?.events ?? [])))
 			this.#document.addEventListener(name, (event) => this.#clear(event), {
-				signal: this.#controller.signal,
+				signal: this.#lifetime.signal,
 			})
 		if (this.#plugins.some((plugin) => plugin.boot)) {
 			if (this.#document.readyState === 'complete') this.#boot()
 			else
 				this.#document.defaultView?.addEventListener('load', () => this.#boot(), {
 					once: true,
-					signal: this.#controller.signal,
+					signal: this.#lifetime.signal,
 				})
 		}
 	}
@@ -96,7 +96,7 @@ export class Veneer implements VeneerInterface {
 	}
 	/** Reports whether teardown has aborted this scope's listeners. */
 	get destroyed(): boolean {
-		return this.#controller.signal.aborted
+		return this.#lifetime.signal.aborted
 	}
 
 	/**
@@ -119,7 +119,7 @@ export class Veneer implements VeneerInterface {
 	 */
 	destroy(): void {
 		if (this.destroyed) return
-		this.#controller.abort()
+		this.#lifetime.abort()
 		const listeners = Veneer.#listeners.get(this.#document)
 		for (const [name, scopes] of listeners ?? []) {
 			if (!scopes.has(this)) continue
@@ -251,7 +251,7 @@ export class Veneer implements VeneerInterface {
 					trigger,
 					event,
 					registry: scope.#registry,
-					signal: scope.#controller.signal,
+					signal: scope.#lifetime.signal,
 				}),
 			)
 			if (!result.success) scope.#report(result.error)
@@ -290,7 +290,7 @@ export class Veneer implements VeneerInterface {
 						boot.execute({
 							trigger: host,
 							registry: this.#registry,
-							signal: this.#controller.signal,
+							signal: this.#lifetime.signal,
 						}),
 					)
 					if (!result.success) this.#report(result.error)
