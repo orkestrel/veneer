@@ -33,6 +33,21 @@ The range runs from the start of the first block to the end of the last one, and
 - `insertHTML` of a `code` over text of two blocks drops the `code` and joins the blocks.
 - `removeFormat` removes each mark over the range, so a `code` inside a `b` splits the `b`.
 
+- An `li` that holds a list takes a `br` in front of that list from a write over its own words. Write the whole list.
+
+## A form control beside the region
+
+A person typed ` more words` after `One`, a listener wrote the value at each `input`, and one Undo followed.
+
+| Write at each `input`                                                      | After one Undo |
+| -------------------------------------------------------------------------- | -------------- |
+| None, an attribute, or a dispatched `input` event alone                    | `One`          |
+| The `value` of an `input type="hidden"`                                    | `One`          |
+| The `value` of a `textarea` or a text `input` in the page, hidden or shown | `One more word` |
+| `setRangeText`, or the text node of the default value of the `textarea`    | `One more word` |
+
+The browser replaces the text node of the inner editor of such a control, and that node leaves the page. So a `textarea` cannot take the value at each letter without losing the typing step. The engine writes it as the region loses the focus, after a command, and before a submit or a `FormData` reads the form.
+
 ## Links
 
 - `createLink` over a text, over a mark, and over text of two blocks is exact, and gives each block its own `a`.
