@@ -19,6 +19,7 @@ import {
 	collectCommandButtons,
 	describePasswordNotice,
 	emitEngineEvent,
+	generateId,
 	readPasswordLabel,
 	readPasswordMarkup,
 } from './helpers.js'
@@ -27,7 +28,6 @@ import { VeneerHold } from './VeneerHold.js'
 
 /** Owns a host's password field: its text in view, its rules, its level, and its Caps Lock hint. */
 export class VeneerPassword implements VeneerPasswordInterface {
-	static #serial = 0
 	// A space is no symbol, because a person who reads the rule does not type one for it.
 	static #characters: ReadonlyMap<VeneerPasswordRule, RegExp> = new Map([
 		['lower', /\p{Ll}/u],
@@ -278,7 +278,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		const hints = this.#parts(ATTRIBUTE_NAMES.veneer.password.caps).map((hint) => {
 			if (hint.id === '') {
 				this.#hold.attributes.acquire(hint, 'id')
-				hint.id = this.#identify()
+				hint.id = generateId(hint.ownerDocument, 'vn-password-caps-')
 			}
 			return hint.id
 		})
@@ -288,11 +288,6 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		const list = caps ? [...ids, ...hints] : ids
 		if (list.length > 0) input.setAttribute('aria-describedby', list.join(' '))
 		else input.removeAttribute('aria-describedby')
-	}
-
-	#identify(): string {
-		const id = `vn-password-caps-${++VeneerPassword.#serial}`
-		return this.#element.ownerDocument.getElementById(id) === null ? id : this.#identify()
 	}
 
 	// Checks every rule, and writes the marks, the words, the meter, the level, and the validity.

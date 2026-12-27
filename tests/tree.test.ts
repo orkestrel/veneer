@@ -3060,7 +3060,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const bars = buildMatrixSubjects({
 			role: ['menubar', 'toolbar'],
 			menu: ['closed', 'open'],
-			by: ['key', 'mouse'],
+			by: ['key', 'mouse', 'under'],
 			seat: ['item', 'inside'],
 			next: ['menu', 'plain'],
 		})
@@ -3077,7 +3077,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(dropMatrixRow(keys, 'rove-9'), presses, 'asks')).toHaveLength(3)
 		expect(scanMatrixSilent(dropMatrixRow(ends, 'rove-13'), turns, 'to')).toHaveLength(1)
 		expect(scanMatrixSilent(dropMatrixRow(items, 'rove-16'), kinds, 'order')).toHaveLength(3)
-		expect(scanMatrixSilent(dropMatrixRow(menus, 'rove-29'), bars, 'opens')).toHaveLength(4)
+		expect(scanMatrixSilent(dropMatrixRow(menus, 'rove-29'), bars, 'opens')).toHaveLength(8)
 	})
 
 	it('proves overflow.md widths, moments, focus, marks, tabs, lines, and planted faults', () => {

@@ -12591,7 +12591,7 @@ describe('browser composition', () => {
 		const cases = buildMatrixSubjects({
 			role: ['menubar', 'toolbar'],
 			menu: ['closed', 'open'],
-			by: ['key', 'mouse'],
+			by: ['key', 'mouse', 'under'],
 			seat: ['item', 'inside'],
 			next: Object.keys(ROVE_NEXT),
 		})
@@ -12619,7 +12619,10 @@ describe('browser composition', () => {
 									bubbles: true,
 									cancelable: true,
 								})
-							: createPointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
+							: createPointerEvent(subject.by === 'under' ? 'pointerover' : 'pointermove', {
+									bubbles: true,
+									pointerType: 'mouse',
+								}),
 					)
 					const open = [
 						...(dropdown.visible ? ['kept'] : []),
@@ -12638,7 +12641,7 @@ describe('browser composition', () => {
 					root.remove()
 				}
 			})
-		expect(cases).toHaveLength(24)
+		expect(cases).toHaveLength(36)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(matrix, 'rove-26', 'opens', 'nothing'), cases),

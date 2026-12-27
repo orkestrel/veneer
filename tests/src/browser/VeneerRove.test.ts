@@ -309,8 +309,8 @@ describe('VeneerRove', () => {
 			expect(readRove(host).open).toStrictEqual([])
 			await userEvent.click(file)
 			expect(readRove(host)).toStrictEqual({ focus: 'File', stops: ['File'], open: ['File'] })
-			// A finger enters an item only with its press, which the Dropdown answers.
-			edit.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'touch' }))
+			// A finger moves onto an item only with its press, which the Dropdown answers.
+			edit.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'touch' }))
 			expect(readRove(host).open).toStrictEqual(['File'])
 			await userEvent.hover(edit)
 			expect(readRove(host)).toStrictEqual({ focus: 'Edit', stops: ['Edit'], open: ['Edit'] })
@@ -322,6 +322,26 @@ describe('VeneerRove', () => {
 			file.addEventListener('show.bs.dropdown', (event) => event.preventDefault(), { once: true })
 			await pressKeys('{ArrowLeft}')
 			expect(readRove(host)).toStrictEqual({ focus: 'File', stops: ['File'], open: [] })
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps the menu that a key opened while another item comes under a mouse at rest', async () => {
+		const root = render(BAR)
+		const host = requireValue(root.querySelector('[role="menubar"]'))
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerRovePlugin()],
+		})
+		const edit = requireValue(root.querySelector<HTMLElement>('#rove-edit'))
+		try {
+			requireValue(root.querySelector<HTMLElement>('#rove-file')).focus()
+			await pressKeys('{ArrowDown}')
+			edit.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+			expect(readRove(host)).toStrictEqual({ focus: 'New', stops: ['File'], open: ['File'] })
+			edit.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }))
+			expect(readRove(host)).toStrictEqual({ focus: 'Edit', stops: ['Edit'], open: ['Edit'] })
 		} finally {
 			scope.destroy()
 			root.remove()

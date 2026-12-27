@@ -71,7 +71,8 @@ export class VeneerRove implements VeneerRoveInterface {
 			this.#settle()
 			element.addEventListener('focusin', (event) => this.#follow(event), settings)
 			element.addEventListener('keydown', (event) => this.#press(event), settings)
-			element.addEventListener('pointerover', (event) => this.#enter(event), settings)
+			// An item that comes under a mouse at rest is entered without a move, and the keys keep their menu.
+			element.addEventListener('pointermove', (event) => this.#enter(event), settings)
 			this.#mutations = new realm.MutationObserver(() => this.#settle())
 			this.#mutations.observe(element, {
 				attributes: true,

@@ -1818,11 +1818,11 @@ the boundary and its ancestors only when the boundary lies on the start's ancest
 Otherwise the walk reaches the root, as with an omitted boundary. A `null` start returns an empty
 collection. See the [native walk proofs](../tests/src/browser/helpers.test.ts).
 
-Tip allocates identifiers with a loop over its serial, including consecutive occupied identifiers
-in flat markup. Scrollspy collects every matching native ancestor list first, then searches and
+Tip takes an identifier of its profile and a random number, as Bootstrap 5.3.8 does, and takes
+another where an element has it. Scrollspy collects every matching native ancestor list first, then searches and
 activates each list's preceding link in that order, as Bootstrap 5.3.8 does.
-The `allocates a tooltip id past 20000 consecutive flat collisions` and
-`activates links through a 20000-deep native navigation chain` cases prove these input sizes;
+The `allocates an id of its profile and a number that no other element has` and
+`activates links through a 20000-deep native navigation chain` cases prove both;
 see the [Tip proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts) and
 [Scrollspy proofs](../tests/src/browser/bootstrap/BootstrapScrollspy.test.ts).
 Tab's target recursion and Carousel's queued synchronous `select` calls retain Bootstrap 5.3.8's
@@ -6632,8 +6632,8 @@ a `select` keep their own arrow keys and their own Tab stop, so Tab leaves them.
 
 On a host with `role="menubar"`, each item is the toggle of a Dropdown, which opens and closes its own
 menu. While one menu is open, Left and Right close it and open the menu of the next item, from the item
-and from inside the menu, and the focus stands on that item. A mouse or a pen that enters another item
-does the same. Inside a submenu, Left closes the submenu, as § Submenus states, and Right on an item
+and from inside the menu, and the focus stands on that item. A mouse or a pen that moves onto another
+item does the same, and one at rest changes nothing as an item comes under it. Inside a submenu, Left closes the submenu, as § Submenus states, and Right on an item
 with no submenu of its own opens the menu of the next item of the bar. The
 following markup gives one menu of a bar:
 

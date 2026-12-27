@@ -16,6 +16,7 @@ import {
 	describeTaggerNotice,
 	emitEngineEvent,
 	executeCleanup,
+	generateId,
 	hasHiddenAncestor,
 	matchesListboxLabel,
 	placeNode,
@@ -32,7 +33,6 @@ import { VeneerListbox } from './VeneerListbox.js'
 
 /** Owns token entry, chip removal, and suggestions over a borrowed native multiple select, and keeps chosen options out of the suggestions. */
 export class VeneerTagger implements VeneerTaggerInterface {
-	static #serial = 0
 	static #refusals: ReadonlyArray<VeneerTaggerNotice['reason']> = Object.freeze([
 		'duplicate',
 		'maximum',
@@ -262,7 +262,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			const labels = Array.from(control.labels)
 			for (const label of labels) {
 				if (label.id) continue
-				this.#set(label, 'id', this.#identify())
+				this.#set(label, 'id', generateId(label.ownerDocument, 'vn-tagger-label-'))
 			}
 			if (labels.length) this.#set(input, 'aria-labelledby', labels.map(({ id }) => id).join(' '))
 			this.refresh()
@@ -471,13 +471,6 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			!this.input.matches(':disabled') &&
 			!this.input.readOnly
 		)
-	}
-
-	#identify(): string {
-		for (;;) {
-			const id = `vn-tagger-label-${++VeneerTagger.#serial}`
-			if (this.#element.ownerDocument.getElementById(id) === null) return id
-		}
 	}
 
 	#set(element: HTMLElement, name: string, value: string | null): void {

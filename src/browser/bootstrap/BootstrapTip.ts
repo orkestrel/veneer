@@ -29,6 +29,7 @@ import {
 	cloneTipTemplate,
 	emitEvent,
 	findFocusable,
+	generateId,
 	isDisabled,
 	renderTip,
 	renderTipSlot,
@@ -47,7 +48,6 @@ import { parseTipInput } from '../parsers.js'
 export class BootstrapTip<
 	P extends BootstrapTipProfile = BootstrapTipProfile,
 > implements BootstrapTipInterface<P> {
-	static #sequence = 0
 	static #hosts = new WeakMap<HTMLElement, Set<BootstrapTipInterface>>()
 	static #dismissals = new WeakSet<Event>()
 	#element: HTMLElement
@@ -281,7 +281,7 @@ export class BootstrapTip<
 			CLASS_NAMES.bootstrap.composables.show,
 		)
 		panel.classList.add(BOOTSTRAP_TIP_CLASSES[this.#profile])
-		const id = this.#identify()
+		const id = generateId(this.#element.ownerDocument, this.#profile)
 		panel.setAttribute('id', id)
 		this.#description = id
 		if (this.#options.animation) panel.classList.add(CLASS_NAMES.bootstrap.composables.fade)
@@ -580,12 +580,6 @@ export class BootstrapTip<
 		if (!this.#element.checkVisibility()) this.hide()
 	}
 
-	#identify(): string {
-		while (true) {
-			const id = `${this.#profile}${++BootstrapTip.#sequence}`
-			if (!this.#element.ownerDocument.getElementById(id)) return id
-		}
-	}
 	#destroyPanel(describe = true): void {
 		this.#panelListeners?.abort()
 		this.#panelListeners = undefined

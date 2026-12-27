@@ -113,7 +113,7 @@ interface TipDepartureRow {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapTip')
 
 describe('tip engine audit', () => {
-	it('allocates a tooltip id past 20000 consecutive flat collisions', () => {
+	it('allocates an id of its profile and a number that no other element has', () => {
 		const root = render('<button title="Help">Help</button>')
 		const trigger = requireValue(root.querySelector('button'))
 		const tip = createBootstrapTooltip(trigger, {
@@ -122,17 +122,10 @@ describe('tip engine audit', () => {
 		})
 		try {
 			tip.show()
-			const serial = Number(requireValue(tip.panel).id.slice('tooltip'.length))
-			tip.hide()
-			const collisions = Array.from({ length: 20000 }, (_, index) => {
-				const element = document.createElement('span')
-				element.id = `tooltip${serial + index + 1}`
-				return element
-			})
-			root.append(...collisions)
-			tip.show()
-			expect(requireValue(tip.panel).id).toBe(`tooltip${serial + 20001}`)
-			expect(tip.visible).toBe(true)
+			const { id } = requireValue(tip.panel)
+			expect(id).toMatch(/^tooltip\d+$/u)
+			expect(document.querySelectorAll(`#${id}`)).toHaveLength(1)
+			expect(trigger.getAttribute('aria-describedby')).toBe(id)
 		} finally {
 			tip.destroy()
 			root.remove()
