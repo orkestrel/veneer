@@ -71,7 +71,7 @@ describe('text utilities', () => {
 			// Chromium leaves out `trim-both`, the value a text box with a named edge takes by itself.
 			['', '.text-trim', 'text-box', 'cap alphabetic'],
 			['', '.text-fit', 'text-fit', 'grow'],
-			['', '.text-hanging', 'text-indent', '2rem hanging'],
+			['', '.text-indent-hanging', 'text-indent', '2rem hanging'],
 			['', '.columns-2', 'column-count', '2'],
 			['', '.columns-3', 'column-count', '3'],
 			...BREAKPOINTS.flatMap(([breakpoint, width]) =>
@@ -92,7 +92,7 @@ describe('text utilities', () => {
 				'content',
 				'counters(list-item, ".") " "',
 			],
-			['', '.writing-vertical', 'writing-mode', 'vertical-rl'],
+			['', '.writing-mode-vertical-rl', 'writing-mode', 'vertical-rl'],
 			['', '.text-upright', 'text-orientation', 'upright'],
 			['', '.text-emphasis-dot', 'text-emphasis', 'dot'],
 		].map(([context, selector, ...pairs]) => ({
@@ -348,14 +348,14 @@ describe('text utilities', () => {
 		}
 	})
 
-	it('hangs every line but the first with text-hanging, beside an unclassed paragraph', () => {
+	it('hangs every line but the first with text-indent-hanging, beside an unclassed paragraph', () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
 		const words = Array.from({ length: 40 }, () => 'freight').join(' ')
 		const fixture = render(
-			`<div style="inline-size: 300px">${['', utilities.text.hanging]
+			`<div style="inline-size: 300px">${['', utilities.text.indent.hanging]
 				.map((name) => `<p class="${name}">T${words}</p>`)
 				.join('')}</div>`,
 		)
@@ -484,14 +484,14 @@ describe('text utilities', () => {
 		).toBe('normal')
 	})
 
-	it('stands a text in one vertical line with writing-vertical, holds its letters upright with text-upright, and dots each letter with text-emphasis-dot, beside unclassed text', () => {
+	it('stands a text in one vertical line with writing-mode-vertical-rl, holds its letters upright with text-upright, and dots each letter with text-emphasis-dot, beside unclassed text', () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
-		expect(utilities.writing).toEqual({ vertical: 'writing-vertical' })
+		expect(utilities.writing).toEqual({ mode: { vertical: { rl: 'writing-mode-vertical-rl' } } })
 		const fixture = render(
-			['', 'writing-vertical', 'writing-vertical text-upright', 'text-emphasis-dot']
+			['', 'writing-mode-vertical-rl', 'writing-mode-vertical-rl text-upright', 'text-emphasis-dot']
 				.map((name) => `<div><span class="d-inline-block ${name}">HB 20</span></div>`)
 				.join(''),
 		)

@@ -403,7 +403,7 @@ describe('OWNERSHIP', () => {
 			'text-pretty',
 			'text-trim',
 			'text-fit',
-			'text-hanging',
+			'text-indent-hanging',
 			'text-upright',
 			'text-emphasis-dot',
 			'font-tabular',
@@ -420,7 +420,7 @@ describe('OWNERSHIP', () => {
 			'list-check',
 			'list-dash',
 			'list-multilevel',
-			'writing-vertical',
+			'writing-mode-vertical-rl',
 			...['sm', 'md', 'lg', 'xl', 'xxl'].flatMap((breakpoint) => [
 				...['auto', 'hidden', 'scroll', 'visible'].map(
 					(value) => `overflow-${breakpoint}-${value}`,

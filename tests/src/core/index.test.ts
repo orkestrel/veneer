@@ -356,7 +356,7 @@ describe('src core entry', () => {
 				pretty: 'text-pretty',
 				trim: 'text-trim',
 				fit: 'text-fit',
-				hanging: 'text-hanging',
+				indent: { hanging: 'text-indent-hanging' },
 				upright: 'text-upright',
 				emphasis: { dot: 'text-emphasis-dot' },
 			},
@@ -381,7 +381,7 @@ describe('src core entry', () => {
 			column: { span: { all: 'column-span-all' } },
 			box: { decoration: { clone: 'box-decoration-clone' } },
 			list: { check: 'list-check', dash: 'list-dash', multilevel: 'list-multilevel' },
-			writing: { vertical: 'writing-vertical' },
+			writing: { mode: { vertical: { rl: 'writing-mode-vertical-rl' } } },
 			border: {
 				purple: { subtle: 'border-purple-subtle' },
 				dashed: 'border-dashed',
@@ -777,10 +777,10 @@ describe('src core entry', () => {
 		})
 		expect(ATTRIBUTE_NAMES.veneer.drag).toStrictEqual({
 			host: 'data-vn-drag',
-			disabling: 'data-vn-disabling',
+			limited: 'data-vn-limited',
 			layout: 'data-vn-layout',
 			key: 'data-vn-key',
-			dragging: 'data-vn-dragging',
+			grabbed: 'data-vn-grabbed',
 			over: 'data-vn-over',
 			insert: 'data-vn-insert',
 			hint: 'data-vn-hint',
@@ -797,7 +797,7 @@ describe('src core entry', () => {
 			step: 'data-vn-step',
 			vertical: 'data-vn-vertical',
 			collapsible: 'data-vn-collapsible',
-			resizing: 'data-vn-resizing',
+			captured: 'data-vn-captured',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.intake).toStrictEqual({
 			host: 'data-vn-intake',
@@ -820,7 +820,7 @@ describe('src core entry', () => {
 			arrivals: 'data-vn-toast-arrivals',
 			time: 'data-vn-toast-time',
 			more: 'data-vn-toaster-more',
-			waiting: 'data-vn-toaster-waiting',
+			queued: 'data-vn-toaster-queued',
 			severity: 'data-vn-severity',
 			silent: 'data-vn-silent',
 			delay: 'data-vn-delay',
@@ -923,7 +923,7 @@ describe('src core entry', () => {
 			duration: 'data-vn-player-duration',
 			tracks: 'data-vn-player-tracks',
 			captions: 'data-vn-player-captions',
-			yielding: 'data-vn-player-yielding',
+			exclusive: 'data-vn-player-exclusive',
 		})
 		expect(ATTRIBUTE_NAMES.bootstrap.tip).toStrictEqual({
 			persistent: 'data-bs-persistent',

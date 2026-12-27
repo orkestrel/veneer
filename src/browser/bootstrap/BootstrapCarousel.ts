@@ -43,7 +43,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 	#epoch = 0
 	#swipe: BootstrapSwipeInterface | undefined
 	#hold: VeneerHoldInterface = new VeneerHold()
-	#pending:
+	#wait:
 		| {
 				readonly controller: AbortController
 				readonly active: HTMLElement
@@ -177,7 +177,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 	}
 	/** Reports whether a slide wait is pending. */
 	isSliding(): boolean {
-		return this.#pending !== undefined
+		return this.#wait !== undefined
 	}
 
 	/** Slides to the following item when no transition is pending. */
@@ -213,7 +213,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 	cycle(): void {
 		if (this.isDisposed()) return
 		this.#clear()
-		const active = this.#pending?.next ?? this.#active()
+		const active = this.#wait?.next ?? this.#active()
 		if (active)
 			this.#interval =
 				Number.parseInt(active.getAttribute('data-bs-interval') ?? '', 10) || this.#options.interval
@@ -248,8 +248,8 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 		this.#clear()
 		window.clearTimeout(this.#resumption)
 		this.#resumption = undefined
-		this.#pending?.controller.abort()
-		this.#pending = undefined
+		this.#wait?.controller.abort()
+		this.#wait = undefined
 		this.#swipe?.dispose()
 		this.#hold.release()
 		this.#unbind?.()
@@ -310,7 +310,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 		// A pause voids the resume that waits for a slide, and this slide must keep that resume.
 		this.#clear()
 		const controller = new AbortController()
-		this.#pending = { controller, active, next, forward, to }
+		this.#wait = { controller, active, next, forward, to }
 		const names = CLASS_NAMES.bootstrap.components.carousel
 		const indicators = this.#element.querySelector(`.${names.indicators}`)
 		if (indicators) {
@@ -342,24 +342,24 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 		// An unanimated slide completes inside this call, so a listener's pause must find the cycle running.
 		if (cycling) this.cycle()
 		if (this.#element.classList.contains(UNDECLARED_CLASS_NAMES.slide))
-			void this.#wait(active, controller)
+			void this.#settle(active, controller)
 		else this.#complete()
 	}
-	async #wait(active: HTMLElement, controller: AbortController): Promise<void> {
+	async #settle(active: HTMLElement, controller: AbortController): Promise<void> {
 		await awaitTransition(active, true, controller.signal)
 		if (!controller.signal.aborted) this.#complete()
 	}
 	#complete(): void {
-		const pending = this.#pending
-		if (!pending || this.isDisposed()) return
-		const { active, next, forward, to } = pending
+		const wait = this.#wait
+		if (!wait || this.isDisposed()) return
+		const { active, next, forward, to } = wait
 		const names = CLASS_NAMES.bootstrap.components.carousel.item
 		const order = forward ? names.next : names.prev
 		const direction = forward ? names.start : names.end
 		next.classList.remove(direction, order)
 		next.classList.add(CLASS_NAMES.bootstrap.composables.active)
 		active.classList.remove(CLASS_NAMES.bootstrap.composables.active, order, direction)
-		this.#pending = undefined
+		this.#wait = undefined
 		emitBootstrapEvent(this.#element, BOOTSTRAP_CAROUSEL_EVENTS.slid, {
 			relatedTarget: next,
 			direction: this.#direction(forward),

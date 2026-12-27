@@ -58,7 +58,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 	#subscription: (() => void) | undefined
 	#files: readonly File[] = Object.freeze([])
 	#rows: ReadonlyArray<readonly [File, HTMLLIElement]> = []
-	#pending: readonly Event[] = []
+	#resets: readonly Event[] = []
 	readonly #rereads = new Set<ReturnType<typeof setTimeout>>()
 	// Holds the files a prevented reset left in the input where they differ from the list.
 	#returned: readonly File[] | undefined
@@ -126,23 +126,23 @@ export class VeneerAttach implements VeneerAttachInterface {
 				accept: (event) => this.#accept(event),
 			})
 			const input = this.#intake.input
-			const settings = { signal: this.#lifetime.signal }
+			const listenerOptions = { signal: this.#lifetime.signal }
 			element.addEventListener(
 				'change',
 				(event) => {
 					if (event.target === input) this.#change()
 				},
-				settings,
+				listenerOptions,
 			)
-			list.addEventListener('click', (event) => this.#click(event), settings)
+			list.addEventListener('click', (event) => this.#click(event), listenerOptions)
 			element.ownerDocument.addEventListener('reset', (event) => this.#reset(event), {
-				...settings,
+				...listenerOptions,
 				capture: true,
 			})
 			const realm = element.ownerDocument.defaultView ?? window
 			// A form binding writes the input while it handles the event. The window compares after it,
 			// because a pick in the same task gives the input other files than the reset did.
-			realm.addEventListener('reset', () => this.#compare(), settings)
+			realm.addEventListener('reset', () => this.#compare(), listenerOptions)
 			this.#observer = new realm.MutationObserver(() => this.#render())
 			const root = input.getRootNode()
 			const fieldsets =
@@ -255,7 +255,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 
 	#reset(event: Event): void {
 		if (event.target !== this.#intake.input.form) return
-		this.#pending = [...this.#pending, event]
+		this.#resets = [...this.#resets, event]
 		const timer = setTimeout(() => {
 			this.#rereads.delete(timer)
 			this.#compare()
@@ -266,7 +266,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 
 	#compare(): void {
 		const { input } = this.#intake
-		if (this.#pending.length > 0 && !matchesAttachFiles(input, this.#files))
+		if (this.#resets.length > 0 && !matchesAttachFiles(input, this.#files))
 			this.#returned = Object.freeze(Array.from(input.files ?? []))
 	}
 
@@ -274,19 +274,19 @@ export class VeneerAttach implements VeneerAttachInterface {
 		if (this.destroyed || !this.#delivered()) return
 		const stale = this.#stale()
 		const { files } = this
-		this.#pending = []
+		this.#resets = []
 		this.#returned = undefined
 		if (stale) this.#commit(files)
 	}
 
 	#delivered(): boolean {
-		return this.#pending.every((event) => event.eventPhase === event.NONE)
+		return this.#resets.every((event) => event.eventPhase === event.NONE)
 	}
 
 	#stale(): boolean {
 		return (
 			this.#delivered() &&
-			(this.#returned !== undefined || this.#pending.some((event) => !event.defaultPrevented))
+			(this.#returned !== undefined || this.#resets.some((event) => !event.defaultPrevented))
 		)
 	}
 

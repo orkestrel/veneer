@@ -66,7 +66,7 @@ When the `VeneerPalette` shortcut acts, when an option the person or a script ch
 | carries | outcome   | whether the `select` detail carries the typed text: yes or no                                                                                  |
 | more    | outcome   | whether the `data-vn-more` option shows or hides                                                                                               |
 | status  | outcome   | whether the sentence is whole or adds "and more"                                                                                               |
-| loading | outcome   | whether the loading row and the host's `data-vn-loading` show or hide                                                                          |
+| loading | outcome   | whether the loading row and the host's `data-vn-slow` show or hide                                                                             |
 | failure | outcome   | whether the failed row shows or hides                                                                                                          |
 | request | outcome   | whether the query ends aborted, or a new one is asked                                                                                          |
 | sent    | outcome   | whether the query for the text is instant or delayed by `data-vn-debounce`                                                                     |

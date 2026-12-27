@@ -34,6 +34,9 @@ import { CLASS_NAMES } from '@src/core'
 import { readTable } from '@orkestrel/table/browser'
 import { createWorkspace } from '@orkestrel/workspace'
 import {
+	createBootstrapButton,
+	createBootstrapModal,
+	createVeneerDrag,
 	BootstrapButton,
 	BootstrapLock,
 	VeneerRegistry,
@@ -50,6 +53,29 @@ import {
 	destroyComponent,
 } from '@src/browser'
 import {
+	VUE_WALK_ACTS,
+	buildVueEngine,
+	buildVueNodes,
+	buildVueOrders,
+	describeVueErrors,
+	driveVueAlert,
+	driveVueBinding,
+	driveVueCombobox,
+	driveVueDrag,
+	driveVueEditor,
+	driveVueEngine,
+	driveVueForm,
+	driveVueMeter,
+	driveVueModal,
+	driveVueScope,
+	mountVue,
+	pressCommand,
+	pressDrag,
+	readResidue,
+	readVuePage,
+	takeMarkup,
+	walkVueHost,
+	buildButton,
 	BROWSER_PROOFS,
 	DragReaction,
 	FROZEN_CONTROLS,
@@ -169,6 +195,7 @@ import {
 } from '@orkestrel/test/browser'
 import { commands, page, userEvent } from 'vitest/browser'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { h, nextTick, shallowRef, useTemplateRef } from 'vue'
 import { CAPTURE_GROUPS, resolveCapturePart } from './setupBrowser.js'
 import * as capture from './setupBrowser.js'
 import type { Section } from '../app/browser/types.js'
@@ -1593,11 +1620,11 @@ describe('browser setup', () => {
 		grip.addEventListener('dragend', nativeEnds.handler)
 		try {
 			await startTouchDrag(grip)
-			expect(item.hasAttribute('data-vn-dragging')).toBe(true)
+			expect(item.hasAttribute('data-vn-grabbed')).toBe(true)
 			expect(ends.count).toBe(0)
 			await releaseTouchDrag()
 			await waitForCondition('touch cleanup ends the drag', () => ends.count === 1)
-			expect(root.querySelector('[data-vn-dragging], [data-vn-over], [data-vn-insert]')).toBeNull()
+			expect(root.querySelector('[data-vn-grabbed], [data-vn-over], [data-vn-insert]')).toBeNull()
 			expect(matchMedia('(pointer: coarse)').matches).toBe(false)
 			scope.destroy()
 			await startNativeDrag(grip)
@@ -1721,7 +1748,7 @@ describe('browser setup', () => {
 				'Trail boots',
 				'Gift wrap',
 			])
-			for (const name of ['data-vn-dragging', 'data-vn-over', 'data-vn-insert']) {
+			for (const name of ['data-vn-grabbed', 'data-vn-over', 'data-vn-insert']) {
 				first.setAttribute(name, '')
 				first.setAttribute(name, 'active')
 				first.removeAttribute(name)
@@ -1729,7 +1756,7 @@ describe('browser setup', () => {
 			}
 			expect(
 				events.calls.map(([event]) => (event instanceof CustomEvent ? event.detail : undefined)),
-			).toEqual(['data-vn-dragging', 'data-vn-over', 'data-vn-insert'])
+			).toEqual(['data-vn-grabbed', 'data-vn-over', 'data-vn-insert'])
 			expect(first.querySelector('button[command="--last"]')).not.toBeNull()
 		} finally {
 			root.remove()
@@ -6793,7 +6820,7 @@ describe('browser setup', () => {
 				phase: 'hidden',
 			})
 			expect(overlay.isDisposed()).toBe(false)
-			expect(overlay.isReturning()).toBe(false)
+			expect(overlay.returnsFocus()).toBe(false)
 			expect(overlay.isShown()).toBe(false)
 			expect(overlay.show()).toBeUndefined()
 			expect(overlay.hide()).toBeUndefined()
@@ -6875,13 +6902,13 @@ describe('browser setup', () => {
 
 		it('reads what a resizer shows after a gesture ended and lists each way a resizer fixture breaks', () => {
 			const fixture = render(
-				'<table id="grid" data-vn-resizer data-vn-resizing><thead><tr><th>A</th><th>B</th><th>C</th><th>D</th></tr></thead></table>',
+				'<table id="grid" data-vn-resizer data-vn-captured><thead><tr><th>A</th><th>B</th><th>C</th><th>D</th></tr></thead></table>',
 			)
 			proofs.add(() => fixture.remove())
 			const table = requireValue(fixture.querySelector<HTMLTableElement>('#grid'))
 			const column = requireValue(table.tHead?.rows[0]?.cells[0])
 			const ended = createRecorder<readonly [{ readonly detail: unknown }]>()
-			expect(readResizerRollback('first', { resizing: false }, table, column, ended)).toEqual({
+			expect(readResizerRollback('first', { captured: false }, table, column, ended)).toEqual({
 				name: 'first',
 				resizing: false,
 				marked: true,
@@ -6890,7 +6917,7 @@ describe('browser setup', () => {
 				last: undefined,
 			})
 			ended.handler({ detail: 'rolled back' })
-			expect(readResizerRollback('second', { resizing: true }, table, column, ended)).toMatchObject(
+			expect(readResizerRollback('second', { captured: true }, table, column, ended)).toMatchObject(
 				{
 					resizing: true,
 					ended: 1,
@@ -8085,5 +8112,213 @@ describe('editing helpers', () => {
 			'blank',
 			'absent',
 		])
+	})
+})
+
+describe('Vue fixtures', () => {
+	it('mounts a component, records the errors of Vue and of the page, and stops both at the unmount', async () => {
+		const failed = shallowRef(false)
+		const before = readResidue()
+		const { root, composed, errors, unmount } = mountVue(
+			() => 'Berth 7',
+			(name) => {
+				if (failed.value) throw new Error('No berth is free')
+				return h('p', name)
+			},
+		)
+		try {
+			expect([root.innerHTML, composed, root.isConnected]).toStrictEqual([
+				'<p>Berth 7</p>',
+				'Berth 7',
+				true,
+			])
+			expect(readResidue()).toStrictEqual([...before, 'main'])
+			reportError(new Error('The crane stops'))
+			failed.value = true
+			await nextTick()
+			expect(describeVueErrors(errors).split('\n')).toStrictEqual([
+				'Error: The crane stops',
+				'Error: No berth is free',
+			])
+		} finally {
+			unmount()
+		}
+		expect(readResidue()).toStrictEqual(before)
+		expect(() =>
+			mountVue(
+				() => {
+					throw new Error('No crane is free')
+				},
+				() => null,
+			),
+		).toThrow('No crane is free')
+		expect(readResidue()).toStrictEqual(before)
+	})
+
+	it('shows and hides a component in a KeepAlive without another setup', async () => {
+		const shown = shallowRef(true)
+		const setups = createRecorder<readonly []>()
+		const { root, unmount } = mountVue(
+			() => setups.handler(),
+			() => h('p', 'Berth 7'),
+			() => shown.value,
+		)
+		try {
+			for (const count of [0, 1]) {
+				shown.value = count === 1
+				await nextTick()
+				expect(root.querySelectorAll('p')).toHaveLength(count)
+			}
+			expect(setups.count).toBe(1)
+		} finally {
+			unmount()
+		}
+	})
+
+	it('reads each attribute, child, and style that an open modal leaves on the document', () => {
+		const before = readResidue()
+		const { element } = buildModal()
+		document.body.append(element)
+		const modal = createBootstrapModal(element)
+		try {
+			modal.show()
+			const added = readResidue().filter((line) => !before.includes(line))
+			expect(added).toStrictEqual([
+				'body class="modal-open"',
+				expect.stringMatching(/^body style="overflow: hidden;/u),
+				'div.modal.show',
+				'div.modal-backdrop.show',
+			])
+		} finally {
+			modal.dispose()
+			element.remove()
+		}
+		expect(readResidue()).toStrictEqual(before)
+	})
+
+	it('builds every order of a walk one time, applies each event, and walks one with no fault', async () => {
+		const orders = buildVueOrders(2)
+		expect(orders).toHaveLength(49)
+		expect(new Set(orders.map((order) => order.join())).size).toBe(49)
+		const state = { present: false, key: 0, shown: false, count: 0 }
+		for (const event of ['appear', 'activate', 'replace', 'render', 'flush'] as const)
+			VUE_WALK_ACTS[event](state)
+		expect(state).toStrictEqual({ present: true, key: 1, shown: true, count: 1 })
+		VUE_WALK_ACTS.leave(state)
+		VUE_WALK_ACTS.deactivate(state)
+		expect(state).toStrictEqual({ present: false, key: 1, shown: false, count: 1 })
+		expect(await walkVueHost(['leave', 'appear', 'replace', 'flush'])).toStrictEqual([])
+	})
+
+	it('builds the nodes of a markup with its host, its changing text, and the content of a template', () => {
+		const source = document.createElement('template')
+		source.innerHTML =
+			'<div class="alert" hidden><p>Berth</p><template><b>Seal</b></template><input value="7"></div>'
+		const marks = { host: '.alert', text: 'p' }
+		const { root, composed, errors, unmount } = mountVue(
+			() => useTemplateRef<HTMLElement>('host'),
+			() => buildVueNodes(source.content, marks, 3),
+		)
+		try {
+			expect(composed.value).toBe(root.firstElementChild)
+			expect(root.innerHTML).toBe(source.innerHTML.replace('Berth', 'Berth 3'))
+			expect(root.querySelector('template')?.content.textContent).toBe('Seal')
+			const lines = readVuePage(root, 'p')
+			expect(lines.slice(0, 3)).toStrictEqual(['<div class="alert" hidden="">', '<p>', '</p>'])
+			expect(lines).toContain('7')
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			unmount()
+		}
+	})
+
+	it('reads the page before the engine, after its act, and after a render, and rejects with the error of a failed construction', async () => {
+		const reading = await driveVueEngine({
+			name: 'createBootstrapButton',
+			markup: () => takeMarkup(document.body.appendChild(buildButton().element)),
+			host: '#button',
+			text: '#button span',
+			create: (element: HTMLElement) => createBootstrapButton(element),
+			act: (button) => button.toggle(),
+			settled: (button) => button.isActive(),
+		})
+		expect(reading.kept).toStrictEqual(reading.written)
+		expect(reading.written.join()).toContain('aria-pressed="true"')
+		expect(reading.authored.join()).toContain('aria-pressed="false"')
+		expect([reading.same, reading.ended, reading.text]).toStrictEqual([
+			true,
+			true,
+			'Render 1 Toggle 1',
+		])
+		expect([reading.residue, reading.errors]).toStrictEqual([[], []])
+		const failing = buildVueEngine({
+			name: 'createBootstrapButton',
+			markup: () => buildButton().markup,
+			host: '#button',
+			text: '#button span',
+			create: (element: HTMLElement) => {
+				if (element.id === 'button') throw new Error('No berth is free')
+				return createBootstrapButton(element)
+			},
+			settled: (button) => button.isActive(),
+		})
+		expect(failing.name).toBe('createBootstrapButton')
+		await expect(failing.execute()).rejects.toThrow('No berth is free')
+	})
+
+	it('hands a press of a command and of a key to the engine that owns it', async () => {
+		const root = render(
+			'<ol><li draggable="true" tabindex="0">Kiel</li><li>Tallinn</li></ol><button command="--next">Next</button>',
+		)
+		const presses = createRecorder<readonly [Event]>()
+		root.querySelector('button')?.addEventListener('click', presses.handler)
+		const drag = createVeneerDrag(requireValue(root.querySelector('ol')))
+		try {
+			await pressCommand(drag, '--next')
+			expect(presses.count).toBe(1)
+			pressDrag(drag)
+			expect(drag.element.textContent).toBe('TallinnKiel')
+		} finally {
+			drag.destroy()
+			root.remove()
+		}
+	})
+
+	it('names whose write each driver leaves, and refuses an engine that writes nothing', async () => {
+		const modal = await driveVueModal(
+			(count) => h('div', { ref: 'host', class: count > 0 ? 'modal wide' : 'modal' }),
+			(element) => String(element.classList.contains('show')),
+		)
+		const wrapper = await driveVueModal(
+			() => h('div', [h('div', { ref: 'host', class: 'modal' })]),
+			(element) => element.className,
+			'.absent',
+		)
+		expect([modal, wrapper]).toStrictEqual(['vue', 'engine'])
+		expect([
+			await driveVueMeter(() => h('meter', { 'data-vn-password-meter': '' })),
+			await driveVueCombobox((count) => ({ children: `Ports ${count}` })),
+			await driveVueEditor(() => ({})),
+			await driveVueForm(() => h('input', { name: 'title' })),
+			await driveVueForm(
+				(count) => h('input', { name: 'title', value: `Draft ${count}` }),
+				'Draft 1',
+			),
+			await driveVueDrag('prevented'),
+			await driveVueDrag('default'),
+			await driveVueAlert('prevented'),
+			await driveVueAlert('default'),
+			await driveVueScope(),
+		]).toStrictEqual([
+			...['both', 'vue', 'both', 'both', 'engine'],
+			...['both', 'engine', 'both', 'engine', 'both'],
+		])
+		await expect(
+			driveVueBinding({
+				view: () => h('button', { ref: 'host' }),
+				create: (element: HTMLElement) => createBootstrapButton(element),
+				read: () => 'nothing',
+			}),
+		).rejects.toThrow('the engine writes')
 	})
 })

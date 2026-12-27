@@ -4885,6 +4885,8 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					danger: 'status-dot-danger' as const,
 					light: 'status-dot-light' as const,
 					dark: 'status-dot-dark' as const,
+					sm: 'status-dot-sm' as const,
+					live: 'status-dot-live' as const,
 				}),
 			}),
 		}),
@@ -4939,7 +4941,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				pretty: 'text-pretty' as const,
 				trim: 'text-trim' as const,
 				fit: 'text-fit' as const,
-				hanging: 'text-hanging' as const,
+				indent: /* @__PURE__ */ Object.freeze({ hanging: 'text-indent-hanging' as const }),
 				upright: 'text-upright' as const,
 				emphasis: /* @__PURE__ */ Object.freeze({ dot: 'text-emphasis-dot' as const }),
 			}),
@@ -4988,7 +4990,11 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				dash: 'list-dash' as const,
 				multilevel: 'list-multilevel' as const,
 			}),
-			writing: /* @__PURE__ */ Object.freeze({ vertical: 'writing-vertical' as const }),
+			writing: /* @__PURE__ */ Object.freeze({
+				mode: /* @__PURE__ */ Object.freeze({
+					vertical: /* @__PURE__ */ Object.freeze({ rl: 'writing-mode-vertical-rl' as const }),
+				}),
+			}),
 			overflow: /* @__PURE__ */ Object.freeze({
 				sm: /* @__PURE__ */ Object.freeze({
 					auto: 'overflow-sm-auto' as const,
@@ -5292,7 +5298,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		follow: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-follow' as const,
 			end: 'data-vn-follow-end' as const,
-			following: 'data-vn-following' as const,
+			anchored: 'data-vn-anchored' as const,
 		}),
 		sticky: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-sticky' as const,
@@ -5310,7 +5316,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		listbox: /* @__PURE__ */ Object.freeze({
 			filter: 'data-vn-filter' as const,
 			debounce: 'data-vn-debounce' as const,
-			loading: 'data-vn-loading' as const,
+			slow: 'data-vn-slow' as const,
 			shown: 'data-vn-shown' as const,
 			empty: 'data-vn-empty' as const,
 			current: 'data-vn-current' as const,
@@ -5332,7 +5338,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			arrivals: 'data-vn-toast-arrivals' as const,
 			time: 'data-vn-toast-time' as const,
 			more: 'data-vn-toaster-more' as const,
-			waiting: 'data-vn-toaster-waiting' as const,
+			queued: 'data-vn-toaster-queued' as const,
 			severity: 'data-vn-severity' as const,
 			silent: 'data-vn-silent' as const,
 			delay: 'data-vn-delay' as const,
@@ -5359,10 +5365,10 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		drag: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-drag' as const,
-			disabling: 'data-vn-disabling' as const,
+			limited: 'data-vn-limited' as const,
 			layout: 'data-vn-layout' as const,
 			key: 'data-vn-key' as const,
-			dragging: 'data-vn-dragging' as const,
+			grabbed: 'data-vn-grabbed' as const,
 			over: 'data-vn-over' as const,
 			insert: 'data-vn-insert' as const,
 			hint: 'data-vn-hint' as const,
@@ -5370,7 +5376,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		resizer: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-resizer' as const,
 			separator: 'data-vn-separator' as const,
-			resizing: 'data-vn-resizing' as const,
+			captured: 'data-vn-captured' as const,
 		}),
 		splitter: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-splitter' as const,
@@ -5382,7 +5388,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			step: 'data-vn-step' as const,
 			vertical: 'data-vn-vertical' as const,
 			collapsible: 'data-vn-collapsible' as const,
-			resizing: 'data-vn-resizing' as const,
+			captured: 'data-vn-captured' as const,
 		}),
 		intake: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-intake' as const,
@@ -5450,7 +5456,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			duration: 'data-vn-player-duration' as const,
 			tracks: 'data-vn-player-tracks' as const,
 			captions: 'data-vn-player-captions' as const,
-			yielding: 'data-vn-player-yielding' as const,
+			exclusive: 'data-vn-player-exclusive' as const,
 		}),
 		form: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-form' as const,

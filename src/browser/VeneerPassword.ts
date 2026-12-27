@@ -141,33 +141,33 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		try {
 			this.#unbind = bindEventMap(element, VENEER_PASSWORD_EVENTS, this.#options.on)
 			const document = element.ownerDocument
-			const settings = { signal: this.#lifetime.signal }
+			const listenerOptions = { signal: this.#lifetime.signal }
 			// The document's capture phase runs before every listener of the form.
-			const ahead = { ...settings, capture: true }
+			const ahead = { ...listenerOptions, capture: true }
 			element.addEventListener(
 				'command',
 				(event) => {
 					if ('command' in event && isString(event.command) && event.command === '--reveal')
 						this.#show(!this.#state.revealed)
 				},
-				settings,
+				listenerOptions,
 			)
 			for (const field of new Set([input, ...rules.flatMap((rule) => rule.field ?? [])]))
-				field.addEventListener('input', () => this.#write(), settings)
+				field.addEventListener('input', () => this.#write(), listenerOptions)
 			for (const name of ['keydown', 'keyup'])
 				input.addEventListener(
 					name,
 					(event) => this.#warn(isRealmKeyboardEvent(event) && event.getModifierState('CapsLock')),
-					settings,
+					listenerOptions,
 				)
-			input.addEventListener('focus', () => this.#release(), settings)
+			input.addEventListener('focus', () => this.#release(), listenerOptions)
 			input.addEventListener(
 				'blur',
 				() => {
 					this.#wait()
 					this.#warn(false)
 				},
-				settings,
+				listenerOptions,
 			)
 			// A `submit()` call sends no submit event, and every path that reads the field sends `formdata`.
 			for (const name of ['submit', 'formdata'])
@@ -350,11 +350,11 @@ export class VeneerPassword implements VeneerPasswordInterface {
 			}
 		}
 		const required = marks.filter((mark) => mark.required)
-		const missing = required.find(({ met }) => !met)
-		if (missing !== undefined) this.#input.setCustomValidity(readPasswordLabel(missing.element))
+		const unmet = required.find(({ met }) => !met)
+		if (unmet !== undefined) this.#input.setCustomValidity(readPasswordLabel(unmet.element))
 		else if (this.#refused) this.#input.setCustomValidity('')
-		this.#refused = missing !== undefined
-		const next = { level: count, valid: missing === undefined }
+		this.#refused = unmet !== undefined
+		const next = { level: count, valid: unmet === undefined }
 		if (notify) this.#settle(next)
 		else this.#state = Object.freeze({ ...this.#state, ...next })
 	}

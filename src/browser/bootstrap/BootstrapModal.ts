@@ -45,7 +45,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 	#context: ComponentContext<BootstrapModalInterface>
 	#options: BootstrapModalOptions
 	#lifetime = new AbortController()
-	readonly #pending = new Map<AbortController, 'showing' | 'hiding'>()
+	readonly #waits = new Map<AbortController, 'showing' | 'hiding'>()
 	readonly #bounces = new Map<AbortController, string>()
 	#backdrop: BootstrapBackdropInterface
 	#trap: BootstrapTrapInterface
@@ -189,7 +189,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 		return this.#element
 	}
 	/** Reports whether this overlay owns conditional focus return. */
-	isReturning(): boolean {
+	returnsFocus(): boolean {
 		return Boolean(this.#options.returnFocus)
 	}
 	/** Reports whether teardown ran. */
@@ -217,7 +217,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 	 * @param relatedTarget - Opener carried by the show and shown events.
 	 */
 	show(relatedTarget?: Element): void {
-		if (this.isDisposed() || this.isShown() || this.#pending.size > 0) return
+		if (this.isDisposed() || this.isShown() || this.#waits.size > 0) return
 		if (
 			emitBootstrapEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.show, { relatedTarget })
 				.defaultPrevented ||
@@ -225,7 +225,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 		)
 			return
 		const transition = new AbortController()
-		this.#pending.set(transition, 'showing')
+		this.#waits.set(transition, 'showing')
 		this.#opener = findOpener(this.#element, relatedTarget)
 		this.#lock.acquire()
 		this.#closer.acquire()
@@ -236,14 +236,14 @@ export class BootstrapModal implements BootstrapModalInterface {
 
 	/** Closes a shown modal unless its hide event is prevented. */
 	hide(): void {
-		if (this.isDisposed() || !this.isShown() || this.#pending.size > 0) return
+		if (this.isDisposed() || !this.isShown() || this.#waits.size > 0) return
 		if (
 			emitBootstrapEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.hide).defaultPrevented ||
 			this.isDisposed()
 		)
 			return
 		const transition = new AbortController()
-		this.#pending.set(transition, 'hiding')
+		this.#waits.set(transition, 'hiding')
 		this.#closer.release()
 		this.#trap.deactivate()
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
@@ -263,12 +263,12 @@ export class BootstrapModal implements BootstrapModalInterface {
 	handleUpdate(): void {
 		if (this.isDisposed()) return
 		const root = this.#element.ownerDocument
-		const overflowing = this.#element.scrollHeight > root.documentElement.clientHeight
+		const overflows = this.#element.scrollHeight > root.documentElement.clientHeight
 		const width = readScrollbar(root)
 		const rtl = root.documentElement.dir === 'rtl'
-		if (width > 0 && !overflowing)
+		if (width > 0 && !overflows)
 			this.#element.style[rtl ? 'paddingLeft' : 'paddingRight'] = `${width}px`
-		if (width === 0 && overflowing)
+		if (width === 0 && overflows)
 			this.#element.style[rtl ? 'paddingRight' : 'paddingLeft'] = `${width}px`
 	}
 
@@ -276,17 +276,17 @@ export class BootstrapModal implements BootstrapModalInterface {
 	dispose(): void {
 		if (this.isDisposed()) return
 		// A modal at rest holds none of the writes of an opening, so its markup and the body stay as the page wrote them.
-		const resting = !this.isShown() && this.#pending.size === 0 && this.#bounces.size === 0
+		const idle = !this.isShown() && this.#waits.size === 0 && this.#bounces.size === 0
 		this.#lifetime.abort()
 		this.#press?.abort()
-		for (const transition of this.#pending.keys()) transition.abort()
-		this.#pending.clear()
+		for (const transition of this.#waits.keys()) transition.abort()
+		this.#waits.clear()
 		for (const transition of this.#bounces.keys()) transition.abort()
 		this.#closer.dispose()
 		this.#trap.dispose()
 		this.#backdrop.dispose()
 		this.#lock.dispose()
-		if (!resting) this.#clear()
+		if (!idle) this.#clear()
 		this.#unbind?.()
 		this.#context.release(this)
 	}
@@ -320,7 +320,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 	}
 
 	#transits(phase: 'showing' | 'hiding'): boolean {
-		return new Set(this.#pending.values()).has(phase)
+		return new Set(this.#waits.values()).has(phase)
 	}
 
 	async #open(relatedTarget: Element | undefined, transition: AbortController): Promise<void> {
@@ -344,7 +344,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 		if (this.#options.focus !== false) this.#trap.activate()
 		// A focus listener can destroy the modal.
 		if (transition.signal.aborted) return
-		this.#pending.delete(transition)
+		this.#waits.delete(transition)
 		emitBootstrapEvent(element, BOOTSTRAP_MODAL_EVENTS.shown, { relatedTarget })
 	}
 
@@ -364,9 +364,9 @@ export class BootstrapModal implements BootstrapModalInterface {
 		this.#element.style.paddingLeft = ''
 		this.#element.style.paddingRight = ''
 		this.#lock.release()
-		this.#pending.delete(transition)
+		this.#waits.delete(transition)
 		emitBootstrapEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.hidden)
-		if (!this.isDisposed() && !this.isShown() && this.isReturning()) {
+		if (!this.isDisposed() && !this.isShown() && this.returnsFocus()) {
 			const options = this.#options.returnFocus
 			returnFocus(this.#element, this.#opener, typeof options === 'object' ? options : {})
 		}

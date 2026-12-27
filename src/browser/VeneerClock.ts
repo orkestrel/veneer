@@ -13,7 +13,7 @@ import { ATTRIBUTE_NAMES } from '@src/core'
 import {
 	bindEventMap,
 	buildVeneerError,
-	computeClockReading,
+	computeClockTime,
 	emitVeneerEvent,
 	readClockMarkup,
 	readLanguage,
@@ -53,7 +53,7 @@ export class VeneerClock implements VeneerClockInterface {
 				}),
 				zone: optionalOption(
 					(value): value is string =>
-						isString(value) && attempt(() => computeClockReading(0, value)).success,
+						isString(value) && attempt(() => computeClockTime(0, value)).success,
 					{ limit: 'an IANA time zone the browser knows' },
 				),
 				dial: optionalOption(isRealmElement, { limit: 'an element' }),
@@ -111,7 +111,7 @@ export class VeneerClock implements VeneerClockInterface {
 			...(seconds ? { second: '2-digit' } : {}),
 		}).format(instant)
 		if (revision === 1 || this.#element.textContent !== text) {
-			const { hour, minute, second, offset } = computeClockReading(instant, zone)
+			const { hour, minute, second, offset } = computeClockTime(instant, zone)
 			writeText(this.#element, text)
 			this.#element.setAttribute(
 				'datetime',
@@ -132,7 +132,7 @@ export class VeneerClock implements VeneerClockInterface {
 			emitVeneerEvent(
 				this.#element,
 				VENEER_CLOCK_EVENTS.tick,
-				{ instant, offset: offset - computeClockReading(instant).offset },
+				{ instant, offset: offset - computeClockTime(instant).offset },
 				false,
 			)
 		}

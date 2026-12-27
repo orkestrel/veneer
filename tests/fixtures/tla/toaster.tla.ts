@@ -1,4 +1,4 @@
-// Traces: src/browser/VeneerToaster.ts:220-285, src/browser/VeneerToaster.ts:548-660, src/browser/VeneerToaster.ts:756-770, src/browser/VeneerToaster.ts:824-831, src/browser/VeneerToaster.ts:852-910, src/browser/VeneerToaster.ts:945-976
+// Traces: src/browser/VeneerToaster.ts:220-285, src/browser/VeneerToaster.ts:556-668, src/browser/VeneerToaster.ts:764-778, src/browser/VeneerToaster.ts:832-839, src/browser/VeneerToaster.ts:860-918, src/browser/VeneerToaster.ts:953-984
 interface ToasterState {
 	stage: Record<
 		'first' | 'second',

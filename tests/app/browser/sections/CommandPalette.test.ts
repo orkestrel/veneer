@@ -74,7 +74,7 @@ describe('CommandPalette', () => {
 
 		it('opens nothing and speaks nothing on load', () => {
 			const region = requireValue(document.querySelector('#command-palette'))
-			expect(region.querySelectorAll('.modal.show, .modal[data-vn-loading]')).toHaveLength(0)
+			expect(region.querySelectorAll('.modal.show, .modal[data-vn-slow]')).toHaveLength(0)
 			expect(
 				[...region.querySelectorAll('[data-palette-state] [role="status"]')].map((line) =>
 					line.textContent.trim(),
@@ -123,7 +123,7 @@ describe('CommandPalette', () => {
 			await pressKeys('hb')
 			await waitForCondition(
 				'the late search shows',
-				() => host.hasAttribute('data-vn-loading'),
+				() => host.hasAttribute('data-vn-slow'),
 				COMPONENT_WAIT,
 			)
 			expect(readPalette(host).rows).toStrictEqual(['Searching the records'])

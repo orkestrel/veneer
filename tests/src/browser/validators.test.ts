@@ -16,9 +16,9 @@ import {
 	isComponentHandler,
 	isComponentHooks,
 	isPopoutOpener,
-	isFloatingPlacement,
+	isPopperPlacement,
 	isCloseRequestWatcher,
-	isFloatingSide,
+	isPopperSide,
 	isTrustedMarkupFactory,
 	matchesVisibleElement,
 	matchesDisabledElement,
@@ -952,11 +952,11 @@ describe('browser input guards', () => {
 					),
 				),
 			).toBe(false)
-		expect(isFloatingSide('auto')).toBe(true)
-		expect(isFloatingSide('bottom-end')).toBe(false)
-		expect(isFloatingPlacement('bottom-end')).toBe(true)
-		expect(isFloatingPlacement('auto-end')).toBe(false)
-		expect(isFloatingPlacement({})).toBe(false)
+		expect(isPopperSide('auto')).toBe(true)
+		expect(isPopperSide('bottom-end')).toBe(false)
+		expect(isPopperPlacement('bottom-end')).toBe(true)
+		expect(isPopperPlacement('auto-end')).toBe(false)
+		expect(isPopperPlacement({})).toBe(false)
 	})
 	it('accepts a native video and a native cue across realms, and refuses other values', () => {
 		const frame = build('iframe')

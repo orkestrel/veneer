@@ -639,8 +639,8 @@ export function createVeneerForm(
 ): VeneerFormInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)
 	const plugin = createVeneerFormPlugin(() => document)
-	const existing = registry.component(plugin, element)
-	if (existing !== undefined && existing.document !== document)
+	const incumbent = registry.component(plugin, element)
+	if (incumbent !== undefined && incumbent.document !== document)
 		throw new VeneerError('The form already borrows another document', { code: 'FORM_DOCUMENT' })
 	return registry.settle(
 		plugin,
@@ -676,8 +676,8 @@ export function createVeneerTable(
 ): VeneerTableInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)
 	const plugin = createVeneerTablePlugin(() => document)
-	const existing = registry.component(plugin, element)
-	if (existing !== undefined && existing.document !== document)
+	const incumbent = registry.component(plugin, element)
+	if (incumbent !== undefined && incumbent.document !== document)
 		throw new VeneerError('The table already borrows another document', { code: 'TABLE_DOCUMENT' })
 	return registry.settle(
 		plugin,

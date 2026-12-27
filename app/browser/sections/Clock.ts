@@ -94,7 +94,7 @@ export class Clock implements VeneerComponentInterface {
 		toggle?.addEventListener(
 			'click',
 			() => {
-				if (timer.phase === 'running') timer.pause()
+				if (timer.phase === 'active') timer.pause()
 				else if (timer.phase === 'paused') timer.resume()
 				else timer.start()
 			},
@@ -132,9 +132,9 @@ export class Clock implements VeneerComponentInterface {
 		const { phase, laps } = timer
 		const lap = host.querySelector<HTMLElement>('[data-clock-lap]')
 		const reset = host.querySelector<HTMLElement>('[data-clock-reset]')
-		showPane(host.querySelector('[data-clock-toggle] .level'), phase === 'running' ? 1 : 0)
-		if (lap) lap.ariaDisabled = String(phase !== 'running')
-		if (reset) reset.ariaDisabled = String(phase === 'resting')
+		showPane(host.querySelector('[data-clock-toggle] .level'), phase === 'active' ? 1 : 0)
+		if (lap) lap.ariaDisabled = String(phase !== 'active')
+		if (reset) reset.ariaDisabled = String(phase === 'idle')
 		if (laps.length === 0) host.querySelector('ol')?.remove()
 		this.#say(line, timer, lap !== null)
 	}
@@ -148,16 +148,16 @@ export class Clock implements VeneerComponentInterface {
 	}
 
 	// Writes the phase of a timer in words. A stopwatch stops where a timer pauses.
-	#say(line: HTMLElement, { phase, reading }: VeneerTimerInterface, stopwatch: boolean): void {
-		if (phase === 'resting') writeState(line, 'Ready to start.', 'secondary')
-		if (phase === 'running') writeState(line, 'Running.', 'secondary')
+	#say(line: HTMLElement, { phase, time }: VeneerTimerInterface, stopwatch: boolean): void {
+		if (phase === 'idle') writeState(line, 'Ready to start.', 'secondary')
+		if (phase === 'active') writeState(line, 'Running.', 'secondary')
 		if (phase === 'ended') writeState(line, 'Time is up.', 'success')
 		if (phase === 'paused')
 			writeState(
 				line,
 				stopwatch
-					? `Stopped at ${renderTimerDuration(reading, 1)}.`
-					: `Paused with ${renderTimerDuration(Math.ceil(reading / 1000) * 1000)} left.`,
+					? `Stopped at ${renderTimerDuration(time, 1)}.`
+					: `Paused with ${renderTimerDuration(Math.ceil(time / 1000) * 1000)} left.`,
 				'secondary',
 			)
 	}

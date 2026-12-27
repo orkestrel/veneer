@@ -7,6 +7,7 @@ import { existsSync, readdirSync, readFileSync, renameSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
 import { format } from 'oxfmt'
 import { playwright } from '@vitest/browser-playwright'
+import vue from '@vitejs/plugin-vue'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { resolve as resolvePath } from 'node:path'
 import { defaultExclude, defineConfig } from 'vitest/config'
@@ -46,6 +47,7 @@ const optimizeDeps = {
 
 const applications = {
 	browser: appBrowser,
+	vue: appVue,
 }
 
 export function resolveWorkspacePath(relativePath: string): string {
@@ -190,6 +192,7 @@ export function sheetProject(name: string, override?: UserConfig): UserConfig {
 		resolve,
 		optimizeDeps,
 		publicDir: false,
+		plugins: [vue()],
 		test: {
 			name: { label: name, color: 'magenta' },
 			root: resolveWorkspacePath('.'),
@@ -245,7 +248,7 @@ export function srcBrowser(override?: UserConfig): UserConfig {
 		resolve,
 		optimizeDeps,
 		publicDir: false,
-		plugins: [outputBoundary('dist/src/browser'), environmentBoundary('src/browser')],
+		plugins: [outputBoundary('dist/src/browser'), environmentBoundary('src/browser'), vue()],
 		build: {
 			emptyOutDir: true,
 			sourcemap: true,
@@ -268,6 +271,46 @@ export function srcBrowser(override?: UserConfig): UserConfig {
 			exclude: ['tests/src/core/**/*.test.ts'],
 			setupFiles: ['./tests/setup.ts', './tests/setupBrowser.ts'],
 
+			browser: {
+				enabled: true,
+				provider: playwright(browserOptions),
+				commands,
+				screenshotDirectory: screenshots,
+				instances: [{ browser: 'chromium', headless: true }],
+			},
+			fileParallelism: false,
+			sequence: { groupOrder: 1 },
+		},
+	}
+	return mergeOverride(project, override)
+}
+
+function resolveVueFilename(): string {
+	return 'index.js'
+}
+
+export function srcVue(override?: UserConfig): UserConfig {
+	const project: UserConfig = {
+		resolve,
+		optimizeDeps: { include: [...optimizeDeps.include, 'vue'] },
+		publicDir: false,
+		plugins: [outputBoundary('dist/src/vue'), environmentBoundary('src/vue'), vue()],
+		build: {
+			emptyOutDir: true,
+			sourcemap: true,
+			minify: false,
+			lib: {
+				entry: resolveWorkspacePath('src/vue/index.ts'),
+				formats: ['es'],
+				fileName: resolveVueFilename,
+			},
+			outDir: 'dist/src/vue',
+			rolldownOptions: { onLog: enforceBuildLog },
+		},
+		test: {
+			name: { label: 'src:vue', color: 'green' },
+			include: ['tests/src/vue/**/*.test.ts'],
+			setupFiles: ['./tests/setup.ts', './tests/setupBrowser.ts'],
 			browser: {
 				enabled: true,
 				provider: playwright(browserOptions),
@@ -827,7 +870,12 @@ export function appBrowser(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
 		optimizeDeps,
-		plugins: [outputBoundary(output), environmentBoundary('app/browser'), createSpecimenPlugin()],
+		plugins: [
+			outputBoundary(output),
+			environmentBoundary('app/browser'),
+			createSpecimenPlugin(),
+			vue(),
+		],
 		root: resolveWorkspacePath('app/browser'),
 		publicDir: false,
 		build: {
@@ -955,6 +1003,38 @@ export function appJourney(
 	return mergeOverride(project, override)
 }
 
+export function appVue(override?: UserConfig): UserConfig {
+	const output = 'dist/app/vue'
+	const browser = appBrowser()
+	const project: UserConfig = {
+		...browser,
+		optimizeDeps: { include: [...optimizeDeps.include, 'vue'] },
+		plugins: [outputBoundary(output), environmentBoundary('app/vue'), vue()],
+		root: resolveWorkspacePath('app/vue'),
+		build: {
+			...browser.build,
+			outDir: resolveWorkspacePath(output),
+			rolldownOptions: {
+				...browser.build?.rolldownOptions,
+				input: resolveWorkspacePath('app/vue/index.html'),
+			},
+		},
+		test: {
+			...browser.test,
+			name: { label: 'app:vue', color: 'magenta' },
+			browser: {
+				...browser.test?.browser,
+				instances: (browser.test?.browser?.instances ?? []).map(
+					({ name: _name, ...instance }) => instance,
+				),
+			},
+			include: ['tests/app/vue/**/*.test.ts'],
+			exclude: ['tests/app/vue/integration.test.ts'],
+		},
+	}
+	return mergeOverride(project, override)
+}
+
 export function policy(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
@@ -1007,8 +1087,8 @@ export function setup(override?: UserConfig): UserConfig {
 export function setupBrowser(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
-		plugins: [createSpecimenPlugin()],
-		optimizeDeps,
+		optimizeDeps: { include: [...optimizeDeps.include, 'vue'] },
+		plugins: [createSpecimenPlugin(), vue()],
 		test: {
 			name: { label: 'setup:browser', color: 'blue' },
 			// A case can mount the whole showcase, which outlasts the 15-second default on a contended host.
@@ -1110,7 +1190,9 @@ const browserBenches = [
 	'tests/src/styles/**/*.bench.ts',
 	'tests/src/bootstrap/**/*.bench.ts',
 	'tests/src/browser/**/*.bench.ts',
+	'tests/src/vue/**/*.bench.ts',
 	'tests/app/browser/**/*.bench.ts',
+	'tests/app/vue/**/*.bench.ts',
 ]
 
 // A workbench, not a proof. No gate selects this project. Run in test mode by the
@@ -1145,7 +1227,8 @@ export function probe(override?: UserConfig): UserConfig {
 export function benchBrowser(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
-		optimizeDeps,
+		optimizeDeps: { include: [...optimizeDeps.include, 'vue'] },
+		plugins: [vue()],
 		test: {
 			name: { label: 'bench:browser', color: 'black' },
 			include: [],
@@ -1174,8 +1257,10 @@ export default defineConfig({
 			'./configs/src/vite.bootstrap.config.ts',
 			srcCore,
 			srcBrowser,
+			srcVue,
 			appCore,
 			appBrowser,
+			appVue,
 			policy,
 			config,
 			setup,

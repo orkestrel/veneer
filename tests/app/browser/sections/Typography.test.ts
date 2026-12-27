@@ -241,7 +241,7 @@ describe('Typography', () => {
 				await page.viewport(390, 844)
 				await waitForPaint()
 				const figure = resolveSpecimen('Hanging indent')
-				const entries = [...figure.querySelectorAll('.text-hanging')].map((element) => {
+				const entries = [...figure.querySelectorAll('.text-indent-hanging')].map((element) => {
 					const edge = element.getBoundingClientRect().left
 					return readLineBoxes(element).map((line) => Math.round(line.left - edge))
 				})
@@ -465,7 +465,9 @@ describe('Typography', () => {
 					// The boxes include the space above and below the letters, so they overlap by a little.
 					expect(note.top + note.height / 2).toBeLessThan(base.getBoundingClientRect().top)
 				}
-				const vertical = [...resolveSpecimen('Upright text').querySelectorAll('.writing-vertical')]
+				const vertical = [
+					...resolveSpecimen('Upright text').querySelectorAll('.writing-mode-vertical-rl'),
+				]
 				expect(vertical.map((text) => readStyle(text, 'text-orientation'))).toStrictEqual([
 					'mixed',
 					'upright',

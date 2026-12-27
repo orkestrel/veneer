@@ -23,7 +23,7 @@ import {
 import { VENEER_COMBOBOX_DEFAULTS, VENEER_COMBOBOX_EVENTS } from './constants.js'
 import {
 	bindEventMap,
-	computeFolding,
+	computeFold,
 	emitVeneerEvent,
 	executeCleanup,
 	generateId,
@@ -40,6 +40,7 @@ import {
 	isHTMLSelectElement,
 	isHTMLOptionElement,
 	isHTMLOptGroupElement,
+	isRealmElement,
 	isRealmFocusEvent,
 	isRealmNode,
 	isComponentHooks,
@@ -75,8 +76,8 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#value = ''
 	#text = ''
 	readonly #rereads = new Set<ReturnType<typeof setTimeout>>()
-	#reopening = false
-	#closing = false
+	#reopenDue = false
+	#closeDue = false
 	#refused = false
 	#busy = false
 	// Holds what the query hook returned for the event in dispatch.
@@ -167,25 +168,25 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			})
 			const { input } = anatomy
 			const document = element.ownerDocument
-			const settings = { signal: this.#lifetime.signal }
+			const listenerOptions = { signal: this.#lifetime.signal }
 			// Bound before the listbox's keys, so Enter settles typed text and an arrow records whether
 			// the list was closed before the listbox acts on the key.
-			input.addEventListener('keydown', (event) => this.#prepare(event), settings)
+			input.addEventListener('keydown', (event) => this.#prepare(event), listenerOptions)
 			// Bound before the listbox's press, so it finds the whole list open over the chosen label and
 			// asks a source for typed text alone.
-			input.addEventListener('click', () => this.#press(), settings)
+			input.addEventListener('click', () => this.#press(), listenerOptions)
 			// Autofill and scripts write a select and dispatch its own events, which no mutation reports.
-			control.addEventListener('change', () => this.#reflect(false), settings)
+			control.addEventListener('change', () => this.#reflect(false), listenerOptions)
 			// The browser restores the select of a page it loads again after this engine is built.
-			realm.addEventListener('pageshow', () => this.#reflect(false), settings)
+			realm.addEventListener('pageshow', () => this.#reflect(false), listenerOptions)
 			control.addEventListener(
 				'focus',
 				() => {
 					if (!input.disabled) input.focus()
 				},
-				settings,
+				listenerOptions,
 			)
-			element.addEventListener('focusout', (event) => this.#leave(event), settings)
+			element.addEventListener('focusout', (event) => this.#leave(event), listenerOptions)
 			document.addEventListener('reset', (event) => this.#schedule(event), {
 				capture: true,
 				signal: this.#lifetime.signal,
@@ -208,8 +209,8 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 					this.#commit(option, by)
 				},
 			})
-			input.addEventListener('keydown', () => this.#reveal(), settings)
-			input.addEventListener('click', () => this.#close(), settings)
+			input.addEventListener('keydown', () => this.#reveal(), listenerOptions)
+			input.addEventListener('click', () => this.#close(), listenerOptions)
 			// Every option matches a blank query, so the listbox's first match is no choice a Tab or an
 			// Enter would commit; these listeners run after the listbox's own filter.
 			realm.addEventListener(
@@ -217,7 +218,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				(event) => {
 					if (event.target === input) this.#blank()
 				},
-				settings,
+				listenerOptions,
 			)
 			// Created after the listbox's own observers, so it runs after the answer's first row leads.
 			this.#answers = new realm.MutationObserver(() => {
@@ -243,6 +244,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				childList: true,
 				characterData: true,
 				attributes: true,
+				attributeOldValue: true,
 				attributeFilter: [
 					'aria-invalid',
 					'aria-describedby',
@@ -520,21 +522,30 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#observe(records: readonly MutationRecord[]): void {
 		if (this.destroyed) return
 		const mirrored = ['aria-invalid', 'aria-describedby', 'required', 'disabled', 'class']
-		const changed = records.filter(
+		const mirror = records.filter(
 			(record) =>
 				record.target === this.#control &&
 				record.type === 'attributes' &&
 				mirrored.includes(record.attributeName ?? ''),
 		)
-		if (changed.length !== records.length) {
-			this.#render()
+		const other = records.filter((record) => !mirror.includes(record))
+		if (other.length > 0) {
+			const changed = other.some(
+				(record) =>
+					record.type !== 'attributes' ||
+					!isRealmElement(record.target) ||
+					record.attributeName === null ||
+					record.target.getAttribute(record.attributeName) !== record.oldValue,
+			)
+			if (changed) this.#render()
+			else this.#check()
 			if (!(
 				this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.filter) === 'none' &&
 				this.input.ownerDocument.activeElement === this.input
 			))
 				this.#reflect(false)
 		}
-		if (changed.length > 0) this.#mirror()
+		if (mirror.length > 0) this.#mirror()
 	}
 
 	#current(): VeneerListboxOption | undefined {
@@ -672,15 +683,15 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		const { input } = this.#anatomy
 		if (this.#busy || !listbox) return
 		const kept = input.value === this.#text
-		this.#closing = kept && listbox.shown
+		this.#closeDue = kept && listbox.shown
 		if (kept) {
-			if (!this.#closing && this.#open()) input.select()
+			if (!this.#closeDue && this.#open()) input.select()
 		} else if (input.value.trim() === '' && listbox.show()) listbox.activate(undefined)
 	}
 
 	#close(): void {
-		if (!this.#closing) return
-		this.#closing = false
+		if (!this.#closeDue) return
+		this.#closeDue = false
 		this.#listbox?.hide()
 	}
 
@@ -700,8 +711,8 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		if (event.key === 'Enter') {
 			// The listbox commits no active option while a request is pending, so the text settles. A held
 			// Enter settles it one time.
-			const pending = this.#element.getAttribute('aria-busy') === 'true'
-			if (!event.altKey && !event.repeat && !(listbox.shown && listbox.current && !pending))
+			const busy = this.#element.getAttribute('aria-busy') === 'true'
+			if (!event.altKey && !event.repeat && !(listbox.shown && listbox.current && !busy))
 				this.#settle('keyboard')
 		} else if (event.key === 'Escape') {
 			// The listbox answers Escape on an open list; changed text answers the next press of the key.
@@ -710,7 +721,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			event.stopPropagation()
 			if (!event.repeat) this.#reflect(true)
 		} else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !event.shiftKey)
-			this.#reopening = !listbox.shown && this.#anatomy.input.value === this.#text
+			this.#reopenDue = !listbox.shown && this.#anatomy.input.value === this.#text
 	}
 
 	#blank(): void {
@@ -720,8 +731,8 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	}
 
 	#reveal(): void {
-		if (!this.#reopening) return
-		this.#reopening = false
+		if (!this.#reopenDue) return
+		this.#reopenDue = false
 		this.#present()
 	}
 
@@ -739,7 +750,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			this.#release()
 			return
 		}
-		const query = computeFolding(text.replace(/\s+/gu, ' ').trim()).text
+		const query = computeFold(text.replace(/\s+/gu, ' ').trim()).text
 		const candidates = this.#options.filter(
 			(option) => option.getAttribute('aria-disabled') !== 'true',
 		)

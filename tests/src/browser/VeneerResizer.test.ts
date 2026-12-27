@@ -69,7 +69,7 @@ describe('Resizer', () => {
 			const row = table.getBoundingClientRect().width
 			expect(resizer.element).toBe(table)
 			expect(resizer.sizes).toBeUndefined()
-			expect(resizer.resizing).toBe(false)
+			expect(resizer.captured).toBe(false)
 			for (const cell of cells) expect(cell.style.getPropertyValue('width')).toBe('')
 			for (const separator of separators) {
 				expect(separator.getAttribute('role')).toBe('separator')
@@ -263,7 +263,7 @@ describe('Resizer', () => {
 			separator.focus({ preventScroll: true })
 			expect(host.scrollLeft).toBe(600)
 			await pressMouse(readSeparatorPoint(separator))
-			await waitForCondition('the press starts a gesture', () => resizer.resizing)
+			await waitForCondition('the press starts a gesture', () => resizer.captured)
 			expect(host.scrollLeft).toBe(600)
 			await releaseMouse(readSeparatorPoint(separator))
 			host.dir = 'rtl'
@@ -301,10 +301,10 @@ describe('Resizer', () => {
 					buttons: 1,
 					clickCount: 1,
 				})
-				expect(resizer.resizing).toBe(true)
+				expect(resizer.captured).toBe(true)
 				expect(readBoxWidth(column)).toBe(start)
-				expect(table.hasAttribute('data-vn-resizing')).toBe(true)
-				expect(separator.hasAttribute('data-vn-resizing')).toBe(true)
+				expect(table.hasAttribute('data-vn-captured')).toBe(true)
+				expect(separator.hasAttribute('data-vn-captured')).toBe(true)
 				expect(resizer.resize(1, 10)).toBe(false)
 				expect(resizer.clear()).toBe(false)
 				await sendProtocol('Input.dispatchMouseEvent', {
@@ -325,9 +325,9 @@ describe('Resizer', () => {
 					buttons: 0,
 					clickCount: 1,
 				})
-				expect(resizer.resizing).toBe(false)
-				expect(table.hasAttribute('data-vn-resizing')).toBe(false)
-				expect(separator.hasAttribute('data-vn-resizing')).toBe(false)
+				expect(resizer.captured).toBe(false)
+				expect(table.hasAttribute('data-vn-captured')).toBe(false)
+				expect(separator.hasAttribute('data-vn-captured')).toBe(false)
 				expect(readBoxWidth(column)).toBeCloseTo(ending === 'escape' ? start : start + 12, 0)
 				expect(changed.calls.at(-1)?.[0].detail.by).toBe(
 					ending === 'escape' ? 'restore' : 'pointer',
@@ -425,23 +425,23 @@ describe('Resizer', () => {
 		try {
 			const origin = readSeparatorPoint(separator)
 			await pressMouse(origin)
-			expect(resizer.resizing).toBe(false)
-			expect(table.hasAttribute('data-vn-resizing')).toBe(false)
+			expect(resizer.captured).toBe(false)
+			expect(table.hasAttribute('data-vn-captured')).toBe(false)
 			await dragMouse(readSeparatorPoint(separator, 12))
 			await releaseMouse(readSeparatorPoint(separator, 12))
 			expect(changed.count).toBe(0)
 			expect(ended.count).toBe(0)
 			accepted.abort()
 			await pressMouse(origin)
-			expect(resizer.resizing).toBe(true)
+			expect(resizer.captured).toBe(true)
 			await dragMouse(readSeparatorPoint(separator, 12))
 			expect(changed.count).toBe(0)
-			expect(resizer.resizing).toBe(true)
+			expect(resizer.captured).toBe(true)
 			lifted.abort()
 			await dragMouse(readSeparatorPoint(separator, 14))
 			await waitForCondition('the drag continues after the veto', () => changed.count > 0)
 			await releaseMouse(readSeparatorPoint(separator, 14))
-			expect(resizer.resizing).toBe(false)
+			expect(resizer.captured).toBe(false)
 			expect(ended.calls.map((call) => call[0].detail.aborted)).toEqual([false])
 		} finally {
 			resizer.destroy()
@@ -465,25 +465,25 @@ describe('Resizer', () => {
 			const pressed = waitForPointerDown(separator, 'resizer separator pointerdown')
 			await pressMouse(readSeparatorPoint(separator))
 			const [{ pointerId }] = await pressed
-			expect(resizer.resizing).toBe(true)
+			expect(resizer.captured).toBe(true)
 			await dragMouse(destination)
 			await waitForCondition(
 				'lost capture follows the pointer',
 				() => Math.abs(readBoxWidth(column) - start - 12) < 1,
 			)
 			separator.releasePointerCapture(pointerId)
-			await waitForCondition('the lost capture ends the gesture', () => !resizer.resizing)
+			await waitForCondition('the lost capture ends the gesture', () => !resizer.captured)
 			const lostCapture = readResizerRollback('lostpointercapture', resizer, table, column, ended)
 			await releaseMouse(destination)
 			await sendTouch('touchStart', separator, { x: 2, y: 10 })
-			await waitForCondition('the touch starts the gesture', () => resizer.resizing)
+			await waitForCondition('the touch starts the gesture', () => resizer.captured)
 			await sendTouch('touchMove', separator, { x: 14, y: 10 })
 			await waitForCondition(
 				'pointercancel follows the touch',
 				() => Math.abs(readBoxWidth(column) - start - 12) < 1,
 			)
 			await sendTouch('touchCancel')
-			await waitForCondition('the cancellation ends the gesture', () => !resizer.resizing)
+			await waitForCondition('the cancellation ends the gesture', () => !resizer.captured)
 			const canceled = readResizerRollback('pointercancel', resizer, table, column, ended)
 			for (const [index, rollback] of [lostCapture, canceled].entries()) {
 				expect([rollback.name, rollback.resizing]).toEqual([rollback.name, false])
@@ -511,7 +511,7 @@ describe('Resizer', () => {
 			expect(separator.hasPointerCapture(pointerId)).toBe(true)
 			resizer.destroy()
 			expect(separator.hasPointerCapture(pointerId)).toBe(false)
-			expect(resizer.resizing).toBe(false)
+			expect(resizer.captured).toBe(false)
 			expect(ended.count).toBe(0)
 		} finally {
 			resizer.destroy()
@@ -527,12 +527,12 @@ describe('Resizer', () => {
 		try {
 			const origin = readSeparatorPoint(separator)
 			await pressMouse(origin)
-			expect(resizer.resizing).toBe(true)
+			expect(resizer.captured).toBe(true)
 			separator.remove()
 			await releaseMouse(origin)
-			await waitForCondition('the removed separator ends the gesture', () => !resizer.resizing)
-			expect(table.hasAttribute('data-vn-resizing')).toBe(false)
-			expect(separator.hasAttribute('data-vn-resizing')).toBe(false)
+			await waitForCondition('the removed separator ends the gesture', () => !resizer.captured)
+			expect(table.hasAttribute('data-vn-captured')).toBe(false)
+			expect(separator.hasAttribute('data-vn-captured')).toBe(false)
 		} finally {
 			resizer.destroy()
 			host.remove()
@@ -562,7 +562,7 @@ describe('Resizer', () => {
 			expect(changed.count).toBe(1)
 			expect(resizer.sizes).toBe(sizes)
 			await releaseMouse(readSeparatorPoint(separator, 30))
-			expect(resizer.resizing).toBe(false)
+			expect(resizer.captured).toBe(false)
 		} finally {
 			resizer.destroy()
 			host.remove()
@@ -585,7 +585,7 @@ describe('Resizer', () => {
 			await userEvent.keyboard('{Enter}')
 			expect(resizer.sizes).toBe(sizes)
 			await pressMouse(readSeparatorPoint(separator))
-			expect(resizer.resizing).toBe(false)
+			expect(resizer.captured).toBe(false)
 			expect(started.count).toBe(0)
 			await releaseMouse(readSeparatorPoint(separator))
 			separator.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
@@ -639,14 +639,14 @@ describe('Resizer', () => {
 				// press; a fixed host stays where its point was read.
 				host.style.position = 'fixed'
 				await pressMouse(readSeparatorPoint(separator))
-				await waitForCondition('the press starts a gesture', () => resizer.resizing)
+				await waitForCondition('the press starts a gesture', () => resizer.captured)
 				for (const target of targets)
 					target.addEventListener('keydown', (key) => key.preventDefault(), {
 						capture: true,
 						signal: stop.signal,
 					})
 				separator.dispatchEvent(event)
-				expect(resizer.resizing).toBe(true)
+				expect(resizer.captured).toBe(true)
 				expect(event.defaultPrevented).toBe(guard === 'prevented')
 			} finally {
 				stop.abort()

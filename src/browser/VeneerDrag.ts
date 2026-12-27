@@ -99,9 +99,9 @@ export class VeneerDrag implements VeneerDragInterface {
 				readonly structural: boolean
 		  }
 		| undefined
-	// A move holds both of its controllers in `moving`, an end asked meanwhile waits in `ending`,
-	// and `finishing` releases the session and reports its end.
-	#phase: 'idle' | 'moving' | 'ending' | 'finishing' = 'idle'
+	// A move holds both of its controllers in `active`, an end asked meanwhile waits in `deferred`,
+	// and `final` releases the session and reports its end.
+	#phase: 'idle' | 'active' | 'deferred' | 'final' = 'idle'
 	#revision = 0
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
@@ -115,7 +115,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	#refuser: VeneerDrag | undefined
 	#pressed: Element | undefined
 	#touch: { readonly press: PointerEvent; readonly lifetime: AbortController } | undefined
-	#receiving = false
+	#locked = false
 	#describe: VeneerDragDescribeHandler
 	#announcement: number | undefined
 	#peers: readonly VeneerDrag[] = []
@@ -145,7 +145,7 @@ export class VeneerDrag implements VeneerDragInterface {
 				selection: optionalOption(isComponentHandler<VeneerDragSelectionHandler>),
 				refuse: optionalOption(isComponentHandler<VeneerDragRefuseHandler>),
 				commit: optionalOption(isComponentHandler<VeneerDragCommitHandler>),
-				disabling: defaultOption(isBoolean, VENEER_DRAG_DEFAULTS.disabling),
+				limited: defaultOption(isBoolean, VENEER_DRAG_DEFAULTS.limited),
 				layout: defaultOption(literalOf('linear', 'grid'), VENEER_DRAG_DEFAULTS.layout),
 				on: optionalOption(isComponentHooks<VeneerDragEventMap>),
 			},
@@ -158,7 +158,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#selection = resolved.selection
 		this.#refuse = resolved.refuse
 		this.#describe = resolved.describe
-		this.#availability = resolved.disabling
+		this.#availability = resolved.limited
 		this.#layout = resolved.layout
 		this.#connected = element.isConnected
 		if (this.#layout === 'grid' && this.#tree())
@@ -208,11 +208,11 @@ export class VeneerDrag implements VeneerDragInterface {
 		if (
 			this.destroyed ||
 			this.#phase !== 'idle' ||
-			this.#receiving ||
+			this.#locked ||
 			(item !== this.#element && item.parentElement !== this.#element)
 		)
 			return
-		this.#receiving = true
+		this.#locked = true
 		try {
 			if (
 				item === this.#element &&
@@ -238,7 +238,7 @@ export class VeneerDrag implements VeneerDragInterface {
 				else this.#target(event)
 			}
 		} finally {
-			this.#receiving = false
+			this.#locked = false
 		}
 	}
 
@@ -548,7 +548,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#session = session
 		for (const member of session.members) {
 			if (this.#session !== session || this.destroyed) return false
-			member.setAttribute(ATTRIBUTE_NAMES.veneer.drag.dragging, '')
+			member.setAttribute(ATTRIBUTE_NAMES.veneer.drag.grabbed, '')
 		}
 		if (this.#session !== session || this.destroyed) return false
 		return true
@@ -602,7 +602,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		const peer = new VeneerDrag(host, this.#context, this.#trees, {
 			...(this.#selection ? { selection: this.#selection } : {}),
 			...(this.#refuse ? { refuse: this.#refuse } : {}),
-			...(this.#availability ? { disabling: true } : {}),
+			...(this.#availability ? { limited: true } : {}),
 			describe: this.#describe,
 		})
 		if (this.destroyed) {
@@ -619,7 +619,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		const group = this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host)
 		if (!group) return undefined
 		for (const member of this.#element.ownerDocument.querySelectorAll(
-			`[${ATTRIBUTE_NAMES.veneer.drag.dragging}]`,
+			`[${ATTRIBUTE_NAMES.veneer.drag.grabbed}]`,
 		)) {
 			const host = member.parentElement
 			if (
@@ -1004,13 +1004,11 @@ export class VeneerDrag implements VeneerDragInterface {
 				? computeDragGridSlot({ ...geometry, reversed: this.#rtl() })
 				: computeDragSlot({ ...geometry, axis: this.#axis() })
 		if (!slot) return undefined
-		const remaining = children.filter(
-			(child) => !session.members.some((member) => member === child),
-		)
+		const others = children.filter((child) => !session.members.some((member) => member === child))
 		const projected = [
-			...remaining.slice(0, slot.index),
+			...others.slice(0, slot.index),
 			...session.members,
-			...remaining.slice(slot.index),
+			...others.slice(slot.index),
 		]
 		return owner === this && projected.every((child, index) => child === children[index])
 			? undefined
@@ -1019,7 +1017,7 @@ export class VeneerDrag implements VeneerDragInterface {
 
 	#indicate(owner: VeneerDrag, event: MouseEvent): void {
 		const slot = this.#slot(owner, event)
-		const remaining = this.#children().filter(
+		const others = this.#children().filter(
 			(child) => !owner.#session?.members.some((member) => member === child),
 		)
 		// A grid slot that ends a rendered row marks the trailing edge of the child before it, so the
@@ -1029,8 +1027,8 @@ export class VeneerDrag implements VeneerDragInterface {
 			: 'cue' in slot
 				? slot.cue
 				: this.#layout === 'grid'
-					? remaining[slot.edge === (this.#rtl() ? 'right' : 'left') ? slot.index : slot.index - 1]
-					: (remaining[slot.index] ?? remaining.at(-1))
+					? others[slot.edge === (this.#rtl() ? 'right' : 'left') ? slot.index : slot.index - 1]
+					: (others[slot.index] ?? others.at(-1))
 		if (!slot || !adjacent) {
 			this.#clearIndicator()
 			return
@@ -1165,12 +1163,12 @@ export class VeneerDrag implements VeneerDragInterface {
 					: command === '--last'
 						? session.children.length - session.members.length
 						: -1
-		const remaining = session.children.filter(
+		const others = session.children.filter(
 			(child) => !session.members.some((member) => member === child),
 		)
-		const projected = [...remaining.slice(0, to), ...session.members, ...remaining.slice(to)]
+		const projected = [...others.slice(0, to), ...session.members, ...others.slice(to)]
 		return to < 0 ||
-			to > remaining.length ||
+			to > others.length ||
 			projected.every((child, index) => child === session.children[index])
 			? undefined
 			: { to, host: this.#element }
@@ -1198,10 +1196,10 @@ export class VeneerDrag implements VeneerDragInterface {
 		if (first === undefined || last === undefined) return -1
 		const sibling = session.children[forward ? last + 1 : first - 1]
 		if (!sibling) return -1
-		const remaining = session.children.filter(
+		const others = session.children.filter(
 			(child) => !session.members.some((member) => child === member),
 		)
-		return remaining.indexOf(sibling) + (forward ? 1 : 0)
+		return others.indexOf(sibling) + (forward ? 1 : 0)
 	}
 
 	#move(
@@ -1211,13 +1209,11 @@ export class VeneerDrag implements VeneerDragInterface {
 		target: VeneerDrag = this,
 	): void {
 		const children = target.#children()
-		const remaining = children.filter(
-			(child) => !session.members.some((member) => child === member),
-		)
-		const projected = [...remaining.slice(0, to), ...session.members, ...remaining.slice(to)]
+		const others = children.filter((child) => !session.members.some((member) => child === member))
+		const projected = [...others.slice(0, to), ...session.members, ...others.slice(to)]
 		if (
 			to < 0 ||
-			to > remaining.length ||
+			to > others.length ||
 			(target === this && projected.every((child, index) => child === children[index])) ||
 			!this.#fresh(session)
 		)
@@ -1255,11 +1251,9 @@ export class VeneerDrag implements VeneerDragInterface {
 		)
 			return false
 		const children = Object.freeze(this.#children())
-		const remaining = children.filter(
-			(child) => !session.members.some((member) => member === child),
-		)
-		if (!Number.isInteger(to) || to < 0 || to > remaining.length) return false
-		const targetOrder = [...remaining.slice(0, to), ...session.members, ...remaining.slice(to)]
+		const others = children.filter((child) => !session.members.some((member) => member === child))
+		if (!Number.isInteger(to) || to < 0 || to > others.length) return false
+		const targetOrder = [...others.slice(0, to), ...session.members, ...others.slice(to)]
 		if (
 			owner === this &&
 			placement === undefined &&
@@ -1288,15 +1282,13 @@ export class VeneerDrag implements VeneerDragInterface {
 					new Set([...sourceKeys, ...targetKeys]).size !== sourceKeys.length + targetKeys.length))
 		)
 			return false
-		owner.#phase = 'moving'
-		this.#phase = 'moving'
-		const remainingKeys =
+		owner.#phase = 'active'
+		this.#phase = 'active'
+		const otherKeys =
 			targetKeys && keys ? targetKeys.filter((key) => !keys.includes(key)) : undefined
-		const before = remainingKeys?.[to]
+		const before = otherKeys?.[to]
 		const targetKeyOrder =
-			remainingKeys && keys
-				? [...remainingKeys.slice(0, to), ...keys, ...remainingKeys.slice(to)]
-				: undefined
+			otherKeys && keys ? [...otherKeys.slice(0, to), ...keys, ...otherKeys.slice(to)] : undefined
 		const sourceKeyOrder =
 			owner === this
 				? targetKeyOrder
@@ -1346,7 +1338,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			// shift, its verification, its `change`, its focus decision, and its one sentence.
 			if (placement !== undefined)
 				return this.#tree()?.move(session.anchor, placement) === true && this.#matches(targetOrder)
-			const reference = remaining[to] ?? null
+			const reference = others[to] ?? null
 			if (this.#commit && sourceKeys && targetKeys && keys && anchor) {
 				const currentKeys = readDragKeys(this.#element)
 				if (
@@ -1446,7 +1438,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	}
 
 	#ended(): boolean {
-		return this.#phase === 'ending'
+		return this.#phase === 'deferred'
 	}
 
 	#eligible(owner: VeneerDrag, session: VeneerDragSession): boolean {
@@ -1520,22 +1512,22 @@ export class VeneerDrag implements VeneerDragInterface {
 
 	// An end asked inside a move waits for its owner to settle it. A finish takes an idle target for
 	// its own length, so an end a listener asks of that target runs after it.
-	#finish(moved: boolean, settling = false): void {
-		if (this.#phase === 'finishing') {
+	#finish(moved: boolean, settled = false): void {
+		if (this.#phase === 'final') {
 			if (this.destroyed) this.#release()
 			return
 		}
-		if (this.#phase !== 'idle' && !settling && !this.destroyed) {
-			this.#phase = 'ending'
+		if (this.#phase !== 'idle' && !settled && !this.destroyed) {
+			this.#phase = 'deferred'
 			return
 		}
 		const session = this.#session
 		const destination = this.#destination
 		const target = destination?.controller ?? this.#hover ?? this
-		const settled = this.#phase === 'idle' ? 'idle' : 'moving'
+		const prior = this.#phase === 'idle' ? 'idle' : 'active'
 		const taken = target !== this && target.#phase === 'idle'
-		this.#phase = 'finishing'
-		if (taken) target.#phase = 'moving'
+		this.#phase = 'final'
+		if (taken) target.#phase = 'active'
 		try {
 			this.#release()
 			const structural = destination?.structural === true
@@ -1603,7 +1595,7 @@ export class VeneerDrag implements VeneerDragInterface {
 					false,
 				)
 		} finally {
-			this.#phase = settled
+			this.#phase = prior
 			if (taken) {
 				const ended = target.#ended()
 				target.#phase = 'idle'
@@ -1626,13 +1618,13 @@ export class VeneerDrag implements VeneerDragInterface {
 		if (target && target !== this && target !== hover) target.#leave()
 		const session = this.#session
 		for (const member of session?.members ?? [])
-			member.removeAttribute(ATTRIBUTE_NAMES.veneer.drag.dragging)
+			member.removeAttribute(ATTRIBUTE_NAMES.veneer.drag.grabbed)
 		if (session?.keys) {
 			const keys = session.from.map((index) => session.keys?.[index])
 			for (const host of new Set([this.#element, target ? target.#element : undefined])) {
 				for (const child of Array.from(host?.children ?? [])) {
 					const key = child.getAttribute(ATTRIBUTE_NAMES.veneer.drag.key)
-					if (key && keys.includes(key)) child.removeAttribute(ATTRIBUTE_NAMES.veneer.drag.dragging)
+					if (key && keys.includes(key)) child.removeAttribute(ATTRIBUTE_NAMES.veneer.drag.grabbed)
 				}
 			}
 		}

@@ -179,7 +179,7 @@ import {
 	computeResizerSizes,
 	hasAuthoredName,
 	restoreVeneerProperties,
-	computeFolding,
+	computeFold,
 	computeMatch,
 	readListboxOption,
 	matchesListboxLabel,
@@ -196,7 +196,7 @@ import {
 	shiftCalendarMonth,
 	describeCalendarCount,
 	describeWizardNotice,
-	computeClockReading,
+	computeClockTime,
 	renderTimerDuration,
 	readListboxAnatomy,
 	hasHiddenAncestor,
@@ -920,6 +920,35 @@ describe('touch workaround ownership', () => {
 			root.remove()
 		}
 	})
+	it('prefers a related HTML element outside the overlay over the focused element', () => {
+		const root = render(
+			'<button id="toggle">Actions</button><button id="other">Other</button><svg id="vector"></svg><div id="surface" tabindex="-1"><button id="inside">Inside</button></div>',
+		)
+		document.body.append(root)
+		const surface = requireValue(root.querySelector<HTMLElement>('#surface'))
+		const toggle = requireValue(root.querySelector<HTMLButtonElement>('#toggle'))
+		const other = requireValue(root.querySelector<HTMLButtonElement>('#other'))
+		const inside = requireValue(root.querySelector<HTMLButtonElement>('#inside'))
+		const vector = requireValue(root.querySelector('#vector'))
+		try {
+			other.focus()
+			expect(findOpener(surface, toggle)).toBe(toggle)
+			expect(findOpener(surface, inside)).toBe(other)
+			expect(findOpener(surface, surface)).toBe(other)
+			expect(findOpener(surface, vector)).toBe(other)
+			expect(findOpener(surface)).toBe(other)
+			inside.focus()
+			expect(findOpener(surface, toggle)).toBe(toggle)
+			expect(findOpener(surface, inside)).toBeUndefined()
+			expect(findOpener(surface, vector)).toBeUndefined()
+			expect(findOpener(surface)).toBeUndefined()
+			inside.blur()
+			expect(findOpener(surface, toggle)).toBe(toggle)
+			expect(findOpener(surface)).toBeUndefined()
+		} finally {
+			root.remove()
+		}
+	})
 	it('binds independent lifetimes and releases only the aborted owner', async () => {
 		const frame = await createOracle({ plugin: 'Tooltip', markup: '<section>Child</section>' })
 		const child = requireValue(frame.root.querySelector('section'))
@@ -1444,7 +1473,7 @@ describe('plugin binding helpers', () => {
 	})
 	it('defers a failed two-child Toaster after complete rollback and adopts both on retry', () => {
 		const root = render(
-			'<div data-deferred data-vn-toaster data-vn-toaster-waiting="authored"><div class="toast" data-bs-animation="false" data-bs-autohide="false">First receipt</div><div class="toast" data-bs-animation="false" data-bs-autohide="false">Second receipt</div></div>',
+			'<div data-deferred data-vn-toaster data-vn-toaster-queued="authored"><div class="toast" data-bs-animation="false" data-bs-autohide="false">First receipt</div><div class="toast" data-bs-animation="false" data-bs-autohide="false">Second receipt</div></div>',
 		)
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
 		const registry = new VeneerRegistry(document)
@@ -1495,7 +1524,7 @@ describe('plugin binding helpers', () => {
 				expect(toasts.component(child.element)).toBeUndefined()
 			}
 			expect(host.querySelector('output, [role="alert"]')).toBeNull()
-			expect(host.getAttribute('data-vn-toaster-waiting')).toBe('authored')
+			expect(host.getAttribute('data-vn-toaster-queued')).toBe('authored')
 			requireValue(plugin.routes[0]).execute({ trigger: host, registry })
 			expect(attempts.count).toBe(2)
 			expect(registry.component(plugin, host)?.toasts.size).toBe(2)
@@ -4832,11 +4861,11 @@ describe('helpers', () => {
 	it('reads only the declared sortable-list markup leaves', () => {
 		const host = document.createElement('ul')
 		expect(readDragMarkup(host)).toStrictEqual({})
-		host.setAttribute('data-vn-disabling', '')
-		expect(readDragMarkup(host)).toStrictEqual({ disabling: true })
-		host.setAttribute('data-vn-disabling', 'false')
-		expect(readDragMarkup(host)).toStrictEqual({ disabling: true })
-		host.removeAttribute('data-vn-disabling')
+		host.setAttribute('data-vn-limited', '')
+		expect(readDragMarkup(host)).toStrictEqual({ limited: true })
+		host.setAttribute('data-vn-limited', 'false')
+		expect(readDragMarkup(host)).toStrictEqual({ limited: true })
+		host.removeAttribute('data-vn-limited')
 		for (const layout of ['grid', 'linear'] as const) {
 			host.setAttribute('data-vn-layout', layout)
 			expect(readDragMarkup(host)).toStrictEqual({ layout })
@@ -4846,8 +4875,8 @@ describe('helpers', () => {
 			expect(readDragMarkup(host)).toStrictEqual({})
 		}
 		host.setAttribute('data-vn-layout', 'grid')
-		host.setAttribute('data-vn-disabling', '')
-		expect(readDragMarkup(host)).toStrictEqual({ disabling: true, layout: 'grid' })
+		host.setAttribute('data-vn-limited', '')
+		expect(readDragMarkup(host)).toStrictEqual({ limited: true, layout: 'grid' })
 	})
 
 	it('steps by the depth into each edge zone and holds still between the zones', () => {
@@ -5408,18 +5437,18 @@ describe('listbox leaves', () => {
 	})
 
 	it('folds case and decomposable marks and keeps each folded offset on its source character', () => {
-		expect(computeFolding('Gdańsk')).toEqual({ text: 'gdansk', offsets: [0, 1, 2, 3, 4, 5, 6] })
-		expect(computeFolding('Klaipėda').text).toBe('klaipeda')
-		expect(computeFolding('ŁÓDŹ').text).toBe('łodz')
-		expect(computeFolding('Straße').text).toBe('straße')
-		expect(computeFolding('İzmir').text).toBe('izmir')
-		expect(computeFolding('Gdańsk')).toEqual({
+		expect(computeFold('Gdańsk')).toEqual({ text: 'gdansk', offsets: [0, 1, 2, 3, 4, 5, 6] })
+		expect(computeFold('Klaipėda').text).toBe('klaipeda')
+		expect(computeFold('ŁÓDŹ').text).toBe('łodz')
+		expect(computeFold('Straße').text).toBe('straße')
+		expect(computeFold('İzmir').text).toBe('izmir')
+		expect(computeFold('Gdańsk')).toEqual({
 			text: 'gdansk',
 			offsets: [0, 1, 2, 3, 5, 6, 7],
 		})
-		expect(computeFolding('a😀b')).toEqual({ text: 'a😀b', offsets: [0, 1, 1, 3, 4] })
-		expect(computeFolding('')).toEqual({ text: '', offsets: [0] })
-		expect(Object.isFrozen(computeFolding('Kiel').offsets)).toBe(true)
+		expect(computeFold('a😀b')).toEqual({ text: 'a😀b', offsets: [0, 1, 1, 3, 4] })
+		expect(computeFold('')).toEqual({ text: '', offsets: [0] })
+		expect(Object.isFrozen(computeFold('Kiel').offsets)).toBe(true)
 		expect('Gdańsk'.toLocaleLowerCase('en').includes('gdansk')).toBe(false)
 	})
 
@@ -5444,7 +5473,7 @@ describe('listbox leaves', () => {
 		expect(computeMatch('Gdańsk', 'dan')).toEqual([{ start: 1, end: 5 }])
 		expect(computeMatch('Århus', 'arh')).toEqual([{ start: 0, end: 3 }])
 		expect(computeMatch('Łódź', 'lodz')).toBeUndefined()
-		expect(computeMatch(text, computeFolding('PANES resizable'))).toEqual(
+		expect(computeMatch(text, computeFold('PANES resizable'))).toEqual(
 			computeMatch(text, 'PANES resizable'),
 		)
 		expect(Object.isFrozen(computeMatch(text, 'panes'))).toBe(true)
@@ -5580,8 +5609,8 @@ describe('listbox leaves', () => {
 	it('reads the exclusive leaf of a player from the presence of its attribute', () => {
 		const host = document.createElement('section')
 		expect(readPlayerMarkup(host)).toStrictEqual({})
-		host.setAttribute('data-vn-player-yielding', 'false')
-		expect(readPlayerMarkup(host)).toStrictEqual({ yielding: true })
+		host.setAttribute('data-vn-player-exclusive', 'false')
+		expect(readPlayerMarkup(host)).toStrictEqual({ exclusive: true })
 	})
 
 	it('words a met rule, an unmet rule, and the count of the met rules', () => {
@@ -5708,7 +5737,7 @@ describe('listbox leaves', () => {
 		['UTC', -1, [23, 59, 59, 0]],
 	] as const)('computes the time of day and the offset in %s at %i', ([zone, instant, fields]) => {
 		const [hour, minute, second, offset] = fields
-		expect(computeClockReading(instant, zone)).toStrictEqual({ hour, minute, second, offset })
+		expect(computeClockTime(instant, zone)).toStrictEqual({ hour, minute, second, offset })
 	})
 
 	it.each([
@@ -5746,14 +5775,14 @@ describe('listbox leaves', () => {
 
 	it("computes the time of day in the reader's zone, and refuses an unknown zone", () => {
 		const now = new Date()
-		const { offset, ...reading } = computeClockReading(now.getTime())
+		const { offset, ...reading } = computeClockTime(now.getTime())
 		expect(reading).toStrictEqual({
 			hour: now.getHours(),
 			minute: now.getMinutes(),
 			second: now.getSeconds(),
 		})
 		expect(offset + now.getTimezoneOffset()).toBe(0)
-		expect(() => computeClockReading(0, 'Northline/Depot')).toThrow(RangeError)
+		expect(() => computeClockTime(0, 'Northline/Depot')).toThrow(RangeError)
 	})
 
 	it.for([

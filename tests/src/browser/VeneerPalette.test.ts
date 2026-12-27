@@ -2025,9 +2025,9 @@ describe('Palette', () => {
 		fixture.host.setAttribute('data-vn-filter', 'none')
 		fixture.frame.insertAdjacentHTML(
 			'beforeend',
-			'<p class="dropdown-item-text mb-0" data-vn-loading hidden>Searching</p><p class="dropdown-item-text mb-0" data-vn-failed hidden>The search failed. <button type="button" class="btn btn-link">Retry</button></p>',
+			'<p class="dropdown-item-text mb-0" data-vn-slow hidden>Searching</p><p class="dropdown-item-text mb-0" data-vn-failed hidden>The search failed. <button type="button" class="btn btn-link">Retry</button></p>',
 		)
-		const loading = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-loading]'))
+		const loading = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-slow]'))
 		const failed = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-failed]'))
 		const queries = createRecorder<readonly [VeneerPaletteEventMap['query']]>()
 		const events = createRecorder<readonly [Event]>()
@@ -2043,13 +2043,13 @@ describe('Palette', () => {
 			await waitForCondition('the source is asked', () => queries.count === 1)
 			expect(queries.calls[0]?.[0].detail.query).toBe('z')
 			expect([events.count, events.calls[0]?.[0].cancelable]).toEqual([1, false])
-			expect([loading.hidden, fixture.host.hasAttribute('data-vn-loading')]).toEqual([true, false])
+			expect([loading.hidden, fixture.host.hasAttribute('data-vn-slow')]).toEqual([true, false])
 			expect(fixture.input.getAttribute('aria-expanded')).toBe('true')
 			await waitForCondition('the wait shows', () => !loading.hidden)
-			expect(fixture.host.hasAttribute('data-vn-loading')).toBe(true)
+			expect(fixture.host.hasAttribute('data-vn-slow')).toBe(true)
 			fixture.host.setAttribute('aria-busy', 'false')
 			await waitForCondition('the answer ends the wait', () => loading.hidden === true)
-			expect(fixture.host.hasAttribute('data-vn-loading')).toBe(false)
+			expect(fixture.host.hasAttribute('data-vn-slow')).toBe(false)
 			await userEvent.keyboard('q')
 			await waitForCondition('the source is asked again', () => queries.count === 2)
 			expect(palette.choices?.fail()).toBe(true)
@@ -2099,7 +2099,7 @@ describe('Palette', () => {
 				palette.modal.show()
 				await waitForFrame()
 				expect(readListboxOptions(fixture.listbox, SHOWN)).toEqual(labels)
-				expect(fixture.host.hasAttribute('data-vn-loading')).toBe(false)
+				expect(fixture.host.hasAttribute('data-vn-slow')).toBe(false)
 				await waitForCondition('the palette opens again', () => palette.modal.phase === 'shown')
 				expect([palette.current, queries.calls]).toEqual([fixture.options[0], [['z'], ['']]])
 				await userEvent.keyboard('q')

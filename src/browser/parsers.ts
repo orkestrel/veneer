@@ -1,6 +1,6 @@
 import type { PopperInput, PopperModifierInput } from './types.js'
 import { attempt, isString, isArray, isBoolean, isFunction, parseJSON } from '@orkestrel/contract'
-import { isInputRecord, isFloatingPlacement, isRealmElement } from './validators.js'
+import { isInputRecord, isPopperPlacement, isRealmElement } from './validators.js'
 import { parseSerializable } from './helpers.js'
 import { VENEER_INTAKE_MIME } from './constants.js'
 
@@ -118,7 +118,7 @@ export function parsePopper(value: unknown): PopperInput | undefined {
 		}
 	}
 	return {
-		...(isFloatingPlacement(value.placement) ? { placement: value.placement } : {}),
+		...(isPopperPlacement(value.placement) ? { placement: value.placement } : {}),
 		...(value.strategy === 'absolute' || value.strategy === 'fixed'
 			? { strategy: value.strategy }
 			: {}),

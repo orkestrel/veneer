@@ -1,7 +1,7 @@
 import type {
 	VeneerProjectionEntry,
 	VeneerListboxAnatomy,
-	VeneerListboxFolding,
+	VeneerListboxFold,
 	VeneerListboxInterface,
 	VeneerListboxOptions,
 	VeneerListboxRange,
@@ -29,7 +29,7 @@ import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES } from '@src/core'
 import { VENEER_LISTBOX_STATUS_DELAY } from './constants.js'
 import {
 	collectAncestors,
-	computeFolding,
+	computeFold,
 	computeListboxMatch,
 	computeListboxRank,
 	computeListboxEntry,
@@ -103,7 +103,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#more = false
 	// Reports that the last filter ran while the host was busy, so no option leads yet.
 	#held = false
-	#writing = false
+	#silent = false
 	// Holds the text the composition in flight last filtered; a commit of that text filters nothing.
 	#composed: string | undefined
 	#notice: ReturnType<typeof setTimeout> | undefined
@@ -155,17 +155,17 @@ export class VeneerListbox implements VeneerListboxInterface {
 			output.setAttribute('aria-atomic', 'true')
 			host.append(output)
 			this.#output = output
-			const settings = { signal: this.#lifetime.signal }
+			const listenerOptions = { signal: this.#lifetime.signal }
 			// A form binding reads typed text from a document listener and repaints its stored values
 			// when an observed attribute changes, so the filter's `hidden` writes wait for the window.
 			realm.addEventListener(
 				'input',
 				(event) => {
-					if (event.target !== input || this.#writing) return
+					if (event.target !== input || this.#silent) return
 					if (isRealmInputEvent(event) && event.isComposing) this.#compose()
 					else this.#type()
 				},
-				settings,
+				listenerOptions,
 			)
 			input.addEventListener(
 				'compositionstart',
@@ -173,7 +173,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 					this.#composed = undefined
 					this.#abort()
 				},
-				settings,
+				listenerOptions,
 			)
 			// Every change of the composed text reports an `input` event, so only a held query waits here.
 			input.addEventListener(
@@ -181,26 +181,26 @@ export class VeneerListbox implements VeneerListboxInterface {
 				() => {
 					if (this.#remote() && this.#options.query) this.#type()
 				},
-				settings,
+				listenerOptions,
 			)
 			const field: HTMLElement = input
-			field.addEventListener('keydown', (event) => this.#keyboard(event), settings)
+			field.addEventListener('keydown', (event) => this.#keyboard(event), listenerOptions)
 			if (this.#options.pressable === true)
-				field.addEventListener('click', () => this.#press(), settings)
+				field.addEventListener('click', () => this.#press(), listenerOptions)
 			if (isHTMLTextAreaElement(input)) {
 				input.addEventListener(
 					'selectionchange',
 					() => {
 						if (this.#expanded && this.#word()?.start !== this.#start) this.#dismiss()
 					},
-					settings,
+					listenerOptions,
 				)
 				input.addEventListener(
 					'scroll',
 					() => {
 						if (this.#expanded) this.#locate()
 					},
-					settings,
+					listenerOptions,
 				)
 			}
 			host.addEventListener(
@@ -209,14 +209,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 					const next = event.relatedTarget
 					if (!(isRealmNode(next) && host.contains(next))) this.#dismiss()
 				},
-				settings,
+				listenerOptions,
 			)
 			// Keeping focus on the input lets a click or the first tap commit with the keyboard up.
 			for (const name of ['pointerdown', 'mousedown'])
-				frame.addEventListener(name, (event) => event.preventDefault(), settings)
-			frame.addEventListener('click', (event) => this.#click(event), settings)
-			input.form?.addEventListener('reset', () => this.#dismiss(), settings)
-			realm.addEventListener('blur', () => this.#dismiss(), settings)
+				frame.addEventListener(name, (event) => event.preventDefault(), listenerOptions)
+			frame.addEventListener('click', (event) => this.#click(event), listenerOptions)
+			input.form?.addEventListener('reset', () => this.#dismiss(), listenerOptions)
+			realm.addEventListener('blur', () => this.#dismiss(), listenerOptions)
 			// A virtual keyboard resizes the view after the press that opened the list.
 			realm.addEventListener(
 				'resize',
@@ -224,7 +224,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 					if (this.#expanded && anatomy.frame.hasAttribute('popover') && input.matches(':focus'))
 						this.#reveal()
 				},
-				settings,
+				listenerOptions,
 			)
 			this.#mutations = new realm.MutationObserver(() => this.#refresh())
 			this.#mutations.observe(listbox, {
@@ -407,7 +407,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 			: { start: 0, end: input.value.length }
 		const space = word && !/^[^\S\r\n]/u.test(input.value.slice(end)) ? ' ' : ''
 		const caret = start + text.length + (word ? 1 : 0)
-		this.#writing = true
+		this.#silent = true
 		try {
 			input.value = `${input.value.slice(0, start)}${text}${space}${input.value.slice(end)}`
 			attempt(() => input.setSelectionRange(caret, caret))
@@ -419,7 +419,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 				}),
 			)
 		} finally {
-			this.#writing = false
+			this.#silent = false
 		}
 		if (!this.destroyed) input.dispatchEvent(new realm.Event('change', { bubbles: true }))
 		return true
@@ -593,10 +593,10 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	// A pinned option stays a candidate while the host is busy; every other option waits for the answer.
 	#candidates(): readonly HTMLElement[] {
-		const pending = this.#pending()
+		const busy = this.#busy()
 		return this.#collect().filter(
 			(option) =>
-				(!pending || this.#pinned(option)) && !this.#concealed(option) && !this.#barred(option),
+				(!busy || this.#pinned(option)) && !this.#concealed(option) && !this.#barred(option),
 		)
 	}
 
@@ -612,7 +612,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#rank(
 		options: readonly HTMLElement[],
 		words: ReadonlyMap<HTMLElement, VeneerListboxEntry>,
-		query: VeneerListboxFolding,
+		query: VeneerListboxFold,
 	): readonly HTMLElement[] {
 		if (query.text.trim() === '') return options
 		return options
@@ -641,7 +641,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	): HTMLElement | undefined {
 		return (
 			ranked.find((option) => candidates.includes(option)) ??
-			(this.#pending() ? undefined : candidates[0])
+			(this.#busy() ? undefined : candidates[0])
 		)
 	}
 
@@ -738,14 +738,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#erase()
 		this.#reconcile()
 		const realm = listbox.ownerDocument.defaultView ?? window
-		const pending = this.#pending()
+		const busy = this.#busy()
 		const remote = this.#remote()
 		const failed = query === this.#failed
 		const short = this.#short(query)
 		// Rows on show stay while a later query runs. A query with no answer to show lists no row.
-		const kept = pending && this.#expanded && !short
-		const unlisted = failed || short || pending
-		const typed = computeFolding(query)
+		const kept = busy && this.#expanded && !short
+		const unlisted = failed || short || busy
+		const typed = computeFold(query)
 		// A blank query matches every option, so it reads the words of none.
 		const blank = typed.text.trim() === ''
 		const words = new Map<HTMLElement, VeneerListboxEntry>()
@@ -804,7 +804,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 					: null,
 			)
 		for (const [name, shown] of [
-			['loading', pending && !short && (this.#slow || this.#options.delay === undefined)],
+			['slow', busy && !short && (this.#slow || this.#options.delay === undefined)],
 			['failed', failed],
 			['short', short && !failed],
 		] as const) {
@@ -821,7 +821,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		// The filter's own `hidden` writes are no author's; drain them before anyone else writes.
 		this.#authors?.takeRecords()
 		const candidates = this.#candidates()
-		this.#held = pending
+		this.#held = busy
 		if (leads) this.#activate(this.#lead(candidates, ranked))
 		else if (this.#active && !candidates.includes(this.#active))
 			this.#activate(this.#succeed(this.#active, candidates))
@@ -930,11 +930,11 @@ export class VeneerListbox implements VeneerListboxInterface {
 		const { host, input, frame } = this.#anatomy
 		if (
 			this.#collect().every((option) => this.#concealed(option)) &&
-			(['empty', 'loading', 'failed', 'short'] as const).every(
+			(['empty', 'slow', 'failed', 'short'] as const).every(
 				(name) => this.#row(name)?.hidden !== false,
 			) &&
 			// A list that waits for a late loading row holds its place without one.
-			!(this.#pending() && this.#options.delay !== undefined)
+			!(this.#busy() && this.#options.delay !== undefined)
 		)
 			return false
 		this.#locate()
@@ -998,10 +998,10 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	#announce(count: number, query: string): void {
 		this.#silence()
-		if (this.#pending()) return
+		if (this.#busy()) return
 		this.#timer = setTimeout(() => {
 			this.#timer = undefined
-			if (this.destroyed || !this.#output || this.#pending()) return
+			if (this.destroyed || !this.#output || this.#busy()) return
 			if (query === this.#failed)
 				this.#output.textContent = this.#sentence('failed') ?? 'The search failed'
 			else if (this.#short(query)) this.#output.textContent = this.#sentence('short') ?? ''
@@ -1175,7 +1175,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		return this.#anatomy.host.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.filter) === 'none'
 	}
 
-	#pending(): boolean {
+	#busy(): boolean {
 		return this.#anatomy.host.getAttribute('aria-busy') === 'true'
 	}
 
@@ -1186,9 +1186,9 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#wait = setTimeout(
 			() => {
 				this.#wait = undefined
-				if (this.destroyed || !this.#pending()) return
+				if (this.destroyed || !this.#busy()) return
 				this.#slow = true
-				this.#set(this.#anatomy.host, ATTRIBUTE_NAMES.veneer.listbox.loading, '')
+				this.#set(this.#anatomy.host, ATTRIBUTE_NAMES.veneer.listbox.slow, '')
 				this.#refresh()
 			},
 			Math.max(0, Math.min(delay, 2147483647)),
@@ -1200,7 +1200,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#wait = undefined
 		if (!this.#slow) return
 		this.#slow = false
-		this.#set(this.#anatomy.host, ATTRIBUTE_NAMES.veneer.listbox.loading, null)
+		this.#set(this.#anatomy.host, ATTRIBUTE_NAMES.veneer.listbox.slow, null)
 	}
 
 	#abort(): void {
@@ -1208,7 +1208,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#debounce = undefined
 		const request = this.#request
 		this.#request = undefined
-		if (request && this.#pending()) {
+		if (request && this.#busy()) {
 			this.#asked = undefined
 			this.#set(this.#anatomy.host, 'aria-busy', 'false')
 			this.#hasten()
@@ -1264,12 +1264,12 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#report()
 		// An answer to an earlier text can clear the busy state the waiting query set.
 		if (this.#debounce !== undefined) this.#set(this.#anatomy.host, 'aria-busy', 'true')
-		else if (this.#pending()) this.#linger()
+		else if (this.#busy()) this.#linger()
 		else this.#hasten()
 		if (!this.#expanded && !this.#request && !this.#active) return
 		const query = this.#query() ?? ''
 		// The answer a busy host held back leads as typed text does, unless a person chose a row meanwhile.
-		const count = this.#filter(query, this.#held && !this.#pending() && !this.#active)
+		const count = this.#filter(query, this.#held && !this.#busy() && !this.#active)
 		if (
 			this.#expanded ||
 			(this.#request &&
@@ -1298,7 +1298,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		const area = isHTMLTextAreaElement(this.input)
 		const active = this.#active
 		// Rows that wait for the field's text commit nothing.
-		const settled = this.#pending() || this.#debounce !== undefined ? undefined : active
+		const settled = this.#busy() || this.#debounce !== undefined ? undefined : active
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			if (event.shiftKey) return
 			const down = event.key === 'ArrowDown'

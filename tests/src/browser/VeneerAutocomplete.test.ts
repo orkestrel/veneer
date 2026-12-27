@@ -471,7 +471,7 @@ describe('Autocomplete', () => {
 		fixture.host.setAttribute('data-vn-debounce', '40')
 		fixture.listbox.replaceChildren()
 		const loading = document.createElement('p')
-		loading.setAttribute('data-vn-loading', '')
+		loading.setAttribute('data-vn-slow', '')
 		loading.textContent = 'Loading ports'
 		loading.hidden = true
 		fixture.frame.append(loading)
@@ -974,7 +974,7 @@ describe('Autocomplete', () => {
 	})
 
 	it('asks a remote source on a press for a text its rows do not answer, and shows the rows that answer it', async () => {
-		const fixture = renderListboxFixture({ empty: true, rows: ['loading'] })
+		const fixture = renderListboxFixture({ empty: true, rows: ['slow'] })
 		fixture.host.setAttribute('data-vn-filter', 'none')
 		fixture.listbox.replaceChildren()
 		fixture.input.value = 'gd'
@@ -1005,7 +1005,7 @@ describe('Autocomplete', () => {
 
 	it.each(
 		DOORS.flatMap((entry) => [
-			{ ...entry, rows: ['loading'] as const },
+			{ ...entry, rows: ['slow'] as const },
 			{ ...entry, rows: [] as const },
 		]),
 	)(
@@ -1053,7 +1053,7 @@ describe('Autocomplete', () => {
 	it.each(DOORS)(
 		'asks for typed text on $door after its query was dismissed, and never lists the rows of the text before it',
 		async ({ open }) => {
-			const fixture = renderListboxFixture({ rows: ['loading'] })
+			const fixture = renderListboxFixture({ rows: ['slow'] })
 			const { host, input, listbox } = fixture
 			host.setAttribute('data-vn-filter', 'none')
 			const queries = createRecorder<readonly [string]>()
@@ -1138,7 +1138,7 @@ describe('Autocomplete', () => {
 	})
 
 	it('fails the query whose hook rejects and sends its text again on retry', async () => {
-		const fixture = renderListboxFixture({ empty: true, rows: ['loading', 'failed'] })
+		const fixture = renderListboxFixture({ empty: true, rows: ['slow', 'failed'] })
 		fixture.host.setAttribute('data-vn-filter', 'none')
 		const failed = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-failed]'))
 		const asked = createRecorder<readonly [string]>()

@@ -6,7 +6,7 @@ import type {
 	BootstrapTooltipOptions,
 	ComponentContext,
 	ComponentKey,
-	FloatingPlacement,
+	PopperPlacement,
 	PopperInput,
 	VeneerHoldInterface,
 	VisibilityPhase,
@@ -41,7 +41,7 @@ import {
 	computeTipPlacement,
 	returnFocus,
 } from '../helpers.js'
-import { isFloatingPlacement, isHTMLElement, isRealmElement } from '../validators.js'
+import { isPopperPlacement, isHTMLElement, isRealmElement } from '../validators.js'
 import { VeneerHold } from '../VeneerHold.js'
 import { VeneerRegistry } from '../VeneerRegistry.js'
 import { BootstrapPlacement } from './BootstrapPlacement.js'
@@ -82,13 +82,13 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 	// An explicit template option outranks the trigger's named template, as an option outranks markup.
 	#named: boolean
 	// The focus a closing popover returns must not open a tip whose trigger opens on focus.
-	#returning = false
+	#silent = false
 	#pressed = false
 	#resizes: ResizeObserver | undefined
 	#sights: IntersectionObserver | undefined
 	#panelListeners: AbortController | undefined
 	#touch: AbortController | undefined
-	readonly #pending = new Map<AbortController, boolean>()
+	readonly #waits = new Map<AbortController, boolean>()
 	#content: Parameters<BootstrapTooltipInterface['setContent']>[0] | undefined
 	#rendered: Parameters<BootstrapTooltipInterface['setContent']>[0] | undefined
 
@@ -141,13 +141,13 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 				{ capture: true, signal },
 			)
 		if (this.#options.autoClose === 'outside' && !this.#options.selector) {
-			const settings = { capture: true, signal }
+			const listenerOptions = { capture: true, signal }
 			element.ownerDocument.addEventListener(
 				'pointerdown',
 				(event) => {
 					this.#pressed = this.#covers(event.target)
 				},
-				settings,
+				listenerOptions,
 			)
 			element.ownerDocument.addEventListener(
 				'click',
@@ -157,14 +157,14 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 					this.#pressed = false
 					if (!pressed && !this.#covers(event.target)) this.hide()
 				},
-				settings,
+				listenerOptions,
 			)
 			element.ownerDocument.addEventListener(
 				this.#events.inserted,
 				({ target }) => {
 					if (isHTMLElement(target) && !this.#covers(target) && context.admits(target)) this.hide()
 				},
-				settings,
+				listenerOptions,
 			)
 		}
 		if (this.#triggers.includes('click'))
@@ -254,9 +254,9 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 	}
 	/** Reads the pending completion or the generated tip's visibility. */
 	get phase(): VisibilityPhase {
-		const showing = [...this.#pending.values()].at(-1)
-		return showing !== undefined
-			? showing
+		const shows = [...this.#waits.values()].at(-1)
+		return shows !== undefined
+			? shows
 				? 'showing'
 				: 'hiding'
 			: this.isShown()
@@ -272,7 +272,7 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 		return this.#panel
 	}
 	/** Reads the panel's resolved physical placement. */
-	get placement(): FloatingPlacement | undefined {
+	get placement(): PopperPlacement | undefined {
 		return this.#position?.placement
 	}
 
@@ -389,13 +389,13 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 		this.#touch?.abort()
 		this.#touch = undefined
 		if (this.#options.returnFocus && panel.contains(this.#element.ownerDocument.activeElement)) {
-			this.#returning = true
+			this.#silent = true
 			returnFocus(
 				panel,
 				this.#element,
 				isBoolean(this.#options.returnFocus) ? {} : this.#options.returnFocus,
 			)
-			this.#returning = false
+			this.#silent = false
 			if (this.isDisposed() || this.#panel !== panel) return
 		}
 		if (this.#options.persistent) this.#element.ownerDocument.defaultView?.clearTimeout(this.#timer)
@@ -480,16 +480,16 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 		if (typeof offset !== 'function') return offset
 		return (state) => offset(state, this.#element)
 	}
-	#request(panel: HTMLElement): FloatingPlacement {
+	#request(panel: HTMLElement): PopperPlacement {
 		const { placement } = this.#options
 		const requested =
 			typeof placement === 'function' ? placement.call(this, panel, this.#element) : placement
 		return computeTipPlacement(
-			isFloatingPlacement(requested) ? requested : this.#defaults.placement,
+			isPopperPlacement(requested) ? requested : this.#defaults.placement,
 			this.#element.ownerDocument.documentElement.dir === 'rtl',
 		)
 	}
-	#describe(placement: FloatingPlacement): PopperInput {
+	#describe(placement: PopperPlacement): PopperInput {
 		const { boundary, fallbackPlacements, padding } = this.#options
 		return {
 			placement,
@@ -578,9 +578,9 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 	}
 	#listen(panel: HTMLElement): void {
 		this.#panelListeners = new AbortController()
-		const settings = { signal: this.#panelListeners.signal }
+		const listenerOptions = { signal: this.#panelListeners.signal }
 		if (this.#name === 'popover')
-			panel.addEventListener('click', (event) => this.#dismiss(event, panel), settings)
+			panel.addEventListener('click', (event) => this.#dismiss(event, panel), listenerOptions)
 		if (this.#options.persistent)
 			for (const name of ['mouseover', 'mouseout'] as const)
 				panel.addEventListener(
@@ -600,7 +600,7 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 							this.#leave()
 						}
 					},
-					settings,
+					listenerOptions,
 				)
 		if (this.#options.persistent || this.#dialog)
 			for (const name of ['focusin', 'focusout'] as const)
@@ -608,7 +608,7 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 					name,
 					(event) => {
 						const related = event.relatedTarget
-						if (this.#returning || (isRealmElement(related) && panel.contains(related))) return
+						if (this.#silent || (isRealmElement(related) && panel.contains(related))) return
 						this.#active.within = event.type === 'focusin'
 						if (this.#active.within) this.#enter()
 						// A dialog that a call opened has no trigger to hold it, so the focus leaving it closes nothing.
@@ -619,7 +619,7 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 						)
 							this.#leave()
 					},
-					settings,
+					listenerOptions,
 				)
 	}
 	#dismiss(event: Event, panel: HTMLElement): void {
@@ -691,8 +691,8 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 		this.#resizes?.disconnect()
 		this.#sights?.disconnect()
 		this.#control()
-		for (const controller of this.#pending.keys()) controller.abort()
-		this.#pending.clear()
+		for (const controller of this.#waits.keys()) controller.abort()
+		this.#waits.clear()
 		this.#position?.dispose()
 		this.#position = undefined
 		this.#withheld = false
@@ -709,18 +709,18 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 		if (retained.length) this.#element.setAttribute('aria-describedby', retained.join(' '))
 		else this.#element.removeAttribute('aria-describedby')
 	}
-	#complete(showing: boolean, panel: HTMLElement): void {
+	#complete(shows: boolean, panel: HTMLElement): void {
 		const controller = new AbortController()
-		this.#pending.set(controller, showing)
+		this.#waits.set(controller, shows)
 		if (this.#options.animation || panel.classList.contains(CLASS_NAMES.bootstrap.composables.fade))
 			void awaitTransition(panel, true, controller.signal).then(() => {
-				if (!controller.signal.aborted && !this.isDisposed()) this.#finish(showing, controller)
+				if (!controller.signal.aborted && !this.isDisposed()) this.#finish(shows, controller)
 			})
-		else this.#finish(showing, controller)
+		else this.#finish(shows, controller)
 	}
-	#finish(showing: boolean, controller: AbortController): void {
-		this.#pending.delete(controller)
-		if (showing) {
+	#finish(shows: boolean, controller: AbortController): void {
+		this.#waits.delete(controller)
+		if (shows) {
 			emitBootstrapEvent(this.#element, this.#events.shown)
 			if (!this.isShown()) return
 			if (this.#hovered === false) this.#leave()
@@ -762,7 +762,7 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 					this.hide()
 					return
 				}
-				if (this.#pending.size > 0) return
+				if (this.#waits.size > 0) return
 				const withheld = this.#withheld
 				this.#destroyPanel()
 				if (withheld) emitBootstrapEvent(this.#element, this.#events.hidden)
@@ -776,9 +776,9 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 			const element = isRealmElement(event.target) ? event.target.closest(selector) : undefined
 			if (!isHTMLElement(element) || element === this.#element || !this.#element.contains(element))
 				return
-			const existing = this.#context.component(element)
-			return existing !== undefined
-				? existing
+			const incumbent = this.#context.component(element)
+			return incumbent !== undefined
+				? incumbent
 				: new this.#kind(element, this.#context, resolveTipDelegate(this.#options, this.#defaults))
 		}
 		return this
@@ -796,16 +796,16 @@ export class BootstrapTooltip implements BootstrapTooltipInterface {
 				? event.relatedTarget
 				: undefined
 		if (event.type.startsWith('mouse') && related && tip.element.contains(related)) return
-		const entering = event.type === 'mouseover' || event.type === 'focusin'
-		if (event.type === 'focusin' && tip.#returning) return
+		const enters = event.type === 'mouseover' || event.type === 'focusin'
+		if (event.type === 'focusin' && tip.#silent) return
 		if (related && tip.#panel?.contains(related)) {
 			if (event.type === 'mouseout' && tip.#options.persistent) tip.#active.panel = true
 			if (event.type === 'focusout' && (tip.#options.persistent || tip.#dialog))
 				tip.#active.within = true
 		}
 		tip.#active[event.type.startsWith('focus') ? 'focus' : 'hover'] =
-			entering || Boolean(related && tip.element.contains(related))
-		if (entering) tip.#enter()
+			enters || Boolean(related && tip.element.contains(related))
+		if (enters) tip.#enter()
 		else tip.#leave()
 	}
 }

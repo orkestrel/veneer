@@ -380,8 +380,8 @@ describe('styles entry', () => {
 				[
 					engines.map((source) =>
 						source.replace(
-							'setAttribute(ATTRIBUTE_NAMES.veneer.drag.dragging,',
-							"setAttribute('data-vn-dragging',",
+							'setAttribute(ATTRIBUTE_NAMES.veneer.drag.grabbed,',
+							"setAttribute('data-vn-grabbed',",
 						),
 					),
 					sheet,
@@ -427,13 +427,13 @@ describe('styles entry', () => {
 			'data-vn-chosen',
 			'data-vn-copier-copied',
 			'data-vn-copier-failed',
-			'data-vn-dragging',
+			'data-vn-grabbed',
 			'data-vn-editor-empty',
 			'data-vn-insert',
-			'data-vn-loading',
+			'data-vn-slow',
 			'data-vn-over',
 			'data-vn-paused',
-			'data-vn-resizing',
+			'data-vn-captured',
 			'data-vn-severity',
 			'data-vn-swipeable',
 			'data-vn-vertical',
@@ -443,7 +443,7 @@ describe('styles entry', () => {
 		expect(written.every((name) => names.includes(name))).toBe(true)
 		expect(readings[1]).not.toEqual(readings[0])
 		expect(readings[1]?.filter((entry) => entry.endsWith(':literal'))).toEqual([
-			'data-vn-dragging:literal',
+			'data-vn-grabbed:literal',
 		])
 		expect(readings[2]?.filter((entry) => entry.endsWith(':literal'))).toEqual([
 			'data-vn-planted:literal',

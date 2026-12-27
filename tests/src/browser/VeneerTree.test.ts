@@ -2616,7 +2616,7 @@ describe('Tree pointer reorder', () => {
 				)
 				// Drag's flat sentence is not made: its output stays empty after Tree's sentence lands.
 				expect(root.querySelector('output[aria-label="Sort status"]')?.textContent).toBe('')
-				expect(host.querySelector('[data-vn-dragging], [data-vn-insert]')).toBeNull()
+				expect(host.querySelector('[data-vn-grabbed], [data-vn-insert]')).toBeNull()
 			} finally {
 				await releaseNativeDrag()
 				recording.abort()
@@ -2712,7 +2712,7 @@ describe('Tree pointer reorder', () => {
 				createVeneerTreePlugin({
 					reorder: {
 						refuse: () => {
-							refusals.handler(root.querySelector('[data-vn-dragging]') !== null)
+							refusals.handler(root.querySelector('[data-vn-grabbed]') !== null)
 							createVeneerDrag(host).abort()
 							return false
 						},
@@ -2729,7 +2729,7 @@ describe('Tree pointer reorder', () => {
 				createDragEvent('dragover', { clientX: box.left + 4, clientY: box.top + 2 }),
 			)
 			expect(refusals.calls).toEqual([[true]])
-			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+			expect(root.querySelector('[data-vn-grabbed], [data-vn-insert], [data-vn-over]')).toBeNull()
 		} finally {
 			scope.destroy()
 			root.remove()
@@ -2766,7 +2766,7 @@ describe('Tree pointer reorder', () => {
 				events.calls.map(([type]) => type),
 				ends.calls[0]?.[0].detail.outcome,
 				readTreeOrder(host),
-				host.querySelector('[data-vn-dragging], [data-vn-insert]'),
+				host.querySelector('[data-vn-grabbed], [data-vn-insert]'),
 			]).toStrictEqual([
 				['start.vn.drag', 'end.vn.drag'],
 				'unchanged',
@@ -2838,7 +2838,7 @@ describe('Tree pointer reorder', () => {
 		const recording = new AbortController()
 		const events = recordTreePointer(host, recording.signal)
 		const scope = createVeneer(root, {
-			plugins: [createVeneerDragPlugin({ disabling: true }), createVeneerTreePlugin()],
+			plugins: [createVeneerDragPlugin({ limited: true }), createVeneerTreePlugin()],
 		})
 		try {
 			const tree = requireValue(

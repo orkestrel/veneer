@@ -42,7 +42,7 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 	> = new Map()
 	// Holds the width of the row and the space and sizes of its children that the last fit left, so
 	// a change that alters none of them moves nothing.
-	#reading: readonly [width: number, sizes: string] = [0, '']
+	#measured: readonly [width: number, sizes: string] = [0, '']
 	// Reports nodes that came or went by another hand since the last fit.
 	#changed = false
 	#pressed = false
@@ -92,27 +92,35 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 			this.#hold.attributes.acquire(more, 'hidden')
 			this.#hold.attributes.acquire(toggle, 'aria-current')
 			this.#hold.classes.acquire(toggle, CLASS_NAMES.bootstrap.composables.active)
-			const settings = { signal: this.#lifetime.signal }
+			const listenerOptions = { signal: this.#lifetime.signal }
 			const capture = { capture: true, signal: this.#lifetime.signal }
 			element.addEventListener(
 				'pointerdown',
 				() => {
 					this.#pressed = true
 				},
-				settings,
+				listenerOptions,
 			)
 			for (const name of ['pointerup', 'pointercancel'])
 				this.#realm.addEventListener(name, () => this.#lift(), capture)
-			element.addEventListener(BOOTSTRAP_DROPDOWN_EVENTS.hidden, () => this.#resume(), settings)
+			element.addEventListener(
+				BOOTSTRAP_DROPDOWN_EVENTS.hidden,
+				() => this.#resume(),
+				listenerOptions,
+			)
 			element.addEventListener(
 				BOOTSTRAP_TAB_EVENTS.show,
 				() => {
 					const focused = this.#focused()
 					this.#seat = focused && !this.#more.contains(focused) ? focused : undefined
 				},
-				settings,
+				listenerOptions,
 			)
-			element.addEventListener(BOOTSTRAP_TAB_EVENTS.shown, (event) => this.#follow(event), settings)
+			element.addEventListener(
+				BOOTSTRAP_TAB_EVENTS.shown,
+				(event) => this.#follow(event),
+				listenerOptions,
+			)
 			this.#sizes = new this.#realm.ResizeObserver(() => this.#check())
 			this.#mutations = new this.#realm.MutationObserver((records) => this.#check(records))
 			this.#mutations.observe(element, {
@@ -217,13 +225,13 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 
 	#check(records: readonly MutationRecord[] = []): void {
 		if (this.destroyed) return
-		const waiting = [...records, ...(this.#mutations?.takeRecords() ?? [])]
-		if (waiting.some(({ type }) => type === 'childList')) this.#changed = true
+		const queued = [...records, ...(this.#mutations?.takeRecords() ?? [])]
+		if (queued.some(({ type }) => type === 'childList')) this.#changed = true
 		this.#prune()
 		this.#mark()
 		if (this.#pressed || this.#open() || this.#element.clientWidth === 0) return
 		const [width, sizes] = this.#read()
-		const [last, before] = this.#reading
+		const [last, before] = this.#measured
 		if (width !== last || sizes !== before)
 			this.#fit(this.#changed || sizes !== before, width > last)
 	}
@@ -260,7 +268,7 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		if (!this.#fits()) this.#narrow()
 		else if (wider) this.#widen()
 		this.#mark()
-		this.#reading = this.#read()
+		this.#measured = this.#read()
 		this.#changed = false
 		// The moves of the fit itself ask for no other one.
 		this.#mutations?.takeRecords()

@@ -8,8 +8,8 @@
 import type {
 	CloseRequestWatcher,
 	ComponentHooks,
-	FloatingPlacement,
-	FloatingSide,
+	PopperPlacement,
+	PopperSide,
 	TrustedMarkupFactory,
 	VeneerPopoutOpener,
 } from './types.js'
@@ -566,9 +566,9 @@ export function isPopoutOpener(value: unknown): value is VeneerPopoutOpener {
  * @param value - Untrusted side.
  * @returns True if the value is auto or a physical side; false otherwise.
  * @example
- * isFloatingSide('bottom') // true
+ * isPopperSide('bottom') // true
  */
-export const isFloatingSide: Guard<'auto' | FloatingSide> = literalOf(
+export const isPopperSide: Guard<'auto' | PopperSide> = literalOf(
 	'auto',
 	'top',
 	'right',
@@ -581,9 +581,9 @@ export const isFloatingSide: Guard<'auto' | FloatingSide> = literalOf(
  * @param value - Untrusted placement.
  * @returns True if the value is a side, auto, or an aligned physical side; false otherwise.
  * @example
- * isFloatingPlacement('bottom-end') // true
+ * isPopperPlacement('bottom-end') // true
  */
-export function isFloatingPlacement(value: unknown): value is FloatingPlacement {
+export function isPopperPlacement(value: unknown): value is PopperPlacement {
 	return isString(value) && /^(?:auto|(?:top|right|bottom|left)(?:-start|-end)?)$/u.test(value)
 }
 

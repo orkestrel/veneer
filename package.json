@@ -44,6 +44,12 @@
 				"default": "./dist/src/browser/index.js"
 			}
 		},
+		"./vue": {
+			"import": {
+				"types": "./dist/src/vue/index.d.ts",
+				"default": "./dist/src/vue/index.js"
+			}
+		},
 		"./bootstrap": "./dist/src/bootstrap/index.css",
 		"./bootstrap/scss": "./src/bootstrap/index.scss",
 		"./styles": "./dist/src/styles/index.css",
@@ -113,7 +119,9 @@
 	},
 	"scripts": {
 		"journey": "capture journey",
+		"journey:vue": "capture journey --mode vue",
 		"capture": "capture frames",
+		"capture:vue": "capture frames --mode vue",
 		"stale": "capture stale",
 		"preflight": "capture preflight",
 		"sheets": "capture sheets",
@@ -126,28 +134,33 @@
 		"format:check": "oxfmt --config .oxfmtrc.json --check .",
 		"lint": "oxlint --config .oxlintrc.json --fix .",
 		"lint:check": "oxlint --config .oxlintrc.json --deny-warnings .",
-		"check": "tsc --noEmit --project tsconfig.json && npm run check:src && npm run check:app",
-		"check:src": "npm run check:src:core && npm run check:src:browser && npm run check:src:bootstrap && npm run check:src:styles",
+		"check": "vue-tsc --noEmit --project tsconfig.json && npm run check:src && npm run check:app",
+		"check:src": "npm run check:src:core && npm run check:src:browser && npm run check:src:vue && npm run check:src:bootstrap && npm run check:src:styles",
 		"check:src:core": "tsc --noEmit -p configs/src/tsconfig.core.json",
 		"check:src:browser": "tsc --noEmit -p configs/src/tsconfig.browser.json",
+		"check:src:vue": "tsc --noEmit -p configs/src/tsconfig.vue.json",
 		"check:src:bootstrap": "tsc --noEmit -p configs/src/tsconfig.bootstrap.json",
 		"check:src:styles": "tsc --noEmit -p configs/src/tsconfig.styles.json",
-		"check:app": "npm run check:app:core && npm run check:app:browser",
+		"check:app": "npm run check:app:core && npm run check:app:browser && npm run check:app:vue",
 		"check:app:core": "tsc --noEmit -p configs/app/tsconfig.core.json",
 		"check:app:browser": "tsc --noEmit -p configs/app/tsconfig.browser.json",
-		"test": "vitest run --config vite.config.ts --no-cache --project src:core --project policy --project config --project setup --project setup:browser --project conformance --project tree --project integration && npm run test:src:browser && npm run test:src:bootstrap && npm run test:src:styles && npm run test:guides",
+		"check:app:vue": "vue-tsc --noEmit -p configs/app/tsconfig.vue.json",
+		"test": "vitest run --config vite.config.ts --no-cache --project src:core --project src:vue --project policy --project config --project setup --project setup:browser --project conformance --project tree --project integration && npm run test:src:browser && npm run test:src:bootstrap && npm run test:src:styles && npm run test:guides",
 		"test:guides": "node --experimental-strip-types tests/guides.test.ts",
-		"test:src": "npm run test:src:core && npm run test:src:browser && npm run test:src:bootstrap && npm run test:src:styles",
+		"test:src": "npm run test:src:core && npm run test:src:browser && npm run test:src:vue && npm run test:src:bootstrap && npm run test:src:styles",
 		"test:src:core": "vitest run --config vite.config.ts --no-cache --project src:core",
 		"test:src:browser": "node --experimental-strip-types tests/fixtures/split.ts --config vite.config.ts --project src:browser",
+		"test:src:vue": "vitest run --config vite.config.ts --no-cache --project src:vue",
 		"test:src:bootstrap": "npm run build:src:bootstrap && vitest run --config configs/src/vite.bootstrap.config.ts --no-cache --reporter=dot",
 		"test:src:styles": "npm run build:src:styles && node --experimental-strip-types tests/fixtures/split.ts --config configs/src/vite.styles.config.ts --project src:styles",
 		"test:app": "node --experimental-strip-types tests/fixtures/split.ts --config vite.config.ts --project app:core --project app:browser --distribute tests/app/browser/Showcase.test.ts --distribute tests/app/browser/Reference.test.ts --distribute tests/app/browser/Mail.test.ts",
 		"test:app:core": "vitest run --config vite.config.ts --no-cache --project app:core",
 		"test:app:browser": "vitest run --config vite.config.ts --no-cache --project app:browser",
+		"test:app:vue": "vitest run --config vite.config.ts --no-cache --project app:vue",
 		"test:policy": "vitest run --config vite.config.ts --no-cache --project policy",
 		"test:config": "vitest run --config vite.config.ts --no-cache --project config",
 		"test:journey": "vitest run --config configs/app/vite.journey.config.ts --no-cache --reporter=dot --outputFile.progress=tmp/capture/runs/test-journey/journey.progress.jsonl",
+		"test:journey:vue": "vitest run --config configs/app/vite.journey.config.ts --no-cache --mode vue",
 		"test:probe": "vitest run --config vite.config.ts --no-cache --reporter=verbose --project probe",
 		"test:bench": "vitest bench --config vite.config.ts --no-cache --project \"probe (bench)\" --project bench:browser --mode benchmark",
 		"test:distribution": "vitest run --config vite.config.ts --no-cache --project distribution",
@@ -157,18 +170,23 @@
 		"test:setup": "vitest run --config vite.config.ts --no-cache --project setup",
 		"test:tree": "vitest run --config vite.config.ts --no-cache --project tree",
 		"build": "npm run clean && npm run build:src && npm run build:app",
-		"build:src": "npm run build:src:core && npm run build:src:browser && npm run build:src:bootstrap && npm run build:src:styles",
+		"build:src": "npm run build:src:core && npm run build:src:browser && npm run build:src:vue && npm run build:src:bootstrap && npm run build:src:styles",
 		"build:src:core": "vite build --config configs/src/vite.core.config.ts && npm run copy dist/src/core/index.d.ts dist/src/core/index.d.cts",
 		"build:src:browser": "vite build --config configs/src/vite.browser.config.ts",
+		"build:src:vue": "vite build --config configs/src/vite.vue.config.ts",
 		"build:src:bootstrap": "vite build --config configs/src/vite.bootstrap.config.ts",
 		"build:src:styles": "vite build --config configs/src/vite.styles.config.ts && vite build --config configs/src/vite.themes.config.ts",
-		"build:app": "npm run build:app:browser",
+		"build:app": "npm run build:app:browser && npm run build:app:vue",
 		"build:app:browser": "vite build --config configs/app/vite.browser.config.ts",
+		"build:app:vue": "vite build --config configs/app/vite.vue.config.ts",
 		"dev": "vite --config configs/app/vite.browser.config.ts",
+		"dev:vue": "vite --config configs/app/vite.vue.config.ts",
 		"build:showcase": "vite build --config configs/app/vite.showcase.config.ts",
+		"build:showcase:vue": "vite build --config configs/app/vite.showcase.config.ts --mode vue",
 		"prepack": "npm run build",
-		"prepublishOnly": "npm run format:check && npm run lint:check && npm run check && npm run build && npm run build:showcase && npm test && npm run test:distribution -- --mode release",
-		"showcase": "vite --config configs/app/vite.showcase.config.ts"
+		"prepublishOnly": "npm run format:check && npm run lint:check && npm run check && npm run build && npm run build:showcase && npm run build:showcase:vue && npm test && npm run test:distribution -- --mode release",
+		"showcase": "vite --config configs/app/vite.showcase.config.ts",
+		"showcase:vue": "vite --config configs/app/vite.showcase.config.ts --mode vue"
 	},
 	"dependencies": {
 		"@orkestrel/contract": "^0.0.33",
@@ -188,6 +206,7 @@
 		"@orkestrel/test": "^0.0.69",
 		"@orkestrel/workspace": "^0.0.32",
 		"@types/node": "^26.6.12",
+		"@vitejs/plugin-vue": "^6.1.2",
 		"@vitest/browser-playwright": "^5.1.2",
 		"bootstrap": "5.3.8",
 		"bootstrap-icons": "1.13.2",
@@ -196,10 +215,20 @@
 		"playwright": "^1.66.1",
 		"sass": "^1.109.0",
 		"tla": "0.0.22",
-		"typescript": "^7.1.2",
+		"typescript": "^6.0.3",
 		"vite": "^8.4.6",
 		"vite-plugin-singlefile": "2.3.3",
-		"vitest": "^5.1.2"
+		"vitest": "^5.1.2",
+		"vue": "^3.5.48",
+		"vue-tsc": "^3.4.5"
+	},
+	"peerDependencies": {
+		"vue": "^3.5.48"
+	},
+	"peerDependenciesMeta": {
+		"vue": {
+			"optional": true
+		}
 	},
 	"overrides": {
 		"vite-plugin-singlefile@2.3.3": {

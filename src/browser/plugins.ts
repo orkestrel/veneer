@@ -385,11 +385,11 @@ export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdo
 								: resolveDropdownToggle(parent)
 						if (back && (owner === undefined || findParentMenu(owner) === undefined)) return
 						event.preventDefault()
-						const closing = owner === undefined ? undefined : interaction.context.component(owner)
-						if (closing?.isShown() === true) {
+						const incumbent = owner === undefined ? undefined : interaction.context.component(owner)
+						if (incumbent?.isShown() === true) {
 							event.stopPropagation()
-							closing.hide()
-							closing.element.focus()
+							incumbent.hide()
+							incumbent.element.focus()
 						}
 						return
 					}
@@ -774,7 +774,7 @@ export function createVeneerStickyPlugin(): PluginInterface<VeneerStickyInterfac
 /**
  * Creates the sortable-list plugin without registering components or listeners.
  * @remarks
- * A host this plugin boots resolves `disabling` and `layout` as default, then these options, then the host's `data-vn-disabling` and `data-vn-layout`. A factory call that passes options on that host rebuilds the list from the defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * A host this plugin boots resolves `disabling` and `layout` as default, then these options, then the host's `data-vn-limited` and `data-vn-layout`. A factory call that passes options on that host rebuilds the list from the defaults, the host's markup, and its own options alone, so these options do not carry over.
  * @param options - Shared ownership and hooks for lists booted by this plugin. Default: DOM ownership.
  * @returns The frozen sortable-list plugin.
  * @example
@@ -1419,15 +1419,15 @@ export function createVeneerPalettePlugin(
 		name: 'palette',
 		is: (value): value is VeneerPalette => isInstance(value, VeneerPalette),
 		create: (element, context, registry) => {
-			const settings = { ...options, ...readPaletteMarkup(element) }
+			const resolved = { ...options, ...readPaletteMarkup(element) }
 			const peers = [registry.context(modals), registry.context(dropdowns)] as const
 			try {
-				return new VeneerPalette(element, context, ...peers, settings)
+				return new VeneerPalette(element, context, ...peers, resolved)
 			} catch (error) {
 				if (!isVeneerError(error) || error.code !== 'PALETTE_KEY') throw error
 				const realm = element.ownerDocument.defaultView ?? window
 				realm.reportError(error)
-				return new VeneerPalette(element, context, ...peers, { ...settings, shortcut: undefined })
+				return new VeneerPalette(element, context, ...peers, { ...resolved, shortcut: undefined })
 			}
 		},
 		boot: { selector: `.modal[${ATTRIBUTE_NAMES.veneer.palette.host}]` },

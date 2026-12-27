@@ -142,8 +142,8 @@ $short: 36rem;
 		}
 
 		// The spinner takes the place of the glyph before it while a late source works.
-		&:not([data-vn-loading]) .modal-header .spinner-border,
-		&[data-vn-loading] .modal-header :has(+ .spinner-border) {
+		&:not([data-vn-slow]) .modal-header .spinner-border,
+		&[data-vn-slow] .modal-header :has(+ .spinner-border) {
 			display: none;
 		}
 	}

@@ -42,8 +42,8 @@ export class Veneer implements VeneerInterface {
 	 * @throws Thrown when the root has a live scope: VeneerError with code VENEER_ROOT.
 	 */
 	constructor(root: Document | HTMLElement = document, options: VeneerOptions = {}) {
-		const existing = Veneer.#scopes.get(root)
-		if (existing && !existing.destroyed)
+		const incumbent = Veneer.#scopes.get(root)
+		if (incumbent && !incumbent.destroyed)
 			throw new VeneerError('The root has a live scope', { code: 'VENEER_ROOT', context: { root } })
 		this.#root = root
 		this.#document = isRealmDocument(root) ? root : root.ownerDocument
@@ -113,8 +113,8 @@ export class Veneer implements VeneerInterface {
 	 * @returns The unique live scope for this root.
 	 */
 	static resolve(root: Document | HTMLElement, options: VeneerOptions = {}): VeneerInterface {
-		const existing = Veneer.#scopes.get(root)
-		return existing && !existing.destroyed ? existing : new Veneer(root, options)
+		const incumbent = Veneer.#scopes.get(root)
+		return incumbent && !incumbent.destroyed ? incumbent : new Veneer(root, options)
 	}
 
 	/**
@@ -146,8 +146,8 @@ export class Veneer implements VeneerInterface {
 		const listeners = Veneer.#listeners.get(this.#document)
 		for (const [name, scopes] of listeners ?? []) {
 			if (!scopes.has(this)) continue
-			const remaining = new Set([...scopes].filter((scope) => scope !== this))
-			if (remaining.size) listeners?.set(name, remaining)
+			const others = new Set([...scopes].filter((scope) => scope !== this))
+			if (others.size) listeners?.set(name, others)
 			else {
 				this.#document.removeEventListener(name, Veneer.#dispatch, true)
 				listeners?.delete(name)
@@ -211,14 +211,14 @@ export class Veneer implements VeneerInterface {
 
 	#nearest(element: Element): Veneer | undefined {
 		for (const ancestor of collectAncestors(element)) {
-			const scope = isHTMLElement(ancestor) ? Veneer.#serving(ancestor) : undefined
+			const scope = isHTMLElement(ancestor) ? Veneer.#scopeFor(ancestor) : undefined
 			if (scope) return scope
 		}
-		return Veneer.#serving(element.ownerDocument)
+		return Veneer.#scopeFor(element.ownerDocument)
 	}
 
 	// A root inside a shadow tree or in another document serves nothing; it is read at lookup because a root can move after construction.
-	static #serving(root: Document | HTMLElement): Veneer | undefined {
+	static #scopeFor(root: Document | HTMLElement): Veneer | undefined {
 		const scope = Veneer.#scopes.get(root)
 		return scope &&
 			!scope.destroyed &&
@@ -240,10 +240,10 @@ export class Veneer implements VeneerInterface {
 		const path = event.composedPath().filter(isRealmElement)
 		const owners = new Map<Element, Veneer | undefined>()
 		path.reduceRight<Veneer | undefined>((outer, element) => {
-			const scope = (isHTMLElement(element) ? Veneer.#serving(element) : undefined) ?? outer
+			const scope = (isHTMLElement(element) ? Veneer.#scopeFor(element) : undefined) ?? outer
 			owners.set(element, scope)
 			return scope
-		}, Veneer.#serving(event.currentTarget))
+		}, Veneer.#scopeFor(event.currentTarget))
 		const scopes = [...new Set(path.map((element) => owners.get(element)))].filter(
 			(scope) => scope !== undefined,
 		)
@@ -265,7 +265,7 @@ export class Veneer implements VeneerInterface {
 					!match.success || (match.value !== null && owners.get(match.value) === scope),
 			)
 		for (const { scope, route, match } of admissions) {
-			if (Veneer.#serving(scope.#root) !== scope) continue
+			if (Veneer.#scopeFor(scope.#root) !== scope) continue
 			if (!match.success) {
 				scope.#report(match.error)
 				continue
@@ -286,7 +286,7 @@ export class Veneer implements VeneerInterface {
 
 	#dismiss(event: Event): void {
 		for (const plugin of this.#plugins) {
-			if (Veneer.#serving(this.#root) !== this) return
+			if (Veneer.#scopeFor(this.#root) !== this) return
 			const dismiss = plugin.dismiss
 			if (!dismiss?.events.includes(event.type)) continue
 			const result = attempt(() => dismiss.execute(event, this.#scoped))

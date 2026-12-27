@@ -26,7 +26,7 @@ What `VeneerPlayer` plays, loads, draws, and reports after each command and key,
 | part      | condition | whether the host holds the element of `data-vn-player-captions`                                                       |
 | mode      | outcome   | the `mode` of the last track, or absent                                                                               |
 | button    | outcome   | `aria-pressed` of the captions button as on or off, or held where `aria-disabled` is true                             |
-| exclusive | condition | whether the host carries `data-vn-player-yielding`                                                                    |
+| exclusive | condition | whether the host carries `data-vn-player-exclusive`                                                                   |
 | starts    | condition | what starts while the player plays: another player of the page, or an audio element of no player                      |
 | keeps     | outcome   | whether the player plays on: yes or no                                                                                |
 | host      | condition | what `VeneerPopout` moves: a `video`, a `video` that carries `disablepictureinpicture`, or another element            |

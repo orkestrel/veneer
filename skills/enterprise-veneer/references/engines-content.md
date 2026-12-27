@@ -42,7 +42,7 @@
 | Part                 | On                                         | Written by | Meaning                      |
 | -------------------- | ------------------------------------------ | ---------- | ---------------------------- |
 | `data-vn-follow-end` | An empty `div`, the last child of the host | You        | The end that stays in view   |
-| `data-vn-following`  | The host                                   | Engine     | The log rests at its end     |
+| `data-vn-anchored`   | The host                                   | Engine     | The log rests at its end     |
 | `tabindex="-1"`      | A host with no `tabindex`                  | Engine     | Lets `jump()` focus the host |
 | `hidden`             | Each `--follow` button outside the host    | Engine     | The log rests at its end     |
 
@@ -52,7 +52,7 @@
 
 | Member               | Returns               | Effect                                             |
 | -------------------- | --------------------- | -------------------------------------------------- |
-| `following`          | `boolean`             | The log rests at its end                           |
+| `anchored`           | `boolean`             | The log rests at its end                           |
 | `jump()`             | `void`                | Scrolls to the end and moves the focus to the host |
 | `hold`               | `VeneerHoldInterface` | Owns what the engine wrote                         |
 | `command="--follow"` | none                  | Runs `jump()`                                      |
@@ -159,10 +159,10 @@ Rules:
 | `max`, `value`, `aria-valuetext`, `disabled`        | The seek range and the volume range                  | Engine     | The time and the volume; the seek range is disabled while the length is unknown                                                                                                                                   |
 | `controls`                                          | The media                                            | Engine     | Removed while the engine lives                                                                                                                                                                                    |
 
-| Option     | Attribute                              | Default | Effect                                                                                                 |
-| ---------- | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
-| `yielding` | `data-vn-player-yielding`, by presence | `false` | Pauses this player when another sound or video of the page starts; write it on each player of the page |
-| `on`       | none                                   | none    | Listeners `play`, `change`, `end`, `track`, `error`                                                    |
+| Option      | Attribute                               | Default | Effect                                                                                                 |
+| ----------- | --------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `exclusive` | `data-vn-player-exclusive`, by presence | `false` | Pauses this player when another sound or video of the page starts; write it on each player of the page |
+| `on`        | none                                    | none    | Listeners `play`, `change`, `end`, `track`, `error`                                                    |
 
 | Member                                     | Returns               | Effect                                                             |
 | ------------------------------------------ | --------------------- | ------------------------------------------------------------------ |
@@ -304,7 +304,7 @@ Rules:
 | Part                | On                                                   | Written by | Meaning                                                                                                                              |
 | ------------------- | ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `data-vn-separator` | An empty `span`, a direct child of a header cell     | You        | The edge between this column and the next one; needs `aria-label`; `aria-disabled="true"`, here or on the table, refuses each change |
-| `data-vn-resizing`  | The table and the separator                          | Engine     | A drag runs                                                                                                                          |
+| `data-vn-captured`  | The table and the separator                          | Engine     | A drag runs                                                                                                                          |
 | `aria-label`        | A header cell that holds a separator and has no name | Engine     | The text of the cell                                                                                                                 |
 
 | Option | Attribute | Default | Effect                                                                   |
@@ -318,7 +318,7 @@ Rules:
 | `resize(column, size)` | `boolean`                        | Sets the column at an index from `0` to a percent of the row; the next column gives the rest. `false` while a drag runs, and while the table or the separator is hidden or refuses changes |
 | `clear()`              | `boolean`                        | Returns the authored widths, as Enter and a double press on a separator do                                                                                                                 |
 | `sizes`                | `readonly number[] \| undefined` | The percent of each column; `undefined` for the authored widths                                                                                                                            |
-| `resizing`             | `boolean`                        | A drag runs                                                                                                                                                                                |
+| `captured`             | `boolean`                        | A drag runs                                                                                                                                                                                |
 
 | Event               | Cancelable | Detail                | Fires                                                                                                            |
 | ------------------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -373,7 +373,7 @@ Rules:
 | `role`, `tabindex`, `aria-controls`, `aria-orientation`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext` | The separator                          | Engine     | The role, the Tab stop, and the value of the grip                                              |
 | `--vn-splitter-size`                                                                                                         | The host                               | Engine     | The percent of the primary pane                                                                |
 | `hidden`, `inert`                                                                                                            | A closed primary pane                  | Engine     | The pane is closed                                                                             |
-| `data-vn-resizing`                                                                                                           | The host                               | Engine     | A drag runs                                                                                    |
+| `data-vn-captured`                                                                                                           | The host                               | Engine     | A drag runs                                                                                    |
 
 | Option        | Attribute                          | Default                | Effect                                                                                   |
 | ------------- | ---------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
@@ -390,7 +390,7 @@ Rules:
 | `resize(size)`           | `boolean` | Sets the percent, held between `min` and `max`; `false` while a drag runs |
 | `collapse()`, `expand()` | `boolean` | Closes the primary pane, with `collapsible`; opens it at its last percent |
 | `size`                   | `number`  | The percent of the primary pane; `0` while it is closed                   |
-| `collapsed`, `resizing`  | `boolean` | The primary pane is closed; a drag runs                                   |
+| `collapsed`, `captured`  | `boolean` | The primary pane is closed; a drag runs                                   |
 
 | Event                | Cancelable | Detail                  | Fires                                                                                                                                                                |
 | -------------------- | ---------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -802,8 +802,8 @@ Rules:
 | `start()`, `clear()`  | `void`                       | Runs from the top; returns to the top and drops the laps |
 | `pause()`, `resume()` | `void`                       | Holds the time; runs on from it                          |
 | `lap()`               | `void`                       | Records a lap of a running timer that counts up          |
-| `phase`               | `string`                     | `resting`, `running`, `paused`, or `ended`               |
-| `reading`             | `number`                     | Milliseconds left, or run where the timer counts up      |
+| `phase`               | `string`                     | `idle`, `active`, `paused`, or `ended`                   |
+| `time`                | `number`                     | Milliseconds left, or run where the timer counts up      |
 | `laps`                | `readonly { time, total }[]` | Milliseconds of each lap, and from the start to its end  |
 | `hold`                | `VeneerHoldInterface`        | Owns what the engine wrote                               |
 
@@ -824,8 +824,8 @@ After:
 
 Rules:
 
-- Call the methods from the `click` of your own buttons: the engine answers no `command`. By `phase`, call `pause()` for `running`, `resume()` for `paused`, and `start()` for the rest.
-- On `start`, `pause`, `resume`, `clear`, and `end`, move `active` to the `tab-pane` of `Pause` while `phase` reads `running`, and back.
+- Call the methods from the `click` of your own buttons: the engine answers no `command`. By `phase`, call `pause()` for `active`, `resume()` for `paused`, and `start()` for the rest.
+- On `start`, `pause`, `resume`, `clear`, and `end`, move `active` to the `tab-pane` of `Pause` while `phase` reads `active`, and back.
 - Write each mark and the end in the `output`, and `font-monospace` on each part that shows digits.
 - Give a deadline no Start, Pause, or Reset: it runs from the first call, and each method leaves it as it is. Pass `duration` beside it for the whole length of a `progress`.
 - Put a Reset that drops laps behind § VeneerConfirm of `engines-components.md`.

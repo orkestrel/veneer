@@ -73,14 +73,14 @@ describe('splitter composables', () => {
 		for (const vertical of [false, true]) {
 			host.toggleAttribute('data-vn-vertical', vertical)
 			expect(readStyle(separator, 'cursor')).toBe(vertical ? 'row-resize' : 'col-resize')
-			host.setAttribute('data-vn-resizing', '')
+			host.setAttribute('data-vn-captured', '')
 			for (const element of [host, pane]) {
 				expect(readStyle(element, 'cursor')).toBe(vertical ? 'row-resize' : 'col-resize')
 				expect(readStyle(element, 'user-select')).toBe('none')
 			}
 			expect(readStyle(button, 'pointer-events')).toBe('auto')
 			await userEvent.click(button)
-			host.removeAttribute('data-vn-resizing')
+			host.removeAttribute('data-vn-captured')
 			expect(readStyle(pane, 'user-select')).not.toBe('none')
 		}
 		expect(clicks.count).toBe(2)
@@ -139,14 +139,14 @@ describe('splitter composables', () => {
 					),
 					`${label}`,
 				).toBe(true)
-				host.setAttribute('data-vn-resizing', '')
+				host.setAttribute('data-vn-captured', '')
 				const resizing = readStyle(separator, `border-${edge}-color`, '::after')
 				expect(
 					matchesColor(resizing, readToken(separator, '--bs-primary-text-emphasis')),
 					`${label}`,
 				).toBe(true)
 				expect(readColorContrast(separator, resizing), `${label}`).toBeGreaterThanOrEqual(3)
-				host.removeAttribute('data-vn-resizing')
+				host.removeAttribute('data-vn-captured')
 			}
 		}
 	})
@@ -287,11 +287,11 @@ describe('splitter composables', () => {
 				expect(parseColor(readStyle(separator, `border-${edge}-color`, mark))).toEqual(
 					parseCSSColor('CanvasText'),
 				)
-			host.setAttribute('data-vn-resizing', '')
+			host.setAttribute('data-vn-captured', '')
 			expect(parseColor(readStyle(separator, `border-${edge}-color`, '::after'))).toEqual(
 				parseCSSColor('Highlight'),
 			)
-			host.removeAttribute('data-vn-resizing')
+			host.removeAttribute('data-vn-captured')
 			start.focus()
 			await pressKeys('{Tab}')
 			expect(document.activeElement).toBe(separator)
@@ -357,12 +357,12 @@ describe('splitter composables', () => {
 					readColorContrast(separator, readStyle(separator, `border-${edge}-color`, '::after')),
 					`${label}`,
 				).toBeGreaterThanOrEqual(3)
-				host.setAttribute('data-vn-resizing', '')
+				host.setAttribute('data-vn-captured', '')
 				expect(
 					readColorContrast(separator, readStyle(separator, `border-${edge}-color`, '::after')),
 					`${label}`,
 				).toBeGreaterThanOrEqual(3)
-				host.removeAttribute('data-vn-resizing')
+				host.removeAttribute('data-vn-captured')
 				separator.setAttribute('aria-disabled', 'true')
 				expect(
 					matchesColor(

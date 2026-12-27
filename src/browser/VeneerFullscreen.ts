@@ -128,9 +128,9 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 
 	// Joins a second call for a direction to the move that runs there; the other direction runs beside it.
 	async #move(direction: 'enter' | 'exit', execute: () => Promise<void>): Promise<void> {
-		const pending = [...this.#moves].find(([, entry]) => entry === direction)
-		if (pending !== undefined) {
-			await pending[0]
+		const move = [...this.#moves].find(([, entry]) => entry === direction)
+		if (move !== undefined) {
+			await move[0]
 			return
 		}
 		// The move stands before its event, so a call from a listener joins it.

@@ -6,7 +6,7 @@ import type {
 	BootstrapOffsetHandler,
 	ComponentContext,
 	ComponentKey,
-	FloatingPlacement,
+	PopperPlacement,
 	BootstrapPlacementOptions,
 } from '../types.js'
 import { isInstance } from '@orkestrel/contract'
@@ -64,8 +64,8 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	#navbar: boolean
 	#closer: BootstrapCloserInterface
 	#unbind: (() => void) | undefined
-	#opening: AbortController | undefined
-	#resting: HTMLElement | undefined
+	#openLifetime: AbortController | undefined
+	#hovered: HTMLElement | undefined
 	#timer: number | undefined
 	#inline: readonly string[] = []
 
@@ -163,7 +163,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		return this.#menu?.classList.contains(CLASS_NAMES.bootstrap.composables.show) ?? false
 	}
 	/** Reads the physical placement while the dynamic menu is open. */
-	get placement(): FloatingPlacement | undefined {
+	get placement(): PopperPlacement | undefined {
 		return this.isShown() ? this.#position?.placement : undefined
 	}
 
@@ -202,7 +202,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		}
 		const rtl = this.#element.ownerDocument.documentElement.dir === 'rtl'
 		const end = getComputedStyle(menu).getPropertyValue('--bs-position').trim() === 'end'
-		const requested: FloatingPlacement = parent?.classList.contains(classes.dropend)
+		const requested: PopperPlacement = parent?.classList.contains(classes.dropend)
 			? rtl
 				? 'left-start'
 				: 'right-start'
@@ -377,9 +377,9 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	}
 
 	#watch(menu: HTMLElement): void {
-		if (this.#opening) return
-		this.#opening = new AbortController()
-		const settings = { signal: this.#opening.signal }
+		if (this.#openLifetime) return
+		this.#openLifetime = new AbortController()
+		const listenerOptions = { signal: this.#openLifetime.signal }
 		for (const events of [
 			BOOTSTRAP_COLLAPSE_EVENTS,
 			BOOTSTRAP_MODAL_EVENTS,
@@ -389,24 +389,24 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 			this.#element.ownerDocument.addEventListener(
 				events.hidden,
 				(event) => this.#follow(event.target),
-				settings,
+				listenerOptions,
 			)
 		// A toggle that was out of view as its menu opened, as under a menu at a point, rules nothing here.
 		if (matchesVisibleElement(this.#element)) {
 			this.#element.ownerDocument.addEventListener(
 				BOOTSTRAP_TAB_EVENTS.hidden,
 				() => this.#depart(),
-				settings,
+				listenerOptions,
 			)
 			this.#element.ownerDocument.defaultView?.addEventListener(
 				'resize',
 				() => this.#depart(),
-				settings,
+				listenerOptions,
 			)
 		}
 		if (collectSubmenus(menu).length === 0) return
-		menu.addEventListener('pointermove', (event) => this.#rest(event, menu), settings)
-		menu.addEventListener('pointerleave', () => this.#rest(undefined, menu), settings)
+		menu.addEventListener('pointermove', (event) => this.#rest(event, menu), listenerOptions)
+		menu.addEventListener('pointerleave', () => this.#rest(undefined, menu), listenerOptions)
 	}
 
 	// A press on a backdrop that leaves before its release sends no click, so the panel's end closes the menu.
@@ -428,9 +428,9 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		const item = isRealmElement(target) ? target.closest(`.${classes.item.base}`) : null
 		const own =
 			isHTMLElement(item) && item.closest(`.${classes.menu.base}`) === menu ? item : undefined
-		if (own === this.#resting) return
+		if (own === this.#hovered) return
 		realm.clearTimeout(this.#timer)
-		this.#resting = own
+		this.#hovered = own
 		if (own)
 			this.#timer = realm.setTimeout(() => this.#rested(own, menu), BOOTSTRAP_DROPDOWN_HOVER_DELAY)
 	}
@@ -461,9 +461,9 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	}
 
 	#leave(): void {
-		this.#opening?.abort()
-		this.#opening = undefined
-		this.#resting = undefined
+		this.#openLifetime?.abort()
+		this.#openLifetime = undefined
+		this.#hovered = undefined
 		this.#element.ownerDocument.defaultView?.clearTimeout(this.#timer)
 		// An empty removal still writes the class attribute, which the oracle compares.
 		if (this.#inline.length > 0) this.#menu?.classList.remove(...this.#inline)

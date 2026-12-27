@@ -119,16 +119,22 @@ Take the bars from `enterprise-bootstrap` § Contrast bars and pattern rules, an
 
 - Keep the `status-dot` and its word in one `span`, as the first line does: in a `d-flex` row, a dot that is a child of the row stands over the line of its word.
 
-| Class                  | Draws                               | Take for            |
-| ---------------------- | ----------------------------------- | ------------------- |
-| `status-dot-primary`   | A disc with no sign                 | Scheduled, unread   |
-| `status-dot-secondary` | A disc with a dash                  | Queued, not started |
-| `status-dot-success`   | A disc with a check                 | Complete            |
-| `status-dot-info`      | A disc with an `i`                  | Update              |
-| `status-dot-warning`   | A triangle with an exclamation mark | At risk             |
-| `status-dot-danger`    | An octagon with an exclamation mark | Failed              |
-| `status-dot-light`     | A ring                              | Draft               |
-| `status-dot-dark`      | A disc with a pause sign            | Paused              |
+| Class                  | Draws                               | Take for             |
+| ---------------------- | ----------------------------------- | -------------------- |
+| `status-dot-primary`   | A disc with no sign                 | Scheduled, unread    |
+| `status-dot-secondary` | A disc with a dash                  | Queued, not started  |
+| `status-dot-success`   | A disc with a check                 | Complete             |
+| `status-dot-info`      | A disc with an `i`                  | Update               |
+| `status-dot-warning`   | A triangle with an exclamation mark | At risk              |
+| `status-dot-danger`    | An octagon with an exclamation mark | Failed               |
+| `status-dot-light`     | A ring                              | Draft                |
+| `status-dot-dark`      | A disc with a pause sign            | Paused               |
+| `status-dot-live`      | A disc in a ring that pulses        | In progress          |
+| `status-dot-sm`        | A plain disc of half the size       | The color of a label |
+
+- Write `status-dot-live` or `status-dot-sm` beside `status-dot` and `status-dot-KEY`. Neither draws the sign of the key, so write a word beside it.
+- Refuse a `spinner-grow` for a thing that stays in progress: take `status-dot-live`, whose ring stops within five seconds.
+- Refuse `status-dot-sm` with `info` or `warning` on a light surface: take a key that reads over 3:1.
 
 | Mark                                                       | Ink                                                                                                 |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |

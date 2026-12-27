@@ -99,9 +99,9 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	// Holds the starting values no option carried so far; a later opening tries them again.
 	#seeds: readonly string[]
 	#opener: HTMLElement | undefined
-	#pending: HTMLElement | undefined
+	#chosen: HTMLElement | undefined
 	// Holds the modal's show event until the list fills for it, and the page a script asked it to open on.
-	#opening: Event | undefined
+	#show: Event | undefined
 	#target: VeneerPaletteTarget | undefined
 	#view: VeneerPaletteView = { page: undefined, label: '' }
 	// Holds the pages and texts to go back to.
@@ -119,7 +119,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#observer: MutationObserver | undefined
 	#blank = true
 	#busy = false
-	#dispatching = false
+	#locked = false
 
 	/**
 	 * Validates the palette's anatomy, borrows or constructs its modal, and composes its listbox.
@@ -215,7 +215,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			}
 			const { input } = anatomy
 			const realm = document.defaultView ?? window
-			const settings = { signal: this.#lifetime.signal }
+			const listenerOptions = { signal: this.#lifetime.signal }
 			const capture = { capture: true, signal: this.#lifetime.signal }
 			const ask = resolved.on?.query
 			this.#unbind = bindEventMap<VeneerPaletteEventMap>(element, VENEER_PALETTE_EVENTS, {
@@ -227,14 +227,14 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			element.addEventListener(
 				BOOTSTRAP_MODAL_EVENTS.show,
 				(event) => this.#prepare(event),
-				settings,
+				listenerOptions,
 			)
 			element.addEventListener(
 				BOOTSTRAP_MODAL_EVENTS.shown,
 				(event) => {
 					if (event.target === element) this.#reveal()
 				},
-				settings,
+				listenerOptions,
 			)
 			// The data API returns focus to its trigger from a host listener, so the activation waits
 			// for the document and clicks the option after every host listener has run.
@@ -243,7 +243,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				(event) => {
 					if (event.target === element) this.#finish()
 				},
-				settings,
+				listenerOptions,
 			)
 			// The Recent group hides before the listbox's own window listener filters typed text.
 			realm.addEventListener(
@@ -251,7 +251,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				(event) => {
 					if (event.target === input) this.#type()
 				},
-				settings,
+				listenerOptions,
 			)
 			// The listbox drops a running query as focus leaves, so the palette notes it first and asks
 			// again as focus comes back.
@@ -263,19 +263,23 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				},
 				capture,
 			)
-			realm.addEventListener('blur', () => this.#interrupt(), settings)
-			input.addEventListener('focus', () => this.#resume(), settings)
+			realm.addEventListener('blur', () => this.#interrupt(), listenerOptions)
+			input.addEventListener('focus', () => this.#resume(), listenerOptions)
 			// A press on an option stops before the scope's capture routes, so the option's click runs
 			// once, after the modal hides.
 			realm.addEventListener('click', (event) => this.#intercept(event), capture)
 			// The modal hides on every Escape that reaches its host, so a step back stops the key first.
 			element.addEventListener('keydown', (event) => this.#retreat(event), capture)
-			input.addEventListener('keydown', (event) => this.#keyboard(event), settings)
-			anatomy.listbox.addEventListener('pointermove', (event) => this.#point(event), settings)
+			input.addEventListener('keydown', (event) => this.#keyboard(event), listenerOptions)
+			anatomy.listbox.addEventListener(
+				'pointermove',
+				(event) => this.#point(event),
+				listenerOptions,
+			)
 			for (const name of ['resize', 'scroll'])
-				realm.visualViewport?.addEventListener(name, () => this.#measure(), settings)
+				realm.visualViewport?.addEventListener(name, () => this.#measure(), listenerOptions)
 			if (key !== undefined)
-				document.addEventListener('keydown', (event) => this.#shortcut(event), settings)
+				document.addEventListener('keydown', (event) => this.#shortcut(event), listenerOptions)
 			this.#cover(true)
 			this.#listbox = new VeneerListbox(anatomy, {
 				automatic: true,
@@ -394,9 +398,9 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			() => this.#observer?.disconnect(),
 			() => this.#disarm(),
 			() => {
-				this.#pending = undefined
+				this.#chosen = undefined
 				this.#opener = undefined
-				this.#opening = undefined
+				this.#show = undefined
 				this.#target = undefined
 				this.#chip?.remove()
 				this.#chip = undefined
@@ -453,19 +457,19 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		if (this.destroyed || this.#modal.isDisposed() || event.target !== element) return
 		const related: unknown = Reflect.get(event, 'relatedTarget')
 		this.#opener = findOpener(element, isHTMLElement(related) ? related : undefined)
-		this.#pending = undefined
+		this.#chosen = undefined
 		this.#anatomy.input.value = ''
-		this.#opening = event
+		this.#show = event
 		// A later listener can still prevent the show. This microtask runs after every listener and
 		// before the browser paints the modal; a modal without a fade opens earlier and fills in `#reveal`.
 		queueMicrotask(() => this.#fill())
 	}
 
 	#fill(): void {
-		const opening = this.#opening
+		const show = this.#show
 		const target = this.#target
-		this.#opening = undefined
-		if (!opening || opening.defaultPrevented || this.destroyed || this.#modal.isDisposed()) return
+		this.#show = undefined
+		if (!show || show.defaultPrevented || this.destroyed || this.#modal.isDisposed()) return
 		this.#target = undefined
 		this.#measure()
 		this.#trail = []
@@ -495,25 +499,25 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		restoreVeneerProperties([...this.#room, ...this.#prompt])
 		this.#room = []
 		this.#prompt = []
-		const pending = this.#pending
+		const chosen = this.#chosen
 		const opener = this.#opener
-		this.#pending = undefined
+		this.#chosen = undefined
 		this.#opener = undefined
 		returnFocus(this.#element, opener)
-		if (!pending?.isConnected || !this.#anatomy.listbox.contains(pending)) return
-		this.#record(pending)
-		if (!pending.matches(':disabled')) this.#dispatch(pending)
+		if (!chosen?.isConnected || !this.#anatomy.listbox.contains(chosen)) return
+		this.#record(chosen)
+		if (!chosen.matches(':disabled')) this.#dispatch(chosen)
 	}
 
 	#dispatch(option: HTMLElement): void {
-		this.#dispatching = true
+		this.#locked = true
 		try {
 			const realm = this.#element.ownerDocument.defaultView ?? window
 			option.dispatchEvent(
 				new realm.PointerEvent('click', { bubbles: true, cancelable: true, composed: true }),
 			)
 		} finally {
-			this.#dispatching = false
+			this.#locked = false
 		}
 	}
 
@@ -913,10 +917,10 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				return this.#enter(page, name === page ? label : name)
 			}
 			if (source.hasAttribute(names.stay)) return this.#stay(option, source)
-			this.#pending = source
+			this.#chosen = source
 			this.#modal.hide()
 			if (this.destroyed || this.#modal.isDisposed() || this.#modal.phase === 'shown') {
-				this.#pending = undefined
+				this.#chosen = undefined
 				return false
 			}
 			return true
@@ -1050,7 +1054,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#intercept(event: Event): void {
 		if (
 			this.destroyed ||
-			this.#dispatching ||
+			this.#locked ||
 			this.#modal.isDisposed() ||
 			this.#modal.phase === 'hidden'
 		)

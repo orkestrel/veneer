@@ -1273,6 +1273,71 @@ describe('style additions in the published cascade', () => {
 		}
 	})
 
+	it('draws a small mark as a plain disc of half the size on the middle of its line, for every key and none', () => {
+		const fixture = render(
+			['', ...THEME_KEYS.map((key) => `status-dot-${key}`)]
+				.map((name) => `<p><span class="status-dot status-dot-sm ${name}"></span> Harbor</p>`)
+				.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		const marks = [...fixture.querySelectorAll('.status-dot-sm')]
+		expect(marks).toHaveLength(THEME_KEYS.length + 1)
+		expect(new Set(marks.map((mark) => readStyle(mark, 'mask-image'))).size).toBe(1)
+		for (const mark of marks) {
+			const box = mark.getBoundingClientRect()
+			const line = requireValue(mark.parentElement).getBoundingClientRect()
+			expect(box.width).toBe(parseFloat(readStyle(mark, 'font-size')) / 2)
+			expect(box.height).toBe(box.width)
+			expect(
+				Math.abs(box.top + box.height / 2 - (line.top + line.height / 2)),
+				`${mark.className}`,
+			).toBeLessThanOrEqual(1.5)
+			expect(readToken(mark, '--vn-status-shape')).toBe('')
+			expect(getComputedStyle(mark, '::before').backgroundColor).toBe('rgba(0, 0, 0, 0)')
+		}
+	})
+
+	it('pulses the ring of a live mark three times within five seconds, rests it, and holds it still under reduced motion', async () => {
+		teardown.add(() => releaseMedia())
+		const fixture = render(
+			'<span class="status-dot status-dot-live status-dot-success"></span><span class="status-dot status-dot-live"></span>',
+		)
+		teardown.add(() => fixture.remove())
+		for (const mark of fixture.children) {
+			const [pulse, ...rest] = mark.getAnimations({ subtree: true })
+			expect(rest).toStrictEqual([])
+			const { duration, iterations } = requireValue(requireValue(pulse).effect).getComputedTiming()
+			expect(iterations).toBe(3)
+			expect(Number(duration) * 3).toBeLessThan(5000)
+			requireValue(pulse).finish()
+			const [disc, ring] = ['::before', '::after'].map((part) => getComputedStyle(mark, part))
+			expect([requireValue(disc).scale, requireValue(ring).scale]).toStrictEqual(['0.5', 'none'])
+			expect(requireValue(ring).opacity).toBe('0.3')
+			expect(requireValue(ring).backgroundColor).toBe(requireValue(disc).backgroundColor)
+			expect(readStyle(mark, 'width')).toBe(readStyle(mark, 'font-size'))
+		}
+		await stageMedia({ motion: false })
+		expect(fixture.getAnimations({ subtree: true })).toStrictEqual([])
+	})
+
+	it('paints a live and a small mark in the ink of the system under forced colors', async () => {
+		teardown.add(() => releaseMedia())
+		const fixture = render(
+			'<span class="status-dot status-dot-live status-dot-danger"></span><span class="status-dot status-dot-sm status-dot-danger"></span><i style="color: CanvasText"></i>',
+		)
+		teardown.add(() => fixture.remove())
+		await stageMedia({ forced: true })
+		const [live, small, probe] = [...fixture.children]
+		const ink = readStyle(requireValue(probe), 'color')
+		expect(readStyle(requireValue(live), 'background-color')).toBe('rgba(0, 0, 0, 0)')
+		expect(
+			['::before', '::after'].map(
+				(part) => getComputedStyle(requireValue(live), part).backgroundColor,
+			),
+		).toStrictEqual([ink, ink])
+		expect(readStyle(requireValue(small), 'background-color')).toBe(ink)
+	})
+
 	// S4
 	it('composes timeline markers with active, disabled, and flush list groups', () => {
 		const fixture = render(

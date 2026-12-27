@@ -211,9 +211,9 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 			.filter(isHTMLElement)
 			.filter((element) => element !== this.#element)
 			.map((element) => {
-				const existing = this.#context.component(element)
-				return existing !== undefined
-					? existing
+				const incumbent = this.#context.component(element)
+				return incumbent !== undefined
+					? incumbent
 					: new BootstrapCollapse(element, this.#context, { toggle: false })
 			})
 		if (siblings[0]?.element.classList.contains(CLASS_NAMES.bootstrap.composables.collapsing))

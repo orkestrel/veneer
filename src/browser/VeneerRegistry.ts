@@ -66,8 +66,8 @@ export class VeneerRegistry implements VeneerRegistryInterface {
 				context: { element },
 			})
 		const registry = new VeneerRegistry(host.ownerDocument)
-		const existing = registry.component(key, host)
-		if (existing) return existing
+		const incumbent = registry.component(key, host)
+		if (incumbent) return incumbent
 		const component = registry.#build(key, host, (context) => build(host, context))
 		if (Object.keys(config).length > 0) VeneerRegistry.#configured.add(component)
 		return component
@@ -118,11 +118,11 @@ export class VeneerRegistry implements VeneerRegistryInterface {
 				if (matchesDestroyedComponent(component)) return
 				const entries =
 					VeneerRegistry.#entries.get(component.element) ?? new Map<string, VeneerRegistryEntry>()
-				const existing = entries.get(key.name)
+				const incumbent = entries.get(key.name)
 				if (
-					existing &&
-					!matchesDestroyedComponent(existing.component) &&
-					existing.component !== component
+					incumbent &&
+					!matchesDestroyedComponent(incumbent.component) &&
+					incumbent.component !== component
 				)
 					throw new VeneerError('A live component holds this plugin and host', {
 						code: 'REGISTRY_CONFLICT',
@@ -156,10 +156,10 @@ export class VeneerRegistry implements VeneerRegistryInterface {
 		options: object,
 		build: (context: ComponentContext<T>) => NoInfer<T>,
 	): T {
-		const existing = this.component(plugin, element)
+		const incumbent = this.component(plugin, element)
 		const explicit = Object.keys(options).length > 0
-		if (existing && (VeneerRegistry.#configured.has(existing) || !explicit)) return existing
-		if (existing) destroyComponent(existing)
+		if (incumbent && (VeneerRegistry.#configured.has(incumbent) || !explicit)) return incumbent
+		if (incumbent) destroyComponent(incumbent)
 		// The teardown can return the host to the document it left.
 		const registry =
 			element.ownerDocument === this.#document ? this : new VeneerRegistry(element.ownerDocument)

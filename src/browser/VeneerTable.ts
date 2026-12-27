@@ -41,7 +41,7 @@ export class VeneerTable implements VeneerTableInterface {
 		HTMLElement,
 		VeneerCollaborator<BootstrapCollapseInterface> & { readonly key: string }
 	>()
-	readonly #closing = new Set<HTMLElement>()
+	readonly #hides = new Set<HTMLElement>()
 	readonly #unbind: (() => void) | undefined
 	readonly #expand = this.#onExpand.bind(this)
 	readonly #hidden = this.#onHidden.bind(this)
@@ -128,7 +128,7 @@ export class VeneerTable implements VeneerTableInterface {
 		executeCleanup([
 			() => this.#lifetime.abort(),
 			...Array.from(this.#panels.keys(), (panel) => () => this.#release(panel)),
-			() => this.#closing.clear(),
+			() => this.#hides.clear(),
 			() => this.#binding?.emitter.off('sort', this.#sort),
 			() => this.#binding?.emitter.off('expand', this.#expand),
 			() => this.#binding?.emitter.off('render', this.#render),
@@ -214,7 +214,7 @@ export class VeneerTable implements VeneerTableInterface {
 	#release(panel: HTMLElement): void {
 		const collaborator = this.#panels.get(panel)
 		this.#panels.delete(panel)
-		this.#closing.delete(panel)
+		this.#hides.delete(panel)
 		if (collaborator?.owned && !collaborator.component.isDisposed())
 			collaborator.component.dispose()
 	}
@@ -227,8 +227,8 @@ export class VeneerTable implements VeneerTableInterface {
 	// play clears at once, and an opening in the same request applies through the document.
 	#onExpand(request: CustomEvent<readonly GridExpansion[]>): void {
 		if (this.destroyed || request.defaultPrevented) return
-		const closing = request.detail.filter((change) => !change.expanded)
-		const targets = closing.map((change) => this.#collect(change.key))
+		const collapsed = request.detail.filter((change) => !change.expanded)
+		const targets = collapsed.map((change) => this.#collect(change.key))
 		if (
 			!targets.some((list) =>
 				list.some((collapse) => !collapse.isDisposed() && collapse.phase !== 'hidden'),
@@ -238,7 +238,7 @@ export class VeneerTable implements VeneerTableInterface {
 		request.preventDefault()
 		for (const change of request.detail)
 			if (change.expanded) this.#document.expansion.expand(change.key)
-		for (const [index, change] of closing.entries()) {
+		for (const [index, change] of collapsed.entries()) {
 			const list = targets[index] ?? []
 			if (list.every((collapse) => collapse.isDisposed() || collapse.phase === 'hidden')) {
 				this.#document.expansion.clear(change.key)
@@ -248,7 +248,7 @@ export class VeneerTable implements VeneerTableInterface {
 			for (const collapse of list) {
 				if (!collapse.isDisposed() && collapse.phase === 'shown') collapse.hide()
 				if (collapse.isDisposed() || collapse.phase !== 'hiding') continue
-				this.#closing.add(collapse.element)
+				this.#hides.add(collapse.element)
 				collapse.element.addEventListener(BOOTSTRAP_COLLAPSE_EVENTS.hidden, this.#hidden, {
 					signal: this.#lifetime.signal,
 				})
@@ -264,7 +264,7 @@ export class VeneerTable implements VeneerTableInterface {
 
 	#onHidden(event: Event): void {
 		const panel = event.target
-		if (!isHTMLElement(panel) || !this.#closing.delete(panel)) return
+		if (!isHTMLElement(panel) || !this.#hides.delete(panel)) return
 		const collaborator = this.#panels.get(panel)
 		if (collaborator === undefined || collaborator.component.isDisposed() || this.destroyed) return
 		const { key } = collaborator

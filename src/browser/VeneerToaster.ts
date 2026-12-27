@@ -77,12 +77,12 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#output: HTMLOutputElement
 	#alert: HTMLElement
 	#announcements = new Map<HTMLElement, readonly string[]>()
-	#speaking = new Map<HTMLElement, number>()
+	#speechTimers = new Map<HTMLElement, number>()
 	#hover = false
 	#pointer: DOMPointReadOnly | undefined
 	readonly #touches = new Set<number>()
 	#focus = false
-	#draining = false
+	#locked = false
 	#unbind: (() => void) | undefined
 
 	/** Mounts live channels and adopts direct toast children.
@@ -146,7 +146,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 				region.classList.add(CLASS_NAMES.bootstrap.components.visually.hidden.base)
 				region.setAttribute('aria-atomic', 'true')
 			}
-			for (const name of [names.waiting, names.paused, names.swipeable])
+			for (const name of [names.queued, names.paused, names.swipeable])
 				this.#hold.attributes.acquire(element, name)
 			if (resolved.swipeable) element.setAttribute(ATTRIBUTE_NAMES.veneer.toaster.swipeable, '')
 			element.append(this.#output, this.#alert)
@@ -254,13 +254,13 @@ export class VeneerToaster implements VeneerToasterInterface {
 	clear(): void {
 		if (this.destroyed) return
 		const entries = Array.from(this.#entries)
-		const draining = this.#draining
-		this.#draining = true
+		const locked = this.#locked
+		this.#locked = true
 		try {
 			for (const [node, { active }] of entries) if (!active) this.#release(node, 'clear')
 			for (const [node, { active }] of entries) if (active) this.#leave(node, 'clear')
 		} finally {
-			this.#draining = draining
+			this.#locked = locked
 		}
 		this.#refresh()
 	}
@@ -277,8 +277,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 			() => this.#sizer?.disconnect(),
 			() => window.cancelAnimationFrame(this.#check ?? 0),
 			() => window.cancelAnimationFrame(this.#frame ?? 0),
-			...Array.from(this.#speaking.values(), (timer) => () => window.clearTimeout(timer)),
-			() => this.#speaking.clear(),
+			...Array.from(this.#speechTimers.values(), (timer) => () => window.clearTimeout(timer)),
+			() => this.#speechTimers.clear(),
 			() => this.#announcements.clear(),
 			() => this.#touches.clear(),
 			...Array.from(this.#entries).flatMap(([node, entry]) => [
@@ -300,21 +300,29 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#listen(): void {
 		const element = this.#element
 		const document = element.ownerDocument
-		const settings = { signal: this.#lifetime.signal }
-		const capture = { ...settings, capture: true }
-		element.addEventListener('focusin', (event) => this.#enter(event), settings)
-		element.addEventListener('focusout', (event) => this.#exit(event), settings)
-		element.addEventListener('keydown', (event) => this.#escape(event), settings)
-		element.addEventListener(BOOTSTRAP_TOAST_EVENTS.shown, (event) => this.#shown(event), settings)
-		element.addEventListener(BOOTSTRAP_TOAST_EVENTS.hide, (event) => this.#hide(event), settings)
+		const listenerOptions = { signal: this.#lifetime.signal }
+		const capture = { ...listenerOptions, capture: true }
+		element.addEventListener('focusin', (event) => this.#enter(event), listenerOptions)
+		element.addEventListener('focusout', (event) => this.#exit(event), listenerOptions)
+		element.addEventListener('keydown', (event) => this.#escape(event), listenerOptions)
+		element.addEventListener(
+			BOOTSTRAP_TOAST_EVENTS.shown,
+			(event) => this.#shown(event),
+			listenerOptions,
+		)
+		element.addEventListener(
+			BOOTSTRAP_TOAST_EVENTS.hide,
+			(event) => this.#hide(event),
+			listenerOptions,
+		)
 		element.addEventListener(
 			BOOTSTRAP_TOAST_EVENTS.hidden,
 			(event) => {
 				if (isHTMLElement(event.target)) this.#release(event.target)
 			},
-			settings,
+			listenerOptions,
 		)
-		element.addEventListener('pointerdown', (event) => this.#touch(event), settings)
+		element.addEventListener('pointerdown', (event) => this.#touch(event), listenerOptions)
 		for (const name of ['pointerover', 'pointermove', 'pointerout'] as const)
 			document.addEventListener(name, (event) => this.#point(event), capture)
 		for (const name of ['pointerup', 'pointercancel'] as const)
@@ -331,7 +339,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 				capture,
 			)
 		for (const name of ['visibilitychange', ...(this.#options.overlay ? ['fullscreenchange'] : [])])
-			document.addEventListener(name, () => this.#refresh(), settings)
+			document.addEventListener(name, () => this.#refresh(), listenerOptions)
 	}
 
 	#draft(input: VeneerToasterInput): HTMLElement {
@@ -380,10 +388,10 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#place(toast: HTMLElement): void {
 		const children = Array.from(this.#element.children)
 		const more = `[${ATTRIBUTE_NAMES.veneer.toaster.more}]`
-		const descending = this.#options.order === 'descending'
-		const neighbor = children.filter((child) => this.#matches(child)).at(descending ? 0 : -1)
+		const reversed = this.#options.order === 'descending'
+		const neighbor = children.filter((child) => this.#matches(child)).at(reversed ? 0 : -1)
 		const line = children.find((child) => child.matches(more) || child.querySelector(more))
-		if (neighbor && descending) neighbor.before(toast)
+		if (neighbor && reversed) neighbor.before(toast)
 		else if (neighbor) neighbor.after(toast)
 		else if (line) line.before(toast)
 		else this.#element.append(toast)
@@ -440,7 +448,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		this.#entries.set(node, {
 			...entry,
 			arrivals,
-			remaining: this.#budget(node, entry.hold),
+			left: this.#budget(node, entry.hold),
 			started: undefined,
 			timer: undefined,
 		})
@@ -489,7 +497,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 				reason: undefined,
 				cloned: this.#sources.has(node),
 				active: false,
-				remaining: this.#budget(node, hold),
+				left: this.#budget(node, hold),
 				started: undefined,
 				timer: undefined,
 			})
@@ -561,8 +569,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 	}
 
 	#refresh(): void {
-		if (this.destroyed || this.#draining) return
-		this.#draining = true
+		if (this.destroyed || this.#locked) return
+		this.#locked = true
 		try {
 			this.#obstructed = this.#blocked()
 			if (!this.#obstructed) this.#admit()
@@ -572,7 +580,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			this.#count()
 			this.#track()
 		} finally {
-			this.#draining = false
+			this.#locked = false
 		}
 	}
 
@@ -644,18 +652,18 @@ export class VeneerToaster implements VeneerToasterInterface {
 				window.clearTimeout(entry.timer)
 				this.#entries.set(node, {
 					...entry,
-					remaining: Math.max(0, (entry.remaining ?? 0) - (performance.now() - entry.started)),
+					left: Math.max(0, (entry.left ?? 0) - (performance.now() - entry.started)),
 					started: undefined,
 					timer: undefined,
 				})
 			} else if (
 				entry.active &&
 				entry.toast.phase === 'shown' &&
-				entry.remaining !== undefined &&
+				entry.left !== undefined &&
 				entry.timer === undefined
 			) {
-				const whole = this.#delays.get(node) ?? entry.remaining
-				const remaining = Math.max(entry.remaining, Math.min(whole, VENEER_TOASTER_FLOOR))
+				const whole = this.#delays.get(node) ?? entry.left
+				const left = Math.max(entry.left, Math.min(whole, VENEER_TOASTER_FLOOR))
 				const timer = window.setTimeout(() => {
 					const current = this.#entries.get(node)
 					if (!current || this.destroyed) return
@@ -663,13 +671,13 @@ export class VeneerToaster implements VeneerToasterInterface {
 						...current,
 						timer: undefined,
 						started: undefined,
-						remaining: undefined,
+						left: undefined,
 					})
 					if (current.toast.phase === 'shown') this.#leave(node, 'delay')
-				}, remaining)
-				this.#entries.set(node, { ...entry, remaining, started: performance.now(), timer })
+				}, left)
+				this.#entries.set(node, { ...entry, left: left, started: performance.now(), timer })
 				// The floor and a restart move the time left, so the drawn line follows the timer.
-				this.#draw(node, whole - remaining)
+				this.#draw(node, whole - left)
 			}
 		}
 	}
@@ -682,8 +690,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#count(): void {
 		const count = Array.from(this.#entries.values()).filter((entry) => !entry.active).length
 		const value = String(count)
-		if (this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.waiting) !== value)
-			this.#element.setAttribute(ATTRIBUTE_NAMES.veneer.toaster.waiting, value)
+		if (this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.queued) !== value)
+			this.#element.setAttribute(ATTRIBUTE_NAMES.veneer.toaster.queued, value)
 		const more = this.#element.querySelector(`[${ATTRIBUTE_NAMES.veneer.toaster.more}]`)
 		const sentence = (this.#options.describe ?? describeToasterCount)(count)
 		if (more && more.textContent !== sentence) more.textContent = sentence
@@ -776,7 +784,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		this.#entries.set(node, {
 			...entry,
 			reason: undefined,
-			remaining: this.#delays.get(node),
+			left: this.#delays.get(node),
 			started: undefined,
 			timer: undefined,
 		})
@@ -797,7 +805,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		if (message === '') return
 		const region = this.#urgent(node) ? this.#alert : this.#output
 		this.#announcements.set(region, [...(this.#announcements.get(region) ?? []), message])
-		if (!this.#speaking.has(region)) this.#speak(region)
+		if (!this.#speechTimers.has(region)) this.#speak(region)
 	}
 
 	// Reads the text a listener needs: no control, no small print, no hidden part, and not the part
@@ -816,19 +824,19 @@ export class VeneerToaster implements VeneerToasterInterface {
 	}
 
 	#speak(region: HTMLElement): void {
-		const [message, ...remaining] = this.#announcements.get(region) ?? []
+		const [message, ...left] = this.#announcements.get(region) ?? []
 		if (message === undefined || this.destroyed) return
-		this.#announcements.set(region, remaining)
-		this.#speaking.set(
+		this.#announcements.set(region, left)
+		this.#speechTimers.set(
 			region,
 			window.setTimeout(() => {
 				if (this.destroyed) return
 				region.textContent = message
-				this.#speaking.set(
+				this.#speechTimers.set(
 					region,
 					window.setTimeout(() => {
 						region.textContent = ''
-						this.#speaking.delete(region)
+						this.#speechTimers.delete(region)
 						this.#speak(region)
 					}, VENEER_TOASTER_GAP),
 				)
@@ -903,10 +911,10 @@ export class VeneerToaster implements VeneerToasterInterface {
 			.filter(isHTMLElement)
 			.map((toast) => collectFocusable(toast)[0])
 		const document = node.ownerDocument
-		const draining = this.#draining
+		const locked = this.#locked
 		// The focus move's own stack refresh waits for this release's, so the release event still
 		// precedes the next admission and an admitted toast never takes the hand-off.
-		this.#draining = true
+		this.#locked = true
 		try {
 			returnFocus(node, undefined, {
 				fallback: [...controls, this.#origin].filter(isHTMLElement),
@@ -921,7 +929,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			// The person moved no focus here, so the host's focus pauses no timer.
 			this.#focus = false
 		} finally {
-			this.#draining = draining
+			this.#locked = locked
 		}
 	}
 

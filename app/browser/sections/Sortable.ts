@@ -1,4 +1,4 @@
-import type { VeneerComponentInterface, VeneerDragCrossing } from '@src/browser'
+import type { VeneerComponentInterface, VeneerDragTransfer } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { createVeneerDrag } from '@src/browser'
 import { writeTreeStatus } from '../helpers.js'
@@ -40,7 +40,7 @@ export class Sortable implements VeneerComponentInterface {
 	#drag(
 		host: HTMLElement,
 		settle: () => void,
-		refuse?: (crossing: VeneerDragCrossing) => string | undefined,
+		refuse?: (crossing: VeneerDragTransfer) => string | undefined,
 	): void {
 		const drag = createVeneerDrag(host, {
 			...(refuse ? { refuse } : {}),
@@ -65,7 +65,7 @@ export class Sortable implements VeneerComponentInterface {
 	}
 
 	// The markup of each lane states its rules: the most loads it holds, and the kind it does not take.
-	#judge({ members, target }: VeneerDragCrossing): string | undefined {
+	#judge({ members, target }: VeneerDragTransfer): string | undefined {
 		const { sortableLimit: limit, sortableRefuse: kind } = target.dataset
 		if (kind && members.some((member) => member.dataset.sortableKind === kind))
 			return `${target.ariaLabel} takes no ${kind} loads.`

@@ -1600,7 +1600,7 @@ describe('Listbox', () => {
 	})
 
 	it('shows and announces the failed row in place of the options and the empty row, and clears it on the next query', async () => {
-		const fixture = renderListboxFixture({ empty: true, rows: ['loading', 'failed'] })
+		const fixture = renderListboxFixture({ empty: true, rows: ['slow', 'failed'] })
 		fixture.host.setAttribute('data-vn-filter', 'none')
 		const failed = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-failed]'))
 		const queries = createRecorder<readonly [string]>()
@@ -1640,11 +1640,11 @@ describe('Listbox', () => {
 	})
 
 	it('sends the last text again on retry from a control of the failed row and keeps the list open', async () => {
-		const fixture = renderListboxFixture({ rows: ['loading', 'failed'] })
+		const fixture = renderListboxFixture({ rows: ['slow', 'failed'] })
 		fixture.host.setAttribute('data-vn-filter', 'none')
 		fixture.host.setAttribute('data-vn-debounce', '60')
 		const button = requireValue(fixture.frame.querySelector('button'))
-		const loading = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-loading]'))
+		const loading = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-slow]'))
 		const queries = createRecorder<readonly [string]>()
 		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
 			query: ({ query }) => queries.handler(query),
@@ -1680,9 +1680,9 @@ describe('Listbox', () => {
 	])(
 		'makes the first match active on the answer after a failure and $step, and the pinned row where the answer holds none',
 		async ({ late }) => {
-			const fixture = renderListboxFixture({ rows: ['loading', 'failed'] })
+			const fixture = renderListboxFixture({ rows: ['slow', 'failed'] })
 			const pinned = requireValue(fixture.options[0])
-			const loading = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-loading]'))
+			const loading = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-slow]'))
 			pinned.setAttribute('data-vn-pinned', '')
 			fixture.host.setAttribute('data-vn-filter', 'none')
 			const queries = createRecorder<readonly [string]>()
@@ -1970,9 +1970,9 @@ describe('Listbox', () => {
 	)
 
 	it('keeps the rows on show while a later query runs, beside the loading row, and refuses their keys', async () => {
-		const fixture = renderListboxFixture({ empty: true, rows: ['loading'] })
+		const fixture = renderListboxFixture({ empty: true, rows: ['slow'] })
 		fixture.host.setAttribute('data-vn-filter', 'none')
-		const loading = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-loading]'))
+		const loading = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-slow]'))
 		const queries = createRecorder<readonly [string]>()
 		const selections = createRecorder<readonly [HTMLElement, VeneerListboxSelection['by']]>()
 		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
@@ -2045,7 +2045,7 @@ describe('Listbox', () => {
 	})
 
 	it('holds a text shorter than the least back, shows and announces the short row, and sends the text that reaches it', async () => {
-		const fixture = renderListboxFixture({ empty: true, rows: ['loading', 'short'] })
+		const fixture = renderListboxFixture({ empty: true, rows: ['slow', 'short'] })
 		fixture.host.setAttribute('data-vn-filter', 'none')
 		const short = requireValue(fixture.frame.querySelector<HTMLElement>('[data-vn-short]'))
 		const queries = createRecorder<readonly [string]>()
@@ -2076,7 +2076,7 @@ describe('Listbox', () => {
 		}
 	})
 
-	it.each([{ rows: ['loading'] as const }, { rows: [] as const }])(
+	it.each([{ rows: ['slow'] as const }, { rows: [] as const }])(
 		'asks for the blank text on a press after its query was dismissed before it left, and never shows the rows of the text before it, with the state rows $rows',
 		async ({ rows }) => {
 			const fixture = renderListboxFixture({ rows })
@@ -2141,7 +2141,7 @@ describe('Listbox', () => {
 	])(
 		'asks for the blank text on $door after the text before it was cleared, and never shows the rows of that text',
 		async ({ open }) => {
-			const fixture = renderListboxFixture({ rows: ['loading'] })
+			const fixture = renderListboxFixture({ rows: ['slow'] })
 			fixture.host.setAttribute('data-vn-filter', 'none')
 			const queries = createRecorder<readonly [string]>()
 			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
@@ -2189,7 +2189,7 @@ describe('Listbox', () => {
 
 	it.each(
 		DOORS.flatMap((entry) => [
-			{ ...entry, rows: ['loading'] as const },
+			{ ...entry, rows: ['slow'] as const },
 			{ ...entry, rows: [] as const },
 		]),
 	)(

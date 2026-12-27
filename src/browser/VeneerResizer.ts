@@ -99,24 +99,32 @@ export class VeneerResizer implements VeneerResizerInterface {
 			this.#measure()
 			this.#project()
 			const realm = element.ownerDocument.defaultView ?? window
-			const settings = { signal: this.#lifetime.signal }
+			const listenerOptions = { signal: this.#lifetime.signal }
 			for (const [column, separator] of this.#anatomy.separators) {
-				separator.addEventListener('pointerdown', (event) => this.#start(event, column), settings)
-				separator.addEventListener('pointermove', (event) => this.#move(event), settings)
-				separator.addEventListener('keydown', (event) => this.#keyboard(event, column), settings)
+				separator.addEventListener(
+					'pointerdown',
+					(event) => this.#start(event, column),
+					listenerOptions,
+				)
+				separator.addEventListener('pointermove', (event) => this.#move(event), listenerOptions)
+				separator.addEventListener(
+					'keydown',
+					(event) => this.#keyboard(event, column),
+					listenerOptions,
+				)
 				separator.addEventListener(
 					'dblclick',
 					() => {
-						if (!this.resizing && this.#available(separator)) this.#change(undefined, 'pointer')
+						if (!this.captured && this.#available(separator)) this.#change(undefined, 'pointer')
 					},
-					settings,
+					listenerOptions,
 				)
 				separator.addEventListener(
 					'focus',
 					() => {
-						if (!this.#busy && !this.resizing && this.#measure() !== undefined) this.#project()
+						if (!this.#busy && !this.captured && this.#measure() !== undefined) this.#project()
 					},
-					settings,
+					listenerOptions,
 				)
 			}
 			element.ownerDocument.addEventListener(
@@ -126,13 +134,13 @@ export class VeneerResizer implements VeneerResizerInterface {
 						event.defaultPrevented ||
 						event.isComposing ||
 						event.key !== 'Escape' ||
-						!this.resizing
+						!this.captured
 					)
 						return
 					event.preventDefault()
 					this.#finish(true)
 				},
-				settings,
+				listenerOptions,
 			)
 			// The document hears the gesture's end in the capture phase, so a separator removed mid-drag still ends it.
 			for (const [name, aborted] of new Map([
@@ -146,16 +154,16 @@ export class VeneerResizer implements VeneerResizerInterface {
 						if (isRealmPointerEvent(event) && event.pointerId === this.#gesture?.pointer)
 							this.#finish(aborted)
 					},
-					{ ...settings, capture: true },
+					{ ...listenerOptions, capture: true },
 				)
-			realm.addEventListener('blur', () => this.#finish(true), settings)
-			realm.addEventListener('resize', () => this.#finish(true), settings)
+			realm.addEventListener('blur', () => this.#finish(true), listenerOptions)
+			realm.addEventListener('resize', () => this.#finish(true), listenerOptions)
 			element.ownerDocument.addEventListener(
 				'visibilitychange',
 				() => {
 					if (element.ownerDocument.hidden) this.#finish(true)
 				},
-				settings,
+				listenerOptions,
 			)
 		} catch (error) {
 			attempt(() => this.destroy())
@@ -176,7 +184,7 @@ export class VeneerResizer implements VeneerResizerInterface {
 		return this.#sizes
 	}
 	/** Reports an active captured pointer gesture. */
-	get resizing(): boolean {
+	get captured(): boolean {
 		return this.#gesture !== undefined
 	}
 
@@ -198,7 +206,7 @@ export class VeneerResizer implements VeneerResizerInterface {
 			throw new VeneerError('The requested column percentage must be finite', {
 				code: 'RESIZER_SIZE',
 			})
-		if (this.resizing || !this.#available(separator)) return false
+		if (this.captured || !this.#available(separator)) return false
 		const geometry = this.#measure()
 		return geometry !== undefined && this.#propose(geometry, column, size, 'api')
 	}
@@ -208,7 +216,7 @@ export class VeneerResizer implements VeneerResizerInterface {
 	 * @returns Whether a change committed.
 	 */
 	clear(): boolean {
-		if (this.resizing) return false
+		if (this.captured) return false
 		return this.#change(undefined, 'api')
 	}
 
@@ -350,7 +358,7 @@ export class VeneerResizer implements VeneerResizerInterface {
 		const separator = this.#anatomy.separators.get(column)
 		if (
 			this.#busy ||
-			this.resizing ||
+			this.captured ||
 			separator === undefined ||
 			!this.#available(separator) ||
 			event.altKey ||
@@ -386,7 +394,7 @@ export class VeneerResizer implements VeneerResizerInterface {
 		const separator = this.#anatomy.separators.get(column)
 		if (
 			this.#busy ||
-			this.resizing ||
+			this.captured ||
 			separator === undefined ||
 			!this.#available(separator) ||
 			!event.isPrimary ||
@@ -417,8 +425,8 @@ export class VeneerResizer implements VeneerResizerInterface {
 				sizes: this.#sizes,
 				geometry,
 			})
-			this.#write(this.#element, ATTRIBUTE_NAMES.veneer.resizer.resizing, '')
-			this.#write(separator, ATTRIBUTE_NAMES.veneer.resizer.resizing, '')
+			this.#write(this.#element, ATTRIBUTE_NAMES.veneer.resizer.captured, '')
+			this.#write(separator, ATTRIBUTE_NAMES.veneer.resizer.captured, '')
 		} finally {
 			this.#busy = false
 		}
@@ -442,9 +450,9 @@ export class VeneerResizer implements VeneerResizerInterface {
 		if (!gesture || this.destroyed) return
 		this.#gesture = undefined
 		const separator = this.#anatomy.separators.get(gesture.column)
-		this.#write(this.#element, ATTRIBUTE_NAMES.veneer.resizer.resizing, null)
+		this.#write(this.#element, ATTRIBUTE_NAMES.veneer.resizer.captured, null)
 		if (separator !== undefined) {
-			this.#write(separator, ATTRIBUTE_NAMES.veneer.resizer.resizing, null)
+			this.#write(separator, ATTRIBUTE_NAMES.veneer.resizer.captured, null)
 			attempt(() => separator.releasePointerCapture(gesture.pointer))
 		}
 		const previous = this.#busy

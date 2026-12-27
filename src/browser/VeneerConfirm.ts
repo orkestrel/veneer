@@ -82,9 +82,9 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		try {
 			this.#unbind = bindEventMap(element, VENEER_CONFIRM_EVENTS, this.#options.on)
 			// The window's capture phase runs before the scope's document routes and every page listener.
-			const settings = { capture: true, signal: this.#lifetime.signal }
-			realm.addEventListener('click', (event) => this.receive(event), settings)
-			realm.addEventListener('keydown', (event) => this.receive(event), settings)
+			const listenerOptions = { capture: true, signal: this.#lifetime.signal }
+			realm.addEventListener('click', (event) => this.receive(event), listenerOptions)
+			realm.addEventListener('keydown', (event) => this.receive(event), listenerOptions)
 			element.addEventListener('focusout', () => this.#disarm(), { signal: this.#lifetime.signal })
 		} catch (error) {
 			attempt(() => this.destroy())

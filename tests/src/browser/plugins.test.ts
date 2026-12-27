@@ -1158,12 +1158,12 @@ describe('plugin factories', () => {
 					signal: stop.signal,
 				})
 			grip.dispatchEvent(createDragEvent('dragstart', { clientX: 40, clientY: 40 }))
-			expect(item.hasAttribute('data-vn-dragging')).toBe(true)
+			expect(item.hasAttribute('data-vn-grabbed')).toBe(true)
 			grip.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape', isComposing }))
-			expect(item.hasAttribute('data-vn-dragging')).toBe(true)
+			expect(item.hasAttribute('data-vn-grabbed')).toBe(true)
 			stop.abort()
 			grip.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
-			expect(item.hasAttribute('data-vn-dragging')).toBe(false)
+			expect(item.hasAttribute('data-vn-grabbed')).toBe(false)
 		} finally {
 			stop.abort()
 			scope.destroy()
@@ -1299,7 +1299,7 @@ describe('plugin factories', () => {
 				expect(await readDragListeners(host)).toEqual(before.map((count) => count + 1))
 				await sendTouch('touchMove', grip, { x: 20, y: 20 + VENEER_DRAG_SLOP + 1 })
 				await waitForCondition('the touch session starts', () =>
-					first.hasAttribute('data-vn-dragging'),
+					first.hasAttribute('data-vn-grabbed'),
 				)
 				await requireValue(DRAG_POINTER_ACTIONS.get(ending))(drag)
 				expect(await readDragListeners(host)).toEqual(before)
@@ -1472,7 +1472,7 @@ describe('plugin factories', () => {
 				expect(document.activeElement).toBe(button)
 				expect(clicks.calls[0]?.[0].isTrusted).toBe(true)
 				expect(blurs.count).toBe(0)
-				expect(host.querySelector('[data-vn-dragging], [data-vn-insert]')).toBeNull()
+				expect(host.querySelector('[data-vn-grabbed], [data-vn-insert]')).toBeNull()
 			} finally {
 				scope.destroy()
 				root.remove()
@@ -1626,7 +1626,7 @@ describe('plugin factories', () => {
 				expect(drops.calls[0]?.[0].isTrusted).toBe(true)
 				expect(Array.from(host.children, (child) => child.textContent)).toEqual(order)
 				expect(host.hasAttribute('data-vn-over')).toBe(false)
-				expect(host.querySelector('[data-vn-insert], [data-vn-dragging]')).toBeNull()
+				expect(host.querySelector('[data-vn-insert], [data-vn-grabbed]')).toBeNull()
 			} finally {
 				await releaseNativeDrag()
 				scope.destroy()
@@ -1895,9 +1895,7 @@ describe('plugin factories', () => {
 				)
 				expect(source.nextElementSibling?.textContent).toBe('')
 				expect(types).toEqual([[]])
-				expect(
-					root.querySelector('[data-vn-over], [data-vn-insert], [data-vn-dragging]'),
-				).toBeNull()
+				expect(root.querySelector('[data-vn-over], [data-vn-insert], [data-vn-grabbed]')).toBeNull()
 			} finally {
 				await releaseNativeDrag()
 				scope.destroy()
@@ -1977,7 +1975,7 @@ describe('plugin factories', () => {
 				await waitForCondition('native dragover reaches the destination', () => overs.count > 0)
 				expect(overs.calls.every(([event]) => !event.defaultPrevented)).toBe(true)
 				await waitForCondition('refused drag still grabs the source', () =>
-					lamp.hasAttribute('data-vn-dragging'),
+					lamp.hasAttribute('data-vn-grabbed'),
 				)
 				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseReleased',
@@ -2178,7 +2176,7 @@ describe('plugin factories', () => {
 						name,
 						target: event.target instanceof Element ? event.target.textContent : null,
 						prevented: event.defaultPrevented,
-						source: first.hasAttribute('data-vn-dragging'),
+						source: first.hasAttribute('data-vn-grabbed'),
 						insert: second.getAttribute('data-vn-insert'),
 						point: event instanceof MouseEvent ? [event.clientX, event.clientY] : [],
 					})
@@ -2879,7 +2877,7 @@ describe('plugin factories', () => {
 			expect(
 				[...root.querySelectorAll('div')].map((host) => {
 					const component = registry.component(timers, host)
-					return [component?.phase, component?.reading]
+					return [component?.phase, component?.time]
 				}),
 			).toStrictEqual([
 				['resting', 5000],
@@ -2964,7 +2962,7 @@ describe('plugin factories', () => {
 
 	it('boots players from their attribute alone, and turns exclusive on from the plugin or from the attribute', async () => {
 		const root = render(
-			`<section data-vn-player data-vn-player-yielding><audio controls src="${buildSilence(20)}"></audio></section><section data-vn-player><audio controls src="${buildSilence(21)}"></audio></section><section><audio controls></audio></section><button>Press</button>`,
+			`<section data-vn-player data-vn-player-exclusive><audio controls src="${buildSilence(20)}"></audio></section><section data-vn-player><audio controls src="${buildSilence(21)}"></audio></section><section><audio controls></audio></section><button>Press</button>`,
 		)
 		const sounds = [...root.querySelectorAll('audio')]
 		const scope = createVeneer(root, { plugins: [createVeneerPlayerPlugin()] })
@@ -2980,7 +2978,7 @@ describe('plugin factories', () => {
 			scope.destroy()
 		}
 		const shared = createVeneer(root, {
-			plugins: [createVeneerPlayerPlugin({ yielding: true })],
+			plugins: [createVeneerPlayerPlugin({ exclusive: true })],
 		})
 		try {
 			await sounds[0]?.play()

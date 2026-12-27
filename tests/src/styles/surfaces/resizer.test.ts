@@ -63,7 +63,7 @@ describe('resizer surfaces', () => {
 		teardown.add(() => fixture.remove())
 		const body = requireValue(table.tBodies[0]?.rows[0]?.cells[0])
 		expect(readStyle(body, 'user-select')).not.toBe('none')
-		table.setAttribute('data-vn-resizing', '')
+		table.setAttribute('data-vn-captured', '')
 		expect(readStyle(table, 'cursor')).toBe('col-resize')
 		expect(readStyle(body, 'cursor')).toBe('col-resize')
 		expect(readStyle(body, 'user-select')).toBe('none')

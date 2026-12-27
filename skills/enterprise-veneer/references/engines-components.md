@@ -163,7 +163,7 @@ Rules:
 | Symbols   | `arrow-up`, `arrow-down`, `grip-vertical`                                                                                 |
 
 ```html
-<ul class="list-group" id="tasks" aria-label="Tasks" data-vn-drag data-vn-disabling>
+<ul class="list-group" id="tasks" aria-label="Tasks" data-vn-drag data-vn-limited>
 	<li class="list-group-item d-flex align-items-center gap-2" aria-label="Labels">
 		<span class="flex-grow-1 min-w-0">Labels</span>
 		<button
@@ -205,34 +205,34 @@ Rules:
 </ul>
 ```
 
-| Part                                 | On                                                                       | Written by | Meaning                                                                                     |
-| ------------------------------------ | ------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------- |
-| `draggable="true"`                   | A grip in an item, or the item                                           | You        | Starts the drag, and takes Alt with an arrow key while it holds the focus                   |
-| `data-vn-key`                        | Each direct child, under `commit`                                        | You        | A key that no other item of the lists carries                                               |
-| `data-vn-hint`                       | The host                                                                 | You        | Text that an empty list shows                                                               |
-| `data-vn-dragging`, `data-vn-insert` | An item                                                                  | Engine     | Moves with the drag; the edge of the drop: `top`, `right`, `bottom`, `left`                 |
-| `data-vn-over`                       | The host                                                                 | Engine     | A drag is over the list                                                                     |
-| An `output`                          | After the host; after the `table` of a `thead`, `tbody`, or `tfoot` host | Engine     | Speaks each move, and shows the sentence of a refusal under the host; takes no room at rest |
-| `disabled`                           | Each command button, under `disabling`                                   | Engine     | The press would move nothing                                                                |
+| Part                                | On                                                                       | Written by | Meaning                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------- |
+| `draggable="true"`                  | A grip in an item, or the item                                           | You        | Starts the drag, and takes Alt with an arrow key while it holds the focus                   |
+| `data-vn-key`                       | Each direct child, under `commit`                                        | You        | A key that no other item of the lists carries                                               |
+| `data-vn-hint`                      | The host                                                                 | You        | Text that an empty list shows                                                               |
+| `data-vn-grabbed`, `data-vn-insert` | An item                                                                  | Engine     | Moves with the drag; the edge of the drop: `top`, `right`, `bottom`, `left`                 |
+| `data-vn-over`                      | The host                                                                 | Engine     | A drag is over the list                                                                     |
+| An `output`                         | After the host; after the `table` of a `thead`, `tbody`, or `tfoot` host | Engine     | Speaks each move, and shows the sentence of a refusal under the host; takes no room at rest |
+| `disabled`                          | Each command button, under `limited`                                     | Engine     | The press would move nothing                                                                |
 
-| Option      | Attribute                        | Default            | Effect                                                                                                        |
-| ----------- | -------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `disabling` | `data-vn-disabling`, by presence | `false`            | Disables each command button that would move nothing                                                          |
-| `layout`    | `data-vn-layout`                 | `'linear'`         | `'grid'` for items that wrap into rows                                                                        |
-| `selection` | none                             | none               | Returns the selected direct children of `(source)`, which move together                                       |
-| `refuse`    | none                             | none               | Returns the sentence that refuses `{ anchor, members, source, target }` from another list, or `undefined`     |
-| `commit`    | none                             | none               | Moves `{ anchor, keys, source, target, before, from, to, by }` in your data; returns `true` after it rendered |
-| `describe`  | none                             | `describeDragMove` | Status sentence from `{ count, position, total, label }`; the name of the status output from no argument      |
-| `on`        | none                             | none               | Listeners `start`, `move`, `end`                                                                              |
+| Option      | Attribute                      | Default            | Effect                                                                                                        |
+| ----------- | ------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `limited`   | `data-vn-limited`, by presence | `false`            | Disables each command button that would move nothing                                                          |
+| `layout`    | `data-vn-layout`               | `'linear'`         | `'grid'` for items that wrap into rows                                                                        |
+| `selection` | none                           | none               | Returns the selected direct children of `(source)`, which move together                                       |
+| `refuse`    | none                           | none               | Returns the sentence that refuses `{ anchor, members, source, target }` from another list, or `undefined`     |
+| `commit`    | none                           | none               | Moves `{ anchor, keys, source, target, before, from, to, by }` in your data; returns `true` after it rendered |
+| `describe`  | none                           | `describeDragMove` | Status sentence from `{ count, position, total, label }`; the name of the status output from no argument      |
+| `on`        | none                           | none               | Listeners `start`, `move`, `end`                                                                              |
 
-| Member                                                                              | Returns              | Effect                                                                                 |
-| ----------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------- |
-| `refresh()`                                                                         | `void`               | Sets the command buttons again under `disabling`; call it after your selection changes |
-| `abort(native)`                                                                     | `void`               | Ends a drag with no move; `true` leaves one by touch or pen                            |
-| `layout`                                                                            | `'linear' \| 'grid'` | The layout in force                                                                    |
-| `receive(event, item)`                                                              | `void`               | Takes one input event; the plugin calls it                                             |
-| `command="--previous"`, `command="--next"`, `command="--first"`, `command="--last"` | none                 | From a button in an item: moves it by one place, or to an end                          |
-| `command="--backward"`, `command="--forward"`                                       | none                 | From a button in an item: moves it to the list before or after                         |
+| Member                                                                              | Returns              | Effect                                                                               |
+| ----------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------ |
+| `refresh()`                                                                         | `void`               | Sets the command buttons again under `limited`; call it after your selection changes |
+| `abort(native)`                                                                     | `void`               | Ends a drag with no move; `true` leaves one by touch or pen                          |
+| `layout`                                                                            | `'linear' \| 'grid'` | The layout in force                                                                  |
+| `receive(event, item)`                                                              | `void`               | Takes one input event; the plugin calls it                                           |
+| `command="--previous"`, `command="--next"`, `command="--first"`, `command="--last"` | none                 | From a button in an item: moves it by one place, or to an end                        |
+| `command="--backward"`, `command="--forward"`                                       | none                 | From a button in an item: moves it to the list before or after                       |
 
 | Event           | Cancelable | Detail                                      | Fires                                                                                              |
 | --------------- | ---------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -474,9 +474,9 @@ Rules:
 | `data-vn-toast-text`, `data-vn-toast-title` | An element of the template      | You        | Receives `text`, required; receives `title`                                              |
 | `data-vn-toast-arrivals`                    | An element of the template      | You        | Receives the arrivals of a `key`, from the second push                                   |
 | `data-vn-toast-time`                        | An element of the template      | You        | Draws the time left                                                                      |
-| `data-vn-toaster-more`                      | An element after the templates  | You        | Receives the words for the waiting toasts                                                |
+| `data-vn-toaster-more`                      | An element after the templates  | You        | Receives the words for the queued toasts                                                 |
 | `data-vn-severity`, `data-vn-silent`        | A `toast` that you author       | You        | `alert` speaks at once and counts outside `limit`; speaks nothing                        |
-| `data-vn-toaster-waiting`, `data-vn-paused` | The host                        | Engine     | How many toasts wait; every timer rests, as while the pointer or the focus is on a toast |
+| `data-vn-toaster-queued`, `data-vn-paused`  | The host                        | Engine     | How many toasts wait; every timer rests, as while the pointer or the focus is on a toast |
 | An `output` and a `role="alert"` part       | The host                        | Engine     | Speak each toast                                                                         |
 | `--vn-toaster-size`                         | The root                        | Engine     | How far a stack at the foot of the view reaches up: the sheet keeps the page clear of it |
 
@@ -488,14 +488,14 @@ Rules:
 | `swipeable` | `data-vn-swipeable`, by presence | `false`                | A sideways swipe by touch dismisses                                                        |
 | `shortcut`  | `data-vn-shortcut`               | none                   | One letter or digit; Control or Meta with it moves the focus into the stack and back       |
 | `overlay`   | `data-vn-overlay`, by presence   | `false`                | Holds arrivals and timers while a dialog, a drawer, or a full-screen part covers the stack |
-| `describe`  | none                             | `describeToasterCount` | Words for the waiting toasts, from `(count)`                                               |
+| `describe`  | none                             | `describeToasterCount` | Words for the queued toasts, from `(count)`                                                |
 | `on`        | none                             | none                   | Listeners `admit`, `release`                                                               |
 
 | Member                  | Returns                                             | Effect                                                                                                                                                                           |
 | ----------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `push(input)`           | `HTMLElement \| undefined`                          | Queues a toast, or rewrites the one of the same `key`; `input` takes `text`, and `title`, `template`, `delay`, `autohide`, `severity` (`'status'` or `'alert'`), `silent`, `key` |
-| `clear()`               | `void`                                              | Drops every waiting toast and hides every shown one                                                                                                                              |
-| `toasts`                | `ReadonlyMap<HTMLElement, BootstrapToastInterface>` | The waiting and the shown toasts with their controllers                                                                                                                          |
+| `clear()`               | `void`                                              | Drops every queued toast and hides every shown one                                                                                                                               |
+| `toasts`                | `ReadonlyMap<HTMLElement, BootstrapToastInterface>` | The queued and the shown toasts with their controllers                                                                                                                           |
 | `swipes`                | `ReadonlyMap<HTMLElement, BootstrapSwipeInterface>` | The swipe controller of each toast, under `swipeable`                                                                                                                            |
 | `holds`, `hold`, `room` | `VeneerHoldInterface`                               | The owners of what the engine wrote: on each toast, in a map by its element; on the stack; on the root                                                                           |
 

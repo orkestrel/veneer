@@ -298,8 +298,8 @@ export class BootstrapTab implements BootstrapTabInterface {
 						)
 		if (!next) return
 		next.focus({ preventScroll: true })
-		const existing = this.#context.component(next)
-		const tab = existing !== undefined ? existing : new BootstrapTab(next, this.#context, {})
+		const incumbent = this.#context.component(next)
+		const tab = incumbent !== undefined ? incumbent : new BootstrapTab(next, this.#context, {})
 		tab.show()
 	}
 }

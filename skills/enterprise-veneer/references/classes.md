@@ -410,7 +410,7 @@ Text:
 | `text-pretty`                       | A paragraph ends in one word                            | `p`                                                                | none      | A field that the reader types in  |
 | `text-trim`                         | A label sits off center beside an icon                  | The label, in equal padding                                        | none      | A negative margin                 |
 | `text-fit`                          | A headline must fill its column                         | A headline of several words                                        | none      | One short word; running text      |
-| `text-hanging`                      | The later lines of a source stand in                    | Each entry of a list of sources                                    | none      | Spaces or a tab                   |
+| `text-indent-hanging`               | The later lines of a source stand in                    | Each entry of a list of sources                                    | none      | Spaces or a tab                   |
 | `font-tabular`                      | Digits must line up, or change in place                 | `text-end` in a column of amounts                                  | none      | `font-monospace` for an amount    |
 | `font-slashed-zero`                 | A code holds both a zero and an O                       | The code                                                           | none      | An amount                         |
 | `font-small-caps`                   | An acronym or a short label must stay quiet             | A `span`                                                           | none      | A sentence                        |
@@ -419,8 +419,8 @@ Text:
 | `columns-N`, `columns-BREAKPOINT-N` | Short items or notes fill a wide block                  | `d-inline-block w-100` or `break-inside-avoid` on each item        | `N`: 2, 3 | Controls in tab order: take `row` |
 | `column-span-all`                   | A heading crosses all the columns                       | A child of `columns-N`                                             | none      | A second block for each heading   |
 | `box-decoration-clone`              | A mark runs over a line end                             | `mark` with padding or `rounded`                                   | none      | A `br` in the mark                |
-| `writing-vertical`                  | A narrow label or an Asian text runs down               | The label; `lang` for its language                                 | none      | A `rotate` of your own            |
-| `text-upright`                      | Letters of a vertical line stand up                     | `writing-vertical`; a short code                                   | none      | A word of more than a few letters |
+| `writing-mode-vertical-rl`          | A narrow label or an Asian text runs down               | The label; `lang` for its language                                 | none      | A `rotate` of your own            |
+| `text-upright`                      | Letters of a vertical line stand up                     | `writing-mode-vertical-rl`; a short code                           | none      | A word of more than a few letters |
 | `text-emphasis-dot`                 | An Asian text stresses a word                           | `em` with `fst-normal`, in an element with `lang`                  | none      | Latin text: take `em`             |
 
 Lists, links, pictures, print, and order:

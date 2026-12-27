@@ -3280,7 +3280,7 @@ describe('decision matrix parity', () => {
 		const cases = await Promise.all(
 			buildMatrixSubjects({ answer: Object.keys(LISTBOX_ANSWERS), listed: [true, false] }).map(
 				async (subject): Promise<MatrixCase> => {
-					const fixture = renderListboxFixture({ rows: ['loading', 'failed', 'short'] })
+					const fixture = renderListboxFixture({ rows: ['slow', 'failed', 'short'] })
 					const presses = createRecorder<readonly [HTMLElement, string]>()
 					const queries = createRecorder<readonly [string]>()
 					const option = requireValue(fixture.options[0])
@@ -3308,9 +3308,16 @@ describe('decision matrix parity', () => {
 						await Promise.resolve()
 						const rows = option.hidden ? 'hidden' : 'shown'
 						const notice =
-							['loading', 'failed', 'short'].find(
-								(name) => fixture.frame.querySelector(`[data-vn-${name}]:not([hidden])`) !== null,
-							) ?? 'nothing'
+							(
+								[
+									['loading', 'slow'],
+									['failed', 'failed'],
+									['short', 'short'],
+								] as const
+							).find(
+								([, name]) =>
+									fixture.frame.querySelector(`[data-vn-${name}]:not([hidden])`) !== null,
+							)?.[0] ?? 'nothing'
 						await waitForDelay(VENEER_LISTBOX_STATUS_DELAY + 60)
 						const output = requireValue(fixture.host.querySelector('output'))
 						const status = sentences[output.textContent] ?? output.textContent
@@ -3340,7 +3347,7 @@ describe('decision matrix parity', () => {
 				field: ['blank', 'typed'],
 				past: ['nothing', 'same', 'other', 'dismissed'],
 			}).map(async (subject): Promise<MatrixCase> => {
-				const fixture = renderListboxFixture({ rows: ['loading'] })
+				const fixture = renderListboxFixture({ rows: ['slow'] })
 				const queries = createRecorder<readonly [string]>()
 				const option = requireValue(fixture.options[0])
 				const text = subject.field === 'blank' ? '' : 'gd'
@@ -3375,7 +3382,7 @@ describe('decision matrix parity', () => {
 					fixture.input.click()
 					const opens = option.hidden ? 'loading' : 'rows'
 					expect(listbox.shown).toBe(true)
-					expect(fixture.frame.querySelector('[data-vn-loading]:not([hidden])') !== null).toBe(
+					expect(fixture.frame.querySelector('[data-vn-slow]:not([hidden])') !== null).toBe(
 						option.hidden,
 					)
 					await waitForDelay(10)
@@ -3416,7 +3423,7 @@ describe('decision matrix parity', () => {
 				other: ['gdy'],
 				dismissed: ['gdy', text],
 			}
-			const fixture = renderListboxFixture({ rows: ['loading'], popup: subject.popup === true })
+			const fixture = renderListboxFixture({ rows: ['slow'], popup: subject.popup === true })
 			const queries = createRecorder<readonly [string]>()
 			const option = requireValue(fixture.options[0])
 			fixture.host.setAttribute('data-vn-filter', 'none')
@@ -3443,7 +3450,7 @@ describe('decision matrix parity', () => {
 				await requireValue(LISTBOX_EVENTS[String(subject.event)])(listbox, option, fixture.root)
 				const opens = option.hidden ? 'loading' : 'rows'
 				expect(listbox.shown).toBe(true)
-				expect(fixture.frame.querySelector('[data-vn-loading]:not([hidden])') !== null).toBe(
+				expect(fixture.frame.querySelector('[data-vn-slow]:not([hidden])') !== null).toBe(
 					option.hidden,
 				)
 				await waitForDelay(10)
@@ -3753,7 +3760,7 @@ describe('decision matrix parity', () => {
 				other: ['gdy'],
 				dismissed: ['gdy', text],
 			}
-			const fixture = renderListboxFixture({ rows: ['loading'] })
+			const fixture = renderListboxFixture({ rows: ['slow'] })
 			const queries = createRecorder<readonly [string]>()
 			const option = requireValue(fixture.options[0])
 			fixture.host.setAttribute('data-vn-filter', 'none')
@@ -3780,7 +3787,7 @@ describe('decision matrix parity', () => {
 				requireValue(FIELD_DOORS[String(subject.door)])(field)
 				const opens = option.hidden ? 'loading' : 'options'
 				expect(field.shown).toBe(true)
-				expect(fixture.frame.querySelector('[data-vn-loading]:not([hidden])') !== null).toBe(
+				expect(fixture.frame.querySelector('[data-vn-slow]:not([hidden])') !== null).toBe(
 					option.hidden,
 				)
 				await waitForDelay(10)
@@ -3817,7 +3824,7 @@ describe('decision matrix parity', () => {
 			fixture.host.setAttribute('data-vn-filter', 'none')
 			fixture.frame.append(
 				...(subject.loading === true
-					? [build('p', { text: 'Searching', attributes: { 'data-vn-loading': '', hidden: '' } })]
+					? [build('p', { text: 'Searching', attributes: { 'data-vn-slow': '', hidden: '' } })]
 					: []),
 			)
 			const queries = createRecorder<readonly [CustomEvent<{ readonly signal: AbortSignal }>]>()
@@ -3885,7 +3892,7 @@ describe('decision matrix parity', () => {
 					const observed = {
 						failure: failed.hidden ? 'hides' : 'shows',
 						busy: fixture.host.getAttribute('aria-busy') === 'true' ? 'holds' : 'ends',
-						loading: fixture.host.hasAttribute('data-vn-loading') ? 'shows' : 'hides',
+						loading: fixture.host.hasAttribute('data-vn-slow') ? 'shows' : 'hides',
 					}
 					cases.push({
 						subject: rule(String(subject.promise)),
@@ -4242,7 +4249,7 @@ describe('decision matrix parity', () => {
 			const fixture = renderComboboxFixture({ value: subject.chosen === true ? 'kiel' : '' })
 			const loading = build('p', {
 				text: 'Searching',
-				attributes: { 'data-vn-loading': '', hidden: '' },
+				attributes: { 'data-vn-slow': '', hidden: '' },
 			})
 			fixture.frame.append(loading)
 			fixture.host.setAttribute('data-vn-filter', 'none')
@@ -4985,7 +4992,7 @@ describe('decision matrix parity', () => {
 			fixture.listbox.insertAdjacentHTML('beforeend', PALETTE_PAGE)
 			fixture.frame.insertAdjacentHTML(
 				'beforeend',
-				'<p data-vn-loading hidden>Searching</p><p data-vn-failed hidden>The search failed.</p>',
+				'<p data-vn-slow hidden>Searching</p><p data-vn-failed hidden>The search failed.</p>',
 			)
 			const queries = createRecorder<readonly [AbortSignal]>()
 			const palette = createVeneerPalette(fixture.host, {
@@ -5008,8 +5015,8 @@ describe('decision matrix parity', () => {
 							loading:
 								['hides', 'half', 'shows'][
 									[
-										fixture.host.hasAttribute('data-vn-loading'),
-										fixture.frame.querySelector('p[data-vn-loading]:not([hidden])') !== null,
+										fixture.host.hasAttribute('data-vn-slow'),
+										fixture.frame.querySelector('p[data-vn-slow]:not([hidden])') !== null,
 									].filter((shown) => shown).length
 								] ?? 'half',
 							failure: fixture.frame.querySelector('[data-vn-failed]:not([hidden])')
@@ -5110,7 +5117,7 @@ describe('decision matrix parity', () => {
 			fixture.host.setAttribute('data-vn-filter', 'none')
 			fixture.frame.insertAdjacentHTML(
 				'beforeend',
-				'<p data-vn-loading hidden>Searching</p><p data-vn-failed hidden>The search failed.</p>',
+				'<p data-vn-slow hidden>Searching</p><p data-vn-failed hidden>The search failed.</p>',
 			)
 			const pinned = requireValue(fixture.options[0])
 			const match = requireValue(fixture.options[1])
@@ -5131,7 +5138,7 @@ describe('decision matrix parity', () => {
 					for (const listbox of fails ? [palette.choices] : []) listbox?.fail()
 				}
 				for (const listbox of subject.before === 'retry' ? [palette.choices] : []) listbox?.retry()
-				await waitForCondition('the wait shows', () => fixture.host.hasAttribute('data-vn-loading'))
+				await waitForCondition('the wait shows', () => fixture.host.hasAttribute('data-vn-slow'))
 				for (const listbox of subject.before === 'choice' ? [palette.choices] : []) listbox?.next()
 				fixture.listbox.replaceChildren(pinned, ...(subject.found === 'some' ? [match] : []))
 				fixture.host.setAttribute('aria-busy', 'false')
@@ -7798,11 +7805,11 @@ describe('decision matrix parity', () => {
 					const event = requireValue(DRAG_EVENTS[step])(drag, grip)
 					for (const each of event ? [event] : []) grip.dispatchEvent(each)
 				}
-				const held = item.hasAttribute('data-vn-dragging')
+				const held = item.hasAttribute('data-vn-grabbed')
 				for (const each of held ? [drag] : []) each.abort(true)
 				for (const event of held ? [] : [DRAG_EVENTS.slide?.(drag, grip)])
 					grip.dispatchEvent(requireValue(event))
-				states.push(held ? 'held' : 'free', String(item.hasAttribute('data-vn-dragging')))
+				states.push(held ? 'held' : 'free', String(item.hasAttribute('data-vn-grabbed')))
 				cases.push({
 					subject,
 					observed: {
@@ -8092,7 +8099,7 @@ describe('decision matrix parity', () => {
 				})
 				const crosses = ends.calls.join('|') || 'nothing'
 				const left = root.querySelector(
-					'[data-vn-dragging], [data-vn-insert], [data-vn-over], .drag-danger',
+					'[data-vn-grabbed], [data-vn-insert], [data-vn-over], .drag-danger',
 				)
 				ends.clear()
 				for (const list of [dock, host])
@@ -8143,7 +8150,7 @@ describe('decision matrix parity', () => {
 					(state) => SPLITTER_STATES[String(state)] ?? [],
 				))
 					await requireValue(SPLITTER_CALLS[step])(splitter, separator)
-				expect(splitter.resizing).toBe(subject.from === 'grabbed')
+				expect(splitter.captured).toBe(subject.from === 'grabbed')
 				await requireValue(SPLITTER_CALLS[String(subject.event)])(splitter, separator)
 				await waitForDelay(0)
 				cases.push({
@@ -8152,7 +8159,7 @@ describe('decision matrix parity', () => {
 						to: requireValue(
 							[
 								{ name: 'destroyed', held: splitter.destroyed },
-								{ name: 'grabbed', held: splitter.resizing },
+								{ name: 'grabbed', held: splitter.captured },
 								{ name: 'collapsed', held: splitter.collapsed },
 								{ name: 'expanded', held: true },
 							].find(({ held }) => held),
@@ -8201,7 +8208,7 @@ describe('decision matrix parity', () => {
 				const before = splitter.size
 				changes.clear()
 				await requireValue(SPLITTER_CALLS[String(subject.ending)])(splitter, separator)
-				await waitForCondition('the gesture ends', () => !splitter.resizing)
+				await waitForCondition('the gesture ends', () => !splitter.captured)
 				cases.push({
 					subject,
 					observed: {
@@ -8247,13 +8254,13 @@ describe('decision matrix parity', () => {
 			})
 			try {
 				await requireValue(SPLITTER_CALLS.press)(splitter, separator)
-				await waitForCondition('the press starts a gesture', () => splitter.resizing)
+				await waitForCondition('the press starts a gesture', () => splitter.captured)
 				SPLITTER_FAULTS[String(subject.guard)]?.(host, stop.signal)
 				separator.dispatchEvent(event)
 				cases.push({
 					subject,
 					observed: {
-						gesture: splitter.resizing ? 'continues' : 'ends',
+						gesture: splitter.captured ? 'continues' : 'ends',
 						default: event.defaultPrevented ? 'prevented' : 'kept',
 					},
 				})
@@ -8357,7 +8364,7 @@ describe('decision matrix parity', () => {
 				}
 				for (const outer of fault === 'reentrant' ? [] : [request]) {
 					await outer(splitter, separator, KEY_GUARDS[fault])
-					answers.push(splitter.size !== before || splitter.resizing)
+					answers.push(splitter.size !== before || splitter.captured)
 				}
 				cases.push({
 					subject,
@@ -10764,7 +10771,7 @@ describe('decision matrix parity', () => {
 			starts: ['another player', 'an audio element'],
 		})) {
 			const root = render(
-				`<section ${subject.exclusive === 'yes' ? 'data-vn-player-yielding' : ''}><audio src="${buildSilence(20)}"></audio></section><section><audio src="${buildSilence(21)}"></audio></section><button>Press</button>`,
+				`<section ${subject.exclusive === 'yes' ? 'data-vn-player-exclusive' : ''}><audio src="${buildSilence(20)}"></audio></section><section><audio src="${buildSilence(21)}"></audio></section><button>Press</button>`,
 			)
 			const [host, other] = root.querySelectorAll('section')
 			const player = createVeneerPlayer(requireValue(host))
@@ -11283,7 +11290,7 @@ describe('decision matrix parity', () => {
 					(state) => RESIZER_STATES[String(state)] ?? [],
 				))
 					await requireValue(RESIZER_CALLS[step])(resizer, separator)
-				expect(resizer.resizing).toBe(subject.from === 'grabbed')
+				expect(resizer.captured).toBe(subject.from === 'grabbed')
 				await requireValue(RESIZER_CALLS[String(subject.event)])(resizer, separator)
 				await waitForDelay(0)
 				cases.push({
@@ -11292,7 +11299,7 @@ describe('decision matrix parity', () => {
 						to: requireValue(
 							[
 								{ name: 'destroyed', held: resizer.destroyed },
-								{ name: 'grabbed', held: resizer.resizing },
+								{ name: 'grabbed', held: resizer.captured },
 								{ name: 'authored', held: resizer.sizes === undefined },
 								{ name: 'held', held: true },
 							].find(({ held }) => held),
@@ -11341,7 +11348,7 @@ describe('decision matrix parity', () => {
 				const before = resizer.sizes
 				changes.clear()
 				await requireValue(RESIZER_CALLS[String(subject.ending)])(resizer, separator)
-				await waitForCondition('the gesture ends', () => !resizer.resizing)
+				await waitForCondition('the gesture ends', () => !resizer.captured)
 				cases.push({
 					subject,
 					observed: {
@@ -11512,7 +11519,7 @@ describe('decision matrix parity', () => {
 				}
 				for (const outer of fault === 'reentrant' ? [] : [request]) {
 					await outer(resizer, separator, KEY_GUARDS[fault])
-					answers.push(resizer.sizes !== before || resizer.resizing)
+					answers.push(resizer.sizes !== before || resizer.captured)
 				}
 				cases.push({
 					subject,
@@ -11556,13 +11563,13 @@ describe('decision matrix parity', () => {
 			})
 			try {
 				await requireValue(RESIZER_CALLS.press)(resizer, separator)
-				await waitForCondition('the press starts a gesture', () => resizer.resizing)
+				await waitForCondition('the press starts a gesture', () => resizer.captured)
 				RESIZER_FAULTS[String(subject.guard)]?.(table, separator, stop.signal)
 				separator.dispatchEvent(event)
 				cases.push({
 					subject,
 					observed: {
-						gesture: resizer.resizing ? 'continues' : 'ends',
+						gesture: resizer.captured ? 'continues' : 'ends',
 						default: event.defaultPrevented ? 'prevented' : 'kept',
 					},
 				})

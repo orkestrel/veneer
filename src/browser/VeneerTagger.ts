@@ -159,9 +159,12 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#unbind = bindEventMap(element, VENEER_TAGGER_EVENTS, resolved.on)
 			const { input, frame } = anatomy
 			const document = element.ownerDocument
-			const settings = { signal: this.#lifetime.signal }
-			element.addEventListener('keydown', () => this.#hideStatus(), { ...settings, capture: true })
-			input.addEventListener('keydown', (event) => this.#keyboard(event), settings)
+			const listenerOptions = { signal: this.#lifetime.signal }
+			element.addEventListener('keydown', () => this.#hideStatus(), {
+				...listenerOptions,
+				capture: true,
+			})
+			input.addEventListener('keydown', (event) => this.#keyboard(event), listenerOptions)
 			input.addEventListener(
 				'beforeinput',
 				(event) => {
@@ -179,7 +182,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 					event.preventDefault()
 					this.#removeLast()
 				},
-				settings,
+				listenerOptions,
 			)
 			input.addEventListener(
 				'compositionstart',
@@ -187,24 +190,24 @@ export class VeneerTagger implements VeneerTaggerInterface {
 					this.#composing = true
 					this.#composed = undefined
 				},
-				settings,
+				listenerOptions,
 			)
 			input.addEventListener(
 				'compositionend',
 				() => {
 					this.#composing = false
 				},
-				settings,
+				listenerOptions,
 			)
-			input.addEventListener('paste', (event) => this.#paste(event), settings)
+			input.addEventListener('paste', (event) => this.#paste(event), listenerOptions)
 			input.addEventListener(
 				'blur',
 				() => {
 					this.#backward = false
 				},
-				settings,
+				listenerOptions,
 			)
-			tokens.addEventListener('keydown', (event) => this.#navigate(event), settings)
+			tokens.addEventListener('keydown', (event) => this.#navigate(event), listenerOptions)
 			tokens.addEventListener(
 				'click',
 				(event) => {
@@ -215,12 +218,12 @@ export class VeneerTagger implements VeneerTaggerInterface {
 							break
 						}
 				},
-				settings,
+				listenerOptions,
 			)
-			control.addEventListener('focus', () => input.focus(), settings)
-			control.addEventListener('change', () => this.refresh(), settings)
+			control.addEventListener('focus', () => input.focus(), listenerOptions)
+			control.addEventListener('change', () => this.refresh(), listenerOptions)
 			document.addEventListener('reset', (event) => this.#reset(event), {
-				...settings,
+				...listenerOptions,
 				capture: true,
 			})
 			document.addEventListener(
@@ -228,7 +231,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				(event) => {
 					if (event.target === control.form) this.refresh()
 				},
-				settings,
+				listenerOptions,
 			)
 			// Concealed first, so the options left count as the state the listbox starts from.
 			this.#conceal(false)
@@ -269,7 +272,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 						count: this.#listbox?.count ?? 0,
 					})
 				},
-				settings,
+				listenerOptions,
 			)
 			const output = document.createElement('output')
 			output.className = `${CLASS_NAMES.veneer.components.status.tooltip} ${CLASS_NAMES.bootstrap.components.visually.hidden.base}`
@@ -374,11 +377,11 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		this.#busy = true
 		try {
 			const realm = this.#element.ownerDocument.defaultView ?? window
-			const existing = Array.from(this.#control.options).find(
+			const incumbent = Array.from(this.#control.options).find(
 				(option) =>
 					option.value === value && !option.disabled && !option.closest('optgroup:disabled'),
 			)
-			if (existing) existing.selected = true
+			if (incumbent) incumbent.selected = true
 			else {
 				// The page's defaults do not hold the token, so a reset that writes them deselects it.
 				const option = new realm.Option(label, value, false, true)
@@ -675,8 +678,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		)
 			return
 		// The listbox commits no active option while the host is busy, so the typed text enters.
-		const pending = this.#element.getAttribute('aria-busy') === 'true'
-		if (event.key === 'Enter' && (pending || !this.#listbox?.current)) {
+		const busy = this.#element.getAttribute('aria-busy') === 'true'
+		if (event.key === 'Enter' && (busy || !this.#listbox?.current)) {
 			event.preventDefault()
 			event.stopImmediatePropagation()
 			this.add(this.input.value)

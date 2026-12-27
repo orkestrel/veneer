@@ -6,7 +6,7 @@
 					id="dispatch-priorities"
 					class="list-group"
 					data-vn-drag
-					data-vn-disabling
+					data-vn-limited
 					aria-label="Dispatch priorities"
 				>
 					<li class="list-group-item d-flex align-items-center gap-2" aria-label="Review orders">
@@ -443,7 +443,7 @@
 							id="packing-queue"
 							class="list-group"
 							data-vn-drag="parcels"
-							data-vn-disabling
+							data-vn-limited
 							aria-label="Packing queue"
 						>
 							<li class="list-group-item d-flex align-items-center gap-2" aria-label="Desk lamp">
@@ -813,7 +813,7 @@
 							id="loading-dock"
 							class="list-group"
 							data-vn-drag="parcels"
-							data-vn-disabling
+							data-vn-limited
 							aria-label="Loading dock"
 						>
 							<li class="list-group-item d-flex align-items-center gap-2" aria-label="Garden hose">
@@ -1277,7 +1277,7 @@
 					id="returns-queue"
 					class="list-group drag-success"
 					data-vn-drag
-					data-vn-disabling
+					data-vn-limited
 					aria-label="Returns queue"
 				>
 					<li class="list-group-item d-flex align-items-center gap-2" aria-label="Inspect kettle">
@@ -1632,7 +1632,7 @@
 							id="sortable-waiting"
 							class="list-group"
 							data-vn-drag="docks"
-							data-vn-disabling
+							data-vn-limited
 							data-vn-hint="Drop a load here"
 							aria-label="Waiting"
 						>
@@ -2051,7 +2051,7 @@
 							id="sortable-dock-1"
 							class="list-group"
 							data-vn-drag="docks"
-							data-vn-disabling
+							data-vn-limited
 							data-vn-hint="Drop a load here"
 							data-sortable-limit="3"
 							aria-label="Dock 1"
@@ -2339,7 +2339,7 @@
 							id="sortable-dock-2"
 							class="list-group"
 							data-vn-drag="docks"
-							data-vn-disabling
+							data-vn-limited
 							data-vn-hint="Drop a load here"
 							data-sortable-refuse="chilled"
 							aria-label="Dock 2"
@@ -2481,7 +2481,7 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="sortable-rules-title" class="d-block fw-semibold">Lanes with rules</span>
-				<code class="text-body-secondary">data-vn-drag data-vn-disabling data-vn-hint</code>
+				<code class="text-body-secondary">data-vn-drag data-vn-limited data-vn-hint</code>
 				<span class="d-block text-body-secondary"
 					>Dock 1 holds three loads at most, and Dock 2 takes no chilled load. A lane that refuses a
 					load turns to the danger tint while the load is over it, and says why after the drop, the
@@ -2505,7 +2505,7 @@
 					<tbody
 						id="sortable-route"
 						data-vn-drag
-						data-vn-disabling
+						data-vn-limited
 						data-sortable-start="08:00"
 						aria-label="Stops"
 					>
@@ -2826,7 +2826,7 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="sortable-route-title" class="d-block fw-semibold">Stops on a route</span>
-				<code class="text-body-secondary">table data-vn-drag data-vn-disabling</code>
+				<code class="text-body-secondary">table data-vn-drag data-vn-limited</code>
 				<span class="d-block text-body-secondary"
 					>The rows of a table body move by grip, by button, and by Alt with the up or down arrow
 					key. Every cell keeps its width, the numbers follow the order, and each arrival time is

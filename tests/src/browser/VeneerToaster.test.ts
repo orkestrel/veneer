@@ -87,7 +87,7 @@ describe('VeneerToaster', () => {
 
 	it('exposes detached toast and hold snapshots including queued entries', () => {
 		const root = render(
-			'<div data-vn-toaster data-vn-toaster-waiting="authored"><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span></div></template></div>',
+			'<div data-vn-toaster data-vn-toaster-queued="authored"><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span></div></template></div>',
 		)
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
 		const stack = createVeneerToaster(host, { limit: 1 })
@@ -140,7 +140,7 @@ describe('VeneerToaster', () => {
 			expect(waiting.isDisposed()).toBe(true)
 			expect(queued.hasAttribute('data-export-proof')).toBe(false)
 			expect(host.hasAttribute('data-export-proof')).toBe(false)
-			expect(host.getAttribute('data-vn-toaster-waiting')).toBe('authored')
+			expect(host.getAttribute('data-vn-toaster-queued')).toBe('authored')
 			expect([...toasts.keys()]).toEqual([first, queued])
 			expect([...holds.keys()]).toEqual([first, queued])
 		} finally {
@@ -201,7 +201,7 @@ describe('VeneerToaster', () => {
 
 	it.each([false, true])('unwinds failed stack setup and acquired children: late=%s', (late) => {
 		const root = render(
-			'<div data-vn-toaster data-vn-toaster-waiting="authored"><div class="toast" data-bs-animation="false" data-bs-autohide="false">Port saved</div></div>',
+			'<div data-vn-toaster data-vn-toaster-queued="authored"><div class="toast" data-bs-animation="false" data-bs-autohide="false">Port saved</div></div>',
 		)
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
 		const node = requireValue(host.querySelector<HTMLElement>('.toast'))
@@ -220,7 +220,7 @@ describe('VeneerToaster', () => {
 			expect(() => plugin.create(host, registry)).toThrow(failure)
 			expect(registry.component(plugin, host)).toBeUndefined()
 			expect(registry.component(createBootstrapToastPlugin(), node)).toBeUndefined()
-			expect(host.getAttribute('data-vn-toaster-waiting')).toBe('authored')
+			expect(host.getAttribute('data-vn-toaster-queued')).toBe('authored')
 			expect(host.querySelector('output, [role="alert"]')).toBeNull()
 			expect(node.className).toBe('toast')
 		} finally {
@@ -234,7 +234,7 @@ describe('VeneerToaster', () => {
 		'completes every stack cleanup after child release throws: construction=%s',
 		(construction) => {
 			const root = render(
-				'<div data-vn-toaster data-vn-toaster-waiting="authored"><div class="toast" data-bs-animation="false" data-bs-autohide="false">First receipt</div><div class="toast" data-bs-animation="false" data-bs-autohide="false">Second receipt</div></div>',
+				'<div data-vn-toaster data-vn-toaster-queued="authored"><div class="toast" data-bs-animation="false" data-bs-autohide="false">First receipt</div><div class="toast" data-bs-animation="false" data-bs-autohide="false">Second receipt</div></div>',
 			)
 			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
 			const registry = new VeneerRegistry(document)
@@ -298,7 +298,7 @@ describe('VeneerToaster', () => {
 				expect(registry.component(plugin, host)).toBeUndefined()
 				for (const [child] of children.calls)
 					expect(registry.component(toastPlugin, child.element)).toBeUndefined()
-				expect(host.getAttribute('data-vn-toaster-waiting')).toBe('authored')
+				expect(host.getAttribute('data-vn-toaster-queued')).toBe('authored')
 				expect(host.querySelector('output, [role="alert"]')).toBeNull()
 				expect(Array.from(host.children, (node) => node.className)).toEqual(['toast', 'toast'])
 				const fresh = new engines.VeneerToaster(host, context, toasts)
@@ -441,7 +441,7 @@ describe('VeneerToaster', () => {
 		const stack = createVeneerToaster(host, { delay: 10000 })
 		try {
 			expect(host.querySelectorAll('.toast.show')).toHaveLength(1)
-			expect(host.getAttribute('data-vn-toaster-waiting')).toBe('1')
+			expect(host.getAttribute('data-vn-toaster-queued')).toBe('1')
 			expect(host.querySelector('[data-vn-toaster-more]')?.textContent).toBe('1 more')
 			const first = requireValue(host.querySelector<HTMLElement>('.toast'))
 			requireValue(
@@ -449,7 +449,7 @@ describe('VeneerToaster', () => {
 			).hide()
 			expect(first.parentElement).toBe(host)
 			expect(host.querySelector('.toast.show')?.textContent).toBe('Second')
-			expect(host.getAttribute('data-vn-toaster-waiting')).toBe('0')
+			expect(host.getAttribute('data-vn-toaster-queued')).toBe('0')
 			await waitForDelay(30)
 		} finally {
 			stack.destroy()
@@ -531,7 +531,7 @@ describe('VeneerToaster', () => {
 		const stack = createVeneerToaster(host, { overlay: true, delay: 10000 })
 		try {
 			expect(host.querySelector('.show')).toBeNull()
-			expect(host.getAttribute('data-vn-toaster-waiting')).toBe('1')
+			expect(host.getAttribute('data-vn-toaster-queued')).toBe('1')
 			modal.hide()
 			await expect.poll(() => host.querySelectorAll('.toast.show').length).toBe(1)
 		} finally {
@@ -627,7 +627,7 @@ describe('VeneerToaster', () => {
 			later.setAttribute('data-bs-animation', 'false')
 			later.textContent = 'Later'
 			host.append(later)
-			await expect.poll(() => host.getAttribute('data-vn-toaster-waiting')).toBe('1')
+			await expect.poll(() => host.getAttribute('data-vn-toaster-queued')).toBe('1')
 			expect(admitted).toEqual(['Refused', 'Accepted'])
 			requireValue(
 				new VeneerRegistry(document).component(createBootstrapToastPlugin(), accepted),
@@ -643,7 +643,7 @@ describe('VeneerToaster', () => {
 
 	it('restores authored classes and count, removes clones and channels, and moves no focus on push or destroy', async () => {
 		const root = render(
-			'<button>Keep focus</button><div data-vn-toaster data-vn-toaster-waiting="authored"><div class="toast show" data-bs-animation="false">Authored</div><template data-vn-toast><div class="toast" data-bs-animation="false"><div class="toast-body" data-vn-toast-text></div></div></template></div>',
+			'<button>Keep focus</button><div data-vn-toaster data-vn-toaster-queued="authored"><div class="toast show" data-bs-animation="false">Authored</div><template data-vn-toast><div class="toast" data-bs-animation="false"><div class="toast-body" data-vn-toast-text></div></div></template></div>',
 		)
 		document.body.append(root)
 		const focus = requireValue(root.querySelector<HTMLElement>('button'))
@@ -662,7 +662,7 @@ describe('VeneerToaster', () => {
 		expect(authored.className).toBe('toast show')
 		expect(clone.parentElement).toBeNull()
 		expect(host.querySelector('output, [role="alert"]')).toBeNull()
-		expect(host.getAttribute('data-vn-toaster-waiting')).toBe('authored')
+		expect(host.getAttribute('data-vn-toaster-queued')).toBe('authored')
 		expect(stack.push({ text: 'Late' })).toBeUndefined()
 		root.remove()
 	})
@@ -1367,7 +1367,7 @@ describe('VeneerToaster', () => {
 			shown.hide()
 			expect([...stack.toasts.keys()]).toEqual([third, fourth])
 			expect(host.querySelectorAll('.toast.show')).toHaveLength(2)
-			expect(host.getAttribute('data-vn-toaster-waiting')).toBe('0')
+			expect(host.getAttribute('data-vn-toaster-queued')).toBe('0')
 		} finally {
 			stack.destroy()
 			root.remove()
@@ -1405,7 +1405,7 @@ describe('VeneerToaster', () => {
 				expect(
 					[second, alert, ...rest].map((node) => stack.toasts.get(requireValue(node))?.isShown()),
 				).toStrictEqual([true, true, ...rest.map(() => false)])
-				expect(host.getAttribute('data-vn-toaster-waiting')).toBe(String(later))
+				expect(host.getAttribute('data-vn-toaster-queued')).toBe(String(later))
 			} finally {
 				stack.destroy()
 				root.remove()
@@ -1729,10 +1729,10 @@ describe('VeneerToaster', () => {
 			expect([first, second, alert].map((node) => stack.toasts.get(node)?.isShown())).toStrictEqual(
 				[true, false, true],
 			)
-			expect(host.getAttribute('data-vn-toaster-waiting')).toBe('1')
+			expect(host.getAttribute('data-vn-toaster-queued')).toBe('1')
 			stack.toasts.get(first)?.hide()
 			expect(stack.toasts.get(second)?.isShown()).toBe(true)
-			expect(host.getAttribute('data-vn-toaster-waiting')).toBe('0')
+			expect(host.getAttribute('data-vn-toaster-queued')).toBe('0')
 		} finally {
 			stack.destroy()
 			root.remove()
@@ -2308,7 +2308,7 @@ describe('VeneerToaster', () => {
 			expect(pushed.isConnected).toBe(false)
 			expect(host.querySelectorAll('.toast')).toHaveLength(2)
 			expect(host.querySelectorAll('.toast.show')).toHaveLength(0)
-			expect(host.getAttribute('data-vn-toaster-waiting')).toBe('0')
+			expect(host.getAttribute('data-vn-toaster-queued')).toBe('0')
 			stack.push({ text: 'Fourth' })
 			expect(host.querySelectorAll('.toast.show')).toHaveLength(1)
 		} finally {

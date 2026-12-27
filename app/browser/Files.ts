@@ -221,7 +221,7 @@ export class Files {
 			this.#splitter?.resize(this.#expanded + FILE_PANES.step)
 		else if (button.hasAttribute('data-files-collapse')) this.#fold(!this.#primary.hidden)
 		else if (button.hasAttribute('data-files-reset')) {
-			if (this.#splitter?.resizing) {
+			if (this.#splitter?.captured) {
 				this.#splitter.destroy()
 				this.#expanded = FILE_PANES.size
 				this.#compose()
@@ -403,12 +403,12 @@ export class Files {
 		const larger = this.#host.querySelector<HTMLButtonElement>('[data-files-larger]')
 		// ARIA disabling retains native focus when the clicked button reaches its bound.
 		if (smaller !== null) {
-			const disabled = splitter.collapsed || splitter.resizing || splitter.size <= FILE_PANES.min
+			const disabled = splitter.collapsed || splitter.captured || splitter.size <= FILE_PANES.min
 			smaller.setAttribute('aria-disabled', String(disabled))
 			smaller.classList.toggle('disabled', disabled)
 		}
 		if (larger !== null) {
-			const disabled = splitter.collapsed || splitter.resizing || splitter.size >= FILE_PANES.max
+			const disabled = splitter.collapsed || splitter.captured || splitter.size >= FILE_PANES.max
 			larger.setAttribute('aria-disabled', String(disabled))
 			larger.classList.toggle('disabled', disabled)
 		}

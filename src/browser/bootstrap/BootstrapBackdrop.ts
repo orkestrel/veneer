@@ -13,7 +13,7 @@ export class BootstrapBackdrop implements BootstrapBackdropInterface {
 	#options: BootstrapBackdropOptions
 	#element: HTMLElement | undefined
 	#lifetime = new AbortController()
-	readonly #pending = new Set<AbortController>()
+	readonly #waits = new Set<AbortController>()
 	#listeners: AbortController | undefined
 
 	/**
@@ -37,7 +37,7 @@ export class BootstrapBackdrop implements BootstrapBackdropInterface {
 		if (this.isDisposed() || this.#options.enabled === false) return
 		this.#discard()
 		const transition = new AbortController()
-		this.#pending.add(transition)
+		this.#waits.add(transition)
 		const root = this.#options.root ?? document.body
 		if (!this.#element) {
 			this.#element = root.ownerDocument.createElement('div')
@@ -57,7 +57,7 @@ export class BootstrapBackdrop implements BootstrapBackdropInterface {
 		if (this.#options.animation) reflow(this.#element)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		if (this.#options.animation) await awaitTransition(this.#element, true, transition.signal)
-		this.#pending.delete(transition)
+		this.#waits.delete(transition)
 	}
 
 	/** Hides and removes the backdrop after its transition. */
@@ -65,10 +65,10 @@ export class BootstrapBackdrop implements BootstrapBackdropInterface {
 		if (this.isDisposed() || !this.#element) return
 		this.#discard()
 		const transition = new AbortController()
-		this.#pending.add(transition)
+		this.#waits.add(transition)
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		if (this.#options.animation) await awaitTransition(this.#element, true, transition.signal)
-		this.#pending.delete(transition)
+		this.#waits.delete(transition)
 		if (transition.signal.aborted) return
 		this.#element.remove()
 		this.#listeners?.abort()
@@ -84,7 +84,7 @@ export class BootstrapBackdrop implements BootstrapBackdropInterface {
 	}
 
 	#discard(): void {
-		for (const transition of this.#pending) transition.abort()
-		this.#pending.clear()
+		for (const transition of this.#waits) transition.abort()
+		this.#waits.clear()
 	}
 }

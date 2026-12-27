@@ -19,7 +19,7 @@
 
 	// A drag reads as one gesture across the table: the column cursor holds over every cell, and no
 	// text selects under the pointer.
-	[data-vn-resizer][data-vn-resizing] {
+	[data-vn-resizer][data-vn-captured] {
 		cursor: col-resize;
 		user-select: none;
 	}

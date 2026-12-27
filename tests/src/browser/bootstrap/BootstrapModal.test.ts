@@ -10,7 +10,7 @@ import {
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { build, createPointerEvent, render, waitForFrame } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { readDepartures } from '../../../setup.js'
 import {
 	readTargetEvents,
@@ -196,6 +196,37 @@ describe('modal', () => {
 				expect(document.activeElement).toBe(outside)
 			} finally {
 				component.dispose()
+				root.remove()
+				hold.release()
+			}
+		})
+		it('returns focus to the named toggle after a dropdown action opens the modal', async () => {
+			const hold = new VeneerHold()
+			hold.attributes.acquire(document.body, 'class')
+			hold.attributes.acquire(document.body, 'style')
+			const root = render(
+				'<div class="dropdown"><button id="toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Actions</button><div class="dropdown-menu"><button id="action" class="dropdown-item" type="button">Edit</button></div></div><div class="modal" tabindex="-1"><div class="modal-dialog"><button id="inside" type="button">Inside</button></div></div>',
+			)
+			document.body.append(root)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const toggle = requireValue(root.querySelector<HTMLButtonElement>('#toggle'))
+			const menu = requireValue(root.querySelector<HTMLElement>('.dropdown-menu'))
+			const action = requireValue(root.querySelector<HTMLButtonElement>('#action'))
+			const host = requireValue(root.querySelector<HTMLElement>('.modal'))
+			const modal = createBootstrapModal(host, { returnFocus: true })
+			action.addEventListener('click', () => modal.show(toggle))
+			try {
+				await userEvent.click(toggle)
+				expect(menu.classList.contains('show')).toBe(true)
+				await userEvent.click(action)
+				await waitForCondition('modal shown', () => modal.phase === 'shown')
+				expect(menu.classList.contains('show')).toBe(false)
+				modal.hide()
+				await waitForCondition('modal hidden', () => modal.phase === 'hidden')
+				expect(document.activeElement).toBe(toggle)
+			} finally {
+				modal.dispose()
+				scope.destroy()
 				root.remove()
 				hold.release()
 			}

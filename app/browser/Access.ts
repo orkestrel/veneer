@@ -338,7 +338,7 @@ export class Access {
 				return
 			case 'resend':
 				if (button.getAttribute('aria-disabled') === 'true')
-					this.#announce(`Resend opens in ${Math.ceil(this.#timer.reading / 1000)} s.`)
+					this.#announce(`Resend opens in ${Math.ceil(this.#timer.time / 1000)} s.`)
 				else this.#send(' again')
 				return
 			case 'locked':

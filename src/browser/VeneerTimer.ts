@@ -39,10 +39,10 @@ export class VeneerTimer implements VeneerTimerInterface {
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#hold: VeneerHoldInterface = new VeneerHold()
-	#phase: VeneerTimerPhase = 'resting'
+	#phase: VeneerTimerPhase = 'idle'
 	// The length the timer counts down from; a stopwatch has none.
 	#length: number | undefined
-	// The clock at a reading of zero elapsed while the timer runs, and the elapsed time while it does not.
+	// The clock at zero elapsed while the timer runs, and the elapsed time while it does not.
 	#origin = 0
 	#elapsed = 0
 	#laps: readonly VeneerTimerLap[] = []
@@ -93,8 +93,8 @@ export class VeneerTimer implements VeneerTimerInterface {
 			if (instant === undefined) this.#write()
 			else {
 				this.#origin = instant - (this.#length ?? 0)
-				this.#phase = 'running'
-				this.#left = this.reading
+				this.#phase = 'active'
+				this.#left = this.time
 				this.#tick()
 			}
 		} catch (error) {
@@ -124,8 +124,8 @@ export class VeneerTimer implements VeneerTimerInterface {
 	}
 
 	/** Returns the milliseconds the timer shows: the time it ran when it counts up, and the time left when it counts down. */
-	get reading(): number {
-		const elapsed = this.#phase === 'running' ? Date.now() - this.#origin : this.#elapsed
+	get time(): number {
+		const elapsed = this.#phase === 'active' ? Date.now() - this.#origin : this.#elapsed
 		return Math.max(0, this.#length === undefined ? elapsed : this.#length - elapsed)
 	}
 
@@ -136,41 +136,41 @@ export class VeneerTimer implements VeneerTimerInterface {
 
 	/** Runs the timer from the top, whatever a pause, an end, or a lap left. A running timer keeps its time. */
 	start(): void {
-		if (this.destroyed || this.#phase === 'running' || this.#options.deadline !== undefined) return
+		if (this.destroyed || this.#phase === 'active' || this.#options.deadline !== undefined) return
 		this.#rest()
-		this.#enterRunning('start')
+		this.#enterActive('start')
 	}
 
-	/** Holds the reading of a running timer, and writes it. */
+	/** Holds the time of a running timer, and writes it. */
 	pause(): void {
-		if (this.destroyed || this.#phase !== 'running' || this.#options.deadline !== undefined) return
-		if (this.#length !== undefined && this.reading <= 0) {
+		if (this.destroyed || this.#phase !== 'active' || this.#options.deadline !== undefined) return
+		if (this.#length !== undefined && this.time <= 0) {
 			this.#end()
 			return
 		}
-		this.#leaveRunning('paused')
+		this.#leaveActive('paused')
 		this.#write()
 		emitVeneerEvent(this.#element, VENEER_TIMER_EVENTS.pause, null, false)
 	}
 
-	/** Runs a paused timer on from its reading. */
+	/** Runs a paused timer on from its time. */
 	resume(): void {
 		if (this.destroyed || this.#phase !== 'paused') return
-		this.#enterRunning('resume')
+		this.#enterActive('resume')
 	}
 
 	/** Records a lap of a running stopwatch. A timer that counts down records none. */
 	lap(): void {
-		if (this.destroyed || this.#phase !== 'running' || this.#length !== undefined) return
-		const total = Math.floor(this.reading / 100) * 100
+		if (this.destroyed || this.#phase !== 'active' || this.#length !== undefined) return
+		const total = Math.floor(this.time / 100) * 100
 		const lap = Object.freeze({ time: total - (this.#laps.at(-1)?.total ?? 0), total })
 		this.#laps = Object.freeze([...this.#laps, lap])
 		emitVeneerEvent(this.#element, VENEER_TIMER_EVENTS.lap, lap, false)
 	}
 
-	/** Returns the timer to rest at the top, drops its laps, and hides what follows. */
+	/** Returns the timer to idle at the top, drops its laps, and hides what follows. */
 	clear(): void {
-		if (this.destroyed || this.#phase === 'resting' || this.#options.deadline !== undefined) return
+		if (this.destroyed || this.#phase === 'idle' || this.#options.deadline !== undefined) return
 		this.#rest()
 		this.#write()
 		emitVeneerEvent(this.#element, VENEER_TIMER_EVENTS.clear, null, false)
@@ -179,17 +179,17 @@ export class VeneerTimer implements VeneerTimerInterface {
 	/** Removes the timeout and listeners, restores what follows, and releases registry ownership last. */
 	destroy(): void {
 		if (this.destroyed) return
-		if (this.#phase === 'running') this.#leaveRunning('paused')
+		if (this.#phase === 'active') this.#leaveActive('paused')
 		this.#lifetime.abort()
 		this.#unbind?.()
 		this.#hold.release()
 		this.#context.release(this)
 	}
 
-	#enterRunning(event: 'start' | 'resume'): void {
+	#enterActive(event: 'start' | 'resume'): void {
 		this.#origin = Date.now() - this.#elapsed
-		this.#phase = 'running'
-		this.#left = this.reading
+		this.#phase = 'active'
+		this.#left = this.time
 		this.#write()
 		emitVeneerEvent(this.#element, VENEER_TIMER_EVENTS[event], null, false)
 		this.#tick()
@@ -197,49 +197,49 @@ export class VeneerTimer implements VeneerTimerInterface {
 
 	#rest(): void {
 		this.#release()
-		this.#phase = 'resting'
+		this.#phase = 'idle'
 		this.#elapsed = 0
 		this.#laps = []
 	}
 
-	#leaveRunning(phase: 'paused' | 'ended'): void {
+	#leaveActive(phase: 'paused' | 'ended'): void {
 		this.#release()
 		this.#elapsed = Date.now() - this.#origin
 		this.#phase = phase
 	}
 
 	#end(): void {
-		this.#leaveRunning('ended')
+		this.#leaveActive('ended')
 		this.#write()
 		emitVeneerEvent(this.#element, VENEER_TIMER_EVENTS.end, null, false)
 	}
 
 	// Reads the clock, writes the parts of a visible page, arms the next change, and reports what was crossed.
 	#tick(): void {
-		if (this.destroyed || this.#phase !== 'running') return
+		if (this.destroyed || this.#phase !== 'active') return
 		this.#release()
-		const reading = this.reading
+		const time = this.time
 		const counts = this.#length !== undefined
-		if (counts && reading <= 0) {
+		if (counts && time <= 0) {
 			this.#end()
 			return
 		}
 		const marks = this.#options.marks ?? []
 		const mark = counts
-			? Math.min(...marks.filter((value) => value >= reading && value < this.#left))
+			? Math.min(...marks.filter((value) => value >= time && value < this.#left))
 			: Infinity
-		this.#left = reading
+		this.#left = time
 		const hidden = this.#element.ownerDocument.visibilityState === 'hidden'
 		if (!hidden) this.#write()
 		if (!hidden || counts) {
 			// A hidden page wakes for its marks and its end alone.
 			const next = counts
-				? reading -
+				? time -
 					Math.max(
-						hidden ? 0 : (Math.ceil(reading / 1000) - 1) * 1000,
-						...marks.filter((value) => value < reading),
+						hidden ? 0 : (Math.ceil(time / 1000) - 1) * 1000,
+						...marks.filter((value) => value < time),
 					)
-				: 1000 - (reading % 1000)
+				: 1000 - (time % 1000)
 			// Browser timers accept only signed 32-bit delays; a longer wait ticks once on the way.
 			this.#timeout = (this.#element.ownerDocument.defaultView ?? window).setTimeout(
 				() => {
@@ -252,16 +252,16 @@ export class VeneerTimer implements VeneerTimerInterface {
 		if (mark !== Infinity) emitVeneerEvent(this.#element, VENEER_TIMER_EVENTS.mark, { mark }, false)
 	}
 
-	// Writes the reading into every part, and shows what follows at the end alone.
+	// Writes the time into every part, and shows what follows at the end alone.
 	#write(): void {
 		const element = this.#element
 		const names = ATTRIBUTE_NAMES.veneer.timer
-		const reading = this.reading
+		const time = this.time
 		const counts = this.#length !== undefined
 		// A part of a second is still left, so a timer that counts down rounds up and reaches zero at its end.
-		const shown = counts ? Math.ceil(reading / 1000) * 1000 : reading
+		const shown = counts ? Math.ceil(time / 1000) * 1000 : time
 		const language = readLanguage(element)
-		const digits = counts || this.#phase === 'running' ? 0 : 1
+		const digits = counts || this.#phase === 'active' ? 0 : 1
 		for (const part of element.querySelectorAll(`[${names.text}]`))
 			writeText(part, renderTimerDuration(shown, digits))
 		// The largest unit the host shows takes the whole count, so no hour is lost where minutes come first.
@@ -287,7 +287,7 @@ export class VeneerTimer implements VeneerTimerInterface {
 				`progress[${names.progress}]`,
 			)) {
 				bar.max = duration
-				bar.value = reading
+				bar.value = time
 			}
 		if (next !== undefined) next.hidden = this.#phase !== 'ended'
 	}

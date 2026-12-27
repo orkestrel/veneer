@@ -92,7 +92,7 @@
 | Play a track list, or draw the controls of a player | `createVeneerPlayer`                                          | engine    | `engines-content.md` § VeneerPlayer                            |
 | Keep a part over other windows                      | `createVeneerPopout`                                          | engine    | `engines-content.md` § VeneerPopout                            |
 | Give a picture a caption                            | `figure`, `figure-img`, `figure-caption`                      | bootstrap | Components § Content Components                                |
-| Set text of another script                          | `lang`, `writing-vertical`, `text-upright`                    | class     | `classes.md` § Utilities                                       |
+| Set text of another script                          | `lang`, `writing-mode-vertical-rl`, `text-upright`            | class     | `classes.md` § Utilities                                       |
 
 ## Forms
 

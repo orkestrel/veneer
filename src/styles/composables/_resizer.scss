@@ -34,7 +34,7 @@ $disabled: "[data-vn-resizer][aria-disabled='true'] > thead > tr > * > [data-vn-
 		}
 	}
 
-	#{$separator}[data-vn-resizing]::after {
+	#{$separator}[data-vn-captured]::after {
 		margin-inline-start: calc(var(--bs-border-width) * -1);
 		border-inline-start: calc(var(--bs-border-width) * 3) solid var(--bs-primary-text-emphasis);
 	}
@@ -64,7 +64,7 @@ $disabled: "[data-vn-resizer][aria-disabled='true'] > thead > tr > * > [data-vn-
 		}
 
 		#{$separator}:hover::after,
-		#{$separator}[data-vn-resizing]::after,
+		#{$separator}[data-vn-captured]::after,
 		#{$separator}:focus-visible::after {
 			border-color: Highlight;
 		}

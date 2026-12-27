@@ -37,13 +37,13 @@ export class BootstrapToast implements BootstrapToastInterface {
 	#context: ComponentContext<BootstrapToastInterface>
 	#options: BootstrapToastOptions
 	#lifetime = new AbortController()
-	readonly #pending = new Map<AbortController, 'showing' | 'hiding'>()
+	readonly #waits = new Map<AbortController, 'showing' | 'hiding'>()
 	#timer: number | undefined
 	#hovered = false
 	#focused = false
 	#origin: HTMLElement | undefined
 	#pressed = false
-	#returning = false
+	#returnDue = false
 	#hold: VeneerHoldInterface = new VeneerHold()
 	#unbind: (() => void) | undefined
 
@@ -130,7 +130,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 	}
 	/** Derives the phase from the pending transitions, which share one phase, and the shown class. */
 	get phase(): VisibilityPhase {
-		const phases = new Set(this.#pending.values())
+		const phases = new Set(this.#waits.values())
 		if (phases.has('hiding')) return 'hiding'
 		if (phases.has('showing')) return 'showing'
 		return this.isShown() ? 'shown' : 'hidden'
@@ -154,9 +154,9 @@ export class BootstrapToast implements BootstrapToastInterface {
 			CLASS_NAMES.bootstrap.composables.showing,
 		)
 		if (this.#options.animation) {
-			const pending = new AbortController()
-			this.#pending.set(pending, 'showing')
-			void this.#wait(pending)
+			const wait = new AbortController()
+			this.#waits.set(wait, 'showing')
+			void this.#wait(wait)
 		} else this.#open()
 	}
 
@@ -172,16 +172,16 @@ export class BootstrapToast implements BootstrapToastInterface {
 		this.#discard('showing')
 		// The fade can drop the focus to the body, so the hide reads it here.
 		const { activeElement } = this.#element.ownerDocument
-		this.#returning =
+		this.#returnDue =
 			!this.#pressed &&
 			activeElement !== null &&
 			this.#element.contains(activeElement) &&
 			activeElement.matches(':focus-visible')
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.showing)
 		if (this.#options.animation) {
-			const pending = new AbortController()
-			this.#pending.set(pending, 'hiding')
-			void this.#wait(pending)
+			const wait = new AbortController()
+			this.#waits.set(wait, 'hiding')
+			void this.#wait(wait)
 		} else this.#close()
 	}
 
@@ -190,28 +190,28 @@ export class BootstrapToast implements BootstrapToastInterface {
 		if (this.isDisposed()) return
 		this.#clear()
 		this.#lifetime.abort()
-		for (const pending of this.#pending.keys()) pending.abort()
-		this.#pending.clear()
+		for (const wait of this.#waits.keys()) wait.abort()
+		this.#waits.clear()
 		if (this.isShown()) this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		this.#hold.release()
 		this.#unbind?.()
 		this.#context.release(this)
 	}
 
-	async #wait(pending: AbortController): Promise<void> {
-		await awaitTransition(this.#element, true, pending.signal)
-		if (pending.signal.aborted) return
-		const phase = this.#pending.get(pending)
-		this.#pending.delete(pending)
+	async #wait(wait: AbortController): Promise<void> {
+		await awaitTransition(this.#element, true, wait.signal)
+		if (wait.signal.aborted) return
+		const phase = this.#waits.get(wait)
+		this.#waits.delete(wait)
 		if (phase === 'showing') this.#open()
 		else this.#close()
 	}
 
 	#discard(phase: 'showing' | 'hiding'): void {
-		for (const [pending, current] of this.#pending) {
+		for (const [wait, current] of this.#waits) {
 			if (current !== phase) continue
-			pending.abort()
-			this.#pending.delete(pending)
+			wait.abort()
+			this.#waits.delete(wait)
 		}
 	}
 
@@ -229,9 +229,9 @@ export class BootstrapToast implements BootstrapToastInterface {
 		)
 		emitBootstrapEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.hidden)
 		const { phase } = this
-		if (this.#returning && !this.isDisposed() && phase !== 'showing' && phase !== 'shown')
+		if (this.#returnDue && !this.isDisposed() && phase !== 'showing' && phase !== 'shown')
 			this.#restore()
-		this.#returning = false
+		this.#returnDue = false
 	}
 
 	#restore(): void {
@@ -271,13 +271,13 @@ export class BootstrapToast implements BootstrapToastInterface {
 	}
 
 	#receive(event: Event): void {
-		const entering = event.type === 'mouseover' || event.type === 'focusin'
-		if (event.type === 'mouseover' || event.type === 'mouseout') this.#hovered = entering
-		else this.#focused = entering
+		const enters = event.type === 'mouseover' || event.type === 'focusin'
+		if (event.type === 'mouseover' || event.type === 'mouseout') this.#hovered = enters
+		else this.#focused = enters
 		const related = 'relatedTarget' in event ? event.relatedTarget : undefined
 		if (event.type === 'focusin' && !(isRealmNode(related) && this.#element.contains(related)))
 			this.#origin = isHTMLElement(related) ? related : undefined
-		if (entering) {
+		if (enters) {
 			this.#clear()
 			return
 		}

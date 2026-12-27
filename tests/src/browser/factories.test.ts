@@ -611,7 +611,7 @@ describe('factories', () => {
 		try {
 			expect(automatic.destroyed).toBe(true)
 			expect(configured).toBeInstanceOf(VeneerTimer)
-			expect(configured.reading).toBe(5000)
+			expect(configured.time).toBe(5000)
 			expect(createVeneerTimer(host)).toBe(configured)
 			configured.start()
 			expect(starts.count).toBe(1)

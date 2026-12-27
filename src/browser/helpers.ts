@@ -17,8 +17,8 @@ import type {
 	BootstrapDropdownOptions,
 	BootstrapOffsetHandler,
 	BootstrapModalInterface,
-	FloatingPlacement,
-	FloatingSide,
+	PopperPlacement,
+	PopperSide,
 	BootstrapPlacementFallback,
 	BootstrapPlacementInset,
 	BootstrapPlacementOptions,
@@ -52,7 +52,7 @@ import type {
 	VeneerResizerAnatomy,
 	VeneerResizerGeometry,
 	VeneerListboxAnatomy,
-	VeneerListboxFolding,
+	VeneerListboxFold,
 	VeneerListboxOption,
 	VeneerListboxRange,
 	VeneerListboxEntry,
@@ -64,7 +64,7 @@ import type {
 	VeneerTaggerNotice,
 	VeneerTaggerOptions,
 	VeneerClockOptions,
-	VeneerClockReading,
+	VeneerClockTime,
 	VeneerTimerOptions,
 	VeneerPasswordNotice,
 	VeneerPasswordOptions,
@@ -131,7 +131,7 @@ import {
 	isInputRecord,
 	isHTMLTemplateElement,
 	isCalendarDay,
-	isFloatingPlacement,
+	isPopperPlacement,
 } from './validators.js'
 import { VeneerMarkupPolicy } from './VeneerMarkupPolicy.js'
 import type { VeneerErrorCode } from '@src/core'
@@ -244,10 +244,10 @@ export function adoptHosts<T extends ComponentContract>(
 	const { trigger, event, registry, signal } = interaction
 	for (const host of hosts) {
 		if (signal?.aborted) return
-		const existing = registry.component(plugin, host)
+		const incumbent = registry.component(plugin, host)
 		if (signal?.aborted) return
 		const created =
-			existing === undefined ? attempt(() => plugin.create(host, registry)) : undefined
+			incumbent === undefined ? attempt(() => plugin.create(host, registry)) : undefined
 		if (created?.success === false) {
 			const retained = registry.component(plugin, host)
 			const deferred = attempt(() => defer?.(created.error) === true)
@@ -259,7 +259,7 @@ export function adoptHosts<T extends ComponentContract>(
 			continue
 		}
 		if (signal?.aborted) return
-		const component = created?.value ?? existing
+		const component = created?.value ?? incumbent
 		if (component !== undefined && !matchesDestroyedComponent(component))
 			execute?.(component, {
 				trigger,
@@ -728,12 +728,12 @@ export function readTipLabel(element: HTMLElement): string | undefined {
  * @example
  * computeTipPlacement('bottom-start', true) // 'bottom-end'
  */
-export function computeTipPlacement(placement: FloatingPlacement, rtl: boolean): FloatingPlacement {
+export function computeTipPlacement(placement: PopperPlacement, rtl: boolean): PopperPlacement {
 	if (!rtl) return placement
 	const mirrored = /^(?:left|right)/u.test(placement)
 		? placement.replace(/left|right/u, (side) => (side === 'left' ? 'right' : 'left'))
 		: placement.replace(/start|end/u, (edge) => (edge === 'start' ? 'end' : 'start'))
-	return isFloatingPlacement(mirrored) ? mirrored : placement
+	return isPopperPlacement(mirrored) ? mirrored : placement
 }
 
 /**
@@ -1176,7 +1176,7 @@ export function resolveTipOptions(
 		},
 		fallbackPlacements:
 			options.fallbackPlacements ??
-			(isArray(record.fallbackPlacements) && record.fallbackPlacements.every(isFloatingPlacement)
+			(isArray(record.fallbackPlacements) && record.fallbackPlacements.every(isPopperPlacement)
 				? record.fallbackPlacements
 				: defaults.fallbackPlacements),
 		html: options.html ?? resolveScalar(record.html, defaults.html),
@@ -1191,7 +1191,7 @@ export function resolveTipOptions(
 		persistent: options.persistent ?? resolveScalar(record.persistent, defaults.persistent),
 		placement:
 			options.placement ??
-			(isFloatingPlacement(record.placement) ? record.placement : defaults.placement),
+			(isPopperPlacement(record.placement) ? record.placement : defaults.placement),
 		popperConfig:
 			options.popperConfig === undefined
 				? (parsePopper(record.popperConfig) ?? defaults.popperConfig)
@@ -1360,22 +1360,21 @@ export function resolveFocusReturn(input: unknown, root: Document): boolean | Fo
 	}
 }
 
-/** Finds the focused opener outside an overlay, falling back to the related trigger.
+/** Finds the related trigger outside an overlay, or the focused element outside it.
  * @param element - Surface about to open.
- * @param related - Explicit opener if focus is inside the surface or on the body.
+ * @param related - Explicit opener preferred over the focused element when outside the surface.
  * @returns The opener when an HTML element is available.
  * @example
  * findOpener(document.body)
  */
 export function findOpener(element: HTMLElement, related?: Element): HTMLElement | undefined {
+	if (isHTMLElement(related) && !element.contains(related)) return related
 	const focused = element.ownerDocument.activeElement
 	return isHTMLElement(focused) &&
 		focused !== element.ownerDocument.body &&
 		!element.contains(focused)
 		? focused
-		: isHTMLElement(related)
-			? related
-			: undefined
+		: undefined
 }
 
 /** Returns abandoned focus to an available opener or ordered fallback.
@@ -1481,7 +1480,7 @@ export function bindFocusReturn(
 	name: string,
 	trigger: Element,
 ): void {
-	if (component.isReturning()) return
+	if (component.returnsFocus()) return
 	component.element.addEventListener(
 		name,
 		() => {
@@ -1645,7 +1644,7 @@ export function sanitizeMarkup(html: string, options: BootstrapTipSanitizeOption
  * @example
  * computePlacementArea('bottom-start', false) // 'block-end span-inline-end'
  */
-export function computePlacementArea(placement: FloatingPlacement, rtl: boolean): string {
+export function computePlacementArea(placement: PopperPlacement, rtl: boolean): string {
 	const [side, alignment] = placement.split('-')
 	const vertical = side !== 'left' && side !== 'right'
 	const area = vertical
@@ -1667,7 +1666,7 @@ export function computePlacementArea(placement: FloatingPlacement, rtl: boolean)
  * @example
  * readPlacement(document.body)
  */
-export function readPlacement(element: HTMLElement): FloatingPlacement | undefined {
+export function readPlacement(element: HTMLElement): PopperPlacement | undefined {
 	const style = getComputedStyle(element)
 	const tokens = style
 		.getPropertyValue('position-area')
@@ -1679,7 +1678,7 @@ export function readPlacement(element: HTMLElement): FloatingPlacement | undefin
 			return token
 		})
 	const rtl = style.direction === 'rtl'
-	const side: FloatingSide | undefined =
+	const side: PopperSide | undefined =
 		tokens.includes('block-start') || tokens.includes('top')
 			? 'top'
 			: tokens.includes('block-end') || tokens.includes('bottom')
@@ -1718,9 +1717,9 @@ export function readPlacement(element: HTMLElement): FloatingPlacement | undefin
  * buildPlacementFallback('bottom', ['top'], () => [0, 6], false, '--tip')
  */
 export function buildPlacementFallback(
-	placement: FloatingPlacement,
-	fallback: readonly FloatingPlacement[],
-	offset: (placement: FloatingPlacement) => readonly [number, number],
+	placement: PopperPlacement,
+	fallback: readonly PopperPlacement[],
+	offset: (placement: PopperPlacement) => readonly [number, number],
 	rtl: boolean,
 	name: string,
 ): BootstrapPlacementFallback {
@@ -1764,7 +1763,7 @@ export function buildPlacementFallback(
  * computePlacementMargin('top', [0, 6])
  */
 export function computePlacementMargin(
-	placement: FloatingPlacement,
+	placement: PopperPlacement,
 	[skid, distance]: readonly [number, number],
 ): BootstrapPlacementInset {
 	const side = placement.split('-')[0]
@@ -1852,7 +1851,7 @@ export function resolvePlacementOptions(
 	}
 	const replaced = options.config?.modifiers !== undefined
 	const padding = replaced ? 0 : options.padding
-	const placement = isFloatingPlacement(options.config?.placement)
+	const placement = isPopperPlacement(options.config?.placement)
 		? options.config.placement
 		: (options.placement ?? 'bottom')
 	const flip = modifiers.get('flip')
@@ -1867,16 +1866,16 @@ export function resolvePlacementOptions(
 	const oppositeSwapped = opposite.replace(/start|end/u, (edge) =>
 		edge === 'start' ? 'end' : 'start',
 	)
-	const fallback: readonly FloatingPlacement[] =
+	const fallback: readonly PopperPlacement[] =
 		isArray(flip?.options?.fallbackPlacements) &&
-		flip.options.fallbackPlacements.every(isFloatingPlacement)
+		flip.options.fallbackPlacements.every(isPopperPlacement)
 			? flip.options.fallbackPlacements
 			: !replaced && options.fallback
 				? options.fallback
 				: (variation && flip?.options?.flipVariations !== false
 						? [swapped, opposite, oppositeSwapped]
 						: [opposite]
-					).filter(isFloatingPlacement)
+					).filter(isPopperPlacement)
 	const tetherOffset = overflow?.options?.tetherOffset
 	return {
 		placement,
@@ -1897,7 +1896,7 @@ export function resolvePlacementOptions(
 		variations: flip?.options?.flipVariations !== false,
 		allowed:
 			isArray(flip?.options?.allowedAutoPlacements) &&
-			flip.options.allowedAutoPlacements.every(isFloatingPlacement)
+			flip.options.allowedAutoPlacements.every(isPopperPlacement)
 				? flip.options.allowedAutoPlacements
 				: BOOTSTRAP_PLACEMENT_NAMES.sides,
 		tether: overflow?.options?.tether !== false,
@@ -1935,7 +1934,7 @@ export function computePlacementBox(
 	reference: DOMRectReadOnly,
 	width: number,
 	height: number,
-	placement: FloatingPlacement,
+	placement: PopperPlacement,
 	[skid, distance]: readonly [number, number],
 ): DOMRect {
 	const [side, variation] = placement.split('-')
@@ -1967,7 +1966,7 @@ export function computePlacementBox(
 /**
  * Computes Popper's anchor-relative arrow coordinate with edge clamping.
  * @param reference - Reference start and length on the cross axis.
- * @param floating - Floating start, border-box length, and client length.
+ * @param popper - Popper start, border-box length, and client length.
  * @param arrow - Arrow length on the cross axis.
  * @returns The inline coordinate before device-pixel rounding.
  * @example
@@ -1975,17 +1974,17 @@ export function computePlacementBox(
  */
 export function computeArrowCoordinate(
 	reference: { readonly start: number; readonly length: number },
-	floating: { readonly start: number; readonly length: number; readonly client: number },
+	popper: { readonly start: number; readonly length: number; readonly client: number },
 	arrow: number,
 ): number {
 	const center =
-		floating.client / 2 -
+		popper.client / 2 -
 		arrow / 2 +
 		reference.start +
 		reference.length / 2 -
-		floating.start -
-		floating.length / 2
-	return Math.max(0, Math.min(center, floating.client - arrow))
+		popper.start -
+		popper.length / 2
+	return Math.max(0, Math.min(center, popper.client - arrow))
 }
 /**
  * Checks whether an element occupies visible layout outside a closed details body.
@@ -2351,15 +2350,15 @@ export function computeDragSlot(input: VeneerDragSlotInput): VeneerDragSlotResul
 	const { sources } = input
 	if (!matchesDragSources(sources, input.boxes.length)) return undefined
 	const { horizontal, reversed } = input.axis
-	const remaining = input.boxes.filter((_, index) => !sources.includes(index))
+	const others = input.boxes.filter((_, index) => !sources.includes(index))
 	const coordinate = horizontal ? input.point.x : input.point.y
-	const next = remaining.findIndex((box) => {
+	const next = others.findIndex((box) => {
 		const midpoint = horizontal ? box.left + box.width / 2 : box.top + box.height / 2
 		return coordinate < midpoint !== reversed
 	})
-	const index = next === -1 ? remaining.length : next
-	const leading = index < remaining.length !== reversed
-	return { index, edge: horizontal ? (leading ? 'left' : 'right') : leading ? 'top' : 'bottom' }
+	const index = next === -1 ? others.length : next
+	const head = index < others.length !== reversed
+	return { index, edge: horizontal ? (head ? 'left' : 'right') : head ? 'top' : 'bottom' }
 }
 
 /**
@@ -2423,8 +2422,8 @@ export function computeDragGridSlot(
 ): VeneerDragSlotResult | undefined {
 	const { boxes, point, reversed, sources } = input
 	if (!matchesDragSources(sources, boxes.length)) return undefined
-	const leading = reversed ? 'right' : 'left'
-	const trailing = reversed ? 'left' : 'right'
+	const head = reversed ? 'right' : 'left'
+	const tail = reversed ? 'left' : 'right'
 	const nearest = collectDragGridRows(boxes).reduce<
 		{ readonly row: readonly number[]; readonly distance: number } | undefined
 	>((best, row) => {
@@ -2435,7 +2434,7 @@ export function computeDragGridSlot(
 		const distance = Math.abs(point.y - (top + bottom) / 2)
 		return best && best.distance <= distance ? best : { row, distance }
 	}, undefined)
-	if (!nearest) return { index: 0, edge: leading }
+	if (!nearest) return { index: 0, edge: head }
 	const next = nearest.row.find((index) => {
 		const box = boxes[index]
 		if (!box || sources.includes(index)) return false
@@ -2444,7 +2443,7 @@ export function computeDragGridSlot(
 	})
 	const end = next ?? (nearest.row.at(-1) ?? -1) + 1
 	const index = boxes.filter((_, position) => position < end && !sources.includes(position)).length
-	return { index, edge: next !== undefined || index === 0 ? leading : trailing }
+	return { index, edge: next !== undefined || index === 0 ? head : tail }
 }
 
 /**
@@ -2504,11 +2503,11 @@ export function computeDragScroll(input: VeneerDragScrollInput): VeneerDragScrol
 		{ coordinate: point.y, start: box.top, size: box.height },
 	].map(({ coordinate, start, size }) => {
 		const zone = Math.min(VENEER_DRAG_SCROLL.zone, size / 2)
-		const leading = zone - (coordinate - start)
-		const trailing = zone - (start + size - coordinate)
+		const head = zone - (coordinate - start)
+		const tail = zone - (start + size - coordinate)
 		if (!(zone > 0)) return 0
-		if (leading > 0) return -Math.ceil((VENEER_DRAG_SCROLL.step * Math.min(leading, zone)) / zone)
-		if (trailing > 0) return Math.ceil((VENEER_DRAG_SCROLL.step * Math.min(trailing, zone)) / zone)
+		if (head > 0) return -Math.ceil((VENEER_DRAG_SCROLL.step * Math.min(head, zone)) / zone)
+		if (tail > 0) return Math.ceil((VENEER_DRAG_SCROLL.step * Math.min(tail, zone)) / zone)
 		return 0
 	})
 	return { x, y }
@@ -2553,7 +2552,7 @@ export function readModeMarkup(element: HTMLElement): VeneerModeOptions {
 /**
  * Reads the sortable-list leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Sortable-list host.
- * @returns Only the declared leaves. The `data-vn-disabling` presence only turns availability on, and `data-vn-layout` sets the layout only for the value `linear` or `grid`.
+ * @returns Only the declared leaves. The `data-vn-limited` presence only turns availability on, and `data-vn-layout` sets the layout only for the value `linear` or `grid`.
  * @example
  * readDragMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.drag.host}]`))
  */
@@ -2561,7 +2560,7 @@ export function readDragMarkup(element: HTMLElement): VeneerDragOptions {
 	const names = ATTRIBUTE_NAMES.veneer.drag
 	const layout = element.getAttribute(names.layout)
 	return {
-		...(element.hasAttribute(names.disabling) ? { disabling: true } : {}),
+		...(element.hasAttribute(names.limited) ? { limited: true } : {}),
 		...(layout === 'linear' || layout === 'grid' ? { layout } : {}),
 	}
 }
@@ -3131,9 +3130,9 @@ export function readClockMarkup(element: HTMLElement): VeneerClockOptions {
  * @returns The hour, the minute, the second, and the offset in minutes.
  * @throws Thrown when the browser knows no such zone: RangeError.
  * @example
- * computeClockReading(Date.UTC(2026, 9, 7, 12, 30), 'Europe/Amsterdam') // { hour: 14, minute: 30, second: 0, offset: 120 }
+ * computeClockTime(Date.UTC(2026, 9, 7, 12, 30), 'Europe/Amsterdam') // { hour: 14, minute: 30, second: 0, offset: 120 }
  */
-export function computeClockReading(instant: number, zone?: string): VeneerClockReading {
+export function computeClockTime(instant: number, zone?: string): VeneerClockTime {
 	const parts = new Map(
 		new Intl.DateTimeFormat('en-US-u-ca-gregory-nu-latn', {
 			timeZone: zone,
@@ -3412,12 +3411,12 @@ export function describeWizardNotice(notice: VeneerWizardNotice): string {
 /**
  * Reads the player leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Player host.
- * @returns Only the declared leaves: `exclusive` when the host carries `data-vn-player-yielding`, whose presence only turns it on.
+ * @returns Only the declared leaves: `exclusive` when the host carries `data-vn-player-exclusive`, whose presence only turns it on.
  * @example
  * readPlayerMarkup(host) // { exclusive: true }
  */
 export function readPlayerMarkup(element: HTMLElement): VeneerPlayerOptions {
-	return element.hasAttribute(ATTRIBUTE_NAMES.veneer.player.yielding) ? { yielding: true } : {}
+	return element.hasAttribute(ATTRIBUTE_NAMES.veneer.player.exclusive) ? { exclusive: true } : {}
 }
 
 /**
@@ -3689,9 +3688,9 @@ export function computeResizerSizes(
  * marks, so `Gdańsk` folds to `gdansk`. A letter with no decomposition, such as `ł`, `ø`, or `ß`,
  * folds only to its own lowercase form.
  * @example
- * computeFolding('Gdańsk').text // 'gdansk'
+ * computeFold('Gdańsk').text // 'gdansk'
  */
-export function computeFolding(text: string): VeneerListboxFolding {
+export function computeFold(text: string): VeneerListboxFold {
 	const folded: Array<{
 		readonly text: string
 		readonly offset: number
@@ -3714,40 +3713,40 @@ export function computeFolding(text: string): VeneerListboxFolding {
 
 /**
  * Matches every whitespace-separated query token as a folded substring of the text, in any order.
- * @param text - Source text an option shows, or the folding `computeFolding` returned for it.
- * @param query - Typed query, or the folding `computeFolding` returned for it.
+ * @param text - Source text an option shows, or the folding `computeFold` returned for it.
+ * @param query - Typed query, or the folding `computeFold` returned for it.
  * @returns The source ranges of each token's first occurrence, sorted and merged; an empty array for a blank query; undefined when any token is absent.
  * @example
  * computeMatch('Files Resizable and collapsible panes', 'panes resizable') // [{ start: 6, end: 15 }, { start: 32, end: 37 }]
  */
 export function computeMatch(
-	text: string | VeneerListboxFolding,
-	query: string | VeneerListboxFolding,
+	text: string | VeneerListboxFold,
+	query: string | VeneerListboxFold,
 ): readonly VeneerListboxRange[] | undefined {
-	const typed = isString(query) ? computeFolding(query) : query
+	const typed = isString(query) ? computeFold(query) : query
 	const tokens = typed.text.split(/\s+/u).filter((token) => token !== '')
 	if (tokens.length === 0) return Object.freeze([])
-	const folding = isString(text) ? computeFolding(text) : text
+	const fold = isString(text) ? computeFold(text) : text
 	const ranges: VeneerListboxRange[] = []
 	for (const token of tokens) {
-		const start = folding.text.indexOf(token)
+		const start = fold.text.indexOf(token)
 		if (start === -1) return undefined
-		const first = folding.offsets[start] ?? 0
-		const last = folding.offsets[start + token.length - 1] ?? first
+		const first = fold.offsets[start] ?? 0
+		const last = fold.offsets[start + token.length - 1] ?? first
 		const end =
-			folding.offsets.find((offset, index) => index >= start + token.length && offset > last) ??
-			folding.offsets.at(-1) ??
+			fold.offsets.find((offset, index) => index >= start + token.length && offset > last) ??
+			fold.offsets.at(-1) ??
 			last
 		ranges.push({ start: first, end })
 	}
 	const sorted = ranges.toSorted((left, right) => left.start - right.start)
 	// A range that starts past the end of every range before it opens a merged range, which runs to the next opening.
-	const openings = sorted.flatMap((range, index) =>
+	const openers = sorted.flatMap((range, index) =>
 		sorted.slice(0, index).every((earlier) => earlier.end < range.start) ? [index] : [],
 	)
 	return Object.freeze(
-		openings.map((opening, index) => {
-			const members = sorted.slice(opening, openings[index + 1])
+		openers.map((opener, index) => {
+			const members = sorted.slice(opener, openers[index + 1])
 			return Object.freeze({
 				start: Math.min(...members.map((range) => range.start)),
 				end: Math.max(...members.map((range) => range.end)),
@@ -3774,53 +3773,53 @@ export function computeListboxEntry(
 		text,
 		label,
 		keywords,
-		folding: computeFolding(text),
-		name: computeFolding(label).text.replace(/\s+/gu, ' ').trim(),
-		aliases: computeFolding(keywords).text,
+		fold: computeFold(text),
+		name: computeFold(label).text.replace(/\s+/gu, ' ').trim(),
+		aliases: computeFold(keywords).text,
 	})
 }
 
 /**
  * Matches every whitespace-separated query token in an option's text or its keywords.
  * @param words - Folded words of the option.
- * @param query - Typed query, or the folding `computeFolding` returned for it.
+ * @param query - Typed query, or the folding `computeFold` returned for it.
  * @returns The ranges the text holds, sorted and merged, which leave out a token that the keywords alone hold; undefined when a token is in neither.
  * @example
  * computeListboxMatch(computeListboxEntry('Copy the note', 'Copy the note', 'clipboard'), 'clip copy') // [{ start: 0, end: 4 }]
  */
 export function computeListboxMatch(
 	words: VeneerListboxEntry,
-	query: string | VeneerListboxFolding,
+	query: string | VeneerListboxFold,
 ): readonly VeneerListboxRange[] | undefined {
-	const typed = isString(query) ? computeFolding(query) : query
-	const matched = computeMatch(words.folding, typed)
+	const typed = isString(query) ? computeFold(query) : query
+	const matched = computeMatch(words.fold, typed)
 	if (matched || words.aliases === '') return matched
 	const tokens = typed.text.split(/\s+/u)
-	const shown = tokens.filter((token) => words.folding.text.includes(token))
+	const shown = tokens.filter((token) => words.fold.text.includes(token))
 	return tokens.every((token) => shown.includes(token) || words.aliases.includes(token))
-		? computeMatch(words.folding, shown.join(' '))
+		? computeMatch(words.fold, shown.join(' '))
 		: undefined
 }
 
 /**
  * Ranks how well a query names an option.
  * @param words - Folded words of the option.
- * @param query - Typed query, or the folding `computeFolding` returned for it.
+ * @param query - Typed query, or the folding `computeFold` returned for it.
  * @returns 0 for the whole label and for a blank query, 1 for the start of the label, 2 for query tokens that each start a word of the label, 3 for any other match in the text, and 4 for a match in the keywords alone or none.
  * @example
  * computeListboxRank(computeListboxEntry('New Port', 'New Port', ''), 'port') // 2
  */
 export function computeListboxRank(
 	words: VeneerListboxEntry,
-	query: string | VeneerListboxFolding,
+	query: string | VeneerListboxFold,
 ): number {
-	const typed = isString(query) ? computeFolding(query) : query
+	const typed = isString(query) ? computeFold(query) : query
 	const text = typed.text.replace(/\s+/gu, ' ').trim()
 	if (text === '' || words.name === text) return 0
 	if (words.name.startsWith(text)) return 1
 	const starts = [...words.name.split(' '), ...words.name.split(/[^\p{L}\p{N}]+/u)]
 	if (text.split(' ').every((token) => starts.some((start) => start.startsWith(token)))) return 2
-	return computeMatch(words.folding, typed) === undefined ? 4 : 3
+	return computeMatch(words.fold, typed) === undefined ? 4 : 3
 }
 
 /**
@@ -3841,7 +3840,7 @@ export function readListboxOption(option: HTMLElement): VeneerListboxOption {
 }
 
 /**
- * Checks whether text names an option's label once both collapse whitespace and fold as `computeFolding` folds them.
+ * Checks whether text names an option's label once both collapse whitespace and fold as `computeFold` folds them.
  * @param option - Element carrying `role="option"`.
  * @param text - Typed text.
  * @returns True if the folded text equals the folded label {@link readListboxOption} reads; false otherwise, and for blank text.
@@ -3849,10 +3848,10 @@ export function readListboxOption(option: HTMLElement): VeneerListboxOption {
  * matchesListboxLabel(gdansk, ' GDANSK ') // true for an option labeled Gdańsk
  */
 export function matchesListboxLabel(option: HTMLElement, text: string): boolean {
-	const folded = computeFolding(text.replace(/\s+/gu, ' ').trim()).text
+	const folded = computeFold(text.replace(/\s+/gu, ' ').trim()).text
 	return (
 		folded !== '' &&
-		computeFolding(readListboxOption(option).label.replace(/\s+/gu, ' ').trim()).text === folded
+		computeFold(readListboxOption(option).label.replace(/\s+/gu, ' ').trim()).text === folded
 	)
 }
 
@@ -4106,7 +4105,7 @@ export function computeTreeBranchEnd(
  * @param rows - Valid flat preorder of rows.
  * @param node - Root row of the branch.
  * @param command - `previous` and `next` exchange the branch with its neighboring sibling branch, `indent` appends it to its preceding sibling, and `outdent` places it after its parent's branch.
- * @returns The placement, `missing` for an absent node, or `boundary` when no sibling or parent lies in the step's direction.
+ * @returns The placement, `absent` for an absent node, or `boundary` when no sibling or parent lies in the step's direction.
  * @example
  * computeTreeStep([{ node: 'a', level: 1 }, { node: 'b', level: 1 }], 'b', 'previous') // { success: true, value: { parent: undefined, before: 'a' } }
  */
@@ -4117,7 +4116,7 @@ export function computeTreeStep<T>(
 ): Result<VeneerTreePlacement<T>, VeneerTreeRefusal> {
 	const index = rows.findIndex((row) => row.node === node)
 	const root = rows[index]
-	if (root === undefined) return { success: false, error: 'missing' }
+	if (root === undefined) return { success: false, error: 'absent' }
 	const origin = rows.findLastIndex((row, at) => at < index && row.level < root.level)
 	const parent = rows[origin]
 	const above = rows.findLastIndex((row, at) => at < index && row.level <= root.level)
@@ -4187,7 +4186,7 @@ export function computeTreeMove<T>(
 		return { success: false, error: 'preorder' }
 	const index = rows.findIndex((row) => row.node === node)
 	const root = rows[index]
-	if (root === undefined) return { success: false, error: 'missing' }
+	if (root === undefined) return { success: false, error: 'absent' }
 	const step: Result<VeneerTreePlacement<T>, VeneerTreeRefusal> = isString(target)
 		? computeTreeStep(rows, node, target)
 		: { success: true, value: target }
@@ -4197,14 +4196,15 @@ export function computeTreeMove<T>(
 	const members = rows.slice(index, end)
 	if (members.some((member) => member.disabled === true))
 		return { success: false, error: 'disabled' }
-	if (members.some((member) => member.pending === true)) return { success: false, error: 'pending' }
+	if (members.some((member) => member.unloaded === true))
+		return { success: false, error: 'unloaded' }
 	const at =
 		placement.parent === undefined ? -1 : rows.findIndex((row) => row.node === placement.parent)
 	const parent = rows[at]
 	if (placement.parent !== undefined) {
 		if (at >= index && at < end) return { success: false, error: 'cycle' }
-		if (parent === undefined) return { success: false, error: 'missing' }
-		if (parent.pending === true) return { success: false, error: 'pending' }
+		if (parent === undefined) return { success: false, error: 'absent' }
+		if (parent.unloaded === true) return { success: false, error: 'unloaded' }
 		if (parent.container !== true && (rows[at + 1]?.level ?? 0) <= parent.level)
 			return { success: false, error: 'leaf' }
 	}
@@ -4216,40 +4216,38 @@ export function computeTreeMove<T>(
 	const level = (parent?.level ?? 0) + 1
 	const height = Math.max(...members.map((member) => member.level)) - root.level
 	if (depth !== undefined && level + height > depth) return { success: false, error: 'depth' }
-	const remaining = [...rows.slice(0, index), ...rows.slice(end)]
-	const holder = remaining.findIndex((row) => row.node === placement.parent)
+	const others = [...rows.slice(0, index), ...rows.slice(end)]
+	const holder = others.findIndex((row) => row.node === placement.parent)
 	const ahead =
-		placement.before === undefined
-			? -1
-			: remaining.findIndex((row) => row.node === placement.before)
-	const owner = remaining.findLastIndex((row, before) => before < ahead && row.level < level)
+		placement.before === undefined ? -1 : others.findIndex((row) => row.node === placement.before)
+	const owner = others.findLastIndex((row, before) => before < ahead && row.level < level)
 	if (
 		placement.before !== undefined &&
-		(ahead === -1 || remaining[ahead]?.level !== level || owner !== holder)
+		(ahead === -1 || others[ahead]?.level !== level || owner !== holder)
 	)
 		return { success: false, error: 'before' }
-	const close = holder === -1 ? remaining.length : computeTreeBranchEnd(remaining, holder)
+	const close = holder === -1 ? others.length : computeTreeBranchEnd(others, holder)
 	const to = placement.before === undefined ? close : ahead
 	const delta = level - root.level
 	if (to === index && delta === 0) return { success: false, error: 'unchanged' }
-	const next = [
-		...remaining.slice(0, to),
+	const moved = [
+		...others.slice(0, to),
 		...members.map((member) => Object.freeze({ ...member, level: member.level + delta })),
-		...remaining.slice(to),
+		...others.slice(to),
 	]
 	// The siblings the branch joins: the rows at its level inside its new parent's branch.
 	const first = holder + 1
-	const last = holder === -1 ? next.length : computeTreeBranchEnd(next, holder)
-	const joined = next
+	const last = holder === -1 ? moved.length : computeTreeBranchEnd(moved, holder)
+	const joined = moved
 		.slice(first, last)
 		.flatMap((row, offset) => (row.level === level ? [offset + first] : []))
-	const following = next[to + members.length]
+	const next = moved[to + members.length]
 	const after = rows[end]
 	const above = origin?.node
 	return {
 		success: true,
 		value: Object.freeze({
-			rows: Object.freeze(next),
+			rows: Object.freeze(moved),
 			members: Object.freeze(members.map((member) => member.node)),
 			source: Object.freeze({
 				parent: above,
@@ -4257,7 +4255,7 @@ export function computeTreeMove<T>(
 			}),
 			target: Object.freeze({
 				parent: placement.parent,
-				before: following?.level === level ? following.node : undefined,
+				before: next?.level === level ? next.node : undefined,
 			}),
 			delta,
 			from: index,
@@ -4298,12 +4296,12 @@ export function computeTreeSlot(input: VeneerTreeSlotInput): VeneerTreeSlotResul
 	)
 		return undefined
 	// Each row outside the branch keeps its input index.
-	const remaining = rows.flatMap((row, at) => (at < source || at >= end ? [{ ...row, at }] : []))
-	const shown = remaining.filter(({ box }) => box !== undefined && box.height > 0)
+	const others = rows.flatMap((row, at) => (at < source || at >= end ? [{ ...row, at }] : []))
+	const shown = others.filter(({ box }) => box !== undefined && box.height > 0)
 	const target =
 		shown.find(({ box }) => box !== undefined && point.y < box.top + box.height) ?? shown.at(-1)
 	if (target?.box === undefined) return undefined
-	const position = remaining.indexOf(target)
+	const position = others.indexOf(target)
 	const ratio = (point.y - target.box.top) / target.box.height
 	const zone = target.branch
 		? ratio < 0.25
@@ -4314,7 +4312,7 @@ export function computeTreeSlot(input: VeneerTreeSlotInput): VeneerTreeSlotResul
 		: ratio < 0.5
 			? 'before'
 			: 'after'
-	const parent = remaining.slice(0, position).findLast(({ level }) => level < target.level)?.at
+	const parent = others.slice(0, position).findLast(({ level }) => level < target.level)?.at
 	if (zone === 'before')
 		return Object.freeze({
 			index: position,
@@ -4323,15 +4321,15 @@ export function computeTreeSlot(input: VeneerTreeSlotInput): VeneerTreeSlotResul
 			cue: target.at,
 			edge: 'top',
 		})
-	const index = computeTreeBranchEnd(remaining, position)
-	const following = remaining[index]
+	const index = computeTreeBranchEnd(others, position)
+	const next = others[index]
 	return Object.freeze({
 		index,
 		parent: zone === 'inside' ? target.at : parent,
 		// A drop after the row takes its next sibling; a drop inside appends as the last child.
-		before: zone === 'after' && following?.level === target.level ? following.at : undefined,
+		before: zone === 'after' && next?.level === target.level ? next.at : undefined,
 		// The last shown row before the insertion takes the edge, so an open branch marks its last row.
-		cue: shown.filter((row) => remaining.indexOf(row) < index).at(-1)?.at ?? target.at,
+		cue: shown.filter((row) => others.indexOf(row) < index).at(-1)?.at ?? target.at,
 		edge: 'bottom',
 	})
 }
@@ -4679,7 +4677,7 @@ export function collectEditorNodes(parent: Node, page: Document): readonly Node[
 export function renderEditorMarkup(source: Element): string {
 	const page = source.ownerDocument.implementation.createHTMLDocument('')
 	page.body.append(...wrapEditorNodes(collectEditorNodes(source, page), 'p', page))
-	const trailing = [...page.querySelectorAll('br')].filter((line) => {
+	const tail = [...page.querySelectorAll('br')].filter((line) => {
 		const block = line.closest('p, h1, h2, h3, h4, h5, h6, li') ?? page.body
 		const range = page.createRange()
 		range.selectNodeContents(block)
@@ -4688,7 +4686,7 @@ export function renderEditorMarkup(source: Element): string {
 		if (list !== null) range.setEndBefore(list)
 		return range.toString().trim() === ''
 	})
-	for (const line of trailing) {
+	for (const line of tail) {
 		const block = line.closest('p, h1, h2, h3, h4, h5, h6, li')
 		line.remove()
 		if (block === null || readEditorWords(block).trim() !== '') continue

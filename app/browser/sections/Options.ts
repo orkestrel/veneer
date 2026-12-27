@@ -2,7 +2,7 @@ import type { VeneerComponentInterface } from '@src/browser'
 import type { StatusTone } from '../types.js'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import {
-	computeFolding,
+	computeFold,
 	createBootstrapDropdown,
 	createBootstrapModal,
 	createVeneerAutocomplete,
@@ -158,9 +158,9 @@ export class Options implements VeneerComponentInterface {
 		const field = createVeneerCombobox(host)
 		const { control, input } = field
 		const name = input.value.trim()
-		const folded = computeFolding(name).text
+		const folded = computeFold(name).text
 		const listed = [...control.options].find(
-			(option) => option.value !== '' && computeFolding(option.label).text === folded,
+			(option) => option.value !== '' && computeFold(option.label).text === folded,
 		)
 		field.hide()
 		if (name === '' || listed) {

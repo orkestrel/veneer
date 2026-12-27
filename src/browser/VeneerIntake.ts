@@ -105,12 +105,12 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			VeneerIntake.#inputs.set(input, this)
 			VeneerIntake.#hosts.set(element, this)
 			this.#unbind = bindEventMap(element, VENEER_INTAKE_EVENTS, resolved.on)
-			const settings = { signal: this.#lifetime.signal }
-			input.addEventListener('change', () => this.#change(), settings)
+			const listenerOptions = { signal: this.#lifetime.signal }
+			input.addEventListener('change', () => this.#change(), listenerOptions)
 			for (const name of ['dragenter', 'dragover', 'dragleave', 'drop'])
-				element.addEventListener(name, (event) => this.#drag(event), settings)
+				element.addEventListener(name, (event) => this.#drag(event), listenerOptions)
 			element.ownerDocument.addEventListener('drop', () => this.#clear(), {
-				...settings,
+				...listenerOptions,
 				capture: true,
 			})
 			element.ownerDocument.addEventListener(
@@ -128,23 +128,23 @@ export class VeneerIntake implements VeneerIntakeInterface {
 					)
 						this.#clear()
 				},
-				settings,
+				listenerOptions,
 			)
 			element.ownerDocument.addEventListener(
 				'keydown',
 				(event) => {
 					if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing) this.#clear()
 				},
-				settings,
+				listenerOptions,
 			)
 			element.ownerDocument.addEventListener(
 				'visibilitychange',
 				() => {
 					if (element.ownerDocument.hidden) this.#clear()
 				},
-				settings,
+				listenerOptions,
 			)
-			realm.addEventListener('blur', () => this.#clear(), settings)
+			realm.addEventListener('blur', () => this.#clear(), listenerOptions)
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error

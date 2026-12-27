@@ -172,7 +172,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		return this.#element
 	}
 	/** Reports whether this overlay owns conditional focus return. */
-	isReturning(): boolean {
+	returnsFocus(): boolean {
 		return Boolean(this.#options.returnFocus)
 	}
 	/** Reports whether teardown ran. */
@@ -208,12 +208,12 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 			this.isDisposed()
 		)
 			return
-		const hiding = this.phase === 'hiding'
+		const hides = this.phase === 'hiding'
 		this.#visible = true
 		this.#epoch += 1
 		this.#opener = findOpener(this.#element, relatedTarget)
 		// Bootstrap's pending backdrop removal survives a superseding show.
-		if (hiding && this.#backdrop.element?.isConnected)
+		if (hides && this.#backdrop.element?.isConnected)
 			this.#backdrop.element.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		else void this.#backdrop.show()
 		if (!this.#options.scroll) this.#lock.acquire()
@@ -257,13 +257,13 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 	dispose(): void {
 		if (this.isDisposed()) return
 		// A panel at rest holds none of the writes of an opening, so its markup stays as the page wrote it.
-		const resting = this.phase === 'hidden'
+		const idle = this.phase === 'hidden'
 		this.#lifetime.abort()
 		this.#closer.dispose()
 		this.#trap.dispose()
 		this.#backdrop.dispose()
 		this.#lock.dispose()
-		if (!resting) {
+		if (!idle) {
 			this.#element.classList.remove(
 				CLASS_NAMES.bootstrap.composables.show,
 				CLASS_NAMES.bootstrap.composables.showing,
@@ -311,7 +311,7 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		}
 		this.#settled = epoch
 		emitBootstrapEvent(this.#element, BOOTSTRAP_OFFCANVAS_EVENTS.hidden)
-		if (!this.isDisposed() && !this.isShown() && this.isReturning()) {
+		if (!this.isDisposed() && !this.isShown() && this.returnsFocus()) {
 			const options = this.#options.returnFocus
 			returnFocus(this.#element, this.#opener, typeof options === 'object' ? options : {})
 		}

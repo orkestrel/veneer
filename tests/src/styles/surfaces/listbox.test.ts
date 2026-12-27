@@ -584,7 +584,7 @@ describe('listbox surfaces', () => {
 		)
 	})
 
-	it('shows the spinner of a palette header in the place of the glyph before it while its host carries data-vn-loading', () => {
+	it('shows the spinner of a palette header in the place of the glyph before it while its host carries data-vn-slow', () => {
 		for (const text of [bootstrap, styles]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
@@ -596,7 +596,7 @@ describe('listbox surfaces', () => {
 		const host = requireValue(fixture.firstElementChild)
 		const parts = Array.from(fixture.querySelectorAll('i, span'))
 		const readings = [false, true].map((loading) => {
-			host.toggleAttribute('data-vn-loading', loading)
+			host.toggleAttribute('data-vn-slow', loading)
 			return parts.map((part) => readStyle(part, 'display') !== 'none')
 		})
 		expect(readings).toEqual([

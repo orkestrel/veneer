@@ -24,7 +24,7 @@ Which door opens a `VeneerAutocomplete` popup over which text, what a remote res
 | options  | outcome   | the options the listbox offers: rendered, authored, or refused                                                                                    |
 | list     | outcome   | the input's `list` attribute while the engine lives: taken or kept                                                                                |
 | gap      | outcome   | whether the commit writes a space after the word: written or kept                                                                                 |
-| loading  | condition | whether the frame holds a `data-vn-loading` row                                                                                                   |
+| loading  | condition | whether the frame holds a `data-vn-slow` row                                                                                                      |
 | results  | condition | whether the response lists an option                                                                                                              |
 | during   | condition | idle, or the event a listener calls from: select, input, change, or settled                                                                       |
 | call     | condition | `select`, `show`, or `hide`                                                                                                                       |

@@ -86,7 +86,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 		const resolved = resolveOptions(
 			{ ...readPlayerMarkup(element), ...pickDefined(options) },
 			{
-				yielding: defaultOption(isBoolean, VENEER_PLAYER_DEFAULTS.yielding),
+				exclusive: defaultOption(isBoolean, VENEER_PLAYER_DEFAULTS.exclusive),
 				on: optionalOption(isComponentHooks<VeneerPlayerEventMap>),
 			},
 			{ refuse: (fault) => buildVeneerError(fault, 'VeneerPlayer', 'PLAYER_OPTIONS') },
@@ -98,32 +98,35 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_PLAYER_EVENTS, resolved.on)
-			const settings = { signal: this.#lifetime.signal }
+			const listenerOptions = { signal: this.#lifetime.signal }
 			for (const name of ['play', 'pause', 'emptied'])
-				media.addEventListener(name, () => this.#change(), settings)
+				media.addEventListener(name, () => this.#change(), listenerOptions)
 			for (const name of ['durationchange', 'timeupdate', 'seeking', 'emptied'])
-				media.addEventListener(name, () => this.#time(), settings)
+				media.addEventListener(name, () => this.#time(), listenerOptions)
 			for (const name of ['enterpictureinpicture', 'leavepictureinpicture'])
-				media.addEventListener(name, () => this.#caption(), settings)
+				media.addEventListener(name, () => this.#caption(), listenerOptions)
 			for (const name of ['change', 'addtrack', 'removetrack'])
-				media.textTracks.addEventListener(name, () => this.#caption(), settings)
-			media.addEventListener('volumechange', () => this.#volume(), settings)
-			media.addEventListener('loadstart', () => this.#load(), settings)
-			media.addEventListener('ended', () => this.#emit('end', null), settings)
+				media.textTracks.addEventListener(name, () => this.#caption(), listenerOptions)
+			media.addEventListener('volumechange', () => this.#volume(), listenerOptions)
+			media.addEventListener('loadstart', () => this.#load(), listenerOptions)
+			media.addEventListener('ended', () => this.#emit('end', null), listenerOptions)
 			// The error of a `source` does not bubble, so the media element hears it on the way down.
-			media.addEventListener('error', (event) => this.#fail(event), { ...settings, capture: true })
-			element.addEventListener('command', (event) => this.#command(event), settings)
-			element.addEventListener('click', (event) => this.#press(event), settings)
-			element.addEventListener('keydown', (event) => this.#key(event), settings)
-			element.addEventListener('input', (event) => this.#drag(event), settings)
+			media.addEventListener('error', (event) => this.#fail(event), {
+				...listenerOptions,
+				capture: true,
+			})
+			element.addEventListener('command', (event) => this.#command(event), listenerOptions)
+			element.addEventListener('click', (event) => this.#press(event), listenerOptions)
+			element.addEventListener('keydown', (event) => this.#key(event), listenerOptions)
+			element.addEventListener('input', (event) => this.#drag(event), listenerOptions)
 			// A media event does not bubble, so the document hears it on the way down.
-			if (resolved.yielding)
+			if (resolved.exclusive)
 				element.ownerDocument.addEventListener(
 					'play',
 					(event) => {
 						if (event.target !== media) this.pause()
 					},
-					{ ...settings, capture: true },
+					{ ...listenerOptions, capture: true },
 				)
 			this.#hold.attributes.acquire(media, 'controls')
 			media.controls = false

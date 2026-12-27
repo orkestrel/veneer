@@ -513,8 +513,8 @@ export const VENEER_DRAG_EVENTS: Readonly<Record<keyof VeneerDragEventMap, strin
 )
 
 /** Supplies sortable-list options that write no command button and sort along one axis. */
-export const VENEER_DRAG_DEFAULTS: Required<Pick<VeneerDragOptions, 'disabling' | 'layout'>> =
-	Object.freeze({ disabling: false, layout: 'linear' })
+export const VENEER_DRAG_DEFAULTS: Required<Pick<VeneerDragOptions, 'limited' | 'layout'>> =
+	Object.freeze({ limited: false, layout: 'linear' })
 
 /** Sets the CSS pixel distance that a touch or pen press travels before its drag starts. */
 export const VENEER_DRAG_SLOP = 15
@@ -668,8 +668,8 @@ export const VENEER_PLAYER_EVENTS: Readonly<Record<keyof VeneerPlayerEventMap, s
 	})
 
 /** Supplies player options that let two players play at one time. */
-export const VENEER_PLAYER_DEFAULTS: Required<Pick<VeneerPlayerOptions, 'yielding'>> =
-	Object.freeze({ yielding: false })
+export const VENEER_PLAYER_DEFAULTS: Required<Pick<VeneerPlayerOptions, 'exclusive'>> =
+	Object.freeze({ exclusive: false })
 
 /** Maps small window hooks to their wire events. */
 export const VENEER_POPOUT_EVENTS: Readonly<Record<keyof VeneerPopoutEventMap, string>> =

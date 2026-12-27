@@ -54,16 +54,16 @@ describe('VeneerTimer', () => {
 		const timer = createVeneerTimer(host)
 		const observer = new MutationObserver(() => writes.handler(performance.now()))
 		try {
-			expect([timer.element, timer.phase, timer.reading, timer.laps]).toStrictEqual([
+			expect([timer.element, timer.phase, timer.time, timer.laps]).toStrictEqual([
 				host,
-				'resting',
+				'idle',
 				0,
 				[],
 			])
 			expect(text.textContent).toBe('00:00:00.0')
 			const started = Date.now()
 			timer.start()
-			expect([timer.phase, text.textContent]).toStrictEqual(['running', '00:00:00'])
+			expect([timer.phase, text.textContent]).toStrictEqual(['active', '00:00:00'])
 			observer.observe(text, { childList: true, characterData: true, subtree: true })
 			await waitForCondition('three seconds are written', () => writes.count === 3, {
 				budget: 5000,
@@ -79,13 +79,13 @@ describe('VeneerTimer', () => {
 			expect(requireValue(timer.laps[0]).total % 1000).toBeGreaterThan(0)
 			timer.pause()
 			expect(timer.phase).toBe('paused')
-			expect(Math.abs(timer.reading - (Date.now() - started))).toBeLessThan(50)
-			expect(text.textContent).toBe(renderTimerDuration(timer.reading, 1))
+			expect(Math.abs(timer.time - (Date.now() - started))).toBeLessThan(50)
+			expect(text.textContent).toBe(renderTimerDuration(timer.time, 1))
 			expect(text.textContent).not.toMatch(/\.0$/u)
-			const held = timer.reading
+			const held = timer.time
 			// No event marks a timer that rests, so the wait outlasts one tick.
 			await waitForDelay(1100)
-			expect([timer.reading, text.textContent]).toStrictEqual([held, renderTimerDuration(held, 1)])
+			expect([timer.time, text.textContent]).toStrictEqual([held, renderTimerDuration(held, 1)])
 			timer.resume()
 			expect(text.textContent).toBe(renderTimerDuration(held))
 			timer.clear()
@@ -118,23 +118,23 @@ describe('VeneerTimer', () => {
 			).toStrictEqual(timer.laps.map(({ total }) => total))
 			expect(laps.calls.map(([event]) => event.detail)).toStrictEqual(timer.laps)
 			timer.pause()
-			const held = timer.reading
+			const held = timer.time
 			timer.lap()
 			expect(timer.laps).toHaveLength(3)
 			await waitForDelay(200)
 			timer.resume()
-			expect(timer.reading - held).toBeLessThan(50)
-			expect([timer.phase, timer.laps.length]).toStrictEqual(['running', 3])
+			expect(timer.time - held).toBeLessThan(50)
+			expect([timer.phase, timer.laps.length]).toStrictEqual(['active', 3])
 			timer.start()
-			expect(timer.reading).toBeGreaterThanOrEqual(held)
+			expect(timer.time).toBeGreaterThanOrEqual(held)
 			timer.pause()
 			timer.start()
-			expect(timer.reading).toBeLessThan(50)
+			expect(timer.time).toBeLessThan(50)
 			expect(timer.laps).toStrictEqual([])
 			await waitForDelay(120)
 			timer.lap()
 			timer.clear()
-			expect([timer.phase, timer.reading, timer.laps]).toStrictEqual(['resting', 0, []])
+			expect([timer.phase, timer.time, timer.laps]).toStrictEqual(['idle', 0, []])
 		} finally {
 			timer.destroy()
 		}
@@ -152,7 +152,7 @@ describe('VeneerTimer', () => {
 		const ends = createRecorder<readonly [Event]>()
 		const timer = createVeneerTimer(host, { on: { mark: marks.handler, end: ends.handler } })
 		try {
-			expect([timer.reading, second.textContent, next.hidden]).toStrictEqual([2500, '03', true])
+			expect([timer.time, second.textContent, next.hidden]).toStrictEqual([2500, '03', true])
 			expect(host.querySelector('[data-vn-timer-text]')?.textContent).toBe('00:00:03')
 			expect([progress.max, progress.value]).toStrictEqual([2500, 2500])
 			const started = performance.now()
@@ -164,7 +164,7 @@ describe('VeneerTimer', () => {
 			expect(marks.calls.map(([event]) => event.detail)).toStrictEqual([{ mark: 1000 }])
 			expect([
 				timer.phase,
-				timer.reading,
+				timer.time,
 				second.textContent,
 				next.hidden,
 				progress.value,
@@ -175,7 +175,7 @@ describe('VeneerTimer', () => {
 			timer.resume()
 			expect(timer.phase).toBe('ended')
 			timer.clear()
-			expect([timer.phase, timer.reading, next.hidden]).toStrictEqual(['resting', 2500, true])
+			expect([timer.phase, timer.time, next.hidden]).toStrictEqual(['idle', 2500, true])
 			timer.start()
 			timer.pause()
 			expect(timer.phase).toBe('paused')
@@ -212,8 +212,8 @@ describe('VeneerTimer', () => {
 			host.addEventListener(name, events.handler)
 		const timer = createVeneerTimer(host)
 		try {
-			expect(timer.phase).toBe('running')
-			expect(Math.abs(timer.reading - span)).toBeLessThan(100)
+			expect(timer.phase).toBe('active')
+			expect(Math.abs(timer.time - span)).toBeLessThan(100)
 			expect(
 				[...host.querySelectorAll('[data-vn-timer-value]')].map((part) => part.textContent),
 			).toStrictEqual(['02', '03', '04', '06'])
@@ -225,7 +225,7 @@ describe('VeneerTimer', () => {
 			timer.resume()
 			timer.lap()
 			timer.clear()
-			expect([timer.phase, timer.laps, events.count]).toStrictEqual(['running', [], 0])
+			expect([timer.phase, timer.laps, events.count]).toStrictEqual(['active', [], 0])
 			expect(requireValue(root.querySelector<HTMLElement>('#timer-next')).hidden).toBe(true)
 		} finally {
 			timer.destroy()
@@ -242,12 +242,7 @@ describe('VeneerTimer', () => {
 		const marks = createRecorder<readonly [Event]>()
 		const timer = createVeneerTimer(host, { on: { end: ends.handler, mark: marks.handler } })
 		try {
-			expect([timer.phase, timer.reading, ends.count, marks.count]).toStrictEqual([
-				'ended',
-				0,
-				1,
-				0,
-			])
+			expect([timer.phase, timer.time, ends.count, marks.count]).toStrictEqual(['ended', 0, 1, 0])
 			expect(requireValue(root.querySelector<HTMLElement>('#timer-next')).hidden).toBe(false)
 			expect(
 				[...host.querySelectorAll('[data-vn-timer-value]')].map((part) => part.textContent),
@@ -316,7 +311,7 @@ describe('VeneerTimer', () => {
 			watch.start()
 			timer.start()
 			await waitForCondition('the hidden timer ends', () => ends.count === 1, { budget: 4000 })
-			expect(watch.reading).toBeGreaterThan(1000)
+			expect(watch.time).toBeGreaterThan(1000)
 			expect(text.textContent).toBe('00:00:00')
 			// The live page adopts the host, so the same listener reads a visible page.
 			document.body.append(host)
@@ -388,7 +383,7 @@ describe('VeneerTimer', () => {
 		},
 	)
 
-	it('restores what follows, holds its reading, and answers nothing after destroy', async () => {
+	it('restores what follows, holds its time, and answers nothing after destroy', async () => {
 		const root = render(FIXTURE)
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-timer]'))
 		const next = requireValue(root.querySelector<HTMLElement>('#timer-next'))
@@ -400,7 +395,7 @@ describe('VeneerTimer', () => {
 			timer.destroy()
 			timer.destroy()
 			const markup = root.innerHTML
-			const held = timer.reading
+			const held = timer.time
 			expect([timer.destroyed, timer.phase, next.hidden]).toStrictEqual([true, 'paused', false])
 			timer.resume()
 			timer.start()
@@ -408,7 +403,7 @@ describe('VeneerTimer', () => {
 			timer.clear()
 			timer.pause()
 			await waitForDelay(1100)
-			expect([timer.reading, timer.laps, root.innerHTML]).toStrictEqual([held, [], markup])
+			expect([timer.time, timer.laps, root.innerHTML]).toStrictEqual([held, [], markup])
 		} finally {
 			timer.destroy()
 			root.remove()

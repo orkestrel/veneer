@@ -1,0 +1,186 @@
+import type { Member } from '@app/vue'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import { pressKeys, readPerception, readRows } from '@orkestrel/test/browser'
+import { createBootstrapPlugins, Veneer } from '@src/browser'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
+import { createApp } from 'vue'
+import { MEMBERS } from '../../../../app/vue/constants.js'
+import MembersScreen from '../../../../app/vue/screens/MembersScreen.vue'
+import '../../../../app/vue/index.css'
+
+const NAMES = 'tbody tr [data-table-column="name"]'
+const WAIT = Object.freeze({ budget: 5000 })
+const container = document.createElement('div')
+
+describe('MembersScreen', () => {
+	beforeEach(async () => {
+		await page.viewport(390, 844)
+		document.body.append(container)
+		const scope = new Veneer(container, { plugins: createBootstrapPlugins() })
+		return () => {
+			scope.destroy()
+			container.remove()
+		}
+	})
+
+	it('sorts the rows from the header a person presses', async () => {
+		const ignore = createRecorder()
+		const app = createApp(MembersScreen, {
+			members: MEMBERS.toReversed(),
+			save: ignore.handler,
+			remove: ignore.handler,
+			write: ignore.handler,
+			report: ignore.handler,
+		})
+		app.mount(container)
+		try {
+			const names = MEMBERS.map(({ name }) => name)
+			await expect.poll(() => readRows(container, NAMES)).toStrictEqual(names)
+			await page.getByRole('button', { name: 'Name', exact: true }).click()
+			expect(readRows(container, NAMES)).toStrictEqual(names.toReversed())
+			await page.getByRole('button', { name: 'Plan', exact: true }).click()
+			expect(readRows(container, 'tbody tr [data-table-column="plan"]')).toStrictEqual([
+				'Basic',
+				'Basic',
+				'Basic',
+				'Family',
+				'Family',
+				'Patron',
+				'Patron',
+			])
+		} finally {
+			app.unmount()
+		}
+	})
+
+	it('counts the rows a search leaves, says when none is left, and brings them back on Clear', async () => {
+		const ignore = createRecorder()
+		const app = createApp(MembersScreen, {
+			members: MEMBERS,
+			save: ignore.handler,
+			remove: ignore.handler,
+			write: ignore.handler,
+			report: ignore.handler,
+		})
+		app.mount(container)
+		try {
+			expect(readPerception('Members in view')).toBe('7 members')
+			await page.getByRole('searchbox', { name: 'Find a member' }).click()
+			await pressKeys('MOYO')
+			expect(readRows(container, NAMES)).toStrictEqual(['Grace Moyo'])
+			expect(readPerception('Members in view')).toBe('1 member')
+			await pressKeys('zz')
+			expect(readRows(container, NAMES)).toStrictEqual([])
+			await expect
+				.element(page.getByRole('heading', { name: 'No member has this name' }))
+				.toBeVisible()
+			await page.getByRole('button', { name: 'Clear', exact: true }).click()
+			expect(readPerception('Members in view')).toBe('7 members')
+			await expect.element(page.getByRole('searchbox', { name: 'Find a member' })).toHaveFocus()
+			expect(page.getByRole('heading', { name: 'No member has this name' }).query()).toBeNull()
+		} finally {
+			app.unmount()
+		}
+	})
+
+	it('holds a changed form open, says why, and lets it go on Discard with nothing saved', async () => {
+		const save = createRecorder<readonly [Member]>()
+		const ignore = createRecorder()
+		const app = createApp(MembersScreen, {
+			members: MEMBERS,
+			save: save.handler,
+			remove: ignore.handler,
+			write: ignore.handler,
+			report: ignore.handler,
+		})
+		app.mount(container)
+		try {
+			await page.getByRole('button', { name: 'Actions for Bruno Silva' }).click()
+			await page.getByRole('button', { name: 'Edit', exact: true }).click()
+			const dialog = page.getByRole('dialog', { name: 'Edit a member' })
+			await expect.element(dialog).toHaveClass('show')
+			await expect.element(dialog).toHaveFocus()
+			await expect.element(dialog.getByLabelText('Name (required)')).toHaveValue('Bruno Silva')
+			await expect.element(dialog.getByText('No changes.')).toBeVisible()
+			await dialog.getByLabelText('Name (required)').fill('Bruno Costa')
+			await expect.element(dialog.getByText('Not saved yet.')).toBeVisible()
+			await pressKeys('{Escape}')
+			await expect.element(dialog.getByText('Save or discard.')).toBeVisible()
+			await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+			await expect.element(dialog).toHaveClass('show')
+			await dialog.getByRole('button', { name: 'Discard', exact: true }).click()
+			await waitForCondition('the dialog leaves', () => dialog.query() === null, WAIT)
+			await expect
+				.element(page.getByRole('button', { name: 'Actions for Bruno Silva' }))
+				.toHaveFocus()
+			expect(save.count).toBe(0)
+		} finally {
+			app.unmount()
+		}
+	})
+
+	it('keeps an open dialog and the typed text through the render of its status', async () => {
+		const ignore = createRecorder()
+		const app = createApp(MembersScreen, {
+			members: MEMBERS,
+			save: ignore.handler,
+			remove: ignore.handler,
+			write: ignore.handler,
+			report: ignore.handler,
+		})
+		app.mount(container)
+		try {
+			await page.getByRole('button', { name: 'Invite', exact: true }).click()
+			const dialog = page.getByRole('dialog', { name: 'Invite a member' })
+			await expect.element(dialog).toHaveFocus()
+			await expect.element(dialog.getByText('No changes.')).toBeVisible()
+			await dialog.getByLabelText('Name (required)').fill('Hana')
+			await expect.element(dialog.getByText('Not saved yet.')).toBeVisible()
+			await expect.element(dialog).toHaveClass('show')
+			await expect.element(dialog).toHaveAttribute('aria-modal', 'true')
+			await expect.element(dialog.getByLabelText('Name (required)')).toHaveValue('Hana')
+			expect(document.querySelectorAll('.modal-backdrop')).toHaveLength(1)
+		} finally {
+			app.unmount()
+		}
+		expect(document.querySelectorAll('.modal-backdrop')).toHaveLength(0)
+	})
+
+	it('refuses an empty invite under each field, then saves it under the next card', async () => {
+		const save = createRecorder<readonly [Member]>()
+		const report = createRecorder<readonly [string]>()
+		const ignore = createRecorder()
+		const app = createApp(MembersScreen, {
+			members: MEMBERS,
+			save: save.handler,
+			remove: ignore.handler,
+			write: ignore.handler,
+			report: report.handler,
+		})
+		app.mount(container)
+		try {
+			await page.getByRole('button', { name: 'Invite', exact: true }).click()
+			const dialog = page.getByRole('dialog', { name: 'Invite a member' })
+			await expect.element(dialog).toHaveClass('show')
+			await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+			await expect.poll(() => dialog.getByText('Fill in this field.').elements().length).toBe(2)
+			await dialog.getByLabelText('Name (required)').fill('Hana Mori')
+			await dialog.getByLabelText('Email (required)').fill('hana')
+			await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+			await expect.element(dialog.getByText('Enter a full email address.')).toBeVisible()
+			expect(save.count).toBe(0)
+			await dialog.getByLabelText('Email (required)').fill('hana@fernhall.example')
+			await dialog.getByLabelText('Plan').selectOptions('patron')
+			await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+			await waitForCondition('the dialog leaves', () => dialog.query() === null, WAIT)
+			expect(save.calls).toStrictEqual([
+				[{ card: '1061', name: 'Hana Mori', email: 'hana@fernhall.example', plan: 'patron' }],
+			])
+			expect(requireValue(report.calls[0])[0]).toBe('Hana Mori has a card.')
+			await expect.element(page.getByRole('button', { name: 'Invite', exact: true })).toHaveFocus()
+		} finally {
+			app.unmount()
+		}
+	})
+})

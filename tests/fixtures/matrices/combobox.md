@@ -58,6 +58,8 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | response  | outcome   | whether the key settles or undoes the text or opens the popup: acts or nothing                                                                    |
 | element   | condition | what the engine renders: label of an `optgroup`, member of one, or single outside any                                                             |
 | form      | outcome   | the classes it adds: capitals for the label form of every list, indent for `ps-4`, or nothing                                                     |
+| mutation  | condition | what a mutation on the select's options changes: unchanged, or a changed value, label, text, disabled, hidden, or order                           |
+| open      | outcome   | an open local list after the mutation: kept with its active row and typed text, or closed and rendered again                                      |
 
 ## Settlement
 
@@ -186,3 +188,10 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | combobox-45 | Enter \| Escape \| ArrowDown \| ArrowUp | composing | nothing  | Key code 229 belongs to a composition, even where the event reports none.                 | holds |       |
 | combobox-46 | Enter \| Escape                         | held      | nothing  | A repeat of the key that settled text or closed the list neither settles nor undoes text. | holds |       |
 | combobox-47 | ArrowDown \| ArrowUp                    | held      | acts     | A held arrow opens the matches and moves through them.                                    | holds |       |
+
+## Option mutations
+
+| id          | mutation  | open   | why                                                                                                            | state | today |
+| ----------- | --------- | ------ | -------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| combobox-64 | unchanged | kept   | A write that changes no rendered option leaves an open list, its active row, and the typed text as they stand. | holds |       |
+| combobox-65 | changed   | closed | A changed value, label, text, `disabled`, `hidden`, or order renders the rows again.                           | holds |       |

@@ -1387,7 +1387,7 @@ describe('showcase journeys', () => {
 					'the drag moves the panes',
 					() => separator.getAttribute('aria-valuenow') !== '50',
 				)
-				expect(host.hasAttribute('data-vn-resizing')).toBe(true)
+				expect(host.hasAttribute('data-vn-captured')).toBe(true)
 				expect(
 					matchesColor(
 						readStyle(separator, 'border-left-color', '::after'),
@@ -1403,7 +1403,7 @@ describe('showcase journeys', () => {
 				)
 				placed.add('splitter-resizing')
 				// The drag holds through the placement, so the frame pictures the tinted grip.
-				expect(host.hasAttribute('data-vn-resizing')).toBe(true)
+				expect(host.hasAttribute('data-vn-captured')).toBe(true)
 			} finally {
 				await sendProtocol('Input.dispatchMouseEvent', {
 					type: 'mouseReleased',
@@ -1415,7 +1415,7 @@ describe('showcase journeys', () => {
 				})
 				await parkPointer()
 			}
-			expect(host.hasAttribute('data-vn-resizing')).toBe(false)
+			expect(host.hasAttribute('data-vn-captured')).toBe(false)
 			expect(output.textContent.startsWith('end.vn.splitter {"from":50,')).toBe(true)
 			const dragged = requireValue(separator.getAttribute('aria-valuenow'))
 			await traverseAccessibleWithin('Splitter', 'separator', 'Shipment list size')
@@ -1503,7 +1503,7 @@ describe('showcase journeys', () => {
 			await pressKeys(' ')
 			await waitForState('switch', 'Refuse new receipts', 'checked')
 			expect(readPerception('Toast queue')).not.toContain('Receipt refused.')
-			const waiting = stack.element().getAttribute('data-vn-toaster-waiting')
+			const waiting = stack.element().getAttribute('data-vn-toaster-queued')
 			await page.getByRole('button', { name: 'Push', exact: true }).click()
 			await waitForText(
 				'the refusal line reads',
@@ -1511,7 +1511,7 @@ describe('showcase journeys', () => {
 				'Receipt refused.',
 			)
 			expect(stack.getByRole('button').elements()).toHaveLength(0)
-			expect(stack.element().getAttribute('data-vn-toaster-waiting')).toBe(waiting)
+			expect(stack.element().getAttribute('data-vn-toaster-queued')).toBe(waiting)
 			expect(readPerception('Toast queue')).not.toContain('Receipt saved.')
 			expect(Number(waiting ?? 0)).toBe(0)
 			await placeShowcaseCapture(PORTFOLIO, 'toast-queue-refused', CAPTURE, region)

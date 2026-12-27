@@ -123,10 +123,10 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_CALENDAR_EVENTS, resolved.on)
-			const settings = { signal: this.#lifetime.signal }
-			element.addEventListener('command', (event) => this.#invoke(event), settings)
-			this.#table.addEventListener('click', (event) => this.#press(event), settings)
-			this.#table.addEventListener('keydown', (event) => this.#key(event), settings)
+			const listenerOptions = { signal: this.#lifetime.signal }
+			element.addEventListener('command', (event) => this.#invoke(event), listenerOptions)
+			this.#table.addEventListener('click', (event) => this.#press(event), listenerOptions)
+			this.#table.addEventListener('keydown', (event) => this.#key(event), listenerOptions)
 			this.#table.className = CLASS_NAMES.veneer.components.calendar.base
 			this.#table.setAttribute('role', 'grid')
 			if (resolved.ranged) this.#table.setAttribute('aria-multiselectable', 'true')

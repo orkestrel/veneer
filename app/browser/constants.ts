@@ -3707,7 +3707,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'text-pretty', section: 'typography' }),
 	Object.freeze({ prefix: 'text-trim', section: 'typography' }),
 	Object.freeze({ prefix: 'text-fit', section: 'typography' }),
-	Object.freeze({ prefix: 'text-hanging', section: 'typography' }),
+	Object.freeze({ prefix: 'text-indent-hanging', section: 'typography' }),
 	Object.freeze({ prefix: 'hyphens', section: 'typography' }),
 	Object.freeze({ prefix: 'columns', section: 'typography' }),
 	Object.freeze({ prefix: 'column-span', section: 'typography' }),

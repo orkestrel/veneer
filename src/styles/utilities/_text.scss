@@ -80,7 +80,7 @@ $column-counts: (2, 3);
 		text-fit: grow;
 	}
 
-	.text-hanging {
+	.text-indent-hanging {
 		text-indent: 2rem hanging;
 	}
 
@@ -124,7 +124,7 @@ $column-counts: (2, 3);
 		content: counters(list-item, '.') ' ';
 	}
 
-	.writing-vertical {
+	.writing-mode-vertical-rl {
 		writing-mode: vertical-rl;
 	}
 

@@ -105,10 +105,10 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			this.#project()
 			const separator = this.#anatomy.separator
 			const realm = element.ownerDocument.defaultView ?? window
-			const settings = { signal: this.#lifetime.signal }
-			separator.addEventListener('pointerdown', (event) => this.#start(event), settings)
-			separator.addEventListener('pointermove', (event) => this.#move(event), settings)
-			separator.addEventListener('keydown', (event) => this.#keyboard(event), settings)
+			const listenerOptions = { signal: this.#lifetime.signal }
+			separator.addEventListener('pointerdown', (event) => this.#start(event), listenerOptions)
+			separator.addEventListener('pointermove', (event) => this.#move(event), listenerOptions)
+			separator.addEventListener('keydown', (event) => this.#keyboard(event), listenerOptions)
 			// The document hears the gesture's end in the capture phase, so a separator removed mid-drag still ends it.
 			for (const [name, aborted] of new Map([
 				['pointerup', false],
@@ -121,7 +121,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 						if (isRealmPointerEvent(event) && event.pointerId === this.#gesture?.pointer)
 							this.#finish(aborted)
 					},
-					{ ...settings, capture: true },
+					{ ...listenerOptions, capture: true },
 				)
 			element.ownerDocument.addEventListener(
 				'keydown',
@@ -130,23 +130,26 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 						event.defaultPrevented ||
 						event.isComposing ||
 						event.key !== 'Escape' ||
-						!this.resizing
+						!this.captured
 					)
 						return
 					event.preventDefault()
 					this.#finish(true)
 				},
-				settings,
+				listenerOptions,
 			)
-			realm.addEventListener('blur', () => this.#finish(true), settings)
-			realm.addEventListener('resize', () => this.#checkGeometry(), settings)
-			realm.addEventListener('scroll', () => this.#checkGeometry(), { ...settings, capture: true })
+			realm.addEventListener('blur', () => this.#finish(true), listenerOptions)
+			realm.addEventListener('resize', () => this.#checkGeometry(), listenerOptions)
+			realm.addEventListener('scroll', () => this.#checkGeometry(), {
+				...listenerOptions,
+				capture: true,
+			})
 			element.ownerDocument.addEventListener(
 				'visibilitychange',
 				() => {
 					if (element.ownerDocument.hidden) this.#finish(true)
 				},
-				settings,
+				listenerOptions,
 			)
 		} catch (error) {
 			attempt(() => this.destroy())
@@ -171,7 +174,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		return this.#size === 0
 	}
 	/** Reports an active captured pointer gesture. */
-	get resizing(): boolean {
+	get captured(): boolean {
 		return this.#gesture !== undefined
 	}
 
@@ -186,7 +189,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			throw new VeneerError('The requested pane percentage must be finite', {
 				code: 'SPLITTER_SIZE',
 			})
-		if (this.resizing) return false
+		if (this.captured) return false
 		return this.#change(Math.max(this.#options.min, Math.min(this.#options.max, size)), 'api')
 	}
 
@@ -195,7 +198,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	 * @returns Whether a change committed.
 	 */
 	collapse(): boolean {
-		if (!this.#options.collapsible || this.resizing) return false
+		if (!this.#options.collapsible || this.captured) return false
 		return this.#change(0, 'api')
 	}
 
@@ -204,7 +207,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	 * @returns Whether a change committed.
 	 */
 	expand(): boolean {
-		if (!this.collapsed || this.resizing) return false
+		if (!this.collapsed || this.captured) return false
 		return this.#change(this.#expansion, 'api')
 	}
 
@@ -302,7 +305,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	#keyboard(event: KeyboardEvent): void {
 		if (
 			this.#busy ||
-			this.resizing ||
+			this.captured ||
 			!this.#available() ||
 			event.defaultPrevented ||
 			event.altKey ||
@@ -336,7 +339,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	}
 
 	#start(event: PointerEvent): void {
-		if (this.#busy || this.resizing || !this.#available() || !event.isPrimary || event.button !== 0)
+		if (this.#busy || this.captured || !this.#available() || !event.isPrimary || event.button !== 0)
 			return
 		const geometry = readSplitterGeometry(this.#element, this.#anatomy, this.#options.vertical)
 		if (geometry.span <= 0) return
@@ -370,7 +373,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			size.observe(this.#element)
 			for (const target of [this.#element, separator])
 				state.observe(target, { attributes: true, attributeFilter: ['aria-disabled'] })
-			this.#write(this.#element, ATTRIBUTE_NAMES.veneer.splitter.resizing, '')
+			this.#write(this.#element, ATTRIBUTE_NAMES.veneer.splitter.captured, '')
 		} finally {
 			this.#busy = false
 		}
@@ -414,7 +417,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		if (!gesture || this.destroyed) return
 		this.#gesture = undefined
 		for (const observer of gesture.observers) observer.disconnect()
-		this.#write(this.#element, ATTRIBUTE_NAMES.veneer.splitter.resizing, null)
+		this.#write(this.#element, ATTRIBUTE_NAMES.veneer.splitter.captured, null)
 		attempt(() => this.#anatomy.separator.releasePointerCapture(gesture.pointer))
 		const previous = this.#busy
 		this.#busy = true

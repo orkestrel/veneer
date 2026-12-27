@@ -17,7 +17,7 @@ $edges: (
 		--vn-drag-opacity: 0.5;
 	}
 
-	[data-vn-drag] > [data-vn-dragging] {
+	[data-vn-drag] > [data-vn-grabbed] {
 		opacity: var(--vn-drag-opacity);
 
 		@include transition(opacity 0.15s linear);

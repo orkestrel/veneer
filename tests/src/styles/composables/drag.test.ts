@@ -195,13 +195,13 @@ describe('sortable composables', () => {
 		const host = requireValue(fixture.querySelector('ul'))
 		const source = requireValue(host.firstElementChild)
 		await stageMedia({ motion: true })
-		source.setAttribute('data-vn-dragging', '')
+		source.setAttribute('data-vn-grabbed', '')
 		expect(
 			['transition-property', 'transition-duration'].map((property) => readStyle(source, property)),
 		).toEqual(['opacity', '0.15s'])
-		source.removeAttribute('data-vn-dragging')
+		source.removeAttribute('data-vn-grabbed')
 		await stageMedia({ motion: false })
-		source.setAttribute('data-vn-dragging', '')
+		source.setAttribute('data-vn-grabbed', '')
 		expect(readStyle(source, 'transition-duration')).toBe('0s')
 		expect(readStyle(source, 'opacity')).toBe(readToken(host, '--vn-drag-opacity'))
 		source.classList.add(CLASS_NAMES.bootstrap.utilities.opacity['25'])

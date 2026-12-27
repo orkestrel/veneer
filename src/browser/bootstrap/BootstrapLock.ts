@@ -49,15 +49,15 @@ export class BootstrapLock implements BootstrapLockInterface {
 	/** Acquires compensation without remeasuring or double-padding an already locked document. */
 	acquire(): void {
 		if (this.isDisposed() || this.isActive()) return
-		const existing = BootstrapLock.#documents.get(this.#document)
-		if (existing) {
-			for (const { element, property } of existing.targets) {
+		const incumbent = BootstrapLock.#documents.get(this.#document)
+		if (incumbent) {
+			for (const { element, property } of incumbent.targets) {
 				this.#hold.attributes.acquire(element, `data-bs-${property}`)
 				this.#hold.styles.acquire(element, property)
 			}
 			BootstrapLock.#documents.set(this.#document, {
-				...existing,
-				owners: new Set([...existing.owners, this]),
+				...incumbent,
+				owners: new Set([...incumbent.owners, this]),
 			})
 			return
 		}

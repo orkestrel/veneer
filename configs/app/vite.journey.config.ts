@@ -226,6 +226,48 @@ const SOURCES = Object.freeze({
 	]),
 })
 
+// The Vue application holds its own owners, evidence root, and sources, so a run of one
+// application leaves the evidence of the other in place.
+const VUE_OWNERS: readonly string[] = Object.freeze([
+	'pages:members',
+	'pages:compose',
+	'pages:board',
+])
+const VUE_FINAL = 'journey closes the run'
+const VUE_ROOT = 'tmp/captures/vue'
+const VUE_PORTFOLIOS = Object.freeze([{ portfolio: 'states', directory: VUE_ROOT, scoped: true }])
+const VUE_INPUTS = Object.freeze([
+	'src/**',
+	'dist/src/bootstrap/index.css',
+	'dist/src/styles/index.css',
+	'dist/src/styles/themes/index.css',
+	'app/core/**',
+	'app/vue/**',
+	'vite.config.ts',
+	'configs/app/vite.journey.config.ts',
+	'package-lock.json',
+	'tests/app/vue/integration.test.ts',
+	'tests/setup.ts',
+	'tests/setupBrowser.ts',
+])
+const VUE_SOURCES = Object.freeze({
+	shared: Object.freeze([
+		'src/**',
+		'dist/src/bootstrap/index.css',
+		'dist/src/styles/index.css',
+		'dist/src/styles/themes/index.css',
+		'app/core/**',
+		'vite.config.ts',
+		'configs/app/vite.journey.config.ts',
+		'package-lock.json',
+	]),
+	tests: Object.freeze([
+		'tests/app/vue/integration.test.ts',
+		'tests/setup.ts',
+		'tests/setupBrowser.ts',
+	]),
+})
+
 // Capture answers discovery, reads the runner's request, provides each variant its name, the
 // variant list, the capture switch, its record, and its evidence root, and mounts the progress
 // plugin at the root.
@@ -233,13 +275,13 @@ export default defineConfig(({ mode }) =>
 	buildCaptureWrapper({
 		url: import.meta.url,
 		variants: VARIANTS,
-		owners: OWNERS,
+		owners: mode === 'vue' ? VUE_OWNERS : OWNERS,
 		first: FIRST,
-		final: FINAL,
-		directory: ROOT,
-		inputs: INPUTS,
-		sources: SOURCES,
-		portfolios: PORTFOLIOS,
+		final: mode === 'vue' ? VUE_FINAL : FINAL,
+		directory: mode === 'vue' ? VUE_ROOT : ROOT,
+		inputs: mode === 'vue' ? VUE_INPUTS : INPUTS,
+		sources: mode === 'vue' ? VUE_SOURCES : SOURCES,
+		portfolios: mode === 'vue' ? VUE_PORTFOLIOS : PORTFOLIOS,
 		uniform: UNIFORM,
 		// The root journey factory merges this override last (gap 39c).
 		project: (variant, { test }) =>

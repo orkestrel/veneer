@@ -107,16 +107,16 @@ export class VeneerWizard implements VeneerWizardInterface {
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_WIZARD_EVENTS, this.#options.on)
-			const settings = { signal: this.#lifetime.signal }
-			element.addEventListener('command', (event) => this.#invoke(event), settings)
-			element.addEventListener('click', (event) => this.#press(event), settings)
+			const listenerOptions = { signal: this.#lifetime.signal }
+			element.addEventListener('command', (event) => this.#invoke(event), listenerOptions)
+			element.addEventListener('click', (event) => this.#press(event), listenerOptions)
 			// A submit button outside the form can name it by its `form` attribute.
 			element.ownerDocument.addEventListener(
 				'click',
 				(event) => {
 					if (isRealmNode(event.target) && !element.contains(event.target)) this.#press(event)
 				},
-				settings,
+				listenerOptions,
 			)
 			for (const step of steps) this.#hold.attributes.acquire(step, 'hidden')
 			for (const marker of markers) this.#hold.attributes.acquire(marker, 'aria-current')

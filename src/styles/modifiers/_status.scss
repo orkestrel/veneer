@@ -82,4 +82,67 @@
 			}
 		}
 	}
+
+	// A disc of half the size on the middle of the line. No glyph reads at that size, so a key gives
+	// its color alone.
+	.status-dot-sm {
+		--vn-status-icon: #{icon('circle-fill')};
+		--vn-status-shape: initial;
+		--vn-status-ink: initial;
+
+		inline-size: 0.5em;
+		block-size: 0.5em;
+		vertical-align: 0.125em;
+	}
+
+	// A disc of half the size in a pale ring of the full one. Three pulses end within five seconds,
+	// the longest that motion can run with no control to stop it, and the ring stays.
+	.status-dot-live {
+		position: relative;
+		background-color: transparent;
+		mask: none;
+
+		&::before,
+		&::after {
+			position: absolute;
+			inset: 0;
+			block-size: auto;
+			content: '';
+			background-color: var(--vn-status-color, currentColor);
+			mask: none;
+			border-radius: 50%;
+
+			@include forced-fill;
+		}
+
+		&::before {
+			scale: 0.5;
+		}
+
+		&::after {
+			opacity: 0.3;
+			animation: vn-status-live 1.5s ease-in-out 3;
+
+			@include reduced-motion {
+				animation: none;
+			}
+		}
+
+		@media (forced-colors: active) {
+			background-color: transparent;
+		}
+	}
+
+	// The ring leaves outward, and another grows from the disc to its place.
+	@keyframes vn-status-live {
+		50% {
+			opacity: 0;
+			scale: 1.5;
+		}
+
+		50.01% {
+			opacity: 0;
+			scale: 0.5;
+		}
+	}
 }

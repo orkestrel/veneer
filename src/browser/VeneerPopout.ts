@@ -78,11 +78,11 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_POPOUT_EVENTS, resolved.on)
-			const settings = { signal: this.#lifetime.signal }
+			const listenerOptions = { signal: this.#lifetime.signal }
 			for (const name of ['enterpictureinpicture', 'leavepictureinpicture'])
-				element.addEventListener(name, () => this.#change(), settings)
+				element.addEventListener(name, () => this.#change(), listenerOptions)
 			// The command event reaches the host in the small window too, where no scope of the page listens.
-			element.addEventListener('command', (event) => this.#command(event), settings)
+			element.addEventListener('command', (event) => this.#command(event), listenerOptions)
 			if (!this.#supports())
 				for (const button of this.#buttons()) {
 					this.#hold.attributes.acquire(button, 'hidden')
@@ -162,9 +162,9 @@ export class VeneerPopout implements VeneerPopoutInterface {
 
 	// Joins a second call for a direction to the move that runs there; the other direction runs beside it.
 	async #move(direction: 'enter' | 'exit', execute: () => Promise<void>): Promise<void> {
-		const pending = [...this.#moves].find(([, entry]) => entry === direction)
-		if (pending !== undefined) {
-			await pending[0]
+		const move = [...this.#moves].find(([, entry]) => entry === direction)
+		if (move !== undefined) {
+			await move[0]
 			return
 		}
 		// The move stands before its event, so a call from a listener joins it.

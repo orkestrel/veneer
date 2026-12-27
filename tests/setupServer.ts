@@ -1123,6 +1123,45 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 		]),
 	}),
+	Object.freeze({
+		name: 'vue',
+		subjects: Object.freeze(['src/vue/helpers.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'holdsOneEngine',
+			'endsWithComponent',
+			'servesPresentHost',
+			'namesLiveEngine',
+		]),
+		states: 120,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'holdsOneEngine',
+				from: '	state.watched = next\n	end()\n',
+				to: '	state.watched = next\n',
+			}),
+			Object.freeze({
+				target: 'endsWithComponent',
+				from: "	state.phase = 'unmounted'\n	end()\n",
+				to: "	state.phase = 'unmounted'\n",
+			}),
+			Object.freeze({
+				target: 'endsWithComponent',
+				from: "	if (state.phase === 'unmounted') return\n	const next",
+				to: '	const next',
+			}),
+			Object.freeze({
+				target: 'servesPresentHost',
+				from: '	state.host = host\n	state.queued = true\n',
+				to: '	state.host = host\n',
+			}),
+			Object.freeze({
+				target: 'namesLiveEngine',
+				from: "	state.ref = 'none'\n",
+				to: '',
+			}),
+		]),
+	}),
 ])
 
 /** Lists every decision-matrix scope proved under {@link MATRIX_ROOT}. */
@@ -1168,6 +1207,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'tip',
 	'toaster',
 	'tree',
+	'vue',
 	'wizard',
 ] as const)
 

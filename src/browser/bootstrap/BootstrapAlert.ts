@@ -20,7 +20,7 @@ export class BootstrapAlert implements BootstrapAlertInterface {
 	#element: HTMLElement
 	#context: ComponentContext<BootstrapAlertInterface>
 	#lifetime = new AbortController()
-	readonly #pending = new Set<AbortController>()
+	readonly #waits = new Set<AbortController>()
 	#unbind: (() => void) | undefined
 
 	/**
@@ -80,14 +80,14 @@ export class BootstrapAlert implements BootstrapAlertInterface {
 	isShown(): boolean {
 		return (
 			this.#element.isConnected &&
-			this.#pending.size === 0 &&
+			this.#waits.size === 0 &&
 			(!this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.fade) ||
 				this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show))
 		)
 	}
 	/** Derives the phase from the pending close and the host. */
 	get phase(): VisibilityPhase {
-		return this.#pending.size ? 'hiding' : this.isShown() ? 'shown' : 'hidden'
+		return this.#waits.size ? 'hiding' : this.isShown() ? 'shown' : 'hidden'
 	}
 
 	/** Dispatches a vetoable close and removes the host after its fade. */
@@ -100,9 +100,9 @@ export class BootstrapAlert implements BootstrapAlertInterface {
 			return
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		if (this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.fade)) {
-			const pending = new AbortController()
-			this.#pending.add(pending)
-			void this.#complete(pending)
+			const wait = new AbortController()
+			this.#waits.add(wait)
+			void this.#complete(wait)
 		} else this.#remove()
 	}
 
@@ -110,16 +110,16 @@ export class BootstrapAlert implements BootstrapAlertInterface {
 	dispose(): void {
 		if (this.isDisposed()) return
 		this.#lifetime.abort()
-		for (const pending of this.#pending) pending.abort()
-		this.#pending.clear()
+		for (const wait of this.#waits) wait.abort()
+		this.#waits.clear()
 		this.#unbind?.()
 		this.#context.release(this)
 	}
 
-	async #complete(pending: AbortController): Promise<void> {
-		await awaitTransition(this.#element, true, pending.signal)
-		if (pending.signal.aborted) return
-		this.#pending.delete(pending)
+	async #complete(wait: AbortController): Promise<void> {
+		await awaitTransition(this.#element, true, wait.signal)
+		if (wait.signal.aborted) return
+		this.#waits.delete(wait)
 		this.#remove()
 	}
 

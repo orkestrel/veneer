@@ -1,4 +1,4 @@
-// Traces: src/browser/VeneerCombobox.ts:302-308, src/browser/VeneerCombobox.ts:315-354, src/browser/VeneerCombobox.ts:541-563, src/browser/VeneerCombobox.ts:604-626, src/browser/VeneerListbox.ts:265-304, src/browser/VeneerListbox.ts:386-420, src/browser/VeneerListbox.ts:1028-1202
+// Traces: src/browser/VeneerCombobox.ts:304-310, src/browser/VeneerCombobox.ts:317-356, src/browser/VeneerCombobox.ts:552-574, src/browser/VeneerCombobox.ts:615-637, src/browser/VeneerListbox.ts:265-304, src/browser/VeneerListbox.ts:386-420, src/browser/VeneerListbox.ts:1028-1202
 interface SuggestionsState {
 	text: 'committed' | 'typed'
 	slot: 'none' | 'committed' | 'typed'

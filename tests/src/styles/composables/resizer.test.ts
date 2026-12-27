@@ -84,7 +84,7 @@ describe('resizer composables', () => {
 				await releasePointer()
 			}
 			expect(readStyle(separator, 'border-left-width', '::after'), `${label}`).toBe('1px')
-			separator.setAttribute('data-vn-resizing', '')
+			separator.setAttribute('data-vn-captured', '')
 			expect(readStyle(separator, 'border-left-width', '::after'), `${label}`).toBe('3px')
 			expect(
 				matchesColor(
@@ -95,7 +95,7 @@ describe('resizer composables', () => {
 			).toBe(true)
 			// The thick divider stays centered on the edge: its extra width spreads to both sides.
 			expect(readStyle(separator, 'margin-left', '::after'), `${label}`).toBe('-1px')
-			separator.removeAttribute('data-vn-resizing')
+			separator.removeAttribute('data-vn-captured')
 		}
 	})
 
@@ -160,11 +160,11 @@ describe('resizer composables', () => {
 		expect(parseColor(readStyle(separator, 'border-left-color', '::after'))).toEqual(
 			parseCSSColor('CanvasText'),
 		)
-		separator.setAttribute('data-vn-resizing', '')
+		separator.setAttribute('data-vn-captured', '')
 		expect(parseColor(readStyle(separator, 'border-left-color', '::after'))).toEqual(
 			parseCSSColor('Highlight'),
 		)
-		separator.removeAttribute('data-vn-resizing')
+		separator.removeAttribute('data-vn-captured')
 		start.focus()
 		await pressKeys('{Tab}')
 		expect(document.activeElement).toBe(separator)

@@ -3120,7 +3120,7 @@ export interface TreeCaseRow {
 	readonly level: number
 	readonly disabled?: boolean
 	readonly container?: boolean
-	readonly pending?: boolean
+	readonly unloaded?: boolean
 	readonly created?: boolean
 }
 
@@ -3314,18 +3314,18 @@ export const TREE_MOVE_CASES: readonly TreeMoveCase[] = Object.freeze([
 		expected: 'refused:disabled',
 	},
 	{
-		name: 'refuses a branch holding a pending descendant',
-		rows: TREE_OUTLINE.map((row) => (row.node === 'Setup' ? { ...row, pending: true } : row)),
+		name: 'refuses a branch holding an unloaded descendant',
+		rows: TREE_OUTLINE.map((row) => (row.node === 'Setup' ? { ...row, unloaded: true } : row)),
 		node: 'Guides',
 		target: 'next',
-		expected: 'refused:pending',
+		expected: 'refused:unloaded',
 	},
 	{
-		name: 'refuses a pending parent',
-		rows: TREE_OUTLINE.map((row) => (row.node === 'Reference' ? { ...row, pending: true } : row)),
+		name: 'refuses an unloaded parent',
+		rows: TREE_OUTLINE.map((row) => (row.node === 'Reference' ? { ...row, unloaded: true } : row)),
 		node: 'Archive',
 		target: 'indent',
-		expected: 'refused:pending',
+		expected: 'refused:unloaded',
 	},
 	{
 		name: 'refuses an authored branch under a Tree-created parent',
@@ -3389,14 +3389,14 @@ export const TREE_MOVE_CASES: readonly TreeMoveCase[] = Object.freeze([
 		rows: TREE_OUTLINE,
 		node: 'Notes',
 		target: 'previous',
-		expected: 'refused:missing',
+		expected: 'refused:absent',
 	},
 	{
 		name: 'refuses an absent parent',
 		rows: TREE_OUTLINE,
 		node: 'Archive',
 		target: { parent: 'Notes' },
-		expected: 'refused:missing',
+		expected: 'refused:absent',
 	},
 ])
 
@@ -3415,7 +3415,7 @@ export const TREE_STEP_CASES: ReadonlyArray<
 	['Install', 'previous', { parent: 'Guides', before: 'Setup' }],
 	['Setup', 'next', { parent: 'Guides', before: undefined }],
 	['Install', 'next', 'boundary'],
-	['Notes', 'previous', 'missing'],
+	['Notes', 'previous', 'absent'],
 ])
 
 /** Lists the kinds of name a skill file holds that a registry of the package owns. */

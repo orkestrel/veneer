@@ -117,13 +117,8 @@ export class VeneerHold implements VeneerHoldInterface {
 					}),
 				})
 			}
-			const remaining = VeneerHold.#groups.get(element)
-			if (
-				remaining &&
-				!remaining.attributes.size &&
-				!remaining.classes.size &&
-				!remaining.styles.size
-			)
+			const others = VeneerHold.#groups.get(element)
+			if (others && !others.attributes.size && !others.classes.size && !others.styles.size)
 				VeneerHold.#groups.delete(element)
 		}
 		this.#records = []
@@ -162,12 +157,12 @@ export class VeneerHold implements VeneerHoldInterface {
 		if (!entry?.owners.has(this)) return slots
 		const owners = new Set(entry.owners)
 		owners.delete(this)
-		const remaining = new Map(slots)
-		if (owners.size) remaining.set(name, { ...entry, owners })
+		const others = new Map(slots)
+		if (owners.size) others.set(name, { ...entry, owners })
 		else {
 			restore(entry.original)
-			remaining.delete(name)
+			others.delete(name)
 		}
-		return remaining
+		return others
 	}
 }

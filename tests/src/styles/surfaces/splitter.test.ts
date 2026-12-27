@@ -188,7 +188,7 @@ describe('splitter surfaces', () => {
 			teardown.add(() => adopted.release())
 		}
 		const fixture = render(
-			'<form data-vn-over data-vn-resizing><input type="file"></form><table data-vn-pane="primary"><tbody><tr><td>Attachment</td></tr></tbody></table><button data-vn-separator>Action</button>',
+			'<form data-vn-over data-vn-captured><input type="file"></form><table data-vn-pane="primary"><tbody><tr><td>Attachment</td></tr></tbody></table><button data-vn-separator>Action</button>',
 		)
 		teardown.add(() => fixture.remove())
 		const controls = Array.from(fixture.querySelectorAll('form, input, table, td, button'))

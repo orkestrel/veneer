@@ -202,9 +202,12 @@ describe('Badge', () => {
 					'Held',
 					'Refused',
 				])
-				const live = requireValue(figure.querySelector<HTMLElement>('.badge .spinner-grow'))
+				const live = requireValue(figure.querySelector<HTMLElement>('.badge .status-dot-live'))
 				const badge = requireValue(live.closest<HTMLElement>('.badge'))
-				expect([live.offsetWidth, live.offsetHeight]).toStrictEqual([8, 8])
+				expect([readStyle(live, 'width'), readStyle(live, 'height')]).toStrictEqual([
+					readStyle(badge, 'font-size'),
+					readStyle(badge, 'font-size'),
+				])
 				expect(badge.textContent.replaceAll(/\s+/gu, ' ').trim()).toBe('Live: 3 in transit')
 				// The dot adds nothing to the line, so a live badge stands as tall as one with a glyph.
 				expect(badge.offsetHeight).toBe(requireValue(marks[0]).offsetHeight)

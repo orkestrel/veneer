@@ -2078,7 +2078,7 @@ describe('Combobox', () => {
 			host.setAttribute('data-vn-filter', 'none')
 			for (const row of loading ? ['Searching ports'] : []) {
 				const line = document.createElement('p')
-				line.setAttribute('data-vn-loading', '')
+				line.setAttribute('data-vn-slow', '')
 				line.hidden = true
 				line.textContent = row
 				fixture.frame.append(line)
@@ -2191,6 +2191,70 @@ describe('Combobox', () => {
 			control.selectedIndex = -1
 			combobox.refresh()
 			expect(readListboxOptions(listbox, chosen)).toEqual([])
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('stays open with its active row and typed text when an option write changes no source, and renders again when a source changes', async () => {
+		const fixture = renderComboboxFixture({ groups: true })
+		const combobox = createVeneerCombobox(fixture.host)
+		const { control, input, listbox } = fixture
+		try {
+			input.focus()
+			await userEvent.keyboard('gd{ArrowDown}')
+			const active = requireValue(combobox.current)
+			expect([combobox.shown, active.textContent, input.value]).toStrictEqual([
+				true,
+				'Gdynia',
+				'gd',
+			])
+			const gdynia = requireValue(
+				control.querySelector<HTMLOptionElement>('option[value="gdynia"]'),
+			)
+			const group = requireValue(control.querySelector('optgroup'))
+			gdynia.setAttribute('value', gdynia.value)
+			group.setAttribute('label', group.label)
+			// Absence window: a MutationObserver runs in the microtask after the write; 50 ms covers any late close.
+			await waitForDelay(50)
+			expect([combobox.shown, combobox.current, input.value]).toStrictEqual([true, active, 'gd'])
+
+			gdynia.setAttribute('value', 'gdy')
+			await waitForCondition(
+				'the changed value renders',
+				() => listbox.querySelector('[data-vn-value="gdy"]') !== null,
+			)
+			expect(combobox.shown).toBe(false)
+
+			gdynia.setAttribute('label', 'Port of Gdynia')
+			await waitForCondition('the changed label renders', () =>
+				readListboxOptions(listbox).includes('Port of Gdynia'),
+			)
+
+			const riga = requireValue(control.querySelector<HTMLOptionElement>('option[value="riga"]'))
+			riga.textContent = 'Riga'
+			await waitForCondition('the changed text renders', () =>
+				readListboxOptions(listbox).includes('Riga'),
+			)
+
+			riga.disabled = true
+			await waitForCondition('the disabled state renders', () =>
+				readListboxOptions(listbox, '[aria-disabled="true"]').includes('Riga'),
+			)
+
+			riga.hidden = true
+			await waitForCondition(
+				'the hidden state renders',
+				() => !readListboxOptions(listbox).includes('Riga'),
+			)
+
+			const first = requireValue(group.firstElementChild)
+			group.append(first)
+			await waitForCondition(
+				'the changed order renders',
+				() => readListboxOptions(listbox).at(1) !== first.textContent,
+			)
 		} finally {
 			combobox.destroy()
 			fixture.root.remove()

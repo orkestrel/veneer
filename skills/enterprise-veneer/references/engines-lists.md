@@ -200,7 +200,7 @@
 	/>
 	<div class="dropdown-menu" popover="manual">
 		<div role="listbox" aria-label="Carriers"></div>
-		<p class="dropdown-item-text mb-0" data-vn-loading>
+		<p class="dropdown-item-text mb-0" data-vn-slow>
 			<span class="d-flex align-items-center gap-2"
 				><span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true"></span
 				>Searching carriers</span
@@ -256,7 +256,7 @@ host
 | `data-vn-pinned`                                                             | An option                                  | You        | Stays under every query, outside the count                               |
 | `data-vn-aside`                                                              | An element in an option                    | You        | Text that does not match                                                 |
 | `data-vn-empty`                                                              | One row in the frame, after the listbox    | You        | Shows while nothing matches                                              |
-| `data-vn-loading`                                                            | A row beside it                            | You        | Shows while a query runs                                                 |
+| `data-vn-slow`                                                               | A row beside it                            | You        | Shows while a query runs                                                 |
 | `data-vn-failed`                                                             | A row beside it                            | You        | Shows after a failed query                                               |
 | `data-vn-short`                                                              | A row beside it                            | You        | Shows while the text is shorter than `min`                               |
 | `data-vn-shown`                                                              | The host                                   | Engine     | The list shows                                                           |
@@ -274,7 +274,7 @@ host
 | `pressable` | none      | `false`                | A press on the closed field opens the list                                         |
 | `admit`     | none      | none                   | Lists an option on `true`, hides it on `false`                                     |
 | `limit`     | none      | none                   | Most matches that show                                                             |
-| `delay`     | none      | none                   | Milliseconds before the `data-vn-loading` row shows                                |
+| `delay`     | none      | none                   | Milliseconds before the `data-vn-slow` row shows                                   |
 | `describe`  | none      | `describeListboxCount` | Returns the status sentence from `(count, query, disabled, more)`                  |
 | `when`      | none      | none                   | Holds the list closed for typed text on `false`, from `(count, query)`             |
 | `state`     | none      | none                   | Receives `{ shown, current, count }` after a change                                |
@@ -421,7 +421,7 @@ host
 | `data-vn-query`       | An element in an option               | You        | Receives the typed text, and puts it in the `select` detail           |
 | `data-vn-more`        | An option with `data-vn-pinned`       | You        | Shows only while `limit` holds matches back                           |
 | `data-vn-armed`       | An option                             | Engine     | Waits for its second press                                            |
-| `data-vn-loading`     | The host                              | Engine     | A query passed `delay`                                                |
+| `data-vn-slow`        | The host                              | Engine     | A query passed `delay`                                                |
 | `tabindex="-1"`       | Each option                           | Engine     | Tab moves between the field and Close                                 |
 | `aria-keyshortcuts`   | The input                             | Engine     | The keys of `shortcut`                                                |
 

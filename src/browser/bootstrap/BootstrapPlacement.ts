@@ -1,5 +1,5 @@
 import type {
-	FloatingPlacement,
+	PopperPlacement,
 	BootstrapOffsetInput,
 	BootstrapPlacementInterface,
 	BootstrapPlacementOptions,
@@ -35,7 +35,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		{ readonly sheet: CSSStyleSheet; readonly owners: Map<BootstrapPlacement, readonly string[]> }
 	>()
 	#options: BootstrapPlacementOptions
-	#settings: BootstrapPlacementResolvedOptions
+	#resolved: BootstrapPlacementResolvedOptions
 	#window: Window
 	#lifetime = new AbortController()
 	#observer: ResizeObserver
@@ -57,7 +57,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 			...options,
 			...(options.fallback ? { fallback: [...options.fallback] } : {}),
 		}
-		this.#settings = resolvePlacementOptions(options)
+		this.#resolved = resolvePlacementOptions(options)
 		this.#window = options.element.ownerDocument.defaultView ?? window
 		const anchors = new Set(
 			Array.from(
@@ -131,7 +131,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 	}
 
 	/** Returns the resolved physical side after forced layout, or absence after teardown. */
-	get placement(): FloatingPlacement | undefined {
+	get placement(): PopperPlacement | undefined {
 		if (this.#lifetime.signal.aborted) return undefined
 		const resolved = readPlacement(this.#options.element)
 		if (
@@ -213,7 +213,6 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 	#apply(): void {
 		const { reference, element } = this.#options
 		if (!reference.isConnected || !element.isConnected) return
-		const settings = this.#settings
 		const rtl = getComputedStyle(element).direction === 'rtl'
 		const names = new Set(
 			reference.style
@@ -228,7 +227,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 			reference.style.getPropertyPriority('anchor-name'),
 		)
 		// An arrow in flow adds its own height to the first measure of the element.
-		if (settings.arrow && this.#options.arrow) this.#options.arrow.style.position = 'absolute'
+		if (this.#resolved.arrow && this.#options.arrow) this.#options.arrow.style.position = 'absolute'
 		element.style.setProperty('position-anchor', this.#name)
 		element.style.position = 'absolute'
 		element.style.translate = 'none'
@@ -246,13 +245,15 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		element.style.position = 'fixed'
 		element.style.inset = 'auto'
 		const requested =
-			settings.placement === 'auto' ? (this.#automatic()[0] ?? 'bottom') : settings.placement
-		const candidates = settings.fallback.flatMap((candidate) =>
+			this.#resolved.placement === 'auto'
+				? (this.#automatic()[0] ?? 'bottom')
+				: this.#resolved.placement
+		const candidates = this.#resolved.fallback.flatMap((candidate) =>
 			candidate === 'auto' ? this.#automatic() : [candidate],
 		)
 		const fallback = buildPlacementFallback(
 			requested,
-			settings.flip.enabled ? candidates : [],
+			this.#resolved.flip.enabled ? candidates : [],
 			(candidate) => this.#offset(candidate),
 			rtl,
 			this.#name,
@@ -265,7 +266,9 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		if (initial && element.getAttribute(BOOTSTRAP_PLACEMENT_NAMES.attribute) !== initial)
 			element.setAttribute(BOOTSTRAP_PLACEMENT_NAMES.attribute, initial)
 		// CSS fallback fitting cannot rank partially fitting candidates by Popper's axis checks.
-		const selected = settings.flip.enabled ? this.#select([requested, ...candidates]) : requested
+		const selected = this.#resolved.flip.enabled
+			? this.#select([requested, ...candidates])
+			: requested
 		if (selected !== initial) {
 			element.style.setProperty('position-area', computePlacementArea(selected, rtl))
 			element.style.setProperty('position-try-fallbacks', 'none')
@@ -330,8 +333,8 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		}
 	}
 
-	#offset(placement: FloatingPlacement): readonly [number, number] {
-		const { offset } = this.#settings
+	#offset(placement: PopperPlacement): readonly [number, number] {
+		const { offset } = this.#resolved
 		if (typeof offset !== 'function') return offset
 		return resolveOffset(
 			offset({ placement, ...(this.#boxes ?? this.#measure()) }, this.#options.reference),
@@ -339,7 +342,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		)
 	}
 
-	#margin(placement: FloatingPlacement): void {
+	#margin(placement: PopperPlacement): void {
 		const margins = computePlacementMargin(placement, this.#offset(placement))
 		for (const side of BOOTSTRAP_PLACEMENT_NAMES.sides)
 			this.#options.element.style.setProperty(`margin-${side}`, `${margins[side]}px`)
@@ -347,10 +350,10 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 
 	#rules(rules: readonly string[]): void {
 		const root = this.#options.element.ownerDocument
-		const existing = BootstrapPlacement.#sheets.get(root)
+		const incumbent = BootstrapPlacement.#sheets.get(root)
 		const realm = root.defaultView ?? window
 		const context =
-			existing ??
+			incumbent ??
 			(rules.length
 				? {
 						sheet: new realm.CSSStyleSheet(),
@@ -359,7 +362,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 				: undefined)
 		// Replacing the text of an adopted sheet restyles the document, even with the same text.
 		if (!context || context.owners.get(this)?.join('\n') === rules.join('\n')) return
-		if (!existing) {
+		if (!incumbent) {
 			BootstrapPlacement.#sheets.set(root, context)
 			root.adoptedStyleSheets = [...root.adoptedStyleSheets, context.sheet]
 		}
@@ -420,12 +423,12 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		)
 	}
 
-	#automatic(): readonly FloatingPlacement[] {
+	#automatic(): readonly PopperPlacement[] {
 		const reference = this.#options.reference.getBoundingClientRect()
 		const box = this.#options.element.getBoundingClientRect()
-		const boundary = this.#boundary(this.#settings.flip)
+		const boundary = this.#boundary(this.#resolved.flip)
 		const ranked = BOOTSTRAP_PLACEMENT_NAMES.sides
-			.filter((side) => this.#settings.allowed.includes(side))
+			.filter((side) => this.#resolved.allowed.includes(side))
 			.map((side) => {
 				const candidate = computePlacementBox(
 					reference,
@@ -449,10 +452,10 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		return ranked.sort((left, right) => left.overflow - right.overflow).map((entry) => entry.side)
 	}
 
-	#select(candidates: readonly FloatingPlacement[]): FloatingPlacement {
+	#select(candidates: readonly PopperPlacement[]): PopperPlacement {
 		const reference = this.#options.reference.getBoundingClientRect()
 		const box = this.#options.element.getBoundingClientRect()
-		const boundary = this.#boundary(this.#settings.flip)
+		const boundary = this.#boundary(this.#resolved.flip)
 		const checks = candidates.map((placement) => {
 			const candidate = computePlacementBox(
 				reference,
@@ -490,49 +493,49 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 			return {
 				placement,
 				values: [
-					...(this.#settings.flip.main ? [overflow[side] <= 0] : []),
-					...(this.#settings.flip.alternate ? [overflow[cross] <= 0, overflow[other] <= 0] : []),
+					...(this.#resolved.flip.main ? [overflow[side] <= 0] : []),
+					...(this.#resolved.flip.alternate ? [overflow[cross] <= 0, overflow[other] <= 0] : []),
 				],
 			}
 		})
-		const fitting = checks.find((entry) => entry.values.every(Boolean))
-		if (fitting) return fitting.placement
-		for (const length of this.#settings.variations ? [3, 2, 1] : [1]) {
+		const fit = checks.find((entry) => entry.values.every(Boolean))
+		if (fit) return fit.placement
+		for (const length of this.#resolved.variations ? [3, 2, 1] : [1]) {
 			const partial = checks.find((entry) => entry.values.slice(0, length).every(Boolean))
 			if (partial) return partial.placement
 		}
 		return candidates[0] ?? 'bottom'
 	}
 
-	#correct(target: DOMRect, placement: FloatingPlacement): DOMRect {
-		const settings = this.#settings
-		if (!settings.overflow.enabled) return target
+	#correct(target: DOMRect, placement: PopperPlacement): DOMRect {
+		const resolved = this.#resolved
+		if (!resolved.overflow.enabled) return target
 		const [skid, separation] = this.#offset(placement)
 		const box = DOMRect.fromRect(target)
-		const boundary = this.#boundary(settings.overflow)
+		const boundary = this.#boundary(resolved.overflow)
 		const reference = this.#options.reference.getBoundingClientRect()
 		const vertical = placement.startsWith('top') || placement.startsWith('bottom')
 		const axis = vertical ? 'x' : 'y'
 		const alternate = vertical ? 'y' : 'x'
 		const length = vertical ? 'width' : 'height'
 		const otherLength = vertical ? 'height' : 'width'
-		if (settings.overflow.main) {
+		if (resolved.overflow.main) {
 			const min = boundary[axis]
 			const max = boundary[axis] + boundary[length] - target[length]
-			const arrow = settings.arrow ? this.#options.arrow : undefined
+			const arrow = resolved.arrow ? this.#options.arrow : undefined
 			const arrowLength = Math.max(
 				0,
 				Math.min(reference[length], arrow?.getBoundingClientRect()[length] ?? 0),
 			)
 			const variation = placement.includes('-')
 			const start = placement.endsWith('-start')
-			const additive = settings.tether ? -target[length] / 2 : 0
+			const additive = resolved.tether ? -target[length] / 2 : 0
 			const minimum = variation
-				? (start ? reference[length] : target[length]) - arrowLength - settings.shift.main
-				: reference[length] / 2 - additive - arrowLength - settings.shift.main
+				? (start ? reference[length] : target[length]) - arrowLength - resolved.shift.main
+				: reference[length] / 2 - additive - arrowLength - resolved.shift.main
 			const maximum = variation
-				? (start ? -target[length] : -reference[length]) + arrowLength + settings.shift.main
-				: -reference[length] / 2 + additive + arrowLength + settings.shift.main
+				? (start ? -target[length] : -reference[length]) + arrowLength + resolved.shift.main
+				: -reference[length] / 2 + additive + arrowLength + resolved.shift.main
 			const border = arrow
 				? vertical
 					? this.#options.element.clientLeft
@@ -541,11 +544,11 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 			const tetherMin = target[axis] + minimum - skid - border
 			const tetherMax = target[axis] + maximum - skid
 			box[axis] = Math.max(
-				settings.tether ? Math.min(min, tetherMin) : min,
-				Math.min(target[axis], settings.tether ? Math.max(max, tetherMax) : max),
+				resolved.tether ? Math.min(min, tetherMin) : min,
+				Math.min(target[axis], resolved.tether ? Math.max(max, tetherMax) : max),
 			)
 		}
-		if (settings.overflow.alternate) {
+		if (resolved.overflow.alternate) {
 			const origin = placement.startsWith('top') || placement.startsWith('left')
 			const min = boundary[alternate]
 			const max = boundary[alternate] + boundary[otherLength] - target[otherLength]
@@ -556,26 +559,26 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 					reference[otherLength] -
 					target[otherLength] -
 					distance +
-					settings.shift.alternate
+					resolved.shift.alternate
 			const tetherMax = origin
 				? target[alternate] +
 					reference[otherLength] +
 					target[otherLength] -
 					distance -
-					settings.shift.alternate
+					resolved.shift.alternate
 				: max
 			const corrected = Math.max(
-				settings.tether ? tetherMin : min,
-				Math.min(target[alternate], settings.tether ? tetherMax : max),
+				resolved.tether ? tetherMin : min,
+				Math.min(target[alternate], resolved.tether ? tetherMax : max),
 			)
-			box[alternate] = settings.tether && origin ? Math.min(corrected, tetherMax) : corrected
+			box[alternate] = resolved.tether && origin ? Math.min(corrected, tetherMax) : corrected
 		}
 		return box
 	}
 
-	#arrow(placement: FloatingPlacement, box: DOMRect): void {
+	#arrow(placement: PopperPlacement, box: DOMRect): void {
 		const arrow = this.#options.arrow
-		if (!arrow || !this.#settings.arrow) return
+		if (!arrow || !this.#resolved.arrow) return
 		const element = this.#options.element
 		const reference = this.#options.reference.getBoundingClientRect()
 		const vertical = placement.startsWith('top') || placement.startsWith('bottom')

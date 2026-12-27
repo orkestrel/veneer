@@ -83,7 +83,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 				throw new VeneerError('The menu host requires a dropdown menu', { code: 'DROPDOWN_MENU' })
 			context.own(this)
 			const realm = element.ownerDocument.defaultView ?? window
-			const settings = { signal: this.#lifetime.signal }
+			const listenerOptions = { signal: this.#lifetime.signal }
 			const capture = { capture: true, signal: this.#lifetime.signal }
 			// A show that no invocation started ends any earlier session before the toggle takes focus.
 			element.addEventListener(
@@ -91,18 +91,22 @@ export class VeneerMenu implements VeneerMenuInterface {
 				(event) => {
 					if (event.target === element) this.#origin = undefined
 				},
-				settings,
+				listenerOptions,
 			)
 			element.addEventListener(
 				BOOTSTRAP_DROPDOWN_EVENTS.hidden,
 				(event) => this.#restore(event),
-				settings,
+				listenerOptions,
 			)
-			element.addEventListener('focus', () => this.#forward(), settings)
+			element.addEventListener('focus', () => this.#forward(), listenerOptions)
 			realm.addEventListener('keydown', (event) => this.#press(event), capture)
 			realm.addEventListener('pointerdown', () => this.#clear(), capture)
 			for (const target of new Set(resolved.targets))
-				target.addEventListener('contextmenu', (event) => this.#invoke(event, target), settings)
+				target.addEventListener(
+					'contextmenu',
+					(event) => this.#invoke(event, target),
+					listenerOptions,
+				)
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error

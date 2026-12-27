@@ -1,4 +1,4 @@
-// Traces: src/browser/VeneerEditor.ts:499-510, src/browser/VeneerEditor.ts:593-606, src/browser/VeneerEditor.ts:609-628, src/browser/VeneerEditor.ts:664-705, src/browser/VeneerEditor.ts:775-790, src/browser/VeneerEditor.ts:806-811, src/browser/VeneerEditor.ts:838-884, src/browser/VeneerEditor.ts:898-916
+// Traces: src/browser/VeneerEditor.ts:503-514, src/browser/VeneerEditor.ts:597-610, src/browser/VeneerEditor.ts:613-632, src/browser/VeneerEditor.ts:668-709, src/browser/VeneerEditor.ts:779-794, src/browser/VeneerEditor.ts:810-815, src/browser/VeneerEditor.ts:842-888, src/browser/VeneerEditor.ts:902-920
 interface HistoryState {
 	first: 0 | 1 | 2
 	second: 0 | 1 | 2

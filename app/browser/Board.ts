@@ -2,7 +2,7 @@ import type {
 	VeneerConfirmInterface,
 	VeneerDragCommitHandler,
 	VeneerDragProposal,
-	VeneerDragCrossing,
+	VeneerDragTransfer,
 	VeneerDragInterface,
 	VeneerDragRefuseHandler,
 	VeneerDragSelectionHandler,
@@ -269,7 +269,7 @@ export class Board {
 
 	// Refuses, for the last column, the first member that still waits for a card. The engine speaks
 	// the sentence, and the state line shows it at the end of the gesture.
-	#hold({ members, target }: VeneerDragCrossing): string | undefined {
+	#hold({ members, target }: VeneerDragTransfer): string | undefined {
 		if (target !== this.#lists.get(this.#columns.at(-1)?.id ?? '')) return undefined
 		const keys = members.map((member) => member.getAttribute('data-vn-key') ?? '')
 		const held = this.#columns

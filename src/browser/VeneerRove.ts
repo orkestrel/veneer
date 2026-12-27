@@ -77,13 +77,13 @@ export class VeneerRove implements VeneerRoveInterface {
 		context.own(this)
 		try {
 			const realm = element.ownerDocument.defaultView ?? window
-			const settings = { signal: this.#lifetime.signal }
+			const listenerOptions = { signal: this.#lifetime.signal }
 			this.#current = this.#pool().find((item) => item.getAttribute('tabindex') === '0')
 			this.#settle()
-			element.addEventListener('focusin', (event) => this.#follow(event), settings)
-			element.addEventListener('keydown', (event) => this.#press(event), settings)
+			element.addEventListener('focusin', (event) => this.#follow(event), listenerOptions)
+			element.addEventListener('keydown', (event) => this.#press(event), listenerOptions)
 			// An item that comes under a mouse at rest is entered without a move, and the keys keep their menu.
-			element.addEventListener('pointermove', (event) => this.#enter(event), settings)
+			element.addEventListener('pointermove', (event) => this.#enter(event), listenerOptions)
 			this.#mutations = new realm.MutationObserver(() => this.#settle())
 			this.#mutations.observe(element, {
 				attributes: true,

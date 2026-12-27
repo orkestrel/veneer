@@ -28,6 +28,36 @@ import {
 	VENEER_TIME_EVENTS,
 	destroyComponent,
 	matchesDestroyedComponent,
+	createBootstrapScrollspy,
+	createBootstrapTab,
+	createBootstrapModal,
+	createVeneerCopier,
+	createVeneerConfirm,
+	createVeneerFollow,
+	createVeneerSticky,
+	createVeneerDrag,
+	createVeneerTree,
+	createVeneerFullscreen,
+	createVeneerMode,
+	createVeneerForm,
+	createVeneerTime,
+	createVeneerClock,
+	createVeneerTimer,
+	createVeneerPassword,
+	createVeneerCalendar,
+	createVeneerWizard,
+	createVeneerPlayer,
+	createVeneerPopout,
+	createVeneerWake,
+	createVeneerIntake,
+	createVeneerAttach,
+	createVeneerSplitter,
+	createVeneerResizer,
+	createVeneerAutocomplete,
+	createVeneerPalette,
+	createVeneerCombobox,
+	createVeneerToaster,
+	createVeneerTagger,
 } from '@src/browser'
 import type { GridInterface } from '@orkestrel/table'
 
@@ -35,6 +65,7 @@ import type {
 	BootstrapButtonInterface,
 	BootstrapButtonOptions,
 	BootstrapCarouselInterface,
+	BootstrapCollapseInterface,
 	BootstrapDropdownOptions,
 	BootstrapOffsetInput,
 	BootstrapPopoverOptions,
@@ -46,7 +77,7 @@ import type {
 	PluginInterface,
 	PluginInteraction,
 	ComponentContext,
-	FloatingPlacement,
+	PopperPlacement,
 	BootstrapPlacementOptions,
 	VeneerTaggerOptions,
 	VeneerWizardInterface,
@@ -57,8 +88,13 @@ import type { PortfolioInterface, ProtocolPoint, RGBA, ScopeHandler } from '@ork
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
-import type { VeneerDragOptions, VeneerDragProposal } from '../src/browser/types.js'
+import type {
+	VeneerDragInterface,
+	VeneerDragOptions,
+	VeneerDragProposal,
+} from '../src/browser/types.js'
 import type { VeneerDragSlotInput, VeneerDragSlotResult } from '../src/browser/types.js'
+import type { VNodeArrayChildren, VNodeChild } from 'vue'
 import { createForm } from '@orkestrel/form'
 import { promisifyRequest, promisifyTransaction } from '@orkestrel/indexeddb'
 import { createGrid } from '@orkestrel/table'
@@ -140,6 +176,21 @@ import {
 	walkFocus,
 } from '@orkestrel/test/browser'
 import { page, userEvent } from 'vitest/browser'
+import { useEngine, useEngineValue } from '@src/vue'
+import {
+	KeepAlive,
+	createApp,
+	createElementBlock,
+	defineComponent,
+	h,
+	nextTick,
+	openBlock,
+	shallowReactive,
+	shallowRef,
+	useTemplateRef,
+	vShow,
+	withDirectives,
+} from 'vue'
 import { TestRunner } from 'vitest'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
 import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
@@ -171,6 +222,7 @@ import {
 	BootstrapToast,
 	BootstrapTooltip,
 	BootstrapPopover,
+	Veneer,
 	VENEER_WIZARD_EVENTS,
 	VENEER_PLAYER_EVENTS,
 	VeneerRegistry,
@@ -800,7 +852,7 @@ export const DRAG_GROUP_COMMANDS: Readonly<Record<string, string>> = Object.free
 export class DragReaction extends HTMLElement {
 	/** Lists the paint attributes whose removal the browser reports synchronously. */
 	static get observedAttributes(): readonly string[] {
-		return ['data-vn-dragging', 'data-vn-over', 'data-vn-insert']
+		return ['data-vn-grabbed', 'data-vn-over', 'data-vn-insert']
 	}
 
 	/** Reports the removal of an existing drag paint attribute. */
@@ -975,7 +1027,7 @@ export async function startTouchDrag(grip: HTMLElement): Promise<void> {
 	await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
 	await sendTouch('touchStart', grip, { x: 10, y: 10 })
 	await sendTouch('touchMove', grip, { x: 10, y: 30 })
-	await waitForCondition('the touch session starts', () => !!grip.closest('[data-vn-dragging]'))
+	await waitForCondition('the touch session starts', () => !!grip.closest('[data-vn-grabbed]'))
 }
 
 /** Moves the touch and waits for page-side input delivery before the caller reads its effects.
@@ -2791,7 +2843,7 @@ export function readSuggestionList(field: Element): {
 		),
 		rows: [
 			...frame.querySelectorAll(
-				'[data-vn-empty], [data-vn-loading], [data-vn-short], [data-vn-failed]',
+				'[data-vn-empty], [data-vn-slow], [data-vn-short], [data-vn-failed]',
 			),
 		]
 			.filter((row) => row.checkVisibility())
@@ -2849,9 +2901,7 @@ export function readPalette(host: Element): {
 		options: shown.map(({ label }) => label),
 		active: shown.find(({ active }) => active)?.label ?? '',
 		rows: [
-			...host.querySelectorAll(
-				'[data-vn-empty], .dropdown-menu [data-vn-loading], [data-vn-failed]',
-			),
+			...host.querySelectorAll('[data-vn-empty], .dropdown-menu [data-vn-slow], [data-vn-failed]'),
 		]
 			.filter((row) => row.checkVisibility())
 			.map((row) => row.textContent.replace(/\s+/gu, ' ').trim()),
@@ -7595,7 +7645,7 @@ export function readPlacementGeometry(element: HTMLElement, arrow?: HTMLElement)
 export interface PlacementScenario {
 	readonly name: string
 	readonly plugin: 'Dropdown' | 'Tooltip' | 'Popover'
-	readonly placement: FloatingPlacement
+	readonly placement: PopperPlacement
 	readonly parent?: string
 	readonly alignment?: string
 	readonly direction?: 'ltr' | 'rtl'
@@ -9409,7 +9459,7 @@ export interface ListboxFixtureOptions {
 
 /** Holds the wording of each state row the listbox fixture renders. */
 export const LISTBOX_ROWS = Object.freeze({
-	loading: 'Loading ports',
+	slow: 'Loading ports',
 	failed: 'The port search failed. <button type="button">Retry</button>',
 	short: 'Type two or more letters.',
 })
@@ -10927,15 +10977,15 @@ export interface ResizerRollback {
  */
 export function readResizerRollback(
 	name: string,
-	resizer: { readonly resizing: boolean },
+	resizer: { readonly captured: boolean },
 	table: HTMLTableElement,
 	column: Element,
 	ended: { readonly calls: ReadonlyArray<readonly [{ readonly detail: unknown }]> },
 ): ResizerRollback {
 	return {
 		name,
-		resizing: resizer.resizing,
-		marked: table.hasAttribute('data-vn-resizing'),
+		resizing: resizer.captured,
+		marked: table.hasAttribute('data-vn-captured'),
 		width: readBoxWidth(column),
 		ended: ended.calls.length,
 		last: ended.calls.at(-1)?.[0].detail,
@@ -11044,7 +11094,7 @@ export function buildOverlay<TBackdrop, TTrap, TLock>(
 		trap: parts.trap,
 		lock: parts.lock,
 		isDisposed: () => false,
-		isReturning: () => false,
+		returnsFocus: () => false,
 		isShown: () => false,
 		phase: 'hidden' as const,
 		show: () => undefined,
@@ -15336,3 +15386,1456 @@ export async function driveFormat(
 		},
 	}
 }
+
+/** Holds one mounted Vue application and what its component returned from `setup`. */
+export interface VueMount<T> {
+	readonly root: HTMLElement
+	readonly composed: T
+	/** Records each error and each warning of Vue, and each error the page reports. */
+	readonly errors: RecorderInterface<readonly [unknown]>
+	/** Unmounts the application, removes its root, and stops the recording. */
+	readonly unmount: () => void
+}
+
+/**
+ * Mounts one Vue component on a connected root and records every error of Vue and of the page.
+ * @param compose - Runs in `setup` and calls the composables.
+ * @param view - Returns the content of the component from what `compose` returned.
+ * @param shown - Reads whether a `KeepAlive` shows the component. Default: no `KeepAlive`.
+ * @returns The mounted root, what `compose` returned, the recorded errors, and the unmount.
+ * @throws Thrown with the recorded errors when `compose` throws, after the root is removed.
+ * @example
+ * ```ts
+ * const { composed: modal, unmount } = mountVue(
+ * 	() => useEngine(useTemplateRef<HTMLElement>('host'), (host) => createBootstrapModal(host)),
+ * 	() => h('div', { ref: 'host', class: 'modal' }),
+ * )
+ * ```
+ */
+export function mountVue<T>(
+	compose: () => T,
+	view: (composed: T) => VNodeChild,
+	shown?: () => boolean,
+): VueMount<T> {
+	const composed = createRecorder<readonly [T]>()
+	const errors = createRecorder<readonly [unknown]>()
+	const content = defineComponent({
+		setup: () => {
+			const value = compose()
+			composed.handler(value)
+			return () => view(value)
+		},
+	})
+	const app = createApp({
+		render: () =>
+			shown === undefined
+				? h(content)
+				: h(KeepAlive, null, { default: () => (shown() ? h(content) : null) }),
+	})
+	app.config.errorHandler = errors.handler
+	app.config.warnHandler = errors.handler
+	const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+	const root = document.body.appendChild(document.createElement('main'))
+	app.mount(root)
+	const [value] = composed.calls
+	if (value === undefined) {
+		app.unmount()
+		root.remove()
+		stop()
+		throw new Error(describeVueErrors(errors))
+	}
+	return Object.freeze({
+		root,
+		composed: value[0],
+		errors,
+		unmount: () => {
+			app.unmount()
+			root.remove()
+			stop()
+		},
+	})
+}
+
+/**
+ * Describes the errors that a mounted case recorded, without the component that Vue adds to each.
+ * @param errors - The recorder of the case.
+ * @returns One line for each error.
+ */
+export function describeVueErrors(errors: VueMount<unknown>['errors']): string {
+	return errors.calls.map(([error]) => String(error)).join('\n')
+}
+
+/**
+ * Reads what stands on the document outside the root of a case: the attributes of the page and its body, apart from an empty `class` or `style`, the children of the body, and the elements in full screen and in the small window.
+ * @returns One line for each, in document order.
+ * @example
+ * ```ts
+ * readResidue() // ['body style="overflow: hidden;"', 'div.modal-backdrop.show']
+ * ```
+ */
+export function readResidue(): readonly string[] {
+	return [
+		...[document.documentElement, document.body].flatMap((element) =>
+			Array.from(
+				element.attributes,
+				({ name, value }) => `${element.localName} ${name}="${value}"`,
+			).filter((line) => !/ (?:class|style)=""$/u.test(line)),
+		),
+		...Array.from(document.body.children, (element) =>
+			[element.localName, ...element.classList].join('.'),
+		),
+		...[document.fullscreenElement, document.pictureInPictureElement].flatMap((element) =>
+			element === null ? [] : [`top ${element.localName}`],
+		),
+	]
+}
+
+/** Holds what the acts of a walk change: whether the host is present, its key, whether the `KeepAlive` shows the component, and the count that the component prints. */
+export interface VueWalkState {
+	present: boolean
+	key: number
+	shown: boolean
+	count: number
+}
+
+/** Changes the state of a walk for each event, in the order a walk counts them; `flush` changes nothing. */
+export const VUE_WALK_ACTS = Object.freeze({
+	appear: (state: VueWalkState) => Object.assign(state, { present: true }),
+	leave: (state: VueWalkState) => Object.assign(state, { present: false }),
+	replace: (state: VueWalkState) => Object.assign(state, { key: state.key + 1 }),
+	deactivate: (state: VueWalkState) => Object.assign(state, { shown: false }),
+	activate: (state: VueWalkState) => Object.assign(state, { shown: true }),
+	render: (state: VueWalkState) => Object.assign(state, { count: state.count + 1 }),
+	flush: (state: VueWalkState) => state,
+})
+
+/** Names one event of a walk. */
+export type VueWalkEvent = keyof typeof VUE_WALK_ACTS
+
+/**
+ * Builds every order of a count of walk events, repeats included.
+ * @param length - The count of events in each order.
+ * @returns The orders: seven to the power of `length`.
+ * @example
+ * ```ts
+ * buildVueOrders(1) // [['appear'], ['leave'], ['replace'], …]
+ * ```
+ */
+export function buildVueOrders(length: number): ReadonlyArray<readonly VueWalkEvent[]> {
+	const events: readonly VueWalkEvent[] = [
+		...(['appear', 'leave', 'replace'] as const),
+		...(['deactivate', 'activate', 'render', 'flush'] as const),
+	]
+	return length === 0
+		? [[]]
+		: buildVueOrders(length - 1).flatMap((order) => events.map((event) => [...order, event]))
+}
+
+/**
+ * Drives one order of events through an engine and its reading, and checks both between the events and after the unmount.
+ * @param order - The events. `render` and `flush` wait for Vue; the others follow one another with no flush between them.
+ * @returns One line for each fault: a second live engine, an engine off the present host, a reading out of step, a part that lives after the unmount, or an error.
+ * @example
+ * ```ts
+ * await walkVueHost(['leave', 'appear', 'flush']) // []
+ * ```
+ */
+export async function walkVueHost(order: readonly VueWalkEvent[]): Promise<readonly string[]> {
+	const state = shallowReactive<VueWalkState>({ present: true, key: 0, shown: true, count: 0 })
+	const built = createRecorder<readonly [BootstrapCollapseInterface]>()
+	const faults: string[] = []
+	const { root, composed, errors, unmount } = mountVue(
+		() => {
+			const engine = useEngine(useTemplateRef<HTMLElement>('host'), (element) => {
+				if (built.calls.some(([collapse]) => !collapse.isDisposed()))
+					throw new Error('A second engine is built beside a live one')
+				const collapse = createBootstrapCollapse(element, { toggle: false })
+				built.handler(collapse)
+				return collapse
+			})
+			return Object.freeze({
+				engine,
+				reading: useEngineValue(engine, ['shown.bs.collapse'], (collapse) => collapse.element),
+			})
+		},
+		() => [
+			String(state.count),
+			state.present
+				? h('div', { ref: 'host', key: state.key, class: 'collapse' }, String(state.count))
+				: null,
+		],
+		() => state.shown,
+	)
+	for (const event of ['flush', ...order] as const) {
+		VUE_WALK_ACTS[event](state)
+		if (composed.engine.value?.element !== composed.reading.value)
+			faults.push(`${event}: the reading is out of step`)
+		if (event !== 'flush' && event !== 'render') continue
+		await nextTick()
+		const host = root.querySelector('.collapse') ?? undefined
+		const live = built.calls.flatMap(([collapse]) => (collapse.isDisposed() ? [] : [collapse]))
+		if (live.length !== (state.present && state.shown ? 1 : 0))
+			faults.push(`${event}: ${live.length} engines live`)
+		if (live[0] !== composed.engine.value) faults.push(`${event}: the ref names another engine`)
+		if (composed.engine.value?.element !== host) faults.push(`${event}: the host is another`)
+		if (composed.reading.value !== host) faults.push(`${event}: the reading is another`)
+	}
+	unmount()
+	if (built.calls.some(([collapse]) => !collapse.isDisposed())) faults.push('unmount: one lives')
+	if (composed.engine.value !== undefined) faults.push('unmount: the ref holds')
+	if (composed.reading.value !== undefined) faults.push('unmount: the reading holds')
+	if (errors.count > 0) faults.push(describeVueErrors(errors))
+	return faults
+}
+
+/** Names the parts of a markup that a render of Vue marks: the host of the engine, and the element whose text Vue changes. */
+export interface VueMarks {
+	/** Selects the element that takes the template ref `host`. */
+	readonly host: string
+	/** Selects the element, inside the host or beside it, whose text ends in the count. */
+	readonly text: string
+}
+
+/**
+ * Builds the nodes of Vue that render a parsed markup, so Vue owns every element, attribute, and text in it.
+ * @param source - The parsed markup.
+ * @param marks - The host and the element whose text changes.
+ * @param count - The count that ends that text.
+ * @returns The nodes. A `template` takes its content as `innerHTML`, because Vue appends child nodes beside that content.
+ * @example
+ * ```ts
+ * buildVueNodes(template.content, { host: '.alert', text: 'p' }, 1)
+ * ```
+ */
+export function buildVueNodes(source: Node, marks: VueMarks, count: number): VNodeArrayChildren {
+	return Array.from(source.childNodes, (node) => {
+		if (!(node instanceof Element)) return node.textContent ?? ''
+		const content = node instanceof HTMLTemplateElement ? { innerHTML: node.innerHTML } : {}
+		const reference = node.matches(marks.host) ? { ref: 'host' } : {}
+		return h(
+			node.localName,
+			{
+				...Object.fromEntries(Array.from(node.attributes, ({ name, value }) => [name, value])),
+				...content,
+				...reference,
+			},
+			node.matches(marks.text)
+				? `${node.textContent} ${count}`
+				: 'innerHTML' in content
+					? undefined
+					: buildVueNodes(node, marks, count),
+		)
+	})
+}
+
+/**
+ * Reads what a mounted case shows apart from the text that Vue changes: its markup, the values of its controls, and the residue on the document.
+ * @param root - The mounted root.
+ * @param text - Selects the element whose text Vue changes.
+ * @returns The markup, one line for each tag, then one value for each control, and one line for each part of the residue.
+ * @example
+ * ```ts
+ * readVuePage(root, '.modal-body')
+ * ```
+ */
+export function readVuePage(root: HTMLElement, text: string): readonly string[] {
+	const copy = root.cloneNode(true)
+	if (!(copy instanceof HTMLElement)) return []
+	copy.querySelector(text)?.replaceChildren()
+	return [
+		...copy.innerHTML.split(/(?<=>)/u),
+		...Array.from(
+			root.querySelectorAll<HTMLInputElement | HTMLMeterElement | HTMLProgressElement>(
+				'input, select, textarea, meter, progress',
+			),
+			({ value }) => String(value),
+		),
+		...readResidue(),
+	]
+}
+
+/** Configures one row of the engine table. */
+export interface VueEngineInput<
+	TElement extends HTMLElement,
+	TEngine extends ComponentContract,
+> extends VueMarks {
+	/** Names the factory. */
+	readonly name: string
+	/** Writes the markup that Vue renders. */
+	readonly markup: () => string
+	/** Constructs the engine, as a caller hands it to `useEngine`. */
+	readonly create: (element: TElement) => TEngine
+	/** Opens or edits the engine. Default: the construction is the act. */
+	readonly act?: (engine: TEngine) => unknown
+	/** Reads whether the act has ended. */
+	readonly settled: (engine: TEngine) => boolean
+}
+
+/** Reports what one engine did through a render and an unmount. */
+export interface VueEngineReading {
+	/** Holds the page before the engine was built. */
+	readonly authored: readonly string[]
+	/** Holds the page after the act settled. */
+	readonly written: readonly string[]
+	/** Holds the page after the render. */
+	readonly kept: readonly string[]
+	/** Holds whether the ref names the same live engine after the render. */
+	readonly same: boolean
+	/** Holds the text of Vue after the render. */
+	readonly text: string
+	/** Holds whether the engine has ended after the unmount, and its ref is empty. */
+	readonly ended: boolean
+	/** Lists what the unmount left on the document. */
+	readonly residue: readonly string[]
+	/** Lists every error of Vue and of the page. */
+	readonly errors: readonly unknown[]
+}
+
+/** Holds one row of the engine table, ready to run. */
+export interface VueEngine {
+	readonly name: string
+	readonly execute: () => Promise<VueEngineReading>
+}
+
+/**
+ * Drives one engine under Vue: mounts its markup, acts, changes the text inside the host and beside it, and unmounts.
+ * @param input - The markup, the construction, the act, and its settled condition.
+ * @returns The page before the engine, after the act, and after the render, and what the unmount left.
+ */
+export async function driveVueEngine<
+	TElement extends HTMLElement,
+	TEngine extends ComponentContract,
+>(input: VueEngineInput<TElement, TEngine>): Promise<VueEngineReading> {
+	const source = document.createElement('template')
+	source.innerHTML = input.markup()
+	const before = readResidue()
+	const count = shallowRef(0)
+	const { root, composed, errors, unmount } = mountVue(
+		() => useEngine(useTemplateRef<TElement>('host'), input.create),
+		() => [
+			h('p', { 'data-vue-count': '' }, `Render ${count.value}`),
+			...buildVueNodes(source.content, input, count.value),
+		],
+	)
+	try {
+		const authored = readVuePage(root, input.text)
+		await nextTick()
+		if (composed.value === undefined) throw new Error(describeVueErrors(errors))
+		const engine = composed.value
+		await input.act?.(engine)
+		await waitForCondition(`${input.name} settles`, () => input.settled(engine), { budget: 5000 })
+		const written = readVuePage(root, input.text)
+		count.value += 1
+		await nextTick()
+		// An engine that observes its markup answers the render before the next frame.
+		await waitForFrame()
+		const kept = readVuePage(root, input.text)
+		const same = composed.value === engine && !matchesDestroyedComponent(engine)
+		const text = `${root.querySelector('[data-vue-count]')?.textContent} ${root.querySelector(input.text)?.textContent}`
+		unmount()
+		return {
+			authored,
+			// The count beside the host is a text of Vue, so it leaves the comparison.
+			written: written.map((part) => part.replace('Render 0', 'Render')),
+			kept: kept.map((part) => part.replace('Render 1', 'Render')),
+			same,
+			text,
+			ended: composed.value === undefined && matchesDestroyedComponent(engine),
+			residue: readResidue().filter((line) => !before.includes(line)),
+			errors: errors.calls.map(([error]) => error),
+		}
+	} finally {
+		unmount()
+	}
+}
+
+/**
+ * Builds one row of the engine table from its typed input.
+ * @param input - The markup, the construction, the act, and its settled condition.
+ * @returns The name of the factory and the run.
+ */
+export function buildVueEngine<TElement extends HTMLElement, TEngine extends ComponentContract>(
+	input: VueEngineInput<TElement, TEngine>,
+): VueEngine {
+	return Object.freeze({ name: input.name, execute: () => driveVueEngine(input) })
+}
+
+/**
+ * Takes the markup of a connected fixture and removes the fixture.
+ * @param root - The fixture.
+ * @returns Its markup.
+ */
+export function takeMarkup(root: Element): string {
+	root.remove()
+	return root.outerHTML
+}
+
+/**
+ * Presses a button of a rendered engine as a person does.
+ * @param engine - The engine whose document holds the button.
+ * @param command - The value of the `command` attribute of the button.
+ */
+export async function pressCommand(engine: ComponentContract, command: string): Promise<void> {
+	await userEvent.click(
+		requireValue(
+			engine.element.ownerDocument.querySelector<HTMLButtonElement>(`[command="${command}"]`),
+		),
+	)
+}
+
+/**
+ * Hands Alt+ArrowDown on the first item to a drag engine, as the plugin of a scope does.
+ * @param drag - The engine.
+ */
+export function pressDrag(drag: VeneerDragInterface): void {
+	const item = requireValue(drag.element.querySelector<HTMLElement>('li'))
+	item.addEventListener('keydown', (event) => drag.receive(event, item), { once: true })
+	item.focus()
+	item.dispatchEvent(createKeyboardEvent('keydown', { key: 'ArrowDown', altKey: true }))
+}
+
+/** Lists one row for each engine factory of `src/browser`: what Vue renders, how the engine is built, and one act. */
+export const VUE_ENGINES: readonly VueEngine[] = Object.freeze([
+	buildVueEngine({
+		name: 'createBootstrapPopover',
+		markup: () => buildPopover().markup,
+		host: '#popover',
+		text: '#popover',
+		create: (element: HTMLElement) => createBootstrapPopover(element),
+		act: (popover) => popover.show(),
+		settled: (popover) => popover.phase === 'shown',
+	}),
+	buildVueEngine({
+		name: 'createBootstrapTooltip',
+		markup: () => buildTooltip().markup,
+		host: '#tooltip',
+		text: '#tooltip',
+		create: (element: HTMLElement) => createBootstrapTooltip(element),
+		act: (tooltip) => tooltip.show(),
+		settled: (tooltip) => tooltip.phase === 'shown',
+	}),
+	buildVueEngine({
+		name: 'createBootstrapScrollspy',
+		markup: () => buildScrollspy().markup,
+		host: '#spy',
+		text: '#hidden',
+		create: (element: HTMLElement) => createBootstrapScrollspy(element),
+		settled: (spy) => spy.current !== undefined,
+	}),
+	buildVueEngine({
+		name: 'createBootstrapCarousel',
+		markup: () => buildCarousel(false).markup,
+		host: '#carousel',
+		text: '.carousel-item:first-child',
+		create: (element: HTMLElement) => createBootstrapCarousel(element),
+		act: (carousel) => carousel.to(1),
+		settled: (carousel) => carousel.index === 1 && !carousel.isSliding(),
+	}),
+	buildVueEngine({
+		name: 'createBootstrapDropdown',
+		markup: () => buildDropdown().markup,
+		host: '.dropdown-toggle',
+		text: '.dropdown-toggle',
+		create: (element: HTMLElement) => createBootstrapDropdown(element),
+		act: (dropdown) => dropdown.show(),
+		settled: (dropdown) => dropdown.isShown(),
+	}),
+	buildVueEngine({
+		name: 'createBootstrapTab',
+		markup: () => buildTabs(true).markup,
+		host: '#last',
+		text: '#last',
+		create: (element: HTMLElement) => createBootstrapTab(element),
+		act: (tab) => tab.show(),
+		settled: (tab) => tab.isActive(),
+	}),
+	buildVueEngine({
+		name: 'createBootstrapCollapse',
+		markup: () => buildCollapse().markup,
+		host: '#panel',
+		text: '#panel > div',
+		create: (element: HTMLElement) => createBootstrapCollapse(element, { toggle: false }),
+		act: (collapse) => collapse.show(),
+		settled: (collapse) => collapse.phase === 'shown',
+	}),
+	buildVueEngine({
+		name: 'createBootstrapAlert',
+		// The long fade holds the alert in its closing state, because a closed alert ends its engine.
+		markup: () =>
+			'<div class="alert fade show" style="transition: opacity 60s"><p>Berth 7 opens</p></div>',
+		host: '.alert',
+		text: '.alert p',
+		create: (element: HTMLElement) => createBootstrapAlert(element),
+		act: (alert) => alert.close(),
+		settled: (alert) => alert.phase === 'hiding',
+	}),
+	buildVueEngine({
+		name: 'createBootstrapButton',
+		markup: () => buildButton().markup,
+		host: '#button',
+		text: '#button span',
+		create: (element: HTMLElement) => createBootstrapButton(element),
+		act: (button) => button.toggle(),
+		settled: (button) => button.isActive(),
+	}),
+	buildVueEngine({
+		name: 'createBootstrapToast',
+		markup: () => buildToast().markup,
+		host: '#toast',
+		text: '.toast-body',
+		create: (element: HTMLElement) => createBootstrapToast(element),
+		act: (toast) => toast.show(),
+		settled: (toast) => toast.phase === 'shown',
+	}),
+	buildVueEngine({
+		name: 'createBootstrapModal',
+		markup: () => buildModal().markup,
+		host: '#modal',
+		text: '.modal-body',
+		create: (element: HTMLElement) => createBootstrapModal(element),
+		act: (modal) => modal.show(),
+		settled: (modal) => modal.phase === 'shown',
+	}),
+	buildVueEngine({
+		name: 'createBootstrapOffcanvas',
+		markup: () => buildOverlayHolds().markup,
+		host: '#hold-offcanvas',
+		text: '#hold-opener',
+		create: (element: HTMLElement) => createBootstrapOffcanvas(element),
+		act: (offcanvas) => offcanvas.show(),
+		settled: (offcanvas) => offcanvas.phase === 'shown',
+	}),
+	buildVueEngine({
+		name: 'createVeneerCopier',
+		markup: () =>
+			'<pre id="copier">Dispatch note</pre><button type="button" command="--copy" commandfor="copier">Copy</button>',
+		host: '#copier',
+		text: '#copier',
+		create: (element: HTMLElement) => createVeneerCopier(element, { duration: 60_000 }),
+		act: async (copier) => {
+			await pressCommand(copier, '--copy')
+			await copier.copy(
+				requireValue(document.querySelector('button[command="--copy"]') ?? undefined),
+			)
+		},
+		settled: (copier) => copier.buttons.size === 1,
+	}),
+	buildVueEngine({
+		name: 'createVeneerConfirm',
+		markup: () => '<button id="confirm" type="button"><b>4116</b> Remove</button>',
+		host: '#confirm',
+		// An armed button shows its question in place of the content Vue renders.
+		text: '[data-vue-count]',
+		create: (element: HTMLButtonElement) => createVeneerConfirm(element, { duration: 0 }),
+		act: (confirm) => confirm.element.click(),
+		settled: (confirm) => confirm.armed,
+	}),
+	buildVueEngine({
+		name: 'createVeneerFollow',
+		markup: () =>
+			'<div data-vn-follow style="height: 80px; overflow: auto"><p style="height: 300px">Earlier</p><div data-vn-follow-end></div></div>',
+		host: '[data-vn-follow]',
+		text: '[data-vn-follow] p',
+		create: (element: HTMLElement) => createVeneerFollow(element),
+		act: (follow) => follow.jump(),
+		settled: (follow) => follow.element.scrollTop > 0 && follow.anchored,
+	}),
+	buildVueEngine({
+		name: 'createVeneerSticky',
+		markup: () => '<header style="height: 52px">Berths</header>',
+		host: 'header',
+		text: 'header',
+		create: (element: HTMLElement) => createVeneerSticky(element),
+		settled: (sticky) => sticky.size === 52,
+	}),
+	buildVueEngine({
+		name: 'createVeneerDrag',
+		markup: () =>
+			'<ol data-vn-drag><li draggable="true" tabindex="0">First</li><li>Second</li></ol>',
+		host: '[data-vn-drag]',
+		text: '[data-vn-drag] li:last-child',
+		create: (element: HTMLElement) =>
+			createVeneerDrag(element, { on: { move: (event) => event.preventDefault() } }),
+		act: (drag) => pressDrag(drag),
+		settled: (drag) => drag.element.nextElementSibling?.localName === 'output',
+	}),
+	buildVueEngine({
+		name: 'createVeneerTree',
+		markup: () => takeMarkup(renderTreeFixture().host),
+		host: '[data-vn-tree]',
+		text: '[aria-level="3"]',
+		create: (element: HTMLElement) => createVeneerTree(element),
+		act: (tree) => tree.expand(requireValue(tree.element.querySelector<HTMLElement>('div'))),
+		settled: (tree) => tree.element.querySelector('div')?.ariaExpanded === 'true',
+	}),
+	buildVueEngine({
+		name: 'createVeneerFullscreen',
+		markup: () =>
+			'<section id="preview"><p>Quay</p><button type="button" command="--fullscreen" commandfor="preview">Full screen</button></section>',
+		host: '#preview',
+		text: '#preview p',
+		create: (element: HTMLElement) => createVeneerFullscreen(element),
+		act: async (fullscreen) => {
+			await userEvent.click(requireValue(fullscreen.element.querySelector('button')))
+			await fullscreen.enter()
+		},
+		settled: (fullscreen) =>
+			fullscreen.active && fullscreen.element.querySelector('[aria-pressed="true"]') !== null,
+	}),
+	buildVueEngine({
+		name: 'createVeneerMode',
+		markup: () => '<section id="mode"><p>Berth 7 opens at 14:30.</p></section>',
+		host: '#mode',
+		text: '#mode p',
+		create: (element: HTMLElement) => createVeneerMode(element),
+		act: (mode) => mode.select('dark'),
+		settled: (mode) => mode.mode === 'dark',
+	}),
+	buildVueEngine({
+		name: 'createVeneerForm',
+		markup: () =>
+			'<form id="dispatch"><label for="dispatch-title">Title</label><input id="dispatch-title" name="title"><button type="submit">Save</button></form>',
+		host: '#dispatch',
+		text: '#dispatch label',
+		create: (element: HTMLFormElement) => createVeneerForm(element, createAdapterFormDocument()),
+		act: (form) => userEvent.fill(requireValue(form.element.querySelector('input')), 'Harbor'),
+		settled: (form) => form.document.values['title'] === 'Harbor',
+	}),
+	buildVueEngine({
+		name: 'createVeneerTable',
+		markup: () =>
+			'<table><caption>Ports</caption><thead><tr><th><button type="button">Name</button></th></tr></thead><tbody><tr><td>Tallinn</td></tr><tr><td>Kiel</td></tr></tbody></table>',
+		host: 'table',
+		text: 'caption',
+		create: (element: HTMLTableElement) =>
+			createVeneerTable(element, createAdapterTableDocument(element)),
+		act: (table) => table.element.querySelector('button')?.click(),
+		settled: (table) => table.element.tBodies[0]?.rows[0]?.textContent === 'Kiel',
+	}),
+	buildVueEngine({
+		name: 'createVeneerTime',
+		markup: () => '<p>Arrived <time datetime="2020-01-01"></time></p>',
+		host: 'time',
+		text: '[data-vue-count]',
+		create: (element: HTMLElement) => createVeneerTime(element),
+		settled: (time) => time.element.textContent !== '',
+	}),
+	buildVueEngine({
+		name: 'createVeneerClock',
+		markup: () => '<p>Rotterdam <time data-vn-clock></time></p>',
+		host: 'time',
+		text: '[data-vue-count]',
+		create: (element: HTMLElement) => createVeneerClock(element),
+		// The text of a clock changes at the minute, so the row starts after its write and clear of the next.
+		settled: ({ element }) =>
+			element.getAttribute('datetime') === new Date().toTimeString().slice(0, 5) &&
+			new Date().getSeconds() < 57,
+	}),
+	buildVueEngine({
+		name: 'createVeneerTimer',
+		markup: () =>
+			'<div data-vn-timer><p>Crane</p><span data-vn-timer-text></span><progress data-vn-timer-progress></progress></div>',
+		host: '[data-vn-timer]',
+		text: '[data-vn-timer] p',
+		create: (element: HTMLElement) => createVeneerTimer(element),
+		act: (timer) => {
+			timer.start()
+			timer.pause()
+		},
+		settled: (timer) => timer.phase === 'paused',
+	}),
+	buildVueEngine({
+		name: 'createVeneerPassword',
+		markup: () =>
+			'<div data-vn-password><label for="secret">New password</label><input id="secret" type="password" minlength="4"><meter min="0" max="1" aria-label="Rules met" data-vn-password-meter></meter><ul><li data-vn-password-rule="length">4 characters <span data-vn-password-word></span></li></ul></div>',
+		host: '[data-vn-password]',
+		text: '[data-vn-password] label',
+		create: (element: HTMLElement) => createVeneerPassword(element),
+		act: (password) => userEvent.fill(password.input, 'Harbor'),
+		settled: (password) => password.element.querySelector('meter')?.value === 1,
+	}),
+	buildVueEngine({
+		name: 'createVeneerCalendar',
+		markup: () =>
+			'<div id="calendar" lang="en-GB" data-vn-calendar data-vn-calendar-month="2027-03"></div>',
+		host: '#calendar',
+		text: '[data-vue-count]',
+		create: (element: HTMLElement) => createVeneerCalendar(element),
+		act: (calendar) => calendar.select('2027-03-05'),
+		settled: (calendar) => calendar.value !== undefined,
+	}),
+	buildVueEngine({
+		name: 'createVeneerWizard',
+		markup: () =>
+			'<form id="booking" data-vn-wizard><p role="status" data-vn-wizard-status></p><fieldset name="parcel" data-vn-wizard-step><legend>Parcel</legend><input name="goods" aria-label="Goods"><button type="button" commandfor="booking" command="--next">Next</button></fieldset><fieldset name="terms" data-vn-wizard-step><legend>Terms</legend><button type="submit">Book</button></fieldset></form>',
+		host: '#booking',
+		text: '[name="parcel"] legend',
+		create: (element: HTMLFormElement) => createVeneerWizard(element),
+		act: (wizard) =>
+			wizard.show(
+				requireValue(wizard.element.querySelector<HTMLFieldSetElement>('[name="terms"]')),
+			),
+		settled: (wizard) => wizard.step.name === 'terms',
+	}),
+	buildVueEngine({
+		name: 'createVeneerPlayer',
+		markup: () =>
+			`<section id="tones" data-vn-player><p>Dock calls</p><audio src="${buildSilence(20)}"></audio><span data-vn-player-elapsed></span><button type="button" commandfor="tones" command="--mute">Mute</button></section>`,
+		host: '#tones',
+		text: '#tones p',
+		create: (element: HTMLElement) => createVeneerPlayer(element),
+		act: (player) => pressCommand(player, '--mute'),
+		settled: (player) => player.element.querySelector('[aria-pressed="true"]') !== null,
+	}),
+	buildVueEngine({
+		name: 'createVeneerEditor',
+		markup: () => EDITOR_MARKUP,
+		host: '[data-vn-editor]',
+		text: '[command="--bold"]',
+		create: (element: HTMLElement) => createVeneerEditor(element),
+		act: (editor) => {
+			editor.region.focus()
+			document.execCommand('insertText', false, 'Seal')
+		},
+		settled: (editor) => editor.value.includes('Seal'),
+	}),
+	buildVueEngine({
+		name: 'createVeneerPopout',
+		markup: () =>
+			'<video id="camera" muted><span>No video</span></video><button type="button" commandfor="camera" command="--popout">Small window</button>',
+		host: '#camera',
+		text: '#camera span',
+		create: (element: HTMLElement) => createVeneerPopout(element),
+		act: async (popout) => {
+			if (!(popout.element instanceof HTMLVideoElement)) return
+			const video = popout.element
+			video.src = await recordClip()
+			await waitForCondition('the clip loads', () => video.readyState > 0)
+			await pressCommand(popout, '--popout')
+			await popout.enter()
+			// A video outlives its host in the small window, as the guide rules, so the row brings it back.
+			await popout.exit()
+			URL.revokeObjectURL(video.src)
+		},
+		settled: (popout) =>
+			!popout.active &&
+			document.querySelector('[command="--popout"][aria-pressed="false"]') !== null,
+	}),
+	buildVueEngine({
+		name: 'createVeneerWake',
+		markup: () =>
+			'<section id="checklist"><p>Seal the hold</p><button type="button" commandfor="checklist" command="--wake">Keep screen on</button></section>',
+		host: '#checklist',
+		text: '#checklist p',
+		create: (element: HTMLElement) => createVeneerWake(element),
+		act: (wake) => wake.acquire(),
+		settled: (wake) => wake.active,
+	}),
+	buildVueEngine({
+		name: 'createVeneerIntake',
+		markup: () =>
+			'<div data-vn-intake="manifest"><label for="manifest">Manifest</label><input id="manifest" type="file"></div>',
+		host: '[data-vn-intake]',
+		text: '[data-vn-intake] label',
+		create: (element: HTMLElement) => createVeneerIntake(element),
+		act: (intake) => {
+			const transfer = new DataTransfer()
+			transfer.items.add(new File(['seal'], 'seal.txt'))
+			intake.element.dispatchEvent(
+				new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: transfer }),
+			)
+		},
+		settled: (intake) => intake.over,
+	}),
+	buildVueEngine({
+		name: 'createVeneerAttach',
+		markup: () =>
+			'<form><div data-vn-intake="papers" data-vn-attach><label for="papers">Papers</label><input id="papers" name="papers" type="file" multiple><ul class="list-group" data-vn-files></ul></div></form>',
+		host: '[data-vn-attach]',
+		text: '[data-vn-attach] label',
+		create: (element: HTMLElement) => createVeneerAttach(element),
+		act: (attach) => dispatchIntakeSelection(attach.intake.input, [new File(['seal'], 'seal.txt')]),
+		settled: (attach) => attach.files.length === 1,
+	}),
+	buildVueEngine({
+		name: 'createVeneerSplitter',
+		markup: () => takeMarkup(renderSplitterFixture().host),
+		host: '[data-vn-splitter]',
+		text: '[data-vn-pane="secondary"]',
+		create: (element: HTMLElement) => createVeneerSplitter(element),
+		act: (splitter) => splitter.resize(30),
+		settled: (splitter) => splitter.size === 30,
+	}),
+	buildVueEngine({
+		name: 'createVeneerResizer',
+		markup: () => takeMarkup(renderResizerFixture().host),
+		host: '[data-vn-resizer]',
+		text: 'td:last-child',
+		create: (element: HTMLTableElement) => createVeneerResizer(element),
+		act: (resizer) => resizer.resize(0, 200),
+		settled: (resizer) => resizer.sizes !== undefined,
+	}),
+	buildVueEngine({
+		name: 'createVeneerAutocomplete',
+		markup: () => takeMarkup(renderListboxFixture({ empty: true }).root),
+		host: '[data-vn-autocomplete]',
+		text: '[data-vn-empty]',
+		create: (element: HTMLElement) => createVeneerAutocomplete(element),
+		act: (autocomplete) => autocomplete.show(),
+		settled: (autocomplete) => autocomplete.shown,
+	}),
+	buildVueEngine({
+		name: 'createVeneerPalette',
+		markup: () => takeMarkup(renderPaletteFixture().root),
+		host: '[data-vn-palette]',
+		text: '[data-vn-palette] h2',
+		create: (element: HTMLElement) => createVeneerPalette(element),
+		act: (palette) => palette.modal.show(),
+		settled: (palette) => palette.modal.phase === 'shown' && palette.current !== undefined,
+	}),
+	buildVueEngine({
+		name: 'createVeneerCombobox',
+		markup: () => takeMarkup(renderComboboxFixture().root),
+		host: '[data-vn-combobox]',
+		text: '[data-vn-empty]',
+		create: (element: HTMLElement) => createVeneerCombobox(element),
+		act: (combobox) =>
+			combobox.select(
+				requireValue(combobox.listbox.querySelector<HTMLElement>('[data-vn-value="kiel"]')),
+			),
+		settled: (combobox) => combobox.value === 'kiel',
+	}),
+	buildVueEngine({
+		name: 'createVeneerToaster',
+		markup: () =>
+			'<div data-vn-toaster><p>Receipts</p><template data-vn-toast><div class="toast" data-bs-animation="false"><span data-vn-toast-text></span></div></template></div>',
+		host: '[data-vn-toaster]',
+		text: '[data-vn-toaster] p',
+		create: (element: HTMLElement) => createVeneerToaster(element),
+		act: (toaster) => toaster.push({ text: 'Manifest saved', autohide: false, silent: true }),
+		settled: (toaster) => toaster.element.querySelector('.toast.show') !== null,
+	}),
+	buildVueEngine({
+		name: 'createVeneerTagger',
+		markup: () => takeMarkup(renderTagsFixture().root),
+		host: '[data-vn-tagger]',
+		text: '[data-vn-empty]',
+		create: (element: HTMLElement) => createVeneerTagger(element),
+		act: (tagger) => tagger.add('ops@example.test'),
+		settled: (tagger) => tagger.tokens.length === 2,
+	}),
+])
+
+/** Names one binding of Vue on a node that an engine writes, as `vue.md` rules it. */
+export interface VueBindingSubject {
+	/** Names what the engine writes: its state, rendered children, an editable region, a borrowed document, the place of a node, or nothing on the root of a scope. */
+	readonly kind: 'state' | 'rendered' | 'editable' | 'borrowed' | 'mover' | 'scope'
+	/** Names the binding of Vue. */
+	readonly binding: string
+	/** Tells what a render does to the bound value. */
+	readonly change: 'same' | 'changed' | 'emptied'
+	/** Names the comparison of Vue: every attribute and child, or the bound parts that a compiled template marks. */
+	readonly path: 'full' | 'block'
+	/** Tells whether the page prevents the event before the engine moves a node. */
+	readonly event: 'prevented' | 'default'
+}
+
+/** Names whose write the page shows after a render: the engine's, that of Vue, or both. */
+export type VueBindingOwner = 'both' | 'engine' | 'vue'
+
+/** Pairs a binding with the run that observes it. */
+export interface VueBinding extends VueBindingSubject {
+	/** Observes whose write the page shows after the render. */
+	readonly execute: () => Promise<VueBindingOwner>
+}
+
+/** Configures a run that renders one binding before and after a change. */
+export interface VueBindingInput<TElement extends HTMLElement, TEngine extends ComponentContract> {
+	/** Renders the host with the ref `host`; the count is 0 before the change and 1 after it. */
+	readonly view: (count: number) => VNodeChild
+	/** Constructs the engine. */
+	readonly create: (element: TElement) => TEngine
+	/** Makes the engine write. Default: the construction writes. */
+	readonly act?: (engine: TEngine) => unknown
+	/** Reads what the engine writes. */
+	readonly read: (root: HTMLElement) => string
+	/** Reads whether the page shows what the render changed. Default: the reader of the engine tells. */
+	readonly shown?: (root: HTMLElement) => boolean
+}
+
+/**
+ * Renders a binding of Vue over a node that an engine wrote, and reads whose write stands.
+ * @param input - The view, the construction, the act, and the reader.
+ * @returns `vue` where the render wrote over the engine, `engine` where the page shows no change of the render, and `both` elsewhere.
+ * @throws Thrown when the engine writes nothing that the reader sees, or Vue reports an error.
+ */
+export async function driveVueBinding<
+	TElement extends HTMLElement,
+	TEngine extends ComponentContract,
+>(input: VueBindingInput<TElement, TEngine>): Promise<VueBindingOwner> {
+	const count = shallowRef(0)
+	const { root, composed, errors, unmount } = mountVue(
+		() => useEngine(useTemplateRef<TElement>('host'), input.create),
+		() => input.view(count.value),
+	)
+	try {
+		const authored = input.read(root)
+		await nextTick()
+		if (composed.value === undefined) throw new Error(describeVueErrors(errors))
+		await input.act?.(composed.value)
+		await waitForCondition('the engine writes', () => input.read(root) !== authored)
+		const written = input.read(root)
+		count.value += 1
+		await nextTick()
+		await waitForFrame()
+		if (errors.count > 0) throw new Error(describeVueErrors(errors))
+		if (input.read(root) !== written) return 'vue'
+		return (input.shown?.(root) ?? true) ? 'both' : 'engine'
+	} finally {
+		unmount()
+	}
+}
+
+/**
+ * Drives a binding on a shown modal, which writes its state on its own host.
+ * @param view - Renders the modal with the binding.
+ * @param read - Reads one part of what the modal writes.
+ * @param shown - Selects an element that stands only where the page shows the change of the render. Default: none is read.
+ * @returns Whose write the page shows after the render.
+ */
+export function driveVueModal(
+	view: (count: number) => VNodeChild,
+	read: (modal: HTMLElement) => string,
+	shown = 'main',
+): Promise<VueBindingOwner> {
+	return driveVueBinding({
+		view,
+		create: (element: HTMLElement) => createBootstrapModal(element),
+		act: (modal) => modal.show(),
+		read: (root) => read(requireValue(root.querySelector<HTMLElement>('.modal'))),
+		shown: (root) => root.querySelector(shown) !== null || root.matches(shown),
+	})
+}
+
+/**
+ * Drives a binding on the meter that a password engine fills.
+ * @param meter - Renders the meter, or the block that a compiled template makes of it.
+ * @returns Whose write the page shows after the render.
+ */
+export function driveVueMeter(meter: () => VNodeChild): Promise<VueBindingOwner> {
+	return driveVueBinding({
+		view: (count) =>
+			h('div', { ref: 'host', 'data-vn-password': '' }, [
+				h('input', { type: 'password', minlength: 4, 'aria-label': 'Password' }),
+				h('p', { 'data-vn-password-rule': 'length' }, `Render ${count}`),
+				meter(),
+			]),
+		create: (element: HTMLElement) => createVeneerPassword(element),
+		act: (password) => userEvent.fill(password.input, 'Harbor'),
+		read: (root) => String(root.querySelector('meter')?.value),
+	})
+}
+
+/**
+ * Drives a binding inside the list that a combobox renders its options into, or on the options of its select.
+ * @param content - Returns the attributes and children of the list, and the labels of the select.
+ * @returns Whose write the page shows after the render.
+ */
+export function driveVueCombobox(
+	content: (count: number) => {
+		readonly attributes?: Readonly<Record<string, string>>
+		readonly children?: string
+		readonly labels?: readonly string[]
+	},
+): Promise<VueBindingOwner> {
+	return driveVueBinding({
+		view: (count) => {
+			const { attributes = {}, children, labels = ['Kiel', 'Tallinn'] } = content(count)
+			return h('div', { ref: 'host', 'data-vn-combobox': '' }, [
+				h(
+					'select',
+					{ 'aria-label': 'Port' },
+					labels.map((label) => h('option', { key: label }, label)),
+				),
+				h('input', { type: 'text', autocomplete: 'off', 'aria-label': 'Port', hidden: true }),
+				h('div', { class: 'dropdown-menu', popover: 'manual' }, [
+					h('div', { role: 'listbox', 'aria-label': 'Ports', ...attributes }, children),
+					h('p', { 'data-vn-empty': '' }, 'No matching ports'),
+				]),
+			])
+		},
+		create: (element: HTMLElement) => createVeneerCombobox(element),
+		read: (root) => {
+			const labels = Array.from(root.querySelectorAll('option'), ({ label }) => label)
+			const options = Array.from(
+				root.querySelectorAll('[role="option"]'),
+				({ textContent }) => textContent,
+			)
+			return String(options.length > 0 && options.join() === labels.join())
+		},
+	})
+}
+
+/**
+ * Drives a binding on the region of an editor, whose content the person writes.
+ * @param content - Returns the attributes and children that Vue renders in the region.
+ * @returns Whose write the page shows after the render.
+ */
+export function driveVueEditor(
+	content: (count: number) => {
+		readonly attributes?: Readonly<Record<string, string>>
+		readonly children?: string
+	},
+): Promise<VueBindingOwner> {
+	return driveVueBinding({
+		view: (count) => {
+			const { attributes = {}, children } = content(count)
+			return h('div', { ref: 'host', 'data-vn-editor': '' }, [
+				h(
+					'div',
+					{
+						contenteditable: 'true',
+						role: 'textbox',
+						'aria-label': 'Note',
+						'data-vn-editor-region': '',
+						...attributes,
+					},
+					children,
+				),
+			])
+		},
+		create: (element: HTMLElement) => createVeneerEditor(element),
+		act: (editor) => {
+			editor.region.focus()
+			document.execCommand('insertText', false, 'Seal')
+		},
+		read: (root) => String(root.querySelector('[role="textbox"]')?.textContent.includes('Seal')),
+	})
+}
+
+/**
+ * Drives a binding on a control that a form engine writes from its document.
+ * @param control - Renders the control.
+ * @param changed - The value that the render binds. Default: the render changes none.
+ * @returns Whose write the page shows after the render.
+ */
+export function driveVueForm(
+	control: (count: number) => VNodeChild,
+	changed?: string,
+): Promise<VueBindingOwner> {
+	return driveVueBinding({
+		view: (count) => h('form', { ref: 'host' }, [h('p', String(count)), control(count)]),
+		create: (element: HTMLFormElement) => createVeneerForm(element, createAdapterFormDocument()),
+		read: (root) => requireValue(root.querySelector('input')).value,
+		shown: (root) => changed === undefined || root.querySelector('input')?.value === changed,
+	})
+}
+
+/**
+ * Drives a list whose rows a drag engine moves, then inserts a row through the state of Vue.
+ * @param event - `prevented` moves the rows through the state; `default` lets the engine move the nodes.
+ * @returns `both` where the page shows the order of the state; `engine` where it does not.
+ */
+export async function driveVueDrag(event: VueBinding['event']): Promise<VueBindingOwner> {
+	const rows = shallowRef<readonly string[]>(['Kiel', 'Tallinn', 'Antwerp'])
+	const { composed, unmount } = mountVue(
+		() =>
+			useEngine(useTemplateRef<HTMLElement>('host'), (element) =>
+				createVeneerDrag(element, {
+					on: {
+						move: (move) => {
+							if (event === 'default') return
+							move.preventDefault()
+							rows.value = ['Tallinn', 'Kiel', 'Antwerp']
+						},
+					},
+				}),
+			),
+		() =>
+			h(
+				'ol',
+				{ ref: 'host', 'data-vn-drag': '' },
+				rows.value.map((row) => h('li', { key: row, draggable: true, tabindex: 0 }, row)),
+			),
+	)
+	try {
+		await nextTick()
+		const drag = requireValue(composed.value)
+		const host = drag.element
+		pressDrag(drag)
+		await nextTick()
+		if (host.firstElementChild?.textContent !== 'Tallinn') throw new Error('No row moves')
+		rows.value = rows.value.flatMap((row) => (row === 'Tallinn' ? ['Gdynia', row] : [row]))
+		await nextTick()
+		const shown = Array.from(host.children, ({ textContent }) => textContent)
+		return shown.join() === rows.value.join() ? 'both' : 'engine'
+	} finally {
+		unmount()
+	}
+}
+
+/**
+ * Drives an alert that a person closes, then renders a node of Vue before its place.
+ * @param event - `prevented` removes the alert through the state; `default` lets the engine remove the node.
+ * @returns `both` where Vue renders the added node with no error; `engine` where it does not.
+ */
+export async function driveVueAlert(event: VueBinding['event']): Promise<VueBindingOwner> {
+	const state = shallowReactive({ open: true, note: false })
+	const { root, composed, errors, unmount } = mountVue(
+		() =>
+			useEngine(useTemplateRef<HTMLElement>('host'), (element) =>
+				createBootstrapAlert(element, {
+					on: {
+						close: (close) => {
+							if (event === 'default') return
+							close.preventDefault()
+							state.open = false
+						},
+					},
+				}),
+			),
+		() => [
+			state.note ? h('p', { key: 'note' }, 'Berth 7 is free') : null,
+			state.open ? h('div', { key: 'alert', ref: 'host', class: 'alert show' }) : null,
+		],
+	)
+	try {
+		await nextTick()
+		requireValue(composed.value).close()
+		await nextTick()
+		if (root.querySelector('.alert') !== null) throw new Error('The alert stays')
+		state.note = true
+		await nextTick()
+		return errors.count === 0 && root.querySelector('p') !== null ? 'both' : 'engine'
+	} finally {
+		unmount()
+	}
+}
+
+/**
+ * Drives a class binding on the root of a scope, whose plugin then shows a panel.
+ * @returns `both` where the scope, its panel, and the bound class stand after the render; `vue` where they do not.
+ */
+export async function driveVueScope(): Promise<VueBindingOwner> {
+	const count = shallowRef(0)
+	const { root, composed, unmount } = mountVue(
+		() =>
+			useEngine(
+				useTemplateRef<HTMLElement>('host'),
+				(element) => new Veneer(element, { plugins: [createBootstrapCollapsePlugin()] }),
+			),
+		() =>
+			h('section', { ref: 'host', class: { wide: count.value > 0 } }, [
+				h('button', { 'data-bs-toggle': 'collapse', 'data-bs-target': '#berths' }, 'Berths'),
+				h('div', { id: 'berths', class: 'collapse' }, 'Berth 7'),
+			]),
+	)
+	try {
+		await nextTick()
+		root.querySelector('button')?.click()
+		await waitForCondition('the panel shows', () => root.querySelector('.show') !== null)
+		count.value += 1
+		await nextTick()
+		const stands = composed.value?.destroyed === false && root.querySelector('.show') !== null
+		return stands && root.querySelector('.wide') !== null ? 'both' : 'vue'
+	} finally {
+		unmount()
+	}
+}
+
+/** Lists each binding that `vue.md` rules, with the run that observes it. */
+export const VUE_BINDINGS: readonly VueBinding[] = Object.freeze([
+	{
+		kind: 'state',
+		binding: 'static class',
+		change: 'same',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueModal(
+				(count) => h('div', { ref: 'host', class: 'modal' }, String(count)),
+				(modal) => modal.className,
+			),
+	},
+	{
+		kind: 'state',
+		binding: 'bound class',
+		change: 'same',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueModal(
+				(count) => h('div', { ref: 'host', class: ['modal', { wide: count >= 0 }] }, String(count)),
+				(modal) => modal.className,
+			),
+	},
+	{
+		kind: 'state',
+		binding: 'bound class',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueModal(
+				(count) => h('div', { ref: 'host', class: ['modal', { wide: count > 0 }] }),
+				(modal) => String(modal.classList.contains('show')),
+			),
+	},
+	{
+		kind: 'state',
+		binding: 'class of a wrapper',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueModal(
+				(count) =>
+					h('div', { class: { wide: count > 0 } }, [h('div', { ref: 'host', class: 'modal' })]),
+				(modal) => modal.className,
+				'.wide',
+			),
+	},
+	{
+		kind: 'state',
+		binding: 'style object',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueModal(
+				(count) =>
+					h('div', { ref: 'host', class: 'modal', style: { color: count > 0 ? 'navy' : 'teal' } }),
+				(modal) => modal.style.display,
+				'[style*="navy"]',
+			),
+	},
+	{
+		kind: 'state',
+		binding: 'style object',
+		change: 'emptied',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueModal(
+				(count) =>
+					h('div', { ref: 'host', class: 'modal', style: count > 0 ? null : { color: 'teal' } }),
+				(modal) => modal.style.display,
+			),
+	},
+	{
+		kind: 'state',
+		binding: 'style text',
+		change: 'same',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueModal(
+				(count) => h('div', { ref: 'host', class: 'modal', style: 'color: teal' }, String(count)),
+				(modal) => modal.style.display,
+			),
+	},
+	{
+		kind: 'state',
+		binding: 'style text',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueModal(
+				(count) =>
+					h('div', {
+						ref: 'host',
+						class: 'modal',
+						style: count > 0 ? 'color: navy' : 'color: teal',
+					}),
+				(modal) => modal.style.display,
+			),
+	},
+	{
+		kind: 'state',
+		binding: 'v-show',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueModal(
+				(count) =>
+					withDirectives(h('div', { ref: 'host', class: 'modal' }), [[vShow, count === 0]]),
+				(modal) => modal.style.display,
+			),
+	},
+	{
+		kind: 'state',
+		binding: 'attribute',
+		change: 'same',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueModal(
+				(count) => h('div', { ref: 'host', class: 'modal', 'aria-hidden': 'true' }, String(count)),
+				(modal) => String(modal.ariaHidden),
+			),
+	},
+	{
+		kind: 'state',
+		binding: 'attribute',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueModal(
+				(count) =>
+					h('div', { ref: 'host', class: 'modal', 'aria-hidden': count > 0 ? 'false' : 'true' }),
+				(modal) => String(modal.ariaHidden),
+			),
+	},
+	{
+		kind: 'state',
+		binding: 'static value',
+		change: 'same',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueMeter(() => h('meter', { 'data-vn-password-meter': '', value: '0.5' })),
+	},
+	{
+		kind: 'state',
+		binding: 'static value',
+		change: 'same',
+		path: 'block',
+		event: 'default',
+		execute: () =>
+			driveVueMeter(() => {
+				openBlock()
+				return createElementBlock('meter', { 'data-vn-password-meter': '', value: '0.5' })
+			}),
+	},
+	{
+		kind: 'state',
+		binding: 'bound value',
+		change: 'same',
+		path: 'block',
+		event: 'default',
+		execute: () =>
+			driveVueMeter(() => {
+				openBlock()
+				const props = { 'data-vn-password-meter': '', value: '0.5' }
+				return createElementBlock('meter', props, null, 8, ['value'])
+			}),
+	},
+	{
+		kind: 'rendered',
+		binding: 'absent',
+		change: 'same',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueCombobox(() => ({})),
+	},
+	{
+		kind: 'rendered',
+		binding: 'text',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueCombobox((count) => ({ children: `Ports ${count}` })),
+	},
+	{
+		kind: 'rendered',
+		binding: 'v-html',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueCombobox((count) => ({ attributes: { innerHTML: `<!-- Ports ${count} -->` } })),
+	},
+	{
+		kind: 'rendered',
+		binding: 'options',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueCombobox((count) => ({ labels: ['Kiel', count > 0 ? 'Gdynia' : 'Tallinn'] })),
+	},
+	{
+		kind: 'editable',
+		binding: 'absent',
+		change: 'same',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueEditor(() => ({})),
+	},
+	{
+		kind: 'editable',
+		binding: 'text',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueEditor((count) => ({ children: `Note ${count}` })),
+	},
+	{
+		kind: 'editable',
+		binding: 'v-html',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueEditor((count) => ({ attributes: { innerHTML: `<p>Note ${count}</p>` } })),
+	},
+	{
+		kind: 'borrowed',
+		binding: 'absent',
+		change: 'same',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueForm(() => h('input', { name: 'title' })),
+	},
+	{
+		kind: 'borrowed',
+		binding: 'bound value',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueForm((count) => h('input', { name: 'title', value: `Draft ${count}` }), 'Draft 1'),
+	},
+	{
+		kind: 'mover',
+		binding: 'list',
+		change: 'changed',
+		path: 'full',
+		event: 'prevented',
+		execute: () => driveVueDrag('prevented'),
+	},
+	{
+		kind: 'mover',
+		binding: 'list',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueDrag('default'),
+	},
+	{
+		kind: 'mover',
+		binding: 'v-if',
+		change: 'changed',
+		path: 'full',
+		event: 'prevented',
+		execute: () => driveVueAlert('prevented'),
+	},
+	{
+		kind: 'mover',
+		binding: 'v-if',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueAlert('default'),
+	},
+	{
+		kind: 'scope',
+		binding: 'bound class',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueScope(),
+	},
+])

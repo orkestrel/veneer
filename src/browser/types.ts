@@ -109,8 +109,8 @@ export type VeneerTreeCommand = 'previous' | 'next' | 'indent' | 'outdent'
  * Names why the structural resolver refused a move.
  *
  * @remarks
- * `preorder` is a level gap or a nonpositive level, `duplicate` a repeated row, `missing` an
- * absent row or parent, `disabled` a disabled root or descendant, `pending` an unloaded or loading
+ * `preorder` is a level gap or a nonpositive level, `duplicate` a repeated row, `absent` an
+ * absent row or parent, `disabled` a disabled root or descendant, `unloaded` an unloaded or loading
  * branch or parent, `ownership` an authored branch under a Tree-created parent or a Tree-created
  * row leaving its parent, `cycle` a parent inside the branch, `leaf` a parent that takes no
  * children, `depth` a branch past the depth cap, `before` a following row outside the parent,
@@ -120,9 +120,9 @@ export type VeneerTreeCommand = 'previous' | 'next' | 'indent' | 'outdent'
 export type VeneerTreeRefusal =
 	| 'preorder'
 	| 'duplicate'
-	| 'missing'
+	| 'absent'
 	| 'disabled'
-	| 'pending'
+	| 'unloaded'
 	| 'ownership'
 	| 'cycle'
 	| 'leaf'
@@ -140,7 +140,7 @@ export interface VeneerTreeRow<T = HTMLElement> {
 	/** Admits children while the row has none. Default: `false`. */
 	readonly container?: boolean
 	/** Marks an unloaded or loading lazy branch, which no move touches. Default: `false`. */
-	readonly pending?: boolean
+	readonly unloaded?: boolean
 	/** Marks a row Tree created from a lazy response, which keeps its parent. Default: `false`. */
 	readonly created?: boolean
 }
@@ -321,10 +321,10 @@ export type BootstrapCarouselDirection = 'left' | 'right'
  *
  * @example
  * ```ts
- * const side: FloatingSide = 'bottom'
+ * const side: PopperSide = 'bottom'
  * ```
  */
-export type FloatingSide = 'top' | 'right' | 'bottom' | 'left'
+export type PopperSide = 'top' | 'right' | 'bottom' | 'left'
 
 /**
  * Names a requested or resolved floating placement as Popper 2 spells it.
@@ -334,14 +334,10 @@ export type FloatingSide = 'top' | 'right' | 'bottom' | 'left'
  *
  * @example
  * ```ts
- * const placement: FloatingPlacement = 'bottom-start'
+ * const placement: PopperPlacement = 'bottom-start'
  * ```
  */
-export type FloatingPlacement =
-	| 'auto'
-	| FloatingSide
-	| `${FloatingSide}-start`
-	| `${FloatingSide}-end`
+export type PopperPlacement = 'auto' | PopperSide | `${PopperSide}-start` | `${PopperSide}-end`
 
 /**
  * Selects what a popover's panel is to assistive technology.
@@ -392,7 +388,7 @@ export type BootstrapDropdownReference = 'toggle' | 'parent'
  */
 export interface BootstrapOffsetInput {
 	/** Names the placement the gap applies to. */
-	readonly placement: FloatingPlacement
+	readonly placement: PopperPlacement
 	/** Describes the reference's border box in CSS pixels, measured from the offset parent of the floating part. */
 	readonly reference: Readonly<Record<'x' | 'y' | 'width' | 'height', number>>
 	/** Describes the floating part's border box in CSS pixels before it is placed; `x` and `y` are `0`. */
@@ -457,7 +453,7 @@ export type BootstrapTipPlacementHandler = (
 	this: BootstrapTooltipInterface,
 	tip: HTMLElement,
 	element: HTMLElement,
-) => FloatingPlacement
+) => PopperPlacement
 
 /**
  * Replaces the built-in sanitizer of a tip: takes the unsafe HTML and returns the HTML to insert.
@@ -993,7 +989,7 @@ export interface BootstrapDropdownInterface extends BootstrapComponentInterface 
 	/** Names the `.dropdown-menu` retained at construction; absent when construction found none. */
 	readonly menu: HTMLElement | undefined
 	/** Reports the dynamic placement controller's resolved side while the menu is open; `undefined` while closed, on the static path, or before the controller is created after the open event. */
-	readonly placement: FloatingPlacement | undefined
+	readonly placement: PopperPlacement | undefined
 	/**
 	 * Opens a closed menu when the toggle is enabled and the lifetime is live. Thrown when those guards pass and construction found no menu: `VeneerError` with code `DROPDOWN_MENU`.
 	 * @param reference - Connected element this opening is placed against, on the dynamic path whatever the `display` option holds; the toggle then takes focus without a scroll. Default: the `reference` option, then the toggle. A submenu ignores it.
@@ -1027,7 +1023,7 @@ export interface BootstrapModalInterface extends BootstrapComponentInterface {
 	/** Returns the watch on the platform's close requests, present from construction and active while the modal is shown. The parent owns its lifetime and retains the disposed controller after teardown. */
 	readonly closer: BootstrapCloserInterface
 	/** Reports whether the component owns conditional focus return. */
-	isReturning(): boolean
+	returnsFocus(): boolean
 	/** If `true`, the modal is shown or showing; if `false`, it is hidden or hiding. */
 	isShown(): boolean
 	/** Reports the modal's transition phase. */
@@ -1070,7 +1066,7 @@ export interface BootstrapOffcanvasInterface extends BootstrapComponentInterface
 	/** Returns the watch on the platform's close requests, present from construction and active while the panel is shown. The parent owns its lifetime and retains the disposed controller after teardown. */
 	readonly closer: BootstrapCloserInterface
 	/** Reports whether the component owns conditional focus return. */
-	isReturning(): boolean
+	returnsFocus(): boolean
 	/** If `true`, the panel is shown or showing; if `false`, it is hidden or hiding. */
 	isShown(): boolean
 	/** Reports the panel's transition phase. */
@@ -1121,7 +1117,7 @@ export interface BootstrapTooltipInterface extends BootstrapComponentInterface {
 	/** Names the generated tip element; `undefined` while no tip exists. */
 	readonly tip: HTMLElement | undefined
 	/** Reports the side the shown tip resolved to, read from `data-popper-placement`; `undefined` while no tip exists. */
-	readonly placement: FloatingPlacement | undefined
+	readonly placement: PopperPlacement | undefined
 	/** Shows the tip. Thrown when the trigger has inline `display: none`: `VeneerError` with code `TIP_HIDDEN`. Thrown when no template of the document gives a popover's `data-vn-popover` name an element: `VeneerError` with code `TIP_OPTIONS`. */
 	show(): void
 	/** Hides the tip. */
@@ -1716,7 +1712,7 @@ export interface BootstrapTooltipOptions {
 	 *
 	 * Default: `['top', 'right', 'bottom', 'left']`.
 	 */
-	readonly fallbackPlacements?: readonly FloatingPlacement[]
+	readonly fallbackPlacements?: readonly PopperPlacement[]
 	/**
 	 * If `true`, string content is inserted as sanitized HTML; if `false`, it is inserted as text. Projects Bootstrap's `html` key.
 	 *
@@ -1742,7 +1738,7 @@ export interface BootstrapTooltipOptions {
 	 *
 	 * Default: `'top'`.
 	 */
-	readonly placement?: FloatingPlacement | BootstrapTipPlacementHandler
+	readonly placement?: PopperPlacement | BootstrapTipPlacementHandler
 	/**
 	 * Lays Popper configuration over the one the tip builds, as a record or as a function of that one; the placement mechanism reads the placement, offset, flip, and overflow options it covers. Projects Bootstrap's `popperConfig` key.
 	 *
@@ -1801,7 +1797,7 @@ export interface BootstrapTooltipOptions {
  * ```
  */
 export interface PopperInput {
-	/** Mirrors Popper's `placement` option, a `FloatingPlacement` spelling. */
+	/** Mirrors Popper's `placement` option, a `PopperPlacement` spelling. */
 	readonly placement?: string
 	/** Mirrors Popper's `strategy` option, `'absolute'` or `'fixed'`. */
 	readonly strategy?: string
@@ -2315,7 +2311,7 @@ export interface BootstrapTipRenderOptions extends BootstrapTipSanitizeOptions {
  */
 export interface BootstrapPlacementInterface {
 	/** Reports the resolved physical placement after layout; absent before resolution and after destruction. */
-	readonly placement: FloatingPlacement | undefined
+	readonly placement: PopperPlacement | undefined
 	/** Requests one coalesced correction after the next frame resolves anchor scroll snapshots. */
 	update(): void
 	/** Restores owned styles and attributes and releases pending frames, tasks, listeners, and observers. */
@@ -2341,9 +2337,9 @@ export interface BootstrapPlacementOptions {
 	/** Names the floating element's arrow, when present. Default: absent. */
 	readonly arrow?: HTMLElement
 	/** Requests a physical side and optional alignment. Default: bottom. */
-	readonly placement?: FloatingPlacement
+	readonly placement?: PopperPlacement
 	/** Lists fallback placements in precedence order. Default: the opposite placement and its alignment alternatives. */
-	readonly fallback?: readonly FloatingPlacement[]
+	readonly fallback?: readonly PopperPlacement[]
 	/** Names the overflow boundary: an element, `'clippingParents'`, or `'viewport'`; another string names the document. Default: `'clippingParents'`. */
 	readonly boundary?: string | Element
 	/** Sets the least distance in CSS pixels to each boundary edge, for the flip and the shift; a modifier list in `config` replaces it. Default: `0`. */
@@ -2387,9 +2383,9 @@ export interface BootstrapPlacementOverflowOptions {
 /** Carries the narrowed Popper subset consumed by the anchor mechanism. */
 export interface BootstrapPlacementResolvedOptions {
 	/** Requests the floating side and alignment. */
-	readonly placement: FloatingPlacement
+	readonly placement: PopperPlacement
 	/** Lists fallbacks in preference order. */
-	readonly fallback: readonly FloatingPlacement[]
+	readonly fallback: readonly PopperPlacement[]
 	/** Sets the `[skidding, distance]` pair in CSS pixels, or computes it for each placement considered; a modifier's function can return any value. */
 	readonly offset:
 		| readonly [number, number]
@@ -2401,7 +2397,7 @@ export interface BootstrapPlacementResolvedOptions {
 	/** If true, permits alignment flips; if false, retains alignment. */
 	readonly variations: boolean
 	/** Lists placements available to automatic selection. */
-	readonly allowed: readonly FloatingPlacement[]
+	readonly allowed: readonly PopperPlacement[]
 	/** If true, tethers the floating box; if false, permits detachment. */
 	readonly tether: boolean
 	/** Sets main and alternate tether offsets in CSS pixels. */
@@ -2608,8 +2604,8 @@ export interface VeneerConfirmGate {
 export interface VeneerFollowInterface extends VeneerComponentInterface {
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
 	readonly hold: VeneerHoldInterface
-	/** Reports the committed following state, settled on the first animation frame, on `scrollend`, when the end sentinel enters or leaves the view of a rendered host, and by `jump()` on a settled scroller. Before the first frame it reads the authored `data-vn-following` presence; external marker writes do not change the committed state. */
-	readonly following: boolean
+	/** Reports the committed anchored state, settled on the first animation frame, on `scrollend`, when the end sentinel enters or leaves the view of a rendered host, and by `jump()` on a settled scroller. Before the first frame it reads the authored `data-vn-anchored` presence; external marker writes do not change the committed state. */
+	readonly anchored: boolean
 	/** Scrolls to the end sentinel and focuses the log before hiding its Jump controls. */
 	jump(): void
 }
@@ -2722,7 +2718,7 @@ export interface VeneerDragInterface extends VeneerComponentInterface {
 	/**
 	 * Recomputes each served command button's availability from the current population and selection.
 	 * @remarks
-	 * It does nothing while `disabling` is off. It never calls `commit`, emits no event, and constructs no peer. A caller that manages selection calls it after each selection change.
+	 * It does nothing while `limited` is off. It never calls `commit`, emits no event, and constructs no peer. A caller that manages selection calls it after each selection change.
 	 */
 	refresh(): void
 }
@@ -2764,7 +2760,7 @@ export type VeneerDragOutcome = 'moved' | 'unchanged' | 'interrupted'
 export type VeneerDragSelectionHandler = (source: HTMLElement) => readonly HTMLElement[]
 
 /** Describes members that a drag, a key, or a command brings to another host of their group. */
-export interface VeneerDragCrossing {
+export interface VeneerDragTransfer {
 	/** Identifies the grabbed child independently of the first selected member. */
 	readonly anchor: HTMLElement
 	/** Lists members in original source DOM order. */
@@ -2776,7 +2772,7 @@ export interface VeneerDragCrossing {
 }
 
 /** Returns the sentence that says why a host refuses the members, or undefined to admit them. */
-export type VeneerDragRefuseHandler = (crossing: VeneerDragCrossing) => string | undefined
+export type VeneerDragRefuseHandler = (transfer: VeneerDragTransfer) => string | undefined
 
 /** Captures immutable source membership before admission. */
 export interface VeneerDragSession {
@@ -2846,9 +2842,9 @@ export interface VeneerDragOptions {
 	/**
 	 * If `true`, disables each served command button whose step would move nothing and enables the rest; if `false`, writes no button. Default: `false`.
 	 * @remarks
-	 * The host's `data-vn-disabling` attribute turns it on. A served button is a `button[command][commandfor]` with one of the six sortable commands in a row the host holds. Availability recomputes at construction, when the host mounts, after each verified move on every participating host that has it on, and on `refresh()`. A button keeps the `disabled` state it had when a host first served it, once per document, and teardown restores that state, as does a host without availability that receives the row by a verified move.
+	 * The host's `data-vn-limited` attribute turns it on. A served button is a `button[command][commandfor]` with one of the six sortable commands in a row the host holds. Availability recomputes at construction, when the host mounts, after each verified move on every participating host that has it on, and on `refresh()`. A button keeps the `disabled` state it had when a host first served it, once per document, and teardown restores that state, as does a host without availability that receives the row by a verified move.
 	 */
-	readonly disabling?: boolean
+	readonly limited?: boolean
 	/**
 	 * Selects the slot geometry: `'linear'` resolves one axis, and `'grid'` resolves rendered rows that wrap. Default: `'linear'`.
 	 * @remarks
@@ -2907,7 +2903,7 @@ export interface VeneerToasterInput {
 export interface VeneerToasterEventMap {
 	/** Cancelable. Proposes toast admission before showing; prevention refuses admission. */
 	readonly admit: CustomEvent<{ readonly toast: HTMLElement }>
-	/** Not cancelable. Reports a completed dismissal, or a waiting toast that `clear` dropped, and what caused it, after the controller is released. */
+	/** Not cancelable. Reports a completed dismissal, or a queued toast that `clear` dropped, and what caused it, after the controller is released. */
 	readonly release: CustomEvent<{
 		readonly toast: HTMLElement
 		readonly reason: VeneerToasterReason
@@ -2928,7 +2924,7 @@ export interface VeneerToasterOptions {
 	readonly shortcut?: string
 	/** If true, holds admission and timers under a visible `aria-modal` surface or a `:modal` element that does not contain the host; if false, leaves the queue running. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-overlay`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
 	readonly overlay?: boolean
-	/** Describes the waiting count. Default: `describeToasterCount`. */
+	/** Describes the queued count. Default: `describeToasterCount`. */
 	readonly describe?: (count: number) => string
 	/** Supplies admission and release hooks. */
 	readonly on?: ComponentHooks<VeneerToasterEventMap>
@@ -2953,7 +2949,7 @@ export interface VeneerToasterInterface extends VeneerComponentInterface {
 	 * @throws Thrown for a non-finite or negative delay or an unknown severity: VeneerError with code TOASTER_OPTIONS.
 	 */
 	push(input: VeneerToasterInput): HTMLElement | undefined
-	/** Drops every waiting toast and hides every shown one, each released with the reason `clear`. */
+	/** Drops every queued toast and hides every shown one, each released with the reason `clear`. */
 	clear(): void
 }
 
@@ -2967,7 +2963,7 @@ export interface VeneerToasterEntry {
 	readonly reason: VeneerToasterReason | undefined
 	readonly cloned: boolean
 	readonly active: boolean
-	readonly remaining: number | undefined
+	readonly left: number | undefined
 	readonly started: number | undefined
 	readonly timer: number | undefined
 }
@@ -3169,9 +3165,9 @@ export type VeneerClockUnit = 'minute' | 'second'
 /**
  * Describes the time of day in one time zone.
  * @example
- * const reading: VeneerClockReading = { hour: 14, minute: 32, second: 5, offset: 60 }
+ * const time: VeneerClockTime = { hour: 14, minute: 32, second: 5, offset: 60 }
  */
-export interface VeneerClockReading {
+export interface VeneerClockTime {
 	/** Counts the hours since midnight, 0 to 23. */
 	readonly hour: number
 	readonly minute: number
@@ -3198,8 +3194,8 @@ export interface VeneerClockOptions {
 	readonly on?: ComponentHooks<VeneerClockEventMap>
 }
 
-/** Names the phase of a timer: `resting` before a start, `running`, `paused`, or `ended` at zero. */
-export type VeneerTimerPhase = 'resting' | 'running' | 'paused' | 'ended'
+/** Names the phase of a timer: `idle` before a start, `active`, `paused`, or `ended` at zero. */
+export type VeneerTimerPhase = 'idle' | 'active' | 'paused' | 'ended'
 
 /**
  * Describes one lap of a stopwatch in milliseconds, to a tenth of a second.
@@ -3218,11 +3214,11 @@ export interface VeneerTimerLap {
  * @remarks
  * Without a length the timer counts up. `duration` makes it count down from that length, and
  * `deadline` makes it count down to that instant from construction on, so no method starts, pauses,
- * or clears a deadline. Every write computes the reading from the clock, so a page that slept shows the
+ * or clears a deadline. Every write computes the time from the clock, so a page that slept shows the
  * right time at its first write. A running text changes one time a second at most and stops while the
  * page is hidden; a stopwatch adds the tenth while it does not run.
  * @example
- * function readTimer(timer: VeneerTimerInterface): boolean { return timer.phase === 'running' }
+ * function readTimer(timer: VeneerTimerInterface): boolean { return timer.phase === 'active' }
  */
 export interface VeneerTimerInterface extends VeneerComponentInterface {
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
@@ -3230,18 +3226,18 @@ export interface VeneerTimerInterface extends VeneerComponentInterface {
 	/** Returns the phase the last transition reached; teardown pauses a running timer. */
 	readonly phase: VeneerTimerPhase
 	/** Returns the milliseconds the timer shows: the time it ran when it counts up, and the time left when it counts down. */
-	readonly reading: number
+	readonly time: number
 	/** Returns the laps since the start, oldest first. */
 	readonly laps: readonly VeneerTimerLap[]
 	/** Runs the timer from the top, whatever a pause, an end, or a lap left. A running timer keeps its time. */
 	start(): void
-	/** Holds the reading of a running timer, and writes it. */
+	/** Holds the time of a running timer, and writes it. */
 	pause(): void
-	/** Runs a paused timer on from its reading. */
+	/** Runs a paused timer on from its time. */
 	resume(): void
 	/** Records a lap of a running stopwatch. A timer that counts down records none. */
 	lap(): void
-	/** Returns the timer to rest at the top, drops its laps, and hides what follows. */
+	/** Returns the timer to idle at the top, drops its laps, and hides what follows. */
 	clear(): void
 }
 
@@ -3249,7 +3245,7 @@ export interface VeneerTimerInterface extends VeneerComponentInterface {
 export interface VeneerTimerEventMap {
 	/** Not cancelable. Announces that the timer runs from the top. */
 	readonly start: CustomEvent<null>
-	/** Not cancelable. Announces that the timer holds its reading. */
+	/** Not cancelable. Announces that the timer holds its time. */
 	readonly pause: CustomEvent<null>
 	/** Not cancelable. Announces that the timer runs on. */
 	readonly resume: CustomEvent<null>
@@ -3552,8 +3548,8 @@ export interface VeneerPlayerEventMap {
 
 /** Configures what a player pauses for and its initial hooks. */
 export interface VeneerPlayerOptions {
-	/** If true, the media pauses when another media element of the document starts; if false, both play. A plugin option is laid over by the presence of the host's `data-vn-player-yielding`; the option of a factory call that passes options lays over it. Default: false. */
-	readonly yielding?: boolean
+	/** If true, the media pauses when another media element of the document starts; if false, both play. A plugin option is laid over by the presence of the host's `data-vn-player-exclusive`; the option of a factory call that passes options lays over it. Default: false. */
+	readonly exclusive?: boolean
 	/** Supplies hooks for this component lifetime. Only play is cancelable. Default: none. */
 	readonly on?: ComponentHooks<VeneerPlayerEventMap>
 }
@@ -3805,7 +3801,7 @@ export interface VeneerSplitterInterface extends VeneerComponentInterface {
 	/** Reports whether the primary is collapsed to zero. */
 	readonly collapsed: boolean
 	/** Reports an active captured pointer gesture. */
-	readonly resizing: boolean
+	readonly captured: boolean
 	/**
 	 * Proposes an expanded finite percentage clamped to the configured bounds.
 	 * @param size - Requested primary percentage.
@@ -3905,7 +3901,7 @@ export interface VeneerResizerInterface extends VeneerComponentInterface {
 	/** Returns each header cell's percentage of the header row, absent while the table keeps its authored layout. */
 	readonly sizes: readonly number[] | undefined
 	/** Reports an active captured pointer gesture. */
-	readonly resizing: boolean
+	readonly captured: boolean
 	/**
 	 * Proposes a column percentage and gives the difference to the next column, within both columns' minimums.
 	 * @param column - Index of a header cell that holds a separator.
@@ -4056,10 +4052,10 @@ export interface VeneerListboxRange {
  *
  * @example
  * ```ts
- * const folding: VeneerListboxFolding = { text: 'gdansk', offsets: [0, 1, 2, 3, 4, 5, 6] }
+ * const fold: VeneerListboxFold = { text: 'gdansk', offsets: [0, 1, 2, 3, 4, 5, 6] }
  * ```
  */
-export interface VeneerListboxFolding {
+export interface VeneerListboxFold {
 	/** Carries the case- and mark-folded text. */
 	readonly text: string
 	/** Maps each folded code unit to the start of its source code point. */
@@ -4082,7 +4078,7 @@ export interface VeneerListboxEntry {
 	/** Carries the option's `data-vn-keywords`, empty when it declares none. */
 	readonly keywords: string
 	/** Carries the folded text, whose matches the listbox paints. */
-	readonly folding: VeneerListboxFolding
+	readonly fold: VeneerListboxFold
 	/** Carries the folded label with its whitespace collapsed. */
 	readonly name: string
 	/** Carries the folded keywords, which match and are never painted. */
@@ -4223,7 +4219,7 @@ export interface VeneerListboxOptions {
 	readonly admit?: VeneerListboxAdmitHandler
 	/** Names the most matching options that show, the best matches first and in the author's order; a pinned option that carries `data-vn-more` shows only while more match. Default: every match shows, and `data-vn-more` has no effect. */
 	readonly limit?: number
-	/** Names the milliseconds the host stays busy before the `data-vn-loading` row shows and the host carries `data-vn-loading`. Default: the row shows at once, and the host carries nothing. */
+	/** Names the milliseconds the host stays busy before the `data-vn-slow` row shows and the host carries `data-vn-slow`. Default: the row shows at once, and the host carries nothing. */
 	readonly delay?: number
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
 	readonly describe?: VeneerListboxDescribeHandler
@@ -4587,7 +4583,7 @@ export interface VeneerPaletteOptions {
 	readonly shortcut?: string | undefined
 	/** Names the most matching options that show, recent copies left out of the count. Default: every match, or the host's `data-vn-limit` where it holds a valid number. */
 	readonly limit?: number
-	/** Names the milliseconds a source works before the `data-vn-loading` row shows and the host carries `data-vn-loading`. Default: 150. */
+	/** Names the milliseconds a source works before the `data-vn-slow` row shows and the host carries `data-vn-slow`. Default: 150. */
 	readonly delay?: number
 	/** Groups what the `data-vn-recent` group lists: `limit`, the most rows, 5 by default, and `values`, the `data-vn-value` of each row it starts with, most recent first and none by default. The application stores the choices. */
 	readonly recent?: { readonly limit?: number; readonly values?: readonly string[] }

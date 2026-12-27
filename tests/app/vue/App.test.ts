@@ -1,0 +1,160 @@
+import { waitForCondition } from '@orkestrel/test'
+import { parkPointer, pressKeys, readPerception, readRows } from '@orkestrel/test/browser'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
+import { createApp } from 'vue'
+import App from '../../../app/vue/App.vue'
+import '../../../app/vue/index.css'
+
+const NAMES = 'tbody tr [data-table-column="name"]'
+const WAIT = Object.freeze({ budget: 5000 })
+const container = document.createElement('div')
+
+describe('App', () => {
+	beforeEach(async () => {
+		await page.viewport(390, 844)
+		document.body.append(container)
+		const app = createApp(App)
+		app.mount(container)
+		return () => {
+			app.unmount()
+			container.remove()
+		}
+	})
+
+	it('opens on the members and marks the button of the screen in view', async () => {
+		const screens = page.getByRole('navigation', { name: 'Screens' })
+		expect(
+			page
+				.getByRole('heading', { level: 1 })
+				.elements()
+				.map(({ textContent }) => textContent),
+		).toStrictEqual(['Members'])
+		await expect
+			.element(screens.getByRole('button', { name: 'Members' }))
+			.toHaveAttribute('aria-current', 'page')
+		await screens.getByRole('button', { name: 'Board' }).click()
+		expect(
+			page
+				.getByRole('heading', { level: 1 })
+				.elements()
+				.map(({ textContent }) => textContent),
+		).toStrictEqual(['Board'])
+		await expect
+			.element(screens.getByRole('button', { name: 'Members' }))
+			.not.toHaveAttribute('aria-current')
+	})
+
+	it('keeps the search, the note, and the order of each screen while another is in view', async () => {
+		const screens = page.getByRole('navigation', { name: 'Screens' })
+		await page.getByRole('searchbox', { name: 'Find a member' }).fill('moyo')
+		await screens.getByRole('button', { name: 'Compose' }).click()
+		await page.getByRole('button', { name: 'Sample', exact: true }).click()
+		await screens.getByRole('button', { name: 'Board' }).click()
+		await page.getByRole('button', { name: 'Move Open the desk down' }).click()
+		await screens.getByRole('button', { name: 'Members' }).click()
+		await expect.element(page.getByRole('searchbox', { name: 'Find a member' })).toHaveValue('moyo')
+		expect(readRows(container, NAMES)).toStrictEqual(['Grace Moyo'])
+		await page.getByRole('button', { name: 'Clear', exact: true }).click()
+		expect(readRows(container, NAMES)).toHaveLength(7)
+		await screens.getByRole('button', { name: 'Compose' }).click()
+		await expect.poll(() => readRows(container, '#compose-region li')).toHaveLength(2)
+		await expect.element(page.getByRole('button', { name: 'More', exact: true })).toBeVisible()
+		await screens.getByRole('button', { name: 'Board' }).click()
+		expect(readRows(container, '#tasks > li')[1]).toBe('Open the desk')
+		await page.getByRole('button', { name: 'Move Open the desk down' }).click()
+		await expect.poll(() => readRows(container, '#tasks > li')[2]).toBe('Open the desk')
+	})
+
+	it('saves an edit to the row it came from and shows a receipt', async () => {
+		await page.getByRole('button', { name: 'Actions for Bruno Silva' }).click()
+		await page.getByRole('button', { name: 'Edit', exact: true }).click()
+		const dialog = page.getByRole('dialog', { name: 'Edit a member' })
+		await expect.element(dialog).toHaveClass('show')
+		await dialog.getByLabelText('Name (required)').fill('Zeno Silva')
+		await pressKeys('{Enter}')
+		await waitForCondition('the dialog leaves', () => dialog.query() === null, WAIT)
+		await expect.poll(() => readRows(container, NAMES).at(-1)).toBe('Zeno Silva')
+		expect(readRows(container, NAMES)).toHaveLength(7)
+		await expect.element(page.getByText('Zeno Silva is up to date.')).toBeVisible()
+		await expect.element(page.getByRole('button', { name: 'Actions for Zeno Silva' })).toHaveFocus()
+	})
+
+	it('adds an invited member to the table and to the list on Compose', async () => {
+		await page.getByRole('button', { name: 'Invite', exact: true }).click()
+		const dialog = page.getByRole('dialog', { name: 'Invite a member' })
+		await expect.element(dialog).toHaveClass('show')
+		await dialog.getByLabelText('Name (required)').fill('Hana Mori')
+		await dialog.getByLabelText('Email (required)').fill('hana@fernhall.example')
+		await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition('the dialog leaves', () => dialog.query() === null, WAIT)
+		await expect.poll(() => readRows(container, NAMES).at(-1)).toBe('Hana Mori')
+		await expect.poll(() => readPerception('Members in view')).toBe('8 members')
+		await page.getByRole('button', { name: 'Compose', exact: true }).click()
+		await page.getByRole('combobox', { name: 'To' }).click()
+		await pressKeys('hana')
+		await expect.element(page.getByRole('option', { name: 'Hana Mori' })).toBeVisible()
+	})
+
+	it('removes a member, moves the focus to the next row, and brings the member back on Undo', async () => {
+		await page.getByRole('button', { name: 'Actions for Dev Sharma' }).click()
+		await page.getByRole('button', { name: 'Remove', exact: true }).click()
+		await expect.poll(() => readPerception('Members in view')).toBe('6 members')
+		expect(readRows(container, NAMES)).not.toContain('Dev Sharma')
+		await expect.element(page.getByRole('button', { name: 'Actions for Elin Berg' })).toHaveFocus()
+		await page.getByRole('button', { name: 'Undo', exact: true }).click()
+		await expect.poll(() => readRows(container, NAMES)[3]).toBe('Dev Sharma')
+		expect(readPerception('Members in view')).toBe('7 members')
+	})
+
+	it('brings a removed member back to the table from an Undo pressed on another screen', async () => {
+		await page.getByRole('button', { name: 'Actions for Amara Okafor' }).click()
+		await page.getByRole('button', { name: 'Remove', exact: true }).click()
+		await expect.poll(() => readPerception('Members in view')).toBe('6 members')
+		await page.getByRole('button', { name: 'Board', exact: true }).click()
+		await page.getByRole('button', { name: 'Undo', exact: true }).click()
+		await page.getByRole('button', { name: 'Members', exact: true }).click()
+		await expect.poll(() => readRows(container, NAMES)[0]).toBe('Amara Okafor')
+		await expect.poll(() => readPerception('Members in view')).toBe('7 members')
+		await page.getByRole('searchbox', { name: 'Find a member' }).fill('amara')
+		await expect.poll(() => readRows(container, NAMES)).toStrictEqual(['Amara Okafor'])
+	})
+
+	it('takes a member from the row to Compose', async () => {
+		await page.getByRole('button', { name: 'Actions for Chiara Conti' }).click()
+		await page.getByRole('button', { name: 'Write', exact: true }).click()
+		await expect.element(page.getByRole('heading', { name: 'Compose', level: 1 })).toBeVisible()
+		await expect.element(page.getByRole('combobox', { name: 'To' })).toHaveValue('Chiara Conti')
+	})
+
+	it('shows a tooltip on a screen that arrives later, and leaves none behind on the next screen', async () => {
+		await page.getByRole('button', { name: 'Board', exact: true }).click()
+		await page.getByRole('button', { name: 'Reset', exact: true }).hover()
+		await expect.element(page.getByRole('tooltip')).toHaveTextContent('Reset')
+		await parkPointer()
+		await waitForCondition(
+			'the tooltip leaves',
+			() => page.getByRole('tooltip').query() === null,
+			WAIT,
+		)
+		await page.getByRole('button', { name: 'Reset', exact: true }).hover()
+		await expect.element(page.getByRole('tooltip')).toBeVisible()
+		await page.getByRole('button', { name: 'Members', exact: true }).click()
+		await waitForCondition(
+			'no tooltip is left',
+			() => page.getByRole('tooltip').query() === null,
+			WAIT,
+		)
+	})
+
+	it('turns the page dark and light again from one button', async () => {
+		const dark = page.getByRole('button', { name: 'Dark', exact: true })
+		await expect.element(dark).toHaveAttribute('aria-pressed', 'false')
+		await dark.click()
+		expect(document.documentElement.dataset.bsTheme).toBe('dark')
+		await expect.element(dark).toHaveAttribute('aria-pressed', 'true')
+		await dark.click()
+		expect(document.documentElement.dataset.bsTheme).toBe('light')
+		await expect.element(dark).toHaveAttribute('aria-pressed', 'false')
+	})
+})

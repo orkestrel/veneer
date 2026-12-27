@@ -1,9 +1,9 @@
-// Traces: src/browser/VeneerDrag.ts:213-218, src/browser/VeneerDrag.ts:256-284, src/browser/VeneerDrag.ts:496-519, src/browser/VeneerDrag.ts:657-676, src/browser/VeneerDrag.ts:678-688, src/browser/VeneerDrag.ts:690-698, src/browser/VeneerDrag.ts:701-706, src/browser/VeneerDrag.ts:735-744, src/browser/VeneerDrag.ts:775-785, src/browser/VeneerDrag.ts:1195-1200, src/browser/VeneerDrag.ts:1204-1369, src/browser/VeneerDrag.ts:1416-1428, src/browser/VeneerDrag.ts:1450-1477, src/browser/VeneerDrag.ts:1487-1577, src/browser/VeneerDrag.ts:1579-1603
+// Traces: src/browser/VeneerDrag.ts:213-218, src/browser/VeneerDrag.ts:256-284, src/browser/VeneerDrag.ts:496-519, src/browser/VeneerDrag.ts:657-676, src/browser/VeneerDrag.ts:678-688, src/browser/VeneerDrag.ts:690-698, src/browser/VeneerDrag.ts:701-706, src/browser/VeneerDrag.ts:735-744, src/browser/VeneerDrag.ts:775-785, src/browser/VeneerDrag.ts:1193-1198, src/browser/VeneerDrag.ts:1204-1361, src/browser/VeneerDrag.ts:1408-1420, src/browser/VeneerDrag.ts:1442-1469, src/browser/VeneerDrag.ts:1479-1569, src/browser/VeneerDrag.ts:1571-1595
 
 // The source holds a touch that can cross into the peer, and each host takes key steps of its own.
 // Every action between a begin and its report is a call a listener makes inside the event.
 interface DragState {
-	phase: Record<'source' | 'peer', 'idle' | 'moving' | 'ending' | 'finishing'>
+	phase: Record<'source' | 'peer', 'idle' | 'active' | 'deferred' | 'final'>
 	step: Record<'source' | 'peer', boolean>
 	touch: 'none' | 'armed' | 'held'
 	over: boolean
@@ -41,7 +41,7 @@ function release(host: 'source' | 'peer'): void {
 function take(): void {
 	if (!state.over || state.phase.peer !== 'idle') return
 	state.taken = true
-	state.phase.peer = 'moving'
+	state.phase.peer = 'active'
 }
 
 export function press(): void {
@@ -69,7 +69,7 @@ export function answer(): void {
 }
 
 export function divert(): void {
-	if (state.phase.source === 'moving') state.focus = 'field'
+	if (state.phase.source === 'active') state.focus = 'field'
 }
 
 export function leave(): void {
@@ -82,28 +82,28 @@ export function chord(host: 'source' | 'peer'): void {
 	if (state.destroyed[host] || state.phase[host] !== 'idle') return
 	if (host === 'source' && state.touch !== 'none') return
 	state.step[host] = true
-	state.phase[host] = 'moving'
+	state.phase[host] = 'active'
 }
 
 export function lift(): void {
 	if (state.phase.source !== 'idle' || state.touch !== 'held' || state.asking) return
 	take()
-	state.phase.source = 'moving'
+	state.phase.source = 'active'
 }
 
 export function commit(host: 'source' | 'peer'): void {
-	if (state.phase[host] !== 'moving' || state.destroyed[host]) return
+	if (state.phase[host] !== 'active' || state.destroyed[host]) return
 	if (!state.step[host] && (host === 'peer' || !state.taken)) return
 	if (host === 'source' && state.taken && state.destroyed.peer) return
-	if (host === 'source' && state.taken && state.phase.peer === 'ending') return
-	state.movedAt = state.taken && state.phase.peer === 'ending' ? 'ended' : 'live'
+	if (host === 'source' && state.taken && state.phase.peer === 'deferred') return
+	state.movedAt = state.taken && state.phase.peer === 'deferred' ? 'ended' : 'live'
 	if (host === 'source' && state.focus === 'anchor') state.focus = 'page'
 }
 
 export function finish(host: 'source' | 'peer'): void {
 	if (host === 'peer' && state.taken) return
-	if (state.phase[host] !== 'moving' && state.phase[host] !== 'ending') return
-	state.phase[host] = 'finishing'
+	if (state.phase[host] !== 'active' && state.phase[host] !== 'deferred') return
+	state.phase[host] = 'final'
 	release(host)
 	if (host === 'peer' || state.destroyed.source || state.focus === 'anchor') return
 	if (state.focus === 'field') return
@@ -112,23 +112,23 @@ export function finish(host: 'source' | 'peer'): void {
 }
 
 export function report(host: 'source' | 'peer'): void {
-	if (state.phase[host] !== 'finishing') return
+	if (state.phase[host] !== 'final') return
 	state.phase[host] = 'idle'
 	if (host === 'peer' || !state.taken) return
-	if (state.phase.peer === 'ending') release('peer')
+	if (state.phase.peer === 'deferred') release('peer')
 	state.phase.peer = 'idle'
 	state.taken = false
 }
 
 export function end(host: 'source' | 'peer'): void {
-	if (state.destroyed[host] || state.phase[host] === 'finishing') return
+	if (state.destroyed[host] || state.phase[host] === 'final') return
 	if (state.phase[host] !== 'idle') {
-		state.phase[host] = 'ending'
+		state.phase[host] = 'deferred'
 		return
 	}
 	if (host === 'peer' || state.touch === 'none') return
 	take()
-	state.phase.source = 'finishing'
+	state.phase.source = 'final'
 	release('source')
 }
 
@@ -143,7 +143,7 @@ export function freesTakenPeer(): boolean {
 	return (
 		(!state.taken || state.phase.source !== 'idle') &&
 		(state.phase.peer === 'idle' ||
-			state.phase.peer === 'finishing' ||
+			state.phase.peer === 'final' ||
 			state.taken ||
 			state.step.peer ||
 			state.destroyed.peer)

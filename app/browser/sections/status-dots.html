@@ -57,6 +57,91 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="status-dots-live-title">
+			<div class="card-body">
+				<ul class="list-group" aria-label="Vehicles">
+					<li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+						Van 12
+						<span
+							><span
+								class="status-dot status-dot-live status-dot-success"
+								aria-hidden="true"
+							></span>
+							On the road</span
+						>
+					</li>
+					<li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+						Van 14
+						<span
+							><span class="status-dot status-dot-live status-dot-danger" aria-hidden="true"></span>
+							Alarm on</span
+						>
+					</li>
+					<li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+						Van 17
+						<span class="text-body-secondary"
+							><span class="status-dot status-dot-light" aria-hidden="true"></span> Parked</span
+						>
+					</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="status-dots-live-title" class="d-block fw-semibold">Live marks</span>
+				<code class="text-body-secondary">status-dot status-dot-live status-dot-{key}</code>
+				<span class="d-block text-body-secondary"
+					>A ring pulses three times around a mark that stands for something in progress, and then
+					stays. It holds still where the reader asks for less motion.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="status-dots-small-title">
+			<div class="card-body">
+				<ul class="list-group" aria-label="Mail labels">
+					<li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+						<span
+							><span
+								class="status-dot status-dot-sm status-dot-primary me-1"
+								aria-hidden="true"
+							></span>
+							Harbor</span
+						>
+						<span class="font-tabular text-body-secondary">12</span>
+					</li>
+					<li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+						<span
+							><span
+								class="status-dot status-dot-sm status-dot-success me-1"
+								aria-hidden="true"
+							></span>
+							Billing</span
+						>
+						<span class="font-tabular text-body-secondary">3</span>
+					</li>
+					<li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+						<span
+							><span
+								class="status-dot status-dot-sm status-dot-danger me-1"
+								aria-hidden="true"
+							></span>
+							Customs</span
+						>
+						<span class="font-tabular text-body-secondary">1</span>
+					</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="status-dots-small-title" class="d-block fw-semibold">Small marks</span>
+				<code class="text-body-secondary">status-dot status-dot-sm status-dot-{key}</code>
+				<span class="d-block text-body-secondary"
+					>A small mark is a plain disc that groups things by color, such as the labels of a
+					mailbox. It holds no sign, so the word beside it tells what it means.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a class="link-body-emphasis" href="#badge">Badge</a>,

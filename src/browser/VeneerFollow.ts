@@ -12,7 +12,7 @@ import { bindEventMap, emitVeneerEvent, buildVeneerError } from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'
 import { isHTMLElement, isComponentHooks } from './validators.js'
 
-/** Owns settled following state and the focus handoff from a Jump control. */
+/** Owns settled anchored state and the focus handoff from a Jump control. */
 export class VeneerFollow implements VeneerFollowInterface {
 	#element: HTMLElement
 	#end: HTMLElement
@@ -23,8 +23,8 @@ export class VeneerFollow implements VeneerFollowInterface {
 	#frame: number | undefined
 	// Hears the end enter or leave the view where nothing scrolls.
 	#observer: IntersectionObserver | undefined
-	// Owns the committed following state projected onto the DOM; external projection writes do not change the committed state.
-	#following: boolean
+	// Owns the committed anchored state projected onto the DOM; external projection writes do not change the committed state.
+	#anchored: boolean
 
 	/**
 	 * Binds a marked log and its direct end sentinel without assigning live-region semantics.
@@ -58,11 +58,11 @@ export class VeneerFollow implements VeneerFollowInterface {
 		this.#element = element
 		this.#end = end
 		this.#context = context
-		this.#following = element.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.following)
+		this.#anchored = element.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.anchored)
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_FOLLOW_EVENTS, resolved.on)
-			this.#hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.follow.following)
+			this.#hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.follow.anchored)
 			if (!element.hasAttribute('tabindex')) {
 				this.#hold.attributes.acquire(element, 'tabindex')
 				element.tabIndex = -1
@@ -101,9 +101,9 @@ export class VeneerFollow implements VeneerFollowInterface {
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
-	/** Reports the committed following state, settled on the first animation frame, on `scrollend`, when the end sentinel enters or leaves the view of a rendered host, and by `jump()` on a settled scroller. Before the first frame it reads the authored `data-vn-following` presence; external marker writes do not change the committed state. */
-	get following(): boolean {
-		return this.#following
+	/** Reports the committed anchored state, settled on the first animation frame, on `scrollend`, when the end sentinel enters or leaves the view of a rendered host, and by `jump()` on a settled scroller. Before the first frame it reads the authored `data-vn-anchored` presence; external marker writes do not change the committed state. */
+	get anchored(): boolean {
+		return this.#anchored
 	}
 
 	/** Scrolls to the sentinel using the surface's motion policy and focuses the log before hiding Jump. */
@@ -171,23 +171,23 @@ export class VeneerFollow implements VeneerFollowInterface {
 	#settle(notify: boolean): void {
 		if (this.destroyed) return
 		const host = this.#element
-		const following = this.#arrived()
-		const changed = following !== this.#following
-		this.#following = following
-		host.toggleAttribute(ATTRIBUTE_NAMES.veneer.follow.following, following)
+		const anchored = this.#arrived()
+		const changed = anchored !== this.#anchored
+		this.#anchored = anchored
+		host.toggleAttribute(ATTRIBUTE_NAMES.veneer.follow.anchored, anchored)
 		for (const button of host.ownerDocument.querySelectorAll<HTMLButtonElement>(
 			'button[command="--follow"][commandfor]',
 		)) {
 			if (button.commandForElement !== host || host.contains(button)) continue
 			this.#hold.attributes.acquire(button, 'hidden')
-			if (following && host.ownerDocument.activeElement === button)
+			if (anchored && host.ownerDocument.activeElement === button)
 				host.focus({ preventScroll: true })
-			button.hidden = following
+			button.hidden = anchored
 		}
 		if (notify && changed)
 			emitVeneerEvent(
 				host,
-				following ? VENEER_FOLLOW_EVENTS.follow : VENEER_FOLLOW_EVENTS.leave,
+				anchored ? VENEER_FOLLOW_EVENTS.follow : VENEER_FOLLOW_EVENTS.leave,
 				{},
 				false,
 			)

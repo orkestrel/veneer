@@ -82,7 +82,7 @@ describe('ToastQueue', () => {
 				'the alert fades in to a readable text',
 				() => readPaintedContrast(words) > 4.5,
 			)
-			expect(stack.getAttribute('data-vn-toaster-waiting')).toBe('1')
+			expect(stack.getAttribute('data-vn-toaster-queued')).toBe('1')
 
 			expect(stack.hasAttribute('data-vn-paused')).toBe(false)
 			await userEvent.hover(alert)

@@ -88,7 +88,7 @@ describe('Splitter', () => {
 			expect(splitter.element).toBe(host)
 			expect(splitter.size).toBe(40)
 			expect(splitter.collapsed).toBe(false)
-			expect(splitter.resizing).toBe(false)
+			expect(splitter.captured).toBe(false)
 			expect(primary.getBoundingClientRect().width).toBeCloseTo(552 * 0.4, 1)
 			expect(secondary.getBoundingClientRect().width).toBeCloseTo(552 * 0.6, 1)
 			expect(separator.getAttribute('role')).toBe('separator')
@@ -228,7 +228,7 @@ describe('Splitter', () => {
 				buttons: 1,
 				clickCount: 1,
 			})
-			expect(splitter.resizing).toBe(true)
+			expect(splitter.captured).toBe(true)
 			expect(splitter.size).toBe(50)
 			expect(started.count).toBe(1)
 			expect(splitter.resize(70)).toBe(false)
@@ -252,8 +252,8 @@ describe('Splitter', () => {
 				buttons: 0,
 				clickCount: 1,
 			})
-			expect(splitter.resizing).toBe(false)
-			expect(host.hasAttribute('data-vn-resizing')).toBe(false)
+			expect(splitter.captured).toBe(false)
+			expect(host.hasAttribute('data-vn-captured')).toBe(false)
 			expect(ended.count).toBe(1)
 			expect(ended.calls[0]?.[0].detail).toEqual({ from: 50, to: splitter.size, aborted: false })
 			expect(changed.calls[0]?.[0].detail.by).toBe('pointer')
@@ -305,7 +305,7 @@ describe('Splitter', () => {
 				await waitForCondition('native gesture pane change', () => splitter.size !== 50)
 				expect(splitter.size).toBeGreaterThan(50)
 				await finish(host, separator, pointerId)
-				await waitForCondition(`splitter ${ending} cancellation`, () => !splitter.resizing)
+				await waitForCondition(`splitter ${ending} cancellation`, () => !splitter.captured)
 				expect(splitter.size).toBe(50)
 				expect(changed.calls.at(-1)?.[0].detail.by).toBe('restore')
 				expect(ended.calls.at(-1)?.[0].detail.aborted).toBe(true)
@@ -350,13 +350,13 @@ describe('Splitter', () => {
 						signal: stop.signal,
 					})
 				await pressMouse(readProtocolPoint(separator, { x: 12, y: 20 }))
-				await waitForCondition('the press starts a gesture', () => splitter.resizing)
+				await waitForCondition('the press starts a gesture', () => splitter.captured)
 				const event = createKeyboardEvent('keydown', { key: 'Escape', isComposing })
 				separator.dispatchEvent(event)
-				expect([splitter.resizing, event.defaultPrevented]).toEqual([true, guard === 'prevented'])
+				expect([splitter.captured, event.defaultPrevented]).toEqual([true, guard === 'prevented'])
 				stop.abort()
 				separator.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
-				expect(splitter.resizing).toBe(false)
+				expect(splitter.captured).toBe(false)
 			} finally {
 				stop.abort()
 				splitter.destroy()
@@ -383,7 +383,7 @@ describe('Splitter', () => {
 			separator.dispatchEvent(
 				createPointerEvent('pointerdown', { pointerId: 999, button: 0, isPrimary: true }),
 			)
-			expect(splitter.resizing).toBe(false)
+			expect(splitter.captured).toBe(false)
 			host.remove()
 			expect(splitter.resize(70)).toBe(false)
 		} finally {
@@ -721,7 +721,7 @@ describe('Splitter', () => {
 		separator.dispatchEvent(
 			createPointerEvent('pointerdown', { pointerId: 999, isPrimary: true, button: 0 }),
 		)
-		expect(vetoed.resizing).toBe(false)
+		expect(vetoed.captured).toBe(false)
 		vetoed.destroy()
 		const doomed: VeneerSplitterInterface = createVeneerSplitter(host, {
 			on: { start: () => doomed.destroy() },
@@ -730,7 +730,7 @@ describe('Splitter', () => {
 			createPointerEvent('pointerdown', { pointerId: 999, isPrimary: true, button: 0 }),
 		)
 		expect(doomed.destroyed).toBe(true)
-		expect(host.hasAttribute('data-vn-resizing')).toBe(false)
+		expect(host.hasAttribute('data-vn-captured')).toBe(false)
 		const failure = new Error('Expected pane hook failure')
 		const errors = createRecorder<readonly [ErrorEvent]>()
 		const listener = createEngineErrorListener(failure, errors.handler)
@@ -792,7 +792,7 @@ describe('Splitter', () => {
 						button: 'left',
 						buttons: 0,
 					})
-					await waitForCondition('reversed gesture completes', () => !splitter.resizing)
+					await waitForCondition('reversed gesture completes', () => !splitter.captured)
 					splitter.resize(40)
 					expect(splitter.collapse()).toBe(true)
 					expect(splitter.collapsed).toBe(true)
@@ -813,7 +813,7 @@ describe('Splitter', () => {
 						buttons: 1,
 						clickCount: 1,
 					})
-					expect(splitter.resizing).toBe(true)
+					expect(splitter.captured).toBe(true)
 					await sendProtocol('Input.dispatchMouseEvent', {
 						type: 'mouseMoved',
 						...expanded,
@@ -821,7 +821,7 @@ describe('Splitter', () => {
 						buttons: 1,
 					})
 					await waitForCondition('collapsed pointer expansion', () => splitter.size > 0)
-					expect(splitter.resizing).toBe(true)
+					expect(splitter.captured).toBe(true)
 					await userEvent.keyboard('{Escape}')
 					expect(splitter.collapsed).toBe(true)
 					splitter.expand()
@@ -859,7 +859,7 @@ describe('Splitter', () => {
 			const { height } = host.getBoundingClientRect()
 			const point = readProtocolPoint(separator, { x: 12, y: 20 })
 			await pressMouse(point)
-			await waitForCondition('the press starts a gesture', () => splitter.resizing)
+			await waitForCondition('the press starts a gesture', () => splitter.captured)
 			const destination = { x: point.x - 150, y: point.y }
 			await dragMouse(destination)
 			await waitForCondition('the pane shrinks', () => splitter.size < 30)
@@ -867,7 +867,7 @@ describe('Splitter', () => {
 			await waitForFrame()
 			await waitForFrame()
 			expect(host.getBoundingClientRect().height).toBeGreaterThan(height + 10)
-			expect([splitter.resizing, splitter.size, ended.count]).toStrictEqual([true, size, 0])
+			expect([splitter.captured, splitter.size, ended.count]).toStrictEqual([true, size, 0])
 			await releaseMouse(destination)
 			await waitForCondition('the gesture ends', () => ended.count === 1)
 			expect(ended.calls[0]?.[0].detail).toStrictEqual({ from: 50, to: size, aborted: false })
@@ -893,7 +893,7 @@ describe('Splitter', () => {
 		try {
 			const point = readProtocolPoint(separator, { x: 12, y: 20 })
 			await pressMouse(point)
-			await waitForCondition('the press starts a gesture', () => splitter.resizing)
+			await waitForCondition('the press starts a gesture', () => splitter.captured)
 			// The size observer reports its first reading in the frame after the press.
 			await waitForFrame()
 			await waitForFrame()
@@ -908,9 +908,9 @@ describe('Splitter', () => {
 			primary.title = 'Files'
 			await waitForFrame()
 			await waitForFrame()
-			expect([reads.count, splitter.resizing]).toStrictEqual([moves.count, true])
+			expect([reads.count, splitter.captured]).toStrictEqual([moves.count, true])
 			separator.remove()
-			await waitForCondition('a removed separator ends the gesture', () => !splitter.resizing)
+			await waitForCondition('a removed separator ends the gesture', () => !splitter.captured)
 			expect(splitter.size).toBe(50)
 		} finally {
 			splitter.destroy()
@@ -955,7 +955,7 @@ describe('Splitter', () => {
 			expect(splitter.collapse()).toBe(true)
 			const point = readProtocolPoint(separator, { x: 12, y: 20 })
 			await pressMouse(point)
-			expect(splitter.resizing).toBe(true)
+			expect(splitter.captured).toBe(true)
 			separator.addEventListener('pointermove', moves.handler)
 			for (const step of [
 				{ x: point.x, y: point.y + 30 },
@@ -1058,7 +1058,7 @@ describe('Splitter', () => {
 					button: 'left',
 					buttons: 1,
 				})
-				await waitForCondition('callback cancels native capture', () => !splitter.resizing)
+				await waitForCondition('callback cancels native capture', () => !splitter.captured)
 				expect(splitter.size).toBe(50)
 				expect(ends.count).toBe(1)
 				await sendProtocol('Input.dispatchMouseEvent', {

@@ -33,7 +33,7 @@ import {
 	bindEventMap,
 	buildVeneerError,
 	buildStatusOutput,
-	computeFolding,
+	computeFold,
 	computeMatch,
 	describeTreeMove,
 	emitVeneerEvent,
@@ -174,10 +174,10 @@ export class VeneerTree implements VeneerTreeInterface {
 				this.#output = buildStatusOutput(element.ownerDocument, this.#describe())
 				element.after(this.#output)
 			}
-			const settings = { signal: this.#lifetime.signal }
-			element.addEventListener('keydown', (event) => this.#keyboard(event), settings)
-			element.addEventListener('click', (event) => this.#click(event), settings)
-			element.addEventListener('command', (event) => this.#invoke(event), settings)
+			const listenerOptions = { signal: this.#lifetime.signal }
+			element.addEventListener('keydown', (event) => this.#keyboard(event), listenerOptions)
+			element.addEventListener('click', (event) => this.#click(event), listenerOptions)
+			element.addEventListener('command', (event) => this.#invoke(event), listenerOptions)
 			element.addEventListener(
 				'focusin',
 				(event) => {
@@ -187,11 +187,11 @@ export class VeneerTree implements VeneerTreeInterface {
 					const row = this.#owner(event)
 					if (row) this.activate(row)
 				},
-				settings,
+				listenerOptions,
 			)
 			if (this.#check === true) {
-				element.addEventListener('change', (event) => this.#toggle(event), settings)
-				element.ownerDocument.addEventListener('reset', () => this.#reset(), settings)
+				element.addEventListener('change', (event) => this.#toggle(event), listenerOptions)
+				element.ownerDocument.addEventListener('reset', () => this.#reset(), listenerOptions)
 			}
 			const realm = element.ownerDocument.defaultView ?? window
 			this.#observer = new realm.MutationObserver(() => {
@@ -753,7 +753,7 @@ export class VeneerTree implements VeneerTreeInterface {
 
 	#type(key: string, node: HTMLElement): void {
 		const time = performance.now()
-		const letter = computeFolding(key).text
+		const letter = computeFold(key).text
 		this.#prefix = time - this.#typed > VENEER_TREE_PREFIX_DURATION ? letter : this.#prefix + letter
 		this.#typed = time
 		const repeated = [...this.#prefix].every((character) => character === letter)
@@ -762,7 +762,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		const start = visible.indexOf(node) + (repeated ? 1 : 0)
 		const ordered = [...visible.slice(start), ...visible.slice(0, start)]
 		const match = ordered.find((candidate) =>
-			computeFolding(
+			computeFold(
 				(candidate.getAttribute('aria-label') ?? candidate.textContent).trim(),
 			).text.startsWith(prefix),
 		)
@@ -862,7 +862,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			level,
 			disabled: node.getAttribute('aria-disabled') === 'true',
 			container: node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.container),
-			pending: node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.lazy) || this.#requests.has(node),
+			unloaded: node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.lazy) || this.#requests.has(node),
 			created: this.#children.includes(node),
 		}))
 	}
@@ -955,12 +955,12 @@ export class VeneerTree implements VeneerTreeInterface {
 			// Recovery restores the captured order and levels only while the rows outside the branch
 			// still stand as captured and the branch is still Tree's to move.
 			const outside = rows.filter((row) => !members.includes(row.node)).map((row) => row.node)
-			const standing = Array.from(this.#element.children).filter(
+			const others = Array.from(this.#element.children).filter(
 				(child) => !members.some((member) => member === child),
 			)
 			if (
 				members.every((member) => member.parentElement === this.#element) &&
-				outside.every((row) => standing.includes(row)) &&
+				outside.every((row) => others.includes(row)) &&
 				(anchor === null || anchor.parentNode === this.#element)
 			)
 				attempt(() => {
@@ -1073,10 +1073,10 @@ export class VeneerTree implements VeneerTreeInterface {
 	async #load(
 		node: HTMLElement,
 		controller: AbortController,
-		pending: readonly HTMLElement[] | Promise<readonly HTMLElement[]>,
+		reply: readonly HTMLElement[] | Promise<readonly HTMLElement[]>,
 	): Promise<void> {
 		try {
-			const children = await pending
+			const children = await reply
 			if (controller.signal.aborted || this.destroyed || !this.#available(node)) return
 			if (
 				new Set(children).size !== children.length ||
