@@ -49,6 +49,7 @@ import {
 	createMatrix,
 	createSection,
 	createShape,
+	createScreen,
 	createShell,
 	createSpecimen,
 	createTabs,
@@ -69,6 +70,7 @@ import {
 	DEMONSTRATION_FILLS,
 	appendImageSpecimen,
 	collectVisibleFigureIds,
+	fillScreens,
 	readCardReach,
 	readCornerElement,
 	readFrameLabels,
@@ -87,6 +89,11 @@ const teardown = createTeardown()
 
 const REGISTRY: readonly string[] = collectNames(CLASS_NAMES)
 const FAMILIES = collectFamilies(REGISTRY, OWNERSHIP)
+// The families that `Reference.mount` hands to each screen.
+const SCREEN_FAMILIES = collectFamilies(
+	[...collectNames(CLASS_NAMES.bootstrap), ...collectNames(CLASS_NAMES.veneer.utilities)],
+	OWNERSHIP,
+)
 const TEMPLATES: readonly Template[] = Object.freeze([
 	'swatch',
 	'tint',
@@ -238,7 +245,14 @@ describe('createSpecimen', () => {
 		const original = { width: innerWidth, height: innerHeight }
 		const adopted = adoptSheet(sheet)
 		await browserPage.viewport(390, 844)
-		const host = mount(createShell(document, 'light'))
+		const host = mount(
+			fillScreens(
+				createShell(document, 'light'),
+				createScreen,
+				SECTIONS.filter(({ id }) => id === section),
+				SCREEN_FAMILIES,
+			),
+		)
 		try {
 			requireValue(host.querySelector<HTMLElement>(`[data-workbench-screen="${section}"]`)).hidden =
 				false
@@ -733,7 +747,9 @@ describe('createSection', () => {
 	afterEach(() => teardown.destroy())
 	const display = requireValue(SECTIONS.find((section) => section.id === 'display'))
 	it('keeps disabled engine triggers in their Bootstrap focus order after boot and the frozen alert off the dismiss route', () => {
-		const host = mount(createShell(document, 'light'))
+		const host = mount(
+			fillScreens(createShell(document, 'light'), createScreen, SECTIONS, SCREEN_FAMILIES),
+		)
 		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 		try {
 			const ids = [
@@ -849,7 +865,9 @@ describe('createSection', () => {
 		},
 	)
 	it('renders every Veneer viewport height in the Sizing matrix of the shell, side by side in one row', () => {
-		const host = mount(createShell(document, 'light'))
+		const host = mount(
+			fillScreens(createShell(document, 'light'), createScreen, SECTIONS, SCREEN_FAMILIES),
+		)
 		try {
 			const names = Object.values(CLASS_NAMES.veneer.utilities.svh).filter(
 				(name) => typeof name === 'string',
@@ -944,7 +962,11 @@ describe('createSection', () => {
 	)
 
 	it('orders shadows by size, leaves contextual colors on the page surface, and stands each shadow on a light stage', () => {
-		const host = createShell(document, 'light')
+		const host = createScreen(
+			document,
+			requireValue(SECTIONS.find(({ id }) => id === 'shadows')),
+			SCREEN_FAMILIES,
+		)
 		expect(
 			[...host.querySelectorAll('#shadows tbody th')].map((row) => row.textContent),
 		).toStrictEqual(['none', 'sm', 'default', 'lg'])
@@ -1011,7 +1033,14 @@ describe('createSection', () => {
 		const original = { width: innerWidth, height: innerHeight }
 		try {
 			const adopted = adoptSheet(sheet + appSheet)
-			const host = mount(createShell(document, 'light'))
+			const host = mount(
+				fillScreens(
+					createShell(document, 'light'),
+					createScreen,
+					SECTIONS.filter(({ id }) => id === 'overflow'),
+					SCREEN_FAMILIES,
+				),
+			)
 			host.setAttribute('data-workbench-area', 'reference')
 			requireValue(host.querySelector('#contents')).classList.remove('d-lg-none')
 			requireValue(host.querySelector('main')).classList.add('col-lg-9')
@@ -1599,7 +1628,9 @@ describe('createClassList', () => {
 
 describe('createContents', () => {
 	it('keeps provenance in descriptions and navigation continuous across the rail', () => {
-		const shell = mount(createShell(document, 'light'))
+		const shell = mount(
+			fillScreens(createShell(document, 'light'), createScreen, SECTIONS, SCREEN_FAMILIES),
+		)
 		try {
 			for (const [index, section] of SECTIONS.entries()) {
 				const link = requireValue(shell.querySelector(`#contents-panel a[href="#${section.id}"]`))
@@ -1782,6 +1813,32 @@ describe('capture portfolio of the guide', () => {
 			guide.split('\n').find((line) => line.startsWith('| Each section id, such as')),
 		)
 		expect(Array.from(row.matchAll(/`(states::[^`]+)`/gu), ([, cell]) => cell)).toEqual(expected)
+	})
+})
+
+describe('createScreen', () => {
+	it('opens the section with the way back to its group and closes the screen with its neighbors', () => {
+		const section = requireValue(SECTIONS.find(({ id }) => id === 'badge'))
+		const screen = createScreen(document, section, SCREEN_FAMILIES)
+		expect(Array.from(screen.children, (child) => child.localName)).toStrictEqual([
+			'section',
+			'nav',
+		])
+		const trail = requireValue(screen.querySelector('section > nav:first-child'))
+		expect(trail.getAttribute('aria-label')).toBe('Breadcrumb')
+		expect(
+			Array.from(trail.querySelectorAll('a'), (link) => [
+				link.getAttribute('href'),
+				link.textContent,
+			]),
+		).toStrictEqual([
+			['#reference', 'Reference'],
+			[
+				`#reference-${section.group}`,
+				requireValue(GROUPS.find(({ id }) => id === section.group)).title,
+			],
+		])
+		expect(screen.lastElementChild?.getAttribute('aria-label')).toBe('Badge reference navigation')
 	})
 })
 
@@ -2178,6 +2235,12 @@ describe('createShell', () => {
 		expect(
 			screens.filter((screen) => !screen.hidden).map((screen) => screen.dataset.workbenchScreen),
 		).toStrictEqual(['board'])
+		expect(
+			screens
+				.filter((screen) => !screen.hasChildNodes())
+				.map((screen) => screen.dataset.workbenchScreen),
+		).toStrictEqual(SECTIONS.map((section) => section.id))
+		fillScreens(host, createScreen, SECTIONS, SCREEN_FAMILIES)
 		for (const section of SECTIONS) {
 			const screen = requireValue(
 				screens.find((candidate) => candidate.dataset.workbenchScreen === section.id),
@@ -2214,11 +2277,15 @@ describe('createShell', () => {
 	})
 
 	it('labels every command with one word, an icon, or a two-word label the rule lists', () => {
-		expect(readLabelFindings(createShell(document, 'light'))).toStrictEqual([])
+		expect(
+			readLabelFindings(
+				fillScreens(createShell(document, 'light'), createScreen, SECTIONS, SCREEN_FAMILIES),
+			),
+		).toStrictEqual([])
 	})
 
 	it('carries only registry, engine marker, and icon class tokens, no style attribute, and unique ids', () => {
-		const page = createShell(document, 'dark')
+		const page = fillScreens(createShell(document, 'dark'), createScreen, SECTIONS, SCREEN_FAMILIES)
 		// The app authors no class of its own: every token is a registry class, a marker the engine
 		// writes that no sheet rule declares, or an icon token.
 		const admitted = new Set([
@@ -2231,7 +2298,11 @@ describe('createShell', () => {
 			...ICON_TOKENS,
 		])
 		expect(
-			[...readClasses(createShell(document, 'light'))].filter((token) => !admitted.has(token)),
+			[
+				...readClasses(
+					fillScreens(createShell(document, 'light'), createScreen, SECTIONS, SCREEN_FAMILIES),
+				),
+			].filter((token) => !admitted.has(token)),
 		).toStrictEqual([])
 		expect(ICON_TOKENS).toContain('bi-box-seam')
 		expect([...readClasses(page)].filter((token) => !admitted.has(token))).toStrictEqual([])

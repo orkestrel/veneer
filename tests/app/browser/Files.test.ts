@@ -229,7 +229,11 @@ describe('Files', () => {
 		expect(list.checkVisibility()).toBe(false)
 		expect(panes.hasAttribute('data-vn-splitter')).toBe(true)
 		await page.viewport(390, 844)
-		await waitForCondition('the separator leaves', () => separator.elements().length === 0)
+		// The sheet hides the separator before the window hears of its width and drops the engine.
+		await waitForCondition(
+			'the separator and its engine leave',
+			() => separator.elements().length === 0 && !panes.hasAttribute('data-vn-splitter'),
+		)
 		expect(list.checkVisibility()).toBe(false)
 		expect([panes.hasAttribute('data-vn-splitter'), [...panes.style]]).toStrictEqual([false, []])
 		await bar.getByRole('button', { name: 'Show', exact: true }).click()

@@ -1,4 +1,4 @@
-import { createSection } from '../app/browser/factories.js'
+import { createScreen, createSection } from '../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../app/browser/helpers.js'
 import { OWNERSHIP } from '../app/browser/constants.js'
 import type { CaptureRequest, CaptureRunOptions } from '@orkestrel/capture'
@@ -428,6 +428,23 @@ describe('browser setup', () => {
 			expect(() =>
 				capture.renderCatalogSection('absent-section', createSection, SECTIONS, FAMILIES),
 			).toThrow('Value is required')
+		})
+		it('fills the empty screens of the sections alone, leaves a filled one, and refuses an absent one', () => {
+			const families = collectFamilies(collectNames(CLASS_NAMES), OWNERSHIP)
+			const sections = SECTIONS.filter(({ id }) => id === 'badge' || id === 'tree')
+			const root = document.createElement('div')
+			root.innerHTML = ['badge', 'tree', 'syntax']
+				.map((id) => `<div data-workbench-screen="${id}"></div>`)
+				.join('')
+			const filled = requireValue(root.children[1])
+			filled.textContent = 'Visited'
+			expect(capture.fillScreens(root, createScreen, sections, families)).toBe(root)
+			expect(root.querySelector('#badge-title')?.textContent).toBe('Badge')
+			expect([filled.innerHTML, root.children[2]?.innerHTML]).toStrictEqual(['Visited', ''])
+			filled.remove()
+			expect(() => capture.fillScreens(root, createScreen, sections, families)).toThrow(
+				'Value is required',
+			)
 		})
 		it('reads price feedback without asserting in setup', () => {
 			const root = render(
@@ -4375,6 +4392,13 @@ describe('browser setup', () => {
 					"Cannot find element with locator: getByRole('main')",
 				)
 				await buildShowcase()
+				await enterShowcaseRegion('Containers')
+				capture.fillScreens(
+					document.body,
+					createScreen,
+					SECTIONS,
+					collectFamilies(collectNames(CLASS_NAMES), OWNERSHIP),
+				)
 				const blocks = collectBootstrapGroups()
 				expect(blocks.map(({ id }) => id)).toEqual([
 					'board',
@@ -4778,6 +4802,12 @@ describe('browser setup', () => {
 		it('detects missing leaves, global duplicate ids, and dangling inserted-tip references', async () => {
 			try {
 				await buildJourney({ name: 'light-1280', width: 1280, height: 800 }, true)
+				capture.fillScreens(
+					document.body,
+					createScreen,
+					SECTIONS,
+					collectFamilies(collectNames(CLASS_NAMES), OWNERSHIP),
+				)
 				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
 				expect(await collectMissingShowcaseClasses()).toEqual([])
 				expect(collectShowcaseReferences()).toEqual([])
@@ -6187,7 +6217,7 @@ describe('browser setup', () => {
 				await enterShowcaseRegion('State classes')
 				const previews = [
 					...requireValue(document.getElementById('state-classes')).querySelectorAll(
-						'button[aria-expanded]',
+						'button[aria-expanded]:not(figcaption *)',
 					),
 				]
 				expect(

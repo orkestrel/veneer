@@ -72,6 +72,7 @@ describe('Fields', () => {
 		beforeEach(async () => {
 			await page.viewport(1280, 844)
 			await buildShowcase()
+			await enterShowcaseRegion('Range')
 			await enterShowcaseRegion('Form controls')
 			await applyPack(packed)
 			await applyTheme(mode)

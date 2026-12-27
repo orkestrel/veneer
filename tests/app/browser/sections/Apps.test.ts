@@ -515,6 +515,7 @@ describe('Apps specimens', () => {
 					['Rename Seal trailer 7', 'Rename Seal trailer 7'],
 					['Delete Seal trailer 7', 'Delete Seal trailer 7'],
 				])
+				label.scrollIntoView({ behavior: 'instant', block: 'center' })
 				await sendTouch('touchStart', label, { x: 20, y: 20 })
 				await sendTouch('touchEnd')
 				await waitForCondition('the touch checks the task', () => box.checked)

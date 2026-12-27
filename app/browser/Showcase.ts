@@ -127,7 +127,8 @@ export class Showcase {
 	 * is remembered, before this call returns, and each later choice is remembered from its `change`
 	 * event.
 	 * Composes real Offcanvas navigation, the Go to palette with its Control+K and Meta+K shortcut,
-	 * and the example and reference controllers. A `pagehide` event on the
+	 * and the example and reference controllers. Each reference section stands as an empty screen that
+	 * its first arrival fills. A `pagehide` event on the
 	 * document's window destroys the mount only when `persisted` is false.
 	 * Every Contents group starts collapsed; each arrival opens the group that holds the destination
 	 * and leaves the others as the reader left them. A Contents query opens every group that holds a
@@ -576,7 +577,10 @@ export class Showcase {
 			return
 		}
 		const id = requested === 'content' ? 'overview' : requested
-		const target = this.#document.getElementById(id === 'overview' ? 'board' : id)
+		const anchor = id === 'overview' ? 'board' : id
+		// The target of a first visit stands in the page only after its screen fills.
+		this.#reference?.mount(anchor)
+		const target = this.#document.getElementById(anchor)
 		const opening = page.querySelector<HTMLElement>('[data-workbench-overview]')
 		const overview = id === 'overview' || (target !== null && opening?.contains(target) === true)
 		const screen =

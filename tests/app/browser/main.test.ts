@@ -63,6 +63,8 @@ describe('application browser entry', () => {
 			const article = createBootstrapScrollspy(
 				requireValue(document.querySelector<HTMLElement>('#article [data-bs-spy="scroll"]')),
 			)
+			for (const title of ['Wake lock', 'Fullscreen', 'Form state', 'Data tables', 'Relative time'])
+				await clickContents(title)
 			await clickContents('JavaScript')
 			const wake = createVeneerWake(requireValue(document.getElementById('dispatch-checklist')))
 			const fullscreen = createVeneerFullscreen(
@@ -86,7 +88,9 @@ describe('application browser entry', () => {
 			const sorter = requireValue(registry.component(plugin, table))
 			const section = requireValue(document.getElementById('relative-time'))
 			const time = createVeneerTime(requireValue(section.querySelector('time')))
-			const output = requireValue(section.querySelector('output'))
+			const output = requireValue(
+				section.querySelector<HTMLOutputElement>('output:not(figcaption *)'),
+			)
 			await page.getByRole('button', { name: 'Toggle', exact: true }).click()
 			const button = createBootstrapButton(requireValue(document.getElementById('example-button')))
 			await wake.acquire()
@@ -120,8 +124,7 @@ describe('application browser entry', () => {
 	it('boots the showcase and the engine, drives every plugin in the live components, and tears both down on page departure', async () => {
 		history.replaceState(null, '', location.pathname + location.search)
 		await import('../../../app/browser/main.js')
-		const root = requireValue(document.getElementById('javascript'))
-		const main = requireValue(root.closest('main'))
+		const main = requireValue(document.querySelector('main'))
 		const guarded = createRecorder<readonly [boolean]>()
 		const listening = new AbortController()
 		main.addEventListener(
@@ -141,6 +144,7 @@ describe('application browser entry', () => {
 			await page.getByRole('link', { name: 'Open the export', exact: true }).click()
 			expect(guarded.calls).toEqual([[true]])
 			await clickContents('JavaScript')
+			const root = requireValue(document.getElementById('javascript'))
 			expect(document.title).toBe(`JavaScript · ${TITLE}`)
 			const heading = page.getByRole('heading', { name: 'JavaScript', exact: true, level: 1 })
 			expect(isRendered(heading.element())).toBe(true)

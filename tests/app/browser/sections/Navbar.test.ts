@@ -104,6 +104,7 @@ describe('Navbar', () => {
 			beforeEach(async () => {
 				await page.viewport(1280, 844)
 				await buildShowcase()
+				for (const title of ['Navbar', 'Page headers', 'Sidebars']) await enterShowcaseRegion(title)
 				await applyPack(packed)
 				await applyTheme(mode)
 				boxes.clear()

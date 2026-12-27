@@ -7,7 +7,7 @@ import type {
 } from '@orkestrel/capture'
 import type { FormInterface } from '@orkestrel/form'
 import type { Owner, Section } from '../app/browser/types.js'
-import type { createSection } from '../app/browser/factories.js'
+import type { createScreen, createSection } from '../app/browser/factories.js'
 import type { VeneerCalendarRange } from '@src/browser'
 import {
 	createBootstrapButton,
@@ -11055,6 +11055,32 @@ export function renderCatalogSection(
 	families: ReadonlyMap<Owner, readonly string[]>,
 ): HTMLElement {
 	return create(document, requireValue(sections.find((section) => section.id === id)), families)
+}
+
+/**
+ * Fills the empty reference screens of a shell with their content, for a case that reads more than one.
+ * @param shell - The shell, or the page that holds it.
+ * @param create - The factory of a screen's content.
+ * @param sections - The sections whose screens to fill.
+ * @param families - The class families the content shows.
+ * @returns The shell. A screen that holds content already stays as it is, and no controller starts.
+ * @throws Thrown when the shell holds no screen of a section.
+ * @example
+ * ```ts
+ * fillScreens(createShell(document, 'light'), createScreen, SECTIONS, families).querySelectorAll('main h1')
+ * ```
+ */
+export function fillScreens<T extends ParentNode>(
+	shell: T,
+	create: typeof createScreen,
+	sections: readonly Section[],
+	families: ReadonlyMap<Owner, readonly string[]>,
+): T {
+	for (const section of sections) {
+		const screen = requireValue(shell.querySelector(`[data-workbench-screen="${section.id}"]`))
+		if (!screen.hasChildNodes()) screen.append(create(document, section, families))
+	}
+	return shell
 }
 
 /**
