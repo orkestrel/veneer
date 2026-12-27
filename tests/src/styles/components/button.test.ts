@@ -1,6 +1,7 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_button.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import { adoptSheet, readPixels, readStyle, render } from '@orkestrel/test/browser'
@@ -14,8 +15,8 @@ const SIZES = ['btn-xs', 'btn-sm', '', 'btn-lg', 'btn-xl']
 const LOOKS = [
 	{ name: 'the default pack in light', pack: 'default', mode: 'light' },
 	{ name: 'the default pack in dark', pack: 'default', mode: 'dark' },
-	{ name: 'One Half in light', pack: 'one-half', mode: 'light' },
-	{ name: 'One Half in dark', pack: 'one-half', mode: 'dark' },
+	{ name: 'One Half in light', pack: 'onehalf', mode: 'light' },
+	{ name: 'One Half in dark', pack: 'onehalf', mode: 'dark' },
 ] as const
 
 describe('button components', () => {
@@ -88,7 +89,7 @@ describe('button components', () => {
 	it.each(LOOKS)(
 		'continues the padding, text, and height steps of btn-sm and btn-lg at both ends and never takes a smaller corner than its neighbor, in $name',
 		({ pack, mode }) => {
-			for (const text of [bootstrap, styles, themes]) {
+			for (const text of [bootstrap, styles, themes, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}

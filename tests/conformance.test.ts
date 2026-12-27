@@ -29,7 +29,6 @@ import {
 	compileEntry,
 	compilePublicSass,
 	compileSass,
-	compileSassAs,
 	compileStepProbe,
 	loadSheet,
 	readBootstrapVersion,
@@ -1022,43 +1021,6 @@ describe('styles paint tokens', () => {
 		expect(themes.startsWith(LAYER_STATEMENT)).toBe(true)
 		expect(themes).not.toContain(':where(:root)')
 	})
-
-	it("stops the One Half pack's compile when a palette edit breaks a bar, where the committed palette compiles", () => {
-		const path = resolve(WORKSPACE_ROOT, 'src/styles/themes/_one-half.scss')
-		const source = readFileSync(path, 'utf8')
-		const planted = source.replace("'background': #282c34,", "'background': #3a3f4b,")
-		expect(planted).not.toBe(source)
-		expect(() => compileSassAs(planted, path)).toThrow('--bs-primary: no 5% step of #61afef')
-		expect(compileSassAs(source, path)).toContain(
-			"@scope ([data-vn-theme='one-half']) to ([data-vn-theme])",
-		)
-	})
-
-	it("stops the One Half pack's compile when its light page color breaks a bar, where the committed page color compiles", () => {
-		const path = resolve(WORKSPACE_ROOT, 'src/styles/themes/_one-half.scss')
-		const source = readFileSync(path, 'utf8')
-		const planted = source.replace(
-			"'page': map.get($light, 'cursor-line'),",
-			"'page': map.get($light, 'gutter'),",
-		)
-		expect(planted).not.toBe(source)
-		expect(() => compileSassAs(planted, path)).toThrow(
-			'--vn-form-floating-label-opacity reads 4.2:1 on #d4d4d4, under 4.5:1',
-		)
-		expect(compileSassAs(source, path)).toContain('--vn-page-bg: #f0f0f0;')
-	})
-
-	it("stops the One Half pack's compile when its light carousel opacity is Bootstrap's 0.5, where the committed 0.6 compiles", () => {
-		const path = resolve(WORKSPACE_ROOT, 'src/styles/themes/_one-half.scss')
-		const source = readFileSync(path, 'utf8')
-		const planted = source.replace("'carousel-opacity': 0.6,", "'carousel-opacity': 0.5,")
-		expect(planted).not.toBe(source)
-		// The guard reads the body before the tertiary surface, so the compile stops at the body's 2.69.
-		expect(() => compileSassAs(planted, path)).toThrow(
-			'--vn-carousel-opacity reads 2.69:1 on #fafafa, under 3:1',
-		)
-		expect(compileSassAs(source, path)).toContain('--vn-carousel-opacity: 0.6;')
-	})
 })
 
 describe('styles face boundaries', () => {
@@ -1074,6 +1036,10 @@ describe('styles face boundaries', () => {
 				"@use '../bootstrap/tokens';\n@use 'pkg:bootstrap/scss/maps';\n@use 'pkg:@orkestrel/veneer/bootstrap/scss';\n@use 'src/bootstrap/reset';\n@use 'src/bootstrap';",
 			)
 			scratch.write('src/bootstrap/index.scss', "@use 'maps';\n@use '../styles/tokens';")
+			scratch.write(
+				'src/onehalf/index.scss',
+				"@use 'tokens';\n@use '../styles/tokens';\n@use '../bootstrap/tokens';",
+			)
 			for (const [index, files] of [readStyleSources(), readStyleSources(scratch.path)].entries()) {
 				const violations = []
 				for (const [file, source] of files) {
@@ -1126,6 +1092,8 @@ describe('styles face boundaries', () => {
 						: [
 								'src/bootstrap/index.scss:1 @use -> maps',
 								'src/bootstrap/index.scss:2 @use -> ../styles/tokens',
+								'src/onehalf/index.scss:2 @use -> ../styles/tokens',
+								'src/onehalf/index.scss:3 @use -> ../bootstrap/tokens',
 								'src/styles/_refused.scss:1 @use -> ../bootstrap/tokens',
 								'src/styles/_refused.scss:2 @use -> pkg:bootstrap/scss/maps',
 								'src/styles/_refused.scss:3 @use -> pkg:@orkestrel/veneer/bootstrap/scss',

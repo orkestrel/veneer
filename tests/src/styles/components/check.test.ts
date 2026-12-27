@@ -1,6 +1,7 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_check.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import { adoptSheet, readStyle, render } from '@orkestrel/test/browser'
@@ -12,8 +13,8 @@ const teardown = createTeardown()
 const LOOKS = [
 	{ name: 'the default pack in light', pack: 'default', mode: 'light' },
 	{ name: 'the default pack in dark', pack: 'default', mode: 'dark' },
-	{ name: 'One Half in light', pack: 'one-half', mode: 'light' },
-	{ name: 'One Half in dark', pack: 'one-half', mode: 'dark' },
+	{ name: 'One Half in light', pack: 'onehalf', mode: 'light' },
+	{ name: 'One Half in dark', pack: 'onehalf', mode: 'dark' },
 ] as const
 // The second choice of the group and the second box start checked, so each family holds one default.
 const GROUP = (['radio', 'checkbox'] as const)
@@ -62,7 +63,7 @@ describe('check components', () => {
 			teardown.add(() => fixture.remove())
 			const form = requireValue(fixture.querySelector('form'))
 			const marks = [...form.querySelectorAll('.form-check-default')]
-			const stock = [bootstrap, themes].map((text) => adoptSheet(text))
+			const stock = [bootstrap, themes, onehalf].map((text) => adoptSheet(text))
 			for (const sheet of stock) teardown.add(() => sheet.release())
 			// Without the styles sheet, every choice shows the badge.
 			expect(marks.map((mark) => readStyle(mark, 'display'))).toEqual(

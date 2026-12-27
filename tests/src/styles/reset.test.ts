@@ -1,6 +1,7 @@
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import themes from '../../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../src/styles/_reset.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -28,7 +29,7 @@ const MODES: readonly string[] = ['light', 'dark']
 const LOOKS: ReadonlyArray<readonly [string, readonly string[], string, number]> = [
 	['alone', [bootstrap], '', 0],
 	['default', [bootstrap, styles, themes], 'data-vn-theme="default"', 4],
-	['one-half', [bootstrap, styles, themes], 'data-vn-theme="one-half"', 2],
+	['onehalf', [bootstrap, styles, onehalf], 'data-vn-theme="onehalf"', 2],
 ]
 // The Veneer looks, which draw the pack's ring.
 const PACKS = LOOKS.filter(([look]) => look !== 'alone')
@@ -313,7 +314,7 @@ describe('reset layer', () => {
 		).join('')
 		for (const [look, texts, scope, width, opacity] of [
 			['default', [bootstrap, styles, themes], 'data-vn-theme="default"', 4, 0.5],
-			['one-half', [bootstrap, styles, themes], 'data-vn-theme="one-half"', 2, 1],
+			['onehalf', [bootstrap, styles, onehalf], 'data-vn-theme="onehalf"', 2, 1],
 		] as const) {
 			for (const text of texts) {
 				const adopted = adoptSheet(text)
@@ -433,7 +434,7 @@ describe('reset layer', () => {
 		const original = { width: innerWidth, height: innerHeight }
 		await page.viewport(390, 844)
 		teardown.add(() => page.viewport(original.width, original.height))
-		for (const text of [bootstrap, styles, themes]) {
+		for (const text of [bootstrap, styles, themes, onehalf]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
@@ -453,7 +454,7 @@ describe('reset layer', () => {
 			planted.release()
 			fixture.remove()
 		}
-		expect(readings).toEqual(['default: 0 true', 'one-half: 0 true'])
+		expect(readings).toEqual(['default: 0 true', 'onehalf: 0 true'])
 	})
 
 	it("draws the picker button's and a list-box option's ring in Highlight under forced colors", async () => {

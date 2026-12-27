@@ -371,10 +371,10 @@ export type Theme = 'light' | 'dark'
  *
  * @example
  * ```ts
- * const pack: Pack = 'one-half'
+ * const pack: Pack = 'onehalf'
  * ```
  */
-export type Pack = 'one-half'
+export type Pack = 'onehalf'
 
 /** Describes a session board card with stable identity. */
 export interface BoardCard {

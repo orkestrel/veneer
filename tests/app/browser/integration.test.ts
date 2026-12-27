@@ -902,9 +902,9 @@ describe('showcase matrix', () => {
 			expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(true)
 
 			await applyPack(true)
-			expect(readPack()).toBe('one-half')
+			expect(readPack()).toBe('onehalf')
 			expect(readTheme()).toBe(theme)
-			expect(document.documentElement.getAttribute('data-vn-theme')).toBe('one-half')
+			expect(document.documentElement.getAttribute('data-vn-theme')).toBe('onehalf')
 			expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[theme])).toBe(true)
 			expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[other])).toBe(false)
 			expect(matchesColor(readRootToken('--bs-body-bg'), BODY_BACKGROUNDS[theme])).toBe(false)
@@ -948,7 +948,7 @@ describe('showcase matrix', () => {
 			const field = resolveAccessible('textbox', 'Email address')
 			expect(await readReferenceIsolation(field)).toEqual([])
 			await applyPack(true)
-			expect(readPack()).toBe('one-half')
+			expect(readPack()).toBe('onehalf')
 			expect(await readReferenceIsolation(field)).toEqual([])
 			const leak = document.createElement('style')
 			leak.textContent = '[data-workbench] #form-controls input { letter-spacing: 7px !important; }'
@@ -985,7 +985,7 @@ describe('showcase matrix', () => {
 				const heading = requireValue(document.getElementById(`${screen.id}-title`))
 				expect(isRendered(heading)).toBe(true)
 				expect(document.querySelectorAll('[data-workbench-screen]:not([hidden])')).toHaveLength(1)
-				expect(readPack()).toBe('one-half')
+				expect(readPack()).toBe('onehalf')
 				// The pack's body token applies, and the body paints the pack's page color one step under it.
 				expect(matchesColor(readRootToken('--bs-body-bg'), PACK_BACKGROUNDS[theme])).toBe(true)
 				expect(
@@ -1002,7 +1002,7 @@ describe('showcase matrix', () => {
 					[...readings].sort((first, second) => first.ratio - second.ratio)[0],
 				)
 				rows.push(
-					`${OWN.name} one-half contrast ${screen.title}: ${subjects.length} subjects, lowest ${describeSubject(lowest.element, lowest.ratio)}`,
+					`${OWN.name} onehalf contrast ${screen.title}: ${subjects.length} subjects, lowest ${describeSubject(lowest.element, lowest.ratio)}`,
 				)
 				console.info(
 					'One Half sweep',
@@ -1858,7 +1858,7 @@ describe('showcase journeys', () => {
 				expect(readText(requireValue(copied.nextElementSibling))).toBe('Copied')
 				await applyPack(true)
 				await buildShowcase()
-				expect(readPack()).toBe('one-half')
+				expect(readPack()).toBe('onehalf')
 				expect(readTheme()).toBe(THEME)
 				await enterPage('Article')
 				expect(readText(requireValue(snippet.element().nextElementSibling))).toBe('')
@@ -2083,7 +2083,7 @@ describe('showcase journeys', () => {
 				}
 				await applyPack(true)
 				await buildShowcase()
-				expect(readPack()).toBe('one-half')
+				expect(readPack()).toBe('onehalf')
 				expect(readTheme()).toBe(THEME)
 				await enterPage('Sign in')
 				expect(readControlValue('textbox', 'Email (required)')).toBe('')

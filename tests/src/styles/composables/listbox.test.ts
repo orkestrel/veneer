@@ -1,6 +1,7 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/composables/_listbox.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -50,7 +51,7 @@ describe('listbox composables', () => {
 	})
 
 	it('paints the active option and matched text at 4.5:1 in light, dark, One Half light, and One Half dark', () => {
-		for (const text of [bootstrap, styles, themes]) {
+		for (const text of [bootstrap, styles, themes, onehalf]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
@@ -63,7 +64,7 @@ describe('listbox composables', () => {
 			fixture.querySelectorAll<HTMLElement>('[role="option"]'),
 		)
 		const readings: unknown[] = []
-		for (const pack of ['', 'one-half']) {
+		for (const pack of ['', 'onehalf']) {
 			surface.setAttribute('data-vn-theme', pack === '' ? 'default' : pack)
 			for (const mode of ['light', 'dark']) {
 				surface.setAttribute('data-bs-theme', mode)
@@ -96,7 +97,7 @@ describe('listbox composables', () => {
 			}
 		}
 		expect(readings).toEqual(
-			['', 'one-half'].flatMap((pack) =>
+			['', 'onehalf'].flatMap((pack) =>
 				['light', 'dark'].map((mode) => [
 					pack,
 					mode,
@@ -118,7 +119,7 @@ describe('listbox composables', () => {
 	})
 
 	it('paints a palette option with the active tokens of its dropdown menu or list group at 4.5:1 in light, dark, One Half light, and One Half dark', () => {
-		for (const text of [bootstrap, styles, themes]) {
+		for (const text of [bootstrap, styles, themes, onehalf]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
@@ -131,7 +132,7 @@ describe('listbox composables', () => {
 			fixture.querySelectorAll<HTMLElement>('[role="option"]'),
 		)
 		const readings: unknown[] = []
-		for (const pack of ['', 'one-half']) {
+		for (const pack of ['', 'onehalf']) {
 			surface.setAttribute('data-vn-theme', pack === '' ? 'default' : pack)
 			for (const mode of ['light', 'dark']) {
 				surface.setAttribute('data-bs-theme', mode)
@@ -165,7 +166,7 @@ describe('listbox composables', () => {
 			}
 		}
 		expect(readings).toEqual(
-			['', 'one-half'].flatMap((pack) =>
+			['', 'onehalf'].flatMap((pack) =>
 				['light', 'dark'].map((mode) => [
 					pack,
 					mode,
@@ -208,7 +209,7 @@ describe('listbox composables', () => {
 	})
 
 	it('reads a plain small hint in the ink of its palette row at 4.5:1 at rest and active, beside a muted hint that takes a color of its own', () => {
-		for (const text of [bootstrap, styles, themes]) {
+		for (const text of [bootstrap, styles, themes, onehalf]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
@@ -224,7 +225,7 @@ describe('listbox composables', () => {
 		const menu = requireValue(fixture.querySelector('.dropdown-menu'))
 		const active = requireValue(fixture.querySelector('[aria-selected="true"]'))
 		const muted: number[] = []
-		for (const pack of ['default', 'one-half'])
+		for (const pack of ['default', 'onehalf'])
 			for (const mode of ['light', 'dark']) {
 				surface.setAttribute('data-vn-theme', pack)
 				surface.setAttribute('data-bs-theme', mode)

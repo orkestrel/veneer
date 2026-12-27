@@ -1188,6 +1188,7 @@ export function integration(override?: UserConfig): UserConfig {
 // A browser-hosted face's bench reads host APIs that Node lacks, so only `bench:browser` runs it.
 const browserBenches = [
 	'tests/src/styles/**/*.bench.ts',
+	'tests/src/onehalf/**/*.bench.ts',
 	'tests/src/bootstrap/**/*.bench.ts',
 	'tests/src/browser/**/*.bench.ts',
 	'tests/src/vue/**/*.bench.ts',
@@ -1254,6 +1255,7 @@ export default defineConfig({
 		fsModuleCache: false,
 		projects: [
 			'./configs/src/vite.styles.config.ts',
+			'./configs/src/vite.onehalf.config.ts',
 			'./configs/src/vite.bootstrap.config.ts',
 			srcCore,
 			srcBrowser,

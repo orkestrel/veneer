@@ -5,6 +5,7 @@ import { page } from 'vitest/browser'
 import built from '../dist/src/bootstrap/index.css?raw'
 import builtStyles from '../dist/src/styles/index.css?raw'
 import builtThemes from '../dist/src/styles/themes/index.css?raw'
+import builtOnehalf from '../dist/src/onehalf/index.css?raw'
 import bundled from './fixtures/bootstrap/bundled.scss?inline'
 import collisions from './fixtures/integration/collisions.html?raw'
 import keyframes from './fixtures/integration/consumer-keyframes.css?raw'
@@ -291,7 +292,7 @@ describe('cross-face composition', () => {
 
 describe('built sheet layers', () => {
 	it('keeps every pair of built sheets disjoint in each shared layer', () => {
-		const sheets = [built, builtStyles, builtThemes].map((text, index) => {
+		const sheets = [built, builtStyles, builtThemes, builtOnehalf].map((text, index) => {
 			const sheet = new CSSStyleSheet()
 			sheet.replaceSync(text)
 			return { sheet, layers: collectLayerClasses(sheet), owned: requireValue(SHEET_LAYERS[index]) }
@@ -316,5 +317,7 @@ describe('built sheet layers', () => {
 			}
 		}
 		expect(measured).toContainEqual({ left: 1, right: 2, layer: 'theme' })
+		expect(measured).toContainEqual({ left: 1, right: 3, layer: 'theme' })
+		expect(measured).toContainEqual({ left: 2, right: 3, layer: 'theme' })
 	})
 })

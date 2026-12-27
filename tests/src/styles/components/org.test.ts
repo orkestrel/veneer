@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_org.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -65,7 +65,7 @@ describe('organization chart components', () => {
 			await stageMedia({ forced })
 			for (const text of [bootstrap, styles, themes]) teardown.add(adoptSheet(text).release)
 			const fixture = render(
-				`<div data-bs-theme="${mode}"${pack ? ' data-vn-theme="one-half"' : ''} class="bg-body text-body p-3">${TEAM}<hr class="border opacity-100"></div>`,
+				`<div data-bs-theme="${mode}"${pack ? ' data-vn-theme="onehalf"' : ''} class="bg-body text-body p-3">${TEAM}<hr class="border opacity-100"></div>`,
 			)
 			teardown.add(() => fixture.remove())
 			const people = [...fixture.querySelectorAll('li')]

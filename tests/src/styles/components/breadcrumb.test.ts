@@ -1,6 +1,7 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_breadcrumb.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -19,8 +20,8 @@ const teardown = createTeardown()
 const LOOKS = [
 	{ name: 'the default pack in light', pack: 'default', mode: 'light' },
 	{ name: 'the default pack in dark', pack: 'default', mode: 'dark' },
-	{ name: 'One Half in light', pack: 'one-half', mode: 'light' },
-	{ name: 'One Half in dark', pack: 'one-half', mode: 'dark' },
+	{ name: 'One Half in light', pack: 'onehalf', mode: 'light' },
+	{ name: 'One Half in dark', pack: 'onehalf', mode: 'dark' },
 ] as const
 
 describe('breadcrumb components', () => {
@@ -82,7 +83,7 @@ describe('breadcrumb components', () => {
 			teardown.add(() => fixture.remove())
 			const items = [...fixture.querySelectorAll('.breadcrumb-item + .breadcrumb-item')]
 			expect((await readAccessibilityNode(requireValue(items[0]))).name).toMatch(/^\/ ?Gdańsk$/u)
-			for (const text of [styles, themes]) {
+			for (const text of [styles, themes, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
@@ -129,7 +130,7 @@ describe('breadcrumb components', () => {
 			expect((await readAccessibilityNode(requireValue(footers[0]))).name).toMatch(
 				/^—\s?Harbor log$/u,
 			)
-			for (const text of [styles, themes]) {
+			for (const text of [styles, themes, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}

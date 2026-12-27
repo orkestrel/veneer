@@ -467,8 +467,8 @@ describe('parseUtility', () => {
 
 describe('resolvePack', () => {
 	it('names One Half for its value alone and no pack for every other stored value', () => {
-		expect(resolvePack('one-half')).toBe('one-half')
-		for (const value of [null, '', 'One Half', 'one-half-light', 'one-half-dark', 'bootstrap'])
+		expect(resolvePack('onehalf')).toBe('onehalf')
+		for (const value of [null, '', 'One Half', 'onehalf-light', 'onehalf-dark', 'bootstrap'])
 			expect(resolvePack(value)).toBeUndefined()
 	})
 })
@@ -477,8 +477,8 @@ describe('describeState', () => {
 	it('names the color mode by its button label and adds the theme only when a pack applies', () => {
 		expect(describeState('light')).toBe('Light color mode')
 		expect(describeState('dark')).toBe('Dark color mode')
-		expect(describeState('light', 'one-half')).toBe('Light color mode with the One Half theme')
-		expect(describeState('dark', 'one-half')).toBe('Dark color mode with the One Half theme')
+		expect(describeState('light', 'onehalf')).toBe('Light color mode with the One Half theme')
+		expect(describeState('dark', 'onehalf')).toBe('Dark color mode with the One Half theme')
 		expect(describeState('dark', undefined)).toBe('Dark color mode')
 	})
 })

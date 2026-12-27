@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/composables/_drag.scss?inline'
 import { createRecorder, createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -352,7 +352,7 @@ describe('sortable composables', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const keys = ['', ...Object.keys(CLASS_NAMES.veneer.modifiers.drag)]
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3">${keys
@@ -422,7 +422,7 @@ describe('sortable composables', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const host = `<ul class="list-group" data-vn-drag="parcels" ${HINT}="Drop parcels here" aria-label="Loading dock"></ul>`
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3"><div class="p-3" data-surface="page">${host}</div><div class="card"><div class="card-body" data-surface="card">${host}</div></div></div>`,

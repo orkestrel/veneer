@@ -1740,13 +1740,26 @@ describe('styles face load reader', () => {
 	it('infers normalized relative targets and excludes other faces and file extensions', () => {
 		expect(inferStyleFace('src/styles/../bootstrap/tokens')).toBe('bootstrap')
 		expect(inferStyleFace('src/styles/./themes/index.scss')).toBe('styles')
+		expect(inferStyleFace('src/onehalf/index.scss')).toBe('onehalf')
+		expect(inferStyleFace('src/onehalf/../styles/tokens')).toBe('styles')
 		expect(inferStyleFace('src/browser/index.ts')).toBeUndefined()
 		expect(inferStyleFace('src/bootstrap-other/index.ts')).toBeUndefined()
 		expect(inferStyleFace('app/styles/index.ts')).toBeUndefined()
 		expect(
+			scanStyleLoads(new Map([['src/onehalf/_theme.scss', "@use '../styles/tokens';"]])),
+		).toEqual([
+			{
+				file: 'src/onehalf/_theme.scss',
+				line: 1,
+				statement: '@use',
+				target: '../styles/tokens',
+			},
+		])
+		expect(
 			scanStyleLoads(
 				new Map([
 					['src/styles/themes/index.scss', "@use '../../styles/tokens'; @use '../../core/tokens';"],
+					['src/onehalf/index.scss', "@use 'tokens'; @use 'theme';"],
 					['src/browser/index.ts', "import '../bootstrap/sheet.js';"],
 					['src/bootstrap/index.ts', "import '../styles/sheet.js';"],
 					['src/styles/index.css', "@import '../bootstrap/index.css';"],

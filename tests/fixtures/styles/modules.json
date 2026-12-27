@@ -63,25 +63,6 @@
 		"emits": false
 	},
 	{
-		"route": "styles/themes/scss/one-half",
-		"target": "src/styles/themes/_one-half.scss",
-		"functions": [],
-		"mixins": [],
-		"variables": [
-			"light",
-			"dark",
-			"modes",
-			"hues",
-			"neutral",
-			"syntax",
-			"focus-ring-width",
-			"focus-ring-opacity",
-			"btn-focus-opacity",
-			"maps"
-		],
-		"emits": true
-	},
-	{
 		"route": "styles/scss/elements/controls",
 		"target": "src/styles/elements/_controls.scss",
 		"functions": [],

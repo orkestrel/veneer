@@ -235,12 +235,12 @@ export function bindRates(
 ```ts
 export function choosePack(button: HTMLButtonElement, on: boolean): boolean {
 	const root = document.documentElement
-	if (on) root.setAttribute('data-vn-theme', 'one-half')
+	if (on) root.setAttribute('data-vn-theme', 'onehalf')
 	else root.removeAttribute('data-vn-theme')
 	button.classList.toggle('active', on)
 	button.setAttribute('aria-pressed', String(on))
 	try {
-		if (on) localStorage.setItem('pack', 'one-half')
+		if (on) localStorage.setItem('pack', 'onehalf')
 		else localStorage.removeItem('pack')
 		return true
 	} catch {

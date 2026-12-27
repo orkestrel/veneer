@@ -1,6 +1,7 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_paint.scss?inline'
 import pack from '../../../fixtures/styles/paint.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
@@ -107,7 +108,7 @@ const NEUTRALS = [
 	},
 	{
 		name: 'One Half in light',
-		pack: 'one-half',
+		pack: 'onehalf',
 		mode: 'light',
 		rest: ['#383a42', '#fafafa'],
 		reached: ['#383a42', '#e5e5e5'],
@@ -116,7 +117,7 @@ const NEUTRALS = [
 	},
 	{
 		name: 'One Half in dark',
-		pack: 'one-half',
+		pack: 'onehalf',
 		mode: 'dark',
 		rest: ['#dcdfe4', '#282c34'],
 		reached: ['#dcdfe4', '#373c45'],
@@ -482,7 +483,7 @@ describe('paint components', () => {
 			teardown.add(() => releaseMedia())
 			teardown.add(() => releasePointer())
 			await stageMedia({ motion: false })
-			for (const text of [bootstrap, styles, themes]) {
+			for (const text of [bootstrap, styles, themes, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
@@ -583,7 +584,7 @@ describe('paint components', () => {
 	it.each(NEUTRALS)(
 		"keeps a disabled, aria-disabled, and pending btn-body on its rest paint at Bootstrap's disabled opacity, and gives its sizes, icon child, and group the box of btn-outline-secondary, in $name",
 		({ pack: theme, mode, rest, edge }) => {
-			for (const text of [bootstrap, styles, themes]) {
+			for (const text of [bootstrap, styles, themes, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
@@ -943,11 +944,11 @@ describe('paint components', () => {
 	it.each(CONTRAST_LOOKS)(
 		'paints the placeholder of an input with form-select in the ink of form-control at 4.5:1 or more, in $name',
 		(look) => {
-			for (const text of [bootstrap, styles, themes]) {
+			for (const text of [bootstrap, styles, themes, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const theme = look.pack ? ' data-vn-theme="one-half"' : ''
+			const theme = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${theme} class="bg-body text-body p-3">${[
 					'form-control',

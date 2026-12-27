@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_prose.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -160,7 +160,7 @@ describe('prose component', () => {
 	it.each(CONTRAST_LOOKS)(
 		'draws the box of a task item in the place of its marker, in $name',
 		(look) => {
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const list =
 				'<ul><li>Words</li><li><input type="checkbox" disabled> <b>Tight</b></li><li><input type="checkbox" checked disabled> <b>Checked</b></li><li><p><input type="checkbox" checked disabled> <b>Loose</b></p><p>More</p></li><li><input class="form-check-input" type="checkbox" checked disabled> <b>Classed</b></li><li><b>Late</b> <input type="checkbox" disabled></li></ul>'
 			const fixture = render(
@@ -257,7 +257,7 @@ describe('prose component', () => {
 	it.each(CONTRAST_LOOKS)(
 		'shows the placeholder of an empty or cleared editable region in the secondary color, on the line of its caret and outside its accessible name, and draws the form control ring on focus in each pack, in $name',
 		(look) => {
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const region =
 				'contenteditable="true" role="textbox" aria-multiline="true" aria-label="Reply" aria-placeholder="Write to the night shift"'
 			const fixture = render(

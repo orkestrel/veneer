@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_popover.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import { adoptSheet, readContrast, readStyle, readToken, render } from '@orkestrel/test/browser'
@@ -63,7 +63,7 @@ describe('popover components', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body">${THEME_KEYS.map((key) => PANEL.replace('%class%', `popover-${key}`)).join('')}</div>`,
 			)

@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_swatch.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -67,7 +67,7 @@ describe('swatch components', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3 d-flex flex-wrap gap-2">${FILLS.map((fill) => `<input type="radio" class="${NAME} ${fill}" aria-label="${fill}" checked>`).join('')}</div>`,
 			)

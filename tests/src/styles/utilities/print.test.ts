@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/utilities/_print.scss?inline'
 import { createRecorder, createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
 import {
@@ -72,7 +72,7 @@ describe('print utilities', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3">${[SHEET, '']
 					.map(

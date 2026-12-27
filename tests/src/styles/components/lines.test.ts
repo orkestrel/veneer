@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_lines.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -83,7 +83,7 @@ describe('tree line components', () => {
 			await page.viewport(390, 844)
 			for (const text of [bootstrap, styles, themes]) teardown.add(adoptSheet(text).release)
 			const fixture = render(
-				`<div data-bs-theme="${mode}"${pack ? ' data-vn-theme="one-half"' : ''} dir="${direction}" class="bg-body text-body"><div class="list-group tree-lines" role="tree" aria-label="Files" data-vn-tree>${ROWS}</div></div>`,
+				`<div data-bs-theme="${mode}"${pack ? ' data-vn-theme="onehalf"' : ''} dir="${direction}" class="bg-body text-body"><div class="list-group tree-lines" role="tree" aria-label="Files" data-vn-tree>${ROWS}</div></div>`,
 			)
 			teardown.add(() => fixture.remove())
 			// Forced colors paint a name and a chevron in the ink of a line, so both leave the picture.
@@ -176,7 +176,7 @@ describe('tree line components', () => {
 		({ mode, pack }) => {
 			for (const text of [bootstrap, styles, themes]) teardown.add(adoptSheet(text).release)
 			const fixture = render(
-				`<div data-bs-theme="${mode}"${pack ? ' data-vn-theme="one-half"' : ''} class="bg-body text-body"><div class="list-group tree-lines" role="tree" aria-label="Files" data-vn-tree>${ROWS}</div><i class="text-warning-emphasis"></i></div>`,
+				`<div data-bs-theme="${mode}"${pack ? ' data-vn-theme="onehalf"' : ''} class="bg-body text-body"><div class="list-group tree-lines" role="tree" aria-label="Files" data-vn-tree>${ROWS}</div><i class="text-warning-emphasis"></i></div>`,
 			)
 			teardown.add(() => fixture.remove())
 			const [first, second] = [...fixture.querySelectorAll('[aria-level="3"] > span')]

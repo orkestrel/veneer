@@ -1,6 +1,7 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/composables/_copier.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -48,7 +49,7 @@ describe('copier composables', () => {
 	it.each(CONTRAST_LOOKS)(
 		'paints a copied outline button on the success surface at 4.5:1, under the pointer too, in $name',
 		async (look) => {
-			for (const text of [bootstrap, styles, themes]) {
+			for (const text of [bootstrap, styles, themes, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
@@ -57,7 +58,7 @@ describe('copier composables', () => {
 			teardown.add(() => releaseMedia())
 			for (const surface of ['bg-body', 'bg-body-tertiary contrast-outline']) {
 				const fixture = render(
-					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span>Park pointer</span><div class="${surface} p-3"><button type="button" class="btn btn-outline-success" data-vn-copier-copied>Copied</button><button type="button" class="btn btn-outline-success">Resting</button></div></section>`,
+					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'onehalf' : 'default'}" class="bg-body text-body"><span>Park pointer</span><div class="${surface} p-3"><button type="button" class="btn btn-outline-success" data-vn-copier-copied>Copied</button><button type="button" class="btn btn-outline-success">Resting</button></div></section>`,
 				)
 				try {
 					const [copied, resting] = Array.from(fixture.querySelectorAll('button'))
@@ -100,7 +101,7 @@ describe('copier composables', () => {
 	it.each(CONTRAST_LOOKS)(
 		'paints a failed outline button on the danger surface at 4.5:1, under the pointer too, in $name',
 		async (look) => {
-			for (const text of [bootstrap, styles, themes]) {
+			for (const text of [bootstrap, styles, themes, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
@@ -109,7 +110,7 @@ describe('copier composables', () => {
 			teardown.add(() => releaseMedia())
 			for (const surface of ['bg-body', 'bg-body-tertiary contrast-outline']) {
 				const fixture = render(
-					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span>Park pointer</span><div class="${surface} p-3"><button type="button" class="btn btn-outline-danger" data-vn-copier-failed>Failed</button><button type="button" class="btn btn-outline-danger">Resting</button></div></section>`,
+					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'onehalf' : 'default'}" class="bg-body text-body"><span>Park pointer</span><div class="${surface} p-3"><button type="button" class="btn btn-outline-danger" data-vn-copier-failed>Failed</button><button type="button" class="btn btn-outline-danger">Resting</button></div></section>`,
 				)
 				try {
 					const [failed, resting] = Array.from(fixture.querySelectorAll('button'))
@@ -159,7 +160,7 @@ describe('copier composables', () => {
 		for (const look of CONTRAST_LOOKS) {
 			// The fixture carries no copier engine and no host attribute: the attribute is set by hand.
 			const fixture = render(
-				`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body p-3"><button type="button" class="btn btn-outline-primary" data-vn-copier-failed>Failed outline</button><button type="button" class="btn btn-outline-primary">Stock outline</button><button type="button" class="btn btn-outline-success" data-vn-copier-failed>Failed success</button><button type="button" class="btn btn-outline-success">Stock success</button><button type="button" class="btn btn-danger" data-vn-copier-failed>Failed fill</button><button type="button" class="btn btn-danger">Stock fill</button></section>`,
+				`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'onehalf' : 'default'}" class="bg-body text-body p-3"><button type="button" class="btn btn-outline-primary" data-vn-copier-failed>Failed outline</button><button type="button" class="btn btn-outline-primary">Stock outline</button><button type="button" class="btn btn-outline-success" data-vn-copier-failed>Failed success</button><button type="button" class="btn btn-outline-success">Stock success</button><button type="button" class="btn btn-danger" data-vn-copier-failed>Failed fill</button><button type="button" class="btn btn-danger">Stock fill</button></section>`,
 			)
 			try {
 				for (const variant of ['btn-outline-primary', 'btn-outline-success', 'btn-danger']) {
@@ -188,7 +189,7 @@ describe('copier composables', () => {
 		for (const look of CONTRAST_LOOKS) {
 			// The fixture carries no copier engine and no host attribute: the attribute is set by hand.
 			const fixture = render(
-				`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body p-3"><button type="button" class="btn btn-outline-primary" data-vn-copier-copied>Copied outline</button><button type="button" class="btn btn-outline-primary">Stock outline</button><button type="button" class="btn btn-primary" data-vn-copier-copied>Copied fill</button><button type="button" class="btn btn-primary">Stock fill</button></section>`,
+				`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'onehalf' : 'default'}" class="bg-body text-body p-3"><button type="button" class="btn btn-outline-primary" data-vn-copier-copied>Copied outline</button><button type="button" class="btn btn-outline-primary">Stock outline</button><button type="button" class="btn btn-primary" data-vn-copier-copied>Copied fill</button><button type="button" class="btn btn-primary">Stock fill</button></section>`,
 			)
 			try {
 				for (const variant of ['btn-outline-primary', 'btn-primary']) {

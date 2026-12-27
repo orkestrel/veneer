@@ -934,20 +934,19 @@ describe('theme pack instruments', () => {
 			),
 		).toEqual([])
 		expect(tokens.has('--bs-emphasis-color-rgb')).toBe(true)
-		// The ring, the field's focus border, and the toggler's ring read 3:1 on the three text surfaces.
+		// The ring, the field's focus border, and the toggler's ring read 3:1 on the four text surfaces.
+		const surfaces = ['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg', '--vn-page-bg']
 		for (const foreground of [
 			'--bs-focus-ring-color',
 			'--vn-form-focus-border',
 			'--vn-navbar-toggler-focus-ring',
 		])
 			expect(
-				['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg'].map((background) =>
+				surfaces.map((background) =>
 					rows.find((row) => row.foreground === foreground && row.background === background),
 				),
 			).toEqual(
-				['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg'].map((background) =>
-					buildSolidBar(['light', 'dark'], foreground, background, 3),
-				),
+				surfaces.map((background) => buildSolidBar(['light', 'dark'], foreground, background, 3)),
 			)
 		expect(rows.filter(({ modes }) => modes.length === 1)).toEqual([
 			buildSolidBar(['light'], '--bs-primary', '--bs-body-bg', 4.5),
@@ -956,44 +955,59 @@ describe('theme pack instruments', () => {
 			buildSolidBar(['light'], '--bs-danger', '--bs-body-bg', 4.5),
 			buildSolidBar(['light'], '--bs-tertiary-color', '--bs-body-bg', 3.12),
 			buildSolidBar(['dark'], '--bs-tertiary-color', '--bs-body-bg', 4.09),
+			buildSolidBar(['dark'], '--bs-tertiary-color', '--vn-page-bg', 4.09),
+			buildSolidBar(['dark'], '--bs-form-valid-color', '--vn-page-bg', 4.5),
+			buildSolidBar(['dark'], '--bs-form-invalid-color', '--vn-page-bg', 4.5),
 		])
 		const translucent = rows.filter(({ ink }) => !ink.startsWith('var('))
 		expect(translucent).toEqual([
-			...['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg'].map((background) => ({
+			...surfaces.map((background) => ({
 				modes: ['light', 'dark'],
 				foreground: '--bs-emphasis-color',
 				ink: 'rgba(var(--bs-emphasis-color-rgb), var(--vn-navbar-opacity))',
 				background,
 				bar: 4.5,
 			})),
-			...['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg'].map((background) => ({
+			...surfaces.map((background) => ({
 				modes: ['light', 'dark'],
 				foreground: '--bs-body-color',
 				ink: 'rgba(var(--bs-body-color-rgb), var(--vn-form-floating-label-opacity))',
 				background,
 				bar: 4.5,
 			})),
+			...['--bs-body-bg', '--bs-tertiary-bg', '--vn-page-bg'].map((background) => ({
+				modes: ['light', 'dark'],
+				foreground: '--bs-emphasis-color',
+				ink: 'rgba(var(--bs-emphasis-color-rgb), var(--vn-carousel-opacity))',
+				background,
+				bar: 3,
+			})),
 		])
 		expect(rows).toContainEqual(buildSolidBar(['light', 'dark'], '--bs-black', '--bs-warning', 4.5))
 		expect(rows).toContainEqual(
 			buildSolidBar(['light', 'dark'], '--vn-table-dark-ink', '--vn-table-dark-hover-bg', 4.5),
+		)
+		expect(rows).toContainEqual(
+			buildSolidBar(['light', 'dark'], '--vn-purple-text-emphasis', '--vn-purple-bg-subtle', 4.5),
+		)
+		expect(rows).toContainEqual(
+			buildSolidBar(['light', 'dark'], '--vn-syntax-keyword', '--bs-danger-bg-subtle', 4.5),
 		)
 		expect(
 			rows
 				.filter(({ foreground }) => foreground === '--bs-code-color')
 				.map(({ background }) => background),
 		).toEqual([
-			'--bs-body-bg',
-			'--bs-tertiary-bg',
-			'--bs-secondary-bg',
+			...surfaces,
 			...THEME_KEYS.map((key) => `--bs-${key}-bg-subtle`),
+			'--vn-purple-bg-subtle',
 		])
 		expect(rows).not.toContainEqual(
 			expect.objectContaining({ foreground: '--bs-info', background: '--bs-body-bg' }),
 		)
-		// The focus border is the ring's color, so it carries the ring's bar on the three text surfaces.
-		expect(rows.filter(({ foreground }) => foreground === '--vn-form-focus-border')).toHaveLength(3)
-		expect(rows).toHaveLength(155)
+		// The focus border is the ring's color, so it carries the ring's bar on the four text surfaces.
+		expect(rows.filter(({ foreground }) => foreground === '--vn-form-focus-border')).toHaveLength(4)
+		expect(rows).toHaveLength(260)
 		// The navbar ink at the styles sheet's root default is the color Bootstrap alone paints a navbar
 		// link with, beside an opaque control. Each reading mounts its own nodes.
 		const adopted = adoptSheet(bootstrap)

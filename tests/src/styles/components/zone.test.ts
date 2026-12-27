@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_zone.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -68,7 +68,7 @@ describe('zone components', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const [zoned, stock] = ['drop-zone rounded-3 p-3', 'border border-dashed rounded-3 p-3'].map(
 				(host) =>
 					render(
@@ -109,7 +109,7 @@ describe('zone components', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3"><div class="drop-zone p-3" data-vn-intake="zone" data-state="rest">Drop</div><div class="drop-zone p-3" data-vn-intake="zone" data-vn-over data-state="over">Drop</div></div>`,
 			)

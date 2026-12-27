@@ -358,6 +358,7 @@ export const CAPTURE_SHARED: readonly string[] = Object.freeze([
 	'dist/src/bootstrap/index.css',
 	'dist/src/styles/index.css',
 	'dist/src/styles/themes/index.css',
+	'dist/src/onehalf/index.css',
 	'app/core/**',
 	'app/browser/constants.ts',
 	'app/browser/errors.ts',
@@ -1470,7 +1471,7 @@ export const BODY_BACKGROUNDS: Readonly<Record<Theme, string>> = Object.freeze({
  *
  * @remarks
  * The `default` values are the `--vn-page-bg` declarations of `src/styles`, and the `pack` values are
- * those of `tests/fixtures/styles/one-half.json`.
+ * those of `tests/fixtures/styles/onehalf.json`.
  *
  * @example
  * ```ts
@@ -1499,7 +1500,7 @@ export const PACK_LABEL = 'One Half'
  *
  * @remarks
  * The values are the light and dark `--bs-body-bg` declarations of
- * `tests/fixtures/styles/one-half.json`, One Half Light's and One Half Dark's background.
+ * `tests/fixtures/styles/onehalf.json`, One Half Light's and One Half Dark's background.
  *
  * @example
  * ```ts
@@ -2115,12 +2116,12 @@ export async function enterShowcaseRegion(name: string): Promise<void> {
  * @returns The id of every `style` element and stylesheet `link` in the head that carries an id.
  * @remarks
  * The test runner's own head elements carry no id, so a mounted showcase reads exactly its
- * `veneer-bootstrap`, `veneer-styles`, and `veneer-themes` sheets, and any other named sheet, an app
+ * `veneer-bootstrap`, `veneer-styles`, `veneer-themes`, and `veneer-onehalf` sheets, and any other named sheet, an app
  * sheet among them, joins the reading where the head holds it.
  * @example
  * ```ts
  * await buildShowcase()
- * readShellSheets() // ['veneer-bootstrap', 'veneer-styles', 'veneer-themes']
+ * readShellSheets() // ['veneer-bootstrap', 'veneer-styles', 'veneer-themes', 'veneer-onehalf']
  * ```
  */
 export function readShellSheets(): readonly string[] {
@@ -2325,16 +2326,16 @@ export interface PackScreen {
  * Lists the area destinations the One Half journey reads, in visiting order.
  * @example
  * ```ts
- * PACK_SCREENS[0] // { id: 'overview', title: 'Overview', area: 'Overview', state: 'one-half-arrival' }
+ * PACK_SCREENS[0] // { id: 'overview', title: 'Overview', area: 'Overview', state: 'onehalf-arrival' }
  * ```
  */
 export const PACK_SCREENS: readonly PackScreen[] = Object.freeze([
-	Object.freeze({ id: 'overview', title: 'Overview', area: 'Overview', state: 'one-half-arrival' }),
+	Object.freeze({ id: 'overview', title: 'Overview', area: 'Overview', state: 'onehalf-arrival' }),
 	Object.freeze({
 		id: 'settings',
 		title: 'Settings',
 		area: 'Examples',
-		state: 'one-half-settings',
+		state: 'onehalf-settings',
 	}),
 ])
 
@@ -2378,7 +2379,7 @@ export function buildPackedScreens(groups: readonly CaptureGroup[]): readonly Pa
 			id,
 			title: id,
 			area: 'Reference',
-			state: `${id}-one-half`,
+			state: `${id}-onehalf`,
 		})),
 	].map((screen) => {
 		const section = sections.find(({ id }) => id === screen.id)
@@ -2474,7 +2475,7 @@ export async function readReferenceIsolation(element: Element): Promise<readonly
 		// Published contrast scopes travel with the specimen; application selectors do not.
 		for (const name of Object.values(CLASS_NAMES.veneer.modifiers.contrast))
 			if (element.closest(`.${name}`) !== null) isolated.body.classList.add(name)
-		for (const id of ['veneer-bootstrap', 'veneer-styles', 'veneer-themes']) {
+		for (const id of ['veneer-bootstrap', 'veneer-styles', 'veneer-themes', 'veneer-onehalf']) {
 			const sheet = document.getElementById(id)
 			if (sheet !== null) isolated.head.append(sheet.cloneNode(true))
 		}
@@ -3342,7 +3343,7 @@ export function fillStorage(storage: Storage): readonly string[] {
 /**
  * Reads the theme pack the Theme button announces as applied.
  *
- * @returns `one-half` when the One Half button announces itself pressed, and `undefined` when it
+ * @returns `onehalf` when the One Half button announces itself pressed, and `undefined` when it
  * does not, which is Bootstrap's own look.
  * @throws Thrown when no reachable button, or more than one, carries `PACK_LABEL`.
  *
@@ -3352,7 +3353,7 @@ export function fillStorage(storage: Storage): readonly string[] {
  * ```
  */
 export function readPack(): Pack | undefined {
-	return readPressed(PACK_LABEL) ? 'one-half' : undefined
+	return readPressed(PACK_LABEL) ? 'onehalf' : undefined
 }
 
 /**
@@ -3366,7 +3367,7 @@ export function readPack(): Pack | undefined {
  * @example
  * ```ts
  * await applyPack(true)
- * readPack() // 'one-half'
+ * readPack() // 'onehalf'
  * ```
  */
 export async function applyPack(selected: boolean): Promise<void> {
@@ -3780,7 +3781,7 @@ export function renderContrastLook(
 	scopes: string,
 	markup: string,
 ): HTMLDivElement {
-	const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+	const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 	return render(
 		`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3 ${scopes}"><button type="button" data-start>Start</button><div data-surface="body">${markup.replaceAll('focus-toggle', 'focus-toggle-body')}</div><div data-surface="tertiary" class="bg-body-tertiary">${markup.replaceAll('focus-toggle', 'focus-toggle-tertiary')}</div><button type="button" data-end>End</button></div>`,
 	)
@@ -3806,7 +3807,7 @@ export function renderSurfaceLook(
 	scopes: string,
 	markup: string,
 ): HTMLDivElement {
-	const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+	const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 	return render(
 		`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3 ${scopes}"><button type="button" data-start>Start</button><div data-surface="body">${markup}</div><div class="card" data-surface="card"><div class="card-body">${markup}</div></div><div data-surface="tertiary" class="bg-body-tertiary">${markup}</div><div data-surface="secondary" class="bg-body-secondary">${markup}</div><button type="button" data-end>End</button></div>`,
 	)
@@ -4738,7 +4739,7 @@ export function renderSplitterLook(
 	look: ContrastLook,
 	options: SplitterLookOptions = {},
 ): SplitterLook {
-	const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+	const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 	const hidden = options.collapsed === true ? ' hidden' : ''
 	const host = `<div data-vn-splitter><div data-vn-pane="primary"${hidden}>Attachments</div><div data-vn-separator tabindex="0" role="separator" aria-label="Attachment details"></div><div data-vn-pane="secondary">Details</div></div>`
 	const fixture = render(
@@ -4788,7 +4789,7 @@ export interface ResizerLook {
  * ```
  */
 export function renderResizerLook(look: ContrastLook): ResizerLook {
-	const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+	const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 	const fixture = render(
 		`<section data-bs-theme="${look.mode}"${pack} class="bg-body text-body"><button type="button" data-start>Start</button><table class="table" data-vn-resizer><thead><tr><th scope="col">Destination<span data-vn-separator tabindex="0" role="separator" aria-label="Destination column width"></span></th><th scope="col">Carrier</th></tr></thead><tbody><tr><td>Gdańsk</td><td>Baltic Cargo</td></tr></tbody></table></section>`,
 	)
@@ -17134,7 +17135,7 @@ export function renderIntervalFixture(options: IntervalFixtureOptions = {}) {
 	const highDisabled = options.disabled === 'high' || options.disabled === 'both' ? ' disabled' : ''
 	const width = options.width ?? 400
 	const mode = options.mode === undefined ? '' : ` data-bs-theme="${options.mode}"`
-	const pack = options.pack ? ' data-vn-theme="one-half"' : ''
+	const pack = options.pack ? ' data-vn-theme="onehalf"' : ''
 	const body = `<div data-vn-interval${gap}${start}${end} style="width: ${String(width)}px"><input type="range" class="form-range${vertical}" name="low" min="${String(min)}" max="${String(max)}"${step} value="${String(lowValue)}" aria-label="Lowest"${lowDisabled} /><input type="range" class="form-range${vertical}" name="high" min="${String(min)}" max="${String(max)}"${step} value="${String(highValue)}" aria-label="Highest"${highDisabled} /></div>`
 	const wrapped = options.form ? `<form>${body}</form>` : body
 	const root = render(`<div class="bg-body text-body p-5"${mode}${pack}${dir}>${wrapped}</div>`)

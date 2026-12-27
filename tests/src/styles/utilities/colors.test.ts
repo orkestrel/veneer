@@ -1,6 +1,7 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/utilities/_colors.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import { adoptSheet, matchesColor, readContrast, readStyle, render } from '@orkestrel/test/browser'
@@ -31,7 +32,7 @@ const LOOKS = [
 	},
 	{
 		name: 'One Half in light',
-		pack: 'one-half',
+		pack: 'onehalf',
 		mode: 'light',
 		emphasis: '#9e249c',
 		subtle: '#e9d0e9',
@@ -40,7 +41,7 @@ const LOOKS = [
 	},
 	{
 		name: 'One Half in dark',
-		pack: 'one-half',
+		pack: 'onehalf',
 		mode: 'dark',
 		emphasis: '#d49ae6',
 		subtle: '#483b56',
@@ -92,7 +93,7 @@ describe('color utilities', () => {
 	it.each(LOOKS)(
 		"paints bg-page in the pack's page color, and an icon tile of bg-purple-subtle, border-purple-subtle, and text-purple-emphasis in its purple at 4.5:1, in $name",
 		(look) => {
-			for (const text of [bootstrap, styles, themes]) {
+			for (const text of [bootstrap, styles, themes, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}

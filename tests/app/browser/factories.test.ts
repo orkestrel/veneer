@@ -1,7 +1,7 @@
 import type { Template } from '../../../app/browser/types.js'
 import sheet from '../../../dist/src/bootstrap/index.css?raw'
 import appSheet from '../../../dist/src/styles/index.css?raw'
-import themes from '../../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../../dist/src/onehalf/index.css?raw'
 import guide from '../../../guides/veneer.md?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -863,7 +863,7 @@ describe('createSection', () => {
 	it.each(CONTRAST_LOOKS)(
 		'fills every demonstration bar so its edge reads 3:1 and its body 1.5:1 against its track in the $name look, beside the stock subtle pair',
 		(look) => {
-			for (const text of [sheet, appSheet, themes]) {
+			for (const text of [sheet, appSheet, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
@@ -2083,7 +2083,7 @@ describe('createShell', () => {
 	})
 
 	it('presses One Half when the pack is selected', () => {
-		const page = mount(createShell(document, 'dark', 'one-half'))
+		const page = mount(createShell(document, 'dark', 'onehalf'))
 		// Control: the same shell without the pack presses the color mode alone.
 		const plain = mount(createShell(document, 'dark'))
 		try {
@@ -2091,7 +2091,7 @@ describe('createShell', () => {
 				[...page.querySelectorAll('header button[aria-pressed="true"]')].map((button) =>
 					button.getAttribute('value'),
 				),
-			).toStrictEqual(['dark', 'one-half'])
+			).toStrictEqual(['dark', 'onehalf'])
 			expect(
 				[...plain.querySelectorAll('header button[aria-pressed="true"]')].map((button) =>
 					button.getAttribute('value'),
@@ -2573,7 +2573,7 @@ describe('reference specimens', () => {
 	it.each(CONTRAST_LOOKS)(
 		'stands each shadow on a light stage that reads its edge in the $name look, beside a shadow on the card',
 		(look) => {
-			for (const text of [sheet, appSheet, themes]) {
+			for (const text of [sheet, appSheet, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
@@ -2604,7 +2604,7 @@ describe('reference specimens', () => {
 	it.each(CONTRAST_LOOKS)(
 		'stages each fixed dark specimen on a lighter stage so it reads apart from it in the $name look, beside the card it vanished into',
 		(look) => {
-			for (const text of [sheet, appSheet, themes]) {
+			for (const text of [sheet, appSheet, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
@@ -2645,7 +2645,7 @@ describe('reference specimens', () => {
 	it.each(CONTRAST_LOOKS)(
 		"reads every floating label of the Floating labels section at 4.5:1 in the $name look, beside labels held at Bootstrap's stock opacity that fall under it in One Half light alone",
 		(look) => {
-			for (const text of [sheet, appSheet, themes]) {
+			for (const text of [sheet, appSheet, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}

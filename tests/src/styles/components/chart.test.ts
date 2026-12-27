@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_chart.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -66,7 +66,7 @@ describe('chart components', () => {
 		'paints a grid line in the border color, a text in the secondary color, and each part of a series in the color of its group at 3:1 or more, in $name',
 		async (look) => {
 			for (const text of [bootstrap, styles, themes]) teardown.add(adoptSheet(text).release)
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3">${PLOT}</div>`,
 			)
@@ -121,7 +121,7 @@ describe('chart components', () => {
 		'gives a bar the share of its row that data-vn-share names in percent, and no length without one, in $name',
 		(look) => {
 			for (const text of [bootstrap, styles, themes]) teardown.add(adoptSheet(text).release)
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3">${BARS}</div>`,
 			)

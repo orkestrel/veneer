@@ -3,7 +3,7 @@
 ## Pick a pack and a mode
 
 ```html
-<html lang="en" data-vn-theme="one-half" data-bs-theme="light">
+<html lang="en" data-vn-theme="onehalf" data-bs-theme="light">
 	<body class="bg-page">
 		<div class="card">
 			<div class="card-body">Lanes</div>
@@ -15,13 +15,13 @@
 </html>
 ```
 
-| `data-vn-theme` | Look                                                   |
-| --------------- | ------------------------------------------------------ |
-| none            | Bootstrap's look                                       |
-| `one-half`      | The One Half palette, light and dark                   |
-| `default`       | Bootstrap's look again, on a part of a `one-half` page |
+| `data-vn-theme` | Look                                                  | Sheet                             |
+| --------------- | ----------------------------------------------------- | --------------------------------- |
+| none            | Bootstrap's look                                      | None                              |
+| `onehalf`       | The One Half palette, light and dark                  | `@orkestrel/veneer/onehalf`       |
+| `default`       | Bootstrap's look again, on a part of a `onehalf` page | `@orkestrel/veneer/styles/themes` |
 
-- For either value, import `@orkestrel/veneer/styles/themes`: `scope.md` § Load the sheets.
+- Import the sheet of each value that the page uses, after the sheets of `scope.md` § Load the sheets, and no other.
 - Pick the pack and the mode apart: `data-vn-theme` holds the pack, and `data-bs-theme` holds `light` or `dark`.
 - Write the pack on `html`. To change it at a press, set or remove `data-vn-theme` there, and leave the mode as it stands.
 - On a part, write `data-bs-theme` beside `data-vn-theme`: without it, the part shows the light map on a dark page.

@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/utilities/_links.scss?inline'
 import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
 import {
@@ -145,7 +145,7 @@ describe('link utilities', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			// A full block stands in for a letter, so the middle of the link is one flat color.
 			const markup = '<a class="text-decoration-none" href="#manifest">\u2588\u2588\u2588</a>'
 			const fixture = render(

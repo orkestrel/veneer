@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/composables/_interval.scss?inline'
 import { createTeardown } from '@orkestrel/test'
 import {
@@ -213,7 +213,7 @@ describe('interval composables', () => {
 	})
 
 	it('paints the fill in secondary color when either input is disabled and keeps system colors under forced colors', async () => {
-		for (const text of [bootstrap, styles, themes]) teardown.add(adoptSheet(text).release)
+		for (const text of [bootstrap, styles, onehalf]) teardown.add(adoptSheet(text).release)
 		for (const look of CONTRAST_LOOKS) {
 			const { root, host, low } = renderIntervalFixture({
 				start: 20,

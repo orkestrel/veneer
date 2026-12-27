@@ -1,6 +1,7 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/elements/_target.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -58,12 +59,12 @@ describe('element-local landing marks', () => {
 	it.each([
 		['default', 'light'],
 		['default', 'dark'],
-		['one-half', 'light'],
-		['one-half', 'dark'],
+		['onehalf', 'light'],
+		['onehalf', 'dark'],
 	] as const)(
 		'tints the passage an address lands on, keeps its text and a landed phrase over 4.5:1, and leaves a heading and a section bare, in the %s pack in %s',
 		(pack, mode) => {
-			for (const text of [bootstrap, styles, themes]) {
+			for (const text of [bootstrap, styles, themes, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}

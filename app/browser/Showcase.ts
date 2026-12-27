@@ -21,6 +21,7 @@ import { isObject } from '@orkestrel/contract'
 import bootstrap from '../../dist/src/bootstrap/index.css?raw'
 import styles from '../../dist/src/styles/index.css?raw'
 import themes from '../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../dist/src/onehalf/index.css?raw'
 import {
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
@@ -64,6 +65,7 @@ export class Showcase {
 	readonly #bootstrap: HTMLStyleElement
 	readonly #styles: HTMLStyleElement
 	readonly #themes: HTMLStyleElement
+	readonly #onehalf: HTMLStyleElement
 	readonly #options: ShowcaseOptions
 	#pages: ReadonlyMap<string, PageInterface> = new Map()
 	#banner: HTMLElement | undefined
@@ -109,6 +111,9 @@ export class Showcase {
 		this.#themes = document.createElement('style')
 		this.#themes.id = 'veneer-themes'
 		this.#themes.textContent = themes
+		this.#onehalf = document.createElement('style')
+		this.#onehalf.id = 'veneer-onehalf'
+		this.#onehalf.textContent = onehalf
 	}
 
 	/** Settles when the current device preferences have loaded or reported their load error. */
@@ -120,7 +125,7 @@ export class Showcase {
 	 * Mounts the page under its remembered color mode and theme pack, restarting a mounted page.
 	 *
 	 * @remarks
-	 * Appends the Bootstrap sheet, the styles sheet, and the themes sheet to the head, sets the
+	 * Appends the Bootstrap sheet, the styles sheet, the themes sheet, and the One Half sheet to the head, sets the
 	 * document title and the root theme pack, gives the body `bg-page` and `form-touch`, appends the page to the
 	 * body, and listens to the header's buttons, to clicks and submissions in the main region, and to
 	 * the example dialog's open and close events. Copier owns its authored result outputs.
@@ -155,7 +160,7 @@ export class Showcase {
 			document.documentElement.getAttribute(ATTRIBUTE_NAMES.veneer.theme) ?? undefined
 		this.#style = document.documentElement.getAttribute('style') ?? undefined
 		this.#surface = document.body.getAttribute('class') ?? undefined
-		document.head.append(this.#bootstrap, this.#styles, this.#themes)
+		document.head.append(this.#bootstrap, this.#styles, this.#themes, this.#onehalf)
 		document.title = TITLE
 		// Each key is read on its own, so a refused or unknown value costs only its own choice.
 		const stored = this.#recall(THEME_STORAGE)
@@ -383,6 +388,7 @@ export class Showcase {
 		this.#bootstrap.remove()
 		this.#styles.remove()
 		this.#themes.remove()
+		this.#onehalf.remove()
 		const document = this.#document
 		document.title = this.#title
 		this.#mode?.destroy()

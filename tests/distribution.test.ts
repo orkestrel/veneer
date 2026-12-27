@@ -777,6 +777,19 @@ function driveRuntime(
 	return published
 }
 
+// The one entry that asks its reader to install an optional peer, with the peer it names. The
+// consumer carries no optional peer, so every other entry still loads without one.
+const ENTRY_PEERS: ReadonlyMap<string, readonly string[]> = new Map([['./vue', ['vue']]])
+
+// Links the optional peers of one entry beside the installed package and returns their paths.
+function placePeers(stage: Pick<Stage, 'consumer'>, subpath: string): readonly string[] {
+	return (ENTRY_PEERS.get(subpath) ?? []).map((name) => {
+		const path = join(stage.consumer, 'node_modules', name)
+		symlinkSync(join(ROOT, 'node_modules', name), path)
+		return path
+	})
+}
+
 const BROWSER_PAGE = `<!doctype html>
 <html lang="en">
 	<head>
@@ -1259,8 +1272,18 @@ describe('distribution', () => {
 				importers: [new NodePackageImporter(stage.consumer)],
 			}).css
 			expect(compiled).toContain("@scope ([data-vn-theme='default']) to ([data-vn-theme])")
-			expect(compiled).toContain("@scope ([data-vn-theme='one-half']) to ([data-vn-theme])")
-			expect(compiled).not.toContain('one-half-light')
+			expect(compiled).not.toContain("@scope ([data-vn-theme='onehalf'])")
+			expect(compiled).not.toContain('onehalf-light')
+			expect(compiled).not.toContain(':root')
+			expect(compiled).not.toContain('--vn-drag-color')
+		})
+		it('compiles the One Half Sass export through a package importer with no color rule [requires the registry]', (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const compiled = compileString("@use 'pkg:@orkestrel/veneer/onehalf/scss';", {
+				importers: [new NodePackageImporter(stage.consumer)],
+			}).css
+			expect(compiled).toContain("@scope ([data-vn-theme='onehalf']) to ([data-vn-theme])")
+			expect(compiled).not.toContain("@scope ([data-vn-theme='default'])")
 			expect(compiled).not.toContain(':root')
 			expect(compiled).not.toContain('--vn-drag-color')
 		})
@@ -1961,6 +1984,8 @@ describe('distribution', () => {
 				if (!entry.declaration.importable) {
 					throw new Error(`${entry.subpath} publishes no import declaration`)
 				}
+				const peers = placePeers(stage, entry.subpath)
+				onTestFinished(() => peers.forEach((path) => rmSync(path)))
 				const published = driveRuntime(stage, entry.specifier, ESM_DRIVER)
 				const drivers = selectDrivers(entry, 'module')
 				expect(drivers).not.toStrictEqual([])

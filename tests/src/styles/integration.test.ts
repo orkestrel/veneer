@@ -1,6 +1,7 @@
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import themes from '../../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../../dist/src/onehalf/index.css?raw'
 import caretMatrix from '../../fixtures/matrices/caret.md?raw'
 import statusMatrix from '../../fixtures/matrices/status.md?raw'
 import type { MatrixCase } from '@orkestrel/test'
@@ -184,7 +185,7 @@ describe('design library integration', () => {
 	afterEach(() => teardown.destroy())
 
 	beforeEach(async () => {
-		for (const text of [bootstrap, styles, themes]) {
+		for (const text of [bootstrap, styles, themes, onehalf]) {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
@@ -344,7 +345,7 @@ describe('design library integration', () => {
 		async (look) => {
 			for (const surface of ['alert alert-light', 'alert alert-dark']) {
 				const fixture = render(
-					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span tabindex="0">Park pointer</span><div class="${surface} contrast-outline"><button class="btn btn-outline-danger">Enabled</button><button class="btn btn-outline-danger" disabled>Disabled</button></div></section>`,
+					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'onehalf' : 'default'}" class="bg-body text-body"><span tabindex="0">Park pointer</span><div class="${surface} contrast-outline"><button class="btn btn-outline-danger">Enabled</button><button class="btn btn-outline-danger" disabled>Disabled</button></div></section>`,
 				)
 				try {
 					const button = requireValue(fixture.querySelector('button'))
@@ -400,7 +401,7 @@ describe('design library integration', () => {
 		const surface = requireValue(fixture.firstElementChild)
 		const [enabled, disabled, stock] = Array.from(fixture.querySelectorAll('button'))
 		const button = requireValue(enabled)
-		for (const pack of ['default', 'one-half']) {
+		for (const pack of ['default', 'onehalf']) {
 			surface.setAttribute('data-vn-theme', pack)
 			for (const mode of ['light', 'dark']) {
 				surface.setAttribute('data-bs-theme', mode)
@@ -573,7 +574,7 @@ describe('design library integration', () => {
 		const surface = requireValue(fixture.firstElementChild)
 		const progress = requireValue(fixture.querySelector('progress'))
 		const stock = requireValue(fixture.querySelector('.progress'))
-		for (const pack of ['default', 'one-half']) {
+		for (const pack of ['default', 'onehalf']) {
 			surface.setAttribute('data-vn-theme', pack)
 			for (const mode of ['light', 'dark']) {
 				surface.setAttribute('data-bs-theme', mode)

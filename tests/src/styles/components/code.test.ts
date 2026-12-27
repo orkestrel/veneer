@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_code.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -65,7 +65,7 @@ describe('code components', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3 vstack gap-3"><input class="form-control ${NAME}" maxlength="6"><input class="form-control ${NAME}" maxlength="6" data-typed="48"><input class="form-control form-control-lg ${NAME}" maxlength="4"><input class="form-control form-control-sm ${NAME}"><input class="form-control ${NAME}" maxlength="6" data-disabled><input class="form-control is-invalid ${NAME}" maxlength="6"></div>`,
 			)
@@ -139,7 +139,7 @@ describe('code components', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3">${['', ' form-control-lg', ' form-control-sm', ' is-invalid', ' is-valid'].map((extra) => `<div><input class="form-control${extra}"><input class="form-control${extra} ${NAME}" maxlength="6" value="482913"></div>`).join('')}</div>`,
 			)

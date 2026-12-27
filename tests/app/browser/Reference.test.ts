@@ -1,5 +1,5 @@
 import type { MatrixCase } from '@orkestrel/test'
-import derived from '../../fixtures/styles/one-half.json'
+import derived from '../../fixtures/styles/onehalf.json'
 import mountMatrix from '../../fixtures/matrices/mount.md?raw'
 import * as browser from '@src/browser'
 import {
@@ -177,7 +177,7 @@ describe('Customize', () => {
 				const frames = [...figure.querySelectorAll<HTMLElement>('[data-vn-theme][data-bs-theme]')]
 				expect(
 					frames.map((frame) => `${frame.dataset.vnTheme ?? ''} ${frame.dataset.bsTheme ?? ''}`),
-				).toStrictEqual(['default light', 'default dark', 'one-half light', 'one-half dark'])
+				).toStrictEqual(['default light', 'default dark', 'onehalf light', 'onehalf dark'])
 				const backgrounds = [
 					BODY_BACKGROUNDS.light,
 					BODY_BACKGROUNDS.dark,
@@ -195,7 +195,7 @@ describe('Customize', () => {
 			const hovers = [
 				'[data-vn-theme="default"][data-bs-theme="light"]',
 				'[data-vn-theme="default"][data-bs-theme="dark"]',
-				'[data-vn-theme="one-half"][data-bs-theme="dark"]',
+				'[data-vn-theme="onehalf"][data-bs-theme="dark"]',
 			].map((selector) =>
 				getComputedStyle(requireValue(document.querySelector(`#themes-buttons ${selector}`)))
 					.getPropertyValue('--vn-btn-primary-hover-bg')
@@ -871,7 +871,7 @@ describe('mount.md', () => {
 		try {
 			reference.mount('badge')
 			// A change of the pack rereads every reading, with the other screen filled.
-			document.documentElement.setAttribute('data-vn-theme', 'one-half')
+			document.documentElement.setAttribute('data-vn-theme', 'onehalf')
 			await waitForPaint()
 			const readings = [...section.querySelectorAll('code')].map((code) => code.textContent)
 			expect(
@@ -904,7 +904,7 @@ describe('mount.md', () => {
 				for (const [mode, pack] of [
 					['light', 'default'],
 					['dark', 'default'],
-					['dark', 'one-half'],
+					['dark', 'onehalf'],
 				] as const) {
 					document.documentElement.setAttribute('data-bs-theme', mode)
 					document.documentElement.setAttribute('data-vn-theme', pack)

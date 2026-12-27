@@ -614,8 +614,8 @@ export function parseUtility(
  *
  * @example
  * ```ts
- * resolvePack('one-half') // 'one-half'
- * resolvePack('one-half-dark') // undefined
+ * resolvePack('onehalf') // 'onehalf'
+ * resolvePack('onehalf-dark') // undefined
  * ```
  */
 export function resolvePack(value: string | null): Pack | undefined {
@@ -633,7 +633,7 @@ export function resolvePack(value: string | null): Pack | undefined {
  * @example
  * ```ts
  * describeState('dark') // 'Dark color mode'
- * describeState('light', 'one-half') // 'Light color mode with the One Half theme'
+ * describeState('light', 'onehalf') // 'Light color mode with the One Half theme'
  * ```
  */
 export function describeState(theme: Theme, pack?: Pack): string {

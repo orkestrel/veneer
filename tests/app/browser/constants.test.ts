@@ -997,7 +997,7 @@ describe('choices', () => {
 		])
 		expect(PACKS).toStrictEqual([
 			{
-				value: 'one-half',
+				value: 'onehalf',
 				label: 'One Half',
 				description: 'A second color palette that works with Light or Dark.',
 			},

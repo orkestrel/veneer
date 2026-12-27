@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/modifiers/_drag.scss?inline'
 import maps from '../../../fixtures/bootstrap/maps.json'
 import { CLASS_NAMES } from '@src/core'
@@ -158,7 +158,7 @@ describe('sortable modifiers', () => {
 			}
 			const keys = maps['theme-colors'].keys
 			const active = CLASS_NAMES.bootstrap.composables.active
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack}><ul class="list-group" data-vn-drag aria-label="Returns queue"><li class="list-group-item">Inspect kettle</li>${keys
 					.map((key) => `<li class="list-group-item list-group-item-${key}">Refund order</li>`)

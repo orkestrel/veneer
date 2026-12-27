@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_syntax.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -180,7 +180,7 @@ describe('syntax components', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(`<div data-bs-theme="${look.mode}"${pack}></div>`)
 			teardown.add(() => fixture.remove())
 			const root = requireValue(fixture.firstElementChild)
@@ -218,7 +218,7 @@ describe('syntax components', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<pre data-bs-theme="${look.mode}"${pack}><code class="${NAMES.base}">${SYNTAX_FAMILIES.map((family) => `<span class="${NAMES[family]}">Quay</span>`).join('')}</code></pre>`,
 			)
@@ -392,7 +392,7 @@ describe('syntax components', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const surfaces = [
 				...new Set(
 					buildSyntaxBars()
@@ -432,7 +432,7 @@ describe('syntax components', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack}><mark>berth</mark><pre><code class="${NAMES.base}"><span class="${NAMES.match}"><span class="${NAMES.keyword}">let</span> berth</span> <i>=</i></code></pre><pre><code class="${NAMES.base}"><span>let berth</span> <i>=</i></code></pre></div>`,
 			)

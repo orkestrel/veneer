@@ -1418,8 +1418,8 @@ export function buildSolidBar(
 
 /**
  * Builds every contrast bar the One Half pack holds, from the theme ruling's table.
- * @returns Rows for the fills and their labels, the subtle borders, the emphasis text and its navbar ink, the floating label ink, the body, secondary, tertiary, link, code, highlight, and validation colors, the focus border, and the button and table states.
- * @remarks The tertiary bar is the ratio Bootstrap 5.3.8's own tertiary text reads on its body in each mode, a white-label fill reads at 4.5:1 on the body in light only, the navbar rows paint `rgba(var(--bs-emphasis-color-rgb), var(--vn-navbar-opacity))` as the navbar rule does, which One Half sets to 0.74 in light and to Bootstrap's 0.65 in dark, the label rows paint `rgba(var(--bs-body-color-rgb), var(--vn-form-floating-label-opacity))` as the floating label rule does, and the code color reads on every subtle surface.
+ * @returns Rows for the fills and their labels, the subtle borders, the emphasis text and its navbar and carousel inks, the floating label ink, the body, secondary, tertiary, link, code, highlight, purple, syntax, and validation colors, the focus border, and the button and table states.
+ * @remarks The tertiary bar is the ratio Bootstrap 5.3.8's own tertiary text reads on its body in each mode, a white-label fill reads at 4.5:1 on the body in light only, the dark page holds the tertiary and validation bars alongside the body, the navbar rows paint `rgba(var(--bs-emphasis-color-rgb), var(--vn-navbar-opacity))` as the navbar rule does, which One Half sets to 0.74 in light and to Bootstrap's 0.65 in dark, the label rows paint `rgba(var(--bs-body-color-rgb), var(--vn-form-floating-label-opacity))` as the floating label rule does, the carousel rows paint `rgba(var(--bs-emphasis-color-rgb), var(--vn-carousel-opacity))` on the body, tertiary, and page surfaces at 3:1, and the code color reads on every subtle surface, purple included.
  * @example
  * ```ts
  * buildPackBars().some(({ foreground, bar }) => foreground === '--bs-tertiary-color' && bar === 4.09)
@@ -1429,16 +1429,20 @@ export function buildSolidBar(
 export function buildPackBars(): readonly BarRow[] {
 	const both: readonly PackMode[] = ['light', 'dark']
 	const body = ['--bs-body-bg']
-	const text = ['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg']
+	const darkGrounds = ['--bs-body-bg', '--vn-page-bg']
+	const text = ['--bs-body-bg', '--bs-tertiary-bg', '--bs-secondary-bg', '--vn-page-bg']
+	const slides = ['--bs-body-bg', '--bs-tertiary-bg', '--vn-page-bg']
 	const neutral = [
 		...text,
 		'--bs-secondary-bg-subtle',
 		'--bs-light-bg-subtle',
 		'--bs-dark-bg-subtle',
 	]
-	const subtle = THEME_KEYS.map((key) => `--bs-${key}-bg-subtle`)
+	const subtle = [...THEME_KEYS.map((key) => `--bs-${key}-bg-subtle`), '--vn-purple-bg-subtle']
+	const syntaxSurfaces = [...text, '--bs-success-bg-subtle', '--bs-danger-bg-subtle']
 	const navbar = 'rgba(var(--bs-emphasis-color-rgb), var(--vn-navbar-opacity))'
 	const label = 'rgba(var(--bs-body-color-rgb), var(--vn-form-floating-label-opacity))'
+	const carousel = 'rgba(var(--bs-emphasis-color-rgb), var(--vn-carousel-opacity))'
 	const translucent: BarRow[] = [
 		...text.map((background) => ({
 			modes: both,
@@ -1454,6 +1458,13 @@ export function buildPackBars(): readonly BarRow[] {
 			background,
 			bar: 4.5,
 		})),
+		...slides.map((background) => ({
+			modes: both,
+			foreground: '--bs-emphasis-color',
+			ink: carousel,
+			background,
+			bar: 3,
+		})),
 	]
 	const groups: Array<readonly [readonly PackMode[], string, readonly string[], number]> = []
 	for (const key of THEME_KEYS) {
@@ -1461,7 +1472,7 @@ export function buildPackBars(): readonly BarRow[] {
 		const fill = `--bs-${key}`
 		groups.push([both, ink, [fill], 4.5])
 		if (ink === '--bs-white' && key !== 'dark') groups.push([['light'], fill, body, 4.5])
-		if (key === 'primary') groups.push([both, fill, body, 3])
+		if (key === 'primary') groups.push([both, fill, darkGrounds, 3])
 		groups.push(
 			[both, '--bs-emphasis-color', [`--bs-${key}-border-subtle`], 4.5],
 			[both, `--bs-${key}-text-emphasis`, [...text, `--bs-${key}-bg-subtle`], 4.5],
@@ -1475,6 +1486,11 @@ export function buildPackBars(): readonly BarRow[] {
 		)
 	}
 	groups.push(
+		[both, '--vn-purple-text-emphasis', [...text, '--vn-purple-bg-subtle'], 4.5],
+		[both, '--bs-emphasis-color', ['--vn-purple-border-subtle'], 4.5],
+		...SYNTAX_FAMILIES.map(
+			(family) => [both, TOKEN_NAMES.veneer.syntax[family], syntaxSurfaces, 4.5] as const,
+		),
 		[both, '--bs-focus-ring-color', text, 3],
 		[both, '--vn-form-focus-border', text, 3],
 		[both, '--vn-navbar-toggler-focus-ring', text, 3],
@@ -1483,13 +1499,15 @@ export function buildPackBars(): readonly BarRow[] {
 		[both, '--bs-secondary-color', text, 4.5],
 		[both, '--bs-gray-600', text, 4.5],
 		[['light'], '--bs-tertiary-color', body, 3.12],
-		[['dark'], '--bs-tertiary-color', body, 4.09],
+		[['dark'], '--bs-tertiary-color', darkGrounds, 4.09],
 		[both, '--bs-link-color', text, 4.5],
 		[both, '--bs-code-color', [...text, ...subtle], 4.5],
 		[both, '--bs-highlight-color', ['--bs-highlight-bg'], 4.5],
 		[both, '--bs-form-valid-color', body, 4.5],
+		[['dark'], '--bs-form-valid-color', ['--vn-page-bg'], 4.5],
 		[both, '--bs-form-valid-border-color', body, 3],
 		[both, '--bs-form-invalid-color', body, 4.5],
+		[['dark'], '--bs-form-invalid-color', ['--vn-page-bg'], 4.5],
 		[both, '--bs-form-invalid-border-color', body, 3],
 	)
 	return [

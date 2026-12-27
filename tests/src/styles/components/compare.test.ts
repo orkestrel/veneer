@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_compare.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -78,7 +78,7 @@ describe('image comparison components', () => {
 		'draws the first picture at the size of the frame up to the share, a divider at 3:1 or more on its edge, and a ring on the grip in focus, in $name',
 		async (look) => {
 			for (const text of [bootstrap, styles, themes]) teardown.add(adoptSheet(text).release)
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-5">${COMPARE}</div>`,
 			)

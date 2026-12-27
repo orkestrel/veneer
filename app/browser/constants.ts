@@ -1704,7 +1704,7 @@ export const THEME_STORAGE = 'veneer.workbench.theme'
  *
  * @example
  * ```ts
- * localStorage.getItem(PACK_STORAGE) // 'one-half' while One Half applies, otherwise null
+ * localStorage.getItem(PACK_STORAGE) // 'onehalf' while One Half applies, otherwise null
  * ```
  */
 export const PACK_STORAGE = 'veneer.workbench.pack'
@@ -2397,7 +2397,7 @@ export const THEMES: ReadonlyArray<Choice<VeneerModeChoice>> = Object.freeze([
  */
 export const PACKS: ReadonlyArray<Choice<Pack>> = Object.freeze([
 	Object.freeze({
-		value: 'one-half',
+		value: 'onehalf',
 		label: 'One Half',
 		description: 'A second color palette that works with Light or Dark.',
 	}),

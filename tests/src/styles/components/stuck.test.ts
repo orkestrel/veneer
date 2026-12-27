@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_stuck.scss?inline'
 import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
 import {
@@ -53,7 +53,7 @@ describe('stuck components', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const day = '<p style="block-size: 200px" class="mb-0"></p>'
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body overflow-auto" style="block-size: 150px">${[

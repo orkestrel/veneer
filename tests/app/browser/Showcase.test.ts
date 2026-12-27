@@ -1,7 +1,8 @@
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import themesSheet from '../../../dist/src/styles/themes/index.css?raw'
-import derived from '../../fixtures/styles/one-half.json'
+import onehalfSheet from '../../../dist/src/onehalf/index.css?raw'
+import derived from '../../fixtures/styles/onehalf.json'
 import contentsMatrix from '../../fixtures/matrices/contents.md?raw'
 import pagesMatrix from '../../fixtures/matrices/pages.md?raw'
 
@@ -492,6 +493,7 @@ describe('Showcase', () => {
 			expect(document.getElementById('veneer-bootstrap')).toBeNull()
 			expect(document.getElementById('veneer-styles')).toBeNull()
 			expect(document.getElementById('veneer-themes')).toBeNull()
+			expect(document.getElementById('veneer-onehalf')).toBeNull()
 			showcase.start()
 			expect(document.title).toBe(`Overview · ${TITLE}`)
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('light')
@@ -505,9 +507,12 @@ describe('Showcase', () => {
 			const themes = requireValue(document.getElementById('veneer-themes'))
 			expect(second.nextElementSibling).toBe(themes)
 			expect(themes.textContent).toBe(themesSheet)
+			const onehalf = requireValue(document.getElementById('veneer-onehalf'))
+			expect(themes.nextElementSibling).toBe(onehalf)
+			expect(onehalf.textContent).toBe(onehalfSheet)
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (entry) => entry.id),
-			).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
+			).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes', 'veneer-onehalf'])
 			await clickContents('Sortable list')
 			const handle = resolveRendered('button', 'Move Review orders')
 			expect([readStyle(handle, 'cursor'), readStyle(handle, 'touch-action')]).toStrictEqual([
@@ -529,7 +534,9 @@ describe('Showcase', () => {
 				['One Half', 'false', false],
 			])
 			showcase.destroy()
-			expect(first.isConnected || second.isConnected || themes.isConnected).toBe(false)
+			expect(
+				first.isConnected || second.isConnected || themes.isConnected || onehalf.isConnected,
+			).toBe(false)
 		} finally {
 			showcase.destroy()
 		}
@@ -565,8 +572,8 @@ describe('Showcase', () => {
 
 			// Control: the One Half press is what writes them, so their absence above is a reading.
 			await clickAccessible('button', 'One Half')
-			expect(root.getAttribute('data-vn-theme')).toBe('one-half')
-			expect(localStorage.getItem('veneer.workbench.pack')).toBe('one-half')
+			expect(root.getAttribute('data-vn-theme')).toBe('onehalf')
+			expect(localStorage.getItem('veneer.workbench.pack')).toBe('onehalf')
 		} finally {
 			await parkPointer()
 			showcase.destroy()
@@ -592,9 +599,9 @@ describe('Showcase', () => {
 			expect(matchesColor(bootstrap, derived.light['--bs-primary'])).toBe(false)
 
 			await clickAccessible('button', 'One Half')
-			expect(root.getAttribute('data-vn-theme')).toBe('one-half')
+			expect(root.getAttribute('data-vn-theme')).toBe('onehalf')
 			expect(root.getAttribute('data-bs-theme')).toBe('light')
-			expect(localStorage.getItem('veneer.workbench.pack')).toBe('one-half')
+			expect(localStorage.getItem('veneer.workbench.pack')).toBe('onehalf')
 			expect(localStorage.getItem('veneer.workbench.theme')).toBeNull()
 			expect(readPerception('Showcase state')).toBe('Light color mode with the One Half theme')
 			expect(
@@ -614,9 +621,9 @@ describe('Showcase', () => {
 			).toBe(true)
 
 			await clickAccessible('button', 'Dark')
-			expect(root.getAttribute('data-vn-theme')).toBe('one-half')
+			expect(root.getAttribute('data-vn-theme')).toBe('onehalf')
 			expect(root.getAttribute('data-bs-theme')).toBe('dark')
-			expect(localStorage.getItem('veneer.workbench.pack')).toBe('one-half')
+			expect(localStorage.getItem('veneer.workbench.pack')).toBe('onehalf')
 			expect(localStorage.getItem('veneer.workbench.theme')).toBe('dark')
 			expect(readPerception('Showcase state')).toBe('Dark color mode with the One Half theme')
 			expect(
@@ -643,7 +650,7 @@ describe('Showcase', () => {
 			showcase.destroy()
 			expect(root.hasAttribute('data-vn-theme')).toBe(false)
 			showcase.start()
-			expect(root.getAttribute('data-vn-theme')).toBe('one-half')
+			expect(root.getAttribute('data-vn-theme')).toBe('onehalf')
 			expect(root.getAttribute('data-bs-theme')).toBe('dark')
 			expect(readPerception('Showcase state')).toBe('Dark color mode with the One Half theme')
 			expect(
@@ -687,7 +694,7 @@ describe('Showcase', () => {
 			expect(() => localStorage.setItem('Z', '')).toThrow('exceeded the quota')
 
 			await clickAccessible('button', 'One Half')
-			expect(root.getAttribute('data-vn-theme')).toBe('one-half')
+			expect(root.getAttribute('data-vn-theme')).toBe('onehalf')
 			expect(readPerception('Showcase state')).toBe(
 				'Light color mode with the One Half theme. This browser could not remember the choice.',
 			)
@@ -714,7 +721,7 @@ describe('Showcase', () => {
 			expect(readPerception('Showcase state')).toBe('Light color mode')
 			await clickAccessible('button', 'One Half')
 			expect(readPerception('Showcase state')).toBe('Light color mode with the One Half theme')
-			expect(localStorage.getItem('veneer.workbench.pack')).toBe('one-half')
+			expect(localStorage.getItem('veneer.workbench.pack')).toBe('onehalf')
 		} finally {
 			await teardown.destroy()
 			await parkPointer()
@@ -768,9 +775,7 @@ describe('Showcase', () => {
 					[PACK_LABEL, String(pack)],
 				])
 				expect(readings.filter(({ ratio }) => ratio < 4.5)).toEqual([])
-				expect(document.documentElement.getAttribute('data-vn-theme')).toBe(
-					pack ? 'one-half' : null,
-				)
+				expect(document.documentElement.getAttribute('data-vn-theme')).toBe(pack ? 'onehalf' : null)
 				const control = requireValue(
 					document.querySelector<HTMLButtonElement>('header button[aria-pressed="false"]'),
 				)
@@ -1114,7 +1119,7 @@ describe('Showcase', () => {
 				showcase.start()
 				await clickAccessible('button', attribute === 'dark' ? 'Light' : 'Dark')
 				await clickAccessible('button', 'One Half')
-				expect(root.getAttribute('data-vn-theme')).toBe('one-half')
+				expect(root.getAttribute('data-vn-theme')).toBe('onehalf')
 				expect([
 					document.title,
 					root.getAttribute('data-bs-theme'),
@@ -1411,7 +1416,7 @@ describe('Showcase', () => {
 			expect(document.documentElement.getAttribute('data-bs-theme')).toBe('dark')
 			expect(
 				Array.from(document.head.querySelectorAll('style[id^="veneer-"]'), (style) => style.id),
-			).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
+			).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes', 'veneer-onehalf'])
 			showcase.destroy()
 			expect(document.title).toBe(title)
 		} finally {
@@ -2004,7 +2009,7 @@ describe('contents.md', () => {
 			}
 			const looks = buildMatrixSubjects({
 				mode: [mode],
-				pack: ['default', 'one-half'],
+				pack: ['default', 'onehalf'],
 				width: Object.keys(CONTENTS_WIDTHS),
 			})
 			const cases: MatrixCase[] = []
@@ -2015,7 +2020,7 @@ describe('contents.md', () => {
 			for (const look of looks) {
 				const width = String(look.width)
 				await stageContents(width, false)
-				await applyPack(look.pack === 'one-half')
+				await applyPack(look.pack === 'onehalf')
 				await stageContents(width, width === 'phone')
 				for (const { row, pointer } of buildMatrixSubjects(axes))
 					cases.push({

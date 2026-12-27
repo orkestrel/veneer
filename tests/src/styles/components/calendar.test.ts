@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_calendar.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -117,7 +117,7 @@ describe('calendar components', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3">${TABLE}<div class="list-group"><span class="list-group-item active">Active</span></div></div>`,
 			)
@@ -173,7 +173,7 @@ describe('calendar components', () => {
 			const adopted = adoptSheet(text)
 			teardown.add(() => adopted.release())
 		}
-		const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+		const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 		const fixture = render(
 			`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3"><a href="#top">Before</a>${TABLE}</div>`,
 		)

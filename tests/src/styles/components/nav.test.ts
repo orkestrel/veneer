@@ -1,6 +1,7 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_nav.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -25,8 +26,8 @@ const teardown = createTeardown()
 const LOOKS = [
 	{ name: 'the default pack in light', pack: 'default', mode: 'light' },
 	{ name: 'the default pack in dark', pack: 'default', mode: 'dark' },
-	{ name: 'One Half in light', pack: 'one-half', mode: 'light' },
-	{ name: 'One Half in dark', pack: 'one-half', mode: 'dark' },
+	{ name: 'One Half in light', pack: 'onehalf', mode: 'light' },
+	{ name: 'One Half in dark', pack: 'onehalf', mode: 'dark' },
 ] as const
 // The mark's box from the edges of its nav, then the widths of its top, right, bottom, and left borders.
 const MARK = [
@@ -73,7 +74,7 @@ describe('nav components', () => {
 		'stands one mark on the box of the current link and under it, each in its own nav, in $name',
 		async ({ pack, mode }) => {
 			await stageMedia({ motion: false })
-			for (const text of [bootstrap, styles, themes]) {
+			for (const text of [bootstrap, styles, themes, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
@@ -114,7 +115,7 @@ describe('nav components', () => {
 		async ({ pack, mode }) => {
 			teardown.add(() => releasePointer())
 			await stageMedia({ motion: false })
-			for (const text of [bootstrap, styles, themes]) {
+			for (const text of [bootstrap, styles, themes, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}

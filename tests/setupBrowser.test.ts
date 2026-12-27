@@ -16,10 +16,10 @@ import {
 import { readDepartures } from './setup.js'
 import veneerGuide from '../guides/veneer.md?raw'
 import type { CapturePlacement, CaptureSourceOptions } from './setupBrowser.js'
-import derived from './fixtures/styles/one-half.json'
+import derived from './fixtures/styles/onehalf.json'
 import bootstrap from '../dist/src/bootstrap/index.css?raw'
 import styles from '../dist/src/styles/index.css?raw'
-import themes from '../dist/src/styles/themes/index.css?raw'
+import onehalf from '../dist/src/onehalf/index.css?raw'
 import {
 	DOCUMENT_SEEDS,
 	EXAMPLE_SECTIONS,
@@ -1206,6 +1206,7 @@ describe('browser setup', () => {
 				'dist/src/bootstrap/index.css',
 				'dist/src/styles/index.css',
 				'dist/src/styles/themes/index.css',
+				'dist/src/onehalf/index.css',
 				'app/core/**',
 				'app/browser/constants.ts',
 				'app/browser/errors.ts',
@@ -1588,9 +1589,9 @@ describe('browser setup', () => {
 				id: 'splitter',
 				title: 'Moved splitter',
 				area: 'Reference',
-				state: 'splitter-one-half',
+				state: 'splitter-onehalf',
 			})
-			expect(resolveCapturePart(moved, 'splitter-one-half')).toBe('reference:structure:splitter')
+			expect(resolveCapturePart(moved, 'splitter-onehalf')).toBe('reference:structure:splitter')
 		})
 	})
 
@@ -2687,17 +2688,17 @@ describe('browser setup', () => {
 					matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.pack.light),
 				).toBe(false)
 				await applyPack(true)
-				expect(readPack()).toBe('one-half')
+				expect(readPack()).toBe('onehalf')
 				expect(readPressed(PACK_LABEL)).toBe(true)
-				expect(document.documentElement.getAttribute('data-vn-theme')).toBe('one-half')
+				expect(document.documentElement.getAttribute('data-vn-theme')).toBe('onehalf')
 				expect(
 					matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.pack.light),
 				).toBe(true)
 				// A request that matches the pressed state presses nothing.
 				await applyPack(true)
-				expect(readPack()).toBe('one-half')
+				expect(readPack()).toBe('onehalf')
 				await applyTheme('dark')
-				expect(readPack()).toBe('one-half')
+				expect(readPack()).toBe('onehalf')
 				expect(
 					matchesColor(readStyle(document.body, 'background-color'), PAGE_BACKGROUNDS.pack.dark),
 				).toBe(true)
@@ -3909,7 +3910,7 @@ describe('browser setup', () => {
 				teardown.add(() => fixture.remove())
 				const root = requireValue(fixture.firstElementChild)
 				expect(root.getAttribute('data-bs-theme')).toBe(look.mode)
-				expect(root.getAttribute('data-vn-theme')).toBe(look.pack ? 'one-half' : null)
+				expect(root.getAttribute('data-vn-theme')).toBe(look.pack ? 'onehalf' : null)
 				expect(fixture.querySelectorAll('[data-surface]')).toHaveLength(2)
 				// Each toggle id is unique per surface, so every label drives its own input.
 				const ids = Array.from(fixture.querySelectorAll('[id]'), (element) => element.id)
@@ -3987,7 +3988,7 @@ describe('browser setup', () => {
 				teardown.add(() => fixture.remove())
 				expect(surface.getAttribute('data-bs-theme'), `${look.name}`).toBe(look.mode)
 				expect(surface.getAttribute('data-vn-theme'), `${look.name}`).toBe(
-					look.pack ? 'one-half' : null,
+					look.pack ? 'onehalf' : null,
 				)
 				expect(surface.className, `${look.name}`).toBe('bg-body text-body')
 				expect(table.hasAttribute('data-vn-resizer')).toBe(true)
@@ -4009,7 +4010,7 @@ describe('browser setup', () => {
 				for (const fixture of [plain, collapsed, over]) teardown.add(() => fixture.fixture.remove())
 				expect(plain.surface.getAttribute('data-bs-theme'), `${look.name}`).toBe(look.mode)
 				expect(plain.surface.getAttribute('data-vn-theme'), `${look.name}`).toBe(
-					look.pack ? 'one-half' : null,
+					look.pack ? 'onehalf' : null,
 				)
 				expect(plain.surface.className, `${look.name}`).toBe('bg-body text-body')
 				expect(plain.host.style.width).toBe('400px')
@@ -4137,7 +4138,7 @@ describe('browser setup', () => {
 		})
 
 		it('names a near-black ring in an outline or a spread shadow, and no blurred shadow, half-opaque ring, bright ring, or ring that does not show', async () => {
-			for (const text of [bootstrap, styles, themes]) {
+			for (const text of [bootstrap, styles, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
@@ -4198,7 +4199,7 @@ describe('browser setup', () => {
 		})
 
 		it('reads the ring width and matches the ring shadow of a field, which renders no child, and of a box in the default look and One Half, and refuses another width, color, or inset', () => {
-			for (const text of [bootstrap, styles, themes]) {
+			for (const text of [bootstrap, styles, onehalf]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
@@ -6172,7 +6173,12 @@ describe('browser setup', () => {
 			await buildShowcase()
 			const sheets = readShellSheets()
 			expect(Object.isFrozen(sheets)).toBe(true)
-			expect(sheets).toStrictEqual(['veneer-bootstrap', 'veneer-styles', 'veneer-themes'])
+			expect(sheets).toStrictEqual([
+				'veneer-bootstrap',
+				'veneer-styles',
+				'veneer-themes',
+				'veneer-onehalf',
+			])
 			// Control: a named sheet in the head joins the reading where it sits; one in the body does not.
 			const planted = document.createElement('style')
 			planted.id = 'workbench-app'
@@ -6185,6 +6191,7 @@ describe('browser setup', () => {
 					'veneer-bootstrap',
 					'veneer-styles',
 					'veneer-themes',
+					'veneer-onehalf',
 					'workbench-app',
 				])
 			} finally {
@@ -6350,7 +6357,7 @@ describe('browser setup', () => {
 				)
 				expect(new Set(PACK_SCREENS.map(({ state }) => state)).size).toBe(PACK_SCREENS.length)
 				expect(
-					PACK_SCREENS.every(({ state, id }) => state === `one-half-${id}` || id === 'overview'),
+					PACK_SCREENS.every(({ state, id }) => state === `onehalf-${id}` || id === 'overview'),
 				).toBe(true)
 				for (const variant of [
 					{ name: 'light-1280', width: 1280, height: 800 },
@@ -6371,7 +6378,7 @@ describe('browser setup', () => {
 						id: 'harbor',
 						title: 'Harbor',
 						area: 'Reference',
-						state: 'one-half-harbor',
+						state: 'onehalf-harbor',
 					}),
 				).rejects.toThrow('Harbor')
 			} finally {

@@ -1,6 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_accordion.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
@@ -56,7 +56,7 @@ describe('accordion components', () => {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const pack = look.pack ? ' data-vn-theme="one-half"' : ''
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
 			const fixture = render(
 				`<div data-bs-theme="${look.mode}"${pack}><div class="accordion accordion-plus"><div class="accordion-item">${CLOSED}</div><div class="accordion-item">${OPEN}<div class="accordion-collapse collapse show"><div class="accordion-body"><div class="accordion"><div class="accordion-item">${CLOSED}</div><div class="accordion-item">${OPEN}</div></div></div></div></div></div></div>`,
 			)

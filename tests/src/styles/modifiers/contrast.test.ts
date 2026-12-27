@@ -1,7 +1,7 @@
 import upstream from 'bootstrap/dist/css/bootstrap.css?raw'
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
-import themes from '../../../../dist/src/styles/themes/index.css?raw'
+import themes from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/modifiers/_contrast.scss?inline'
 import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
 import {

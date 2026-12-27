@@ -1533,7 +1533,7 @@ export function collectUnprovenRows(matrix: Matrix, root = WORKSPACE_ROOT): read
 export function readStyleSources(root: string = WORKSPACE_ROOT): ReadonlyMap<string, string> {
 	return new Map(
 		Object.entries(
-			readInventory(root, ['src/bootstrap', 'src/styles'], {
+			readInventory(root, ['src/bootstrap', 'src/styles', 'src/onehalf'], {
 				extensions: ['.scss', '.ts'],
 			}),
 		),
