@@ -1,13 +1,15 @@
-// Traces: src/browser/bootstrap/BootstrapModal.ts:177-203, src/browser/bootstrap/BootstrapModal.ts:231-267, src/browser/bootstrap/BootstrapModal.ts:269-314, src/browser/bootstrap/BootstrapModal.ts:316-341, src/browser/bootstrap/BootstrapBackdrop.ts:36-85
+// Traces: src/browser/bootstrap/BootstrapModal.ts:181-209, src/browser/bootstrap/BootstrapModal.ts:234-275, src/browser/bootstrap/BootstrapModal.ts:277-324, src/browser/bootstrap/BootstrapModal.ts:326-351, src/browser/bootstrap/BootstrapBackdrop.ts:36-89, src/browser/bootstrap/BootstrapTrap.ts:47-78
 // Contract boundary: tests/src/browser/bootstrap/BootstrapModal.test.ts:934
 interface ModalState {
 	phase: Record<
 		'first' | 'second',
-		'hidden' | 'waiting' | 'opening' | 'shown' | 'closing' | 'fading'
+		'hidden' | 'waiting' | 'opening' | 'focusing' | 'shown' | 'closing' | 'fading'
 	>
 	destroyed: boolean
 	lock: Record<'first' | 'second', boolean>
 	trap: 'none' | 'first' | 'second'
+	entering: boolean
+	lateAt: boolean
 	marker: boolean
 	yieldedAt: boolean
 	bounce: Record<'early' | 'late', 'idle' | 'raised' | 'settling'>
@@ -20,11 +22,18 @@ const state: ModalState = {
 	destroyed: false,
 	lock: { first: false, second: false },
 	trap: 'none',
+	entering: false,
+	lateAt: false,
 	marker: false,
 	yieldedAt: false,
 	bounce: { early: 'idle', late: 'idle' },
 	overflow: 'authored',
 	raised: false,
+}
+
+function pass(): void {
+	const held = state.phase.second === 'focusing' || state.phase.second === 'shown'
+	state.trap = held ? 'second' : 'none'
 }
 
 export function show(modal: 'first' | 'second'): void {
@@ -43,14 +52,27 @@ export function dim(modal: 'first' | 'second'): void {
 
 export function open(modal: 'first' | 'second'): void {
 	if (state.phase[modal] !== 'opening') return
-	state.phase[modal] = 'shown'
+	state.phase[modal] = 'focusing'
 	state.trap = modal
+	if (modal === 'first') state.entering = true
+}
+
+export function announce(modal: 'first' | 'second'): void {
+	if (modal === 'second') {
+		if (state.phase.second === 'focusing') state.phase.second = 'shown'
+		return
+	}
+	if (!state.entering) return
+	state.entering = false
+	if (state.destroyed) return
+	state.lateAt = state.destroyed
+	state.phase.first = 'shown'
 }
 
 export function hide(): void {
 	if (state.phase.first !== 'shown') return
 	state.phase.first = 'closing'
-	if (state.trap === 'first') state.trap = 'none'
+	if (state.trap === 'first') pass()
 }
 
 export function fade(): void {
@@ -70,6 +92,7 @@ export function press(attempt: 'early' | 'late', tall: boolean): void {
 	if (state.bounce[attempt] !== 'idle') return
 	if (
 		state.phase.first !== 'opening' &&
+		state.phase.first !== 'focusing' &&
 		state.phase.first !== 'shown' &&
 		state.phase.first !== 'closing'
 	)
@@ -97,7 +120,7 @@ export function destroy(): void {
 	state.destroyed = true
 	state.phase.first = 'hidden'
 	state.lock.first = false
-	if (state.trap === 'first') state.trap = 'none'
+	if (state.trap === 'first') pass()
 	state.bounce.early = 'idle'
 	state.bounce.late = 'idle'
 	state.raised = false
@@ -105,6 +128,7 @@ export function destroy(): void {
 	const visible =
 		state.phase.second === 'waiting' ||
 		state.phase.second === 'opening' ||
+		state.phase.second === 'focusing' ||
 		state.phase.second === 'shown'
 	if (!visible) state.marker = false
 }
@@ -125,7 +149,19 @@ export function locksWhileVisible(): boolean {
 }
 
 export function trapsOnlyShown(): boolean {
-	return state.trap === 'none' || state.phase[state.trap] === 'shown'
+	return (
+		state.trap === 'none' ||
+		state.phase[state.trap] === 'focusing' ||
+		state.phase[state.trap] === 'shown'
+	)
+}
+
+export function trapsWhileShown(): boolean {
+	return state.trap !== 'none' || (state.phase.first !== 'shown' && state.phase.second !== 'shown')
+}
+
+export function announcesOnlyLive(): boolean {
+	return !state.lateAt
 }
 
 export function restoresOverflow(): boolean {

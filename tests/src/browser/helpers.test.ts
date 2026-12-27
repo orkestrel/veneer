@@ -103,6 +103,7 @@ import {
 	bindEventMap,
 	bindTouch,
 	emitEvent,
+	readScrollbar,
 	reflow,
 	awaitTransition,
 	activateOverlay,
@@ -3077,6 +3078,22 @@ describe('tip template rendering', () => {
 })
 
 describe('F1 helper oracle', () => {
+	it('reads the scrollbar width Bootstrap measures, and zero in a document without a window', async () => {
+		const markup = '<style>body { min-height: 2600px }</style>'
+		const oracle = await createHelperOracle(markup)
+		const engine = await createOracle({ plugin: 'Modal', markup })
+		try {
+			const width = readScrollbar(engine.document)
+			expect(width).toBe(oracle.utility('ScrollBarHelper').call('getWidth'))
+			expect(width).toBeGreaterThan(import.meta.env.MODE === 'classic' ? 0 : -1)
+			engine.document.body.style.minHeight = '0'
+			expect(readScrollbar(engine.document)).toBe(0)
+			expect(readScrollbar(document.implementation.createHTMLDocument())).toBe(0)
+		} finally {
+			engine.destroy()
+			oracle.destroy()
+		}
+	})
 	it.each([false, true])(
 		'compares first transition completion with cancellation=%s',
 		async (cancel) => {

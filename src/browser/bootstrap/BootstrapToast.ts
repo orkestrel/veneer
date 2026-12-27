@@ -9,6 +9,8 @@ import { VeneerHold } from '../VeneerHold.js'
 import { parseInput } from '../parsers.js'
 import { CLASS_NAMES } from '@src/core'
 import {
+	BOOTSTRAP_MODAL_EVENTS,
+	BOOTSTRAP_OFFCANVAS_EVENTS,
 	BOOTSTRAP_TOAST_DEFAULTS,
 	UNDECLARED_CLASS_NAMES,
 	BOOTSTRAP_TOAST_EVENTS,
@@ -29,13 +31,13 @@ export class BootstrapToast implements BootstrapToastInterface {
 	#context: ComponentContext<BootstrapToastInterface>
 	#options: BootstrapToastOptions
 	#lifetime = new AbortController()
-	#pending = new Map<AbortController, 'showing' | 'hiding'>()
+	readonly #pending = new Map<AbortController, 'showing' | 'hiding'>()
 	#timer: number | undefined
-	#mouse = false
-	#keyboard = false
+	#hovered = false
+	#focused = false
 	#origin: HTMLElement | undefined
 	#pressed = false
-	#return = false
+	#returning = false
 	#hold: VeneerHoldInterface = new VeneerHold()
 	#unbind: () => void
 
@@ -56,7 +58,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 		context.own(this)
 		this.#unbind = bindEventMap(element, BOOTSTRAP_TOAST_EVENTS, options.on)
 		if (this.#options.dismiss?.overlay)
-			for (const name of ['show.bs.modal', 'show.bs.offcanvas'])
+			for (const name of [BOOTSTRAP_MODAL_EVENTS.show, BOOTSTRAP_OFFCANVAS_EVENTS.show])
 				element.ownerDocument.addEventListener(name, () => this.hide(), {
 					signal: this.#lifetime.signal,
 				})
@@ -70,7 +72,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 				signal: this.#lifetime.signal,
 			})
 		for (const name of ['mouseover', 'mouseout', 'focusin', 'focusout'])
-			element.addEventListener(name, (event) => this.#handleTrigger(event), {
+			element.addEventListener(name, (event) => this.#interact(event), {
 				signal: this.#lifetime.signal,
 			})
 	}
@@ -90,14 +92,14 @@ export class BootstrapToast implements BootstrapToastInterface {
 			this.phase !== 'hiding'
 		)
 	}
-	/** Derives the phase from the latest pending operation and the shown class. */
+	/** Derives the phase from the pending transitions, which share one phase, and the shown class. */
 	get phase(): VisibilityPhase {
-		return (
-			Array.from(this.#pending.values()).at(-1) ??
-			(this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show)
-				? 'shown'
-				: 'hidden')
-		)
+		const phases = new Set(this.#pending.values())
+		if (phases.has('hiding')) return 'hiding'
+		if (phases.has('showing')) return 'showing'
+		return this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show)
+			? 'shown'
+			: 'hidden'
 	}
 
 	/** Writes Bootstrap's show sequence after its vetoable event and schedules dismissal after completion. Supersedes a pending hide, which emits no completion event. */
@@ -131,7 +133,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 		this.#discard('showing')
 		// The fade can drop the focus to the body, so the hide reads it here.
 		const { activeElement } = this.#element.ownerDocument
-		this.#return =
+		this.#returning =
 			!this.#pressed &&
 			activeElement !== null &&
 			this.#element.contains(activeElement) &&
@@ -154,8 +156,8 @@ export class BootstrapToast implements BootstrapToastInterface {
 		if (this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show))
 			this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		this.#hold.release()
-		this.#context.release(this)
 		this.#unbind()
+		this.#context.release(this)
 	}
 
 	async #wait(pending: AbortController): Promise<void> {
@@ -188,8 +190,8 @@ export class BootstrapToast implements BootstrapToastInterface {
 			CLASS_NAMES.bootstrap.composables.show,
 		)
 		emitEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.close)
-		if (this.#return && !this.destroyed && !this.visible) this.#restore()
-		this.#return = false
+		if (this.#returning && !this.destroyed && !this.visible) this.#restore()
+		this.#returning = false
 	}
 
 	#restore(): void {
@@ -217,7 +219,8 @@ export class BootstrapToast implements BootstrapToastInterface {
 	}
 
 	#schedule(): void {
-		if (this.destroyed || !this.#options.dismiss?.automatic || this.#mouse || this.#keyboard) return
+		if (this.destroyed || !this.#options.dismiss?.automatic || this.#hovered || this.#focused)
+			return
 		if (!this.visible) return
 		this.#clear()
 		this.#timer = window.setTimeout(
@@ -231,10 +234,10 @@ export class BootstrapToast implements BootstrapToastInterface {
 		this.#timer = undefined
 	}
 
-	#handleTrigger(event: Event): void {
+	#interact(event: Event): void {
 		const entering = event.type === 'mouseover' || event.type === 'focusin'
-		if (event.type === 'mouseover' || event.type === 'mouseout') this.#mouse = entering
-		else this.#keyboard = entering
+		if (event.type === 'mouseover' || event.type === 'mouseout') this.#hovered = entering
+		else this.#focused = entering
 		const related = 'relatedTarget' in event ? event.relatedTarget : undefined
 		if (event.type === 'focusin' && !(isRealmNode(related) && this.#element.contains(related)))
 			this.#origin = isBrowserElement(related) ? related : undefined

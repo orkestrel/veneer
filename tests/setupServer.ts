@@ -146,6 +146,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		subjects: Object.freeze([
 			'src/browser/bootstrap/BootstrapModal.ts',
 			'src/browser/bootstrap/BootstrapBackdrop.ts',
+			'src/browser/bootstrap/BootstrapTrap.ts',
 		]),
 		contract: 'tests/src/browser/bootstrap/BootstrapModal.test.ts:934',
 		deadlock: false,
@@ -153,6 +154,8 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'marksBodyWhileVisible',
 			'locksWhileVisible',
 			'trapsOnlyShown',
+			'trapsWhileShown',
+			'announcesOnlyLive',
 			'restoresOverflow',
 			'stopsBounceOnDestroy',
 		]),
@@ -170,8 +173,18 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 			Object.freeze({
 				target: 'trapsOnlyShown',
-				from: "	state.phase.first = 'closing'\n	if (state.trap === 'first') state.trap = 'none'\n",
+				from: "	state.phase.first = 'closing'\n	if (state.trap === 'first') pass()\n",
 				to: "	state.phase.first = 'closing'\n",
+			}),
+			Object.freeze({
+				target: 'trapsWhileShown',
+				from: "held ? 'second' : 'none'",
+				to: "'none'",
+			}),
+			Object.freeze({
+				target: 'announcesOnlyLive',
+				from: '	if (state.destroyed) return\n	state.lateAt',
+				to: '	state.lateAt',
 			}),
 			Object.freeze({
 				target: 'restoresOverflow',
@@ -188,7 +201,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 	Object.freeze({
 		name: 'alert',
 		subjects: Object.freeze(['src/browser/bootstrap/BootstrapAlert.ts']),
-		contract: 'src/browser/bootstrap/BootstrapAlert.ts:81',
+		contract: 'src/browser/bootstrap/BootstrapAlert.ts:82',
 		deadlock: false,
 		invariants: Object.freeze(['removesOneTime', 'staysAfterDestroy', 'removesAfterFade']),
 		states: 30,
@@ -250,6 +263,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		subjects: Object.freeze([
 			'src/browser/bootstrap/BootstrapOffcanvas.ts',
 			'src/browser/bootstrap/BootstrapBackdrop.ts',
+			'src/browser/bootstrap/BootstrapTrap.ts',
 			'src/browser/bootstrap/BootstrapDropdown.ts',
 		]),
 		contract: 'src/browser/bootstrap/BootstrapOffcanvas.ts:175',
@@ -259,6 +273,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'reportsPendingTransition',
 			'settlesClosed',
 			'settlesOpen',
+			'namesOpenDialog',
 			'dimsWhileOpen',
 			'closesMenuWithPanel',
 			'releasesOnDestroy',
@@ -267,8 +282,13 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		controls: Object.freeze([
 			Object.freeze({
 				target: 'trapsOnlyVisible',
-				from: 'if (visible()) state.trap = true',
-				to: 'state.trap = true',
+				from: '	if (visible()) state.trap = true\n	state.focusing = turn\n}\n\nexport function announce(turn: 1 | 3): void {\n	if (state.focusing !== turn) return\n	state.focusing = 0\n	if (state.destroyed) return\n',
+				to: '	state.focusing = turn\n}\n\nexport function announce(turn: 1 | 3): void {\n	if (state.focusing !== turn) return\n	state.focusing = 0\n	if (state.destroyed) return\n	state.trap = true\n',
+			}),
+			Object.freeze({
+				target: 'namesOpenDialog',
+				from: 'if (!visible()) state.dialog = false',
+				to: 'state.dialog = false',
 			}),
 			Object.freeze({
 				target: 'reportsPendingTransition',

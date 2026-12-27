@@ -495,6 +495,7 @@ describe('src browser entry', () => {
 				'parsePopper',
 				'parseTipInput',
 				'readPlacement',
+				'readScrollbar',
 				'reflow',
 				'renderTip',
 				'renderTipSlot',

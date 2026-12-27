@@ -1,4 +1,4 @@
-// Traces: src/browser/bootstrap/BootstrapToast.ts:71-85, src/browser/bootstrap/BootstrapToast.ts:88-135, src/browser/bootstrap/BootstrapToast.ts:137-195
+// Traces: src/browser/bootstrap/BootstrapToast.ts:89-103, src/browser/bootstrap/BootstrapToast.ts:106-147, src/browser/bootstrap/BootstrapToast.ts:150-195, src/browser/bootstrap/BootstrapToast.ts:221-250
 interface ToastState {
 	pending: Record<'first' | 'second', 'none' | 'showing' | 'hiding'>
 	intent: 'open' | 'closed'
