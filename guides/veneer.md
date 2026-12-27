@@ -4629,7 +4629,9 @@ sentinel, because nothing scrolls there, and a log that renders no box keeps its
 `settles a log that shrinks to fit, and one that first overflows, where nothing scrolls` case pins the
 first two, and the
 `counts the bottom padding of its host as part of the end, at the start, after a jump, and in a log that shrinks to fit`
-case pins the padding. Before the first
+case pins the padding. A log that the page clears in the frame of the scroll that left its end follows
+again, as the `follows again when a log shrinks to fit in the frame of the scroll that left its end`
+case pins. Before the first
 frame it reads the authored `data-vn-following` presence. The present-only attribute projects it.
 External marker writes do not change the committed reading or cause a repeated arrival at the next
 settlement. Arrival emits

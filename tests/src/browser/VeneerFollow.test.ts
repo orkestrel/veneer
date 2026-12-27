@@ -212,6 +212,37 @@ describe('following log', () => {
 		}
 	})
 
+	it('follows again when a log shrinks to fit in the frame of the scroll that left its end', async () => {
+		const root = render(
+			`<style>${styles}</style><div id="cleared-log" data-vn-follow style="height:80px;overflow:auto;overflow-anchor:none"><p style="height:300px">Earlier activity</p><div data-vn-follow-end></div></div><button command="--follow" commandfor="cleared-log">Jump</button>`,
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+		const row = requireValue(host.querySelector('p'))
+		const button = requireValue(root.querySelector('button'))
+		const events = createRecorder<readonly [Event]>()
+		const follow = engines.createVeneerFollow(host, {
+			on: { follow: events.handler, leave: events.handler },
+		})
+		try {
+			await waitForCondition('the log opens at its end', () => follow.following)
+			// The observer measures the end in view before the scroll.
+			await waitForDelay(100)
+			host.addEventListener('scrollend', () => row.remove(), { once: true })
+			host.scrollTo({ top: 0, behavior: 'instant' })
+			await waitForCondition('the reader leaves', () => events.count >= 1)
+			await waitForCondition('the cleared log follows', () => follow.following)
+			expect(button.hidden).toBe(true)
+			expect(events.calls.map(([{ type }]) => type)).toStrictEqual([
+				'leave.vn.follow',
+				'follow.vn.follow',
+			])
+		} finally {
+			follow.destroy()
+			root.remove()
+		}
+	})
+
 	it('counts the bottom padding of its host as part of the end, at the start, after a jump, and in a log that shrinks to fit', async () => {
 		const root = render(
 			`<style>${styles}</style><div id="padded-log" data-vn-follow style="box-sizing:border-box;height:80px;overflow:auto;padding-bottom:24px;scroll-behavior:auto"><p style="height:300px;margin:0">Earlier activity</p><div data-vn-follow-end></div></div><button command="--follow" commandfor="padded-log">Jump</button>`,

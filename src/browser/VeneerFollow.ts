@@ -70,7 +70,9 @@ export class VeneerFollow implements VeneerFollowInterface {
 			element.addEventListener(
 				'scrollend',
 				(event) => {
-					if (event.target === element) this.#settle(true)
+					if (event.target !== element) return
+					this.#settle(true)
+					this.#renew()
 				},
 				{
 					signal: this.#lifetime.signal,
@@ -116,7 +118,9 @@ export class VeneerFollow implements VeneerFollowInterface {
 		this.#end.scrollIntoView(options)
 		this.#element.focus({ preventScroll: true })
 		// An already settled scroller emits no scrollend.
-		if (this.#arrived()) this.#settle(true)
+		if (!this.#arrived()) return
+		this.#settle(true)
+		this.#renew()
 	}
 
 	/** Releases listeners and restores the host's attributes and every borrowed Jump's hidden state. */
@@ -136,12 +140,24 @@ export class VeneerFollow implements VeneerFollowInterface {
 		if (this.destroyed) return
 		const host = this.#element
 		this.#observer = new realm.IntersectionObserver(
-			() => {
-				if (host.getClientRects().length > 0) this.#settle(true)
+			(entries) => {
+				if (host.getClientRects().length === 0) return
+				this.#settle(true)
+				const measured = entries.at(-1)?.boundingClientRect.bottom
+				const bottom = this.#end.getBoundingClientRect().bottom
+				if (measured !== undefined && Math.abs(measured - bottom) > 1) this.#renew()
 			},
 			{ root: host },
 		)
 		this.#observer.observe(this.#end)
+	}
+
+	// The observer reports a change against the frame it measured last, and a reading can stand on a
+	// later layout. A fresh observation reports again, so a log that returns to its end is not missed.
+	#renew(): void {
+		if (this.destroyed) return
+		this.#observer?.unobserve(this.#end)
+		this.#observer?.observe(this.#end)
 	}
 
 	// Reads whether the scroll stands at the sentinel, which the host's bottom padding keeps short of the scrolled size.

@@ -86,6 +86,35 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		]),
 	}),
 	Object.freeze({
+		name: 'follow',
+		subjects: Object.freeze(['src/browser/VeneerFollow.ts']),
+		deadlock: false,
+		invariants: Object.freeze(['followsTheEnd', 'observesWhileLive']),
+		states: 400,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'followsTheEnd',
+				from: '	if (state.measured !== state.end) renew()\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'followsTheEnd',
+				from: '	if (state.destroyed) return\n	state.following = state.end\n	renew()\n',
+				to: '	if (state.destroyed) return\n	state.following = state.end\n',
+			}),
+			Object.freeze({
+				target: 'followsTheEnd',
+				from: "	state.following = 'in'\n	renew()\n",
+				to: "	state.following = 'in'\n",
+			}),
+			Object.freeze({
+				target: 'observesWhileLive',
+				from: '	if (state.destroyed) return\n	state.observing = true\n',
+				to: '	state.observing = true\n',
+			}),
+		]),
+	}),
+	Object.freeze({
 		name: 'wake',
 		subjects: Object.freeze(['src/browser/VeneerWake.ts']),
 		deadlock: false,
