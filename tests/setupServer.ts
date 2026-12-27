@@ -768,7 +768,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 	Object.freeze({
 		name: 'popout',
 		subjects: Object.freeze(['src/browser/VeneerPopout.ts']),
-		contract: 'src/browser/VeneerPopout.ts:185',
+		contract: 'src/browser/VeneerPopout.ts:200',
 		deadlock: false,
 		invariants: Object.freeze([
 			'keepsLaterWindow',
@@ -778,6 +778,21 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		]),
 		states: 40,
 		controls: Object.freeze([
+			Object.freeze({
+				target: 'returnsHostAfterWindow',
+				from: '	state.home = true\n',
+				to: '	state.home = state.framed\n',
+			}),
+			Object.freeze({
+				target: 'projectsPlace',
+				from: '	state.kept = true\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'projectsPlace',
+				from: '	project(false)\n',
+				to: '',
+			}),
 			Object.freeze({
 				target: 'keepsLaterWindow',
 				from: '	if (turn === 2) state.notices[1] = false\n',
@@ -795,8 +810,8 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 			Object.freeze({
 				target: 'projectsPlace',
-				from: '	state.stay = turn\n	state.home = false\n	change()\n',
-				to: '	state.stay = turn\n	state.home = false\n',
+				from: '	state.kept = true\n	state.home = false\n	change()\n',
+				to: '	state.kept = true\n	state.home = false\n',
 			}),
 		]),
 	}),

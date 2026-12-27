@@ -1476,7 +1476,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			},
 			{
 				section: 'Trigger name',
-				subjects: buildMatrixSubjects({ text: flags, labeled: flags, titled: flags }),
+				subjects: buildMatrixSubjects({ text: flags, labeled: flags, titled: flags, ended: flags }),
 				outcomes: ['name'],
 				listed: {},
 			},
@@ -3294,7 +3294,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 	it('proves pressed.md engines, phases, roles, authored classes, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'pressed')
 		const buttons = buildMatrixSubjects({
-			engine: ['fullscreen', 'wake', 'password', 'player', 'popout'],
+			engine: ['fullscreen', 'wake', 'password', 'player', 'popout', 'window'],
 			phase: ['pressed', 'released', 'destroyed'],
 			role: ['absent', 'button', 'option'],
 			authored: [true, false],
@@ -3302,7 +3302,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		for (const key of ['pressed', 'active'])
 			expect(scanMatrixSilent(matrix, buttons, key)).toStrictEqual([])
 		expect(scanMatrixIdle(matrix, buttons)).toStrictEqual([])
-		expect(scanMatrixSilent(dropMatrixRow(matrix, 'pressed-4'), buttons, 'active')).toHaveLength(10)
+		expect(scanMatrixSilent(dropMatrixRow(matrix, 'pressed-4'), buttons, 'active')).toHaveLength(12)
 		expect(
 			scanMatrix(appendMatrixConflict(matrix, 'pressed-2', 'active', 'worn')).map(
 				({ rule }) => rule,

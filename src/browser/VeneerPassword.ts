@@ -16,17 +16,13 @@ import {
 } from './constants.js'
 import {
 	bindEventMap,
+	collectCommandButtons,
 	describePasswordNotice,
 	emitEngineEvent,
 	readPasswordLabel,
 	readPasswordMarkup,
 } from './helpers.js'
-import {
-	isBrowserButton,
-	isBrowserElement,
-	isBrowserInput,
-	isRealmKeyboardEvent,
-} from './validators.js'
+import { isBrowserElement, isBrowserInput, isRealmKeyboardEvent } from './validators.js'
 import { VeneerHold } from './VeneerHold.js'
 
 /** Owns a host's password field: its text in view, its rules, its level, and its Caps Lock hint. */
@@ -366,21 +362,12 @@ export class VeneerPassword implements VeneerPasswordInterface {
 
 	// Writes the state onto each bound button that can wear `aria-pressed`, with the class that paints it, as the fullscreen engine does.
 	#project(revealed: boolean): void {
-		for (const button of this.#element.ownerDocument.querySelectorAll(
-			'button[command="--reveal"][commandfor]',
-		)) {
-			const role = button.getAttribute('role')
-			if (
-				isBrowserButton(button) &&
-				button.commandForElement === this.#element &&
-				(role === null || role === 'button')
-			) {
-				const paint = CLASS_NAMES.bootstrap.composables.active
-				this.#hold.attributes.acquire(button, 'aria-pressed')
-				this.#hold.classes.acquire(button, paint)
-				button.classList.toggle(paint, revealed)
-				button.setAttribute('aria-pressed', String(revealed))
-			}
+		const paint = CLASS_NAMES.bootstrap.composables.active
+		for (const button of collectCommandButtons(this.#element, '--reveal')) {
+			this.#hold.attributes.acquire(button, 'aria-pressed')
+			this.#hold.classes.acquire(button, paint)
+			button.classList.toggle(paint, revealed)
+			button.setAttribute('aria-pressed', String(revealed))
 		}
 	}
 

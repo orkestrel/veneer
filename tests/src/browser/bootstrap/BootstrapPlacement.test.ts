@@ -986,6 +986,122 @@ describe('Placement controls', () => {
 		}
 	})
 
+	it('keeps its fallback rules through a correction that moves the panel', async () => {
+		const fixture = await createPlacementFixture({
+			name: 'rules',
+			plugin: 'Tooltip',
+			placement: 'top',
+		})
+		const placement = new BootstrapPlacement(fixture.options)
+		try {
+			await waitForFrame()
+			await waitForFrame()
+			await waitForFrame()
+			const name = fixture.panel.style.getPropertyValue('position-anchor')
+			const adopted = requireValue(
+				document.adoptedStyleSheets.find((entry) =>
+					[...entry.cssRules].some((rule) => rule.cssText.includes(name)),
+				),
+			)
+			const rules = [...adopted.cssRules]
+			const { left } = fixture.panel.getBoundingClientRect()
+			fixture.toggle.style.left = '180px'
+			placement.update()
+			await waitForFrame()
+			await waitForFrame()
+			await waitForFrame()
+			expect(fixture.panel.getBoundingClientRect().left).not.toBe(left)
+			// Replacing the text of a sheet gives it other rule objects.
+			expect([...adopted.cssRules].every((rule, index) => rule === rules[index])).toBe(true)
+		} finally {
+			placement.destroy()
+			fixture.destroy()
+		}
+	})
+
+	it('requests a correction for a scroll that can move the pair alone', async () => {
+		const fixture = await createPlacementFixture({
+			name: 'scrollers',
+			plugin: 'Dropdown',
+			placement: 'bottom-start',
+			scroll: true,
+		})
+		const boundary = build('div')
+		const pane = build('div')
+		const inner = build('div')
+		pane.style.cssText = 'position:fixed;left:0;top:0;width:80px;height:40px;overflow:auto'
+		inner.style.height = '400px'
+		pane.append(inner)
+		const bounds = build('div')
+		bounds.append(boundary)
+		document.body.append(pane, bounds)
+		const placement = new PlacementRecorder({ ...fixture.options, boundary })
+		const scrolls = createRecorder<readonly [Event]>()
+		pane.addEventListener('scroll', scrolls.handler)
+		try {
+			await waitForFrame()
+			await waitForFrame()
+			await waitForFrame()
+			placement.requests.clear()
+			pane.scrollTop = 60
+			await waitForFrame()
+			await waitForFrame()
+			expect([scrolls.count > 0, placement.requests.count]).toStrictEqual([true, 0])
+			for (const [index, target] of [fixture.wrapper, fixture.panel, bounds, document].entries()) {
+				target.dispatchEvent(new Event('scroll'))
+				expect(placement.requests.count).toBe(index + 1)
+			}
+		} finally {
+			placement.destroy()
+			pane.remove()
+			bounds.remove()
+			fixture.destroy()
+		}
+	})
+
+	it('requests a correction for each scroll of a page whose reference stands in a shadow root', async () => {
+		const scroller = build('div')
+		const host = build('div')
+		const reference = build('button')
+		const panel = build('div')
+		host.attachShadow({ mode: 'open' }).append(reference, panel)
+		scroller.append(host)
+		document.body.append(scroller)
+		const placement = new PlacementRecorder({ reference, element: panel })
+		try {
+			await waitForFrame()
+			await waitForFrame()
+			await waitForFrame()
+			placement.requests.clear()
+			scroller.dispatchEvent(new Event('scroll'))
+			expect(placement.requests.count).toBe(1)
+		} finally {
+			placement.destroy()
+			scroller.remove()
+		}
+	})
+
+	it('writes the arrow before the last move of the panel, so no measure follows that write', async () => {
+		const fixture = await createPlacementFixture({
+			name: 'order',
+			plugin: 'Tooltip',
+			placement: 'top',
+		})
+		const recorder = createRecorder<readonly [readonly MutationRecord[], MutationObserver]>()
+		const observer = new MutationObserver(recorder.handler)
+		observer.observe(fixture.panel, { attributes: true, subtree: true, attributeFilter: ['style'] })
+		const placement = new BootstrapPlacement(fixture.options)
+		try {
+			const targets = observer.takeRecords().map(({ target }) => target)
+			expect(targets).toContain(fixture.arrow)
+			expect(targets.at(-1)).toBe(fixture.panel)
+		} finally {
+			observer.disconnect()
+			placement.destroy()
+			fixture.destroy()
+		}
+	})
+
 	it('cancels the correction task after its requested frame when destroyed', async () => {
 		const fixture = await createPlacementFixture({
 			name: 'task',

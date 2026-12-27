@@ -4152,11 +4152,12 @@ export interface VeneerPopoutOpener {
 	requestWindow(options: { readonly width: number; readonly height: number }): Promise<Window>
 }
 
-/** Carries the small window a host stands in, the frame that holds its place in the page, and what ends the reflection of the page's root. */
+/** Carries a host's small window, the frame that holds its place, what ends the reflection of the page's root, and the bound buttons left in the page. */
 export interface VeneerPopoutStay {
 	readonly window: Window
 	readonly frame: HTMLElement
 	readonly observer: MutationObserver
+	readonly buttons: readonly HTMLButtonElement[]
 }
 
 /**

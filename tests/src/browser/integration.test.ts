@@ -2440,6 +2440,14 @@ const PRESSED_ENGINES: Readonly<
 			return [popout, () => popout.toggle()]
 		},
 	],
+	window: [
+		'--popout',
+		'<section id="pressed-host">Yard map</section>',
+		(host) => {
+			const popout = createVeneerPopout(host)
+			return [popout, () => popout.toggle()]
+		},
+	],
 }
 
 // Each change returns the choice that the controls default to after it.
@@ -6024,32 +6032,36 @@ describe('decision matrix parity', () => {
 			(row) => row.section === 'Trigger name',
 		)
 		const flags = [true, false]
-		const cases = buildMatrixSubjects({ text: flags, labeled: flags, titled: flags }).map(
-			(subject): MatrixCase => {
-				const root = render(
-					`<button type="button"${subject.labeled === true ? ' aria-label="Order"' : ''}${subject.titled === true ? ' data-bs-title="Opens the order"' : ''}>${subject.text === true ? 'Order' : '<i></i>'}</button>`,
-				)
-				const trigger = requireValue(root.querySelector('button'))
-				const tip = createBootstrapTooltip(trigger)
-				try {
-					const label = trigger.getAttribute('aria-label')
-					return {
-						subject,
-						observed: {
-							name:
-								label === 'Opens the order'
-									? 'title'
-									: label === 'Order' || (label === null && trigger.textContent === 'Order')
-										? 'own'
-										: 'nothing',
-						},
-					}
-				} finally {
-					tip.destroy()
-					root.remove()
+		const cases = buildMatrixSubjects({
+			text: flags,
+			labeled: flags,
+			titled: flags,
+			ended: flags,
+		}).map((subject): MatrixCase => {
+			const root = render(
+				`<button type="button"${subject.labeled === true ? ' aria-label="Order"' : ''}${subject.titled === true ? ' data-bs-title="Opens the order"' : ''}>${subject.text === true ? 'Order' : '<i></i>'}</button>`,
+			)
+			const trigger = requireValue(root.querySelector('button'))
+			const tip = createBootstrapTooltip(trigger)
+			try {
+				for (const ended of subject.ended === true ? [tip] : []) ended.destroy()
+				const label = trigger.getAttribute('aria-label')
+				return {
+					subject,
+					observed: {
+						name:
+							label === 'Opens the order'
+								? 'title'
+								: label === 'Order' || (label === null && trigger.textContent === 'Order')
+									? 'own'
+									: 'nothing',
+					},
 				}
-			},
-		)
+			} finally {
+				tip.destroy()
+				root.remove()
+			}
+		})
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
@@ -10506,14 +10518,15 @@ describe('decision matrix parity', () => {
 			authored: [true, false],
 		})
 		for (const [engine, [command, markup, create]] of Object.entries(PRESSED_ENGINES)) {
-			const root = render(
-				`${markup}${buttons
-					.map(
-						({ role, authored }) =>
-							`<button type="button" commandfor="pressed-host" command="${command}" class="btn btn-secondary${authored === true ? ' active' : ''}" ${role === 'absent' ? '' : `role="${role}"`}>Turn</button>`,
-					)
-					.join('')}<p>Yard</p>`,
-			)
+			const press = render('<p>Yard</p>')
+			const content = `${markup}${buttons
+				.map(
+					({ role, authored }) =>
+						`<button type="button" commandfor="pressed-host" command="${command}" class="btn btn-secondary${authored === true ? ' active' : ''}" ${role === 'absent' ? '' : `role="${role}"`}>Turn</button>`,
+				)
+				.join('')}`
+			// The browser moves an element that is no video from a page that stands in no frame alone.
+			const root = engine === 'window' ? renderAlone(content).root : render(content)
 			const [first, ...others] = root.querySelectorAll('button')
 			for (const video of root.querySelectorAll('video')) {
 				video.src = clip
@@ -10526,7 +10539,7 @@ describe('decision matrix parity', () => {
 			try {
 				for (const phase of ['pressed', 'released', 'pressed', 'destroyed']) {
 					// A person has pressed the page, so the browser lets the engine turn on.
-					for (const page of phase === 'pressed' ? root.querySelectorAll('p') : [])
+					for (const page of phase === 'pressed' ? press.querySelectorAll('p') : [])
 						await userEvent.click(page)
 					await (phase === 'destroyed' ? component.destroy() : turn())
 					await waitForCondition(
@@ -10553,10 +10566,11 @@ describe('decision matrix parity', () => {
 				await document.fullscreenElement?.ownerDocument.exitFullscreen()
 				await document.pictureInPictureElement?.ownerDocument.exitPictureInPicture()
 				root.remove()
+				press.remove()
 			}
 		}
 		URL.revokeObjectURL(clip)
-		expect(cases).toHaveLength(120)
+		expect(cases).toHaveLength(144)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	}, 60_000)
 

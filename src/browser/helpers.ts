@@ -386,6 +386,32 @@ export function findSibling(
 }
 
 /**
+ * Collects the buttons bound to a host by one command that can wear `aria-pressed`.
+ * @param element - Host that `commandfor` names.
+ * @param command - Value of the `command` attribute.
+ * @param documents - Documents to search. Default: the host's own document.
+ * @returns The buttons in document order. ARIA admits `aria-pressed` on a button only, so a button that wears another role, such as a palette option, is left out.
+ * @example
+ * collectCommandButtons(host, '--wake')
+ */
+export function collectCommandButtons(
+	element: HTMLElement,
+	command: string,
+	documents: readonly Document[] = [element.ownerDocument],
+): readonly HTMLButtonElement[] {
+	return documents
+		.flatMap((document) => [
+			...document.querySelectorAll(`button[command="${CSS.escape(command)}"][commandfor]`),
+		])
+		.filter(isBrowserButton)
+		.filter(
+			(button) =>
+				button.commandForElement === element &&
+				['button', null].includes(button.getAttribute('role')),
+		)
+}
+
+/**
  * Collects an element and its light-DOM ancestors, stopping before an optional boundary on that chain.
  * @param element - First element, or null for an empty chain.
  * @param boundary - Element excluded with its ancestors when it lies on the start's ancestor chain; otherwise the walk reaches the root, as with omission.

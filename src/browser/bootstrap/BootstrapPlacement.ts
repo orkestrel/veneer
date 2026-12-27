@@ -17,7 +17,7 @@ import {
 	resolvePlacementOptions,
 	collectAncestors,
 } from '../helpers.js'
-import { isBrowserElement } from '../validators.js'
+import { isBrowserElement, isRealmElement } from '../validators.js'
 
 /**
  * Positions an ordinary-layer floating element through anchors and bounded overflow correction.
@@ -103,11 +103,13 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 				/auto|scroll|overlay|hidden/u.test(style.overflow + style.overflowX + style.overflowY)
 			)
 		})
-		options.element.ownerDocument.addEventListener('scroll', () => this.update(), {
-			capture: true,
-			passive: true,
-			signal: this.#controller.signal,
-		})
+		options.element.ownerDocument.addEventListener(
+			'scroll',
+			(event) => {
+				if (this.#moves(event.target)) this.update()
+			},
+			{ capture: true, passive: true, signal: this.#controller.signal },
+		)
 		this.#window.addEventListener('resize', () => this.update(), {
 			passive: true,
 			signal: this.#controller.signal,
@@ -193,6 +195,18 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		}
 	}
 
+	// Reports whether a scroller holds a part of the pair. Containment stops at a shadow root, so a part inside one answers every scroll.
+	#moves(scroller: EventTarget | null): boolean {
+		const { reference, element, boundary } = this.#options
+		return [reference, element, boundary].some(
+			(part) =>
+				part !== undefined &&
+				(!isRealmElement(scroller) ||
+					scroller.contains(part) ||
+					part.getRootNode() !== part.ownerDocument),
+		)
+	}
+
 	#apply(): void {
 		const { reference, element } = this.#options
 		if (!reference.isConnected || !element.isConnected) return
@@ -258,14 +272,16 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		if (element.getAttribute(BOOTSTRAP_PLACEMENT_NAMES.attribute) !== resolved)
 			element.setAttribute(BOOTSTRAP_PLACEMENT_NAMES.attribute, resolved)
 		const box = element.getBoundingClientRect()
-		const target = computePlacementBox(
-			reference.getBoundingClientRect(),
-			box.width,
-			box.height,
+		const target = this.#correct(
+			computePlacementBox(
+				reference.getBoundingClientRect(),
+				box.width,
+				box.height,
+				resolved,
+				settings.offset,
+			),
 			resolved,
-			settings.offset,
 		)
-		this.#correct(target, resolved)
 		const ratio = this.#window.devicePixelRatio || 1
 		const parent = element.offsetParent
 		const bounds = isBrowserElement(parent) ? parent.getBoundingClientRect() : undefined
@@ -277,9 +293,10 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 			isBrowserElement(parent) && parent.offsetHeight && bounds
 				? bounds.height / parent.offsetHeight
 				: 1
+		// The arrow reads layout, so it precedes the write that invalidates it.
+		this.#arrow(resolved, target)
 		// Popper rounds the target and arrow independently, preserving their unrounded geometry.
 		element.style.translate = `${(Math.round(target.x * ratio) / ratio - box.x) / (horizontal || 1)}px ${(Math.round(target.y * ratio) / ratio - box.y) / (vertical || 1)}px`
-		this.#arrow(resolved, target)
 	}
 
 	#margin(placement: FloatingPlacement): void {
@@ -300,7 +317,8 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 						owners: new Map<BootstrapPlacement, readonly string[]>(),
 					}
 				: undefined)
-		if (!context) return
+		// Replacing the text of an adopted sheet restyles the document, even with the same text.
+		if (!context || context.owners.get(this)?.join('\n') === rules.join('\n')) return
 		if (!existing) {
 			BootstrapPlacement.#sheets.set(root, context)
 			root.adoptedStyleSheets = [...root.adoptedStyleSheets, context.sheet]
@@ -446,9 +464,10 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		return candidates[0] ?? 'bottom'
 	}
 
-	#correct(target: DOMRect, placement: FloatingPlacement): void {
+	#correct(target: DOMRect, placement: FloatingPlacement): DOMRect {
 		const settings = this.#settings
-		if (!settings.overflow.enabled) return
+		if (!settings.overflow.enabled) return target
+		const box = DOMRect.fromRect(target)
 		const boundary = this.#boundary(settings.overflow)
 		const reference = this.#options.reference.getBoundingClientRect()
 		const vertical = placement.startsWith('top') || placement.startsWith('bottom')
@@ -480,7 +499,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 				: 0
 			const tetherMin = target[axis] + minimum - settings.offset.skid - border
 			const tetherMax = target[axis] + maximum - settings.offset.skid
-			target[axis] = Math.max(
+			box[axis] = Math.max(
 				settings.tether ? Math.min(min, tetherMin) : min,
 				Math.min(target[axis], settings.tether ? Math.max(max, tetherMax) : max),
 			)
@@ -508,8 +527,9 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 				settings.tether ? tetherMin : min,
 				Math.min(target[alternate], settings.tether ? tetherMax : max),
 			)
-			target[alternate] = settings.tether && origin ? Math.min(corrected, tetherMax) : corrected
+			box[alternate] = settings.tether && origin ? Math.min(corrected, tetherMax) : corrected
 		}
+		return box
 	}
 
 	#arrow(placement: FloatingPlacement, box: DOMRect): void {

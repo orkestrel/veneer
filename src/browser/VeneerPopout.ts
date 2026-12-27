@@ -8,7 +8,7 @@ import type {
 import { attempt, isString } from '@orkestrel/contract'
 import { CLASS_NAMES } from '@src/core'
 import { VENEER_POPOUT_DEFAULTS, VENEER_POPOUT_EVENTS } from './constants.js'
-import { bindEventMap, emitEngineEvent, isDisabled } from './helpers.js'
+import { bindEventMap, collectCommandButtons, emitEngineEvent, isDisabled } from './helpers.js'
 import {
 	isBrowserButton,
 	isBrowserElement,
@@ -31,6 +31,20 @@ export class VeneerPopout implements VeneerPopoutInterface {
 	#observed: boolean
 	#stay: VeneerPopoutStay | undefined
 	readonly #moves = new Set<Promise<void>>()
+	// Answers a button that the moved host left in the page, where `commandfor` finds no host.
+	readonly #press = (event: MouseEvent): void => {
+		const button = event.currentTarget
+		if (
+			event.defaultPrevented ||
+			!isBrowserButton(button) ||
+			button.commandForElement !== null ||
+			isDisabled(button, true)
+		)
+			return
+		// The host returns before the browser activates the button, which would then send the command.
+		event.preventDefault()
+		void this.toggle()
+	}
 
 	/**
 	 * Registers a host, listens for its commands and its platform transitions, and hides each bound button where the page has no small window.
@@ -223,7 +237,11 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		frame.style.boxSizing = 'border-box'
 		frame.style.blockSize = `${element.offsetHeight}px`
 		const focus = this.#focused(this.#home)
-		this.#stay = Object.freeze({ window: small, frame, observer })
+		const buttons = [...this.#home.querySelectorAll('button[command="--popout"][commandfor]')]
+			.filter(isBrowserButton)
+			.filter((button) => button.commandForElement === element && !element.contains(button))
+		for (const button of buttons) button.addEventListener('click', this.#press)
+		this.#stay = Object.freeze({ window: small, frame, observer, buttons })
 		element.replaceWith(frame)
 		target.body.append(element)
 		focus?.focus()
@@ -239,12 +257,16 @@ export class VeneerPopout implements VeneerPopoutInterface {
 
 	// Returns the host to its place, with the focus it holds, and closes the window.
 	#land(): void {
+		// A button of the page finds no host that lost its place, so each one takes the released state first.
+		if (this.#stay !== undefined) this.#project(false)
 		const stay = this.#stay
 		if (stay === undefined) return
 		this.#stay = undefined
 		stay.observer.disconnect()
+		for (const button of stay.buttons) button.removeEventListener('click', this.#press)
 		const focus = this.#focused(stay.window.document)
-		stay.frame.replaceWith(this.#element)
+		if (stay.frame.parentNode === null) this.#home.adoptNode(this.#element)
+		else stay.frame.replaceWith(this.#element)
 		focus?.focus()
 		stay.window.close()
 	}
@@ -295,19 +317,16 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		this.#project(this.active)
 	}
 
-	// Lists the bound buttons of the page and of the small window. ARIA admits `aria-pressed` on a button only.
+	// Lists the bound buttons of the page and of the small window, with the ones that a moved host left in the page.
 	#buttons(): readonly HTMLButtonElement[] {
-		return [...new Set([this.#home, this.#element.ownerDocument])]
-			.flatMap((document) => [
-				...document.querySelectorAll('button[command="--popout"][commandfor]'),
-			])
-			.flatMap((button) =>
-				isBrowserButton(button) &&
-				button.commandForElement === this.#element &&
-				['button', null].includes(button.getAttribute('role'))
-					? [button]
-					: [],
-			)
+		return [
+			...collectCommandButtons(this.#element, '--popout', [
+				...new Set([this.#home, this.#element.ownerDocument]),
+			]),
+			...(this.#stay?.buttons ?? []).filter((button) =>
+				['button', null].includes(button.getAttribute('role')),
+			),
+		]
 	}
 
 	#project(active: boolean): void {
