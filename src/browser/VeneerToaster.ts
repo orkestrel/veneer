@@ -27,7 +27,8 @@ import {
 	describeToasterCount,
 	executeCleanup,
 	findFocusable,
-	isVisible,
+	hasModalOutside,
+	matchesShortcut,
 	readToasterMarkup,
 	resolveToastOptions,
 	returnFocus,
@@ -531,15 +532,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 	}
 
 	// A dialog, drawer, or full-screen part covers the stack unless the stack stands inside it.
-	#covered(): boolean {
-		const element = this.#element
-		return Array.from(element.ownerDocument.querySelectorAll('[aria-modal="true"], :modal')).some(
-			(surface) => isBrowserElement(surface) && !surface.contains(element) && isVisible(surface),
-		)
-	}
-
 	#blocked(): boolean {
-		return this.#overlays !== undefined && this.#covered()
+		return this.#overlays !== undefined && hasModalOutside(this.#element)
 	}
 
 	// Answers the page's node changes one time for each frame, and only where the cover changed.
@@ -916,20 +910,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	}
 
 	#jump(event: KeyboardEvent): void {
-		if (
-			event.defaultPrevented ||
-			event.repeat ||
-			event.isComposing ||
-			event.altKey ||
-			event.shiftKey ||
-			!(event.ctrlKey || event.metaKey) ||
-			(event.key.toLowerCase() !== this.#shortcut &&
-				!(
-					/^[a-z]$/u.test(this.#shortcut ?? '') &&
-					event.code.toLowerCase() === `key${this.#shortcut}`
-				))
-		)
-			return
+		if (this.#shortcut === undefined || !matchesShortcut(event, this.#shortcut)) return
 		const element = this.#element
 		const document = element.ownerDocument
 		if (element.contains(document.activeElement)) {
@@ -945,7 +926,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 				const entry = this.#entries.get(child)
 				return entry?.active === true && entry.toast.visible
 			})
-		if (!node || this.#covered()) return
+		if (!node || hasModalOutside(this.#element)) return
 		event.preventDefault()
 		const control = findFocusable(node)[0]
 		if (!control && !node.hasAttribute('tabindex')) {

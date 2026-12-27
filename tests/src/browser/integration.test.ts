@@ -6415,6 +6415,45 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('gives a place that an admission listener frees to the toast toaster.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('toaster', toasterMatrix),
+			(row) => row.section === 'Freed places',
+		)
+		const cases: MatrixCase[] = []
+		const status =
+			'<div class="toast" data-bs-animation="false" data-bs-autohide="false">Sent</div>'
+		const alert = status.replace('class', 'data-vn-severity="alert" class')
+		for (const [waits, place, queue] of [
+			['before', 0, [status, alert]],
+			['after', 1, [alert, status]],
+			['behind', 2, [status, alert, status]],
+		] as const) {
+			const root = render(`<div data-vn-toaster data-vn-limit="1">${status}</div>`)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const first = requireValue(host.querySelector<HTMLElement>('.toast'))
+			const toaster = createVeneerToaster(host)
+			try {
+				// The first toast holds the one place, so the listener hears the alert first.
+				host.addEventListener('admit.vn.toaster', () => toaster.toasts.get(first)?.hide(), {
+					once: true,
+				})
+				host.insertAdjacentHTML('beforeend', queue.join(''))
+				await waitForDelay(0)
+				const toast = host.querySelectorAll('.toast')[place + 1]
+				cases.push({
+					subject: { waits },
+					observed: { fills: toast?.classList.contains('show') ? 'shown' : 'waiting' },
+				})
+			} finally {
+				toaster.destroy()
+				root.remove()
+			}
+		}
+		expect(cases).toHaveLength(3)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
 	it('leaves a toast on the timer toaster.md rules for every severity, control, and autohide', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('toaster', toasterMatrix),
@@ -10216,8 +10255,8 @@ describe('decision matrix parity', () => {
 					String(subject.press)
 				]
 				const button = requireValue(root.querySelector<HTMLElement>(requireValue(selector)))
-				const { emits } = observeWizard(wizard, () => button.click())
-				cases.push({ subject, observed: { emits } })
+				const { emits: answers } = observeWizard(wizard, () => button.click())
+				cases.push({ subject, observed: { answers } })
 			} finally {
 				wizard.destroy()
 				root.remove()

@@ -18,6 +18,7 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import {
 	adoptSheet,
 	build,
+	createKeyboardEvent,
 	createPointerEvent,
 	parkPointer,
 	pressKeys,
@@ -1905,9 +1906,9 @@ describe('VeneerToaster', () => {
 		const press = { pointerType: input, pointerId: 7, isPrimary: true }
 		const release = { pointerType: 'mouse', pointerId: 1, isPrimary: true, clientX: 200 }
 		try {
-			node.dispatchEvent(createPointerEvent('pointerdown', { ...press, clientX: 40 }))
+			node.dispatchEvent(createPointerEvent('pointerdown', { ...press, clientX: 100 }))
 			const target = inside ? node : document.body
-			target.dispatchEvent(createPointerEvent(type, { ...press, clientX: 45 }))
+			target.dispatchEvent(createPointerEvent(type, { ...press, clientX: 105 }))
 			node.dispatchEvent(createPointerEvent('pointerup', release))
 			expect(stack.toasts.get(node)?.visible).toBe(true)
 			node.dispatchEvent(createPointerEvent('pointerdown', { ...press, clientX: 40 }))
@@ -2358,6 +2359,63 @@ describe('VeneerToaster', () => {
 			expect(document.activeElement).toBe(origin)
 		} finally {
 			lifetime.abort()
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it.each([
+		{ layout: 'Colemak', key: 'e', code: 'KeyK', shortcut: 'k' },
+		{ layout: 'AZERTY', key: 'q', code: 'KeyA', shortcut: 'a' },
+		{ layout: 'Dvorak', key: ',', code: 'KeyW', shortcut: 'w' },
+	])(
+		'leaves a chord of another Latin key at the physical place of its letter to the page: $layout',
+		({ key, code, shortcut }) => {
+			const root = render(
+				'<button type="button">Origin</button><div data-vn-toaster><div class="toast" data-vn-silent data-bs-animation="false"><button type="button">Undo</button></div></div>',
+			)
+			const origin = requireValue(root.querySelector('button'))
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const stack = createVeneerToaster(host, { shortcut })
+			try {
+				origin.focus()
+				const other = createKeyboardEvent('keydown', { key, code, ctrlKey: true })
+				origin.dispatchEvent(other)
+				expect([other.defaultPrevented, document.activeElement]).toStrictEqual([false, origin])
+				const cyrillic = createKeyboardEvent('keydown', { key: 'л', code, ctrlKey: true })
+				origin.dispatchEvent(cyrillic)
+				expect([cyrillic.defaultPrevented, document.activeElement]).toStrictEqual([
+					true,
+					host.querySelector('button'),
+				])
+			} finally {
+				stack.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('answers the shortcut beside a hidden dialog that keeps aria-modal, and leaves it to a native dialog until that closes', () => {
+		const root = render(
+			'<button type="button">Origin</button><div role="dialog" aria-modal="true" aria-label="Dispatch" hidden></div><dialog aria-label="Terms"><button type="button">Agree</button></dialog><div data-vn-toaster><div class="toast" data-vn-silent data-bs-animation="false"><button type="button">Undo</button></div></div>',
+		)
+		const origin = requireValue(root.querySelector('button'))
+		const dialog = requireValue(root.querySelector('dialog'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const stack = createVeneerToaster(host, { shortcut: 'j' })
+		const undo = requireValue(host.querySelector('button'))
+		try {
+			dialog.showModal()
+			const agree = document.activeElement
+			const held = createKeyboardEvent('keydown', { key: 'j', ctrlKey: true })
+			dialog.dispatchEvent(held)
+			expect([held.defaultPrevented, document.activeElement]).toStrictEqual([false, agree])
+			dialog.close()
+			origin.focus()
+			const event = createKeyboardEvent('keydown', { key: 'j', ctrlKey: true })
+			origin.dispatchEvent(event)
+			expect([event.defaultPrevented, document.activeElement]).toStrictEqual([true, undo])
+		} finally {
 			stack.destroy()
 			root.remove()
 		}

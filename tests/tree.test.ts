@@ -1625,6 +1625,11 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 				}),
 			},
 			{
+				section: 'Freed places',
+				key: 'fills',
+				subjects: buildMatrixSubjects({ waits: ['before', 'after', 'behind'] }),
+			},
+			{
 				section: 'Repeats',
 				key: 'answers',
 				subjects: buildMatrixSubjects({ match: ['shown', 'waiting', 'leaving', 'absent'] }),
@@ -3409,9 +3414,11 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			press: ['inner', 'outer', 'marker'],
 			verdict: ['allowed', 'prevented'],
 		})
-		expect(scanMatrixSilent(buttons, verdicts, 'emits')).toStrictEqual([])
+		expect(scanMatrixSilent(buttons, verdicts, 'answers')).toStrictEqual([])
 		expect(scanMatrixIdle(buttons, verdicts)).toStrictEqual([])
-		expect(scanMatrixSilent(dropMatrixRow(buttons, 'wizard-32'), verdicts, 'emits')).toHaveLength(3)
+		expect(scanMatrixSilent(dropMatrixRow(buttons, 'wizard-32'), verdicts, 'answers')).toHaveLength(
+			3,
+		)
 		for (const key of ['to', 'emits']) {
 			expect(scanMatrixSilent(moves, presses, key)).toStrictEqual([])
 			expect(scanMatrixSilent(jumps, calls, key)).toStrictEqual([])

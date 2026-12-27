@@ -30,6 +30,7 @@ Which step `VeneerWizard` shows after each press and call, which events it repor
 | button  | outcome   | open, or held where the button of the marker is disabled                                                                                                                                |
 | press   | condition | from the middle step, whose field holds, a submit button in the form as inner, one outside it that names it as outer, or the button of the first marker, without a `type`               |
 | verdict | condition | allowed, or prevented by a `move` handler                                                                                                                                               |
+| answers | outcome   | the events in order after a press from the middle step: move and change of the wizard, and the native submit                                                                            |
 | holds   | outcome   | the word Completed in the button, `aria-current="step"` on the marker as current, or nothing                                                                                            |
 
 ## Moves
@@ -93,7 +94,7 @@ Which step `VeneerWizard` shows after each press and call, which events it repor
 
 ## Presses
 
-| id        | press          | verdict   | emits       | why                                                                   | state | today |
+| id        | press          | verdict   | answers     | why                                                                   | state | today |
 | --------- | -------------- | --------- | ----------- | --------------------------------------------------------------------- | ----- | ----- |
 | wizard-30 | inner \| outer | allowed   | move change | A submit button moves from inside the form and from outside it.       | holds |       |
 | wizard-31 | marker         | allowed   | move change | A marker moves alone, and a marker without a type submits nothing.    | holds |       |
