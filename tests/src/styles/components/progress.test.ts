@@ -304,4 +304,99 @@ describe('progress components', () => {
 		teardown.add(() => planted.release())
 		expect(readStyle(line, 'display')).toBe('none')
 	})
+
+	it('resets the sticky size to zero for children of every scroll container so sticky-below and progress-scroll start at its edge while an inner box keeps its own size', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const custom = adoptSheet('.vn-inner-sticky { --vn-sticky-size: 28px; }')
+		teardown.add(() => custom.release())
+		const root = document.documentElement
+		const prior = root.style.getPropertyValue('--vn-sticky-size')
+		teardown.add(() => root.style.setProperty('--vn-sticky-size', prior))
+		root.style.setProperty('--vn-sticky-size', '60px')
+
+		const scrollers = [
+			'overflow-auto',
+			'overflow-y-auto',
+			'overflow-scroll',
+			'overflow-y-scroll',
+			'modal-body',
+			'offcanvas-body',
+		] as const
+		for (const name of scrollers) {
+			const fixture = render(
+				`<div class="${name}" style="height: 200px; overflow-y: auto"><article style="height: 600px">${SCROLL_LINE}</article></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const scroller = requireValue(fixture.firstElementChild)
+			const article = requireValue(scroller.querySelector('article'))
+			const line = requireValue(article.querySelector(`.${SCROLL}`))
+			const bar = requireValue(line.querySelector('.progress-bar'))
+			expect([name, readToken(article, '--vn-sticky-size')]).toStrictEqual([name, '0px'])
+			expect([name, readStyle(line, 'top')]).toStrictEqual([name, '0px'])
+			scroller.scrollTop = 0
+			await waitForFrame()
+			await waitForFrame()
+			expect(
+				(bar.getBoundingClientRect().width / line.getBoundingClientRect().width) * 100,
+			).toBeLessThanOrEqual(1)
+			scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight
+			await waitForFrame()
+			await waitForFrame()
+			expect(
+				Math.abs(
+					(bar.getBoundingClientRect().width / line.getBoundingClientRect().width) * 100 - 100,
+				),
+			).toBeLessThanOrEqual(1)
+		}
+
+		// A box inside a scroller that names its own sticky size keeps it.
+		const inner = render(
+			`<div class="overflow-y-auto" style="height: 200px"><article class="vn-inner-sticky" style="height: 600px">${SCROLL_LINE}</article></div>` +
+				`<div class="overflow-y-auto" style="height: 200px"><article style="--vn-sticky-size: 36px; height: 600px">${SCROLL_LINE}</article></div>`,
+		)
+		teardown.add(() => inner.remove())
+		const [classed, styled] = [...inner.querySelectorAll('article')]
+		expect(readToken(requireValue(classed), '--vn-sticky-size')).toBe('28px')
+		expect(readStyle(requireValue(classed?.querySelector(`.${SCROLL}`)), 'top')).toBe('28px')
+		expect(readToken(requireValue(styled), '--vn-sticky-size')).toBe('36px')
+		expect(readStyle(requireValue(styled?.querySelector(`.${SCROLL}`)), 'top')).toBe('36px')
+	})
+
+	it('keeps the sticky header of a table, a contents rail, and a drawer in their own places under a root sticky size', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		teardown.add(() => page.viewport(original.width, original.height))
+		await page.viewport(1280, 800)
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const root = document.documentElement
+		const prior = root.style.getPropertyValue('--vn-sticky-size')
+		teardown.add(() => root.style.setProperty('--vn-sticky-size', prior))
+		root.style.setProperty('--vn-sticky-size', '60px')
+
+		const fixture = render(
+			'<div class="table-responsive overflow-y-auto" style="height: 160px">' +
+				'<table class="table table-sticky mb-0"><thead><tr><th>Port</th></tr></thead><tbody><tr><td style="height: 300px">Rotterdam</td></tr></tbody></table>' +
+				'</div>' +
+				'<div class="offcanvas-xl offcanvas-start sticky-xl-below" data-rail><div class="offcanvas-body"><nav>Sections</nav></div></div>' +
+				'<div class="offcanvas offcanvas-start show" data-drawer><div class="offcanvas-body"><div class="sticky-below" data-drawer-bar>Filters</div></div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const head = requireValue(fixture.querySelector('thead'))
+		const rail = requireValue(fixture.querySelector('[data-rail]'))
+		const nav = requireValue(rail.querySelector('nav'))
+		const drawer = requireValue(fixture.querySelector('[data-drawer]'))
+		const bar = requireValue(fixture.querySelector('[data-drawer-bar]'))
+		expect(readStyle(head, 'top')).toBe('0px')
+		expect(readStyle(rail, 'top')).toBe('60px')
+		expect(readStyle(rail, 'max-height')).toBe('740px')
+		expect(readToken(nav, '--vn-sticky-size')).toBe('0px')
+		expect(readStyle(drawer, 'top')).toBe('0px')
+		expect(readToken(bar, '--vn-sticky-size')).toBe('0px')
+		expect(readStyle(bar, 'top')).toBe('0px')
+	})
 })

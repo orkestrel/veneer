@@ -222,6 +222,52 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col-lg-12 d-flex">
+		<figure
+			id="clear-button-close"
+			class="card flex-fill mb-0"
+			aria-labelledby="clear-button-close-title"
+		>
+			<div class="card-body">
+				<label class="form-label" for="clear-inline-filter">Filter manifests</label>
+				<div class="form-control tags flex-nowrap">
+					<input
+						id="clear-inline-filter"
+						name="manifest-filter"
+						type="search"
+						class="tags-input"
+						autocomplete="off"
+						autocapitalize="none"
+						autocorrect="off"
+						spellcheck="false"
+						enterkeyhint="search"
+						data-1p-ignore
+						data-lpignore="true"
+						data-bwignore
+						data-form-type="other"
+						placeholder="Type a vessel or port"
+						value="Nordwind"
+					/>
+					<button
+						type="button"
+						class="btn-close"
+						command="--clear"
+						commandfor="clear-inline-filter"
+						aria-label="Clear filter"
+					></button>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="clear-button-close-title" class="d-block fw-semibold"
+					>Close button inside a field</span
+				>
+				<span class="d-block text-body-secondary"
+					>A close button that follows a field with a placeholder hides while the field is empty and
+					keeps its box, so typing moves no text. Text Clear buttons stay visible.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a class="link-body-emphasis" href="#input-group">Input group</a>,

@@ -38,4 +38,19 @@
 	.sticky-target {
 		scroll-margin-top: map.get(maps.$spacers, 4);
 	}
+
+	// Children of a box that scrolls on its own clear the page banner's sticky size at zero
+	// specificity, so sticky-below and progress-scroll measure from the box's edge while an inner
+	// box that names its own --vn-sticky-size keeps it.
+	:where(
+			[class~='overflow-auto'],
+			[class~='overflow-y-auto'],
+			[class~='overflow-scroll'],
+			[class~='overflow-y-scroll'],
+			[class~='modal-body'],
+			[class~='offcanvas-body']
+		)
+		> * {
+		--vn-sticky-size: 0px;
+	}
 }

@@ -10,7 +10,7 @@
 		[role='option'][aria-selected='true'] {
 		color: var(--bs-dropdown-link-active-color, var(--bs-list-group-active-color));
 		background-color: var(--bs-dropdown-link-active-bg, var(--bs-list-group-active-bg));
-		border-color: var(--bs-list-group-active-border-color);
+		border-color: var(--bs-list-group-active-border-color, transparent);
 	}
 
 	// The dialog of a palette reaches the edges of a viewport shorter than the surface partial's
@@ -46,12 +46,14 @@
 	// end padding keeps a wrapped label clear of it.
 	[data-vn-combobox] [role='option'][data-vn-chosen] {
 		position: relative;
-		padding-inline-end: calc(var(--bs-dropdown-item-padding-x) + 1.5em);
+		padding-inline-end: calc(
+			var(--bs-dropdown-item-padding-x, var(--bs-list-group-item-padding-x)) + 1.5em
+		);
 
 		&::after {
 			position: absolute;
 			inset-block: 0;
-			inset-inline-end: var(--bs-dropdown-item-padding-x);
+			inset-inline-end: var(--bs-dropdown-item-padding-x, var(--bs-list-group-item-padding-x));
 			inline-size: 1em;
 			block-size: 1em;
 			margin-block: auto;

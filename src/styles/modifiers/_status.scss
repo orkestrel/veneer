@@ -53,15 +53,25 @@
 
 	@each $key in map.keys(maps.$theme-colors) {
 		$glyph: require-key($glyphs, $key, 'Status glyphs');
+		$icon: icon(require-key($glyph, 'icon', 'The #{$key} glyph'));
 		$shape: map.get($glyph, 'shape');
 		$color: var(--bs-#{$key});
 		@if list.index($neutral, $key) {
 			$color: var(--bs-#{$key}-text-emphasis);
 		}
 
-		.status-dot-#{$key} {
+		// A line at rest carries no fill, so a bare dot inside it is the plain secondary mark.
+		$marks: '.status-dot-#{$key}';
+		@if $key == 'secondary' {
+			$marks: "#{$marks}, [data-vn-tone='secondary']";
+		}
+
+		#{$marks} {
 			--vn-status-color: #{$color};
-			--vn-status-icon: #{icon(require-key($glyph, 'icon', 'The #{$key} glyph'))};
+			--vn-status-icon: #{$icon};
+			// A dot inherits the sign of a line at rest, so a key with no sign clears it.
+			--vn-status-shape: initial;
+			--vn-status-ink: initial;
 			@if $shape {
 				$variant: require-key(variants.$variants, $key, 'variants.$variants');
 				$ink: 'white';
@@ -80,6 +90,21 @@
 					--vn-status-shape: initial;
 				}
 			}
+		}
+
+		// A toned status line takes the emphasis ink and subtle fill of its key, and hands a bare
+		// `.status-dot` inside it the same ink and glyph.
+		[data-vn-tone='#{$key}'] {
+			@if $key != 'secondary' {
+				--vn-status-color: var(--bs-#{$key}-text-emphasis);
+				--vn-status-icon: #{$icon};
+				--vn-status-shape: initial;
+				--vn-status-ink: initial;
+
+				background-color: var(--bs-#{$key}-bg-subtle);
+			}
+
+			color: var(--bs-#{$key}-text-emphasis);
 		}
 	}
 

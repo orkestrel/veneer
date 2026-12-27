@@ -1,6 +1,7 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	clickAccessibleWithin,
+	matchesColor,
 	pressKeys,
 	readClasses,
 	readColorContrast,
@@ -8,6 +9,7 @@ import {
 	readPerception,
 	readRole,
 	readStyle,
+	readToken,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
@@ -275,8 +277,23 @@ describe('Board', () => {
 		const clear = requireValue(document.querySelector<HTMLElement>('[data-board-clear]'))
 		const top = columns.getBoundingClientRect().top + scrollY
 		expect(clear.checkVisibility({ visibilityProperty: true })).toBe(false)
+		const card = requireValue(document.querySelector<HTMLElement>('[data-vn-key="RB-3"]'))
+		expect(card.classList.contains('tile')).toBe(true)
 		const box = page.getByRole('checkbox', { name: 'Select Publish the release', exact: true })
 		await box.click()
+		await waitForPaint()
+		expect(card.classList.contains('border-primary')).toBe(false)
+		expect(card.classList.contains('bg-primary-subtle')).toBe(false)
+		expect(
+			matchesColor(readStyle(card, 'background-color'), readToken(card, '--bs-primary-bg-subtle')),
+		).toBe(true)
+		expect(matchesColor(readStyle(card, 'border-top-color'), readToken(card, '--bs-primary'))).toBe(
+			true,
+		)
+		expect(readStyle(card, 'content', '::before')).toBe('none')
+		expect(
+			readPaintedContrast(requireValue(card.querySelector('[data-card-title]'))),
+		).toBeGreaterThanOrEqual(4.5)
 		expect(clear.checkVisibility({ visibilityProperty: true })).toBe(true)
 		expect(columns.getBoundingClientRect().top + scrollY).toBe(top)
 		requireValue(document.querySelector<HTMLElement>('[data-vn-key="RB-3"] [draggable]')).focus()
@@ -285,6 +302,10 @@ describe('Board', () => {
 		expect(readPerception('Board status')).toBe(WAITS)
 		expect(columns.getBoundingClientRect().top + scrollY).toBe(top)
 		await page.getByRole('button', { name: 'Clear', exact: true }).click()
+		await waitForPaint()
+		expect(
+			matchesColor(readStyle(card, 'background-color'), readToken(card, '--bs-primary-bg-subtle')),
+		).toBe(false)
 		expect(clear.checkVisibility({ visibilityProperty: true })).toBe(false)
 		expect(document.activeElement).toBe(box.element())
 		expect(columns.getBoundingClientRect().top + scrollY).toBe(top)
@@ -675,7 +696,7 @@ describe('Board', () => {
 		)
 	})
 
-	it('shows data-vn-hint on an empty lane and withholds its pseudo-element on a non-empty lane whose cards are hidden', async () => {
+	it('shows the hint of a lane with no card and of a lane whose cards the filter hides, and none on a lane that shows a card', async () => {
 		await page.viewport(1280, 900)
 		await buildShowcase()
 		const board = requireValue(document.querySelector<HTMLElement>('#board'))
@@ -691,7 +712,11 @@ describe('Board', () => {
 		expect(complete.getAttribute('data-vn-hint')).toBe('No cards with this label.')
 		expect(getComputedStyle(complete, '::before').content).toBe('"No cards with this label."')
 		expect(progress.getAttribute('data-vn-hint')).toBe('No cards with this label.')
-		expect(getComputedStyle(progress, '::before').content).toBe('none')
+		expect(getComputedStyle(progress, '::before').content).toBe('"No cards with this label."')
+		expect(
+			getComputedStyle(requireValue(board.querySelector<HTMLElement>('#board-planned')), '::before')
+				.content,
+		).toBe('none')
 	})
 
 	it('focuses the autofocus title field on open and returns focus after closing the editor or a card move menu', async () => {

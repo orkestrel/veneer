@@ -113,8 +113,9 @@ export class ButtonStates implements VeneerComponentInterface {
 	#loads(): void {
 		for (const card of this.#element.querySelectorAll<HTMLElement>('[data-button-states-loads]')) {
 			const line = card.querySelector<HTMLElement>('[data-button-states-line]')
+			const output = line?.querySelector('output')
 			const reset = card.querySelector<HTMLButtonElement>('[data-vn-confirm]')
-			if (!line || !reset) continue
+			if (!line || !output || !reset) continue
 			const loads = [...card.querySelectorAll<HTMLElement>('[data-button-states-load]')]
 			for (const load of loads) {
 				const level = load.querySelector<HTMLElement>('[data-button-states-question]')
@@ -125,18 +126,20 @@ export class ButtonStates implements VeneerComponentInterface {
 					(answered) => {
 						this.#book(load, !answered)
 						const code = load.querySelector('.font-monospace')?.textContent ?? ''
-						if (answered) writeState(line, `${code} is released.`, 'warning')
-						else writeState(line, `${code} is booked.`, 'success')
+						line.dataset.vnTone = answered ? 'warning' : 'success'
+						output.textContent = answered ? `${code} is released.` : `${code} is booked.`
 					},
 				)
 			}
 			// The Confirm engine lets the second press alone through to this listener.
 			this.#listen(reset, 'click', () => {
 				for (const load of loads) this.#book(load, true)
-				writeState(line, 'Every load is booked.', 'secondary')
+				line.dataset.vnTone = 'secondary'
+				output.textContent = 'Every load is booked.'
 			})
 			const confirm = createVeneerConfirm(reset, {
 				when: () => loads.some((load) => load.dataset.buttonStatesLoad === 'released'),
+				describe: () => 'Press Reset again to book every load.',
 			})
 			this.#lifetime.signal.addEventListener('abort', () => confirm.destroy(), { once: true })
 		}

@@ -1,14 +1,21 @@
+import type { MatrixCase } from '@orkestrel/test'
 import type { VeneerConfirmEventMap } from '@src/browser'
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
 import {
 	captureError,
 	createRecorder,
+	filterMatrixRows,
+	parseMatrix,
+	replaceMatrixOutcome,
 	requireValue,
+	scanMatrixCases,
+	scanMatrixIdle,
 	waitForCondition,
 	waitForDelay,
 } from '@orkestrel/test'
 import {
+	adoptSheet,
 	createKeyboardEvent,
 	parkPointer,
 	readProtocolPoint,
@@ -16,9 +23,13 @@ import {
 	sendProtocol,
 } from '@orkestrel/test/browser'
 import {
+	BOOTSTRAP_MODAL_EVENTS,
 	VENEER_CONFIRM_EVENTS,
 	VeneerRegistry,
 	createBootstrapAlertPlugin,
+	createBootstrapModal,
+	createBootstrapOffcanvas,
+	createBootstrapPlugins,
 	createVeneer,
 	createVeneerConfirm,
 	createVeneerConfirmPlugin,
@@ -26,7 +37,16 @@ import {
 import { isVeneerError } from '@src/core'
 import { userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
-import { recordWindowErrors } from '../../setupBrowser.js'
+import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
+import confirmMatrix from '../../fixtures/matrices/confirm.md?raw'
+import {
+	driveConfirmGuard,
+	driveConfirmOutput,
+	driveConfirmPaint,
+	driveConfirmPress,
+	recordWindowErrors,
+	resizeWindow,
+} from '../../setupBrowser.js'
 
 describe('Confirm', () => {
 	it('exposes each armed confirmation hold and clears it on disarm and destroy', () => {
@@ -784,7 +804,7 @@ describe('Confirm', () => {
 			expect(
 				writes.takeRecords().map((write) => [write.type, write.attributeName, write.target]),
 			).toEqual([['attributes', 'data-vn-armed', button]])
-			expect(described.count).toBe(0)
+			expect(described.count).toBe(1)
 			expect(document.activeElement).toBe(button)
 			expect(button.getBoundingClientRect().width).toBe(width)
 			await expect.element(button).toHaveAccessibleName('Remove record')
@@ -975,4 +995,805 @@ describe('Confirm', () => {
 			}
 		},
 	)
+
+	it('paints and restores kept button variants as confirm.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('confirm', confirmMatrix),
+			(row) => row.section === 'Kept paint',
+		)
+		const subjects = [
+			{ kept: 'off', variant: 'body', edited: false, ending: 'escape' },
+			{ kept: 'option', variant: 'danger', edited: false, ending: 'escape' },
+			{ kept: 'markup', variant: 'bare', edited: false, ending: 'press' },
+			{ kept: 'option', variant: 'fill', edited: false, ending: 'press' },
+			{ kept: 'markup', variant: 'outline', edited: false, ending: 'elapse' },
+			{ kept: 'option', variant: 'body', edited: false, ending: 'leave' },
+			{ kept: 'markup', variant: 'link', edited: false, ending: 'escape' },
+			{ kept: 'option', variant: 'outline-danger', edited: false, ending: 'destroy' },
+			{ kept: 'option', variant: 'plain', edited: false, ending: 'escape' },
+			{ kept: 'markup', variant: 'unknown', edited: false, ending: 'press' },
+			{ kept: 'option', variant: 'fill', edited: true, ending: 'escape' },
+			{ kept: 'markup', variant: 'link', edited: true, ending: 'press' },
+			{ kept: 'option', variant: 'plain', edited: true, ending: 'leave' },
+			{ kept: 'markup', variant: 'unknown', edited: true, ending: 'destroy' },
+		]
+		const cases: MatrixCase[] = []
+		for (const subject of subjects)
+			cases.push({ subject, observed: await driveConfirmPaint(subject) })
+		expect(scanMatrixIdle(matrix, subjects)).toStrictEqual([])
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(
+				replaceMatrixOutcome(matrix, 'confirm-32', 'armed-paint', 'untouched'),
+				cases,
+			),
+		).not.toStrictEqual([])
+	})
+
+	it('writes and restores kept output sentences and tones as confirm.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('confirm', confirmMatrix),
+			(row) => row.section === 'Kept output',
+		)
+		const subjects = [
+			{
+				kept: 'off',
+				output: 'one',
+				toned: 'ancestor',
+				wording: 'sentence',
+				written: false,
+				ending: 'escape',
+			},
+			{
+				kept: 'option',
+				output: 'absent',
+				toned: 'off',
+				wording: 'sentence',
+				written: false,
+				ending: 'escape',
+			},
+			{
+				kept: 'option',
+				output: 'one',
+				toned: 'ancestor',
+				wording: 'absent',
+				written: false,
+				ending: 'escape',
+			},
+			{
+				kept: 'markup',
+				output: 'several',
+				toned: 'self',
+				wording: 'empty',
+				written: false,
+				ending: 'press',
+			},
+			{
+				kept: 'option',
+				output: 'shared-click',
+				toned: 'ancestor',
+				wording: 'throws',
+				written: false,
+				ending: 'leave',
+			},
+			{
+				kept: 'option',
+				output: 'one',
+				toned: 'off',
+				wording: 'sentence',
+				written: false,
+				ending: 'press',
+			},
+			{
+				kept: 'markup',
+				output: 'several',
+				toned: 'off',
+				wording: 'sentence',
+				written: false,
+				ending: 'elapse',
+			},
+			{
+				kept: 'option',
+				output: 'shared-click',
+				toned: 'off',
+				wording: 'sentence',
+				written: false,
+				ending: 'escape',
+			},
+			{
+				kept: 'markup',
+				output: 'one',
+				toned: 'off',
+				wording: 'sentence',
+				written: true,
+				ending: 'leave',
+			},
+			{
+				kept: 'option',
+				output: 'one',
+				toned: 'ancestor',
+				wording: 'sentence',
+				written: false,
+				ending: 'press',
+			},
+			{
+				kept: 'markup',
+				output: 'several',
+				toned: 'self',
+				wording: 'sentence',
+				written: false,
+				ending: 'destroy',
+			},
+			{
+				kept: 'option',
+				output: 'shared-click',
+				toned: 'ancestor',
+				wording: 'sentence',
+				written: false,
+				ending: 'escape',
+			},
+			{
+				kept: 'option',
+				output: 'one',
+				toned: 'ancestor',
+				wording: 'sentence',
+				written: true,
+				ending: 'press',
+			},
+			{
+				kept: 'markup',
+				output: 'several',
+				toned: 'self',
+				wording: 'sentence',
+				written: true,
+				ending: 'escape',
+			},
+		]
+		const cases: MatrixCase[] = []
+		for (const subject of subjects)
+			cases.push({ subject, observed: await driveConfirmOutput(subject) })
+		expect(scanMatrixIdle(matrix, subjects)).toStrictEqual([])
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'confirm-41', 'tone-armed', 'untouched'), cases),
+		).not.toStrictEqual([])
+	})
+
+	it('guards modal and offcanvas closes as confirm.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('confirm', confirmMatrix),
+			(row) => row.section === 'Guarded close',
+		)
+		const subjects = [
+			{
+				guarded: 'option',
+				surface: 'nested-modal',
+				route: 'hide',
+				host: 'resting',
+				verdict: 'accepts',
+			},
+			{
+				guarded: 'option',
+				surface: 'nested-modal',
+				route: 'hide',
+				host: 'armed',
+				verdict: 'accepts',
+			},
+			{
+				guarded: 'option',
+				surface: 'nested-modal',
+				route: 'hide',
+				host: 'destroyed',
+				verdict: 'accepts',
+			},
+			{
+				guarded: 'option',
+				surface: 'responsive-inline',
+				route: 'resize',
+				host: 'resting',
+				verdict: 'accepts',
+			},
+			{
+				guarded: 'option',
+				surface: 'responsive-inline',
+				route: 'resize',
+				host: 'destroyed',
+				verdict: 'accepts',
+			},
+			{
+				guarded: 'option',
+				surface: 'modal',
+				route: 'static-backdrop',
+				host: 'resting',
+				verdict: 'accepts',
+			},
+			{
+				guarded: 'option',
+				surface: 'offcanvas',
+				route: 'static-backdrop',
+				host: 'armed',
+				verdict: 'accepts',
+			},
+			{
+				guarded: 'option',
+				surface: 'modal',
+				route: 'static-backdrop',
+				host: 'destroyed',
+				verdict: 'accepts',
+			},
+			{ guarded: 'off', surface: 'modal', route: 'escape', host: 'resting', verdict: 'accepts' },
+			{
+				guarded: 'off',
+				surface: 'offcanvas',
+				route: 'backdrop',
+				host: 'armed',
+				verdict: 'accepts',
+			},
+			{ guarded: 'option', surface: 'modal', route: 'escape', host: 'armed', verdict: 'accepts' },
+			{ guarded: 'option', surface: 'modal', route: 'hide', host: 'destroyed', verdict: 'accepts' },
+			{ guarded: 'option', surface: 'modal', route: 'hide', host: 'disabled', verdict: 'accepts' },
+			{
+				guarded: 'markup',
+				surface: 'offcanvas',
+				route: 'other',
+				host: 'hidden',
+				verdict: 'accepts',
+			},
+			{ guarded: 'option', surface: 'modal', route: 'escape', host: 'resting', verdict: 'accepts' },
+			{
+				guarded: 'markup',
+				surface: 'offcanvas',
+				route: 'backdrop',
+				host: 'resting',
+				verdict: 'accepts',
+			},
+			{
+				guarded: 'option',
+				surface: 'responsive-drawer',
+				route: 'hide',
+				host: 'resting',
+				verdict: 'accepts',
+			},
+			{ guarded: 'option', surface: 'modal', route: 'other', host: 'resting', verdict: 'declines' },
+			{ guarded: 'option', surface: 'modal', route: 'hide', host: 'resting', verdict: 'throws' },
+			{ guarded: 'option', surface: 'modal', route: 'backdrop', host: 'armed', verdict: 'accepts' },
+			{ guarded: 'markup', surface: 'modal', route: 'other', host: 'armed', verdict: 'throws' },
+			{ guarded: 'option', surface: 'modal', route: 'hide', host: 'armed', verdict: 'declines' },
+		]
+		const cases: MatrixCase[] = []
+		for (const subject of subjects)
+			cases.push({ subject, observed: await driveConfirmGuard(subject) })
+		expect(scanMatrixIdle(matrix, subjects)).toStrictEqual([])
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'confirm-56', 'closes', 'yes'), cases),
+		).not.toStrictEqual([])
+	})
+
+	it('passes armed host presses and holds resting or double clicks as confirm.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('confirm', confirmMatrix),
+			(row) => row.section === 'Guarded host press',
+		)
+		const subjects = [
+			{ from: 'resting', 'press-kind': 'click', peers: 'one', verdict: 'accepts' },
+			{ from: 'resting', 'press-kind': 'script', peers: 'two', verdict: 'declines' },
+			{ from: 'resting', 'press-kind': 'enter', peers: 'one', verdict: 'throws' },
+			{ from: 'armed', 'press-kind': 'click', peers: 'one', verdict: 'accepts' },
+			{ from: 'armed', 'press-kind': 'script', peers: 'two', verdict: 'accepts' },
+			{ from: 'armed', 'press-kind': 'enter', peers: 'one', verdict: 'declines' },
+			{ from: 'armed', 'press-kind': 'space', peers: 'two', verdict: 'throws' },
+			{ from: 'armed', 'press-kind': 'run', peers: 'one', verdict: 'accepts' },
+		]
+		const cases: MatrixCase[] = []
+		for (const subject of subjects)
+			cases.push({ subject, observed: await driveConfirmPress(subject) })
+		expect(scanMatrixIdle(matrix, subjects)).toStrictEqual([])
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'confirm-64', 'press-closes', 'no'), cases),
+		).not.toStrictEqual([])
+	})
+
+	it('trades btn-link and Bootstrap variants for btn-danger, keeps an unknown page class beside btn-danger, and leaves btn-danger or non-btn hosts untouched', () => {
+		const root = render(`
+			<div>
+				<button id="v-primary" type="button" class="btn btn-primary">Primary</button>
+				<button id="v-outline" type="button" class="btn btn-outline-danger">Outline</button>
+				<button id="v-body" type="button" class="btn btn-body">Body</button>
+				<button id="v-link" type="button" class="btn btn-link">Link</button>
+				<button id="v-plain" type="button" class="btn">Plain</button>
+				<button id="v-custom" type="button" class="btn btn-custom">Custom</button>
+				<button id="v-danger" type="button" class="btn btn-danger">Danger</button>
+				<button id="v-bare" type="button" class="btn-body">Bare</button>
+			</div>
+		`)
+		document.body.append(root)
+		const specs = [
+			{ id: '#v-primary', armed: 'btn btn-danger', rest: 'btn btn-primary' },
+			{ id: '#v-outline', armed: 'btn btn-danger', rest: 'btn btn-outline-danger' },
+			{ id: '#v-body', armed: 'btn btn-danger', rest: 'btn btn-body' },
+			{ id: '#v-link', armed: 'btn btn-danger', rest: 'btn btn-link' },
+			{ id: '#v-plain', armed: 'btn btn-danger', rest: 'btn' },
+			{ id: '#v-custom', armed: 'btn btn-custom btn-danger', rest: 'btn btn-custom' },
+			{ id: '#v-danger', armed: 'btn btn-danger', rest: 'btn btn-danger' },
+			{ id: '#v-bare', armed: 'btn-body', rest: 'btn-body' },
+		]
+		const confirms = specs.map(({ id }) =>
+			createVeneerConfirm(requireValue(root.querySelector<HTMLButtonElement>(id)), {
+				kept: true,
+				duration: 0,
+			}),
+		)
+		try {
+			for (const { id, armed, rest } of specs) {
+				const button = requireValue(root.querySelector<HTMLButtonElement>(id))
+				button.click()
+				expect(button.className).toBe(armed)
+				button.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+				expect(button.className).toBe(rest)
+			}
+		} finally {
+			for (const confirm of confirms) confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('restores kept class, output text, and tone before disarm and before the confirming click handler runs', () => {
+		const root = render(`
+			<div data-vn-tone="secondary">
+				<button id="order-button" type="button" class="btn btn-body" data-vn-confirm-kept>Reset</button>
+				<output for="order-button">Ready.</output>
+			</div>
+		`)
+		document.body.append(root)
+		const strip = requireValue(root.querySelector<HTMLElement>('[data-vn-tone]'))
+		const button = requireValue(root.querySelector<HTMLButtonElement>('#order-button'))
+		const output = requireValue(root.querySelector<HTMLOutputElement>('output'))
+		const log: string[] = []
+		button.addEventListener('click', () => {
+			log.push(`click:${button.className}|${output.textContent}|${strip.dataset.vnTone ?? ''}`)
+			output.textContent = 'Reset complete.'
+			strip.dataset.vnTone = 'success'
+		})
+		const confirm = createVeneerConfirm(button, {
+			duration: 0,
+			describe: () => 'Press Reset again to clear everything.',
+			on: {
+				disarm: () => {
+					log.push(`disarm:${button.className}|${output.textContent}|${strip.dataset.vnTone ?? ''}`)
+				},
+			},
+		})
+		try {
+			button.click()
+			expect([button.className, output.textContent, strip.dataset.vnTone]).toStrictEqual([
+				'btn btn-danger',
+				'Press Reset again to clear everything.',
+				'warning',
+			])
+			button.click()
+			expect(log).toStrictEqual([
+				'disarm:btn btn-body|Ready.|secondary',
+				'click:btn btn-body|Ready.|secondary',
+			])
+			expect([button.className, output.textContent, strip.dataset.vnTone]).toStrictEqual([
+				'btn btn-body',
+				'Reset complete.',
+				'success',
+			])
+		} finally {
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('preserves the pre-first resting text and tone across two kept hosts sharing one output when the second arms by button.click()', () => {
+		const root = render(`
+			<div data-vn-tone="secondary">
+				<button id="shared-a" type="button" class="btn btn-body">Delete</button>
+				<button id="shared-b" type="button" class="btn btn-outline-secondary">Archive</button>
+				<output for="shared-a shared-b">Idle line.</output>
+			</div>
+		`)
+		document.body.append(root)
+		const strip = requireValue(root.querySelector<HTMLElement>('[data-vn-tone]'))
+		const first = requireValue(root.querySelector<HTMLButtonElement>('#shared-a'))
+		const second = requireValue(root.querySelector<HTMLButtonElement>('#shared-b'))
+		const output = requireValue(root.querySelector<HTMLOutputElement>('output'))
+		const firstConfirm = createVeneerConfirm(first, {
+			kept: true,
+			duration: 0,
+			describe: () => 'Press Delete again.',
+		})
+		const secondConfirm = createVeneerConfirm(second, {
+			kept: true,
+			duration: 0,
+			describe: () => 'Press Archive again.',
+		})
+		try {
+			first.click()
+			expect([firstConfirm.armed, output.textContent, strip.dataset.vnTone]).toStrictEqual([
+				true,
+				'Press Delete again.',
+				'warning',
+			])
+			second.click()
+			expect([
+				firstConfirm.armed,
+				secondConfirm.armed,
+				output.textContent,
+				strip.dataset.vnTone,
+			]).toStrictEqual([false, true, 'Press Archive again.', 'warning'])
+			second.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect([secondConfirm.armed, output.textContent, strip.dataset.vnTone]).toStrictEqual([
+				false,
+				'Idle line.',
+				'secondary',
+			])
+			first.click()
+			output.textContent = 'Page note.'
+			second.click()
+			second.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(output.textContent).toBe('Page note.')
+		} finally {
+			firstConfirm.destroy()
+			secondConfirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('distinguishes an armed press of its own guarded host from every other close route for real clicks, button.click(), Enter, Space, and double clicks', async () => {
+		const root = render(`
+			<div id="u1-modal" class="modal" tabindex="-1">
+				<div class="modal-dialog">
+					<div class="modal-content">
+						<button id="u1-x" type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+						<input id="u1-input" aria-label="Draft">
+						<button id="u1-cancel" type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded>Cancel</button>
+					</div>
+				</div>
+			</div>
+		`)
+		document.body.append(root)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const modalElement = requireValue(root.querySelector<HTMLElement>('#u1-modal'))
+		const headerClose = requireValue(root.querySelector<HTMLButtonElement>('#u1-x'))
+		const input = requireValue(root.querySelector<HTMLInputElement>('#u1-input'))
+		const cancel = requireValue(root.querySelector<HTMLButtonElement>('#u1-cancel'))
+		const modal = createBootstrapModal(modalElement, { focus: false })
+		const confirm = createVeneerConfirm(cancel, { duration: 0 })
+		try {
+			modal.show()
+			await waitForCondition('u1 modal opens', () => modal.phase === 'shown')
+			input.focus()
+			input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect([modal.isShown(), confirm.armed, document.activeElement === cancel]).toStrictEqual([
+				true,
+				true,
+				true,
+			])
+			cancel.dispatchEvent(
+				new PointerEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 2 }),
+			)
+			expect([modal.isShown(), confirm.armed]).toStrictEqual([true, true])
+			headerClose.click()
+			expect([modal.isShown(), confirm.armed]).toStrictEqual([true, true])
+			modalElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+			modalElement.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+			expect([modal.isShown(), confirm.armed]).toStrictEqual([true, true])
+			modal.hide()
+			expect([modal.isShown(), confirm.armed]).toStrictEqual([true, true])
+			await userEvent.click(cancel)
+			await waitForCondition('u1 modal closes on real click', () => modal.phase === 'hidden')
+			expect([modal.isShown(), confirm.armed]).toStrictEqual([false, false])
+
+			modal.show()
+			await waitForCondition('u1 modal reopens for script click', () => modal.phase === 'shown')
+			modal.hide()
+			expect(confirm.armed).toBe(true)
+			cancel.click()
+			await waitForCondition('u1 modal closes on button.click()', () => modal.phase === 'hidden')
+			expect(modal.isShown()).toBe(false)
+
+			modal.show()
+			await waitForCondition('u1 modal reopens for Enter', () => modal.phase === 'shown')
+			modal.hide()
+			await userEvent.keyboard('{Enter}')
+			await waitForCondition('u1 modal closes on Enter', () => modal.phase === 'hidden')
+			expect(modal.isShown()).toBe(false)
+
+			modal.show()
+			await waitForCondition('u1 modal reopens for Space', () => modal.phase === 'shown')
+			modal.hide()
+			await userEvent.keyboard(' ')
+			await waitForCondition('u1 modal closes on Space', () => modal.phase === 'hidden')
+			expect(modal.isShown()).toBe(false)
+		} finally {
+			confirm.destroy()
+			modal.dispose()
+			scope.destroy()
+			root.remove()
+			await parkPointer()
+		}
+	})
+
+	it('ignores a nested modal hide, a responsive offcanvas resize past its breakpoint, and a static backdrop', async () => {
+		const initialWidth = innerWidth
+		const adopted = adoptSheet(bootstrapSheet)
+		const root = render(`
+			<div id="u3-outer" class="modal" tabindex="-1">
+				<div class="modal-dialog"><div class="modal-content">
+					<button id="u3-outer-cancel" type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded>Close</button>
+					<div id="u3-inner" class="modal" tabindex="-1">
+						<div class="modal-dialog"><div class="modal-content">
+							<button type="button" data-bs-dismiss="modal">Inner</button>
+						</div></div>
+					</div>
+				</div></div>
+			</div>
+			<div id="u3-drawer" class="offcanvas-lg offcanvas-start" tabindex="-1">
+				<button id="u3-drawer-close" type="button" class="btn btn-body" data-bs-dismiss="offcanvas" data-bs-target="#u3-drawer" data-vn-confirm-kept data-vn-confirm-guarded>Close</button>
+			</div>
+			<div id="u3-static" class="modal" tabindex="-1">
+				<div class="modal-dialog"><div class="modal-content">
+					<input id="u3-static-input" aria-label="Note">
+					<button id="u3-static-close" type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded>Close</button>
+				</div></div>
+			</div>
+		`)
+		document.body.append(root)
+		const outerElement = requireValue(root.querySelector<HTMLElement>('#u3-outer'))
+		const innerElement = requireValue(root.querySelector<HTMLElement>('#u3-inner'))
+		const drawerElement = requireValue(root.querySelector<HTMLElement>('#u3-drawer'))
+		const staticElement = requireValue(root.querySelector<HTMLElement>('#u3-static'))
+		const outerButton = requireValue(root.querySelector<HTMLButtonElement>('#u3-outer-cancel'))
+		const drawerButton = requireValue(root.querySelector<HTMLButtonElement>('#u3-drawer-close'))
+		const staticButton = requireValue(root.querySelector<HTMLButtonElement>('#u3-static-close'))
+		const staticInput = requireValue(root.querySelector<HTMLInputElement>('#u3-static-input'))
+		const outer = createBootstrapModal(outerElement, { focus: false })
+		const inner = createBootstrapModal(innerElement, { focus: false })
+		const drawer = createBootstrapOffcanvas(drawerElement, { scroll: true })
+		const staticModal = createBootstrapModal(staticElement, { backdrop: 'static', focus: false })
+		const outerConfirm = createVeneerConfirm(outerButton, { duration: 0 })
+		const drawerConfirm = createVeneerConfirm(drawerButton, { duration: 0 })
+		const staticConfirm = createVeneerConfirm(staticButton, { duration: 0 })
+		const prevented = createRecorder<readonly [Event]>()
+		staticElement.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidePrevented, prevented.handler)
+		try {
+			outer.show()
+			await waitForCondition('outer modal opens', () => outer.phase === 'shown')
+			inner.show()
+			await waitForCondition('inner modal opens', () => inner.phase === 'shown')
+			inner.hide()
+			await waitForCondition('inner modal hides', () => inner.phase === 'hidden')
+			expect([inner.isShown(), outer.isShown(), outerConfirm.armed]).toStrictEqual([
+				false,
+				true,
+				false,
+			])
+
+			await resizeWindow(800)
+			drawer.show()
+			await waitForCondition('responsive offcanvas opens', () => drawer.phase === 'shown')
+			drawer.hide()
+			expect([drawer.isShown(), drawerConfirm.armed]).toStrictEqual([true, true])
+			drawerButton.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(drawerConfirm.armed).toBe(false)
+			await resizeWindow(1200)
+			window.dispatchEvent(new Event('resize'))
+			await waitForCondition(
+				'responsive offcanvas clears above lg',
+				() => drawer.phase === 'hidden',
+			)
+			expect([drawer.isShown(), drawerConfirm.armed]).toStrictEqual([false, false])
+
+			staticModal.show()
+			await waitForCondition('static modal opens', () => staticModal.phase === 'shown')
+			staticElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+			staticElement.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+			expect([prevented.count, staticModal.isShown(), staticConfirm.armed]).toStrictEqual([
+				1,
+				true,
+				false,
+			])
+			staticInput.focus()
+			staticInput.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect([staticModal.isShown(), staticConfirm.armed]).toStrictEqual([true, true])
+		} finally {
+			staticElement.removeEventListener(BOOTSTRAP_MODAL_EVENTS.hidePrevented, prevented.handler)
+			outerConfirm.destroy()
+			drawerConfirm.destroy()
+			staticConfirm.destroy()
+			outer.dispose()
+			inner.dispose()
+			drawer.dispose()
+			staticModal.dispose()
+			root.remove()
+			adopted.release()
+			await resizeWindow(initialWidth)
+		}
+	})
+
+	it('never holds a person in a guarded surface when the host is disabled, aria-disabled, inside a disabled fieldset, inert, or hidden', async () => {
+		const variants = [
+			'<button type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded disabled>Close</button>',
+			'<button type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded aria-disabled="true">Close</button>',
+			'<button type="button" class="btn btn-body disabled" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded>Close</button>',
+			'<fieldset disabled><button type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded>Close</button></fieldset>',
+			'<button type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded inert>Close</button>',
+			'<button type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded hidden>Close</button>',
+			'<button type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded style="display: none">Close</button>',
+		]
+		for (const inner of variants) {
+			const root = render(
+				`<div class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">${inner}</div></div></div>`,
+			)
+			document.body.append(root)
+			const modalElement = requireValue(root.querySelector<HTMLElement>('.modal'))
+			const button = requireValue(root.querySelector<HTMLButtonElement>('button'))
+			const modal = createBootstrapModal(modalElement, { focus: false })
+			const confirm = createVeneerConfirm(button, { duration: 0 })
+			try {
+				modal.show()
+				await waitForCondition('disabled-check modal opens', () => modal.phase === 'shown')
+				modal.hide()
+				await waitForCondition('disabled-check modal closes', () => modal.phase === 'hidden')
+				expect([modal.isShown(), confirm.armed]).toStrictEqual([false, false])
+			} finally {
+				confirm.destroy()
+				modal.dispose()
+				root.remove()
+			}
+		}
+	})
+
+	it('closes a guarded surface with two guarded hosts on the armed press of either without arming the other', async () => {
+		const root = render(`
+			<div id="two-modal" class="modal" tabindex="-1">
+				<div class="modal-dialog"><div class="modal-content">
+					<button id="two-a" type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded>Cancel</button>
+					<button id="two-b" type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded>Discard</button>
+				</div></div>
+			</div>
+		`)
+		document.body.append(root)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		const modalElement = requireValue(root.querySelector<HTMLElement>('#two-modal'))
+		const first = requireValue(root.querySelector<HTMLButtonElement>('#two-a'))
+		const second = requireValue(root.querySelector<HTMLButtonElement>('#two-b'))
+		const modal = createBootstrapModal(modalElement, { focus: false })
+		const firstConfirm = createVeneerConfirm(first, { duration: 0 })
+		const secondConfirm = createVeneerConfirm(second, { duration: 0 })
+		try {
+			modal.show()
+			await waitForCondition('two-host modal opens', () => modal.phase === 'shown')
+			modal.hide()
+			expect([modal.isShown(), firstConfirm.armed, secondConfirm.armed]).toStrictEqual([
+				true,
+				true,
+				false,
+			])
+			first.click()
+			await waitForCondition('two-host modal closes on armed press', () => modal.phase === 'hidden')
+			expect([modal.isShown(), firstConfirm.armed, secondConfirm.armed]).toStrictEqual([
+				false,
+				false,
+				false,
+			])
+		} finally {
+			firstConfirm.destroy()
+			secondConfirm.destroy()
+			modal.dispose()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('restores kept class, output, tone, and surface guard on destroy while armed without firing disarm', async () => {
+		const root = render(`
+			<div id="destroy-modal" class="modal" tabindex="-1">
+				<div class="modal-dialog"><div class="modal-content" data-vn-tone="secondary">
+					<button id="destroy-button" type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm-kept data-vn-confirm-guarded>Close</button>
+					<output for="destroy-button">Saved.</output>
+				</div></div>
+			</div>
+		`)
+		document.body.append(root)
+		const modalElement = requireValue(root.querySelector<HTMLElement>('#destroy-modal'))
+		const strip = requireValue(root.querySelector<HTMLElement>('[data-vn-tone]'))
+		const button = requireValue(root.querySelector<HTMLButtonElement>('#destroy-button'))
+		const output = requireValue(root.querySelector<HTMLOutputElement>('output'))
+		const modal = createBootstrapModal(modalElement, { focus: false })
+		const disarms = createRecorder<readonly [Event]>()
+		const confirm = createVeneerConfirm(button, {
+			duration: 0,
+			describe: () => 'Press Close again.',
+			on: { disarm: disarms.handler },
+		})
+		try {
+			modal.show()
+			await waitForCondition('destroy-check modal opens', () => modal.phase === 'shown')
+			modal.hide()
+			expect([button.className, output.textContent, strip.dataset.vnTone]).toStrictEqual([
+				'btn btn-danger',
+				'Press Close again.',
+				'warning',
+			])
+			confirm.destroy()
+			expect([
+				disarms.count,
+				button.className,
+				output.textContent,
+				strip.dataset.vnTone,
+				button.hasAttribute('data-vn-armed'),
+			]).toStrictEqual([0, 'btn btn-body', 'Saved.', 'secondary', false])
+			modal.hide()
+			await waitForCondition(
+				'destroy-check modal closes after teardown',
+				() => modal.phase === 'hidden',
+			)
+			expect(modal.isShown()).toBe(false)
+		} finally {
+			confirm.destroy()
+			modal.dispose()
+			root.remove()
+		}
+	})
+
+	it.each([
+		{ name: 'the default', markup: '', factory: {}, guards: false },
+		{ name: 'a factory option', markup: '', factory: { guarded: true }, guards: true },
+		{
+			name: 'the markup under a factory',
+			markup: ' data-vn-confirm-guarded',
+			factory: {},
+			guards: true,
+		},
+		{
+			name: 'the markup presence whatever its value',
+			markup: ' data-vn-confirm-guarded="false"',
+			factory: {},
+			guards: true,
+		},
+		{
+			name: 'a factory option over the markup',
+			markup: ' data-vn-confirm-guarded',
+			factory: { guarded: false },
+			guards: false,
+		},
+		{
+			name: 'a plugin option',
+			plugin: { guarded: true },
+			markup: '',
+			factory: undefined,
+			guards: true,
+		},
+	])('resolves guarded from $name', async ({ plugin, markup, factory, guards }) => {
+		const root = render(`
+			<div class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+				<button type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm${markup}>Close</button>
+			</div></div></div>
+		`)
+		document.body.append(root)
+		const modalElement = requireValue(root.querySelector<HTMLElement>('.modal'))
+		const button = requireValue(root.querySelector<HTMLButtonElement>('button'))
+		const scope = engines.createVeneer(root, {
+			plugins: plugin === undefined ? [] : [createVeneerConfirmPlugin(plugin)],
+		})
+		const confirm = createVeneerConfirm(button, factory)
+		const modal = createBootstrapModal(modalElement, { focus: false })
+		try {
+			modal.show()
+			await waitForCondition('option-resolution modal opens', () => modal.phase === 'shown')
+			modal.hide()
+			expect(modal.isShown()).toBe(guards)
+			expect(confirm.armed).toBe(guards)
+		} finally {
+			confirm.destroy()
+			modal.dispose()
+			scope.destroy()
+			root.remove()
+		}
+	})
 })

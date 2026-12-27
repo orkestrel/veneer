@@ -1,5 +1,14 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { pressKeys, readClasses, readRing, readStyle, render } from '@orkestrel/test/browser'
+import {
+	matchesColor,
+	pressKeys,
+	readClasses,
+	readRing,
+	readStyle,
+	readToken,
+	render,
+} from '@orkestrel/test/browser'
+import { createVeneerTree } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { Choices, collectNames } from '@app/browser'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -197,22 +206,26 @@ describe('Choices', () => {
 		it('moves the tint, the border, and the tick with the chosen card, by pointer and by arrow key, and rings it', async () => {
 			await enterShowcaseRegion('Checks and radios')
 			const figure = resolveSpecimen('Choice cards')
-			const radios = [...figure.querySelectorAll('input')]
-			const cards = [...figure.querySelectorAll('label')]
-			const ticks = cards.map((card) => requireValue(card.querySelector('[data-choices-check]')))
-			const [dry, chilled, flatbed] = radios
-			if (!dry || !chilled || !flatbed) throw new Error('Missing choice card')
-			const width = requireValue(figure.querySelector('.vstack .vstack')).getBoundingClientRect()
-				.width
+			const [trailer, extras] = [...figure.querySelectorAll('fieldset')]
+			const radios = [...requireValue(trailer).querySelectorAll('input')]
+			const cards = [...requireValue(trailer).querySelectorAll('label')]
+			const dry = requireValue(radios[0])
+			const chilled = requireValue(radios[1])
+			const flatbed = requireValue(radios[2])
+			const width = requireValue(
+				requireValue(trailer).querySelector('.vstack'),
+			).getBoundingClientRect().width
 			for (const card of cards) {
 				expect(card.getBoundingClientRect().width).toBe(width)
 				expect(card.classList.contains('btn-body')).toBe(true)
+				expect(card.classList.contains('tile')).toBe(true)
 			}
-			expect(ticks.map((tick) => readStyle(tick, 'visibility'))).toStrictEqual([
+			expect(cards.map((card) => readStyle(card, 'visibility', '::before'))).toStrictEqual([
 				'visible',
 				'hidden',
 				'hidden',
 			])
+			const wordsBox = requireValue(cards[2]?.querySelector('.min-w-0')).getBoundingClientRect()
 			// The second line of the card answers a press as its title does.
 			await page.elementLocator(requireValue(cards[1]?.querySelector('.small'))).click()
 			expect(chilled.checked).toBe(true)
@@ -221,22 +234,61 @@ describe('Choices', () => {
 			expect(document.activeElement).toBe(flatbed)
 			expect(radios.map((radio) => radio.checked)).toStrictEqual([false, false, true])
 			await waitForPaint()
-			expect(ticks.map((tick) => readStyle(tick, 'visibility'))).toStrictEqual([
+			expect(cards.map((card) => readStyle(card, 'visibility', '::before'))).toStrictEqual([
 				'hidden',
 				'hidden',
 				'visible',
 			])
-			const [first, , third] = cards
-			if (!first || !third) throw new Error('Missing choice label')
+			const first = requireValue(cards[0])
+			const third = requireValue(cards[2])
+			const afterBox = requireValue(third.querySelector('.min-w-0')).getBoundingClientRect()
+			expect([afterBox.left, afterBox.width]).toStrictEqual([wordsBox.left, wordsBox.width])
 			await waitForCondition(
 				'the card settles on its tint',
 				() => third.getAnimations({ subtree: true }).length === 0,
 				COMPONENT_WAIT,
 			)
+			expect(
+				matchesColor(
+					readStyle(third, 'background-color'),
+					readToken(third, '--bs-primary-bg-subtle'),
+				),
+			).toBe(true)
+			expect(
+				matchesColor(readStyle(third, 'border-top-color'), readToken(third, '--bs-primary')),
+			).toBe(true)
 			for (const property of ['background-color', 'border-top-color'])
 				expect(readStyle(third, property)).not.toBe(readStyle(first, property))
 			expect(readRing(flatbed, third)).toBeDefined()
 			expect(readPaintedContrast(requireValue(third.querySelector('.small')))).toBeGreaterThan(4.5)
+
+			// Structure 2: a tile around a visible checkbox paints the card without drawing a second check.
+			const extraCards = [...requireValue(extras).querySelectorAll('label')]
+			const liftgate = requireValue(extraCards[0])
+			const log = requireValue(extraCards[1])
+			expect(
+				matchesColor(
+					readStyle(liftgate, 'background-color'),
+					readToken(liftgate, '--bs-primary-bg-subtle'),
+				),
+			).toBe(true)
+			expect(
+				matchesColor(readStyle(liftgate, 'border-top-color'), readToken(liftgate, '--bs-primary')),
+			).toBe(true)
+			expect(readStyle(liftgate, 'content', '::before')).toBe('none')
+			expect(
+				matchesColor(readStyle(log, 'background-color'), readToken(log, '--bs-primary-bg-subtle')),
+			).toBe(false)
+			await page.elementLocator(requireValue(log.querySelector('.small'))).click()
+			await waitForPaint()
+			expect(
+				matchesColor(readStyle(log, 'background-color'), readToken(log, '--bs-primary-bg-subtle')),
+			).toBe(true)
+			expect(matchesColor(readStyle(log, 'border-top-color'), readToken(log, '--bs-primary'))).toBe(
+				true,
+			)
+			expect(readStyle(log, 'content', '::before')).toBe('none')
+			expect(readPaintedContrast(requireValue(log.querySelector('.small')))).toBeGreaterThan(4.5)
 			expect([...requireValue(boxes.get('Choice cards'))]).toHaveLength(1)
 		}, 60_000)
 
@@ -324,11 +376,24 @@ describe('Choices', () => {
 			for (const input of inputs) await page.elementLocator(requireValue(input.labels?.[0])).click()
 			expect(inputs.map((input) => input.checked)).toStrictEqual([false, true, false, true])
 			expect(printed.map((word) => word.textContent)).toStrictEqual(['Off', 'On', 'Off', 'On'])
+			const tiles = [...figure.querySelectorAll<HTMLElement>('.card-body .btn.tile')]
+			await waitForCondition(
+				'the printed tiles settle',
+				() => tiles.every((tile) => tile.getAnimations().length === 0),
+				COMPONENT_WAIT,
+			)
 			expect(
-				[...figure.querySelectorAll('.card-body .btn')].map((tile) =>
-					tile.classList.contains('bg-primary-subtle'),
+				tiles.map((tile) =>
+					matchesColor(
+						readStyle(tile, 'background-color'),
+						readToken(tile, '--bs-primary-bg-subtle'),
+					),
 				),
 			).toStrictEqual([false, true])
+			expect(tiles.map((tile) => readStyle(tile, 'visibility', '::before'))).toStrictEqual([
+				'hidden',
+				'visible',
+			])
 			expect(
 				page.elementLocator(figure).getByRole('checkbox', { name: 'Lift', exact: true }).element(),
 			).toBe(inputs[3])
@@ -545,6 +610,63 @@ describe('Choices', () => {
 			}
 		},
 	)
+
+	it('shows that VeneerTree checkable markup adds a disclosure chevron and branch indent that the flat select-all figure lacks', async () => {
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		try {
+			await enterShowcaseRegion('Checks and radios')
+			await waitForPaint()
+			const figure = resolveSpecimen('Select all with a dash')
+			const flatBoxes = [...figure.querySelectorAll<HTMLInputElement>('input')]
+			const flatParent = requireValue(flatBoxes[0])
+			const flatChild = requireValue(flatBoxes[1])
+			const flatParentRow = requireValue(flatParent.closest('.form-check'))
+			const flatDelta = Math.round(
+				flatChild.getBoundingClientRect().left - flatParent.getBoundingClientRect().left,
+			)
+
+			const treeHost = render(
+				[
+					'<div class="list-group" role="tree" data-vn-tree data-vn-checkable>',
+					'<div class="list-group-item d-flex align-items-center gap-2" role="treeitem" aria-level="1" aria-expanded="true"><input class="form-check-input mt-0" type="checkbox"><span>All invoices</span></div>',
+					'<div class="list-group-item d-flex align-items-center gap-2" role="treeitem" aria-level="2"><input class="form-check-input mt-0" type="checkbox"><span>INV-3081 Tern Haulage</span></div>',
+					'</div>',
+				].join(''),
+			)
+			const treeEl = requireValue(treeHost.querySelector<HTMLElement>('[data-vn-tree]'))
+			const tree = createVeneerTree(treeEl)
+			try {
+				await waitForPaint()
+				const treeRows = [...treeEl.querySelectorAll<HTMLElement>('[role="treeitem"]')]
+				const treeParent = requireValue(treeRows[0])
+				const treeChild = requireValue(treeRows[1])
+				const treeBoxes = [...treeEl.querySelectorAll<HTMLInputElement>('input')]
+				const treeDelta = Math.round(
+					requireValue(treeBoxes[1]).getBoundingClientRect().left -
+						requireValue(treeBoxes[0]).getBoundingClientRect().left,
+				)
+				const reading = {
+					flatChevron: readStyle(flatParentRow, 'content', '::before'),
+					flatChildIndentPx: flatDelta,
+					treeChevronVisibility: readStyle(treeParent, 'visibility', '::before'),
+					treeParentPaddingStart: readStyle(treeParent, 'padding-inline-start'),
+					treeChildPaddingStart: readStyle(treeChild, 'padding-inline-start'),
+					treeChildIndentPx: treeDelta,
+				}
+				console.info('select-all vs VeneerTree', JSON.stringify(reading))
+				expect(reading.flatChevron).toBe('none')
+				expect(reading.flatChildIndentPx).toBe(0)
+				expect(reading.treeChevronVisibility).toBe('visible')
+				expect(reading.treeChildIndentPx).toBeGreaterThanOrEqual(20)
+			} finally {
+				tree.destroy()
+				treeHost.remove()
+			}
+		} finally {
+			await resetShowcase(VIEWPORT)
+		}
+	}, 60_000)
 
 	it('drops a change that still saves when it is destroyed, and gives the switch back', async () => {
 		const fixture = render(choices)

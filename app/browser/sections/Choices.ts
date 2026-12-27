@@ -13,7 +13,7 @@ export class Choices implements VeneerComponentInterface {
 	constructor(element: HTMLElement) {
 		this.#element = element
 		this.#all()
-		this.#tiles()
+		this.#words()
 		this.#marks()
 		this.#save()
 		this.#start()
@@ -70,22 +70,15 @@ export class Choices implements VeneerComponentInterface {
 		}
 	}
 
-	// A `btn-body` label wears the paint of a hover while its box is checked, so the tint, the border,
-	// and the tick tell the choice apart from the pointer.
-	#tiles(): void {
-		for (const group of this.#find('tiles'))
-			this.#listen(group, 'change', () => {
-				for (const input of group.querySelectorAll('input')) {
-					const { checked } = input
-					const word = input.closest('[data-choices-printed]')?.querySelector('[data-choices-word]')
-					if (word) word.textContent = checked ? 'On' : 'Off'
-					if (!input.classList.contains('btn-check')) continue
-					const tile = input.labels?.[0]
-					tile?.classList.toggle('border-primary', checked)
-					tile?.classList.toggle('bg-primary-subtle', checked)
-					tile?.querySelector('[data-choices-check]')?.classList.toggle('invisible', !checked)
-				}
+	#words(): void {
+		for (const row of this.#find('printed')) {
+			const input = row.querySelector('input')
+			const word = row.querySelector('[data-choices-word]')
+			if (!input || !word) continue
+			this.#listen(input, 'change', () => {
+				word.textContent = input.checked ? 'On' : 'Off'
 			})
+		}
 	}
 
 	#marks(): void {

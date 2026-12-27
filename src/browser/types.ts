@@ -2547,9 +2547,15 @@ export interface VeneerCopierPaint {
  * it after a pointer press that did not focus it. The armed word becomes the accessible name of a
  * host named by its content, `aria-label`, or `aria-labelledby`, and the resting name returns on
  * disarm. Under the `kept` option the button keeps its content, accessible name, and width while
- * armed, and gains the armed marker alone. The `when` option decides per press whether a resting
- * press arms the button; a press it declines acts at once, and one that throws holds the press back
- * and rethrows.
+ * armed, trades a known button variant class for `btn-danger` (or adds `btn-danger` on a `.btn`
+ * without one), writes any non-empty sentence from `describe` into each `output[for]` naming the
+ * button, and sets `data-vn-tone="warning"` on each output's nearest toned ancestor-or-self,
+ * restoring each on disarm where it still holds the engine's write, before `disarm` and the
+ * confirming press's handlers run. Under the `guarded` option a host that dismisses a modal or
+ * offcanvas refuses every other close route on that surface while `when` admits and arms itself,
+ * letting its own armed press pass and never holding when disabled or hidden. The `when` option
+ * decides per press whether a resting press arms the button; a press it declines acts at once, and
+ * one that throws holds the press back and rethrows.
  * @example
  * function readConfirmation(confirm: VeneerConfirmInterface): boolean { return confirm.armed }
  */
@@ -2600,6 +2606,12 @@ export interface VeneerConfirmGate {
 	readonly rest: readonly Node[]
 	/** Ends the window of the second press; absent when the window has no end. */
 	readonly timer: ReturnType<typeof setTimeout> | undefined
+	/** Carries the resting variant class traded for `btn-danger`, or an absent rest when `btn-danger` was added alone; absent when no class changed. */
+	readonly paint?: { readonly rest: string | undefined }
+	/** Lists the matching `output[for]` elements written under the `kept` option. */
+	readonly outputs: readonly HTMLOutputElement[]
+	/** Lists the nearest `[data-vn-tone]` carriers updated under the `kept` option. */
+	readonly tones: readonly HTMLElement[]
 }
 
 /** Describes a scroller whose end sentinel anchors appended and streaming content. */
@@ -2747,11 +2759,12 @@ export interface VeneerDragEventMap {
 		readonly to: number
 		readonly by: 'pointer' | 'keyboard' | 'command'
 	}>
-	/** Not cancelable. Carries frozen membership and the verified terminal result. */
+	/** Not cancelable. Carries frozen membership, the verified terminal result, and the refusal sentence when another host refused the last step. */
 	readonly end: CustomEvent<{
 		readonly anchor: HTMLElement
 		readonly members: readonly HTMLElement[]
 		readonly outcome: VeneerDragOutcome
+		readonly reason: string | undefined
 	}>
 }
 
@@ -2830,7 +2843,7 @@ export interface VeneerDragOptions {
 	/**
 	 * Refuses members that arrive from another host of the group. Default: every host admits them.
 	 * @remarks
-	 * The host that the members would enter asks its own handler, on each move of a drag over it and again before a drop, a crossing key, or a transfer command moves them; a move inside one host asks nothing. While refused members are over the host, it carries `data-vn-over` with the `drag-danger` class in place of its own `drag-KEY` class and shows no insertion line. A refused step emits no `move`, leaves both orders, ends as `unchanged`, and shows the returned sentence under the host until the next press, key, or drag on either list. Availability does not read the handler. The handler reads and never changes the page.
+	 * The host that the members would enter asks its own handler, on each move of a drag over it, before a drop, a crossing key, or a transfer command moves them, and whenever availability under `limited` recomputes; a move inside one host asks nothing. While refused members are over the host, it carries `data-vn-over` with the `drag-danger` class in place of its own `drag-KEY` class and shows no insertion line. A refused step emits no `move`, leaves both orders, ends as `unchanged` with that sentence as `reason`, and shows the returned sentence under the host until the next press, key, or drag on either list. Availability under `limited` asks the handler with the same frozen transfer as often as it needs to, disabling a refused command button while writing no word and no drag paint. The handler reads and writes nothing.
 	 */
 	readonly refuse?: VeneerDragRefuseHandler
 	/**
@@ -2842,7 +2855,7 @@ export interface VeneerDragOptions {
 	 */
 	readonly commit?: VeneerDragCommitHandler
 	/**
-	 * If `true`, disables each served command button whose step would move nothing and enables the rest; if `false`, writes no button. Default: `false`.
+	 * If `true`, disables each served command button whose step would move nothing or whose transfer `refuse` declines, and enables the rest; if `false`, writes no button. Default: `false`.
 	 * @remarks
 	 * The host's `data-vn-limited` attribute turns it on. A served button is a `button[command][commandfor]` with one of the six sortable commands in a row the host holds. Availability recomputes at construction, when the host mounts, after each verified move on every participating host that has it on, and on `refresh()`. A button keeps the `disabled` state it had when a host first served it, once per document, and teardown restores that state, as does a host without availability that receives the row by a verified move.
 	 */
@@ -3078,7 +3091,7 @@ export interface VeneerFormOptions {
 	readonly on?: ComponentHooks<VeneerFormEventMap>
 }
 
-/** Presents a borrowed table document through its native binding and Bootstrap selection. */
+/** Presents a borrowed table document through its native binding, Bootstrap selection, opening detail panels, and empty parts. */
 export interface VeneerTableInterface extends VeneerComponentInterface {
 	/** Returns a fresh snapshot of live controllers for tracked detail panels without constructing any. Includes borrowed and created controllers; empty before tracking and after teardown. The parent destroys only controllers it created; borrowed controllers remain caller-owned. */
 	readonly collapses: ReadonlyMap<HTMLElement, BootstrapCollapseInterface>
@@ -3313,7 +3326,8 @@ export interface VeneerPasswordState {
  * @remarks
  * The engine reads the value to check the rules, and keeps, sends, and reports no copy of it. A `button`
  * whose `commandfor` names the host shows and hides the text with `--reveal` and takes `aria-pressed`
- * and class `active`. The level is a count of met rules and estimates no strength.
+ * and class `active`. While the text is in view, the engine hides it as soon as the field is no longer
+ * rendered. The level is a count of met rules and estimates no strength.
  * @example
  * function readLevel(password: VeneerPasswordInterface): number { return password.state.level }
  */
@@ -3361,7 +3375,7 @@ export type VeneerPasswordDescribeHandler = (notice: VeneerPasswordNotice) => st
  * The host's `data-vn-password-duration` attribute sets `duration`, and an option overrides it.
  */
 export interface VeneerPasswordOptions {
-	/** Hides revealed text this many milliseconds after the field loses the focus. Default: 5000; zero or a value that is not a finite positive number keeps the text in view until a press, a submission, or teardown. */
+	/** Hides revealed text this many milliseconds after the field loses the focus. Default: 5000; zero or a value that is not a finite positive number keeps the text in view until a press, a submission, the field leaving view, or teardown. */
 	readonly duration?: number
 	/** Words each rule's state and the level. Default: `describePasswordNotice`. */
 	readonly describe?: VeneerPasswordDescribeHandler

@@ -324,4 +324,17 @@ describe('tree composables', () => {
 			}
 		},
 	)
+
+	it('indents tree rows outside a list group or nav by falling back to a zero base padding', () => {
+		for (const sheet of [bootstrap, styles]) teardown.add(adoptSheet(sheet).release)
+		const fixture = render(
+			'<div role="tree" aria-label="Plain" data-vn-tree><div role="treeitem" aria-level="1" aria-expanded="true">Group</div><div role="treeitem" aria-level="2">Leaf</div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const [first, second] = Array.from(fixture.querySelectorAll('[role="treeitem"]'))
+		const start1 = Number.parseFloat(readStyle(requireValue(first), 'padding-inline-start'))
+		const start2 = Number.parseFloat(readStyle(requireValue(second), 'padding-inline-start'))
+		expect(start1).toBe(19)
+		expect(start2 - start1).toBe(20)
+	})
 })

@@ -125,7 +125,7 @@
 					id="charts-forecast-label"
 					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
 				>
-					Loads per month, June 2026 to February 2027
+					Loads per month, 2026-06 to 2027-02
 				</p>
 				<table
 					class="table table-borderless align-middle mb-2"
@@ -149,7 +149,7 @@
 							</th>
 						</tr>
 						<tr>
-							<th scope="row" class="w-25 ps-0 fw-normal">June</th>
+							<th scope="row" class="w-25 ps-0 fw-normal text-nowrap">2026-06</th>
 							<td class="pe-0">
 								<div class="row gx-2 align-items-center">
 									<span class="col-2 text-end font-monospace">320</span>
@@ -160,7 +160,7 @@
 							</td>
 						</tr>
 						<tr>
-							<th scope="row" class="w-25 ps-0 fw-normal">July</th>
+							<th scope="row" class="w-25 ps-0 fw-normal text-nowrap">2026-07</th>
 							<td class="pe-0">
 								<div class="row gx-2 align-items-center">
 									<span class="col-2 text-end font-monospace">345</span>
@@ -171,7 +171,7 @@
 							</td>
 						</tr>
 						<tr>
-							<th scope="row" class="w-25 ps-0 fw-normal">August</th>
+							<th scope="row" class="w-25 ps-0 fw-normal text-nowrap">2026-08</th>
 							<td class="pe-0">
 								<div class="row gx-2 align-items-center">
 									<span class="col-2 text-end font-monospace">370</span>
@@ -182,7 +182,7 @@
 							</td>
 						</tr>
 						<tr>
-							<th scope="row" class="w-25 ps-0 fw-normal">September</th>
+							<th scope="row" class="w-25 ps-0 fw-normal text-nowrap">2026-09</th>
 							<td class="pe-0">
 								<div class="row gx-2 align-items-center">
 									<span class="col-2 text-end font-monospace">360</span>
@@ -193,7 +193,7 @@
 							</td>
 						</tr>
 						<tr>
-							<th scope="row" class="w-25 ps-0 fw-normal">October</th>
+							<th scope="row" class="w-25 ps-0 fw-normal text-nowrap">2026-10</th>
 							<td class="pe-0">
 								<div class="row gx-2 align-items-center">
 									<span class="col-2 text-end font-monospace">395</span>
@@ -204,7 +204,7 @@
 							</td>
 						</tr>
 						<tr>
-							<th scope="row" class="w-25 ps-0 fw-normal">November</th>
+							<th scope="row" class="w-25 ps-0 fw-normal text-nowrap">2026-11</th>
 							<td class="pe-0">
 								<div class="row gx-2 align-items-center">
 									<span class="col-2 text-end font-monospace">410</span>
@@ -226,8 +226,8 @@
 							</th>
 						</tr>
 						<tr>
-							<th scope="row" class="w-25 ps-0 fw-normal">
-								December<span class="visually-hidden">, forecast</span>
+							<th scope="row" class="w-25 ps-0 fw-normal text-nowrap">
+								2026-12<span class="visually-hidden">, forecast</span>
 							</th>
 							<td class="pe-0">
 								<div class="row gx-2 align-items-center">
@@ -239,8 +239,8 @@
 							</td>
 						</tr>
 						<tr>
-							<th scope="row" class="w-25 ps-0 fw-normal">
-								January<span class="visually-hidden">, forecast</span>
+							<th scope="row" class="w-25 ps-0 fw-normal text-nowrap">
+								2027-01<span class="visually-hidden">, forecast</span>
 							</th>
 							<td class="pe-0">
 								<div class="row gx-2 align-items-center">
@@ -252,8 +252,8 @@
 							</td>
 						</tr>
 						<tr>
-							<th scope="row" class="w-25 ps-0 fw-normal">
-								February<span class="visually-hidden">, forecast</span>
+							<th scope="row" class="w-25 ps-0 fw-normal text-nowrap">
+								2027-02<span class="visually-hidden">, forecast</span>
 							</th>
 							<td class="pe-0">
 								<div class="row gx-2 align-items-center">
@@ -267,8 +267,8 @@
 					</tbody>
 				</table>
 				<p id="charts-forecast-range" class="small text-body-secondary mb-0">
-					Highest: 455 in December, a forecast. Lowest: 320 in June. The forecast starts in December
-					2026.
+					Highest: 455 in 2026-12, a forecast. Lowest: 320 in 2026-06. The forecast starts in
+					2026-12.
 				</p>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
@@ -945,6 +945,76 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure
+			id="charts-thin-bars"
+			class="card flex-fill mb-0"
+			aria-labelledby="charts-thin-bars-title"
+		>
+			<div class="card-body">
+				<p
+					id="charts-thin-bars-label"
+					class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
+				>
+					On-time arrivals by lane
+				</p>
+				<ul class="list-unstyled vstack gap-3 mb-0" aria-labelledby="charts-thin-bars-label">
+					<li>
+						<div class="d-flex justify-content-between align-items-baseline gap-2 mb-1">
+							<span>Rotterdam to Hamburg</span>
+							<span class="fw-semibold font-tabular">94%</span>
+						</div>
+						<span
+							class="chart-bar chart-bar-sm rounded-1 text-primary"
+							data-vn-share="94"
+							aria-hidden="true"
+						></span>
+					</li>
+					<li>
+						<div class="d-flex justify-content-between align-items-baseline gap-2 mb-1">
+							<span>Antwerp to Dover</span>
+							<span class="fw-semibold font-tabular">86%</span>
+						</div>
+						<span
+							class="chart-bar chart-bar-sm rounded-1 text-primary"
+							data-vn-share="86"
+							aria-hidden="true"
+						></span>
+					</li>
+					<li>
+						<div class="d-flex justify-content-between align-items-baseline gap-2 mb-1">
+							<span>Gdańsk to Stockholm</span>
+							<span class="fw-semibold font-tabular">78%</span>
+						</div>
+						<span
+							class="chart-bar chart-bar-sm rounded-1 text-primary"
+							data-vn-share="78"
+							aria-hidden="true"
+						></span>
+					</li>
+					<li>
+						<div class="d-flex justify-content-between align-items-baseline gap-2 mb-1">
+							<span>Felixstowe to Oslo</span>
+							<span class="fw-semibold font-tabular">62%</span>
+						</div>
+						<span
+							class="chart-bar chart-bar-sm rounded-1 text-primary"
+							data-vn-share="62"
+							aria-hidden="true"
+						></span>
+					</li>
+				</ul>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="charts-thin-bars-title" class="d-block fw-semibold">Thin bars under numbers</span>
+				<code class="text-body-secondary">chart-bar chart-bar-sm</code>
+				<span class="d-block text-body-secondary"
+					>Each thin bar stands under its number at 0.375 em height and stays hidden from assistive
+					technology. The printed percent carries the value.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col-lg-12 d-flex">
 		<figure class="card flex-fill mb-0 min-w-0" aria-labelledby="charts-days-title">
 			<div class="card-body">
@@ -1459,6 +1529,10 @@
 					<dd class="col-12 col-md-8 text-body-secondary">
 						A bar in the text color, as high as one letter and as long as its share of the space
 						around it.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">chart-bar-sm</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						A thin bar of 0.375 em height that stands under its number.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-share</dt>
 					<dd class="col-12 col-md-8 text-body-secondary mb-0">

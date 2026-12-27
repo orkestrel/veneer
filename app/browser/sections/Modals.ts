@@ -14,8 +14,7 @@ export class Modals implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #confirms = new Set<VeneerConfirmInterface>()
-	// Whether the password dialog asked before a close, and whether Done ended it.
-	#asked = false
+	// Whether Done ended the password dialog.
 	#done = false
 
 	/** Binds every specimen inside the host.
@@ -76,6 +75,8 @@ export class Modals implements VeneerComponentInterface {
 			const answer = describe()
 			if (answer === undefined) return
 			answers.push(answer)
+			// Reset ahead of hide so a guarded dismiss host reads a clean form on submit.
+			form.reset()
 			createBootstrapModal(dialog).hide()
 		})
 		this.#listen(dialog, BOOTSTRAP_MODAL_EVENTS.hidden, () => {
@@ -107,16 +108,26 @@ export class Modals implements VeneerComponentInterface {
 	#rate(): void {
 		const form = this.#form('rate')
 		if (form === null) return
+		const note = form.querySelector('textarea')
+		const cancel = form.querySelector<HTMLButtonElement>('[data-vn-confirm-guarded]')
 		this.#listen(form, 'input', () => this.#gate(form, new FormData(form).has('score')))
 		this.#answer(
 			form,
 			() => {
 				const answer = new FormData(form)
-				const note = String(answer.get('note')).trim() === '' ? '' : ', with a note'
-				return `Nordvik Haulage rated ${String(answer.get('score'))} of 5${note}.`
+				const text = String(answer.get('note')).trim() === '' ? '' : ', with a note'
+				return `Nordvik Haulage rated ${String(answer.get('score'))} of 5${text}.`
 			},
 			() => this.#gate(form, false),
 		)
+		if (cancel !== null)
+			this.#confirms.add(
+				createVeneerConfirm(cancel, {
+					duration: 0,
+					when: () => new FormData(form).has('score') || (note?.value.trim() ?? '') !== '',
+					describe: () => 'Press Cancel again to discard this rating.',
+				}),
+			)
 	}
 
 	#book(): void {
@@ -169,12 +180,17 @@ export class Modals implements VeneerComponentInterface {
 	#issue(): void {
 		const dialog = this.#element.querySelector<HTMLElement>('[data-modals-secret]')
 		const secret = dialog?.querySelector('[data-modals-password]')
-		const notice = dialog?.querySelector<HTMLElement>('[data-modals-warning]')
 		const done = dialog?.querySelector('[data-modals-done]')
-		if (!dialog || !secret || !notice || !done) return
-		const rest = notice.lastElementChild?.textContent ?? ''
+		const close = dialog?.querySelector<HTMLButtonElement>('[data-vn-confirm-guarded]')
+		if (!dialog || !secret || !done || !close) return
+		this.#confirms.add(
+			createVeneerConfirm(close, {
+				duration: 0,
+				when: () => !this.#done,
+				describe: () => 'Press Close again to lose it.',
+			}),
+		)
 		this.#listen(dialog, BOOTSTRAP_MODAL_EVENTS.show, () => {
-			this.#asked = false
 			this.#done = false
 			secret.textContent = this.#generate()
 		})
@@ -183,15 +199,8 @@ export class Modals implements VeneerComponentInterface {
 			this.#done = true
 			createBootstrapModal(dialog).hide()
 		})
-		this.#listen(dialog, BOOTSTRAP_MODAL_EVENTS.hide, (event) => {
-			if (this.#asked || this.#done) return
-			event.preventDefault()
-			this.#asked = true
-			writeState(notice, 'Close again to lose it.', 'warning')
-		})
 		this.#listen(dialog, BOOTSTRAP_MODAL_EVENTS.hidden, () => {
 			secret.textContent = ''
-			writeState(notice, rest, 'secondary')
 			if (this.#done) this.#write(dialog, 'Password issued to Mara Lind.', 'success')
 			else this.#write(dialog, 'The password closed before Done.', 'warning')
 		})

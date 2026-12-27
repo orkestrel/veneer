@@ -10,7 +10,7 @@ $reserve: calc(var(--bs-border-width) * 7 + #{$caret-gap});
 
 	[data-vn-tree] > [role='treeitem'] {
 		padding-inline-start: calc(
-			var(--bs-list-group-item-padding-x, var(--bs-nav-link-padding-x)) +
+			var(--bs-list-group-item-padding-x, var(--bs-nav-link-padding-x, 0px)) +
 				(attr(aria-level type(<integer>), 1) - 1) * var(--vn-tree-indent, 1.25rem) + #{$reserve}
 		);
 		cursor: pointer;

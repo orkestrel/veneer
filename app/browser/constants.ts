@@ -3015,7 +3015,7 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				id: 'status-dots',
 				title: 'Status dots',
 				group: 'components',
-				lead: 'Small colored marks with distinct shapes that carry status without relying on color.',
+				lead: 'Small marks that give each status its own color and shape, and lines that take the tone of a status.',
 				kind: 'veneer-class',
 			}),
 			Object.freeze({

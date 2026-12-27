@@ -37,6 +37,7 @@ const LOOKS = [
 const SPECIMENS = [
 	'Bars from table cells',
 	'Bars with a forecast',
+	'Thin bars under numbers',
 	'Shares of one total',
 	'Two lines over a year',
 	'Area under one line',
@@ -260,12 +261,12 @@ describe('Charts', () => {
 			expect(readStyle(forecastHead, 'border-top-style')).toBe('dashed')
 			expect(
 				actualRows.slice(1).map((row) => requireValue(row.querySelector('th')).textContent.trim()),
-			).toStrictEqual(['June', 'July', 'August', 'September', 'October', 'November'])
+			).toStrictEqual(['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'])
 			expect(
 				forecastRows
 					.slice(1)
 					.map((row) => requireValue(row.querySelector('th')).textContent.trim()),
-			).toStrictEqual(['December, forecast', 'January, forecast', 'February, forecast'])
+			).toStrictEqual(['2026-12, forecast', '2027-01, forecast', '2027-02, forecast'])
 			const bars = [...figure.querySelectorAll('.chart-bar')]
 			const counts = bars.map((bar) => Number(requireValue(bar.closest('td')).innerText.trim()))
 			expect(counts).toStrictEqual([320, 345, 370, 360, 395, 410, 455, 400, 380])
@@ -284,9 +285,33 @@ describe('Charts', () => {
 			const forecastColor = readStyle(requireValue(bars[6]), 'color')
 			expect(forecastColor).not.toBe(actualColor)
 			expect(readColorContrast(body, forecastColor)).toBeGreaterThanOrEqual(3)
+			expect(
+				requireValue(document.getElementById('charts-forecast-label')).textContent.trim(),
+			).toBe('Loads per month, 2026-06 to 2027-02')
 			expect(requireValue(document.getElementById('charts-forecast-range')).innerText).toBe(
-				'Highest: 455 in December, a forecast. Lowest: 320 in June. The forecast starts in December 2026.',
+				'Highest: 455 in 2026-12, a forecast. Lowest: 320 in 2026-06. The forecast starts in 2026-12.',
 			)
+		})
+
+		it('stands each thin bar under its number at 0.375 em height, hidden from assistive technology, to the share the number states', () => {
+			const figure = resolveSpecimen('Thin bars under numbers')
+			const items = [...figure.querySelectorAll('li')]
+			expect(items).toHaveLength(4)
+			const shares = [94, 86, 78, 62]
+			for (const [index, item] of items.entries()) {
+				const number = requireValue(item.querySelector('.font-tabular'))
+				const bar = requireValue(item.querySelector('.chart-bar.chart-bar-sm'))
+				const expected = requireValue(shares[index])
+				expect(number.textContent.trim()).toBe(`${expected}%`)
+				expect(bar.getAttribute('aria-hidden')).toBe('true')
+				expect(bar.getAttribute('data-vn-share')).toBe(String(expected))
+				const textBox = number.getBoundingClientRect()
+				const barBox = bar.getBoundingClientRect()
+				const fontSize = Number.parseFloat(readStyle(bar, 'font-size'))
+				expect(barBox.top).toBeGreaterThanOrEqual(textBox.bottom)
+				expect(barBox.height).toBeCloseTo(fontSize * 0.375, 1)
+				expect(barBox.width / item.getBoundingClientRect().width).toBeCloseTo(expected / 100, 2)
+			}
 		})
 
 		it('draws each line and the area to the numbers of the table under it, with axis texts that never touch at 320, 390, and 1280 px', async () => {

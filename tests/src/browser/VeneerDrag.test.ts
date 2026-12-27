@@ -1647,7 +1647,7 @@ describe('VeneerDrag', () => {
 				detail: { anchor: item, members: [item], source, from: [0], to: 1, by: 'pointer' },
 			})
 			expect(events.calls[2]?.[0]).toMatchObject({
-				detail: { anchor: item, members: [item], outcome: 'moved' },
+				detail: { anchor: item, members: [item], outcome: 'moved', reason: undefined },
 			})
 			await expect
 				.poll(() => target.nextElementSibling?.textContent)
@@ -1741,7 +1741,9 @@ describe('VeneerDrag', () => {
 				expect(
 					ends.calls.map(([event]) => (event instanceof CustomEvent ? event.detail : undefined)),
 				).toEqual(
-					ending === 'destroy' ? [] : [{ anchor: item, members: [item], outcome: 'unchanged' }],
+					ending === 'destroy'
+						? []
+						: [{ anchor: item, members: [item], outcome: 'unchanged', reason: undefined }],
 				)
 			} finally {
 				await releaseTouchDrag()
@@ -1777,7 +1779,7 @@ describe('VeneerDrag', () => {
 					expect.objectContaining({
 						type: VENEER_DRAG_EVENTS.end,
 						target: source,
-						detail: { anchor: item, members: [item], outcome: 'unchanged' },
+						detail: { anchor: item, members: [item], outcome: 'unchanged', reason: undefined },
 					}),
 				],
 			])
@@ -1876,7 +1878,7 @@ describe('VeneerDrag', () => {
 				detail: { anchor: item, members: [item], source, from: [0], to: 1, by: 'pointer' },
 			})
 			expect(events.calls[2]?.[0]).toMatchObject({
-				detail: { anchor: item, members: [item], outcome: 'moved' },
+				detail: { anchor: item, members: [item], outcome: 'moved', reason: undefined },
 			})
 			expect(target.nextElementSibling?.textContent).toBe('Moved to Loading dock, position 2 of 3')
 			expect(natives.count).toBeGreaterThan(0)
@@ -2268,6 +2270,7 @@ describe('VeneerDrag', () => {
 				anchor: second,
 				members: [second],
 				outcome: 'moved',
+				reason: undefined,
 			})
 			expect(root.querySelector('output')?.value).toBe('Moved to position 3 of 3')
 		} finally {
@@ -2335,6 +2338,7 @@ describe('VeneerDrag', () => {
 				anchor: first,
 				members: [first],
 				outcome: 'moved',
+				reason: undefined,
 			})
 			expect(host.nextElementSibling).toBe(root.querySelector('output'))
 			await userEvent.click(first)
@@ -2465,6 +2469,7 @@ describe('VeneerDrag', () => {
 				anchor: first,
 				members: [first],
 				outcome: 'interrupted',
+				reason: undefined,
 			})
 			expect(root.querySelector('output')?.value).toBe('')
 			await userEvent.click(first)
@@ -2474,6 +2479,7 @@ describe('VeneerDrag', () => {
 				anchor: first,
 				members: [first],
 				outcome: 'moved',
+				reason: undefined,
 			})
 		} finally {
 			drag.destroy()
@@ -2555,6 +2561,7 @@ describe('VeneerDrag', () => {
 				anchor: first,
 				members: [first],
 				outcome: 'moved',
+				reason: undefined,
 			})
 			expect(root.querySelector('output')?.value).toBe('Moved to position 2 of 3')
 			await userEvent.click(first)
@@ -2740,6 +2747,7 @@ describe('VeneerDrag', () => {
 				anchor: first,
 				members: [first],
 				outcome: 'unchanged',
+				reason: undefined,
 			})
 			expect(ends.count).toBe(1)
 		} finally {
@@ -3227,8 +3235,8 @@ describe('VeneerDrag', () => {
 			await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}')
 			expect(readDragNames(source)).toEqual(['Trail boots', 'Gift wrap', 'Desk lamp'])
 			expect(ends.calls.map(([event]) => event.detail)).toEqual([
-				{ anchor: lamp, members: [lamp], outcome: 'interrupted' },
-				{ anchor: lamp, members: [lamp], outcome: 'moved' },
+				{ anchor: lamp, members: [lamp], outcome: 'interrupted', reason: undefined },
+				{ anchor: lamp, members: [lamp], outcome: 'moved', reason: undefined },
 			])
 			expect(source.nextElementSibling?.textContent).toBe('Moved to Packing queue, position 3 of 3')
 		} finally {
@@ -3385,6 +3393,7 @@ describe('VeneerDrag', () => {
 				anchor: first,
 				members: [first],
 				outcome: 'moved',
+				reason: undefined,
 			})
 			expect(root.querySelector('[data-vn-grabbed], [data-vn-insert], [data-vn-over]')).toBeNull()
 			expect(host.hasPointerCapture(press.pointerId)).toBe(false)
@@ -3495,6 +3504,7 @@ describe('VeneerDrag', () => {
 				anchor: first,
 				members: [first],
 				outcome: 'unchanged',
+				reason: undefined,
 			})
 			expect(moves.count).toBe(0)
 			expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
@@ -3598,8 +3608,8 @@ describe('VeneerDrag', () => {
 				await waitForCondition('the touch release arrives', () => releases.count === pointers.count)
 			}
 			expect(ends.calls.map(([event]) => event.detail)).toEqual([
-				{ anchor: first, members: [first], outcome: 'unchanged' },
-				{ anchor: first, members: [first], outcome: 'unchanged' },
+				{ anchor: first, members: [first], outcome: 'unchanged', reason: undefined },
+				{ anchor: first, members: [first], outcome: 'unchanged', reason: undefined },
 			])
 			expect(moves.count).toBe(0)
 			expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
@@ -3739,6 +3749,7 @@ describe('VeneerDrag', () => {
 				anchor: first,
 				members: [first],
 				outcome: 'moved',
+				reason: undefined,
 			})
 			expect(host.firstElementChild).not.toBe(first)
 		} finally {
@@ -3793,6 +3804,7 @@ describe('VeneerDrag', () => {
 				anchor: first,
 				members: [first],
 				outcome: 'unchanged',
+				reason: undefined,
 			})
 			expect(readDragNames(host)).toEqual(DRAG_TOUCH_ITEMS)
 			expect(host.hasPointerCapture(press.pointerId)).toBe(false)
@@ -5154,7 +5166,6 @@ describe('VeneerDrag', () => {
 		const scope = createVeneer(root, {
 			plugins: [
 				createVeneerDragPlugin({
-					limited: true,
 					refuse: (crossing) => {
 						asks.handler(crossing)
 						return 'The dock is full.'
@@ -5163,7 +5174,7 @@ describe('VeneerDrag', () => {
 			],
 		})
 		try {
-			// Availability reads no refusal, so the press stays open and its answer says why.
+			// With availability off, the press stays open and its answer says why.
 			expect(forward.disabled).toBe(false)
 			expect(asks.count).toBe(0)
 			grip.focus()
@@ -5323,4 +5334,381 @@ describe('VeneerDrag', () => {
 			expect(root.querySelector('output')).toBeNull()
 		},
 	)
+
+	it('asks refuse with the frozen transfer under limited to disable refused transfer commands without writing a word or paint', async () => {
+		const root = renderDragGroup()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const items = Array.from(source.querySelectorAll<HTMLElement>(':scope > li'))
+		const first = requireValue(items[0])
+		const second = requireValue(items[1])
+		const authoredDisabled = requireValue(
+			second.querySelector<HTMLButtonElement>('[aria-label="Trail boots --forward"]'),
+		)
+		authoredDisabled.disabled = true
+		const blocked = new Set<HTMLElement>([first])
+		const selected: HTMLElement[] = []
+		const asks = createRecorder<readonly [VeneerDragTransfer]>()
+		const targetController = createVeneerDrag(target, {
+			limited: true,
+			refuse: (transfer) => {
+				asks.handler(transfer)
+				return transfer.members.some((member) => blocked.has(member))
+					? 'The parcel waits for clearance.'
+					: undefined
+			},
+		})
+		asks.clear()
+		const sourceController = createVeneerDrag(source, {
+			limited: true,
+			selection: () => selected,
+		})
+		const firstForward = requireValue(
+			first.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --forward"]'),
+		)
+		const firstBackward = requireValue(
+			first.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --backward"]'),
+		)
+		const firstNext = requireValue(
+			first.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --next"]'),
+		)
+		const third = requireValue(items[2])
+		const thirdForward = requireValue(
+			third.querySelector<HTMLButtonElement>('[aria-label="Gift wrap --forward"]'),
+		)
+		const thirdGrip = requireValue(third.querySelector<HTMLElement>('[draggable="true"]'))
+		try {
+			expect([
+				firstBackward.disabled,
+				firstNext.disabled,
+				firstForward.disabled,
+				authoredDisabled.disabled,
+				thirdForward.disabled,
+			]).toStrictEqual([true, false, true, true, false])
+			expect(
+				asks.calls.map(([transfer]) => [
+					transfer.anchor,
+					transfer.members,
+					transfer.source,
+					transfer.target,
+					Object.isFrozen(transfer),
+					Object.isFrozen(transfer.members),
+				]),
+			).toStrictEqual([
+				[first, [first], source, target, true, true],
+				[third, [third], source, target, true, true],
+			])
+			expect(root.querySelectorAll('[data-vn-over], .drag-danger')).toHaveLength(0)
+			await waitForDelay(20)
+			expect(Array.from(root.querySelectorAll('output'), (output) => output.value)).toStrictEqual([
+				'',
+				'',
+			])
+			thirdForward.focus()
+			selected.push(first, third)
+			asks.clear()
+			sourceController.refresh()
+			expect(thirdForward.disabled).toBe(true)
+			expect(document.activeElement).toBe(thirdGrip)
+			expect(asks.calls.at(-1)?.[0]).toStrictEqual({
+				anchor: third,
+				members: [first, third],
+				source,
+				target,
+			})
+			blocked.clear()
+			sourceController.refresh()
+			expect([
+				firstForward.disabled,
+				authoredDisabled.disabled,
+				thirdForward.disabled,
+			]).toStrictEqual([false, true, false])
+			expect(root.querySelectorAll('[data-vn-over], .drag-danger')).toHaveLength(0)
+		} finally {
+			sourceController.destroy()
+			targetController.destroy()
+			root.remove()
+		}
+	})
+
+	it('reads refuse for an unconstructed DOM peer under limited without constructing it, and stops if refuse destroys the source', () => {
+		const root = renderDragGroup()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const plugin = createVeneerDragPlugin()
+		const registry = new VeneerRegistry(document)
+		const asks = createRecorder<readonly [VeneerDragTransfer]>()
+		const controller = createVeneerDrag(source, {
+			limited: true,
+			refuse: (transfer) => {
+				asks.handler(transfer)
+				return 'Dock closed.'
+			},
+		})
+		const forward = requireValue(
+			source.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --forward"]'),
+		)
+		try {
+			expect(registry.component(plugin, target)).toBeUndefined()
+			expect(forward.disabled).toBe(true)
+			expect(asks.count).toBe(3)
+			controller.destroy()
+			const holder: VeneerDragInterface[] = []
+			holder.push(
+				createVeneerDrag(source, {
+					limited: true,
+					refuse: () => {
+						holder[0]?.destroy()
+						return 'Destroyed.'
+					},
+				}),
+			)
+			const disposed = requireValue(holder[0])
+			disposed.refresh()
+			expect(disposed.destroyed).toBe(true)
+			expect(source.querySelectorAll('button:disabled')).toHaveLength(0)
+		} finally {
+			controller.destroy()
+			root.remove()
+		}
+	})
+
+	it('reports the refusal sentence on end.vn.drag for native, pointer, key, and command refusals without asking refuse an extra time', async () => {
+		const root = renderDragGroup()
+		document.body.append(root)
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		for (const handle of root.querySelectorAll<HTMLElement>('[draggable]'))
+			handle.style.touchAction = 'none'
+		const item = requireValue(source.querySelector<HTMLElement>('li'))
+		const grip = requireValue(item.querySelector<HTMLElement>('[draggable]'))
+		const forward = requireValue(
+			item.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --forward"]'),
+		)
+		const asks = createRecorder<readonly [VeneerDragTransfer]>()
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerDragPlugin({
+					refuse: (transfer) => {
+						asks.handler(transfer)
+						return 'The dock is full.'
+					},
+					on: { end: ends.handler },
+				}),
+			],
+		})
+		try {
+			// Native drop on a refusing host asks refuse once for the drop and reports that sentence.
+			await DRAG_INPUT_ACTIONS.mouse.grab(grip)
+			await waitForCondition('native drag grabs item', () => item.hasAttribute('data-vn-grabbed'))
+			await DRAG_INPUT_ACTIONS.mouse.hover(target)
+			await waitForCondition('native drag hovers target', () => target.hasAttribute('data-vn-over'))
+			const beforeNativeDrop = asks.count
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...readProtocolPoint(target, { x: 10, y: 40 }),
+				button: 'left',
+				buttons: 0,
+			})
+			await waitForCondition('native refused drop ends', () => ends.count === 1)
+			expect(asks.count).toBe(beforeNativeDrop + 1)
+			expect(ends.calls[0]?.[0].detail).toStrictEqual({
+				anchor: item,
+				members: [item],
+				outcome: 'unchanged',
+				reason: 'The dock is full.',
+			})
+			// Pointer release over a refusing host asks refuse once for the release.
+			await DRAG_INPUT_ACTIONS.touch.grab(grip)
+			await waitForCondition('touch drag grabs item', () => item.hasAttribute('data-vn-grabbed'))
+			await DRAG_INPUT_ACTIONS.touch.hover(target)
+			await waitForCondition('touch drag hovers target', () => target.hasAttribute('data-vn-over'))
+			const beforeTouchDrop = asks.count
+			await sendTouch('touchEnd')
+			await waitForCondition('touch refused release ends', () => ends.count === 2)
+			expect(asks.count).toBe(beforeTouchDrop + 1)
+			expect(ends.calls[1]?.[0].detail).toStrictEqual({
+				anchor: item,
+				members: [item],
+				outcome: 'unchanged',
+				reason: 'The dock is full.',
+			})
+			// Crossing key asks refuse once and reports that sentence.
+			const beforeKey = asks.count
+			grip.focus()
+			await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+			expect(asks.count).toBe(beforeKey + 1)
+			expect(ends.calls[2]?.[0].detail).toStrictEqual({
+				anchor: item,
+				members: [item],
+				outcome: 'unchanged',
+				reason: 'The dock is full.',
+			})
+			// Transfer command asks refuse once and reports that sentence.
+			const beforeCommand = asks.count
+			await userEvent.click(forward)
+			expect(asks.count).toBe(beforeCommand + 1)
+			expect(ends.calls[3]?.[0].detail).toStrictEqual({
+				anchor: item,
+				members: [item],
+				outcome: 'unchanged',
+				reason: 'The dock is full.',
+			})
+		} finally {
+			await releaseNativeDrag()
+			await releaseTouchDrag()
+			await parkPointer()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('reports reason undefined after leaving a refusing host for home, outside, or Escape, and on moved or interrupted outcomes', async () => {
+		const { root, source, target, item, grip } = renderTouchGroup()
+		const outside = document.createElement('p')
+		outside.textContent = 'Outside'
+		outside.style.cssText = 'position:fixed;top:360px;left:20px;width:200px;height:60px'
+		root.append(outside)
+		document.body.append(root)
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const interrupt = new AbortController()
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerDragPlugin({
+					refuse: ({ target: host }) => {
+						const tamper = interrupt.signal.aborted && host === target
+						if (tamper) source.prepend(item)
+						return host === target ? 'The dock is full.' : undefined
+					},
+					on: { end: ends.handler },
+				}),
+			],
+		})
+		try {
+			// Native drag passes over refusing host, then drops at home same slot (unchanged) -> undefined.
+			await startNativeDrag(grip)
+			await moveNativeDrag(target, { x: 120, y: 30 })
+			await waitForCondition('native hover marks danger', () =>
+				target.classList.contains('drag-danger'),
+			)
+			await moveNativeDrag(source, { x: 120, y: 10 })
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...readProtocolPoint(source, { x: 120, y: 10 }),
+				button: 'left',
+				buttons: 0,
+			})
+			await waitForCondition('native home drop ends', () => ends.count === 1)
+			expect(ends.calls[0]?.[0].detail).toStrictEqual({
+				anchor: item,
+				members: [item],
+				outcome: 'unchanged',
+				reason: undefined,
+			})
+			// Native drag passes over refusing host, then drops over outside element -> undefined.
+			await startNativeDrag(grip)
+			await moveNativeDrag(target, { x: 120, y: 30 })
+			await waitForCondition('native hover marks danger again', () =>
+				target.classList.contains('drag-danger'),
+			)
+			await moveNativeDrag(outside, { x: 40, y: 20 })
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...readProtocolPoint(outside, { x: 40, y: 20 }),
+				button: 'left',
+				buttons: 0,
+			})
+			await waitForCondition('native outside drop ends', () => ends.count === 2)
+			expect(ends.calls[1]?.[0].detail).toStrictEqual({
+				anchor: item,
+				members: [item],
+				outcome: 'unchanged',
+				reason: undefined,
+			})
+			// Native drag passes over refusing host, then stops on Escape -> undefined.
+			await startNativeDrag(grip)
+			await moveNativeDrag(target, { x: 120, y: 30 })
+			await waitForCondition('native hover marks danger before Escape', () =>
+				target.classList.contains('drag-danger'),
+			)
+			item.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			await releaseNativeDrag()
+			await waitForCondition('native Escape ends', () => ends.count === 3)
+			expect(ends.calls[2]?.[0].detail).toStrictEqual({
+				anchor: item,
+				members: [item],
+				outcome: 'unchanged',
+				reason: undefined,
+			})
+			// Touch drag passes over refusing host, then lifts at home same slot -> undefined.
+			await startTouchDrag(grip)
+			await moveTouchDrag(target, { x: 120, y: 30 })
+			expect(target.classList.contains('drag-danger')).toBe(true)
+			await moveTouchDrag(source, { x: 120, y: 10 })
+			await sendTouch('touchEnd')
+			await waitForCondition('touch home unchanged ends', () => ends.count === 4)
+			expect(ends.calls[3]?.[0].detail).toStrictEqual({
+				anchor: item,
+				members: [item],
+				outcome: 'unchanged',
+				reason: undefined,
+			})
+			// Touch drag passes over refusing host, then lifts outside every host -> undefined.
+			await startTouchDrag(grip)
+			await moveTouchDrag(target, { x: 120, y: 30 })
+			expect(target.classList.contains('drag-danger')).toBe(true)
+			await moveTouchDrag(outside, { x: 40, y: 20 })
+			await sendTouch('touchEnd')
+			await waitForCondition('touch outside ends', () => ends.count === 5)
+			expect(ends.calls[4]?.[0].detail).toStrictEqual({
+				anchor: item,
+				members: [item],
+				outcome: 'unchanged',
+				reason: undefined,
+			})
+			// Touch drag passes over refusing host, then stops at Escape -> undefined.
+			await startTouchDrag(grip)
+			await moveTouchDrag(target, { x: 120, y: 30 })
+			expect(target.classList.contains('drag-danger')).toBe(true)
+			await userEvent.keyboard('{Escape}')
+			await sendTouch('touchEnd')
+			await waitForCondition('touch Escape ends', () => ends.count === 6)
+			expect(ends.calls[5]?.[0].detail).toStrictEqual({
+				anchor: item,
+				members: [item],
+				outcome: 'unchanged',
+				reason: undefined,
+			})
+			// Touch drag passes over refusing host, then moves at home -> outcome moved, reason undefined.
+			await startTouchDrag(grip)
+			await moveTouchDrag(target, { x: 120, y: 30 })
+			await moveTouchDrag(source, { x: 120, y: 110 })
+			await sendTouch('touchEnd')
+			await waitForCondition('touch moved ends', () => ends.count === 7)
+			expect(ends.calls[6]?.[0].detail).toStrictEqual({
+				anchor: item,
+				members: [item],
+				outcome: 'moved',
+				reason: undefined,
+			})
+			// A refusal whose handler mutates order ends interrupted with reason undefined.
+			interrupt.abort()
+			grip.focus()
+			await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+			expect(ends.calls[7]?.[0].detail).toStrictEqual({
+				anchor: item,
+				members: [item],
+				outcome: 'interrupted',
+				reason: undefined,
+			})
+		} finally {
+			await releaseNativeDrag()
+			await releaseTouchDrag()
+			scope.destroy()
+			root.remove()
+		}
+	})
 })

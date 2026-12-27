@@ -6,7 +6,7 @@ import type {
 	VeneerConfirmOptions,
 	VeneerConfirmEventMap,
 } from './types.js'
-import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import {
 	attempt,
 	optionalOption,
@@ -16,26 +16,54 @@ import {
 	isBoolean,
 	isNumber,
 } from '@orkestrel/contract'
-import { VENEER_CONFIRM_DEFAULTS, VENEER_CONFIRM_EVENTS, VENEER_CONFIRM_ICON } from './constants.js'
+import {
+	BOOTSTRAP_MODAL_EVENTS,
+	BOOTSTRAP_OFFCANVAS_EVENTS,
+	VENEER_CONFIRM_DEFAULTS,
+	VENEER_CONFIRM_EVENTS,
+	VENEER_CONFIRM_ICON,
+} from './constants.js'
 import {
 	bindEventMap,
 	buildIcon,
 	emitVeneerEvent,
 	holdWidth,
 	matchesDisabledElement,
+	matchesVisibleElement,
+	resolveDismissTarget,
+	writeText,
 	buildVeneerError,
 } from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'
 import {
 	isHTMLButtonElement,
+	isHTMLElement,
 	isRealmKeyboardEvent,
 	isRealmMouseEvent,
 	isComponentHooks,
 	isComponentHandler,
 } from './validators.js'
 
-/** Owns a button's two-press confirmation, its armed label, and the window that ends it. */
+/** Owns a button's two-press confirmation, its armed label, kept paint and output, guarded surface, and the window that ends it. */
 export class VeneerConfirm implements VeneerConfirmInterface {
+	static readonly #variants: ReadonlySet<string> = new Set([
+		CLASS_NAMES.veneer.components.btn.body,
+		CLASS_NAMES.bootstrap.components.btn.link,
+		...Object.entries(CLASS_NAMES.bootstrap.components.btn.outline).flatMap(([key, outline]) => [
+			outline,
+			`${CLASS_NAMES.bootstrap.components.btn.base}-${key}`,
+		]),
+	])
+	static #passes = new WeakMap<HTMLElement, Event>()
+	static #outputs = new WeakMap<
+		HTMLOutputElement,
+		{ readonly owner: VeneerConfirm; readonly rest: string; readonly written: string }
+	>()
+	static #tones = new WeakMap<
+		HTMLElement,
+		{ readonly owner: VeneerConfirm; readonly rest: string | null; readonly written: string }
+	>()
+
 	#element: HTMLButtonElement
 	#context: ComponentContext<VeneerConfirmInterface>
 	#options: typeof VENEER_CONFIRM_DEFAULTS & VeneerConfirmOptions
@@ -48,7 +76,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	 * Gates a native button and listens ahead of every page listener for its presses.
 	 * @param element - Native button whose action waits for a second press.
 	 * @param context - Registry ownership for this component kind.
-	 * @param options - Armed label wording, window, kept resting content, initial hooks, and which presses arm; the `kept` option overrides the button's `data-vn-confirm-kept`.
+	 * @param options - Armed label or output wording, window, kept resting content, surface guard, initial hooks, and which presses arm; explicit `kept` and `guarded` options override `data-vn-confirm-kept` and `data-vn-confirm-guarded`.
 	 * @throws Thrown when the host is not a native button: VeneerError with code CONFIRM_BUTTON.
 	 */
 	constructor(
@@ -66,12 +94,14 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		this.#options = resolveOptions(
 			{
 				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.kept) ? { kept: true } : {}),
+				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.guarded) ? { guarded: true } : {}),
 				...pickDefined(options),
 			},
 			{
 				describe: optionalOption(isComponentHandler<NonNullable<VeneerConfirmOptions['describe']>>),
 				// Zero and a number that is not finite keep the button armed.
 				duration: defaultOption(isNumber, VENEER_CONFIRM_DEFAULTS.duration),
+				guarded: defaultOption(isBoolean, VENEER_CONFIRM_DEFAULTS.guarded),
 				kept: defaultOption(isBoolean, VENEER_CONFIRM_DEFAULTS.kept),
 				when: optionalOption(isComponentHandler<NonNullable<VeneerConfirmOptions['when']>>),
 				on: optionalOption(isComponentHooks<VeneerConfirmEventMap>),
@@ -86,6 +116,19 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 			realm.addEventListener('click', (event) => this.receive(event), listenerOptions)
 			realm.addEventListener('keydown', (event) => this.receive(event), listenerOptions)
 			element.addEventListener('focusout', () => this.#disarm(), { signal: this.#lifetime.signal })
+			if (this.#options.guarded) {
+				const guardOptions = { capture: true, signal: this.#lifetime.signal }
+				element.ownerDocument.addEventListener(
+					BOOTSTRAP_MODAL_EVENTS.hide,
+					(event) => this.#guard(event, 'modal'),
+					guardOptions,
+				)
+				element.ownerDocument.addEventListener(
+					BOOTSTRAP_OFFCANVAS_EVENTS.hide,
+					(event) => this.#guard(event, 'offcanvas'),
+					guardOptions,
+				)
+			}
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error
@@ -121,7 +164,10 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	 * a press it declines passes untouched and acts at once. A `when` that throws holds the press back
 	 * like an armed press and rethrows, so the error still reaches the error channel.
 	 * Arming moves focus to the button. Without the `kept` option it also sets the armed word as the
-	 * name of a host that carries `aria-label` or `aria-labelledby`.
+	 * name of a host that carries `aria-label` or `aria-labelledby`. Under `kept`, arming trades a
+	 * known button variant class for `btn-danger`, writes a non-empty `describe` sentence into each
+	 * `output[for]` naming the button, and sets `data-vn-tone="warning"` on each output's nearest
+	 * toned ancestor-or-self, restoring each on disarm where it still holds the engine's write.
 	 * @param event - Event whose path the button may lie on.
 	 */
 	receive(event: Event): void {
@@ -141,6 +187,10 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		}
 		if (event.type !== 'click' || matchesDisabledElement(element, true)) return
 		if (this.armed && !(isRealmMouseEvent(event) && event.detail > 1)) {
+			if (this.#options.guarded) {
+				const surface = this.#surface()
+				if (surface !== undefined) VeneerConfirm.#passes.set(surface, event)
+			}
 			this.#disarm()
 			return
 		}
@@ -169,22 +219,122 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 
 	#arm(): void {
 		const element = this.#element
-		const word = this.#options.kept ? undefined : (this.#options.describe?.(element) ?? 'Confirm')
+		const kept = this.#options.kept
+		const described = this.#options.describe?.(element)
 		if (this.destroyed) return
+		const word = kept ? undefined : (described ?? 'Confirm')
 		const hold = new VeneerHold()
 		if (word !== undefined) holdWidth(element, hold)
 		hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.confirm.armed)
 		element.setAttribute(ATTRIBUTE_NAMES.veneer.confirm.armed, '')
 		const rest = word === undefined ? [] : this.#relabel(word, hold)
+		const paint = kept ? this.#paint(element) : undefined
+		const { outputs, tones } =
+			kept && described !== undefined && described !== ''
+				? this.#announce(element, described)
+				: { outputs: [], tones: [] }
 		const { duration } = this.#options
 		const timer =
 			duration > 0 && Number.isFinite(duration)
 				? setTimeout(() => this.#disarm(), Math.min(duration, 2147483647))
 				: undefined
-		this.#gate = { hold, rest, timer }
+		this.#gate = {
+			hold,
+			rest,
+			timer,
+			...(paint === undefined ? {} : { paint }),
+			outputs,
+			tones,
+		}
 		emitVeneerEvent(element, VENEER_CONFIRM_EVENTS.arm, {}, false)
 		if (this.armed && element.ownerDocument.activeElement !== element)
 			element.focus({ preventScroll: true })
+	}
+
+	#paint(element: HTMLButtonElement): { readonly rest: string | undefined } | undefined {
+		const base = CLASS_NAMES.bootstrap.components.btn.base
+		const danger = CLASS_NAMES.bootstrap.components.btn.danger
+		if (!element.classList.contains(base) || element.classList.contains(danger)) return undefined
+		const variant = [...element.classList].find((name) => VeneerConfirm.#variants.has(name))
+		if (variant !== undefined) {
+			element.classList.replace(variant, danger)
+			return { rest: variant }
+		}
+		element.classList.add(danger)
+		return { rest: undefined }
+	}
+
+	#announce(
+		element: HTMLButtonElement,
+		sentence: string,
+	): { readonly outputs: readonly HTMLOutputElement[]; readonly tones: readonly HTMLElement[] } {
+		if (element.id === '') return { outputs: [], tones: [] }
+		const outputs = Array.from(
+			element.ownerDocument.querySelectorAll<HTMLOutputElement>('output[for]'),
+		).filter((output) => output.htmlFor.contains(element.id))
+		if (outputs.length === 0) return { outputs: [], tones: [] }
+		const toneAttribute = ATTRIBUTE_NAMES.veneer.tone
+		const tones: HTMLElement[] = []
+		for (const output of outputs) {
+			const last = VeneerConfirm.#outputs.get(output)
+			const rest =
+				last !== undefined && output.textContent === last.written ? last.rest : output.textContent
+			VeneerConfirm.#outputs.set(output, { owner: this, rest, written: sentence })
+			writeText(output, sentence)
+			const carrier = output.closest(`[${toneAttribute}]`)
+			if (isHTMLElement(carrier) && !tones.includes(carrier)) tones.push(carrier)
+		}
+		for (const carrier of tones) {
+			const last = VeneerConfirm.#tones.get(carrier)
+			const live = carrier.getAttribute(toneAttribute)
+			const rest = last !== undefined && live === last.written ? last.rest : live
+			VeneerConfirm.#tones.set(carrier, { owner: this, rest, written: 'warning' })
+			if (live !== 'warning') carrier.setAttribute(toneAttribute, 'warning')
+		}
+		return { outputs, tones }
+	}
+
+	#surface(kind?: 'modal' | 'offcanvas'): HTMLElement | undefined {
+		const element = this.#element
+		const dismiss = element.getAttribute('data-bs-dismiss')
+		if (dismiss !== 'modal' && dismiss !== 'offcanvas') return undefined
+		if (kind !== undefined && dismiss !== kind) return undefined
+		const selector =
+			dismiss === 'modal'
+				? `.${CLASS_NAMES.bootstrap.components.modal.base}`
+				: `.${CLASS_NAMES.bootstrap.components.offcanvas.base}`
+		return resolveDismissTarget(element, selector)[0]
+	}
+
+	#guard(event: Event, kind: 'modal' | 'offcanvas'): void {
+		const element = this.#element
+		if (this.destroyed || event.defaultPrevented) return
+		const surface = this.#surface(kind)
+		if (surface === undefined || event.target !== surface) return
+		// A responsive offcanvas widening past its breakpoint clears drawer state without trapping.
+		if (
+			kind === 'offcanvas' &&
+			!surface.classList.contains(CLASS_NAMES.bootstrap.components.offcanvas.base) &&
+			(surface.ownerDocument.defaultView ?? window).getComputedStyle(surface).position !== 'fixed'
+		)
+			return
+		const pass = VeneerConfirm.#passes.get(surface)
+		if (pass !== undefined && pass.eventPhase !== pass.NONE) return
+		if (
+			matchesDisabledElement(element, true) ||
+			element.matches(':disabled') ||
+			element.closest('[inert]') !== null ||
+			!matchesVisibleElement(element)
+		)
+			return
+		try {
+			if (this.#options.when?.(element) === false) return
+		} catch (error) {
+			event.preventDefault()
+			throw error
+		}
+		event.preventDefault()
+		if (!this.armed && !this.destroyed) this.#arm()
 	}
 
 	// Shows the warning glyph and the armed word, names the button by that word, and returns the nodes they replaced.
@@ -214,7 +364,34 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		if (gate === undefined) return false
 		this.#gate = undefined
 		clearTimeout(gate.timer)
-		if (!this.#options.kept) this.#element.replaceChildren(...gate.rest)
+		const element = this.#element
+		if (!this.#options.kept) element.replaceChildren(...gate.rest)
+		if (gate.paint !== undefined) {
+			const danger = CLASS_NAMES.bootstrap.components.btn.danger
+			const untouched =
+				element.classList.contains(danger) &&
+				![...element.classList].some((name) => name !== danger && VeneerConfirm.#variants.has(name))
+			if (untouched) {
+				if (gate.paint.rest !== undefined) element.classList.replace(danger, gate.paint.rest)
+				else element.classList.remove(danger)
+			}
+		}
+		for (const output of gate.outputs) {
+			const entry = VeneerConfirm.#outputs.get(output)
+			if (entry?.owner !== this) continue
+			VeneerConfirm.#outputs.delete(output)
+			if (output.textContent === entry.written) writeText(output, entry.rest)
+		}
+		const toneAttribute = ATTRIBUTE_NAMES.veneer.tone
+		for (const carrier of gate.tones) {
+			const entry = VeneerConfirm.#tones.get(carrier)
+			if (entry?.owner !== this) continue
+			VeneerConfirm.#tones.delete(carrier)
+			if (carrier.getAttribute(toneAttribute) === entry.written) {
+				if (entry.rest === null) carrier.removeAttribute(toneAttribute)
+				else carrier.setAttribute(toneAttribute, entry.rest)
+			}
+		}
 		gate.hold.release()
 		return true
 	}

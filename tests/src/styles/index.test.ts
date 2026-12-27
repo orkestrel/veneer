@@ -254,7 +254,8 @@ describe('styles entry', () => {
 					sites.every(
 						({ layer, selector }) =>
 							layer === 'modifiers' &&
-							collectSelectorClasses(selector).some((name) => modifiers.includes(name)),
+							(collectSelectorClasses(selector).some((name) => modifiers.includes(name)) ||
+								selector.includes(`[${ATTRIBUTE_NAMES.veneer.tone}=`)),
 					),
 				).toBe(true)
 			const planted = adopted.sheet.insertRule(
@@ -278,10 +279,27 @@ describe('styles entry', () => {
 					.every(
 						({ layer, selector }) =>
 							layer === 'modifiers' &&
-							collectSelectorClasses(selector).some((name) => modifiers.includes(name)),
+							(collectSelectorClasses(selector).some((name) => modifiers.includes(name)) ||
+								selector.includes(`[${ATTRIBUTE_NAMES.veneer.tone}=`)),
 					),
 			).toBe(false)
 			adopted.sheet.deleteRule(late)
+			const foreign = adopted.sheet.insertRule(
+				'@layer modifiers { [data-vn-planted="primary"] { --vn-status-color: var(--bs-primary-text-emphasis); } }',
+				adopted.sheet.cssRules.length,
+			)
+			expect(
+				collectSheetNames(adopted.sheet)
+					.filter(({ name }) => /^--vn-.*-color$/u.test(name) && !tooltip.includes(name))
+					.flatMap(({ sites }) => sites)
+					.every(
+						({ layer, selector }) =>
+							layer === 'modifiers' &&
+							(collectSelectorClasses(selector).some((name) => modifiers.includes(name)) ||
+								selector.includes(`[${ATTRIBUTE_NAMES.veneer.tone}=`)),
+					),
+			).toBe(false)
+			adopted.sheet.deleteRule(foreign)
 			const missing = adoptSheet(
 				sheet.replace(/\[data-vn-drag\]\.drag-[^{}]+\{\s*--vn-drag-color:[^}]+\}/gu, ''),
 			)

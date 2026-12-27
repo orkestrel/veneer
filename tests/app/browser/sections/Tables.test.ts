@@ -249,6 +249,12 @@ describe('Tables', () => {
 		it('scrolls the ports both ways by key while the header row and the port names stay, with a ring on the region', async () => {
 			const figure = resolveSpecimen('Header and first column that stay')
 			const region = requireValue(figure.querySelector<HTMLElement>('[role="region"]'))
+			const hint = requireValue(region.previousElementSibling)
+			expect(
+				hint.matches('p.d-flex.d-lg-none.align-items-center.gap-2.small.text-body-secondary.mb-2'),
+			).toBe(true)
+			expect(hint.querySelector('svg')).not.toBeNull()
+			expect(hint.textContent.trim()).toBe('Scroll sideways')
 			const table = requireValue(region.querySelector('table'))
 			expect(region.scrollWidth).toBeGreaterThan(region.clientWidth)
 			expect(region.scrollHeight).toBeGreaterThan(region.clientHeight)
@@ -530,6 +536,13 @@ describe('Tables', () => {
 
 		it('counts the errors of a row, prices a changed row behind a spinner, and saves again on Retry, while no cell moves', async () => {
 			const figure = resolveSpecimen('Rows that save themselves')
+			const region = requireValue(figure.querySelector<HTMLElement>('.table-responsive'))
+			const hint = requireValue(region.previousElementSibling)
+			expect(
+				hint.matches('p.d-flex.d-lg-none.align-items-center.gap-2.small.text-body-secondary.mb-2'),
+			).toBe(true)
+			expect(hint.querySelector('svg.bi-arrow-left-right')).not.toBeNull()
+			expect(hint.textContent.trim()).toBe('Scroll sideways')
 			const line = requireValue(figure.querySelector('[role="status"]'))
 			const table = requireValue(figure.querySelector('table'))
 			const [, second, third] = requireValue(table.tBodies[0]).rows
@@ -596,6 +609,22 @@ describe('Tables', () => {
 			await clickAccessible('checkbox', 'Select this page')
 			expect([all.checked, all.indeterminate]).toStrictEqual([false, false])
 			expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
+		}, 60_000)
+
+		it('shows the domain empty message when consignment search matches no row and hides it when cleared', async () => {
+			const figure = resolveSpecimen('Selection, filter, and pages')
+			const empty = requireValue(figure.querySelector<HTMLElement>('[data-vn-empty]'))
+			const find = requireValue(figure.querySelector<HTMLInputElement>('#data-tables-find'))
+			expect([empty.hidden, empty.textContent.trim()]).toStrictEqual([
+				true,
+				'No consignment matches that search.',
+			])
+			await userEvent.fill(find, 'NoSuchConsignment')
+			await waitForCondition('consignment empty message shows', () => !empty.hidden)
+			expect(empty.checkVisibility()).toBe(true)
+			await userEvent.clear(find)
+			await waitForCondition('consignment empty message hides', () => empty.hidden === true)
+			expect(empty.checkVisibility()).toBe(false)
 		}, 60_000)
 	})
 

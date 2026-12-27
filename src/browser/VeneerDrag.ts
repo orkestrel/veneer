@@ -113,6 +113,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	#visitor: VeneerDrag | undefined
 	// The host whose line shows why it refused this host's members.
 	#refuser: VeneerDrag | undefined
+	#reason: string | undefined
 	#pressed: Element | undefined
 	#touch: { readonly press: PointerEvent; readonly lifetime: AbortController } | undefined
 	#locked = false
@@ -253,7 +254,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#finish(false)
 	}
 
-	/** Recomputes each served command button's availability from the current population and selection. */
+	/** Recomputes each served command button's availability from the current population, selection, and target refusal. */
 	refresh(): void {
 		if (!this.#availability || this.destroyed) return
 		// The host's Tree serves the commands of a structural host, so their authored state returns.
@@ -272,10 +273,13 @@ export class VeneerDrag implements VeneerDragInterface {
 				if (this.destroyed) return
 				const authored = record.get(button) ?? button.disabled
 				record.set(button, authored)
-				const held =
-					authored ||
-					!session ||
-					!this.#propose(session, button.getAttribute('command') ?? '', false)
+				const proposal =
+					authored || !session
+						? undefined
+						: this.#propose(session, button.getAttribute('command') ?? '', false)
+				const held = authored || !session || !proposal || this.#declined(session, proposal.host)
+				// The refusal handler can end the controller; its teardown restored every button already.
+				if (this.destroyed) return
 				// A disabled button cannot keep focus, so the row's grip takes it before the write.
 				if (held && !button.disabled && document.activeElement === button)
 					(row.querySelector<HTMLElement>('[draggable="true"]') ?? row).focus({
@@ -546,6 +550,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		)
 			return false
 		this.#session = session
+		this.#reason = undefined
 		for (const member of session.members) {
 			if (this.#session !== session || this.destroyed) return false
 			member.setAttribute(ATTRIBUTE_NAMES.veneer.drag.grabbed, '')
@@ -831,6 +836,24 @@ export class VeneerDrag implements VeneerDragInterface {
 				source: owner.#element,
 				target: this.#element,
 			}),
+		)
+	}
+
+	// Asks the target peer's refusal rule for availability without constructing a peer or writing
+	// words or paint. A list always takes its own items back.
+	#declined(session: VeneerDragSession, host: HTMLElement): boolean {
+		if (host === this.#element) return false
+		const peer = this.#context.component(host)
+		const refuse = this.#compatible(peer) ? peer.#refuse : this.#refuse
+		return (
+			refuse?.(
+				Object.freeze({
+					anchor: session.anchor,
+					members: session.members,
+					source: this.#element,
+					target: host,
+				}),
+			) !== undefined
 		)
 	}
 
@@ -1313,6 +1336,7 @@ export class VeneerDrag implements VeneerDragInterface {
 				this.#seat()
 				this.#say(reason, true)
 				owner.#refuser = this
+				owner.#reason = reason
 				return false
 			}
 			if (
@@ -1585,13 +1609,15 @@ export class VeneerDrag implements VeneerDragInterface {
 					else host.#revert()
 				}
 			}
+			const reason = outcome === 'unchanged' ? this.#reason : undefined
 			this.#session = undefined
 			this.#destination = undefined
+			this.#reason = undefined
 			if (session && !this.destroyed)
 				emitVeneerEvent(
 					this.#element,
 					VENEER_DRAG_EVENTS.end,
-					{ anchor: session.anchor, members: session.members, outcome },
+					{ anchor: session.anchor, members: session.members, outcome, reason },
 					false,
 				)
 		} finally {

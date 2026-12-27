@@ -7,7 +7,6 @@ import type {
 import type { AccessAccount, AccessField, AccessForm, AccessView, StatusTone } from './types.js'
 import { Form } from '@orkestrel/form'
 import {
-	BOOTSTRAP_TAB_EVENTS,
 	VENEER_WIZARD_EVENTS,
 	VeneerRegistry,
 	createBootstrapModal,
@@ -157,7 +156,6 @@ export class Access {
 		})
 		this.#directory.set(ACCESS_ACCOUNT.email, ACCESS_ACCOUNT)
 		const signal = this.#lifetime.signal
-		stage.addEventListener(BOOTSTRAP_TAB_EVENTS.hide, () => this.#hidePasswords(stage), { signal })
 		stage.addEventListener('click', (event) => this.#act(event), { signal })
 		// Preventing the click cancels the submission it would start, Enter in a field included.
 		register.addEventListener(
@@ -243,6 +241,7 @@ export class Access {
 		}
 		this.#forms.clear()
 		this.#create = undefined
+		this.#hidePasswords(this.#stage)
 		for (const element of this.#elements.values()) this.#blank(element)
 		this.#blank(this.#enrollment)
 		this.#enable(false)
@@ -262,7 +261,6 @@ export class Access {
 
 	// Empties a form's password fields, because a binding leaves an unanswered control as it stands.
 	#blank(form: HTMLElement): void {
-		this.#hidePasswords(form)
 		for (const input of form.querySelectorAll<HTMLInputElement>(
 			'[name="password"], [name="confirm"]',
 		))
@@ -358,7 +356,6 @@ export class Access {
 	#step(): void {
 		const steps = this.#elements.get('steps')
 		if (steps === undefined) return
-		this.#hidePasswords(steps)
 		const active = steps.querySelector<HTMLFieldSetElement>('[data-vn-wizard-step]:not([hidden])')
 		if (active?.name === 'step-password') {
 			const address = this.#text(this.#forms.get('steps')?.document.values.email).trim()
@@ -401,7 +398,6 @@ export class Access {
 		this.#call?.abort()
 		const last = this.#view
 		this.#view = view
-		this.#hidePasswords(this.#stage)
 		if (last !== view && (last === 'steps' || last === 'phone' || last === 'locked'))
 			this.#renew(last)
 		this.#outcome.hidden = view !== 'accepted'
@@ -839,7 +835,6 @@ export class Access {
 			this.#call.abort()
 			this.#announce(ACCESS_FORMS['sign-in'].lead)
 		}
-		this.#hidePasswords(this.#stage)
 		// The shell closes a dialog with its page, so leaving signs an ended session out.
 		if (this.#ended) this.#leave()
 	}

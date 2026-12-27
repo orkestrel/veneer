@@ -115,7 +115,8 @@ describe('Modals', () => {
 							(element) =>
 								element.checkVisibility({ visibilityProperty: true }) &&
 								element.namespaceURI === 'http://www.w3.org/1999/xhtml' &&
-								element.closest('.visually-hidden, [aria-disabled="true"]') === null &&
+								element.closest('.visually-hidden, [aria-disabled="true"], [data-vn-tone]') ===
+									null &&
 								[...element.childNodes].some(
 									(node) => node instanceof Text && node.data.trim() !== '',
 								),
@@ -126,10 +127,15 @@ describe('Modals', () => {
 								.filter((element) => readPaintedContrast(element) < 4.5)
 								.map((element) => element.outerHTML),
 						).toStrictEqual([])
+						for (const line of surface.querySelectorAll<HTMLElement>('[data-vn-tone]'))
+							expect(line.dataset.vnTone).toBe('secondary')
 						requireValue(layer.querySelector<HTMLElement>('[data-bs-dismiss]')).click()
 						await waitForPaint()
-						// The password asks one time before it goes.
-						requireValue(layer.querySelector<HTMLElement>('[data-bs-dismiss]')).click()
+						// A guarded dialog arms its dismiss button on the first close and leaves on the second.
+						requireValue(
+							layer.querySelector<HTMLElement>('[data-vn-armed]') ??
+								layer.querySelector<HTMLElement>('[data-bs-dismiss]'),
+						).click()
 						await waitForCondition(
 							`the focus is on ${button.innerText} again`,
 							() =>
@@ -253,6 +259,72 @@ describe('Modals', () => {
 			expect(scores.some((score) => score.checked)).toBe(false)
 		}, 60_000)
 
+		it('guards an unsent rating from Escape and closes on a second Cancel press or when clean', async () => {
+			await enterShowcaseRegion('Modal')
+			const figure = resolveSpecimen('Dialogs that ask')
+			const opener = requireValue(
+				figure.querySelector<HTMLElement>('[data-bs-target="#modal-ask-rate"]'),
+			)
+			const dialog = requireValue(figure.querySelector<HTMLElement>('#modal-ask-rate'))
+			const cancel = requireValue(dialog.querySelector<HTMLButtonElement>('#modal-ask-rate-cancel'))
+			const note = requireValue(dialog.querySelector<HTMLElement>('[role="status"]'))
+			const calm = note.textContent
+			opener.focus()
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'the clean rating dialog opens',
+				() => createBootstrapModal(dialog).phase === 'shown',
+				COMPONENT_WAIT,
+			)
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'the clean rating dialog closes at once',
+				() =>
+					!dialog.checkVisibility({ visibilityProperty: true }) &&
+					document.activeElement === opener,
+				COMPONENT_WAIT,
+			)
+
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'the rating dialog reopens for dirty close',
+				() => createBootstrapModal(dialog).phase === 'shown',
+				COMPONENT_WAIT,
+			)
+			await userEvent.type(requireValue(dialog.querySelector('textarea')), 'Late arrival.')
+			await pressKeys('{Escape}')
+			expect([
+				createBootstrapModal(dialog).isShown(),
+				document.activeElement === cancel,
+				cancel.classList.contains('btn-danger'),
+				note.textContent,
+				note.parentElement?.dataset.vnTone,
+			]).toStrictEqual([true, true, true, 'Press Cancel again to discard this rating.', 'warning'])
+			await pressKeys('{Escape}')
+			expect([
+				createBootstrapModal(dialog).isShown(),
+				cancel.hasAttribute('data-vn-armed'),
+				note.textContent,
+				note.parentElement?.dataset.vnTone,
+			]).toStrictEqual([true, false, calm, 'secondary'])
+			await pressKeys('{Escape}')
+			expect(document.activeElement).toBe(cancel)
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'the dirty rating dialog closes on the armed Cancel press',
+				() =>
+					!dialog.checkVisibility({ visibilityProperty: true }) &&
+					document.activeElement === opener,
+				COMPONENT_WAIT,
+			)
+			expect([
+				cancel.classList.contains('btn-body'),
+				note.textContent,
+				note.parentElement?.dataset.vnTone,
+				requireValue(dialog.querySelector('textarea')).value,
+			]).toStrictEqual([true, calm, 'secondary', ''])
+		}, 60_000)
+
 		it('shows the parts of a price that make its total, and books at that total', async () => {
 			await enterShowcaseRegion('Modal')
 			const figure = resolveSpecimen('Dialogs that ask')
@@ -362,11 +434,12 @@ describe('Modals', () => {
 			const dialog = requireValue(figure.querySelector<HTMLElement>('.modal'))
 			const secret = requireValue(dialog.querySelector('code'))
 			const note = requireValue(dialog.querySelector<HTMLElement>('[role="status"]'))
+			const close = requireValue(dialog.querySelector<HTMLButtonElement>('#modal-secret-close'))
 			const content = requireValue(dialog.querySelector('.modal-content'))
 			const seen: string[] = []
 			for (const [ending, said] of [
 				['Done', 'Password issued to Mara Lind.'],
-				['Escape', 'The password closed before Done.'],
+				['Close', 'The password closed before Done.'],
 			] as const) {
 				expect(secret.textContent).toBe('')
 				opener.focus()
@@ -384,14 +457,16 @@ describe('Modals', () => {
 				await pressKeys('{Escape}')
 				expect([
 					createBootstrapModal(dialog).isShown(),
-					dialog.contains(document.activeElement),
-				]).toStrictEqual([true, true])
+					document.activeElement === close,
+					close.classList.contains('btn-danger'),
+					close.hasAttribute('data-vn-armed'),
+				]).toStrictEqual([true, true, true, true])
 				expect(note.innerText).not.toBe(calm)
-				expect(note.parentElement?.dataset.tone).toBe('warning')
+				expect(note.parentElement?.dataset.vnTone).toBe('warning')
 				expect(content.getBoundingClientRect()).toStrictEqual(box)
 				expect(secret.textContent).toBe(password)
 				const done = requireValue(dialog.querySelector<HTMLElement>('[data-modals-done]'))
-				await (ending === 'Done' ? userEvent.click(done) : pressKeys('{Escape}'))
+				await (ending === 'Done' ? userEvent.click(done) : pressKeys('{Enter}'))
 				await waitForCondition(
 					`the line says ${said}`,
 					() => line.innerText.trim() === said,
@@ -399,7 +474,11 @@ describe('Modals', () => {
 				)
 				expect(document.activeElement).toBe(opener)
 				expect(document.body.textContent).not.toContain(password)
-				expect(note.textContent).toBe(calm)
+				expect([
+					close.classList.contains('btn-body'),
+					note.textContent,
+					note.parentElement?.dataset.vnTone,
+				]).toStrictEqual([true, calm, 'secondary'])
 			}
 			expect(new Set(seen).size).toBe(2)
 		}, 60_000)

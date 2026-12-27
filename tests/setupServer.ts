@@ -1323,6 +1323,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'status',
 	'table',
 	'tagger',
+	'tile',
 	'time',
 	'timer',
 	'tip',

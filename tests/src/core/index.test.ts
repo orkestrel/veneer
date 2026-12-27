@@ -362,6 +362,20 @@ describe('src core entry', () => {
 			'modifiers',
 			'utilities',
 		])
+		expect(Object.keys(CLASS_NAMES.veneer.modifiers)).toStrictEqual([
+			'carousel',
+			'contrast',
+			'drag',
+			'level',
+			'tile',
+			'listbox',
+			'sticky',
+			'status',
+		])
+		expect(collectLeaves(CLASS_NAMES.veneer.modifiers)).toHaveLength(37)
+		expect(CLASS_NAMES.veneer.modifiers.level).toBe('level')
+		expect(CLASS_NAMES.veneer.modifiers.tile).toBe('tile')
+		expectTypeOf(CLASS_NAMES.veneer.modifiers.tile).toEqualTypeOf<'tile'>()
 		expect(CLASS_NAMES.veneer.modifiers.drag.success).toBe('drag-success')
 		expect(CLASS_NAMES.veneer.modifiers.carousel).toStrictEqual({
 			body: { emphasis: 'carousel-body-emphasis' },

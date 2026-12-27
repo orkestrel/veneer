@@ -30,6 +30,7 @@ import {
 	describePasswordNotice,
 	emitVeneerEvent,
 	generateId,
+	matchesVisibleElement,
 	projectPressed,
 	readPasswordLabel,
 	readPasswordMarkup,
@@ -38,6 +39,7 @@ import {
 import {
 	isHTMLElement,
 	isHTMLInputElement,
+	isRealmElement,
 	isRealmKeyboardEvent,
 	isComponentHooks,
 	isComponentHandler,
@@ -70,10 +72,13 @@ export class VeneerPassword implements VeneerPasswordInterface {
 	#hold: VeneerHoldInterface = new VeneerHold()
 	// The text each written part had before the engine.
 	#texts = new Map<Element, readonly ChildNode[]>()
+	// Tracks bound reveal buttons so concealing a removed host still updates them.
+	#buttons = new Set<HTMLButtonElement>()
 	#state: VeneerPasswordState
 	// Whether the custom validity of the field is this engine's.
 	#refused = false
 	#timeout: ReturnType<typeof setTimeout> | undefined
+	#observer: MutationObserver | undefined
 
 	/**
 	 * Registers a host, checks its rules, and writes its parts.
@@ -240,12 +245,14 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		if (this.destroyed) return
 		this.#lifetime.abort()
 		this.#release()
+		this.#unwatch()
 		if (this.#state.revealed) this.#turn('password')
 		this.#state = Object.freeze({ ...this.#state, revealed: false, caps: false })
 		this.#unbind?.()
 		if (this.#refused) this.#input.setCustomValidity('')
 		for (const [part, nodes] of this.#texts) part.replaceChildren(...nodes)
 		this.#texts.clear()
+		this.#buttons.clear()
 		this.#hold.release()
 		this.#context.release(this)
 	}
@@ -254,6 +261,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 	#show(revealed: boolean): boolean {
 		if (this.destroyed || this.#state.revealed === revealed) return false
 		this.#release()
+		this.#unwatch()
 		if (revealed) {
 			// A browser can send the text of a plain field to a spelling service, and a phone capitalizes it.
 			for (const [name, value] of [
@@ -266,6 +274,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		}
 		this.#turn(revealed ? 'text' : 'password')
 		this.#project(revealed)
+		if (revealed) this.#watch()
 		if (revealed && this.#element.ownerDocument.activeElement !== this.#input) this.#wait(true)
 		this.#settle({ revealed })
 		return true
@@ -291,6 +300,43 @@ export class VeneerPassword implements VeneerPasswordInterface {
 	#release(): void {
 		clearTimeout(this.#timeout)
 		this.#timeout = undefined
+	}
+
+	// Watches the field and its ancestors only while text is in view, concealing on display none,
+	// visibility hidden, hidden steps, closed modals, or removal.
+	#watch(): void {
+		this.#unwatch()
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		const observer = new realm.MutationObserver((records) =>
+			this.#check(records.some((record) => record.type === 'childList')),
+		)
+		this.#observer = observer
+		this.#bind(observer, this.#input)
+	}
+
+	#bind(observer: MutationObserver, node: Node | null): void {
+		if (node === null) return
+		if (isRealmElement(node)) observer.observe(node, { attributes: true })
+		const parent =
+			node.parentNode ??
+			(node.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in node && isRealmElement(node.host)
+				? node.host
+				: null)
+		if (parent !== null) {
+			observer.observe(parent, { childList: true })
+			this.#bind(observer, parent)
+		}
+	}
+
+	#check(moved: boolean): void {
+		if (this.destroyed || !this.#state.revealed) return
+		if (!this.#input.isConnected || !matchesVisibleElement(this.#input)) this.#show(false)
+		else if (moved) this.#watch()
+	}
+
+	#unwatch(): void {
+		this.#observer?.disconnect()
+		this.#observer = undefined
 	}
 
 	#warn(caps: boolean): void {
@@ -384,12 +430,16 @@ export class VeneerPassword implements VeneerPasswordInterface {
 	}
 
 	#project(revealed: boolean): void {
-		projectPressed(
-			collectCommandButtons(this.#element, '--reveal'),
-			this.#hold,
-			() => revealed,
-			this.#lifetime.signal,
-		)
+		const current = collectCommandButtons(this.#element, '--reveal')
+		for (const button of current) this.#buttons.add(button)
+		const buttons = this.#element.isConnected
+			? current
+			: [...this.#buttons].filter(
+					(button) =>
+						button.getAttribute('command') === '--reveal' &&
+						button.getAttribute('commandfor') === this.#element.id,
+				)
+		projectPressed(buttons, this.#hold, () => revealed, this.#lifetime.signal)
 	}
 
 	// Reports the state where a member of it differs from the last one.

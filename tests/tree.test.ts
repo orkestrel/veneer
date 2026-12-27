@@ -870,9 +870,20 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const drops = filterMatrixRows(matrix, (row) => row.section === 'Drops')
 		const interference = filterMatrixRows(matrix, (row) => row.section === 'Interference')
 		const refusals = filterMatrixRows(matrix, (row) => row.section === 'Refusals')
+		const availability = filterMatrixRows(matrix, (row) => row.section === 'Availability')
+		const reported = filterMatrixRows(matrix, (row) => row.section === 'Reported reason')
+		const routes = ['native', 'pointer', 'key', 'command']
+		const stops = ['refused', 'home', 'away', 'escape', 'moved', 'interrupted']
+		const reasons = buildMatrixSubjects({ route: routes, end: stops })
 		const crossings = buildMatrixSubjects({
 			by: ['drag', 'touch', 'key', 'command'],
 			target: ['own', 'group'],
+			rule: ['absent', 'admits', 'refuses'],
+		})
+		const buttons = buildMatrixSubjects({
+			limited: [true, false],
+			authored: ['enabled', 'disabled'],
+			step: ['own', 'edge', 'peer'],
 			rule: ['absent', 'admits', 'refuses'],
 		})
 		const states = ['idle', 'armed', 'native', 'touch', 'destroyed']
@@ -924,9 +935,25 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixUnlisted(drops, 'target', targets)).toStrictEqual([])
 		expect(scanMatrixUnlisted(interference, 'act', acts)).toStrictEqual([])
 		expect(scanMatrixUnlisted(refusals, 'rule', ['absent', 'admits', 'refuses'])).toStrictEqual([])
+		expect(scanMatrixUnlisted(availability, 'rule', ['absent', 'admits', 'refuses'])).toStrictEqual(
+			[],
+		)
+		expect(scanMatrixUnlisted(availability, 'step', ['own', 'edge', 'peer'])).toStrictEqual([])
 		for (const outcome of ['lands', 'paint', 'said'])
 			expect(scanMatrixSilent(refusals, crossings, outcome)).toStrictEqual([])
 		expect(scanMatrixIdle(refusals, crossings)).toStrictEqual([])
+		for (const outcome of ['button', 'reads', 'notice'])
+			expect(scanMatrixSilent(availability, buttons, outcome)).toStrictEqual([])
+		expect(scanMatrixIdle(availability, buttons)).toStrictEqual([])
+		expect(
+			scanMatrixSilent(dropMatrixRow(availability, 'drag-67'), buttons, 'button'),
+		).toHaveLength(1)
+		expect(scanMatrixUnlisted(reported, 'route', routes)).toStrictEqual([])
+		expect(scanMatrixUnlisted(reported, 'end', stops)).toStrictEqual([])
+		expect(scanMatrixSilent(reported, reasons, 'reason')).toStrictEqual([])
+		expect(scanMatrixIdle(reported, reasons)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(reported, 'drag-68'), reasons, 'reason')).toHaveLength(4)
+		expect(scanMatrixSilent(dropMatrixRow(reported, 'drag-71'), reasons, 'reason')).toHaveLength(6)
 		expect(scanMatrixSilent(lifecycle, cells, 'to')).toStrictEqual([])
 		expect(scanMatrixSilent(grabs, asks, 'answer')).toStrictEqual([])
 		expect(
@@ -2098,6 +2125,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const several = filterMatrixRows(matrix, (row) => row.section === 'Several panels')
 		const sorts = filterMatrixRows(matrix, (row) => row.section === 'Sort requests')
 		const marks = filterMatrixRows(matrix, (row) => row.section === 'Selection marks')
+		const empties = filterMatrixRows(matrix, (row) => row.section === 'Empty parts')
 		const states = ['closed', 'opening', 'open', 'closing', 'destroyed']
 		const events = ['press', 'vetoed', 'clear', 'settle', 'filter', 'destroy']
 		const chart = { states, events, initial: ['closed'], terminal: ['destroyed'] }
@@ -2114,23 +2142,35 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			selected: [true, false],
 			view: ['shown', 'sorted', 'returned', 'destroyed'],
 		})
+		const places = ['table', 'scope', 'apart', 'nested', 'foreign']
+		const counts = ['zero', 'rows', 'past', 'destroyed']
+		const parts = buildMatrixSubjects({
+			place: places,
+			count: counts,
+			authored: ['hidden', 'shown'],
+		})
 		expect(scanMatrixTransitions(lifecycle, chart)).toStrictEqual([])
 		expect(scanMatrixUnlisted(lifecycle, 'from', states)).toStrictEqual([])
 		expect(scanMatrixUnlisted(lifecycle, 'event', events)).toStrictEqual([])
 		expect(scanMatrixUnlisted(several, 'first', acts)).toStrictEqual([])
 		expect(scanMatrixUnlisted(several, 'second', acts)).toStrictEqual([])
 		expect(scanMatrixUnlisted(sorts, 'verdict', verdicts)).toStrictEqual([])
+		expect(scanMatrixUnlisted(empties, 'place', places)).toStrictEqual([])
+		expect(scanMatrixUnlisted(empties, 'count', counts)).toStrictEqual([])
 		expect(scanMatrixSilent(lifecycle, cells, 'to')).toStrictEqual([])
 		expect(scanMatrixSilent(pages, presses, 'panel')).toStrictEqual([])
 		expect(scanMatrixSilent(several, pairs, 'key')).toStrictEqual([])
 		for (const key of ['asked', 'order'])
 			expect(scanMatrixSilent(sorts, requests, key)).toStrictEqual([])
 		expect(scanMatrixSilent(marks, rows, 'mark')).toStrictEqual([])
+		expect(scanMatrixSilent(empties, parts, 'empty')).toStrictEqual([])
 		expect(scanMatrixIdle(lifecycle, cells)).toStrictEqual([])
 		expect(scanMatrixIdle(pages, presses)).toStrictEqual([])
 		expect(scanMatrixIdle(several, pairs)).toStrictEqual([])
 		expect(scanMatrixIdle(sorts, requests)).toStrictEqual([])
 		expect(scanMatrixIdle(marks, rows)).toStrictEqual([])
+		expect(scanMatrixIdle(empties, parts)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(empties, 'table-30'), parts, 'empty')).toHaveLength(4)
 		const spoken: Parameters<typeof scanMatrixSpoken>[1] = [
 			[/\bin transition\b/iu, ['from', 'row']],
 			[/\bvetoed (?:hide|request)\b/iu, ['event', 'verdict']],
@@ -2176,13 +2216,17 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		).toStrictEqual(['table-23'])
 	})
 
-	it('proves confirm.md transitions, presses, Escape, window, teardown, and planted faults', () => {
+	it('proves confirm.md transitions, presses, Escape, window, teardown, kept paint and output, guarded closes, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'confirm')
 		const lifecycle = filterMatrixRows(matrix, (row) => row.section === 'Lifecycle transitions')
 		const presses = filterMatrixRows(matrix, (row) => row.section === 'Presses')
 		const keys = filterMatrixRows(matrix, (row) => row.section === 'Escape')
 		const windows = filterMatrixRows(matrix, (row) => row.section === 'Window')
 		const teardown = filterMatrixRows(matrix, (row) => row.section === 'Destroy inside a handler')
+		const paint = filterMatrixRows(matrix, (row) => row.section === 'Kept paint')
+		const output = filterMatrixRows(matrix, (row) => row.section === 'Kept output')
+		const guarded = filterMatrixRows(matrix, (row) => row.section === 'Guarded close')
+		const guardedPress = filterMatrixRows(matrix, (row) => row.section === 'Guarded host press')
 		const flags = [true, false]
 		const states = ['resting', 'armed', 'destroyed']
 		const events = ['press', 'run', 'repeat', 'escape', 'leave', 'elapse', 'destroy']
@@ -2190,6 +2234,30 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const guards = ['nothing', 'composing', 'prevented']
 		const durations = ['positive', 'zero', 'infinite', 'huge']
 		const hooks = ['when', 'describe', 'arm', 'disarm']
+		const variants = [
+			'fill',
+			'outline',
+			'body',
+			'link',
+			'danger',
+			'outline-danger',
+			'plain',
+			'unknown',
+			'bare',
+		]
+		const endings = ['press', 'elapse', 'leave', 'escape', 'destroy']
+		const outputs = ['absent', 'one', 'several', 'shared-click']
+		const wordings = ['sentence', 'absent', 'empty', 'throws']
+		const surfaces = [
+			'modal',
+			'offcanvas',
+			'responsive-drawer',
+			'responsive-inline',
+			'nested-modal',
+		]
+		const routes = ['escape', 'backdrop', 'static-backdrop', 'other', 'hide', 'resize']
+		const hosts = ['resting', 'armed', 'disabled', 'hidden', 'destroyed']
+		const pressKinds = ['click', 'script', 'enter', 'space', 'run']
 		const axes = { disabled: flags, verdict: verdicts }
 		const chart = {
 			states,
@@ -2204,6 +2272,49 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const escapes = buildMatrixSubjects({ from: live, disabled: flags, guard: guards })
 		const lasting = buildMatrixSubjects({ duration: durations })
 		const ends = buildMatrixSubjects({ during: hooks })
+		const paints = buildMatrixSubjects({
+			kept: ['off', 'option', 'markup'],
+			variant: variants,
+			edited: flags,
+			ending: endings,
+		})
+		const sentences = buildMatrixSubjects({
+			kept: ['off', 'option', 'markup'],
+			output: outputs,
+			toned: ['off', 'ancestor', 'self'],
+			wording: wordings,
+			written: flags,
+			ending: endings,
+		})
+		const closes = [
+			...buildMatrixSubjects({
+				guarded: ['off', 'option', 'markup'],
+				surface: ['modal', 'offcanvas', 'responsive-drawer'],
+				route: ['escape', 'backdrop', 'static-backdrop', 'other', 'hide'],
+				host: hosts,
+				verdict: verdicts,
+			}),
+			...buildMatrixSubjects({
+				guarded: ['off', 'option', 'markup'],
+				surface: ['nested-modal'],
+				route: ['hide'],
+				host: hosts,
+				verdict: verdicts,
+			}),
+			...buildMatrixSubjects({
+				guarded: ['off', 'option', 'markup'],
+				surface: ['responsive-inline'],
+				route: ['resize'],
+				host: ['resting', 'disabled', 'hidden', 'destroyed'],
+				verdict: verdicts,
+			}),
+		]
+		const hostPresses = buildMatrixSubjects({
+			from: live,
+			'press-kind': pressKinds,
+			peers: ['one', 'two'],
+			verdict: verdicts,
+		})
 		expect(scanMatrixTransitions(lifecycle, chart)).toStrictEqual([])
 		expect(scanMatrixUnlisted(lifecycle, 'from', states)).toStrictEqual([])
 		expect(scanMatrixUnlisted(lifecycle, 'event', events)).toStrictEqual([])
@@ -2211,6 +2322,14 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixUnlisted(keys, 'guard', guards)).toStrictEqual([])
 		expect(scanMatrixUnlisted(windows, 'duration', durations)).toStrictEqual([])
 		expect(scanMatrixUnlisted(teardown, 'during', hooks)).toStrictEqual([])
+		expect(scanMatrixUnlisted(paint, 'variant', variants)).toStrictEqual([])
+		expect(scanMatrixUnlisted(paint, 'ending', endings)).toStrictEqual([])
+		expect(scanMatrixUnlisted(output, 'output', outputs)).toStrictEqual([])
+		expect(scanMatrixUnlisted(output, 'wording', wordings)).toStrictEqual([])
+		expect(scanMatrixUnlisted(guarded, 'surface', surfaces)).toStrictEqual([])
+		expect(scanMatrixUnlisted(guarded, 'route', routes)).toStrictEqual([])
+		expect(scanMatrixUnlisted(guarded, 'host', hosts)).toStrictEqual([])
+		expect(scanMatrixUnlisted(guardedPress, 'press-kind', pressKinds)).toStrictEqual([])
 		expect(scanMatrixSilent(lifecycle, cells, 'to')).toStrictEqual([])
 		for (const key of ['page', 'native'])
 			expect(scanMatrixSilent(presses, clicks, key)).toStrictEqual([])
@@ -2219,11 +2338,23 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(windows, lasting, 'window')).toStrictEqual([])
 		for (const key of ['leaves', 'press'])
 			expect(scanMatrixSilent(teardown, ends, key)).toStrictEqual([])
+		for (const key of ['armed-paint', 'after-paint'])
+			expect(scanMatrixSilent(paint, paints, key)).toStrictEqual([])
+		for (const key of ['output-armed', 'tone-armed', 'output-after', 'tone-after'])
+			expect(scanMatrixSilent(output, sentences, key)).toStrictEqual([])
+		for (const key of ['closes', 'host-after'])
+			expect(scanMatrixSilent(guarded, closes, key)).toStrictEqual([])
+		for (const key of ['press-closes', 'press-host'])
+			expect(scanMatrixSilent(guardedPress, hostPresses, key)).toStrictEqual([])
 		expect(scanMatrixIdle(lifecycle, cells)).toStrictEqual([])
 		expect(scanMatrixIdle(presses, clicks)).toStrictEqual([])
 		expect(scanMatrixIdle(keys, escapes)).toStrictEqual([])
 		expect(scanMatrixIdle(windows, lasting)).toStrictEqual([])
 		expect(scanMatrixIdle(teardown, ends)).toStrictEqual([])
+		expect(scanMatrixIdle(paint, paints)).toStrictEqual([])
+		expect(scanMatrixIdle(output, sentences)).toStrictEqual([])
+		expect(scanMatrixIdle(guarded, closes)).toStrictEqual([])
+		expect(scanMatrixIdle(guardedPress, hostPresses)).toStrictEqual([])
 		const spoken: Parameters<typeof scanMatrixSpoken>[1] = [
 			[/\bdisabled button\b/iu, ['disabled']],
 			[/\bcomposition\b/iu, ['guard']],
@@ -2250,6 +2381,19 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			),
 		).toStrictEqual(['destroyed: reachable non-terminal state has no outgoing exit'])
 		expect(scanMatrixSilent(dropMatrixRow(keys, 'confirm-20'), escapes, 'label')).toHaveLength(2)
+		expect(
+			scanMatrixSilent(dropMatrixRow(paint, 'confirm-32'), paints, 'armed-paint').length,
+		).toBeGreaterThan(0)
+		expect(
+			scanMatrixSilent(dropMatrixRow(output, 'confirm-41'), sentences, 'tone-armed').length,
+		).toBeGreaterThan(0)
+		expect(
+			scanMatrixSilent(dropMatrixRow(guarded, 'confirm-56'), closes, 'closes').length,
+		).toBeGreaterThan(0)
+		expect(
+			scanMatrixSilent(dropMatrixRow(guardedPress, 'confirm-64'), hostPresses, 'press-closes')
+				.length,
+		).toBeGreaterThan(0)
 		expect(
 			scanMatrix(appendMatrixConflict(presses, 'confirm-16', 'page', 'acts')).map(
 				({ rule }) => rule,
@@ -3055,11 +3199,25 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		})
 		const steps = buildMatrixSubjects({
 			from: ['hidden', 'revealed', 'destroyed'],
-			event: ['press', 'reveal', 'conceal', 'wait', 'return', 'submit', 'read', 'destroy'],
+			event: [
+				'press',
+				'reveal',
+				'conceal',
+				'wait',
+				'return',
+				'submit',
+				'read',
+				'display',
+				'visibility',
+				'hidden',
+				'modal',
+				'removed',
+				'destroy',
+			],
 		})
 		const keys = buildMatrixSubjects({ lock: ['off', 'on'], signal: ['with', 'without', 'leave'] })
 		const unmet = buildMatrixSubjects({ missing: ['nothing', 'optional', 'required', 'both'] })
-		expect([texts.length, steps.length]).toStrictEqual([63, 24])
+		expect([texts.length, steps.length]).toStrictEqual([63, 39])
 		expect(scanMatrixSilent(rules, texts, 'mark')).toStrictEqual([])
 		for (const key of ['to', 'emits']) expect(scanMatrixSilent(views, steps, key)).toStrictEqual([])
 		for (const key of ['hint', 'reports'])
@@ -3070,7 +3228,8 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixIdle(hints, keys)).toStrictEqual([])
 		expect(scanMatrixIdle(holds, unmet)).toStrictEqual([])
 		expect(scanMatrixSilent(dropMatrixRow(rules, 'password-11'), texts, 'mark')).toHaveLength(3)
-		expect(scanMatrixSilent(dropMatrixRow(views, 'password-20'), steps, 'to')).toHaveLength(8)
+		expect(scanMatrixSilent(dropMatrixRow(views, 'password-20'), steps, 'to')).toHaveLength(13)
+		expect(scanMatrixSilent(dropMatrixRow(views, 'password-27'), steps, 'to')).toHaveLength(5)
 		expect(scanMatrixSilent(dropMatrixRow(hints, 'password-23'), keys, 'hint')).toHaveLength(2)
 		expect(scanMatrixSilent(dropMatrixRow(holds, 'password-25'), unmet, 'form')).toHaveLength(2)
 	})
@@ -3576,8 +3735,11 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		).toContain('conflict')
 	})
 
-	it('proves status.md engines, parents, sentences, and planted faults', () => {
+	it('proves status.md engines, parents, sentences, tones, looks, contexts, dots, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'status')
+		const linesTable = filterMatrixRows(matrix, ({ section }) => section === 'Lines')
+		const toneTable = filterMatrixRows(matrix, ({ section }) => section === 'Tone')
+		expect(linesTable.rows.length + toneTable.rows.length).toBe(matrix.rows.length)
 		const parent = ['block', 'vstack', 'row']
 		const lines = [
 			{
@@ -3596,12 +3758,33 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			({ engine, sentence }) => engine !== 'tree' && sentence === 'refusal',
 		)
 		for (const key of ['line', 'next', 'said'])
-			expect(scanMatrixSilent(matrix, lines, key)).toStrictEqual([])
-		expect(scanMatrixSilent(matrix, words, 'place')).toStrictEqual([])
-		expect(scanMatrixIdle(matrix, lines)).toStrictEqual([])
-		expect(scanMatrixSilent(dropMatrixRow(matrix, 'status-4'), lines, 'line')).toHaveLength(7)
+			expect(scanMatrixSilent(linesTable, lines, key)).toStrictEqual([])
+		expect(scanMatrixSilent(linesTable, words, 'place')).toStrictEqual([])
+		expect(scanMatrixIdle(linesTable, lines)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(linesTable, 'status-4'), lines, 'line')).toHaveLength(7)
 		expect(
-			scanMatrix(appendMatrixConflict(matrix, 'status-4', 'line', 'hidden')).map(
+			scanMatrix(appendMatrixConflict(linesTable, 'status-4', 'line', 'hidden')).map(
+				({ rule }) => rule,
+			),
+		).toContain('conflict')
+
+		const keys = ['primary', 'secondary', 'success', 'info', 'warning', 'danger', 'light', 'dark']
+		const tones = buildMatrixSubjects({
+			tone: [...keys, 'absent', 'empty', 'unknown'],
+			look: ['light', 'dark', 'nested', 'onehalf', 'forced'],
+			context: ['page', 'alert', 'outer'],
+			dot: ['bare', 'keyed', 'small', 'live'],
+		})
+		for (const key of ['ink', 'fill', 'glyph'])
+			expect(scanMatrixSilent(toneTable, tones, key)).toStrictEqual([])
+		expect(scanMatrixIdle(toneTable, tones)).toStrictEqual([])
+		expect(scanMatrixUnlisted(toneTable, 'tone', keys)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(toneTable, 'status-8'), tones, 'fill')).toHaveLength(48)
+		expect(scanMatrixSilent(dropMatrixRow(toneTable, 'status-13'), tones, 'glyph')).toHaveLength(
+			165,
+		)
+		expect(
+			scanMatrix(appendMatrixConflict(toneTable, 'status-8', 'fill', 'subtle')).map(
 				({ rule }) => rule,
 			),
 		).toContain('conflict')
@@ -3971,6 +4154,142 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			scanMatrix(appendMatrixConflict(limits, 'interval-1', 'event', 'stopped')).map(
 				({ rule }) => rule,
 			),
+		).toContain('conflict')
+	})
+
+	it('proves tile.md paint, contrast scopes, layout and direction, impossible pairs, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'tile')
+		const paint = filterMatrixRows(matrix, (row) => row.section === 'Paint and check')
+		const contrast = filterMatrixRows(matrix, (row) => row.section === 'Contrast scopes')
+		const layout = filterMatrixRows(matrix, (row) => row.section === 'Layout and direction')
+		const impossible = filterMatrixRows(matrix, (row) => row.section === 'Impossible pairs')
+		const controls = ['radio', 'checkbox']
+		const phases = [
+			'unchecked',
+			'checked',
+			'hover',
+			'focus-visible',
+			'disabled',
+			'checked-disabled',
+		]
+		const modes = ['light', 'dark']
+		const forced = ['off', 'active']
+		const scopes = ['plain', 'field', 'outline', 'disabled', 'more']
+		const activeScopes = ['field', 'outline', 'disabled', 'more']
+		const layouts = ['inline', 'flex-gap']
+		const directions = ['ltr', 'rtl']
+		const paintSubjects = [
+			...buildMatrixSubjects({
+				control: controls,
+				structure: ['after'],
+				variant: ['btn-body'],
+				phase: phases,
+				mode: modes,
+				contrast: ['plain'],
+				forced,
+			}),
+			...buildMatrixSubjects({
+				control: controls,
+				structure: ['around'],
+				variant: ['card'],
+				phase: phases,
+				mode: modes,
+				contrast: ['plain'],
+				forced,
+			}),
+		]
+		const contrastSubjects = [
+			...buildMatrixSubjects({
+				structure: ['after'],
+				variant: ['btn-body'],
+				phase: ['unchecked', 'checked', 'checked-disabled'],
+				contrast: activeScopes,
+				forced: ['off'],
+			}),
+			...buildMatrixSubjects({
+				structure: ['after'],
+				variant: ['btn-outline'],
+				phase: ['unchecked', 'checked', 'checked-disabled'],
+				contrast: scopes,
+				forced: ['off'],
+			}),
+			...buildMatrixSubjects({
+				structure: ['around'],
+				variant: ['card'],
+				phase: ['unchecked', 'checked', 'checked-disabled'],
+				contrast: activeScopes,
+				forced: ['off'],
+			}),
+		]
+		const layoutSubjects = buildMatrixSubjects({
+			structure: ['after', 'around'],
+			layout: layouts,
+			dir: directions,
+		})
+		const impossibleSubjects = [
+			{ structure: 'multi', variant: 'card', phase: 'checked', contrast: 'plain', forced: 'off' },
+			{
+				structure: 'mixed',
+				variant: 'btn-body',
+				phase: 'checked',
+				contrast: 'plain',
+				forced: 'off',
+			},
+			{ structure: 'after', variant: 'card', phase: 'checked', contrast: 'plain', forced: 'off' },
+			{
+				structure: 'around',
+				variant: 'btn-body',
+				phase: 'checked',
+				contrast: 'field',
+				forced: 'off',
+			},
+			{
+				structure: 'around',
+				variant: 'btn-outline',
+				phase: 'checked',
+				contrast: 'plain',
+				forced: 'off',
+			},
+		]
+		expect(matrix.rows).toHaveLength(29)
+		expect(scanMatrix(matrix)).toStrictEqual([])
+		expect(scanMatrixUnlisted(paint, 'control', controls)).toStrictEqual([])
+		expect(scanMatrixUnlisted(paint, 'phase', phases)).toStrictEqual([])
+		expect(scanMatrixUnlisted(paint, 'mode', modes)).toStrictEqual([])
+		expect(scanMatrixUnlisted(paint, 'forced', forced)).toStrictEqual([])
+		expect(scanMatrixUnlisted(contrast, 'contrast', scopes)).toStrictEqual([])
+		expect(scanMatrixUnlisted(layout, 'layout', layouts)).toStrictEqual([])
+		expect(scanMatrixUnlisted(layout, 'dir', directions)).toStrictEqual([])
+		for (const key of ['fill', 'edge', 'check', 'shift'])
+			expect(scanMatrixSilent(paint, paintSubjects, key)).toStrictEqual([])
+		for (const key of ['fill', 'edge'])
+			expect(scanMatrixSilent(contrast, contrastSubjects, key)).toStrictEqual([])
+		for (const key of ['gap', 'side', 'shift'])
+			expect(scanMatrixSilent(layout, layoutSubjects, key)).toStrictEqual([])
+		expect(scanMatrixSilent(impossible, impossibleSubjects, 'ruling')).toStrictEqual([])
+		expect(scanMatrixIdle(paint, paintSubjects)).toStrictEqual([])
+		expect(scanMatrixIdle(contrast, contrastSubjects)).toStrictEqual([])
+		expect(scanMatrixIdle(layout, layoutSubjects)).toStrictEqual([])
+		expect(scanMatrixIdle(impossible, impossibleSubjects)).toStrictEqual([])
+		const spoken: Parameters<typeof scanMatrixSpoken>[1] = [
+			[/\bforced colors\b/iu, ['forced']],
+			[/\bcontrast-field\b/iu, ['contrast', 'variant']],
+			[/\bcontrast-outline\b/iu, ['contrast']],
+			[/\bcontrast-disabled\b/iu, ['contrast']],
+		]
+		expect(scanMatrixSpoken(matrix, spoken)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(paint, 'tile-2'), paintSubjects, 'fill')).toHaveLength(16)
+		expect(
+			scanMatrixSilent(dropMatrixRow(contrast, 'tile-13'), contrastSubjects, 'fill'),
+		).toHaveLength(2)
+		expect(scanMatrixSilent(dropMatrixRow(layout, 'tile-23'), layoutSubjects, 'gap')).toHaveLength(
+			4,
+		)
+		expect(
+			scanMatrixSilent(dropMatrixRow(impossible, 'tile-25'), impossibleSubjects, 'ruling'),
+		).toHaveLength(1)
+		expect(
+			scanMatrix(appendMatrixConflict(paint, 'tile-2', 'fill', 'rest')).map(({ rule }) => rule),
 		).toContain('conflict')
 	})
 })

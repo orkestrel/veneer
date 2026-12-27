@@ -15,7 +15,7 @@ import type {
 } from './types.js'
 import { createTableBinding } from '@orkestrel/table/browser'
 import { attempt, optionalOption, resolveOptions, isRecord } from '@orkestrel/contract'
-import { CLASS_NAMES, VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { BOOTSTRAP_COLLAPSE_EVENTS, VENEER_TABLE_EVENTS } from './constants.js'
 import {
 	bindEventMap,
@@ -160,12 +160,33 @@ export class VeneerTable implements VeneerTableInterface {
 				continue
 			this.#paint(input, CLASS_NAMES.bootstrap.components.form.check.input, true, present)
 		}
+		const empty = this.#document.count === 0
+		for (const part of scope.querySelectorAll<HTMLElement>(
+			`[${ATTRIBUTE_NAMES.veneer.table.empty}]`,
+		)) {
+			if (!this.#ownsEmpty(part)) continue
+			present.add(part)
+			const states = this.#projections.get(part) ?? []
+			this.#projections.set(
+				part,
+				projectVeneerProperty(states, part, 'hidden', empty ? null : '', 'attribute'),
+			)
+		}
 		for (const [element, states] of this.#projections) {
 			if (present.has(element)) continue
 			restoreVeneerProperties(states)
 			this.#projections.delete(element)
 		}
 		this.#reveal()
+	}
+
+	#ownsEmpty(part: HTMLElement): boolean {
+		const table = part.closest('table')
+		if (table !== null) return table === this.#element
+		if (part.closest('[role="listbox"]') !== null) return false
+		return !Array.from(part.parentElement?.children ?? []).some(
+			(child) => child.getAttribute('role') === 'listbox',
+		)
 	}
 
 	// Projects one class token onto an element and records it, so teardown restores the authored class.

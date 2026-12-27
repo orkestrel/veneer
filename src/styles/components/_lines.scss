@@ -6,7 +6,7 @@ $start: calc(#{$stroke} * 3);
 // A branch stops two strokes before the box its row's chevron takes.
 $branch: calc(#{$indent} - #{$stroke} * 5);
 $level: attr(aria-level type(<integer>), 1);
-$middle: calc(var(--bs-list-group-item-padding-y) + 0.5lh);
+$middle: calc(var(--bs-list-group-item-padding-y, var(--bs-nav-link-padding-y, 0px)) + 0.5lh);
 $own: calc((#{$level} - 2) * #{$indent});
 
 // Sizes the branch, the line of the row's own level at the given height, and the lines of the levels
@@ -16,13 +16,19 @@ $own: calc((#{$level} - 2) * #{$indent});
 }
 
 @layer components {
+	.tree-lines > [role='treeitem'] {
+		position: relative;
+	}
+
 	// A flat row draws its branch and every line that passes it on one mark, which a drag's insertion
 	// line takes over.
 	.tree-lines > [role='treeitem']:not([aria-level='1'], [data-vn-insert])::after {
 		content: '';
 		position: absolute;
 		inset-block: 0;
-		inset-inline-start: calc(var(--bs-list-group-item-padding-x) + #{$start});
+		inset-inline-start: calc(
+			var(--bs-list-group-item-padding-x, var(--bs-nav-link-padding-x, 0px)) + #{$start}
+		);
 		inline-size: calc(#{$own} + #{$branch});
 		pointer-events: none;
 		color: var(--bs-border-color);

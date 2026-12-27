@@ -5,7 +5,9 @@ import {
 	pressKeys,
 	readClasses,
 	readStyle,
+	readToken,
 	render,
+	waitForFrame,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { Progress, collectNames } from '@app/browser'
@@ -46,6 +48,7 @@ const SPECIMENS = [
 	'Ring moved by a range',
 	'Half-circle gauge',
 	'Rings in a table',
+	'Reading line',
 ]
 // The specimens a control drives, whose fixed boxes hold through every state.
 const DRIVEN = ['Heading and state', 'Label that moves', 'Ring moved by a range']
@@ -302,6 +305,41 @@ describe('Progress', () => {
 			expect(lines.some((line) => line.top <= box.top && line.bottom >= box.bottom)).toBe(true)
 			expect(box.height).toBeGreaterThan(0)
 		})
+
+		it('bounds the reading box by svh-25 at 390 px and 1200 px and grows its reading line from empty at start to full at end', async () => {
+			const figure = resolveSpecimen('Reading line')
+			const box = requireValue(figure.querySelector<HTMLElement>('[role="region"]'))
+			const line = requireValue(box.querySelector('.progress.progress-scroll.sticky-below'))
+			const bar = requireValue(line.querySelector('.progress-bar'))
+			expect(box.tabIndex).toBe(0)
+			expect(box.classList.contains('svh-25')).toBe(true)
+			expect(box.getAttribute('aria-labelledby')).not.toBeNull()
+			expect(line.getAttribute('aria-hidden')).toBe('true')
+			expect(figure.querySelectorAll('[style]')).toHaveLength(0)
+			for (const width of [390, 1200]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				expect(box.getBoundingClientRect().height).toBeCloseTo(844 * 0.25, 0)
+				expect(box.scrollHeight).toBeGreaterThan(box.clientHeight)
+				expect(readToken(requireValue(line.parentElement), '--vn-sticky-size')).toBe('0px')
+				expect(readStyle(line, 'top')).toBe('0px')
+				box.scrollTop = 0
+				await waitForFrame()
+				await waitForFrame()
+				expect(
+					(bar.getBoundingClientRect().width / line.getBoundingClientRect().width) * 100,
+				).toBeLessThanOrEqual(1)
+				box.scrollTop = box.scrollHeight - box.clientHeight
+				await waitForFrame()
+				await waitForFrame()
+				expect(
+					Math.abs(
+						(bar.getBoundingClientRect().width / line.getBoundingClientRect().width) * 100 - 100,
+					),
+				).toBeLessThanOrEqual(1)
+				box.scrollTop = 0
+			}
+		}, 60_000)
 	})
 
 	it('carries no style attribute and only registry classes in the section', () => {

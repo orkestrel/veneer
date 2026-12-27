@@ -150,6 +150,7 @@ describe('paint components', () => {
 		})
 		const selectors = [
 			'.btn[aria-disabled="true"]:not(.disabled, :disabled), .btn[aria-busy="true"]:not(.disabled, :disabled)',
+			'.page-link:disabled:not(.disabled > *)',
 			'.btn',
 			...THEME_KEYS.flatMap((key) => [`.btn-${key}`, `.btn-outline-${key}`, `.table-${key}`]),
 			'.btn-body',
@@ -999,4 +1000,55 @@ describe('paint components', () => {
 			),
 		).toBe(true)
 	})
+
+	it.each(CONTRAST_LOOKS)(
+		'paints a disabled page-link button like a disabled page item across sizes, a disabled fieldset, and current state, while leaving links and items carrying disabled alone, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes, onehalf]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const theme = look.pack ? ' data-vn-theme="onehalf"' : ''
+			const sizes = ['', 'pagination-sm', 'pagination-lg']
+				.map(
+					(size) =>
+						`<ul class="pagination ${size}" data-size="${size || 'md'}"><li class="page-item"><button type="button" class="page-link" disabled data-subject="native">Previous</button></li><li class="page-item disabled"><button type="button" class="page-link" data-subject="class">Previous</button></li><li class="page-item disabled"><button type="button" class="page-link" disabled data-subject="both">Previous</button></li><li class="page-item"><button type="button" class="page-link" data-subject="enabled">2</button></li><li class="page-item"><a class="page-link" href="#next" data-subject="anchor">Next</a></li></ul>`,
+				)
+				.join('')
+			const fixture = render(
+				`<div data-bs-theme="${look.mode}"${theme} class="bg-body text-body p-3">${sizes}<fieldset disabled><ul class="pagination"><li class="page-item"><button type="button" class="page-link" data-subject="fieldset">Previous</button></li></ul></fieldset></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const properties = ['color', 'background-color', 'border-top-color', 'pointer-events']
+			for (const list of fixture.querySelectorAll('[data-size]')) {
+				const native = requireValue(list.querySelector('[data-subject="native"]'))
+				const classed = requireValue(list.querySelector('[data-subject="class"]'))
+				const both = requireValue(list.querySelector('[data-subject="both"]'))
+				const enabled = requireValue(list.querySelector('[data-subject="enabled"]'))
+				const anchor = requireValue(list.querySelector('[data-subject="anchor"]'))
+				const disabledPaint = properties.map((property) => readStyle(classed, property))
+				expect(
+					properties.map((property) => readStyle(native, property)),
+					`${look.name} ${list.getAttribute('data-size')} native`,
+				).toStrictEqual(disabledPaint)
+				expect(readStyle(native, 'pointer-events')).toBe('none')
+				expect(
+					properties.map((property) => readStyle(both, property)),
+					`${look.name} ${list.getAttribute('data-size')} both`,
+				).toStrictEqual(disabledPaint)
+				expect(both.matches('.page-link:disabled:not(.disabled > *)')).toBe(false)
+				expect(properties.map((property) => readStyle(enabled, property))).not.toStrictEqual(
+					disabledPaint,
+				)
+				expect(readStyle(anchor, 'pointer-events')).toBe('auto')
+			}
+			const fieldset = requireValue(fixture.querySelector('[data-subject="fieldset"]'))
+			const reference = requireValue(
+				fixture.querySelector('[data-size="md"] [data-subject="class"]'),
+			)
+			expect(properties.map((property) => readStyle(fieldset, property))).toStrictEqual(
+				properties.map((property) => readStyle(reference, property)),
+			)
+		},
+	)
 })

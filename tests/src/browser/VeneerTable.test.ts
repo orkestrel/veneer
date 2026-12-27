@@ -10,12 +10,16 @@ import { attempt } from '@orkestrel/contract'
 import { STRING_LIMIT } from '@orkestrel/contract'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
+import { createGrid } from '@orkestrel/table'
 import {
+	VeneerListbox,
 	VeneerTable,
 	createBootstrapCollapse,
 	createBootstrapCollapsePlugin,
+	createVeneerCombobox,
 	createVeneerTable,
 	createVeneerTablePlugin,
+	readListboxAnatomy,
 	VeneerRegistry,
 	VENEER_TABLE_EVENTS,
 	buildPlugin,
@@ -1633,4 +1637,284 @@ describe('VeneerTable', () => {
 			}
 		},
 	)
+
+	it('shows empty parts in the table and its scope only while the view holds no row, keeps a page past the end hidden, and restores authored hidden state on destroy', async () => {
+		const root = render(`
+			<div data-table-scope>
+				<table data-table-key="name">
+					<thead><tr><th data-table-column="name" data-table-cell="text">Name</th></tr></thead>
+					<tbody>
+						<tr data-table-key="Harbour"><td data-table-column="name">Harbour</td></tr>
+						<tr data-table-key="Coastal"><td data-table-column="name">Coastal</td></tr>
+						<tr data-table-key="Northbound"><td data-table-column="name">Northbound</td></tr>
+					</tbody>
+					<tfoot><tr><td data-vn-empty hidden>No rows in table</td></tr></tfoot>
+				</table>
+				<p id="scope-hidden" data-vn-empty hidden>No matching rows</p>
+				<p id="scope-shown" data-vn-empty>Second empty note</p>
+			</div>
+			<p id="apart-hidden" data-vn-empty hidden>Outside hidden</p>
+			<p id="apart-shown" data-vn-empty>Outside shown</p>
+		`)
+		const scope = requireValue(root.querySelector<HTMLElement>('[data-table-scope]'))
+		const host = requireValue(scope.querySelector('table'))
+		const inTable = requireValue(host.querySelector<HTMLElement>('tfoot [data-vn-empty]'))
+		const scopeHidden = requireValue(root.querySelector<HTMLElement>('#scope-hidden'))
+		const scopeShown = requireValue(root.querySelector<HTMLElement>('#scope-shown'))
+		const apartHidden = requireValue(root.querySelector<HTMLElement>('#apart-hidden'))
+		const apartShown = requireValue(root.querySelector<HTMLElement>('#apart-shown'))
+		const model = createGrid(
+			{
+				key: 'name',
+				columns: [{ key: 'name', cell: 'text' }],
+			},
+			{
+				limit: 2,
+				rows: [{ name: 'Harbour' }, { name: 'Coastal' }, { name: 'Northbound' }],
+			},
+		)
+		const adapter = createVeneerTable(host, model, { binding: { scope } })
+		try {
+			expect([
+				inTable.hidden,
+				scopeHidden.hidden,
+				scopeShown.hidden,
+				apartHidden.hidden,
+				apartShown.hidden,
+			]).toStrictEqual([true, true, true, true, false])
+			model.pagination.move(5)
+			await waitForDelay(0)
+			expect([model.count, inTable.hidden, scopeHidden.hidden, scopeShown.hidden]).toStrictEqual([
+				3,
+				true,
+				true,
+				true,
+			])
+			model.filter.set({ column: 'name', operator: 'contains', text: 'zzz' })
+			await waitForCondition('empty parts show on empty view', () => !scopeHidden.hidden)
+			expect([
+				model.count,
+				inTable.hidden,
+				scopeHidden.hidden,
+				scopeShown.hidden,
+				apartHidden.hidden,
+				apartShown.hidden,
+			]).toStrictEqual([0, false, false, false, true, false])
+			model.filter.remove()
+			await waitForCondition(
+				'empty parts hide after filter clears',
+				() => scopeHidden.hidden === true,
+			)
+			expect([inTable.hidden, scopeHidden.hidden, scopeShown.hidden]).toStrictEqual([
+				true,
+				true,
+				true,
+			])
+			model.rows.remove()
+			await waitForCondition('empty parts show after rows clear', () => !scopeHidden.hidden)
+			expect([inTable.hidden, scopeHidden.hidden, scopeShown.hidden]).toStrictEqual([
+				false,
+				false,
+				false,
+			])
+			adapter.destroy()
+			expect([
+				inTable.hidden,
+				scopeHidden.hidden,
+				scopeShown.hidden,
+				apartHidden.hidden,
+				apartShown.hidden,
+			]).toStrictEqual([true, true, false, true, false])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('opens with empty parts shown for an empty document and leaves nested table empty parts alone', async () => {
+		const root = render(`
+			<div data-table-scope>
+				<table id="outer" data-table-key="name">
+					<thead><tr><th data-table-column="name" data-table-cell="text">Name</th></tr></thead>
+					<tbody></tbody>
+				</table>
+				<table id="inner">
+					<tfoot>
+						<tr>
+							<td id="nested-hidden" data-vn-empty hidden>Nested hidden</td>
+							<td id="nested-shown" data-vn-empty>Nested shown</td>
+						</tr>
+					</tfoot>
+				</table>
+				<p id="outer-empty" data-vn-empty hidden>Outer empty</p>
+			</div>
+		`)
+		const scope = requireValue(root.querySelector<HTMLElement>('[data-table-scope]'))
+		const host = requireValue(root.querySelector<HTMLTableElement>('#outer'))
+		const outerEmpty = requireValue(root.querySelector<HTMLElement>('#outer-empty'))
+		const nestedHidden = requireValue(root.querySelector<HTMLElement>('#nested-hidden'))
+		const nestedShown = requireValue(root.querySelector<HTMLElement>('#nested-shown'))
+		const model = createGrid({
+			key: 'name',
+			columns: [{ key: 'name', cell: 'text' }],
+		})
+		const adapter = createVeneerTable(host, model, {
+			binding: {
+				scope,
+				row: (tr, record) => {
+					const cell = tr.cells[0] ?? tr.insertCell()
+					cell.setAttribute('data-table-column', 'name')
+					cell.textContent = String(record.name ?? '')
+				},
+			},
+		})
+		try {
+			expect([outerEmpty.hidden, nestedHidden.hidden, nestedShown.hidden]).toStrictEqual([
+				false,
+				true,
+				false,
+			])
+			model.rows.add({ name: 'Harbour' })
+			await waitForCondition(
+				'outer empty part hides after row arrives',
+				() => outerEmpty.hidden === true,
+			)
+			expect([outerEmpty.hidden, nestedHidden.hidden, nestedShown.hidden]).toStrictEqual([
+				true,
+				true,
+				false,
+			])
+			adapter.destroy()
+			expect([outerEmpty.hidden, nestedHidden.hidden, nestedShown.hidden]).toStrictEqual([
+				true,
+				true,
+				false,
+			])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('leaves the empty part of a listbox inside a table scope alone, and keeps a table empty part inside a combobox frame out of the combobox', async () => {
+		const first = render(`
+			<div data-table-scope>
+				<div id="combo" data-vn-combobox>
+					<select aria-label="Port">
+						<option value="a">Alpha</option>
+					</select>
+					<input type="text" autocomplete="off" aria-label="Port">
+					<div popover="manual">
+						<div role="listbox"></div>
+						<p id="combo-empty" data-vn-empty hidden>No port</p>
+					</div>
+				</div>
+				<div id="plain">
+					<input type="text" autocomplete="off" aria-label="Berth">
+					<div>
+						<div role="listbox">
+							<div role="option" data-vn-value="b">Berth 1</div>
+						</div>
+						<p id="plain-empty" data-vn-empty hidden>No berth</p>
+					</div>
+				</div>
+				<table data-table-key="name">
+					<thead><tr><th data-table-column="name" data-table-cell="text">Name</th></tr></thead>
+					<tbody><tr data-table-key="Harbour"><td data-table-column="name">Harbour</td></tr></tbody>
+				</table>
+				<p id="table-empty" data-vn-empty hidden>No consignment</p>
+			</div>
+		`)
+		const second = render(`
+			<div id="outer-combo" data-vn-combobox>
+				<select aria-label="Vessel">
+					<option value="a">Alpha</option>
+				</select>
+				<input type="text" autocomplete="off" aria-label="Vessel">
+				<div popover="manual">
+					<div role="listbox"></div>
+					<p id="outer-combo-empty" data-vn-empty hidden>No vessel</p>
+					<div id="inner-scope">
+						<table data-table-key="name">
+							<thead><tr><th data-table-column="name" data-table-cell="text">Name</th></tr></thead>
+							<tbody><tr data-table-key="Harbour"><td data-table-column="name">Harbour</td></tr></tbody>
+							<tfoot><tr><td id="inner-table-empty" data-vn-empty hidden>No cargo in table</td></tr></tfoot>
+						</table>
+					</div>
+				</div>
+			</div>
+		`)
+		const firstModel = createGrid(
+			{
+				key: 'name',
+				columns: [{ key: 'name', cell: 'text' }],
+			},
+			{ rows: [{ name: 'Harbour' }] },
+		)
+		const secondModel = createGrid(
+			{
+				key: 'name',
+				columns: [{ key: 'name', cell: 'text' }],
+			},
+			{ rows: [{ name: 'Harbour' }] },
+		)
+		const combo = createVeneerCombobox(requireValue(first.querySelector<HTMLElement>('#combo')))
+		const plain = new VeneerListbox(
+			readListboxAnatomy(requireValue(first.querySelector<HTMLElement>('#plain'))),
+			{ select: (option) => option.click() },
+		)
+		const firstTable = createVeneerTable(requireValue(first.querySelector('table')), firstModel, {
+			binding: { scope: requireValue(first.querySelector<HTMLElement>('[data-table-scope]')) },
+		})
+		const outerCombo = createVeneerCombobox(
+			requireValue(second.querySelector<HTMLElement>('#outer-combo')),
+		)
+		const secondTable = createVeneerTable(
+			requireValue(second.querySelector('table')),
+			secondModel,
+			{ binding: { scope: requireValue(second.querySelector<HTMLElement>('#inner-scope')) } },
+		)
+		try {
+			const comboEmpty = requireValue(first.querySelector<HTMLElement>('#combo-empty'))
+			const plainEmpty = requireValue(first.querySelector<HTMLElement>('#plain-empty'))
+			const tableEmpty = requireValue(first.querySelector<HTMLElement>('#table-empty'))
+			firstModel.filter.set({ column: 'name', operator: 'contains', text: 'zzz' })
+			await waitForCondition('table empty part shows', () => !tableEmpty.hidden)
+			expect([tableEmpty.hidden, comboEmpty.hidden, plainEmpty.hidden]).toStrictEqual([
+				false,
+				true,
+				true,
+			])
+			firstModel.filter.remove()
+			await waitForCondition('table empty part hides', () => tableEmpty.hidden === true)
+			await userEvent.click(combo.input)
+			await userEvent.fill(combo.input, 'zzz')
+			expect([tableEmpty.hidden, comboEmpty.hidden, plainEmpty.hidden]).toStrictEqual([
+				true,
+				false,
+				true,
+			])
+			const outerComboEmpty = requireValue(second.querySelector<HTMLElement>('#outer-combo-empty'))
+			const innerTableEmpty = requireValue(second.querySelector<HTMLElement>('#inner-table-empty'))
+			await userEvent.click(outerCombo.input)
+			await userEvent.fill(outerCombo.input, 'zzz')
+			expect([outerComboEmpty.hidden, innerTableEmpty.hidden]).toStrictEqual([false, true])
+			secondModel.filter.set({ column: 'name', operator: 'contains', text: 'zzz' })
+			await waitForCondition('inner table empty part shows', () => !innerTableEmpty.hidden)
+			await userEvent.fill(outerCombo.input, 'Alpha')
+			expect([outerComboEmpty.hidden, innerTableEmpty.hidden]).toStrictEqual([true, false])
+		} finally {
+			secondTable.destroy()
+			outerCombo.destroy()
+			firstTable.destroy()
+			plain.destroy()
+			combo.destroy()
+			secondModel.destroy()
+			firstModel.destroy()
+			second.remove()
+			first.remove()
+		}
+	})
 })

@@ -99,7 +99,9 @@ const CAPS_HINT = '[data-vn-password-caps]'
 const MORE_PART = '[data-vn-overflow] > [data-vn-overflow-more]'
 // The control of an editor ships hidden, because its region shows and edits the value that it submits.
 const EDITOR_CONTROL = '[data-vn-editor] > textarea[data-vn-editor-control]'
-const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT}, ${WITHHELD_OPTION}, ${CAPS_HINT}, ${MORE_PART}, ${EDITOR_CONTROL})`
+// The line of an empty table ships hidden beside its table, and VeneerTable shows it for no row.
+const EMPTY_LINE = '.table-responsive ~ [data-vn-empty]'
+const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT}, ${WITHHELD_OPTION}, ${CAPS_HINT}, ${MORE_PART}, ${EDITOR_CONTROL}, ${EMPTY_LINE})`
 // The Combobox hosts each section holds: one for each specimen of the Combobox section, and the
 // Clear button's combobox figure.
 const COMBOBOX_SECTIONS: ReadonlyMap<string, number> = new Map([

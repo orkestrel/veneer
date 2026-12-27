@@ -942,11 +942,12 @@ export const FORCED_MARKS: Readonly<Record<string, string>> = Object.freeze({
 	outline: '0',
 })
 
-/** Maps each ARIA state a `state` rule keys on, as the CSSOM serializes it, to the Bootstrap class whose rule it repeats. */
+/** Maps each ARIA or native state a `state` rule keys on, as the CSSOM serializes it, to the Bootstrap class whose rule it repeats. */
 export const STATE_CLASSES: Readonly<Record<string, string>> = Object.freeze({
 	'[aria-current]': 'active',
 	'[aria-disabled="true"]': 'disabled',
 	'[aria-busy="true"]': 'disabled',
+	':disabled': 'disabled',
 })
 
 /** Matches one `:not()` group, reading parentheses two deep, and captures its selector list. */
@@ -969,7 +970,7 @@ export interface SheetRedeclaration {
 export interface StateTwin {
 	/** Carries the Bootstrap class, `active` or `disabled`. */
 	readonly state: string
-	/** Carries the complex selector with its negations dropped and its ARIA state replaced by the class. */
+	/** Carries the complex selector with its negations dropped and its state replaced by the class or parent state. */
 	readonly twin: string
 }
 
@@ -1016,9 +1017,9 @@ export function readDeclarations(style: CSSStyleDeclaration): readonly SheetDecl
 }
 
 /**
- * Infers the Bootstrap selector a complex selector repeats when it keys on an ARIA state.
+ * Infers the Bootstrap selector a complex selector repeats when it keys on an ARIA or native state.
  * @param complex - One complex selector.
- * @returns The state class and its twin, or `undefined` when no ARIA state of `STATE_CLASSES` stands outside the selector's negations.
+ * @returns The state class and its twin, or `undefined` when no state of `STATE_CLASSES` stands outside the selector's negations.
  * @example
  * ```ts
  * inferTwin('.btn[aria-busy="true"]:not(.disabled)') // { state: 'disabled', twin: '.btn.disabled' }
@@ -1026,10 +1027,20 @@ export function readDeclarations(style: CSSStyleDeclaration): readonly SheetDecl
  */
 export function inferTwin(complex: string): StateTwin | undefined {
 	const bare = complex.replace(NOT_GROUP_PATTERN, '')
-	const found = Object.entries(STATE_CLASSES).find(([attribute]) => bare.includes(attribute))
-	return found === undefined
-		? undefined
-		: { state: found[1], twin: bare.replace(found[0], `.${found[1]}`) }
+	const found = Object.entries(STATE_CLASSES).find(([key]) => bare.includes(key))
+	if (found === undefined) return undefined
+	const [key, state] = found
+	const negations = Array.from(complex.matchAll(NOT_GROUP_PATTERN), ([, list]) =>
+		extractSelectors(list ?? ''),
+	)
+	const parentDisabled =
+		state === 'disabled' &&
+		negations.some((list) => list.includes('.disabled > *')) &&
+		!negations.some((list) => list.includes('.disabled'))
+	return {
+		state,
+		twin: parentDisabled ? `.disabled > ${bare.replace(key, '')}` : bare.replace(key, `.${state}`),
+	}
 }
 
 /**
@@ -1037,7 +1048,7 @@ export function inferTwin(complex: string): StateTwin | undefined {
  * @param selector - The rule's selector list.
  * @param condition - The rule's grouping condition.
  * @param layer - The rule's cascade layer. Default: `undefined`.
- * @returns `motion` under the reduced-motion query, `forced` under the forced-colors query, `focus` in the `reset` layer, `state` when every complex selector keys on an ARIA state, and `token` otherwise.
+ * @returns `motion` under the reduced-motion query, `forced` under the forced-colors query, `focus` in the `reset` layer, `state` when every complex selector keys on an ARIA or native state, and `token` otherwise.
  * @example
  * ```ts
  * inferAdmission('.btn-primary', 'all') // 'token'
@@ -1075,6 +1086,11 @@ export function readRedeclarations(
 	stock: CSSStyleSheet,
 ): readonly SheetRedeclaration[] {
 	const known = new Set(collectSheetClasses(stock))
+	const stockSelectors = new Set(
+		scanSheetRules(stock).flatMap(({ rule }) =>
+			rule instanceof CSSStyleRule ? extractSelectors(rule.selectorText) : [],
+		),
+	)
 	const declared = new Set(
 		scanSheetRules(stock).flatMap(({ rule }) =>
 			rule instanceof CSSStyleRule
@@ -1137,7 +1153,17 @@ export function readRedeclarations(
 		)
 			return []
 		const condition = context || 'all'
-		const admission = inferAdmission(rule.selectorText, condition, layer)
+		const inferred = inferAdmission(rule.selectorText, condition, layer)
+		// A selector Bootstrap itself declares with no class twin (such as `.form-range:disabled::-webkit-slider-thumb`)
+		// re-expresses that Bootstrap rule's tokens rather than repeating a Bootstrap state class.
+		const admission =
+			inferred === 'state' &&
+			extractSelectors(rule.selectorText).every((complex) => {
+				const { twin } = requireValue(inferTwin(complex))
+				return stockSelectors.has(complex) && !stockSelectors.has(twin)
+			})
+				? 'token'
+				: inferred
 		const declarations = readDeclarations(rule.style)
 		const refusals =
 			admission === 'motion'
@@ -1172,7 +1198,11 @@ export function readRedeclarations(
 								const { state, twin } = requireValue(inferTwin(complex))
 								const excluded = Array.from(complex.matchAll(NOT_GROUP_PATTERN), ([, list]) =>
 									extractSelectors(list ?? ''),
-								).some((list) => list.includes(`.${state}`))
+								).some(
+									(list) =>
+										list.includes(`.${state}`) ||
+										(state === 'disabled' && list.includes('.disabled > *')),
+								)
 								return [
 									...(excluded ? [] : [`${complex} matches .${state}`]),
 									...declarations

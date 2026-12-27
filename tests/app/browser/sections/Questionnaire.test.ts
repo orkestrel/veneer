@@ -2,11 +2,13 @@ import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	clickAccessible,
 	commitInput,
+	matchesColor,
 	pressKeys,
 	readClasses,
 	readColorContrast,
 	readName,
 	readStyle,
+	readToken,
 	typeInput,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
@@ -205,7 +207,7 @@ describe('Questionnaire', () => {
 				expect(field.getBoundingClientRect().top).toBeLessThan(label.getBoundingClientRect().bottom)
 			})
 
-			it('tints, checks, and weights the chosen tile in the box it had, and clears the refused group on the first choice', async () => {
+			it('tints, borders, and checks the chosen tile in the box it had with no weight shift, and clears the refused group on the first choice', async () => {
 				const figure = resolveSpecimen('Choice tiles')
 				const [booking, region] = [...figure.querySelectorAll<HTMLElement>('[role="radiogroup"]')]
 				const pair = [...requireValue(booking).querySelectorAll('label')]
@@ -234,16 +236,40 @@ describe('Questionnaire', () => {
 				)
 				await page.elementLocator(requireValue(four[3])).click()
 				await waitForPaint()
+				await waitForCondition(
+					'the choice tiles settle',
+					() => [...pair, ...four].every((tile) => tile.getAnimations().length === 0),
+					COMPONENT_WAIT,
+				)
 				for (const tiles of [pair, four]) {
 					const chosen = tiles.filter(
 						(tile) => tile.control instanceof HTMLInputElement && tile.control.checked,
 					)
 					expect(chosen).toStrictEqual([tiles.at(-1)])
-					for (const name of ['border-primary', 'bg-primary-subtle', 'fw-semibold'])
-						expect(tiles.filter((tile) => tile.classList.contains(name))).toStrictEqual(chosen)
+					for (const name of [
+						'border-primary',
+						'bg-primary-subtle',
+						'fw-semibold',
+						'border-danger',
+					])
+						expect(tiles.filter((tile) => tile.classList.contains(name))).toStrictEqual([])
 					expect(
-						tiles.filter((tile) => tile.querySelector('svg')?.checkVisibility() === true),
+						tiles.filter((tile) =>
+							matchesColor(
+								readStyle(tile, 'background-color'),
+								readToken(tile, '--bs-primary-bg-subtle'),
+							),
+						),
 					).toStrictEqual(chosen)
+					expect(
+						tiles.filter((tile) =>
+							matchesColor(readStyle(tile, 'border-top-color'), readToken(tile, '--bs-primary')),
+						),
+					).toStrictEqual(chosen)
+					expect(
+						tiles.filter((tile) => readStyle(tile, 'visibility', '::before') === 'visible'),
+					).toStrictEqual(chosen)
+					expect(new Set(tiles.map((tile) => readStyle(tile, 'font-weight'))).size).toBe(1)
 					for (const tile of tiles) expect(readPaintedContrast(tile)).toBeGreaterThan(4.5)
 				}
 				expect(region?.hasAttribute('aria-invalid')).toBe(false)

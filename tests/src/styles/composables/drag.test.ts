@@ -557,4 +557,59 @@ describe('sortable composables', () => {
 			Number.parseFloat(readStyle(plain, 'min-block-size')),
 		)
 	})
+
+	it('colors the insertion line on an active pill item from nav-pills active ink and falls back to currentcolor outside list groups and pills', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div class="nav nav-pills flex-column" data-vn-drag aria-label="Pills"><div class="active text-danger" data-vn-insert="top">One</div></div><ul class="list-unstyled" data-vn-drag aria-label="Plain"><li class="active text-danger" data-vn-insert="top">One</li></ul>',
+		)
+		teardown.add(() => fixture.remove())
+		const [pill, plain] = Array.from(fixture.querySelectorAll('[data-vn-insert]'))
+		expect(
+			matchesColor(
+				readStyle(requireValue(pill), 'border-top-color', '::after'),
+				readToken(requireValue(pill), '--bs-nav-pills-link-active-color'),
+			),
+		).toBe(true)
+		expect(
+			matchesColor(
+				readStyle(requireValue(plain), 'border-top-color', '::after'),
+				readStyle(requireValue(plain), 'color'),
+			),
+		).toBe(true)
+	})
+
+	it('shows the drop hint and over outline while every child is hidden, and hides them when a child shows', async () => {
+		teardown.add(() => releaseMedia())
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			`<ul class="list-group" data-vn-drag="parcels" ${HINT}="Drop parcels here" aria-label="Filtered"><li class="list-group-item" hidden>Crate A</li><li class="list-group-item" hidden>Crate B</li></ul>`,
+		)
+		teardown.add(() => fixture.remove())
+		const list = requireValue(fixture.firstElementChild)
+		expect(readStyle(list, 'outline-style')).toBe('dashed')
+		expect(readStyle(list, 'content', '::before')).toBe('"Drop parcels here"')
+		const restOutline = readStyle(list, 'outline-color')
+		list.setAttribute('data-vn-over', '')
+		expect(readStyle(list, 'outline-style')).toBe('dashed')
+		expect(readStyle(list, 'outline-color')).not.toBe(restOutline)
+		await stageMedia({ forced: true })
+		expect(
+			matchesColor(
+				requireValue(parseColor(readStyle(list, 'outline-color'))),
+				requireValue(parseCSSColor('Highlight')),
+			),
+		).toBe(true)
+		await stageMedia({ forced: false })
+		list.removeAttribute('data-vn-over')
+		requireValue(list.firstElementChild).removeAttribute('hidden')
+		expect(readStyle(list, 'outline-style')).toBe('none')
+		expect(readStyle(list, 'content', '::before')).toBe('none')
+	})
 })

@@ -469,6 +469,10 @@ import {
 	readAccessPasswords,
 	readFieldDescription,
 	readPasswordRoom,
+	driveConfirmPaint,
+	driveConfirmOutput,
+	driveConfirmGuard,
+	driveConfirmPress,
 	renderSplitterLook,
 	renderSurfaceLook,
 	renderTagsFixture,
@@ -8523,5 +8527,43 @@ describe('Vue fixtures', () => {
 		} finally {
 			root.remove()
 		}
+	})
+
+	it('drives Confirm matrix subjects for kept paint, kept output, guarded close, and guarded host press', async () => {
+		expect(
+			await driveConfirmPaint({ kept: 'off', variant: 'body', edited: false, ending: 'escape' }),
+		).toStrictEqual({ 'armed-paint': 'untouched', 'after-paint': 'untouched' })
+		expect(
+			await driveConfirmOutput({
+				kept: 'off',
+				output: 'one',
+				toned: 'ancestor',
+				wording: 'sentence',
+				written: false,
+				ending: 'press',
+			}),
+		).toStrictEqual({
+			'output-armed': 'untouched',
+			'tone-armed': 'untouched',
+			'output-after': 'untouched',
+			'tone-after': 'untouched',
+		})
+		expect(
+			await driveConfirmGuard({
+				guarded: 'off',
+				surface: 'modal',
+				route: 'hide',
+				host: 'resting',
+				verdict: 'accepts',
+			}),
+		).toStrictEqual({ closes: 'yes', 'host-after': 'resting' })
+		expect(
+			await driveConfirmPress({
+				from: 'resting',
+				'press-kind': 'script',
+				peers: 'one',
+				verdict: 'declines',
+			}),
+		).toStrictEqual({ 'press-closes': 'yes', 'press-host': 'resting' })
 	})
 })

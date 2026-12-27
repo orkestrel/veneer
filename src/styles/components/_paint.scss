@@ -20,6 +20,13 @@
 		opacity: var(--bs-btn-disabled-opacity);
 	}
 
+	.page-link:disabled:not(.disabled > *) {
+		color: var(--bs-pagination-disabled-color);
+		pointer-events: none;
+		background-color: var(--bs-pagination-disabled-bg);
+		border-color: var(--bs-pagination-disabled-border-color);
+	}
+
 	// Bootstrap compiles the button ring at 0.25rem and 0.5 of the variant's channels.
 	.btn {
 		--bs-btn-focus-box-shadow: #{'0 0 0 var(--bs-focus-ring-width) rgba(var(--bs-btn-focus-shadow-rgb), var(--vn-btn-focus-opacity))'};

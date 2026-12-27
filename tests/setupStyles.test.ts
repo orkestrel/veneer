@@ -1219,6 +1219,121 @@ describe('sheet placement readers', () => {
 		).toEqual(['animation', 'mask-image', 'opacity'])
 	})
 
+	it('admits a disabled state rule with a parent or element twin and refuses a missing exclusion, another exclusion form, and an undeclared declaration', () => {
+		const stock = new CSSStyleSheet()
+		stock.replaceSync(
+			'.disabled > .page-link { color: var(--bs-pagination-disabled-color); pointer-events: none; background-color: var(--bs-pagination-disabled-bg); border-color: var(--bs-pagination-disabled-border-color) } .btn:disabled, .btn.disabled { color: var(--bs-btn-disabled-color); border-color: var(--bs-btn-disabled-border-color) } .active > .page-link { color: var(--bs-pagination-active-color) } .form-range:disabled::-webkit-slider-thumb { background-color: var(--bs-secondary-color) }',
+		)
+		const disabledDeclarations =
+			'color: var(--bs-pagination-disabled-color); pointer-events: none; background-color: var(--bs-pagination-disabled-bg); border-color: var(--bs-pagination-disabled-border-color)'
+		const rules = [
+			`.page-link:disabled:not(.disabled > *) { ${disabledDeclarations} }`,
+			`.page-link:disabled { ${disabledDeclarations} }`,
+			`.page-link:disabled:not(.disabled > *) { ${disabledDeclarations}; opacity: 0.5 }`,
+			'.btn:disabled:not(.disabled) { color: var(--bs-btn-disabled-color) }',
+			'.btn:disabled { color: var(--bs-btn-disabled-color); opacity: 0.5 }',
+			`.page-link:disabled:not(.disabled *) { ${disabledDeclarations} }`,
+			`.page-link:disabled:not(.disabled > .page-link) { ${disabledDeclarations} }`,
+			'.page-link[aria-current]:not(.active > *) { color: var(--bs-pagination-active-color) }',
+			'.form-range:disabled::-webkit-slider-thumb { background-color: var(--bs-secondary-color) }',
+			'.form-range:disabled::-webkit-slider-thumb { background-color: gray }',
+		]
+		expect(
+			rules.map((rule) => {
+				const sheet = new CSSStyleSheet()
+				sheet.replaceSync(`@layer components { ${rule} }`)
+				return readRedeclarations(sheet, stock).map(({ selector, admission, refusals }) => ({
+					selector,
+					admission,
+					refusals,
+				}))
+			}),
+		).toEqual([
+			[{ selector: '.page-link:disabled:not(.disabled > *)', admission: 'state', refusals: [] }],
+			[
+				{
+					selector: '.page-link:disabled',
+					admission: 'state',
+					refusals: [
+						'.page-link:disabled matches .disabled',
+						'color: var(--bs-pagination-disabled-color) is not declared by .page-link.disabled',
+						'pointer-events: none is not declared by .page-link.disabled',
+						'background-color: var(--bs-pagination-disabled-bg) is not declared by .page-link.disabled',
+						'border-color: var(--bs-pagination-disabled-border-color) is not declared by .page-link.disabled',
+					],
+				},
+			],
+			[
+				{
+					selector: '.page-link:disabled:not(.disabled > *)',
+					admission: 'state',
+					refusals: ['opacity: 0.5 is not declared by .disabled > .page-link'],
+				},
+			],
+			[{ selector: '.btn:disabled:not(.disabled)', admission: 'state', refusals: [] }],
+			[
+				{
+					selector: '.btn:disabled',
+					admission: 'state',
+					refusals: [
+						'.btn:disabled matches .disabled',
+						'opacity: 0.5 is not declared by .btn.disabled',
+					],
+				},
+			],
+			[
+				{
+					selector: '.page-link:disabled:not(.disabled *)',
+					admission: 'state',
+					refusals: [
+						'.page-link:disabled:not(.disabled *) matches .disabled',
+						'color: var(--bs-pagination-disabled-color) is not declared by .page-link.disabled',
+						'pointer-events: none is not declared by .page-link.disabled',
+						'background-color: var(--bs-pagination-disabled-bg) is not declared by .page-link.disabled',
+						'border-color: var(--bs-pagination-disabled-border-color) is not declared by .page-link.disabled',
+					],
+				},
+			],
+			[
+				{
+					selector: '.page-link:disabled:not(.disabled > .page-link)',
+					admission: 'state',
+					refusals: [
+						'.page-link:disabled:not(.disabled > .page-link) matches .disabled',
+						'color: var(--bs-pagination-disabled-color) is not declared by .page-link.disabled',
+						'pointer-events: none is not declared by .page-link.disabled',
+						'background-color: var(--bs-pagination-disabled-bg) is not declared by .page-link.disabled',
+						'border-color: var(--bs-pagination-disabled-border-color) is not declared by .page-link.disabled',
+					],
+				},
+			],
+			[
+				{
+					selector: '.page-link[aria-current]:not(.active > *)',
+					admission: 'state',
+					refusals: [
+						'.page-link[aria-current]:not(.active > *) matches .active',
+						'color: var(--bs-pagination-active-color) is not declared by .page-link.active',
+					],
+				},
+			],
+			[
+				{
+					selector: '.form-range:disabled::-webkit-slider-thumb',
+					admission: 'token',
+					refusals: [],
+				},
+			],
+			[
+				{
+					selector: '.form-range:disabled::-webkit-slider-thumb',
+					admission: 'token',
+					refusals: ['background-color: gray holds no var()'],
+				},
+			],
+		])
+	})
+
 	it('derives the forced admission under forced colors and refuses, each alone, a fill with no currentcolor twin, a fill in another color, a fill that keeps the forced repaint, a ring in another color, a ring with no zero-outline twin, another property, an opacity other than 1, an opacity beside no fill, and an opacity that Bootstrap does not lower, beside a fill, a ring, and a restored opacity that meet it', () => {
 		// Chromium's serialization of a literal outline sets where its color sits, so the refused ring's
 		// expected text reads the browser's own serialization; the token-routed ring reads its color last.
@@ -1405,9 +1520,22 @@ describe('sheet placement readers', () => {
 			state: 'disabled',
 			twin: '.btn.disabled',
 		})
+		expect(inferTwin('.page-link:disabled:not(.disabled > *)')).toEqual({
+			state: 'disabled',
+			twin: '.disabled > .page-link',
+		})
+		expect(inferTwin('.btn:disabled:not(.disabled)')).toEqual({
+			state: 'disabled',
+			twin: '.btn.disabled',
+		})
+		expect(inferTwin('.page-link:disabled:not(.disabled *)')).toEqual({
+			state: 'disabled',
+			twin: '.page-link.disabled',
+		})
 		expect(inferTwin('.btn:not([aria-disabled="true"])')).toBeUndefined()
 		expect(inferTwin('.nav-link[aria-current="page"]')).toBeUndefined()
 		expect(inferAdmission('.btn[aria-busy="true"], .nav-link[aria-current]', 'all')).toBe('state')
+		expect(inferAdmission('.page-link:disabled:not(.disabled > *)', 'all')).toBe('state')
 		expect(inferAdmission('.btn[aria-busy="true"], .btn-primary', 'all')).toBe('token')
 		expect(
 			inferAdmission('.btn[aria-busy="true"]', '@media (prefers-reduced-motion: reduce)'),

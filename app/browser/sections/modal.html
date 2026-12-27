@@ -782,9 +782,32 @@
 										autocomplete="off"
 									></textarea>
 								</div>
+								<div
+									class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1"
+									data-vn-tone="secondary"
+								>
+									<span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span>
+									<output
+										class="d-block flex-grow-1 min-w-0"
+										for="modal-ask-rate-cancel"
+										role="status"
+										aria-label="Notice"
+										>Pick a score to send your rating.</output
+									>
+								</div>
 							</div>
 							<div class="modal-footer">
-								<button type="button" class="btn btn-body" data-bs-dismiss="modal">Cancel</button>
+								<button
+									id="modal-ask-rate-cancel"
+									type="button"
+									class="btn btn-body"
+									data-bs-dismiss="modal"
+									data-vn-confirm
+									data-vn-confirm-kept
+									data-vn-confirm-guarded
+								>
+									Cancel
+								</button>
 								<button type="submit" class="btn btn-primary" aria-disabled="true">Send</button>
 							</div>
 						</form>
@@ -977,12 +1000,14 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-ask-title" class="d-block fw-semibold">Dialogs that ask</span>
 				<code class="text-body-secondary"
-					>modal-content form-control btn-check table tab-content level</code
+					>modal-content form-control btn-check table tab-content level
+					data-vn-confirm-guarded</code
 				>
 				<span class="d-block text-body-secondary"
-					>Each dialog is one form. Delete waits until the name of the lane is typed, and Send waits
-					for a score. The answer stands on the page after the dialog closes, and the focus is on
-					the button that opened it.</span
+					>Each dialog is one form. Delete waits until the name of the lane is typed, and Rate
+					guards an unsent rating through
+					<code class="text-body-secondary">data-vn-confirm-guarded</code>. The answer stands on the
+					page after the dialog closes, and the focus is on the button that opened it.</span
 				>
 			</figcaption>
 		</figure>
@@ -1074,20 +1099,31 @@
 									></output>
 								</div>
 								<div
-									class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
-									data-tone="secondary"
-									data-modals-warning
+									class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1"
+									data-vn-tone="secondary"
 								>
-									<span
-										class="status-dot flex-shrink-0 mt-1 status-dot-secondary"
-										aria-hidden="true"
-									></span>
-									<span class="d-block flex-grow-1 min-w-0" role="status" aria-label="Notice"
-										>Copy it, then press Done.</span
+									<span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span>
+									<output
+										class="d-block flex-grow-1 min-w-0"
+										for="modal-secret-close"
+										role="status"
+										aria-label="Notice"
+										>Copy it, then press Done.</output
 									>
 								</div>
 							</div>
 							<div class="modal-footer">
+								<button
+									id="modal-secret-close"
+									type="button"
+									class="btn btn-body"
+									data-bs-dismiss="modal"
+									data-vn-confirm
+									data-vn-confirm-kept
+									data-vn-confirm-guarded
+								>
+									Close
+								</button>
 								<button type="button" class="btn btn-primary" data-modals-done>Done</button>
 							</div>
 						</div>
@@ -1096,11 +1132,12 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-secret-title" class="d-block fw-semibold">Password shown one time</span>
-				<code class="text-body-secondary">user-select-all commandfor command</code>
+				<code class="text-body-secondary"
+					>user-select-all commandfor command data-vn-confirm-kept data-vn-confirm-guarded</code
+				>
 				<span class="d-block text-body-secondary"
-					>A close before Done stays open one time and says why, through the cancelable
-					<code class="text-body-secondary">hide.bs.modal</code> event. The page says that the
-					password was issued, and never the password.</span
+					>A close before Done arms Close, warns in the notice output, and waits for a second press
+					of Close. The page says that the password was issued, and never the password.</span
 				>
 			</figcaption>
 		</figure>

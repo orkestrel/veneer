@@ -4415,7 +4415,9 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
 			'The listbox requires a frame inside its host that does not hold the input',
 			{ code: 'LISTBOX_ANATOMY' },
 		)
-	const rows = Array.from(frame.querySelectorAll(`[${ATTRIBUTE_NAMES.veneer.listbox.empty}]`))
+	const rows = Array.from(
+		frame.querySelectorAll(`[${ATTRIBUTE_NAMES.veneer.listbox.empty}]`),
+	).filter((candidate) => !frame.contains(candidate.closest('table')))
 	const empty = rows[0]
 	if (
 		rows.length > 1 ||
@@ -4460,7 +4462,9 @@ export function readAutocompleteAnatomy(
 	const listbox = lists[0]
 	const group = listbox?.closest(`.${CLASS_NAMES.bootstrap.components.input.group.base}`)
 	const frame = listbox?.closest('[popover="manual" i]')
-	const rows = Array.from(frame?.querySelectorAll(`[${empty}]`) ?? [])
+	const rows = Array.from(frame?.querySelectorAll(`[${empty}]`) ?? []).filter(
+		(candidate) => !frame?.contains(candidate.closest('table')),
+	)
 	const row = rows[0]
 	if (
 		element.getAttribute(caret)?.trim() === '' ||

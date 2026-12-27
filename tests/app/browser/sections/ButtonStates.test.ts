@@ -240,19 +240,17 @@ describe('ButtonStates', () => {
 			expect(document.activeElement).toBe(release)
 			expect(release.innerText.trim()).toBe('Book')
 			expect(loads?.textContent).toBe('NF-2041 is released.')
+			expect(loads?.parentElement?.dataset.vnTone).toBe('warning')
 			await waitForPaint()
 			expect(readOffsetBoxes(held, figure)).toStrictEqual(boxes)
-			for (const words of [
-				note,
-				loads,
-				figure.querySelector('[data-button-states-badge] > :last-child'),
-			])
+			for (const words of [note, figure.querySelector('[data-button-states-badge] > :last-child')])
 				expect(readPaintedContrast(requireValue(words))).toBeGreaterThan(4.5)
 
 			// The way back asks nothing, because a booking loses nothing.
 			await pressKeys('{Enter}')
 			expect(release.innerText.trim()).toBe('Release')
 			expect(loads?.textContent).toBe('NF-2041 is booked.')
+			expect(loads?.parentElement?.dataset.vnTone).toBe('success')
 			expect(figure.scrollWidth).toBeLessThanOrEqual(figure.clientWidth)
 			expect(requireValue(document.scrollingElement).scrollWidth).toBeLessThanOrEqual(innerWidth)
 		}, 30_000)
@@ -361,7 +359,7 @@ describe('ButtonStates', () => {
 			expect(figure.scrollWidth).toBeLessThanOrEqual(figure.clientWidth)
 			const specimen = resolveSpecimen('Disclosure')
 			const sheets = [...document.head.querySelectorAll('style[id^="veneer-"]')]
-			expect(sheets).toHaveLength(3)
+			expect(sheets).toHaveLength(4)
 			const frame = document.createElement('iframe')
 			onTestFinished(() => frame.remove())
 			// Without `allow-scripts`, the frame runs no script, and the page still reads its styles.
@@ -478,14 +476,27 @@ describe('ButtonStates', () => {
 			await enterShowcaseRegion('Button states')
 			const figure = resolveSpecimen('Question in place')
 			const panel = page.elementLocator(figure)
+			const line = requireValue(figure.querySelector<HTMLElement>('[data-button-states-line]'))
 			const [, loads] = [...figure.querySelectorAll('[role="status"]')]
+			const reset = requireValue(figure.querySelector<HTMLButtonElement>('#button-states-reset'))
 			await panel.getByRole('button', { name: 'Release', exact: true }).first().click()
 			await panel.getByRole('alertdialog').getByRole('button', { name: 'Release' }).click()
 			expect(loads?.textContent).toBe('NF-2041 is released.')
 			await panel.getByRole('button', { name: 'Reset', exact: true }).click()
-			expect(loads?.textContent).toBe('NF-2041 is released.')
-			await panel.getByRole('button', { name: 'Confirm', exact: true }).click()
-			expect(loads?.textContent).toBe('Every load is booked.')
+			expect([
+				reset.classList.contains('btn-danger'),
+				reset.hasAttribute('data-vn-armed'),
+				loads?.textContent,
+				line.dataset.vnTone,
+			]).toStrictEqual([true, true, 'Press Reset again to book every load.', 'warning'])
+			await panel.getByRole('button', { name: 'Reset', exact: true }).click()
+			expect([
+				reset.classList.contains('btn-body'),
+				reset.classList.contains('btn-danger'),
+				reset.hasAttribute('data-vn-armed'),
+				loads?.textContent,
+				line.dataset.vnTone,
+			]).toStrictEqual([true, false, false, 'Every load is booked.', 'secondary'])
 			expect(
 				[...figure.querySelectorAll('[data-button-states-badge]')].map((badge) =>
 					badge.textContent.trim(),

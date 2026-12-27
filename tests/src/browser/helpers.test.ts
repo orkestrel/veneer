@@ -5961,6 +5961,41 @@ describe('listbox leaves', () => {
 		}
 	})
 
+	it('excludes empty parts inside a table in the frame and admits a listbox empty part nested under a wrapper in the frame', () => {
+		const root = render(`
+			<div id="combo-host">
+				<input type="text" autocomplete="off" />
+				<div popover="manual">
+					<div role="listbox"></div>
+					<table><tfoot><tr><td id="table-empty" data-vn-empty>No rows</td></tr></tfoot></table>
+					<div class="wrapper"><p id="deep-empty" data-vn-empty>No options</p></div>
+				</div>
+			</div>
+			<div id="caret-host" data-vn-caret="@">
+				<textarea autocomplete="off"></textarea>
+				<div popover="manual">
+					<div role="listbox"></div>
+					<table><tfoot><tr><td data-vn-empty>No rows</td></tr></tfoot></table>
+					<div class="wrapper"><p id="deep-caret-empty" data-vn-empty>No mention</p></div>
+				</div>
+			</div>
+		`)
+		const comboHost = requireValue(root.querySelector<HTMLElement>('#combo-host'))
+		const deepEmpty = requireValue(root.querySelector<HTMLElement>('#deep-empty'))
+		const caretHost = requireValue(root.querySelector<HTMLElement>('#caret-host'))
+		const deepCaretEmpty = requireValue(root.querySelector<HTMLElement>('#deep-caret-empty'))
+		try {
+			expect(readListboxAnatomy(comboHost).empty).toBe(deepEmpty)
+			expect(browser.readAutocompleteAnatomy(caretHost).empty).toBe(deepCaretEmpty)
+			deepEmpty.remove()
+			deepCaretEmpty.remove()
+			expect(readListboxAnatomy(comboHost).empty).toBeUndefined()
+			expect(browser.readAutocompleteAnatomy(caretHost).empty).toBeUndefined()
+		} finally {
+			root.remove()
+		}
+	})
+
 	it('describes a filter count as blank, none, one, or many', () => {
 		expect(describeListboxCount(16, '')).toBe('')
 		expect(describeListboxCount(16, '   ')).toBe('')

@@ -697,7 +697,7 @@ export function createVeneerCopierPlugin(
  * the button's `data-vn-confirm-kept`. A factory call that passes options on that button rebuilds the
  * confirmation from the defaults, the button's markup, and its own options alone, so these options do
  * not carry over.
- * @param options - Armed label wording, window, kept resting content, initial hooks, and which presses arm, shared by adopted buttons; the button's markup overrides `kept` on the boot path.
+ * @param options - Armed label wording, window, kept resting content, surface guard, initial hooks, and which presses arm, shared by adopted buttons; the button's markup overrides `kept` and `guarded` on the boot path.
  * @returns The frozen confirmation plugin.
  * @example
  * createVeneerConfirmPlugin({ describe: () => 'Remove now' })
@@ -714,6 +714,7 @@ export function createVeneerConfirmPlugin(
 			new VeneerConfirm(element, context, {
 				...options,
 				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.kept) ? { kept: true } : {}),
+				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.guarded) ? { guarded: true } : {}),
 			}),
 		boot: { selector },
 		routes: ['pointerdown', 'focusin', 'keydown', 'click'].map<

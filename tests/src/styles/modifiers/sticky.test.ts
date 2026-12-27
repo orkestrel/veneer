@@ -60,6 +60,14 @@ describe('sticky modifiers', () => {
 				context: '',
 				declarations: [{ property: 'scroll-margin-top', value: '1.5rem', important: false }],
 			},
+			{
+				selector:
+					':where([class~="overflow-auto"], [class~="overflow-y-auto"], [class~="overflow-scroll"], [class~="overflow-y-scroll"], [class~="modal-body"], [class~="offcanvas-body"]) > *',
+				context: '',
+				declarations: [
+					{ property: TOKEN_NAMES.veneer.sticky.size, value: '0px', important: false },
+				],
+			},
 		]
 		expect(readings).toEqual([
 			{

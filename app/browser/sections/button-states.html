@@ -291,24 +291,28 @@
 									</li>
 								</ul>
 								<div
-									class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 mt-2 text-secondary-emphasis"
+									class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 mt-2"
 									data-button-states-line
-									data-tone="secondary"
+									data-vn-tone="secondary"
 								>
-									<span
-										class="status-dot status-dot-secondary flex-shrink-0 mt-1"
-										aria-hidden="true"
-									></span>
-									<span
+									<span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span>
+									<output
 										class="d-block flex-grow-1 min-w-0 min-lh-1"
+										for="button-states-reset"
 										role="status"
 										aria-label="Load result"
-										>Every load is booked.</span
+										>Every load is booked.</output
 									>
 								</div>
 							</div>
 							<div class="card-footer d-flex justify-content-end">
-								<button type="button" class="btn btn-body lh-lg py-2 py-md-1" data-vn-confirm>
+								<button
+									id="button-states-reset"
+									type="button"
+									class="btn btn-body lh-lg py-2 py-md-1"
+									data-vn-confirm
+									data-vn-confirm-kept
+								>
 									Reset
 								</button>
 							</div>
@@ -318,11 +322,13 @@
 			</div>
 			<figcaption class="small mt-3 px-1">
 				<span id="button-states-question-title" class="d-block fw-semibold">Question in place</span>
-				<code class="text-body-secondary">tab-content level data-vn-confirm</code>
+				<code class="text-body-secondary"
+					>tab-content level data-vn-confirm data-vn-confirm-kept</code
+				>
 				<span class="d-block text-body-secondary"
 					>Close, on a changed note, and Release each swap for a question and its two answers, and
 					Cancel takes the focus. A question fits an action whose result needs a sentence, and the
-					two presses of Reset fit an action that its own word explains.</span
+					kept two-press Reset holds its word, turns danger, and warns in the status output.</span
 				>
 			</figcaption>
 		</figure>

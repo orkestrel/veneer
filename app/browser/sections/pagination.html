@@ -499,6 +499,48 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col-lg-12 d-flex">
+		<figure
+			id="pagination-disabled-buttons"
+			class="card flex-fill mb-0"
+			aria-labelledby="pagination-disabled-buttons-title"
+		>
+			<div class="card-body">
+				<nav aria-label="First page of departures">
+					<ul class="pagination mb-0">
+						<li class="page-item">
+							<button type="button" class="page-link" disabled>Previous</button>
+						</li>
+						<li class="page-item">
+							<button type="button" class="page-link" aria-current="page">1</button>
+						</li>
+						<li class="page-item">
+							<button type="button" class="page-link">2</button>
+						</li>
+						<li class="page-item">
+							<button type="button" class="page-link">3</button>
+						</li>
+						<li class="page-item">
+							<button type="button" class="page-link">Next</button>
+						</li>
+					</ul>
+				</nav>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="pagination-disabled-buttons-title" class="d-block fw-semibold"
+					>Disabled page buttons</span
+				>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary">pagination page-item page-link disabled</code>
+				<span class="d-block text-body-secondary"
+					>Previous is a real button carrying the native
+					<code class="text-body-secondary">disabled</code> attribute with no
+					<code class="text-body-secondary">disabled</code> class on its item, and the sheet paints
+					it as Bootstrap paints a disabled page item.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 </div>
 <p class="small text-body-secondary mt-4 mb-0">
 	Related: <a class="link-body-emphasis" href="#data-tables">Data tables</a>,

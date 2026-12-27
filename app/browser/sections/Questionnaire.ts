@@ -100,13 +100,7 @@ export class Questionnaire implements VeneerComponentInterface {
 			const feedback = group.parentElement?.querySelector('[data-questionnaire-feedback]')
 			this.#listen(group, 'change', () => {
 				for (const radio of group.querySelectorAll('input'))
-					for (const tile of radio.labels ?? []) {
-						tile.classList.toggle('border-primary', radio.checked)
-						tile.classList.toggle('bg-primary-subtle', radio.checked)
-						tile.classList.toggle('fw-semibold', radio.checked)
-						tile.classList.remove('border-danger')
-						tile.querySelector('svg')?.classList.toggle('d-none', !radio.checked)
-					}
+					for (const tile of radio.labels ?? []) tile.classList.remove('border-danger')
 				group.removeAttribute('aria-invalid')
 				group.removeAttribute('aria-describedby')
 				// The feedback leaves the page and keeps its line, so nothing under the group moves.

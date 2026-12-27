@@ -4,6 +4,7 @@ import {
 	VENEER_PASSWORD_EVENTS,
 	VeneerPassword,
 	VeneerRegistry,
+	createBootstrapModal,
 	createVeneerPassword,
 	createVeneerPasswordPlugin,
 } from '@src/browser'
@@ -607,6 +608,149 @@ describe('VeneerPassword', () => {
 			expect(root.querySelector('strong, em')).toBeNull()
 			password.destroy()
 			expect(root.innerHTML).toBe(rest)
+		} finally {
+			password.destroy()
+			root.remove()
+		}
+	})
+
+	it('conceals revealed text as soon as its field stops being rendered by display none, visibility hidden, hidden step, closed modal, or removal', async () => {
+		const root = render(`
+			<style>
+				.tab-content.level { display: grid; }
+				.tab-content.level > .tab-pane { grid-area: 1 / 1; }
+				.tab-content.level > .tab-pane:not(.active) { visibility: hidden; }
+			</style>
+			<div id="wrap-display">
+				<div id="host-display" data-vn-password>
+					<input type="password" value="${SECRET}">
+					<button type="button" commandfor="host-display" command="--reveal">Show</button>
+				</div>
+			</div>
+			<div class="tab-content level">
+				<div id="pane-visibility" class="tab-pane active">
+					<div id="host-visibility" data-vn-password>
+						<input type="password" value="${SECRET}">
+						<button type="button" commandfor="host-visibility" command="--reveal">Show</button>
+					</div>
+				</div>
+			</div>
+			<fieldset id="step-hidden">
+				<div id="host-hidden" data-vn-password>
+					<input type="password" value="${SECRET}">
+					<button type="button" commandfor="host-hidden" command="--reveal">Show</button>
+				</div>
+			</fieldset>
+			<div id="modal-shell" class="modal" tabindex="-1">
+				<div class="modal-dialog"><div class="modal-content">
+					<div id="host-modal" data-vn-password>
+						<input type="password" value="${SECRET}">
+						<button type="button" commandfor="host-modal" command="--reveal">Show</button>
+					</div>
+				</div></div>
+			</div>
+			<div id="wrap-remove">
+				<div id="host-remove" data-vn-password>
+					<input type="password" value="${SECRET}">
+					<button type="button" commandfor="host-remove" command="--reveal">Show</button>
+				</div>
+			</div>
+		`)
+		const modalElement = requireValue(root.querySelector<HTMLElement>('#modal-shell'))
+		const modal = createBootstrapModal(modalElement, { backdrop: false })
+		const entries = ['display', 'visibility', 'hidden', 'modal', 'remove'].map((name) => {
+			const host = requireValue(root.querySelector<HTMLElement>(`#host-${name}`))
+			const button = requireValue(host.querySelector<HTMLButtonElement>('button'))
+			const states = createRecorder<readonly [VeneerPasswordEventMap['state']]>()
+			const password = createVeneerPassword(host, {
+				duration: 0,
+				on: { state: states.handler },
+			})
+			return { name, host, button, states, password }
+		})
+		const [displayEntry, visibilityEntry, hiddenEntry, modalEntry, removeEntry] = entries
+		try {
+			modal.show()
+			for (const entry of entries) {
+				expect(entry.password.reveal()).toBe(true)
+				expect([entry.password.input.type, entry.button.ariaPressed]).toStrictEqual([
+					'text',
+					'true',
+				])
+				entry.states.clear()
+			}
+			requireValue(root.querySelector<HTMLElement>('#wrap-display')).style.display = 'none'
+			requireValue(root.querySelector<HTMLElement>('#pane-visibility')).classList.remove('active')
+			requireValue(root.querySelector<HTMLFieldSetElement>('#step-hidden')).hidden = true
+			modal.hide()
+			requireValue(removeEntry).host.remove()
+			for (const entry of [
+				requireValue(displayEntry),
+				requireValue(visibilityEntry),
+				requireValue(hiddenEntry),
+				requireValue(modalEntry),
+				requireValue(removeEntry),
+			]) {
+				await waitForCondition(`${entry.name} conceals`, () => !entry.password.state.revealed)
+				expect([
+					entry.name,
+					entry.password.input.type,
+					entry.password.state.revealed,
+					entry.button.ariaPressed,
+					entry.states.count,
+				]).toStrictEqual([entry.name, 'password', false, 'false', 1])
+			}
+		} finally {
+			for (const entry of entries) entry.password.destroy()
+			modal.dispose()
+			root.remove()
+		}
+	})
+
+	it('observes the field only while revealed, and emits nothing when hidden or destroyed', async () => {
+		const root = render(`
+			<div id="wrap-observe">
+				<div id="host-observe" data-vn-password>
+					<input type="password" value="${SECRET}">
+				</div>
+			</div>
+		`)
+		const wrap = requireValue(root.querySelector<HTMLElement>('#wrap-observe'))
+		const host = requireValue(root.querySelector<HTMLElement>('#host-observe'))
+		const states = createRecorder<readonly [VeneerPasswordEventMap['state']]>()
+		const password = createVeneerPassword(host, {
+			duration: 0,
+			on: { state: states.handler },
+		})
+		try {
+			// Hidden state ignores ancestor visibility changes.
+			wrap.hidden = true
+			await waitForDelay(10)
+			wrap.hidden = false
+			expect(states.count).toBe(0)
+			// Concealing explicitly stops observing until revealed again.
+			password.reveal()
+			password.conceal()
+			states.clear()
+			wrap.hidden = true
+			await waitForDelay(10)
+			expect(states.count).toBe(0)
+			// Revealing again observes anew.
+			wrap.hidden = false
+			password.reveal()
+			states.clear()
+			wrap.hidden = true
+			await waitForCondition('re-revealed field conceals', () => !password.state.revealed)
+			expect(states.count).toBe(1)
+			// Destroyed state emits nothing on later visibility changes or removal.
+			wrap.hidden = false
+			password.reveal()
+			states.clear()
+			password.destroy()
+			wrap.hidden = true
+			host.remove()
+			await waitForDelay(10)
+			expect([password.destroyed, states.count]).toStrictEqual([true, 0])
 		} finally {
 			password.destroy()
 			root.remove()

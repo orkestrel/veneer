@@ -363,4 +363,24 @@ describe('listbox composables', () => {
 			expect(parseColor(readStyle(option, 'color'))).toEqual(parseCSSColor('HighlightText'))
 		}
 	})
+
+	it("places the combobox chosen check inside a list-group option using list-group padding and keeps an active dropdown option's border transparent", () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div><div data-vn-combobox><div class="list-group"><div role="option" class="list-group-item" data-vn-chosen>Gdynia</div></div></div><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Gdańsk</div></div></div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const chosen = requireValue(fixture.querySelector('[data-vn-chosen]'))
+		const active = requireValue(fixture.querySelector('[aria-selected="true"]'))
+		const check = getComputedStyle(chosen, '::after')
+		const pad = Number.parseFloat(readStyle(chosen, 'padding-inline-end'))
+		const inset = Number.parseFloat(check.insetInlineEnd)
+		const size = Number.parseFloat(check.inlineSize)
+		expect(inset).toBe(Number.parseFloat(readStyle(chosen, 'padding-inline-start')))
+		expect(pad).toBeGreaterThan(inset + size)
+		expect(readStyle(active, 'border-top-color')).toBe('rgba(0, 0, 0, 0)')
+	})
 })

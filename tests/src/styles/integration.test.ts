@@ -300,7 +300,12 @@ describe('design library integration', () => {
 					}
 				}
 		expect(cases).toHaveLength(47)
-		expect(scanMatrixCases(parseMatrix('status', statusMatrix), cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(parseMatrix('status', statusMatrix), ({ section }) => section === 'Lines'),
+				cases,
+			),
+		).toStrictEqual([])
 	}, 120_000)
 
 	it('turns each chevron in place as caret.md rules, beside one that turns with no shift', () => {

@@ -38,7 +38,10 @@ $edges: (
 	}
 
 	[data-vn-drag] > .active[data-vn-insert]::after {
-		border-color: var(--bs-list-group-active-color);
+		border-color: var(
+			--bs-list-group-active-color,
+			var(--bs-nav-pills-link-active-color, currentcolor)
+		);
 	}
 
 	@each $edge, $cross in $edges {

@@ -17988,3 +17988,416 @@ export function readPasswordRoom(input: HTMLInputElement): Readonly<{
 		pageOverflow: root.scrollWidth - (view?.innerWidth ?? root.clientWidth),
 	})
 }
+
+const CONFIRM_VARIANTS: Readonly<Record<string, string>> = Object.freeze({
+	fill: 'btn btn-primary',
+	outline: 'btn btn-outline-primary',
+	body: 'btn btn-body',
+	link: 'btn btn-link',
+	danger: 'btn btn-danger',
+	'outline-danger': 'btn btn-outline-danger',
+	plain: 'btn',
+	unknown: 'btn btn-custom',
+	bare: 'btn-body',
+})
+
+/**
+ * Drives one `confirm.md` Kept paint subject and observes the button's armed and restored classes.
+ * @param subject - Matrix subject with `kept`, `variant`, `edited`, and `ending`.
+ * @returns The observed `armed-paint` and `after-paint` outcomes.
+ * @example
+ * await driveConfirmPaint({ kept: 'option', variant: 'body', edited: false, ending: 'escape' })
+ */
+export async function driveConfirmPaint(
+	subject: Readonly<Record<string, unknown>>,
+): Promise<Readonly<Record<string, string>>> {
+	const classes = requireValue(CONFIRM_VARIANTS[String(subject.variant)])
+	const kept = subject.kept
+	const cause = String(subject.ending)
+	const edited = subject.edited === true
+	const root = render(
+		`<button type="button" class="${classes}"${kept === 'markup' ? ' data-vn-confirm-kept' : ''}>Remove</button><input aria-label="Elsewhere">`,
+	)
+	const button = requireValue(root.querySelector('button'))
+	const input = requireValue(root.querySelector('input'))
+	const confirm = createVeneerConfirm(button, {
+		...(kept === 'option' ? { kept: true } : {}),
+		duration: cause === 'elapse' ? 20 : 0,
+	})
+	try {
+		button.click()
+		const armedPaint =
+			button.className === classes
+				? 'untouched'
+				: !button.classList.contains('btn-danger')
+					? 'other'
+					: subject.variant === 'plain' ||
+						  (subject.variant === 'unknown' && button.classList.contains('btn-custom'))
+						? 'added'
+						: 'traded'
+		if (edited) {
+			if (button.classList.contains('btn-danger'))
+				button.classList.replace('btn-danger', 'btn-success')
+			else button.classList.add('btn-success')
+		}
+		const editedClasses = button.className
+		if (cause === 'press') button.click()
+		else if (cause === 'elapse') await waitForDelay(40)
+		else if (cause === 'leave') input.focus()
+		else if (cause === 'escape')
+			button.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+		else confirm.destroy()
+		const afterPaint =
+			armedPaint === 'untouched'
+				? button.className === (edited ? editedClasses : classes)
+					? 'untouched'
+					: 'other'
+				: edited
+					? button.className === editedClasses
+						? 'page'
+						: 'other'
+					: button.className === classes
+						? 'resting'
+						: 'other'
+		return Object.freeze({ 'armed-paint': armedPaint, 'after-paint': afterPaint })
+	} finally {
+		confirm.destroy()
+		root.remove()
+	}
+}
+
+/**
+ * Drives one `confirm.md` Kept output subject and observes output text and `data-vn-tone` across arm and disarm.
+ * @param subject - Matrix subject with `kept`, `output`, `toned`, `wording`, `written`, and `ending`.
+ * @returns The observed `output-armed`, `tone-armed`, `output-after`, and `tone-after` outcomes.
+ * @example
+ * await driveConfirmOutput({ kept: true, output: 'one', toned: 'ancestor', wording: 'sentence', written: false, ending: 'press' })
+ */
+export async function driveConfirmOutput(
+	subject: Readonly<Record<string, unknown>>,
+): Promise<Readonly<Record<string, string>>> {
+	const kept = subject.kept
+	const target = String(subject.output)
+	const toned = subject.toned
+	const mode = String(subject.wording)
+	const written = subject.written === true
+	const cause = String(subject.ending)
+	const restText = 'Resting status.'
+	const armedText = 'Press again to confirm.'
+	const pageText = 'Page update.'
+	const toneAttr = toned === 'self' ? ' data-vn-tone="secondary"' : ''
+	const wrapOpen = toned === 'ancestor' ? '<div data-vn-tone="secondary">' : ''
+	const wrapClose = toned === 'ancestor' ? '</div>' : ''
+	const outputsMarkup =
+		target === 'absent'
+			? ''
+			: target === 'one'
+				? `${wrapOpen}<output for="confirm-main"${toneAttr}>${restText}</output>${wrapClose}`
+				: target === 'several'
+					? `${wrapOpen}<output for="confirm-main"${toneAttr}>${restText}</output>${wrapClose}${wrapOpen}<output for="confirm-main"${toneAttr}>${restText}</output>${wrapClose}`
+					: `${wrapOpen}<output for="confirm-peer confirm-main"${toneAttr}>${restText}</output>${wrapClose}`
+	const peerMarkup =
+		target === 'shared-click'
+			? '<button id="confirm-peer" type="button" class="btn btn-body">First</button>'
+			: ''
+	const root = render(
+		`${peerMarkup}<button id="confirm-main" type="button" class="btn btn-body"${kept === 'markup' ? ' data-vn-confirm-kept' : ''}>Remove</button><input aria-label="Elsewhere">${outputsMarkup}`,
+	)
+	const main = requireValue(root.querySelector<HTMLButtonElement>('#confirm-main'))
+	const peer = root.querySelector<HTMLButtonElement>('#confirm-peer')
+	const input = requireValue(root.querySelector('input'))
+	const outputs = [...root.querySelectorAll<HTMLOutputElement>('output')]
+	const tones = [...root.querySelectorAll<HTMLElement>('[data-vn-tone]')]
+	const errors = createRecorder<readonly [ErrorEvent]>()
+	const stopErrors = recordWindowErrors(window, errors.handler)
+	const pressSeen: string[] = []
+	main.addEventListener('click', () => {
+		for (const output of outputs) pressSeen.push(output.textContent)
+	})
+	const peerConfirm =
+		peer === null
+			? undefined
+			: createVeneerConfirm(peer, { kept: true, duration: 0, describe: () => 'Peer armed.' })
+	const confirm =
+		mode === 'absent'
+			? createVeneerConfirm(main, {
+					...(kept === 'option' ? { kept: true } : {}),
+					duration: cause === 'elapse' ? 20 : 0,
+				})
+			: createVeneerConfirm(main, {
+					...(kept === 'option' ? { kept: true } : {}),
+					duration: cause === 'elapse' ? 20 : 0,
+					describe: () => {
+						if (mode === 'throws') throw new Error('describe failed')
+						return mode === 'empty' ? '' : armedText
+					},
+				})
+	try {
+		if (peer !== null) peer.click()
+		main.click()
+		const expectedIdleText = peerConfirm?.armed ? 'Peer armed.' : restText
+		const expectedIdleTone = peerConfirm?.armed && toned !== 'off' ? 'warning' : 'secondary'
+		const outputArmed =
+			outputs.length > 0 && outputs.every((output) => output.textContent === armedText)
+				? 'sentence'
+				: outputs.every((output) => output.textContent === expectedIdleText)
+					? 'untouched'
+					: 'other'
+		const toneArmed =
+			tones.length > 0 &&
+			tones.every((carrier) => carrier.getAttribute('data-vn-tone') === 'warning') &&
+			!(peerConfirm?.armed && mode === 'throws')
+				? 'warning'
+				: tones.every((carrier) => carrier.getAttribute('data-vn-tone') === expectedIdleTone)
+					? 'untouched'
+					: 'other'
+		if (written) {
+			for (const output of outputs) output.textContent = pageText
+			for (const carrier of tones) carrier.setAttribute('data-vn-tone', 'success')
+		}
+		if (cause === 'press') main.click()
+		else if (cause === 'elapse') await waitForDelay(40)
+		else if (cause === 'leave') input.focus()
+		else if (cause === 'escape')
+			main.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+		else confirm.destroy()
+		const idleAfterText = peerConfirm?.armed ? 'Peer armed.' : restText
+		const idleAfterTone = peerConfirm?.armed && toned !== 'off' ? 'warning' : 'secondary'
+		const outputAfter =
+			outputArmed === 'untouched'
+				? outputs.every((output) => output.textContent === (written ? pageText : idleAfterText))
+					? 'untouched'
+					: 'other'
+				: written
+					? outputs.every((output) => output.textContent === pageText)
+						? 'page'
+						: 'other'
+					: outputs.every((output) => output.textContent === restText) &&
+						  (cause !== 'press' || pressSeen.every((text) => text === restText))
+						? 'resting'
+						: 'other'
+		const toneAfter =
+			toneArmed === 'untouched'
+				? tones.every(
+						(carrier) =>
+							carrier.getAttribute('data-vn-tone') === (written ? 'success' : idleAfterTone),
+					)
+					? 'untouched'
+					: 'other'
+				: written
+					? tones.every((carrier) => carrier.getAttribute('data-vn-tone') === 'success')
+						? 'page'
+						: 'other'
+					: tones.every((carrier) => carrier.getAttribute('data-vn-tone') === 'secondary')
+						? 'resting'
+						: 'other'
+		return Object.freeze({
+			'output-armed': outputArmed,
+			'tone-armed': toneArmed,
+			'output-after': outputAfter,
+			'tone-after': toneAfter,
+		})
+	} finally {
+		stopErrors()
+		confirm.destroy()
+		peerConfirm?.destroy()
+		root.remove()
+	}
+}
+
+/**
+ * Drives one `confirm.md` Guarded close subject across modals, offcanvas drawers, nested modals, and responsive resize.
+ * @param subject - Matrix subject with `guarded`, `surface`, `route`, `host`, and `verdict`.
+ * @returns The observed `closes` and `host-after` outcomes.
+ * @example
+ * await driveConfirmGuard({ guarded: 'option', surface: 'modal', route: 'escape', host: 'resting', verdict: 'accepts' })
+ */
+export async function driveConfirmGuard(
+	subject: Readonly<Record<string, unknown>>,
+): Promise<Readonly<Record<string, string>>> {
+	const guarded = subject.guarded
+	const surface = String(subject.surface)
+	const route = String(subject.route)
+	const host = String(subject.host)
+	const verdict = String(subject.verdict)
+	const responsive = surface === 'responsive-drawer' || surface === 'responsive-inline'
+	const isModal = surface === 'modal' || surface === 'nested-modal'
+	const dismiss = isModal ? 'modal' : 'offcanvas'
+	const surfaceClass = isModal
+		? 'modal'
+		: responsive
+			? 'offcanvas-lg offcanvas-start'
+			: 'offcanvas offcanvas-end'
+	const targetAttr = responsive ? ' data-bs-target="#guard-surface"' : ''
+	const nestedMarkup =
+		surface === 'nested-modal'
+			? '<div id="guard-nested" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><button type="button" data-bs-dismiss="modal">Inner</button></div></div></div>'
+			: ''
+	const root = render(
+		`<div id="guard-surface" class="${surfaceClass}" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><button type="button" class="btn-close" data-bs-dismiss="${dismiss}"${targetAttr} aria-label="Close"></button><input aria-label="Field"><button id="guard-host" type="button" class="btn btn-body" data-bs-dismiss="${dismiss}"${targetAttr}${guarded === 'markup' ? ' data-vn-confirm-guarded' : ''}>Cancel</button>${nestedMarkup}</div></div></div>`,
+	)
+	const adopted = responsive ? adoptSheet(floaterBootstrapSheet) : undefined
+	const initialWidth = innerWidth
+	const errors = createRecorder<readonly [ErrorEvent]>()
+	const stopErrors = recordWindowErrors(window, errors.handler)
+	const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+	const surfaceElement = requireValue(root.querySelector<HTMLElement>('#guard-surface'))
+	const button = requireValue(root.querySelector<HTMLButtonElement>('#guard-host'))
+	const other = requireValue(root.querySelector<HTMLButtonElement>('.btn-close'))
+	const field = requireValue(root.querySelector<HTMLInputElement>('input'))
+	const nestedElement = root.querySelector<HTMLElement>('#guard-nested')
+	const overlay = isModal
+		? createBootstrapModal(surfaceElement, {
+				backdrop: route === 'static-backdrop' ? 'static' : true,
+				focus: false,
+			})
+		: createBootstrapOffcanvas(surfaceElement, {
+				backdrop: route === 'static-backdrop' ? 'static' : true,
+				scroll: true,
+			})
+	const nested =
+		nestedElement === null ? undefined : createBootstrapModal(nestedElement, { focus: false })
+	const state = { verdict: 'accepts' }
+	const confirm = createVeneerConfirm(button, {
+		kept: true,
+		duration: 0,
+		...(guarded === 'option' ? { guarded: true } : {}),
+		when: () => {
+			if (state.verdict === 'throws') throw new Error('when failed')
+			return state.verdict !== 'declines'
+		},
+	})
+	try {
+		if (responsive) await resizeWindow(800)
+		overlay.show()
+		await waitForCondition('the guarded surface rests shown', () => overlay.phase === 'shown')
+		if (nested !== undefined) {
+			nested.show()
+			await waitForCondition('the nested modal rests shown', () => nested.phase === 'shown')
+		}
+		if (host === 'armed') button.click()
+		else if (host === 'disabled') button.disabled = true
+		else if (host === 'hidden') button.hidden = true
+		else if (host === 'destroyed') confirm.destroy()
+		state.verdict = verdict
+		if (surface === 'nested-modal' && nested !== undefined) {
+			nested.hide()
+			await waitForCondition('the nested modal settles', () => nested.phase !== 'hiding')
+		} else if (route === 'resize') {
+			await resizeWindow(1200)
+			window.dispatchEvent(new Event('resize'))
+			await waitForCondition('the responsive offcanvas settles', () => overlay.phase !== 'hiding')
+		} else if (route === 'escape') {
+			if (host !== 'armed') field.focus()
+			const target = host === 'armed' ? button : field
+			target.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+		} else if (route === 'backdrop' || route === 'static-backdrop') {
+			if (isModal) {
+				surfaceElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+				surfaceElement.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+			} else {
+				overlay.backdrop.element?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+			}
+		} else if (route === 'other') {
+			other.click()
+		} else {
+			overlay.hide()
+		}
+		const targetOverlay = surface === 'nested-modal' && nested !== undefined ? nested : overlay
+		const closes = targetOverlay.isShown() ? 'no' : 'yes'
+		const hostAfter = confirm.destroyed ? 'destroyed' : confirm.armed ? 'armed' : 'resting'
+		return Object.freeze({ closes, 'host-after': hostAfter })
+	} finally {
+		stopErrors()
+		confirm.destroy()
+		nested?.dispose()
+		overlay.dispose()
+		scope.destroy()
+		root.remove()
+		adopted?.release()
+		if (responsive) await resizeWindow(initialWidth)
+	}
+}
+
+/**
+ * Drives one `confirm.md` Guarded host press subject across click, `button.click()`, Enter, Space, and double click.
+ * @param subject - Matrix subject with `from`, `press-kind`, `peers`, and `verdict`.
+ * @returns The observed `press-closes` and `press-host` outcomes.
+ * @example
+ * await driveConfirmPress({ from: 'armed', 'press-kind': 'script', peers: 'two', verdict: 'accepts' })
+ */
+export async function driveConfirmPress(
+	subject: Readonly<Record<string, unknown>>,
+): Promise<Readonly<Record<string, string>>> {
+	const from = String(subject.from)
+	const press = String(subject['press-kind'])
+	const peers = String(subject.peers)
+	const verdict = String(subject.verdict)
+	const peerMarkup =
+		peers === 'two'
+			? '<button id="guard-peer" type="button" class="btn btn-body" data-bs-dismiss="modal">Discard</button>'
+			: ''
+	const root = render(
+		`<div id="guard-press-modal" class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><button id="guard-primary" type="button" class="btn btn-body" data-bs-dismiss="modal">Cancel</button>${peerMarkup}</div></div></div>`,
+	)
+	const errors = createRecorder<readonly [ErrorEvent]>()
+	const stopErrors = recordWindowErrors(window, errors.handler)
+	const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+	const modalElement = requireValue(root.querySelector<HTMLElement>('#guard-press-modal'))
+	const primary = requireValue(root.querySelector<HTMLButtonElement>('#guard-primary'))
+	const peer = root.querySelector<HTMLButtonElement>('#guard-peer')
+	const modal = createBootstrapModal(modalElement, { focus: false })
+	const state = { verdict: 'accepts' }
+	const confirm = createVeneerConfirm(primary, {
+		kept: true,
+		guarded: true,
+		duration: 0,
+		when: () => {
+			if (state.verdict === 'throws') throw new Error('when failed')
+			return state.verdict !== 'declines'
+		},
+	})
+	const peerConfirm =
+		peer === null
+			? undefined
+			: createVeneerConfirm(peer, {
+					kept: true,
+					guarded: true,
+					duration: 0,
+					when: () => {
+						if (state.verdict === 'throws') throw new Error('when failed')
+						return state.verdict !== 'declines'
+					},
+				})
+	try {
+		modal.show()
+		await waitForCondition('the press modal rests shown', () => modal.phase === 'shown')
+		if (from === 'armed') primary.click()
+		state.verdict = verdict
+		if (press === 'click') await userEvent.click(primary)
+		else if (press === 'script') primary.click()
+		else if (press === 'enter') {
+			primary.focus()
+			await userEvent.keyboard('{Enter}')
+		} else if (press === 'space') {
+			primary.focus()
+			await userEvent.keyboard(' ')
+		} else {
+			primary.dispatchEvent(
+				new PointerEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 2 }),
+			)
+		}
+		return Object.freeze({
+			'press-closes': modal.isShown() ? 'no' : 'yes',
+			'press-host': confirm.armed ? 'armed' : 'resting',
+		})
+	} finally {
+		stopErrors()
+		confirm.destroy()
+		peerConfirm?.destroy()
+		modal.dispose()
+		scope.destroy()
+		root.remove()
+		await parkPointer()
+	}
+}

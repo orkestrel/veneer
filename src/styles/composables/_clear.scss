@@ -4,4 +4,10 @@
 	[type='search']:has(~ button[command='--clear'])::-webkit-search-cancel-button {
 		display: none;
 	}
+
+	// A close-style Clear button stays hidden while its sibling field shows a placeholder, keeping
+	// its box so the field's words never shift when typing starts. Text Clear buttons stay visible.
+	:placeholder-shown ~ [class~='btn-close'][command='--clear'] {
+		visibility: hidden;
+	}
 }

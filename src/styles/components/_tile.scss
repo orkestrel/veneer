@@ -1,0 +1,46 @@
+@use '../mixins' as *;
+
+@layer components {
+	:checked + .tile,
+	.tile:has(input:checked) {
+		background-color: var(--bs-primary-bg-subtle);
+		border-color: var(--bs-primary);
+	}
+
+	// The hidden control leaves no visible box, so the tile lays out and reserves a 1em check at its
+	// start. Flex gap keeps the check and words apart without an end margin that would double a gap
+	// utility.
+	.btn-check + .tile {
+		display: inline-flex;
+		gap: 0.5em;
+		align-items: center;
+
+		&::before {
+			flex-shrink: 0;
+			inline-size: 1em;
+			block-size: 1lh;
+			content: '';
+			visibility: hidden;
+			background-color: currentcolor;
+			mask: #{icon('check2')} center / contain no-repeat;
+		}
+	}
+
+	.btn-check:checked + .tile::before {
+		visibility: visible;
+	}
+
+	@media (forced-colors: active) {
+		.btn-check:checked + .tile::before {
+			forced-color-adjust: none;
+		}
+
+		.btn-check:checked + .tile:not(.btn)::before {
+			background-color: CanvasText;
+		}
+
+		.tile:has(input:checked) {
+			border-color: Highlight;
+		}
+	}
+}

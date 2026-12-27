@@ -1061,6 +1061,29 @@ describe('plugin factories', () => {
 		}
 	})
 
+	it('lays data-vn-confirm-guarded over a plugin guarded option of false and guards the surface', async () => {
+		const root = render(
+			'<div class="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><button type="button" class="btn btn-body" data-bs-dismiss="modal" data-vn-confirm data-vn-confirm-guarded>Close</button></div></div></div>',
+		)
+		document.body.append(root)
+		const modalElement = requireValue(root.querySelector<HTMLElement>('.modal'))
+		const button = requireValue(root.querySelector<HTMLButtonElement>('button'))
+		const plugin = createVeneerConfirmPlugin({ guarded: false })
+		const scope = createVeneer(root, { plugins: [plugin] })
+		const modal = createBootstrapModal(modalElement, { focus: false })
+		try {
+			modal.show()
+			await waitForCondition('the guarded plugin modal opens', () => modal.phase === 'shown')
+			modal.hide()
+			expect(modal.isShown()).toBe(true)
+			expect(new VeneerRegistry(document).component(plugin, button)?.armed).toBe(true)
+		} finally {
+			modal.dispose()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	it('ignores other commands and keeps a nested blank scope inert', async () => {
 		const root = render(
 			'<div><button type="button" commandfor="nested-copy" command="--copy">Nested copy</button><pre id="nested-copy">nested</pre></div><button type="button" commandfor="other-command" command="--other">Other command</button><pre id="other-command">other</pre>',

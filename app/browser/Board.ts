@@ -24,7 +24,7 @@ import {
 } from '@src/browser'
 import { BOARD_COLUMNS, BOARD_MOVEMENTS } from './constants.js'
 import { createIcon } from './factories.js'
-import { buildElement, fillReset, holdButton, showPane, writeState } from './helpers.js'
+import { buildElement, fillReset, showPane, writeState } from './helpers.js'
 import { BOARD_TEMPLATE } from './templates.js'
 
 /**
@@ -72,8 +72,6 @@ export class Board {
 	#editKey: string | undefined
 	#document: FormInterface | undefined
 	#adapter: VeneerFormInterface | undefined
-	// Why the last column refused the gesture that runs; absent while it refused nothing.
-	#reason: string | undefined
 	#sequence = 0
 
 	/** Mounts the board and binds one commit callback across its columns.
@@ -230,9 +228,7 @@ export class Board {
 							if (this.#filter !== '') {
 								event.preventDefault()
 								this.#announce('Clear the label filter to move cards.', 'warning')
-								return
 							}
-							this.#reason = undefined
 						},
 						end: (event) => {
 							if (event.detail.outcome === 'interrupted') {
@@ -240,10 +236,10 @@ export class Board {
 								return
 							}
 							if (event.detail.outcome !== 'moved') {
-								if (this.#reason !== undefined) this.#announce(this.#reason, 'warning')
+								if (event.detail.reason !== undefined)
+									this.#announce(event.detail.reason, 'warning')
 								return
 							}
-							this.#lock()
 							const card = event.detail.anchor
 							const members = event.detail.members
 							const destination = card.parentElement
@@ -272,7 +268,6 @@ export class Board {
 			// The state line shows each result, so the engine's own position sentence is spoken alone.
 			list.nextElementSibling?.classList.add('visually-hidden')
 		}
-		this.#lock()
 		filter.addEventListener('change', () => this.#narrow(filter.value), {
 			signal: this.#lifetime.signal,
 		})
@@ -349,8 +344,8 @@ export class Board {
 			.filter(({ id }) => card.needs?.includes(id) === true && !moved.includes(id))
 	}
 
-	// Refuses, for the last column, the first member that still waits for a card. The engine speaks
-	// the sentence, and the state line shows it at the end of the gesture.
+	// Refuses, for the last column, the first member that still waits for a card. Reads without
+	// writing, because availability under `limited` asks it on every refresh.
 	#hold({ members, target }: VeneerDragTransfer): string | undefined {
 		if (target !== this.#lists.get(this.#columns.at(-1)?.id ?? '')) return undefined
 		const keys = members.map((member) => member.getAttribute('data-vn-key') ?? '')
@@ -358,12 +353,9 @@ export class Board {
 			.flatMap((column) => column.cards)
 			.filter((card) => keys.includes(card.id))
 			.find((card) => this.#blockers(card, keys).length > 0)
-		const count = held === undefined ? 0 : this.#blockers(held, keys).length
-		this.#reason =
-			held === undefined
-				? undefined
-				: `${held.title} waits for ${count} ${count === 1 ? 'card' : 'cards'}.`
-		return this.#reason
+		if (held === undefined) return undefined
+		const count = this.#blockers(held, keys).length
+		return `${held.title} waits for ${count} ${count === 1 ? 'card' : 'cards'}.`
 	}
 
 	// Lists the cards outside the last column whose last open need the members met.
@@ -568,8 +560,6 @@ export class Board {
 				const node = this.#nodes.get(card.id) ?? this.#build(document, card)
 				node.hidden = this.#filter !== '' && card.tag !== this.#filter
 				node.setAttribute('aria-label', card.title)
-				node.classList.toggle('border-primary', this.#selected.includes(card.id))
-				node.classList.toggle('bg-primary-subtle', this.#selected.includes(card.id))
 				const tag = node.querySelector('[data-card-tag]')
 				const title = node.querySelector('[data-card-title]')
 				const notes = node.querySelector('[data-card-notes]')
@@ -606,26 +596,6 @@ export class Board {
 			)
 		}
 		for (const controller of this.#controllers) controller.refresh()
-		this.#lock()
-	}
-
-	// VeneerDrag's `limited` checks list and group ends alone, so this disables Next stage on cards
-	// in the penultimate lane whose open needs still bar them from the last lane.
-	#lock(): void {
-		const lane = this.#columns.at(-2)
-		for (const card of lane?.cards ?? []) {
-			const node = this.#nodes.get(card.id)
-			const button = node?.querySelector<HTMLButtonElement>('button[command="--forward"]')
-			const keys = this.#selected.includes(card.id) ? this.#selected : [card.id]
-			if (button !== null && button !== undefined)
-				holdButton(
-					button,
-					lane?.cards.some(
-						(entry) => keys.includes(entry.id) && this.#blockers(entry, keys).length > 0,
-					) === true,
-					node?.querySelector<HTMLElement>('[draggable="true"]'),
-				)
-		}
 	}
 
 	// Updates the single-line card foot: id, short due date with overdue mark, and owner stack.
@@ -681,7 +651,7 @@ export class Board {
 	// Builds one card's node with its grip, Edit, move menu, and single-line foot, and keeps it for
 	// later renders.
 	#build(document: Document, card: BoardCard): HTMLElement {
-		const node = buildElement(document, 'li', 'card')
+		const node = buildElement(document, 'li', 'card tile')
 		node.setAttribute('data-vn-key', card.id)
 		const body = buildElement(document, 'div', 'card-body ps-3 pe-2 py-2 text-break')
 		const metadata = buildElement(document, 'div', 'd-flex align-items-center gap-2 mb-1')

@@ -198,4 +198,46 @@ describe('tree line components', () => {
 			).toBeGreaterThanOrEqual(3)
 		},
 	)
+
+	it.each(CONTRAST_LOOKS)(
+		'draws tree lines down a pill tree using the nav-link padding fallback and keeps each pseudo-element inside its row, in $name',
+		({ mode, pack }) => {
+			for (const text of [bootstrap, styles, themes]) teardown.add(adoptSheet(text).release)
+			const pills = [
+				['Dispatch', 1, 1, 2, 'aria-expanded="true"'],
+				['Lanes', 2, 1, 2, 'aria-expanded="true"'],
+				['northeast.csv', 3, 1, 2, ''],
+				['midwest.csv', 3, 2, 2, ''],
+			]
+				.map(
+					([name, level, position, size, state]) =>
+						`<a class="nav-link" href="#${name}" role="treeitem" aria-level="${level}" aria-posinset="${position}" aria-setsize="${size}" ${state}>${name}</a>`,
+				)
+				.join('')
+			const plain =
+				'<div role="treeitem" aria-level="1" aria-expanded="true">Root</div><div role="treeitem" aria-level="2" aria-posinset="1" aria-setsize="1">Leaf</div>'
+			const fixture = render(
+				`<div data-bs-theme="${mode}"${pack ? ' data-vn-theme="onehalf"' : ''} class="bg-body text-body"><div class="nav nav-pills flex-column tree-lines" role="tree" aria-label="Pills" data-vn-tree data-kind="pills">${pills}</div><div class="tree-lines" role="tree" aria-label="Plain" data-vn-tree data-kind="plain">${plain}</div></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const pillRow = requireValue(fixture.querySelector('[data-kind="pills"] [aria-level="2"]'))
+			const plainRow = requireValue(fixture.querySelector('[data-kind="plain"] [aria-level="2"]'))
+			expect(readStyle(pillRow, 'position')).toBe('relative')
+			expect(readStyle(pillRow, 'content', '::after')).toBe('""')
+			expect(readPixels(pillRow, 'height', '::after')).toBeCloseTo(
+				pillRow.getBoundingClientRect().height,
+				0,
+			)
+			// Nav link padding-x (16 px) plus three border widths (3 px) places the first level line at 19 px.
+			expect(readPixels(pillRow, 'left', '::after')).toBeCloseTo(19, 0)
+			expect(readStyle(pillRow, 'background-position', '::after')).not.toBe('0% 0%')
+			// Outside both list groups and nav pills, the 0px fallback keeps the line at 3 px.
+			expect(readStyle(plainRow, 'position')).toBe('relative')
+			expect(readPixels(plainRow, 'left', '::after')).toBeCloseTo(3, 0)
+			expect(readPixels(plainRow, 'height', '::after')).toBeCloseTo(
+				plainRow.getBoundingClientRect().height,
+				0,
+			)
+		},
+	)
 })
