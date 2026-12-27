@@ -367,8 +367,7 @@ export const RECORDS_TEMPLATE = `
  * row as the person leaves a cell waits for their press to land. The pager is one row of the range,
  * the page size, and two icon steps. In the footer, Save
  * precedes Discard, and the polite Prices status follows both in the markup and leads them from sm, so
- * a status of any length moves neither button. `[data-price-strip]` takes the status tone's tint, and each
- * `[data-price-tone]` glyph shows for the tone it names.
+ * a status of any length moves neither button. `writeState` writes the line.
  */
 export const PRICES_TEMPLATE = `
 <div class="card shadow-sm">
@@ -414,9 +413,9 @@ export const PRICES_TEMPLATE = `
   <button type="submit" class="btn btn-primary" data-price-save disabled>Save</button>
   <button type="reset" class="btn btn-body" data-vn-confirm data-price-discard disabled>Discard</button>
  </div>
- <div class="d-flex gap-2 small rounded px-2 py-1 py-sm-2 min-w-0 text-body-secondary" data-price-strip>
-  <span class="flex-shrink-0" aria-hidden="true" data-price-tone="success" hidden>${ICONS['check-circle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-price-tone="warning" hidden>${ICONS['info-circle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-price-tone="danger" hidden>${ICONS['exclamation-octagon-fill'] ?? ''}</span>
-  <output aria-label="Prices status" class="min-lh-1" aria-live="polite">No unsaved changes.</output>
+ <div class="d-flex align-items-center gap-2 small rounded px-2 py-1 py-sm-2 min-w-0 text-secondary-emphasis" data-tone="secondary" data-price-strip>
+  <span class="status-dot status-dot-secondary" aria-hidden="true"></span>
+  <output aria-label="Prices status" class="min-lh-1 min-w-0" aria-live="polite">No unsaved changes.</output>
  </div>
 </div>
 </form>
@@ -448,33 +447,31 @@ export const PRICE_ROW_TEMPLATE = `<th scope="row" class="ps-3 text-nowrap fw-se
  * header, whose translucent paint lets that tint show through, so a file drag tints the band with
  * the rest of the window. At rest the one `drop-zone` is the band's block of help and input,
  * because a dashed line around the window reads as a second frame. The Add files label is uppercase,
- * so the input takes its sentence-case name from `aria-label`. The polite Files status follows that
- * block and stays the template's one `output`, inside `[data-files-strip]`, which takes the status
- * tone's tint and shows the one `[data-files-tone]` glyph that names the tone. The neutral tone
- * takes no tint, so the line it leaves free reads as space. The status reserves its lines with
- * `min-lh-2`, so the pane bar keeps its place as the sentence changes. The pane bar sits outside the
- * collapsing pane, so Hide and Show stay reachable, and its four controls share equal columns, two
- * to a row below sm. Narrow panes take their natural height and scroll with the page.
+ * so the input takes its sentence-case name from `aria-label`. The polite Files status is the state
+ * line that `writeState` writes, holds the template's one `output`, and stands under the pane bar, so
+ * no sentence moves a button.
+ * The pane bar sits outside the collapsing pane as a `btn-toolbar`, holding Hide or Show, a
+ * `btn-group-sm` of Smaller and Larger from `md`, and Reset pushed to the end, each at its natural
+ * width. Narrow panes take their natural height and scroll with the page.
  */
 export const FILES_TEMPLATE = `
 <div class="card shadow-sm svh-lg-75" data-vn-intake="files-input" data-vn-attach data-vn-limit-size="${FILE_LIMITS.size}" data-vn-limit-count="${FILE_LIMITS.count}">
  <div class="card-header p-3 flex-shrink-0">
   <label class="form-label small text-uppercase fw-semibold font-monospace text-body-secondary mb-2" for="files-input">Add files</label>
-  <div class="drop-zone rounded-3 p-3 mb-3"><div class="row g-3 align-items-center">
+  <div class="drop-zone rounded-3 p-3"><div class="row g-3 align-items-center">
    <div class="col-12 col-md-7 col-xl-8"><p id="files-help" class="small text-body-secondary mb-0">Drop files on this window or choose them. PDF, PNG, JPEG, or plain text, up to 5 MiB each, 5 at a time, and 10 in all.</p></div>
    <div class="col-12 col-md-5 col-xl-4"><input class="form-control" id="files-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt,application/pdf,image/png,image/jpeg,text/plain" multiple aria-label="Add files" aria-describedby="files-help"></div>
   </div></div>
-  <div class="d-flex align-items-start gap-2 small rounded px-2 py-2 text-secondary-emphasis" data-files-strip>
-   <span class="flex-shrink-0" aria-hidden="true" data-files-tone="secondary">${ICONS['info-circle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-files-tone="success" hidden>${ICONS['check-circle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-files-tone="warning" hidden>${ICONS['exclamation-triangle-fill'] ?? ''}</span><span class="flex-shrink-0" aria-hidden="true" data-files-tone="danger" hidden>${ICONS['exclamation-octagon-fill'] ?? ''}</span>
-   <output aria-label="Files status" class="flex-grow-1 min-w-0 min-lh-2 text-break" aria-live="polite">No files added.</output>
-  </div>
  </div>
- <div class="flex-shrink-0 px-3 py-2 border-bottom" role="group" aria-label="List pane"><div class="row row-cols-2 row-cols-md-4 g-2">
-  <div class="col d-grid"><button type="button" class="btn btn-sm btn-body" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide</button></div>
-  <div class="col d-grid"><button type="button" class="btn btn-sm btn-body" data-vn-confirm data-files-reset>Reset</button></div>
-  <div class="col d-none d-md-grid"><button type="button" class="btn btn-sm btn-body" data-files-smaller>Smaller</button></div>
-  <div class="col d-none d-md-grid"><button type="button" class="btn btn-sm btn-body" data-files-larger>Larger</button></div>
- </div></div>
+ <div class="btn-toolbar gap-2 px-3 py-2 border-bottom flex-shrink-0" role="group" aria-label="List pane">
+  <button type="button" class="btn btn-sm btn-body" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide</button>
+  <div class="btn-group btn-group-sm d-none d-md-inline-flex"><button type="button" class="btn btn-body" data-files-smaller>Smaller</button><button type="button" class="btn btn-body" data-files-larger>Larger</button></div>
+  <button type="button" class="btn btn-sm btn-body ms-auto" data-vn-confirm data-files-reset>Reset</button>
+ </div>
+ <div class="d-flex align-items-center gap-2 small px-3 py-2 border-bottom flex-shrink-0 text-secondary-emphasis" data-tone="secondary" data-files-strip>
+  <span class="status-dot status-dot-secondary" aria-hidden="true"></span>
+  <output aria-label="Files status" class="flex-grow-1 min-w-0 text-break" aria-live="polite">No files added.</output>
+ </div>
  <div class="flex-grow-1 min-h-0 d-flex flex-column" data-files-frame><div class="d-flex flex-grow-1 min-h-0 flex-column flex-md-row" data-files-panes>
   <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break d-flex flex-column" aria-label="File list">
    <div class="d-flex align-items-center justify-content-between gap-2 mb-3"><h2 class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">Your files</h2><span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle" data-files-count>0 files</span></div>

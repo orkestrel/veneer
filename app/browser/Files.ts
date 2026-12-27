@@ -20,6 +20,8 @@ import {
 	describeFileRefusal,
 	describeFileRow,
 	describeFileSize,
+	paintState,
+	writeState,
 } from './helpers.js'
 import { FILES_TEMPLATE } from './templates.js'
 
@@ -400,21 +402,16 @@ export class Files {
 			: `${held} ${held === 1 ? 'file' : 'files'} held on this page.`
 	}
 
-	// Writes the status sentence, or one row a message, and gives the strip the tone's tint and glyph.
-	// The neutral tone keeps its glyph and takes no fill, so the line the status reserves reads as space.
+	// Writes a status sentence through the shared state line, or a multi-file refusal list painted to match.
 	#announce(message: string | readonly string[], tone: FileTone = 'secondary'): void {
 		const output = this.#status
 		output.toggleAttribute('data-files-refused', tone === 'danger')
-		for (const glyph of this.#strip.querySelectorAll<HTMLElement>('[data-files-tone]')) {
-			const name = glyph.dataset.filesTone
-			glyph.hidden = name !== tone
-			this.#strip.classList.toggle(`bg-${name}-subtle`, name === tone && tone !== 'secondary')
-			this.#strip.classList.toggle(`text-${name}-emphasis`, name === tone)
-		}
 		if (typeof message === 'string') {
-			output.value = message
+			writeState(this.#strip, message, tone)
 			return
 		}
+		const [dot] = this.#strip.children
+		if (dot !== undefined) paintState(this.#strip, dot, tone)
 		const document = this.#host.ownerDocument
 		const list = buildElement(document, 'ul', 'list-unstyled mb-0')
 		list.append(...message.map((row) => buildElement(document, 'li', '', row)))

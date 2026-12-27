@@ -13,7 +13,7 @@ import { createVeneerConfirm, createVeneerForm, showPane } from '@src/browser'
 import { PREFERENCES_ID, PREFERENCES_SCHEMA, SETTINGS_PANES } from './constants.js'
 import { PreferenceError } from './errors.js'
 import { createIcon } from './factories.js'
-import { selectSettingsPane } from './helpers.js'
+import { selectSettingsPane, writeState } from './helpers.js'
 import { Preferences } from './Preferences.js'
 
 /**
@@ -35,7 +35,6 @@ export class Settings {
 	#content: HTMLElement
 	#form: HTMLFormElement
 	#fields: HTMLFieldSetElement
-	#status: HTMLElement
 	#strip: HTMLElement
 	#spinner: HTMLElement
 	#discard: VeneerConfirmInterface
@@ -104,7 +103,6 @@ export class Settings {
 		this.#fields = fields
 		this.#slot = slot
 		this.#summary = summary
-		this.#status = status
 		this.#strip = strip
 		this.#spinner = spinner
 		// Each armed or disarmed gate renders, so the status reads the armed gate's consequence and the
@@ -401,13 +399,7 @@ export class Settings {
 		const submitted = this.#submission !== undefined
 		const initial = this.#state === 'initial'
 		const notice = this.#describe()
-		this.#status.textContent = notice.text
-		for (const glyph of this.#strip.querySelectorAll<HTMLElement>('[data-settings-tone]')) {
-			const tone = glyph.dataset.settingsTone
-			glyph.hidden = tone !== notice.tone
-			this.#strip.classList.toggle(`bg-${tone}-subtle`, tone === notice.tone)
-			this.#strip.classList.toggle(`text-${tone}-emphasis`, tone === notice.tone)
-		}
+		writeState(this.#strip, notice.text, notice.tone)
 		for (const { element, armed } of [this.#discard, ...this.#reloads, this.#reset]) {
 			element.classList.toggle('btn-danger', armed)
 			element.classList.toggle('btn-body', !armed)

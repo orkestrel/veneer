@@ -398,8 +398,7 @@ describe('Prices', () => {
 		await enterExample('Prices')
 		const stage = requireValue(document.querySelector('#prices'))
 		const strip = requireValue(STATUS.element().parentElement)
-		const glyphs = Array.from(strip.querySelectorAll<HTMLElement>('[aria-hidden="true"]:not(svg)'))
-		expect(glyphs).toHaveLength(3)
+		const dot = requireValue(strip.querySelector('.status-dot'))
 		const discard = TASK.getByRole('button', { name: 'Discard', exact: true })
 		const reset = TASK.getByRole('button', { name: 'Reset', exact: true })
 		// One primary action, and every other button in the neutral treatment.
@@ -407,11 +406,11 @@ describe('Prices', () => {
 			'Save',
 		])
 		expect(stage.querySelectorAll('[data-vn-confirm].btn-body')).toHaveLength(2)
-		expect(glyphs.filter((glyph) => glyph.checkVisibility())).toHaveLength(0)
+		expect(dot.classList.contains('status-dot-secondary')).toBe(true)
 		expect(strip.className).not.toMatch(/-subtle/u)
 		await typeAccessible('Price (required) PL-101', '0.95')
 		expect(strip.classList.contains('bg-warning-subtle')).toBe(true)
-		expect(glyphs.filter((glyph) => glyph.checkVisibility())).toHaveLength(1)
+		expect(dot.classList.contains('status-dot-warning')).toBe(true)
 		await discard.click()
 		expect(STATUS.element().textContent).toBe('Press Discard again to drop 1 unsaved change.')
 		expect([...discard.element().classList]).toContain('btn-danger')
@@ -435,7 +434,7 @@ describe('Prices', () => {
 		)
 		expect([...reset.element().classList]).toContain('btn-body')
 		expect(strip.classList.contains('bg-success-subtle')).toBe(true)
-		expect(glyphs.filter((glyph) => glyph.checkVisibility())).toHaveLength(1)
+		expect(dot.classList.contains('status-dot-success')).toBe(true)
 	}, 90_000)
 
 	it('keeps Save in place while Discard is armed, so a press on Save saves', async () => {

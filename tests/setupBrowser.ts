@@ -56,6 +56,7 @@ import {
 	createVeneerIntake,
 	createVeneerAttach,
 	createVeneerSplitter,
+	createVeneerFloater,
 	createVeneerInterval,
 	createVeneerResizer,
 	createVeneerAutocomplete,
@@ -16400,6 +16401,26 @@ export const VUE_ENGINES: readonly VueEngine[] = Object.freeze([
 		create: (element: HTMLElement) => createVeneerSplitter(element),
 		act: (splitter) => splitter.resize(30),
 		settled: (splitter) => splitter.size === 30,
+	}),
+	buildVueEngine({
+		name: 'createVeneerFloater',
+		markup: () =>
+			'<div data-vn-floater style="position: absolute"><span>Tools</span><button type="button" aria-label="Move tools" data-vn-grip>Move</button></div>',
+		host: '[data-vn-floater]',
+		text: '[data-vn-floater] span',
+		create: (element: HTMLElement) => createVeneerFloater(element),
+		act: (floater) => floater.move('top-start'),
+		settled: (floater) => floater.place === 'top-start',
+	}),
+	buildVueEngine({
+		name: 'createVeneerInterval',
+		markup: () =>
+			'<p id="load">Load</p><div data-vn-interval><input type="range" name="low" aria-label="Lowest"><input type="range" name="high" aria-label="Highest"></div>',
+		host: '[data-vn-interval]',
+		text: '#load',
+		create: (element: HTMLElement) => createVeneerInterval(element),
+		act: (interval) => userEvent.fill(requireValue(interval.element.querySelector('input')), '40'),
+		settled: (interval) => interval.low === 40,
 	}),
 	buildVueEngine({
 		name: 'createVeneerResizer',

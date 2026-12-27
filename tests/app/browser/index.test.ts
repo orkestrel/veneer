@@ -49,6 +49,7 @@ describe('app browser entry', () => {
 			'DISPATCH_ROUTES',
 			'DISPATCH_SCHEMA',
 			'DISPATCH_SHIPMENTS',
+			'DOCUMENT_NAME_SCHEMA',
 			'DOCUMENT_SCHEMA',
 			'DOCUMENT_SEEDS',
 			'Dispatch',

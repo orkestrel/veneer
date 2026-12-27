@@ -24,6 +24,8 @@ describe('ICONS', () => {
 			'arrow-up',
 			'arrow-up-right',
 			'arrows-fullscreen',
+			'arrows-move',
+			'aspect-ratio',
 			'bell',
 			'box-arrow-in-right',
 			'box-arrow-right',
@@ -64,6 +66,7 @@ describe('ICONS', () => {
 			'file-earmark-text',
 			'fingerprint',
 			'flag',
+			'flag-fill',
 			'folder2-open',
 			'funnel',
 			'gear',
@@ -113,6 +116,8 @@ describe('ICONS', () => {
 			'ui-checks',
 			'window-stack',
 			'x-lg',
+			'zoom-in',
+			'zoom-out',
 		])
 		expect(Object.isFrozen(ICONS)).toBe(true)
 	})

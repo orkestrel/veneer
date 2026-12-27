@@ -13320,18 +13320,18 @@ case reads. Attach bounds the retained total to 10 through `createVeneerAttach` 
 keeps the native input's files equal to the held list across adds, removals, and Reset, and refuses
 a valid batch that would pass 10, saying to remove files or press Reset to make room, as the
 `keeps the file input equal to the held list after an add, a removal, and a clear` case reads. Every rejected batch
-adds no files and reports its validation issues. The status sits in one strip that takes the glyph
-and the subtle tint of its tone: danger for a refusal, warning while Reset is armed, and success after
-files are added, removed, or reset. A count reads in the secondary tone, which takes the glyph and no
-tint, so the line the strip reserves reads as space, as the
-`reads each status in a glyph and words, fills every tone but the neutral one, and turns the armed Reset red`
-case reads. A
-refusal of more than one file lists its rows in a `list-unstyled mb-0`, one `name: reason` row for
-each refused file. The status carries `min-lh-2`, which holds every one-file sentence the window
-writes at 390 px and wider for a short filename, so the pane bar keeps its place, as the
-`keeps the content after the Files status in place through every sentence it reads, with no sizer, at %i px`
-case reads. A list of refusals that needs more than two lines, a long filename, and the capacity
-sentence at 320 px grow past the reservation.
+adds no files and reports its validation issues. The status is the state line that `writeState` paints,
+stands under the pane bar, and takes the height of what it shows, so no sentence moves a button, as the
+`keeps the pane bar in place while the status under it changes its height, at %i px` case reads:
+danger for a refusal, warning while Reset is
+armed, and success after files are added, removed, or reset. A count reads in the secondary tone,
+which takes its dot and no fill, as the
+`reads each status through the shared status dot and tint, fills every tone but the neutral one, and turns the armed Reset red`
+case reads. A refusal of more than one file lists its rows in a `list-unstyled mb-0`, one
+`name: reason` row for each refused file, and an add, a one-file refusal, a two-file refusal, and
+an armed Reset each speak one time through the `output`, as the
+`speaks the armed Reset, a refusal of one file, a refusal of two files, and an add one time each through the status output`
+case reads.
 The first action that admits no file, Hide, Show, Smaller, Larger, a list row,
 or a keyboard or pointer resize of the panes, returns a refusal to the count of held files, because
 the refusal described the batch and not the list a person now works on. Each sentence of a
@@ -13340,10 +13340,11 @@ Empty changes preserve the list and status. File references stay on this page; r
 final destruction clears the list. There is no upload, storage, content read, object URL, or preview
 processing.
 
-The pane bar follows the band, outside the collapsing pane, in a group named List pane: Hide or
-Show and Reset, then Smaller and Larger from `md`, in the order Tab reaches them. Each is
-`btn btn-sm btn-body` in one row of equal columns, as the
-`lays the pane controls out as one group in one row of equal columns at %i px, naming %j` case reads.
+The pane bar follows the band, outside the collapsing pane, as a `btn-toolbar` named List pane:
+Hide or Show, a `btn-group-sm` holding Smaller and Larger from `md`, and Reset pushed to the end
+with `ms-auto`, each at its natural width in the order Tab reaches them, as the
+`stands the pane toolbar controls at natural widths in one row without overflow at %i px, naming %j`
+case reads.
 Under `md` the panes stack at their natural height, so there is no size to share, and the page shows
 neither Smaller, Larger, nor the separator, as the
 `offers no size control and no separator while its panes stack at 390 px, keeps Hide and Reset working there, and grows the list by Larger at 1280 px`
@@ -13355,8 +13356,9 @@ before the engine's `btn-close` removal button, which `describe` names with the 
 The selected row carries `active`, Bootstrap's solid active fill, its selector carries
 `aria-current="true"`, and its `btn-close` takes `btn-close-white` on the primary fill. Equal
 filenames coexist as independent `VeneerAttach` rows.
-The inspector shows a glyph tile with the name, kind, and byte size in its header, then a stacked
-definition list of the declared type or Unknown type, the byte size with a readable unit, and the
+The inspector shows a glyph tile with the name, kind, and short size in its header, then a stacked
+definition list of the declared type or Unknown type, the short size (`describeFileSize`, with at
+most one decimal), and the
 last-modified time as text in the one date form with its time in UTC, such as
 `Nov 14, 2023, 22:13 UTC`. The header names the file once, so the list holds no Name row to repeat
 it; the declared type is native metadata, not inspected content. While no file is held, it reads
@@ -13386,7 +13388,7 @@ remaining height. Below `lg` their natural height leaves the page as the scrolle
 cancels a live gesture. A change of width across `md` adds or drops only the splitter, preserves the
 last expanded ratio and whether the list is hidden, and retains attachments, selection, and input
 focus. Reconciliation needing visible geometry waits until the destination is shown. The app
-browser barrel exposes the Files composition, the Attachment contract, `FILES_TEMPLATE`,
+browser barrel exposes the Files composition, `FILES_TEMPLATE`,
 `FILE_LIMITS`, `FILE_PANES`, `FILE_KINDS`, and the metadata and refusal description helpers.
 `Files.reveal` adds or drops the splitter after a change of width; `Files.destroy` releases its local and engine
 ownership. Files writes `data-vn-splitter` on its panes only while it holds the engine, because the Splitter plugin

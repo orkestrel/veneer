@@ -140,16 +140,16 @@ export function describeColor(value: string): string {
 	return `#${bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`
 }
 
-/** Formats bytes without implying a content inspection.
+/** Formats bytes as one short size with at most one decimal without implying a content inspection.
  * @param size - Native file byte length.
- * @returns The byte count and its readable binary unit.
+ * @returns The byte count under 1 KiB, or the value in KiB or MiB with at most one decimal.
  * @example
- * describeFileSize(1024) // '1024 bytes (1 KiB)'
+ * describeFileSize(1024) // '1 KiB'
  */
 export function describeFileSize(size: number): string {
 	if (size < 1024) return `${size} ${size === 1 ? 'byte' : 'bytes'}`
 	const divisor = size < 1024 * 1024 ? 1024 : 1024 * 1024
-	return `${size} bytes (${Number((size / divisor).toFixed(2))} ${divisor === 1024 ? 'KiB' : 'MiB'})`
+	return `${Number((size / divisor).toFixed(1))} ${divisor === 1024 ? 'KiB' : 'MiB'}`
 }
 
 /** Translates an intake issue into a plain-language refusal.

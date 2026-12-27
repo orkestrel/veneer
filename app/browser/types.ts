@@ -259,12 +259,6 @@ export interface ArticleSection {
 	readonly title: string
 }
 
-/** Carries a stable page-session identity and a borrowed native file. */
-export interface Attachment {
-	readonly id: string
-	readonly file: File
-}
-
 /** Names the subtle tint and the glyph the Files status takes. */
 export type FileTone = 'secondary' | 'success' | 'warning' | 'danger'
 

@@ -201,8 +201,10 @@ describe('file metadata descriptions', () => {
 	it.each([
 		[0, '0 bytes'],
 		[1, '1 byte'],
-		[1024, '1024 bytes (1 KiB)'],
-		[5 * 1024 * 1024, '5242880 bytes (5 MiB)'],
+		[4, '4 bytes'],
+		[1024, '1 KiB'],
+		[23_962, '23.4 KiB'],
+		[5 * 1024 * 1024, '5 MiB'],
 	])('formats %i native bytes as %s', (size, text) => {
 		expect(describeFileSize(Number(size))).toBe(text)
 	})

@@ -598,46 +598,45 @@ describe('Settings', () => {
 			const email = requireValue(host.querySelector<HTMLInputElement>('[name=email]'))
 			const save = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-save]'))
 			const discard = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]'))
-			const glyphs = Array.from(strip.querySelectorAll<HTMLElement>('[data-settings-tone]'))
-			expect(glyphs.every((glyph) => glyph.getAttribute('aria-hidden') === 'true')).toBe(true)
-			for (const { text, presses, tone, sentence } of [
+			const dot = requireValue(strip.querySelector('.status-dot'))
+			expect(dot.getAttribute('aria-hidden')).toBe('true')
+			for (const { text, presses, tone, sentence, tint } of [
 				{
 					text: '',
 					presses: [],
 					tone: 'secondary',
 					sentence: 'No saved preferences on this device yet.',
+					tint: ['text-secondary-emphasis'],
 				},
 				{
 					text: 'team@example.com',
 					presses: [name],
 					tone: 'warning',
 					sentence: 'Unsaved changes',
+					tint: ['bg-warning-subtle', 'text-warning-emphasis'],
 				},
 				{
 					text: 'team@example.com',
 					presses: [discard],
 					tone: 'danger',
 					sentence: 'Press Discard again to drop your changes.',
+					tint: ['bg-danger-subtle', 'text-danger-emphasis'],
 				},
 				{
 					text: 'team@example.com',
 					presses: [save],
 					tone: 'success',
 					sentence: 'Saved on this device',
+					tint: ['bg-success-subtle', 'text-success-emphasis'],
 				},
 			]) {
 				await userEvent.fill(email, text)
 				for (const element of presses) await userEvent.click(element)
 				await waitForCondition(sentence, () => status.textContent === sentence)
+				expect(dot.classList.contains(`status-dot-${tone}`)).toBe(true)
 				expect(
-					glyphs
-						.filter((glyph) => glyph.checkVisibility())
-						.map((glyph) => glyph.dataset.settingsTone),
-				).toStrictEqual([tone])
-				expect(strip.className.match(/\b(?:bg|text)-\w+-(?:subtle|emphasis)\b/gu)).toStrictEqual([
-					`bg-${tone}-subtle`,
-					`text-${tone}-emphasis`,
-				])
+					strip.className.match(/\b(?:bg|text)-\w+-(?:subtle|emphasis)\b/gu)?.sort(),
+				).toStrictEqual(tint)
 				expect([
 					discard.classList.contains('btn-danger'),
 					discard.classList.contains('btn-body'),

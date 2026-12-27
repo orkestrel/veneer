@@ -25,6 +25,7 @@ import {
 	extractPriceCell,
 	matchesText,
 	renderPriceRow,
+	writeState,
 } from './helpers.js'
 import { PRICES_TEMPLATE } from './templates.js'
 
@@ -51,7 +52,6 @@ export class Prices {
 	readonly #region: HTMLElement
 	readonly #search: HTMLInputElement
 	readonly #wipe: HTMLElement
-	readonly #status: HTMLOutputElement
 	readonly #strip: HTMLElement
 	readonly #save: HTMLButtonElement
 	readonly #discard: HTMLButtonElement
@@ -106,7 +106,6 @@ export class Prices {
 		this.#region = region
 		this.#search = search
 		this.#wipe = wipe
-		this.#status = status
 		this.#strip = strip
 		this.#save = save
 		this.#discard = discard
@@ -488,19 +487,8 @@ export class Prices {
 		}
 	}
 
-	// Writes the status three ways: its words, and its tone's glyph and subtle tint. Each glyph the
-	// template authors names the tone it stands for.
 	#announce(notice: PriceNotice): void {
-		if (this.#status.value !== notice.text) this.#status.value = notice.text
-		const classes = this.#strip.classList
-		classes.toggle('text-body-secondary', notice.tone === undefined)
-		for (const glyph of this.#strip.querySelectorAll<HTMLElement>('[data-price-tone]')) {
-			const tone = glyph.getAttribute('data-price-tone')
-			const active = tone === notice.tone
-			if (glyph.hidden === active) glyph.hidden = !active
-			classes.toggle(`bg-${tone}-subtle`, active)
-			classes.toggle(`text-${tone}-emphasis`, active)
-		}
+		writeState(this.#strip, notice.text, notice.tone ?? 'secondary')
 	}
 
 	// Moves focus to the edited cell while it is in view, else to the search field.
