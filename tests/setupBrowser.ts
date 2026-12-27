@@ -92,6 +92,7 @@ import {
 	readRole,
 	readStates,
 	readStyle,
+	readText,
 	readToken,
 	releasePointer,
 	releaseTouch,
@@ -1758,7 +1759,8 @@ export async function openContents(): Promise<void> {
 	const summary = document.querySelector('button[aria-controls="contents-panel"]')
 	if (summary === null || !isRendered(summary) || summary.getAttribute('aria-expanded') === 'true')
 		return
-	await clickAccessible('button', 'Contents')
+	// The Article page names its own opener Contents too, so the press goes to the control of this panel.
+	await page.elementLocator(summary).click()
 	const panel = requireValue(document.getElementById('contents-panel'))
 	await waitForCondition(
 		'the Contents drawer settles open',
@@ -13263,4 +13265,109 @@ export async function driveSpecimens(
 		if (answer.answered || index === hosts.length - 1) return { index, answer }
 	}
 	throw new Error('The class runs no example')
+}
+
+/** Lists the widths in px that the One list table of `pages.md` rules on. */
+export const PAGE_WIDTHS: readonly number[] = Object.freeze([320, 768, 1280])
+
+/**
+ * Collects each role and accessible name that two shown elements share.
+ * @param root - Holds the elements.
+ * @returns Each shared pair once, in document order, such as `link "Handover"`. A `cell` holds a value
+ * and has no finding.
+ * @example
+ * ```ts
+ * const root = render('<div><a href="#a">Intake</a><a href="#b">Intake</a></div>')
+ * collectRepeatedNames(root) // ['link "Intake"']
+ * ```
+ */
+export function collectRepeatedNames(root: Element): readonly string[] {
+	const names = describeTree(root)
+		.split('\n')
+		.flatMap((line) => /^\s*(\w+ "[^"]+")/u.exec(line)?.slice(1) ?? [])
+		.filter((name) => !name.startsWith('cell '))
+	return [...new Set(names.filter((name, index) => names.indexOf(name) !== index))]
+}
+
+/**
+ * Collects each control, card, and badge that passes the right edge of its page.
+ * @param root - The page.
+ * @returns The words of each shown one that passes the edge, outside a region that scrolls sideways.
+ * @example
+ * ```ts
+ * const root = render('<div style="width: 1rem"><button>Compose</button></div>')
+ * collectSpills(requireValue(root.firstElementChild)) // ['Compose']
+ * ```
+ */
+export function collectSpills(root: Element): readonly string[] {
+	const edge = Math.ceil(root.getBoundingClientRect().right)
+	return [...root.querySelectorAll('button, a, .badge, .card')]
+		.filter((element) => isRendered(element) && element.getBoundingClientRect().right > edge)
+		.filter(
+			(element) =>
+				!collectAncestors(element, root).some((ancestor) =>
+					['auto', 'scroll'].includes(readStyle(ancestor, 'overflow-x')),
+				),
+		)
+		.map((element) => readText(element))
+}
+
+/**
+ * Reads what the One list table of `pages.md` rules on for the page that shows.
+ * @returns The shared names, the fit of the page, the parts past its edge, and the fit of its table region.
+ * @throws Thrown when no page shows.
+ * @example
+ * ```ts
+ * await enterPage('Accounts')
+ * readPageFit() // { repeated: 'nothing', sideways: 'fits', spill: 'nothing', region: 'fits' }
+ * ```
+ */
+export function readPageFit(): Readonly<{
+	repeated: string
+	sideways: string
+	spill: string
+	region: string
+}> {
+	const frame = requireValue(
+		document.querySelector('[data-workbench-screen]:not([hidden]) [data-workbench-frame]'),
+	)
+	const { scrollWidth, clientWidth } = document.documentElement
+	const region = [...frame.querySelectorAll('.table-responsive')].find(isRendered)
+	return Object.freeze({
+		repeated: collectRepeatedNames(frame).join(', ') || 'nothing',
+		sideways: scrollWidth > clientWidth ? 'scrolls' : 'fits',
+		spill: collectSpills(frame).join(', ') || 'nothing',
+		region:
+			region === undefined
+				? 'nothing'
+				: region.scrollWidth > region.clientWidth
+					? 'scrolls'
+					: 'fits',
+	})
+}
+
+/**
+ * Opens the contents of the Article page where they are a drawer.
+ * @returns A promise that resolves after the drawer settles open, or at once from `lg`, where the
+ * same list stands beside the article.
+ * @throws Thrown when the Article page is not mounted, or the drawer does not settle within `COMPONENT_WAIT`.
+ * @example
+ * ```ts
+ * await enterPage('Article')
+ * await openArticleContents()
+ * await page.getByRole('link', { name: 'Handover', exact: true }).click()
+ * ```
+ */
+export async function openArticleContents(): Promise<void> {
+	const trigger = requireValue(
+		document.querySelector<HTMLElement>('button[aria-controls="article-contents"]'),
+	)
+	if (!isRendered(trigger)) return
+	const panel = requireValue(document.getElementById('article-contents'))
+	await page.elementLocator(trigger).click()
+	await waitForCondition(
+		'the contents of the article settle open',
+		() => panel.classList.contains('show') && !panel.classList.contains('showing'),
+		COMPONENT_WAIT,
+	)
 }

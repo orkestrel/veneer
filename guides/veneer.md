@@ -11101,7 +11101,12 @@ draws one focus ring: the tags wrapper takes Bootstrap's ring and focus border, 
 inside it draws neither an outline nor a shadow.
 Workspace puts its title above Rename and Remove, with 10/16 textarea rows below `lg` and 14/28
 from `lg`. Accounts, Records, and Prices hold their range, page size, and pager in one row.
-Article keeps its brand and Related reading in one row at every width.
+Article keeps its brand, Related reading, and Contents in one row at every width.
+Below `sm` the Views button of Dispatch and the Folders button of Mail show their icon alone, so each
+bar stays inside its page at 320 px. Every page shows each of its parts in one element at every width,
+and `tests/fixtures/matrices/pages.md` rules on the pages at 320, 768, and 1280 px. The
+`shows each part of a page once, and scrolls the table region alone, at %i px as pages.md rules`
+cases read them; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts).
 The page proof is `keeps the brand and Related reading in one row and the footnotes inside their lines at %i px`.
 
 The browser showcase is a workbench on Bootstrap's markup and classes alone, run by Veneer's sheets
@@ -11897,7 +11902,7 @@ and reports on itself. Exceptions lists each open exception as a `list-group` ro
 which removes it and adds an Activity entry. Nothing reopens an exception, so each Resolve confirms
 through its own `createVeneerConfirm` gate with a second press, and the status asks for that press while it is armed. The armed button keeps its word and its hidden subject; the gate is destroyed with
 its exception and with the page. The polite Dispatch status in the state strip reports each change. The phone bar keeps Views beside
-Switch by showing the short brand with its full accessible name. The
+Switch by showing the short brand with its full accessible name, and Views as its icon alone. The
 `resolves every exception into Activity without changing shipment status` case drives it; see the
 [Dispatch proofs](../tests/app/browser/Dispatch.test.ts).
 
@@ -11984,10 +11989,12 @@ border is the only bottom edge where the rows fill it. The header row holds one 
 is `w-100`, so it takes the slack and the others take their content: where the table fits, as it
 does at 1280 px, a longer name moves no column. The Account, Region, Stage, Owner, and Value
 headers end in separators that resize each column against the next one, so the Account column's
-slack can widen the columns after it. Below `md` a `d-md-none` list-group shows the same accounts as cards with selection,
-Open, identity, stage, owner, region, annual value, and last contact. Below `lg` Owner and Clear sit behind
-Filters, and the stage pills scroll sideways in one row where they do not fit. The cards share the table model and take their natural height. The
-`shows the same accounts as cards at 390 with Owner and Clear in Filters` case drives them. The Value header and cells take `pe-4`, which sets the figures
+slack can widen the columns after it. The one table serves every width: below `lg` its region
+alone scrolls sideways, under the hint `Swipe for more columns.`, which also describes the region. With no
+match the header leaves with the rows, so the no-match sentence stands alone in a region that scrolls no
+way sideways. Below `lg` Owner and Clear sit behind
+Filters, and the stage pills scroll sideways in one row where they do not fit. The
+`keeps the one table at 390 with Owner and Clear in Filters, and its rows at 1280` case drives them. The Value header and cells take `pe-4`, which sets the figures
 a full gutter clear of the dates, and the Account and Contacted sort buttons carry the
 `text-start` class and the Value button the `text-end` class, so each header sits on its
 cells' edge. Save returns focus to the saved row's selection box and not to its Open button,
@@ -12101,14 +12108,18 @@ and
 it; see the [Access proofs](../tests/app/browser/Access.test.ts).
 
 Article runs Scrollspy, Popover, Relative time, Copy, and Fullscreen through the shared scope's
-plugins. The article body spies on `#article-toc`, a `list-group` table of contents in the
-`sticky-lg-below overflow-y-lg-auto pt-lg-3` wrapper of the `col-lg-4` aside, so from `lg` the
+plugins. The article body spies on `#article-toc`, the one `list-group` table of contents, in an
+`offcanvas-lg offcanvas-end` inside the
+`sticky-lg-below overflow-y-lg-auto pt-lg-3` wrapper of the `col-lg-4` column, so from `lg` the
 contents start level with the article at rest, stick below the banner, and mark the section in view; `Article`
 creates the spy with the `edges` option, so the contents mark Intake at rest, when its heading lies
 below the observer's band, and Lessons at the page end, when the last section is too short to reach
 the band, and no spacer follows the last section, which ends the article with its last paragraph.
-Below `lg` an inline contents list leads the article and the aside adds nothing above the tools
-beyond the row gutter. Footnotes are popovers that stay open until their own trigger, Escape, a click
+Below `lg` a list icon named Contents in the page bar opens the same list as a drawer. A press on a link
+in it closes the drawer before the navigation, because an open drawer takes the focus back from the
+section, and `hashchange` closes it for the Back button and a typed address; the focus then stands on the
+section, as the `closes the contents drawer after $act and gives the focus to $lands` cases read. The Share and
+Related cards stay in the page after the article, so Related reading reaches them on a phone. Footnotes are popovers that stay open until their own trigger, Escape, a click
 elsewhere, or another footnote closes them, which `data-bs-auto-close="outside"` and
 `data-bs-persistent="true"` on their triggers select, as the
 `leaves $open.length footnotes open after $act` cases read. Each footnote reference is a small link in a

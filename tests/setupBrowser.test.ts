@@ -60,7 +60,9 @@ import {
 	buildScrollspy,
 	clickContents,
 	collectMissingShowcaseClasses,
+	collectRepeatedNames,
 	collectRequiredControls,
+	collectSpills,
 	collectShowcaseControls,
 	collectShowcaseReferences,
 	collectShowcaseTabStops,
@@ -7596,6 +7598,27 @@ describe('isolateElement', () => {
 			])
 		} finally {
 			stage.remove()
+		}
+	})
+})
+
+describe('page readers', () => {
+	it('names a shared role and name once, skips the cells of a table, and names a control past the edge unless its region scrolls', () => {
+		const root = render(
+			[
+				'<div style="width: 400px">',
+				'<a href="#a">Intake</a><a href="#b">Intake</a><a href="#c">Intake</a><a href="#d">Lessons</a>',
+				'<table><tbody><tr><td>Baltic</td><td>Baltic</td></tr></tbody></table>',
+				'<button type="button" style="margin-left: 390px">Compose</button>',
+				'<div style="overflow-x: auto"><button type="button" style="margin-left: 390px">Open</button></div>',
+				'</div>',
+			].join(''),
+		)
+		try {
+			expect(collectRepeatedNames(root)).toStrictEqual(['link "Intake"'])
+			expect(collectSpills(requireValue(root.firstElementChild))).toStrictEqual(['Compose'])
+		} finally {
+			root.remove()
 		}
 	})
 })

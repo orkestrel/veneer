@@ -265,15 +265,6 @@ export class Accounts {
 		)
 		search.addEventListener('compositionend', () => this.#filter(), { signal })
 		owner.addEventListener('change', () => this.#filter(), { signal })
-		stage.addEventListener(
-			'change',
-			(event) => {
-				const input = event.target
-				if (input instanceof HTMLInputElement && input.hasAttribute('data-accounts-select'))
-					this.#table.selection.toggle(input.value)
-			},
-			{ signal },
-		)
 		detail.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.close, () => this.#close(), { signal })
 		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.hide, (event) => this.#guard(event), { signal })
 		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.close, () => this.#dismiss(), { signal })
@@ -447,7 +438,6 @@ export class Accounts {
 	#render(): void {
 		const table = this.#table
 		if (table.destroyed) return
-		this.#cards()
 		const rows = table.rows.rows()
 		const filters = table.filter.filters()
 		const base = filterGridRows(
@@ -475,8 +465,13 @@ export class Accounts {
 			'[data-accounts-assign], [data-accounts-move]',
 		))
 			button.disabled = selected.size === 0
+		// With no match the header leaves with the rows, so the sentence stands alone in a region that
+		// scrolls no way sideways. The hint keeps its place, so a filter moves nothing over the region.
+		const none = table.count === 0
 		const empty = this.#host.querySelector<HTMLElement>('[data-accounts-empty]')
-		if (empty !== null) empty.hidden = table.count !== 0
+		if (empty !== null) empty.hidden = !none
+		this.#binding.element.hidden = none
+		this.#host.querySelector('[data-accounts-hint]')?.classList.toggle('invisible', none)
 		this.#wipe.classList.toggle('invisible', this.#search.value === '')
 		const page = this.#host.querySelector<HTMLInputElement>('input[data-table-page]')
 		if (page !== null) page.disabled = table.view.length === 0
@@ -534,41 +529,7 @@ export class Accounts {
 		this.#write(element, row)
 	}
 
-	#cards(): void {
-		const list = this.#host.querySelector('[data-accounts-cards]')
-		const template = this.#host.querySelector<HTMLTemplateElement>('template[data-accounts-card]')
-		if (list === null || template === null) return
-		const visible = new Set(this.#table.view.map((row) => String(row.id)))
-		for (const child of list.querySelectorAll<HTMLElement>('[data-accounts-card-key]'))
-			if (!visible.has(child.dataset.accountsCardKey ?? '')) child.remove()
-		for (const [index, row] of this.#table.view.entries()) {
-			const key = String(row.id)
-			const card =
-				list.querySelector<HTMLElement>(`[data-accounts-card-key="${CSS.escape(key)}"]`) ??
-				this.#create(list, template, key)
-			if (card === null) continue
-			const position = list.children.item(index)
-			if (position !== card) list.insertBefore(card, position)
-			this.#write(card, row)
-			const checkbox = card.querySelector('input')
-			if (checkbox !== null) {
-				checkbox.value = key
-				checkbox.checked = this.#table.selection.keys.has(key)
-			}
-		}
-	}
-
-	// Clones the card template into the list under the row's key; none when the template holds no item.
-	#create(list: Element, template: HTMLTemplateElement, key: string): HTMLElement | null {
-		const fragment = this.#host.ownerDocument.importNode(template.content, true)
-		const card = fragment.querySelector('li')
-		if (card === null) return null
-		card.dataset.accountsCardKey = key
-		list.append(card)
-		return card
-	}
-
-	#write(element: HTMLElement, row: GridRow): void {
+	#write(element: HTMLTableRowElement, row: GridRow): void {
 		const name = String(row.name ?? '')
 		const stage = String(row.stage ?? '')
 		for (const cell of element.querySelectorAll<HTMLElement>('[data-accounts-cell]')) {
@@ -927,10 +888,11 @@ export class Accounts {
 		// row's selection box takes focus because it sits at the table start: where the table scrolls
 		// sideways, focusing Open would carry the saved name out of view.
 		this.#binding.binding.refresh()
-		const open = Array.from(
-			this.#host.querySelectorAll<HTMLElement>(`[data-accounts-open="${CSS.escape(key)}"]`),
-		).find((button) => button.checkVisibility())
-		this.#restore = open?.closest('tr, li')?.querySelector<HTMLElement>('input') ?? undefined
+		this.#restore =
+			this.#host
+				.querySelector(`[data-accounts-open="${CSS.escape(key)}"]`)
+				?.closest('tr')
+				?.querySelector<HTMLElement>('input') ?? undefined
 	}
 
 	// A clean or confirmed Cancel drops the draft before the editor hides, so the hide guard lets it

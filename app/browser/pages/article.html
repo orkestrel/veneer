@@ -1,16 +1,35 @@
 <nav
-	class="d-flex align-items-center justify-content-between gap-2 bg-body-tertiary border-bottom rounded-top-3 px-3 px-lg-5 py-2"
+	class="d-flex align-items-center gap-2 gap-sm-3 bg-body-tertiary border-bottom rounded-top-3 px-3 px-lg-5 py-2"
 	aria-label="Harborline Engineering"
 	data-article-bar
 >
 	<a
-		class="d-inline-flex align-items-center gap-2 min-w-0 fw-semibold link-body-emphasis text-decoration-none"
+		class="d-inline-flex align-items-center gap-2 min-w-0 me-auto fw-semibold link-body-emphasis text-decoration-none"
 		href="#article"
+		aria-label="Harborline Engineering"
 		><span class="d-inline-flex flex-shrink-0 rounded-2 text-bg-primary p-1"
 			><span data-workbench-icon="newspaper"></span></span
-		><span class="text-truncate">Harborline Engineering</span></a
+		><span class="text-truncate"
+			><span class="d-none d-sm-inline">Harborline </span>Engineering</span
+		></a
 	>
-	<a class="small link-body-emphasis text-nowrap" href="#article-related">Related reading</a>
+	<a
+		class="small link-body-emphasis text-nowrap"
+		href="#article-related"
+		aria-label="Related reading"
+		>Related<span class="d-none d-sm-inline"> reading</span></a
+	>
+	<button
+		class="btn btn-sm btn-body d-lg-none"
+		type="button"
+		aria-label="Contents"
+		title="Contents"
+		data-bs-toggle="offcanvas"
+		data-bs-target="#article-contents"
+		aria-controls="article-contents"
+	>
+		<span data-workbench-icon="list"></span>
+	</button>
 </nav>
 <div class="px-3 px-lg-5 py-4">
 	<div class="row g-4 gx-lg-5">
@@ -48,15 +67,6 @@
 					<span class="badge bg-secondary-subtle text-secondary-emphasis">Shipment tracking</span>
 				</div>
 			</div>
-			<nav class="d-lg-none border rounded-3 p-3" aria-label="In this article">
-				<p class="small fw-semibold mb-2" aria-hidden="true">In this article</p>
-				<ol class="vstack gap-2 ps-4 mb-0">
-					<li><a href="#article-intake">Intake</a></li>
-					<li><a href="#article-timeline">Timeline</a></li>
-					<li><a href="#article-handover">Handover</a></li>
-					<li><a href="#article-lessons">Lessons</a></li>
-				</ol>
-			</nav>
 			<section class="mt-5" id="article-intake" aria-labelledby="article-intake-title">
 				<h3 class="h4" id="article-intake-title">Intake</h3>
 				<p class="mw-measure">
@@ -286,19 +296,39 @@
 				</p>
 			</section>
 		</article>
-		<aside class="col-lg-4" aria-label="Article tools">
+		<div class="col-lg-4">
 			<div class="sticky-lg-below overflow-y-lg-auto pt-lg-3">
-				<p class="d-none d-lg-block h6" aria-hidden="true">In this article</p>
-				<nav
-					class="list-group d-none d-lg-block mb-3"
-					id="article-toc"
-					aria-label="In this article"
+				<aside
+					class="offcanvas-lg offcanvas-end mb-lg-3"
+					id="article-contents"
+					tabindex="-1"
+					aria-labelledby="article-contents-title"
+					data-article-contents
 				>
-					<a class="list-group-item list-group-item-action" href="#article-intake">Intake</a>
-					<a class="list-group-item list-group-item-action" href="#article-timeline">Timeline</a>
-					<a class="list-group-item list-group-item-action" href="#article-handover">Handover</a>
-					<a class="list-group-item list-group-item-action" href="#article-lessons">Lessons</a>
-				</nav>
+					<div class="offcanvas-header d-lg-block p-lg-0 mb-lg-2">
+						<h2 class="offcanvas-title h6" id="article-contents-title">Contents</h2>
+						<button
+							class="btn-close d-lg-none"
+							type="button"
+							data-bs-dismiss="offcanvas"
+							data-bs-target="#article-contents"
+							aria-label="Close contents"
+							title="Close contents"
+						></button>
+					</div>
+					<div class="offcanvas-body d-block p-3 p-lg-0">
+						<nav class="list-group" id="article-toc" aria-label="In this article">
+							<a class="list-group-item list-group-item-action" href="#article-intake">Intake</a>
+							<a class="list-group-item list-group-item-action" href="#article-timeline"
+								>Timeline</a
+							>
+							<a class="list-group-item list-group-item-action" href="#article-handover"
+								>Handover</a
+							>
+							<a class="list-group-item list-group-item-action" href="#article-lessons">Lessons</a>
+						</nav>
+					</div>
+				</aside>
 				<section class="card mb-3" aria-labelledby="article-share-title">
 					<div class="card-body">
 						<h2 class="h6" id="article-share-title">Share</h2>
@@ -339,6 +369,6 @@
 					</div>
 				</section>
 			</div>
-		</aside>
+		</div>
 	</div>
 </div>

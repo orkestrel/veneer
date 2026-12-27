@@ -133,6 +133,7 @@ import {
 	enterPage,
 	enterShowcaseRegion,
 	observeShowcaseStability,
+	openArticleContents,
 	openContents,
 	openGoTo,
 	parseTheme,
@@ -399,7 +400,10 @@ const SHELL_ROUTES = [
 				'the Contents opener announces expansion',
 				() =>
 					readStates(
-						page.getByRole('button', { name: 'Contents', exact: true }).element(),
+						page
+							.getByRole('banner')
+							.getByRole('button', { name: 'Contents', exact: true })
+							.element(),
 					).includes('expanded'),
 				COMPONENT_WAIT,
 			)
@@ -1644,10 +1648,6 @@ describe('showcase journeys', () => {
 				await buildJourney(OWN, CAPTURE, {}, true)
 				await enterPage('Article')
 				const toc = page.getByRole('navigation', { name: 'In this article', exact: true })
-				expect(toc.getByRole('link', { name: 'Handover', exact: true }).elements()).toHaveLength(1)
-				expect(
-					toc.getByRole('link', { name: 'Missing section', exact: true }).elements(),
-				).toHaveLength(0)
 				{
 					await waitForAnimations(document.body)
 					const subjects = collectTextSubjects(document.body)
@@ -1672,6 +1672,11 @@ describe('showcase journeys', () => {
 					)
 					look.outline('Article')
 				}
+				await openArticleContents()
+				expect(toc.getByRole('link', { name: 'Handover', exact: true }).elements()).toHaveLength(1)
+				expect(
+					toc.getByRole('link', { name: 'Missing section', exact: true }).elements(),
+				).toHaveLength(0)
 				await toc.getByRole('link', { name: 'Handover', exact: true }).click()
 				await settleShowcaseScroll()
 				expect(location.hash).toBe('#article-handover')
@@ -1682,7 +1687,7 @@ describe('showcase journeys', () => {
 					assert.isBelow(top, innerHeight / 2)
 				}
 				// From lg the contents stay under the banner and mark the section the link led to. Below lg the
-				// list leads the article and scrolls away with it, so it marks nothing.
+				// link closed the drawer that holds the same list.
 				assert.isAtLeast(
 					OWN.width < 992 ? Infinity : toc.element().getBoundingClientRect().top,
 					page.getByRole('banner').element().getBoundingClientRect().bottom,

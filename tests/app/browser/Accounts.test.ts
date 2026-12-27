@@ -36,15 +36,15 @@ describe('Accounts', () => {
 		expect(readStyle(receipt, 'background-color').split(',')).toHaveLength(3)
 	})
 
-	it('keeps the cards in place while a selection counts itself and the stages scroll in one row', async () => {
+	it('keeps the table in place while a selection counts itself and the stages scroll in one row', async () => {
 		await page.viewport(390, 844)
 		await buildShowcase()
 		await enterPage('Accounts')
-		const list = page.getByRole('list', { name: 'Customer accounts', exact: true })
-		const top = list.element().getBoundingClientRect().top
+		const region = page.getByRole('region', { name: 'Customer accounts', exact: true })
+		const top = region.element().getBoundingClientRect().top
 		await page.getByRole('checkbox', { name: 'Select this page', exact: true }).click()
 		await expect.element(page.getByText('5 selected', { exact: true })).toBeVisible()
-		expect(list.element().getBoundingClientRect().top).toBe(top)
+		expect(region.element().getBoundingClientRect().top).toBe(top)
 		const stages = page.getByRole('list', { name: 'Account stages', exact: true }).element()
 		expect(stages.scrollWidth).toBeGreaterThan(stages.clientWidth)
 		const tops = [...stages.children].map((stage) => stage.getBoundingClientRect().top)
@@ -53,14 +53,20 @@ describe('Accounts', () => {
 	})
 
 	// D9
-	it('shows the same accounts as cards at 390 with Owner and Clear in Filters', async () => {
+	it('keeps the one table at 390 with Owner and Clear in Filters, and its rows at 1280', async () => {
 		await page.viewport(390, 844)
 		await buildShowcase()
 		await enterPage('Accounts')
-		const list = page.getByRole('list', { name: 'Customer accounts', exact: true })
-		await expect.element(list).toBeVisible()
-		expect(list.getByRole('listitem').elements()).toHaveLength(5)
-		expect(list.element().scrollWidth).toBeLessThanOrEqual(list.element().clientWidth)
+		const region = page.getByRole('region', { name: 'Customer accounts', exact: true })
+		await expect.element(region).toHaveAccessibleDescription('Swipe for more columns.')
+		expect(region.getByRole('row').elements()).toHaveLength(6)
+		const search = page.getByRole('searchbox', { name: 'Find account', exact: true })
+		await search.fill('no such account')
+		// The sentence stands alone in the region, with no empty header to swipe through.
+		await expect.element(region.getByRole('table')).not.toBeInTheDocument()
+		expect(region.element().scrollWidth).toBe(region.element().clientWidth)
+		await search.fill('')
+		await expect.element(region.getByRole('table')).toBeVisible()
 		await page.getByRole('button', { name: 'Filters', exact: true }).click()
 		await expect.element(page.getByRole('dialog', { name: 'Filters', exact: true })).toBeVisible()
 		await page.getByRole('combobox', { name: 'Owner', exact: true }).selectOptions('Alex Morgan')

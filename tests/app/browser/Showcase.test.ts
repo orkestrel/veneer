@@ -3,6 +3,7 @@ import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import themesSheet from '../../../dist/src/styles/themes/index.css?raw'
 import derived from '../../fixtures/styles/one-half.json'
 import contentsMatrix from '../../fixtures/matrices/contents.md?raw'
+import pagesMatrix from '../../fixtures/matrices/pages.md?raw'
 
 import type { MatrixCase } from '@orkestrel/test'
 import {
@@ -65,7 +66,10 @@ import { collectFigures } from '../../../app/browser/helpers.js'
 import {
 	CONTENTS_QUERIES,
 	CONTENTS_WIDTHS,
+	PAGE_WIDTHS,
 	collectContentsRows,
+	enterPage,
+	readPageFit,
 	driveContents,
 	driveContentsSearch,
 	readContents,
@@ -2336,5 +2340,45 @@ describe('workbench styles', () => {
 				await page.viewport(original.width, original.height)
 			}
 		},
+	)
+})
+
+describe('pages.md', () => {
+	const viewport = { width: innerWidth, height: innerHeight }
+	const matrix = parseMatrix('pages', pagesMatrix)
+
+	beforeEach(async () => {
+		localStorage.removeItem(THEME_STORAGE)
+		await stageMedia({ motion: false })
+	})
+	afterEach(async () => {
+		await parkPointer()
+		await releaseMedia()
+		await resetShowcase(viewport)
+		localStorage.removeItem(THEME_STORAGE)
+	})
+
+	it.each(PAGE_WIDTHS)(
+		'shows each part of a page once, and scrolls the table region alone, at %i px as pages.md rules',
+		async (width) => {
+			await page.viewport(width, 860)
+			await buildShowcase()
+			const table = filterMatrixRows(matrix, (row) => row.section === 'One list')
+			const cases: MatrixCase[] = []
+			for (const { id, title } of PAGE_SECTIONS) {
+				await enterPage(title)
+				cases.push({ subject: { page: id, width: `${width} px` }, observed: readPageFit() })
+			}
+			expect(scanMatrixCases(table, cases)).toStrictEqual([])
+			// Control: a second element with the name of the first one is a finding.
+			const link = requireValue(document.querySelector('[data-article-bar] a'))
+			link.after(link.cloneNode(true))
+			const observed = readPageFit()
+			expect(observed.repeated).toBe('link "Harborline Engineering"')
+			expect(
+				scanMatrixCases(table, [{ subject: { page: 'article', width: `${width} px` }, observed }]),
+			).not.toHaveLength(0)
+		},
+		90_000,
 	)
 })

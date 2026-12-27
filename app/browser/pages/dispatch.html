@@ -12,14 +12,16 @@
 		><span><span class="d-none d-sm-inline">Harborline </span>Dispatch</span></a
 	>
 	<button
-		class="btn btn-sm btn-body d-inline-flex d-lg-none align-items-center gap-2"
+		class="btn btn-sm btn-body d-inline-flex d-lg-none align-self-stretch align-items-center gap-2"
 		type="button"
 		data-bs-toggle="offcanvas"
 		data-bs-target="#dispatch-sidebar"
 		aria-controls="dispatch-sidebar"
+		aria-label="Views"
+		title="Views"
 		data-dispatch-menu
 	>
-		<span data-workbench-icon="list"></span>Views
+		<span data-workbench-icon="list"></span><span class="d-none d-sm-inline">Views</span>
 	</button>
 	<div class="dropdown" data-dispatch-goto>
 		<button
@@ -566,7 +568,7 @@
 			><span class="font-tabular" data-dispatch-cell="id"></span
 			><button
 				id="dispatch-copy"
-				class="btn btn-sm btn-body hit-area border-0 p-1 d-inline-flex"
+				class="btn btn-sm btn-body hit-area border-0 p-0 d-inline-flex"
 				type="button"
 				command="--copy"
 				data-dispatch-copy
@@ -590,9 +592,9 @@
 <template data-dispatch-route>
 	<tr>
 		<th class="fw-normal text-nowrap ps-0" scope="row" data-dispatch-route-title></th>
-		<td class="w-100"><span class="chart-bar rounded-1 text-primary"></span></td>
+		<td class="w-100 px-0"><span class="chart-bar rounded-1 text-primary"></span></td>
 		<td class="fw-semibold font-tabular text-end" data-dispatch-route-value></td>
-		<td class="pe-0"><span class="badge" data-dispatch-route-band></span></td>
+		<td class="px-0"><span class="badge" data-dispatch-route-band></span></td>
 	</tr>
 </template>
 <template data-dispatch-entry>

@@ -1,11 +1,12 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { describeTree, readName, waitForAnimations } from '@orkestrel/test/browser'
+import { describeTree, readName, readRole, waitForAnimations } from '@orkestrel/test/browser'
 import { hasButtonText } from '@src/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
 	buildShowcase,
 	enterPage,
+	openArticleContents,
 	resetShowcase,
 	settleShowcaseScroll,
 } from '../../setupBrowser.js'
@@ -137,4 +138,68 @@ describe('Article', () => {
 			expect.soft(rows).toBe(Math.round(rows))
 		},
 	)
+
+	it.each([
+		{
+			act: 'its close button',
+			lands: 'Contents',
+			run: () => page.getByRole('button', { name: 'Close contents', exact: true }).click(),
+		},
+		{ act: 'Escape', lands: 'Contents', run: () => userEvent.keyboard('{Escape}') },
+		{
+			act: 'a link to another section',
+			lands: 'Lessons',
+			run: () => page.getByRole('link', { name: 'Lessons', exact: true }).click(),
+		},
+		{
+			act: 'a link to the section of the address',
+			lands: 'Handover',
+			run: () => page.getByRole('link', { name: 'Handover', exact: true }).click(),
+		},
+		{ act: 'the Back button', lands: 'Timeline', run: () => history.back() },
+	])('closes the contents drawer after $act and gives the focus to $lands', async (row) => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Article')
+		for (const name of ['Timeline', 'Handover']) {
+			await openArticleContents()
+			await page.getByRole('link', { name, exact: true }).click()
+			await settleShowcaseScroll()
+		}
+		await openArticleContents()
+		const panel = requireValue(document.getElementById('article-contents'))
+		expect(readRole(panel)).toBe('dialog')
+		expect(panel.contains(document.activeElement)).toBe(true)
+		await row.run()
+		await waitForCondition(
+			'the drawer closes and the focus lands',
+			() =>
+				panel.matches(':not(.show, .hiding)') &&
+				readName(requireValue(document.activeElement)) === row.lands,
+		)
+		await settleShowcaseScroll()
+		expect(document.body.style.overflow).toBe('')
+		// The page rests where the focus stands, under the banner and inside the window.
+		const { top } = requireValue(document.activeElement).getBoundingClientRect()
+		expect(top).toBeLessThan(innerHeight)
+	})
+
+	it('stands the same list beside the article from lg, with no button that opens it', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Article')
+		const list = requireValue(document.getElementById('article-toc'))
+		const opener = page.getByRole('button', { name: 'Contents', exact: true })
+		await openArticleContents()
+		await page.viewport(1280, 844)
+		await waitForCondition(
+			'the drawer becomes the sidebar',
+			() => document.querySelector('#article-contents.show') === null,
+		)
+		expect(document.querySelectorAll('[data-article-body] ~ * nav, #article-toc')).toHaveLength(1)
+		expect(document.getElementById('article-toc')).toBe(list)
+		expect(list.checkVisibility()).toBe(true)
+		expect(list.closest('[role="dialog"]')).toBeNull()
+		expect(opener.elements()).toHaveLength(0)
+	})
 })
