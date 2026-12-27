@@ -17,7 +17,7 @@ import {
 import { Options, collectNames } from '@app/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { FRAGMENTS, PACK_STORAGE } from '../../../../app/browser/constants.js'
+import { FRAGMENTS, PACK_STORAGE, PAGE_FRAGMENTS } from '../../../../app/browser/constants.js'
 import {
 	readPaintedContrast,
 	COMPONENT_WAIT,
@@ -154,6 +154,18 @@ describe('Options', () => {
 			observers.clear()
 			localStorage.removeItem(PACK_STORAGE)
 			await resetShowcase(VIEWPORT)
+		})
+
+		it('reads the group labels of the recent picks at 4.5:1 or more', async () => {
+			await enterShowcaseRegion('Autocomplete')
+			const labels = Array.from(
+				resolveSpecimen('Recent picks').querySelectorAll('[role="group"] > [role="presentation"]'),
+			)
+			expect(labels.map((label) => label.textContent.trim())).toStrictEqual([
+				'Recent',
+				'All customers',
+			])
+			expect(labels.filter((label) => readPaintedContrast(label) < 4.5)).toStrictEqual([])
 		})
 
 		it('keeps the page inside 390 px beside every option specimen', async () => {
@@ -656,24 +668,30 @@ describe('Options', () => {
 			])
 		})
 
-		it('shows the whole placeholder of the recipients field beside its first chip', async () => {
+		it('hides the placeholder of the recipients field beside its chip, and shows the whole of it at the inset of a stock field after the chip goes', async () => {
 			await enterShowcaseRegion('Tags input')
 			await page.viewport(390, 844)
 			await waitForPaint()
 			const field = requireValue(
 				resolveSpecimen('Several recipients').querySelector<HTMLInputElement>('.tags-input'),
 			)
+			const frame = requireValue(field.parentElement)
+			expect(frame.querySelectorAll('[data-vn-tokens] > *')).toHaveLength(1)
+			expect(field.placeholder).not.toBe('')
+			expect(readStyle(field, 'opacity', '::placeholder')).toBe('0')
+			await page
+				.elementLocator(frame)
+				.getByRole('button', { name: 'Remove Harbor desk', exact: true })
+				.click()
+			expect(frame.querySelectorAll('[data-vn-tokens] > *')).toHaveLength(0)
+			expect(readStyle(field, 'opacity', '::placeholder')).toBe('1')
+			expect(field.getBoundingClientRect().left - frame.getBoundingClientRect().left).toBe(
+				Number.parseFloat(readStyle(frame, 'border-left-width')) +
+					Number.parseFloat(readStyle(frame, 'padding-left')),
+			)
 			const pen = requireValue(document.createElement('canvas').getContext('2d'))
 			pen.font = readStyle(field, 'font')
-			const width =
-				field.clientWidth -
-				Number.parseFloat(readStyle(field, 'padding-left')) -
-				Number.parseFloat(readStyle(field, 'padding-right'))
-			expect(
-				requireValue(field.parentElement).querySelectorAll('[data-vn-tokens] > *'),
-			).toHaveLength(1)
-			expect(field.placeholder).not.toBe('')
-			expect(pen.measureText(field.placeholder).width).toBeLessThanOrEqual(width)
+			expect(pen.measureText(field.placeholder).width).toBeLessThanOrEqual(field.clientWidth)
 		})
 
 		it('writes a picked port into the free text field and leaves any other text as typed', async () => {
@@ -1034,6 +1052,48 @@ describe('Options', () => {
 			}
 		},
 	)
+
+	it('names no group with the dropdown header of Bootstrap outside its own reference, and gives each header there the secondary ink', () => {
+		const headers = Object.entries({ ...FRAGMENTS, ...PAGE_FRAGMENTS }).flatMap(([id, markup]) => {
+			const root = document.createElement('div')
+			root.innerHTML = markup
+			return Array.from(root.querySelectorAll('.dropdown-header'), (header) => ({
+				id,
+				quiet: header.classList.contains('text-body-secondary'),
+			}))
+		})
+		expect(headers).toStrictEqual([
+			{ id: 'dropdowns', quiet: true },
+			{ id: 'dropdowns', quiet: true },
+			{ id: 'dropdowns', quiet: true },
+		])
+	})
+
+	it('turns correction off on the text input of every list field in every section and page', () => {
+		const counts = Object.entries({ ...FRAGMENTS, ...PAGE_FRAGMENTS }).flatMap(([id, markup]) => {
+			const root = document.createElement('div')
+			root.innerHTML = markup
+			return Array.from(
+				root.querySelectorAll(
+					':is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tagger]) input:is([type="text"], :not([type])), input[type="text"][list], .tags-input[enterkeyhint="done"]',
+				),
+				(field) => ({ id, correction: field.getAttribute('autocorrect') }),
+			)
+		})
+		// One field of each engine, in a section and in a page, keeps the census from passing empty.
+		expect(counts.map(({ id }) => id)).toEqual(
+			expect.arrayContaining([
+				'autocomplete',
+				'combobox',
+				'command-palette',
+				'environments',
+				'mail',
+				'search-bar',
+				'tags-input',
+			]),
+		)
+		expect(counts.filter(({ correction }) => correction !== 'off')).toStrictEqual([])
+	})
 
 	it('writes one attribute set on every suggestion input, with a search key on a remote one, and autocomplete alone on a text area', () => {
 		for (const id of ['suggestion-lists', 'autocomplete', 'combobox']) {

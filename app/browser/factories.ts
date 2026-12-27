@@ -1286,6 +1286,7 @@ export function createGoTo(
 	input.placeholder = 'Find a section'
 	input.spellcheck = false
 	input.setAttribute('autocapitalize', 'none')
+	input.setAttribute('autocorrect', 'off')
 	input.setAttribute('enterkeyhint', 'go')
 	// The field shows its placeholder and no label, so its name is the placeholder's words; the
 	// dialog keeps the name Go to.

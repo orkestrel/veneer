@@ -84,6 +84,18 @@ describe('Board looks', () => {
 			).toBeGreaterThanOrEqual(3)
 		},
 	)
+
+	it.each(LOOKS)(
+		'reads the headings of a card menu at 4.5:1 or more in the %s pack and %s mode',
+		async (_pack, mode, packed) => {
+			await applyPack(packed)
+			await applyTheme(mode)
+			const card = requireValue(document.querySelector<HTMLElement>('[data-vn-key="publish"]'))
+			const headings = Array.from(card.querySelectorAll('.dropdown-menu h3'))
+			expect(headings.map((heading) => heading.textContent)).toStrictEqual(['Order', 'Stage'])
+			expect(headings.filter((heading) => readPaintedContrast(heading) < 4.5)).toStrictEqual([])
+		},
+	)
 })
 
 describe('Board', () => {
