@@ -1,3 +1,4 @@
+import type { MatrixCase } from '@orkestrel/test'
 import { createScreen, createSection } from '../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../app/browser/helpers.js'
 import { OWNERSHIP } from '../app/browser/constants.js'
@@ -7741,17 +7742,24 @@ describe('editing helpers', () => {
 
 	it('reports an applied format, a refusal, and the markup that no rule accounts for', async () => {
 		const root = render(
-			'<div role="toolbar"><button command="--quote" aria-pressed="false">Quote</button></div><div contenteditable="true"></div>',
+			'<div role="toolbar"><button command="--quote" commandfor="note" aria-pressed="false">Quote</button><button command="--undo" commandfor="note">Undo</button></div><div contenteditable="true"></div>',
 		)
 		const subject = { command: 'quote', selection: 'word', context: 'plain', lines: 'one' }
+		const undo = ['undo', ''] as const
+		const presses: ReadonlyArray<Readonly<Record<string, readonly [string, string]>>> = [
+			{ Quote: ['formatBlock', 'blockquote'], Undo: undo },
+			{ Quote: ['copy', ''] },
+			{ Quote: ['insertText', 'Late'], Undo: undo },
+		]
 		try {
-			const cases = [
-				await driveFormat(root, subject, () =>
-					document.execCommand('formatBlock', false, 'blockquote'),
-				),
-				await driveFormat(root, subject, () => undefined),
-				await driveFormat(root, subject, () => document.execCommand('insertText', false, 'Late')),
-			]
+			const cases: MatrixCase[] = []
+			for (const press of presses)
+				cases.push(
+					await driveFormat(root, subject, (button) => {
+						const [name, value] = requireValue(press[button.textContent ?? ''])
+						document.execCommand(name, false, value)
+					}),
+				)
 			expect(cases.map(({ observed }) => observed)).toStrictEqual([
 				{ does: 'apply', undo: 'exact', button: 'off' },
 				{ does: 'refuse', undo: 'nothing', button: 'off' },
