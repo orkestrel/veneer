@@ -328,7 +328,7 @@ describe('Carousel oracle', () => {
 			const rows = ledger.rows.filter(
 				(row) => row.scenario.startsWith('carousel-') && row.scenario !== 'carousel-destroy-touch',
 			)
-			expect(rows).toHaveLength(40)
+			expect(rows).toHaveLength(44)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
 				expect(

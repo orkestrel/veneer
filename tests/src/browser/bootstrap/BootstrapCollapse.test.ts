@@ -565,7 +565,7 @@ describe('Collapse oracle', () => {
 				checkpoint('collapse-destroyed')
 			})
 			const rows = ledger.rows.filter((row) => row.scenario.startsWith('collapse'))
-			expect(rows).toHaveLength(14)
+			expect(rows).toHaveLength(18)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
 				expect(
