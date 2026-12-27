@@ -19,6 +19,7 @@ Where `VeneerTree` moves focus and the tab stop on each key, when each branch op
 | row      | condition | leaf, closed, or open                                                                                  |
 | place    | condition | first or last visible row                                                                              |
 | key      | condition | the key pressed on the row; letter stands for one printable character                                  |
+| dir      | condition | ltr or rtl, the host's text direction                                                                  |
 | held     | condition | nothing, a modifier, a text composition, or a listener that prevented the key                          |
 | typed    | condition | the letter before this one: nothing, same, or other                                                    |
 | gap      | condition | within the prefix window, settled after it, or moved by a navigation key                               |
@@ -62,26 +63,32 @@ Where `VeneerTree` moves focus and the tab stop on each key, when each branch op
 
 ## Row keys
 
-| id      | key        | row            | disabled | act       | default   | why                                                         | state | today |
-| ------- | ---------- | -------------- | -------- | --------- | --------- | ----------------------------------------------------------- | ----- | ----- |
-| tree-1  | ArrowDown  |                |          | next      | prevented | Down moves to the next visible row.                         | holds |       |
-| tree-2  | ArrowUp    |                |          | previous  | prevented | Up moves to the previous visible row.                       | holds |       |
-| tree-3  | Home       |                |          | first     | prevented | Home moves to the first visible row.                        | holds |       |
-| tree-4  | End        |                |          | last      | prevented | End moves to the last visible row.                          | holds |       |
-| tree-5  | ArrowRight | closed         | false    | expands   | prevented | Right opens a closed branch.                                | holds |       |
-| tree-6  | ArrowRight | closed         | true     | nothing   | prevented | A disabled row opens nothing.                               | holds |       |
-| tree-7  | ArrowRight | open           |          | next      | prevented | Right enters an open branch at its first child.             | holds |       |
-| tree-8  | ArrowRight | leaf           |          | nothing   | prevented | Right on a leaf has nothing to open.                        | holds |       |
-| tree-9  | ArrowLeft  | open           |          | collapses | prevented | Left closes an open branch, whoever is disabled.            | holds |       |
-| tree-10 | ArrowLeft  | closed \| leaf |          | parent    | prevented | Left climbs from a closed branch or a leaf.                 | holds |       |
-| tree-11 | *          | leaf           |          | expands   | prevented | Star opens every closed branch beside the leaf.             | holds |       |
-| tree-12 | *          | closed         | false    | expands   | prevented | Star opens the closed branch with its siblings.             | holds |       |
-| tree-13 | *          | closed         | true     | nothing   | prevented | A disabled row opens nothing.                               | holds |       |
-| tree-14 | *          | open           |          | nothing   | prevented | Star closes no open branch.                                 | holds |       |
-| tree-15 | Enter      | closed         | false    | expands   | prevented | Enter clicks the row, which opens a closed branch.          | holds |       |
-| tree-16 | Enter      | open           | false    | collapses | prevented | Enter clicks the row, which closes an open branch.          | holds |       |
-| tree-17 | Enter      | leaf           | false    | clicks    | prevented | Enter clicks a leaf, so a link row follows its destination. | holds |       |
-| tree-18 | Enter      |                | true     | nothing   | prevented | A disabled row activates nothing.                           | holds |       |
+| id      | key        | dir | row            | disabled | act       | default   | why                                                         | state | today |
+| ------- | ---------- | --- | -------------- | -------- | --------- | --------- | ----------------------------------------------------------- | ----- | ----- |
+| tree-1  | ArrowDown  |     |                |          | next      | prevented | Down moves to the next visible row.                         | holds |       |
+| tree-2  | ArrowUp    |     |                |          | previous  | prevented | Up moves to the previous visible row.                       | holds |       |
+| tree-3  | Home       |     |                |          | first     | prevented | Home moves to the first visible row.                        | holds |       |
+| tree-4  | End        |     |                |          | last      | prevented | End moves to the last visible row.                          | holds |       |
+| tree-5  | ArrowRight | ltr | closed         | false    | expands   | prevented | Right opens a closed branch.                                | holds |       |
+| tree-6  | ArrowRight | ltr | closed         | true     | nothing   | prevented | A disabled row opens nothing.                               | holds |       |
+| tree-7  | ArrowRight | ltr | open           |          | next      | prevented | Right enters an open branch at its first child.             | holds |       |
+| tree-8  | ArrowRight | ltr | leaf           |          | nothing   | prevented | Right on a leaf has nothing to open.                        | holds |       |
+| tree-9  | ArrowLeft  | ltr | open           |          | collapses | prevented | Left closes an open branch, whoever is disabled.            | holds |       |
+| tree-10 | ArrowLeft  | ltr | closed \| leaf |          | parent    | prevented | Left climbs from a closed branch or a leaf.                 | holds |       |
+| tree-92 | ArrowLeft  | rtl | closed         | false    | expands   | prevented | A right-to-left host opens a closed branch with Left.       | holds |       |
+| tree-93 | ArrowLeft  | rtl | closed         | true     | nothing   | prevented | A disabled row opens nothing.                               | holds |       |
+| tree-94 | ArrowLeft  | rtl | open           |          | next      | prevented | A right-to-left host enters an open branch with Left.       | holds |       |
+| tree-95 | ArrowLeft  | rtl | leaf           |          | nothing   | prevented | A right-to-left leaf has nothing to open with Left.         | holds |       |
+| tree-96 | ArrowRight | rtl | open           |          | collapses | prevented | A right-to-left host closes an open branch with Right.      | holds |       |
+| tree-97 | ArrowRight | rtl | closed \| leaf |          | parent    | prevented | A right-to-left host climbs with Right.                     | holds |       |
+| tree-11 | *          |     | leaf           |          | expands   | prevented | Star opens every closed branch beside the leaf.             | holds |       |
+| tree-12 | *          |     | closed         | false    | expands   | prevented | Star opens the closed branch with its siblings.             | holds |       |
+| tree-13 | *          |     | closed         | true     | nothing   | prevented | A disabled row opens nothing.                               | holds |       |
+| tree-14 | *          |     | open           |          | nothing   | prevented | Star closes no open branch.                                 | holds |       |
+| tree-15 | Enter      |     | closed         | false    | expands   | prevented | Enter clicks the row, which opens a closed branch.          | holds |       |
+| tree-16 | Enter      |     | open           | false    | collapses | prevented | Enter clicks the row, which closes an open branch.          | holds |       |
+| tree-17 | Enter      |     | leaf           | false    | clicks    | prevented | Enter clicks a leaf, so a link row follows its destination. | holds |       |
+| tree-18 | Enter      |     |                | true     | nothing   | prevented | A disabled row activates nothing.                           | holds |       |
 
 ## Row ends
 

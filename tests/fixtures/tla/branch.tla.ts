@@ -1,4 +1,4 @@
-// Traces: src/browser/VeneerTree.ts:160-172, src/browser/VeneerTree.ts:304-346, src/browser/VeneerTree.ts:436-458, src/browser/VeneerTree.ts:962-1081
+// Traces: src/browser/VeneerTree.ts:168-179, src/browser/VeneerTree.ts:309-315, src/browser/VeneerTree.ts:322-343, src/browser/VeneerTree.ts:430-454, src/browser/VeneerTree.ts:998-1005, src/browser/VeneerTree.ts:1009-1018, src/browser/VeneerTree.ts:1020-1042, src/browser/VeneerTree.ts:1044-1114, src/browser/VeneerTree.ts:1116-1121
 interface BranchState {
 	slot: 'none' | 'first' | 'second'
 	phase: Record<'first' | 'second', 'idle' | 'pending' | 'settled'>
@@ -10,6 +10,9 @@ interface BranchState {
 	destroyed: boolean
 	records: boolean
 	sentence: 'none' | 'current' | 'stale'
+	seat: 'beside' | 'apart'
+	queued: boolean
+	spokenAt: 'none' | 'beside' | 'apart'
 }
 
 const state: BranchState = {
@@ -23,6 +26,9 @@ const state: BranchState = {
 	destroyed: false,
 	records: false,
 	sentence: 'none',
+	seat: 'beside',
+	queued: false,
+	spokenAt: 'none',
 }
 
 function abort(source: 'caller' | 'load'): void {
@@ -75,6 +81,24 @@ export function move(): void {
 	if (state.destroyed || !state.enabled) return
 	state.records = false
 	state.sentence = 'current'
+	state.seat = 'beside'
+	state.queued = true
+}
+
+// The task of the sentence places the output again, and waits one task more, after the host moved.
+export function speak(): void {
+	if (!state.queued || state.destroyed) return
+	if (state.seat === 'apart') {
+		state.seat = 'beside'
+		return
+	}
+	state.queued = false
+	state.spokenAt = state.seat
+}
+
+// The application mounts the host late or gives it another parent, which leaves the output behind.
+export function transplant(): void {
+	if (!state.destroyed) state.seat = 'apart'
 }
 
 export function append(): void {
@@ -87,6 +111,7 @@ export function observe(): void {
 	if (!state.records) return
 	state.records = false
 	state.sentence = 'none'
+	state.queued = false
 }
 
 export function destroy(): void {
@@ -118,6 +143,10 @@ export function marksBusyWhilePending(): boolean {
 
 export function clearsStaleSentence(): boolean {
 	return state.sentence !== 'stale' || state.records
+}
+
+export function speaksBesideHost(): boolean {
+	return state.spokenAt !== 'apart'
 }
 
 export function releasesOnDestroy(): boolean {

@@ -852,6 +852,28 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const landings = buildMatrixSubjects({ target: targets, slot: ['same', 'other'] })
 		const acts = ['nothing', 'veto', 'end', 'destroy', 'reorder']
 		const steps = buildMatrixSubjects({ during: ['start', 'move'], act: acts })
+		const requests = filterMatrixRows(matrix, (row) => row.section === 'Calls inside a crossing')
+		const hosts = ['source', 'peer']
+		const interrupted = [
+			...buildMatrixSubjects({
+				by: ['drag', 'touch', 'key', 'command'],
+				during: ['start', 'refuse', 'move', 'commit', 'describe', 'end'],
+				call: ['end', 'destroy', 'refresh'],
+				asks: hosts,
+			}),
+			...buildMatrixSubjects({
+				by: ['abort'],
+				during: ['start', 'refuse', 'end'],
+				call: ['end', 'destroy', 'refresh'],
+				asks: hosts,
+			}),
+		]
+		for (const outcome of ['crosses', 'next', 'left'])
+			expect(scanMatrixSilent(requests, interrupted, outcome)).toStrictEqual([])
+		expect(scanMatrixIdle(requests, interrupted)).toStrictEqual([])
+		expect(
+			scanMatrixSilent(dropMatrixRow(requests, 'drag-42'), interrupted, 'crosses'),
+		).toHaveLength(4)
 		expect(scanMatrixTransitions(lifecycle, chart)).toStrictEqual([])
 		expect(scanMatrixUnlisted(lifecycle, 'from', states)).toStrictEqual([])
 		expect(scanMatrixUnlisted(lifecycle, 'event', events)).toStrictEqual([])
@@ -2734,6 +2756,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const names = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'ArrowRight', 'ArrowLeft', '*', 'Enter']
 		const presses = buildMatrixSubjects({
 			key: names,
+			dir: ['ltr', 'rtl'],
 			row: ['leaf', 'closed', 'open'],
 			disabled: flags,
 		})
@@ -2852,6 +2875,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			),
 		).toStrictEqual(['destroyed: reachable non-terminal state has no outgoing exit'])
 		expect(scanMatrixSilent(dropMatrixRow(typeahead, 'tree-41'), letters, 'lands')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(keys, 'tree-97'), presses, 'act')).toHaveLength(4)
 		expect(
 			scanMatrix(appendMatrixConflict(moves, 'tree-61', 'claim', 'prevented')).map(
 				({ rule }) => rule,

@@ -3376,7 +3376,7 @@ export interface VeneerDragSession {
 	/** Lists every original source key under model ownership; remains undefined under DOM ownership. */
 	readonly keys: readonly string[] | undefined
 	/** Holds the active element at preparation for focus restoration. */
-	readonly focus: Element | null
+	readonly focus: Element | undefined
 }
 
 /** Describes one proposed move of ordered stable-keyed members between model-owned lists. */

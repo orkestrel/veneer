@@ -15,10 +15,11 @@ import type {
 	VeneerTreeRow,
 } from './types.js'
 import { attempt, isString } from '@orkestrel/contract'
-import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_TREE_EVENTS, VENEER_TREE_SETTLE } from './constants.js'
 import {
 	bindEventMap,
+	buildStatusOutput,
 	computeFolding,
 	computeMatch,
 	describeTreeMove,
@@ -42,12 +43,20 @@ export class VeneerTree implements VeneerTreeInterface {
 		['--indent', 'indent'],
 		['--outdent', 'outdent'],
 	])
+	// The Alt chords as they read left to right.
+	static #chords: ReadonlyMap<string, VeneerTreeCommand> = new Map([
+		['ArrowUp', 'up'],
+		['ArrowDown', 'down'],
+		['ArrowRight', 'indent'],
+		['ArrowLeft', 'outdent'],
+	])
 	#element: HTMLElement
 	#context: ComponentContext<VeneerTreeInterface>
 	// Finds the live Drag on this host, whose layout and command availability reorder mode reads.
 	#drags: ComponentContext<VeneerDragInterface>
 	#lifetime = new AbortController()
-	#projections: readonly EngineProjection[] = []
+	// Holds each element's own projections, so a write scans no other row's.
+	#projections = new Map<Element, readonly EngineProjection[]>()
 	#entries: readonly VeneerTreeEntry[] = []
 	// Retains the engine's chosen tab stop; DOM markers and platform focus do not record that choice after external writes.
 	#active: HTMLElement | undefined
@@ -68,6 +77,8 @@ export class VeneerTree implements VeneerTreeInterface {
 	#describe: VeneerTreeDescribeHandler
 	// Keeps the rows' native checkboxes in step; absent or false leaves every checkbox alone.
 	#check: VeneerTreeOptions['check']
+	// Tallies the checkboxes after a form reset.
+	#timer: number | undefined
 	// The one polite output a reorder-mode tree places after its host.
 	#output: HTMLOutputElement | undefined
 	#announcement: number | undefined
@@ -130,14 +141,9 @@ export class VeneerTree implements VeneerTreeInterface {
 			if (this.#reorder !== undefined) this.#drags.component(element)?.refresh()
 			this.refresh()
 			if (this.#reorder !== undefined) {
-				const output = element.ownerDocument.createElement('output')
 				// A move shows itself on the page and a refused one says nothing, so the line only speaks.
-				output.className = `${CLASS_NAMES.veneer.components.status.tooltip} ${CLASS_NAMES.bootstrap.components.visually.hidden.base}`
-				output.setAttribute('aria-live', 'polite')
-				output.setAttribute('aria-atomic', 'true')
-				output.setAttribute('aria-label', this.#describe())
-				element.after(output)
-				this.#output = output
+				this.#output = buildStatusOutput(element.ownerDocument, this.#describe())
+				element.after(this.#output)
 			}
 			const settings = { signal: this.#lifetime.signal }
 			element.addEventListener('keydown', (event) => this.#keyboard(event), settings)
@@ -206,10 +212,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		)
 		for (const { node } of removed) {
 			this.#abort(node)
-			// A row's projections include those on the checkbox inside it.
-			const projections = this.#projections.filter(({ element }) => node.contains(element))
-			restoreEngineProperties(projections)
-			this.#projections = this.#projections.filter(({ element }) => !node.contains(element))
+			this.#restore(node)
 		}
 		const previous = this.#entries
 		const prior = previous.find(({ node }) => node === this.#active)
@@ -304,17 +307,9 @@ export class VeneerTree implements VeneerTreeInterface {
 	 * @returns True if expansion or a request started; false otherwise.
 	 */
 	expand(node: HTMLElement): boolean {
-		if (
-			!this.#available(node) ||
-			node.getAttribute('aria-disabled') === 'true' ||
-			!node.hasAttribute('aria-expanded') ||
-			node.getAttribute('aria-expanded') === 'true' ||
-			this.#requests.has(node)
-		)
-			return false
+		if (!this.#expandable(node)) return false
 		if (node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.lazy)) return this.#request(node)
-		this.#set(node, 'aria-expanded', 'true')
-		this.#captured?.set(node, true)
+		this.#open(node)
 		this.refresh()
 		return true
 	}
@@ -397,10 +392,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		if (this.destroyed) return false
 		const ancestors = this.#lineage(this.#entries).get(node)
 		if (ancestors === undefined) return false
-		for (const parent of ancestors) {
-			this.#set(parent, 'aria-expanded', 'true')
-			this.#captured?.set(parent, true)
-		}
+		for (const parent of ancestors) this.#open(parent)
 		this.#reconcile(false, false)
 		return !this.destroyed && this.#visible().includes(node)
 	}
@@ -442,13 +434,15 @@ export class VeneerTree implements VeneerTreeInterface {
 		this.#observer?.disconnect()
 		window.clearTimeout(this.#announcement)
 		this.#announcement = undefined
+		window.clearTimeout(this.#timer)
+		this.#timer = undefined
 		this.#output?.remove()
 		this.#output = undefined
 		this.#unbind?.()
 		for (const child of this.#children) if (child.parentElement === this.#element) child.remove()
 		this.#children = []
-		restoreEngineProperties(this.#projections)
-		this.#projections = []
+		restoreEngineProperties(Array.from(this.#projections.values()).flat())
+		this.#projections.clear()
 		this.#entries = []
 		this.#active = undefined
 		this.#captured = undefined
@@ -460,8 +454,17 @@ export class VeneerTree implements VeneerTreeInterface {
 	}
 
 	#set(node: HTMLElement, name: string, value: string | null): void {
-		if (!this.destroyed && node.getAttribute(name) !== value)
-			this.#projections = projectEngineProperty(this.#projections, node, name, value, 'attribute')
+		if (this.destroyed || node.getAttribute(name) === value) return
+		const states = this.#projections.get(node) ?? []
+		this.#projections.set(node, projectEngineProperty(states, node, name, value, 'attribute'))
+	}
+
+	// Gives back a row's own projections and those on the elements inside it, such as its checkbox.
+	#restore(node: HTMLElement): void {
+		for (const element of [node, ...node.querySelectorAll('*')]) {
+			restoreEngineProperties(this.#projections.get(element) ?? [])
+			this.#projections.delete(element)
+		}
 	}
 
 	// Maps each row to its ancestors, nearest first; a later preorder run replaces an earlier lineage.
@@ -492,9 +495,26 @@ export class VeneerTree implements VeneerTreeInterface {
 			this.#element.isConnected &&
 			node.parentElement === this.#element &&
 			this.#element.getAttribute('aria-disabled') !== 'true' &&
-			this.#visible().includes(node) &&
+			!node.hidden &&
+			this.#entries.some((entry) => entry.node === node) &&
 			isVisible(node)
 		)
+	}
+
+	#expandable(node: HTMLElement): boolean {
+		return (
+			this.#available(node) &&
+			node.getAttribute('aria-disabled') !== 'true' &&
+			node.hasAttribute('aria-expanded') &&
+			node.getAttribute('aria-expanded') !== 'true' &&
+			!this.#requests.has(node)
+		)
+	}
+
+	// Writes a branch open, under a filter in the captured expansion too; the caller projects its rows.
+	#open(node: HTMLElement): void {
+		this.#set(node, 'aria-expanded', 'true')
+		this.#captured?.set(node, true)
 	}
 
 	#mark(node: HTMLElement | undefined): void {
@@ -596,9 +616,10 @@ export class VeneerTree implements VeneerTreeInterface {
 	#reset(): void {
 		// A native reset writes the checkboxes after its event's dispatch, and leaves the parents mixed.
 		// A form binding prevents the event and writes them itself. A tally of unchanged ones writes nothing.
-		const timer = window.setTimeout(() => this.#tally())
-		this.#lifetime.signal.addEventListener('abort', () => window.clearTimeout(timer), {
-			once: true,
+		window.clearTimeout(this.#timer)
+		this.#timer = window.setTimeout(() => {
+			this.#timer = undefined
+			this.#tally()
 		})
 	}
 
@@ -650,7 +671,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	): HTMLElement | undefined {
 		const index = visible.indexOf(node)
 		const entry = this.#entries.find((candidate) => candidate.node === node)
-		switch (key) {
+		switch (this.#mirror(key)) {
 			case 'ArrowDown':
 				return visible[index + 1]
 			case 'ArrowUp':
@@ -672,14 +693,33 @@ export class VeneerTree implements VeneerTreeInterface {
 				else return entry?.parent
 				break
 			case '*':
-				for (const sibling of this.#entries)
-					if (sibling.parent === entry?.parent) this.expand(sibling.node)
+				this.#spread(entry?.parent)
 				break
 			case 'Enter':
 				if (node.getAttribute('aria-disabled') !== 'true') node.click()
 				break
 		}
 		return undefined
+	}
+
+	// The inline arrows follow the text direction, so the key that points into a branch opens or
+	// indents it; the answer names the key as it reads left to right.
+	#mirror(key: string): string {
+		if (key !== 'ArrowLeft' && key !== 'ArrowRight') return key
+		const rtl = getComputedStyle(this.#element).direction === 'rtl'
+		return (key === 'ArrowRight') === rtl ? 'ArrowLeft' : 'ArrowRight'
+	}
+
+	// Opens every closed branch under a parent in one projection, then asks for the unloaded ones.
+	#spread(parent: HTMLElement | undefined): void {
+		const branches = this.#entries
+			.filter((entry) => entry.parent === parent && this.#expandable(entry.node))
+			.map(({ node }) => node)
+		const lazy = branches.filter((node) => node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.lazy))
+		const loaded = branches.filter((node) => !lazy.includes(node))
+		for (const node of loaded) this.#open(node)
+		if (loaded.length > 0) this.refresh()
+		for (const node of lazy) this.expand(node)
 	}
 
 	#type(key: string, node: HTMLElement): void {
@@ -766,14 +806,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	// with the logical back arrow outdents. Every structural chord is claimed, so a refusal never
 	// reaches the browser's history keys.
 	#shortcut(event: KeyboardEvent, node: HTMLElement): void {
-		// The text direction is read once per chord.
-		const rtl = getComputedStyle(this.#element).direction === 'rtl'
-		const command = new Map<string, VeneerTreeCommand>([
-			['ArrowUp', 'up'],
-			['ArrowDown', 'down'],
-			[rtl ? 'ArrowLeft' : 'ArrowRight', 'indent'],
-			[rtl ? 'ArrowRight' : 'ArrowLeft', 'outdent'],
-		]).get(event.key)
+		const command = VeneerTree.#chords.get(this.#mirror(event.key))
 		if (command === undefined) return
 		event.preventDefault()
 		this.#commit(node, command, 'keyboard', undefined)
@@ -912,12 +945,11 @@ export class VeneerTree implements VeneerTreeInterface {
 		}
 		// Committed levels are document state: rebasing the journal past them keeps teardown from
 		// pairing the committed order with the levels the move replaced.
-		this.#projections = this.#projections.filter(
-			(projection) =>
-				projection.category !== 'attribute' ||
-				projection.name !== 'aria-level' ||
-				!members.includes(projection.element),
-		)
+		for (const member of members)
+			this.#projections.set(
+				member,
+				(this.#projections.get(member) ?? []).filter(({ name }) => name !== 'aria-level'),
+			)
 		// The moved branch stays shown under every ancestor it now has.
 		for (const ancestor of this.#lineage(after.value).get(node) ?? [])
 			this.#set(ancestor, 'aria-expanded', 'true')
@@ -969,11 +1001,20 @@ export class VeneerTree implements VeneerTreeInterface {
 		window.clearTimeout(this.#announcement)
 		this.#announcement = undefined
 		output.value = ''
-		if (sentence !== undefined)
-			this.#announcement = window.setTimeout(() => {
-				this.#announcement = undefined
-				if (!this.destroyed) output.value = sentence
-			}, 0)
+		if (sentence !== undefined) this.#speak(output, sentence)
+	}
+
+	// The output stands beside the host, which the application can mount or move at any time, for a
+	// task before its sentence fills it. A host that left the page has no place to give.
+	#speak(output: HTMLOutputElement, sentence: string): void {
+		const place = this.#element.parentNode
+		if (output.parentNode !== place) this.#element.after(output)
+		this.#announcement = window.setTimeout(() => {
+			this.#announcement = undefined
+			if (this.destroyed) return
+			if (this.#element.parentNode !== place) this.#speak(output, sentence)
+			else output.value = sentence
+		}, 0)
 	}
 
 	#request(node: HTMLElement): boolean {
@@ -1036,13 +1077,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			if (controller.signal.aborted || this.destroyed) {
 				for (const child of children) if (child.parentElement === this.#element) child.remove()
 				this.#children = this.#children.filter((child) => !children.includes(child))
-				const projections = this.#projections.filter((projection) =>
-					children.includes(projection.element),
-				)
-				restoreEngineProperties(projections)
-				this.#projections = this.#projections.filter(
-					(projection) => !children.includes(projection.element),
-				)
+				for (const child of children) this.#restore(child)
 				this.refresh()
 				return
 			}

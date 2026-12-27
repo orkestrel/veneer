@@ -452,6 +452,7 @@ describe('src browser entry', () => {
 				'bindTouch',
 				'adoptHosts',
 				'buildPlugin',
+				'buildStatusOutput',
 				'computeArrow',
 				'computePlacementArea',
 				'computePlacementBox',
