@@ -254,6 +254,8 @@ describe('src core entry', () => {
 			'--vn-status-icon',
 			'--vn-status-ink',
 			'--vn-status-shape',
+			'--vn-status-tooltip-bg',
+			'--vn-status-tooltip-color',
 			'--vn-sticky-size',
 			'--vn-syntax-attribute',
 			'--vn-syntax-comment',
@@ -526,7 +528,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(237)
+		expect(leaves).toHaveLength(238)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar', 'base'], 'avatar'],
 			[['avatar', 'group'], 'avatar-group'],
@@ -599,6 +601,7 @@ describe('src core entry', () => {
 			[['paper', 'alone'], 'paper-alone'],
 			[['paper', 'links'], 'paper-links'],
 			[['status', 'dot'], 'status-dot'],
+			[['status', 'tooltip'], 'status-tooltip'],
 			[['chip', 'base'], 'chip'],
 			[['chip', 'remove'], 'chip-remove'],
 			[['tags', 'base'], 'tags'],

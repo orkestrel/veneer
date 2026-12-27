@@ -83,6 +83,8 @@ export class VeneerDrag implements VeneerDragInterface {
 	#indicator: Element | undefined
 	#hover: VeneerDrag | undefined
 	#visitor: VeneerDrag | undefined
+	// The host whose line shows why it refused this host's members.
+	#refuser: VeneerDrag | undefined
 	#pressed: Element | undefined
 	#touch: { readonly press: PointerEvent; readonly session: AbortController } | undefined
 	#receiving = false
@@ -132,6 +134,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_DRAG_EVENTS, resolved.on)
+			this.#output.className = `${CLASS_NAMES.veneer.components.status.tooltip} ${CLASS_NAMES.bootstrap.components.visually.hidden.base}`
 			this.#output.setAttribute('aria-live', 'polite')
 			this.#output.setAttribute('aria-atomic', 'true')
 			this.#output.setAttribute('aria-label', label)
@@ -186,6 +189,11 @@ export class VeneerDrag implements VeneerDragInterface {
 					!['dragenter', 'dragover', 'dragleave', 'drop'].includes(event.type))
 			)
 				return
+			if (['pointerdown', 'keydown', 'dragstart'].includes(event.type)) {
+				this.#hide()
+				if (this.#refuser) this.#refuser.#hide()
+				this.#refuser = undefined
+			}
 			if (isRealmPointerEvent(event) && event.type === 'pointerdown') {
 				this.#pressed = isRealmElement(event.target) ? event.target : undefined
 				if (event.pointerType === 'touch' || event.pointerType === 'pen') this.#arm(event, item)
@@ -292,15 +300,27 @@ export class VeneerDrag implements VeneerDragInterface {
 	}
 
 	// The output empties before a later task fills it, so an equal sentence is announced again.
-	#say(sentence: string): void {
-		window.clearTimeout(this.#announcement)
-		this.#output.value = ''
+	#say(sentence: string, refused = false): void {
+		this.#empty()
 		this.#announced = this.#children()
 		this.#announcement = window.setTimeout(() => {
 			this.#announcement = undefined
-			if (!this.destroyed && this.#announced && this.#matches(this.#announced))
-				this.#output.value = sentence
+			if (this.destroyed || !this.#announced || !this.#matches(this.#announced)) return
+			this.#output.value = sentence
+			// The page shows a move itself, so only the words of a refusal are drawn.
+			if (refused && sentence !== '')
+				this.#output.classList.remove(CLASS_NAMES.bootstrap.components.visually.hidden.base)
 		}, 0)
+	}
+
+	#empty(): void {
+		window.clearTimeout(this.#announcement)
+		this.#output.value = ''
+		this.#hide()
+	}
+
+	#hide(): void {
+		this.#output.classList.add(CLASS_NAMES.bootstrap.components.visually.hidden.base)
 	}
 
 	// A sentence counts the children the engine left behind; a later change to them it did not make
@@ -310,8 +330,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		if (this.destroyed || this.#mutating || announced === undefined || this.#matches(announced))
 			return
 		this.#announced = undefined
-		window.clearTimeout(this.#announcement)
-		this.#output.value = ''
+		this.#empty()
 	}
 
 	// A nested host serves the buttons of its own rows.
@@ -1241,7 +1260,8 @@ export class VeneerDrag implements VeneerDragInterface {
 			if (reason !== undefined) {
 				if (this.#eligible(owner, session)) {
 					this.#seat()
-					this.#say(reason)
+					this.#say(reason, true)
+					owner.#refuser = this
 				}
 				return false
 			}
@@ -1489,8 +1509,7 @@ export class VeneerDrag implements VeneerDragInterface {
 				target.#say(sentence)
 				// The source no longer holds the items its earlier sentence reported.
 				if (target !== this) {
-					window.clearTimeout(this.#announcement)
-					this.#output.value = ''
+					this.#empty()
 					this.#announced = undefined
 				}
 				// Availability follows the verified orders before `end` reports them. Only a host with

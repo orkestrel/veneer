@@ -15,7 +15,7 @@ import type {
 	VeneerTreeRow,
 } from './types.js'
 import { attempt, isString } from '@orkestrel/contract'
-import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VENEER_TREE_EVENTS, VENEER_TREE_SETTLE } from './constants.js'
 import {
 	bindEventMap,
@@ -131,6 +131,8 @@ export class VeneerTree implements VeneerTreeInterface {
 			this.refresh()
 			if (this.#reorder !== undefined) {
 				const output = element.ownerDocument.createElement('output')
+				// A move shows itself on the page and a refused one says nothing, so the line only speaks.
+				output.className = `${CLASS_NAMES.veneer.components.status.tooltip} ${CLASS_NAMES.bootstrap.components.visually.hidden.base}`
 				output.setAttribute('aria-live', 'polite')
 				output.setAttribute('aria-atomic', 'true')
 				output.setAttribute('aria-label', this.#describe())

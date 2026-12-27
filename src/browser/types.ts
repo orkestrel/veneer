@@ -3415,7 +3415,7 @@ export interface VeneerDragOptions {
 	/**
 	 * Refuses members that arrive from another host of the group. Default: every host admits them.
 	 * @remarks
-	 * The host that the members would enter asks its own handler, on each move of a drag over it and again before a drop, a crossing key, or a transfer command moves them; a move inside one host asks nothing. While refused members are over the host, it carries `data-vn-over` with the `drag-danger` class in place of its own `drag-KEY` class and shows no insertion line. A refused step emits no `move`, leaves both orders, ends as `unchanged`, and writes the returned sentence in the host's output. Availability does not read the handler. The handler reads and never changes the page.
+	 * The host that the members would enter asks its own handler, on each move of a drag over it and again before a drop, a crossing key, or a transfer command moves them; a move inside one host asks nothing. While refused members are over the host, it carries `data-vn-over` with the `drag-danger` class in place of its own `drag-KEY` class and shows no insertion line. A refused step emits no `move`, leaves both orders, ends as `unchanged`, and shows the returned sentence under the host until the next press, key, or drag on either list. Availability does not read the handler. The handler reads and never changes the page.
 	 */
 	readonly refuse?: VeneerDragRefuseHandler
 	/**

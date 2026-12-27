@@ -125,6 +125,7 @@ import {
 	createVeneerOverflowPlugin,
 	createVeneerRovePlugin,
 	describeListboxCount,
+	describeTaggerNotice,
 	readListboxAnatomy,
 	createBootstrapAlert,
 	createBootstrapPlugins,
@@ -536,6 +537,13 @@ const TAGGER_OUTCOMES: Readonly<Record<string, string>> = {
 	duplicate: 'duplicate',
 	unlisted: 'unlisted',
 	maximum: 'maximum',
+}
+
+// Pastes into a field of two tokens that holds Booked, so the first added token fills it.
+const TAGGER_BATCHES: Readonly<Record<string, string>> = {
+	distinct: 'Customs, Docked',
+	repeated: 'Customs, Docked, Loaded',
+	parted: 'Booked, Customs, Booked',
 }
 
 const TAGGER_CALLS: Readonly<Record<string, (field: VeneerTaggerInterface) => () => boolean>> = {
@@ -6696,6 +6704,51 @@ describe('decision matrix parity', () => {
 				fixture.root.remove()
 			}
 		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('says each sentence of a pasted batch one time as tagger.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tagger', taggerMatrix),
+			(row) => row.section === 'Batches',
+		)
+		const cases: MatrixCase[] = []
+		for (const [batch, text] of Object.entries(TAGGER_BATCHES)) {
+			const fixture = renderStatusFixture({ held: ['booked'] })
+			const said: string[] = []
+			const field = createVeneerTagger(fixture.host, {
+				maximum: 2,
+				describe: (notice) => {
+					const sentence = describeTaggerNotice(notice)
+					said.push(...(notice.reason === 'label' ? [] : [sentence]))
+					return sentence
+				},
+			})
+			const clipboardData = new DataTransfer()
+			clipboardData.setData('text/plain', text)
+			try {
+				fixture.input.dispatchEvent(
+					new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }),
+				)
+				const output = requireValue(fixture.root.querySelector('[data-vn-status]'))
+				await waitForCondition('the batch is said', () => output.textContent !== '')
+				const words = output.textContent
+				const last = requireValue(said.at(-1))
+				cases.push({
+					subject: { batch },
+					observed: {
+						said: said.every((sentence) => words.split(sentence).length === 2)
+							? 'once'
+							: 'repeated',
+						place: words.indexOf(last) === words.length - last.length ? 'last' : 'earlier',
+					},
+				})
+			} finally {
+				field.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(cases).toHaveLength(3)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 

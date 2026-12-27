@@ -684,7 +684,7 @@ describe('Tagger listed values and chosen options', () => {
 				'each refusal is announced in order',
 				() =>
 					status.textContent ===
-					'docked is not in the list. Docked is not in the list. Delivered is not in the list. Delivered is not in the list. Held is not in the list. Held is not in the list.',
+					'docked is not in the list. Docked is not in the list. Delivered is not in the list. Held is not in the list.',
 			)
 			// A held label is a duplicate, and an option the query hides stays listed.
 			expect(tags.add('in  TRANSIT')).toBe(false)

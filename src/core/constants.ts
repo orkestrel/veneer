@@ -1240,6 +1240,10 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 			icon: '--vn-status-icon' as const,
 			ink: '--vn-status-ink' as const,
 			shape: '--vn-status-shape' as const,
+			tooltip: /* @__PURE__ */ Object.freeze({
+				bg: '--vn-status-tooltip-bg' as const,
+				color: '--vn-status-tooltip-color' as const,
+			} as const),
 		} as const),
 		avatar: /* @__PURE__ */ Object.freeze({
 			size: '--vn-avatar-size' as const,
@@ -4557,6 +4561,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			status: /* @__PURE__ */ Object.freeze({
 				dot: 'status-dot' as const,
+				tooltip: 'status-tooltip' as const,
 			}),
 			placeholder: /* @__PURE__ */ Object.freeze({
 				base: 'placeholder' as const,

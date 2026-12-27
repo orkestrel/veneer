@@ -145,7 +145,7 @@ describe('Sortable', () => {
 			])
 			expect(spoken.map((line) => line.textContent)).toStrictEqual(['', '', ''])
 			const rest = spoken.map((line) => line.getBoundingClientRect().height)
-			expect(Math.min(...rest)).toBeGreaterThan(15)
+			expect(rest).toStrictEqual([1, 1, 1])
 			dock.scrollIntoView({ block: 'center', behavior: 'instant' })
 			await waitForPaint()
 			try {
@@ -200,6 +200,11 @@ describe('Sortable', () => {
 				await pressKeys(' ')
 				expect([row.parentElement, document.activeElement]).toStrictEqual([source, forward])
 				await expect.poll(() => spoken[1]?.textContent).toBe('Dock 1 holds 3 loads at most.')
+				expect(spoken.map((line) => line.getBoundingClientRect().height > 1)).toStrictEqual([
+					false,
+					true,
+					false,
+				])
 				// A full lane still reorders, and its ranks follow.
 				last.focus({ preventScroll: true })
 				await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
@@ -245,7 +250,7 @@ describe('Sortable', () => {
 			expect(output.localName).toBe('output')
 			expect(table.querySelector('output')).toBeNull()
 			const height = output.getBoundingClientRect().height
-			expect(height).toBeGreaterThan(15)
+			expect(height).toBe(1)
 			host.scrollIntoView({ block: 'center', behavior: 'instant' })
 			await waitForPaint()
 			try {

@@ -837,6 +837,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'script',
 	'sidebars',
 	'splitter',
+	'status',
 	'table',
 	'tagger',
 	'time',
