@@ -431,6 +431,8 @@ describe('src browser entry', () => {
 				'BOOTSTRAP_TOAST_DEFAULTS',
 				'BOOTSTRAP_TOAST_EVENTS',
 				'VENEER_TOASTER_EVENTS',
+				'VENEER_TOASTER_FLOOR',
+				'VENEER_TOASTER_GAP',
 				'VeneerToaster',
 				'VENEER_TOASTER_DEFAULTS',
 				'createVeneerToaster',

@@ -15,7 +15,11 @@ import { VeneerHold } from './VeneerHold.js'
 import {
 	VENEER_TOASTER_DEFAULTS,
 	VENEER_TOASTER_EVENTS,
+	VENEER_TOASTER_FLOOR,
+	VENEER_TOASTER_GAP,
 	BOOTSTRAP_TOAST_DEFAULTS,
+	BOOTSTRAP_TOAST_EVENTS,
+	UNDECLARED_CLASS_NAMES,
 } from './constants.js'
 import {
 	bindEventMap,
@@ -43,15 +47,12 @@ import {
 export class VeneerToaster implements VeneerToasterInterface {
 	// The stacks at the foot of one view share the root's single size, so each keeps its own here.
 	static #sizes = new WeakMap<Document, Map<VeneerToaster, number>>()
-	// The shortest time in milliseconds a resumed toast keeps, and the time a channel holds a text.
-	static #floor = 2000
-	static #gap = 100
 	#element: HTMLElement
 	#context: ComponentContext<VeneerToasterInterface>
 	#toasts: ComponentContext<BootstrapToastInterface>
 	#options: VeneerToasterOptions
 	#limit: number
-	#key: string | undefined
+	#shortcut: string | undefined
 	#entries = new Map<HTMLElement, VeneerToasterEntry>()
 	#seen = new WeakSet<HTMLElement>()
 	#sources = new WeakMap<HTMLElement, HTMLTemplateElement>()
@@ -65,13 +66,18 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#observer: MutationObserver | undefined
 	#overlays: MutationObserver | undefined
 	#sizer: ResizeObserver | undefined
+	// Whether a surface covered the stack at the last pass, and the frame that reads it again.
+	#obstructed = false
+	#check: number | undefined
+	// The toasts that stood at the last measurement, and the frame of the next one.
+	#measured: ReadonlySet<HTMLElement> = new Set()
+	#frame: number | undefined
 	#output: HTMLOutputElement
 	#alert: HTMLElement
 	#announcements = new Map<HTMLElement, readonly string[]>()
 	#speaking = new Map<HTMLElement, number>()
 	#hover = false
 	#pointer: DOMPointReadOnly | undefined
-	#contact: string | undefined
 	readonly #touches = new Set<number>()
 	#focus = false
 	#draining = false
@@ -112,18 +118,18 @@ export class VeneerToaster implements VeneerToasterInterface {
 				code: 'TOASTER_OPTIONS',
 				context: { order: resolved.order },
 			})
-		const key = resolved.shortcut?.toLowerCase()
-		if (key !== undefined && !/^[\p{L}\p{N}]$/u.test(key))
+		const shortcut = resolved.shortcut?.toLowerCase()
+		if (shortcut !== undefined && !/^[\p{L}\p{N}]$/u.test(shortcut))
 			throw new VeneerError('The toast shortcut must be one letter or digit', {
 				code: 'TOASTER_OPTIONS',
-				context: { key },
+				context: { key: shortcut },
 			})
 		this.#element = element
 		this.#context = context
 		this.#toasts = toasts
 		this.#options = resolved
 		this.#limit = limit
-		this.#key = key
+		this.#shortcut = shortcut
 		const document = element.ownerDocument
 		const realm = document.defaultView ?? window
 		const names = ATTRIBUTE_NAMES.veneer.toaster
@@ -135,7 +141,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			this.#alert.setAttribute('role', 'alert')
 			this.#alert.setAttribute('aria-live', 'assertive')
 			for (const region of [this.#output, this.#alert]) {
-				region.classList.add('visually-hidden')
+				region.classList.add(CLASS_NAMES.bootstrap.components.visually.hidden.base)
 				region.setAttribute('aria-atomic', 'true')
 			}
 			for (const name of [names.count, names.paused, names.swipe])
@@ -143,8 +149,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 			if (resolved.swipe) element.setAttribute(ATTRIBUTE_NAMES.veneer.toaster.swipe, '')
 			element.append(this.#output, this.#alert)
 			this.#listen()
-			if (key !== undefined)
-				document.addEventListener('keydown', (event) => this.#shortcut(event), {
+			if (shortcut !== undefined)
+				document.addEventListener('keydown', (event) => this.#jump(event), {
 					signal: this.#lifetime.signal,
 				})
 			this.#focus = this.#focused()
@@ -154,6 +160,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 					for (const node of record.removedNodes)
 						if (isBrowserElement(node) && !this.#entries.has(node)) this.#seen.delete(node)
 				this.#reconcile()
+				// A class or a style of the host can move the stack without a change of its size.
+				if (records.some(({ type }) => type === 'attributes')) this.#request()
 			})
 			this.#observer.observe(element, {
 				childList: true,
@@ -163,7 +171,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			this.#sizer = new realm.ResizeObserver(() => this.#measure())
 			this.#sizer.observe(element)
 			if (resolved.overlay) {
-				this.#overlays = new realm.MutationObserver(() => this.#refresh())
+				this.#overlays = new realm.MutationObserver(() => this.#watch())
 				this.#overlays.observe(document.documentElement, {
 					attributes: true,
 					attributeFilter: ['aria-modal', 'open'],
@@ -253,6 +261,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 			() => this.#observer?.disconnect(),
 			() => this.#overlays?.disconnect(),
 			() => this.#sizer?.disconnect(),
+			() => window.cancelAnimationFrame(this.#check ?? 0),
+			() => window.cancelAnimationFrame(this.#frame ?? 0),
 			...Array.from(this.#speaking.values(), (timer) => () => window.clearTimeout(timer)),
 			() => this.#speaking.clear(),
 			() => this.#announcements.clear(),
@@ -281,10 +291,10 @@ export class VeneerToaster implements VeneerToasterInterface {
 		element.addEventListener('focusin', (event) => this.#enter(event), settings)
 		element.addEventListener('focusout', (event) => this.#exit(event), settings)
 		element.addEventListener('keydown', (event) => this.#escape(event), settings)
-		element.addEventListener('shown.bs.toast', (event) => this.#shown(event), settings)
-		element.addEventListener('hide.bs.toast', (event) => this.#hide(event), settings)
+		element.addEventListener(BOOTSTRAP_TOAST_EVENTS.open, (event) => this.#shown(event), settings)
+		element.addEventListener(BOOTSTRAP_TOAST_EVENTS.hide, (event) => this.#hide(event), settings)
 		element.addEventListener(
-			'hidden.bs.toast',
+			BOOTSTRAP_TOAST_EVENTS.close,
 			(event) => {
 				if (isBrowserElement(event.target)) this.#release(event.target)
 			},
@@ -334,7 +344,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 				? fragment.firstElementChild
 				: undefined
 		const text = toast?.querySelector(`[${names.text}]`)
-		if (!template || !isBrowserElement(toast) || !toast.matches('.toast') || !text)
+		if (!template || !isBrowserElement(toast) || !this.#matches(toast) || !text)
 			throw new VeneerError(
 				'A push requires a template that holds one .toast element with a text slot',
 				{ code: 'TOASTER_ANATOMY', context: { template: input.template } },
@@ -357,12 +367,16 @@ export class VeneerToaster implements VeneerToasterInterface {
 		const children = Array.from(this.#element.children)
 		const more = `[${ATTRIBUTE_NAMES.veneer.toaster.more}]`
 		const descending = this.#options.order === 'descending'
-		const neighbor = children.filter((child) => child.matches('.toast')).at(descending ? 0 : -1)
+		const neighbor = children.filter((child) => this.#matches(child)).at(descending ? 0 : -1)
 		const line = children.find((child) => child.matches(more) || child.querySelector(more))
 		if (neighbor && descending) neighbor.before(toast)
 		else if (neighbor) neighbor.after(toast)
 		else if (line) line.before(toast)
 		else this.#element.append(toast)
+	}
+
+	#matches(child: Element): boolean {
+		return child.classList.contains(CLASS_NAMES.bootstrap.components.toast.base)
 	}
 
 	// Leaves the live toast as a fresh push of the same input draws it, in the node that already stands.
@@ -406,7 +420,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		this.#entries.set(node, {
 			...entry,
 			arrivals,
-			remaining: this.#schedule(node, entry.hold),
+			remaining: this.#budget(node, entry.hold),
 			started: undefined,
 			timer: undefined,
 		})
@@ -431,21 +445,23 @@ export class VeneerToaster implements VeneerToasterInterface {
 			this.#seen.delete(node)
 		}
 		for (const node of Array.from(this.#element.children)) {
-			if (!isBrowserElement(node) || !node.matches('.toast') || this.#seen.has(node)) continue
+			if (!isBrowserElement(node) || !this.#matches(node) || this.#seen.has(node)) continue
 			this.#seen.add(node)
 			if (this.#toasts.component(node)) continue
 			const toast = new BootstrapToast(node, this.#toasts, { dismiss: { automatic: false } })
 			const hold = new VeneerHold()
-			for (const name of ['show', 'showing', 'hide', 'fade']) hold.classes.acquire(node, name)
-			node.classList.remove('show', 'showing')
+			const { fade, show, showing } = CLASS_NAMES.bootstrap.composables
+			for (const name of [show, showing, UNDECLARED_CLASS_NAMES.hide, fade])
+				hold.classes.acquire(node, name)
+			node.classList.remove(show, showing)
 			this.#mute(node, hold)
 			this.#entries.set(node, {
 				toast,
 				hold,
 				swipe: this.#options.swipe
 					? new BootstrapSwipe(node, {
-							left: () => this.#sweep(node),
-							right: () => this.#sweep(node),
+							left: () => this.#leave(node, 'swipe'),
+							right: () => this.#leave(node, 'swipe'),
 						})
 					: undefined,
 				key: this.#keys.get(node),
@@ -453,7 +469,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 				reason: undefined,
 				cloned: this.#sources.has(node),
 				active: false,
-				remaining: this.#schedule(node, hold),
+				remaining: this.#budget(node, hold),
 				started: undefined,
 				timer: undefined,
 			})
@@ -475,7 +491,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	}
 
 	// Reads a toast's dismissal policy, and returns its whole delay or undefined for one that stays.
-	#schedule(node: HTMLElement, hold: VeneerHoldInterface): number | undefined {
+	#budget(node: HTMLElement, hold: VeneerHoldInterface): number | undefined {
 		const names = ATTRIBUTE_NAMES.veneer.toaster
 		const dismiss = `[${ATTRIBUTE_NAMES.bootstrap.toast.dismiss}="toast"], [tabindex^="-"]`
 		const interactive = Array.from(
@@ -526,55 +542,64 @@ export class VeneerToaster implements VeneerToasterInterface {
 		return this.#overlays !== undefined && this.#covered()
 	}
 
+	// Answers the page's node changes one time for each frame, and only where the cover changed.
+	#watch(): void {
+		if (this.#check !== undefined || (this.#entries.size === 0 && !this.#obstructed)) return
+		this.#check = window.requestAnimationFrame(() => {
+			this.#check = undefined
+			if (this.#blocked() !== this.#obstructed) this.#refresh()
+		})
+	}
+
 	#refresh(): void {
 		if (this.destroyed || this.#draining) return
 		this.#draining = true
 		try {
-			const blocked = this.#blocked()
-			const landed = this.#admit(blocked)
+			this.#obstructed = this.#blocked()
+			if (!this.#obstructed) this.#admit()
 			if (this.destroyed) return
 			this.#settle()
-			this.#pace(blocked)
+			this.#pace()
 			this.#count()
-			this.#measure()
-			this.#uncover(landed)
+			this.#track()
 		} finally {
 			this.#draining = false
 		}
 	}
 
-	// Shows each waiting toast that may enter, and returns the toasts that this pass showed.
-	#admit(blocked: boolean): readonly HTMLElement[] {
-		const before = new Set(
-			Array.from(this.#entries).flatMap(([node, { active }]) => (active ? [node] : [])),
-		)
-		for (const [node, entry] of this.#entries) {
-			if (this.destroyed) return []
-			const count = Array.from(this.#entries).filter(
-				([other, { active }]) => active && !this.#urgent(other),
-			).length
-			if (entry.active || blocked || (count >= this.#limit && !this.#urgent(node))) continue
+	// Finds the first waiting toast that may enter: an alert, or a status toast with a free place.
+	#candidate(): HTMLElement | undefined {
+		const entries = Array.from(this.#entries)
+		const count = entries.filter(([node, { active }]) => active && !this.#urgent(node)).length
+		return entries.find(
+			([node, { active }]) => !active && (count < this.#limit || this.#urgent(node)),
+		)?.[0]
+	}
+
+	// Shows each waiting toast that may enter. A listener can free a place that an earlier toast
+	// waits for, so each admission reads the queue from its start.
+	#admit(): void {
+		while (!this.destroyed) {
+			const node = this.#candidate()
+			if (node === undefined) return
 			const refused = emitEngineEvent(
 				this.#element,
 				VENEER_TOASTER_EVENTS.admit,
 				{ toast: node },
 				true,
 			).defaultPrevented
-			if (this.destroyed) return []
-			if (!this.#entries.has(node)) continue
+			const entry = this.#entries.get(node)
+			if (this.destroyed || !entry) continue
 			if (refused || node.parentElement !== this.#element) {
 				this.#refuse(node)
 				continue
 			}
-			if (this.#blocked()) break
-			this.#entries.set(node, { ...(this.#entries.get(node) ?? entry), active: true })
+			this.#obstructed = this.#blocked()
+			if (this.#obstructed) return
+			this.#entries.set(node, { ...entry, active: true })
 			entry.toast.show()
-			if (this.destroyed) return []
-			if (!entry.toast.visible) this.#refuse(node)
+			if (!this.destroyed && !entry.toast.visible) this.#refuse(node)
 		}
-		return Array.from(this.#entries).flatMap(([node, { active }]) =>
-			active && !before.has(node) ? [node] : [],
-		)
 	}
 
 	#urgent(node: HTMLElement): boolean {
@@ -586,13 +611,18 @@ export class VeneerToaster implements VeneerToasterInterface {
 		if (!entry) return
 		this.#entries.delete(node)
 		this.#discard(entry)
-		node.classList.remove('show', 'showing')
+		this.#conceal(node)
 		if (entry.cloned) node.remove()
 	}
 
-	#pace(blocked: boolean): void {
+	#conceal(node: HTMLElement): void {
+		const { show, showing } = CLASS_NAMES.bootstrap.composables
+		node.classList.remove(show, showing)
+	}
+
+	#pace(): void {
 		const held =
-			blocked ||
+			this.#obstructed ||
 			this.#hover ||
 			this.#focus ||
 			this.#touches.size > 0 ||
@@ -616,7 +646,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 				entry.timer === undefined
 			) {
 				const whole = this.#delays.get(node) ?? entry.remaining
-				const remaining = Math.max(entry.remaining, Math.min(whole, VeneerToaster.#floor))
+				const remaining = Math.max(entry.remaining, Math.min(whole, VENEER_TOASTER_FLOOR))
 				const timer = window.setTimeout(() => {
 					const current = this.#entries.get(node)
 					if (!current || this.destroyed) return
@@ -650,11 +680,43 @@ export class VeneerToaster implements VeneerToasterInterface {
 		if (more && more.textContent !== sentence) more.textContent = sentence
 	}
 
+	#active(): ReadonlySet<HTMLElement> {
+		return new Set(
+			Array.from(this.#entries).flatMap(([node, { active }]) => (active ? [node] : [])),
+		)
+	}
+
+	// Asks for a measurement where a toast landed or left since the last one.
+	#track(): void {
+		const active = this.#active()
+		if (active.size === 0) {
+			this.#measured = active
+			this.#resize(0)
+		} else if (
+			active.size !== this.#measured.size ||
+			Array.from(active).some((node) => !this.#measured.has(node))
+		)
+			this.#request()
+	}
+
+	// Measures on the next frame, because a reading in the task that writes forces a layout.
+	#request(): void {
+		if (this.destroyed || this.#frame !== undefined) return
+		this.#frame = window.requestAnimationFrame(() => {
+			this.#frame = undefined
+			const active = this.#active()
+			const landed = Array.from(active).filter((node) => !this.#measured.has(node))
+			this.#measured = active
+			this.#measure()
+			this.#uncover(landed)
+		})
+	}
+
 	// Reads how far a fixed stack that stands nearer the foot of the view than its head reaches up.
 	#measure(): void {
 		if (this.destroyed) return
 		const element = this.#element
-		if (!Array.from(this.#entries.values()).some(({ active }) => active)) {
+		if (this.#active().size === 0) {
 			this.#resize(0)
 			return
 		}
@@ -715,8 +777,9 @@ export class VeneerToaster implements VeneerToasterInterface {
 
 	#announce(node: HTMLElement): void {
 		if (node.hasAttribute(ATTRIBUTE_NAMES.veneer.toaster.silent)) return
-		const title = node.querySelector(`.toast-header, [${ATTRIBUTE_NAMES.veneer.toaster.title}]`)
-		const body = node.querySelector('.toast-body') ?? node
+		const { header, body: base } = CLASS_NAMES.bootstrap.components.toast
+		const title = node.querySelector(`.${header}, [${ATTRIBUTE_NAMES.veneer.toaster.title}]`)
+		const body = node.querySelector(`.${base}`) ?? node
 		const message = [title, body]
 			.map((part) => (part ? this.#read(part, part === body ? title : null) : ''))
 			.join(' ')
@@ -758,7 +821,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 						region.textContent = ''
 						this.#speaking.delete(region)
 						this.#speak(region)
-					}, VeneerToaster.#gap),
+					}, VENEER_TOASTER_GAP),
 				)
 			}, 0),
 		)
@@ -792,11 +855,6 @@ export class VeneerToaster implements VeneerToasterInterface {
 		}
 	}
 
-	#sweep(node: HTMLElement): void {
-		// The swipe recognizer answers a mouse release with the travel a canceled touch left behind.
-		if (this.#contact !== 'mouse') this.#leave(node, 'swipe')
-	}
-
 	#leave(node: HTMLElement, reason: VeneerToasterReason): void {
 		const entry = this.#entries.get(node)
 		if (!entry?.toast.visible) return
@@ -812,7 +870,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		const focused = this.#handoffs.delete(node) || node.contains(node.ownerDocument.activeElement)
 		this.#entries.delete(node)
 		this.#discard(entry)
-		node.classList.remove('show', 'showing')
+		this.#conceal(node)
 		if (focused) this.#handoff(node)
 		if (entry.cloned) node.remove()
 		emitEngineEvent(
@@ -857,7 +915,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		}
 	}
 
-	#shortcut(event: KeyboardEvent): void {
+	#jump(event: KeyboardEvent): void {
 		if (
 			event.defaultPrevented ||
 			event.repeat ||
@@ -865,8 +923,11 @@ export class VeneerToaster implements VeneerToasterInterface {
 			event.altKey ||
 			event.shiftKey ||
 			!(event.ctrlKey || event.metaKey) ||
-			(event.key.toLowerCase() !== this.#key &&
-				!(/^[a-z]$/u.test(this.#key ?? '') && event.code.toLowerCase() === `key${this.#key}`))
+			(event.key.toLowerCase() !== this.#shortcut &&
+				!(
+					/^[a-z]$/u.test(this.#shortcut ?? '') &&
+					event.code.toLowerCase() === `key${this.#shortcut}`
+				))
 		)
 			return
 		const element = this.#element
@@ -962,7 +1023,6 @@ export class VeneerToaster implements VeneerToasterInterface {
 	}
 
 	#lift(event: PointerEvent): void {
-		this.#contact = event.pointerType
 		if (
 			event.type === 'pointercancel' &&
 			'ontouchstart' in this.#element.ownerDocument.documentElement

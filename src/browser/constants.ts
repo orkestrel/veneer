@@ -228,6 +228,12 @@ export const VENEER_TOASTER_DEFAULTS: Required<
 	Pick<VeneerToasterOptions, 'limit' | 'delay' | 'order'>
 > = Object.freeze({ limit: 3, delay: 5000, order: 'ascending' })
 
+/** Sets the shortest time in milliseconds that a toast keeps after a hold of the timers ends. */
+export const VENEER_TOASTER_FLOOR = 2000
+
+/** Sets the time in milliseconds that a live channel of a toast stack holds one text. */
+export const VENEER_TOASTER_GAP = 100
+
 /** Maps stack hooks to their wire events. */
 export const VENEER_TOASTER_EVENTS: Readonly<Record<keyof VeneerToasterEventMap, string>> =
 	Object.freeze({

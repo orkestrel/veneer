@@ -18,6 +18,7 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import {
 	adoptSheet,
 	build,
+	createPointerEvent,
 	parkPointer,
 	pressKeys,
 	readProtocolPoint,
@@ -1372,6 +1373,147 @@ describe('VeneerToaster', () => {
 		}
 	})
 
+	it.each([
+		{ name: 'alone', later: 0 },
+		{ name: 'before a later status toast', later: 1 },
+	])(
+		'gives the place that a later admission frees to the toast that waited first: $name',
+		async ({ later }) => {
+			const toast =
+				'<div class="toast" data-vn-silent data-bs-animation="false" data-bs-autohide="false">Saved</div>'
+			const root = render(`<div data-vn-toaster>${toast.repeat(2)}</div>`)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const [shown, waiting] = Array.from(host.querySelectorAll<HTMLElement>('.toast'))
+			const stack = createVeneerToaster(host, { limit: 1 })
+			try {
+				expect(stack.toasts.get(requireValue(waiting))?.visible).toBe(false)
+				host.addEventListener(
+					'admit.vn.toaster',
+					() => stack.toasts.get(requireValue(shown))?.hide(),
+					{ once: true },
+				)
+				host.insertAdjacentHTML(
+					'beforeend',
+					toast.replace('data-vn-silent', 'data-vn-silent data-vn-severity="alert"') +
+						toast.repeat(later),
+				)
+				await Promise.resolve()
+				const [, second, alert, ...rest] = Array.from(host.querySelectorAll<HTMLElement>('.toast'))
+				expect(second).toBe(waiting)
+				expect(stack.toasts.has(requireValue(shown))).toBe(false)
+				expect(
+					[second, alert, ...rest].map((node) => stack.toasts.get(requireValue(node))?.visible),
+				).toStrictEqual([true, true, ...rest.map(() => false)])
+				expect(host.getAttribute('data-vn-hidden-count')).toBe(String(later))
+			} finally {
+				stack.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('reads the cover of the stack one time for each frame of node changes, and never for an empty stack', async () => {
+		const root = render(
+			'<div data-vn-toaster data-vn-overlay><template data-vn-toast><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span class="toast-body" data-vn-toast-text></span></div></template></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const query = document.querySelectorAll.bind(document)
+		const reads = createRecorder<readonly [string]>()
+		const stack = createVeneerToaster(host)
+		Reflect.set(document, 'querySelectorAll', (selector: string) => {
+			reads.handler(selector)
+			return query(selector)
+		})
+		try {
+			for (const text of ['Row 1', 'Row 2', 'Row 3']) {
+				root.append(build('p', { text }))
+				await waitForFrame()
+			}
+			await waitForFrame()
+			expect(reads.count).toBe(0)
+			const toast = requireValue(stack.push({ text: 'Receipt saved.', silent: true }))
+			await waitForFrame()
+			await waitForFrame()
+			reads.clear()
+			for (const text of ['Row 4', 'Row 5', 'Row 6']) {
+				root.append(build('p', { text }))
+				await Promise.resolve()
+			}
+			expect(reads.count).toBe(0)
+			await waitForFrame()
+			await waitForFrame()
+			expect(reads.count).toBe(1)
+			const dialog = build('div', { attributes: { 'aria-modal': 'true' }, text: 'Dialog' })
+			root.append(dialog)
+			await waitForCondition('the dialog holds the stack', () =>
+				host.hasAttribute('data-vn-paused'),
+			)
+			// The cover that ends over an emptied stack still ends its hold.
+			stack.clear()
+			expect([stack.toasts.has(toast), host.hasAttribute('data-vn-paused')]).toStrictEqual([
+				false,
+				true,
+			])
+			dialog.remove()
+			await waitForCondition('the stack resumes', () => !host.hasAttribute('data-vn-paused'))
+			stack.push({ text: 'Draft saved.', silent: true })
+			await waitForFrame()
+			await waitForFrame()
+			root.append(build('p', { text: 'Row 7' }))
+			await Promise.resolve()
+			stack.destroy()
+			reads.clear()
+			await waitForFrame()
+			await waitForFrame()
+			expect(reads.count).toBe(0)
+		} finally {
+			Reflect.deleteProperty(document, 'querySelectorAll')
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	it('measures the stack on the frame after a landing or a departure, and in no task that writes', async () => {
+		const token = '--vn-toaster-size'
+		const { style } = document.documentElement
+		const root = render(
+			'<div class="toast-container position-fixed bottom-0 end-0" data-vn-toaster><template data-vn-toast><div class="toast mb-0" style="height: 40px" data-bs-animation="false" data-bs-autohide="false"><button type="button" data-bs-dismiss="toast">Close</button><span data-vn-toast-text></span></div></template></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const stack = createVeneerToaster(host)
+		const reads = createRecorder<readonly []>()
+		Reflect.set(host, 'getBoundingClientRect', () => {
+			reads.handler()
+			return Element.prototype.getBoundingClientRect.call(host)
+		})
+		try {
+			const first = requireValue(stack.push({ text: 'Receipt saved.', silent: true }))
+			stack.push({ text: 'Draft saved.', silent: true })
+			expect([reads.count, style.getPropertyValue(token)]).toStrictEqual([0, ''])
+			await expect.poll(() => parseFloat(style.getPropertyValue(token))).toBeGreaterThan(79)
+			const size = parseFloat(style.getPropertyValue(token))
+			await waitForFrame()
+			reads.clear()
+			// A focus that pauses the timers moves no toast.
+			first.querySelector('button')?.focus()
+			await waitForFrame()
+			await waitForFrame()
+			expect(reads.count).toBe(0)
+			stack.toasts.get(first)?.hide()
+			expect(reads.count).toBe(0)
+			await expect.poll(() => parseFloat(style.getPropertyValue(token))).toBe(size - 40)
+			stack.push({ text: 'Export ready.', silent: true })
+			stack.destroy()
+			reads.clear()
+			await waitForFrame()
+			await waitForFrame()
+			expect([reads.count, style.getPropertyValue(token)]).toStrictEqual([0, ''])
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
 	it('hides a toast one time when its timer runs out during the fade a caller started', async () => {
 		await parkPointer()
 		const root = render(
@@ -1742,6 +1884,35 @@ describe('VeneerToaster', () => {
 			expect(reasons.calls).toStrictEqual(swipe ? [['swipe']] : [])
 			stack.destroy()
 			expect(host.hasAttribute('data-vn-swipe')).toBe(by === 'attribute')
+		} finally {
+			stack.destroy()
+			root.remove()
+			await releaseTouch()
+		}
+	})
+
+	it.each([
+		{ name: 'the browser cancels a touch', type: 'pointercancel', input: 'touch', inside: true },
+		{ name: 'a pen lifts beside the toast', type: 'pointerup', input: 'pen', inside: false },
+	])('keeps a swipeable toast on a mouse release after $name', async ({ type, input, inside }) => {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		const root = render(
+			'<div data-vn-toaster data-vn-swipe><div class="toast" data-vn-silent data-bs-animation="false" data-bs-autohide="false">Saved</div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const node = requireValue(host.querySelector<HTMLElement>('.toast'))
+		const stack = createVeneerToaster(host)
+		const press = { pointerType: input, pointerId: 7, isPrimary: true }
+		const release = { pointerType: 'mouse', pointerId: 1, isPrimary: true, clientX: 200 }
+		try {
+			node.dispatchEvent(createPointerEvent('pointerdown', { ...press, clientX: 40 }))
+			const target = inside ? node : document.body
+			target.dispatchEvent(createPointerEvent(type, { ...press, clientX: 45 }))
+			node.dispatchEvent(createPointerEvent('pointerup', release))
+			expect(stack.toasts.get(node)?.visible).toBe(true)
+			node.dispatchEvent(createPointerEvent('pointerdown', { ...press, clientX: 40 }))
+			node.dispatchEvent(createPointerEvent('pointerup', { ...press, clientX: 200 }))
+			expect(stack.toasts.has(node)).toBe(false)
 		} finally {
 			stack.destroy()
 			root.remove()
@@ -2243,6 +2414,7 @@ describe('VeneerToaster', () => {
 			expect(style.getPropertyValue(token)).toBe('')
 			const toast = requireValue(stack.push({ text: 'Receipt saved.', silent: true }))
 			const { top, height } = host.getBoundingClientRect()
+			await waitForFrame()
 			expect(parseFloat(style.getPropertyValue(token))).toBeCloseTo(height, 0)
 			await waitForCondition(
 				'the field scrolls clear',
@@ -2271,7 +2443,7 @@ describe('VeneerToaster', () => {
 		}
 	})
 
-	it('keeps the larger size on the root while two stacks stand at the foot of the view', () => {
+	it('keeps the larger size on the root while two stacks stand at the foot of the view', async () => {
 		const token = '--vn-toaster-size'
 		const style = document.documentElement.style
 		const root = render(
@@ -2289,7 +2461,7 @@ describe('VeneerToaster', () => {
 			(host) => createVeneerToaster(host),
 		)
 		try {
-			expect(style.getPropertyValue(token)).toBe('80px')
+			await expect.poll(() => style.getPropertyValue(token)).toBe('80px')
 			tall?.destroy()
 			expect(style.getPropertyValue(token)).toBe('40px')
 			short?.destroy()

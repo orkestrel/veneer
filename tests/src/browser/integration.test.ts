@@ -6520,7 +6520,7 @@ describe('decision matrix parity', () => {
 		).toStrictEqual([])
 	})
 
-	it('keeps room for the stack and times the line as toaster.md rules', () => {
+	it('keeps room for the stack and times the line as toaster.md rules', async () => {
 		const matrix = parseMatrix('toaster', toasterMatrix)
 		const rooms: MatrixCase[] = []
 		const lines: MatrixCase[] = []
@@ -6540,6 +6540,7 @@ describe('decision matrix parity', () => {
 				requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]')),
 			)
 			try {
+				await waitForFrame()
 				const size = document.documentElement.style.getPropertyValue('--vn-toaster-size')
 				rooms.push({ subject, observed: { room: size === '' ? 'empty' : 'held' } })
 			} finally {
@@ -10097,6 +10098,40 @@ describe('decision matrix parity', () => {
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(kept, 'wizard-4', 'to', 'middle'), moves),
 		).not.toStrictEqual([])
+	})
+
+	it('moves, or stops at a prevented move, as wizard.md rules for a submit button in and outside the form and a marker without a type', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('wizard', wizardMatrix),
+			(row) => row.section === 'Presses',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			press: ['inner', 'outer', 'marker'],
+			verdict: ['allowed', 'prevented'],
+		})) {
+			const root = render(`${WIZARD_MARKUP}<button form="wizard-form">Send</button>`)
+			const form = requireValue(root.querySelector('form'))
+			form.addEventListener('submit', (event) => event.preventDefault())
+			form.querySelector('li button')?.removeAttribute('type')
+			const wizard = createVeneerWizard(form)
+			try {
+				wizard.show(findWizardStep(form, 'middle'))
+				for (const name of subject.verdict === 'prevented' ? [VENEER_WIZARD_EVENTS.move] : [])
+					form.addEventListener(name, (event) => event.preventDefault())
+				const selector = { inner: '[data-press="submit"]', outer: '[form]', marker: 'li button' }[
+					String(subject.press)
+				]
+				const button = requireValue(root.querySelector<HTMLElement>(requireValue(selector)))
+				const { emits } = observeWizard(wizard, () => button.click())
+				cases.push({ subject, observed: { emits } })
+			} finally {
+				wizard.destroy()
+				root.remove()
+			}
+		}
+		expect(cases).toHaveLength(6)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
 	it('marks a refused field, counts each kind of field, and opens and names each marker, as wizard.md rules', async () => {
