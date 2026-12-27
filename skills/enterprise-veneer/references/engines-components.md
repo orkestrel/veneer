@@ -3,12 +3,12 @@
 ## Read a card
 
 - Paste the fence, then replace its ids, names, and words. Import what `Create` names from `@orkestrel/veneer/browser`.
+- Add each icon of the `Symbols` line to the page: `screen.md` § Draw an icon.
 - Write a part whose `Written by` cell reads `You`. Only read a part whose cell reads `Engine`.
 - Set an option by its `Attribute` on the host. Pass it to the factory or the plugin when that cell reads `none`.
-- Where `Create` names no factory, build one host by `createVeneerTreePlugin(options).create(host, new VeneerRegistry(document))`, and reach a booted one by `new VeneerRegistry(document).component(createVeneerTreePlugin(), host)`, with the plugin of the card.
-- Key a listener of `on` by the first word of its event, as in `on: { select: (event) => {} }`, and read `event.detail`. Call `preventDefault()` only where `Cancelable` reads `Yes`.
-- Run a `command` from a `button` whose `commandfor` holds the host's `id`: `scope.md` § Invoke commands.
-- Expect `element`, `destroyed`, and `destroy()` on every controller: no card lists them.
+- Where `Create` names no factory, build one host by `scope.md` § Construct one engine, and reach a booted one by `new VeneerRegistry(document).component(createVeneerTreePlugin(), host)`, with the plugin of the card.
+- Listen by `scope.md` § Listen to events, and run a `command` by `scope.md` § Invoke commands.
+- Read a table that a card leaves out as empty. Expect `element`, `destroyed`, and `destroy()` on every controller.
 
 ## VeneerCalendar
 
@@ -20,34 +20,64 @@
 | Host      | `data-vn-calendar` on an empty `div`                                               |
 
 ```html
-<button type="button" class="btn btn-body" commandfor="hire" command="--previous">Previous</button>
-<button type="button" class="btn btn-body" commandfor="hire" command="--next">Next</button>
-<div id="hire" data-vn-calendar></div>
+<div class="d-flex align-items-center gap-2 mb-3">
+	<button
+		class="btn btn-body btn-sm"
+		type="button"
+		commandfor="hire"
+		command="--previous"
+		aria-label="Previous month"
+		title="Previous month"
+	>
+		<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+			<use href="#chevron-left" />
+		</svg>
+	</button>
+	<button class="btn btn-body btn-sm" type="button" commandfor="hire" command="--today">
+		Today
+	</button>
+	<button
+		class="btn btn-body btn-sm"
+		type="button"
+		commandfor="hire"
+		command="--next"
+		aria-label="Next month"
+		title="Next month"
+	>
+		<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+			<use href="#chevron-right" />
+		</svg>
+	</button>
+	<output
+		class="d-flex align-items-center flex-grow-1 min-w-0 min-lh-2 small"
+		aria-label="Chosen day"
+	></output>
+</div>
+<div class="d-flex justify-content-center" id="hire" data-vn-calendar></div>
+<input type="hidden" name="hire" />
 ```
 
-| Part | On   | Written by | Meaning |
-| ---- | ---- | ---------- | ------- |
-| none | none | none       | none    |
+Symbols: `chevron-left`, `chevron-right`.
 
-| Option     | Attribute                             | Default                 | Effect                                                                                                                  |
-| ---------- | ------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `month`    | `data-vn-calendar-month`              | the present month       | Month in view at first, as `YYYY-MM`                                                                                    |
-| `min`      | `data-vn-calendar-min`                | none                    | Earliest day, as `YYYY-MM-DD`                                                                                           |
-| `max`      | `data-vn-calendar-max`                | none                    | Latest day, as `YYYY-MM-DD`                                                                                             |
-| `range`    | `data-vn-calendar-range`, by presence | `false`                 | Two presses choose a range                                                                                              |
-| `refuse`   | `data-vn-calendar-refuse`             | none                    | Refused days: the attribute lists them, separated by spaces; the option takes `(day) => boolean`                        |
-| `marks`    | `data-vn-calendar-marks`              | none                    | Marked days: the attribute holds the id of a list with `time[datetime]` entries; the option takes a map of day to count |
-| `describe` | none                                  | `describeCalendarCount` | Words for the count of a marked day, from `(count)`                                                                     |
-| `on`       | none                                  | none                    | Listeners `select`, `change`, `view`                                                                                    |
+| Option     | Attribute                             | Default                 | Effect                                                                                                                   |
+| ---------- | ------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `month`    | `data-vn-calendar-month`              | the present month       | Month in view at first, as `YYYY-MM`                                                                                     |
+| `min`      | `data-vn-calendar-min`                | none                    | Earliest day, as `YYYY-MM-DD`                                                                                            |
+| `max`      | `data-vn-calendar-max`                | none                    | Latest day, as `YYYY-MM-DD`                                                                                              |
+| `range`    | `data-vn-calendar-range`, by presence | `false`                 | Two presses choose a range                                                                                               |
+| `refuse`   | `data-vn-calendar-refuse`             | none                    | Refused days, which no range crosses: the attribute lists them, separated by spaces; the option takes `(day) => boolean` |
+| `marks`    | `data-vn-calendar-marks`              | none                    | Marked days: the attribute holds the id of a list with `time[datetime]` entries; the option takes a map of day to count  |
+| `describe` | none                                  | `describeCalendarCount` | Words for the count of a marked day, from `(count)`                                                                      |
+| `on`       | none                                  | none                    | Listeners `select`, `change`, `view`                                                                                     |
 
-| Member                                                          | Returns                       | Effect                                                        |
-| --------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------- |
-| `value`                                                         | `{ start, end } \| undefined` | The chosen days; one day has equal ends                       |
-| `month`                                                         | `string`                      | The month in view, as `YYYY-MM`                               |
-| `select(day)`                                                   | `boolean`                     | Chooses a day as a press does                                 |
-| `clear()`                                                       | `void`                        | Drops the choice                                              |
-| `refresh()`                                                     | `void`                        | Reads the marks, `refuse`, `lang`, and the present day again  |
-| `command="--previous"`, `command="--today"`, `command="--next"` | none                          | Shows the month before, the present month, or the month after |
+| Member                                                          | Returns                       | Effect                                                                   |
+| --------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------ |
+| `value`                                                         | `{ start, end } \| undefined` | The chosen days; one day has equal ends                                  |
+| `month`                                                         | `string`                      | The month in view, as `YYYY-MM`                                          |
+| `select(day)`                                                   | `boolean`                     | Chooses a day as a press does; `false`, with no event, for a refused day |
+| `clear()`                                                       | `void`                        | Drops the choice                                                         |
+| `refresh()`                                                     | `void`                        | Reads the marks, `refuse`, `lang`, and the present day again             |
+| `command="--previous"`, `command="--today"`, `command="--next"` | none                          | Shows the month before, the present month, or the month after            |
 
 | Event                | Cancelable | Detail      | Fires                                                               |
 | -------------------- | ---------- | ----------- | ------------------------------------------------------------------- |
@@ -59,11 +89,15 @@
 | ------------------ | ----------------------------------------------------------------------------------------------- |
 | `CALENDAR_OPTIONS` | A month or a day is no date, `min` is after `max`, or `data-vn-calendar-marks` names no element |
 
-Teardown: `destroy()` removes the month table and leaves the host.
+After:
+
+- `reset` of the form: call `clear()`; the choice stays without it.
+- `destroy()`: the month table is gone, and the host stays.
 
 Rules:
 
-- Write `value` from `change.vn.calendar` into a hidden `input` and a `role="status"` line: the engine writes no field. Take a range with equal ends as one day.
+- Write `value` from `change.vn.calendar` into the hidden `input` and the `output`: the engine writes no field. Take a range with equal ends as one day.
+- Say in words why a day is refused: it takes `aria-disabled="true"` and the focus, and a press on it does nothing.
 - Set `lang` on the host or a parent for the words and the first day of the week.
 - Call `refresh()` after the entries of the marks list change.
 
@@ -77,7 +111,7 @@ Rules:
 | Host      | `data-vn-confirm` on a `button`                                                                   |
 
 ```html
-<button type="button" class="btn btn-body" data-vn-confirm>Delete draft</button>
+<button class="btn btn-body" type="button" data-vn-confirm>Delete</button>
 ```
 
 | Part            | On       | Written by | Meaning                    |
@@ -107,12 +141,16 @@ Rules:
 | ---------------- | ----------------------- |
 | `CONFIRM_BUTTON` | The host is no `button` |
 
-Teardown: `destroy()` restores the label with no event.
+After:
+
+- `destroy()`: the label is back, with no event.
 
 Rules:
 
 - Do the work in the button's own `click`, `command`, or form submission: the first press reaches none of them.
-- Name the loss in `describe`, as in `() => 'Delete 3 files'`. Under `keep`, write it in a `role="status"` line on `arm.vn.confirm`, and clear that line on `disarm.vn.confirm`.
+- Confirm by two separate presses: the engine holds back the second click of a double click.
+- Name the loss in `describe`, as in `() => 'Delete 3 files'`. Write no glyph in it: the engine draws a warning glyph before the words.
+- Under `keep`, show the armed state by `patterns.md` § Confirm a destructive action.
 
 ## VeneerDrag
 
@@ -124,15 +162,51 @@ Rules:
 | Host      | `data-vn-drag` on a named `ul`, `ol`, `tbody`, or `div` with `role="list"`; one same value on each list that shares items |
 
 ```html
-<ul class="list-group" id="tasks" aria-label="Tasks" data-vn-drag>
-	<li class="list-group-item">
-		<button type="button" class="btn btn-body" draggable="true" aria-label="Move Labels">⠿</button>
-		Labels
-		<button type="button" class="btn btn-body" commandfor="tasks" command="--previous">Up</button>
-		<button type="button" class="btn btn-body" commandfor="tasks" command="--next">Down</button>
-	</li>
-</ul>
+<div class="vstack gap-2">
+	<ul class="list-group" id="tasks" aria-label="Tasks" data-vn-drag data-vn-availability>
+		<li class="list-group-item d-flex align-items-center gap-2" aria-label="Labels">
+			<span class="flex-grow-1 min-w-0">Labels</span>
+			<button
+				class="btn btn-body btn-sm"
+				type="button"
+				commandfor="tasks"
+				command="--previous"
+				aria-label="Move Labels up"
+				title="Move Labels up"
+			>
+				<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+					<use href="#arrow-up" />
+				</svg>
+			</button>
+			<button
+				class="btn btn-body btn-sm"
+				type="button"
+				commandfor="tasks"
+				command="--next"
+				aria-label="Move Labels down"
+				title="Move Labels down"
+			>
+				<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+					<use href="#arrow-down" />
+				</svg>
+			</button>
+			<button
+				class="btn btn-body btn-sm"
+				type="button"
+				draggable="true"
+				aria-label="Move Labels"
+				title="Move Labels"
+			>
+				<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+					<use href="#grip-vertical" />
+				</svg>
+			</button>
+		</li>
+	</ul>
+</div>
 ```
+
+Symbols: `arrow-up`, `arrow-down`, `grip-vertical`.
 
 | Part                                 | On                                | Written by | Meaning                                                                     |
 | ------------------------------------ | --------------------------------- | ---------- | --------------------------------------------------------------------------- |
@@ -171,13 +245,18 @@ Rules:
 | ------------- | --------------------------------------------------------------- |
 | `TREE_LAYOUT` | `layout` reads `'grid'` on a host whose `VeneerTree` moves rows |
 
-Teardown: `destroy()` removes the status output, gives each button its own `disabled` state back, and keeps the order.
+After:
+
+- `destroy()`: the status output is gone, each button has its own `disabled` state back, and the order stays.
 
 Rules:
 
 - Compose `createVeneerDragPlugin()` in the scope even where you call the factory: the plugin brings the pointer, the keys, and the commands.
-- Give each item `--previous` and `--next` buttons, `--backward` and `--forward` too where lists share items, and a name such as `Move Labels up` on each.
+- Keep the list in the `vstack gap-2`: the engine writes its status `output` after the list, and an empty one takes a row elsewhere.
+- Where lists share items, give each item `--backward` and `--forward` buttons too.
+- Return a whole sentence from `refuse`: the status output says it, the list takes `drag-danger` and no drop line, `move.vn.drag` does not fire, and `outcome` reads `unchanged`.
 - Give a draggable item `tabindex="0"`. Write `aria-disabled="true"` on an item that must stay.
+- Phone: write `draggable` on a grip, never on a whole item of a list that scrolls. A finger on a `draggable` part scrolls nothing.
 - Save the order on `end.vn.drag` when `outcome` reads `moved`, and read the list from `members[0].parentElement`.
 - Pass one `commit` function to every list that shares items, through the plugin, where a framework renders them.
 
@@ -191,21 +270,33 @@ Rules:
 | Host      | `data-vn-menu` on a `button` with `data-bs-toggle="dropdown"`, beside its `dropdown-menu` |
 
 ```html
-<div class="dropdown">
-	<button
-		type="button"
-		class="btn btn-body dropdown-toggle"
-		data-bs-toggle="dropdown"
-		aria-expanded="false"
-		data-vn-menu
-		data-vn-context="manifest"
-	>
-		Actions
-	</button>
-	<div class="dropdown-menu"><button type="button" class="dropdown-item">Rename</button></div>
+<div class="card" id="manifest" tabindex="0" role="group" aria-label="manifest.pdf">
+	<div class="card-body d-flex align-items-center gap-2">
+		<span class="flex-grow-1 min-w-0">manifest.pdf</span>
+		<div class="dropdown">
+			<button
+				class="btn btn-body btn-sm"
+				type="button"
+				data-bs-toggle="dropdown"
+				aria-expanded="false"
+				aria-label="More"
+				title="More"
+				data-vn-menu
+				data-vn-context="manifest"
+			>
+				<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+					<use href="#three-dots" />
+				</svg>
+			</button>
+			<div class="dropdown-menu dropdown-menu-end">
+				<button class="dropdown-item" type="button">Rename</button>
+			</div>
+		</div>
+	</div>
 </div>
-<div class="card p-3" id="manifest" tabindex="0" role="group" aria-label="Manifest">Manifest</div>
 ```
+
+Symbols: `three-dots`.
 
 | Part | On                            | Written by | Meaning                               |
 | ---- | ----------------------------- | ---------- | ------------------------------------- |
@@ -220,19 +311,18 @@ Rules:
 | ---------- | ---------------------------- | ---------------------------------------------------------- |
 | `dropdown` | `BootstrapDropdownInterface` | Opens by `dropdown.show()` and closes by `dropdown.hide()` |
 
-| Event | Cancelable | Detail | Fires |
-| ----- | ---------- | ------ | ----- |
-| none  | none       | none   | none  |
-
 | Code            | Thrown when                       |
 | --------------- | --------------------------------- |
 | `DROPDOWN_MENU` | The button has no `dropdown-menu` |
 
-Teardown: `destroy()` gives each part the browser's own menu back and leaves a Dropdown that Bootstrap's plugin built.
+After:
+
+- `destroy()`: each part has the browser's own menu back, and a Dropdown that Bootstrap's plugin built stays.
 
 Rules:
 
 - Keep the button in view, and do the work in each item's own `click`. Write one button and one menu for each record: no event names the part that opened the menu.
+- Write `disabled` on the button to give its parts the browser's own menu.
 - Give each part that holds no control `tabindex="0"`, a role, and a name.
 
 ## VeneerOverflow
@@ -245,13 +335,13 @@ Rules:
 | Host      | `data-vn-overflow` on the row                                                       |
 
 ```html
-<nav class="nav nav-pills" aria-label="Records" data-vn-overflow>
+<nav class="nav nav-pills gap-1" aria-label="Records" data-vn-overflow>
 	<a class="nav-link active" aria-current="page" href="#parcels">Parcels</a>
 	<a class="nav-link" href="#claims">Claims</a>
 	<div class="dropdown" data-vn-overflow-more hidden>
 		<button
-			type="button"
 			class="nav-link dropdown-toggle"
+			type="button"
 			data-bs-toggle="dropdown"
 			data-bs-return-focus="true"
 			aria-expanded="false"
@@ -271,10 +361,6 @@ Rules:
 | ------ | --------- | ------- | ----------------- |
 | `on`   | none      | none    | Listener `change` |
 
-| Member | Returns | Effect |
-| ------ | ------- | ------ |
-| none   | none    | none   |
-
 | Event                | Cancelable | Detail      | Fires                                                                |
 | -------------------- | ---------- | ----------- | -------------------------------------------------------------------- |
 | `change.vn.overflow` | No         | `{ count }` | After the count of items behind More changed, the first fit included |
@@ -283,7 +369,9 @@ Rules:
 | ------------------ | -------------------------------------------------------------------------------------------------------- |
 | `OVERFLOW_ANATOMY` | No child carries `data-vn-overflow-more`, or it lacks a `data-bs-toggle="dropdown"` or a `dropdown-menu` |
 
-Teardown: `destroy()` returns every item to the row with its classes.
+After:
+
+- `destroy()`: every item stands in the row with its classes.
 
 Rules:
 
@@ -302,8 +390,8 @@ Rules:
 
 ```html
 <div class="btn-toolbar gap-2" role="toolbar" aria-label="Label text" data-vn-rove>
-	<button type="button" class="btn btn-body" aria-pressed="false">Bold</button>
-	<button type="button" class="btn btn-body" aria-pressed="false">Italic</button>
+	<button class="btn btn-body active" type="button" aria-pressed="true">Bold</button>
+	<button class="btn btn-body" type="button" aria-pressed="false">Italic</button>
 </div>
 ```
 
@@ -321,18 +409,17 @@ Rules:
 | -------- | -------------------------- | -------------------------------- |
 | `active` | `HTMLElement \| undefined` | The item that holds the Tab stop |
 
-| Event | Cancelable | Detail | Fires |
-| ----- | ---------- | ------ | ----- |
-| none  | none       | none   | none  |
-
 | Code           | Thrown when            |
 | -------------- | ---------------------- |
 | `ROVE_ANATOMY` | The host has no `role` |
 
-Teardown: `destroy()` restores each `tabindex` and leaves an open menu open.
+After:
+
+- `destroy()`: each `tabindex` is back, and an open menu stays open.
 
 Rules:
 
+- Write `aria-pressed` and `active` together in the `click` of a button that holds a state: the engine moves the focus alone.
 - Take `role="menubar"` only where every item is a `dropdown` toggle. Write `role="menuitem"`, `aria-haspopup="menu"`, and `data-bs-return-focus="true"` on each toggle, `role="menu"` with a name on its `dropdown-menu`, `role="menuitem"` on each `dropdown-item`, and `role="none"` on each `dropdown` and `li`.
 - Put a text field, a `select`, a range, or a radio last in the bar: it keeps its own keys and its own Tab stop.
 
@@ -357,10 +444,11 @@ Rules:
 			<div class="d-flex align-items-center">
 				<div class="toast-body me-auto" data-vn-toast-text></div>
 				<button
-					type="button"
 					class="btn-close me-2"
+					type="button"
 					data-bs-dismiss="toast"
-					aria-label="Close receipt"
+					aria-label="Close"
+					title="Close"
 				></button>
 			</div>
 		</div>
@@ -407,7 +495,9 @@ Rules:
 | `TOASTER_ANATOMY` | A push finds no `template` of its name, or one that lacks a single `toast` with `data-vn-toast-text`    |
 | `TOASTER_OPTIONS` | `limit` is no whole number from `1`, or a `delay`, an `order`, a `shortcut`, or a `severity` is invalid |
 
-Teardown: `destroy()` removes each pushed toast, keeps each authored one, and restores the host.
+After:
+
+- `destroy()`: each pushed toast is gone, each authored one stays, and the host is as you wrote it.
 
 Rules:
 
@@ -416,6 +506,7 @@ Rules:
 - Pass one `key` to turn work that waits into its result in the same toast.
 - Commit an Undo toast's work on `release.vn.toaster`, for each toast that your Undo handler did not record.
 - Put `data-vn-toast-text` on a `span` beside a button or a glyph, never around it. Give an alert a glyph.
+- Phone: write no width. Under `sm`, a `position-fixed` stack and its toasts take the full width.
 
 ## VeneerTree
 
@@ -428,8 +519,22 @@ Rules:
 
 ```html
 <div class="list-group" role="tree" aria-label="Folders" data-vn-tree>
-	<div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="true">Projects</div>
-	<a class="list-group-item" role="treeitem" aria-level="2" href="#brief">Brief</a>
+	<div
+		class="list-group-item list-group-item-action"
+		role="treeitem"
+		aria-level="1"
+		aria-expanded="true"
+	>
+		Projects
+	</div>
+	<a
+		class="list-group-item list-group-item-action active"
+		role="treeitem"
+		aria-level="2"
+		aria-current="page"
+		href="#brief"
+		>Brief</a
+	>
 </div>
 ```
 
@@ -475,12 +580,17 @@ Rules:
 | `TREE_LAYOUT`   | The host takes `reorder` and the grid layout of `VeneerDrag`                                                         |
 | `TREE_CHILDREN` | Never: `error.vn.tree` carries it when a response holds a row twice, a row in the page, or an element that is no row |
 
-Teardown: `destroy()` removes the loaded rows and the status output, restores the attributes, and keeps the moved order and the checks.
+After:
+
+- `reset` of the form, under `data-vn-check`: the boxes and their parents are back, with no `change.vn.tree`. Write your count again in a task after the `reset` event.
+- `destroy()`: the loaded rows and the status output are gone, the attributes are back, and the moved order and the checks stay.
 
 Rules:
 
-- Write a place as an `a` row, with `aria-current="page"` on the present one, and act in the row's own `click` elsewhere. Write `aria-disabled="true"` on a row that must not open.
+- Write a place as an `a` row, with `active` and `aria-current="page"` on the present one. Act in the `click` of any other row: Enter clicks a row too.
+- Write `aria-disabled="true"` on a row that must not open.
 - Call `respond(children)` inside the `request.vn.tree` listener, with detached `role="treeitem"` rows or a promise of them, and pass `signal` to the source. Write the wait and the fault in a `role="status"` line of your own.
-- Offer the four commands as buttons with `data-vn-reorder`: Alt with an arrow key on the row does the same. For a drag, add `data-vn-drag` to the host, a `span` grip with `draggable="true"` to each row, and `createVeneerDragPlugin()` to the scope.
+- Offer the four commands as buttons with `data-vn-reorder`, and put them and the host in a `vstack gap-2`. Alt with an arrow key on the row does the same.
+- For a drag under `data-vn-reorder`, add `data-vn-drag` to the host, `createVeneerDragPlugin()` to the scope, and to each row `d-flex align-items-center` and a last `span class="btn btn-body btn-sm ms-auto"` with `draggable="true"`, `aria-hidden="true"`, and the `grip-vertical` icon.
 - Put one `form-check-input` in each row under `data-vn-check`, with a `name` and a `value` on the end rows alone. Call `refresh()` after your script writes one, and tell a check from a move by `'leaves' in event.detail`.
 - Add `tree-lines` to the host for lines between the levels.

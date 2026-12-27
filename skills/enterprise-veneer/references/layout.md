@@ -4,19 +4,22 @@
 
 ```html
 <div class="border rounded-3 bg-body">
-	<header class="row g-0 align-items-center border-bottom">
-		<h1 class="col col-lg-4 h5 px-3 py-2 mb-0">Lanes</h1>
+	<div class="row g-0 align-items-center border-bottom">
+		<h2 class="col col-lg-4 h6 px-3 py-2 mb-0" id="open-title">Open</h2>
 		<div class="col-auto col-lg-8 px-3 py-2">
 			<button class="btn btn-primary" type="button">Add</button>
 		</div>
-	</header>
+	</div>
 	<div class="row g-0 flex-lg-nowrap svh-lg-75">
 		<section class="col-lg-4 d-flex flex-column" aria-labelledby="open-title">
-			<h2 class="h6 px-3 py-2 mb-0 border-bottom" id="open-title">Open</h2>
 			<div class="list-group list-group-flush overflow-y-lg-auto position-relative">
-				<a class="list-group-item list-group-item-action" href="/lanes/4471"
+				<a
+					class="list-group-item list-group-item-action active"
+					aria-current="true"
+					href="/lanes/4471"
 					>Rotterdam to Dresden</a
 				>
+				<a class="list-group-item list-group-item-action" href="/lanes/4472">Oslo to Bremen</a>
 			</div>
 		</section>
 		<div class="col-lg-8 border-lg-start d-flex flex-column">
@@ -25,6 +28,7 @@
 				id="lane"
 				tabindex="-1"
 				aria-labelledby="lane-title"
+				data-bs-return-focus="true"
 			>
 				<div class="offcanvas-header p-lg-3">
 					<h2 class="offcanvas-title h5" id="lane-title">Rotterdam to Dresden</h2>
@@ -34,6 +38,7 @@
 						data-bs-dismiss="offcanvas"
 						data-bs-target="#lane"
 						aria-label="Close"
+						title="Close"
 					></button>
 				</div>
 				<div
@@ -50,8 +55,10 @@
 </div>
 ```
 
+- Put the window in the `main` of the frame: `screen.md` § Build the frame.
 - Write `flex-lg-nowrap svh-lg-75`, or another `svh-lg-N`, on the `row` that holds the panes, and `d-flex flex-column` on each column. Refuse `vh-N`, and `h-N` beside `svh-lg-N`.
-- Keep one pane in the page under `lg`. Make each other pane an `offcanvas-lg` panel: § Open a drawer under a breakpoint.
+- Under `lg`, keep the list in the page and open the record over it: § Open a drawer under a breakpoint. Where the reader compares the two, stack them by `screen.md` § Stack on a phone.
+- Move `active` and `aria-current="true"` to the row of the open record.
 - Put the words for an empty list inside the region that scrolls.
 - Set the `scrollTop` of a region to `0` when it takes other content: a folder, a filter, a sort, a page, a tab, or a record. Leave it when the same record changes.
 
@@ -110,7 +117,7 @@
 
 ## Align a bar to the grid
 
-- Lay out a bar over panes as a `row g-0` with the column classes of the panes, and give each column the side padding of its pane, as the `header` of § Hold a window at one height does.
+- Lay out a bar over panes as a `row g-0` with the column classes of the panes, and give each column the side padding of its pane, as the first `row` of § Hold a window at one height does.
 
 ## Hold panes at one height
 
@@ -120,65 +127,35 @@
 
 ## Open a drawer under a breakpoint
 
-```html
-<button
-	class="btn btn-body d-lg-none"
-	type="button"
-	data-bs-toggle="offcanvas"
-	data-bs-target="#depot"
-	aria-controls="depot"
->
-	Sections
-</button>
-<div class="d-lg-flex">
-	<div
-		class="offcanvas-lg offcanvas-start offcanvas-titled col-lg-3"
-		id="depot"
-		tabindex="-1"
-		aria-labelledby="depot-title"
-	>
-		<div class="offcanvas-header p-lg-3">
-			<h2 class="offcanvas-title h5" id="depot-title">Depot</h2>
-			<button
-				class="btn-close"
-				type="button"
-				data-bs-dismiss="offcanvas"
-				data-bs-target="#depot"
-				aria-label="Close"
-			></button>
-		</div>
-		<nav class="offcanvas-body d-block pt-0 px-lg-3 pb-lg-3" aria-labelledby="depot-title">
-			<ul class="nav nav-pills nav-body flex-column gap-1">
-				<li class="nav-item">
-					<a class="nav-link active" aria-current="page" href="/docks">Docks</a>
-				</li>
-				<li class="nav-item"><a class="nav-link" href="/lanes">Lanes</a></li>
-			</ul>
-		</nav>
-	</div>
-	<main class="flex-grow-1 min-w-0 border-lg-start p-3">Docks</main>
-</div>
-```
+| Panel                                   | Copy                                                                                                             |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| The sidebar of the application          | `#menu` and its opener: `screen.md` § Build the frame                                                            |
+| Filters, or another column at the start | The same two parts under an `id` of their own, with no `sticky-lg-top svh-lg-100`, and with a word on the opener |
+| A record that a press in a list opens   | `#lane` of § Hold a window at one height, with no opener                                                         |
 
 - Write one breakpoint on the panel, on the opener, and on each class that serves one side of it. Refuse `offcanvas` beside `offcanvas-lg`.
-- Turn the one panel from a drawer into a column by classes. Refuse a script for the phone.
-- Take the sidebar of an application, its groups, and its foot from `screen.md` § Build the frame. Write `nav-body` on a nested `nav` too.
-- Write `data-bs-display="static"` and `w-100` on a menu inside the panel. Write no script that closes the menu: it closes with the panel, and when the page narrows into the closed drawer.
+- Write `nav-body` on a nested `nav` too.
+- Write `data-bs-display="static"` and `w-100` on a menu inside the panel. Write no script that closes it.
 - Show a panel from a press in a list by `createBootstrapOffcanvas(element)`: call its `show(link)` only while its `modal` is `true`.
 
 ## Turn a column of links into a row
 
 ```html
-<nav class="col-lg-3" aria-label="Depot settings">
-	<ul
-		class="nav nav-pills nav-body flex-nowrap flex-lg-column text-nowrap overflow-x-auto position-relative gap-1 p-2"
-	>
-		<li class="nav-item">
-			<a class="nav-link active" aria-current="page" href="#profile">Profile</a>
-		</li>
-		<li class="nav-item"><a class="nav-link" href="#members">Members</a></li>
-	</ul>
-</nav>
+<div class="d-lg-flex">
+	<nav class="col-lg-3" aria-label="Depot settings">
+		<ul
+			class="nav nav-pills nav-body flex-nowrap flex-lg-column text-nowrap overflow-x-auto position-relative gap-1 p-2"
+		>
+			<li class="nav-item">
+				<a class="nav-link active" aria-current="page" href="#profile">Profile</a>
+			</li>
+			<li class="nav-item"><a class="nav-link" href="#members">Members</a></li>
+		</ul>
+	</nav>
+	<section class="flex-grow-1 min-w-0 border-lg-start p-3" aria-labelledby="profile">
+		<h2 class="h5 mb-3" id="profile">Profile</h2>
+	</section>
+</div>
 ```
 
 - Use a row for a few links with short names. Use a drawer for groups, counts, or more links.
@@ -202,15 +179,17 @@
 			</button>
 		</li>
 		<li class="nav-item">
-			<a class="nav-link d-flex align-items-center gap-2" href="/docks"
+			<a class="nav-link active d-flex align-items-center gap-2" aria-current="page" href="/parcels"
 				><svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
 					<use href="#box-seam" /></svg
-				><span>Docks</span></a
+				><span>Parcels</span></a
 			>
 		</li>
 	</ul>
 </nav>
 ```
+
+Symbols: `layout-sidebar`, `box-seam`, by `screen.md` § Draw an icon.
 
 - Fold on a press: put `visually-hidden` on each word, write `aria-expanded="false"`, change `Fold` to `Unfold`, and construct `createBootstrapTooltip(link, { content: { title: NAME }, position: { side: 'right' } })` on each row. `NAME` is the word of the row.
 - Unfold on the next press: undo each step, and call `destroy()` on each tooltip.

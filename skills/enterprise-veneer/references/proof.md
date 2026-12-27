@@ -92,7 +92,7 @@ export function readPage() {
 ## Read the widths
 
 - Read the page at 320, 390, and 1280 pixels, and at each breakpoint that the page uses and one pixel under it, as 991 and 992 for `lg`.
-- Look at a screenshot of each state at 390 and at 1280: no word is cut, no part covers another, and the main button shows.
+- Look at a screenshot of each state at 390 and at 1280: each rule of `screen.md` holds, no word is cut, no part covers another, and the main button shows.
 
 | Check  | Do                                                                                                                      | Passes when                                                                                                                                |
 | ------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -127,7 +127,7 @@ export function readPage() {
 
 ## Read the teardown
 
-- Take `const before = host.cloneNode(true)` ahead of the factory call. After `destroy()`, remove each empty `class` and `style`, and pass where `host.isEqualNode(before)` is `true`, or where the `Teardown` line of the card names the difference.
+- Take `const before = host.cloneNode(true)` ahead of the factory call. After `destroy()`, remove each empty `class` and `style`, and pass where `host.isEqualNode(before)` is `true`, or where the card names the difference beside `destroy()`.
 - Read `destroyed` as `true`, and press the host: nothing happens, and no `error` fires.
 - Construct again on the same host, or leave the view and return: no `REGISTRY_CONFLICT`, one event for each press, and one toast stack.
 - Destroy the scope with a `modal` open: no `modal-backdrop`, no `modal-open`, and no `overflow` in the `style` of the `body`.
