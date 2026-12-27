@@ -1,7 +1,16 @@
 import type { Result } from '@orkestrel/contract'
-import type { VeneerHoldInterface, ComponentContext } from './types.js'
+import type { VeneerHoldInterface, ComponentContext, VeneerCopierEventMap } from './types.js'
 import type { VeneerCopierFormat, VeneerCopierInterface, VeneerCopierOptions } from './types.js'
-import { attempt } from '@orkestrel/contract'
+import {
+	attempt,
+	optionalOption,
+	resolveOptions,
+	pickDefined,
+	defaultOption,
+	isNumber,
+	isString,
+	literalOf,
+} from '@orkestrel/contract'
 import {
 	bindEventMap,
 	buildButtonLabel,
@@ -12,6 +21,7 @@ import {
 	inferCopierPaint,
 	readCopierMarkup,
 	sanitizeMarkup,
+	buildVeneerError,
 } from './helpers.js'
 import {
 	HTML_ALLOWLIST,
@@ -26,6 +36,8 @@ import {
 	isHTMLInputElement,
 	isHTMLTextAreaElement,
 	isRealmDOMException,
+	isComponentHooks,
+	isComponentHandler,
 } from './validators.js'
 
 /** Owns a host's cancelable clipboard writes, result notifications, and in-button result feedback. */
@@ -52,7 +64,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 	#context: ComponentContext<VeneerCopierInterface>
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#options: VeneerCopierOptions
+	#options: typeof VENEER_COPIER_DEFAULTS & VeneerCopierOptions
 	#revision = 0
 	#written: VeneerCopierFormat | undefined
 	#alerts = new Map<HTMLOutputElement, VeneerHoldInterface>()
@@ -74,11 +86,18 @@ export class VeneerCopier implements VeneerCopierInterface {
 	) {
 		this.#element = element
 		this.#context = context
-		this.#options = Object.freeze({
-			...VENEER_COPIER_DEFAULTS,
-			...readCopierMarkup(element),
-			...options,
-		})
+		this.#options = resolveOptions(
+			{ ...readCopierMarkup(element), ...pickDefined(options) },
+			{
+				describe: optionalOption(isComponentHandler<NonNullable<VeneerCopierOptions['describe']>>),
+				// Zero and a number that is not finite turn the feedback off.
+				duration: defaultOption(isNumber, VENEER_COPIER_DEFAULTS.duration),
+				failure: defaultOption(isString, VENEER_COPIER_DEFAULTS.failure),
+				format: optionalOption(literalOf('text/html', 'image/png', 'image/svg+xml')),
+				on: optionalOption(isComponentHooks<VeneerCopierEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerCopier', 'COPIER_OPTIONS') },
+		)
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_COPIER_EVENTS, this.#options.on)
@@ -269,7 +288,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 				? vector && new realm.XMLSerializer().serializeToString(vector)
 				: isHTMLInputElement(element) || isHTMLTextAreaElement(element)
 					? undefined
-					: sanitizeMarkup(element.outerHTML, { allowlist: VeneerCopier.#allowlist })
+					: sanitizeMarkup(element.outerHTML, { allowList: VeneerCopier.#allowlist })
 		return markup ? new realm.Blob([markup], { type: format }) : undefined
 	}
 
@@ -345,9 +364,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 				this.#rest(button)
 				if (!this.#reports(button)) continue
 				// A failure mirrors success with its own word, state attribute, icon, and danger class.
-				const word = error
-					? (this.#options.failure ?? VENEER_COPIER_DEFAULTS.failure)
-					: describe(undefined)
+				const word = error ? this.#options.failure : describe(undefined)
 				if (this.destroyed) return
 				const hold = this.#hold(button, error ? 'failed' : 'copied')
 				hold.attributes.acquire(
@@ -384,7 +401,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 
 	// A button that wears another role, such as a palette option, names an action and keeps it.
 	#reports(button: HTMLButtonElement): boolean {
-		const duration = this.#options.duration ?? VENEER_COPIER_DEFAULTS.duration
+		const { duration } = this.#options
 		const role = button.getAttribute('role')
 		return duration > 0 && Number.isFinite(duration) && (role === null || role === 'button')
 	}

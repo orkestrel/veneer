@@ -11,26 +11,26 @@ Which state `VeneerSplitter` holds after each call, key, press, and gesture endi
 
 ## Axes
 
-| column      | part      | from                                                                                            |
-| ----------- | --------- | ----------------------------------------------------------------------------------------------- |
-| from        | condition | expanded, collapsed, grabbed, or destroyed, read from `size`, `resizing`, and `destroyed`       |
-| event       | condition | a public call, a key, a pointer step, or a change outside the engine                            |
-| collapsible | condition | the `collapsible` option                                                                        |
-| origin      | condition | expanded or collapsed, the state the gesture started from                                       |
-| moved       | condition | whether the gesture changed the size before it ended                                            |
-| ending      | condition | the event that ends the gesture                                                                 |
-| travel      | condition | the pointer's path: toward a larger primary pane, toward a smaller one, or across the axis      |
-| pane        | outcome   | moves or kept                                                                                   |
-| door        | condition | resize, collapse, expand, arrow, home, enter, press, or escape during a gesture                 |
-| fault       | condition | nothing, or the one reason to refuse that the request meets                                     |
-| guard       | condition | nothing, composing, or prevented, read from the Escape event                                    |
-| gesture     | outcome   | whether Escape ends the gesture: ends or continues                                              |
-| to          | outcome   | expanded, collapsed, grabbed, or destroyed                                                      |
-| size        | outcome   | kept as the gesture left it, or back at the origin                                              |
-| restore     | outcome   | whether a change event with `by: 'restore'` is sent: sent or nothing                            |
-| end         | outcome   | committed or aborted, read from the end event's `canceled` detail, or nothing without the event |
-| answer      | outcome   | accepted or refused                                                                             |
-| default     | outcome   | prevented or kept                                                                               |
+| column      | part      | from                                                                                           |
+| ----------- | --------- | ---------------------------------------------------------------------------------------------- |
+| from        | condition | expanded, collapsed, grabbed, or destroyed, read from `size`, `resizing`, and `destroyed`      |
+| event       | condition | a public call, a key, a pointer step, or a change outside the engine                           |
+| collapsible | condition | the `collapsible` option                                                                       |
+| origin      | condition | expanded or collapsed, the state the gesture started from                                      |
+| moved       | condition | whether the gesture changed the size before it ended                                           |
+| ending      | condition | the event that ends the gesture                                                                |
+| travel      | condition | the pointer's path: toward a larger primary pane, toward a smaller one, or across the axis     |
+| pane        | outcome   | moves or kept                                                                                  |
+| door        | condition | resize, collapse, expand, arrow, home, enter, press, or escape during a gesture                |
+| fault       | condition | nothing, or the one reason to refuse that the request meets                                    |
+| guard       | condition | nothing, composing, or prevented, read from the Escape event                                   |
+| gesture     | outcome   | whether Escape ends the gesture: ends or continues                                             |
+| to          | outcome   | expanded, collapsed, grabbed, or destroyed                                                     |
+| size        | outcome   | kept as the gesture left it, or back at the origin                                             |
+| restore     | outcome   | whether a change event with `by: 'restore'` is sent: sent or nothing                           |
+| end         | outcome   | committed or aborted, read from the end event's `aborted` detail, or nothing without the event |
+| answer      | outcome   | accepted or refused                                                                            |
+| default     | outcome   | prevented or kept                                                                              |
 
 ## Lifecycle transitions
 

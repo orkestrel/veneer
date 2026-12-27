@@ -255,7 +255,7 @@ describe('Splitter', () => {
 			expect(splitter.resizing).toBe(false)
 			expect(host.hasAttribute('data-vn-resizing')).toBe(false)
 			expect(ended.count).toBe(1)
-			expect(ended.calls[0]?.[0].detail).toEqual({ from: 50, to: splitter.size, canceled: false })
+			expect(ended.calls[0]?.[0].detail).toEqual({ from: 50, to: splitter.size, aborted: false })
 			expect(changed.calls[0]?.[0].detail.by).toBe('pointer')
 			expect(changed.calls[0]?.[0].cancelable).toBe(false)
 			expect(ended.calls[0]?.[0].cancelable).toBe(false)
@@ -308,7 +308,7 @@ describe('Splitter', () => {
 				await waitForCondition(`splitter ${ending} cancellation`, () => !splitter.resizing)
 				expect(splitter.size).toBe(50)
 				expect(changed.calls.at(-1)?.[0].detail.by).toBe('restore')
-				expect(ended.calls.at(-1)?.[0].detail.canceled).toBe(true)
+				expect(ended.calls.at(-1)?.[0].detail.aborted).toBe(true)
 				document.body.append(...(host.isConnected ? [] : [host]))
 				host.style.width = '600px'
 				await sendProtocol('Input.dispatchMouseEvent', {
@@ -870,7 +870,7 @@ describe('Splitter', () => {
 			expect([splitter.resizing, splitter.size, ended.count]).toStrictEqual([true, size, 0])
 			await releaseMouse(destination)
 			await waitForCondition('the gesture ends', () => ended.count === 1)
-			expect(ended.calls[0]?.[0].detail).toStrictEqual({ from: 50, to: size, canceled: false })
+			expect(ended.calls[0]?.[0].detail).toStrictEqual({ from: 50, to: size, aborted: false })
 		} finally {
 			splitter.destroy()
 			host.remove()
@@ -973,6 +973,52 @@ describe('Splitter', () => {
 			splitter.destroy()
 			host.remove()
 			await releaseNativeDrag()
+		}
+	})
+
+	it('keeps the gesture that opens a collapsed pane, whose flex gap narrows the panes', async () => {
+		const { host, separator } = renderSplitterFixture()
+		const ended = createRecorder<readonly [VeneerSplitterEventMap['end']]>()
+		const splitter = createVeneerSplitter(host, { collapsible: true, on: { end: ended.handler } })
+		try {
+			expect(splitter.collapse()).toBe(true)
+			const point = readProtocolPoint(separator, { x: 12, y: 20 })
+			await pressMouse(point)
+			await dragMouse({ x: point.x + 120, y: point.y })
+			await waitForCondition('the pane opens', () => splitter.size > 0)
+			const opened = splitter.size
+			await dragMouse({ x: point.x + 240, y: point.y })
+			await waitForCondition('the pane follows', () => splitter.size !== opened)
+			expect(splitter.size).toBeGreaterThan(opened)
+			await releaseMouse({ x: point.x + 240, y: point.y })
+			await waitForCondition('the gesture ends', () => ended.count === 1)
+			expect(ended.calls[0]?.[0].detail).toStrictEqual({
+				from: 0,
+				to: splitter.size,
+				aborted: false,
+			})
+		} finally {
+			splitter.destroy()
+			host.remove()
+			await releaseNativeDrag()
+		}
+	})
+
+	it('words the separator through the describe option at every projection', () => {
+		const { host, separator } = renderSplitterFixture()
+		const splitter = createVeneerSplitter(host, {
+			collapsible: true,
+			describe: (size) => (size === 0 ? 'Zugeklappt' : `${Math.round(size)} Prozent`),
+		})
+		try {
+			expect(separator.getAttribute('aria-valuetext')).toBe('50 Prozent')
+			splitter.collapse()
+			expect(separator.getAttribute('aria-valuetext')).toBe('Zugeklappt')
+			splitter.expand()
+			expect(separator.getAttribute('aria-valuetext')).toBe('50 Prozent')
+		} finally {
+			splitter.destroy()
+			host.remove()
 		}
 	})
 

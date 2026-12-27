@@ -521,10 +521,7 @@
 			class="card flex-fill mb-0"
 			aria-labelledby="dropdowns-options-title"
 		>
-			<div
-				id="dropdowns-options-body"
-				class="card-body d-flex flex-wrap align-content-start align-items-start gap-2"
-			>
+			<div class="card-body d-flex flex-wrap align-content-start align-items-start gap-2">
 				<div class="dropdown">
 					<button
 						id="dropdowns-options-outside"
@@ -629,7 +626,7 @@
 						type="button"
 						class="btn btn-body dropdown-toggle"
 						data-bs-toggle="dropdown"
-						data-bs-boundary="#dropdowns-options-body"
+						data-bs-boundary="viewport"
 						aria-expanded="false"
 					>
 						Boundary
@@ -1707,8 +1704,8 @@
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-boundary</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						A selector for the element the menu stays inside. Default: the ancestors that clip the
-						menu.
+						The box the menu stays inside: viewport, or clippingParents for the ancestors that clip
+						the menu. Another word names the whole document. Default: clippingParents.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-popper-config</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">

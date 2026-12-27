@@ -15,9 +15,24 @@ import type {
 	VeneerTreeInterface,
 	VeneerTreePlacement,
 } from './types.js'
-import { attempt, isInstance } from '@orkestrel/contract'
+import {
+	attempt,
+	isInstance,
+	optionalOption,
+	resolveOptions,
+	pickDefined,
+	defaultOption,
+	isBoolean,
+	literalOf,
+} from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
-import { bindEventMap, emitVeneerEvent, describeDragMove, executeCleanup } from './helpers.js'
+import {
+	bindEventMap,
+	emitVeneerEvent,
+	describeDragMove,
+	executeCleanup,
+	buildVeneerError,
+} from './helpers.js'
 import { buildStatusOutput } from './helpers.js'
 import { VENEER_DRAG_DEFAULTS, VENEER_DRAG_EVENTS, VENEER_DRAG_SLOP } from './constants.js'
 import {
@@ -44,6 +59,8 @@ import {
 	isRealmMouseEvent,
 	isRealmNode,
 	isRealmPointerEvent,
+	isComponentHooks,
+	isComponentHandler,
 } from './validators.js'
 
 /** Owns a list's native drag session, cancelable moves, and position announcement. */
@@ -121,20 +138,28 @@ export class VeneerDrag implements VeneerDragInterface {
 		trees: ComponentContext<VeneerTreeInterface>,
 		options: VeneerDragOptions = {},
 	) {
-		const resolved = Object.freeze({
-			...VENEER_DRAG_DEFAULTS,
-			...readDragMarkup(element),
-			...options,
-		})
+		const resolved = resolveOptions(
+			{ ...readDragMarkup(element), ...pickDefined(options) },
+			{
+				describe: defaultOption(isComponentHandler<VeneerDragDescribeHandler>, describeDragMove),
+				selection: optionalOption(isComponentHandler<VeneerDragSelectionHandler>),
+				refuse: optionalOption(isComponentHandler<VeneerDragRefuseHandler>),
+				commit: optionalOption(isComponentHandler<VeneerDragCommitHandler>),
+				disabling: defaultOption(isBoolean, VENEER_DRAG_DEFAULTS.disabling),
+				layout: defaultOption(literalOf('linear', 'grid'), VENEER_DRAG_DEFAULTS.layout),
+				on: optionalOption(isComponentHooks<VeneerDragEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerDrag', 'DRAG_OPTIONS') },
+		)
 		this.#element = element
 		this.#context = context
 		this.#trees = trees
 		this.#commit = resolved.commit
 		this.#selection = resolved.selection
 		this.#refuse = resolved.refuse
-		this.#describe = resolved.describe ?? describeDragMove
-		this.#availability = resolved.disabling ?? false
-		this.#layout = resolved.layout === 'grid' ? 'grid' : 'linear'
+		this.#describe = resolved.describe
+		this.#availability = resolved.disabling
+		this.#layout = resolved.layout
 		this.#connected = element.isConnected
 		if (this.#layout === 'grid' && this.#tree())
 			throw new VeneerError('A tree that reorders its branches refuses a grid layout on its host', {
@@ -1016,7 +1041,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		)
 			return
 		this.#clearIndicator()
-		// A Tree's `accept` handler can end the session while the slot is read.
+		// A Tree's `refuse` handler can end the session while the slot is read.
 		if (!owner.#session) return
 		this.#indicator = adjacent
 		adjacent.setAttribute(ATTRIBUTE_NAMES.veneer.drag.insert, slot.edge)

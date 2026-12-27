@@ -391,7 +391,7 @@ export class Conversation implements VeneerComponentInterface {
 		const browse = this.#part(form, '[data-conversation-browse]')
 		const host = this.#part(form, '[data-conversation-attach]')
 		const input = this.#part<HTMLInputElement>(host, 'input')
-		const intake = createVeneerIntake(host, input, {
+		const intake = createVeneerIntake(host, {
 			on: {
 				refuse: (event) => {
 					const { files, issues } = event.detail

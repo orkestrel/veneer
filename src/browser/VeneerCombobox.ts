@@ -10,9 +10,16 @@ import type {
 	VeneerListboxAnatomy,
 	VeneerListboxOption,
 	VeneerListboxSelection,
+	VeneerListboxDescribeHandler,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
-import { attempt } from '@orkestrel/contract'
+import {
+	attempt,
+	optionalOption,
+	resolveOptions,
+	defaultOption,
+	isString,
+} from '@orkestrel/contract'
 import { VENEER_COMBOBOX_DEFAULTS, VENEER_COMBOBOX_EVENTS } from './constants.js'
 import {
 	bindEventMap,
@@ -25,7 +32,8 @@ import {
 	readListboxAnatomy,
 	readListboxOption,
 	restoreEngineProperties,
-	hasListboxPopover,
+	buildVeneerError,
+	describeListboxCount,
 } from './helpers.js'
 import {
 	isHTMLElement,
@@ -34,6 +42,8 @@ import {
 	isHTMLOptGroupElement,
 	isRealmFocusEvent,
 	isRealmNode,
+	isComponentHooks,
+	isComponentHandler,
 } from './validators.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
@@ -100,7 +110,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				},
 			)
 		const anatomy = readListboxAnatomy(element)
-		if (!hasListboxPopover(anatomy))
+		if (!anatomy.frame.hasAttribute('popover'))
 			throw new VeneerError('The combobox listbox requires a popover="manual" frame', {
 				code: 'COMBOBOX_PRESENTATION',
 			})
@@ -126,8 +136,19 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		this.#control = control
 		this.#context = context
 		this.#anatomy = anatomy
-		const resolved = Object.freeze({ ...VENEER_COMBOBOX_DEFAULTS, ...options })
-		const message = resolved.message ?? ''
+		const resolved = resolveOptions(
+			options,
+			{
+				message: defaultOption(isString, VENEER_COMBOBOX_DEFAULTS.message),
+				describe: defaultOption(
+					isComponentHandler<VeneerListboxDescribeHandler>,
+					describeListboxCount,
+				),
+				on: optionalOption(isComponentHooks<VeneerComboboxEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerCombobox', 'COMBOBOX_OPTIONS') },
+		)
+		const { message } = resolved
 		this.#message = message.trim() === '' ? VENEER_COMBOBOX_DEFAULTS.message : message
 		try {
 			context.own(this)
@@ -179,7 +200,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				},
 				automatic: true,
 				pressable: true,
-				...(resolved.describe ? { describe: resolved.describe } : {}),
+				describe: resolved.describe,
 				state: (state) => {
 					emitVeneerEvent(element, VENEER_COMBOBOX_EVENTS.state, state, false)
 				},

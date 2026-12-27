@@ -336,8 +336,8 @@ describe('Resizer', () => {
 			expect(readBoxWidth(column)).toBeCloseTo(authored + 12, 0)
 			expect(started.calls.map((call) => call[0].detail)).toEqual([{ column: 1 }, { column: 1 }])
 			expect(ended.calls.map((call) => call[0].detail)).toEqual([
-				{ column: 1, canceled: false },
-				{ column: 1, canceled: true },
+				{ column: 1, aborted: false },
+				{ column: 1, aborted: true },
 			])
 			const point = readSeparatorPoint(separator)
 			for (const type of ['mousePressed', 'mouseReleased'])
@@ -372,7 +372,7 @@ describe('Resizer', () => {
 				start: () => order.handler('start'),
 				resize: () => order.handler('resize'),
 				change: (event) => order.handler(`change:${event.detail.by}`),
-				end: (event) => order.handler(`end:${event.detail.canceled}`),
+				end: (event) => order.handler(`end:${event.detail.aborted}`),
 			},
 		})
 		const separator = requireValue(separators[1])
@@ -442,7 +442,7 @@ describe('Resizer', () => {
 			await waitForCondition('the drag continues after the veto', () => changed.count > 0)
 			await releaseMouse(readSeparatorPoint(separator, 14))
 			expect(resizer.resizing).toBe(false)
-			expect(ended.calls.map((call) => call[0].detail.canceled)).toEqual([false])
+			expect(ended.calls.map((call) => call[0].detail.aborted)).toEqual([false])
 		} finally {
 			resizer.destroy()
 			host.remove()
@@ -490,7 +490,7 @@ describe('Resizer', () => {
 				expect([rollback.name, rollback.marked]).toEqual([rollback.name, false])
 				expect(rollback.width).toBeCloseTo(start, 0)
 				expect([rollback.name, rollback.ended]).toEqual([rollback.name, index + 1])
-				expect(rollback.last).toEqual({ column: 1, canceled: true })
+				expect(rollback.last).toEqual({ column: 1, aborted: true })
 			}
 		} finally {
 			resizer.destroy()

@@ -6,9 +6,19 @@ import type {
 	VeneerPasswordOptions,
 	VeneerPasswordRule,
 	VeneerPasswordState,
+	VeneerPasswordEventMap,
+	VeneerHoldInterface,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
-import { attempt, isString } from '@orkestrel/contract'
+import {
+	attempt,
+	isString,
+	optionalOption,
+	resolveOptions,
+	pickDefined,
+	defaultOption,
+	isNumber,
+} from '@orkestrel/contract'
 import {
 	VENEER_PASSWORD_DEFAULTS,
 	VENEER_PASSWORD_EVENTS,
@@ -23,8 +33,15 @@ import {
 	projectPressed,
 	readPasswordLabel,
 	readPasswordMarkup,
+	buildVeneerError,
 } from './helpers.js'
-import { isHTMLElement, isHTMLInputElement, isRealmKeyboardEvent } from './validators.js'
+import {
+	isHTMLElement,
+	isHTMLInputElement,
+	isRealmKeyboardEvent,
+	isComponentHooks,
+	isComponentHandler,
+} from './validators.js'
 import { VeneerHold } from './VeneerHold.js'
 
 /** Owns a host's password field: its text in view, its rules, its level, and its Caps Lock hint. */
@@ -38,7 +55,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 	])
 	#element: HTMLElement
 	#context: ComponentContext<VeneerPasswordInterface>
-	#options: VeneerPasswordOptions & Required<Pick<VeneerPasswordOptions, 'duration'>>
+	#options: typeof VENEER_PASSWORD_DEFAULTS & VeneerPasswordOptions
 	#input: HTMLInputElement
 	// Each rule with its element and the field it compares; no entry holds a value.
 	#rules: ReadonlyArray<
@@ -50,7 +67,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 	>
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#hold = new VeneerHold()
+	#hold: VeneerHoldInterface = new VeneerHold()
 	// The text each written part had before the engine.
 	#texts = new Map<Element, readonly ChildNode[]>()
 	#state: VeneerPasswordState
@@ -101,11 +118,16 @@ export class VeneerPassword implements VeneerPasswordInterface {
 			})
 		this.#element = element
 		this.#context = context
-		this.#options = Object.freeze({
-			...VENEER_PASSWORD_DEFAULTS,
-			...readPasswordMarkup(element),
-			...options,
-		})
+		this.#options = resolveOptions(
+			{ ...readPasswordMarkup(element), ...pickDefined(options) },
+			{
+				describe: optionalOption(isComponentHandler<VeneerPasswordDescribeHandler>),
+				// Zero and a number that is not finite keep the text in view.
+				duration: defaultOption(isNumber, VENEER_PASSWORD_DEFAULTS.duration),
+				on: optionalOption(isComponentHooks<VeneerPasswordEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerPassword', 'PASSWORD_OPTIONS') },
+		)
 		this.#input = input
 		this.#rules = rules
 		this.#state = Object.freeze({
@@ -175,6 +197,11 @@ export class VeneerPassword implements VeneerPasswordInterface {
 	/** Returns the password host. */
 	get element(): HTMLElement {
 		return this.#element
+	}
+
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
 	}
 
 	/** Reports whether teardown ran. */

@@ -216,4 +216,4 @@ Where `VeneerTree` moves focus and the tab stop on each key, when each branch op
 | tree-88 | reset                                         |       | default |           |         | A form reset returns each item to the state its markup gives it. | holds |       |
 | tree-89 | not destroy                                   |       |         | follows   |         | A parent reads its items again after each change to them.        | holds |       |
 | tree-90 | destroy                                       |       |         | withdrawn |         | Teardown takes back the marks and leaves the checkboxes.         | holds |       |
-| tree-91 | load \| refresh \| detach \| reset \| destroy |       |         |           | nothing | The change event reports a person's toggle alone.                | holds |       |
+| tree-91 | load \| refresh \| detach \| reset \| destroy |       |         |           | nothing | The check event reports a person's toggle alone.                 | holds |       |

@@ -6,10 +6,10 @@ import type {
 	VeneerRegistryEntry,
 	VeneerRegistryInterface,
 } from './types.js'
-import { isString } from '@orkestrel/contract'
+import { attempt, isString } from '@orkestrel/contract'
 import { VeneerError } from '@src/core'
 import { isHTMLElement } from './validators.js'
-import { destroyComponent, matchesDestroyedComponent } from './helpers.js'
+import { destroyComponent, escapeSelector, matchesDestroyedComponent } from './helpers.js'
 
 /**
  * Shares component identity and factory configuration across views of one document.
@@ -68,7 +68,7 @@ export class VeneerRegistry implements VeneerRegistryInterface {
 		const registry = new VeneerRegistry(host.ownerDocument)
 		const existing = registry.component(key, host)
 		if (existing) return existing
-		const component = build(host, registry.context(key))
+		const component = registry.#build(key, host, (context) => build(host, context))
 		if (Object.keys(config).length > 0) VeneerRegistry.#configured.add(component)
 		return component
 	}
@@ -163,13 +163,45 @@ export class VeneerRegistry implements VeneerRegistryInterface {
 		// The teardown can return the host to the document it left.
 		const registry =
 			element.ownerDocument === this.#document ? this : new VeneerRegistry(element.ownerDocument)
-		const component = build(registry.context(plugin))
+		const component = registry.#build(plugin, element, build)
 		if (explicit) VeneerRegistry.#configured.add(component)
 		return component
 	}
 
+	// Ends the component that a failed build left on the host, so the next lookup finds the host free.
+	#build<T extends ComponentContract>(
+		key: ComponentKey<T>,
+		element: HTMLElement,
+		build: (context: ComponentContext<T>) => T,
+	): T {
+		const context = this.context(key)
+		const owned = new WeakSet<ComponentContract>()
+		try {
+			return build(
+				Object.freeze<ComponentContext<T>>({
+					...context,
+					own: (component) => {
+						context.own(component)
+						owned.add(component)
+					},
+				}),
+			)
+		} catch (error) {
+			const left = this.component(key, element)
+			if (left !== undefined && owned.has(left)) {
+				attempt(() => destroyComponent(left))
+				context.release(left)
+			}
+			throw error
+		}
+	}
+
+	// Bootstrap's `getElement` escapes the IDs of a selector and finds nothing for an empty one.
 	static #host(element: string | Element): HTMLElement | undefined {
-		const host = isString(element) ? document.querySelector(element) : element
+		const host =
+			isString(element) && element !== ''
+				? document.querySelector(escapeSelector(element))
+				: element
 		return isHTMLElement(host) ? host : undefined
 	}
 

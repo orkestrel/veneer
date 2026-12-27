@@ -65,6 +65,29 @@ describe('VeneerRove', () => {
 		for (const sheet of sheets) sheet.release()
 	})
 
+	it('exposes detached snapshots of the item holds that teardown releases', () => {
+		const root = render(TOOLBAR)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-rove]'))
+		const rove = createVeneerRovePlugin().create(host, new VeneerRegistry(document))
+		try {
+			const retained = rove.holds
+			const [item, hold] = requireValue([...retained][0])
+			expect(host.contains(item)).toBe(true)
+			hold.attributes.acquire(item, 'data-export-proof')
+			item.setAttribute('data-export-proof', 'held')
+			const cleared = rove.holds
+			if (!(cleared instanceof Map)) throw new Error('Expected a map snapshot')
+			cleared.clear()
+			expect(rove.holds.get(item)).toBe(hold)
+			rove.destroy()
+			expect([rove.holds.size, retained.get(item)]).toStrictEqual([0, hold])
+			expect(item.hasAttribute('data-export-proof')).toBe(false)
+		} finally {
+			rove.destroy()
+			root.remove()
+		}
+	})
+
 	it('gives the group one Tab stop, keeps it on the last focused item, and restores the markup at teardown', async () => {
 		const root = render(TOOLBAR)
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-rove]'))
@@ -77,6 +100,12 @@ describe('VeneerRove', () => {
 				'rove-print',
 			])
 			expect(readRove(host).stops).toStrictEqual(['Print'])
+			expect([...rove.holds.keys()].map(({ id }) => id)).toStrictEqual([
+				'rove-print',
+				'rove-share',
+				'rove-open',
+				'rove-send',
+			])
 			// An item that leaves the order, and the content of a menu, keep the tabindex of the page.
 			expect(
 				[...host.querySelectorAll('[tabindex="-1"]')].map((item) => item.textContent),
@@ -92,9 +121,10 @@ describe('VeneerRove', () => {
 			await pressKeys('{Shift>}{Tab}{/Shift}')
 			expect(readRove(host)).toStrictEqual({ focus: 'Open', stops: ['Open'], open: [] })
 			rove.destroy()
-			expect([rove.destroyed, rove.current, host.innerHTML]).toStrictEqual([
+			expect([rove.destroyed, rove.current, rove.holds.size, host.innerHTML]).toStrictEqual([
 				true,
 				undefined,
+				0,
 				authored,
 			])
 			await pressKeys('{ArrowRight}')

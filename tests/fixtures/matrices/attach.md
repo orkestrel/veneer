@@ -28,7 +28,7 @@ Which files `VeneerAttach` retains after each batch, removal, and form reset, wh
 | next     | condition | whether a row follows the removed one                                                                   |
 | twin     | condition | whether that row holds the same File reference                                                          |
 | retained | outcome   | appended, replaced, or kept                                                                             |
-| error    | outcome   | the reason of `error.vn.attach`, or nothing without the event                                           |
+| error    | outcome   | the reason of `refuse.vn.attach`, or nothing without the event                                          |
 | answer   | outcome   | accepted or refused                                                                                     |
 | control  | outcome   | enabled or disabled                                                                                     |
 | files    | outcome   | empty, kept, reduced by the removed file, appended to, or picked for the pick alone                     |

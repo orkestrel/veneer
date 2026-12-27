@@ -417,7 +417,7 @@
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Marks the host that wraps the field and its list.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-pressable, press</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-pressable, pressable</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Opens the list on a press. Without it, a press moves the caret alone.
 					</dd>
@@ -473,11 +473,15 @@
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">select(option)</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">Picks an option from code.</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">fail()</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">clear()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Empties the field and reports it as an edit.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">choices.fail()</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Ends the running search and shows the failed row.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">retry()</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">choices.retry()</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Sends the last text again and returns the focus to the field.
 					</dd>

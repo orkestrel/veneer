@@ -3,13 +3,14 @@ import type {
 	ComponentContext,
 	VeneerFollowInterface,
 	VeneerFollowOptions,
+	VeneerFollowEventMap,
 } from './types.js'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
-import { attempt } from '@orkestrel/contract'
+import { attempt, optionalOption, resolveOptions } from '@orkestrel/contract'
 import { VENEER_FOLLOW_EVENTS } from './constants.js'
-import { bindEventMap, emitVeneerEvent } from './helpers.js'
+import { bindEventMap, emitVeneerEvent, buildVeneerError } from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'
-import { isHTMLElement } from './validators.js'
+import { isHTMLElement, isComponentHooks } from './validators.js'
 
 /** Owns settled following state and the focus handoff from a Jump control. */
 export class VeneerFollow implements VeneerFollowInterface {
@@ -47,7 +48,13 @@ export class VeneerFollow implements VeneerFollowInterface {
 			throw new VeneerError('The follow host requires a final end sentinel', {
 				code: 'FOLLOW_ANATOMY',
 			})
-		const resolved = Object.freeze({ ...options })
+		const resolved = resolveOptions(
+			options,
+			{
+				on: optionalOption(isComponentHooks<VeneerFollowEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerFollow', 'FOLLOW_OPTIONS') },
+		)
 		this.#element = element
 		this.#end = end
 		this.#context = context

@@ -1,5 +1,5 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { VENEER_SPLITTER_EVENTS } from '@src/browser'
+import { VENEER_SPLITTER_EVENTS, createVeneerSplitter } from '@src/browser'
 
 /** Names each event of the side-by-side panes with its values. */
 export class Splitter implements VeneerComponentInterface {
@@ -11,6 +11,7 @@ export class Splitter implements VeneerComponentInterface {
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
+		this.#word()
 		this.#report()
 	}
 
@@ -27,6 +28,15 @@ export class Splitter implements VeneerComponentInterface {
 	/** Releases every listener and component. */
 	destroy(): void {
 		this.#lifetime.abort()
+	}
+
+	#word(): void {
+		for (const host of this.#element.querySelectorAll<HTMLElement>('#splitter-horizontal-host')) {
+			const splitter = createVeneerSplitter(host, {
+				describe: (size) => (size === 0 ? 'List hidden' : `List takes ${Math.round(size)} percent`),
+			})
+			this.#lifetime.signal.addEventListener('abort', () => splitter.destroy(), { once: true })
+		}
 	}
 
 	#report(): void {

@@ -86,6 +86,23 @@ describe('VeneerOverflow', () => {
 		for (const sheet of sheets) sheet.release()
 	})
 
+	it('exposes the hold that teardown releases, and keeps it after destruction', () => {
+		const root = render(TABS)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const overflow = createVeneerOverflowPlugin().create(host, new VeneerRegistry(document))
+		const { hold } = overflow
+		try {
+			hold.attributes.acquire(host, 'data-export-proof')
+			host.setAttribute('data-export-proof', 'held')
+			overflow.destroy()
+			expect(overflow.hold).toBe(hold)
+			expect(host.hasAttribute('data-export-proof')).toBe(false)
+		} finally {
+			overflow.destroy()
+			root.remove()
+		}
+	})
+
 	it('folds the items from the end as the row narrows, returns them as it widens, and reports each count', async () => {
 		const root = render(TABS)
 		const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))

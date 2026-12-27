@@ -48,6 +48,23 @@ const FIXTURE = `
 `
 
 describe('VeneerWizard', () => {
+	it('exposes the hold that teardown releases, and keeps it after destruction', () => {
+		const root = render(FIXTURE)
+		const { form: host } = findBookingParts(root)
+		const wizard = createVeneerWizard(host)
+		const { hold } = wizard
+		try {
+			hold.attributes.acquire(host, 'data-export-proof')
+			host.setAttribute('data-export-proof', 'held')
+			wizard.destroy()
+			expect(wizard.hold).toBe(hold)
+			expect(host.hasAttribute('data-export-proof')).toBe(false)
+		} finally {
+			wizard.destroy()
+			root.remove()
+		}
+	})
+
 	it('shows the first step alone, says it, and marks it as the current step without taking the focus', () => {
 		const root = render(FIXTURE)
 		const { form, parcel } = findBookingParts(root)
@@ -117,13 +134,13 @@ describe('VeneerWizard', () => {
 					detail.to.name,
 				]),
 			).toStrictEqual([
-				['move.vn.wizard', true, 'parcel', 'pickup'],
+				['show.vn.wizard', true, 'parcel', 'pickup'],
 				['change.vn.wizard', false, 'parcel', 'pickup'],
-				['move.vn.wizard', true, 'pickup', 'terms'],
+				['show.vn.wizard', true, 'pickup', 'terms'],
 				['change.vn.wizard', false, 'pickup', 'terms'],
-				['move.vn.wizard', true, 'terms', 'pickup'],
+				['show.vn.wizard', true, 'terms', 'pickup'],
 				['change.vn.wizard', false, 'terms', 'pickup'],
-				['move.vn.wizard', true, 'pickup', 'parcel'],
+				['show.vn.wizard', true, 'pickup', 'parcel'],
 				['change.vn.wizard', false, 'pickup', 'parcel'],
 			])
 		} finally {
@@ -400,7 +417,7 @@ describe('VeneerWizard', () => {
 		}
 	})
 
-	it('keeps the step when a move handler prevents it, and lets a handler show another step or destroy the wizard', () => {
+	it('keeps the step when a show handler prevents it, and lets a handler show another step or destroy the wizard', () => {
 		const root = render(FIXTURE)
 		const { form, parcel, pickup, terms, morning } = findBookingParts(root)
 		morning.checked = true
@@ -662,14 +679,14 @@ describe('VeneerWizard', () => {
 		}
 	})
 
-	it('answers true for a step that a move handler showed itself, and false for one it moved away from', () => {
+	it('answers true for a step that a show handler showed itself, and false for one it moved away from', () => {
 		const root = render(FIXTURE)
 		const { form, parcel, pickup } = findBookingParts(root)
 		const wizard = createVeneerWizard(form)
 		try {
-			form.addEventListener('move.vn.wizard', () => wizard.show(pickup), { once: true })
+			form.addEventListener('show.vn.wizard', () => wizard.show(pickup), { once: true })
 			expect([wizard.show(pickup), wizard.step]).toStrictEqual([true, pickup])
-			form.addEventListener('move.vn.wizard', (event) => event.preventDefault(), { once: true })
+			form.addEventListener('show.vn.wizard', (event) => event.preventDefault(), { once: true })
 			expect([wizard.show(parcel), wizard.step]).toStrictEqual([false, pickup])
 		} finally {
 			wizard.destroy()
@@ -695,7 +712,7 @@ describe('VeneerWizard', () => {
 			expect([wizard.show(pickup), wizard.step, changes.count]).toStrictEqual([false, terms, 1])
 			// A listener of the move goes away and back.
 			form.addEventListener(
-				'move.vn.wizard',
+				'show.vn.wizard',
 				() => {
 					wizard.show(parcel)
 					wizard.show(terms)

@@ -4,11 +4,19 @@ import type {
 	VeneerModeChoice,
 	VeneerModeInterface,
 	VeneerModeOptions,
+	VeneerModeEventMap,
 } from './types.js'
-import { ATTRIBUTE_NAMES } from '@src/core'
-import { attempt } from '@orkestrel/contract'
+import {
+	attempt,
+	optionalOption,
+	resolveOptions,
+	pickDefined,
+	defaultOption,
+	literalOf,
+} from '@orkestrel/contract'
 import { VENEER_MODE_CHOICES, VENEER_MODE_DEFAULTS, VENEER_MODE_EVENTS } from './constants.js'
-import { bindEventMap, emitVeneerEvent } from './helpers.js'
+import { bindEventMap, emitVeneerEvent, buildVeneerError, readModeMarkup } from './helpers.js'
+import { isComponentHooks } from './validators.js'
 
 /**
  * Resolves a host's color mode from a choice and the system's preference and paints it as `data-bs-theme`.
@@ -40,15 +48,15 @@ export class VeneerMode implements VeneerModeInterface {
 		context: ComponentContext<VeneerModeInterface>,
 		options: VeneerModeOptions = {},
 	) {
-		const authored = element.getAttribute(ATTRIBUTE_NAMES.veneer.mode.host)
-		const declared = VENEER_MODE_CHOICES.find((candidate) => candidate === authored)
-		const print = element.getAttribute(ATTRIBUTE_NAMES.veneer.mode.print)
-		const resolved = Object.freeze({
-			...VENEER_MODE_DEFAULTS,
-			...(declared === undefined ? {} : { choice: declared }),
-			...(print === 'light' || print === 'dark' ? { print } : {}),
-			...options,
-		})
+		const resolved = resolveOptions(
+			{ ...readModeMarkup(element), ...pickDefined(options) },
+			{
+				choice: defaultOption(literalOf(VENEER_MODE_CHOICES), VENEER_MODE_DEFAULTS.choice),
+				print: optionalOption(literalOf('light', 'dark')),
+				on: optionalOption(isComponentHooks<VeneerModeEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerMode', 'MODE_OPTIONS') },
+		)
 		const realm = element.ownerDocument.defaultView ?? window
 		this.#element = element
 		this.#context = context

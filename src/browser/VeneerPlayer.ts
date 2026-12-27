@@ -1,6 +1,20 @@
-import type { ComponentContext, VeneerPlayerInterface, VeneerPlayerOptions } from './types.js'
+import type {
+	ComponentContext,
+	VeneerPlayerInterface,
+	VeneerPlayerOptions,
+	VeneerPlayerEventMap,
+	VeneerHoldInterface,
+} from './types.js'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
-import { attempt, isString } from '@orkestrel/contract'
+import {
+	attempt,
+	isString,
+	optionalOption,
+	resolveOptions,
+	pickDefined,
+	defaultOption,
+	isBoolean,
+} from '@orkestrel/contract'
 import { VENEER_PLAYER_DEFAULTS, VENEER_PLAYER_EVENTS } from './constants.js'
 import {
 	bindEventMap,
@@ -12,6 +26,7 @@ import {
 	readPlayerMarkup,
 	renderTimerDuration,
 	writeText,
+	buildVeneerError,
 } from './helpers.js'
 import {
 	isRealmVTTCue,
@@ -19,6 +34,7 @@ import {
 	isHTMLInputElement,
 	isRealmDOMException,
 	isRealmElement,
+	isComponentHooks,
 } from './validators.js'
 import { VeneerHold } from './VeneerHold.js'
 
@@ -38,7 +54,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	#media: HTMLMediaElement
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#hold = new VeneerHold()
+	#hold: VeneerHoldInterface = new VeneerHold()
 	// The state and the link of the last notification, so each change reports itself one time; active always reads the element.
 	#failed = false
 	#active: boolean
@@ -67,11 +83,14 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 				code: 'PLAYER_ANATOMY',
 				context: { count: media === undefined ? 0 : others.length + 1 },
 			})
-		const resolved = Object.freeze({
-			...VENEER_PLAYER_DEFAULTS,
-			...readPlayerMarkup(element),
-			...options,
-		})
+		const resolved = resolveOptions(
+			{ ...readPlayerMarkup(element), ...pickDefined(options) },
+			{
+				yielding: defaultOption(isBoolean, VENEER_PLAYER_DEFAULTS.yielding),
+				on: optionalOption(isComponentHooks<VeneerPlayerEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerPlayer', 'PLAYER_OPTIONS') },
+		)
 		this.#element = element
 		this.#context = context
 		this.#media = media
@@ -98,7 +117,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 			element.addEventListener('keydown', (event) => this.#key(event), settings)
 			element.addEventListener('input', (event) => this.#drag(event), settings)
 			// A media event does not bubble, so the document hears it on the way down.
-			if (resolved.yielding === true)
+			if (resolved.yielding)
 				element.ownerDocument.addEventListener(
 					'play',
 					(event) => {
@@ -125,6 +144,11 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	/** Returns the player host. */
 	get element(): HTMLElement {
 		return this.#element
+	}
+
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
 	}
 
 	/** Reports whether teardown ran. */

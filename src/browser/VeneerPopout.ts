@@ -1,12 +1,13 @@
 import type {
 	ComponentContext,
+	VeneerHoldInterface,
 	VeneerPopoutInterface,
 	VeneerPopoutOpener,
 	VeneerPopoutOptions,
 	VeneerPopoutStay,
 } from './types.js'
 import { attempt, isString } from '@orkestrel/contract'
-import { VENEER_POPOUT_DEFAULTS, VENEER_POPOUT_EVENTS } from './constants.js'
+import { VENEER_POPOUT_EVENTS } from './constants.js'
 import {
 	bindEventMap,
 	collectCommandButtons,
@@ -31,7 +32,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 	#home: Document
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#hold = new VeneerHold()
+	readonly #hold: VeneerHoldInterface = new VeneerHold()
 	// Retains the last notified state, so a change notifies once per transition; active always reads the platform.
 	#observed: boolean
 	#stay: VeneerPopoutStay | undefined
@@ -62,7 +63,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		context: ComponentContext<VeneerPopoutInterface>,
 		options: VeneerPopoutOptions = {},
 	) {
-		const resolved = Object.freeze({ ...VENEER_POPOUT_DEFAULTS, ...options })
+		const resolved = Object.freeze({ ...options })
 		this.#element = element
 		this.#context = context
 		this.#home = element.ownerDocument
@@ -90,6 +91,11 @@ export class VeneerPopout implements VeneerPopoutInterface {
 	/** Returns the host. */
 	get element(): HTMLElement {
 		return this.#element
+	}
+
+	/** Returns the hold of the attributes and classes this component writes on the host's bound buttons. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
 	}
 
 	/** Reports whether teardown ran. */

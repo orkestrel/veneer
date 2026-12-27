@@ -1,5 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
 import type { StatusTone } from '../types.js'
+import { ATTRIBUTE_NAMES } from '@src/core'
 import {
 	computeFolding,
 	createBootstrapDropdown,
@@ -38,7 +39,7 @@ export class Options implements VeneerComponentInterface {
 				const figure = findExample(undo)
 				this.#restores.get(figure)?.()
 			})
-		this.#maximum()
+		this.#reviewers()
 		this.#recipients()
 		this.#source()
 	}
@@ -460,14 +461,14 @@ export class Options implements VeneerComponentInterface {
 		return `${count} of ${parcels.length} parcels match.`
 	}
 
-	#maximum(): void {
-		for (const host of this.#element.querySelectorAll<HTMLElement>('[data-tags-maximum]')) {
-			const maximum = Number.parseInt(host.dataset.tagsMaximum ?? '', 10)
+	#reviewers(): void {
+		for (const host of this.#element.querySelectorAll<HTMLElement>(
+			`[${ATTRIBUTE_NAMES.veneer.tagger.host}][${ATTRIBUTE_NAMES.veneer.tagger.limit}]`,
+		)) {
 			const tags = createVeneerTagger(host, {
-				limit: maximum,
 				describe: (notice) =>
-					notice.reason === 'maximum'
-						? `Only ${maximum} reviewers fit here.`
+					notice.reason === 'limit'
+						? `Only ${notice.limit} reviewers fit here.`
 						: describeTaggerNotice(notice),
 			})
 			this.#lifetime.signal.addEventListener('abort', () => tags.destroy(), { once: true })
@@ -511,7 +512,7 @@ export class Options implements VeneerComponentInterface {
 	// The option of a script wins over each source in the markup.
 	#source(): void {
 		for (const toggle of this.#element.querySelectorAll<HTMLElement>('#options-script')) {
-			const dropdown = createBootstrapDropdown(toggle, { dismiss: { inside: false } })
+			const dropdown = createBootstrapDropdown(toggle, { autoClose: 'outside' })
 			this.#lifetime.signal.addEventListener('abort', () => dropdown.dispose(), { once: true })
 		}
 	}

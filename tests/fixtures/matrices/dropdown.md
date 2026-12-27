@@ -17,8 +17,7 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 | event       | condition | a public call, or an outside click or Tab release passed to `dismiss`                                                                                                                        |
 | disabled    | condition | whether the toggle is disabled                                                                                                                                                               |
 | vetoed      | condition | whether a listener prevents the cancelable event                                                                                                                                             |
-| inside      | condition | the `dismiss.inside` option                                                                                                                                                                  |
-| outside     | condition | the `dismiss.outside` option                                                                                                                                                                 |
+| autoClose   | condition | the `autoClose` option: both for `true`, inner for `inside`, outer for `outside`, or neither for `false`                                                                                     |
 | release     | condition | click, secondary, tab, or enter: a click, a secondary click, or a key release                                                                                                                |
 | target      | condition | toggle, item, locked for an `aria-disabled` item, content, field, or page                                                                                                                    |
 | returnFocus | condition | the `returnFocus` option                                                                                                                                                                     |
@@ -86,17 +85,17 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 
 ## Dismissal
 
-| id          | inside | outside | release            | target                   | menu   | why                                                                       | state | today |
-| ----------- | ------ | ------- | ------------------ | ------------------------ | ------ | ------------------------------------------------------------------------- | ----- | ----- |
-| dropdown-12 |        |         | secondary \| enter |                          | open   | A secondary click and any key release except Tab dismiss nothing.         | holds |       |
-| dropdown-13 |        |         | click \| tab       | toggle                   | open   | The toggle's own event belongs to its toggle request.                     | holds |       |
-| dropdown-14 | false  |         | click \| tab       | item \| content \| field | open   | Without the inside option, an event in the menu dismisses nothing.        | holds |       |
-| dropdown-15 | true   |         | click              | item \| content          | closed | The inside option closes the menu on a click in it.                       | holds |       |
-| dropdown-63 |        |         | click \| tab       | locked                   | open   | A click on a locked item, or Tab from it, keeps the menu open.            | holds |       |
-| dropdown-16 |        |         | click              | field                    | open   | A click on a form control in the menu keeps the menu open.                | holds |       |
-| dropdown-17 | true   |         | tab                | item \| content \| field | open   | Tab moves between the controls of an open menu.                           | holds |       |
-| dropdown-18 |        | true    | click \| tab       | page                     | closed | The outside option closes the menu on an event elsewhere on the page.     | holds |       |
-| dropdown-19 |        | false   | click \| tab       | page                     | open   | Without the outside option, an event elsewhere on the page keeps it open. | holds |       |
+| id          | autoClose        | release            | target                   | menu   | why                                                                         | state | today |
+| ----------- | ---------------- | ------------------ | ------------------------ | ------ | --------------------------------------------------------------------------- | ----- | ----- |
+| dropdown-12 |                  | secondary \| enter |                          | open   | A secondary click and any key release except Tab dismiss nothing.           | holds |       |
+| dropdown-13 |                  | click \| tab       | toggle                   | open   | The toggle's own event belongs to its toggle request.                       | holds |       |
+| dropdown-14 | outer \| neither | click \| tab       | item \| content \| field | open   | Without a close from inside, an event in the menu dismisses nothing.        | holds |       |
+| dropdown-15 | both \| inner    | click              | item \| content          | closed | A close from inside closes the menu on a click in it.                       | holds |       |
+| dropdown-63 |                  | click \| tab       | locked                   | open   | A click on a locked item, or Tab from it, keeps the menu open.              | holds |       |
+| dropdown-16 |                  | click              | field                    | open   | A click on a form control in the menu keeps the menu open.                  | holds |       |
+| dropdown-17 | both \| inner    | tab                | item \| content \| field | open   | Tab moves between the controls of an open menu.                             | holds |       |
+| dropdown-18 | both \| outer    | click \| tab       | page                     | closed | A close from outside closes the menu on an event elsewhere on the page.     | holds |       |
+| dropdown-19 | inner \| neither | click \| tab       | page                     | open   | Without a close from outside, an event elsewhere on the page keeps it open. | holds |       |
 
 ## Focus after a close
 
@@ -153,13 +152,13 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 
 ## Submenu presses
 
-| id          | inside | outside | press  | levels | why                                                                               | state | today |
-| ----------- | ------ | ------- | ------ | ------ | --------------------------------------------------------------------------------- | ----- | ----- |
-| dropdown-53 |        |         | opener | open   | A click on the item that opens a submenu belongs to that submenu.                 | holds |       |
-| dropdown-54 | true   |         | item   | closed | The root's inside option closes every level on a click in any of them.            | holds |       |
-| dropdown-55 | false  |         | item   | open   | Without the root's inside option, a click in a submenu closes no level.           | holds |       |
-| dropdown-56 |        | true    | page   | closed | The root's outside option closes every level on a click elsewhere on the page.    | holds |       |
-| dropdown-57 |        | false   | page   | open   | Without the root's outside option, a click elsewhere on the page closes no level. | holds |       |
+| id          | autoClose        | press  | levels | why                                                                                   | state | today |
+| ----------- | ---------------- | ------ | ------ | ------------------------------------------------------------------------------------- | ----- | ----- |
+| dropdown-53 |                  | opener | open   | A click on the item that opens a submenu belongs to that submenu.                     | holds |       |
+| dropdown-54 | both \| inner    | item   | closed | The root's close from inside closes every level on a click in any of them.            | holds |       |
+| dropdown-55 | outer \| neither | item   | open   | Without the root's close from inside, a click in a submenu closes no level.           | holds |       |
+| dropdown-56 | both \| outer    | page   | closed | The root's close from outside closes every level on a click elsewhere on the page.    | holds |       |
+| dropdown-57 | inner \| neither | page   | open   | Without the root's close from outside, a click elsewhere on the page closes no level. | holds |       |
 
 ## Submenu closes
 

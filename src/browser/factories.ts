@@ -46,10 +46,14 @@ import type {
 	VeneerFormOptions,
 	VeneerTableInterface,
 	VeneerTableOptions,
+	VeneerClockInterface,
+	VeneerClockOptions,
 	VeneerTimeInterface,
 	VeneerTimeOptions,
 	VeneerTimerInterface,
 	VeneerTimerOptions,
+	VeneerTreeInterface,
+	VeneerTreeOptions,
 	VeneerPasswordInterface,
 	VeneerPasswordOptions,
 	VeneerCalendarInterface,
@@ -90,7 +94,8 @@ import { BootstrapModal } from './bootstrap/BootstrapModal.js'
 import { BootstrapOffcanvas } from './bootstrap/BootstrapOffcanvas.js'
 import { BootstrapScrollspy } from './bootstrap/BootstrapScrollspy.js'
 import { BootstrapTab } from './bootstrap/BootstrapTab.js'
-import { BootstrapTip } from './bootstrap/BootstrapTip.js'
+import { BootstrapPopover } from './bootstrap/BootstrapPopover.js'
+import { BootstrapTooltip } from './bootstrap/BootstrapTooltip.js'
 import { BootstrapToast } from './bootstrap/BootstrapToast.js'
 import { VeneerToaster } from './VeneerToaster.js'
 import { VeneerConfirm } from './VeneerConfirm.js'
@@ -123,6 +128,7 @@ import {
 	createVeneerModePlugin,
 	createVeneerFormPlugin,
 	createVeneerTablePlugin,
+	createVeneerClockPlugin,
 	createVeneerTimePlugin,
 	createVeneerTimerPlugin,
 	createVeneerPasswordPlugin,
@@ -145,11 +151,12 @@ import {
 import { VeneerRegistry } from './VeneerRegistry.js'
 import { VeneerForm } from './VeneerForm.js'
 import { VeneerTable } from './VeneerTable.js'
+import { VeneerClock } from './VeneerClock.js'
 import { VeneerTime } from './VeneerTime.js'
 import { VeneerTimer } from './VeneerTimer.js'
+import { VeneerTree } from './VeneerTree.js'
 import { VeneerPassword } from './VeneerPassword.js'
 import { VeneerCalendar } from './VeneerCalendar.js'
-import { VeneerWizard } from './VeneerWizard.js'
 import { VeneerPlayer } from './VeneerPlayer.js'
 import { VeneerEditor } from './VeneerEditor.js'
 import { VeneerPopout } from './VeneerPopout.js'
@@ -181,7 +188,7 @@ export function createBootstrapPopover(
 		createBootstrapPopoverPlugin(),
 		element,
 		options,
-		(context) => new BootstrapTip(element, context, options, 'popover'),
+		(context) => new BootstrapPopover(element, context, options),
 	)
 }
 
@@ -201,7 +208,7 @@ export function createBootstrapTooltip(
 		createBootstrapTooltipPlugin(),
 		element,
 		options,
-		(context) => new BootstrapTip(element, context, options, 'tooltip'),
+		(context) => new BootstrapTooltip(element, context, options),
 	)
 }
 
@@ -461,7 +468,7 @@ export function createVeneerCopier(
 /**
  * Creates or returns the registered two-press confirmation for a native button.
  * @param element - Native button whose action waits for a second press.
- * @param options - Armed label wording, window, kept resting content, initial hooks, and which presses arm, applied when configuring the lifetime. A `keep` here overrides the button's `data-vn-confirm-kept`.
+ * @param options - Armed label wording, window, kept resting content, initial hooks, and which presses arm, applied when configuring the lifetime. A `kept` here overrides the button's `data-vn-confirm-kept`.
  * @returns The button's live confirmation.
  * @throws Thrown when the element is not a native button: VeneerError with code CONFIRM_BUTTON.
  * @example
@@ -525,7 +532,7 @@ export function createVeneerSticky(element: HTMLElement): VeneerStickyInterface 
  * @returns The host's live sortable-list controller.
  * @example
  * const drag = createVeneerDrag(document.createElement('div'))
- * drag.end()
+ * drag.abort()
  */
 export function createVeneerDrag(
 	element: HTMLElement,
@@ -538,6 +545,31 @@ export function createVeneerDrag(
 		options,
 		(context) =>
 			new VeneerDrag(element, context, registry.context(createVeneerTreePlugin()), options),
+	)
+}
+
+/**
+ * Creates or returns the registered navigation tree for a host.
+ * @param element - Named `role="tree"` host whose direct children are `role="treeitem"` rows.
+ * @param options - Event hooks, the filter matcher, structural reorder, and checkboxes, applied when configuring the lifetime.
+ * @returns The host's live tree.
+ * @throws Thrown for a host without the tree role or rows that are not its direct children, with code TREE_ANATOMY; levels with a gap, with code TREE_LEVEL; a grid layout beside reorder, with code TREE_LAYOUT; or a refused option, with code TREE_OPTIONS.
+ * @example
+ * const tree = createVeneerTree(host, { reorder: { depth: 3 } })
+ * tree.filter('invoices')
+ * tree.destroy()
+ */
+export function createVeneerTree(
+	element: HTMLElement,
+	options: VeneerTreeOptions = {},
+): VeneerTreeInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	return registry.settle(
+		createVeneerTreePlugin(),
+		element,
+		options,
+		(context) =>
+			new VeneerTree(element, context, registry.context(createVeneerDragPlugin()), options),
 	)
 }
 
@@ -664,8 +696,8 @@ export function createVeneerTable(
 
 /**
  * Creates or returns the registered relative-time controller for a host.
- * @param element - Time host carrying an ISO datetime attribute, or a clock leaf in its place.
- * @param options - Clock leaves and initial hooks, applied when configuring the lifetime.
+ * @param element - Time host carrying an ISO datetime attribute.
+ * @param options - Initial hooks, applied when configuring the lifetime.
  * @returns The host's live relative-time controller.
  * @example
  * const time = createVeneerTime(document.createElement('time'))
@@ -681,6 +713,29 @@ export function createVeneerTime(
 		element,
 		options,
 		(context) => new VeneerTime(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered clock for a host.
+ * @param element - Host whose text and `datetime` attribute take the time of day.
+ * @param options - Unit, zone, dial, and initial hooks, applied when configuring the lifetime.
+ * @returns The host's live clock.
+ * @throws Thrown for a unit other than minute or second, a dial id that names no element, or a zone the browser does not know: VeneerError with code CLOCK_OPTIONS.
+ * @example
+ * const clock = createVeneerClock(document.createElement('time'), { unit: 'second' })
+ * clock.destroy()
+ */
+export function createVeneerClock(
+	element: HTMLElement,
+	options: VeneerClockOptions = {},
+): VeneerClockInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	return registry.settle(
+		createVeneerClockPlugin(),
+		element,
+		options,
+		(context) => new VeneerClock(element, context, options),
 	)
 }
 
@@ -770,16 +825,8 @@ export function createVeneerWizard(
 	options: VeneerWizardOptions = {},
 ): VeneerWizardInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)
-	// The wizard looks a live form up and never creates one, so this resolver never runs.
-	const forms = createVeneerFormPlugin(() => {
-		throw new VeneerError('The wizard creates no form', { code: 'FORM_DOCUMENT' })
-	})
-	return registry.settle(
-		createVeneerWizardPlugin(),
-		element,
-		options,
-		(context) => new VeneerWizard(element, context, registry.context(forms), options),
-	)
+	const plugin = createVeneerWizardPlugin(options)
+	return registry.settle(plugin, element, options, () => plugin.create(element, registry))
 }
 
 /**
@@ -880,32 +927,24 @@ export function createVeneerWake(
 }
 
 /**
- * Creates or returns the registered intake for an explicit borrowed native input.
- * @param element - Marked intake host.
- * @param input - Contained native file input.
+ * Creates or returns the registered intake of a host.
+ * @param element - Host whose `data-vn-intake` holds the id of a native file input inside it.
  * @param options - Initial metadata limits and hooks.
  * @returns The host's live intake.
- * @throws Thrown when another input is already borrowed by this host.
- * @throws Thrown when a size or count limit from markup or options is invalid: VeneerError with code INTAKE_LIMIT.
+ * @throws Thrown when the marker names no file input of the host with code INTAKE_INPUT, another live intake owns the input with code INTAKE_OWNER, or a size or count from markup or options is invalid with code INTAKE_OPTIONS: VeneerError.
  * @example
- * const intake = createVeneerIntake(host, input)
- * intake.input === input // true
+ * createVeneerIntake(host, { limit: { count: 5 } }).input.type // 'file'
  */
 export function createVeneerIntake(
 	element: HTMLElement,
-	input: HTMLInputElement,
 	options: VeneerIntakeOptions = {},
 ): VeneerIntakeInterface {
 	const registry = new VeneerRegistry(element.ownerDocument)
-	const plugin = createVeneerIntakePlugin()
-	const existing = registry.component(plugin, element)
-	if (existing !== undefined && existing.input !== input)
-		throw new VeneerError('The host already borrows another input', { code: 'INTAKE_OWNER' })
 	return registry.settle(
-		plugin,
+		createVeneerIntakePlugin(),
 		element,
 		options,
-		(context) => new VeneerIntake(element, input, context, options),
+		(context) => new VeneerIntake(element, context, options),
 	)
 }
 
@@ -1075,7 +1114,7 @@ export function createVeneerToaster(
  * @returns The host's live token field.
  * @throws Thrown with `TAGGER_PARENT` for a host with no parent, before any work.
  * @example
- * createVeneerTagger(host, { maximum: 5 }).add('desk@example.test')
+ * createVeneerTagger(host, { limit: 5 }).add('desk@example.test')
  */
 export function createVeneerTagger(
 	element: HTMLElement,

@@ -12,8 +12,8 @@
 							<time
 								class="fs-2 font-monospace"
 								lang="en-GB"
-								data-vn-time
-								data-vn-time-clock="minute"
+								data-vn-clock
+								data-vn-clock-unit="minute"
 								>--:--</time
 							>
 						</dd>
@@ -24,8 +24,8 @@
 							<time
 								class="fs-2 font-monospace"
 								lang="en-GB"
-								data-vn-time
-								data-vn-time-clock="second"
+								data-vn-clock
+								data-vn-clock-unit="second"
 								>--:--:--</time
 							>
 						</dd>
@@ -34,7 +34,7 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="clock-day-title" class="d-block fw-semibold">Time of day</span>
-				<code class="text-body-secondary">data-vn-time data-vn-time-clock font-monospace</code>
+				<code class="text-body-secondary">data-vn-clock data-vn-clock-unit font-monospace</code>
 				<span class="d-block text-body-secondary"
 					>Each <code class="text-body-secondary">time</code> element shows your time in the form of
 					its language. One changes with the minute, the other with the second.</span
@@ -74,8 +74,8 @@
 						<line x1="50" y1="6" x2="50" y2="14" stroke-width="2" transform="rotate(270 50 50)" />
 						<line x1="50" y1="6" x2="50" y2="10" stroke-width="2" transform="rotate(300 50 50)" />
 						<line x1="50" y1="6" x2="50" y2="10" stroke-width="2" transform="rotate(330 50 50)" />
-						<line x1="50" y1="50" x2="50" y2="28" stroke-width="5" data-vn-time-hand="hour" />
-						<line x1="50" y1="50" x2="50" y2="16" stroke-width="3" data-vn-time-hand="minute" />
+						<line x1="50" y1="50" x2="50" y2="28" stroke-width="5" data-vn-clock-hand="hour" />
+						<line x1="50" y1="50" x2="50" y2="16" stroke-width="3" data-vn-clock-hand="minute" />
 						<line
 							x1="50"
 							y1="58"
@@ -83,15 +83,15 @@
 							y2="14"
 							stroke-width="1"
 							class="text-primary"
-							data-vn-time-hand="second"
+							data-vn-clock-hand="second"
 						/>
 					</svg>
 					<time
 						class="fs-2 font-monospace"
 						lang="en-GB"
-						data-vn-time
-						data-vn-time-clock="second"
-						data-vn-time-dial="clock-face"
+						data-vn-clock
+						data-vn-clock-unit="second"
+						data-vn-clock-dial="clock-face"
 						>--:--:--</time
 					>
 				</div>
@@ -99,7 +99,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="clock-face-title" class="d-block fw-semibold">Clock face</span>
 				<code class="text-body-secondary"
-					>data-vn-time data-vn-time-clock data-vn-time-dial data-vn-time-hand</code
+					>data-vn-clock data-vn-clock-unit data-vn-clock-dial data-vn-clock-hand</code
 				>
 				<span class="d-block text-body-secondary"
 					>The face is one picture whose name is the time. Its hands step to each second with no
@@ -129,9 +129,9 @@
 								<time
 									class="font-monospace"
 									lang="en-GB"
-									data-vn-time
-									data-vn-time-clock="minute"
-									data-vn-time-zone="Europe/Amsterdam"
+									data-vn-clock
+									data-vn-clock-unit="minute"
+									data-vn-clock-zone="Europe/Amsterdam"
 									data-clock-city
 									>--:--</time
 								>
@@ -144,9 +144,9 @@
 								<time
 									class="font-monospace"
 									lang="en-GB"
-									data-vn-time
-									data-vn-time-clock="minute"
-									data-vn-time-zone="America/New_York"
+									data-vn-clock
+									data-vn-clock-unit="minute"
+									data-vn-clock-zone="America/New_York"
 									data-clock-city
 									>--:--</time
 								>
@@ -159,9 +159,9 @@
 								<time
 									class="font-monospace"
 									lang="en-GB"
-									data-vn-time
-									data-vn-time-clock="minute"
-									data-vn-time-zone="Asia/Singapore"
+									data-vn-clock
+									data-vn-clock-unit="minute"
+									data-vn-clock-zone="Asia/Singapore"
 									data-clock-city
 									>--:--</time
 								>
@@ -173,7 +173,7 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="clock-cities-title" class="d-block fw-semibold">Time in three cities</span>
-				<code class="text-body-secondary">data-vn-time data-vn-time-clock data-vn-time-zone</code>
+				<code class="text-body-secondary">data-vn-clock data-vn-clock-unit data-vn-clock-zone</code>
 				<span class="d-block text-body-secondary"
 					>One moment in three time zones. Each row says in words how far its clock stands from
 					yours.</span
@@ -424,22 +424,22 @@
 		<figure class="card flex-fill mb-0" aria-labelledby="clock-attributes-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-time</dt>
-					<dd class="col-12 col-md-8 text-body-secondary">Marks a time element for the engine.</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-time-clock</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-clock</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Marks a time element as a clock.</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-clock-unit</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						Takes minute or second, and shows the time of day to that unit. Without it, the element
-						shows the time since its date-time.
+						Takes minute or second, and shows the time of day to that unit. Without it, the clock
+						runs to the minute.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-time-zone</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-clock-zone</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Names a time zone, such as Europe/Amsterdam. Without it, your zone applies.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-time-dial</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-clock-dial</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Holds the id of a clock face. The engine turns its hands and names it by the time.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-time-hand</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-clock-hand</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Marks a part of the face as the hour, minute, or second hand, drawn at twelve in a view
 						box of 100 by 100.
@@ -519,11 +519,11 @@
 		<figure class="card flex-fill mb-0" aria-labelledby="clock-methods-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
-					<dt class="col-12 col-md-4 font-monospace text-break">createVeneerTime</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">createVeneerClock</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						Takes clock, zone, dial, and on. Each option wins over its attribute.
+						Takes unit, zone, dial, and on. Each option wins over its attribute.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">write()</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">refresh()</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Reads the time again and writes the text.
 					</dd>
@@ -576,7 +576,7 @@
 		<figure class="card flex-fill mb-0" aria-labelledby="clock-events-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
-					<dt class="col-12 col-md-4 font-monospace text-break">tick.vn.time</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">tick.vn.clock</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Reports each text of a clock with its instant and the minutes its zone stands ahead of
 						yours.

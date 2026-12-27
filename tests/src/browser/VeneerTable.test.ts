@@ -1098,8 +1098,8 @@ describe('VeneerTable', () => {
 			const request = requireValue(events.calls[0]?.[0])
 			expect(request.cancelable).toBe(true)
 			expect(request.defaultPrevented).toBe(true)
-			expect(Object.isFrozen(request.detail)).toBe(true)
-			expect(request.detail).toEqual([{ column: '0', direction: 'ascending' }])
+			expect(Object.isFrozen(request.detail.orders)).toBe(true)
+			expect(request.detail).toEqual({ orders: [{ column: '0', direction: 'ascending' }] })
 			expect(sorter.document.sort.orders()[0]).toBeUndefined()
 			expect(Array.from(body.rows)).toEqual(original)
 			expect(header.hasAttribute('aria-sort')).toBe(false)
@@ -1192,7 +1192,7 @@ describe('VeneerTable', () => {
 			expect(events.calls[0]?.[0]).toMatchObject({
 				type: VENEER_TABLE_EVENTS.sort,
 				cancelable: true,
-				detail: [{ column: '0', direction: 'ascending' }],
+				detail: { orders: [{ column: '0', direction: 'ascending' }] },
 			})
 			expect(sorter.document.sort.orders()[0]).toEqual({ column: '0', direction: 'ascending' })
 			await userEvent.click(button)
@@ -1203,7 +1203,7 @@ describe('VeneerTable', () => {
 			expect(header.hasAttribute('aria-sort')).toBe(false)
 			expect(sorter.document.sort.orders()[0]).toBeUndefined()
 			expect(events.count).toBe(3)
-			expect(events.calls[2]?.[0].detail).toEqual([])
+			expect(events.calls[2]?.[0].detail).toEqual({ orders: [] })
 			expect(host.tFoot?.rows[0]?.textContent).toBe('Footer')
 			expect(host.querySelector('[data-key], [aria-rowindex], [aria-rowcount]')).toBeNull()
 			console.info(

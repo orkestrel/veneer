@@ -13,6 +13,7 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import {
 	createVeneerDrag,
 	createVeneerDragPlugin,
+	createVeneerTree,
 	createVeneerTreePlugin,
 	createVeneer,
 	describeTreeMove,
@@ -162,7 +163,7 @@ describe('Tree', () => {
 		}
 	})
 
-	it('accepts only the first response during dispatch and ignores later responses', async () => {
+	it('refusals only the first response during dispatch and ignores later responses', async () => {
 		const { host, nodes } = renderTreeFixture()
 		const archive = requireValue(nodes[6])
 		const requests = createRecorder<readonly [VeneerTreeRequest]>()
@@ -1559,7 +1560,7 @@ describe('Tree reorder', () => {
 		}
 	})
 
-	it('refuses a move the accept predicate declines before any notification', () => {
+	it('refuses a move on a true return of refuse before any notification', () => {
 		const { root, host } = renderTreeOutline()
 		const [, , , reference, , archive] = Array.from(
 			host.querySelectorAll<HTMLElement>('[role="treeitem"]'),
@@ -1570,7 +1571,7 @@ describe('Tree reorder', () => {
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),
 			new VeneerRegistry(document).context(createVeneerDragPlugin()),
 			{
-				reorder: { refuse: (move) => move.level === 1 },
+				reorder: { refuse: (move) => move.level !== 1 },
 				on: { move: (event) => moves.handler(event.detail) },
 			},
 		)
@@ -1586,7 +1587,7 @@ describe('Tree reorder', () => {
 		}
 	})
 
-	it('refuses can, move, keys, and commands under a nonblank filter and admits them after the clear', async () => {
+	it('refuses admits, move, keys, and commands under a nonblank filter and admits them after the clear', async () => {
 		const { root, host } = renderTreeOutline()
 		const [, , , reference, , archive] = Array.from(
 			host.querySelectorAll<HTMLElement>('[role="treeitem"]'),
@@ -1968,6 +1969,50 @@ describe('Tree reorder', () => {
 		}
 	})
 
+	it('lets the attributes of a booted host win over the plugin options and keeps the reorder leaves of the plugin', () => {
+		const { root, host } = readTreeFixture(render(CHECK_MARKUP))
+		host.setAttribute('data-vn-reorder', '')
+		const refusals = createRecorder<readonly [VeneerTreeMove]>()
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerTreePlugin({
+					checkable: false,
+					reorder: {
+						refuse: (move) => {
+							refusals.handler(move)
+							return true
+						},
+					},
+				}),
+			],
+		})
+		try {
+			const tree = createVeneerTree(host)
+			const rows = host.querySelectorAll<HTMLElement>('[role="treeitem"]')
+			expect(rows[0]?.getAttribute('aria-checked')).not.toBeNull()
+			expect(tree.admits(requireValue(rows[2]), { parent: rows[0], before: rows[1] })).toBe(false)
+			expect(refusals.count).toBe(1)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('creates a tree over the attributes and the options of one call, and returns it to a later call', () => {
+		const { root, host } = renderTreeOutline()
+		const tree = createVeneerTree(host, { match: (_, query) => query === 'all' })
+		try {
+			expect(createVeneerTree(host)).toBe(tree)
+			tree.filter('all')
+			expect(host.querySelectorAll('[role="treeitem"]:not([hidden])')).toHaveLength(6)
+			tree.filter('Guides')
+			expect(host.querySelectorAll('[role="treeitem"]:not([hidden])')).toHaveLength(0)
+		} finally {
+			tree.destroy()
+			root.remove()
+		}
+	})
+
 	it('refuses a reorder depth that is not a positive integer before ownership', () => {
 		const { root, host } = renderTreeOutline()
 		const context = new VeneerRegistry(document).context(createVeneerTreePlugin())
@@ -1981,7 +2026,7 @@ describe('Tree reorder', () => {
 							new VeneerRegistry(document).context(createVeneerDragPlugin()),
 							{ reorder: { depth } },
 						),
-				).toThrow(expect.objectContaining({ code: 'TREE_LEVEL' }))
+				).toThrow(expect.objectContaining({ code: 'TREE_OPTIONS' }))
 			expect(context.component(host)).toBeUndefined()
 			expect(root.querySelector('output')).toBeNull()
 		} finally {
@@ -2347,15 +2392,17 @@ describe('Tree checkboxes', () => {
 		const form = requireValue(host.closest('form'))
 		const changes = createRecorder<readonly [readonly [string, readonly string[]]]>()
 		const native = createRecorder<readonly [Event]>()
+		const moves = createRecorder<readonly [Event]>()
 		host.addEventListener('change', native.handler)
 		const scope = createVeneer(root, {
 			plugins: [
 				createVeneerTreePlugin({
 					on: {
-						change: ({ detail }) =>
+						change: moves.handler,
+						check: ({ detail }) =>
 							changes.handler([
 								detail.node.textContent.trim(),
-								'leaves' in detail ? detail.leaves.map((leaf) => leaf.textContent.trim()) : [],
+								detail.leaves.map((leaf) => leaf.textContent.trim()),
 							]),
 					},
 				}),
@@ -2385,7 +2432,7 @@ describe('Tree checkboxes', () => {
 				['Albany to Buffalo', []],
 				['Northeast', ['Newark to Boston', 'Albany to Buffalo']],
 			])
-			expect(native.count).toBe(4)
+			expect([native.count, moves.count]).toEqual([4, 0])
 			expect(first?.getAttribute('aria-expanded')).toBeNull()
 			expect(parent?.getAttribute('aria-expanded')).toBe('true')
 		} finally {
@@ -2657,17 +2704,17 @@ describe('Tree pointer reorder', () => {
 		])
 	})
 
-	it('leaves no drag paint when the accept handler ends the drag while its slot is read', () => {
+	it('leaves no drag paint when the refuse handler ends the drag while its slot is read', () => {
 		const { root, host, rows } = renderTreeGrips()
-		const accepts = createRecorder<readonly [boolean]>()
+		const refusals = createRecorder<readonly [boolean]>()
 		const scope = createVeneer(root, {
 			plugins: [
 				createVeneerTreePlugin({
 					reorder: {
 						refuse: () => {
-							accepts.handler(root.querySelector('[data-vn-dragging]') !== null)
+							refusals.handler(root.querySelector('[data-vn-dragging]') !== null)
 							createVeneerDrag(host).abort()
-							return true
+							return false
 						},
 					},
 				}),
@@ -2681,7 +2728,7 @@ describe('Tree pointer reorder', () => {
 			first.dispatchEvent(
 				createDragEvent('dragover', { clientX: box.left + 4, clientY: box.top + 2 }),
 			)
-			expect(accepts.calls).toEqual([[true]])
+			expect(refusals.calls).toEqual([[true]])
 			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 		} finally {
 			scope.destroy()
@@ -3087,7 +3134,7 @@ describe('Tree pointer reorder', () => {
 						refuse: () => {
 							if (dropping.signal.aborted)
 								registry.component(createVeneerTreePlugin(), host)?.destroy()
-							return true
+							return false
 						},
 					},
 				}),

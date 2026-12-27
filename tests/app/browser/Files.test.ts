@@ -146,7 +146,7 @@ describe('Files', () => {
 		const refusals = createRecorder<[readonly string[]]>()
 		const accepted = createRecorder<[number]>()
 		const borrowed = requireValue(copy.querySelector('input'))
-		const alone = createVeneerIntake(copy, borrowed, {
+		const alone = createVeneerIntake(copy, {
 			on: {
 				refuse: (event) => refusals.handler(event.detail.issues.map((issue) => issue.reason)),
 				accept: (event) => accepted.handler(event.detail.files.length),

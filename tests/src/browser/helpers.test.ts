@@ -21,7 +21,6 @@ import {
 	collectTextNodes,
 	parseDraft,
 	buildPreviousOverlay,
-	buildThrowingOffset,
 	compareOptionForms,
 	createOracle,
 	createHelperOracle,
@@ -38,6 +37,8 @@ import {
 	recordWindowErrors,
 	TREE_SLOT_CASES,
 	TREE_SLOT_ROWS,
+	OPTION_FORM_CASES,
+	compareOptionSteps,
 } from '../../setupBrowser.js'
 import { attempt, isObject } from '@orkestrel/contract'
 import {
@@ -49,6 +50,8 @@ import {
 } from '@orkestrel/test'
 import { build, render, sendProtocol } from '@orkestrel/test/browser'
 import {
+	BOOTSTRAP_POPOVER_DEFAULTS,
+	BOOTSTRAP_TOOLTIP_DEFAULTS,
 	readDragKeys,
 	readDragMarkup,
 	matchesDragSources,
@@ -95,7 +98,6 @@ import {
 	matchesShortcut,
 	describeCopierResult,
 	buildButtonLabel,
-	buildConfirmIcon,
 	buildIcon,
 	computeMonthCount,
 	readLanguage,
@@ -107,6 +109,12 @@ import {
 	VENEER_CONFIRM_ICON,
 	VENEER_COPIER_ICONS,
 	resolveClearTarget,
+	resolveCommandTarget,
+	buildVeneerError,
+	describeSplitterSize,
+	readModeMarkup,
+	readTreeMarkup,
+	readAutocompleteAnatomy,
 	isHTMLElement,
 	findNeighbor,
 	collectFocusable,
@@ -176,7 +184,7 @@ import {
 	readListboxOption,
 	matchesListboxLabel,
 	readTaggerMarkup,
-	readTimeMarkup,
+	readClockMarkup,
 	readTimerMarkup,
 	readPasswordLabel,
 	readPasswordMarkup,
@@ -188,10 +196,9 @@ import {
 	shiftCalendarMonth,
 	describeCalendarCount,
 	describeWizardNotice,
-	computeTimeReading,
+	computeClockReading,
 	renderTimerDuration,
 	readListboxAnatomy,
-	hasListboxPopover,
 	hasHiddenAncestor,
 	describeListboxCount,
 	describeTreeMove,
@@ -358,6 +365,65 @@ describe('touch workaround ownership', () => {
 		expect(navigator.maxTouchPoints).toBe(0)
 		expect(supportsTouch(other)).toBe(true)
 		expect(supportsTouch(document)).toBe(false)
+	})
+	it('resolves the host a command button names, and nothing for another element or an absent host', () => {
+		const root = render(
+			'<section id="command-host"><p>Load</p></section><button command="--copy" commandfor="command-host">Copy</button><button command="--copy" commandfor="command-absent">Copy</button>',
+		)
+		const [named, absent] = root.querySelectorAll('button')
+		try {
+			expect(resolveCommandTarget(requireValue(named))).toEqual([root.querySelector('section')])
+			expect(resolveCommandTarget(requireValue(absent))).toEqual([])
+			expect(resolveCommandTarget(requireValue(root.querySelector('p')))).toEqual([])
+		} finally {
+			root.remove()
+		}
+	})
+	it('names the option, its reason, and the code of the family in the error of a refused option', () => {
+		const error = buildVeneerError(
+			{ reason: 'missing', path: ['select'], key: 'select' },
+			'VeneerListbox',
+			'LISTBOX_OPTIONS',
+		)
+		expect(error).toMatchObject({
+			code: 'LISTBOX_OPTIONS',
+			context: { key: 'select', reason: 'missing' },
+		})
+		expect(error.message).toContain('VeneerListbox')
+		expect(error.message).toContain('select')
+	})
+	it('words a splitter size as a rounded percentage, and 0 as collapsed', () => {
+		expect([0, 33.4, 66.6].map(describeSplitterSize)).toStrictEqual(['Collapsed', '33%', '67%'])
+	})
+	it('reads the known color mode and print values of a host alone', () => {
+		const host = build('div')
+		expect(readModeMarkup(host)).toStrictEqual({})
+		host.setAttribute('data-vn-mode', 'dark')
+		host.setAttribute('data-vn-mode-print', 'light')
+		expect(readModeMarkup(host)).toStrictEqual({ choice: 'dark', print: 'light' })
+		host.setAttribute('data-vn-mode', 'sepia')
+		host.setAttribute('data-vn-mode-print', 'sepia')
+		expect(readModeMarkup(host)).toStrictEqual({})
+	})
+	it('reads the reorder and checkable presence of a tree host', () => {
+		const host = build('div')
+		expect(readTreeMarkup(host)).toStrictEqual({})
+		host.setAttribute('data-vn-reorder', 'false')
+		host.setAttribute('data-vn-checkable', '')
+		expect(readTreeMarkup(host)).toStrictEqual({ reorder: {}, checkable: true })
+	})
+	it('reads the field of an autocomplete host, and refuses a list in flow', () => {
+		const popup = renderListboxFixture()
+		const inflow = renderListboxFixture({ popup: false })
+		try {
+			expect(readAutocompleteAnatomy(popup.host)).toStrictEqual(readListboxAnatomy(popup.host))
+			expect(() => readAutocompleteAnatomy(inflow.host)).toThrow(
+				expect.objectContaining({ code: 'AUTOCOMPLETE_PRESENTATION' }),
+			)
+		} finally {
+			popup.root.remove()
+			inflow.root.remove()
+		}
 	})
 	it('resolves clear targets outside an input group and refuses unavailable fields', () => {
 		const root = render(
@@ -650,8 +716,8 @@ describe('touch workaround ownership', () => {
 			['24', '12.5', 'M8 0v16', false],
 		])
 	})
-	it('builds the decorative confirmation glyph', () => {
-		const icon = buildConfirmIcon(document)
+	it('builds a decorative icon in the current text color that takes no press', () => {
+		const icon = buildIcon(document, VENEER_CONFIRM_ICON)
 		expect(icon.namespaceURI).toBe('http://www.w3.org/2000/svg')
 		expect(icon.getAttribute('aria-hidden')).toBe('true')
 		expect(icon.getAttribute('focusable')).toBe('false')
@@ -1286,37 +1352,27 @@ describe('plugin binding helpers', () => {
 		'pins the resolved %s delegate override boundary',
 		(profile) => {
 			const hook = createRecorder<readonly [Event]>()
+			const stock = profile === 'tooltip' ? BOOTSTRAP_TOOLTIP_DEFAULTS : BOOTSTRAP_POPOVER_DEFAULTS
 			const defaults = resolveTipOptions({}, { on: { show: hook.handler } }, profile)
-			const child = resolveTipDelegate(defaults, profile, false)
+			const child = resolveTipDelegate(defaults, stock)
 			expect(child.on).toBeUndefined()
-			expect(child.selector).toBe('')
-			expect(child.trigger).toEqual({ click: false, hover: false, focus: false })
-			expect(child.content).toEqual({})
-			expect(child.position).toEqual({})
-			expect(child.sanitize).toEqual({})
-			expect(child.container).toBe(defaults.container)
-			expect(child.delay).toBe(defaults.delay)
-			const configured = resolveTipOptions(
-				{},
-				{
-					animation: false,
-					delay: { show: 17, hide: 23 },
-					content: { title: 'Parent', html: true, class: 'mine' },
-					position: { side: 'bottom', offset: { skid: 3, distance: 9 } },
-					sanitize: { enabled: false },
-				},
-				profile,
-			)
-			expect(resolveTipDelegate(defaults, profile, true).position?.offset).toEqual(
-				defaults.position?.offset,
-			)
-			expect(resolveTipDelegate(configured, profile, true)).toMatchObject({
+			expect(child).toStrictEqual({
+				container: defaults.container,
+				delay: defaults.delay,
+				selector: false,
+				trigger: 'manual',
+			})
+			const input = {
 				animation: false,
 				delay: { show: 17, hide: 23 },
-				content: { title: 'Parent', html: true, class: 'mine' },
-				position: { side: 'bottom', offset: { skid: 3, distance: 9 } },
-				sanitize: { enabled: false },
-			})
+				title: 'Parent',
+				html: true,
+				customClass: 'mine',
+				placement: 'bottom',
+				offset: [3, 9],
+				sanitize: false,
+			} as const
+			expect(resolveTipDelegate(resolveTipOptions({}, input, profile), stock)).toMatchObject(input)
 		},
 	)
 	it('resolves hosts before gates, prevents anchor clicks before disabled checks, and retains typed contexts', () => {
@@ -2337,30 +2393,37 @@ describe('placement helpers', () => {
 		}
 	})
 	it('keeps same-axis keyword order and emits dimension-preserving perpendicular rules', () => {
-		const offset = { skid: 2, distance: 6 }
 		expect(
 			buildPlacementFallback(
 				'bottom-start',
 				['bottom-start', 'auto', 'bottom-end', 'top-start', 'top-end'],
-				offset,
+				() => [2, 6],
 				false,
 				'--case',
 			),
 		).toEqual({ value: 'flip-inline, flip-block, flip-block flip-inline', rules: [] })
-		expect(buildPlacementFallback('left-start', ['right-end'], offset, false, '--case')).toEqual({
+		expect(
+			buildPlacementFallback('left-start', ['right-end'], () => [2, 6], false, '--case'),
+		).toEqual({
 			value: 'flip-inline flip-block',
 			rules: [],
 		})
-		expect(buildPlacementFallback('top', [], offset, false, '--case')).toEqual({
+		expect(buildPlacementFallback('top', [], () => [2, 6], false, '--case')).toEqual({
 			value: 'none',
 			rules: [],
 		})
 		expect(
-			buildPlacementFallback('top', ['left', 'bottom-start', 'right'], offset, true, '--case'),
+			buildPlacementFallback(
+				'top',
+				['left', 'bottom-start', 'right'],
+				(placement) => [2, placement === 'left' ? 9 : 6],
+				true,
+				'--case',
+			),
 		).toEqual({
 			value: '--case-0, --case-1, --case-2',
 			rules: [
-				'@position-try --case-0 { position-area: inline-end; margin: 2px 6px -2px 0px; }',
+				'@position-try --case-0 { position-area: inline-end; margin: 2px 9px -2px 0px; }',
 				'@position-try --case-1 { position-area: block-end span-inline-start; margin: 6px -2px 0px 2px; }',
 				'@position-try --case-2 { position-area: inline-start; margin: 2px 0px -2px 6px; }',
 			],
@@ -2368,7 +2431,7 @@ describe('placement helpers', () => {
 	})
 	it('maps offsets to margins and physical candidate boxes', () => {
 		const reference = new DOMRect(100, 100, 40, 20)
-		const offset = { skid: 3, distance: 6 }
+		const offset = [3, 6] as const
 		expect(computePlacementMargin('top', offset)).toEqual({ top: 0, right: -3, bottom: 6, left: 3 })
 		expect(computePlacementMargin('bottom', offset)).toEqual({
 			top: 6,
@@ -2474,20 +2537,20 @@ describe('placement helpers', () => {
 			element,
 			arrow,
 			placement: 'top-start',
-			offset: { skid: 3, distance: 6 },
+			offset: [3, 6],
 			fallback: ['left'],
 			boundary: element,
 		} as const
 		expect(resolvePlacementOptions(options)).toMatchObject({
 			placement: 'top-start',
 			fallback: ['left'],
-			offset: { skid: 3, distance: 6 },
+			offset: [3, 6],
 			arrow: true,
 			overflow: { boundary: element },
 		})
 		expect(resolvePlacementOptions({ ...options, config: { modifiers: [] } })).toMatchObject({
 			fallback: ['top-end', 'bottom-start', 'bottom-end'],
-			offset: { skid: 0, distance: 0 },
+			offset: [0, 0],
 			arrow: false,
 			overflow: { boundary: 'clippingParents' },
 		})
@@ -2518,7 +2581,7 @@ describe('placement helpers', () => {
 			fallback: ['right'],
 			allowed: ['right'],
 			variations: false,
-			offset: { skid: 10, distance: 20 },
+			offset: [10, 20],
 			flip: { enabled: false, main: false, alternate: false },
 			tether: false,
 			shift: { main: 4, alternate: 7 },
@@ -2538,7 +2601,7 @@ describe('placement helpers', () => {
 			}),
 		).toMatchObject({
 			placement: 'bottom',
-			offset: { skid: 0, distance: 0 },
+			offset: [0, 0],
 			shift: { main: 8, alternate: 8 },
 		})
 	})
@@ -2799,6 +2862,58 @@ describe('Bootstrap input projection', () => {
 			root.remove()
 		}
 	})
+	it.each(OPTION_FORM_CASES)(
+		'resolves the $option of a $plugin as Bootstrap from data-bs-config, its attribute, and a script: $values',
+		async (subject) => {
+			const { expected, actual } = await compareOptionSteps(subject)
+			expect(actual).toEqual(expected)
+			expect(new Set(actual).size).toBeGreaterThan(1)
+		},
+	)
+	it.each([
+		{ option: 'padding', values: [2, '4', 6], tooltip: [8, 4, 6], popover: [8, 4, 6] },
+		{
+			option: 'persistent',
+			values: [true, 'true', false],
+			tooltip: [false, true, false],
+			popover: [false, true, false],
+		},
+		{
+			option: 'autoClose',
+			values: ['outside', 'outside', false],
+			tooltip: [false, 'outside', false],
+			popover: [false, 'outside', false],
+		},
+		{
+			option: 'role',
+			values: ['dialog', 'dialog', 'tooltip'],
+			tooltip: ['tooltip', 'tooltip', 'tooltip'],
+			popover: ['tooltip', 'dialog', 'tooltip'],
+		},
+		{
+			option: 'returnFocus',
+			values: [true, 'true', false],
+			tooltip: [false, false, false],
+			popover: [false, true, false],
+		},
+	] as const)(
+		'resolves the $option addition of a tip from its attribute and a script',
+		({ option, values, tooltip, popover }) => {
+			const host = build('button', {
+				attributes: { 'data-bs-config': JSON.stringify({ [option]: values[0] }) },
+			})
+			const name = `bs${option.charAt(0).toUpperCase()}${option.slice(1)}`
+			const readings = [{}, { [name]: values[1] }, {}].map((data, step) => {
+				Object.assign(host.dataset, data)
+				const typed = step === 2 ? { [option]: values[2] } : {}
+				return (['tooltip', 'popover'] as const).map(
+					(plugin) => resolveTipOptions(parseTipInput(host), typed, plugin)[option],
+				)
+			})
+			expect(readings.map(([first]) => first)).toEqual(tooltip)
+			expect(readings.map(([, second]) => second)).toEqual(popover)
+		},
+	)
 	it('merges config before attributes and strips protected tip data', () => {
 		const host = build('div', {
 			attributes: {
@@ -2870,11 +2985,13 @@ describe('Bootstrap input projection', () => {
 				offset: '2,8',
 			}),
 		).toMatchObject({
-			dismiss: { inside: true, outside: false },
-			position: { reference: 'parent', display: 'static', offset: { skid: 2, distance: 8 } },
+			autoClose: 'inside',
+			reference: 'parent',
+			display: 'static',
+			offset: [2, 8],
 		})
-		expect(resolveOffset(() => [1, 9], 2)).toEqual({ skid: 0, distance: 2 })
-		expect(resolveOffset([3, 'bad'], 6)).toEqual({ skid: 3, distance: 0 })
+		expect(resolveOffset(() => [1, 9], [0, 2])).toEqual([0, 2])
+		expect(resolveOffset([3, 'bad'], [0, 6])).toEqual([3, 0])
 		const oracle = await createOracle({
 			plugin: 'Toast',
 			markup: '<div class="toast" data-bs-delay="wrong"></div>',
@@ -2915,62 +3032,6 @@ describe('Bootstrap input projection', () => {
 			).toEqual({ differences: [], unused: [] })
 		} finally {
 			oracle.destroy()
-		}
-		// Bootstrap hands Popper a wrapper that evaluates a function-valued dropdown offset, and the
-		// engine reads the default leaf and never calls it.
-		const dropdown = await createOracle({
-			plugin: 'Dropdown',
-			markup:
-				'<div class="dropdown"><button data-bs-toggle="dropdown">Open</button><div class="dropdown-menu"><a class="dropdown-item" href="#">One</a></div></div>',
-		})
-		try {
-			const evaluated = createRecorder<readonly [unknown, unknown]>()
-			const refused = createRecorder<readonly [unknown]>()
-			const wrapper = dropdown
-				.construct(requireValue(dropdown.root.querySelector('button')), 'Dropdown', {
-					offset: evaluated.handler,
-				})
-				.call('_getOffset')
-			if (typeof wrapper !== 'function') throw new TypeError('Bootstrap kept no offset function')
-			Reflect.apply(wrapper, undefined, [{}])
-			const fallback = resolveDropdownOptions({}).position?.offset?.distance
-			const distance = resolveDropdownOptions({ offset: refused.handler }).position?.offset
-				?.distance
-			expect(fallback).toBe(2)
-			expect(
-				ledger.compare(
-					[
-						{
-							label: 'input-functions',
-							readings: [
-								{
-									path: 'dropdown',
-									property: 'offset',
-									value: evaluated.count === 1 ? 'Callback evaluated' : String(evaluated.count),
-								},
-							],
-						},
-					],
-					[
-						{
-							label: 'input-functions',
-							readings: [
-								{
-									path: 'dropdown',
-									property: 'offset',
-									value:
-										refused.count === 0 && distance === fallback
-											? 'Default leaf'
-											: String(distance),
-								},
-							],
-						},
-					],
-					ledger.rows.filter((row) => row.scenario === 'input-functions'),
-				),
-			).toEqual({ differences: [], unused: [] })
-		} finally {
-			dropdown.destroy()
 		}
 	})
 	it('resolves each carousel option form as Bootstrap does', async () => {
@@ -3101,79 +3162,57 @@ describe('Bootstrap input projection', () => {
 			parent.remove()
 		}
 	})
-	it('throws TIP_OPTIONS for a function as a tip placement, class, content, or title, where Bootstrap calls it', async () => {
-		const callback = createRecorder<readonly []>()
-		const failures = (
-			[
-				[{ placement: callback.handler }, {}],
-				[{ customClass: callback.handler }, {}],
-				[{ content: callback.handler }, {}],
-				[{ title: callback.handler }, {}],
-				[{}, { position: { side: callback.handler } }],
-				[{}, { content: { class: callback.handler } }],
-				[{}, { content: { body: callback.handler } }],
-				[{}, { content: { title: callback.handler } }],
-			] as const
-		).map(([input, options]) =>
-			captureError(() => Reflect.apply(resolveTipOptions, undefined, [input, options, 'popover'])),
-		)
-		const names = ['placement', 'customClass', 'content', 'title']
-		expect(
-			failures.map((failure) => isVeneerError(failure) && [failure.code, failure.context]),
-		).toEqual([...names, ...names].map((option) => ['TIP_OPTIONS', { option }]))
-		expect(callback.count).toBe(0)
-		const oracle = await createOracle({
-			plugin: 'Tooltip',
-			markup: '<button title="Tip">Tip</button>',
+	it('reads the default of a function in markup input and keeps each function a script passes', () => {
+		const handler = createRecorder<readonly unknown[]>().handler
+		const names = [
+			'title',
+			'customClass',
+			'placement',
+			'offset',
+			'popperConfig',
+			'content',
+		] as const
+		const input = Object.fromEntries(names.map((name) => [name, handler]))
+		expect(resolveTipOptions(input, {}, 'popover')).toMatchObject({
+			title: '',
+			customClass: '',
+			placement: 'right',
+			offset: [0, 8],
+			popperConfig: null,
+			content: '',
 		})
-		try {
-			oracle.call(requireValue(oracle.root.querySelector('button')), '_resolvePossibleFunction', [
-				callback.handler,
-			])
-			const [stock, veneer] = [
-				callback.count === 1 ? 'Callback evaluated' : String(callback.count),
-				[...new Set(failures.map((failure) => isVeneerError(failure) && failure.code))].join(),
-			].map((value) => [
-				{ label: 'tip-options', readings: [{ path: 'tip', property: 'input-callbacks', value }] },
-			])
-			expect(
-				ledger.compare(
-					requireValue(stock),
-					requireValue(veneer),
-					ledger.rows.filter((row) => row.scenario === 'tip-options'),
-				),
-			).toEqual({ differences: [], unused: [] })
-		} finally {
-			oracle.destroy()
-		}
-	})
-	it('reads the default leaf for a function offset or popperConfig and keeps typed functions and grouped leaves', () => {
-		const hook = createRecorder<readonly [Event]>()
-		const options = resolveTipOptions(
+		const typed = resolveTipOptions(
+			{},
 			{
+				title: () => 'Rates',
+				customClass: () => 'wide',
+				placement: () => 'left',
 				offset: () => [0, 9],
 				popperConfig: () => ({}),
-			},
-			{
-				sanitize: { transform: (html) => html },
-				on: { show: hook.handler },
-				trigger: { click: true },
+				sanitizeFn: (html) => html,
+				on: { show: handler },
 			},
 			'tooltip',
 		)
-		expect(options.content).toMatchObject({ title: '', body: '', class: '', html: false })
-		expect(options.position).toMatchObject({ side: 'top', offset: { skid: 0, distance: 6 } })
-		expect(options.sanitize?.transform?.('<b>kept</b>')).toBe('<b>kept</b>')
-		expect(options.on?.show).toBe(hook.handler)
-		expect(
-			resolveTipOptions({ sanitize: false, allowList: { strong: [] } }, {}, 'tooltip').sanitize,
-		).toMatchObject({ enabled: false, allowlist: { strong: [] } })
-		expect(options.trigger).toEqual({ click: true, hover: true, focus: true })
+		for (const name of ['title', 'customClass', 'placement', 'offset', 'popperConfig'] as const)
+			expect(typed[name]).toBeTypeOf('function')
+		expect(typed.sanitizeFn?.('<b>kept</b>')).toBe('<b>kept</b>')
+		expect(typed.on?.show).toBe(handler)
+	})
+	it('writes a number as text, spreads one delay, and ignores the sanitizer keys of markup', () => {
 		expect(resolveTipOptions({ title: 7, content: 9, delay: 30 }, {}, 'popover')).toMatchObject({
+			title: '7',
+			content: '9',
 			delay: { show: 30, hide: 30 },
-			content: { title: '7', body: '9' },
-			position: { side: 'right', offset: { distance: 8 } },
 		})
+		expect(resolveTipOptions({}, { title: 7, content: 9, delay: 30 }, 'popover')).toMatchObject({
+			title: '7',
+			content: '9',
+			delay: { show: 30, hide: 30 },
+		})
+		expect(
+			resolveTipOptions({ sanitize: false, allowList: { strong: [] } }, {}, 'tooltip'),
+		).toMatchObject({ sanitize: true, allowList: BOOTSTRAP_TOOLTIP_DEFAULTS.allowList })
 	})
 	it('copies serializable Popper leaves and refuses callbacks, cycles, and accessors', async () => {
 		const input = buildPopperInput()
@@ -3634,12 +3673,12 @@ describe('transition completion', () => {
 
 describe('offset parsing', () => {
 	it('resolves non-finite offset parts to zero and defaults absent input', () => {
-		expect(resolveOffset('a,b', 2)).toEqual({ skid: 0, distance: 0 })
-		expect(resolveOffset([NaN, Infinity], 2)).toEqual({ skid: 0, distance: 0 })
-		expect(resolveOffset('10,20', 2)).toEqual({ skid: 10, distance: 20 })
-		expect(resolveOffset([10, 20], 2)).toEqual({ skid: 10, distance: 20 })
-		expect(resolveOffset(undefined, 2)).toEqual({ skid: 0, distance: 2 })
-		expect(resolveOffset({}, 2)).toEqual({ skid: 0, distance: 2 })
+		expect(resolveOffset('a,b', [0, 2])).toEqual([0, 0])
+		expect(resolveOffset([NaN, Infinity], [0, 2])).toEqual([0, 0])
+		expect(resolveOffset('10,20', [0, 2])).toEqual([10, 20])
+		expect(resolveOffset([10, 20], [0, 2])).toEqual([10, 20])
+		expect(resolveOffset(undefined, [0, 2])).toEqual([0, 2])
+		expect(resolveOffset({}, [0, 2])).toEqual([0, 2])
 	})
 })
 
@@ -3746,7 +3785,7 @@ describe('tip template rendering', () => {
 				template: '<div><h3></h3><p></p></div>',
 				html: true,
 				content: { h3: 'Heading', p: '<b onclick="bad()">Safe</b><script>bad()</script>' },
-				class: 'extra compact',
+				customClass: 'extra compact',
 			})
 			const rendered = requireValue(renderer)
 			expect(rendered.querySelector('p')?.innerHTML).toBe(
@@ -3775,12 +3814,11 @@ describe('tip template rendering', () => {
 			},
 		})
 		try {
-			const raw = { enabled: false }
 			for (const error of [
 				captureError(() =>
-					renderTip(document, { template: '<div></div>', content: {}, sanitize: raw }),
+					renderTip(document, { template: '<div></div>', content: {}, sanitize: false }),
 				),
-				captureError(() => renderTipSlot(slot, '<b>Rates</b>', { html: true, sanitize: raw })),
+				captureError(() => renderTipSlot(slot, '<b>Rates</b>', { html: true, sanitize: false })),
 				captureError(() => sanitizeMarkup('<b>Rates</b>')),
 			])
 				expect(isVeneerError(error) ? [error.code, error.context] : error).toStrictEqual([
@@ -3836,13 +3874,13 @@ describe('tip template rendering', () => {
 			expect(link.parentElement).toBeNull()
 			renderTipSlot(requireValue(moved), link, { html: true })
 			renderTipSlot(requireValue(empty), '')
-			renderTipSlot(requireValue(absent), undefined)
+			renderTipSlot(requireValue(absent), null)
 			expect(text?.textContent).toBe(markup)
 			expect(html?.innerHTML).toBe('<b>Rates</b>')
 			expect(kept?.innerHTML).toBe('Rates')
 			expect(moved?.firstChild).toBe(link)
 			expect(root.querySelectorAll('p')).toHaveLength(4)
-			renderTipSlot(requireValue(text), markup, { html: true, sanitize: { enabled: false } })
+			renderTipSlot(requireValue(text), markup, { html: true, sanitize: false })
 			expect(text?.innerHTML).toBe(markup)
 		} finally {
 			root.remove()
@@ -3918,20 +3956,18 @@ describe('tip template rendering', () => {
 			template: '<div><span></span></div>',
 			html: true,
 			content: { span: '<b>Content</b>' },
-			sanitize: {
-				transform(html) {
-					calls.handler(html)
-					return html.replace('<b>', '<i>').replace('</b>', '</i>')
-				},
+			sanitizeFn(html) {
+				calls.handler(html)
+				return html.replace('<b>', '<i>').replace('</b>', '</i>')
 			},
 		})
 		expect(renderer?.innerHTML).toBe('<span><i>Content</i></span>')
 		expect(calls.count).toBe(2)
-		expect(sanitizeMarkup('<unknown>Kept</unknown>', { enabled: false, transform: () => '' })).toBe(
-			'<unknown>Kept</unknown>',
-		)
 		expect(
-			sanitizeMarkup('<div title="removed"><b>Gone</b></div>', { allowlist: { div: [] } }),
+			sanitizeMarkup('<unknown>Kept</unknown>', { sanitize: false, sanitizeFn: () => '' }),
+		).toBe('<unknown>Kept</unknown>')
+		expect(
+			sanitizeMarkup('<div title="removed"><b>Gone</b></div>', { allowList: { div: [] } }),
 		).toBe('<div></div>')
 	})
 })
@@ -4325,7 +4361,7 @@ describe('F1 helper oracle', () => {
 			expect(renderTip(document, options)?.outerHTML).toBe('<div id="slotless"></div>')
 			expect(
 				sanitizeMarkup('', {
-					transform: (html) => {
+					sanitizeFn: (html) => {
 						calls.handler(html)
 						return html
 					},
@@ -4364,7 +4400,7 @@ describe('F1 helper oracle', () => {
 					'*': [Reflect.construct(regexp, ['^aria-']), Reflect.construct(regexp, ['^data-label'])],
 				},
 			])
-			expect(sanitizeMarkup(markup, { allowlist })).toBe(expected)
+			expect(sanitizeMarkup(markup, { allowList: allowlist })).toBe(expected)
 			expect(expected).toBe('<div aria-label="Name" data-label-text="Description"></div>')
 		} finally {
 			oracle.destroy()
@@ -5005,7 +5041,7 @@ describe('file and pane engine leaves', () => {
 	it('distinguishes native file transfers and freezes synchronously read ordered payloads', () => {
 		const empty = new DataTransfer()
 		expect(hasIntakeFiles(empty)).toBe(false)
-		expect(readIntakePayload(empty).issues).toEqual([{ reason: 'payload' }])
+		expect(readIntakePayload(empty).issues).toEqual([{ reason: 'unreadable' }])
 		const text = new DataTransfer()
 		text.setData('text/plain', 'text')
 		expect(hasIntakeFiles(text)).toBe(false)
@@ -5114,7 +5150,7 @@ describe('file and pane engine leaves', () => {
 			const anatomy = readResizerAnatomy(table)
 			expect(anatomy.cells).toEqual(cells)
 			expect([...anatomy.separators]).toEqual(
-				separators.map((separator, index) => [separator, index]),
+				separators.map((separator, index) => [index, separator]),
 			)
 			expect(Object.isFrozen(anatomy)).toBe(true)
 			const grouped = requireValue(table.tHead).insertRow(0)
@@ -5139,7 +5175,7 @@ describe('file and pane engine leaves', () => {
 			const nested = document.createElement('span')
 			nested.append(requireValue(separators[2]))
 			requireValue(cells[2]).append(nested)
-			expect([...readResizerAnatomy(table).separators.values()]).toEqual([0, 1])
+			expect([...readResizerAnatomy(table).separators.keys()]).toEqual([0, 1])
 		} finally {
 			host.remove()
 		}
@@ -5333,6 +5369,11 @@ describe('listbox leaves', () => {
 	it('reads the token field markup leaves, with strict only on the presence of data-vn-strict', () => {
 		const host = document.createElement('div')
 		expect(readTaggerMarkup(host)).toStrictEqual({})
+		host.setAttribute('data-vn-limit', '2')
+		expect(readTaggerMarkup(host)).toStrictEqual({ limit: 2 })
+		host.setAttribute('data-vn-limit', 'two')
+		expect(readTaggerMarkup(host)).toStrictEqual({ limit: Number.NaN })
+		host.removeAttribute('data-vn-limit')
 		host.setAttribute('data-vn-strict', 'false')
 		expect(readTaggerMarkup(host)).toStrictEqual({ strict: true })
 		host.removeAttribute('data-vn-strict')
@@ -5340,26 +5381,26 @@ describe('listbox leaves', () => {
 		expect(readTaggerMarkup(host)).toStrictEqual({})
 	})
 
-	it('reads the clock markup leaves, and refuses a clock or a dial id that names nothing with TIME_OPTIONS', () => {
+	it('reads the clock markup leaves, and refuses a unit or a dial id that names nothing with CLOCK_OPTIONS', () => {
 		const root = render('<svg id="time-dial"></svg><time></time>')
 		const host = requireValue(root.querySelector('time'))
 		try {
-			expect(readTimeMarkup(host)).toStrictEqual({})
-			host.setAttribute('data-vn-time-clock', 'second')
-			host.setAttribute('data-vn-time-zone', 'Northline/Depot')
-			host.setAttribute('data-vn-time-dial', 'time-dial')
-			expect(readTimeMarkup(host)).toStrictEqual({
-				clock: 'second',
+			expect(readClockMarkup(host)).toStrictEqual({})
+			host.setAttribute('data-vn-clock-unit', 'second')
+			host.setAttribute('data-vn-clock-zone', 'Northline/Depot')
+			host.setAttribute('data-vn-clock-dial', 'time-dial')
+			expect(readClockMarkup(host)).toStrictEqual({
+				unit: 'second',
 				zone: 'Northline/Depot',
 				dial: root.querySelector('#time-dial'),
 			})
 			for (const [name, value] of [
-				['data-vn-time-dial', 'time-face'],
-				['data-vn-time-clock', ''],
+				['data-vn-clock-dial', 'time-face'],
+				['data-vn-clock-unit', ''],
 			] as const) {
 				host.setAttribute(name, value)
-				expect(() => readTimeMarkup(host)).toThrow(
-					expect.objectContaining({ code: 'TIME_OPTIONS' }),
+				expect(() => readClockMarkup(host)).toThrow(
+					expect.objectContaining({ code: 'CLOCK_OPTIONS' }),
 				)
 				host.removeAttribute(name)
 			}
@@ -5549,7 +5590,7 @@ describe('listbox leaves', () => {
 		['UTC', -1, [23, 59, 59, 0]],
 	] as const)('computes the time of day and the offset in %s at %i', ([zone, instant, fields]) => {
 		const [hour, minute, second, offset] = fields
-		expect(computeTimeReading(instant, zone)).toStrictEqual({ hour, minute, second, offset })
+		expect(computeClockReading(instant, zone)).toStrictEqual({ hour, minute, second, offset })
 	})
 
 	it.each([
@@ -5587,14 +5628,14 @@ describe('listbox leaves', () => {
 
 	it("computes the time of day in the reader's zone, and refuses an unknown zone", () => {
 		const now = new Date()
-		const { offset, ...reading } = computeTimeReading(now.getTime())
+		const { offset, ...reading } = computeClockReading(now.getTime())
 		expect(reading).toStrictEqual({
 			hour: now.getHours(),
 			minute: now.getMinutes(),
 			second: now.getSeconds(),
 		})
 		expect(offset + now.getTimezoneOffset()).toBe(0)
-		expect(() => computeTimeReading(0, 'Northline/Depot')).toThrow(RangeError)
+		expect(() => computeClockReading(0, 'Northline/Depot')).toThrow(RangeError)
 	})
 
 	it.for([
@@ -5742,13 +5783,13 @@ describe('listbox leaves', () => {
 		}
 	})
 
-	it('distinguishes a validated manual popover from an in-flow listbox frame', () => {
+	it('reads the frame of a manual popover in any case and of a listbox in flow', () => {
 		const popup = renderListboxFixture()
 		const inflow = renderListboxFixture({ popup: false })
 		try {
 			popup.frame.setAttribute('popover', 'MANUAL')
-			expect(hasListboxPopover(readListboxAnatomy(popup.host))).toBe(true)
-			expect(hasListboxPopover(readListboxAnatomy(inflow.host))).toBe(false)
+			expect(readListboxAnatomy(popup.host).frame).toBe(popup.frame)
+			expect(readListboxAnatomy(inflow.host).frame.hasAttribute('popover')).toBe(false)
 		} finally {
 			popup.root.remove()
 			inflow.root.remove()
@@ -5773,14 +5814,14 @@ describe('listbox leaves', () => {
 		expect(describeTaggerNotice({ reason: 'duplicate', label: 'Desk', count: 1 })).toBe(
 			'Desk is already added.',
 		)
-		expect(describeTaggerNotice({ reason: 'maximum', label: 'Desk', count: 0, maximum: 0 })).toBe(
+		expect(describeTaggerNotice({ reason: 'limit', label: 'Desk', count: 0, limit: 0 })).toBe(
 			'A maximum of 0 tags is allowed.',
 		)
 		expect(describeTaggerNotice({ reason: 'unlisted', label: 'Docked', count: 1 })).toBe(
 			'Docked is not in the list.',
 		)
-		expect(describeTaggerNotice({ reason: 'reset', label: '', count: 1 })).toBe('Tags reset.')
-		expect(describeTaggerNotice({ reason: 'suggestions', label: 'desk', count: 2 })).toBe(
+		expect(describeTaggerNotice({ reason: 'reset', count: 1 })).toBe('Tags reset.')
+		expect(describeTaggerNotice({ reason: 'suggestions', query: 'desk', count: 2 })).toBe(
 			'2 results',
 		)
 	})
@@ -6023,13 +6064,6 @@ describe('immutable DOM walks', () => {
 		expect(result.success).toBe(true)
 		if (!result.success) throw result.error
 		await expect(result.value).rejects.toBe(error)
-	})
-	it('evaluates placement distance before skid on both axes', () => {
-		const offset = buildThrowingOffset()
-		for (const placement of ['top', 'bottom', 'auto', 'left', 'right'] as const)
-			expect(() =>
-				computePlacementBox(new DOMRect(100, 100, 40, 20), 80, 30, placement, offset),
-			).toThrow(TypeError)
 	})
 	it('collects Scrollspy ancestor lists before activating their preceding links', () => {
 		const root = render(

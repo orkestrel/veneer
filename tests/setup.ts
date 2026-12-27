@@ -1645,7 +1645,8 @@ export function createDepartureFamilies(): Readonly<
 				'bootstrap/BootstrapScrollspy',
 				'bootstrap/BootstrapSwipe',
 				'bootstrap/BootstrapTab',
-				'bootstrap/BootstrapTip',
+				'bootstrap/BootstrapPopover',
+				'bootstrap/BootstrapTooltip',
 				'bootstrap/BootstrapToast',
 			].map((file) => [
 				file.slice(file.lastIndexOf('/') + 1),
@@ -3905,3 +3906,29 @@ export function matchesSkillName(name: string, registry: ReadonlySet<string>): b
 	const pattern = new RegExp(`^${parts.map(escapeRegExp).join('[\\w-]+')}$`, 'u')
 	return registry.values().some((entry) => pattern.test(entry))
 }
+
+/** Lists the acts that the scope matrix drives on the owner of a component. */
+export const SCOPE_ACTS = Object.freeze([
+	'press',
+	'factory',
+	'configure',
+	'static',
+	'request',
+	'settle',
+	'stop',
+	'destroy',
+	'dispose',
+	'leave',
+	'move',
+] as const)
+
+/** Lists the calls that the scope matrix makes from inside a component's teardown. */
+export const SCOPE_CALLS = Object.freeze([
+	'destroy',
+	'stop',
+	'start',
+	'press',
+	'factory',
+	'settle',
+	'resolve',
+] as const)

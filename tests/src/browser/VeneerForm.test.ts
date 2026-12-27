@@ -406,11 +406,16 @@ describe('VeneerForm', () => {
 		const input = requireValue(host.querySelector('input'))
 		const errors = createRecorder<readonly [unknown]>()
 		const model = createAdapterFormDocument()
-		const adapter = createVeneerForm(host, model, { binding: { on: { error: errors.handler } } })
+		const notices = createRecorder<readonly [unknown]>()
+		const adapter = createVeneerForm(host, model, {
+			binding: { on: { error: errors.handler } },
+			on: { error: ({ detail }) => notices.handler(detail.error) },
+		})
 		try {
 			input.value = 'x'.repeat(STRING_LIMIT + 1)
 			input.dispatchEvent(new Event('input', { bubbles: true }))
 			expect(errors.count).toBeGreaterThan(0)
+			expect(notices.calls).toStrictEqual(errors.calls)
 			expect(model.values.title).toBe('Dispatch')
 		} finally {
 			adapter.destroy()
@@ -479,11 +484,13 @@ describe('VeneerForm', () => {
 	it('dispatches every form event with the cancelability its event map declares', () => {
 		const root = render('<form><input class="form-control" name="title" value="Dispatch"></form>')
 		const host = requireValue(root.querySelector('form'))
+		const input = requireValue(host.querySelector('input'))
 		const model = createAdapterFormDocument()
 		const declared: ReadonlyArray<readonly [keyof VeneerFormEventMap, boolean]> = [
 			['dirty', false],
 			['clean', false],
 			['render', false],
+			['error', false],
 		]
 		const seen = new Map<string, boolean>()
 		for (const [name] of declared)
@@ -494,6 +501,8 @@ describe('VeneerForm', () => {
 		try {
 			model.fill('title', 'Other')
 			model.fill('title', 'Dispatch')
+			input.value = 'x'.repeat(STRING_LIMIT + 1)
+			input.dispatchEvent(new Event('input', { bubbles: true }))
 			for (const [name, cancelable] of declared)
 				expect([name, seen.get(VENEER_FORM_EVENTS[name])]).toEqual([name, cancelable])
 		} finally {

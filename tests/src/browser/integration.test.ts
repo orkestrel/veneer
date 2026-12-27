@@ -3,6 +3,7 @@ import type { MatrixCase } from '@orkestrel/test'
 import type {
 	BootstrapCollapseInterface,
 	BootstrapDropdownInterface,
+	BootstrapDropdownOptions,
 	BootstrapModalInterface,
 	BootstrapOffcanvasInterface,
 	BootstrapPopoverInterface,
@@ -73,7 +74,7 @@ import {
 	VENEER_AUTOCOMPLETE_EVENTS,
 	VENEER_CALENDAR_EVENTS,
 	VENEER_COMBOBOX_EVENTS,
-	VENEER_CONFIRM_DURATION,
+	VENEER_CONFIRM_DEFAULTS,
 	VENEER_CONFIRM_EVENTS,
 	VENEER_FORM_EVENTS,
 	VENEER_INTAKE_EVENTS,
@@ -85,6 +86,7 @@ import {
 	VENEER_SPLITTER_EVENTS,
 	VENEER_TABLE_EVENTS,
 	VENEER_TAGGER_EVENTS,
+	VENEER_CLOCK_EVENTS,
 	VENEER_TIME_EVENTS,
 	VENEER_TIMER_EVENTS,
 	VENEER_TREE_EVENTS,
@@ -114,6 +116,7 @@ import {
 	createVeneerSplitter,
 	createVeneerTable,
 	createVeneerTagger,
+	createVeneerClock,
 	createVeneerTime,
 	createVeneerTimer,
 	createVeneerToaster,
@@ -222,6 +225,7 @@ import overflowMatrix from '../../fixtures/matrices/overflow.md?raw'
 import splitterMatrix from '../../fixtures/matrices/splitter.md?raw'
 import tableMatrix from '../../fixtures/matrices/table.md?raw'
 import taggerMatrix from '../../fixtures/matrices/tagger.md?raw'
+import clockMatrix from '../../fixtures/matrices/clock.md?raw'
 import timeMatrix from '../../fixtures/matrices/time.md?raw'
 import timerMatrix from '../../fixtures/matrices/timer.md?raw'
 import tipMatrix from '../../fixtures/matrices/tip.md?raw'
@@ -396,10 +400,10 @@ const INTERIM_STEPS: Readonly<
 		input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
 	},
 	fail: (field) => {
-		field.fail()
+		field.choices?.fail()
 	},
 	retry: (field) => {
-		field.retry()
+		field.choices?.retry()
 	},
 }
 
@@ -554,7 +558,7 @@ const TAGGER_OUTCOMES: Readonly<Record<string, string>> = {
 	add: 'added',
 	duplicate: 'duplicate',
 	unlisted: 'unlisted',
-	maximum: 'maximum',
+	limit: 'limit',
 }
 
 // Pastes into a field of two tokens that holds Booked, so the first added token fills it.
@@ -709,7 +713,7 @@ const PALETTE_ENDS: Readonly<Record<string, (palette: VeneerPaletteInterface) =>
 		input.value = 'n'
 		return input.dispatchEvent(new InputEvent('input', { bubbles: true }))
 	},
-	time: () => waitForDelay(VENEER_CONFIRM_DURATION),
+	time: () => waitForDelay(VENEER_CONFIRM_DEFAULTS.duration),
 	turn: (palette) => palette.open({ page: 'status' }),
 	close: (palette) => palette.modal.hide(),
 	filter: (palette) => palette.choices?.filter('zebra'),
@@ -880,6 +884,15 @@ const DROPDOWN_TARGETS: Readonly<Record<string, string>> = {
 	content: 'p',
 	field: 'input',
 	page: '[data-page]',
+}
+
+const DROPDOWN_CLOSES: Readonly<
+	Record<string, NonNullable<BootstrapDropdownOptions['autoClose']>>
+> = {
+	both: true,
+	inner: 'inside',
+	outer: 'outside',
+	neither: false,
 }
 
 const DROPDOWN_RELEASES: Readonly<Record<string, (target: Element) => void>> = {
@@ -1224,8 +1237,6 @@ const TIP_FAULTS: Readonly<
 	detached: (_tip, trigger) => trigger.remove(),
 	destroyed: (tip) => tip.dispose(),
 }
-
-const TIP_MANUAL = { hover: false, focus: false, click: false }
 
 // The place of a trigger beside the change that befalls it; a component opens and closes the place.
 const TIP_CHANGES: Readonly<
@@ -2038,10 +2049,10 @@ const CONFIRM_HOOKS: Readonly<Record<string, { readonly name: string; readonly p
 		disarm: { name: VENEER_CONFIRM_EVENTS.disarm, presses: 2 },
 	}
 
-const TIME_ZONES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+const CLOCK_ZONES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 	absent: {},
-	known: { [ATTRIBUTE_NAMES.veneer.time.zone]: 'Asia/Singapore' },
-	unknown: { [ATTRIBUTE_NAMES.veneer.time.zone]: 'Northline/Depot' },
+	known: { [ATTRIBUTE_NAMES.veneer.clock.zone]: 'Asia/Singapore' },
+	unknown: { [ATTRIBUTE_NAMES.veneer.clock.zone]: 'Northline/Depot' },
 }
 
 const TIME_VALUES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -5526,7 +5537,7 @@ describe('decision matrix parity', () => {
 				const trigger = requireValue(root.querySelector('button'))
 				const tip = createBootstrapTooltip(trigger, {
 					delay: { show: 150, hide: 150 },
-					trigger: { hover: true, focus: false, click: false },
+					trigger: 'hover',
 				})
 				const readings: string[] = []
 				try {
@@ -5575,7 +5586,7 @@ describe('decision matrix parity', () => {
 			const root = render(TIP_MARKUP)
 			const trigger = requireValue(root.querySelector('button'))
 			const tip = createBootstrapTooltip(trigger, {
-				trigger: { hover: true, focus: true, click: true },
+				trigger: 'hover focus click',
 			})
 			try {
 				for (const name of ['hover', 'focus', 'click'].filter((each) => subject[each] === true))
@@ -5608,7 +5619,7 @@ describe('decision matrix parity', () => {
 			const trigger = requireValue(root.querySelector('button'))
 			trigger.toggleAttribute('data-bs-title', subject.fault !== 'empty')
 			const tip = createBootstrapTooltip(trigger, {
-				trigger: { hover: false, focus: false, click: false },
+				trigger: 'manual',
 			})
 			const errors = createRecorder<readonly [unknown]>()
 			const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
@@ -5708,7 +5719,7 @@ describe('decision matrix parity', () => {
 			const host = requireValue(root.querySelector<HTMLElement>('[data-home]'))
 			const trigger = requireValue(root.querySelector<HTMLElement>('[data-bs-title]'))
 			const owner = component?.(host)
-			const tip = createBootstrapTooltip(trigger, { trigger: TIP_MANUAL })
+			const tip = createBootstrapTooltip(trigger, { trigger: 'manual' })
 			try {
 				owner?.show()
 				await waitForDelay(500)
@@ -5753,8 +5764,8 @@ describe('decision matrix parity', () => {
 				tip.show()
 				const nested = createBootstrapPopover(requireValue(tip.tip?.querySelector('button')), {
 					animation: false,
-					content: { body: 'The pier is full.' },
-					trigger: TIP_MANUAL,
+					content: 'The pier is full.',
+					trigger: 'manual',
 				})
 				try {
 					await waitForCondition('the popover is shown', () => tip.phase === 'shown')
@@ -5793,11 +5804,9 @@ describe('decision matrix parity', () => {
 				const tip = createBootstrapPopover(trigger, {
 					animation: false,
 					persistent: subject.persistent === true,
-					trigger: { hover: opens === 'hover', focus: opens === 'focus', click: false },
-					content: {
-						html: true,
-						body: build('button', { attributes: { type: 'button' }, text: 'Open' }),
-					},
+					trigger: opens,
+					html: true,
+					content: build('button', { attributes: { type: 'button' }, text: 'Open' }),
 				})
 				try {
 					trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
@@ -5838,12 +5847,10 @@ describe('decision matrix parity', () => {
 					animation: false,
 					role,
 					returnFocus: subject.return === true,
-					trigger: TIP_MANUAL,
-					content: {
-						html: true,
-						title: 'Order 12',
-						body: build('button', { attributes: { type: 'button' }, text: 'Open' }),
-					},
+					trigger: 'manual',
+					html: true,
+					title: 'Order 12',
+					content: build('button', { attributes: { type: 'button' }, text: 'Open' }),
 				})
 				try {
 					tip.show()
@@ -5885,15 +5892,16 @@ describe('decision matrix parity', () => {
 				const events = createRecorder<readonly [Event]>()
 				const tip = createBootstrapPopover(requireValue(root.querySelector('button')), {
 					animation: false,
-					content: { title: 'Order 12', body: 'Packing' },
-					trigger: TIP_MANUAL,
+					title: 'Order 12',
+					content: 'Packing',
+					trigger: 'manual',
 				})
 				try {
 					for (const target of subject.visible === true ? [tip] : []) target.show()
 					const before = tip.tip
 					for (const name of ['show', 'inserted', 'shown', 'hide', 'hidden'])
 						root.addEventListener(`${name}.bs.popover`, events.handler)
-					tip.write({ body: subject.value === 'text' ? 'Ready' : '' })
+					tip.setContent({ '.popover-body': subject.value === 'text' ? 'Ready' : '' })
 					const announces = events.count === 0 ? 'nothing' : 'events'
 					const panel = tip.tip ? (tip.tip === before ? 'kept' : 'replaced') : 'absent'
 					for (const target of subject.visible === true ? [] : [tip]) target.show()
@@ -5936,9 +5944,11 @@ describe('decision matrix parity', () => {
 				const trigger = requireValue(root.querySelector('button'))
 				const tip = createBootstrapPopover(trigger, {
 					animation: false,
-					position: { side: 'top', padding },
-					content: { title: 'Order 12', body: 'Leaves at 06:00.' },
-					trigger: TIP_MANUAL,
+					placement: 'top',
+					padding,
+					title: 'Order 12',
+					content: 'Leaves at 06:00.',
+					trigger: 'manual',
 				})
 				try {
 					tip.show()
@@ -5974,9 +5984,9 @@ describe('decision matrix parity', () => {
 			const trigger = requireValue(root.querySelector('a'))
 			const tip = createBootstrapPopover(trigger, {
 				animation: false,
-				position: { side: 'bottom' },
-				content: { body: 'Rates change at 06:00.' },
-				trigger: TIP_MANUAL,
+				placement: 'bottom',
+				content: 'Rates change at 06:00.',
+				trigger: 'manual',
 			})
 			try {
 				expect(trigger.getClientRects()).toHaveLength(lines === 'two' ? 2 : 1)
@@ -6073,15 +6083,15 @@ describe('decision matrix parity', () => {
 			const trigger = requireValue(root.querySelector('button'))
 			trigger.setAttribute('data-vn-popover', template === 'missing' ? 'missing' : 'known')
 			trigger.toggleAttribute('data-vn-popover', template !== 'stock')
-			const tip = createBootstrapPopover(trigger, {
-				content:
-					template === 'option'
-						? {
-								template:
-									'<div class="popover"><div class="popover-arrow"></div><div class="popover-body"></div><p>Option</p></div>',
-							}
-						: {},
-			})
+			const tip = createBootstrapPopover(
+				trigger,
+				template === 'option'
+					? {
+							template:
+								'<div class="popover"><div class="popover-arrow"></div><div class="popover-body"></div><p>Option</p></div>',
+						}
+					: {},
+			)
 			try {
 				const thrown = captureError(() => tip.show())
 				const text = tip.tip?.textContent ?? ''
@@ -6107,7 +6117,7 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
-	it('takes or refuses the options of a popover as tip.md rules for each kind of value', () => {
+	it('takes the options of a popover as tip.md rules for each kind of value', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('tip', tipMatrix),
 			(row) => row.section === 'Option values',
@@ -6118,31 +6128,34 @@ describe('decision matrix parity', () => {
 			content: 'Packing',
 			title: 'Order 12',
 		}
-		const cases = Object.entries(values).flatMap(([option, text]) =>
-			[text, createRecorder<readonly []>().handler].map((value): MatrixCase => {
-				const root = render('<button type="button" data-bs-title="Order">Order</button>')
-				const options = {
-					placement: { position: { side: value } },
-					customClass: { content: { class: value } },
-					content: { content: { body: value } },
-					title: { content: { title: value } },
-				}
+		const cases: MatrixCase[] = []
+		for (const [option, text] of Object.entries(values))
+			for (const [takes, value] of Object.entries({ value: text, result: () => text })) {
+				const root = render(
+					'<div style="padding:150px 180px"><button type="button" data-bs-title="Order" data-bs-content="Sorting" data-bs-animation="false">Order</button></div>',
+				)
+				const tip = createBootstrapPopover(requireValue(root.querySelector('button')), {
+					[option]: value,
+				})
 				try {
-					const thrown = captureError(() =>
-						Reflect.apply(createBootstrapPopover, undefined, [
-							requireValue(root.querySelector('button')),
-							Reflect.get(options, option),
-						]).destroy(),
-					)
-					return {
-						subject: { option, given: typeof value },
-						observed: { takes: isVeneerError(thrown) ? thrown.code : 'value' },
+					tip.show()
+					await waitForFrame()
+					const panel = requireValue(tip.tip)
+					const shown = {
+						placement: tip.placement,
+						customClass: panel.classList.contains(text) ? text : panel.className,
+						content: panel.querySelector('.popover-body')?.textContent,
+						title: panel.querySelector('.popover-header')?.textContent,
 					}
+					cases.push({
+						subject: { option, given: typeof value },
+						observed: { takes: Reflect.get(shown, option) === text ? takes : 'nothing' },
+					})
 				} finally {
+					tip.dispose()
 					root.remove()
 				}
-			}),
-		)
+			}
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
@@ -7201,15 +7214,14 @@ describe('decision matrix parity', () => {
 		)
 		const cases: MatrixCase[] = []
 		for (const subject of buildMatrixSubjects({
-			inside: [true, false],
-			outside: [true, false],
+			autoClose: Object.keys(DROPDOWN_CLOSES),
 			release: Object.keys(DROPDOWN_RELEASES),
 			target: Object.keys(DROPDOWN_TARGETS),
 		})) {
 			const root = render(DROPDOWN_MARKUP)
 			const dropdown = createBootstrapDropdown(
 				requireValue(root.querySelector<HTMLElement>('.dropdown > button')),
-				{ dismiss: { inside: subject.inside === true, outside: subject.outside === true } },
+				{ autoClose: requireValue(DROPDOWN_CLOSES[String(subject.autoClose)]) },
 			)
 			const target = root.querySelector(requireValue(DROPDOWN_TARGETS[String(subject.target)]))
 			try {
@@ -7411,8 +7423,7 @@ describe('decision matrix parity', () => {
 		)
 		const cases: MatrixCase[] = []
 		for (const subject of buildMatrixSubjects({
-			inside: [true, false],
-			outside: [true, false],
+			autoClose: Object.keys(DROPDOWN_CLOSES),
 			press: ['opener', 'item', 'page'],
 		})) {
 			const root = render(SUBMENU_MARKUP.replace('ROOM', SUBMENU_ROOMS.end))
@@ -7426,7 +7437,7 @@ describe('decision matrix parity', () => {
 			}[String(subject.press)]
 			try {
 				createBootstrapDropdown(requireValue(levels[0]), {
-					dismiss: { inside: subject.inside === true, outside: subject.outside === true },
+					autoClose: requireValue(DROPDOWN_CLOSES[String(subject.autoClose)]),
 				}).show()
 				createBootstrapDropdown(requireValue(levels[1])).show()
 				await SUBMENU_INPUTS.mouse?.(requireValue(target))
@@ -8173,7 +8184,7 @@ describe('decision matrix parity', () => {
 		})) {
 			const { host, separator } = renderSplitterFixture()
 			const changes = createRecorder<readonly [CustomEvent<{ readonly by: string }>]>()
-			const ends = createRecorder<readonly [CustomEvent<{ readonly canceled: boolean }>]>()
+			const ends = createRecorder<readonly [CustomEvent<{ readonly aborted: boolean }>]>()
 			const splitter = createVeneerSplitter(host, {
 				collapsible: true,
 				on: { change: changes.handler, end: ends.handler },
@@ -8204,7 +8215,7 @@ describe('decision matrix parity', () => {
 							: 'nothing',
 						end:
 							ends.calls
-								.map(([{ detail }]) => (detail.canceled ? 'aborted' : 'committed'))
+								.map(([{ detail }]) => (detail.aborted ? 'aborted' : 'committed'))
 								.join('|') || 'nothing',
 					},
 				})
@@ -8386,11 +8397,11 @@ describe('decision matrix parity', () => {
 				event: Object.keys(INTAKE_STEPS),
 				receptive,
 			}).map((subject): MatrixCase => {
-				const { host, input } = renderIntakeFixture()
+				const { host } = renderIntakeFixture()
 				const inner = renderIntakeFixture()
 				host.append(inner.host)
-				const intake = createVeneerIntake(host, input)
-				const child = createVeneerIntake(inner.host, inner.input)
+				const intake = createVeneerIntake(host)
+				const child = createVeneerIntake(inner.host)
 				const transfer = new DataTransfer()
 				transfer.items.add(new File(['PL-107'], 'manifest.txt'))
 				const stop = new AbortController()
@@ -8436,7 +8447,7 @@ describe('decision matrix parity', () => {
 		].map((subject): MatrixCase => {
 			const { host, input } = renderIntakeFixture()
 			const seen = createRecorder<readonly [CustomEvent<VeneerIntakeBatch>]>()
-			const intake = createVeneerIntake(host, input, {
+			const intake = createVeneerIntake(host, {
 				on: { intake: seen.handler, accept: seen.handler, refuse: seen.handler },
 			})
 			const stop = new AbortController()
@@ -8503,7 +8514,7 @@ describe('decision matrix parity', () => {
 				input.accept = requireValue(INTAKE_ACCEPTS[String(subject.restriction)])
 				const accepted = createRecorder<readonly [Event]>()
 				const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
-				const intake = createVeneerIntake(host, input, {
+				const intake = createVeneerIntake(host, {
 					limit: { size: 3, ...(subject.surplus === 'count' ? { count: 1 } : {}) },
 					on: { accept: accepted.handler, refuse: refused.handler },
 				})
@@ -8583,7 +8594,7 @@ describe('decision matrix parity', () => {
 				const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
 				const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
 				const stop = new AbortController()
-				const intake = createVeneerIntake(host, input, {
+				const intake = createVeneerIntake(host, {
 					limit: {
 						...(subject.bound === 'count' ? { count: 1 } : {}),
 						...(subject.bound === 'size' ? { size: 3 } : {}),
@@ -9826,50 +9837,73 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
-	it('writes the text and the attribute, and reports the event, that time.md rules for every clock, zone, and value', () => {
-		const names = ATTRIBUTE_NAMES.veneer.time
+	it('writes the relative text, and reports the event, that time.md rules for every value', () => {
+		const cases = Object.entries(TIME_VALUES).map(([datetime, attributes]): MatrixCase => {
+			const host = build('time', { text: 'Author text', attributes })
+			const events = createRecorder<readonly [Event]>()
+			for (const name of Object.values(VENEER_TIME_EVENTS))
+				host.addEventListener(name, events.handler)
+			const time = createVeneerTime(host)
+			time.destroy()
+			return {
+				subject: { datetime },
+				observed: {
+					writes: host.textContent === 'Author text' ? 'nothing' : 'relative',
+					reports: events.calls.map(([{ type }]) => type.split('.')[0]).join(' '),
+				},
+			}
+		})
+		const matrix = parseMatrix('time', timeMatrix)
+		expect(cases).toHaveLength(3)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'time-1', 'reports', 'error'), cases),
+		).not.toStrictEqual([])
+	})
+
+	it('writes the text and the attribute, and reports the event, that clock.md rules for every unit, zone, and value', () => {
+		const names = ATTRIBUTE_NAMES.veneer.clock
 		const cases = buildMatrixSubjects({
-			clock: ['absent', 'minute', 'second', 'hour'],
-			zone: Object.keys(TIME_ZONES),
+			unit: ['absent', 'minute', 'second', 'hour'],
+			zone: Object.keys(CLOCK_ZONES),
 			datetime: Object.keys(TIME_VALUES),
 		}).map((subject): MatrixCase => {
 			const host = build('time', {
 				text: 'Author text',
 				attributes: {
-					...(subject.clock === 'absent' ? {} : { [names.clock]: String(subject.clock) }),
-					...TIME_ZONES[String(subject.zone)],
+					...(subject.unit === 'absent' ? {} : { [names.unit]: String(subject.unit) }),
+					...CLOCK_ZONES[String(subject.zone)],
 					...TIME_VALUES[String(subject.datetime)],
 				},
 			})
 			const authored = host.getAttribute('datetime')
 			const events = createRecorder<readonly [Event]>()
-			for (const name of Object.values(VENEER_TIME_EVENTS))
+			for (const name of Object.values(VENEER_CLOCK_EVENTS))
 				host.addEventListener(name, events.handler)
-			const created = attempt(() => createVeneerTime(host))
+			const created = attempt(() => createVeneerClock(host))
 			try {
-				const text = host.textContent
+				const parts = host.textContent.match(/\d\d/gu)?.length ?? 0
 				return {
 					subject,
 					observed: {
-						writes:
-							text === 'Author text' ? 'nothing' : /^\d\d:\d\d/u.test(text) ? 'time' : 'relative',
+						writes: parts === 3 ? 'second' : parts === 2 ? 'minute' : 'nothing',
 						stamp: host.getAttribute('datetime') === authored ? 'kept' : 'written',
 						reports: created.success
 							? events.calls.map(([{ type }]) => type.split('.')[0]).join(' ')
-							: isVeneerError(created.error) && created.error.code === 'TIME_OPTIONS'
+							: isVeneerError(created.error) && created.error.code === 'CLOCK_OPTIONS'
 								? 'refusal'
 								: 'another error',
 					},
 				}
 			} finally {
-				attempt(() => createVeneerTime(host).destroy())
+				attempt(() => createVeneerClock(host).destroy())
 			}
 		})
-		const matrix = parseMatrix('time', timeMatrix)
+		const matrix = parseMatrix('clock', clockMatrix)
 		expect(cases).toHaveLength(36)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 		expect(
-			scanMatrixCases(replaceMatrixOutcome(matrix, 'time-3', 'reports', 'change'), cases),
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'clock-2', 'writes', 'minute'), cases),
 		).not.toStrictEqual([])
 	})
 
@@ -10377,7 +10411,7 @@ describe('decision matrix parity', () => {
 		}
 	})
 
-	it('shows the step, and reports the events, that wizard.md rules for each press, jump, and move handler', () => {
+	it('shows the step, and reports the events, that wizard.md rules for each press, jump, and show handler', () => {
 		const matrix = parseMatrix('wizard', wizardMatrix)
 		const moves: MatrixCase[] = []
 		const jumps: MatrixCase[] = []
@@ -10460,7 +10494,7 @@ describe('decision matrix parity', () => {
 				jumps,
 			),
 			...scanMatrixCases(
-				filterMatrixRows(matrix, (row) => row.section === 'Handlers of move'),
+				filterMatrixRows(matrix, (row) => row.section === 'Handlers of show'),
 				handled,
 			),
 		]).toStrictEqual([])
@@ -11291,7 +11325,7 @@ describe('decision matrix parity', () => {
 			const { host, table, separators } = renderResizerFixture()
 			const separator = requireValue(separators[1])
 			const changes = createRecorder<readonly [CustomEvent<{ readonly by: string }>]>()
-			const ends = createRecorder<readonly [CustomEvent<{ readonly canceled: boolean }>]>()
+			const ends = createRecorder<readonly [CustomEvent<{ readonly aborted: boolean }>]>()
 			const resizer = createVeneerResizer(table, {
 				on: { change: changes.handler, end: ends.handler },
 			})
@@ -11321,7 +11355,7 @@ describe('decision matrix parity', () => {
 							: 'nothing',
 						end:
 							ends.calls
-								.map(([{ detail }]) => (detail.canceled ? 'aborted' : 'committed'))
+								.map(([{ detail }]) => (detail.aborted ? 'aborted' : 'committed'))
 								.join('|') || 'nothing',
 					},
 				})
@@ -11929,7 +11963,7 @@ describe('decision matrix parity', () => {
 				{
 					on: { change: changes.handler },
 					reorder: {
-						refuse: () => fault !== 'declined',
+						refuse: () => fault === 'declined',
 						...(fault === 'capped' ? { depth: 1 } : {}),
 					},
 				},
@@ -12381,6 +12415,7 @@ describe('browser composition', () => {
 			return (
 				!source.includes(`row.scenario === '${row.scenario}'`) &&
 				!source.includes('ledger.rows.filter((row) => row.scenario === label)') &&
+				!source.includes('ledger.rows.filter((row) => row.scenario === scenario)') &&
 				!Array.from({ length: row.scenario.length }, (_, index) =>
 					row.scenario.slice(0, index + 1),
 				).some((prefix) => source.includes(`row.scenario.startsWith('${prefix}')`))

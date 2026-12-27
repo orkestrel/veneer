@@ -19,10 +19,10 @@ import {
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import {
-	VENEER_CONFIRM_DURATION,
+	VENEER_CONFIRM_DEFAULTS,
 	VENEER_COPIER_EVENTS,
 	VENEER_PALETTE_EVENTS,
-	VENEER_PALETTE_RECENT,
+	VENEER_PALETTE_DEFAULTS,
 	VeneerPalette,
 	VeneerRegistry,
 	createVeneerConfirmPlugin,
@@ -1247,7 +1247,7 @@ describe('Palette', () => {
 				palette.modal.show()
 				expect(palette.select(requireValue(fixture.options[index]))).toBe(true)
 			}
-			expect(VENEER_PALETTE_RECENT).toBe(5)
+			expect(VENEER_PALETTE_DEFAULTS.recent.limit).toBe(5)
 			palette.modal.show()
 			const copies = Array.from(recent.querySelectorAll<HTMLElement>('[role="option"]'))
 			expect(copies.map(({ textContent }) => textContent)).toEqual([
@@ -1563,7 +1563,7 @@ describe('Palette', () => {
 				() => !option.hasAttribute('data-vn-armed'),
 				{ budget: 10_000 },
 			)
-			expect(performance.now() - armed).toBeGreaterThan(VENEER_CONFIRM_DURATION - 100)
+			expect(performance.now() - armed).toBeGreaterThan(VENEER_CONFIRM_DEFAULTS.duration - 100)
 			expect(palette.modal.phase).toBe('shown')
 		} finally {
 			palette.destroy()

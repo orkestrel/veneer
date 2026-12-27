@@ -34,6 +34,7 @@ import { CLASS_NAMES } from '@src/core'
 import { readTable } from '@orkestrel/table/browser'
 import { createWorkspace } from '@orkestrel/workspace'
 import {
+	BootstrapButton,
 	BootstrapLock,
 	VeneerRegistry,
 	createBootstrapButtonPlugin,
@@ -175,7 +176,11 @@ import {
 	collectOpenTips,
 	collectShownClasses,
 	collectTipDepartures,
+	readInstanceAnswer,
+	readInstanceCalls,
 	readTipFit,
+	recordOwnerAct,
+	recordTeardownCall,
 	waitForNoTip,
 	waitForTip,
 } from './setupBrowser.js'
@@ -205,7 +210,6 @@ import {
 	buildOverlay,
 	buildPopperInput,
 	buildPreviousOverlay,
-	buildThrowingOffset,
 	buildVirtualReference,
 	collectAncestors,
 	collectBareNavigationIndexes,
@@ -1904,6 +1908,34 @@ describe('browser setup', () => {
 				registry.component(fixture.plugin, host)?.destroy()
 			}
 		})
+		it('runs the end of a component lifetime one time', () => {
+			const ends = createRecorder<readonly []>()
+			const lifetime = buildComponentLifetime(build('button'), ends.handler)
+			lifetime.destroy()
+			lifetime.destroy()
+			expect(lifetime.destroyed).toBe(true)
+			expect(ends.count).toBe(1)
+		})
+		it('names the answers of instance statics, and refuses a class without them', () => {
+			const host = build('button')
+			expect(Object.values(readInstanceCalls(BootstrapButton, host, host))).not.toContain(false)
+			expect(readInstanceAnswer(BootstrapButton, 'getInstance', host)).toBe('null')
+			expect(readInstanceAnswer(BootstrapButton, 'getOrCreateInstance', host)).toBe('component')
+			expect(readInstanceAnswer(BootstrapButton, 'getOrCreateInstance', null)).toBe('error')
+			expect(BootstrapButton.getInstance(host)).toBeNull()
+			expect(() => readInstanceCalls(Map, host, host)).toThrow('Missing static getInstance')
+			expect(() => readInstanceAnswer(Map, 'getInstance', host)).toThrow(
+				'Missing static getInstance',
+			)
+		})
+		it('refuses an owner, an act, a teardown, and a call outside the scope lists', () => {
+			expect(() => recordOwnerAct('stranger', 'press', false)).toThrow('Unknown owner stranger')
+			expect(() => recordOwnerAct('own', 'sail', false)).toThrow('Unknown act sail')
+			expect(() => recordTeardownCall('sail', 'stop')).toThrow('Unknown teardown sail')
+			expect(() => recordTeardownCall('stop', 'sail')).toThrow(
+				expect.objectContaining({ code: 'VENEER_DESTROY' }),
+			)
+		})
 		it('records creation, typed dispatch, and clearing around a real DOM lifetime', () => {
 			const fixture = buildEnginePlugin()
 			const registry = new VeneerRegistry(document)
@@ -3385,7 +3417,7 @@ describe('browser setup', () => {
 			expect(() => findWizardStep(form, 'customs')).toThrow(Error)
 			expect(observeWizard(wizard, () => wizard.show(pickup))).toEqual({
 				to: 'pickup',
-				emits: 'move change',
+				emits: 'show change',
 			})
 			expect(readWizard(form)).toEqual({
 				shown: ['pickup'],
@@ -4983,12 +5015,12 @@ describe('browser setup', () => {
 				bootstrap: 'Before',
 				engine: 'After',
 				reason: 'Control',
-				proof: 'bootstrap/BootstrapTip.test.ts: ledger control',
+				proof: 'bootstrap/BootstrapTooltip.test.ts: ledger control',
 			}
 			const foreign = { ...row, proof: 'Veneer.test.ts: foreign control' }
-			const cited = { ...row, proof: `bootstrap/BootstrapTip.test.ts: ${task.name}` }
-			const ledger = new DepartureLedger([row, cited, foreign], 'BootstrapTip')
-			const separate = new DepartureLedger([row], 'BootstrapTip')
+			const cited = { ...row, proof: `bootstrap/BootstrapTooltip.test.ts: ${task.name}` }
+			const ledger = new DepartureLedger([row, cited, foreign], 'BootstrapTooltip')
+			const separate = new DepartureLedger([row], 'BootstrapTooltip')
 			const expected = [
 				{ label: 'ledger', readings: [{ path: '$', property: 'title', value: 'Before' }] },
 			]
@@ -5693,7 +5725,7 @@ describe('browser setup', () => {
 			const { host, input } = renderIntakeFixture()
 			const record = createRecorder<readonly [readonly string[]]>()
 			input.webkitdirectory = true
-			const intake = createVeneerIntake(host, input, {
+			const intake = createVeneerIntake(host, {
 				on: { accept: ({ detail }) => record.handler(detail.files.map(({ name }) => name)) },
 			})
 			try {
@@ -6782,12 +6814,6 @@ describe('browser setup', () => {
 			expect(overlay.element).toBe(host)
 		})
 
-		it('builds a placement offset whose distance read throws before its skid read does', () => {
-			const offset = buildThrowingOffset()
-			expect(() => offset.distance).toThrow(TypeError)
-			expect(() => offset.skid).toThrow(RangeError)
-		})
-
 		it('builds a Popper record with a serializable placement and function-valued callbacks', () => {
 			const first = buildPopperInput()
 			expect(first.placement).toBe('bottom-end')
@@ -7519,7 +7545,7 @@ describe('tip readers', () => {
 			createBootstrapTooltip(requireValue(hovered)),
 			createBootstrapPopover(requireValue(pressed)),
 			createBootstrapTooltip(requireValue(covered), {
-				position: { offset: { skid: 0, distance: -20 } },
+				offset: [0, -20],
 			}),
 		]
 		try {

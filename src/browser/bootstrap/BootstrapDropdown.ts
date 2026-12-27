@@ -3,13 +3,14 @@ import type {
 	BootstrapPlacementInterface,
 	BootstrapDropdownInterface,
 	BootstrapDropdownOptions,
+	BootstrapOffsetHandler,
 	ComponentContext,
 	ComponentKey,
 	FloatingPlacement,
 	BootstrapPlacementOptions,
 } from '../types.js'
 import { isInstance } from '@orkestrel/contract'
-import { parseBootstrapInput } from '../parsers.js'
+import { parseBootstrapInput, parsePopper } from '../parsers.js'
 import { CLASS_NAMES, VeneerError } from '@src/core'
 import {
 	BOOTSTRAP_COLLAPSE_EVENTS,
@@ -56,7 +57,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	#element: HTMLElement
 	#menu: HTMLElement | undefined
 	#context: ComponentContext<BootstrapDropdownInterface>
-	#options: BootstrapDropdownOptions
+	#options: ReturnType<typeof resolveDropdownOptions>
 	#lifetime = new AbortController()
 	#touch: AbortController | undefined
 	#position: BootstrapPlacementInterface | undefined
@@ -71,7 +72,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	/** Resolves markup options and registers the dropdown's routed interactions.
 	 * @param element - Toggle whose sibling or parent contains the menu.
 	 * @param context - Context for lookup and ownership of this kind.
-	 * @param options - Explicit leaves overriding markup.
+	 * @param options - Explicit options overriding markup.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -194,7 +195,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 			this.#open(menu, parent)
 			return
 		}
-		if (!reference && (this.#navbar || this.#options.position?.display === 'static')) {
+		if (!reference && (this.#navbar || this.#options.display === 'static')) {
 			menu.setAttribute('data-bs-popper', 'static')
 			this.#open(menu, parent)
 			return
@@ -214,8 +215,20 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 					: parent?.classList.contains(classes.dropdown.center)
 						? 'bottom'
 						: `${parent?.classList.contains(classes.dropup.base) ? 'top' : 'bottom'}-${end !== rtl ? 'end' : 'start'}`
-		const anchor = reference ?? this.#options.position?.reference
-		const { reference: _reference, display: _display, ...position } = this.#options.position ?? {}
+		const { boundary, popperConfig } = this.#options
+		const anchor = reference ?? this.#options.reference
+		const offset = this.#offset
+		const config = parsePopper(
+			typeof popperConfig === 'function'
+				? popperConfig({
+						placement: requested,
+						modifiers: [
+							{ name: 'preventOverflow', options: { boundary } },
+							{ name: 'offset', options: { offset } },
+						],
+					})
+				: popperConfig,
+		)
 		this.#open(
 			menu,
 			parent,
@@ -227,7 +240,9 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 						: this.#element,
 				element: menu,
 				placement: requested,
-				...position,
+				boundary,
+				offset,
+				...(config ? { config } : {}),
 			},
 			reference !== undefined,
 		)
@@ -258,8 +273,8 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 			event.preventDefault()
 			return
 		}
-		const dismiss = this.#options.dismiss
-		if (!dismiss?.inside && !dismiss?.outside) return
+		const close = this.#options.autoClose
+		if (close === false) return
 		if (event.type === 'click') {
 			if (findParentMenu(this.#element) !== undefined) return
 			if (
@@ -273,7 +288,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 				return
 		}
 		const inside = path.includes(menu)
-		if (path.includes(this.#element) || (inside ? !dismiss?.inside : !dismiss?.outside)) return
+		if (path.includes(this.#element) || close === (inside ? 'outside' : 'inside')) return
 		if (
 			isHTMLElement(event.target) &&
 			menu.contains(event.target) &&
@@ -305,6 +320,13 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		this.#leave()
 		this.#unbind()
 		this.#context.release(this)
+	}
+
+	// Popper calls an offset function with its state alone, and Bootstrap adds the toggle.
+	get #offset(): readonly [number, number] | BootstrapOffsetHandler {
+		const { offset } = this.#options
+		if (typeof offset !== 'function') return offset
+		return (state) => offset(state, this.#element)
 	}
 
 	#open(
@@ -341,7 +363,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 		const placement = findSubmenuPlacement(this.#element, menu)
 		if (placement !== undefined)
 			return {
-				...(this.#options.position?.offset ? { offset: this.#options.position.offset } : {}),
+				offset: this.#offset,
 				reference: this.#element,
 				element: menu,
 				placement,

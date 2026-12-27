@@ -570,14 +570,18 @@ describe('Placement controls', () => {
 			panel.innerHTML =
 				'<div class="tooltip-arrow"></div><div class="tooltip-inner">Placement message</div>'
 			document.body.append(panel)
-			const position = resolveTipOptions(parseTipInput(trigger), {}, 'tooltip').position
+			const { fallbackPlacements, offset } = resolveTipOptions(
+				parseTipInput(trigger),
+				{},
+				'tooltip',
+			)
 			const placement = new BootstrapPlacement({
 				reference: trigger,
 				element: panel,
 				placement: side,
 				arrow: requireValue(panel.querySelector<HTMLElement>('.tooltip-arrow')),
-				...(position?.fallback ? { fallback: position.fallback } : {}),
-				...(position?.offset ? { offset: position.offset } : {}),
+				fallback: fallbackPlacements,
+				offset,
 			})
 			try {
 				oracle.call(expectedTrigger, 'show')

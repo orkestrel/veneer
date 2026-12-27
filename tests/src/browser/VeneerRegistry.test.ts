@@ -1,3 +1,5 @@
+import type { BootstrapButtonInterface, ComponentContext } from '@src/browser'
+import { isObject } from '@orkestrel/contract'
 import {
 	BootstrapAlert,
 	BootstrapButton,
@@ -6,9 +8,11 @@ import {
 	BootstrapDropdown,
 	BootstrapModal,
 	BootstrapOffcanvas,
+	BootstrapPopover,
 	BootstrapScrollspy,
 	BootstrapTab,
 	BootstrapToast,
+	BootstrapTooltip,
 	VeneerRegistry,
 	buildPlugin,
 	createBootstrapAlert,
@@ -24,10 +28,12 @@ import {
 	createBootstrapTab,
 	createBootstrapToast,
 	createBootstrapToastPlugin,
+	createBootstrapTooltip,
 	createBootstrapTooltipPlugin,
 } from '@src/browser'
 import { createRecorder, requireValue } from '@orkestrel/test'
 import { build, render, sendProtocol } from '@orkestrel/test/browser'
+import { createOracle, readInstanceAnswer, readInstanceCalls } from '../../setupBrowser.js'
 import { describe, expect, it } from 'vitest'
 
 const INSTANCE_CASES = [
@@ -38,9 +44,11 @@ const INSTANCE_CASES = [
 	{ name: 'Dropdown', create: createBootstrapDropdown, plugin: BootstrapDropdown },
 	{ name: 'Modal', create: createBootstrapModal, plugin: BootstrapModal },
 	{ name: 'Offcanvas', create: createBootstrapOffcanvas, plugin: BootstrapOffcanvas },
+	{ name: 'Popover', create: createBootstrapPopover, plugin: BootstrapPopover },
 	{ name: 'Scrollspy', create: createBootstrapScrollspy, plugin: BootstrapScrollspy },
 	{ name: 'Tab', create: createBootstrapTab, plugin: BootstrapTab },
 	{ name: 'Toast', create: createBootstrapToast, plugin: BootstrapToast },
+	{ name: 'Tooltip', create: createBootstrapTooltip, plugin: BootstrapTooltip },
 ] as const
 
 const INSTANCE_MARKUP =
@@ -76,6 +84,78 @@ describe('instance lookups', () => {
 			)
 		}
 		expect(() => BootstrapButton.getInstance('#')).toThrow(DOMException)
+	})
+	it.each([
+		{ input: '#berth', id: 'berth' },
+		{ input: '.berth', id: 'berth' },
+		{ input: '#7/berth', id: '7/berth' },
+	])('answers for the selector $input as Bootstrap does', async ({ input, id }) => {
+		const root = render(`<button id="${id}" class="berth">Berth</button>`)
+		const oracle = await createOracle({ plugin: 'Button', markup: root.innerHTML })
+		const bootstrap: unknown = Reflect.get(oracle.window, 'bootstrap')
+		try {
+			const expected = readInstanceCalls(
+				isObject(bootstrap) ? Reflect.get(bootstrap, 'Button') : undefined,
+				requireValue(oracle.root.querySelector('button')),
+				input,
+			)
+			const actual = readInstanceCalls(
+				BootstrapButton,
+				requireValue(root.querySelector('button')),
+				input,
+			)
+			expect(actual).toEqual(expected)
+			expect(Object.values(expected)).not.toContain(false)
+		} finally {
+			oracle.destroy()
+			root.remove()
+		}
+	})
+	it('throws where Bootstrap creates without an HTML host, and answers as it does otherwise', async () => {
+		const root = render('<button>Berth</button><svg></svg>')
+		const oracle = await createOracle({ plugin: 'Button', markup: root.innerHTML })
+		const bootstrap: unknown = Reflect.get(oracle.window, 'bootstrap')
+		const other = document.implementation.createHTMLDocument()
+		try {
+			const [expected, actual] = [
+				{
+					plugin: isObject(bootstrap) ? Reflect.get(bootstrap, 'Button') : undefined,
+					container: oracle.root,
+				},
+				{ plugin: BootstrapButton, container: root },
+			].map(({ plugin, container }) =>
+				[
+					'',
+					null,
+					'#absent',
+					'#',
+					container.querySelector('svg'),
+					other.body.appendChild(other.createElement('button')),
+				].map((input) => [
+					readInstanceAnswer(plugin, 'getInstance', input),
+					readInstanceAnswer(plugin, 'getOrCreateInstance', input),
+				]),
+			)
+			expect(expected).toEqual([
+				['null', 'hollow'],
+				['null', 'hollow'],
+				['null', 'hollow'],
+				['error', 'error'],
+				['null', 'component'],
+				['null', 'component'],
+			])
+			expect(actual).toEqual([
+				['null', 'error'],
+				['null', 'error'],
+				['null', 'error'],
+				['error', 'error'],
+				['null', 'error'],
+				['null', 'component'],
+			])
+		} finally {
+			oracle.destroy()
+			root.remove()
+		}
 	})
 	it('keeps the options of a live component and marks explicit ones as configured', () => {
 		const host = build('button')
@@ -240,6 +320,68 @@ describe('document component contexts', () => {
 		} finally {
 			component.dispose()
 		}
+	})
+	it.each([
+		{
+			door: 'resolve',
+			open: (
+				host: HTMLElement,
+				create: (context: ComponentContext<BootstrapButtonInterface>) => BootstrapButton,
+			) =>
+				VeneerRegistry.resolve(createBootstrapButtonPlugin(), host, {}, (_host, context) =>
+					create(context),
+				),
+		},
+		{
+			door: 'settle',
+			open: (
+				host: HTMLElement,
+				create: (context: ComponentContext<BootstrapButtonInterface>) => BootstrapButton,
+			) => new VeneerRegistry(document).settle(createBootstrapButtonPlugin(), host, {}, create),
+		},
+	])('leaves no component of a build that fails in $door, and builds afterward', ({ open }) => {
+		const host = build('button')
+		const plugin = createBootstrapButtonPlugin()
+		const registry = new VeneerRegistry(document)
+		const failure = new Error('Build refused')
+		const built = createRecorder<readonly [BootstrapButton]>()
+		expect(() =>
+			open(host, (context) => {
+				built.handler(new BootstrapButton(host, context))
+				throw failure
+			}),
+		).toThrow(failure)
+		expect(built.calls.map(([component]) => component.isDisposed())).toEqual([true])
+		expect(registry.component(plugin, host)).toBeUndefined()
+		const component = open(host, (context) => new BootstrapButton(host, context))
+		expect(registry.component(plugin, host)).toBe(component)
+		component.dispose()
+	})
+	it('answers null after a constructor that throws past its registration', () => {
+		const host = build('div')
+		expect(() =>
+			BootstrapScrollspy.getOrCreateInstance(host, { rootMargin: 'a wide margin' }),
+		).toThrow('rootMargin')
+		expect(BootstrapScrollspy.getInstance(host)).toBeNull()
+		const spy = createBootstrapScrollspy(host, { rootMargin: '0px' })
+		expect(BootstrapScrollspy.getInstance(host)).toBe(spy)
+		spy.dispose()
+	})
+	it('leaves the component that a refused build meets on the host', () => {
+		const host = build('button')
+		const plugin = createBootstrapButtonPlugin()
+		const registry = new VeneerRegistry(document)
+		const met = createRecorder<readonly [BootstrapButtonInterface]>()
+		expect(() =>
+			registry.settle(plugin, host, {}, (context) => {
+				met.handler(createBootstrapButton(host))
+				return new BootstrapButton(host, context)
+			}),
+		).toThrow(expect.objectContaining({ code: 'REGISTRY_CONFLICT' }))
+		const incumbent = requireValue(met.calls[0]?.[0])
+		expect(incumbent.isDisposed()).toBe(false)
+		expect(registry.component(plugin, host)).toBe(incumbent)
+		incumbent.dispose()
 	})
 	it('settles retained, configured, replaced, and destroyed lifetimes', () => {
 		const host = build('button')

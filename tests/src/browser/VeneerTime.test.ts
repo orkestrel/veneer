@@ -4,7 +4,7 @@ import { VeneerTime, VeneerRegistry, createVeneerTimePlugin } from '@src/browser
 import { createRecorder, waitForDelay, requireValue, waitForCondition } from '@orkestrel/test'
 import { VENEER_TIME_EVENTS, createVeneerTime } from '@src/browser'
 import { describe, expect, it } from 'vitest'
-import { render, sendProtocol } from '@orkestrel/test/browser'
+import { sendProtocol } from '@orkestrel/test/browser'
 
 // Each unit offsets exactly one calendar field or the millisecond clock.
 const MAGNITUDES = [
@@ -254,129 +254,6 @@ describe('VeneerTime', () => {
 		}
 	})
 
-	it.each([
-		['en-GB', 'minute', 'Europe/Amsterdam'],
-		['en-GB', 'second', 'America/New_York'],
-		['en-US', 'second', 'Asia/Kolkata'],
-		['de', 'minute', undefined],
-	] as const)(
-		'writes the time of day in %s down to the %s in the zone %s, with its machine time and its offset',
-		(language, clock, zone) => {
-			const host = document.createElement('time')
-			host.lang = language
-			host.setAttribute('data-vn-time-clock', clock)
-			for (const name of zone === undefined ? [] : [zone])
-				host.setAttribute('data-vn-time-zone', name)
-			const ticks = createRecorder<readonly [VeneerTimeEventMap['tick']]>()
-			const errors = createRecorder<readonly [Event]>()
-			const changes = createRecorder<readonly [Event]>()
-			const time = createVeneerTime(host, {
-				on: { tick: ticks.handler, error: errors.handler, change: changes.handler },
-			})
-			try {
-				expect([ticks.count, errors.count, changes.count, time.active]).toStrictEqual([
-					1,
-					0,
-					0,
-					true,
-				])
-				const { instant, offset } = requireValue(ticks.calls[0])[0].detail
-				expect(Math.abs(Date.now() - instant)).toBeLessThan(1000)
-				const parts: Intl.DateTimeFormatOptions = {
-					hour: '2-digit',
-					minute: '2-digit',
-					second: clock === 'second' ? '2-digit' : undefined,
-					timeZone: zone,
-				}
-				expect(host.textContent).toBe(new Intl.DateTimeFormat(language, parts).format(instant))
-				expect(host.dateTime).toBe(
-					new Intl.DateTimeFormat('en-GB', { ...parts, hourCycle: 'h23' }).format(instant),
-				)
-				const reader = Intl.DateTimeFormat().resolvedOptions().timeZone
-				// The clock of a zone, read as if it were UTC, stands its offset away from the instant.
-				const [there, here] = [zone ?? reader, reader].map((name) =>
-					Date.parse(`${new Date(instant).toLocaleString('sv-SE', { timeZone: name })}Z`),
-				)
-				expect(offset).toBe((requireValue(there) - requireValue(here)) / 60000)
-			} finally {
-				time.destroy()
-			}
-		},
-	)
-
-	it('changes a running clock one time a second at the second, and stops at destroy', async () => {
-		const host = document.createElement('time')
-		const ticks = createRecorder<readonly [VeneerTimeEventMap['tick']]>()
-		const time = createVeneerTime(host, { clock: 'second', on: { tick: ticks.handler } })
-		try {
-			await waitForCondition('the clock ticks three times', () => ticks.count === 4, {
-				budget: 6000,
-			})
-			const instants = ticks.calls.slice(1).map(([event]) => event.detail.instant)
-			expect(instants.map((instant) => Math.floor(instant / 1000))).toStrictEqual(
-				[0, 1, 2].map((step) => Math.floor(requireValue(instants[0]) / 1000) + step),
-			)
-			expect(instants.filter((instant) => instant % 1000 > 300)).toStrictEqual([])
-			time.destroy()
-			const text = host.textContent
-			await waitForDelay(1100)
-			expect([ticks.count, host.textContent, time.active]).toStrictEqual([4, text, false])
-		} finally {
-			time.destroy()
-		}
-	})
-
-	it('writes a clock one time on a hidden page and arms nothing there', () => {
-		const page = document.implementation.createHTMLDocument()
-		const host = page.createElement('time')
-		page.body.append(host)
-		const time = createVeneerTime(host, { clock: 'second' })
-		try {
-			expect([page.visibilityState, time.active]).toStrictEqual(['hidden', false])
-			expect(host.dateTime).toMatch(/^\d\d:\d\d:\d\d$/u)
-		} finally {
-			time.destroy()
-		}
-	})
-
-	it('turns the hands of a dial to the time of its zone and names the dial by the text', async () => {
-		const root = render(
-			'<svg id="time-dial" role="img" aria-label="Clock"><path data-vn-time-hand="hour" /><path data-vn-time-hand="minute" /><path data-vn-time-hand="second" /><path data-vn-time-hand="moon" /></svg><time lang="en-GB" data-vn-time-clock="second" data-vn-time-zone="Asia/Kolkata" data-vn-time-dial="time-dial"></time>',
-		)
-		const host = requireValue(root.querySelector('time'))
-		const dial = requireValue(root.querySelector('svg'))
-		const time = createVeneerTime(host)
-		try {
-			const [hour = 0, minute = 0, second = 0] = host.dateTime.split(':').map(Number)
-			expect(
-				[...dial.querySelectorAll('path')].map((hand) => hand.getAttribute('transform')),
-			).toStrictEqual([
-				`rotate(${(hour % 12) * 30 + minute / 2} 50 50)`,
-				`rotate(${minute * 6} 50 50)`,
-				`rotate(${second * 6} 50 50)`,
-				null,
-			])
-			expect(dial.ariaLabel).toBe(host.textContent)
-			const before = host.textContent
-			await waitForCondition('the dial ticks', () => host.textContent !== before)
-			expect(dial.ariaLabel).toBe(host.textContent)
-		} finally {
-			time.destroy()
-			root.remove()
-		}
-	})
-
-	it.each([
-		{ 'data-vn-time-clock': 'hour' },
-		{ 'data-vn-time-clock': 'minute', 'data-vn-time-zone': 'Harborline/Quay' },
-		{ 'data-vn-time-clock': 'minute', 'data-vn-time-dial': 'nothing' },
-	])('refuses the clock markup %o and retains no ownership', (attributes) => {
-		const host = document.createElement('time')
-		for (const [name, value] of Object.entries(attributes)) host.setAttribute(name, value)
-		expect(() => createVeneerTime(host)).toThrow(expect.objectContaining({ code: 'TIME_OPTIONS' }))
-		expect(new VeneerRegistry(document).component(createVeneerTimePlugin(), host)).toBeUndefined()
-	})
-
 	it('dispatches change and error as not cancelable', () => {
 		const valid = document.createElement('time')
 		valid.dateTime = new Date(Date.now() - 210000).toISOString()
@@ -402,6 +279,16 @@ describe('VeneerTime', () => {
 			first.destroy()
 			second.destroy()
 		}
+	})
+
+	it('refuses an option it does not declare with TIME_OPTIONS and retains no ownership', () => {
+		const host = document.createElement('time')
+		host.dateTime = new Date().toISOString()
+		const options = { on: {}, unit: 'second' }
+		expect(() => createVeneerTime(host, options)).toThrow(
+			expect.objectContaining({ code: 'TIME_OPTIONS' }),
+		)
+		expect(new VeneerRegistry(document).component(createVeneerTimePlugin(), host)).toBeUndefined()
 	})
 
 	it('suppresses re-arming when a change listener destroys the controller', () => {

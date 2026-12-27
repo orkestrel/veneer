@@ -51,11 +51,11 @@ export class Veneer implements VeneerInterface {
 		const store = new VeneerRegistry(this.#document)
 		this.#registry = Object.freeze<VeneerRegistryInterface>({
 			component: (key, element) => store.component(key, element),
-			context: (key) => this.#componentContext(store, key),
+			context: (key) => this.#componentContext(store.context(key), key),
 			settle: (plugin, element, config, build) => {
 				this.#requireLive()
-				return store.settle(plugin, element, config, () =>
-					build(this.#componentContext(store, plugin)),
+				return store.settle(plugin, element, config, (context) =>
+					build(this.#componentContext(context, plugin)),
 				)
 			},
 		})
@@ -176,10 +176,9 @@ export class Veneer implements VeneerInterface {
 	}
 
 	#componentContext<T extends ComponentContract>(
-		registry: VeneerRegistryInterface,
+		context: ComponentContext<T>,
 		key: ComponentKey<T>,
 	): ComponentContext<T> {
-		const context = registry.context(key)
 		return Object.freeze<ComponentContext<T>>({
 			admits: (element) => !this.destroyed && this.#nearest(element) === this,
 			component: (element) => context.component(element),
@@ -218,11 +217,12 @@ export class Veneer implements VeneerInterface {
 		return Veneer.#serving(element.ownerDocument)
 	}
 
-	// A root inside a shadow tree serves nothing; it is read at lookup because a root can move after construction.
+	// A root inside a shadow tree or in another document serves nothing; it is read at lookup because a root can move after construction.
 	static #serving(root: Document | HTMLElement): Veneer | undefined {
 		const scope = Veneer.#scopes.get(root)
 		return scope &&
 			!scope.destroyed &&
+			(root.ownerDocument ?? root) === scope.#document &&
 			Node.prototype.getRootNode.call(root) ===
 				Node.prototype.getRootNode.call(root, { composed: true })
 			? scope

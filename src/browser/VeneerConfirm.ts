@@ -4,25 +4,41 @@ import type {
 	VeneerConfirmGate,
 	VeneerConfirmInterface,
 	VeneerConfirmOptions,
+	VeneerConfirmEventMap,
 } from './types.js'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
-import { attempt } from '@orkestrel/contract'
-import { VENEER_CONFIRM_DEFAULTS, VENEER_CONFIRM_EVENTS } from './constants.js'
+import {
+	attempt,
+	optionalOption,
+	resolveOptions,
+	pickDefined,
+	defaultOption,
+	isBoolean,
+	isNumber,
+} from '@orkestrel/contract'
+import { VENEER_CONFIRM_DEFAULTS, VENEER_CONFIRM_EVENTS, VENEER_CONFIRM_ICON } from './constants.js'
 import {
 	bindEventMap,
-	buildConfirmIcon,
+	buildIcon,
 	emitVeneerEvent,
 	holdWidth,
 	matchesDisabledElement,
+	buildVeneerError,
 } from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'
-import { isHTMLButtonElement, isRealmKeyboardEvent, isRealmMouseEvent } from './validators.js'
+import {
+	isHTMLButtonElement,
+	isRealmKeyboardEvent,
+	isRealmMouseEvent,
+	isComponentHooks,
+	isComponentHandler,
+} from './validators.js'
 
 /** Owns a button's two-press confirmation, its armed label, and the window that ends it. */
 export class VeneerConfirm implements VeneerConfirmInterface {
 	#element: HTMLButtonElement
 	#context: ComponentContext<VeneerConfirmInterface>
-	#options: VeneerConfirmOptions
+	#options: typeof VENEER_CONFIRM_DEFAULTS & VeneerConfirmOptions
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#read = new WeakSet<Event>()
@@ -32,7 +48,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	 * Gates a native button and listens ahead of every page listener for its presses.
 	 * @param element - Native button whose action waits for a second press.
 	 * @param context - Registry ownership for this component kind.
-	 * @param options - Armed label wording, window, kept resting content, initial hooks, and which presses arm; the `keep` option overrides the button's `data-vn-confirm-kept`.
+	 * @param options - Armed label wording, window, kept resting content, initial hooks, and which presses arm; the `kept` option overrides the button's `data-vn-confirm-kept`.
 	 * @throws Thrown when the host is not a native button: VeneerError with code CONFIRM_BUTTON.
 	 */
 	constructor(
@@ -47,11 +63,21 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 			})
 		this.#element = element
 		this.#context = context
-		this.#options = Object.freeze({
-			...VENEER_CONFIRM_DEFAULTS,
-			...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.kept) ? { kept: true } : {}),
-			...options,
-		})
+		this.#options = resolveOptions(
+			{
+				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.kept) ? { kept: true } : {}),
+				...pickDefined(options),
+			},
+			{
+				describe: optionalOption(isComponentHandler<NonNullable<VeneerConfirmOptions['describe']>>),
+				// Zero and a number that is not finite keep the button armed.
+				duration: defaultOption(isNumber, VENEER_CONFIRM_DEFAULTS.duration),
+				kept: defaultOption(isBoolean, VENEER_CONFIRM_DEFAULTS.kept),
+				when: optionalOption(isComponentHandler<NonNullable<VeneerConfirmOptions['when']>>),
+				on: optionalOption(isComponentHooks<VeneerConfirmEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerConfirm', 'CONFIRM_OPTIONS') },
+		)
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_CONFIRM_EVENTS, this.#options.on)
@@ -94,7 +120,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	 * event pass untouched. The `when` option decides whether a press of the resting button arms it;
 	 * a press it declines passes untouched and acts at once. A `when` that throws holds the press back
 	 * like an armed press and rethrows, so the error still reaches the error channel.
-	 * Arming moves focus to the button. Without the `keep` option it also sets the armed word as the
+	 * Arming moves focus to the button. Without the `kept` option it also sets the armed word as the
 	 * name of a host that carries `aria-label` or `aria-labelledby`.
 	 * @param event - Event whose path the button may lie on.
 	 */
@@ -150,7 +176,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.confirm.armed)
 		element.setAttribute(ATTRIBUTE_NAMES.veneer.confirm.armed, '')
 		const rest = word === undefined ? [] : this.#relabel(word, hold)
-		const duration = this.#options.duration ?? VENEER_CONFIRM_DEFAULTS.duration
+		const { duration } = this.#options
 		const timer =
 			duration > 0 && Number.isFinite(duration)
 				? setTimeout(() => this.#disarm(), Math.min(duration, 2147483647))
@@ -165,7 +191,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	#relabel(word: string, hold: VeneerHoldInterface): readonly Node[] {
 		const element = this.#element
 		const rest = Array.from(element.childNodes)
-		element.replaceChildren(buildConfirmIcon(element.ownerDocument), ` ${word}`)
+		element.replaceChildren(buildIcon(element.ownerDocument, VENEER_CONFIRM_ICON), ` ${word}`)
 		if (element.hasAttribute('aria-labelledby')) {
 			hold.attributes.acquire(element, 'aria-labelledby')
 			element.removeAttribute('aria-labelledby')

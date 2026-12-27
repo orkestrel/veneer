@@ -39,6 +39,23 @@ const FIXTURE = `
 const SECRET = 'Freight-Lane-42'
 
 describe('VeneerPassword', () => {
+	it('exposes the hold that teardown releases, and keeps it after destruction', () => {
+		const root = render(FIXTURE)
+		const host = requireValue(root.querySelector<HTMLElement>('#password-host'))
+		const password = createVeneerPassword(host)
+		const { hold } = password
+		try {
+			hold.attributes.acquire(host, 'data-export-proof')
+			host.setAttribute('data-export-proof', 'held')
+			password.destroy()
+			expect(password.hold).toBe(hold)
+			expect(host.hasAttribute('data-export-proof')).toBe(false)
+		} finally {
+			password.destroy()
+			root.remove()
+		}
+	})
+
 	it('ticks each rule while a person types, counts the met rules in the meter and the level, and reports each change of the count one time', async () => {
 		const root = render(FIXTURE)
 		const host = requireValue(root.querySelector<HTMLElement>('#password-host'))

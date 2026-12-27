@@ -724,6 +724,7 @@ describe('src core entry', () => {
 			'intake',
 			'attach',
 			'time',
+			'clock',
 			'timer',
 			'password',
 			'calendar',
@@ -831,6 +832,7 @@ describe('src core entry', () => {
 		})
 		expect(ATTRIBUTE_NAMES.veneer.tagger.host).toBe('data-vn-tagger')
 		expect(ATTRIBUTE_NAMES.veneer.tagger.strict).toBe('data-vn-strict')
+		expect(ATTRIBUTE_NAMES.veneer.tagger.limit).toBe('data-vn-limit')
 		expect(ATTRIBUTE_NAMES.veneer.form).toStrictEqual({
 			host: 'data-vn-form',
 			changed: 'data-vn-changed',
@@ -868,10 +870,13 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.popover).toStrictEqual({ template: 'data-vn-popover' })
 		expect(ATTRIBUTE_NAMES.veneer.time).toStrictEqual({
 			host: 'data-vn-time',
-			clock: 'data-vn-time-clock',
-			zone: 'data-vn-time-zone',
-			dial: 'data-vn-time-dial',
-			hand: 'data-vn-time-hand',
+		})
+		expect(ATTRIBUTE_NAMES.veneer.clock).toStrictEqual({
+			host: 'data-vn-clock',
+			unit: 'data-vn-clock-unit',
+			zone: 'data-vn-clock-zone',
+			dial: 'data-vn-clock-dial',
+			hand: 'data-vn-clock-hand',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.timer).toStrictEqual({
 			host: 'data-vn-timer',
@@ -922,7 +927,7 @@ describe('src core entry', () => {
 		})
 		expect(ATTRIBUTE_NAMES.bootstrap.tip).toStrictEqual({
 			persistent: 'data-bs-persistent',
-			close: 'data-bs-auto-close',
+			autoClose: 'data-bs-auto-close',
 			padding: 'data-bs-padding',
 			role: 'data-bs-role',
 		})

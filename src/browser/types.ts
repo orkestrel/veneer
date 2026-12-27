@@ -50,7 +50,7 @@ export interface VeneerTreeInterface extends VeneerComponentInterface {
 
 /** Configures navigation tree event hooks, the filter matcher, structural reorder, and checkboxes. */
 export interface VeneerTreeOptions {
-	/** Supplies request, load, error, filter, move, and change hooks; {@link VeneerTreeEventMap} declares cancelability. */
+	/** Supplies request, load, error, filter, move, change, and check hooks; {@link VeneerTreeEventMap} declares cancelability. */
 	readonly on?: ComponentHooks<VeneerTreeEventMap>
 	/**
 	 * Decides whether a row matches a nonblank filter query.
@@ -60,7 +60,7 @@ export interface VeneerTreeOptions {
 	 */
 	readonly match?: (node: HTMLElement, query: string) => boolean
 	/**
-	 * Turns on structural reorder: Alt+Arrow keys, the four tree commands, `can`, and `move`. Default: off.
+	 * Turns on structural reorder: Alt+Arrow keys, the four tree commands, `admits`, and `move`. Default: off.
 	 *
 	 * @remarks
 	 * The host's `data-vn-reorder` attribute turns it on with no options. Tree moves its own rows in
@@ -84,7 +84,7 @@ export interface VeneerTreeOptions {
 export interface VeneerTreeReorderOptions {
 	/** Caps the level any moved row may reach; the whole branch must fit. Default: no cap. */
 	readonly depth?: number
-	/** Admits a structurally valid move; a false return refuses it before the `move` event. Default: every move. */
+	/** Refuses a structurally valid move on a true return, before the `move` event. Default: refuses none. */
 	readonly refuse?: (move: VeneerTreeMove) => boolean
 	/** Words the live output's name, called with no argument, and each verified move's sentence. Default: `describeTreeMove`. */
 	readonly describe?: VeneerTreeDescribeHandler
@@ -201,7 +201,7 @@ export interface VeneerTreeSlotResult {
 	readonly edge: 'top' | 'bottom'
 }
 
-/** Carries a structural tree move to its `move` and `change` notifications and the `accept` predicate. */
+/** Carries a structural tree move to its `move` and `change` notifications and the `refuse` predicate. */
 export interface VeneerTreeMove {
 	/** Names the branch root. */
 	readonly node: HTMLElement
@@ -219,7 +219,7 @@ export interface VeneerTreeMove {
 	readonly total: number
 }
 
-/** Carries a toggled checkbox to its `change` notification. */
+/** Carries a toggled checkbox to its `check` notification. */
 export interface VeneerTreeCheck {
 	/** Names the row the person toggled. */
 	readonly node: HTMLElement
@@ -277,14 +277,10 @@ export interface VeneerTreeEventMap {
 	}>
 	/** Cancelable. Proposes a structurally valid move before any mutation; prevention refuses it. */
 	readonly move: CustomEvent<VeneerTreeMove>
-	/**
-	 * Not cancelable. Reports a move after Tree verified the resulting order and levels, or a toggled
-	 * checkbox after every row reads its state.
-	 *
-	 * @remarks
-	 * The detail of a toggled checkbox alone holds `leaves`, so `'leaves' in event.detail` tells the two apart.
-	 */
-	readonly change: CustomEvent<VeneerTreeMove | VeneerTreeCheck>
+	/** Not cancelable. Reports a move after Tree verified the resulting order and levels. */
+	readonly change: CustomEvent<VeneerTreeMove>
+	/** Not cancelable. Reports a toggled checkbox after every row reads its state. */
+	readonly check: CustomEvent<VeneerTreeCheck>
 }
 
 /** Carries a validated flat row and its structural parent. */
@@ -387,19 +383,91 @@ export type BootstrapDropdownDisplay = 'dynamic' | 'static'
 export type BootstrapDropdownReference = 'toggle' | 'parent'
 
 /**
- * Describes the gap between a floating part and its anchor, as Popper's `offset` modifier reads `[skidding, distance]`.
+ * Describes what an `offset` function takes for one placement, as Popper's `offset` modifier passes it.
  *
  * @example
  * ```ts
- * const offset: FloatingOffset = { skid: 0, distance: 8 }
+ * const offset = ({ reference }: BootstrapOffsetInput) => [0, reference.height / 2] as const
  * ```
  */
-export interface FloatingOffset {
-	/** Shifts the part along the edge of its anchor, in CSS pixels; a positive value moves it toward the end edge. */
-	readonly skid: number
-	/** Separates the part from its anchor, in CSS pixels. */
-	readonly distance: number
+export interface BootstrapOffsetInput {
+	/** Names the placement the gap applies to. */
+	readonly placement: FloatingPlacement
+	/** Describes the reference's border box in CSS pixels, measured from the offset parent of the floating part. */
+	readonly reference: Readonly<Record<'x' | 'y' | 'width' | 'height', number>>
+	/** Describes the floating part's border box in CSS pixels before it is placed; `x` and `y` are `0`. */
+	readonly popper: Readonly<Record<'x' | 'y' | 'width' | 'height', number>>
 }
+
+/**
+ * Computes the `[skidding, distance]` pair of one placement from the two boxes and the component's element.
+ *
+ * @example
+ * ```ts
+ * const offset: BootstrapOffsetHandler = ({ reference }) => [0, reference.height / 2]
+ * ```
+ */
+export type BootstrapOffsetHandler = (
+	state: BootstrapOffsetInput,
+	element: HTMLElement,
+) => readonly [number, number]
+
+/**
+ * Computes the Popper configuration from the one the component builds; the result lies over that one key by key.
+ *
+ * @example
+ * ```ts
+ * const popperConfig: BootstrapPopperHandler = (config) => ({ ...config, strategy: 'fixed' })
+ * ```
+ */
+export type BootstrapPopperHandler = (config: PopperInput) => PopperInput
+
+/**
+ * Computes the title or the content of a tooltip or a popover from its trigger.
+ *
+ * @example
+ * ```ts
+ * const title: BootstrapTipContentHandler = (element) => element.getAttribute('aria-label')
+ * ```
+ */
+export type BootstrapTipContentHandler = (
+	this: HTMLElement,
+	element: HTMLElement,
+) => string | Element | null
+
+/**
+ * Computes the classes a generated tip takes from its trigger.
+ *
+ * @example
+ * ```ts
+ * const customClass: BootstrapTipClassHandler = (element) => element.className
+ * ```
+ */
+export type BootstrapTipClassHandler = (this: HTMLElement, element: HTMLElement) => string
+
+/**
+ * Computes the requested placement of a tip that stands in its container.
+ *
+ * @example
+ * ```ts
+ * const placement: BootstrapTipPlacementHandler = (tip) => (tip.offsetWidth > 200 ? 'bottom' : 'right')
+ * ```
+ */
+export type BootstrapTipPlacementHandler = (
+	this: BootstrapTooltipInterface,
+	tip: HTMLElement,
+	element: HTMLElement,
+) => FloatingPlacement
+
+/**
+ * Replaces the built-in sanitizer of a tip: takes the unsafe HTML and returns the HTML to insert.
+ *
+ * @example
+ * ```ts
+ * const sanitizeFn: BootstrapTipSanitizeHandler = (html) => html.replaceAll('<', '&lt;')
+ * ```
+ */
+export type BootstrapTipSanitizeHandler = (html: string) => string
 
 /**
  * Describes a modal, offcanvas, tab, or scrollspy event that names the element it relates to its host.
@@ -614,7 +682,7 @@ export interface BootstrapOffcanvasEventMap {
  *
  * @example
  * ```ts
- * type Insert = BootstrapPopoverEventMap['insert']
+ * type Inserted = BootstrapPopoverEventMap['inserted']
  * ```
  */
 export interface BootstrapPopoverEventMap {
@@ -686,7 +754,7 @@ export interface BootstrapToastEventMap {
  *
  * @example
  * ```ts
- * type Insert = BootstrapTooltipEventMap['insert']
+ * type Inserted = BootstrapTooltipEventMap['inserted']
  * ```
  */
 export interface BootstrapTooltipEventMap {
@@ -703,10 +771,10 @@ export interface BootstrapTooltipEventMap {
 }
 
 /**
- * Describes the members every component shares: its host element and its teardown.
+ * Describes the member that every component shares: its host element.
  *
  * @remarks
- * A Veneer engine validates the anatomy it declares itself before reading options. Combobox rechecks live select ownership after `context.own` inside the rollback boundary. An engine that delegates anatomy to a dependency binding whose checks depend on options validates through that binding, after the frozen options snapshot and inside the rollback boundary: Table's `binding.row` selects model rendering, and Form delegates to `@orkestrel/form`. A registered engine owns its registry entry before listeners or writes; `VeneerListbox` is an unregistered collaborator. A later failure tears down partial resources and rethrows the original error even when cleanup throws. Construction dispatches no event except Form and Table's first render, Time's first `change` and its `error` for an unparseable value, and Toaster's `admit` and its child's `show` for toasts present in markup; the child's `shown` also fires synchronously without animation.
+ * A Veneer engine validates the anatomy it declares itself before reading options. Combobox rechecks live select ownership after `context.own` inside the rollback boundary. An engine that delegates anatomy to a dependency binding whose checks depend on options validates through that binding, after the frozen options snapshot and inside the rollback boundary: Table's `binding.row` selects model rendering, and Form delegates to `@orkestrel/form`. A registered engine owns its registry entry before listeners or writes; `VeneerListbox` is an unregistered collaborator. A later failure tears down partial resources and rethrows the original error even when cleanup throws. Construction dispatches no event except Form and Table's first render, Time's first `change` and its `error` for an unparseable value, Clock's first `tick`, and Toaster's `admit` and its child's `show` for toasts present in markup; the child's `shown` also fires synchronously without animation.
  * A Veneer getter reads a field for committed state the engine computes and projects: Splitter's `size`, Listbox's expansion, and Follow's `following` state. An external projection write does not change that state. Live population and source facts come from the DOM or platform: Listbox's `count` reads live options, `hidden` state, authored `aria-disabled`, and the host's `aria-busy`; Combobox's `value` and Tagger's `values` read native `select` value and `selectedOptions`; Fullscreen's `active` state reads the platform's fullscreen element. Other retained facts have comments naming what neither the DOM nor platform holds. Collaborator getters expose interface-typed fields. A Bootstrap family keeps Bootstrap 5.3.8's construction, fields, markup, events, and dispose behavior; its hook binding has no construction rollback.
  * `destroy` returns when destroyed, aborts pending work, removes owned listeners, timers, and observers, restores owned writes, and releases registry ownership last. A Veneer engine attempts every cleanup step and rethrows its first cleanup error; `Veneer.destroy` aggregates component errors into `VENEER_DESTROY`. Reached state remains, including Time's rendered text. Teardown dispatches no event. After `destroy`, getters stay readable and mutating methods do nothing.
  *
@@ -906,7 +974,7 @@ export interface BootstrapCollapseInterface extends BootstrapComponentInterface 
  * @example
  * ```ts
  * function reveal(dropdown: BootstrapDropdownInterface): void {
- * 	if (!dropdown.visible) dropdown.show()
+ * 	if (!dropdown.isShown()) dropdown.show()
  * }
  * ```
  */
@@ -1026,26 +1094,24 @@ export interface BootstrapOffcanvasInterface extends BootstrapComponentInterface
 }
 
 /**
- * Describes the trigger and generated tip a tooltip and a popover share, with a readonly `profile` identifying its content contract.
+ * Describes a tooltip on its trigger and the tip it generates.
  *
  * @remarks
- * The trigger is the component's `element`. The tip is generated from the template on each show and appended to the container; `panel` names it while it exists.
- * Destroying the last tip on a host restores a nonempty live `data-bs-original-title` value to `title` and retains the saved attribute.
+ * The trigger is the component's `element`. The tip is generated from the template on each show and appended to the container; `tip` names it while it exists.
+ * Disposing the last tip on a host restores a nonempty live `data-bs-original-title` value to `title` and retains the saved attribute.
  *
  * @example
  * ```ts
- * function silence(tip: BootstrapTipInterface): void {
- * 	if (tip.enabled) tip.disable()
+ * function relabel(tooltip: BootstrapTooltipInterface): void {
+ * 	tooltip.setContent({ '.tooltip-inner': 'Copied' })
  * }
  * ```
  */
-export interface BootstrapTipInterface<
-	P extends BootstrapTipProfile = BootstrapTipProfile,
-> extends BootstrapComponentInterface {
+export interface BootstrapTooltipInterface extends BootstrapComponentInterface {
 	/** Returns the placement controller, absent before creation and after panel cleanup. The parent owns its lifetime and replaces it when rendering another panel; destruction clears it. */
 	readonly position: BootstrapPlacementInterface | undefined
-	/** Names the Bootstrap profile supplying this tip's content and behavior. */
-	readonly profile: P
+	/** Returns the hold of the host's attributes this component writes: the written `aria-label` and a dialog's `aria-haspopup`, `aria-expanded`, and `aria-controls`. */
+	readonly hold: VeneerHoldInterface
 	/** If `true`, the tip is shown or showing; if `false`, it is hidden or hiding. */
 	isShown(): boolean
 	/** Reports the tip's transition phase. */
@@ -1066,97 +1132,38 @@ export interface BootstrapTipInterface<
 	enable(): void
 	/** Disables `show` and `toggle` without hiding the tip; `hide` and trigger leave handling remain active. */
 	disable(): void
+	/** Disables an enabled tip and enables a disabled one. */
+	toggleEnabled(): void
 	/** Recomputes the shown tip's placement. */
 	update(): void
 	/**
-	 * Fills the written slots of a shown panel in place, and stores the map used by subsequent renders.
+	 * Fills the named slots of a shown panel in place, and stores the map used by subsequent renders.
 	 *
 	 * @remarks
-	 * A write on a shown panel fires no event, keeps the focus outside the written slots, and corrects the placement. An empty value removes its slot, and a later value puts the slot back.
+	 * A call on a shown panel fires no event, keeps the focus outside the filled slots, and corrects the placement. An empty value removes its slot, and a later value puts the slot back.
 	 * The first render takes that map whole; later renders merge it into the last rendered map.
-	 * Omitted slots keep the template's content on the first render and their last rendered content afterward.
-	 * Showing still requires configured content, regardless of the written map.
+	 * A slot the map omits keeps the template's content on the first render and its last rendered content afterward.
+	 * Showing still requires a configured title or content, regardless of the map.
+	 * A function receives the trigger, as `this` and as its argument, each time the panel takes its value.
 	 *
-	 * @param content - The slots the tip shows from this call on; a tooltip reads the title, a popover the title and body.
+	 * @param content - The value of each slot from this call on, keyed by selector: `.tooltip-inner` for a tooltip, `.popover-header` and `.popover-body` for a popover.
 	 */
-	write(content: BootstrapTipProfileMap[P]['content']): void
+	setContent(
+		content: Readonly<Record<string, string | Element | BootstrapTipContentHandler | null>>,
+	): void
 }
 
 /**
- * Describes the content a tooltip shows.
- *
- * @example
- * ```ts
- * const content: BootstrapTooltipContent = { title: 'Saved to drafts' }
- * ```
- */
-export interface BootstrapTooltipContent {
-	/** Supplies the text or element the tip's `.tooltip-inner` or `.popover-header` slot shows; omission keeps the template's content on the first render and the last rendered value afterward. */
-	readonly title?: string | HTMLElement
-}
-
-/**
- * Describes the content a popover shows in its header and body.
- *
- * @example
- * ```ts
- * const content: BootstrapPopoverContent = { title: 'Shipping', body: 'Orders leave the warehouse in two days.' }
- * ```
- */
-export interface BootstrapPopoverContent extends BootstrapTooltipContent {
-	/** Supplies the text or element the `.popover-body` slot shows; omission keeps the template's content on the first render and the last rendered value afterward. */
-	readonly body?: string | HTMLElement
-}
-
-/**
- * Describes a tooltip on its trigger.
- *
- * @example
- * ```ts
- * function relabel(tooltip: BootstrapTooltipInterface): void {
- * 	tooltip.write({ title: 'Copied' })
- * }
- * ```
- */
-export interface BootstrapTooltipInterface extends BootstrapTipInterface<'tooltip'> {
-	/**
-	 * Fills the written slots of a shown panel in place, and stores the map used by subsequent renders.
-	 *
-	 * @remarks
-	 * A write on a shown panel fires no event, keeps the focus outside the written slots, and corrects the placement. An empty value removes its slot, and a later value puts the slot back.
-	 * The first render takes that map whole; later renders merge it into the last rendered map.
-	 * An omitted title keeps the template's content on the first render and its last rendered content afterward.
-	 * Showing still requires a configured title, regardless of the written map.
-	 *
-	 * @param content - The title the tooltip shows from this call on.
-	 */
-	write(content: BootstrapTooltipContent): void
-}
-
-/**
- * Describes a popover on its trigger.
+ * Describes a popover on its trigger, with the members of a tooltip.
  *
  * @example
  * ```ts
  * function retitle(popover: BootstrapPopoverInterface): void {
- * 	popover.write({ title: 'Shipping', body: 'Orders leave the warehouse in two days.' })
+ * 	popover.setContent({ '.popover-header': 'Shipping', '.popover-body': 'Two days.' })
  * }
  * ```
  */
-export interface BootstrapPopoverInterface extends BootstrapTipInterface<'popover'> {
-	/**
-	 * Fills the written slots of a shown panel in place, and stores the map used by subsequent renders.
-	 *
-	 * @remarks
-	 * A write on a shown panel fires no event, keeps the focus outside the written slots, and corrects the placement. An empty value removes its slot, and a later value puts the slot back.
-	 * The first render takes that map whole; later renders merge it into the last rendered map.
-	 * Omitted slots keep the template's content on the first render and their last rendered content afterward.
-	 * Showing still requires a configured title or body, regardless of the written map.
-	 *
-	 * @param content - The header and body the popover shows from this call on.
-	 */
-	write(content: BootstrapPopoverContent): void
-}
+export interface BootstrapPopoverInterface extends BootstrapTooltipInterface {}
 
 /**
  * Describes a scrollspy that marks the navigation link of the section in view.
@@ -1220,169 +1227,6 @@ export interface BootstrapToastInterface extends BootstrapComponentInterface {
 }
 
 /**
- * Configures which clicks close an open dropdown menu.
- *
- * @remarks
- * The pair projects Bootstrap's `autoClose` key: `true` is both leaves `true`, `false` is both `false`, `'inside'` is `inside` alone, and `'outside'` is `outside` alone. Escape closes the menu under every combination.
- *
- * @example
- * ```ts
- * const dismiss: BootstrapDropdownDismissOptions = { inside: false, outside: true }
- * ```
- */
-export interface BootstrapDropdownDismissOptions {
-	/**
-	 * If `true`, a click inside the menu closes it; if `false`, the menu stays open.
-	 *
-	 * Default: `true`.
-	 */
-	readonly inside?: boolean
-	/**
-	 * If `true`, a click or a Tab key release outside the menu and the toggle closes it; if `false`, the menu stays open.
-	 *
-	 * Default: `true`.
-	 */
-	readonly outside?: boolean
-}
-
-/**
- * Configures what closes an open tooltip or popover beside its trigger.
- *
- * @example
- * ```ts
- * const dismiss: BootstrapTipDismissOptions = { outside: true }
- * ```
- */
-export interface BootstrapTipDismissOptions {
-	/**
-	 * If `true`, a press outside the panel and the trigger closes the tip, and so does another tip of the same kind and scope as it opens; if `false`, neither does. A tooltip that opens closes no popover, and a popover no tooltip. A press inside the panel, or inside a tip whose trigger stands in the panel, keeps the tip. Projects the value `'outside'` of the `autoClose` key.
-	 *
-	 * Default: `false`.
-	 */
-	readonly outside?: boolean
-}
-
-/**
- * Configures where a dropdown places its menu.
- *
- * @example
- * ```ts
- * const position: BootstrapDropdownPositionOptions = { reference: 'parent', offset: { skid: 0, distance: 4 } }
- * ```
- */
-export interface BootstrapDropdownPositionOptions {
-	/**
-	 * Carries the serializable Popper configuration Bootstrap's `popperConfig` key supplies, which the placement mechanism reads for the placement, offset, flip, and overflow options it covers; a function-valued configuration and a modifier callback are refused as JavaScript API. Projects Bootstrap's `popperConfig` key.
-	 *
-	 * Default: absent.
-	 */
-	readonly config?: PopperInput
-	/**
-	 * Names the element whose box the menu must stay inside. Projects Bootstrap's `boundary` key.
-	 *
-	 * Default: the menu's clipping ancestors, Bootstrap's `'clippingParents'`.
-	 */
-	readonly boundary?: HTMLElement
-	/**
-	 * Names the element the menu is placed against. Projects Bootstrap's `reference` key. Virtual objects with `getBoundingClientRect` are refused because CSS anchors require an element; an untyped virtual reference falls back to the toggle.
-	 *
-	 * Default: `'toggle'`.
-	 */
-	readonly reference?: BootstrapDropdownReference | HTMLElement
-	/**
-	 * Selects dynamic placement or the sheet's static position. Projects Bootstrap's `display` key.
-	 *
-	 * Default: `'dynamic'`.
-	 */
-	readonly display?: BootstrapDropdownDisplay
-	/**
-	 * Sets the gap between the menu and its reference. Projects Bootstrap's `offset` key.
-	 *
-	 * Default: `{ skid: 0, distance: 2 }`.
-	 */
-	readonly offset?: FloatingOffset
-}
-
-/**
- * Configures where a tooltip or a popover places its tip.
- *
- * @example
- * ```ts
- * const position: BootstrapTipPositionOptions = { side: 'bottom', fallback: ['top'] }
- * ```
- */
-export interface BootstrapTipPositionOptions {
-	/**
-	 * Carries the serializable Popper configuration Bootstrap's `popperConfig` key supplies, which the placement mechanism reads for the placement, offset, flip, and overflow options it covers; a function-valued configuration and a modifier callback are refused as JavaScript API. Projects Bootstrap's `popperConfig` key.
-	 *
-	 * Default: absent.
-	 */
-	readonly config?: PopperInput
-	/**
-	 * Requests the side of the trigger the tip sits on, with an optional alignment such as `bottom-start`. A right-to-left document mirrors `left` and `right`, and mirrors the alignment of a tip on the `top` or `bottom`. Projects Bootstrap's `placement` key.
-	 *
-	 * Default: `'top'` for a tooltip and `'right'` for a popover.
-	 */
-	readonly side?: FloatingPlacement
-	/**
-	 * Lists the placements tried, in order, when the requested side has no room. Projects Bootstrap's `fallbackPlacements` key.
-	 *
-	 * Default: `['top', 'right', 'bottom', 'left']`.
-	 */
-	readonly fallback?: readonly FloatingPlacement[]
-	/**
-	 * Names the element whose box the tip must stay inside. Projects Bootstrap's `boundary` key.
-	 *
-	 * Default: the tip's clipping ancestors, Bootstrap's `'clippingParents'`.
-	 */
-	readonly boundary?: HTMLElement
-	/**
-	 * Sets the gap between the tip and its trigger. Projects Bootstrap's `offset` key.
-	 *
-	 * Default: `{ skid: 0, distance: 6 }` for a tooltip and `{ skid: 0, distance: 8 }` for a popover.
-	 */
-	readonly offset?: FloatingOffset
-	/**
-	 * Sets the least distance in CSS pixels between the panel and the edge of its boundary, for the turn to another side and for the shift along the trigger. A `config` that lists modifiers replaces it, as it replaces every default of the tip. Projects the `padding` key.
-	 *
-	 * Default: `8`.
-	 */
-	readonly padding?: number
-}
-
-/**
- * Configures which interactions with the trigger open and close a tip.
- *
- * @remarks
- * The leaves project Bootstrap's space-separated `trigger` string; all three `false` is Bootstrap's `'manual'`, which leaves the tip to `show`, `hide`, and `toggle`.
- *
- * @example
- * ```ts
- * const trigger: BootstrapTipTriggerOptions = { click: true, hover: false, focus: false }
- * ```
- */
-export interface BootstrapTipTriggerOptions {
-	/**
-	 * If `true`, a click on the trigger toggles the tip; if `false`, clicks do nothing.
-	 *
-	 * Default: `false` for a tooltip and `true` for a popover.
-	 */
-	readonly click?: boolean
-	/**
-	 * If `true`, the pointer entering the trigger shows the tip and leaving it hides the tip; if `false`, hover does nothing.
-	 *
-	 * Default: `true` for a tooltip and `false` for a popover.
-	 */
-	readonly hover?: boolean
-	/**
-	 * If `true`, focus entering the trigger shows the tip and leaving it hides the tip; if `false`, focus does nothing.
-	 *
-	 * Default: `true` for a tooltip and `false` for a popover.
-	 */
-	readonly focus?: boolean
-}
-
-/**
  * Configures the waits before a triggered tip shows and hides.
  *
  * @example
@@ -1406,84 +1250,32 @@ export interface BootstrapTipDelayOptions {
 }
 
 /**
- * Configures the content and markup of a tooltip's tip.
- *
- * @remarks
- * `title` projects Bootstrap's `title` key and defaults to the trigger's `title` attribute, which the tooltip moves to `data-bs-original-title` while it lives.
+ * Configures how `sanitizeMarkup` sanitizes HTML.
  *
  * @example
  * ```ts
- * const content: BootstrapTooltipContentOptions = { title: 'Saved to drafts', class: 'tooltip-wide' }
- * ```
- */
-export interface BootstrapTooltipContentOptions extends BootstrapTooltipContent {
-	/**
-	 * If `true`, a string title is inserted as sanitized HTML; if `false`, it is inserted as text. Projects Bootstrap's `html` key.
-	 *
-	 * Default: `false`.
-	 */
-	readonly html?: boolean
-	/**
-	 * Supplies the markup the tip is generated from, sanitized when sanitizing is enabled. Projects Bootstrap's `template` key.
-	 *
-	 * Default: Bootstrap's tooltip or popover template.
-	 */
-	readonly template?: string
-	/**
-	 * Lists space-separated classes added to the generated tip. Projects Bootstrap's `customClass` key.
-	 *
-	 * Default: `''`.
-	 */
-	readonly class?: string
-}
-
-/**
- * Configures the content and markup of a popover's tip.
- *
- * @example
- * ```ts
- * const content: BootstrapPopoverContentOptions = { title: 'Shipping', body: 'Orders leave the warehouse in two days.' }
- * ```
- */
-export interface BootstrapPopoverContentOptions extends BootstrapTooltipContentOptions {
-	/**
-	 * Supplies the text or element the `.popover-body` slot shows. Projects Bootstrap's `content` key; an empty body removes the slot.
-	 *
-	 * Default: `''`.
-	 */
-	readonly body?: string | HTMLElement
-}
-
-/**
- * Configures how a tip sanitizes the HTML it inserts.
- *
- * @remarks
- * Markup never sets these leaves: Bootstrap strips `allowList`, `sanitize`, and `sanitizeFn` from a tip's data attributes (`node_modules/bootstrap/js/src/tooltip.js:539-546`), so only the factory options carry them.
- *
- * @example
- * ```ts
- * const sanitize: BootstrapTipSanitizeOptions = { allowlist: { a: ['href', 'title'], strong: [] } }
+ * const options: BootstrapTipSanitizeOptions = { allowList: { a: ['href', 'title'], strong: [] } }
  * ```
  */
 export interface BootstrapTipSanitizeOptions {
 	/**
-	 * If `true`, the template and HTML content pass through the sanitizer; if `false`, they are inserted as written. Projects Bootstrap's `sanitize` key.
+	 * If `true`, the markup passes through the sanitizer; if `false`, it is returned as written.
 	 *
 	 * Default: `true`.
 	 */
-	readonly enabled?: boolean
+	readonly sanitize?: boolean
 	/**
-	 * Maps each allowed tag, or `'*'` for every tag, to the attribute names and patterns it keeps. Projects Bootstrap's `allowList` key.
+	 * Maps each allowed tag, or `'*'` for every tag, to the attribute names and patterns it keeps.
 	 *
 	 * Default: Bootstrap's `DefaultAllowlist` (`node_modules/bootstrap/js/src/util/sanitizer.js:9-46`).
 	 */
-	readonly allowlist?: Readonly<Record<string, ReadonlyArray<string | RegExp>>>
+	readonly allowList?: Readonly<Record<string, ReadonlyArray<string | RegExp>>>
 	/**
-	 * Replaces the built-in sanitizer: it receives the unsafe HTML and returns the HTML to insert. Projects Bootstrap's `sanitizeFn` key.
+	 * Replaces the built-in sanitizer; `null` keeps it.
 	 *
-	 * Default: the built-in allowlist sanitizer.
+	 * Default: `null`.
 	 */
-	readonly transform?: (html: string) => string
+	readonly sanitizeFn?: BootstrapTipSanitizeHandler | null
 }
 
 /**
@@ -1602,20 +1394,52 @@ export interface BootstrapCollapseOptions {
  * Configures a dropdown at creation.
  *
  * @remarks
- * Each leaf merges over Bootstrap's default and the host's markup input in Bootstrap's order: defaults, `data-bs-config`, `data-bs-*` attributes, then these options. An omitted leaf keeps the earlier value.
+ * Each option merges over Bootstrap's default and the host's markup input in Bootstrap's order: defaults, `data-bs-config`, `data-bs-*` attributes, then these options. An omitted option keeps the earlier value.
  *
  * @example
  * ```ts
- * const options: BootstrapDropdownOptions = { dismiss: { inside: false }, position: { display: 'static' } }
+ * const options: BootstrapDropdownOptions = { autoClose: 'outside', display: 'static' }
  * ```
  */
 export interface BootstrapDropdownOptions {
-	/** Returns focus after an item click when enabled. Default: false. */
+	/**
+	 * Selects the clicks that close the open menu: `true` those inside and outside it, `false` none, and `'inside'` or `'outside'` those on that side alone. A Tab key release outside the menu and the toggle counts as an outside click, and Escape closes the menu under every value. Projects Bootstrap's `autoClose` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly autoClose?: boolean | 'inside' | 'outside'
+	/**
+	 * Names the box the menu must stay inside: an element, `'clippingParents'`, or `'viewport'`; another string names the document, as Popper reads it. Projects Bootstrap's `boundary` key.
+	 *
+	 * Default: `'clippingParents'`.
+	 */
+	readonly boundary?: string | Element
+	/**
+	 * Selects dynamic placement or the sheet's static position. Projects Bootstrap's `display` key.
+	 *
+	 * Default: `'dynamic'`.
+	 */
+	readonly display?: BootstrapDropdownDisplay
+	/**
+	 * Sets the `[skidding, distance]` pair between the menu and its reference in CSS pixels, as a pair, as a `'skidding,distance'` string, or as a function called for each placement considered. Projects Bootstrap's `offset` key.
+	 *
+	 * Default: `[0, 2]`.
+	 */
+	readonly offset?: string | readonly [number, number] | BootstrapOffsetHandler
+	/**
+	 * Lays Popper configuration over the one the dropdown builds, as a record or as a function of that one; the placement mechanism reads the placement, offset, flip, and overflow options it covers. Projects Bootstrap's `popperConfig` key.
+	 *
+	 * Default: `null`.
+	 */
+	readonly popperConfig?: PopperInput | BootstrapPopperHandler | null
+	/**
+	 * Names the element the menu is placed against. Projects Bootstrap's `reference` key. A virtual object with `getBoundingClientRect` and an element that is no `HTMLElement` fall back to the toggle, because a CSS anchor requires a box.
+	 *
+	 * Default: `'toggle'`.
+	 */
+	readonly reference?: BootstrapDropdownReference | Element
+	/** Returns focus after an item click when enabled. Default: `false`. */
 	readonly returnFocus?: boolean | FocusReturnOptions
-	/** Configures which clicks close the open menu. */
-	readonly dismiss?: BootstrapDropdownDismissOptions
-	/** Configures where the menu is placed. */
-	readonly position?: BootstrapDropdownPositionOptions
 	/** Lists the hooks the factory binds to the toggle's wire events. */
 	readonly on?: ComponentHooks<BootstrapDropdownEventMap>
 }
@@ -1703,21 +1527,23 @@ export interface BootstrapOffcanvasOptions {
 }
 
 /**
- * Configures a popover at creation.
+ * Configures a popover at creation, with the options of a tooltip.
  *
  * @remarks
- * Each leaf merges over Bootstrap's popover default and the trigger's `data-bs-*` attributes, then these options; Bootstrap reads no `data-bs-config` for a popover. An omitted leaf keeps the earlier value.
+ * Each option merges over Bootstrap's popover default and the trigger's `data-bs-*` attributes, then these options; Bootstrap reads no `data-bs-config` for a popover. An omitted option keeps the earlier value. The defaults differ from a tooltip's in `placement`, `'right'`; `offset`, `[0, 8]`; `trigger`, `'click'`; and `template`.
  *
  * @example
  * ```ts
- * const options: BootstrapPopoverOptions = { content: { title: 'Shipping', body: 'Two days.' }, trigger: { focus: true, click: false } }
+ * const options: BootstrapPopoverOptions = { title: 'Shipping', content: 'Two days.', trigger: 'focus' }
  * ```
  */
-export interface BootstrapPopoverOptions {
-	/** If `true`, Escape hides the tip, and the pointer or the focus inside the panel keeps it open; if `false`, none of them does. Default: `false`. */
-	readonly persistent?: boolean
-	/** Configures what closes the open tip beside its trigger. */
-	readonly dismiss?: BootstrapTipDismissOptions
+export interface BootstrapPopoverOptions extends BootstrapTooltipOptions {
+	/**
+	 * Supplies what the `.popover-body` slot shows: text, a number as text, an element, or a function of the trigger; an empty value removes the slot. Projects Bootstrap's `content` key.
+	 *
+	 * Default: `''`.
+	 */
+	readonly content?: string | number | Element | BootstrapTipContentHandler | null
 	/** Returns the focus to the trigger, then to an ordered fallback, when a popover that holds the focus closes. Default: `false`. */
 	readonly returnFocus?: boolean | FocusReturnOptions
 	/**
@@ -1726,34 +1552,6 @@ export interface BootstrapPopoverOptions {
 	 * Default: `'tooltip'`.
 	 */
 	readonly role?: BootstrapPopoverRole
-	/**
-	 * If `true`, the tip fades with class `fade`; if `false`, it shows and hides without a transition. Projects Bootstrap's `animation` key.
-	 *
-	 * Default: `true`.
-	 */
-	readonly animation?: boolean
-	/** Configures where the tip is placed. */
-	readonly position?: BootstrapTipPositionOptions
-	/** Configures which interactions with the trigger open and close the tip. */
-	readonly trigger?: BootstrapTipTriggerOptions
-	/** Configures the waits before the tip shows and hides. */
-	readonly delay?: BootstrapTipDelayOptions
-	/** Configures the tip's header, body, and markup. */
-	readonly content?: BootstrapPopoverContentOptions
-	/**
-	 * Names the element the tip is appended to. Projects Bootstrap's `container` key.
-	 *
-	 * Default: `document.body`.
-	 */
-	readonly container?: HTMLElement
-	/**
-	 * Delegates the popover: when present, the component listens on its host and opens a tip for each descendant the selector matches. Projects Bootstrap's `selector` key.
-	 *
-	 * Default: absent.
-	 */
-	readonly selector?: string
-	/** Configures how the tip sanitizes the HTML it inserts. */
-	readonly sanitize?: BootstrapTipSanitizeOptions
 	/** Lists the hooks the factory binds to the trigger's wire events. */
 	readonly on?: ComponentHooks<BootstrapPopoverEventMap>
 }
@@ -1863,55 +1661,139 @@ export interface BootstrapToastOptions {
  * Configures a tooltip at creation.
  *
  * @remarks
- * Each leaf merges over Bootstrap's tooltip default and the trigger's `data-bs-*` attributes, then these options; Bootstrap reads no `data-bs-config` for a tooltip. An omitted leaf keeps the earlier value.
+ * Each option merges over Bootstrap's tooltip default and the trigger's `data-bs-*` attributes, then these options; Bootstrap reads no `data-bs-config` for a tooltip. An omitted option keeps the earlier value. Bootstrap strips `allowList`, `sanitize`, and `sanitizeFn` from the attributes (`node_modules/bootstrap/js/src/tooltip.js:539-546`), so only these options carry them.
  *
  * @example
  * ```ts
- * const options: BootstrapTooltipOptions = { position: { side: 'bottom' }, delay: { show: 300 } }
+ * const options: BootstrapTooltipOptions = { placement: 'bottom', delay: { show: 300 } }
  * ```
  */
 export interface BootstrapTooltipOptions {
-	/** If `true`, Escape hides the tip, and the pointer or the focus inside the panel keeps it open; if `false`, none of them does. Default: `false`. */
-	readonly persistent?: boolean
-	/** Configures what closes the open tip beside its trigger. */
-	readonly dismiss?: BootstrapTipDismissOptions
+	/**
+	 * Maps each allowed tag, or `'*'` for every tag, to the attribute names and patterns the sanitizer keeps. Projects Bootstrap's `allowList` key.
+	 *
+	 * Default: Bootstrap's `DefaultAllowlist` (`node_modules/bootstrap/js/src/util/sanitizer.js:9-46`).
+	 */
+	readonly allowList?: Readonly<Record<string, ReadonlyArray<string | RegExp>>>
 	/**
 	 * If `true`, the tip fades with class `fade`; if `false`, it shows and hides without a transition. Projects Bootstrap's `animation` key.
 	 *
 	 * Default: `true`.
 	 */
 	readonly animation?: boolean
-	/** Configures where the tip is placed. */
-	readonly position?: BootstrapTipPositionOptions
-	/** Configures which interactions with the trigger open and close the tip. */
-	readonly trigger?: BootstrapTipTriggerOptions
-	/** Configures the waits before the tip shows and hides. */
-	readonly delay?: BootstrapTipDelayOptions
-	/** Configures the tip's title and markup. */
-	readonly content?: BootstrapTooltipContentOptions
 	/**
-	 * Names the element the tip is appended to. Projects Bootstrap's `container` key.
+	 * Selects what closes the open tip beside its trigger. `'outside'` closes it on a press outside the panel and the trigger, and when another tip of the same kind and scope opens; `false` does neither. A tooltip that opens closes no popover, and a popover no tooltip. A press inside the panel, or inside a tip whose trigger stands in the panel, keeps the tip. A Veneer addition in the key a dropdown holds.
 	 *
-	 * Default: `document.body`.
+	 * Default: `false`.
 	 */
-	readonly container?: HTMLElement
+	readonly autoClose?: false | 'outside'
 	/**
-	 * Delegates the tooltip: when present, the component listens on its host and opens a tip for each descendant the selector matches. Projects Bootstrap's `selector` key.
+	 * Names the box the tip must stay inside: an element, `'clippingParents'`, or `'viewport'`; another string names the document, as Popper reads it. Projects Bootstrap's `boundary` key.
 	 *
-	 * Default: absent.
+	 * Default: `'clippingParents'`.
 	 */
-	readonly selector?: string
-	/** Configures how the tip sanitizes the HTML it inserts. */
-	readonly sanitize?: BootstrapTipSanitizeOptions
+	readonly boundary?: string | Element
+	/**
+	 * Names the element the tip is appended to, as an element or a selector; `false` names `document.body`. Projects Bootstrap's `container` key.
+	 *
+	 * Default: `false`.
+	 */
+	readonly container?: string | Element | false
+	/**
+	 * Lists space-separated classes added to the generated tip, as text or as a function of the trigger that runs one time in the component's lifetime. Projects Bootstrap's `customClass` key.
+	 *
+	 * Default: `''`.
+	 */
+	readonly customClass?: string | BootstrapTipClassHandler
+	/**
+	 * Sets the milliseconds before a trigger shows and hides the tip, as one number for both or one for each. Projects Bootstrap's `delay` key.
+	 *
+	 * Default: `0`.
+	 */
+	readonly delay?: number | BootstrapTipDelayOptions
+	/**
+	 * Lists the placements tried, in order, when the requested side has no room. Projects Bootstrap's `fallbackPlacements` key.
+	 *
+	 * Default: `['top', 'right', 'bottom', 'left']`.
+	 */
+	readonly fallbackPlacements?: readonly FloatingPlacement[]
+	/**
+	 * If `true`, string content is inserted as sanitized HTML; if `false`, it is inserted as text. Projects Bootstrap's `html` key.
+	 *
+	 * Default: `false`.
+	 */
+	readonly html?: boolean
+	/**
+	 * Sets the `[skidding, distance]` pair between the tip and its trigger in CSS pixels, as a pair, as a `'skidding,distance'` string, or as a function called for each placement considered. Projects Bootstrap's `offset` key.
+	 *
+	 * Default: `[0, 6]`.
+	 */
+	readonly offset?: string | readonly [number, number] | BootstrapOffsetHandler
+	/**
+	 * Sets the least distance in CSS pixels between the panel and the edge of its boundary, for the turn to another side and for the shift along the trigger. A `popperConfig` that lists modifiers replaces it, as it replaces every default of the tip. A Veneer addition, read from `data-bs-padding`; a value that is no finite nonnegative number reads as the default.
+	 *
+	 * Default: `8`.
+	 */
+	readonly padding?: number
+	/** If `true`, Escape hides the tip, and the pointer or the focus inside the panel keeps it open; if `false`, none of them does. A Veneer addition, read from `data-bs-persistent`. Default: `false`. */
+	readonly persistent?: boolean
+	/**
+	 * Requests the side of the trigger the tip sits on, with an optional alignment such as `bottom-start`, as a value or as a function that runs after the tip enters its container. A right-to-left document mirrors `left` and `right`, and mirrors the alignment of a tip on the `top` or `bottom`. Projects Bootstrap's `placement` key.
+	 *
+	 * Default: `'top'`.
+	 */
+	readonly placement?: FloatingPlacement | BootstrapTipPlacementHandler
+	/**
+	 * Lays Popper configuration over the one the tip builds, as a record or as a function of that one; the placement mechanism reads the placement, offset, flip, and overflow options it covers. Projects Bootstrap's `popperConfig` key.
+	 *
+	 * Default: `null`.
+	 */
+	readonly popperConfig?: PopperInput | BootstrapPopperHandler | null
+	/**
+	 * If `true`, the template and HTML content pass through the sanitizer; if `false`, they are inserted as written. Projects Bootstrap's `sanitize` key.
+	 *
+	 * Default: `true`.
+	 */
+	readonly sanitize?: boolean
+	/**
+	 * Replaces the built-in sanitizer; `null` keeps it. Projects Bootstrap's `sanitizeFn` key.
+	 *
+	 * Default: `null`.
+	 */
+	readonly sanitizeFn?: BootstrapTipSanitizeHandler | null
+	/**
+	 * Delegates the tips: a selector makes the component listen on its host and open a tip for each descendant the selector matches; `false` keeps the host as the trigger. Projects Bootstrap's `selector` key.
+	 *
+	 * Default: `false`.
+	 */
+	readonly selector?: string | false
+	/**
+	 * Supplies the markup the tip is generated from, sanitized when sanitizing is enabled. Projects Bootstrap's `template` key.
+	 *
+	 * Default: Bootstrap's template of the plugin.
+	 */
+	readonly template?: string
+	/**
+	 * Supplies the title the tip shows: text, a number as text, an element, or a function of the trigger. An empty title falls back to the trigger's `title` attribute, which the component moves to `data-bs-original-title` while it lives. Projects Bootstrap's `title` key.
+	 *
+	 * Default: `''`.
+	 */
+	readonly title?: string | number | Element | BootstrapTipContentHandler
+	/**
+	 * Lists the interactions with the trigger that open and close the tip, separated by spaces: `click`, `hover`, and `focus`; `manual` leaves the tip to `show`, `hide`, and `toggle`. Projects Bootstrap's `trigger` key.
+	 *
+	 * Default: `'hover focus'`.
+	 */
+	readonly trigger?: string
 	/** Lists the hooks the factory binds to the trigger's wire events. */
 	readonly on?: ComponentHooks<BootstrapTooltipEventMap>
 }
 
 /**
- * Transliterates the serializable subset of Popper 2's options object, as Bootstrap's `popperConfig` key carries it in markup.
+ * Transliterates the subset of Popper 2's options object that the placement mechanism reads, as Bootstrap's `popperConfig` key carries it.
  *
  * @remarks
- * Bootstrap spreads this object after its own Popper options (`node_modules/bootstrap/js/src/dropdown.js:321-324`, `node_modules/bootstrap/js/src/tooltip.js:438-441`). The function form of `popperConfig`, Popper's `onFirstUpdate` callback, and a modifier's `fn` and `effect` callbacks are JavaScript API and are refused. The placement mechanism reads the built-in `flip`, `offset`, and `preventOverflow` modifiers it covers.
+ * Bootstrap spreads this object after its own Popper options (`node_modules/bootstrap/js/src/dropdown.js:321-324`, `node_modules/bootstrap/js/src/tooltip.js:438-441`). Popper's `onFirstUpdate` callback and a modifier's `fn` and `effect` callbacks are refused. The placement mechanism reads the built-in `flip`, `offset`, and `preventOverflow` modifiers it covers.
  *
  * @example
  * ```ts
@@ -1942,216 +1824,6 @@ export interface PopperModifierInput {
 	readonly enabled?: boolean
 	/** Mirrors the modifier's `options` record, which the placement mechanism narrows per modifier. */
 	readonly options?: Readonly<Record<string, unknown>>
-}
-
-/**
- * Transliterates Bootstrap's dropdown config, the record the parser reads from `data-bs-*` attributes and `data-bs-config` before projecting the dropdown options.
- *
- * @remarks
- * Each member keeps Bootstrap's key and the markup-expressible forms of its `DefaultType`. A value of a type Bootstrap's check refuses resolves to the default, where Bootstrap throws `TypeError`. The function forms of `offset` and `popperConfig` and the element and virtual-element forms of `boundary` and `reference` are JavaScript API and never come from markup.
- *
- * @example
- * ```ts
- * const input: BootstrapDropdownInput = { autoClose: 'outside', offset: '0,8' }
- * ```
- */
-export interface BootstrapDropdownInput {
-	/** Enables Veneer's item-click focus return through config or data-bs-return-focus. */
-	readonly returnFocus?: boolean | FocusReturnOptions
-	/**
-	 * Mirrors Bootstrap's `autoClose` key (`node_modules/bootstrap/js/src/dropdown.js:72`, type `(boolean|string)` at `:81`), read from `data-bs-auto-close`; `'inside'` and `'outside'` close on that side alone, and another string reads as `true` (`node_modules/bootstrap/js/src/dropdown.js:365-377`).
-	 *
-	 * Default: `true`.
-	 */
-	readonly autoClose?: boolean | string
-	/**
-	 * Mirrors Bootstrap's `boundary` key (`node_modules/bootstrap/js/src/dropdown.js:73`, type `(string|element)` at `:82`), read from `data-bs-boundary`.
-	 *
-	 * Default: `'clippingParents'`.
-	 */
-	readonly boundary?: string
-	/**
-	 * Mirrors Bootstrap's `display` key (`node_modules/bootstrap/js/src/dropdown.js:74`, type `string` at `:83`), read from `data-bs-display`; `'static'` selects the static path and another string the dynamic one.
-	 *
-	 * Default: `'dynamic'`.
-	 */
-	readonly display?: string
-	/**
-	 * Mirrors Bootstrap's `offset` key (`node_modules/bootstrap/js/src/dropdown.js:75`, type `(array|string|function)` at `:84`), read from `data-bs-offset` as `[skidding, distance]` or a comma-separated string.
-	 *
-	 * Default: `[0, 2]`.
-	 */
-	readonly offset?: readonly number[] | string
-	/**
-	 * Mirrors Bootstrap's `popperConfig` key (`node_modules/bootstrap/js/src/dropdown.js:76`, type `(null|object|function)` at `:85`), read from `data-bs-popper-config`.
-	 *
-	 * Default: `null`.
-	 */
-	readonly popperConfig?: PopperInput | null
-	/**
-	 * Mirrors Bootstrap's `reference` key (`node_modules/bootstrap/js/src/dropdown.js:77`, type `(string|element|object)` at `:86`), read from `data-bs-reference`; `'parent'` selects the toggle's parent and another string the toggle.
-	 *
-	 * Default: `'toggle'`.
-	 */
-	readonly reference?: string
-}
-
-/**
- * Transliterates Bootstrap's tooltip config, the record the parser reads from `data-bs-*` attributes before projecting the tooltip options.
- *
- * @remarks
- * Each member keeps Bootstrap's key and the markup-expressible forms of its `DefaultType`. A value of a type Bootstrap's check refuses resolves to the default, where Bootstrap throws `TypeError`. A function as `placement`, `customClass`, `content`, or `title`, which Bootstrap calls, throws `VeneerError` with code `TIP_OPTIONS`. Bootstrap reads no `data-bs-config` for a tooltip and strips `allowList`, `sanitize`, and `sanitizeFn` from its data attributes (`node_modules/bootstrap/js/src/tooltip.js:539-552`), so markup never sets those three; the record lists them to complete Bootstrap's key set. The function forms of `customClass`, `offset`, `placement`, `popperConfig`, `sanitizeFn`, and `title`, and the element forms of `boundary`, `container`, and `title`, are JavaScript API and never come from markup.
- *
- * @example
- * ```ts
- * const input: BootstrapTooltipInput = { placement: 'bottom', trigger: 'hover', delay: { show: 300, hide: 0 } }
- * ```
- */
-export interface BootstrapTooltipInput {
-	/** Enables Veneer's Escape dismissal and the hold of the pointer or the focus inside the panel through `data-bs-persistent`. */
-	readonly persistent?: boolean
-	/**
-	 * Selects what closes an open tip beside its trigger, read from `data-bs-auto-close`; a Veneer addition in the key a dropdown holds. `'outside'` closes on a press outside and on another tip of the same kind and scope opening, and any other value leaves the tip open.
-	 *
-	 * Default: absent.
-	 */
-	readonly autoClose?: boolean | string
-	/**
-	 * Sets the least distance in CSS pixels between the panel and the edge of its boundary, read from `data-bs-padding`; a Veneer addition. A value that is no finite nonnegative number reads as the default.
-	 *
-	 * Default: `8`.
-	 */
-	readonly padding?: number
-	/**
-	 * Mirrors Bootstrap's `allowList` key (`node_modules/bootstrap/js/src/tooltip.js:59`, type `object` at `:82`); stripped from markup.
-	 *
-	 * Default: Bootstrap's `DefaultAllowlist`.
-	 */
-	readonly allowList?: Readonly<Record<string, readonly string[]>>
-	/**
-	 * Mirrors Bootstrap's `animation` key (`node_modules/bootstrap/js/src/tooltip.js:60`, type at `:83`), read from `data-bs-animation`.
-	 *
-	 * Default: `true`.
-	 */
-	readonly animation?: boolean
-	/**
-	 * Mirrors Bootstrap's `boundary` key (`node_modules/bootstrap/js/src/tooltip.js:61`, type `(string|element)` at `:84`), read from `data-bs-boundary`.
-	 *
-	 * Default: `'clippingParents'`.
-	 */
-	readonly boundary?: string
-	/**
-	 * Mirrors Bootstrap's `container` key (`node_modules/bootstrap/js/src/tooltip.js:62`, type `(string|element|boolean)` at `:85`), read from `data-bs-container` as a selector; `false` selects `document.body`.
-	 *
-	 * Default: `false`.
-	 */
-	readonly container?: string | boolean
-	/**
-	 * Mirrors Bootstrap's `customClass` key (`node_modules/bootstrap/js/src/tooltip.js:63`, type `(string|function)` at `:86`), read from `data-bs-custom-class`.
-	 *
-	 * Default: `''`.
-	 */
-	readonly customClass?: string
-	/**
-	 * Mirrors Bootstrap's `delay` key (`node_modules/bootstrap/js/src/tooltip.js:64`, type `(number|object)` at `:87`), read from `data-bs-delay`; a number applies to both waits.
-	 *
-	 * Default: `0`.
-	 */
-	readonly delay?: number | BootstrapTipDelayOptions
-	/**
-	 * Mirrors Bootstrap's `fallbackPlacements` key (`node_modules/bootstrap/js/src/tooltip.js:65`, type `array` at `:88`), read from `data-bs-fallback-placements`.
-	 *
-	 * Default: `['top', 'right', 'bottom', 'left']`.
-	 */
-	readonly fallbackPlacements?: readonly string[]
-	/**
-	 * Mirrors Bootstrap's `html` key (`node_modules/bootstrap/js/src/tooltip.js:66`, type at `:89`), read from `data-bs-html`.
-	 *
-	 * Default: `false`.
-	 */
-	readonly html?: boolean
-	/**
-	 * Mirrors Bootstrap's `offset` key (`node_modules/bootstrap/js/src/tooltip.js:67`, type `(array|string|function)` at `:90`), read from `data-bs-offset` as `[skidding, distance]` or a comma-separated string.
-	 *
-	 * Default: `[0, 6]`.
-	 */
-	readonly offset?: readonly number[] | string
-	/**
-	 * Mirrors Bootstrap's `placement` key (`node_modules/bootstrap/js/src/tooltip.js:68`, type `(string|function)` at `:91`), read from `data-bs-placement`; Bootstrap maps `'auto'`, `'top'`, `'right'`, `'bottom'`, and `'left'` (`node_modules/bootstrap/js/src/tooltip.js:50-56`), and Veneer also takes an aligned side such as `'bottom-start'`.
-	 *
-	 * Default: `'top'`.
-	 */
-	readonly placement?: string
-	/**
-	 * Mirrors Bootstrap's `popperConfig` key (`node_modules/bootstrap/js/src/tooltip.js:69`, type `(null|object|function)` at `:92`), read from `data-bs-popper-config`.
-	 *
-	 * Default: `null`.
-	 */
-	readonly popperConfig?: PopperInput | null
-	/**
-	 * Mirrors Bootstrap's `sanitize` key (`node_modules/bootstrap/js/src/tooltip.js:70`, type at `:93`); stripped from markup.
-	 *
-	 * Default: `true`.
-	 */
-	readonly sanitize?: boolean
-	/**
-	 * Mirrors Bootstrap's `sanitizeFn` key (`node_modules/bootstrap/js/src/tooltip.js:71`, type `(null|function)` at `:94`); stripped from markup, and its function form is JavaScript API.
-	 *
-	 * Default: `null`.
-	 */
-	readonly sanitizeFn?: null
-	/**
-	 * Mirrors Bootstrap's `selector` key (`node_modules/bootstrap/js/src/tooltip.js:72`, type `(string|boolean)` at `:95`), read from `data-bs-selector`; `false` delegates nothing.
-	 *
-	 * Default: `false`.
-	 */
-	readonly selector?: string | boolean
-	/**
-	 * Mirrors Bootstrap's `template` key (`node_modules/bootstrap/js/src/tooltip.js:73-76`, type `string` at `:96`), read from `data-bs-template`.
-	 *
-	 * Default: Bootstrap's tooltip template.
-	 */
-	readonly template?: string
-	/**
-	 * Mirrors Bootstrap's `title` key (`node_modules/bootstrap/js/src/tooltip.js:77`, type `(string|element|function)` at `:97`), read from `data-bs-title`; a number reads as its string (`node_modules/bootstrap/js/src/tooltip.js:568-570`).
-	 *
-	 * Default: `''`.
-	 */
-	readonly title?: string | number
-	/**
-	 * Mirrors Bootstrap's `trigger` key (`node_modules/bootstrap/js/src/tooltip.js:78`, type `string` at `:98`), read from `data-bs-trigger` as space-separated `click`, `hover`, `focus`, or `manual`.
-	 *
-	 * Default: `'hover focus'`.
-	 */
-	readonly trigger?: string
-}
-
-/**
- * Transliterates Bootstrap's popover config, the tooltip record with the popover's `content` key and defaults.
- *
- * @remarks
- * Bootstrap's popover copies the tooltip's keys and overrides `offset` to `[0, 8]`, `placement` to `'right'`, `template` to the popover markup, and `trigger` to `'click'` (`node_modules/bootstrap/js/src/popover.js:20-31`).
- *
- * @example
- * ```ts
- * const input: BootstrapPopoverInput = { title: 'Shipping', content: 'Orders leave the warehouse in two days.' }
- * ```
- */
-export interface BootstrapPopoverInput extends BootstrapTooltipInput {
-	/** Enables Veneer's return of the focus to the trigger through `data-bs-return-focus`. */
-	readonly returnFocus?: boolean | FocusReturnOptions
-	/**
-	 * Selects the role of the panel, read from `data-bs-role`; a Veneer addition. `'dialog'` selects the dialog, and any other value the tooltip.
-	 *
-	 * Default: `'tooltip'`.
-	 */
-	readonly role?: string
-	/**
-	 * Mirrors Bootstrap's `content` key (`node_modules/bootstrap/js/src/popover.js:22`, type `(null|string|element|function)` at `:35`), read from `data-bs-content`; a number reads as its string (`node_modules/bootstrap/js/src/tooltip.js:572-574`).
-	 *
-	 * Default: `''`.
-	 */
-	readonly content?: string | number | null
 }
 
 /** Carries an Element trigger, its native event, and the dispatching scope's registry to a plugin handler. */
@@ -2400,25 +2072,10 @@ export interface VeneerOptions {
 	readonly plugins?: readonly PluginInterface[]
 }
 
-/** Configures optional initialization of a tip profile at scope boot. */
+/** Configures optional initialization of tooltips or popovers at scope boot. */
 export interface BootstrapTipPluginOptions {
-	/** If `true`, the scope that lists the plugin creates a tip on every host its profile's toggle selector matches when the scope boots, as Bootstrap's documented page script does; if `false`, a tip host stays inert until a factory call. Default: false. */
+	/** If `true`, the scope that lists the plugin creates a tip on every host its toggle selector matches when the scope boots, as Bootstrap's documented page script does; if `false`, a tip host stays inert until a factory call. Default: false. */
 	readonly boot?: boolean
-}
-
-/** Names a tip's Bootstrap profile. */
-export type BootstrapTipProfile = 'tooltip' | 'popover'
-
-/** Maps each Bootstrap tip profile to its options and writable content. */
-export interface BootstrapTipProfileMap {
-	readonly tooltip: {
-		readonly options: BootstrapTooltipOptions
-		readonly content: BootstrapTooltipContent
-	}
-	readonly popover: {
-		readonly options: BootstrapPopoverOptions
-		readonly content: BootstrapPopoverContent
-	}
 }
 
 /** Configures a backdrop node and its mousedown callback. */
@@ -2639,24 +2296,22 @@ export interface BootstrapLockEntry {
 }
 
 /** Configures the markup a tip renders. */
-export interface BootstrapTipRenderOptions {
+export interface BootstrapTipRenderOptions extends BootstrapTipSanitizeOptions {
 	/** Supplies the root markup. */
 	readonly template: string
 	/** Maps selectors to text or elements; a falsy value removes its slot. */
-	readonly content: Readonly<Record<string, string | HTMLElement | undefined>>
+	readonly content: Readonly<Record<string, string | Element | null>>
 	/** If true, inserts sanitized HTML and moves elements; if false, inserts text. Default: false. */
 	readonly html?: boolean
 	/** Lists space-separated classes added to the root. Default: absent. */
-	readonly class?: string
-	/** Configures the allowlist or replacement sanitizer. Default: Bootstrap's sanitizer. */
-	readonly sanitize?: BootstrapTipSanitizeOptions
+	readonly customClass?: string
 }
 
 /**
  * Exposes the resolved placement and the lifetime of an anchored floating element.
  * @example
  * placement.update()
- * placement.destroy()
+ * placement.dispose()
  */
 export interface BootstrapPlacementInterface {
 	/** Reports the resolved physical placement after layout; absent before resolution and after destruction. */
@@ -2689,13 +2344,13 @@ export interface BootstrapPlacementOptions {
 	readonly placement?: FloatingPlacement
 	/** Lists fallback placements in precedence order. Default: the opposite placement and its alignment alternatives. */
 	readonly fallback?: readonly FloatingPlacement[]
-	/** Names the overflow boundary. Default: the floating element's clipping parents. */
-	readonly boundary?: HTMLElement
+	/** Names the overflow boundary: an element, `'clippingParents'`, or `'viewport'`; another string names the document. Default: `'clippingParents'`. */
+	readonly boundary?: string | Element
 	/** Sets the least distance in CSS pixels to each boundary edge, for the flip and the shift; a modifier list in `config` replaces it. Default: `0`. */
 	readonly padding?: number
-	/** Sets skidding and separation in CSS pixels. Default: zero on both axes. */
-	readonly offset?: FloatingOffset
-	/** Supplies the serializable placement, offset, flip, and preventOverflow overrides. Default: absent. */
+	/** Sets the `[skidding, distance]` pair in CSS pixels, or computes it for each placement considered. Default: `[0, 0]`. */
+	readonly offset?: readonly [number, number] | BootstrapOffsetHandler
+	/** Supplies the placement, offset, flip, and preventOverflow overrides. Default: absent. */
 	readonly config?: PopperInput
 }
 
@@ -2720,7 +2375,7 @@ export interface BootstrapPlacementOverflowOptions {
 	/** If true, checks the alternate axis; if false, skips it. */
 	readonly alternate: boolean
 	/** Selects the clipping boundary. */
-	readonly boundary: HTMLElement | 'clippingParents' | 'viewport' | 'document'
+	readonly boundary: Element | 'clippingParents' | 'viewport' | 'document'
 	/** Selects the root clipping rectangle. */
 	readonly root: 'viewport' | 'document'
 	/** If true, checks reference clipping; if false, checks floating clipping. */
@@ -2729,14 +2384,16 @@ export interface BootstrapPlacementOverflowOptions {
 	readonly padding: BootstrapPlacementInset
 }
 
-/** Carries the narrowed serializable Popper subset consumed by the anchor mechanism. */
+/** Carries the narrowed Popper subset consumed by the anchor mechanism. */
 export interface BootstrapPlacementResolvedOptions {
 	/** Requests the floating side and alignment. */
 	readonly placement: FloatingPlacement
 	/** Lists fallbacks in preference order. */
 	readonly fallback: readonly FloatingPlacement[]
-	/** Sets skidding and separation in CSS pixels. */
-	readonly offset: FloatingOffset
+	/** Sets the `[skidding, distance]` pair in CSS pixels, or computes it for each placement considered; a modifier's function can return any value. */
+	readonly offset:
+		| readonly [number, number]
+		| ((...input: Parameters<BootstrapOffsetHandler>) => unknown)
 	/** Configures the flip boundary checks. */
 	readonly flip: BootstrapPlacementOverflowOptions
 	/** Configures the position correction checks. */
@@ -2893,7 +2550,7 @@ export interface VeneerCopierPaint {
  * disarm it without acting. Arming moves focus to the button, so Escape and focus leaving reach
  * it after a pointer press that did not focus it. The armed word becomes the accessible name of a
  * host named by its content, `aria-label`, or `aria-labelledby`, and the resting name returns on
- * disarm. Under the `keep` option the button keeps its content, accessible name, and width while
+ * disarm. Under the `kept` option the button keeps its content, accessible name, and width while
  * armed, and gains the armed marker alone. The `when` option decides per press whether a resting
  * press arms the button; a press it declines acts at once, and one that throws holds the press back
  * and rethrows.
@@ -2941,7 +2598,7 @@ export interface VeneerConfirmOptions {
 export interface VeneerConfirmGate {
 	/** Restores the attributes the armed button wears. */
 	readonly hold: VeneerHoldInterface
-	/** Carries the resting child nodes the armed word replaced; empty under the `keep` option. */
+	/** Carries the resting child nodes the armed word replaced; empty under the `kept` option. */
 	readonly rest: readonly Node[]
 	/** Ends the window of the second press; absent when the window has no end. */
 	readonly timer: ReturnType<typeof setTimeout> | undefined
@@ -3065,7 +2722,7 @@ export interface VeneerDragInterface extends VeneerComponentInterface {
 	/**
 	 * Recomputes each served command button's availability from the current population and selection.
 	 * @remarks
-	 * It does nothing while `availability` is off. It never calls `commit`, emits no event, and constructs no peer. A caller that manages selection calls it after each selection change.
+	 * It does nothing while `disabling` is off. It never calls `commit`, emits no event, and constructs no peer. A caller that manages selection calls it after each selection change.
 	 */
 	refresh(): void
 }
@@ -3323,6 +2980,8 @@ export interface VeneerToasterEntry {
  * projected button to its authored value whatever its role at teardown.
  */
 export interface VeneerFullscreenInterface extends VeneerComponentInterface {
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	readonly hold: VeneerHoldInterface
 	/** Reports whether this host is the document's fullscreen element. */
 	readonly active: boolean
 	/** Requests fullscreen after a cancelable notification and reports any rejection. */
@@ -3406,6 +3065,8 @@ export interface VeneerFormEventMap {
 	readonly clean: CustomEvent<null>
 	/** Not cancelable. Announces that the native binding wrote the document into the form's controls and the adapter projected its presentation, once after construction and after each binding render. */
 	readonly render: CustomEvent<null>
+	/** Not cancelable. Forwards a native binding failure, such as a failed projection or a value it cannot read. */
+	readonly error: CustomEvent<{ readonly error: unknown }>
 }
 
 /** Configures native form binding, departure protection, and dirtiness notifications. */
@@ -3433,7 +3094,7 @@ export interface VeneerTableInterface extends VeneerComponentInterface {
 /** Maps native sort requests, rendered selection, and failures to DOM notifications. */
 export interface VeneerTableEventMap {
 	/** Cancelable. Carries the requested sort orders; prevention keeps the document's order. */
-	readonly sort: CustomEvent<readonly GridOrder[]>
+	readonly sort: CustomEvent<{ readonly orders: readonly GridOrder[] }>
 	/** Not cancelable. Announces that the native binding rendered and the adapter projected its presentation, once after construction and after each binding render. */
 	readonly render: CustomEvent<null>
 	/** Not cancelable. Carries a failure the native binding reported. */
@@ -3459,7 +3120,7 @@ export type VeneerFormDocumentHandler = (element: HTMLFormElement) => FormInterf
  */
 export type VeneerTableDocumentHandler = (element: HTMLTableElement) => GridInterface
 
-/** Describes a host whose text follows its datetime attribute, or the clock under the `clock` option. */
+/** Describes a host whose text follows its datetime attribute. */
 export interface VeneerTimeInterface extends VeneerComponentInterface {
 	/** Reports whether a timeout is armed. */
 	readonly active: boolean
@@ -3467,28 +3128,50 @@ export interface VeneerTimeInterface extends VeneerComponentInterface {
 	refresh(): void
 }
 
-/** Maps relative-time and time-of-day notifications to their payloads. */
+/** Maps relative-time notifications to their payloads. */
 export interface VeneerTimeEventMap {
 	/** Not cancelable. Carries the signed value and unit written to the host. */
 	readonly change: CustomEvent<{
 		readonly value: number
 		readonly unit: Intl.RelativeTimeFormatUnit
 	}>
-	/** Not cancelable. Carries the epoch milliseconds a clock wrote, and the minutes its zone is ahead of the reader's zone, negative when it is behind. */
-	readonly tick: CustomEvent<{ readonly instant: number; readonly offset: number }>
 	/** Not cancelable. Carries a refusal naming the datetime attribute. */
 	readonly error: CustomEvent<{ readonly error: RangeError }>
 }
 
+/** Configures the initial hooks of a relative time. */
+export interface VeneerTimeOptions {
+	/** Supplies hooks for this component lifetime. Default: none. */
+	readonly on?: ComponentHooks<VeneerTimeEventMap>
+}
+
+/**
+ * Describes a host that shows the time of day.
+ * @example
+ * function pause(clock: VeneerClockInterface): void { if (clock.active) clock.destroy() }
+ */
+export interface VeneerClockInterface extends VeneerComponentInterface {
+	/** Reports whether a timeout is armed. */
+	readonly active: boolean
+	/** Re-reads the time, writes the text and the dial, and re-arms the timeout. */
+	refresh(): void
+}
+
+/** Maps time-of-day notifications to their payloads. */
+export interface VeneerClockEventMap {
+	/** Not cancelable. Carries the epoch milliseconds the clock wrote, and the minutes its zone is ahead of the reader's zone, negative when it is behind. */
+	readonly tick: CustomEvent<{ readonly instant: number; readonly offset: number }>
+}
+
 /** Names the smallest unit that a time of day shows. */
-export type VeneerTimeClock = 'minute' | 'second'
+export type VeneerClockUnit = 'minute' | 'second'
 
 /**
  * Describes the time of day in one time zone.
  * @example
- * const reading: VeneerTimeReading = { hour: 14, minute: 32, second: 5, offset: 60 }
+ * const reading: VeneerClockReading = { hour: 14, minute: 32, second: 5, offset: 60 }
  */
-export interface VeneerTimeReading {
+export interface VeneerClockReading {
 	/** Counts the hours since midnight, 0 to 23. */
 	readonly hour: number
 	readonly minute: number
@@ -3498,20 +3181,21 @@ export interface VeneerTimeReading {
 }
 
 /**
- * Configures the relative text, or the time of day that takes its place.
+ * Configures the time of day a host shows.
  * @remarks
- * The host's `data-vn-time-clock`, `data-vn-time-zone`, and `data-vn-time-dial` attributes set the
- * first three options, and an option overrides its attribute. `zone` and `dial` act under `clock` alone.
+ * A host a plugin boots resolves `unit`, `zone`, and `dial` as default, then the plugin option, then the host's `data-vn-clock-unit`, `data-vn-clock-zone`, and `data-vn-clock-dial`. A factory call that passes options resolves them as default, then that markup, then its own options; the plugin's options do not carry over.
+ * @example
+ * const options: VeneerClockOptions = { unit: 'second', zone: 'Europe/Amsterdam' }
  */
-export interface VeneerTimeOptions {
-	/** Writes the time of day down to this unit in place of the relative text, and writes the same time to `datetime`. Default: none, which writes relative text. */
-	readonly clock?: VeneerTimeClock
+export interface VeneerClockOptions {
+	/** Names the smallest unit of the text and of the time written to `datetime`. Default: `minute`. */
+	readonly unit?: VeneerClockUnit
 	/** Names the IANA time zone of the clock, such as `Europe/Amsterdam`. Default: the reader's zone. */
 	readonly zone?: string
-	/** Shows the clock on this dial: each part whose `data-vn-time-hand` names `hour`, `minute`, or `second` turns about the middle of a 100 by 100 view box, and `aria-label` takes the text. The attribute holds the dial's id. Default: none. */
+	/** Shows the clock on this dial: each part whose `data-vn-clock-hand` names `hour`, `minute`, or `second` turns about the middle of a 100 by 100 view box, and `aria-label` takes the text. The attribute holds the dial's id. Default: none. */
 	readonly dial?: Element
 	/** Supplies hooks for this component lifetime. Default: none. */
-	readonly on?: ComponentHooks<VeneerTimeEventMap>
+	readonly on?: ComponentHooks<VeneerClockEventMap>
 }
 
 /** Names the phase of a timer: `resting` before a start, `running`, `paused`, or `ended` at zero. */
@@ -3541,6 +3225,8 @@ export interface VeneerTimerLap {
  * function readTimer(timer: VeneerTimerInterface): boolean { return timer.phase === 'running' }
  */
 export interface VeneerTimerInterface extends VeneerComponentInterface {
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	readonly hold: VeneerHoldInterface
 	/** Returns the phase the last transition reached; teardown pauses a running timer. */
 	readonly phase: VeneerTimerPhase
 	/** Returns the milliseconds the timer shows: the time it ran when it counts up, and the time left when it counts down. */
@@ -3634,6 +3320,8 @@ export interface VeneerPasswordState {
  * function readLevel(password: VeneerPasswordInterface): number { return password.state.level }
  */
 export interface VeneerPasswordInterface extends VeneerComponentInterface {
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	readonly hold: VeneerHoldInterface
 	/** Returns the password field the host holds. */
 	readonly input: HTMLInputElement
 	/** Returns what the last event, call, or field change left. */
@@ -3781,13 +3469,15 @@ export interface VeneerWizardChange {
  */
 export interface VeneerWizardInterface extends VeneerComponentInterface {
 	readonly element: HTMLFormElement
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	readonly hold: VeneerHoldInterface
 	/** Returns the step that shows. */
 	readonly step: HTMLFieldSetElement
 	/**
-	 * Moves to a step through the cancelable move event. A move back checks nothing; a move forward
+	 * Moves to a step through the cancelable `show` event. A move back checks nothing; a move forward
 	 * checks the step that shows, and stops at the first step on the way that holds a refused field.
 	 * @param step - Step of this form to show.
-	 * @returns True if that step shows after the call; false when a check refuses, the move event is prevented, or the form holds no such step.
+	 * @returns True if that step shows after the call; false when a check refuses, the `show` event is prevented, or the form holds no such step.
 	 */
 	show(step: HTMLFieldSetElement): boolean
 }
@@ -3821,7 +3511,7 @@ export type VeneerWizardDescribeHandler = (notice: VeneerWizardNotice) => string
 export interface VeneerWizardOptions {
 	/** Supplies every sentence and word the engine writes. Default: `describeWizardNotice`. */
 	readonly describe?: VeneerWizardDescribeHandler
-	/** Supplies hooks for this component lifetime. Only move is cancelable. Default: none. */
+	/** Supplies hooks for this component lifetime. Only `show` is cancelable. Default: none. */
 	readonly on?: ComponentHooks<VeneerWizardEventMap>
 }
 
@@ -3834,6 +3524,8 @@ export interface VeneerWizardOptions {
  * function readTime(player: VeneerPlayerInterface): number { return player.media.currentTime }
  */
 export interface VeneerPlayerInterface extends VeneerComponentInterface {
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	readonly hold: VeneerHoldInterface
 	/** Returns the one `audio` or `video` element of the host. */
 	readonly media: HTMLMediaElement
 	/** Reports whether the media plays. */
@@ -3879,6 +3571,8 @@ export interface VeneerPlayerOptions {
 export interface VeneerPopoutInterface extends VeneerComponentInterface {
 	/** Reports whether this host stands in the small window. */
 	readonly active: boolean
+	/** Returns the hold of the attributes and classes this component writes on the host's bound buttons. */
+	readonly hold: VeneerHoldInterface
 	/** Requests the small window after a cancelable notification and reports any rejection. */
 	enter(): Promise<void>
 	/** Returns this host to the page after a cancelable notification. */
@@ -3930,6 +3624,8 @@ export interface VeneerPopoutStay {
  * returns every projected button to its authored value whatever its role at teardown.
  */
 export interface VeneerWakeInterface extends VeneerComponentInterface {
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	readonly hold: VeneerHoldInterface
 	/** Reports whether a live sentinel is held. */
 	readonly active: boolean
 	/** Reports whether the screen lock remains requested after a platform release. */
@@ -3984,7 +3680,7 @@ export interface VeneerIntakeBatch {
 /** Describes a batch or indexed file admission failure. */
 export interface VeneerIntakeIssue {
 	/** Names the failed admission constraint. */
-	readonly reason: 'format' | 'size' | 'count' | 'payload'
+	readonly reason: 'format' | 'size' | 'count' | 'unreadable'
 	/** Identifies the file, absent for a batch issue. */
 	readonly index?: number
 }
@@ -4018,7 +3714,7 @@ export interface VeneerIntakeSnapshot {
 	readonly count?: number
 }
 
-/** Carries synchronously read file-drop payloads and unreadable-entry issues. */
+/** Carries the files a drop holds, read during its event, and an issue for each entry that cannot be read. */
 export interface VeneerIntakePayload {
 	readonly files: readonly File[]
 	readonly issues: readonly VeneerIntakeIssue[]
@@ -4140,9 +3836,18 @@ export interface VeneerSplitterOptions {
 	readonly vertical?: boolean
 	/** Admits primary collapse when true. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-collapsible`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
 	readonly collapsible?: boolean
+	/** Words the separator's spoken value from the primary percentage, which is 0 while the pane is collapsed. Default: `describeSplitterSize`. */
+	readonly describe?: VeneerSplitterDescribeHandler
 	/** Supplies lifetime hooks; {@link VeneerSplitterEventMap} declares cancelability. */
 	readonly on?: ComponentHooks<VeneerSplitterEventMap>
 }
+
+/**
+ * Words the primary size of a splitter for its separator.
+ * @example
+ * const describe: VeneerSplitterDescribeHandler = (size) => (size === 0 ? 'Hidden' : `${Math.round(size)} percent`)
+ */
+export type VeneerSplitterDescribeHandler = (size: number) => string
 
 /** Carries one proposed or committed pane percentage transition. */
 export interface VeneerSplitterChange {
@@ -4159,11 +3864,11 @@ export interface VeneerSplitterEventMap {
 	readonly resize: CustomEvent<VeneerSplitterChange>
 	/** Not cancelable. Reports a committed pane percentage transition, including rollback. */
 	readonly change: CustomEvent<VeneerSplitterChange>
-	/** Not cancelable. Reports a captured pointer gesture's completion after cleanup, including cancellation. */
+	/** Not cancelable. Reports a captured pointer gesture's completion after cleanup; `aborted` reports whether it was rolled back. */
 	readonly end: CustomEvent<{
 		readonly from: number
 		readonly to: number
-		readonly canceled: boolean
+		readonly aborted: boolean
 	}>
 }
 
@@ -4179,7 +3884,7 @@ export interface VeneerSplitterGeometry {
 	readonly start: number
 	readonly end: number
 	readonly span: number
-	readonly sign: number
+	readonly sign: 1 | -1
 }
 
 /** Carries a captured pointer's starting size, physical geometry, and observers. */
@@ -4244,13 +3949,13 @@ export interface VeneerResizerEventMap {
 	/** Not cancelable. Reports a committed transition after the widths are written; every change also moves the next column. */
 	readonly change: CustomEvent<VeneerResizerChange>
 	/** Not cancelable. Closes a captured pointer gesture after its capture is released, and reports whether the widths were rolled back. Keyboard, double click, and API changes emit no end. */
-	readonly end: CustomEvent<{ readonly column: number; readonly canceled: boolean }>
+	readonly end: CustomEvent<{ readonly column: number; readonly aborted: boolean }>
 }
 
-/** Carries a table's validated header row and the column each separator resizes. */
+/** Carries a table's validated header row and the separator of each column that holds one. */
 export interface VeneerResizerAnatomy {
 	readonly cells: readonly HTMLTableCellElement[]
-	readonly separators: ReadonlyMap<HTMLElement, number>
+	readonly separators: ReadonlyMap<number, HTMLElement>
 }
 
 /** Carries measured column percentages, content minimums, the header row width, and its physical order. */
@@ -4258,7 +3963,7 @@ export interface VeneerResizerGeometry {
 	readonly sizes: readonly number[]
 	readonly floors: readonly number[]
 	readonly width: number
-	readonly sign: number
+	readonly sign: 1 | -1
 }
 
 /** Carries a captured pointer's column, the widths before it, and its starting geometry. */
@@ -4289,7 +3994,7 @@ export interface EngineProjection {
  * Carries the validated parts of one input-driven listbox.
  *
  * @remarks
- * `readListboxAnatomy` is the shared anatomy contract. The frame is the listbox's closest `[popover]` ancestor-or-self inside the host, which must be `popover="manual"`, compared case-insensitively; without one the frame is the listbox's parent, an in-flow list. Each composing engine adds its presentation requirement through `hasListboxPopover`. `VeneerAutocomplete` alone reads an anatomy whose field is a `textarea`, on a host that carries `data-vn-caret`.
+ * `readListboxAnatomy` is the shared anatomy contract. The frame is the listbox's closest `[popover]` ancestor-or-self inside the host, which must be `popover="manual"`, compared case-insensitively; without one the frame is the listbox's parent, an in-flow list. Each composing engine adds its presentation requirement on the frame's `popover`. `readAutocompleteAnatomy` alone reads an anatomy whose field is a `textarea`, on a host that carries `data-vn-caret`.
  *
  * @example
  * ```ts
@@ -4583,7 +4288,7 @@ export interface VeneerListboxInterface extends VeneerComponentInterface {
 	 * Filters by the input's text and shows the list.
 	 * @returns True if the list became shown; false when it already shows, the input is unavailable, or nothing would show.
 	 * @remarks
-	 * Opens on request, independently of the typed-text show gate.
+	 * Opens on request, independently of the typed-text gate of `when`.
 	 */
 	show(): boolean
 	/**
@@ -4662,7 +4367,7 @@ export interface VeneerAutocompleteInterface extends VeneerComponentInterface {
 	 * Opens the popup over the matches of the input's text.
 	 * @returns True if the popup opened; false when it already shows or nothing would show.
 	 * @remarks
-	 * Opens on request, including blank text; the nonblank show gate applies to typing and its remote response.
+	 * Opens on request, including blank text; the nonblank gate applies to typing and its remote response.
 	 */
 	show(): boolean
 	/**
@@ -4677,15 +4382,11 @@ export interface VeneerAutocompleteInterface extends VeneerComponentInterface {
 	 */
 	select(option: HTMLElement): boolean
 	/**
-	 * Reports that the running query failed: shows the `data-vn-failed` row in place of the options and announces it.
-	 * @returns True if the last sent query failed; false when none stands, the query waits for its debounce, or it failed before.
+	 * Empties the field and dispatches the input and change events a person's edit does.
+	 * @remarks
+	 * Does nothing after destruction or while a commit runs.
 	 */
-	fail(): boolean
-	/**
-	 * Sends the last query text again, with no debounce.
-	 * @returns True if the query was sent; false after destruction, before a first query, after a canceled one, and on a host that sends none.
-	 */
-	retry(): boolean
+	clear(): void
 }
 
 /**
@@ -4711,7 +4412,7 @@ export interface VeneerAutocompleteEventMap {
  * Configures the autocomplete's press, least text, status sentence, and initial hooks.
  *
  * @remarks
- * A host a plugin boots resolves `press` and `min` as default, then the plugin option, then the host's `data-vn-pressable` and `data-vn-min`. A factory call that passes options resolves them as default, then that markup, then its own options; the plugin's options do not carry over.
+ * A host a plugin boots resolves `pressable` and `min` as default, then the plugin option, then the host's `data-vn-pressable` and `data-vn-min`. A factory call that passes options resolves them as default, then that markup, then its own options; the plugin's options do not carry over.
  *
  * @example
  * ```ts
@@ -4874,7 +4575,7 @@ export interface VeneerPaletteEventMap {
  * Configures the palette's shortcut, list length, source, recent rows, status sentence, and initial hooks.
  *
  * @remarks
- * A host a plugin boots resolves `key` and `limit` as default, then the plugin option, then the host's `data-vn-shortcut` and `data-vn-limit`. A factory call that passes options resolves them as default, then that markup, then its own options; the plugin's options do not carry over.
+ * A host a plugin boots resolves `shortcut` and `limit` as default, then the plugin option, then the host's `data-vn-shortcut` and `data-vn-limit`. A factory call that passes options resolves them as default, then that markup, then its own options; the plugin's options do not carry over.
  *
  * @example
  * ```ts
@@ -4905,7 +4606,7 @@ export interface VeneerPaletteOptions {
  * @example
  * ```ts
  * function close(menu: VeneerMenuInterface): void {
- * 	if (menu.dropdown.visible) menu.dropdown.hide()
+ * 	if (menu.dropdown.isShown()) menu.dropdown.hide()
  * }
  * ```
  */
@@ -4919,7 +4620,7 @@ export interface VeneerMenuInterface extends VeneerComponentInterface {
  *
  * @example
  * ```ts
- * const options: VeneerMenuOptions = { context: [document.body] }
+ * const options: VeneerMenuOptions = { targets: [document.body] }
  * ```
  */
 export interface VeneerMenuOptions {
@@ -4940,11 +4641,13 @@ export interface VeneerMenuOptions {
  * @example
  * ```ts
  * function returnToBar(rove: VeneerRoveInterface): void {
- * 	rove.active?.focus()
+ * 	rove.current?.focus()
  * }
  * ```
  */
 export interface VeneerRoveInterface extends VeneerComponentInterface {
+	/** Returns a fresh snapshot of the items and the holds that restore them. The parent owns each hold and releases it during teardown. */
+	readonly holds: ReadonlyMap<HTMLElement, VeneerHoldInterface>
 	/** Returns the item that holds the Tab stop: the last focused item; before any focus, the item the page gives `tabindex="0"`, or else the first visible one; absent on a host with no item. */
 	readonly current: HTMLElement | undefined
 }
@@ -4975,7 +4678,10 @@ export interface VeneerRoveOptions {
  * }
  * ```
  */
-export interface VeneerOverflowInterface extends VeneerComponentInterface {}
+export interface VeneerOverflowInterface extends VeneerComponentInterface {
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	readonly hold: VeneerHoldInterface
+}
 
 /** Maps overflow notifications to their payloads. */
 export interface VeneerOverflowEventMap {
@@ -5317,36 +5023,37 @@ export interface VeneerComboboxOptions {
 	readonly on?: ComponentHooks<VeneerComboboxEventMap>
 }
 
-/** Carries a token operation or a suggestion count for localized wording. */
-export interface VeneerTaggerNotice {
-	/** Names the operation: an addition, a removal, a refusal (`duplicate`, `maximum`, or `unlisted`, which `strict` adds), a suggestion count, a reset, or a remove button's label. */
-	readonly reason:
-		| 'add'
-		| 'remove'
-		| 'duplicate'
-		| 'maximum'
-		| 'unlisted'
-		| 'suggestions'
-		| 'reset'
-		| 'label'
-	readonly label: string
-	readonly count: number
-	readonly maximum?: number
-}
+/**
+ * Carries a token operation, a suggestion count, or a remove button's token for localized wording.
+ * @remarks
+ * `count` is the number of tokens, or of matches under `suggestions`. `limit` is the option, absent without one. The `duplicate`, `limit`, and `unlisted` reasons are refusals, and `strict` adds the last.
+ * @example
+ * const describe: VeneerTaggerDescribeHandler = (notice) =>
+ * 	notice.reason === 'limit' ? `Only ${notice.limit} fit.` : describeTaggerNotice(notice)
+ */
+export type VeneerTaggerNotice = { readonly count: number; readonly limit?: number } & (
+	| {
+			readonly reason: 'add' | 'remove' | 'duplicate' | 'limit' | 'unlisted' | 'label'
+			readonly label: string
+	  }
+	| { readonly reason: 'suggestions'; readonly query: string }
+	| { readonly reason: 'reset' }
+)
 
 /** Returns the wording for a token operation, remove button, or suggestion count. */
 export type VeneerTaggerDescribeHandler = (notice: VeneerTaggerNotice) => string
 
 /** Maps token changes to the committed values the native select holds. */
 export interface VeneerTaggerEventMap {
-	readonly change: CustomEvent<readonly VeneerListboxOption[]>
+	/** Not cancelable. Carries the committed tokens in form order, after the select's own events. */
+	readonly change: CustomEvent<{ readonly tokens: readonly VeneerListboxOption[] }>
 	/** Reports the listbox's state after its expansion, active option, or match count changes. */
 	readonly state: CustomEvent<VeneerListboxState>
 }
 
 /** Configures the token limit, the listed-values rule, localized wording, and change hooks. */
 export interface VeneerTaggerOptions {
-	/** Limits committed tokens to a nonnegative safe integer. Default: no limit. */
+	/** Limits committed tokens to a nonnegative safe integer. Booted by a plugin: default no limit, the plugin option, then the host's `data-vn-limit`. A factory call that passes options: default no limit, that attribute, then this option; the plugin's option does not carry over. */
 	readonly limit?: number
 	/** If true, refuses a token whose value no listed option carries, under the `unlisted` reason; if false, admits free text. A listed option is one the listbox holds that is neither `aria-disabled` nor withheld by an author's `hidden` state. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-strict`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
 	readonly strict?: boolean

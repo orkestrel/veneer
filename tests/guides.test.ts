@@ -206,14 +206,12 @@ await new GuideCommand({
 			expectTypeOf<Pick<Browser.BootstrapDropdownInterface, 'position'>>().toEqualTypeOf<{
 				readonly position: Browser.BootstrapPlacementInterface | undefined
 			}>()
-			expectTypeOf<Pick<Browser.BootstrapTipInterface, 'position'>>().toEqualTypeOf<
-				Pick<Browser.BootstrapDropdownInterface, 'position'>
-			>()
-			expectTypeOf<Pick<Browser.BootstrapTooltipInterface, 'position'>>().toEqualTypeOf<
-				Pick<Browser.BootstrapTipInterface, 'position'>
-			>()
-			expectTypeOf<Pick<Browser.BootstrapPopoverInterface, 'position'>>().toEqualTypeOf<
-				Pick<Browser.BootstrapTipInterface, 'position'>
+			expectTypeOf<Pick<Browser.BootstrapTooltipInterface, 'position' | 'hold'>>().toEqualTypeOf<{
+				readonly position: Browser.BootstrapPlacementInterface | undefined
+				readonly hold: Browser.VeneerHoldInterface
+			}>()
+			expectTypeOf<Pick<Browser.BootstrapPopoverInterface, 'position' | 'hold'>>().toEqualTypeOf<
+				Pick<Browser.BootstrapTooltipInterface, 'position' | 'hold'>
 			>()
 			expectTypeOf<Pick<Browser.BootstrapCarouselInterface, 'swipe' | 'hold'>>().toEqualTypeOf<{
 				readonly swipe: Browser.BootstrapSwipeInterface | undefined

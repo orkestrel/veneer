@@ -271,6 +271,24 @@ describe('Autocomplete', () => {
 		['no text area', AREA.replace(/<textarea.*<\/textarea>/u, '')],
 		['a text area the browser fills in', AREA.replace('autocomplete="off"', 'autocomplete="on"')],
 		['a frame in flow', AREA.replace('popover="manual"', '')],
+		[
+			'an input group around its list',
+			AREA.replace('popover="manual">', 'popover="manual"><div class="input-group">').replace(
+				'</div></div></div></div>',
+				'</div></div></div></div></div>',
+			),
+		],
+		[
+			'two empty rows',
+			AREA.replace(
+				'popover="manual">',
+				'popover="manual"><div data-vn-empty>None</div><div data-vn-empty>Nothing</div>',
+			),
+		],
+		[
+			'an empty row inside its list',
+			AREA.replace('aria-label="Carriers">', 'aria-label="Carriers"><div data-vn-empty>None</div>'),
+		],
 	])(
 		'refuses a data-vn-caret host with %s with LISTBOX_ANATOMY and writes nothing',
 		(_, markup) => {
@@ -287,6 +305,51 @@ describe('Autocomplete', () => {
 			}
 		},
 	)
+
+	it('adopts a data-vn-caret host that stands inside an input group', () => {
+		const root = render(`<div class="input-group">${AREA}</div>`)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]'))
+		const autocomplete = createVeneerAutocomplete(host)
+		try {
+			expect(autocomplete.input).toBe(host.querySelector('textarea'))
+		} finally {
+			autocomplete.destroy()
+			root.remove()
+		}
+	})
+
+	it('empties the field through clear with one input and one change event, and refuses a clear made during a commit', () => {
+		const fixture = renderListboxFixture()
+		const events = createRecorder<readonly [string, string]>()
+		const autocomplete = createVeneerAutocomplete(fixture.host, {
+			on: { select: () => autocomplete.clear() },
+		})
+		try {
+			fixture.input.value = 'gd'
+			for (const name of ['input', 'change'])
+				fixture.input.addEventListener(name, (event) =>
+					events.handler(event.type, fixture.input.value),
+				)
+			expect(autocomplete.select(requireValue(fixture.options[0]))).toBe(true)
+			const chosen = fixture.input.value
+			expect(events.calls).toStrictEqual([
+				['input', chosen],
+				['change', chosen],
+			])
+			autocomplete.clear()
+			expect(events.calls.slice(2)).toStrictEqual([
+				['input', ''],
+				['change', ''],
+			])
+			fixture.input.value = 'gd'
+			autocomplete.destroy()
+			autocomplete.clear()
+			expect([fixture.input.value, events.count]).toStrictEqual(['gd', 4])
+		} finally {
+			autocomplete.destroy()
+			fixture.root.remove()
+		}
+	})
 
 	it('accepts a call made from the change event that ends a commit', () => {
 		const fixture = renderListboxFixture()
@@ -1089,15 +1152,15 @@ describe('Autocomplete', () => {
 			},
 		})
 		try {
-			expect([autocomplete.fail(), autocomplete.retry()]).toEqual([false, false])
+			expect([autocomplete.choices?.fail(), autocomplete.choices?.retry()]).toEqual([false, false])
 			fixture.input.focus()
 			await userEvent.keyboard('g')
 			await waitForCondition('the failed row shows', () => !failed.hidden)
 			expect([autocomplete.shown, fixture.empty?.hidden]).toEqual([true, true])
-			expect(autocomplete.fail()).toBe(false)
-			expect(autocomplete.retry()).toBe(true)
+			expect(autocomplete.choices?.fail()).toBe(false)
+			expect(autocomplete.choices?.retry()).toBe(true)
 			expect([failed.hidden, asked.calls]).toEqual([true, [['g'], ['g']]])
-			expect(autocomplete.fail()).toBe(true)
+			expect(autocomplete.choices?.fail()).toBe(true)
 			expect(failed.hidden).toBe(false)
 		} finally {
 			autocomplete.destroy()

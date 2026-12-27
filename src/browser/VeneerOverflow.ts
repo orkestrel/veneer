@@ -1,14 +1,19 @@
-import type { ComponentContext, VeneerOverflowInterface, VeneerOverflowOptions } from './types.js'
-import { attempt } from '@orkestrel/contract'
+import type {
+	ComponentContext,
+	VeneerOverflowInterface,
+	VeneerOverflowOptions,
+	VeneerOverflowEventMap,
+	VeneerHoldInterface,
+} from './types.js'
+import { attempt, optionalOption, resolveOptions } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import {
 	BOOTSTRAP_DROPDOWN_EVENTS,
 	BOOTSTRAP_TAB_EVENTS,
-	VENEER_OVERFLOW_DEFAULTS,
 	VENEER_OVERFLOW_EVENTS,
 } from './constants.js'
-import { bindEventMap, emitVeneerEvent } from './helpers.js'
-import { isHTMLElement } from './validators.js'
+import { bindEventMap, emitVeneerEvent, buildVeneerError } from './helpers.js'
+import { isHTMLElement, isComponentHooks } from './validators.js'
 import { VeneerHold } from './VeneerHold.js'
 
 /**
@@ -26,7 +31,7 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 	#realm: Window & typeof globalThis
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#hold = new VeneerHold()
+	#hold: VeneerHoldInterface = new VeneerHold()
 	#sizes: ResizeObserver | undefined
 	#mutations: MutationObserver | undefined
 	// Holds each folded item in the order of the row, with its width there and what it takes back: its
@@ -68,6 +73,13 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 				'A row that folds requires a More part that holds a Dropdown toggle and its menu',
 				{ code: 'OVERFLOW_ANATOMY' },
 			)
+		const resolved = resolveOptions(
+			options,
+			{
+				on: optionalOption(isComponentHooks<VeneerOverflowEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerOverflow', 'OVERFLOW_OPTIONS') },
+		)
 		this.#element = element
 		this.#context = context
 		this.#more = more
@@ -76,10 +88,7 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		this.#realm = element.ownerDocument.defaultView ?? window
 		context.own(this)
 		try {
-			this.#unbind = bindEventMap(element, VENEER_OVERFLOW_EVENTS, {
-				...VENEER_OVERFLOW_DEFAULTS.on,
-				...options.on,
-			})
+			this.#unbind = bindEventMap(element, VENEER_OVERFLOW_EVENTS, resolved.on)
 			this.#hold.attributes.acquire(more, 'hidden')
 			this.#hold.attributes.acquire(toggle, 'aria-current')
 			this.#hold.classes.acquire(toggle, CLASS_NAMES.bootstrap.composables.active)
@@ -123,6 +132,11 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 	/** Returns the row. */
 	get element(): HTMLElement {
 		return this.#element
+	}
+
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
 	}
 
 	/** Reports whether teardown ran. */

@@ -8,7 +8,7 @@ import {
 	releaseTouch,
 	tapTouch,
 } from '@orkestrel/test/browser'
-import { BOOTSTRAP_TIP_EVENTS, createVeneer } from '@src/browser'
+import { BOOTSTRAP_POPOVER_EVENTS, createVeneer } from '@src/browser'
 import { Popovers } from '@app/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -389,9 +389,10 @@ describe('Popovers', () => {
 				'enable()',
 				'disable()',
 				'update()',
-				'write(content)',
-				'destroy()',
-				...Object.values(BOOTSTRAP_TIP_EVENTS.popover),
+				'setContent(content)',
+				'toggleEnabled()',
+				'dispose()',
+				...Object.values(BOOTSTRAP_POPOVER_EVENTS),
 			])
 				expect(names[2]).toContain(name)
 		})

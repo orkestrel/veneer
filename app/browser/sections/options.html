@@ -94,7 +94,7 @@
 							<p class="small text-body-secondary mb-1">
 								The same markup, then
 								<code class="text-break"
-									>createBootstrapDropdown(toggle, { dismiss: { inside: false } })</code
+									>createBootstrapDropdown(toggle, { autoClose: 'outside' })</code
 								>
 							</p>
 							<p id="options-script-outcome" class="small mb-0">
@@ -149,8 +149,7 @@
 								Script
 							</p>
 							<code class="text-break"
-								>createBootstrapDropdown(toggle, { dismiss: { inside: false, outside: true }
-								})</code
+								>createBootstrapDropdown(toggle, { autoClose: 'outside' })</code
 							>
 						</div>
 					</div>
@@ -159,8 +158,8 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="options-forms-title" class="d-block fw-semibold">Markup and script forms</span>
 				<span class="d-block text-body-secondary"
-					>The configuration attribute takes Bootstrap's option names as JSON; the factory takes
-					Veneer's grouped options. Both forms keep the menu open on an item press.</span
+					>The configuration attribute takes Bootstrap's option names as JSON, and the factory takes
+					the same names in an object. Both forms keep the menu open on an item press.</span
 				>
 			</figcaption>
 		</figure>

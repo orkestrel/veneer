@@ -10,7 +10,7 @@ import {
 	readStyle,
 	sendProtocol,
 } from '@orkestrel/test/browser'
-import { BOOTSTRAP_TIP_EVENTS, createVeneer } from '@src/browser'
+import { BOOTSTRAP_TOOLTIP_EVENTS, createVeneer } from '@src/browser'
 import { Tooltips } from '@app/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -256,9 +256,10 @@ describe('Tooltips', () => {
 				'enable()',
 				'disable()',
 				'update()',
-				'write(content)',
-				'destroy()',
-				...Object.values(BOOTSTRAP_TIP_EVENTS.tooltip),
+				'setContent(content)',
+				'toggleEnabled()',
+				'dispose()',
+				...Object.values(BOOTSTRAP_TOOLTIP_EVENTS),
 			])
 				expect(names[2]).toContain(name)
 		})

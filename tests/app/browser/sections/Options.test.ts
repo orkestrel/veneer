@@ -1151,7 +1151,7 @@ describe('Options', () => {
 				.filter(([name, { value }]) => name !== 'constructor' && typeof value === 'function')
 				.map(([name]) => name),
 		)
-		expect(methods).toContain('retry')
+		expect(methods).toContain('clear')
 		expect(
 			[
 				...[listbox, autocomplete, combobox].flatMap((names) => Object.values(names)),

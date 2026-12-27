@@ -530,7 +530,7 @@ export class Mail implements PageInterface {
 	#describe(notice: VeneerTaggerNotice): string {
 		if (notice.reason === 'reset') return ''
 		if (notice.reason !== 'suggestions') return describeTaggerNotice(notice)
-		if (notice.label.trim() === '') return ''
+		if (notice.query.trim() === '') return ''
 		if (notice.count === 0) return 'No matching contacts'
 		return notice.count === 1 ? '1 contact' : `${notice.count} contacts`
 	}

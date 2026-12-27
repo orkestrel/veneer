@@ -7,22 +7,32 @@ import type {
 	ComponentContext,
 	VeneerListboxAnatomy,
 	VeneerListboxSelection,
+	VeneerListboxDescribeHandler,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
-import { attempt } from '@orkestrel/contract'
+import {
+	attempt,
+	optionalOption,
+	resolveOptions,
+	pickDefined,
+	defaultOption,
+	isBoolean,
+	isNumber,
+} from '@orkestrel/contract'
 import { VENEER_AUTOCOMPLETE_DEFAULTS, VENEER_AUTOCOMPLETE_EVENTS } from './constants.js'
 import {
 	bindEventMap,
 	emitVeneerEvent,
 	executeCleanup,
 	projectEngineProperty,
+	readAutocompleteAnatomy,
 	readAutocompleteMarkup,
-	readListboxAnatomy,
 	readListboxOption,
 	restoreEngineProperties,
-	hasListboxPopover,
+	buildVeneerError,
+	describeListboxCount,
 } from './helpers.js'
-import { isHTMLElement, isHTMLTextAreaElement } from './validators.js'
+import { isHTMLTextAreaElement, isComponentHooks, isComponentHandler } from './validators.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
 /** Owns a free-text field's suggestion popup, its cancelable commit, and the value write a form binding reads. */
@@ -57,20 +67,26 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 				`The autocomplete host requires ${ATTRIBUTE_NAMES.veneer.autocomplete.host}`,
 				{ code: 'AUTOCOMPLETE_MARKER' },
 			)
-		const anatomy = element.hasAttribute(ATTRIBUTE_NAMES.veneer.listbox.caret)
-			? this.#read(element)
-			: this.#present(readListboxAnatomy(element))
+		const anatomy = readAutocompleteAnatomy(element)
 		const source = isHTMLTextAreaElement(anatomy.input) ? null : anatomy.input.list
 		if (source !== null && anatomy.listbox.querySelector('[role="option"]') !== null)
 			throw new VeneerError(
 				'The autocomplete listbox must hold no options beside a datalist; the engine renders the datalist options',
 				{ code: 'AUTOCOMPLETE_PRESENTATION' },
 			)
-		const resolved = Object.freeze({
-			...VENEER_AUTOCOMPLETE_DEFAULTS,
-			...readAutocompleteMarkup(element),
-			...options,
-		})
+		const resolved = resolveOptions(
+			{ ...readAutocompleteMarkup(element), ...pickDefined(options) },
+			{
+				pressable: defaultOption(isBoolean, VENEER_AUTOCOMPLETE_DEFAULTS.pressable),
+				min: defaultOption(isNumber, VENEER_AUTOCOMPLETE_DEFAULTS.min),
+				describe: defaultOption(
+					isComponentHandler<VeneerListboxDescribeHandler>,
+					describeListboxCount,
+				),
+				on: optionalOption(isComponentHooks<VeneerAutocompleteEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerAutocomplete', 'AUTOCOMPLETE_OPTIONS') },
+		)
 		this.#element = element
 		this.#context = context
 		this.#anatomy = anatomy
@@ -90,9 +106,9 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 					emitVeneerEvent(element, VENEER_AUTOCOMPLETE_EVENTS.query, query, false)
 					await this.#answer
 				},
-				...(resolved.pressable === undefined ? {} : { pressable: resolved.pressable }),
-				...(resolved.min === undefined ? {} : { min: resolved.min }),
-				...(resolved.describe ? { describe: resolved.describe } : {}),
+				pressable: resolved.pressable,
+				min: resolved.min,
+				describe: resolved.describe,
 				// Free text needs no empty popup, and the listbox already refuses to show no option.
 				when: (_count, query) => query.trim() !== '' || isHTMLTextAreaElement(anatomy.input),
 				state: (state) => {
@@ -142,7 +158,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	 * Opens the popup over the matches of the input's text.
 	 * @returns True if the popup opened; false when it already shows or nothing would show.
 	 * @remarks
-	 * Opens on request, including blank text; the nonblank show gate applies to typing and its remote response.
+	 * Opens on request, including blank text; the nonblank gate applies to typing and its remote response.
 	 */
 	show(): boolean {
 		if (this.destroyed || this.#busy || !this.#listbox) return false
@@ -168,19 +184,19 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	}
 
 	/**
-	 * Reports that the running query failed: shows the `data-vn-failed` row in place of the options and announces it.
-	 * @returns True if the last sent query failed; false when none stands, the query waits for its debounce, or it failed before.
+	 * Empties the field and dispatches the input and change events a person's edit does.
+	 * @remarks
+	 * Does nothing after destruction or while a commit runs.
 	 */
-	fail(): boolean {
-		return this.#listbox?.fail() ?? false
-	}
-
-	/**
-	 * Sends the last query text again, with no debounce.
-	 * @returns True if the query was sent; false after destruction, before a first query, after a canceled one, and on a host that sends none.
-	 */
-	retry(): boolean {
-		return this.#listbox?.retry() ?? false
+	clear(): void {
+		if (this.destroyed || this.#busy) return
+		const { input } = this.#anatomy
+		const realm = input.ownerDocument.defaultView ?? window
+		input.value = ''
+		input.dispatchEvent(
+			new realm.InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
+		)
+		if (!this.destroyed) input.dispatchEvent(new realm.Event('change', { bubbles: true }))
 	}
 
 	/** Closes the popup without events, gives a borrowed `datalist` back to its input, and releases the listbox, hooks, and registry entry. */
@@ -207,14 +223,6 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 			() => this.#unbind?.(),
 			() => this.#context.release(this),
 		])
-	}
-
-	#present(anatomy: VeneerListboxAnatomy): VeneerListboxAnatomy {
-		if (!hasListboxPopover(anatomy))
-			throw new VeneerError('The autocomplete listbox requires a popover="manual" frame', {
-				code: 'AUTOCOMPLETE_PRESENTATION',
-			})
-		return anatomy
 	}
 
 	// Takes the browser's own list off the input while the engine lives, so two lists never open.
@@ -263,41 +271,6 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 		for (const node of this.#nodes) node.remove()
 		listbox.append(...nodes)
 		this.#nodes = Object.freeze(nodes)
-	}
-
-	// Reads the anatomy of a text area, which `readListboxAnatomy` refuses as a field.
-	#read(host: HTMLElement): VeneerListboxAnatomy<HTMLTextAreaElement> {
-		const { caret, empty } = ATTRIBUTE_NAMES.veneer.listbox
-		const fields = host.querySelectorAll('textarea')
-		const lists = host.querySelectorAll('[role="listbox"]')
-		const input = fields[0]
-		const listbox = lists[0]
-		const frame = listbox?.closest('[popover="manual" i]')
-		const row = frame?.querySelector(`[${empty}]`)
-		if (
-			host.getAttribute(caret)?.trim() === '' ||
-			fields.length !== 1 ||
-			!isHTMLTextAreaElement(input) ||
-			input.getAttribute('autocomplete')?.trim().toLowerCase() !== 'off' ||
-			lists.length !== 1 ||
-			!isHTMLElement(listbox) ||
-			listbox.closest(`.${CLASS_NAMES.bootstrap.components.input.group.base}`) !== null ||
-			!isHTMLElement(frame) ||
-			frame === host ||
-			!host.contains(frame) ||
-			frame.contains(input)
-		)
-			throw new VeneerError(
-				`A host that carries ${caret} requires a mark in it, one textarea with autocomplete="off", and one [role="listbox"] in a popover="manual" frame outside any input group`,
-				{ code: 'LISTBOX_ANATOMY' },
-			)
-		return Object.freeze({
-			host,
-			input,
-			frame,
-			listbox,
-			empty: isHTMLElement(row) ? row : undefined,
-		})
 	}
 
 	#commit(option: HTMLElement, by: VeneerListboxSelection['by']): boolean {

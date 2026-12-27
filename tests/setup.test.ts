@@ -2018,19 +2018,22 @@ describe('departure proofs', () => {
 			bootstrap: 'Before',
 			engine: 'After',
 			reason: 'Title control',
-			proof: 'bootstrap/BootstrapTip.test.ts: preserves the title, profile=%s',
+			proof: 'bootstrap/BootstrapTooltip.test.ts: preserves the title, profile=%s',
 		}
 		expect(matchesDepartureProof(row, 'preserves the title, profile=tooltip')).toBe(true)
 		expect(matchesDepartureProof(row, 'removes the title, profile=tooltip')).toBe(false)
 		expect(
-			matchesDepartureProof({ ...row, proof: 'bootstrap/BootstrapTip.test.ts: $name' }, 'anything'),
+			matchesDepartureProof(
+				{ ...row, proof: 'bootstrap/BootstrapTooltip.test.ts: $name' },
+				'anything',
+			),
 		).toBe(false)
 		expect(
-			matchesDepartureProof({ ...row, proof: 'bootstrap/BootstrapTip.test.ts:' }, 'anything'),
+			matchesDepartureProof({ ...row, proof: 'bootstrap/BootstrapTooltip.test.ts:' }, 'anything'),
 		).toBe(false)
 		expect(
 			matchesDepartureProof(
-				{ ...row, proof: 'bootstrap/BootstrapTip.test.ts: preserves the title' },
+				{ ...row, proof: 'bootstrap/BootstrapTooltip.test.ts: preserves the title' },
 				'preserves the title',
 			),
 		).toBe(true)
@@ -2065,7 +2068,8 @@ describe('departure proofs', () => {
 			).toHaveLength(0)
 		}
 		for (const [family, file] of Object.entries({
-			BootstrapTip: 'bootstrap/BootstrapTip',
+			BootstrapPopover: 'bootstrap/BootstrapPopover',
+			BootstrapTooltip: 'bootstrap/BootstrapTooltip',
 			Veneer: 'Veneer',
 			helpers: 'helpers',
 		})) {

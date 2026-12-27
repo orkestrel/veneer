@@ -164,11 +164,11 @@ describe('FileDrop', () => {
 			])
 			await waitForPaint()
 			expect(words.at(-1)).toBe('Added 2 files. 3 held on this page.')
-			// An unreadable restriction refuses the batch the way an unreadable drop entry does.
+			// A malformed restriction refuses the whole batch by its format and names no file.
 			input.accept = 'text/*'
 			dispatchFilesDrop(host, [new File(['a'], 'seal.txt', { type: 'text/plain' })])
 			await waitForPaint()
-			expect(words.at(-1)).toBe('Refused. An entry could not be read as a file.')
+			expect(words.at(-1)).toBe('Refused. A file must be PDF, PNG, JPEG, or plain text.')
 			expect([...boxes]).toHaveLength(1)
 		})
 

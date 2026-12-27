@@ -17,7 +17,7 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 | event     | condition | a public call, typed text, a key, a press, a focus move, a field that vanishes from view, or an author change                                               |
 | key       | condition | `KeyboardEvent.key`                                                                                                                                         |
 | held      | condition | nothing, a modifier key, composing by `isComposing`, coded by `keyCode` 229, repeat, or prevented by another listener                                       |
-| popup     | condition | `hasListboxPopover`                                                                                                                                         |
+| popup     | condition | the frame's `popover`                                                                                                                                       |
 | automatic | condition | the `automatic` option                                                                                                                                      |
 | to        | outcome   | closed, armed, open, active, or destroyed                                                                                                                   |
 | default   | outcome   | prevented or kept                                                                                                                                           |

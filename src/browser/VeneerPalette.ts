@@ -14,12 +14,23 @@ import type {
 	VeneerPaletteStep,
 	VeneerPaletteTarget,
 	VeneerPaletteView,
+	VeneerListboxDescribeHandler,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, TOKEN_NAMES, VeneerError } from '@src/core'
-import { attempt } from '@orkestrel/contract'
+import {
+	attempt,
+	optionalOption,
+	resolveOptions,
+	pickDefined,
+	arrayOf,
+	defaultOption,
+	groupOption,
+	isNumber,
+	isString,
+} from '@orkestrel/contract'
 import {
 	BOOTSTRAP_MODAL_EVENTS,
-	VENEER_CONFIRM_DURATION,
+	VENEER_CONFIRM_DEFAULTS,
 	VENEER_PALETTE_DEFAULTS,
 	VENEER_PALETTE_EVENTS,
 } from './constants.js'
@@ -41,10 +52,17 @@ import {
 	resolveCollaborator,
 	resolveDropdownToggle,
 	restoreEngineProperties,
-	hasListboxPopover,
 	writeText,
+	buildVeneerError,
 } from './helpers.js'
-import { isHTMLElement, isRealmElement, isRealmMouseEvent, isRealmNode } from './validators.js'
+import {
+	isHTMLElement,
+	isRealmElement,
+	isRealmMouseEvent,
+	isRealmNode,
+	isComponentHooks,
+	isComponentHandler,
+} from './validators.js'
 import { BootstrapModal } from './bootstrap/BootstrapModal.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
@@ -128,16 +146,34 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				code: 'PALETTE_MARKER',
 			})
 		const anatomy = readListboxAnatomy(element)
-		if (hasListboxPopover(anatomy))
+		if (anatomy.frame.hasAttribute('popover'))
 			throw new VeneerError('The palette list stays in flow without a popover', {
 				code: 'PALETTE_PRESENTATION',
 			})
-		const resolved = Object.freeze({
-			...VENEER_PALETTE_DEFAULTS,
-			...readPaletteMarkup(element),
-			...options,
-			recent: Object.freeze({ ...VENEER_PALETTE_DEFAULTS.recent, ...options.recent }),
-		})
+		const { shortcut, ...markup } = readPaletteMarkup(element)
+		const resolved = resolveOptions(
+			{
+				...markup,
+				// An explicit undefined turns off the shortcut the markup names.
+				...(shortcut === undefined || 'shortcut' in options ? {} : { shortcut }),
+				...pickDefined(options),
+			},
+			{
+				shortcut: optionalOption(isString),
+				limit: defaultOption(isNumber, Number.POSITIVE_INFINITY),
+				delay: defaultOption(isNumber, VENEER_PALETTE_DEFAULTS.delay),
+				recent: groupOption({
+					limit: defaultOption(isNumber, VENEER_PALETTE_DEFAULTS.recent.limit),
+					values: defaultOption(arrayOf(isString), VENEER_PALETTE_DEFAULTS.recent.values),
+				}),
+				describe: defaultOption(
+					isComponentHandler<VeneerListboxDescribeHandler>,
+					describeListboxCount,
+				),
+				on: optionalOption(isComponentHooks<VeneerPaletteEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerPalette', 'PALETTE_OPTIONS') },
+		)
 		const key = resolved.shortcut?.toLowerCase()
 		if (key !== undefined && !/^[\p{L}\p{N}]$/u.test(key))
 			throw new VeneerError('The palette key must be one letter or digit', {
@@ -244,13 +280,11 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			this.#listbox = new VeneerListbox(anatomy, {
 				automatic: true,
 				admit: (option) => this.#admit(option),
-				limit: resolved.limit ?? Number.POSITIVE_INFINITY,
+				limit: resolved.limit,
 				delay: resolved.delay,
 				describe: (count, query, disabled, more) => {
 					if (this.#gate) return VeneerPalette.#hint
-					const sentence = this.#bare()
-						? ''
-						: (resolved.describe ?? describeListboxCount)(count, query, disabled, more)
+					const sentence = this.#bare() ? '' : resolved.describe(count, query, disabled, more)
 					return this.#view.page === undefined || query.trim() !== ''
 						? sentence
 						: [this.#view.label, sentence].filter((part) => part !== '').join('. ')
@@ -683,7 +717,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		note.textContent = VeneerPalette.#hint
 		option.setAttribute(ATTRIBUTE_NAMES.veneer.confirm.armed, '')
 		option.append(note)
-		const timer = setTimeout(() => this.#disarm(), VENEER_CONFIRM_DURATION)
+		const timer = setTimeout(() => this.#disarm(), VENEER_CONFIRM_DEFAULTS.duration)
 		this.#gate = { option, note, timer }
 	}
 

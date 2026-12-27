@@ -7,8 +7,24 @@ import type {
 	VeneerListboxRange,
 	VeneerListboxState,
 	VeneerListboxEntry,
+	VeneerListboxAdmitHandler,
+	VeneerListboxDescribeHandler,
+	VeneerListboxWhenHandler,
+	VeneerListboxStateHandler,
+	VeneerListboxSelectHandler,
 } from './types.js'
-import { attempt, isFunction, isInstance, isObject, isPromiseLike } from '@orkestrel/contract'
+import {
+	attempt,
+	isFunction,
+	isInstance,
+	isObject,
+	isPromiseLike,
+	isBoolean,
+	isNumber,
+	optionalOption,
+	requiredOption,
+	resolveOptions,
+} from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, HIGHLIGHT_NAMES } from '@src/core'
 import { VENEER_LISTBOX_STATUS_DELAY } from './constants.js'
 import {
@@ -20,11 +36,11 @@ import {
 	describeListboxCount,
 	generateId,
 	hasHiddenAncestor,
-	hasListboxPopover,
 	matchesVisibleElement,
 	projectEngineProperty,
 	readListboxOption,
 	restoreEngineProperties,
+	buildVeneerError,
 } from './helpers.js'
 import { parseMarkupNumber } from './parsers.js'
 import {
@@ -33,6 +49,7 @@ import {
 	isRealmElement,
 	isRealmInputEvent,
 	isRealmNode,
+	isComponentHandler,
 } from './validators.js'
 
 /**
@@ -104,7 +121,23 @@ export class VeneerListbox implements VeneerListboxInterface {
 		options: VeneerListboxOptions,
 	) {
 		this.#anatomy = anatomy
-		this.#options = Object.freeze({ ...options })
+		this.#options = resolveOptions(
+			options,
+			{
+				query: optionalOption(isComponentHandler<NonNullable<VeneerListboxOptions['query']>>),
+				automatic: optionalOption(isBoolean),
+				min: optionalOption(isNumber),
+				pressable: optionalOption(isBoolean),
+				admit: optionalOption(isComponentHandler<VeneerListboxAdmitHandler>),
+				limit: optionalOption(isNumber),
+				delay: optionalOption(isNumber),
+				describe: optionalOption(isComponentHandler<VeneerListboxDescribeHandler>),
+				when: optionalOption(isComponentHandler<VeneerListboxWhenHandler>),
+				state: optionalOption(isComponentHandler<VeneerListboxStateHandler>),
+				select: requiredOption(isComponentHandler<VeneerListboxSelectHandler>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerListbox', 'LISTBOX_OPTIONS') },
+		)
 		try {
 			const { host, input, frame, listbox } = anatomy
 			const document = host.ownerDocument
@@ -188,7 +221,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 			realm.addEventListener(
 				'resize',
 				() => {
-					if (this.#expanded && hasListboxPopover(anatomy) && input.matches(':focus'))
+					if (this.#expanded && anatomy.frame.hasAttribute('popover') && input.matches(':focus'))
 						this.#reveal()
 				},
 				settings,
@@ -272,14 +305,14 @@ export class VeneerListbox implements VeneerListboxInterface {
 	 * Filters by the input's text, or by the marked word at the caret of a text area, and shows the list.
 	 * @returns True if the list became shown; false when it already shows, the input is unavailable, the caret stands in no marked word, or nothing would show.
 	 * @remarks
-	 * Opens on request, independently of the typed-text show gate. A popup of a remote host asks for a text its rows do not answer.
+	 * Opens on request, independently of the typed-text gate of `when`. A popup of a remote host asks for a text its rows do not answer.
 	 */
 	show(): boolean {
 		if (this.destroyed || this.#expanded || !this.#available()) return false
 		const query = this.#query()
 		if (query === undefined) return false
 		// The container of an in-flow list decides what its source is asked.
-		if (hasListboxPopover(this.#anatomy)) this.#ask(query)
+		if (this.#anatomy.frame.hasAttribute('popover')) this.#ask(query)
 		// An abort listener of the replaced request can destroy the engine or open the list.
 		if (this.destroyed || this.#expanded) return false
 		const count = this.#filter(query)
@@ -906,7 +939,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 			return false
 		this.#locate()
 		if (this.#expanded) return true
-		if (hasListboxPopover(this.#anatomy) && !frame.matches(':popover-open')) {
+		if (this.#anatomy.frame.hasAttribute('popover') && !frame.matches(':popover-open')) {
 			this.#reveal()
 			attempt(() => frame.showPopover())
 			// A `beforetoggle` listener can destroy the engine before the browser shows the frame.
@@ -924,7 +957,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#report()
 		this.#expose(true)
 		this.#set(host, ATTRIBUTE_NAMES.veneer.listbox.shown, '')
-		if (hasListboxPopover(this.#anatomy)) {
+		if (this.#anatomy.frame.hasAttribute('popover')) {
 			this.#follow()
 			const realm = host.ownerDocument.defaultView ?? window
 			this.#observer = new realm.ResizeObserver(() => {
@@ -1006,7 +1039,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 			this.#set(option, ATTRIBUTE_NAMES.veneer.listbox.current, '')
 			this.#set(this.#anatomy.input, 'aria-activedescendant', option.id)
 			// A closed popup has no rows to scroll, and its opening follows the active option.
-			if (this.#expanded || !hasListboxPopover(this.#anatomy)) this.#follow()
+			if (this.#expanded || !this.#anatomy.frame.hasAttribute('popover')) this.#follow()
 		} else this.#set(this.#anatomy.input, 'aria-activedescendant', null)
 		return true
 	}
@@ -1135,7 +1168,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	#dismiss(): void {
 		this.#abort()
-		if (hasListboxPopover(this.#anatomy)) this.hide()
+		if (this.#anatomy.frame.hasAttribute('popover')) this.hide()
 	}
 
 	#remote(): boolean {
@@ -1261,7 +1294,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 			event.metaKey
 		)
 			return
-		const popup = hasListboxPopover(this.#anatomy)
+		const popup = this.#anatomy.frame.hasAttribute('popover')
 		const area = isHTMLTextAreaElement(this.input)
 		const active = this.#active
 		// Rows that wait for the field's text commit nothing.

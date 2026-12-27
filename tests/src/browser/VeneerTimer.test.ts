@@ -29,6 +29,23 @@ const HOUR = 3_600_000
 const MINUTE = 60_000
 
 describe('VeneerTimer', () => {
+	it('exposes the hold that teardown releases, and keeps it after destruction', () => {
+		const root = render(FIXTURE)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-timer]'))
+		const timer = createVeneerTimer(host)
+		const { hold } = timer
+		try {
+			hold.attributes.acquire(host, 'data-export-proof')
+			host.setAttribute('data-export-proof', 'held')
+			timer.destroy()
+			expect(timer.hold).toBe(hold)
+			expect(host.hasAttribute('data-export-proof')).toBe(false)
+		} finally {
+			timer.destroy()
+			root.remove()
+		}
+	})
+
 	it('counts up from the clock one time a second without a tenth, and adds the tenth when it pauses', async () => {
 		const root = render(FIXTURE)
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-timer]'))

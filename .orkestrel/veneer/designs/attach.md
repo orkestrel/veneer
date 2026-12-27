@@ -73,7 +73,7 @@ The unit lands after gap 63 merges and rebases on it; both edit `app/browser/Ref
   - The figure takes the id `file-drop-attach` from its label (`app/browser/factories.ts`).
 - The same file's Events table gains two rows after `refuse.vn.intake`:
   - `change.vn.attach`, `files`, No.
-  - `error.vn.attach`, `reason`, `files`, `error`, No.
+  - `refuse.vn.attach`, `reason`, `files`, `error`, No.
   - Its caption gains: "The attachments form reports change after each committed list and error for a refused one."
 - `app/browser/Reference.ts`:
   - Add `createVeneerAttachPlugin({ on: { change, error } })` after the intake plugin. Each hook writes the § 1 sentence to the output of `host.closest('form')`.

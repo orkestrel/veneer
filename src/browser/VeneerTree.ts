@@ -5,6 +5,7 @@ import type {
 	VeneerTreeCommand,
 	VeneerTreeDescribeHandler,
 	VeneerTreeEntry,
+	VeneerTreeEventMap,
 	VeneerTreeInterface,
 	VeneerTreeMove,
 	VeneerTreeOptions,
@@ -14,11 +15,23 @@ import type {
 	VeneerTreeMoveResult,
 	VeneerTreeRow,
 } from './types.js'
-import { attempt, isString } from '@orkestrel/contract'
+import {
+	andOf,
+	attempt,
+	boundsOf,
+	isBoolean,
+	isSafeInteger,
+	isString,
+	optionalGroupOption,
+	optionalOption,
+	pickDefined,
+	resolveOptions,
+} from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_TREE_EVENTS, VENEER_TREE_PREFIX_DURATION } from './constants.js'
 import {
 	bindEventMap,
+	buildVeneerError,
 	buildStatusOutput,
 	computeFolding,
 	computeMatch,
@@ -29,10 +42,17 @@ import {
 	projectEngineProperty,
 	readDragMarkup,
 	readTreeEntries,
+	readTreeMarkup,
 	computeTreeMove,
 	restoreEngineProperties,
 } from './helpers.js'
-import { isHTMLElement, isHTMLInputElement, isRealmElement } from './validators.js'
+import {
+	isComponentHandler,
+	isComponentHooks,
+	isHTMLElement,
+	isHTMLInputElement,
+	isRealmElement,
+} from './validators.js'
 
 /** Owns flat tree disclosure, roving focus, typeahead, filters, lazy children, structural reorder, and checkboxes. */
 export class VeneerTree implements VeneerTreeInterface {
@@ -89,7 +109,8 @@ export class VeneerTree implements VeneerTreeInterface {
 	 * @param context - Component registry ownership.
 	 * @param drags - Drag lookup from the originating registry, read for the host's Drag in reorder mode.
 	 * @param options - Event hooks, the filter matcher, structural reorder, and checkboxes.
-	 * @throws Thrown for invalid hierarchy or a reorder depth that is not a positive integer; partial projections are restored.
+	 * @throws Thrown for invalid hierarchy; partial projections are restored.
+	 * @throws Thrown for an option the tree refuses, such as a reorder depth that is not a positive integer: VeneerError with code TREE_OPTIONS.
 	 * @throws Thrown in reorder mode when the host's live Drag, or for a host with none its markup, sets the grid layout: VeneerError with code TREE_LAYOUT.
 	 */
 	constructor(
@@ -101,16 +122,24 @@ export class VeneerTree implements VeneerTreeInterface {
 		if (element.getAttribute('role') !== 'tree')
 			throw new VeneerError('The tree host requires its tree role', { code: 'TREE_ANATOMY' })
 		readTreeEntries(element)
-		const resolved = Object.freeze({
-			...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.reorder) ? { reorder: {} } : {}),
-			...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.checkable) ? { checkable: true } : {}),
-			...options,
-		})
-		const depth = resolved.reorder?.depth
-		if (depth !== undefined && (!Number.isSafeInteger(depth) || depth < 1))
-			throw new VeneerError('The reorder depth must be a positive integer level', {
-				code: 'TREE_LEVEL',
-			})
+		const resolved = resolveOptions(
+			{ ...readTreeMarkup(element), ...pickDefined(options) },
+			{
+				match: optionalOption(isComponentHandler<NonNullable<VeneerTreeOptions['match']>>),
+				reorder: optionalGroupOption({
+					depth: optionalOption(andOf(isSafeInteger, boundsOf(1)), {
+						limit: 'a positive integer level',
+					}),
+					refuse: optionalOption(
+						isComponentHandler<NonNullable<VeneerTreeReorderOptions['refuse']>>,
+					),
+					describe: optionalOption(isComponentHandler<VeneerTreeDescribeHandler>),
+				}),
+				checkable: optionalOption(isBoolean),
+				on: optionalOption(isComponentHooks<VeneerTreeEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerTree', 'TREE_OPTIONS') },
+		)
 		// A grid's slots wrap across rows and carry no level, so a structural host refuses one; a Drag
 		// built later refuses a grid layout on this host itself.
 		if (
@@ -401,7 +430,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	 * Reports whether a branch move would be accepted, without moving, emitting, or announcing.
 	 *
 	 * @remarks
-	 * Shares the resolver, the depth cap, and the `accept` predicate with `move`. Refuses outside
+	 * Shares the resolver, the depth cap, and the `refuse` predicate with `move`. Refuses outside
 	 * reorder mode, under a nonblank filter, and on a disabled host.
 	 * @param node - Root row of the branch.
 	 * @param placement - Destination parent and following sibling.
@@ -602,7 +631,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		} else this.#tally()
 		emitVeneerEvent(
 			this.#element,
-			VENEER_TREE_EVENTS.change,
+			VENEER_TREE_EVENTS.check,
 			Object.freeze({
 				node,
 				leaves: Object.freeze(
@@ -846,7 +875,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		)
 	}
 
-	// The side-effect-free half `can` and every reorder input share: the resolver, the cap, and `accept`.
+	// The side-effect-free half `admits` and every reorder input share: the resolver, the cap, and `refuse`.
 	#resolve(
 		node: HTMLElement,
 		target: VeneerTreePlacement | VeneerTreeCommand,
@@ -873,7 +902,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			position: resolution.position,
 			total: resolution.total,
 		})
-		if (reorder.refuse && !reorder.refuse(detail)) return undefined
+		if (reorder.refuse?.(detail) === true) return undefined
 		return { rows, resolution, detail }
 	}
 

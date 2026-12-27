@@ -1,4 +1,4 @@
-// Traces: src/browser/bootstrap/BootstrapTip.ts:238-364, src/browser/bootstrap/BootstrapTip.ts:396-415, src/browser/bootstrap/BootstrapTip.ts:476-521, src/browser/bootstrap/BootstrapTip.ts:583-599, src/browser/bootstrap/BootstrapTip.ts:609-672
+// Traces: src/browser/bootstrap/BootstrapTooltip.ts:283-406, src/browser/bootstrap/BootstrapTooltip.ts:408-412, src/browser/bootstrap/BootstrapTooltip.ts:448-466, src/browser/bootstrap/BootstrapTooltip.ts:708-733, src/browser/bootstrap/BootstrapTooltip.ts:735-764, src/browser/bootstrap/BootstrapTooltip.ts:782-806
 
 // The `panel` hold stands while the pointer or the focus is inside the panel, and `hide` is every
 // close a call, a press outside, another tip, a dismiss control, or a lost trigger box asks for.

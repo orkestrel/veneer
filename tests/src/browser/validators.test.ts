@@ -13,12 +13,13 @@ import {
 	isCalendarDay,
 	isRealmVTTCue,
 	isHTMLVideoElement,
+	isComponentHandler,
+	isComponentHooks,
 	isPopoutOpener,
 	isFloatingPlacement,
 	isCloseRequestWatcher,
 	isFloatingSide,
 	isTrustedMarkupFactory,
-	isInputAllowlist,
 	matchesVisibleElement,
 	matchesDisabledElement,
 	createVeneer,
@@ -956,9 +957,6 @@ describe('browser input guards', () => {
 		expect(isFloatingPlacement('bottom-end')).toBe(true)
 		expect(isFloatingPlacement('auto-end')).toBe(false)
 		expect(isFloatingPlacement({})).toBe(false)
-		expect(isInputAllowlist({ a: ['href'] })).toBe(true)
-		expect(isInputAllowlist({ a: [() => 'href'] })).toBe(false)
-		expect(isInputAllowlist({ a: 'href' })).toBe(false)
 	})
 	it('accepts a native video and a native cue across realms, and refuses other values', () => {
 		const frame = build('iframe')
@@ -1009,6 +1007,27 @@ describe('browser input guards', () => {
 				null,
 			].filter(isCalendarDay),
 		).toStrictEqual([])
+	})
+	it('admits a plain record as hooks and a function as a handler, and reads no hook', () => {
+		const hooks = Object.defineProperty({}, 'change', {
+			enumerable: true,
+			get: () => {
+				throw new Error('read')
+			},
+		})
+		expect([hooks, [], null, isComponentHooks, 'change'].map(isComponentHooks)).toStrictEqual([
+			true,
+			false,
+			false,
+			false,
+			false,
+		])
+		expect([isComponentHooks, {}, null, 'change'].map(isComponentHandler)).toStrictEqual([
+			true,
+			false,
+			false,
+			false,
+		])
 	})
 	it('reads visibility, disabled states, and anchor tags from real DOM', () => {
 		const details = build('details')

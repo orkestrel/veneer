@@ -6,8 +6,19 @@ import type {
 	VeneerIntakeBatch,
 	VeneerIntakeEventMap,
 	VeneerIntakeInterface,
+	VeneerAttachEventMap,
+	VeneerAttachDescribeHandler,
 } from './types.js'
-import { attempt } from '@orkestrel/contract'
+import {
+	attempt,
+	optionalOption,
+	resolveOptions,
+	pickDefined,
+	andOf,
+	boundsOf,
+	defaultOption,
+	isSafeInteger,
+} from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VENEER_ATTACH_EVENTS, VENEER_INTAKE_EVENTS } from './constants.js'
 import {
@@ -18,16 +29,18 @@ import {
 	matchesAttachFiles,
 	placeNode,
 	readAttachMarkup,
-	readIntakeInput,
 	resolveCollaborator,
 	returnFocus,
 	writeAttachFiles,
+	buildVeneerError,
 } from './helpers.js'
 import {
 	isHTMLUListElement,
 	isRealmDocument,
 	isRealmDocumentFragment,
 	isRealmElement,
+	isComponentHooks,
+	isComponentHandler,
 } from './validators.js'
 import { VeneerIntake } from './VeneerIntake.js'
 
@@ -38,7 +51,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 	#intake: VeneerIntakeInterface
 	#owned: boolean
 	#list: HTMLUListElement
-	#options: VeneerAttachOptions
+	#options: VeneerAttachOptions & Required<Pick<VeneerAttachOptions, 'describe'>>
 	#lifetime = new AbortController()
 	#observer: MutationObserver | undefined
 	#unbind: (() => void) | undefined
@@ -57,7 +70,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 	 * @param intakes - Intake registry ownership, which supplies the host's live intake or registers the one the selection constructs from the marker's input.
 	 * @param options - Retained limit, removal label, and hooks. The `limit` resolves the host's `data-vn-limit`, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
 	 * @throws Thrown for a host without both markers or without exactly one empty `ul[data-vn-files]`: VeneerError with code ATTACH_ANATOMY.
-	 * @throws Thrown for a limit, from options or `data-vn-limit`, that is not a positive safe integer: VeneerError with code ATTACH_LIMIT.
+	 * @throws Thrown for a limit, from options or `data-vn-limit`, that is not a positive safe integer: VeneerError with code ATTACH_OPTIONS.
 	 * @throws Thrown when no live intake exists and the marker names no native input: VeneerError with code INTAKE_INPUT; the intake's own construction errors pass through. Partial work is rolled back.
 	 */
 	constructor(
@@ -81,22 +94,25 @@ export class VeneerAttach implements VeneerAttachInterface {
 				`Attach requires a ${ATTRIBUTE_NAMES.veneer.intake.host} host with ${names.host} and one empty ul[${names.files}]`,
 				{ code: 'ATTACH_ANATOMY' },
 			)
-		const resolved = Object.freeze({ ...readAttachMarkup(element), ...options })
-		if (
-			resolved.limit !== undefined &&
-			(!Number.isSafeInteger(resolved.limit) || resolved.limit <= 0)
+		const resolved = resolveOptions(
+			{ ...readAttachMarkup(element), ...pickDefined(options) },
+			{
+				limit: optionalOption(andOf(isSafeInteger, boundsOf(1)), {
+					limit: 'a positive safe integer',
+				}),
+				describe: defaultOption(
+					isComponentHandler<VeneerAttachDescribeHandler>,
+					describeAttachFile,
+				),
+				on: optionalOption(isComponentHooks<VeneerAttachEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerAttach', 'ATTACH_OPTIONS') },
 		)
-			throw new VeneerError('The retained limit requires a positive safe integer', {
-				code: 'ATTACH_LIMIT',
-			})
-		const intake = resolveCollaborator(element, intakes, (supplied) => {
-			const input = readIntakeInput(element)
-			if (input === undefined)
-				throw new VeneerError('The intake marker requires an exact native input id', {
-					code: 'INTAKE_INPUT',
-				})
-			return new VeneerIntake(element, input, supplied)
-		})
+		const intake = resolveCollaborator(
+			element,
+			intakes,
+			(supplied) => new VeneerIntake(element, supplied),
+		)
 		this.#element = element
 		this.#context = context
 		this.#intake = intake.component
@@ -355,7 +371,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 		if (this.destroyed) return
 		const document = this.#element.ownerDocument
 		const available = this.#available()
-		const describe = this.#options.describe ?? describeAttachFile
+		const { describe } = this.#options
 		const previous = [...this.#rows]
 		const rows = this.#files.map((file): readonly [File, HTMLLIElement] => {
 			const index = previous.findIndex(([held]) => held === file)

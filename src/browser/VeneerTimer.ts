@@ -4,10 +4,21 @@ import type {
 	VeneerTimerLap,
 	VeneerTimerOptions,
 	VeneerTimerPhase,
+	VeneerTimerEventMap,
+	VeneerHoldInterface,
 } from './types.js'
-import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
-import { attempt, isFiniteNumber } from '@orkestrel/contract'
-import { VENEER_TIMER_DEFAULTS, VENEER_TIMER_EVENTS, VENEER_TIMER_UNITS } from './constants.js'
+import { ATTRIBUTE_NAMES } from '@src/core'
+import {
+	attempt,
+	isFiniteNumber,
+	optionalOption,
+	resolveOptions,
+	pickDefined,
+	arrayOf,
+	isDate,
+	whereOf,
+} from '@orkestrel/contract'
+import { VENEER_TIMER_EVENTS, VENEER_TIMER_UNITS } from './constants.js'
 import {
 	bindEventMap,
 	emitVeneerEvent,
@@ -15,8 +26,10 @@ import {
 	readTimerMarkup,
 	renderTimerDuration,
 	writeText,
+	buildVeneerError,
 } from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'
+import { isComponentHooks, isHTMLElement } from './validators.js'
 
 /** Owns a host's stopwatch, timer, or deadline: its phase, its parts, and what follows at zero. */
 export class VeneerTimer implements VeneerTimerInterface {
@@ -25,7 +38,7 @@ export class VeneerTimer implements VeneerTimerInterface {
 	#options: VeneerTimerOptions
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#hold = new VeneerHold()
+	#hold: VeneerHoldInterface = new VeneerHold()
 	#phase: VeneerTimerPhase = 'resting'
 	// The length the timer counts down from; a stopwatch has none.
 	#length: number | undefined
@@ -49,23 +62,23 @@ export class VeneerTimer implements VeneerTimerInterface {
 		context: ComponentContext<VeneerTimerInterface>,
 		options: VeneerTimerOptions = {},
 	) {
-		const resolved = Object.freeze({
-			...VENEER_TIMER_DEFAULTS,
-			...readTimerMarkup(element),
-			...options,
-		})
-		const { duration, deadline, marks = [], next } = resolved
-		const instant = deadline?.getTime()
-		if (
-			(instant !== undefined && !isFiniteNumber(instant)) ||
-			[...(duration === undefined ? [] : [duration]), ...marks].some(
-				(length) => !isFiniteNumber(length) || length <= 0,
-			)
+		const length = whereOf(isFiniteNumber, (value) => value > 0)
+		const resolved = resolveOptions(
+			{ ...readTimerMarkup(element), ...pickDefined(options) },
+			{
+				duration: optionalOption(length, { limit: 'a positive number of milliseconds' }),
+				deadline: optionalOption(
+					whereOf(isDate, (value) => isFiniteNumber(value.getTime())),
+					{ limit: 'an instant, which the attribute holds as an ISO date-time' },
+				),
+				marks: optionalOption(arrayOf(length), { limit: 'positive numbers of milliseconds' }),
+				next: optionalOption(isHTMLElement),
+				on: optionalOption(isComponentHooks<VeneerTimerEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerTimer', 'TIMER_OPTIONS') },
 		)
-			throw new VeneerError(
-				'The timer requires a positive length, an ISO deadline, and positive marks',
-				{ code: 'TIMER_OPTIONS', context: { duration, deadline, marks } },
-			)
+		const { duration, deadline, next } = resolved
+		const instant = deadline?.getTime()
 		this.#element = element
 		this.#context = context
 		this.#options = resolved
@@ -93,6 +106,11 @@ export class VeneerTimer implements VeneerTimerInterface {
 	/** Returns the timer host. */
 	get element(): HTMLElement {
 		return this.#element
+	}
+
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
 	}
 
 	/** Reports whether teardown ran. */

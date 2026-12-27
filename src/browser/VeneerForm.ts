@@ -6,10 +6,18 @@ import type {
 	VeneerComboboxInterface,
 	VeneerFormInterface,
 	VeneerFormOptions,
+	VeneerFormEventMap,
 } from './types.js'
 import { extractChanges } from '@orkestrel/form'
 import { createFormBinding, isFormControl } from '@orkestrel/form/browser'
-import { attempt } from '@orkestrel/contract'
+import {
+	attempt,
+	optionalOption,
+	resolveOptions,
+	defaultOption,
+	isBoolean,
+	isRecord,
+} from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VENEER_FORM_DEFAULTS, VENEER_FORM_EVENTS } from './constants.js'
 import {
@@ -18,7 +26,9 @@ import {
 	executeCleanup,
 	projectEngineProperty,
 	restoreEngineProperties,
+	buildVeneerError,
 } from './helpers.js'
+import { isComponentHooks } from './validators.js'
 
 /** Presents a native form binding with Bootstrap feedback, changed-control marks, and unsaved departure protection. */
 export class VeneerForm implements VeneerFormInterface {
@@ -26,11 +36,12 @@ export class VeneerForm implements VeneerFormInterface {
 	readonly #document: FormInterface
 	readonly #context: ComponentContext<VeneerFormInterface>
 	readonly #comboboxes: ComponentContext<VeneerComboboxInterface>
-	readonly #options: VeneerFormOptions
+	readonly #options: typeof VENEER_FORM_DEFAULTS & VeneerFormOptions
 	readonly #lifetime = new AbortController()
 	readonly #unbind: (() => void) | undefined
 	readonly #render = this.#onRender.bind(this)
 	readonly #clear = this.#onClear.bind(this)
+	readonly #error = this.#onError.bind(this)
 	// Holds each element's own projections, so a write scans no other control's.
 	readonly #projections = new Map<HTMLElement, readonly EngineProjection[]>()
 	#binding: FormBindingInterface | undefined
@@ -55,7 +66,16 @@ export class VeneerForm implements VeneerFormInterface {
 		this.#context = context
 		// The binding's first projection writes inside its constructor, so the lookup comes first.
 		this.#comboboxes = comboboxes
-		this.#options = Object.freeze({ ...VENEER_FORM_DEFAULTS, ...options })
+		this.#options = resolveOptions(
+			options,
+			{
+				binding: optionalOption((value): value is FormBindingOptions => isRecord(value)),
+				guarded: defaultOption(isBoolean, VENEER_FORM_DEFAULTS.guarded),
+				reserved: defaultOption(isBoolean, VENEER_FORM_DEFAULTS.reserved),
+				on: optionalOption(isComponentHooks<VeneerFormEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerForm', 'FORM_OPTIONS') },
+		)
 		this.#observed = document.dirty
 		context.own(this)
 		try {
@@ -66,10 +86,11 @@ export class VeneerForm implements VeneerFormInterface {
 				return
 			}
 			this.#binding.emitter.on('render', this.#render)
+			this.#binding.emitter.on('error', this.#error)
 			// A clear that leaves a select's answer as it was writes nothing, yet a reset still
 			// discards a refusal the person typed; this runs after the binding's own projection.
 			document.emitter.on('clear', this.#clear)
-			if (this.#options.guarded !== false)
+			if (this.#options.guarded)
 				element.ownerDocument.defaultView?.addEventListener(
 					'beforeunload',
 					(event) => {
@@ -107,6 +128,7 @@ export class VeneerForm implements VeneerFormInterface {
 		executeCleanup([
 			() => this.#lifetime.abort(),
 			() => this.#binding?.emitter.off('render', this.#render),
+			() => this.#binding?.emitter.off('error', this.#error),
 			() => this.#document.emitter.off('clear', this.#clear),
 			() => this.#binding?.destroy(),
 			() => restoreEngineProperties(Array.from(this.#projections.values()).flat()),
@@ -198,6 +220,10 @@ export class VeneerForm implements VeneerFormInterface {
 		if (!this.destroyed) emitVeneerEvent(this.#element, VENEER_FORM_EVENTS.render, null, false)
 	}
 
+	#onError(error: unknown): void {
+		if (!this.destroyed) emitVeneerEvent(this.#element, VENEER_FORM_EVENTS.error, { error }, false)
+	}
+
 	#project(): void {
 		if (this.destroyed) return
 		const present = new Set<HTMLElement>()
@@ -229,8 +255,8 @@ export class VeneerForm implements VeneerFormInterface {
 				[feedback],
 				{
 					[components.invalid.feedback]: true,
-					[utilities.d.block]: visible || this.#options.reserved === true,
-					[CLASS_NAMES.veneer.utilities.min.lh['1']]: this.#options.reserved === true,
+					[utilities.d.block]: visible || this.#options.reserved,
+					[CLASS_NAMES.veneer.utilities.min.lh['1']]: this.#options.reserved,
 				},
 				present,
 			)

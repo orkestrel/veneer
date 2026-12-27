@@ -6,9 +6,14 @@ import type {
 } from '@src/browser'
 import { attempt, isObject } from '@orkestrel/contract'
 import {
+	buildMatrixSubjects,
 	captureError,
 	createRecorder,
+	dropMatrixRow,
+	filterMatrixRows,
+	parseMatrix,
 	requireValue,
+	scanMatrixCases,
 	waitForEvent,
 	waitForCondition,
 	waitForDelay,
@@ -54,13 +59,16 @@ import {
 	buildCaptureRoutes,
 	buildEnginePlugin,
 	createOracle,
+	recordOwnerAct,
+	recordTeardownCall,
 	recordTranscript,
 	recordWindowErrors,
 	readDragListeners,
 	ELEMENT_ROUTE_SCENARIOS,
 } from '../../setupBrowser.js'
-import { readDepartures } from '../../setup.js'
+import { readDepartures, SCOPE_ACTS, SCOPE_CALLS } from '../../setup.js'
 import guide from '../../../guides/veneer.md?raw'
+import matrixSource from '../../fixtures/matrices/scope.md?raw'
 import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
@@ -1584,6 +1592,280 @@ describe('engine contexts and routing', () => {
 		} finally {
 			engine.destroy()
 			host.remove()
+		}
+	})
+	it('serves calls and events while its document loads, and boots the rest one time at the load', () => {
+		const frame = build('iframe')
+		document.body.append(frame)
+		const root = requireValue(frame.contentDocument)
+		root.open()
+		root.write(
+			'<!doctype html><html><body><button data-notice>First</button><button data-notice>Second</button>',
+		)
+		const [first, second] = Array.from(root.querySelectorAll('button'), (host) =>
+			requireValue(host),
+		)
+		const fixture = buildEnginePlugin({ boot: { selector: '[data-notice]' } })
+		const scope = new Veneer(root, { plugins: [fixture.plugin] })
+		const registry = new VeneerRegistry(root)
+		const realm = requireValue(root.defaultView)
+		try {
+			expect(root.readyState).toBe('loading')
+			scope.start(requireValue(first))
+			const started = requireValue(registry.component(fixture.plugin, requireValue(first)))
+			scope.stop(requireValue(first))
+			expect(started.destroyed).toBe(true)
+			second?.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
+			const routed = requireValue(registry.component(fixture.plugin, requireValue(second)))
+			root.body.dispatchEvent(new Event('mechanics-clear', { bubbles: true }))
+			expect([fixture.dispatches.count, fixture.clears.count]).toEqual([1, 1])
+			expect(createVeneer(root)).toBe(scope)
+			expect(() => new Veneer(root)).toThrow(expect.objectContaining({ code: 'VENEER_ROOT' }))
+			realm.dispatchEvent(new Event('load'))
+			expect(fixture.creations.calls.map(([host]) => host)).toEqual([first, second, first])
+			expect(registry.component(fixture.plugin, requireValue(second))).toBe(routed)
+			realm.dispatchEvent(new Event('load'))
+			expect(fixture.creations.count).toBe(3)
+		} finally {
+			scope.destroy()
+			frame.remove()
+		}
+	})
+	it('serves no load, press, or clear after its destroy, and leaves its root to a fresh scope', () => {
+		const frame = build('iframe')
+		document.body.append(frame)
+		const root = requireValue(frame.contentDocument)
+		root.open()
+		root.write('<!doctype html><html><body><button data-notice>First</button>')
+		const host = requireValue(root.querySelector('button'))
+		const fixture = buildEnginePlugin({ boot: { selector: '[data-notice]' } })
+		const scope = new Veneer(root, { plugins: [fixture.plugin] })
+		try {
+			scope.destroy()
+			requireValue(root.defaultView).dispatchEvent(new Event('load'))
+			host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
+			host.dispatchEvent(new Event('mechanics-clear', { bubbles: true }))
+			expect([fixture.creations.count, fixture.clears.count]).toEqual([0, 0])
+			const resolved = createVeneer(root)
+			expect(resolved).not.toBe(scope)
+			expect(scope.destroyed).toBe(true)
+			resolved.destroy()
+			const constructed = new Veneer(root)
+			expect(constructed.destroyed).toBe(false)
+			constructed.destroy()
+		} finally {
+			frame.remove()
+		}
+	})
+	it('serves nothing while its root stands in another document, leaves it to the scope there, and serves it after the return', () => {
+		const root = render(
+			'<section><button data-notice>First</button><button data-notice>Second</button></section>',
+		)
+		const section = requireValue(root.querySelector<HTMLElement>('section'))
+		const [first, second] = Array.from(root.querySelectorAll('button'), (host) =>
+			requireValue(host),
+		)
+		const other = document.implementation.createHTMLDocument()
+		const fixture = buildEnginePlugin()
+		const booted = buildEnginePlugin({ boot: { selector: '[data-notice]' }, name: 'booted' })
+		const errors = createRecorder<readonly [unknown]>()
+		const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+		const scope = new Veneer(section, { plugins: [fixture.plugin, booted.plugin] })
+		const guest = new Veneer(other, { plugins: [fixture.plugin] })
+		try {
+			first?.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
+			const owned = requireValue(fixture.dispatches.calls[0]?.[0])
+			scope.stop(requireValue(second))
+			other.body.append(section)
+			scope.start(section)
+			document.body.dispatchEvent(new Event('mechanics-clear', { bubbles: true }))
+			expect([booted.creations.count, fixture.clears.count]).toEqual([2, 0])
+			first?.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
+			second?.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
+			expect(errors.calls).toEqual([])
+			expect(fixture.dispatches.calls.map(([component]) => component.element)).toEqual([
+				first,
+				first,
+				second,
+			])
+			const lent = requireValue(fixture.dispatches.calls[2]?.[0])
+			section.dispatchEvent(new Event('mechanics-clear', { bubbles: true }))
+			expect(fixture.clears.count).toBe(1)
+			guest.destroy()
+			expect([owned.destroyed, lent.destroyed]).toEqual([false, true])
+			root.append(section)
+			scope.start(section)
+			expect(booted.creations.count).toBe(3)
+			scope.stop(section)
+			expect(owned.destroyed).toBe(true)
+		} finally {
+			scope.destroy()
+			guest.destroy()
+			stop()
+			root.remove()
+		}
+	})
+	it('boots nothing at the load while its root stands in another document', () => {
+		const frame = build('iframe')
+		document.body.append(frame)
+		const page = requireValue(frame.contentDocument)
+		page.open()
+		page.write('<!doctype html><html><body><section><button data-notice>First</button></section>')
+		const root = requireValue(page.querySelector<HTMLElement>('section'))
+		const fixture = buildEnginePlugin({ boot: { selector: '[data-notice]' } })
+		const errors = createRecorder<readonly [unknown]>()
+		const stop = recordWindowErrors(requireValue(page.defaultView), (event) =>
+			errors.handler(event.error),
+		)
+		const scope = new Veneer(root, { plugins: [fixture.plugin] })
+		try {
+			document.implementation.createHTMLDocument().body.append(root)
+			scope.start(root)
+			root.querySelector('button')?.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
+			page.dispatchEvent(new Event('mechanics-clear'))
+			expect([fixture.dispatches.count, fixture.clears.count]).toEqual([0, 0])
+			requireValue(page.defaultView).dispatchEvent(new Event('load'))
+			expect([fixture.creations.count, errors.count]).toEqual([0, 0])
+			page.body.append(root)
+			scope.start(root)
+			expect(fixture.creations.count).toBe(1)
+		} finally {
+			scope.destroy()
+			stop()
+			frame.remove()
+		}
+	})
+	it('lends its component to a scope of the document that its host moved to, and ends it alone', () => {
+		const root = render('<button data-notice>First</button>')
+		const host = requireValue(root.querySelector('button'))
+		const other = document.implementation.createHTMLDocument()
+		const fixture = buildEnginePlugin()
+		const scope = new Veneer(root, { plugins: [fixture.plugin] })
+		const guest = new Veneer(other, { plugins: [fixture.plugin] })
+		try {
+			host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
+			const component = requireValue(fixture.dispatches.calls[0]?.[0])
+			other.body.append(host)
+			host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
+			expect(fixture.dispatches.calls.map(([entry]) => entry)).toEqual([component, component])
+			for (const page of [document, other])
+				expect(new VeneerRegistry(page).component(fixture.plugin, host)).toBe(component)
+			guest.stop(host)
+			guest.destroy()
+			expect(component.destroyed).toBe(false)
+			scope.destroy()
+			expect(component.destroyed).toBe(true)
+			expect(fixture.creations.count).toBe(1)
+		} finally {
+			scope.destroy()
+			guest.destroy()
+			host.remove()
+			root.remove()
+		}
+	})
+	it('settles on the host that a teardown returns to its first document', () => {
+		const root = render('<button>First</button>')
+		const host = requireValue(root.querySelector('button'))
+		const other = document.implementation.createHTMLDocument()
+		other.body.innerHTML = '<button data-notice>Capture</button>'
+		const captured = createRecorder<readonly [VeneerRegistryInterface]>()
+		const capture = buildEnginePlugin({
+			name: 'capture',
+			create: (element, _context, registry) => {
+				captured.handler(registry)
+				return buildComponentLifetime(element)
+			},
+			boot: { selector: '[data-notice]' },
+		})
+		const card = buildPlugin<VeneerComponentInterface>({
+			name: 'card',
+			is: (value): value is VeneerComponentInterface => isObject(value),
+			create: (element, context) => {
+				const component = buildComponentLifetime(element, () => root.append(element))
+				context.own(component)
+				return component
+			},
+		})
+		const guest = new Veneer(other, { plugins: [capture.plugin] })
+		const incumbent = card.create(host, new VeneerRegistry(document))
+		try {
+			other.body.append(host)
+			const registry = requireValue(captured.calls[0]?.[0])
+			const replacement = registry.settle(card, host, { on: {} }, (context) => {
+				const component = buildComponentLifetime(host)
+				context.own(component)
+				return component
+			})
+			expect(incumbent.destroyed).toBe(true)
+			expect(host.ownerDocument).toBe(document)
+			expect(new VeneerRegistry(document).component(card, host)).toBe(replacement)
+			guest.destroy()
+			expect(replacement.destroyed).toBe(true)
+		} finally {
+			guest.destroy()
+			root.remove()
+		}
+	})
+	it('moves a button between owners by every act as the scope matrix states', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('scope', matrixSource),
+			({ section }) => section === 'Component owners',
+		)
+		const cases = buildMatrixSubjects({
+			owner: ['nobody', 'own', 'other', 'manual'],
+			act: SCOPE_ACTS,
+			configured: [true, false],
+		}).map((subject) => ({
+			subject,
+			observed: {
+				...recordOwnerAct(String(subject.owner), String(subject.act), subject.configured === true),
+				'owner-proof': 'moves a button between owners by every act as the scope matrix states',
+			},
+		}))
+		expect(cases).toHaveLength(88)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(dropMatrixRow(matrix, requireValue(matrix.rows[0]).id), cases).length,
+		).toBeGreaterThan(0)
+	})
+	it('answers every call inside the teardown of a stop and of a destroy as the scope matrix states', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('scope', matrixSource),
+			({ section }) => section === 'Calls inside a teardown',
+		)
+		const cases = buildMatrixSubjects({ during: ['stop', 'destroy'], call: SCOPE_CALLS }).map(
+			(subject) => ({
+				subject,
+				observed: {
+					...recordTeardownCall(String(subject.during), String(subject.call)),
+					'call-proof':
+						'answers every call inside the teardown of a stop and of a destroy as the scope matrix states',
+				},
+			}),
+		)
+		expect(cases).toHaveLength(14)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+	it('forgets a component that ended itself, and ends the next one of its host', () => {
+		const root = render('<button data-notice>First</button>')
+		const host = requireValue(root.querySelector('button'))
+		const ends = createRecorder<readonly []>()
+		const fixture = buildEnginePlugin({
+			create: (element) => buildComponentLifetime(element, ends.handler),
+		})
+		const scope = new Veneer(root, { plugins: [fixture.plugin] })
+		try {
+			host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
+			requireValue(fixture.dispatches.calls[0]?.[0]).destroy()
+			scope.stop(root)
+			expect(ends.count).toBe(1)
+			host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
+			expect(fixture.creations.count).toBe(2)
+			scope.destroy()
+			expect(ends.count).toBe(2)
+		} finally {
+			scope.destroy()
+			root.remove()
 		}
 	})
 })

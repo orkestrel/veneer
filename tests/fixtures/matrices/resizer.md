@@ -11,29 +11,29 @@ Which layout `VeneerResizer` holds after each call, key, press, and gesture endi
 
 ## Axes
 
-| column    | part      | from                                                                                            |
-| --------- | --------- | ----------------------------------------------------------------------------------------------- |
-| from      | condition | authored, held, grabbed, or destroyed, read from `sizes`, `resizing`, and `destroyed`           |
-| event     | condition | a public call, a key, a double click, a pointer step, or a change outside the engine            |
-| origin    | condition | authored or held, the layout the gesture started from                                           |
-| moved     | condition | whether the gesture changed the widths before it ended                                          |
-| ending    | condition | the event that ends the gesture; disabled is a release after the separator turned disabled      |
-| travel    | condition | the pointer's path: forward, backward, or across the column axis                                |
-| direction | condition | ltr or rtl                                                                                      |
-| key       | condition | ArrowLeft, ArrowRight, Home, or End                                                             |
-| room      | condition | free, spent for a next column at its minimum, or least for a column at its own                  |
-| door      | condition | resize, clear, arrow, home, enter, double, press, or escape during a gesture                    |
-| fault     | condition | nothing, or the one reason to refuse that the request meets                                     |
-| guard     | condition | nothing, composing, or prevented, read from the Escape event                                    |
-| to        | outcome   | authored, held, grabbed, or destroyed                                                           |
-| sizes     | outcome   | kept as the gesture left them, or back at the origin                                            |
-| restore   | outcome   | whether a change event with `by: 'restore'` is sent: sent or nothing                            |
-| end       | outcome   | committed or aborted, read from the end event's `canceled` detail, or nothing without the event |
-| column    | outcome   | grows, shrinks, or kept, with a change event for each move and none without one                 |
-| answer    | outcome   | accepted or refused                                                                             |
-| edge      | outcome   | forward, backward, or kept, with no change event for an edge that stays                         |
-| default   | outcome   | prevented or kept                                                                               |
-| gesture   | outcome   | whether Escape ends the gesture: ends or continues                                              |
+| column    | part      | from                                                                                           |
+| --------- | --------- | ---------------------------------------------------------------------------------------------- |
+| from      | condition | authored, held, grabbed, or destroyed, read from `sizes`, `resizing`, and `destroyed`          |
+| event     | condition | a public call, a key, a double click, a pointer step, or a change outside the engine           |
+| origin    | condition | authored or held, the layout the gesture started from                                          |
+| moved     | condition | whether the gesture changed the widths before it ended                                         |
+| ending    | condition | the event that ends the gesture; disabled is a release after the separator turned disabled     |
+| travel    | condition | the pointer's path: forward, backward, or across the column axis                               |
+| direction | condition | ltr or rtl                                                                                     |
+| key       | condition | ArrowLeft, ArrowRight, Home, or End                                                            |
+| room      | condition | free, spent for a next column at its minimum, or least for a column at its own                 |
+| door      | condition | resize, clear, arrow, home, enter, double, press, or escape during a gesture                   |
+| fault     | condition | nothing, or the one reason to refuse that the request meets                                    |
+| guard     | condition | nothing, composing, or prevented, read from the Escape event                                   |
+| to        | outcome   | authored, held, grabbed, or destroyed                                                          |
+| sizes     | outcome   | kept as the gesture left them, or back at the origin                                           |
+| restore   | outcome   | whether a change event with `by: 'restore'` is sent: sent or nothing                           |
+| end       | outcome   | committed or aborted, read from the end event's `aborted` detail, or nothing without the event |
+| column    | outcome   | grows, shrinks, or kept, with a change event for each move and none without one                |
+| answer    | outcome   | accepted or refused                                                                            |
+| edge      | outcome   | forward, backward, or kept, with no change event for an edge that stays                        |
+| default   | outcome   | prevented or kept                                                                              |
+| gesture   | outcome   | whether Escape ends the gesture: ends or continues                                             |
 
 ## Lifecycle transitions
 

@@ -130,7 +130,7 @@
 			<div class="card-body">
 				<form>
 					<label class="form-label" for="tags-reviewers">Reviewers (up to 2)</label>
-					<div data-vn-tagger data-tags-maximum="2">
+					<div data-vn-tagger data-vn-limit="2">
 						<select
 							class="form-select"
 							id="tags-reviewers"
@@ -726,7 +726,7 @@
 		<figure class="card flex-fill mb-0" aria-labelledby="tags-options-title">
 			<div class="card-body">
 				<dl class="row small mb-0">
-					<dt class="col-12 col-md-4 font-monospace text-break">maximum</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-limit, limit</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						The most chips the field holds, as a nonnegative integer. Refused text stays editable.
 					</dd>
@@ -751,7 +751,7 @@
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.tagger</dt>
 					<dd class="col-12 col-md-8 text-body-secondary mb-0">
-						Follows the native input and change events with the committed options. Not cancelable.
+						Follows the native input and change events with the committed tokens. Not cancelable.
 					</dd>
 				</dl>
 			</div>

@@ -7,13 +7,42 @@
  */
 import type {
 	CloseRequestWatcher,
+	ComponentHooks,
 	FloatingPlacement,
 	FloatingSide,
 	TrustedMarkupFactory,
 	VeneerPopoutOpener,
 } from './types.js'
 import type { Guard } from '@orkestrel/contract'
-import { isString, isArray, isFunction, isObject, isRecord, literalOf } from '@orkestrel/contract'
+import { isString, isFunction, isObject, isRecord, literalOf } from '@orkestrel/contract'
+
+/**
+ * Checks whether a value can carry the initial hooks of an engine, without a read of any hook.
+ * @param value - Untrusted `on` option.
+ * @returns True if the value is a plain record; false otherwise.
+ * @remarks
+ * `bindEventMap` reads each hook and binds a function alone, so a getter that throws reaches the caller from there.
+ * @example
+ * isComponentHooks({ change: () => undefined }) // true
+ */
+export function isComponentHooks<TMap>(value: unknown): value is ComponentHooks<TMap> {
+	return isRecord(value)
+}
+
+/**
+ * Checks whether a value can serve as a handler option.
+ * @param value - Untrusted option.
+ * @returns True if the value is a function; false otherwise.
+ * @remarks
+ * A function shows neither its parameters nor its result, so the type of the option states them.
+ * @example
+ * isComponentHandler(() => 'Remove now') // true
+ */
+export function isComponentHandler<THandler extends (...values: never[]) => unknown>(
+	value: unknown,
+): value is THandler {
+	return isFunction(value)
+}
 
 /**
  * Checks whether a value is an element of any namespace through a native brand check across browser realms.
@@ -476,29 +505,6 @@ export function isInputRecord(value: unknown): value is Readonly<Record<string, 
 		return (
 			isRecord(value) &&
 			Object.values(Object.getOwnPropertyDescriptors(value)).every((entry) => 'value' in entry)
-		)
-	} catch {
-		return false
-	}
-}
-
-/**
- * Checks whether a Bootstrap input allowlist maps tags to serializable attribute names.
- * @param value - Untrusted allowlist input.
- * @returns True if every tag maps to an array of strings; false otherwise.
- * @example
- * isInputAllowlist({ a: ['href'] }) // true
- */
-export function isInputAllowlist(
-	value: unknown,
-): value is Readonly<Record<string, readonly string[]>> {
-	try {
-		return (
-			isInputRecord(value) &&
-			Object.values(value).every(
-				(attributes) =>
-					isArray(attributes) && attributes.every((attribute: unknown) => isString(attribute)),
-			)
 		)
 	} catch {
 		return false

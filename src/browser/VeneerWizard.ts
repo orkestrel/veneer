@@ -5,17 +5,28 @@ import type {
 	VeneerWizardInterface,
 	VeneerWizardNotice,
 	VeneerWizardOptions,
+	VeneerWizardEventMap,
+	VeneerWizardDescribeHandler,
+	VeneerHoldInterface,
 } from './types.js'
-import { attempt, isString } from '@orkestrel/contract'
+import { attempt, isString, optionalOption, resolveOptions } from '@orkestrel/contract'
 import { isFormControl } from '@orkestrel/form/browser'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
-import { VENEER_WIZARD_DEFAULTS, VENEER_WIZARD_EVENTS } from './constants.js'
-import { bindEventMap, describeWizardNotice, emitVeneerEvent, writeText } from './helpers.js'
+import { VENEER_WIZARD_EVENTS } from './constants.js'
+import {
+	bindEventMap,
+	describeWizardNotice,
+	emitVeneerEvent,
+	writeText,
+	buildVeneerError,
+} from './helpers.js'
 import {
 	isHTMLButtonElement,
 	isHTMLInputElement,
 	isRealmElement,
 	isRealmNode,
+	isComponentHooks,
+	isComponentHandler,
 } from './validators.js'
 import { VeneerHold } from './VeneerHold.js'
 
@@ -32,7 +43,7 @@ export class VeneerWizard implements VeneerWizardInterface {
 	#options: VeneerWizardOptions
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#hold = new VeneerHold()
+	#hold: VeneerHoldInterface = new VeneerHold()
 	#steps: readonly HTMLFieldSetElement[]
 	#markers: readonly HTMLElement[]
 	#words: readonly HTMLElement[]
@@ -75,7 +86,14 @@ export class VeneerWizard implements VeneerWizardInterface {
 		this.#element = element
 		this.#context = context
 		this.#forms = forms
-		this.#options = Object.freeze({ ...VENEER_WIZARD_DEFAULTS, ...options })
+		this.#options = resolveOptions(
+			options,
+			{
+				describe: optionalOption(isComponentHandler<VeneerWizardDescribeHandler>),
+				on: optionalOption(isComponentHooks<VeneerWizardEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerWizard', 'WIZARD_OPTIONS') },
+		)
 		this.#steps = steps
 		this.#markers = markers
 		this.#words = markers.map(() => {
@@ -126,6 +144,11 @@ export class VeneerWizard implements VeneerWizardInterface {
 		return this.#element
 	}
 
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
+	}
+
 	/** Reports whether teardown ran. */
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
@@ -137,10 +160,10 @@ export class VeneerWizard implements VeneerWizardInterface {
 	}
 
 	/**
-	 * Moves to a step through the cancelable move event. A move back checks nothing; a move forward
+	 * Moves to a step through the cancelable `show` event. A move back checks nothing; a move forward
 	 * checks the step that shows, and stops at the first step on the way that holds a refused field.
 	 * @param step - Step of this form to show.
-	 * @returns True if that step shows after the call; false when a check refuses, the move event is prevented, or the form holds no such step.
+	 * @returns True if that step shows after the call; false when a check refuses, the `show` event is prevented, or the form holds no such step.
 	 */
 	show(step: HTMLFieldSetElement): boolean {
 		const target = this.#steps.indexOf(step)

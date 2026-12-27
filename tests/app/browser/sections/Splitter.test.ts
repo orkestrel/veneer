@@ -1,5 +1,5 @@
 import { requireValue } from '@orkestrel/test'
-import { render } from '@orkestrel/test/browser'
+import { createKeyboardEvent, render } from '@orkestrel/test/browser'
 import { Splitter } from '@app/browser'
 import { VENEER_SPLITTER_EVENTS } from '@src/browser'
 import { describe, expect, it } from 'vitest'
@@ -23,5 +23,18 @@ describe('Splitter', () => {
 		const last = output.value
 		pane.dispatchEvent(new CustomEvent(VENEER_SPLITTER_EVENTS.start, { detail: { value: 7 } }))
 		expect([output.value, splitter.destroyed, splitter.element]).toStrictEqual([last, true, host])
+	})
+
+	it('says the share of the list in its own words, and hands the separator back at destroy', () => {
+		const host = render(markup)
+		const separator = requireValue(
+			host.querySelector('#splitter-horizontal-host [data-vn-separator]'),
+		)
+		const splitter = new Splitter(host)
+		expect(separator.getAttribute('aria-valuetext')).toBe('List takes 50 percent')
+		separator.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter' }))
+		expect(separator.getAttribute('aria-valuetext')).toBe('List hidden')
+		splitter.destroy()
+		expect(separator.hasAttribute('aria-valuetext')).toBe(false)
 	})
 })

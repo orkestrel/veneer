@@ -13,6 +13,23 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { readCDPField } from '../../setupBrowser.js'
 
 describe('VeneerWake', () => {
+	it('exposes the hold that teardown releases, and keeps it after destruction', () => {
+		const root = render('<section></section>')
+		const host = requireValue(root.querySelector<HTMLElement>('section'))
+		const wake = createVeneerWake(host)
+		const { hold } = wake
+		try {
+			hold.attributes.acquire(host, 'data-export-proof')
+			host.setAttribute('data-export-proof', 'held')
+			wake.destroy()
+			expect(wake.hold).toBe(hold)
+			expect(host.hasAttribute('data-export-proof')).toBe(false)
+		} finally {
+			wake.destroy()
+			root.remove()
+		}
+	})
+
 	it('stops projection and notification when an attribute reaction destroys the wake controller', async () => {
 		const host = document.createElement('section')
 		host.id = crypto.randomUUID()

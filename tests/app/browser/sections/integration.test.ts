@@ -257,12 +257,12 @@ describe('section census', () => {
 			'File drop',
 			'file-drop',
 			'#file-drop-events',
-			{ ...VENEER_INTAKE_EVENTS, ...VENEER_ATTACH_EVENTS },
+			[...Object.values(VENEER_INTAKE_EVENTS), ...Object.values(VENEER_ATTACH_EVENTS)],
 		],
 	] as const)('lists every %s event in the order of its map', (_title, id, selector, events) => {
 		const element = renderCatalogSection(id, createSection, SECTIONS, FAMILIES)
 		const names = [...element.querySelectorAll(`${selector} dt`)]
-		expect(names.map((name) => name.textContent.trim())).toStrictEqual(Object.values(events))
+		expect(names.map((name) => name.textContent.trim())).toStrictEqual(events)
 		// Each meaning closes on whether a handler can cancel the event.
 		expect(
 			names.filter(

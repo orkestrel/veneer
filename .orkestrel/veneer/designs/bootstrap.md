@@ -8,10 +8,10 @@ Interface-typed Bootstrap plugins and contexts are built. The scope, the stock p
 
 | Commit | Result |
 | --- | --- |
-| `f4a2183` | Every Bootstrap plugin returns a `PluginInterface<BootstrapXInterface>` type and every host stores a `ComponentContext<BootstrapXInterface>` type, where `X` names the host family. The Palette, Table, and Toaster collaborator contexts use the same interface types. The stock plugins keep concrete class guards, and a separately supplied plugin owns its own guard. The `BootstrapTip` class narrows a resolved peer with the `isInstance` guard before it reads the peer's private trigger state. `guides/veneer.md` § Compose browser plugins records the contract, and `tests/src/browser/plugins.test.ts` holds its type proofs. |
+| `f4a2183` | Every Bootstrap plugin returns a `PluginInterface<BootstrapXInterface>` type and every host stores a `ComponentContext<BootstrapXInterface>` type, where `X` names the host family. The Palette, Table, and Toaster collaborator contexts use the same interface types. The stock plugins keep concrete class guards, and a separately supplied plugin owns its own guard. The `BootstrapTooltip` class narrows a resolved peer with the `isInstance` guard before it reads the peer's private trigger state. `guides/veneer.md` § Compose browser plugins records the contract, and `tests/src/browser/plugins.test.ts` holds its type proofs. |
 | `87b5323`, `804ac7e` | Every custom engine carries the `Veneer` prefix and every Bootstrap engine the `Bootstrap` prefix. Custom engines compose through the Veneer scope with interface-typed plugins. |
 | `337a352` | Every composed collaborator is exposed through a readonly interface-typed getter. `guides/veneer.md` § Collaborator properties lists them. |
-| `f5a6e86`, `390cb14` | A packed install proves the exported surface (`tests/distribution.test.ts`). A case in `tests/src/browser/bootstrap/BootstrapTip.test.ts` pins Tip's real-peer rule. |
+| `f5a6e86`, `390cb14` | A packed install proves the exported surface (`tests/distribution.test.ts`). A case in `tests/src/browser/bootstrap/BootstrapTooltip.test.ts` pins Tip's real-peer rule. |
 | `16735c8` | The nested-accordion fixture in `tests/setupBrowser.ts` gives Child 1 0.2 s and Child 2 0.1 s in place of one shared 0.35 s duration, so the Collapse oracle transcript has one order. The full file passed 5 of 5 runs. |
 
 Gap 45, gap 76a, gap 76b, and gap 77 are open. Each builds at its S12 sitting, and gap 45 closes at S15 after Mail adopts its getter. Gap 51 closed OBSOLETE on 2026-11-10 (`.orkestrel/veneer/gaps.md` § Closed).
@@ -42,7 +42,7 @@ Cross-kind seams, where an engine composes a Bootstrap engine of another kind:
 
 Same-kind seams, where a Bootstrap engine composes a peer or a support object:
 
-- The `BootstrapCollapse` class resolves accordion siblings, the `BootstrapTab` class resolves key peers, and the `BootstrapTip` class resolves delegated peers. Each borrows an existing peer from its own context or constructs a missing peer with that same context, skips plugin settlement and the `admits` check, and keeps creator ownership.
+- The `BootstrapCollapse` class resolves accordion siblings, the `BootstrapTab` class resolves key peers, and the `BootstrapTooltip` class resolves delegated peers. Each borrows an existing peer from its own context or constructs a missing peer with that same context, skips plugin settlement and the `admits` check, and keeps creator ownership.
 - The `BootstrapDropdown` class creates its `BootstrapPlacement` controller after the `shown` event. Preserve that order and presume no earlier placement.
 
 ## What the scope supplies

@@ -80,7 +80,7 @@ export class Files {
 		this.#panes = panes
 		this.#primary = primary
 		this.#media = (host.ownerDocument.defaultView ?? window).matchMedia('(min-width: 768px)')
-		this.#intake = createVeneerIntake(intake, input, {
+		this.#intake = createVeneerIntake(intake, {
 			on: {
 				intake: (event) => {
 					if (this.#entries.length + event.detail.files.length > FILE_LIMITS.held) {
@@ -103,7 +103,7 @@ export class Files {
 				},
 				refuse: (event) => {
 					const files = event.detail.issues.some(
-						(issue) => issue.reason === 'payload' && issue.index !== undefined,
+						(issue) => issue.reason === 'unreadable' && issue.index !== undefined,
 					)
 						? []
 						: event.detail.files

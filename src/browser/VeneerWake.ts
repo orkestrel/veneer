@@ -1,9 +1,16 @@
-import type { ComponentContext } from './types.js'
-import type { VeneerWakeInterface, VeneerWakeOptions } from './types.js'
-import { attempt } from '@orkestrel/contract'
-import { bindEventMap, collectCommandButtons, emitVeneerEvent, projectPressed } from './helpers.js'
-import { VENEER_WAKE_DEFAULTS, VENEER_WAKE_EVENTS } from './constants.js'
+import type { ComponentContext, VeneerWakeEventMap } from './types.js'
+import type { VeneerHoldInterface, VeneerWakeInterface, VeneerWakeOptions } from './types.js'
+import { attempt, optionalOption, resolveOptions } from '@orkestrel/contract'
+import {
+	bindEventMap,
+	collectCommandButtons,
+	emitVeneerEvent,
+	projectPressed,
+	buildVeneerError,
+} from './helpers.js'
+import { VENEER_WAKE_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
+import { isComponentHooks } from './validators.js'
 
 /** Owns a host's screen wake lock, retained intent, and visibility lifetime. */
 export class VeneerWake implements VeneerWakeInterface {
@@ -11,7 +18,7 @@ export class VeneerWake implements VeneerWakeInterface {
 	#context: ComponentContext<VeneerWakeInterface>
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#hold = new VeneerHold()
+	#hold: VeneerHoldInterface = new VeneerHold()
 	#sentinel: WakeLockSentinel | undefined
 	// Retains the requested lock across a platform release, a fact neither the DOM nor the platform holds; active reads the sentinel.
 	#pressed = false
@@ -28,7 +35,13 @@ export class VeneerWake implements VeneerWakeInterface {
 		context: ComponentContext<VeneerWakeInterface>,
 		options: VeneerWakeOptions = {},
 	) {
-		const resolved = Object.freeze({ ...VENEER_WAKE_DEFAULTS, ...options })
+		const resolved = resolveOptions(
+			options,
+			{
+				on: optionalOption(isComponentHooks<VeneerWakeEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerWake', 'WAKE_OPTIONS') },
+		)
 		this.#element = element
 		this.#context = context
 		context.own(this)
@@ -51,6 +64,11 @@ export class VeneerWake implements VeneerWakeInterface {
 	/** Returns the associated host. */
 	get element(): HTMLElement {
 		return this.#element
+	}
+
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
 	}
 
 	/** Reports whether teardown ran. */

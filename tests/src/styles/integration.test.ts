@@ -47,7 +47,6 @@ import {
 	createVeneerTagger,
 	createVeneerTaggerPlugin,
 	createVeneerTreePlugin,
-	hasListboxPopover,
 	readListboxAnatomy,
 } from '@src/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -688,7 +687,7 @@ describe('design library integration', () => {
 								? 'above'
 								: 'detached'
 					readings.push(
-						`${room} ${kind} ${hasListboxPopover(anatomy) ? 'popover' : 'list'} ${anatomy.frame === fixture.frame} ${readStyle(fixture.frame, 'position')} ${side}`,
+						`${room} ${kind} ${anatomy.frame.hasAttribute('popover') ? 'popover' : 'list'} ${anatomy.frame === fixture.frame} ${readStyle(fixture.frame, 'position')} ${side}`,
 					)
 				} finally {
 					engine?.destroy()

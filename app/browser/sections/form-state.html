@@ -290,12 +290,12 @@
 						Maps a field name to its feedback destination. A visible destination takes
 						invalid-feedback and d-block.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">guard</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">guarded</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Asks before the page unloads while the form is dirty. It is on by default, and false
 						omits the listener.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">reserve</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">reserved</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Holds one line of height for each feedback destination at rest, so the content after a
 						field keeps its place when the message shows. It is off by default, and a longer message
@@ -310,8 +310,13 @@
 						Fires when the form matches its baseline again, after a save, a reset, or a reversal.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">render.vn.form</dt>
-					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+					<dd class="col-12 col-md-8 text-body-secondary">
 						Follows each binding render and the adapter's own projection. Not cancelable.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">error.vn.form</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Forwards a failure of the native binding, such as a value it cannot read, with { error
+						}. Not cancelable.
 					</dd>
 				</dl>
 			</div>

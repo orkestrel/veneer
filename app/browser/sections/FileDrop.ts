@@ -118,7 +118,7 @@ export class FileDrop implements VeneerComponentInterface {
 		const samples = card?.querySelector('[data-file-drop-samples]')
 		if (!host || !input || !line || !list || !samples) return
 		this.#own(
-			createVeneerIntake(host, input, {
+			createVeneerIntake(host, {
 				on: {
 					accept: (event) => {
 						if (this.#uploads.size === 0) list.replaceChildren()
@@ -332,7 +332,7 @@ export class FileDrop implements VeneerComponentInterface {
 			const name = host.dataset.fileDropPicture
 			if (!input || !image || !choose || !remove || !name) continue
 			this.#own(
-				createVeneerIntake(host, input, {
+				createVeneerIntake(host, {
 					on: {
 						accept: (event) => {
 							const [file] = event.detail.files
@@ -440,7 +440,7 @@ export class FileDrop implements VeneerComponentInterface {
 		const list = card?.querySelector('ul')
 		if (!host || !input || !line || !list) return
 		this.#own(
-			createVeneerIntake(host, input, {
+			createVeneerIntake(host, {
 				on: {
 					accept: (event) => {
 						const { files } = event.detail
@@ -477,7 +477,7 @@ export class FileDrop implements VeneerComponentInterface {
 							count: 'The folder holds more than 10 files.',
 							size: `${file?.name ?? 'A file'} exceeds 5 MiB.`,
 							format: `${file?.name ?? 'A file'} has a format this area does not take.`,
-							payload:
+							unreadable:
 								issue.index === undefined
 									? 'The folder holds no file.'
 									: 'An entry of the folder could not be read.',
@@ -500,7 +500,7 @@ export class FileDrop implements VeneerComponentInterface {
 		const words = panel?.querySelector('[data-file-drop-words]')
 		if (!host || !input || !line || !browse || !panel || !words) return
 		const work: string[] = []
-		const intake = createVeneerIntake(host, input, {
+		const intake = createVeneerIntake(host, {
 			on: {
 				accept: (event) => {
 					const { files } = event.detail
@@ -519,7 +519,7 @@ export class FileDrop implements VeneerComponentInterface {
 					const [issue] = event.detail.issues
 					if (!issue) return
 					const reason =
-						issue.reason === 'payload'
+						issue.reason === 'unreadable'
 							? 'An entry could not be read as a file.'
 							: describeFileRefusal(issue, event.detail.files)
 					writeState(line, `Refused. ${reason}`, 'danger')
@@ -552,7 +552,7 @@ export class FileDrop implements VeneerComponentInterface {
 		const line = host?.querySelector<HTMLElement>('[data-tone]')
 		const browse = host?.querySelector<HTMLElement>('[data-file-drop-browse]')
 		if (!host || !input || !line || !browse) return
-		const intake = createVeneerIntake(host, input, {
+		const intake = createVeneerIntake(host, {
 			on: {
 				accept: (event) => {
 					const { files } = event.detail
@@ -567,7 +567,7 @@ export class FileDrop implements VeneerComponentInterface {
 					if (!issue) return
 					// The unreadable-entry sentence runs past the two lines the status reserves on a phone.
 					const reason =
-						issue.reason === 'payload'
+						issue.reason === 'unreadable'
 							? 'An entry could not be read as a file.'
 							: describeFileRefusal(issue, files)
 					writeState(line, `Refused. ${reason}`, 'danger')
@@ -587,7 +587,7 @@ export class FileDrop implements VeneerComponentInterface {
 		const line = host?.querySelector<HTMLElement>('[data-tone]')
 		if (!accepted || !refused || !host || !input || !line) return
 		this.#own(
-			createVeneerIntake(host, input, {
+			createVeneerIntake(host, {
 				on: {
 					accept: ({ detail }) => {
 						const count = detail.files.length
@@ -603,7 +603,7 @@ export class FileDrop implements VeneerComponentInterface {
 						// An entry that the browser cannot read breaks the match between the issues and the
 						// files, so no reason names a file then.
 						const files = detail.issues.some(
-							({ index, reason }) => reason === 'payload' && index !== undefined,
+							({ index, reason }) => reason === 'unreadable' && index !== undefined,
 						)
 							? []
 							: detail.files
@@ -680,7 +680,7 @@ export class FileDrop implements VeneerComponentInterface {
 			const reset = form?.querySelector<HTMLButtonElement>('button[type="reset"]')
 			if (!form || !input || !line || !reset) continue
 			this.#own(
-				createVeneerIntake(host, input, {
+				createVeneerIntake(host, {
 					on: {
 						refuse: ({ detail }) =>
 							writeState(

@@ -31,6 +31,41 @@ import { describe, expect, it } from 'vitest'
 import 'bootstrap/dist/css/bootstrap.css'
 
 describe('Copier', () => {
+	it('keeps the default label time when untyped code passes an undefined duration', async () => {
+		const root = render('<pre>Dispatch note</pre><button type="button">Copy note</button>')
+		const host = requireValue(root.querySelector('pre'))
+		const button = requireValue(root.querySelector('button'))
+		const copier = createVeneerCopier(
+			host,
+			JSON.parse('{}', () => ({ duration: undefined })),
+		)
+		try {
+			await userEvent.click(button)
+			await copier.copy(button)
+			await waitForDelay(150)
+			expect(button.textContent).toBe('Copied')
+		} finally {
+			copier.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses an option it does not take with COPIER_OPTIONS and leaves the host free', () => {
+		const root = render('<pre>Dispatch note</pre>')
+		const host = requireValue(root.querySelector('pre'))
+		try {
+			for (const text of ['{"delay":80}', '{"duration":"80"}'])
+				expect(() => createVeneerCopier(host, JSON.parse(text))).toThrow(
+					expect.objectContaining({ code: 'COPIER_OPTIONS' }),
+				)
+			const copier = createVeneerCopier(host)
+			expect(copier.destroyed).toBe(false)
+			copier.destroy()
+		} finally {
+			root.remove()
+		}
+	})
+
 	it('exposes detached button hold snapshots across feedback restoration', async () => {
 		const root = render('<pre>Dispatch note</pre><button type="button">Copy note</button>')
 		document.body.append(root)

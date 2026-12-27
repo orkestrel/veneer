@@ -106,6 +106,41 @@ describe('Tagger', () => {
 		}
 	})
 
+	it('carries the committed tokens as a record in each change event', () => {
+		const fixture = renderTagsFixture()
+		const changes = createRecorder<readonly [entry.VeneerTaggerEventMap['change']]>()
+		const tagger = entry.createVeneerTagger(fixture.host, { on: { change: changes.handler } })
+		try {
+			tagger.add('crew@example.test')
+			expect(changes.calls[0]?.[0].detail).toStrictEqual({ tokens: tagger.tokens })
+			expect(Object.isFrozen(changes.calls[0]?.[0].detail.tokens)).toBe(true)
+		} finally {
+			tagger.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('reads its limit from the host, lets an option win, and refuses a malformed number', () => {
+		const fixture = renderTagsFixture()
+		fixture.host.setAttribute('data-vn-limit', '1')
+		try {
+			const bounded = entry.createVeneerTagger(fixture.host)
+			bounded.add('one@example.test')
+			expect([bounded.add('two@example.test'), bounded.tokens.length]).toStrictEqual([false, 1])
+			const wider = entry.createVeneerTagger(fixture.host, { limit: 2 })
+			expect([wider.add('two@example.test'), wider.tokens.length]).toStrictEqual([true, 2])
+			wider.destroy()
+			for (const malformed of ['', 'two', '-1', '1.5']) {
+				fixture.host.setAttribute('data-vn-limit', malformed)
+				expect(() => entry.createVeneerTagger(fixture.host)).toThrow(
+					expect.objectContaining({ code: 'TAGGER_OPTIONS' }),
+				)
+			}
+		} finally {
+			fixture.root.remove()
+		}
+	})
+
 	it('accepts popover="MANUAL" through the shared listbox anatomy contract', () => {
 		const fixture = renderTagsFixture()
 		fixture.frame.setAttribute('popover', 'MANUAL')
@@ -627,7 +662,7 @@ describe('Tagger', () => {
 		try {
 			for (const maximum of [-1, NaN, Infinity, 1.5, Number.MAX_SAFE_INTEGER + 1])
 				expect(() => entry.createVeneerTagger(fixture.host, { limit: maximum })).toThrow(
-					expect.objectContaining({ code: 'TAGGER_LIMIT' }),
+					expect.objectContaining({ code: 'TAGGER_OPTIONS' }),
 				)
 			fixture.control.multiple = false
 			expect(() => entry.createVeneerTagger(fixture.host)).toThrow(
@@ -1190,8 +1225,9 @@ describe('Tagger listed values and chosen options', () => {
 		const fixture = renderStatusFixture()
 		const notices = createRecorder<readonly [string, string, number]>()
 		const tags = entry.createVeneerTagger(fixture.host, {
-			describe: ({ reason, label, count }) => {
-				notices.handler(reason, label, count)
+			describe: (notice) => {
+				const { reason, count } = notice
+				notices.handler(reason, 'query' in notice ? notice.query : 'none', count)
 				return reason
 			},
 		})

@@ -75,11 +75,10 @@ export class Tree implements VeneerComponentInterface {
 	#lanes(): void {
 		for (const host of this.#element.querySelectorAll('[data-vn-tree][data-vn-checkable]'))
 			host.addEventListener(
-				VENEER_TREE_EVENTS.change,
+				VENEER_TREE_EVENTS.check,
 				(event) => {
 					if (!(event instanceof CustomEvent)) return
-					const detail: VeneerTreeEventMap['change']['detail'] = event.detail
-					if (!('leaves' in detail)) return
+					const detail: VeneerTreeEventMap['check']['detail'] = event.detail
 					const { length } = detail.leaves
 					writeTreeStatus(
 						detail.node,

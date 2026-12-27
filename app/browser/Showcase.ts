@@ -6,7 +6,7 @@ import type {
 	VeneerModeInterface,
 	VeneerPaletteInterface,
 	VeneerStickyInterface,
-	BootstrapTipInterface,
+	BootstrapTooltipInterface,
 	VeneerTreeInterface,
 } from '@src/browser'
 import type { Pack, PageInterface, ShowcaseOptions } from './types.js'
@@ -25,7 +25,8 @@ import {
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 	BOOTSTRAP_TOAST_EVENTS,
-	BOOTSTRAP_TIP_EVENTS,
+	BOOTSTRAP_POPOVER_EVENTS,
+	BOOTSTRAP_TOOLTIP_EVENTS,
 	VENEER_MODE_CHOICES,
 	VENEER_TREE_EVENTS,
 	VeneerRegistry,
@@ -35,7 +36,7 @@ import {
 	createBootstrapDropdownPlugin,
 	createBootstrapTooltipPlugin,
 	createBootstrapPopoverPlugin,
-	createVeneerTreePlugin,
+	createVeneerTree,
 	createBootstrapOffcanvas,
 	createVeneerMode,
 	createVeneerPalette,
@@ -279,12 +280,12 @@ export class Showcase {
 		// holder of one. Go to filters through the same `computeMatch`, so both find the same
 		// destinations for one query.
 		if (tree !== null)
-			this.#tree = createVeneerTreePlugin({
+			this.#tree = createVeneerTree(tree, {
 				match: (node, query) => {
 					const link = node.querySelector('a')
 					return link !== null && computeMatch(link.textContent, query) !== undefined
 				},
-			}).create(tree, new VeneerRegistry(document))
+			})
 		const board = page.querySelector<HTMLElement>('#board')
 		if (board !== null) this.#board = new Board(board)
 		const records = page.querySelector<HTMLElement>('#records')
@@ -760,11 +761,11 @@ export class Showcase {
 				},
 				{
 					component: registry.component(createBootstrapTooltipPlugin(), element),
-					events: BOOTSTRAP_TIP_EVENTS.tooltip,
+					events: BOOTSTRAP_TOOLTIP_EVENTS,
 				},
 				{
 					component: registry.component(createBootstrapPopoverPlugin(), element),
-					events: BOOTSTRAP_TIP_EVENTS.popover,
+					events: BOOTSTRAP_POPOVER_EVENTS,
 				},
 			]) {
 				if (signal.aborted) return false
@@ -784,7 +785,7 @@ export class Showcase {
 			| BootstrapModalInterface
 			| BootstrapOffcanvasInterface
 			| BootstrapToastInterface
-			| BootstrapTipInterface,
+			| BootstrapTooltipInterface,
 		open: string,
 		close: string,
 		signal: AbortSignal,

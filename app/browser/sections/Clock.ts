@@ -1,8 +1,8 @@
 import type { VeneerComponentInterface, VeneerTimerInterface, VeneerTimerLap } from '@src/browser'
 import {
 	VENEER_TIMER_UNITS,
+	createVeneerClock,
 	createVeneerConfirm,
-	createVeneerTime,
 	createVeneerTimer,
 	renderTimerDuration,
 } from '@src/browser'
@@ -18,9 +18,9 @@ export class Clock implements VeneerComponentInterface {
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
-		for (const host of element.querySelectorAll<HTMLElement>('[data-vn-time]'))
+		for (const host of element.querySelectorAll<HTMLElement>('[data-vn-clock]'))
 			this.#hold(
-				createVeneerTime(host, { on: { tick: ({ detail }) => this.#place(host, detail.offset) } }),
+				createVeneerClock(host, { on: { tick: ({ detail }) => this.#place(host, detail.offset) } }),
 			)
 		for (const host of element.querySelectorAll<HTMLElement>('[data-clock-timer]')) this.#run(host)
 	}

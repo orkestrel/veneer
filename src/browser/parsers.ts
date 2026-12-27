@@ -1,6 +1,6 @@
 import type { PopperInput, PopperModifierInput } from './types.js'
-import { attempt, isString, isArray, isBoolean, parseJSON } from '@orkestrel/contract'
-import { isInputRecord, isFloatingPlacement } from './validators.js'
+import { attempt, isString, isArray, isBoolean, isFunction, parseJSON } from '@orkestrel/contract'
+import { isInputRecord, isFloatingPlacement, isRealmElement } from './validators.js'
 import { parseSerializable } from './helpers.js'
 import { VENEER_INTAKE_MIME } from './constants.js'
 
@@ -88,9 +88,9 @@ export function parseTipInput(element: HTMLElement): Readonly<Record<string, unk
 	)
 }
 /**
- * Copies serializable Popper configuration while dropping callback leaves.
+ * Copies the Popper configuration the placement mechanism reads.
  * @param value - Untrusted Popper configuration.
- * @returns A callback-free configuration, or undefined for a non-record.
+ * @returns A copy of the serializable leaves, plus a modifier's `offset` function and `boundary` element, or undefined for a non-record; every other callback is dropped.
  * @example
  * parsePopper({ placement: 'bottom-end' })
  */
@@ -101,10 +101,19 @@ export function parsePopper(value: unknown): PopperInput | undefined {
 		for (const modifier of value.modifiers) {
 			if (!isInputRecord(modifier) || !isString(modifier.name)) continue
 			const options = parseSerializable(modifier.options)
+			const { offset, boundary } = isInputRecord(modifier.options) ? modifier.options : {}
 			modifiers.push({
 				name: modifier.name,
 				...(isBoolean(modifier.enabled) ? { enabled: modifier.enabled } : {}),
-				...(isInputRecord(options) ? { options } : {}),
+				...(isInputRecord(options)
+					? {
+							options: {
+								...options,
+								...(isFunction(offset) ? { offset } : {}),
+								...(isRealmElement(boundary) ? { boundary } : {}),
+							},
+						}
+					: {}),
 			})
 		}
 	}

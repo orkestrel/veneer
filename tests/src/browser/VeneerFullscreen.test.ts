@@ -15,6 +15,23 @@ import { describe, expect, it } from 'vitest'
 import { createOracle } from '../../setupBrowser.js'
 
 describe('VeneerFullscreen', () => {
+	it('exposes the hold that teardown releases, and keeps it after destruction', () => {
+		const root = render('<section></section>')
+		const host = requireValue(root.querySelector<HTMLElement>('section'))
+		const fullscreen = createVeneerFullscreen(host)
+		const { hold } = fullscreen
+		try {
+			hold.attributes.acquire(host, 'data-export-proof')
+			host.setAttribute('data-export-proof', 'held')
+			fullscreen.destroy()
+			expect(fullscreen.hold).toBe(hold)
+			expect(host.hasAttribute('data-export-proof')).toBe(false)
+		} finally {
+			fullscreen.destroy()
+			root.remove()
+		}
+	})
+
 	it('stops projection and notification when an attribute reaction destroys the fullscreen controller', async () => {
 		const host = document.createElement('section')
 		host.id = crypto.randomUUID()

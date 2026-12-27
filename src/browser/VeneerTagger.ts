@@ -7,9 +7,21 @@ import type {
 	VeneerTaggerInterface,
 	VeneerTaggerNotice,
 	VeneerTaggerOptions,
+	VeneerTaggerEventMap,
+	VeneerTaggerDescribeHandler,
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
-import { attempt } from '@orkestrel/contract'
+import {
+	attempt,
+	optionalOption,
+	resolveOptions,
+	pickDefined,
+	andOf,
+	boundsOf,
+	defaultOption,
+	isBoolean,
+	isSafeInteger,
+} from '@orkestrel/contract'
 import {
 	VENEER_FORM_EVENTS,
 	VENEER_LISTBOX_STATUS_DELAY,
@@ -30,13 +42,15 @@ import {
 	readTaggerMarkup,
 	restoreEngineProperties,
 	returnFocus,
-	hasListboxPopover,
+	buildVeneerError,
 } from './helpers.js'
 import {
 	isHTMLElement,
 	isHTMLSelectElement,
 	isHTMLUListElement,
 	isRealmElement,
+	isComponentHooks,
+	isComponentHandler,
 } from './validators.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
@@ -44,7 +58,7 @@ import { VeneerListbox } from './VeneerListbox.js'
 export class VeneerTagger implements VeneerTaggerInterface {
 	static #refusals: ReadonlyArray<VeneerTaggerNotice['reason']> = Object.freeze([
 		'duplicate',
-		'maximum',
+		'limit',
 		'unlisted',
 	])
 	#element: HTMLElement
@@ -52,7 +66,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	#anatomy: VeneerListboxAnatomy
 	#control: HTMLSelectElement
 	#tokens: HTMLUListElement
-	#options: VeneerTaggerOptions
+	#options: VeneerTaggerOptions & Required<Pick<VeneerTaggerOptions, 'describe' | 'strict'>>
 	#lifetime = new AbortController()
 	#listbox: VeneerListboxInterface | undefined
 	#output: HTMLOutputElement | undefined
@@ -80,7 +94,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	 * @param element - Host with `data-vn-tagger`, a parent node, a multiple select, an empty `ul` that carries `data-vn-tokens`, a text input, and a manual listbox popup.
 	 * @param context - Component registry ownership.
 	 * @param options - Token limit, the listed-values rule, wording, and hooks. Each leaf resolves default, then the host's markup, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
-	 * @throws Thrown for invalid controls with code TAGGER_CONTROL, a host with no parent with code TAGGER_PARENT, invalid popup presentation with code TAGGER_PRESENTATION, invalid shared anatomy with code LISTBOX_ANATOMY, or a limit that is not a nonnegative safe integer with code TAGGER_LIMIT; partial work is restored.
+	 * @throws Thrown for invalid controls with code TAGGER_CONTROL, a host with no parent with code TAGGER_PARENT, invalid popup presentation with code TAGGER_PRESENTATION, invalid shared anatomy with code LISTBOX_ANATOMY, or a limit that is not a nonnegative safe integer with code TAGGER_OPTIONS; partial work is restored.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -110,7 +124,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				code: 'TAGGER_PARENT',
 			})
 		if (
-			!hasListboxPopover(anatomy) ||
+			!anatomy.frame.hasAttribute('popover') ||
 			anatomy.frame.closest(`.${CLASS_NAMES.bootstrap.components.input.group.base}`) !== null ||
 			anatomy.frame.contains(control) ||
 			anatomy.frame.contains(tokens)
@@ -119,14 +133,21 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				'Tagger requires a manual popup outside input groups, the select, and tokens',
 				{ code: 'TAGGER_PRESENTATION' },
 			)
-		const resolved = Object.freeze({ ...readTaggerMarkup(element), ...options })
-		if (
-			resolved.limit !== undefined &&
-			(!Number.isSafeInteger(resolved.limit) || resolved.limit < 0)
+		const resolved = resolveOptions(
+			{ ...readTaggerMarkup(element), ...pickDefined(options) },
+			{
+				limit: optionalOption(andOf(isSafeInteger, boundsOf(0)), {
+					limit: 'a nonnegative safe integer',
+				}),
+				strict: defaultOption(isBoolean, false),
+				describe: defaultOption(
+					isComponentHandler<VeneerTaggerDescribeHandler>,
+					describeTaggerNotice,
+				),
+				on: optionalOption(isComponentHooks<VeneerTaggerEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerTagger', 'TAGGER_OPTIONS') },
 		)
-			throw new VeneerError('The tag maximum must be a nonnegative safe integer', {
-				code: 'TAGGER_LIMIT',
-			})
 		this.#element = element
 		this.#context = context
 		this.#anatomy = anatomy
@@ -242,7 +263,11 @@ export class VeneerTagger implements VeneerTaggerInterface {
 						this.#composed = input.value
 					}
 					this.#silence()
-					this.#announce('suggestions', input.value, this.#listbox?.count ?? 0)
+					this.#announce({
+						reason: 'suggestions',
+						query: input.value,
+						count: this.#listbox?.count ?? 0,
+					})
 				},
 				settings,
 			)
@@ -343,10 +368,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		if (!value || !label) return false
 		if (this.tokens.some((selected) => selected.value === value))
 			return this.#refuse('duplicate', label)
-		if (this.#options.strict === true && !this.#carried(value))
-			return this.#refuse('unlisted', label)
+		if (this.#options.strict && !this.#carried(value)) return this.#refuse('unlisted', label)
 		if (this.#options.limit !== undefined && this.tokens.length >= this.#options.limit)
-			return this.#refuse('maximum', label)
+			return this.#refuse('limit', label)
 		this.#busy = true
 		try {
 			const realm = this.#element.ownerDocument.defaultView ?? window
@@ -366,7 +390,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#listbox?.activate(undefined)
 			this.#render()
 			if (!this.#offered()) this.#listbox?.hide()
-			this.#announce('add', label)
+			this.#announce({ reason: 'add', label, count: this.tokens.length })
 			this.#dispatch()
 			return !this.destroyed
 		} finally {
@@ -394,7 +418,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			if (this.#created.delete(option)) option.remove()
 			else option.selected = false
 			this.#render()
-			this.#announce('remove', option.label)
+			this.#announce({ reason: 'remove', label: option.label, count: this.tokens.length })
 			this.#dispatch()
 			return !this.destroyed
 		} finally {
@@ -522,7 +546,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			if (button) {
 				button.setAttribute(
 					'aria-label',
-					(this.#options.describe ?? describeTaggerNotice)({
+					this.#options.describe({
 						reason: 'label',
 						label: option.label,
 						count: selected.length,
@@ -592,8 +616,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		return carriers.some((option) => this.#listed(option))
 	}
 
-	#refuse(reason: VeneerTaggerNotice['reason'], label: string): false {
-		this.#announce(reason, label)
+	#refuse(reason: 'duplicate' | 'unlisted' | 'limit', label: string): false {
+		this.#announce({ reason, label, count: this.tokens.length })
 		this.#listbox?.hide()
 		return false
 	}
@@ -747,7 +771,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		this.#control.dispatchEvent(new realm.Event('change', { bubbles: true }))
 		if (this.destroyed) return
 		this.#busy = false
-		emitVeneerEvent(this.#element, VENEER_TAGGER_EVENTS.change, this.tokens, false)
+		emitVeneerEvent(this.#element, VENEER_TAGGER_EVENTS.change, { tokens: this.tokens }, false)
 	}
 
 	#reset(event: Event): void {
@@ -766,7 +790,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#listbox?.hide()
 			this.#silence()
 			this.refresh()
-			this.#announce('reset', '')
+			this.#announce({ reason: 'reset', count: this.tokens.length })
 		}, 0)
 		this.#rereads.add(timer)
 	}
@@ -782,16 +806,14 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		)
 	}
 
-	#announce(reason: VeneerTaggerNotice['reason'], label: string, count = this.tokens.length): void {
+	#announce(notice: VeneerTaggerNotice): void {
 		if (this.destroyed || !this.#output) return
 		if (this.#timer !== undefined) clearTimeout(this.#timer)
-		if (reason !== 'suggestions')
-			this.#messages = this.#messages.filter((notice) => notice.reason !== 'suggestions')
+		if (notice.reason !== 'suggestions')
+			this.#messages = this.#messages.filter(({ reason }) => reason !== 'suggestions')
 		this.#messages.push({
-			reason,
-			label,
-			count,
-			...(this.#options.limit === undefined ? {} : { maximum: this.#options.limit }),
+			...notice,
+			...(this.#options.limit === undefined ? {} : { limit: this.#options.limit }),
 		})
 		this.#output.textContent = ''
 		this.#hideStatus()
@@ -799,14 +821,14 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#timer = undefined
 			if (this.#output) {
 				this.#output.textContent = this.#messages
-					.map(this.#options.describe ?? describeTaggerNotice)
+					.map(this.#options.describe)
 					.filter(Boolean)
 					.filter((said, index, all) => all.lastIndexOf(said) === index)
 					.join(' ')
 				// The page shows a chip that came or went, so only a batch that refuses one is drawn.
 				if (
 					this.#output.textContent !== '' &&
-					this.#messages.some(({ reason: each }) => VeneerTagger.#refusals.includes(each))
+					this.#messages.some(({ reason }) => VeneerTagger.#refusals.includes(reason))
 				)
 					this.#output.classList.remove(CLASS_NAMES.bootstrap.components.visually.hidden.base)
 			}

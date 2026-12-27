@@ -1,22 +1,24 @@
 import type {
+	BootstrapOffsetHandler,
 	BootstrapPlacementInterface,
-	ComponentContext,
-	FloatingPlacement,
-	BootstrapPopoverContent,
-	BootstrapTipInterface,
-	BootstrapTipProfileMap,
-	BootstrapTipRenderOptions,
 	BootstrapPopoverOptions,
+	BootstrapTooltipInterface,
+	BootstrapTooltipOptions,
+	ComponentContext,
+	ComponentKey,
+	FloatingPlacement,
+	PopperInput,
 	VeneerHoldInterface,
 	VisibilityPhase,
-	BootstrapTipProfile,
 } from '../types.js'
 import { isBoolean, isInstance } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import {
-	BOOTSTRAP_TIP_EVENTS,
 	BOOTSTRAP_MODAL_EVENTS,
-	BOOTSTRAP_TIP_TEMPLATES,
+	BOOTSTRAP_POPOVER_DEFAULTS,
+	BOOTSTRAP_POPOVER_EVENTS,
+	BOOTSTRAP_TOOLTIP_DEFAULTS,
+	BOOTSTRAP_TOOLTIP_EVENTS,
 	BOOTSTRAP_TIP_SLOTS,
 	BOOTSTRAP_TIP_CLASSES,
 	BOOTSTRAP_TIP_ARROWS,
@@ -39,22 +41,30 @@ import {
 	computeTipPlacement,
 	returnFocus,
 } from '../helpers.js'
-import { isHTMLElement, isRealmElement } from '../validators.js'
+import { isFloatingPlacement, isHTMLElement, isRealmElement } from '../validators.js'
 import { VeneerHold } from '../VeneerHold.js'
+import { VeneerRegistry } from '../VeneerRegistry.js'
 import { BootstrapPlacement } from './BootstrapPlacement.js'
-import { parseTipInput } from '../parsers.js'
+import { parsePopper, parseTipInput } from '../parsers.js'
 
-/** Owns shared tip rendering, triggers, delays, placement, and disposal for a Bootstrap tip profile. */
-export class BootstrapTip<
-	P extends BootstrapTipProfile = BootstrapTipProfile,
-> implements BootstrapTipInterface<P> {
-	static #hosts = new WeakMap<HTMLElement, Set<BootstrapTipInterface>>()
+/** Owns a tooltip's rendering, triggers, delays, placement, and disposal, and those a popover shares. */
+export class BootstrapTooltip implements BootstrapTooltipInterface {
+	static #key: ComponentKey<BootstrapTooltipInterface> = Object.freeze({
+		name: 'tooltip',
+		is: (value: unknown): value is BootstrapTooltip =>
+			isInstance(value, BootstrapTooltip) && value.#name === 'tooltip',
+	})
+	static #hosts = new WeakMap<HTMLElement, Set<BootstrapTooltipInterface>>()
 	static #dismissals = new WeakSet<Event>()
 	#element: HTMLElement
-	#context: ComponentContext<BootstrapTipInterface<P>>
-	#profile: P
-	#options: BootstrapPopoverOptions
-	#supplied: boolean
+	#context: ComponentContext<BootstrapTooltipInterface>
+	#name: 'tooltip' | 'popover'
+	// A delegating component builds its descendants' tips from its own class.
+	#kind: typeof BootstrapTooltip
+	#options: ReturnType<typeof resolveTipOptions>
+	#triggers: readonly string[]
+	// Bootstrap evaluates the class function one time, with the first panel.
+	#classes: string | undefined
 	#lifetime = new AbortController()
 	#unbind: () => void
 	// Retains Bootstrap's enabled switch; neither the DOM nor the platform records this permission to show.
@@ -79,53 +89,58 @@ export class BootstrapTip<
 	#panelListeners: AbortController | undefined
 	#touch: AbortController | undefined
 	readonly #pending = new Map<AbortController, boolean>()
-	#content: BootstrapPopoverContent | undefined
-	#rendered: BootstrapPopoverContent | undefined
+	#content: Parameters<BootstrapTooltipInterface['setContent']>[0] | undefined
+	#rendered: Parameters<BootstrapTooltipInterface['setContent']>[0] | undefined
 
-	/** Resolves a tip profile and binds its trigger and modal listeners.
+	/** Resolves the plugin's options and binds the trigger and modal listeners.
 	 * @param element - Trigger hosting the tip lifetime.
 	 * @param context - Context for lookup and ownership of this kind.
-	 * @param options - Typed leaves overriding markup.
-	 * @param profile - Bootstrap profile supplying defaults, slots, and wire names.
+	 * @param options - Explicit options overriding markup.
+	 * @param plugin - Plugin supplying defaults, slots, and wire names. Default: `'tooltip'`.
 	 */
 	constructor(
 		element: HTMLElement,
-		context: ComponentContext<BootstrapTipInterface<NoInfer<P>>>,
-		options: BootstrapTipProfileMap[NoInfer<P>]['options'],
-		profile: P,
+		context: ComponentContext<BootstrapTooltipInterface>,
+		options: BootstrapPopoverOptions = {},
+		plugin: 'tooltip' | 'popover' = 'tooltip',
 	) {
 		this.#element = element
 		this.#context = context
-		this.#profile = profile
-		const input = parseTipInput(element)
-		this.#supplied = input.offset !== undefined || options.position?.offset !== undefined
-		this.#named = profile === 'popover' && options.content?.template === undefined
-		this.#options = resolveTipOptions(input, options, profile, element.ownerDocument)
+		this.#name = plugin
+		this.#kind = new.target
+		this.#named = plugin === 'popover' && options.template === undefined
+		this.#options = resolveTipOptions(
+			parseTipInput(element),
+			options,
+			plugin,
+			element.ownerDocument,
+		)
+		this.#triggers = this.#options.trigger.split(' ')
 		context.own(this)
-		const tips = BootstrapTip.#hosts.get(element) ?? new Set<BootstrapTipInterface>()
+		const tips = BootstrapTooltip.#hosts.get(element) ?? new Set<BootstrapTooltipInterface>()
 		tips.add(this)
-		BootstrapTip.#hosts.set(element, tips)
-		this.#unbind = bindEventMap(element, BOOTSTRAP_TIP_EVENTS[profile], options.on)
+		BootstrapTooltip.#hosts.set(element, tips)
+		this.#unbind = bindEventMap(element, this.#events, options.on)
 		const signal = this.#lifetime.signal
 		if (this.#options.persistent && !this.#options.selector)
 			element.ownerDocument.addEventListener(
 				'keydown',
 				(event) => {
 					if (
-						(event.defaultPrevented && !BootstrapTip.#dismissals.has(event)) ||
+						(event.defaultPrevented && !BootstrapTooltip.#dismissals.has(event)) ||
 						event.isComposing ||
 						event.key !== 'Escape' ||
 						!this.isShown()
 					)
 						return
-					BootstrapTip.#dismissals.add(event)
+					BootstrapTooltip.#dismissals.add(event)
 					event.preventDefault()
 					event.stopPropagation()
 					this.hide()
 				},
 				{ capture: true, signal },
 			)
-		if (this.#options.dismiss?.outside && !this.#options.selector) {
+		if (this.#options.autoClose === 'outside' && !this.#options.selector) {
 			const settings = { capture: true, signal }
 			element.ownerDocument.addEventListener(
 				'pointerdown',
@@ -145,24 +160,23 @@ export class BootstrapTip<
 				settings,
 			)
 			element.ownerDocument.addEventListener(
-				BOOTSTRAP_TIP_EVENTS[profile].inserted,
+				this.#events.inserted,
 				({ target }) => {
 					if (isHTMLElement(target) && !this.#covers(target) && context.admits(target)) this.hide()
 				},
 				settings,
 			)
 		}
-		const trigger = this.#options.trigger
-		if (trigger?.click)
+		if (this.#triggers.includes('click'))
 			element.addEventListener('click', (event) => this.#receive(event), {
 				signal,
 				capture: Boolean(this.#options.selector),
 			})
-		for (const [enabled, names] of [
-			[trigger?.hover, ['mouseover', 'mouseout']],
-			[trigger?.focus, ['focusin', 'focusout']],
+		for (const [trigger, names] of [
+			['hover', ['mouseover', 'mouseout']],
+			['focus', ['focusin', 'focusout']],
 		] as const)
-			if (enabled)
+			if (this.#triggers.includes(trigger))
 				for (const name of names)
 					element.addEventListener(name, (event) => this.#receive(event), {
 						signal,
@@ -179,7 +193,7 @@ export class BootstrapTip<
 				element.setAttribute('data-bs-original-title', title)
 				element.removeAttribute('title')
 			}
-			this.#name()
+			this.#entitle()
 			if (this.#dialog) {
 				for (const name of ['aria-haspopup', 'aria-expanded', 'aria-controls'])
 					this.#hold.attributes.acquire(element, name)
@@ -189,14 +203,42 @@ export class BootstrapTip<
 		}
 	}
 
+	/**
+	 * Returns the live component of a host.
+	 * @param element - Host, or a selector of the global document.
+	 * @returns The live component, or null when the host has none.
+	 */
+	static getInstance(element: string | Element): BootstrapTooltipInterface | null {
+		return VeneerRegistry.find(BootstrapTooltip.#key, element) ?? null
+	}
+
+	/**
+	 * Returns the live component of a host, and creates it when the host has none.
+	 * @param element - Host, or a selector of the global document.
+	 * @param config - Options of a created component; a live component keeps its own.
+	 * @returns The live component.
+	 * @throws Thrown when no HTML element matches: VeneerError with code COMPONENT_ELEMENT.
+	 */
+	static getOrCreateInstance(
+		element: string | Element,
+		config: BootstrapTooltipOptions = {},
+	): BootstrapTooltipInterface {
+		return VeneerRegistry.resolve(
+			BootstrapTooltip.#key,
+			element,
+			config,
+			(host, context) => new BootstrapTooltip(host, context, config),
+		)
+	}
+
 	/** Returns the placement controller, absent before creation and after panel cleanup. The parent owns its lifetime and replaces it when rendering another panel; destruction clears it. */
 	get position(): BootstrapPlacementInterface | undefined {
 		return this.#position
 	}
 
-	/** Returns the Bootstrap profile supplying this tip's content and behavior. */
-	get profile(): P {
-		return this.#profile
+	/** Returns the hold of the host's attributes this component writes. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
 	}
 	/** Returns the trigger host. */
 	get element(): HTMLElement {
@@ -242,9 +284,6 @@ export class BootstrapTip<
 		if (this.isDisposed()) return
 		if (this.#element.style.display === 'none')
 			throw new VeneerError('Use show on visible elements', { code: 'TIP_HIDDEN' })
-		const title =
-			this.#options.content?.title || this.#element.getAttribute('data-bs-original-title') || ''
-		const configured = { title, body: this.#options.content?.body ?? '' }
 		const template = this.#template
 		const clone = this.#clone()
 		if (template !== undefined && !clone)
@@ -253,18 +292,20 @@ export class BootstrapTip<
 				context: { template },
 			})
 		if (
-			!this.#enabled ||
-			(!clone && !BOOTSTRAP_TIP_SLOTS[this.#profile].some((slot) => configured[slot.key]))
+			(!clone && !BOOTSTRAP_TIP_SLOTS[this.#name].some(({ key }) => this.#read(key))) ||
+			!this.#enabled
 		)
 			return
-		const content = this.#content ?? (clone ? {} : configured)
 		if (
-			emitBootstrapEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].show)
-				.defaultPrevented ||
+			emitBootstrapEvent(this.#element, this.#events.show).defaultPrevented ||
 			this.isDisposed() ||
 			!this.#element.isConnected
 		)
 			return
+		const slots = clone ? [] : BOOTSTRAP_TIP_SLOTS[this.#name]
+		const content =
+			this.#content ??
+			Object.fromEntries(slots.map(({ selector, key }) => [selector, this.#read(key)]))
 		const previous = this.#description
 		this.#destroyPanel(false)
 		this.#rendered = { ...this.#rendered, ...content }
@@ -280,8 +321,8 @@ export class BootstrapTip<
 			CLASS_NAMES.bootstrap.composables.fade,
 			CLASS_NAMES.bootstrap.composables.show,
 		)
-		panel.classList.add(BOOTSTRAP_TIP_CLASSES[this.#profile])
-		const id = generateId(this.#element.ownerDocument, this.#profile)
+		panel.classList.add(BOOTSTRAP_TIP_CLASSES[this.#name])
+		const id = generateId(this.#element.ownerDocument, this.#name)
 		panel.setAttribute('id', id)
 		this.#description = id
 		if (this.#options.animation) panel.classList.add(CLASS_NAMES.bootstrap.composables.fade)
@@ -299,18 +340,28 @@ export class BootstrapTip<
 		} else descriptions.add(id)
 		if (descriptions.size)
 			this.#element.setAttribute('aria-describedby', [...descriptions].join(' '))
-		;(this.#options.container ?? this.#element.ownerDocument.body).append(panel)
-		emitBootstrapEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].inserted)
+		this.#options.container.append(panel)
+		emitBootstrapEvent(this.#element, this.#events.inserted)
 		if (this.isDisposed()) return
-		const position = this.#options.position
-		const rtl = this.#element.ownerDocument.documentElement.dir === 'rtl'
-		const arrow = panel.querySelector<HTMLElement>(BOOTSTRAP_TIP_ARROWS[this.#profile])
+		const { boundary, fallbackPlacements, padding, popperConfig } = this.#options
+		const placement = this.#request(panel)
+		const offset = this.#offset
+		const config = parsePopper(
+			typeof popperConfig === 'function' ? popperConfig(this.#describe(placement)) : popperConfig,
+		)
+		// A page's function can end the component.
+		if (this.isDisposed()) return
+		const arrow = panel.querySelector<HTMLElement>(BOOTSTRAP_TIP_ARROWS[this.#name])
 		this.#position = new BootstrapPlacement({
-			...position,
 			reference: this.#element,
 			element: panel,
 			...(arrow ? { arrow } : {}),
-			placement: computeTipPlacement(position?.side ?? 'top', rtl),
+			placement,
+			fallback: fallbackPlacements,
+			boundary,
+			padding,
+			offset,
+			...(config ? { config } : {}),
 		})
 		panel.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		this.#watch()
@@ -331,11 +382,7 @@ export class BootstrapTip<
 	/** Removes the show class after the hide veto and releases the panel after completion. */
 	hide(): void {
 		if (this.isDisposed() || !this.isShown() || !this.#panel) return
-		if (
-			emitBootstrapEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].hide)
-				.defaultPrevented ||
-			this.isDisposed()
-		)
+		if (emitBootstrapEvent(this.#element, this.#events.hide).defaultPrevented || this.isDisposed())
 			return
 		const panel = this.#panel
 		panel.classList.remove(CLASS_NAMES.bootstrap.composables.show)
@@ -371,25 +418,28 @@ export class BootstrapTip<
 	disable(): void {
 		if (!this.isDisposed()) this.#enabled = false
 	}
+	/** Disables an enabled tip and enables a disabled one. */
+	toggleEnabled(): void {
+		if (!this.isDisposed()) this.#enabled = !this.#enabled
+	}
 	/** Requests placement correction while a panel exists. */
 	update(): void {
 		if (!this.isDisposed() && this.#panel) this.#position?.update()
 	}
-	/** Fills the written slots of a shown panel in place, and stores the map used by subsequent renders.
-	 * @param content - Title and optional body slots supplied from this call onward.
+	/** Fills the named slots of a shown panel in place, and stores the map used by subsequent renders.
+	 * @param content - Values by selector supplied from this call onward.
 	 */
-	write(content: BootstrapTipProfileMap[P]['content']): void {
+	setContent(content: Parameters<BootstrapTooltipInterface['setContent']>[0]): void {
 		if (this.isDisposed()) return
-		const written: BootstrapPopoverContent = { ...content }
+		const written = { ...content }
 		this.#content = written
 		const panel = this.#panel
 		if (!panel || !this.isShown()) return
 		this.#rendered = { ...this.#rendered, ...written }
-		for (const { selector, key } of BOOTSTRAP_TIP_SLOTS[this.#profile]) {
-			if (!Object.hasOwn(written, key)) continue
-			const value = written[key]
+		for (const [selector, source] of Object.entries(written)) {
+			const value = this.#resolve(source)
 			const slot = panel.querySelector(selector) ?? (value ? this.#restore(panel, selector) : null)
-			if (slot) renderTipSlot(slot, value, this.#insertion)
+			if (slot) renderTipSlot(slot, value, this.#options)
 		}
 		this.#label(panel)
 		this.update()
@@ -400,29 +450,67 @@ export class BootstrapTip<
 		this.#lifetime.abort()
 		this.#element.ownerDocument.defaultView?.clearTimeout(this.#timer)
 		this.#touch?.abort()
-		const tips = BootstrapTip.#hosts.get(this.#element)
+		const tips = BootstrapTooltip.#hosts.get(this.#element)
 		tips?.delete(this)
 		if (!tips?.size) {
-			BootstrapTip.#hosts.delete(this.#element)
+			BootstrapTooltip.#hosts.delete(this.#element)
 			const title = this.#element.getAttribute('data-bs-original-title')
 			if (title) this.#element.setAttribute('title', title)
 		}
 		this.#destroyPanel()
 		this.#hold.release()
 		// A tip that stays on the host names the trigger in place of this one.
-		for (const tip of tips ?? []) if (isInstance(tip, BootstrapTip)) tip.#name()
+		for (const tip of tips ?? []) if (isInstance(tip, BootstrapTooltip)) tip.#entitle()
 		this.#unbind()
 		this.#context.release(this)
 	}
 
-	get #dialog(): boolean {
-		return this.#profile === 'popover' && this.#options.role === 'dialog'
+	get #events(): typeof BOOTSTRAP_TOOLTIP_EVENTS {
+		return this.#name === 'popover' ? BOOTSTRAP_POPOVER_EVENTS : BOOTSTRAP_TOOLTIP_EVENTS
 	}
-	get #insertion(): Pick<BootstrapTipRenderOptions, 'html' | 'sanitize'> {
+	get #defaults(): typeof BOOTSTRAP_TOOLTIP_DEFAULTS | typeof BOOTSTRAP_POPOVER_DEFAULTS {
+		return this.#name === 'popover' ? BOOTSTRAP_POPOVER_DEFAULTS : BOOTSTRAP_TOOLTIP_DEFAULTS
+	}
+	get #dialog(): boolean {
+		return this.#options.role === 'dialog'
+	}
+	// Popper calls an offset function with its state alone, and Bootstrap adds the trigger.
+	get #offset(): readonly [number, number] | BootstrapOffsetHandler {
+		const { offset } = this.#options
+		if (typeof offset !== 'function') return offset
+		return (state) => offset(state, this.#element)
+	}
+	#request(panel: HTMLElement): FloatingPlacement {
+		const { placement } = this.#options
+		const requested =
+			typeof placement === 'function' ? placement.call(this, panel, this.#element) : placement
+		return computeTipPlacement(
+			isFloatingPlacement(requested) ? requested : this.#defaults.placement,
+			this.#element.ownerDocument.documentElement.dir === 'rtl',
+		)
+	}
+	#describe(placement: FloatingPlacement): PopperInput {
+		const { boundary, fallbackPlacements, padding } = this.#options
 		return {
-			html: this.#options.content?.html ?? false,
-			...(this.#options.sanitize ? { sanitize: this.#options.sanitize } : {}),
+			placement,
+			modifiers: [
+				{ name: 'flip', options: { fallbackPlacements, padding } },
+				{ name: 'offset', options: { offset: this.#offset } },
+				{ name: 'preventOverflow', options: { boundary, padding } },
+				{ name: 'arrow', options: { element: BOOTSTRAP_TIP_ARROWS[this.#name] } },
+			],
 		}
+	}
+	#resolve(
+		source: Parameters<BootstrapTooltipInterface['setContent']>[0][string],
+	): string | Element | null {
+		return typeof source === 'function' ? source.call(this.#element, this.#element) : source
+	}
+	#read(key: 'title' | 'content'): string | Element | null {
+		const value = this.#resolve(this.#options[key])
+		return key === 'title'
+			? value || this.#element.getAttribute('data-bs-original-title') || ''
+			: value
 	}
 	get #template(): string | undefined {
 		return this.#named
@@ -435,40 +523,54 @@ export class BootstrapTip<
 	}
 	#render(
 		clone: HTMLElement | undefined,
-		content: BootstrapPopoverContent,
+		content: Parameters<BootstrapTooltipInterface['setContent']>[0],
 	): HTMLElement | undefined {
-		const slots = BOOTSTRAP_TIP_SLOTS[this.#profile].filter(({ key }) =>
-			Object.hasOwn(content, key),
+		const { customClass } = this.#options
+		this.#classes ??=
+			typeof customClass === 'function'
+				? customClass.call(this.#element, this.#element)
+				: customClass
+		const slots = Object.entries(content).map(
+			([selector, source]) => [selector, this.#resolve(source)] as const,
 		)
 		if (!clone)
 			return renderTip(this.#element.ownerDocument, {
-				...this.#options.content,
-				template: this.#options.content?.template ?? BOOTSTRAP_TIP_TEMPLATES[this.#profile],
-				content: Object.fromEntries(slots.map(({ selector, key }) => [selector, content[key]])),
-				...(this.#options.sanitize ? { sanitize: this.#options.sanitize } : {}),
+				...this.#options,
+				content: Object.fromEntries(slots),
+				customClass: this.#classes,
 			})
-		for (const { selector, key } of slots) {
+		for (const [selector, value] of slots) {
 			const slot = clone.querySelector(selector)
-			if (slot) renderTipSlot(slot, content[key], this.#insertion)
+			if (slot) renderTipSlot(slot, value, this.#options)
 		}
-		clone.classList.add(...(this.#options.content?.class?.split(/\s+/u).filter(Boolean) ?? []))
+		clone.classList.add(...this.#classes.split(/\s+/u).filter(Boolean))
 		if (!clone.hasAttribute('role')) clone.setAttribute('role', 'tooltip')
 		return clone
 	}
 	#restore(panel: HTMLElement, selector: string): Element | null {
-		const slot = this.#render(this.#clone(), {})?.querySelector(selector)
+		const template = this.#render(this.#clone(), {})
+		const slot = template?.querySelector(selector)
 		if (!slot) return null
-		const selectors: readonly string[] = BOOTSTRAP_TIP_SLOTS[this.#profile].map(
-			(entry) => entry.selector,
-		)
-		const index = selectors.indexOf(selector)
-		const next = selectors
-			.slice(index + 1)
-			.map((entry) => panel.querySelector(entry))
-			.find((entry) => entry !== null)
-		const previous = [BOOTSTRAP_TIP_ARROWS[this.#profile], ...selectors.slice(0, index)]
-			.map((entry) => panel.querySelector(entry))
-			.findLast((entry) => entry !== null)
+		const marks = [
+			BOOTSTRAP_TIP_ARROWS[this.#name],
+			...BOOTSTRAP_TIP_SLOTS[this.#name].map((entry) => entry.selector),
+			...Object.keys(this.#rendered ?? {}),
+		]
+			.map((entry) => ({
+				origin: template?.querySelector(entry),
+				kept: panel.querySelector(entry),
+			}))
+			.flatMap(({ origin, kept }) =>
+				origin && kept ? [{ kept, order: slot.compareDocumentPosition(origin), origin }] : [],
+			)
+			.toSorted((left, right) =>
+				left.origin.compareDocumentPosition(right.origin) & Node.DOCUMENT_POSITION_FOLLOWING
+					? -1
+					: 1,
+			)
+		// An exact match leaves out the parts that hold the slot or stand in it.
+		const next = marks.find(({ order }) => order === Node.DOCUMENT_POSITION_FOLLOWING)?.kept
+		const previous = marks.findLast(({ order }) => order === Node.DOCUMENT_POSITION_PRECEDING)?.kept
 		if (next) next.before(slot)
 		else if (previous) previous.after(slot)
 		else panel.append(slot)
@@ -477,7 +579,7 @@ export class BootstrapTip<
 	#listen(panel: HTMLElement): void {
 		this.#panelListeners = new AbortController()
 		const settings = { signal: this.#panelListeners.signal }
-		if (this.#profile === 'popover')
+		if (this.#name === 'popover')
 			panel.addEventListener('click', (event) => this.#dismiss(event, panel), settings)
 		if (this.#options.persistent)
 			for (const name of ['mouseover', 'mouseout'] as const)
@@ -490,7 +592,7 @@ export class BootstrapTip<
 						if (this.#active.panel) this.#enter()
 						else {
 							if (
-								this.#options.trigger?.hover &&
+								this.#triggers.includes('hover') &&
 								isRealmElement(related) &&
 								this.#element.contains(related)
 							)
@@ -512,8 +614,8 @@ export class BootstrapTip<
 						// A dialog that a call opened has no trigger to hold it, so the focus leaving it closes nothing.
 						else if (
 							this.#options.persistent ||
-							this.#options.trigger?.hover ||
-							this.#options.trigger?.focus
+							this.#triggers.includes('hover') ||
+							this.#triggers.includes('focus')
 						)
 							this.#leave()
 					},
@@ -545,8 +647,8 @@ export class BootstrapTip<
 			nested.ownerDocument.querySelector(`[aria-describedby~="${id}"], [aria-controls~="${id}"]`),
 		)
 	}
-	#name(): void {
-		if (this.#options.selector || this.#options.content?.html) return
+	#entitle(): void {
+		if (this.#options.selector || this.#options.html) return
 		const label = readTipLabel(this.#element)
 		if (!label) return
 		this.#hold.attributes.acquire(this.#element, 'aria-label')
@@ -619,7 +721,7 @@ export class BootstrapTip<
 	#finish(showing: boolean, controller: AbortController): void {
 		this.#pending.delete(controller)
 		if (showing) {
-			emitBootstrapEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].shown)
+			emitBootstrapEvent(this.#element, this.#events.shown)
 			if (!this.isShown()) return
 			if (this.#hovered === false) this.#leave()
 			this.#hovered = false
@@ -631,7 +733,7 @@ export class BootstrapTip<
 			}
 			if (!this.#hovered) this.#destroyPanel()
 			this.#removeDescription(this.#panel?.id)
-			emitBootstrapEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].hidden)
+			emitBootstrapEvent(this.#element, this.#events.hidden)
 		}
 	}
 	#enter(): void {
@@ -646,7 +748,7 @@ export class BootstrapTip<
 		realm.clearTimeout(this.#timer)
 		this.#timer = realm.setTimeout(() => {
 			if (!this.isDisposed() && this.#hovered) this.show()
-		}, this.#options.delay?.show ?? 0)
+		}, this.#options.delay.show)
 	}
 	#leave(): void {
 		if (Object.values(this.#active).some(Boolean)) return
@@ -663,15 +765,12 @@ export class BootstrapTip<
 				if (this.#pending.size > 0) return
 				const withheld = this.#withheld
 				this.#destroyPanel()
-				if (withheld) emitBootstrapEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].hidden)
+				if (withheld) emitBootstrapEvent(this.#element, this.#events.hidden)
 			},
-			Math.max(
-				this.#options.delay?.hide ?? 0,
-				this.#options.persistent ? BOOTSTRAP_TIP_HIDE_DELAY : 0,
-			),
+			Math.max(this.#options.delay.hide, this.#options.persistent ? BOOTSTRAP_TIP_HIDE_DELAY : 0),
 		)
 	}
-	#resolveTip(event: Event): BootstrapTipInterface<P> | undefined {
+	#resolveTip(event: Event): BootstrapTooltipInterface | undefined {
 		const selector = this.#options.selector
 		if (selector) {
 			const element = isRealmElement(event.target) ? event.target.closest(selector) : undefined
@@ -680,18 +779,13 @@ export class BootstrapTip<
 			const existing = this.#context.component(element)
 			return existing !== undefined
 				? existing
-				: new BootstrapTip(
-						element,
-						this.#context,
-						resolveTipDelegate(this.#options, this.#profile, this.#supplied),
-						this.#profile,
-					)
+				: new this.#kind(element, this.#context, resolveTipDelegate(this.#options, this.#defaults))
 		}
 		return this
 	}
 	#receive(event: Event): void {
 		const tip = this.#resolveTip(event)
-		if (!isInstance(tip, BootstrapTip)) return
+		if (!isInstance(tip, BootstrapTooltip)) return
 		if (event.type === 'click') {
 			tip.#active.click = !(tip.isShown() && tip.#active.click)
 			tip.toggle()

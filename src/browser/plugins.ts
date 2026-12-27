@@ -17,6 +17,8 @@ import type {
 	VeneerPaletteInterface,
 	VeneerWakeInterface,
 	VeneerTreeInterface,
+	VeneerClockInterface,
+	VeneerClockOptions,
 	VeneerTimeInterface,
 	VeneerTimerInterface,
 	VeneerPasswordInterface,
@@ -89,13 +91,13 @@ import { BootstrapModal } from './bootstrap/BootstrapModal.js'
 import { BootstrapOffcanvas } from './bootstrap/BootstrapOffcanvas.js'
 import { BootstrapScrollspy } from './bootstrap/BootstrapScrollspy.js'
 import { BootstrapTab } from './bootstrap/BootstrapTab.js'
-import { BootstrapTip } from './bootstrap/BootstrapTip.js'
+import { BootstrapPopover } from './bootstrap/BootstrapPopover.js'
+import { BootstrapTooltip } from './bootstrap/BootstrapTooltip.js'
 import { BootstrapToast } from './bootstrap/BootstrapToast.js'
 import {
 	BOOTSTRAP_DROPDOWN_TOGGLE,
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
-	VENEER_MODE_CHOICES,
 } from './constants.js'
 import { VeneerConfirm } from './VeneerConfirm.js'
 import { VeneerCopier } from './VeneerCopier.js'
@@ -112,12 +114,12 @@ import {
 	resolveDropdownToggle,
 	toggleOverlay,
 	resolveClearTarget,
+	resolveCommandTarget,
 	findParentMenu,
 	focusDropdownItem,
 	matchesDisabledElement,
 	readCopierMarkup,
 	readIntakeMarkup,
-	readIntakeInput,
 	readAttachMarkup,
 	readSplitterMarkup,
 	readToasterMarkup,
@@ -126,17 +128,20 @@ import {
 	readRoveMarkup,
 	readPaletteMarkup,
 	readTaggerMarkup,
-	readTimeMarkup,
+	readClockMarkup,
 	readTimerMarkup,
 	readPasswordMarkup,
 	readCalendarMarkup,
 	readPlayerMarkup,
 	readEditorMarkup,
 	readDragMarkup,
+	readModeMarkup,
+	readTreeMarkup,
 } from './helpers.js'
 import { parseBootstrapAttribute } from './parsers.js'
 import { VeneerForm } from './VeneerForm.js'
 import { VeneerTable } from './VeneerTable.js'
+import { VeneerClock } from './VeneerClock.js'
 import { VeneerTime } from './VeneerTime.js'
 import { VeneerTimer } from './VeneerTimer.js'
 import { VeneerPassword } from './VeneerPassword.js'
@@ -204,6 +209,8 @@ export function createVeneerToasterPlugin(
 
 /**
  * Creates the flat navigation tree plugin without registering components or listeners.
+ * @remarks
+ * A host this plugin boots resolves `reorder` and `checkable` as default, then these options, then the presence of the host's `data-vn-reorder` and `data-vn-checkable`. A `createVeneerTree` call that passes options on that host rebuilds the tree from the defaults, the host's markup, and its own options alone, so these options do not carry over.
  * @param options - Event hooks, the filter matcher, structural reorder, and checkboxes.
  * @returns The frozen tree plugin.
  * @example
@@ -215,8 +222,15 @@ export function createVeneerTreePlugin(
 	return buildPlugin<VeneerTreeInterface>({
 		name: 'tree',
 		is: (value): value is VeneerTree => isInstance(value, VeneerTree),
-		create: (element, context, registry) =>
-			new VeneerTree(element, context, registry.context(createVeneerDragPlugin()), options),
+		create: (element, context, registry) => {
+			const { reorder, ...markup } = readTreeMarkup(element)
+			return new VeneerTree(element, context, registry.context(createVeneerDragPlugin()), {
+				...options,
+				...markup,
+				// The attribute turns reorder on and names no leaf, so the plugin's own leaves stand.
+				...(reorder === undefined ? {} : { reorder: { ...options.reorder, ...reorder } }),
+			})
+		},
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.tree.host}]` },
 	})
 }
@@ -518,9 +532,8 @@ export function createBootstrapPopoverPlugin(
 ): PluginInterface<BootstrapPopoverInterface> {
 	return buildPlugin<BootstrapPopoverInterface>({
 		name: 'popover',
-		is: (value): value is BootstrapTip<'popover'> =>
-			isInstance(value, BootstrapTip) && value.profile === 'popover',
-		create: (element, context) => new BootstrapTip(element, context, {}, 'popover'),
+		is: (value): value is BootstrapPopover => isInstance(value, BootstrapPopover),
+		create: (element, context) => new BootstrapPopover(element, context),
 		...(options.boot ? { boot: { selector: '[data-bs-toggle="popover"]' } } : {}),
 	})
 }
@@ -602,9 +615,9 @@ export function createBootstrapTooltipPlugin(
 ): PluginInterface<BootstrapTooltipInterface> {
 	return buildPlugin<BootstrapTooltipInterface>({
 		name: 'tooltip',
-		is: (value): value is BootstrapTip<'tooltip'> =>
-			isInstance(value, BootstrapTip) && value.profile === 'tooltip',
-		create: (element, context) => new BootstrapTip(element, context, {}, 'tooltip'),
+		is: (value): value is BootstrapTooltip =>
+			isInstance(value, BootstrapTooltip) && !isInstance(value, BootstrapPopover),
+		create: (element, context) => new BootstrapTooltip(element, context),
 		...(options.boot ? { boot: { selector: '[data-bs-toggle="tooltip"]' } } : {}),
 	})
 }
@@ -656,10 +669,7 @@ export function createVeneerCopierPlugin(
 				event: 'click',
 				selector: 'button[command="--copy"][commandfor]',
 				restricted: true,
-				hosts: (trigger) => {
-					const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
-					return isHTMLElement(host) ? [host] : []
-				},
+				hosts: resolveCommandTarget,
 				execute: (component, { trigger }) => {
 					if (isHTMLButtonElement(trigger)) void component.copy(trigger)
 				},
@@ -674,11 +684,11 @@ export function createVeneerCopierPlugin(
  * Adopts every button that carries the confirmation marker at boot. A marked button the page adds later is adopted
  * on its first pointer press, focus, or key press, so its gate already listens when the click
  * arrives; a click that reaches a button with no earlier contact arms it through the click route.
- * A button this plugin adopts resolves `keep` as default, then these options, then the presence of
+ * A button this plugin adopts resolves `kept` as default, then these options, then the presence of
  * the button's `data-vn-confirm-kept`. A factory call that passes options on that button rebuilds the
  * confirmation from the defaults, the button's markup, and its own options alone, so these options do
  * not carry over.
- * @param options - Armed label wording, window, kept resting content, initial hooks, and which presses arm, shared by adopted buttons; the button's markup overrides `keep` on the boot path.
+ * @param options - Armed label wording, window, kept resting content, initial hooks, and which presses arm, shared by adopted buttons; the button's markup overrides `kept` on the boot path.
  * @returns The frozen confirmation plugin.
  * @example
  * createVeneerConfirmPlugin({ describe: () => 'Remove now' })
@@ -733,12 +743,10 @@ export function createVeneerFollowPlugin(
 				event: 'click',
 				selector: 'button[command="--follow"][commandfor]',
 				restricted: true,
-				hosts: (trigger) => {
-					const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
-					return isHTMLElement(host) && host.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.host)
-						? [host]
-						: []
-				},
+				hosts: (trigger) =>
+					resolveCommandTarget(trigger).filter((host) =>
+						host.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.host),
+					),
 				execute: (component) => component.jump(),
 			},
 		],
@@ -766,7 +774,7 @@ export function createVeneerStickyPlugin(): PluginInterface<VeneerStickyInterfac
 /**
  * Creates the sortable-list plugin without registering components or listeners.
  * @remarks
- * A host this plugin boots resolves `availability` and `layout` as default, then these options, then the host's `data-vn-disabling` and `data-vn-layout`. A factory call that passes options on that host rebuilds the list from the defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * A host this plugin boots resolves `disabling` and `layout` as default, then these options, then the host's `data-vn-disabling` and `data-vn-layout`. A factory call that passes options on that host rebuilds the list from the defaults, the host's markup, and its own options alone, so these options do not carry over.
  * @param options - Shared ownership and hooks for lists booted by this plugin. Default: DOM ownership.
  * @returns The frozen sortable-list plugin.
  * @example
@@ -885,10 +893,7 @@ export function createVeneerFullscreenPlugin(
 				event: 'click',
 				selector: 'button[command="--fullscreen"][commandfor]',
 				restricted: true,
-				hosts: (trigger) => {
-					const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
-					return isHTMLElement(host) ? [host] : []
-				},
+				hosts: resolveCommandTarget,
 				execute: (component) => {
 					void component.toggle()
 				},
@@ -917,16 +922,8 @@ export function createVeneerModePlugin(
 	return buildPlugin<VeneerModeInterface>({
 		name: 'mode',
 		is: (value): value is VeneerMode => isInstance(value, VeneerMode),
-		create: (element, context) => {
-			const authored = element.getAttribute(ATTRIBUTE_NAMES.veneer.mode.host)
-			const choice = VENEER_MODE_CHOICES.find((candidate) => candidate === authored)
-			const print = element.getAttribute(ATTRIBUTE_NAMES.veneer.mode.print)
-			return new VeneerMode(element, context, {
-				...options,
-				...(choice === undefined ? {} : { choice }),
-				...(print === 'light' || print === 'dark' ? { print } : {}),
-			})
-		},
+		create: (element, context) =>
+			new VeneerMode(element, context, { ...options, ...readModeMarkup(element) }),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.mode.host}]` },
 	})
 }
@@ -1006,7 +1003,7 @@ export function createVeneerTablePlugin(
 
 /**
  * Creates the relative-time plugin without registering components or listeners.
- * @param options - Clock leaves and initial notification hooks shared by hosts this plugin creates; a host's own attributes override the clock leaves.
+ * @param options - Initial notification hooks shared by hosts this plugin creates.
  * @returns The frozen relative-time plugin.
  * @example
  * createVeneerTimePlugin()
@@ -1017,9 +1014,27 @@ export function createVeneerTimePlugin(
 	return buildPlugin<VeneerTimeInterface>({
 		name: 'time',
 		is: (value): value is VeneerTime => isInstance(value, VeneerTime),
-		create: (element, context) =>
-			new VeneerTime(element, context, { ...options, ...readTimeMarkup(element) }),
+		create: (element, context) => new VeneerTime(element, context, options),
 		boot: { selector: `time[${ATTRIBUTE_NAMES.veneer.time.host}]` },
+	})
+}
+
+/**
+ * Creates the clock plugin without registering components or listeners.
+ * @param options - Unit, zone, dial, and initial notification hooks shared by hosts this plugin creates; a host's own attributes override the first three.
+ * @returns The frozen clock plugin.
+ * @example
+ * createVeneerClockPlugin({ unit: 'second' })
+ */
+export function createVeneerClockPlugin(
+	options: VeneerClockOptions = {},
+): PluginInterface<VeneerClockInterface> {
+	return buildPlugin<VeneerClockInterface>({
+		name: 'clock',
+		is: (value): value is VeneerClock => isInstance(value, VeneerClock),
+		create: (element, context) =>
+			new VeneerClock(element, context, { ...options, ...readClockMarkup(element) }),
+		boot: { selector: `time[${ATTRIBUTE_NAMES.veneer.clock.host}]` },
 	})
 }
 
@@ -1154,20 +1169,14 @@ export function createVeneerPopoutPlugin(
 		boot: {
 			selector,
 			// The attribute that marks a host is its button's, so the boot too reads the host from the button.
-			hosts: (trigger) => {
-				const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
-				return isHTMLElement(host) ? [host] : []
-			},
+			hosts: resolveCommandTarget,
 		},
 		routes: [
 			{
 				event: 'click',
 				selector,
 				restricted: true,
-				hosts: (trigger) => {
-					const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
-					return isHTMLElement(host) ? [host] : []
-				},
+				hosts: resolveCommandTarget,
 			},
 		],
 	})
@@ -1194,10 +1203,7 @@ export function createVeneerWakePlugin(
 				event: 'click',
 				selector: 'button[command="--wake"][commandfor]',
 				restricted: true,
-				hosts: (trigger) => {
-					const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
-					return isHTMLElement(host) ? [host] : []
-				},
+				hosts: resolveCommandTarget,
 				execute: (component) => {
 					void component.toggle()
 				},
@@ -1224,17 +1230,11 @@ export function createVeneerIntakePlugin(
 	return buildPlugin<VeneerIntakeInterface>({
 		name: 'intake',
 		is: (value): value is VeneerIntake => isInstance(value, VeneerIntake),
-		create: (element, context) => {
-			const input = readIntakeInput(element)
-			if (input === undefined)
-				throw new VeneerError('The intake marker requires an exact native input id', {
-					code: 'INTAKE_INPUT',
-				})
-			return new VeneerIntake(element, input, context, {
+		create: (element, context) =>
+			new VeneerIntake(element, context, {
 				...options,
 				limit: { ...options.limit, ...readIntakeMarkup(element) },
-			})
-		},
+			}),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.intake.host}]` },
 	})
 }
@@ -1321,7 +1321,7 @@ export function createVeneerResizerPlugin(
 /**
  * Creates the autocomplete plugin without registering components or listeners.
  * @remarks
- * A host this plugin boots resolves `press` and `min` as default, then these options, then the host's `data-vn-pressable` and `data-vn-min`. A factory call that passes options on that host rebuilds the field from the defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * A host this plugin boots resolves `pressable` and `min` as default, then these options, then the host's `data-vn-pressable` and `data-vn-min`. A factory call that passes options on that host rebuilds the field from the defaults, the host's markup, and its own options alone, so these options do not carry over.
  * @param options - Press, least text, status wording, and hooks shared by booted hosts; the host's markup overrides them on the boot path.
  * @returns The frozen autocomplete plugin.
  * @example
@@ -1348,14 +1348,8 @@ export function createVeneerAutocompletePlugin(
 				hosts: resolveClearTarget,
 				execute: (component, { trigger }) => {
 					const input = component.input
-					const realm = input.ownerDocument.defaultView ?? window
 					if (!isHTMLButtonElement(trigger) || trigger.commandForElement !== input) return
-					input.value = ''
-					input.dispatchEvent(
-						new realm.InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
-					)
-					if (component.destroyed) return
-					input.dispatchEvent(new realm.Event('change', { bubbles: true }))
+					component.clear()
 					if (!component.destroyed) input.focus()
 				},
 			},
@@ -1408,7 +1402,7 @@ export function createVeneerAutocompletePlugin(
  * @remarks
  * Each booted palette borrows the live modal on its host through the originating registry, or
  * constructs one owned by both its creator scope and the palette's early cleanup. The host's
- * `data-vn-shortcut` and `data-vn-limit` override the plugin's `key` and `limit`. A host whose key another
+ * `data-vn-shortcut` and `data-vn-limit` override the plugin's `shortcut` and `limit`. A host whose key another
  * live palette claims, or whose key is not one letter or digit, reports `PALETTE_KEY` through the
  * window's error event and comes to life without the shortcut.
  * @param options - Shortcut key, list length, source, recent rows, status wording, and activation hooks.
@@ -1583,7 +1577,7 @@ export function createVeneerComboboxPlugin(
  * @param options - Token limit, the listed-values rule, wording, and hooks shared by booted hosts; the host's markup overrides them on the boot path.
  * @returns The frozen token-field plugin.
  * @example
- * createVeneerTaggerPlugin({ maximum: 5 })
+ * createVeneerTaggerPlugin({ limit: 5 })
  */
 export function createVeneerTaggerPlugin(
 	options: VeneerTaggerOptions = {},

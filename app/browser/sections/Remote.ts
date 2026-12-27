@@ -32,7 +32,7 @@ export class Remote implements VeneerComponentInterface {
 			})
 			element
 				.querySelector('[data-remote-retry]')
-				?.addEventListener('click', () => this.#autocomplete?.retry(), {
+				?.addEventListener('click', () => this.#autocomplete?.choices?.retry(), {
 					signal: this.#lifetime.signal,
 				})
 		} catch (error) {
@@ -68,7 +68,7 @@ export class Remote implements VeneerComponentInterface {
 				this.#answer(request.query)
 			else {
 				this.#failed.add(request.query)
-				this.#autocomplete?.fail()
+				this.#autocomplete?.choices?.fail()
 			}
 		})
 	}

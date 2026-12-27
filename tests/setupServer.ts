@@ -6,7 +6,7 @@ import type {
 	PackageImport,
 	ScriptCommand,
 } from './setup.js'
-import type { MatrixSubject, TLACase } from '@orkestrel/test'
+import type { Matrix, MatrixSubject, TLACase } from '@orkestrel/test'
 import type { ScratchInterface } from '@orkestrel/test/server'
 import { execFile, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -720,7 +720,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 	}),
 	Object.freeze({
 		name: 'tip',
-		subjects: Object.freeze(['src/browser/bootstrap/BootstrapTip.ts']),
+		subjects: Object.freeze(['src/browser/bootstrap/BootstrapTooltip.ts']),
 		deadlock: false,
 		invariants: Object.freeze([
 			'keepsUnderPointer',
@@ -1011,6 +1011,65 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 		]),
 	}),
+	Object.freeze({
+		name: 'scope',
+		subjects: Object.freeze(['src/browser/Veneer.ts', 'src/browser/VeneerRegistry.ts']),
+		contract: 'tests/src/browser/Veneer.test.ts:618',
+		deadlock: false,
+		invariants: Object.freeze([
+			'keepsOneLive',
+			'endsOnlyItsOwn',
+			'leavesNothing',
+			'endsPeerAfterThrow',
+			'runsNoLateCallback',
+			'findsFromBoth',
+			'admitsItsDocument',
+			'freesHostOfFailure',
+		]),
+		states: 7000,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'keepsOneLive',
+				from: "	if (state.entry !== 'none') return\n	const slot",
+				to: '	const slot',
+			}),
+			Object.freeze({
+				target: 'endsOnlyItsOwn',
+				from: "state.life.first === 'live' && state.owner.first === 'inner'",
+				to: "state.life.first === 'live'",
+			}),
+			Object.freeze({
+				target: 'leavesNothing',
+				from: "	if ((creator === 'outer' || creator === 'inner') && !serves(creator)) return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'endsPeerAfterThrow',
+				from: '	if (state.leaving.peer) return\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'runsNoLateCallback',
+				from: '	if (!serves(scope)) return\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'findsFromBoth',
+				from: 'state.origin === from || standing() === from',
+				to: 'state.origin === from',
+			}),
+			Object.freeze({
+				target: 'admitsItsDocument',
+				from: " && state.seat === 'home') return 'inner'",
+				to: ") return 'inner'",
+			}),
+			Object.freeze({
+				target: 'freesHostOfFailure',
+				from: "	state.entry = 'none'\n	state.origin = 'home'\n",
+				to: '',
+			}),
+		]),
+	}),
 ])
 
 /** Lists every decision-matrix scope proved under {@link MATRIX_ROOT}. */
@@ -1019,6 +1078,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'autocomplete',
 	'calendar',
 	'caret',
+	'clock',
 	'closer',
 	'collapse',
 	'combobox',
@@ -1043,6 +1103,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'reset',
 	'resizer',
 	'rove',
+	'scope',
 	'script',
 	'sidebars',
 	'splitter',
@@ -1252,6 +1313,31 @@ export function readCaseTitles(root = WORKSPACE_ROOT): {
 		}
 	}
 	return { titles, excluded, todo }
+}
+
+/**
+ * Collects the rows of a matrix whose `proof` or `-proof` outcome names no test case that runs.
+ * @param matrix - Matrix whose rows that hold each name the title of their proving case.
+ * @param root - Workspace containing the tests directory. Default: WORKSPACE_ROOT.
+ * @returns The IDs of the rows without a proving case, in matrix order.
+ * @example
+ * collectUnprovenRows(readMatrix(MATRIX_ROOT, 'scope')) // []
+ */
+export function collectUnprovenRows(matrix: Matrix, root = WORKSPACE_ROOT): readonly string[] {
+	const titles = new Set(
+		readCaseTitles(root)
+			.titles.filter(({ modifiers }) => !modifiers.includes('skip'))
+			.map(({ title }) => title),
+	)
+	return matrix.rows
+		.filter(({ state }) => state === 'holds')
+		.filter(
+			({ outcomes }) =>
+				!outcomes.some(
+					({ key, value }) => /^(?:.+-)?proof$/.test(key) && titles.has(String(value)),
+				),
+		)
+		.map(({ id }) => id)
 }
 
 /**

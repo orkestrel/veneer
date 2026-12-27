@@ -27,7 +27,7 @@ The commits that implement the ruling:
 | `f98437f` | The Sass routes, and the meter members moved into `src/styles/_mixins.scss`.                                                                                                |
 | `402d732` | The getter and Sass review repairs.                                                                                                                                         |
 | `f5a6e86` | The packed-consumer proof of the exported surface.                                                                                                                          |
-| `390cb14` | The `BootstrapTip` real-peer proof, the support-class ownership sentence in `guides/veneer.md`, and the shared packed-browser launch helper in `tests/distribution.test.ts`. |
+| `390cb14` | The `BootstrapTooltip` real-peer proof, the support-class ownership sentence in `guides/veneer.md`, and the shared packed-browser launch helper in `tests/distribution.test.ts`. |
 
 ## Getters
 
@@ -48,11 +48,14 @@ The following table lists every collaborator getter, its owner class, and its ty
 | `BootstrapModal`     | `backdrop`  | `BootstrapBackdropInterface`                           |
 | `BootstrapModal`     | `trap`      | `BootstrapTrapInterface`                               |
 | `BootstrapModal`     | `lock`      | `BootstrapLockInterface`                               |
+| `BootstrapModal` | `closer` | `BootstrapCloserInterface` |
 | `BootstrapOffcanvas` | `backdrop`  | `BootstrapBackdropInterface`                           |
 | `BootstrapOffcanvas` | `trap`      | `BootstrapTrapInterface`                               |
 | `BootstrapOffcanvas` | `lock`      | `BootstrapLockInterface`                               |
+| `BootstrapOffcanvas` | `closer` | `BootstrapCloserInterface` |
+| `BootstrapDropdown` | `closer` | `BootstrapCloserInterface` |
 | `BootstrapDropdown`  | `position`  | `BootstrapPlacementInterface \| undefined`             |
-| `BootstrapTip`       | `position`  | `BootstrapPlacementInterface \| undefined`             |
+| `BootstrapTooltip`       | `position`  | `BootstrapPlacementInterface \| undefined`             |
 | `BootstrapCarousel`  | `swipe`     | `BootstrapSwipeInterface \| undefined`                 |
 | `BootstrapCarousel`  | `hold`      | `VeneerHoldInterface`                                  |
 | `BootstrapCollapse`  | `hold`      | `VeneerHoldInterface`                                  |
@@ -65,6 +68,17 @@ The following table lists every collaborator getter, its owner class, and its ty
 | `VeneerPalette`      | `modal`     | `BootstrapModalInterface`                              |
 | `VeneerTagger`       | `choices`   | `VeneerListboxInterface \| undefined`                  |
 | `VeneerFollow`       | `hold`      | `VeneerHoldInterface`                                  |
+| `VeneerFullscreen` | `hold` | `VeneerHoldInterface` |
+| `VeneerOverflow` | `hold` | `VeneerHoldInterface` |
+| `VeneerPassword` | `hold` | `VeneerHoldInterface` |
+| `VeneerPlayer` | `hold` | `VeneerHoldInterface` |
+| `VeneerSticky` | `hold` | `VeneerHoldInterface` |
+| `VeneerTimer` | `hold` | `VeneerHoldInterface` |
+| `VeneerWake` | `hold` | `VeneerHoldInterface` |
+| `VeneerWizard` | `hold` | `VeneerHoldInterface` |
+| `VeneerRove` | `holds` | `ReadonlyMap<HTMLElement, VeneerHoldInterface>` |
+| `VeneerAttach` | `intake` | `VeneerIntakeInterface` |
+| `VeneerMenu` | `dropdown` | `BootstrapDropdownInterface` |
 | `VeneerConfirm`      | `hold`      | `VeneerHoldInterface \| undefined`                     |
 | `VeneerToaster`      | `hold`      | `VeneerHoldInterface`                                  |
 | `VeneerToaster`      | `toasts`    | `ReadonlyMap<HTMLElement, BootstrapToastInterface>`    |
@@ -77,7 +91,7 @@ These lifetime facts hold for the getters:
 
 - The `BootstrapModal` and `BootstrapOffcanvas` classes construct their backdrop in the constructor. The `backdrop` getter returns it from construction, even when disabled; the backdrop's `element` property is `undefined` until the first show creates the node.
 - The `backdrop`, `trap`, and `lock` getters of `BootstrapModal` and `BootstrapOffcanvas`, and the `swipe` getter of `BootstrapCarousel`, keep the destroyed controller after teardown. The `swipe` getter reads `undefined` when touch is disabled or the host lacks touch support.
-- The `position` getter of `BootstrapDropdown` reads `undefined` before dynamic placement is constructed and when placement is skipped. The `position` getters of `BootstrapDropdown` and `BootstrapTip`, the `hold` getter of `VeneerConfirm`, and the `choices` getters of `VeneerAutocomplete`, `VeneerCombobox`, `VeneerPalette`, and `VeneerTagger` read `undefined` after cleanup. The tip profile interfaces inherit the `position` getter from `BootstrapTipInterface`.
+- The `position` getter of `BootstrapDropdown` reads `undefined` before dynamic placement is constructed and when placement is skipped. The `position` getters of `BootstrapDropdown` and `BootstrapTooltip`, the `hold` getter of `VeneerConfirm`, and the `choices` getters of `VeneerAutocomplete`, `VeneerCombobox`, `VeneerPalette`, and `VeneerTagger` read `undefined` after cleanup. The tip profile interfaces inherit the `position` getter from `BootstrapTipInterface`.
 - Each `hold` getter other than the one on `VeneerConfirm` returns the Hold that its parent constructs eagerly and keeps through release and destruction. The `hold` getter of `BootstrapSwipe` returns it even when touch binding is unsupported.
 - The `hold` getter of `VeneerToaster` returns the stack-level Hold, separate from each entry's Hold. The `toasts` and `holds` getters cover queued and admitted entries and exclude unrelated registry incumbents. They return no `VeneerToasterEntry` record and no timing or admission state.
 - The `collapses` getter of `VeneerTable` returns the live controller retained for each panel's tracking lifetime, borrowed and created alike. It excludes destroyed controllers and never follows an owner's replacement during that lifetime. It never constructs while reading, and teardown destroys only the controllers the table created.
@@ -86,7 +100,7 @@ These lifetime facts hold for the getters:
 
 Apply these naming rules:
 
-- Keep `placement` (the resolved value) beside `position` (the controller) on `BootstrapDropdown` and `BootstrapTip`.
+- Keep `placement` (the resolved value) beside `position` (the controller) on `BootstrapDropdown` and `BootstrapTooltip`.
 - Keep `listbox` (the DOM node) beside `choices` (the controller) on `VeneerAutocomplete`, `VeneerCombobox`, and `VeneerPalette`, and keep `control` on `VeneerCombobox`. `VeneerTagger` reaches its DOM listbox through the `listbox` property of its `choices` controller.
 - Rename none of these getters and add no alias.
 - Add no duplicate getter where one exists: the `modal` getter of `VeneerPalette` (borrowed or created; the palette destroys only a modal it created), the `attributes`, `classes`, and `styles` properties of `VeneerHold`, and the `document` and `binding` properties of `VeneerForm` and `VeneerTable`.
@@ -136,9 +150,9 @@ The recreation in `src/bootstrap` follows these rules:
 
 Keep the following unexposed. Exporting a type that describes a record does not hand consumers the live record.
 
-- Owner and identity stores that coordinate unrelated instances across documents and scopes: `#elements` in `src/browser/VeneerHold.ts`, `#documents` in `src/browser/bootstrap/BootstrapLock.ts`, `#owners` in `src/browser/bootstrap/BootstrapTrap.ts`, `#hosts` in `src/browser/bootstrap/BootstrapTip.ts`, and `#scopes` in `src/browser/Veneer.ts`. Public mutation would reach release and identity state without passing their checks.
+- Owner and identity stores that coordinate unrelated instances across documents and scopes: `#elements` in `src/browser/VeneerHold.ts`, `#documents` in `src/browser/bootstrap/BootstrapLock.ts`, `#owners` in `src/browser/bootstrap/BootstrapTrap.ts`, `#hosts` in `src/browser/bootstrap/BootstrapTooltip.ts`, and `#scopes` in `src/browser/Veneer.ts`. Public mutation would reach release and identity state without passing their checks.
 - `ComponentContext` and registry facades: `#context` and `#scoped` in `src/browser/Veneer.ts`, and the cross-kind contexts `#collapses` in `src/browser/VeneerTable.ts` and `#toasts` in `src/browser/VeneerToaster.ts`. They are routing and ownership plumbing, not child engines. Add no registration path and change no scope semantics; expose the composed instances through the getters in § Getters.
-- Abort controllers, pending operations, timers, observers, and frame handles, such as `#controller` and `#pending` in `src/browser/bootstrap/BootstrapTip.ts`, `#pending` and `#timer` in `src/browser/bootstrap/BootstrapToast.ts`, `#frame` in `src/browser/bootstrap/BootstrapPlacement.ts`, `#timers` in `src/browser/VeneerCopier.ts`, `#observer` in `src/browser/VeneerToaster.ts`, and `#requests` in `src/browser/VeneerTree.ts`. A caller that held one could cancel part of an engine outside its lifecycle.
+- Abort controllers, pending operations, timers, observers, and frame handles, such as `#controller` and `#pending` in `src/browser/bootstrap/BootstrapTooltip.ts`, `#pending` and `#timer` in `src/browser/bootstrap/BootstrapToast.ts`, `#frame` in `src/browser/bootstrap/BootstrapPlacement.ts`, `#timers` in `src/browser/VeneerCopier.ts`, `#observer` in `src/browser/VeneerToaster.ts`, and `#requests` in `src/browser/VeneerTree.ts`. A caller that held one could cancel part of an engine outside its lifecycle.
 - Restoration snapshots, node labels, classes, and applied values, such as `#snapshots` in `src/browser/bootstrap/BootstrapPlacement.ts`, `#records` in `src/browser/VeneerHold.ts`, `#labels` in `src/browser/VeneerCopier.ts`, and `#classes` in `src/browser/VeneerCombobox.ts`, `src/browser/VeneerForm.ts`, and `src/browser/VeneerTable.ts`. They are rollback state, not reusable capabilities.
 - Toaster bookkeeping in `src/browser/VeneerToaster.ts`: `#entries`, `#limit`, `#seen`, `#clones`, `#announcements`, and `#speaking`, and the `VeneerToasterEntry` record in `src/browser/types.ts`. The getters expose each entry's `toast` and `hold` properties, never admission, budget, announcement, or timing state.
 - Drag and resizer gesture records: `#session`, `#hover`, and `#visitor` in `src/browser/VeneerDrag.ts`, and `#gesture` in `src/browser/VeneerResizer.ts` and `src/browser/VeneerSplitter.ts`. They select transient peers within one interaction and are not owned child capabilities. Keep the drag API and its session invariants unchanged.

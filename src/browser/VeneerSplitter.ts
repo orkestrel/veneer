@@ -6,8 +6,19 @@ import type {
 	VeneerSplitterGesture,
 	VeneerSplitterInterface,
 	VeneerSplitterOptions,
+	VeneerSplitterEventMap,
+	VeneerSplitterDescribeHandler,
 } from './types.js'
-import { attempt, isFiniteNumber } from '@orkestrel/contract'
+import {
+	attempt,
+	isFiniteNumber,
+	optionalOption,
+	resolveOptions,
+	pickDefined,
+	defaultOption,
+	isBoolean,
+	whereOf,
+} from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_SPLITTER_DEFAULTS, VENEER_SPLITTER_EVENTS } from './constants.js'
 import {
@@ -19,21 +30,23 @@ import {
 	readSplitterGeometry,
 	readSplitterMarkup,
 	restoreEngineProperties,
+	buildVeneerError,
+	describeSplitterSize,
 } from './helpers.js'
-import { isRealmPointerEvent } from './validators.js'
+import { isRealmPointerEvent, isComponentHooks, isComponentHandler } from './validators.js'
 
 /** Owns physical paired-pane resize, accessible collapse, and captured-gesture rollback. */
 export class VeneerSplitter implements VeneerSplitterInterface {
 	#element: HTMLElement
 	#context: ComponentContext<VeneerSplitterInterface>
 	#anatomy: VeneerSplitterAnatomy
-	#options: typeof VENEER_SPLITTER_DEFAULTS & VeneerSplitterOptions
+	#options: Required<Omit<VeneerSplitterOptions, 'on'>>
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#projections: readonly EngineProjection[] = []
 	// Owns the committed percentage projected onto the DOM; external projection writes do not change the committed size.
 	#size: number
-	#expanded: number
+	#expansion: number
 	// Retains the captured gesture's origin and rollback state, which the DOM and platform do not expose.
 	#gesture: VeneerSplitterGesture | undefined
 	#busy = false
@@ -53,33 +66,39 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		this.#element = element
 		this.#context = context
 		this.#anatomy = readSplitterAnatomy(element)
-		this.#options = Object.freeze({
-			...VENEER_SPLITTER_DEFAULTS,
-			...readSplitterMarkup(element),
-			...options,
-		})
-		const resolved = this.#options
-		if (
-			!isFiniteNumber(resolved.min) ||
-			!isFiniteNumber(resolved.max) ||
-			resolved.min <= 0 ||
-			resolved.min >= resolved.max ||
-			resolved.max >= 100 ||
-			!isFiniteNumber(resolved.size) ||
-			resolved.size < resolved.min ||
-			resolved.size > resolved.max ||
-			!isFiniteNumber(resolved.step) ||
-			resolved.step <= 0 ||
-			resolved.step > 100 ||
-			typeof resolved.vertical !== 'boolean' ||
-			typeof resolved.collapsible !== 'boolean'
+		const resolved = resolveOptions(
+			{ ...readSplitterMarkup(element), ...pickDefined(options) },
+			{
+				size: defaultOption(isFiniteNumber, VENEER_SPLITTER_DEFAULTS.size),
+				min: defaultOption(isFiniteNumber, VENEER_SPLITTER_DEFAULTS.min),
+				max: defaultOption(isFiniteNumber, VENEER_SPLITTER_DEFAULTS.max),
+				step: defaultOption(
+					whereOf(isFiniteNumber, (value) => value > 0 && value <= 100),
+					VENEER_SPLITTER_DEFAULTS.step,
+					{ limit: 'a percentage over 0' },
+				),
+				vertical: defaultOption(isBoolean, VENEER_SPLITTER_DEFAULTS.vertical),
+				collapsible: defaultOption(isBoolean, VENEER_SPLITTER_DEFAULTS.collapsible),
+				describe: defaultOption(
+					isComponentHandler<VeneerSplitterDescribeHandler>,
+					describeSplitterSize,
+				),
+				on: optionalOption(isComponentHooks<VeneerSplitterEventMap>),
+			},
+			{
+				check: ({ size, min, max }) => {
+					if (min <= 0 || min >= max || max >= 100 || size < min || size > max)
+						throw new VeneerError(
+							'The splitter requires bounds between 0 and 100 percent, and a size inside them',
+							{ code: 'SPLITTER_OPTIONS', context: { size, min, max } },
+						)
+				},
+				refuse: (fault) => buildVeneerError(fault, 'VeneerSplitter', 'SPLITTER_OPTIONS'),
+			},
 		)
-			throw new VeneerError(
-				'The splitter requires finite expanded bounds, an in-range size, and a positive step',
-				{ code: 'SPLITTER_OPTIONS' },
-			)
+		this.#options = resolved
 		this.#size = resolved.size
-		this.#expanded = resolved.size
+		this.#expansion = resolved.size
 		try {
 			context.own(this)
 			this.#unbind = bindEventMap(element, VENEER_SPLITTER_EVENTS, resolved.on)
@@ -91,7 +110,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			separator.addEventListener('pointermove', (event) => this.#move(event), settings)
 			separator.addEventListener('keydown', (event) => this.#keyboard(event), settings)
 			// The document hears the gesture's end in the capture phase, so a separator removed mid-drag still ends it.
-			for (const [name, canceled] of new Map([
+			for (const [name, aborted] of new Map([
 				['pointerup', false],
 				['pointercancel', true],
 				['lostpointercapture', true],
@@ -100,7 +119,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 					name,
 					(event) => {
 						if (isRealmPointerEvent(event) && event.pointerId === this.#gesture?.pointer)
-							this.#finish(canceled)
+							this.#finish(aborted)
 					},
 					{ ...settings, capture: true },
 				)
@@ -186,7 +205,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	 */
 	expand(): boolean {
 		if (!this.collapsed || this.resizing) return false
-		return this.#change(this.#expanded, 'api')
+		return this.#change(this.#expansion, 'api')
 	}
 
 	/** Releases capture, observers, listeners, registry, and still-owned projections without completion events. */
@@ -234,7 +253,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 				this.#anatomy.separator.focus({ preventScroll: true })
 			if (this.destroyed) return false
 			this.#size = to
-			if (to > 0) this.#expanded = to
+			if (to > 0) this.#expansion = to
 			this.#project()
 			if (!this.destroyed)
 				emitVeneerEvent(this.#element, VENEER_SPLITTER_EVENTS.change, change, false)
@@ -263,11 +282,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		)
 		this.#write(separator, 'aria-valuemax', String(Math.round(this.#options.max)))
 		this.#write(separator, 'aria-valuenow', String(Math.round(this.#size)))
-		this.#write(
-			separator,
-			'aria-valuetext',
-			this.collapsed ? 'Collapsed' : `${Math.round(this.#size)}%`,
-		)
+		this.#write(separator, 'aria-valuetext', this.#options.describe(this.#size))
 		this.#write(this.#anatomy.primary, 'hidden', this.collapsed ? '' : null)
 		this.#write(this.#anatomy.primary, 'inert', this.collapsed ? '' : null)
 		this.#write(this.#anatomy.secondary, 'hidden', null)
@@ -306,7 +321,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	#resolveKeyboardSize(key: string): number | undefined {
 		if (key === 'Home') return this.#options.min
 		if (key === 'End') return this.#options.max
-		if (key === 'Enter' && this.#options.collapsible) return this.collapsed ? this.#expanded : 0
+		if (key === 'Enter' && this.#options.collapsible) return this.collapsed ? this.#expansion : 0
 		const positive = this.#options.vertical ? 'ArrowDown' : 'ArrowRight'
 		const negative = this.#options.vertical ? 'ArrowUp' : 'ArrowLeft'
 		if (key !== positive && key !== negative) return undefined
@@ -348,7 +363,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 				pointer: event.pointerId,
 				coordinate: this.#options.vertical ? event.clientY : event.clientX,
 				size: this.#size,
-				expansion: this.#expanded,
+				expansion: this.#expansion,
 				geometry,
 				observers: Object.freeze([size, state]),
 			})
@@ -385,7 +400,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			this.#element.ownerDocument.hidden ||
 			Object.keys(gesture.geometry).some(
 				(key) =>
-					!(key === 'available' && gesture.size === 0) &&
+					!(key === 'span' && gesture.size === 0) &&
 					Math.abs(
 						Number(Reflect.get(gesture.geometry, key)) - Number(Reflect.get(geometry, key)),
 					) > 0.5,
@@ -394,7 +409,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			this.#finish(true)
 	}
 
-	#finish(canceled: boolean): void {
+	#finish(aborted: boolean): void {
 		const gesture = this.#gesture
 		if (!gesture || this.destroyed) return
 		this.#gesture = undefined
@@ -404,7 +419,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		const previous = this.#busy
 		this.#busy = true
 		try {
-			if (canceled && this.#size !== gesture.size) {
+			if (aborted && this.#size !== gesture.size) {
 				const change: VeneerSplitterChange = Object.freeze({
 					from: this.#size,
 					to: gesture.size,
@@ -417,7 +432,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 					this.#anatomy.separator.focus({ preventScroll: true })
 				if (this.destroyed) return
 				this.#size = gesture.size
-				this.#expanded = gesture.expansion
+				this.#expansion = gesture.expansion
 				this.#project()
 				emitVeneerEvent(this.#element, VENEER_SPLITTER_EVENTS.change, change, false)
 			}
@@ -425,7 +440,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 				emitVeneerEvent(
 					this.#element,
 					VENEER_SPLITTER_EVENTS.end,
-					{ from: gesture.size, to: this.#size, canceled },
+					{ from: gesture.size, to: this.#size, aborted },
 					false,
 				)
 		} finally {

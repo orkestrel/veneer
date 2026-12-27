@@ -34,15 +34,15 @@ const HOVER_ENDINGS: ReadonlyArray<(host: HTMLElement, transfer: DataTransfer) =
 
 describe('Intake', () => {
 	it('refuses a live input owner before reading constructor options', () => {
-		const { host, input } = renderIntakeFixture()
+		const { host } = renderIntakeFixture()
 		const context = new VeneerRegistry(document).context(createVeneerIntakePlugin())
-		const first = new VeneerIntake(host, input, context)
+		const first = new VeneerIntake(host, context)
 		const reads = createRecorder<readonly []>()
 		const failure = new Error('Intake options read')
 		try {
 			expect(
 				() =>
-					new VeneerIntake(host, input, context, {
+					new VeneerIntake(host, context, {
 						get on(): never {
 							reads.handler()
 							throw failure
@@ -59,14 +59,14 @@ describe('Intake', () => {
 	})
 
 	it('rechecks input ownership after an owner constructs inside options', () => {
-		const { host, input } = renderIntakeFixture()
+		const { host } = renderIntakeFixture()
 		const context = new VeneerRegistry(document).context(createVeneerIntakePlugin())
 		try {
 			expect(
 				() =>
-					new VeneerIntake(host, input, context, {
+					new VeneerIntake(host, context, {
 						get on(): ComponentHooks<VeneerIntakeEventMap> {
-							const inner = new VeneerIntake(host, input, context)
+							const inner = new VeneerIntake(host, context)
 							expect(context.component(host)).toBe(inner)
 							return {}
 						},
@@ -88,7 +88,7 @@ describe('Intake', () => {
 		input.multiple = false
 		input.webkitdirectory = true
 		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
-		const intake = createVeneerIntake(host, input, { on: { accept: accepted.handler } })
+		const intake = createVeneerIntake(host, { on: { accept: accepted.handler } })
 		try {
 			for (const type of ['dragEnter', 'dragOver', 'drop'])
 				await sendProtocol('Input.dispatchDragEvent', {
@@ -114,7 +114,7 @@ describe('Intake', () => {
 		const count = 200_000
 		input.webkitdirectory = true
 		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
-		const intake = createVeneerIntake(host, input, { on: { accept: accepted.handler } })
+		const intake = createVeneerIntake(host, { on: { accept: accepted.handler } })
 		try {
 			// Control: the engine refuses this many arguments in one call.
 			expect(() => Math.max(...Array.from({ length: count }, () => 0))).toThrow(RangeError)
@@ -135,7 +135,7 @@ describe('Intake', () => {
 		input.multiple = true
 		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
 		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
-		const intake = createVeneerIntake(host, input, {
+		const intake = createVeneerIntake(host, {
 			on: { accept: accepted.handler, refuse: refused.handler },
 		})
 		try {
@@ -152,7 +152,7 @@ describe('Intake', () => {
 			await waitForCondition('the folder is refused', () => refused.count === 1)
 			const { files, issues } = requireValue(refused.calls[0]?.[0]).detail
 			expect(files.map(({ name }) => name)).toEqual(['loose.txt'])
-			expect(issues).toEqual([{ reason: 'payload', index: 1 }])
+			expect(issues).toEqual([{ reason: 'unreadable', index: 1 }])
 			expect(accepted.count).toBe(0)
 		} finally {
 			intake.destroy()
@@ -163,7 +163,7 @@ describe('Intake', () => {
 	it('matches every event cancelability to the admission contract', () => {
 		const { host, input } = renderIntakeFixture()
 		const events = createRecorder<readonly [Event]>()
-		const intake = createVeneerIntake(host, input, {
+		const intake = createVeneerIntake(host, {
 			on: { intake: events.handler, accept: events.handler, refuse: events.handler },
 		})
 		try {
@@ -184,7 +184,7 @@ describe('Intake', () => {
 	it('delivers immutable picker and fixture-drop snapshots and resets same-file selection before hooks', () => {
 		const { host, input } = renderIntakeFixture()
 		const accept = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
-		const intake = createVeneerIntake(host, input, {
+		const intake = createVeneerIntake(host, {
 			on: { intake: () => expect(input.value).toBe(''), accept: accept.handler },
 		})
 		const file = new File(['pdf'], 'Report.PDF', { type: 'application/pdf' })
@@ -221,7 +221,7 @@ describe('Intake', () => {
 		input.accept = '.txt'
 		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
 		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
-		const intake = createVeneerIntake(host, input, {
+		const intake = createVeneerIntake(host, {
 			limit: { size: 3, count: 1 },
 			on: { accept: accepted.handler, refuse: refused.handler },
 		})
@@ -247,7 +247,7 @@ describe('Intake', () => {
 		const { host, input } = renderIntakeFixture()
 		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
 		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
-		const intake = createVeneerIntake(host, input, {
+		const intake = createVeneerIntake(host, {
 			on: { accept: accepted.handler, refuse: refused.handler },
 		})
 		try {
@@ -258,10 +258,10 @@ describe('Intake', () => {
 			expect(refused.calls[0]?.[0].detail.issues).toEqual([{ reason: 'count' }])
 			input.accept = 'text/*'
 			dispatchIntakeSelection(input, [new File([''], 'a.pdf')])
-			expect(refused.calls[1]?.[0].detail.issues).toEqual([{ reason: 'payload' }])
+			expect(refused.calls[1]?.[0].detail.issues).toEqual([{ reason: 'format' }])
 			input.accept = ', ,'
 			dispatchIntakeSelection(input, [new File([''], 'a.pdf')])
-			expect(refused.calls[2]?.[0].detail.issues).toEqual([{ reason: 'payload' }])
+			expect(refused.calls[2]?.[0].detail.issues).toEqual([{ reason: 'format' }])
 			dispatchIntakeSelection(input, [])
 			input.dispatchEvent(new Event('cancel'))
 			expect(refused.count).toBe(3)
@@ -277,7 +277,7 @@ describe('Intake', () => {
 		const refused = createRecorder<readonly [VeneerIntakeEventMap['refuse']]>()
 		// Each admitted selection reaches the hook once, so one mode is consumed per dispatch.
 		const modes = ['snapshot', 'veto', 'disabled', 'detached', 'destroy'].values()
-		const intake: VeneerIntakeInterface = createVeneerIntake(host, input, {
+		const intake: VeneerIntakeInterface = createVeneerIntake(host, {
 			on: {
 				accept: accepted.handler,
 				refuse: refused.handler,
@@ -318,10 +318,10 @@ describe('Intake', () => {
 		const child = renderIntakeFixture()
 		parent.host.append(child.host)
 		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
-		const outer = createVeneerIntake(parent.host, parent.input, {
+		const outer = createVeneerIntake(parent.host, {
 			on: { accept: accepted.handler },
 		})
-		const inner = createVeneerIntake(child.host, child.input)
+		const inner = createVeneerIntake(child.host)
 		child.host.setAttribute('aria-disabled', 'true')
 		try {
 			const transfer = new DataTransfer()
@@ -354,9 +354,9 @@ describe('Intake', () => {
 	})
 
 	it('clears owned hover on exit, Escape, blur, and drop and preserves author changes on teardown', () => {
-		const { host, input } = renderIntakeFixture()
+		const { host } = renderIntakeFixture()
 		host.setAttribute('data-vn-over', 'authored')
-		const intake = createVeneerIntake(host, input)
+		const intake = createVeneerIntake(host)
 		const transfer = new DataTransfer()
 		transfer.items.add(new File([''], 'a'))
 		try {
@@ -369,7 +369,7 @@ describe('Intake', () => {
 			}
 			intake.destroy()
 			expect(host.getAttribute('data-vn-over')).toBe('authored')
-			const replacement = createVeneerIntake(host, input)
+			const replacement = createVeneerIntake(host)
 			host.dispatchEvent(createDragEvent('dragenter', { dataTransfer: transfer }))
 			host.setAttribute('data-vn-over', 'later')
 			replacement.destroy()
@@ -382,7 +382,7 @@ describe('Intake', () => {
 
 	it('keeps the hover on an Escape that a composition or another listener takes', () => {
 		const { host, input } = renderIntakeFixture()
-		const intake = createVeneerIntake(host, input)
+		const intake = createVeneerIntake(host)
 		const transfer = new DataTransfer()
 		transfer.items.add(new File([''], 'manifest.txt'))
 		const stop = new AbortController()
@@ -408,7 +408,7 @@ describe('Intake', () => {
 		{ cause: 'the input is disabled', name: 'dragenter' },
 	])('clears the hover on the next $name after $cause under the drag', ({ cause, name }) => {
 		const { host, input } = renderIntakeFixture()
-		const intake = createVeneerIntake(host, input)
+		const intake = createVeneerIntake(host)
 		const transfer = new DataTransfer()
 		transfer.items.add(new File([''], 'manifest.txt'))
 		try {
@@ -426,10 +426,10 @@ describe('Intake', () => {
 	})
 
 	it('clears the hover when the drag leaves the host after an entered child left the page', () => {
-		const { host, input } = renderIntakeFixture()
+		const { host } = renderIntakeFixture()
 		const child = document.createElement('p')
 		host.append(child)
-		const intake = createVeneerIntake(host, input)
+		const intake = createVeneerIntake(host)
 		const transfer = new DataTransfer()
 		transfer.items.add(new File([''], 'manifest.txt'))
 		try {
@@ -457,35 +457,52 @@ describe('Intake', () => {
 		const selection = new DataTransfer()
 		selection.items.add(new File([''], 'selected.txt'))
 		input.files = selection.files
-		const intake = createVeneerIntake(host, input)
+		const intake = createVeneerIntake(host)
 		try {
 			expect(input.files?.length).toBe(1)
-			expect(createVeneerIntake(host, input)).toBe(intake)
-			const other = document.createElement('input')
-			other.type = 'file'
-			host.append(other)
-			expect(() => createVeneerIntake(host, other)).toThrow(
-				expect.objectContaining({ code: 'INTAKE_OWNER' }),
-			)
+			expect(createVeneerIntake(host)).toBe(intake)
 			const context = new VeneerRegistry(document).context(createVeneerIntakePlugin())
-			expect(() => new VeneerIntake(host, input, context)).toThrow(
+			expect(() => new VeneerIntake(host, context)).toThrow(
 				expect.objectContaining({ code: 'INTAKE_OWNER' }),
 			)
 			intake.destroy()
 			expect(input.files?.length).toBe(1)
 			for (const size of [-1, 0.5, Infinity, Number.MAX_SAFE_INTEGER + 1])
-				expect(() => createVeneerIntake(host, input, { limit: { size } })).toThrow(
-					expect.objectContaining({ code: 'INTAKE_LIMIT' }),
+				expect(() => createVeneerIntake(host, { limit: { size } })).toThrow(
+					expect.objectContaining({ code: 'INTAKE_OPTIONS' }),
 				)
 			for (const count of [0, -1, 0.5, Infinity])
-				expect(() => createVeneerIntake(host, input, { limit: { count } })).toThrow(
-					expect.objectContaining({ code: 'INTAKE_LIMIT' }),
+				expect(() => createVeneerIntake(host, { limit: { count } })).toThrow(
+					expect.objectContaining({ code: 'INTAKE_OPTIONS' }),
 				)
-			const next = createVeneerIntake(host, input, { limit: { size: 0, count: 1 } })
+			const next = createVeneerIntake(host, { limit: { size: 0, count: 1 } })
 			expect(next).not.toBe(intake)
 			next.destroy()
 		} finally {
 			intake.destroy()
+			host.remove()
+		}
+	})
+
+	it.each([
+		[
+			'an input outside the host',
+			(host: HTMLElement) => host.before(...host.querySelectorAll('input')),
+		],
+		[
+			'a field that takes no file',
+			(host: HTMLElement) => host.querySelector('input')?.setAttribute('type', 'text'),
+		],
+		['no input', (host: HTMLElement) => host.setAttribute('data-vn-intake', '')],
+	])('refuses a marker that names %s with INTAKE_INPUT', (_name, prepare) => {
+		const { host, input } = renderIntakeFixture()
+		try {
+			prepare(host)
+			expect(() => createVeneerIntake(host)).toThrow(
+				expect.objectContaining({ code: 'INTAKE_INPUT' }),
+			)
+		} finally {
+			input.remove()
 			host.remove()
 		}
 	})
@@ -519,7 +536,7 @@ describe('Intake', () => {
 		const listener = createEngineErrorListener(failure, errors.handler)
 		window.addEventListener('error', listener, { capture: true })
 		const recovered = new AbortController()
-		const intake = createVeneerIntake(host, input, {
+		const intake = createVeneerIntake(host, {
 			on: {
 				intake: () => {
 					if (!recovered.signal.aborted) throw failure
@@ -540,11 +557,11 @@ describe('Intake', () => {
 					throw failure
 				},
 			})
-			expect(() => createVeneerIntake(host, input, { on })).toThrow(failure)
+			expect(() => createVeneerIntake(host, { on })).toThrow(failure)
 			expect(
 				new VeneerRegistry(document).component(createVeneerIntakePlugin(), host),
 			).toBeUndefined()
-			const replacement = createVeneerIntake(host, input)
+			const replacement = createVeneerIntake(host)
 			replacement.destroy()
 			dispatchIntakeSelection(input, [new File([''], 'c')])
 			expect(input.files?.length).toBe(1)
@@ -560,8 +577,8 @@ describe('Intake', () => {
 		const parent = renderIntakeFixture()
 		const child = renderIntakeFixture()
 		parent.host.append(child.host)
-		const outer = createVeneerIntake(parent.host, parent.input)
-		const inner = createVeneerIntake(child.host, child.input)
+		const outer = createVeneerIntake(parent.host)
+		const inner = createVeneerIntake(child.host)
 		const transfer = new DataTransfer()
 		transfer.items.add(new File([''], 'nested.txt'))
 		try {
@@ -663,7 +680,7 @@ describe('Intake', () => {
 			])
 			expect(refused.calls.map(([event]) => event.detail.issues)).toEqual([[{ reason: 'count' }]])
 			expect(built.destroyed).toBe(false)
-			const rebuilt = createVeneerIntake(planned.host, planned.input, {
+			const rebuilt = createVeneerIntake(planned.host, {
 				...hooks,
 				limit: { count: 3 },
 			})
@@ -676,7 +693,7 @@ describe('Intake', () => {
 			])
 			expect(accepted.count).toBe(2)
 			expect(refused.count).toBe(1)
-			const beaten = createVeneerIntake(barred.host, barred.input, {
+			const beaten = createVeneerIntake(barred.host, {
 				...hooks,
 				limit: { size: 10 },
 			})
@@ -721,20 +738,20 @@ describe('Intake', () => {
 			for (const { name, value } of malformed) {
 				const factory = renderIntakeFixture()
 				factory.host.setAttribute(name, value)
-				expect(() => createVeneerIntake(factory.host, factory.input)).toThrow(
-					expect.objectContaining({ code: 'INTAKE_LIMIT' }),
+				expect(() => createVeneerIntake(factory.host)).toThrow(
+					expect.objectContaining({ code: 'INTAKE_OPTIONS' }),
 				)
 				expect(() =>
-					createVeneerIntake(factory.host, factory.input, { limit: { size: 1, count: 1 } }),
+					createVeneerIntake(factory.host, { limit: { size: 1, count: 1 } }),
 				).not.toThrow()
-				createVeneerIntake(factory.host, factory.input).destroy()
+				createVeneerIntake(factory.host).destroy()
 				factory.host.remove()
 				const booted = renderIntakeFixture()
 				booted.host.setAttribute(name, value)
 				const plugin = createVeneerIntakePlugin()
 				reported.length = 0
 				const scope = createVeneer(booted.host, { plugins: [plugin] })
-				expect(reported).toEqual([expect.objectContaining({ code: 'INTAKE_LIMIT' })])
+				expect(reported).toEqual([expect.objectContaining({ code: 'INTAKE_OPTIONS' })])
 				expect(new VeneerRegistry(document).component(plugin, booted.host)).toBeUndefined()
 				scope.destroy()
 				booted.host.remove()
@@ -784,7 +801,7 @@ describe('Intake', () => {
 					host,
 					engines.createVeneerIntakePlugin(),
 					(context, failure) =>
-						new engines.VeneerIntake(host, fixture.input, context, {
+						new engines.VeneerIntake(host, context, {
 							on: {
 								get intake() {
 									if (failure) throw failure

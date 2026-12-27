@@ -24,7 +24,7 @@ import {
 describe('Attach', () => {
 	it('keeps the displayed list equal to the submitted files across picker visits, refusals, vetoes, and drops', () => {
 		const { form, host, input, list } = renderAttachFixture()
-		const intake = createVeneerIntake(host, input, {
+		const intake = createVeneerIntake(host, {
 			limit: { size: 16 },
 			on: {
 				intake: (event) => {
@@ -279,7 +279,7 @@ describe('Attach', () => {
 
 	it('refuses an accepted batch of two when the input loses multiple during admission', () => {
 		const { form, host, input } = renderAttachFixture()
-		const intake = createVeneerIntake(host, input, {
+		const intake = createVeneerIntake(host, {
 			on: {
 				intake: (event) => {
 					if (event.detail.files.length > 1) input.multiple = false
@@ -704,7 +704,7 @@ describe('Attach', () => {
 			expect(input.files?.[0]).toBe(gamma)
 			expect(input.files).toHaveLength(1)
 			expect(changes.count).toBe(count)
-			const borrowed = createVeneerIntake(host, input)
+			const borrowed = createVeneerIntake(host)
 			const again = createVeneerAttach(host)
 			expect(again.intake).toBe(borrowed)
 			expect(again.files).toEqual([gamma])
@@ -728,13 +728,13 @@ describe('Attach', () => {
 		try {
 			for (const limit of [0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1])
 				expect(() => new VeneerAttach(host, context, intakes, { limit })).toThrow(
-					expect.objectContaining({ code: 'ATTACH_LIMIT' }),
+					expect.objectContaining({ code: 'ATTACH_OPTIONS' }),
 				)
 			for (const text of ['2x', '0', '-1', '1.5', '0x10'])
 				expect(() => {
 					host.setAttribute('data-vn-limit', text)
 					return new VeneerAttach(host, context, intakes)
-				}).toThrow(expect.objectContaining({ code: 'ATTACH_LIMIT' }))
+				}).toThrow(expect.objectContaining({ code: 'ATTACH_OPTIONS' }))
 			host.removeAttribute('data-vn-limit')
 			list.append(document.createElement('li'))
 			expect(() => new VeneerAttach(host, context, intakes)).toThrow(

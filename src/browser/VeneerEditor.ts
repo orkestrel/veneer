@@ -11,7 +11,7 @@ import { attempt } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VeneerMarkupPolicy } from './VeneerMarkupPolicy.js'
 import {
-	BOOTSTRAP_TIP_EVENTS,
+	BOOTSTRAP_POPOVER_EVENTS,
 	VENEER_EDITOR_COMMANDS,
 	VENEER_EDITOR_DEFAULTS,
 	VENEER_EDITOR_EVENTS,
@@ -317,7 +317,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		// Overflow writes back the classes that a button wore before it moved.
 		this.#page.addEventListener(VENEER_OVERFLOW_EVENTS.change, () => this.#project(), settings)
 		this.#page.addEventListener(
-			BOOTSTRAP_TIP_EVENTS.popover.inserted,
+			BOOTSTRAP_POPOVER_EVENTS.inserted,
 			(event) => this.#prompt(event),
 			settings,
 		)

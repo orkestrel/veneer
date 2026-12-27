@@ -17,7 +17,7 @@ Which rule a `VeneerTagger` token meets first, what each key in the field does, 
 | token     | condition | blank, free, value, label, withheld, or disabled, against the listbox's options                                |
 | held      | condition | whether the field holds the value the token resolves to                                                        |
 | strict    | condition | the `strict` option                                                                                            |
-| full      | condition | whether the field holds `maximum` values                                                                       |
+| full      | condition | whether the field holds `limit` values                                                                         |
 | key       | condition | `KeyboardEvent.key`                                                                                            |
 | guard     | condition | nothing, a modifier key, composition, coded for key code 229 alone, or a listener that prevented the key first |
 | draft     | condition | whether the input holds text                                                                                   |
@@ -32,7 +32,7 @@ Which rule a `VeneerTagger` token meets first, what each key in the field does, 
 | control   | outcome   | enabled or disabled, as the removal button of a token matches `:disabled`                                      |
 | said      | outcome   | once where the output holds each sentence of the batch one time, else repeated                                 |
 | place     | outcome   | last where the output ends in the last sentence of the batch, and no copy stands before it, else earlier       |
-| outcome   | outcome   | added, duplicate, unlisted, maximum, or ignored                                                                |
+| outcome   | outcome   | added, duplicate, unlisted, limit, or ignored                                                                  |
 | popup     | outcome   | open or closed                                                                                                 |
 | text      | outcome   | cleared or kept                                                                                                |
 | act       | outcome   | adds, picks, removes, enters, or nothing                                                                       |
@@ -47,8 +47,8 @@ Which rule a `VeneerTagger` token meets first, what each key in the field does, 
 | tagger-2 | true      | blank                        |       |        |       | ignored   | open   | kept    | A blank token is nothing to refuse.                                              | holds |       |
 | tagger-3 | true      | not blank                    | true  |        |       | duplicate | closed | kept    | A held value is tested before the listed rule and the full field.                | holds |       |
 | tagger-4 | true      | free \| withheld \| disabled | false | true   |       | unlisted  | closed | kept    | Under strict, a value no listed option carries is refused before the full field. | holds |       |
-| tagger-5 | true      | free \| withheld \| disabled | false | false  | true  | maximum   | closed | kept    | A full field refuses a value strict would have refused first.                    | holds |       |
-| tagger-6 | true      | value \| label               | false |        | true  | maximum   | closed | kept    | A full field refuses a listed value.                                             | holds |       |
+| tagger-5 | true      | free \| withheld \| disabled | false | false  | true  | limit     | closed | kept    | A full field refuses a value strict would have refused first.                    | holds |       |
+| tagger-6 | true      | value \| label               | false |        | true  | limit     | closed | kept    | A full field refuses a listed value.                                             | holds |       |
 | tagger-7 | true      | value \| label               | false |        | false | added     | open   | cleared | A listed value commits, and the suggestions stay while one remains.              | holds |       |
 | tagger-8 | true      | free \| withheld \| disabled | false | false  | false | added     | open   | cleared | Without strict, unlisted text commits as typed.                                  | holds |       |
 

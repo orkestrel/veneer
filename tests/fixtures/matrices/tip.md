@@ -1,6 +1,6 @@
 # Tip
 
-When a `BootstrapTip` shows, waits, and leaves, what holds it open, what closes it, which show requests it refuses, where it stands, what it shows, and where it moves the focus.
+When a `BootstrapTooltip` or a `BootstrapPopover` shows, waits, and leaves, what holds it open, what closes it, which show requests it refuses, where it stands, what it shows, and where it moves the focus.
 
 ## Reading
 
@@ -73,7 +73,7 @@ When a `BootstrapTip` shows, waits, and leaves, what holds it open, what closes 
 | edge       | outcome   | center, start, or end, the resolved alignment                                                                                                                                                       |
 | shows      | outcome   | open or closed after the tap                                                                                                                                                                        |
 | fills      | outcome   | configured, clone, or option, the content the panel shows, or refused                                                                                                                               |
-| takes      | outcome   | the value, or the code of the error                                                                                                                                                                 |
+| takes      | outcome   | value for the option itself, or result for what the function returns                                                                                                                                |
 | name       | outcome   | own, title, or nothing, what names the trigger                                                                                                                                                      |
 
 ## Lifecycle transitions
@@ -249,10 +249,10 @@ When a `BootstrapTip` shows, waits, and leaves, what holds it open, what closes 
 
 ## Option values
 
-| id      | option | given    | takes       | why                                                        | state | today |
-| ------- | ------ | -------- | ----------- | ---------------------------------------------------------- | ----- | ----- |
-| tip-106 |        | string   | value       | A placement, a class, a content, or a title is a value.    | holds |       |
-| tip-107 |        | function | TIP_OPTIONS | A function in the place of a value is refused, not called. | holds |       |
+| id      | option | given    | takes  | why                                                     | state | today |
+| ------- | ------ | -------- | ------ | ------------------------------------------------------- | ----- | ----- |
+| tip-106 |        | string   | value  | A placement, a class, a content, or a title is a value. | holds |       |
+| tip-107 |        | function | result | A function in the place of a value supplies the value.  | holds |       |
 
 ## Trigger name
 

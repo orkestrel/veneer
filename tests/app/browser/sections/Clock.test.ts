@@ -222,7 +222,7 @@ describe('Clock', () => {
 		})
 		const section = new Clock(root)
 		try {
-			const [short, long] = root.querySelectorAll<HTMLTimeElement>('[data-vn-time]')
+			const [short, long] = root.querySelectorAll<HTMLTimeElement>('[data-vn-clock]')
 			expect(short?.textContent).toMatch(/^\d\d:\d\d$/u)
 			expect(long?.textContent).toMatch(/^\d\d:\d\d:\d\d$/u)
 			expect(long?.dateTime).toBe(long?.textContent)
@@ -232,7 +232,7 @@ describe('Clock', () => {
 			expect(node.role).toBe('image')
 			// A second can pass during the read, so the name is the time before it or after it.
 			expect([shown, face.getAttribute('aria-label')]).toContain(node.name)
-			const hands = [...face.querySelectorAll('[data-vn-time-hand]')]
+			const hands = [...face.querySelectorAll('[data-vn-clock-hand]')]
 			const before = hands.at(-1)?.getAttribute('transform')
 			await waitForCondition(
 				'the second hand turns',

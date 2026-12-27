@@ -652,7 +652,11 @@
 		</figure>
 	</div>
 	<div class="col-xl-12 d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-events-title">
+		<figure
+			id="file-drop-events"
+			class="card flex-fill mb-0"
+			aria-labelledby="file-drop-events-title"
+		>
 			<div class="card-body">
 				<dl class="row small mb-0">
 					<dt class="col-12 col-md-4 font-monospace text-break">intake.vn.intake</dt>
@@ -673,7 +677,7 @@
 						Fires after a batch, a removal, or a reset changes the attached files. Detail: files.
 						Not cancelable.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">error.vn.attach</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">refuse.vn.attach</dt>
 					<dd class="col-12 col-md-8 text-body-secondary mb-0">
 						Fires when the form or the browser refuses a file list. Detail: reason, files, error.
 						Not cancelable.
@@ -702,7 +706,7 @@
 					<dd class="col-12 col-md-8 text-body-secondary">NAME exceeds 5 MiB.</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">count</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">Choose up to 5 files per batch.</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">payload</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">unreadable</dt>
 					<dd class="col-12 col-md-8 text-body-secondary mb-0">
 						A dropped entry could not be read as a file. Choose files with CONTROL instead.
 					</dd>

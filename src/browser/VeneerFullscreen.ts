@@ -1,9 +1,20 @@
-import type { ComponentContext } from './types.js'
-import type { VeneerFullscreenInterface, VeneerFullscreenOptions } from './types.js'
-import { attempt } from '@orkestrel/contract'
-import { bindEventMap, collectCommandButtons, emitVeneerEvent, projectPressed } from './helpers.js'
-import { VENEER_FULLSCREEN_DEFAULTS, VENEER_FULLSCREEN_EVENTS } from './constants.js'
+import type { ComponentContext, VeneerFullscreenEventMap } from './types.js'
+import type {
+	VeneerHoldInterface,
+	VeneerFullscreenInterface,
+	VeneerFullscreenOptions,
+} from './types.js'
+import { attempt, optionalOption, resolveOptions } from '@orkestrel/contract'
+import {
+	bindEventMap,
+	collectCommandButtons,
+	emitVeneerEvent,
+	projectPressed,
+	buildVeneerError,
+} from './helpers.js'
+import { VENEER_FULLSCREEN_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
+import { isComponentHooks } from './validators.js'
 
 /** Owns a host's cancelable fullscreen requests and platform notifications. */
 export class VeneerFullscreen implements VeneerFullscreenInterface {
@@ -11,7 +22,7 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 	#context: ComponentContext<VeneerFullscreenInterface>
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#hold = new VeneerHold()
+	#hold: VeneerHoldInterface = new VeneerHold()
 	// Retains the last notified state, a fact neither the DOM nor the platform holds, so a change notifies once per transition; active always reads the platform.
 	#observed: boolean
 	#refusals = 0
@@ -28,7 +39,13 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		context: ComponentContext<VeneerFullscreenInterface>,
 		options: VeneerFullscreenOptions = {},
 	) {
-		const resolved = Object.freeze({ ...VENEER_FULLSCREEN_DEFAULTS, ...options })
+		const resolved = resolveOptions(
+			options,
+			{
+				on: optionalOption(isComponentHooks<VeneerFullscreenEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerFullscreen', 'FULLSCREEN_OPTIONS') },
+		)
 		this.#element = element
 		this.#context = context
 		this.#observed = this.active
@@ -51,6 +68,11 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 	/** Returns the fullscreen host. */
 	get element(): HTMLElement {
 		return this.#element
+	}
+
+	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
+	get hold(): VeneerHoldInterface {
+		return this.#hold
 	}
 
 	/** Reports whether teardown ran. */

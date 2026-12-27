@@ -1,5 +1,6 @@
 import type {
 	FloatingPlacement,
+	BootstrapOffsetInput,
 	BootstrapPlacementInterface,
 	BootstrapPlacementOptions,
 	BootstrapPlacementOverflowOptions,
@@ -14,6 +15,7 @@ import {
 	computePlacementMargin,
 	readPlacement,
 	buildPlacementFallback,
+	resolveOffset,
 	resolvePlacementOptions,
 	collectAncestors,
 } from '../helpers.js'
@@ -43,6 +45,8 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 	#snapshots: BootstrapPlacementSnapshot[] = []
 	#attribute: string | undefined
 	#clippers: Element[] = []
+	// Popper hands an offset function the boxes it read before any placement moved the element.
+	#boxes: Omit<BootstrapOffsetInput, 'placement'> | undefined
 
 	/**
 	 * Opens an anchor lifetime and schedules its first correction.
@@ -51,7 +55,6 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 	constructor(options: BootstrapPlacementOptions) {
 		this.#options = {
 			...options,
-			...(options.offset ? { offset: { ...options.offset } } : {}),
 			...(options.fallback ? { fallback: [...options.fallback] } : {}),
 		}
 		this.#settings = resolvePlacementOptions(options)
@@ -122,7 +125,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 			options.boundary,
 			...this.#clippers,
 		]))
-			if (element) this.#observer.observe(element)
+			if (isRealmElement(element)) this.#observer.observe(element)
 		this.#apply()
 		this.update()
 	}
@@ -200,7 +203,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		const { reference, element, boundary } = this.#options
 		return [reference, element, boundary].some(
 			(part) =>
-				part !== undefined &&
+				isRealmElement(part) &&
 				(!isRealmElement(scroller) ||
 					scroller.contains(part) ||
 					part.getRootNode() !== part.ownerDocument),
@@ -239,6 +242,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		if (width?.value) element.style.setProperty('width', width.value, width.priority)
 		else element.style.removeProperty('width')
 		element.style.width = getComputedStyle(element).width
+		this.#boxes = this.#measure()
 		element.style.position = 'fixed'
 		element.style.inset = 'auto'
 		const requested =
@@ -249,7 +253,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		const fallback = buildPlacementFallback(
 			requested,
 			settings.flip.enabled ? candidates : [],
-			settings.offset,
+			(candidate) => this.#offset(candidate),
 			rtl,
 			this.#name,
 		)
@@ -278,7 +282,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 				box.width,
 				box.height,
 				resolved,
-				settings.offset,
+				this.#offset(resolved),
 			),
 			resolved,
 		)
@@ -297,8 +301,46 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		element.style.translate = `${(Math.round(target.x * ratio) / ratio - box.x) / (horizontal || 1)}px ${(Math.round(target.y * ratio) / ratio - box.y) / (vertical || 1)}px`
 	}
 
+	// Reads the reference from the element's offset parent, as Popper does, while the element stands at its origin.
+	#measure(): Omit<BootstrapOffsetInput, 'placement'> {
+		const { reference, element } = this.#options
+		const box = reference.getBoundingClientRect()
+		const { width, height } = element.getBoundingClientRect()
+		const parent = element.offsetParent
+		const origin =
+			parent && !(parent.matches('html, body') && getComputedStyle(parent).position === 'static')
+				? parent.getBoundingClientRect()
+				: undefined
+		return {
+			reference: {
+				x:
+					box.x -
+					(parent && origin
+						? origin.x + parent.clientLeft - parent.scrollLeft
+						: -this.#window.scrollX),
+				y:
+					box.y -
+					(parent && origin
+						? origin.y + parent.clientTop - parent.scrollTop
+						: -this.#window.scrollY),
+				width: box.width,
+				height: box.height,
+			},
+			popper: { x: 0, y: 0, width, height },
+		}
+	}
+
+	#offset(placement: FloatingPlacement): readonly [number, number] {
+		const { offset } = this.#settings
+		if (typeof offset !== 'function') return offset
+		return resolveOffset(
+			offset({ placement, ...(this.#boxes ?? this.#measure()) }, this.#options.reference),
+			[0, 0],
+		)
+	}
+
 	#margin(placement: FloatingPlacement): void {
-		const margins = computePlacementMargin(placement, this.#settings.offset)
+		const margins = computePlacementMargin(placement, this.#offset(placement))
 		for (const side of BOOTSTRAP_PLACEMENT_NAMES.sides)
 			this.#options.element.style.setProperty(`margin-${side}`, `${margins[side]}px`)
 	}
@@ -342,7 +384,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 				? Math.max(html.scrollHeight, root.body.scrollHeight, html.clientHeight)
 				: html.clientHeight)
 		const clippers = [
-			...(isHTMLElement(options.boundary)
+			...(isRealmElement(options.boundary)
 				? [options.boundary]
 				: options.boundary === 'clippingParents'
 					? this.#clippers
@@ -390,7 +432,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 					box.width,
 					box.height,
 					side,
-					this.#settings.offset,
+					this.#offset(side),
 				)
 				return {
 					side,
@@ -417,7 +459,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 				box.width,
 				box.height,
 				placement,
-				this.#settings.offset,
+				this.#offset(placement),
 			)
 			const overflow = {
 				top: boundary.top - candidate.top,
@@ -465,6 +507,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 	#correct(target: DOMRect, placement: FloatingPlacement): DOMRect {
 		const settings = this.#settings
 		if (!settings.overflow.enabled) return target
+		const [skid, separation] = this.#offset(placement)
 		const box = DOMRect.fromRect(target)
 		const boundary = this.#boundary(settings.overflow)
 		const reference = this.#options.reference.getBoundingClientRect()
@@ -495,8 +538,8 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 					? this.#options.element.clientLeft
 					: this.#options.element.clientTop
 				: 0
-			const tetherMin = target[axis] + minimum - settings.offset.skid - border
-			const tetherMax = target[axis] + maximum - settings.offset.skid
+			const tetherMin = target[axis] + minimum - skid - border
+			const tetherMax = target[axis] + maximum - skid
 			box[axis] = Math.max(
 				settings.tether ? Math.min(min, tetherMin) : min,
 				Math.min(target[axis], settings.tether ? Math.max(max, tetherMax) : max),
@@ -506,7 +549,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 			const origin = placement.startsWith('top') || placement.startsWith('left')
 			const min = boundary[alternate]
 			const max = boundary[alternate] + boundary[otherLength] - target[otherLength]
-			const distance = settings.offset.distance * (origin ? -1 : 1)
+			const distance = separation * (origin ? -1 : 1)
 			const tetherMin = origin
 				? min
 				: target[alternate] -

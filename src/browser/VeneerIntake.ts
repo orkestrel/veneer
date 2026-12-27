@@ -2,26 +2,38 @@ import type {
 	ComponentContext,
 	EngineProjection,
 	VeneerIntakeBatch,
+	VeneerIntakeEventMap,
 	VeneerIntakeInterface,
 	VeneerIntakeIssue,
 	VeneerIntakeOptions,
 	VeneerIntakeSnapshot,
 } from './types.js'
-import { attempt } from '@orkestrel/contract'
+import {
+	andOf,
+	attempt,
+	boundsOf,
+	groupOption,
+	isSafeInteger,
+	optionalOption,
+	pickDefined,
+	resolveOptions,
+} from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_INTAKE_EVENTS } from './constants.js'
 import {
 	auditIntakeFiles,
 	bindEventMap,
+	buildVeneerError,
 	emitVeneerEvent,
 	hasIntakeFiles,
 	projectEngineProperty,
+	readIntakeInput,
 	readIntakeMarkup,
 	readIntakePayload,
 	readIntakeSnapshot,
 	restoreEngineProperties,
 } from './helpers.js'
-import { isHTMLInputElement, isRealmDragEvent, isRealmNode } from './validators.js'
+import { isComponentHooks, isRealmDragEvent, isRealmNode } from './validators.js'
 
 /** Owns atomic file admission from a contained native input and external file and folder drops. */
 export class VeneerIntake implements VeneerIntakeInterface {
@@ -39,48 +51,46 @@ export class VeneerIntake implements VeneerIntakeInterface {
 	#busy = false
 
 	/**
-	 * Borrows a contained file input and binds its admission lifetime.
-	 * @param element - Marked intake host.
-	 * @param input - Explicit contained native file input.
+	 * Borrows the file input that the marker names and binds its admission lifetime.
+	 * @param element - Host whose `data-vn-intake` holds the id of a native file input inside it.
 	 * @param context - Component registry ownership.
 	 * @param options - Metadata limits and hooks. Each `limit` leaf resolves the host's `data-vn-size` and `data-vn-count`, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
-	 * @throws Thrown for invalid anatomy, limits, or live ownership conflicts.
+	 * @throws Thrown for a marker that names no file input of the host with code INTAKE_INPUT, an input another live intake owns with code INTAKE_OWNER, or an invalid limit with code INTAKE_OPTIONS: VeneerError.
 	 */
 	constructor(
 		element: HTMLElement,
-		input: HTMLInputElement,
 		context: ComponentContext<VeneerIntakeInterface>,
 		options: VeneerIntakeOptions = {},
 	) {
 		const realm = element.ownerDocument.defaultView ?? window
-		if (
-			!element.hasAttribute(ATTRIBUTE_NAMES.veneer.intake.host) ||
-			!isHTMLInputElement(input) ||
-			input.type !== 'file' ||
-			input.ownerDocument !== element.ownerDocument ||
-			!element.contains(input)
-		)
-			throw new VeneerError(
-				'The intake requires a contained native file input in the same document',
-				{
-					code: 'INTAKE_INPUT',
-				},
-			)
+		const input = readIntakeInput(element)
+		if (input?.type !== 'file')
+			throw new VeneerError('The intake marker must hold the id of a file input inside the host', {
+				code: 'INTAKE_INPUT',
+			})
 		const incumbent = VeneerIntake.#inputs.get(input)
 		if (incumbent && !incumbent.destroyed)
 			throw new VeneerError('The native input already has a live intake owner', {
 				code: 'INTAKE_OWNER',
 			})
-		const resolved = Object.freeze({ ...options })
-		const limit = { ...readIntakeMarkup(element), ...resolved.limit }
-		if (limit.size !== undefined && (!Number.isSafeInteger(limit.size) || limit.size < 0))
-			throw new VeneerError('The file size limit requires a nonnegative safe integer', {
-				code: 'INTAKE_LIMIT',
-			})
-		if (limit.count !== undefined && (!Number.isSafeInteger(limit.count) || limit.count <= 0))
-			throw new VeneerError('The batch count limit requires a positive safe integer', {
-				code: 'INTAKE_LIMIT',
-			})
+		const resolved = resolveOptions(
+			{
+				...pickDefined(options),
+				limit: { ...readIntakeMarkup(element), ...pickDefined(options.limit) },
+			},
+			{
+				limit: groupOption({
+					size: optionalOption(andOf(isSafeInteger, boundsOf(0)), {
+						limit: 'a nonnegative safe integer',
+					}),
+					count: optionalOption(andOf(isSafeInteger, boundsOf(1)), {
+						limit: 'a positive safe integer',
+					}),
+				}),
+				on: optionalOption(isComponentHooks<VeneerIntakeEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerIntake', 'INTAKE_OPTIONS') },
+		)
 		const owner = VeneerIntake.#inputs.get(input)
 		if (owner && !owner.destroyed)
 			throw new VeneerError('The native input already has a live intake owner', {
@@ -89,7 +99,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		this.#element = element
 		this.#input = input
 		this.#context = context
-		this.#limit = Object.freeze({ ...limit })
+		this.#limit = resolved.limit
 		try {
 			context.own(this)
 			VeneerIntake.#inputs.set(input, this)
@@ -306,9 +316,9 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		const files = Object.freeze(entries.filter((entry) => entry !== null))
 		const issues: readonly VeneerIntakeIssue[] =
 			entries.length === 0
-				? [Object.freeze({ reason: 'payload' })]
+				? [Object.freeze({ reason: 'unreadable' })]
 				: entries.flatMap((entry, index) =>
-						entry === null ? [Object.freeze({ reason: 'payload' as const, index })] : [],
+						entry === null ? [Object.freeze({ reason: 'unreadable' as const, index })] : [],
 					)
 		this.#admit(
 			Object.freeze({ files, by: 'drop' }),

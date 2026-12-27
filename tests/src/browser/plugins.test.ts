@@ -22,7 +22,8 @@ import type {
 	BootstrapScrollspy,
 	BootstrapTab,
 	BootstrapToast,
-	BootstrapTip,
+	BootstrapTooltip,
+	BootstrapPopover,
 	createBootstrapCarouselPlugin,
 	createBootstrapCollapsePlugin,
 	createBootstrapDropdownPlugin,
@@ -49,6 +50,7 @@ import type {
 	VeneerSplitterInterface,
 	VeneerTableInterface,
 	VeneerTaggerInterface,
+	VeneerClockInterface,
 	VeneerTimeInterface,
 	VeneerTimerInterface,
 	VeneerPasswordInterface,
@@ -156,6 +158,7 @@ import {
 	createVeneerFullscreenPlugin,
 	createVeneerFormPlugin,
 	createVeneerTablePlugin,
+	createVeneerClockPlugin,
 	createVeneerTimePlugin,
 	createVeneerTimerPlugin,
 	createVeneerPasswordPlugin,
@@ -2861,18 +2864,18 @@ describe('plugin factories', () => {
 
 	it('boots clocks and timers from their attributes alone, over the leaves the plugins carry', () => {
 		const root = render(
-			'<time lang="en-GB" data-vn-time data-vn-time-clock="second"></time><time lang="en-GB" data-vn-time datetime="2020-01-01T00:00:00Z"></time><div data-vn-timer data-vn-timer-duration="5000"></div><div data-vn-timer></div><div data-part></div>',
+			'<time lang="en-GB" data-vn-clock data-vn-clock-unit="minute"></time><time lang="en-GB" data-vn-clock></time><div data-vn-timer data-vn-timer-duration="5000"></div><div data-vn-timer></div><div data-part></div>',
 		)
-		const times = createVeneerTimePlugin({ clock: 'minute' })
+		const clocks = createVeneerClockPlugin({ unit: 'second' })
 		const timers = createVeneerTimerPlugin({ duration: 9000 })
-		const scope = createVeneer(root, { plugins: [times, timers] })
+		const scope = createVeneer(root, { plugins: [clocks, timers] })
 		const registry = new VeneerRegistry(document)
 		try {
 			expect(
 				[...root.querySelectorAll('time')].map(({ textContent }) =>
 					textContent.replaceAll(/\d/gu, '0'),
 				),
-			).toStrictEqual(['00:00:00', '00:00'])
+			).toStrictEqual(['00:00', '00:00:00'])
 			expect(
 				[...root.querySelectorAll('div')].map((host) => {
 					const component = registry.component(timers, host)
@@ -3625,6 +3628,9 @@ describe('plugin factories', () => {
 		expectTypeOf<ReturnType<typeof createVeneerTaggerPlugin>>().toEqualTypeOf<
 			PluginInterface<VeneerTaggerInterface>
 		>()
+		expectTypeOf<ReturnType<typeof createVeneerClockPlugin>>().toEqualTypeOf<
+			PluginInterface<VeneerClockInterface>
+		>()
 		expectTypeOf<ReturnType<typeof createVeneerTimePlugin>>().toEqualTypeOf<
 			PluginInterface<VeneerTimeInterface>
 		>()
@@ -3749,10 +3755,10 @@ describe('plugin factories', () => {
 		expectTypeOf<ConstructorParameters<typeof BootstrapToast>[1]>().toEqualTypeOf<
 			ComponentContext<BootstrapToastInterface>
 		>()
-		expectTypeOf<ConstructorParameters<typeof BootstrapTip<'tooltip'>>[1]>().toEqualTypeOf<
+		expectTypeOf<ConstructorParameters<typeof BootstrapTooltip>[1]>().toEqualTypeOf<
 			ComponentContext<BootstrapTooltipInterface>
 		>()
-		expectTypeOf<ConstructorParameters<typeof BootstrapTip<'popover'>>[1]>().toEqualTypeOf<
+		expectTypeOf<ConstructorParameters<typeof BootstrapPopover>[1]>().toEqualTypeOf<
 			ComponentContext<BootstrapPopoverInterface>
 		>()
 	})
@@ -3776,18 +3782,14 @@ describe('plugin factories', () => {
 		expect(component).toBeUndefined()
 	})
 
-	it('keeps tooltip and popover ownership profiles separate through inferred contexts', () => {
+	it('keeps tooltip and popover ownership separate through inferred contexts', () => {
 		const registry = new VeneerRegistry(document)
 		const tooltip = registry.context(createBootstrapTooltipPlugin())
 		const popover = registry.context(createBootstrapPopoverPlugin())
-		expectTypeOf(tooltip).toEqualTypeOf<ConstructorParameters<typeof BootstrapTip<'tooltip'>>[1]>()
-		expectTypeOf(popover).toEqualTypeOf<ConstructorParameters<typeof BootstrapTip<'popover'>>[1]>()
+		expectTypeOf(tooltip).toEqualTypeOf<ConstructorParameters<typeof BootstrapTooltip>[1]>()
+		expectTypeOf(popover).toEqualTypeOf<ConstructorParameters<typeof BootstrapPopover>[1]>()
 		expectTypeOf(tooltip.own).parameter(0).toEqualTypeOf<BootstrapTooltipInterface>()
 		expectTypeOf(popover.own).parameter(0).toEqualTypeOf<BootstrapPopoverInterface>()
-		expectTypeOf<BootstrapPopoverInterface>().not.toMatchTypeOf<Parameters<typeof tooltip.own>[0]>()
-		expectTypeOf<BootstrapTooltipInterface>().not.toMatchTypeOf<Parameters<typeof popover.own>[0]>()
-		expectTypeOf(tooltip).not.toMatchTypeOf<typeof popover>()
-		expectTypeOf(popover).not.toMatchTypeOf<typeof tooltip>()
 		const host = document.createElement('button')
 		expect(tooltip.component(host)).toBeUndefined()
 		expect(popover.component(host)).toBeUndefined()

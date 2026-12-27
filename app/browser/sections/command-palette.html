@@ -2213,7 +2213,7 @@ Collect 2026-10-14 08:00</code></pre>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Marks the modal that holds the field and the list.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-shortcut, key</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-shortcut, shortcut</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						A letter or a digit. Control or Command with it opens and closes the palette, and does
 						nothing while another dialog is open or another element fills the screen.
@@ -2319,7 +2319,7 @@ Collect 2026-10-14 08:00</code></pre>
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-current, data-vn-shown</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						Written by the palette: on the active option, and on itself while the list shows.
+						Written by the palette: on the current option, and on itself while the list shows.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">
 						open({ page, label, placeholder })
@@ -2336,9 +2336,9 @@ Collect 2026-10-14 08:00</code></pre>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Report a failed search, and send its text again.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">input, listbox, active</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">input, listbox, current</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						The field, the list, and the active option.
+						The field, the list, and the current option.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">destroy()</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
@@ -2358,7 +2358,7 @@ Collect 2026-10-14 08:00</code></pre>
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">state.vn.palette</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						Reports a change of the list. Carries expanded, active, and count.
+						Reports a change of the list. Carries shown, current, and count.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">--vn-palette-height</dt>
 					<dd class="col-12 col-md-8 text-body-secondary mb-0">

@@ -26,9 +26,16 @@ import {
 import type { GridInterface } from '@orkestrel/table'
 
 import type {
+	BootstrapButtonInterface,
+	BootstrapButtonOptions,
 	BootstrapCarouselInterface,
+	BootstrapDropdownOptions,
+	BootstrapOffsetInput,
+	BootstrapPopoverOptions,
+	PopperInput,
 	ComponentContract,
 	VeneerComponentInterface,
+	VeneerRegistryInterface,
 	PluginInput,
 	PluginInterface,
 	PluginInteraction,
@@ -51,9 +58,19 @@ import { promisifyRequest, promisifyTransaction } from '@orkestrel/indexeddb'
 import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
 import { collectLeaves, createDepartureFamilies, matchesDepartureProof } from './setup.js'
-import { attempt, isInteger, isObject, isRecord, resolveField } from '@orkestrel/contract'
+import {
+	attempt,
+	isArray,
+	isFunction,
+	isInteger,
+	isObject,
+	isRecord,
+	isString,
+	resolveField,
+} from '@orkestrel/contract'
 import {
 	createRecorder,
+	createTeardown,
 	requireValue,
 	waitForCondition,
 	waitForAbort,
@@ -132,7 +149,7 @@ import {
 	resolveDropdownOptions,
 	resolveTipOptions,
 } from '../src/browser/helpers.js'
-import { parseBootstrapInput, parseTipInput } from '../src/browser/parsers.js'
+import { parseBootstrapInput, parsePopper, parseTipInput } from '../src/browser/parsers.js'
 import { isRealmElement } from '../src/browser/validators.js'
 import { BootstrapPlacement } from '../src/browser/bootstrap/BootstrapPlacement.js'
 import {
@@ -146,7 +163,8 @@ import {
 	BootstrapScrollspy,
 	BootstrapTab,
 	BootstrapToast,
-	BootstrapTip,
+	BootstrapTooltip,
+	BootstrapPopover,
 	VENEER_WIZARD_EVENTS,
 	VENEER_PLAYER_EVENTS,
 	VeneerRegistry,
@@ -155,12 +173,14 @@ import {
 	createBootstrapButtonPlugin,
 	createBootstrapCarouselPlugin,
 	createBootstrapCollapsePlugin,
+	createBootstrapDropdown,
 	createBootstrapDropdownPlugin,
 	createBootstrapModalPlugin,
 	createBootstrapOffcanvasPlugin,
 	createBootstrapScrollspyPlugin,
 	createBootstrapTabPlugin,
 	createBootstrapToastPlugin,
+	createBootstrapTooltip,
 	createBootstrapTooltipPlugin,
 	createBootstrapPopover,
 	createBootstrapPopoverPlugin,
@@ -168,6 +188,7 @@ import {
 	createBootstrapPlugins,
 } from '../src/browser/index.js'
 import { CLASS_NAMES } from '../src/core/constants.js'
+import { isVeneerError } from '../src/core/errors.js'
 import { scanSheetRules } from './setupStyles.js'
 
 /** Carries the registry fields used to derive capture ownership. */
@@ -5734,28 +5755,358 @@ export const TIP_CONTENT_CASES = Object.freeze([
 	{
 		name: 'written title on an untitled host',
 		attributes: '',
-		content: { title: 'Written' },
+		title: 'Written',
 		shown: false,
 	},
 	{
 		name: 'empty written title on a titled host',
 		attributes: 'title="Configured"',
-		content: { title: '' },
+		title: '',
 		shown: true,
 	},
 	{
 		name: 'partial write after configured slots',
 		attributes: 'title="Configured" data-bs-content="Body"',
-		content: { title: 'Written' },
+		title: 'Written',
 		shown: true,
 	},
 	{
 		name: 'body-only write on an untitled host',
 		attributes: '',
-		content: { body: 'Written body' },
+		body: 'Written body',
 		shown: false,
 	},
 ])
+
+/** Builds an option handler whose calls one realm records. */
+export type OptionHandlerRecord = <A extends readonly unknown[], T>(
+	answer: (...args: A) => T,
+) => (this: unknown, ...args: A) => T
+
+/** Pairs one function option with the plugin that takes it and the calls Bootstrap makes. */
+export interface OptionHandlerCase {
+	readonly plugin: 'Tooltip' | 'Popover' | 'Dropdown'
+	readonly option: string
+	/** Names the receiver and then each argument of a call. */
+	readonly call: string
+	readonly build: (
+		record: OptionHandlerRecord,
+	) => BootstrapPopoverOptions & BootstrapDropdownOptions
+}
+
+/** Carries what one realm reads after a show whose option is a function. */
+export interface OptionHandlerReading {
+	/** Lists the distinct calls in sorted order. */
+	readonly calls: readonly string[]
+	/** Names the panel's classes, its text, its side, and its distance from the host. */
+	readonly panel: string
+	/** Carries the state an offset function took for the side the panel stands on. */
+	readonly state: string | undefined
+}
+
+/** Lists the function options of a tooltip, a popover, and a dropdown with the receiver and the arguments Bootstrap gives each one. */
+export const OPTION_HANDLER_CASES: readonly OptionHandlerCase[] = Object.freeze([
+	{
+		plugin: 'Tooltip',
+		option: 'title',
+		call: 'host(host)',
+		build: (record) => ({ title: record(() => 'Two crates') }),
+	},
+	{
+		plugin: 'Tooltip',
+		option: 'customClass',
+		call: 'host(host)',
+		build: (record) => ({ customClass: record(() => 'wide marked') }),
+	},
+	{
+		plugin: 'Tooltip',
+		option: 'placement',
+		call: 'component(panel,host)',
+		build: (record) => ({ placement: record(() => 'bottom') }),
+	},
+	{
+		plugin: 'Tooltip',
+		option: 'offset',
+		call: 'undefined(state,host)',
+		build: (record) => ({ offset: record(() => [12, 20]) }),
+	},
+	{
+		plugin: 'Tooltip',
+		option: 'popperConfig',
+		call: 'undefined(config)',
+		build: (record) => ({
+			popperConfig: record((config: PopperInput) => ({ ...config, placement: 'left' })),
+		}),
+	},
+	{
+		plugin: 'Tooltip',
+		option: 'sanitizeFn',
+		call: 'undefined(text)',
+		build: (record) => ({
+			html: true,
+			sanitizeFn: record((html: string) => html.replace('Two', 'Three')),
+		}),
+	},
+	{
+		plugin: 'Popover',
+		option: 'title',
+		call: 'host(host)',
+		build: (record) => ({ title: record(() => 'Two crates') }),
+	},
+	{
+		plugin: 'Popover',
+		option: 'content',
+		call: 'host(host)',
+		build: (record) => ({ content: record(() => 'Left at noon') }),
+	},
+	{
+		plugin: 'Popover',
+		option: 'placement',
+		call: 'component(panel,host)',
+		build: (record) => ({ placement: record(() => 'left') }),
+	},
+	{
+		plugin: 'Dropdown',
+		option: 'offset',
+		call: 'undefined(state,host)',
+		build: (record) => ({
+			reference: 'parent',
+			offset: record(({ reference, popper }: BootstrapOffsetInput) => [
+				reference.width / 10,
+				popper.height / 5,
+			]),
+		}),
+	},
+	{
+		plugin: 'Dropdown',
+		option: 'popperConfig',
+		call: 'undefined(config)',
+		build: (record) => ({
+			popperConfig: record((config: PopperInput) => ({ ...config, placement: 'top-start' })),
+		}),
+	},
+])
+
+/**
+ * Names a value an option function takes, the same way in the page and in the oracle's document.
+ * @param value - Receiver or argument of a call.
+ * @param host - Element the component stands on.
+ * @returns The value's part in the call.
+ */
+export function describeHandlerValue(value: unknown, host: HTMLElement): string {
+	if (value === undefined) return 'undefined'
+	if (value === host) return 'host'
+	if (isString(value)) return 'text'
+	if (isRealmElement(value)) return 'panel'
+	if (!isObject(value)) return typeof value
+	if ('modifiers' in value) return 'config'
+	return 'popper' in value ? 'state' : 'component'
+}
+
+/**
+ * Builds the recorder of one realm's option functions.
+ * @param host - Element the component stands on.
+ * @param handler - Receives each call's name and its first argument.
+ * @returns The wrapper that records a function's receiver and arguments and returns its answer.
+ */
+export function createHandlerRecord(
+	host: HTMLElement,
+	handler: (call: string, input: unknown) => void,
+): OptionHandlerRecord {
+	return (answer) =>
+		function (this: unknown, ...args) {
+			const names = args.map((value) => describeHandlerValue(value, host))
+			handler(`${describeHandlerValue(this, host)}(${names.join(',')})`, args[0])
+			return answer(...args)
+		}
+}
+
+/**
+ * Shows one component whose option is a function in Bootstrap's realm and in the engine's.
+ * @param subject - Plugin, option, and options builder.
+ * @returns What each realm called and what it showed; both realms are released.
+ */
+export async function compareOptionHandler(
+	subject: OptionHandlerCase,
+): Promise<{ readonly expected: OptionHandlerReading; readonly actual: OptionHandlerReading }> {
+	const toggle = '<button id="host" type="button"'
+	const markup = `<div id="stage" style="position:relative;width:400px;padding:180px 130px">${
+		subject.plugin === 'Dropdown'
+			? `<div class="dropdown" style="width:240px">${toggle} class="btn" data-bs-toggle="dropdown">Shipments</button><div class="dropdown-menu"><a class="dropdown-item" href="#one">Quay seven</a></div></div>`
+			: `${toggle} class="btn" data-bs-container="#stage" data-bs-padding="0" data-bs-animation="false" data-bs-trigger="manual" data-bs-title="Two parcels" data-bs-content="At the quay">Shipments</button>`
+	}</div>`
+	const oracle = await createOracle({ plugin: subject.plugin, markup })
+	const root = render(markup)
+	document.body.append(root)
+	const teardown = createTeardown()
+	teardown.add(() => root.remove())
+	teardown.add(() => oracle.destroy())
+	try {
+		const readings = []
+		for (const scope of [oracle.root, root]) {
+			const host = requireValue(scope.querySelector<HTMLElement>('#host'))
+			const calls = createRecorder<readonly [string, unknown]>()
+			const options = subject.build(createHandlerRecord(host, calls.handler))
+			if (scope === oracle.root) {
+				const instance = oracle.construct(host, subject.plugin, { ...options })
+				teardown.add(() => {
+					instance.call('dispose')
+				})
+				instance.call('show')
+			} else {
+				const component =
+					subject.plugin === 'Dropdown'
+						? createBootstrapDropdown(host, options)
+						: subject.plugin === 'Popover'
+							? createBootstrapPopover(host, options)
+							: createBootstrapTooltip(host, options)
+				teardown.add(() => component.dispose())
+				component.show()
+			}
+			const panel = requireValue(
+				scope.querySelector<HTMLElement>('.tooltip, .popover, .dropdown-menu'),
+			)
+			await waitForCondition('the panel stands on a side', () =>
+				panel.hasAttribute('data-popper-placement'),
+			)
+			await waitForFrame()
+			await waitForFrame()
+			const side = panel.getAttribute('data-popper-placement')
+			const box = panel.getBoundingClientRect()
+			const anchor = host.getBoundingClientRect()
+			const state = calls.calls
+				.map(([, input]) => input)
+				.findLast(
+					(input) =>
+						isObject(input) && 'popper' in input && Reflect.get(input, 'placement') === side,
+				)
+			readings.push({
+				calls: [...new Set(calls.calls.map(([call]) => call))].toSorted(),
+				panel: [
+					[...panel.classList].toSorted().join('.'),
+					panel.textContent.trim(),
+					side,
+					Math.round(box.x - anchor.x),
+					Math.round(box.y - anchor.y),
+				].join(' '),
+				state: isObject(state)
+					? ['placement', 'reference', 'popper']
+							.map((name) =>
+								JSON.stringify(Reflect.get(state, name), ['x', 'y', 'width', 'height']),
+							)
+							.join(' ')
+					: undefined,
+			})
+		}
+		const [expected, actual] = readings
+		return { expected: requireValue(expected), actual: requireValue(actual) }
+	} finally {
+		await teardown.destroy()
+	}
+}
+
+/** Names an option with the values that `data-bs-config`, its attribute, and a script give it in turn. */
+export interface OptionFormCase {
+	readonly plugin: 'Tooltip' | 'Popover' | 'Dropdown'
+	readonly option: string
+	/** Holds the value of `data-bs-config`, the text of the attribute, and the value a script passes. */
+	readonly values: readonly [unknown, string, unknown]
+}
+
+/** Lists each option with a serializable form, in the value forms Bootstrap's `DefaultType` accepts. */
+export const OPTION_FORM_CASES: readonly OptionFormCase[] = Object.freeze([
+	{ plugin: 'Dropdown', option: 'autoClose', values: ['inside', 'false', 'outside'] },
+	{ plugin: 'Dropdown', option: 'boundary', values: ['viewport', 'document', 'clippingParents'] },
+	{ plugin: 'Dropdown', option: 'display', values: ['static', 'dynamic', 'static'] },
+	{ plugin: 'Dropdown', option: 'offset', values: [[1, 2], '3,4', [5, 6]] },
+	{ plugin: 'Dropdown', option: 'offset', values: ['1,2', '3,-4', '5,6'] },
+	{
+		plugin: 'Dropdown',
+		option: 'popperConfig',
+		values: [{ placement: 'top' }, '{"placement":"left"}', null],
+	},
+	{ plugin: 'Dropdown', option: 'reference', values: ['parent', 'toggle', 'parent'] },
+	{ plugin: 'Tooltip', option: 'animation', values: [false, 'false', true] },
+	{ plugin: 'Tooltip', option: 'boundary', values: ['viewport', 'document', 'viewport'] },
+	{ plugin: 'Tooltip', option: 'container', values: ['#stage', '#stage', false] },
+	{ plugin: 'Tooltip', option: 'customClass', values: ['one', 'two wide', 'three'] },
+	{ plugin: 'Tooltip', option: 'delay', values: [10, '30', { show: 5, hide: 9 }] },
+	{ plugin: 'Tooltip', option: 'delay', values: [10, '{"show":5,"hide":9}', 30] },
+	{ plugin: 'Tooltip', option: 'fallbackPlacements', values: [['left'], '["right"]', ['bottom']] },
+	{ plugin: 'Tooltip', option: 'html', values: [true, 'true', false] },
+	{ plugin: 'Tooltip', option: 'offset', values: [[1, 2], '3,4', [5, 6]] },
+	{ plugin: 'Tooltip', option: 'offset', values: ['1,2', '[3,4]', '5,6'] },
+	{ plugin: 'Tooltip', option: 'placement', values: ['left', 'right', 'bottom'] },
+	{
+		plugin: 'Tooltip',
+		option: 'popperConfig',
+		values: [{ placement: 'top' }, '{"placement":"left"}', null],
+	},
+	{ plugin: 'Tooltip', option: 'selector', values: ['.one', '.two', false] },
+	{ plugin: 'Tooltip', option: 'template', values: ['<i></i>', '<b></b>', '<u></u>'] },
+	{ plugin: 'Tooltip', option: 'title', values: ['One', '7', 9] },
+	{ plugin: 'Tooltip', option: 'trigger', values: ['click', 'hover', 'manual'] },
+	{ plugin: 'Popover', option: 'content', values: ['One', '7', 9] },
+	{ plugin: 'Popover', option: 'content', values: ['One', 'Two', null] },
+	{ plugin: 'Popover', option: 'offset', values: [[1, 2], '3,4', [5, 6]] },
+	{ plugin: 'Popover', option: 'placement', values: ['left', 'bottom', 'top'] },
+	{ plugin: 'Popover', option: 'title', values: ['One', '7', 9] },
+	{ plugin: 'Popover', option: 'trigger', values: ['focus', 'hover', 'manual'] },
+])
+
+/**
+ * Names an option value the same way in the page and in the oracle's document.
+ * @param value - Resolved option value.
+ * @returns The element's tag and id, the text of an offset or a scalar, or the JSON of a record.
+ */
+export function describeOptionValue(value: unknown): string {
+	if (isRealmElement(value)) return `${value.localName}#${value.id}`
+	return isObject(value) && !isArray(value) ? JSON.stringify(value) : String(value)
+}
+
+/**
+ * Resolves one option in Bootstrap's realm and in the engine's, first from `data-bs-config`, then with the attribute, and then with a typed value.
+ * @param subject - Plugin, option, and the three values.
+ * @returns The value each realm resolves at each step; the oracle is released.
+ */
+export async function compareOptionSteps(
+	subject: OptionFormCase,
+): Promise<{ readonly expected: readonly string[]; readonly actual: readonly string[] }> {
+	const [config, attribute, typed] = subject.values
+	const root = render(
+		'<div id="stage"><button id="host" type="button">Shipments</button><div class="dropdown-menu"></div></div>',
+	)
+	const oracle = await createOracle({ plugin: subject.plugin, markup: root.innerHTML })
+	const name = `data-bs-${subject.option.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)}`
+	try {
+		const readings = [oracle.root, root].map((scope) => {
+			const host = requireValue(scope.querySelector<HTMLElement>('#host'))
+			host.setAttribute('data-bs-config', JSON.stringify({ [subject.option]: config }))
+			return [undefined, attribute, attribute].map((text, step) => {
+				for (const value of [text].filter(isString)) host.setAttribute(name, value)
+				const options = step === 2 ? { [subject.option]: typed } : {}
+				const resolved: unknown =
+					scope === oracle.root
+						? oracle.call(host, '_getConfig', [options])
+						: subject.plugin === 'Dropdown'
+							? resolveDropdownOptions(parseBootstrapInput(host), options)
+							: resolveTipOptions(
+									parseTipInput(host),
+									options,
+									subject.plugin === 'Tooltip' ? 'tooltip' : 'popover',
+								)
+				return describeOptionValue(
+					isObject(resolved) ? Reflect.get(resolved, subject.option) : undefined,
+				)
+			})
+		})
+		const [expected, actual] = readings
+		return { expected: requireValue(expected), actual: requireValue(actual) }
+	} finally {
+		root.remove()
+		oracle.destroy()
+	}
+}
 
 /** Lists the supplied-offset forms and child-markup controls for delegation. */
 export const TIP_OFFSET_CASES = Object.freeze([
@@ -6098,6 +6449,222 @@ export async function createOracle(options: OracleOptions) {
 	} catch (error) {
 		frame.remove()
 		throw error
+	}
+}
+
+/** Reads what the instance statics of a class answer over the life of one component.
+ * @param plugin - Class with `getInstance`, `getOrCreateInstance`, and components that `dispose` ends.
+ * @param host - Host that the input names.
+ * @param input - Host or selector passed to every call.
+ * @returns For each step, whether the class answered as named.
+ */
+export function readInstanceCalls(
+	plugin: unknown,
+	host: Element,
+	input: unknown,
+): Readonly<Record<string, boolean>> {
+	const [find, create] = ['getInstance', 'getOrCreateInstance'].map((name) => {
+		const method: unknown = isFunction(plugin) ? Reflect.get(plugin, name) : undefined
+		if (!isFunction(method)) throw new Error(`Missing static ${name}`)
+		return (...args: readonly unknown[]): unknown => Reflect.apply(method, plugin, args)
+	})
+	const absent = find?.(input)
+	const first = create?.(input, {})
+	const found = find?.(input)
+	const kept = create?.(input, { on: {} })
+	const element = find?.(host)
+	const end: unknown = isObject(first) ? Reflect.get(first, 'dispose') : undefined
+	if (!isFunction(end)) throw new Error('Missing instance teardown')
+	Reflect.apply(end, first, [])
+	const ended = find?.(input)
+	const second = create?.(input)
+	Reflect.apply(end, second, [])
+	return {
+		'null ahead of a component': absent === null,
+		'found after its creation': found === first,
+		'kept over other options': kept === first,
+		'found by its host': element === first,
+		'null after its end': ended === null,
+		'fresh after its end': isObject(second) && second !== first,
+	}
+}
+
+/** Names the answer of one instance static, and ends the component that the call created.
+ * @param plugin - Class that holds the static.
+ * @param method - `getInstance` or `getOrCreateInstance`.
+ * @param input - Host, selector, or other value passed to the call.
+ * @returns `null`, `error` for a call that throws, `component` for one with a host, or `hollow` for one without.
+ */
+export function readInstanceAnswer(plugin: unknown, method: string, input: unknown): string {
+	const operation: unknown = isFunction(plugin) ? Reflect.get(plugin, method) : undefined
+	if (!isFunction(operation)) throw new Error(`Missing static ${method}`)
+	const answer = attempt((): unknown => Reflect.apply(operation, plugin, [input]))
+	if (!answer.success) return 'error'
+	const component = answer.value
+	if (component === null) return 'null'
+	if (!isObject(component)) throw new Error(`Unexpected answer of ${method}`)
+	const element: unknown = Reflect.get(component, 'element') ?? Reflect.get(component, '_element')
+	if (!isRealmElement(element)) return 'hollow'
+	const end: unknown = Reflect.get(component, 'dispose')
+	if (isFunction(end)) Reflect.apply(end, component, [])
+	return 'component'
+}
+
+// Settles a button on a host through the registry of a scope, which owns what it builds.
+function settleButton(
+	registry: VeneerRegistryInterface,
+	host: HTMLElement,
+	options: BootstrapButtonOptions,
+): BootstrapButtonInterface {
+	return registry.settle(
+		createBootstrapButtonPlugin(),
+		host,
+		options,
+		(context) => new BootstrapButton(host, context, options),
+	)
+}
+
+/** Drives one act on a host whose button has the named owner, and reads who owns the button after it.
+ * @param owner - Creator of the button: `own`, the scope that receives the acts; `other`, a second scope; `manual`, a factory; or `nobody`.
+ * @param act - Act of the scope, a factory, a static, the button, or the page.
+ * @param configured - If `true`, the button was built from typed options; if `false`, from markup.
+ * @returns The owner after the act, and whether the host keeps its button, has a fresh one, or has none. The two scopes end in the reading.
+ * @throws Thrown when the owner or the act has no other name in the lists.
+ */
+export function recordOwnerAct(
+	owner: string,
+	act: string,
+	configured: boolean,
+): { readonly becomes: string; readonly button: string } {
+	const root = render(
+		'<section><button data-bs-toggle="button">Berth</button></section><section></section>',
+	)
+	const [home, side] = root.querySelectorAll<HTMLElement>('section')
+	const host = requireValue(root.querySelector<HTMLElement>('button'))
+	const captured = createRecorder<readonly [VeneerRegistryInterface]>()
+	const plugin = createBootstrapButtonPlugin()
+	const scopes = [requireValue(home), requireValue(side)].map((section) => {
+		const scope = createVeneer(section, {
+			plugins: [
+				{
+					...plugin,
+					routes: [
+						...plugin.routes,
+						{
+							event: 'capture',
+							selector: 'section',
+							execute: ({ registry }) => captured.handler(registry),
+						},
+					],
+				},
+			],
+		})
+		section.dispatchEvent(new Event('capture', { bubbles: true }))
+		return scope
+	})
+	const [own, other] = captured.calls.map(([registry]) => registry)
+	const options = configured ? { on: {} } : {}
+	try {
+		if (owner === 'own') settleButton(requireValue(own), host, options)
+		else if (owner === 'other') settleButton(requireValue(other), host, options)
+		else if (owner === 'manual') createBootstrapButton(host, options)
+		else if (owner !== 'nobody') throw new Error(`Unknown owner ${owner}`)
+		const before = BootstrapButton.getInstance(host)
+		if (act === 'press') host.click()
+		else if (act === 'factory') createBootstrapButton(host)
+		else if (act === 'configure') createBootstrapButton(host, { on: {} })
+		else if (act === 'static') BootstrapButton.getOrCreateInstance(host)
+		else if (act === 'request') BootstrapButton.getOrCreateInstance(host, { on: {} })
+		else if (act === 'settle') settleButton(requireValue(own), host, { on: {} })
+		else if (act === 'stop') scopes[0]?.stop(host)
+		else if (act === 'destroy') scopes[0]?.destroy()
+		else if (act === 'dispose') before?.dispose()
+		else if (act === 'leave') document.body.append(host)
+		else if (act === 'move') document.implementation.createHTMLDocument().body.append(host)
+		else throw new Error(`Unknown act ${act}`)
+		const after = BootstrapButton.getInstance(host)
+		if (new VeneerRegistry(document).component(plugin, host) !== (after ?? undefined))
+			throw new Error('The two documents of a host give different buttons')
+		if (after === null) return { becomes: 'nobody', button: 'nothing' }
+		const ended = scopes.findIndex((scope) => {
+			scope.destroy()
+			return after.isDisposed()
+		})
+		return {
+			becomes: ['own', 'other'][ended] ?? 'manual',
+			button: after === before ? 'kept' : 'fresh',
+		}
+	} finally {
+		for (const scope of scopes) scope.destroy()
+		BootstrapButton.getInstance(host)?.dispose()
+		host.remove()
+		root.remove()
+	}
+}
+
+/** Makes one call from inside the first of two teardowns of a scope, and reads what the call left.
+ * @param during - Teardown that runs: `stop` or `destroy`.
+ * @param call - Call that the first component makes as it ends.
+ * @returns How the call answered, who owns a component on the first host after the teardown, and whether the second component ended.
+ * @throws Thrown when the teardown or the call has another name.
+ */
+export function recordTeardownCall(
+	during: string,
+	call: string,
+): { readonly reply: string; readonly leaves: string; readonly rest: string } {
+	const root = render('<button data-notice>First</button><button data-notice>Second</button>')
+	const [first, second] = Array.from(root.querySelectorAll('button'), (host) => requireValue(host))
+	const host = requireValue(first)
+	const plain = new VeneerRegistry(document)
+	const replies = createRecorder<readonly [string]>()
+	const captured = createRecorder<readonly [VeneerRegistryInterface]>()
+	const fixture = buildEnginePlugin({
+		boot: { selector: '[data-notice]' },
+		create: (element, _context, registry) => {
+			captured.handler(registry)
+			if (fixture.creations.count > 1) return buildComponentLifetime(element)
+			return buildComponentLifetime(element, () => {
+				const answer = attempt((): string => {
+					if (call === 'destroy') scope.destroy()
+					else if (call === 'stop') scope.stop(root)
+					else if (call === 'start') scope.start(root)
+					else if (call === 'press')
+						host.dispatchEvent(new Event('mechanics-route', { bubbles: true }))
+					else if (call === 'factory') fixture.plugin.create(host, plain)
+					else if (call === 'settle')
+						registry.settle(fixture.plugin, host, { on: {} }, () =>
+							fixture.plugin.create(host, registry),
+						)
+					else if (call === 'resolve') return createVeneer(root) === scope ? 'same' : 'fresh'
+					else throw new Error(`Unknown call ${call}`)
+					return 'done'
+				})
+				if (answer.success) replies.handler(answer.value)
+				else if (isVeneerError(answer.error) && answer.error.code === 'VENEER_DESTROYED')
+					replies.handler('refused')
+				else throw answer.error
+			})
+		},
+	})
+	const scope = createVeneer(root, { plugins: [fixture.plugin] })
+	try {
+		const rest = requireValue(plain.component(fixture.plugin, requireValue(second)))
+		if (during === 'stop') scope.stop(root)
+		else if (during === 'destroy') scope.destroy()
+		else throw new Error(`Unknown teardown ${during}`)
+		const left = plain.component(fixture.plugin, host)
+		scope.destroy()
+		const owner = left === undefined ? 'nobody' : left.destroyed ? 'own' : 'manual'
+		left?.destroy()
+		return {
+			reply: requireValue(replies.calls[0]?.[0]),
+			leaves: owner,
+			rest: rest.destroyed ? 'ended' : 'live',
+		}
+	} finally {
+		scope.destroy()
+		createVeneer(root).destroy()
+		root.remove()
 	}
 }
 
@@ -7114,10 +7681,18 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 				dropdown ? '.dropdown-menu' : `.${scenario.plugin.toLowerCase()}`,
 			),
 		)
-		const input = dropdown ? parseBootstrapInput(toggle) : parseTipInput(toggle)
-		const position = dropdown
-			? resolveDropdownOptions(input).position
-			: resolveTipOptions(input, {}, scenario.plugin === 'Tooltip' ? 'tooltip' : 'popover').position
+		const {
+			boundary: box,
+			fallbackPlacements,
+			offset,
+			popperConfig,
+		} = dropdown
+			? { ...resolveDropdownOptions(parseBootstrapInput(toggle)), fallbackPlacements: undefined }
+			: resolveTipOptions(
+					parseTipInput(toggle),
+					{},
+					scenario.plugin === 'Tooltip' ? 'tooltip' : 'popover',
+				)
 		const panel = dropdown
 			? requireValue(host.querySelector<HTMLElement>('.dropdown-menu'))
 			: requireValue(tipPanel)
@@ -7143,10 +7718,7 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 						? 'left'
 						: scenario.placement
 				: scenario.placement
-		const fallback = dropdown
-			? undefined
-			: resolveTipOptions(input, {}, scenario.plugin === 'Tooltip' ? 'tooltip' : 'popover').position
-					?.fallback
+		const config = parsePopper(popperConfig)
 		const options: BootstrapPlacementOptions = {
 			reference:
 				scenario.reference === 'parent'
@@ -7157,10 +7729,10 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 			element: panel,
 			placement: requested,
 			...(arrow ? { arrow } : {}),
-			...(fallback ? { fallback } : {}),
-			...(position?.offset ? { offset: position.offset } : {}),
-			...(position?.config ? { config: position.config } : {}),
-			...(scenario.boundary ? { boundary: wrapper } : {}),
+			...(fallbackPlacements ? { fallback: fallbackPlacements } : {}),
+			offset,
+			...(config ? { config } : {}),
+			boundary: scenario.boundary ? wrapper : box,
 		}
 		const initial = readPlacementGeometry(expected, expectedArrow)
 		if (options.config?.modifiers) {
@@ -8027,9 +8599,13 @@ export function dropTipPlacement(
 
 /** Builds a real abortable DOM lifetime at the plugin factory boundary.
  * @param element - Host whose listeners the lifetime owns.
+ * @param end - Runs one time in the teardown, after the lifetime ends. Default: nothing.
  * @returns A component contract that releases its native event listener on destroy.
  */
-export function buildComponentLifetime(element: HTMLElement): VeneerComponentInterface {
+export function buildComponentLifetime(
+	element: HTMLElement,
+	end?: () => void,
+): VeneerComponentInterface {
 	const controller = new AbortController()
 	element.addEventListener('mechanics-lifetime', (event) => event.preventDefault(), {
 		signal: controller.signal,
@@ -8040,7 +8616,9 @@ export function buildComponentLifetime(element: HTMLElement): VeneerComponentInt
 			return controller.signal.aborted
 		},
 		destroy() {
+			if (controller.signal.aborted) return
 			controller.abort()
+			end?.()
 		},
 	}
 }
@@ -8177,19 +8755,13 @@ export function buildConflict(
 		case 'toast':
 			return new BootstrapToast(element, registry.context(createBootstrapToastPlugin()), { on })
 		case 'tooltip':
-			return new BootstrapTip(
-				element,
-				registry.context(createBootstrapTooltipPlugin()),
-				{ on },
-				'tooltip',
-			)
+			return new BootstrapTooltip(element, registry.context(createBootstrapTooltipPlugin()), {
+				on,
+			})
 		case 'popover':
-			return new BootstrapTip(
-				element,
-				registry.context(createBootstrapPopoverPlugin()),
-				{ on },
-				'popover',
-			)
+			return new BootstrapPopover(element, registry.context(createBootstrapPopoverPlugin()), {
+				on,
+			})
 		default:
 			throw new Error(`Unknown family ${name}`)
 	}
@@ -8987,7 +9559,7 @@ export const TAGGER_STRICT_SOURCES: ReadonlyArray<{
 		name: 'a factory rebuild without the plugin option',
 		plugin: { strict: true },
 		markup: false,
-		factory: { maximum: 9 },
+		factory: { limit: 9 },
 		strict: false,
 	},
 	{
@@ -9714,7 +10286,7 @@ export function readWizard(form: HTMLFormElement): Readonly<{
  * `submit` among them, or `nothing`.
  * @example
  * ```ts
- * observeWizard(wizard, () => next.click()) // { to: 'middle', emits: 'move change' }
+ * observeWizard(wizard, () => next.click()) // { to: 'middle', emits: 'show change' }
  * ```
  */
 export function observeWizard(
@@ -10490,21 +11062,6 @@ export function buildPreviousOverlay<TOverlay extends object>(
 	hides: { readonly handler: () => void },
 ) {
 	return { ...overlay, element, hide: () => hides.handler() }
-}
-
-/**
- * Builds a placement offset whose distance and skid reads throw, distance first.
- * @returns A record whose `distance` getter throws a `TypeError` and whose `skid` getter throws a `RangeError`.
- */
-export function buildThrowingOffset(): { readonly distance: number; readonly skid: number } {
-	return {
-		get distance(): number {
-			throw new TypeError('distance')
-		},
-		get skid(): number {
-			throw new RangeError('skid')
-		},
-	}
 }
 
 /** Carries the two plants a layer-exception proof reads. */

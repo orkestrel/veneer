@@ -46,6 +46,23 @@ const FIXTURE = `
 `
 
 describe('VeneerPlayer', () => {
+	it('exposes the hold that teardown releases, and keeps it after destruction', () => {
+		const root = render(FIXTURE)
+		const host = requireValue(root.querySelector('section'))
+		const player = createVeneerPlayer(host)
+		const { hold } = player
+		try {
+			hold.attributes.acquire(host, 'data-export-proof')
+			host.setAttribute('data-export-proof', 'held')
+			player.destroy()
+			expect(player.hold).toBe(hold)
+			expect(host.hasAttribute('data-export-proof')).toBe(false)
+		} finally {
+			player.destroy()
+			root.remove()
+		}
+	})
+
 	afterEach(() => teardown.destroy())
 
 	it('takes the native controls off, and writes the time, the volume, and the current track from the media itself', async () => {

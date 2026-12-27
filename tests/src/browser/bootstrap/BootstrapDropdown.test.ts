@@ -1,5 +1,5 @@
 import type { OracleStep, TranscriptCheckpoint } from '../../../setupBrowser.js'
-import type { BootstrapDropdownPositionOptions } from '@src/browser'
+import type { BootstrapDropdownOptions } from '@src/browser'
 import {
 	createBootstrapPlugins,
 	createBootstrapDropdownPlugin,
@@ -91,7 +91,7 @@ describe('Dropdown oracle', () => {
 			bypassRoot.classList.toggle('navbar', navbar)
 			const bypass = createBootstrapDropdown(
 				requireValue(bypassRoot.querySelector('button')),
-				navbar ? {} : { position: { display: 'static' } },
+				navbar ? {} : { display: 'static' },
 			)
 			try {
 				expect(bypass.position).toBeUndefined()
@@ -348,7 +348,7 @@ describe('Dropdown oracle', () => {
 			)
 			try {
 				expectTypeOf<{ getBoundingClientRect(): DOMRect }>().not.toExtend<
-					NonNullable<BootstrapDropdownPositionOptions['reference']>
+					NonNullable<BootstrapDropdownOptions['reference']>
 				>()
 				const toggle = requireValue(oracle.root.querySelector<HTMLElement>('[data-bs-toggle]'))
 				open(oracle, toggle, fixture.toggle)
@@ -451,7 +451,7 @@ describe('Dropdown oracle', () => {
 		const component = createBootstrapDropdown(
 			toggle,
 			scenario === 'element'
-				? { position: { reference: requireValue(root.querySelector<HTMLElement>('#reference')) } }
+				? { reference: requireValue(root.querySelector<HTMLElement>('#reference')) }
 				: {},
 		)
 		const expectedRoot = requireValue(oracle.document.getElementById('root'))
@@ -924,7 +924,7 @@ describe('Dropdown oracle', () => {
 		document.body.append(fixture.element)
 		const events = createRecorder<readonly [Event]>()
 		const component = createBootstrapDropdown(fixture.toggle, {
-			position: { display: 'static' },
+			display: 'static',
 			on: { hide: events.handler },
 		})
 		const controller = new AbortController()
@@ -947,8 +947,8 @@ describe('Dropdown oracle', () => {
 		const fixture = buildDropdown()
 		document.body.append(fixture.element)
 		const component = createBootstrapDropdown(fixture.toggle, {
-			dismiss: { inside: false },
-			position: { display: 'static' },
+			autoClose: 'outside',
+			display: 'static',
 		})
 		const controller = new AbortController()
 		document.addEventListener('click', (event) => component.dismiss(event), {
@@ -967,7 +967,7 @@ describe('Dropdown oracle', () => {
 	it('closes on an outside Tab keyup and ignores a closed state', () => {
 		const fixture = buildDropdown()
 		document.body.append(fixture.element)
-		const component = createBootstrapDropdown(fixture.toggle, { position: { display: 'static' } })
+		const component = createBootstrapDropdown(fixture.toggle, { display: 'static' })
 		try {
 			component.dismiss(new KeyboardEvent('keyup', { key: 'Tab' }))
 			expect(component.isShown()).toBe(false)
@@ -1247,11 +1247,11 @@ describe('Dropdown oracle', () => {
 			const previous = createBootstrapDropdown(fixture.toggle)
 			previous.hide()
 			const component = createBootstrapDropdown(fixture.toggle, {
-				position: { display: 'static' },
-				dismiss: { outside: true },
+				display: 'static',
+				autoClose: 'outside',
 			})
 			expect(previous.isDisposed()).toBe(true)
-			expect(createBootstrapDropdown(fixture.toggle, { dismiss: { inside: true } })).toBe(component)
+			expect(createBootstrapDropdown(fixture.toggle, { autoClose: 'inside' })).toBe(component)
 			component.show()
 			expect(fixture.menu.getAttribute('data-bs-popper')).toBe('static')
 			requireValue(fixture.menu.querySelector('.dropdown-item')).dispatchEvent(
@@ -1737,7 +1737,7 @@ describe('Dropdown oracle', () => {
 		const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
 		const hook = createRecorder<readonly [Event]>()
 		const component = createBootstrapDropdown(fixture.toggle, {
-			position: { display: 'static' },
+			display: 'static',
 			on: { shown: hook.handler },
 		})
 		try {

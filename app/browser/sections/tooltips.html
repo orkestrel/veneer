@@ -451,18 +451,17 @@
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Marks the trigger. Your page starts the tooltips, as in Bootstrap.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-title, content.title</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-title, title</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						The text. A <code class="text-body-secondary">title</code> attribute gives it too, and a
 						trigger with no text of its own takes it as its name.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-html, content.html</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-html, html</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">Reads the text as sanitized markup.</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">sanitize</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">sanitize, allowList, sanitizeFn</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						The sanitizer, by <code class="text-body-secondary">enabled</code>,
-						<code class="text-body-secondary">allowlist</code>, and
-						<code class="text-body-secondary">transform</code>. A script alone sets it.
+						Turns the sanitizer off, lists the tags and attributes it keeps, or replaces it with a
+						function. A script alone sets them.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">
 						trusted-types veneer <span class="badge text-bg-secondary">Veneer</span>
@@ -473,45 +472,42 @@
 						tooltip is refused with the code <code class="text-body-secondary">TIP_OPTIONS</code>.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">
-						data-bs-custom-class, content.class
+						data-bs-custom-class, customClass
 					</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Classes for the tooltip, such as a color.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">
-						data-bs-template, content.template
-					</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-template, template</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">The tooltip's markup in one string.</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">
-						data-bs-placement, position.side
-					</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-placement, placement</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						The side to try first: top, right, bottom, left, or auto. An aligned side, such as
 						bottom-start, is an addition of Veneer. Default: top.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">
-						data-bs-fallback-placements, position.fallback
+						data-bs-fallback-placements, fallbackPlacements
 					</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						The sides to try next, in order. Default: top, right, bottom, left.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-offset, position.offset</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-offset, offset</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						The slide along the trigger and the gap to it, in pixels. Default: 0,6.
 					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-bs-boundary, boundary</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The box that bounds the tooltip: viewport, or the ancestors that clip it by default. A
+						script can give an element.
+					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">
-						data-bs-boundary, position.boundary
-					</dt>
-					<dd class="col-12 col-md-8 text-body-secondary">The element that bounds the tooltip.</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">
-						data-bs-padding, position.padding
+						data-bs-padding, padding
 						<span class="badge text-bg-secondary">Veneer</span>
 					</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						The least distance to the edge of the boundary, in pixels. Default: 8.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">
-						data-bs-popper-config, position.config
+						data-bs-popper-config, popperConfig
 					</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Popper settings in JSON, read for the parts that Veneer covers.
@@ -537,7 +533,7 @@
 						On a parent, opens a tooltip for each child that matches.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">
-						data-bs-auto-close="outside", dismiss.outside
+						data-bs-auto-close="outside", autoClose
 						<span class="badge text-bg-secondary">Veneer</span>
 					</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
@@ -551,7 +547,7 @@
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">on</dt>
 					<dd class="col-12 col-md-8 text-body-secondary mb-0">
-						Hooks for the events: show, insert, open, hide, and close.
+						Hooks for the events: show, inserted, shown, hide, and hidden.
 					</dd>
 				</dl>
 			</div>
@@ -559,8 +555,8 @@
 				<span id="tooltips-options-title" class="d-block fw-semibold">Attributes and options</span>
 				<span class="d-block text-body-secondary"
 					>An option goes to <code class="text-body-secondary">createBootstrapTooltip</code> and
-					wins over the attribute beside it. A function as a side, a class, or a title is refused
-					with an error.</span
+					wins over the attribute beside it. A script can also give a function as the title, the
+					class, the side, the offset, the Popper settings, or the sanitizer.</span
 				>
 			</figcaption>
 		</figure>
@@ -622,14 +618,17 @@
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Lets it open, or keeps it from opening. An open tooltip stays.
 					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">toggleEnabled()</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">Switches between those two.</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">update()</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">Places the open tooltip again.</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">write(content)</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">setContent(content)</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
-						Fills the title, in place while the tooltip is open, and keeps it for the next opening.
-						It fires no event.
+						Fills the parts that the keys name, such as
+						<code class="text-body-secondary">.tooltip-inner</code>, in place while the tooltip is
+						open, and keeps them for the next opening. It fires no event.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">destroy()</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">dispose()</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Removes the tooltip and releases the trigger.
 					</dd>

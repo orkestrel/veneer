@@ -1,7 +1,7 @@
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
-import { requireValue } from '@orkestrel/test'
+import { parseMatrix, requireValue } from '@orkestrel/test'
 import { describe, expect, it } from 'vitest'
 import {
 	BOOTSTRAP_LAYER_CONTROL,
@@ -40,6 +40,7 @@ import {
 	readPackageImports,
 	readScriptCommands,
 	collectPartHomes,
+	collectUnprovenRows,
 	PART_SCOPES,
 	readPartSubjects,
 	readPlatformUse,
@@ -130,6 +131,46 @@ describe('test title inventory', () => {
 			scratch.ensure('tests')
 			expect(readCaseTitles(scratch.path)).toEqual({ titles: [], excluded: [], todo: [] })
 			expect(() => readCaseTitles(resolve(scratch.path, 'missing'))).toThrow('ENOENT')
+		} finally {
+			scratch.destroy()
+		}
+	})
+	it('collects each matrix row whose proof names no case that runs', () => {
+		const scratch = createWorkspaceScratch()
+		try {
+			scratch.write(
+				'tests/berths.test.ts',
+				"it('opens a berth', () => {})\nit.skip('closes a berth', () => {})",
+			)
+			const matrix = parseMatrix(
+				'berth',
+				[
+					'# Berth',
+					'',
+					'What a berth does.',
+					'',
+					'## Reading',
+					'',
+					'- Each row is one rule.',
+					'',
+					'## Axes',
+					'',
+					'| column | part | from |',
+					'| --- | --- | --- |',
+					'| act | condition | the act |',
+					'| proof | outcome | the title of the case |',
+					'',
+					'## Acts',
+					'',
+					'| id | act | proof | why | state | today |',
+					'| --- | --- | --- | --- | --- | --- |',
+					'| berth-1 | open | opens a berth | It is free. | holds | |',
+					'| berth-2 | close | closes a berth | It is full. | holds | |',
+					'| berth-3 | move | moves a berth | It is small. | holds | |',
+					'| berth-4 | sell | | It is old. | holds | |',
+				].join('\n'),
+			)
+			expect(collectUnprovenRows(matrix, scratch.path)).toEqual(['berth-2', 'berth-3', 'berth-4'])
 		} finally {
 			scratch.destroy()
 		}

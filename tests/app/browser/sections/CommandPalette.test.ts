@@ -612,13 +612,23 @@ describe('CommandPalette', () => {
 			const names = [
 				...members,
 				...Object.values(VENEER_PALETTE_EVENTS),
-				...['key', 'limit', 'delay', 'recent', 'values', 'describe', 'on'],
+				...['shortcut', 'limit', 'delay', 'recent', 'values', 'describe', 'on'],
 				...['query', 'signal', 'option', 'value', 'label', 'by', 'secondary'],
-				...['expanded', 'active', 'count', 'disabled', 'more', 'page'],
+				...['shown', 'current', 'count', 'disabled', 'more', 'page'],
 				...[
-					...['palette', 'key', 'limit', 'filter', 'debounce', 'recent', 'page', 'opens', 'query'],
+					...[
+						'palette',
+						'shortcut',
+						'limit',
+						'filter',
+						'debounce',
+						'recent',
+						'page',
+						'opens',
+						'query',
+					],
 					...['more', 'pinned', 'stay', 'confirm', 'armed', 'keywords', 'aside', 'label', 'value'],
-					...['empty', 'loading', 'failed', 'active', 'expanded', 'placeholder'],
+					...['empty', 'loading', 'failed', 'current', 'shown', 'placeholder'],
 				].map((name) => `data-vn-${name}`),
 				TOKEN_NAMES.veneer.palette.height,
 			]

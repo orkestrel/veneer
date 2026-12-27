@@ -9,12 +9,13 @@ import type {
 	PluginInterface,
 	PluginRouteInput,
 	BootstrapTipRenderOptions,
-	BootstrapTipProfile,
+	BootstrapTipContentHandler,
+	BootstrapTipDelayOptions,
 	BootstrapCarouselOptions,
 	BootstrapCollapseOptions,
 	ComponentContract,
 	BootstrapDropdownOptions,
-	FloatingOffset,
+	BootstrapOffsetHandler,
 	BootstrapModalInterface,
 	FloatingPlacement,
 	FloatingSide,
@@ -31,7 +32,6 @@ import type {
 	BootstrapScrollspyOptions,
 	BootstrapTipSanitizeOptions,
 	BootstrapToastOptions,
-	BootstrapTooltipOptions,
 	VeneerDragScrollInput,
 	VeneerDragScrollResult,
 	VeneerDragSlotInput,
@@ -63,8 +63,8 @@ import type {
 	FocusReturnOptions,
 	VeneerTaggerNotice,
 	VeneerTaggerOptions,
-	VeneerTimeOptions,
-	VeneerTimeReading,
+	VeneerClockOptions,
+	VeneerClockReading,
 	VeneerTimerOptions,
 	VeneerPasswordNotice,
 	VeneerPasswordOptions,
@@ -74,6 +74,7 @@ import type {
 	VeneerTreeNotice,
 	VeneerTreeCommand,
 	VeneerTreeEntry,
+	VeneerTreeOptions,
 	VeneerTreePlacement,
 	VeneerTreeRefusal,
 	VeneerTreeMoveResult,
@@ -86,6 +87,7 @@ import type {
 	VeneerEditorOptions,
 	VeneerEditorSeat,
 	VeneerHoldInterface,
+	VeneerModeOptions,
 } from './types.js'
 
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
@@ -97,28 +99,28 @@ import {
 	BOOTSTRAP_OFFCANVAS_DEFAULTS,
 	BOOTSTRAP_SCROLLSPY_DEFAULTS,
 	BOOTSTRAP_TOAST_DEFAULTS,
-	BOOTSTRAP_TIP_DEFAULTS,
-	BOOTSTRAP_TIP_FALLBACK,
+	BOOTSTRAP_TOOLTIP_DEFAULTS,
+	BOOTSTRAP_POPOVER_DEFAULTS,
 	BOOTSTRAP_DROPDOWN_SUBMENU,
 	BOOTSTRAP_DROPDOWN_TOGGLE,
 	HTML_ALLOWLIST,
 	HTML_URI_ATTRIBUTES,
 	HTML_URI_PATTERN,
 	BOOTSTRAP_PLACEMENT_NAMES,
-	BOOTSTRAP_TIP_TEMPLATES,
 	VENEER_DRAG_SCROLL,
 	VENEER_INTAKE_MIME,
-	VENEER_CONFIRM_ICON,
 	VENEER_COPIER_ICONS,
 	VENEER_EDITOR_BLOCKS,
 	VENEER_EDITOR_MARKS,
 	VENEER_EDITOR_REFUSED,
 	VENEER_EDITOR_SCHEMES,
 	VENEER_EDITOR_WRAPPERS,
+	VENEER_MODE_CHOICES,
 } from './constants.js'
 import { parseIntakeAccept, parseMarkupNumber, parsePopper } from './parsers.js'
 import {
 	isHTMLElement,
+	isHTMLTextAreaElement,
 	isHTMLButtonElement,
 	isHTMLFormElement,
 	isHTMLInputElement,
@@ -130,11 +132,40 @@ import {
 	isHTMLTemplateElement,
 	isCalendarDay,
 	isFloatingPlacement,
-	isInputAllowlist,
 } from './validators.js'
 import { VeneerMarkupPolicy } from './VeneerMarkupPolicy.js'
-import type { Result } from '@orkestrel/contract'
-import { attempt, isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
+import type { VeneerErrorCode } from '@src/core'
+import type { OptionFault, Result } from '@orkestrel/contract'
+import {
+	attempt,
+	isArray,
+	isBoolean,
+	isNumber,
+	isString,
+	isFunction,
+	optionFaultToError,
+	pickDefined,
+} from '@orkestrel/contract'
+
+/**
+ * Builds the coded error of an option that an engine refuses.
+ * @param fault - Refusal the option resolver reports.
+ * @param door - Name of the engine that takes the options.
+ * @param code - Options code of the engine's family.
+ * @returns An error whose message names the option and what it takes, with the option's key and the reason in its context.
+ * @example
+ * buildVeneerError({ reason: 'missing', path: ['select'], key: 'select' }, 'VeneerListbox', 'LISTBOX_OPTIONS').code // 'LISTBOX_OPTIONS'
+ */
+export function buildVeneerError(
+	fault: OptionFault,
+	door: string,
+	code: VeneerErrorCode,
+): VeneerError {
+	return new VeneerError(optionFaultToError(fault, door).message, {
+		code,
+		context: pickDefined({ key: fault.key, reason: fault.reason, received: fault.received }),
+	})
+}
 
 /**
  * Executes every cleanup step in order and rethrows the first failure after all steps finish.
@@ -349,6 +380,18 @@ export function resolvePlugins(plugins: readonly PluginInterface[]): readonly Pl
 export function bindTouch(document: Document, signal: AbortSignal): void {
 	for (const child of document.body.children)
 		child.addEventListener('mouseover', () => {}, { signal })
+}
+
+/**
+ * Resolves the host a command button names through `commandfor`.
+ * @param trigger - Invoking button.
+ * @returns The named host, or an empty collection for another element or a button that names no HTML element.
+ * @example
+ * resolveCommandTarget(button)[0]
+ */
+export function resolveCommandTarget(trigger: Element): readonly HTMLElement[] {
+	const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
+	return isHTMLElement(host) ? [host] : []
 }
 
 /**
@@ -598,7 +641,7 @@ export function renderTip(
 ): HTMLElement | undefined {
 	const wrapper = document.createElement('div')
 	wrapper.innerHTML = new VeneerMarkupPolicy(document.defaultView ?? window).trust(
-		sanitizeMarkup(options.template, options.sanitize),
+		sanitizeMarkup(options.template, options),
 	)
 	for (const [selector, content] of Object.entries(options.content)) {
 		const slot = wrapper.querySelector(selector)
@@ -606,7 +649,7 @@ export function renderTip(
 	}
 	const root = wrapper.firstElementChild
 	if (!isHTMLElement(root)) return undefined
-	const classes = options.class ? options.class.split(' ') : []
+	const classes = options.customClass ? options.customClass.split(' ') : []
 	if (classes.length) root.classList.add(...classes)
 	return root
 }
@@ -621,19 +664,19 @@ export function renderTip(
  */
 export function renderTipSlot(
 	slot: Element,
-	content: string | HTMLElement | undefined,
-	options: Pick<BootstrapTipRenderOptions, 'html' | 'sanitize'> = {},
+	content: string | Element | null,
+	options: Omit<BootstrapTipRenderOptions, 'template' | 'content' | 'customClass'> = {},
 ): void {
 	if (!content) {
 		slot.remove()
 		return
 	}
-	if (isHTMLElement(content)) {
+	if (isRealmElement(content)) {
 		if (options.html) slot.replaceChildren(content)
 		else slot.textContent = content.textContent
 	} else if (options.html)
 		slot.innerHTML = new VeneerMarkupPolicy(slot.ownerDocument.defaultView ?? window).trust(
-			sanitizeMarkup(content, options.sanitize),
+			sanitizeMarkup(content, options),
 		)
 	else slot.textContent = content
 }
@@ -942,22 +985,23 @@ export function describeToasterCount(count: number): string {
 /**
  * Resolves Bootstrap offset arrays and comma-separated integer strings.
  * @param value - Untrusted offset input.
- * @param distance - Default distance in CSS pixels.
- * @returns A skidding and distance pair with non-finite parts set to zero; absent or refused input uses the default distance.
+ * @param fallback - Default `[skidding, distance]` pair in CSS pixels.
+ * @returns A `[skidding, distance]` pair with non-finite parts set to zero; absent or refused input returns the default pair itself.
  * @example
- * resolveOffset('0,8', 2)
+ * resolveOffset('0,8', [0, 2]) // [0, 8]
  */
-export function resolveOffset(value: unknown, distance: number): FloatingOffset {
-	const values: readonly unknown[] = isString(value)
+export function resolveOffset(
+	value: unknown,
+	fallback: readonly [number, number],
+): readonly [number, number] {
+	if (!isString(value) && !isArray(value)) return fallback
+	const [skid, distance]: readonly unknown[] = isString(value)
 		? value.split(',').map((part) => Number.parseInt(part, 10))
-		: isArray(value)
-			? value
-			: [0, distance]
-	const [skid, gap] = values
-	return {
-		skid: isNumber(skid) && Number.isFinite(skid) ? skid : 0,
-		distance: isNumber(gap) && Number.isFinite(gap) ? gap : 0,
-	}
+		: value
+	return [
+		isNumber(skid) && Number.isFinite(skid) ? skid : 0,
+		isNumber(distance) && Number.isFinite(distance) ? distance : 0,
+	]
 }
 
 /**
@@ -989,56 +1033,42 @@ export function parseSerializable(value: unknown, ancestors: readonly unknown[] 
 }
 
 /**
- * Projects Bootstrap dropdown keys into grouped typed options.
+ * Resolves dropdown options over Bootstrap's defaults and the markup record.
  * @param input - Untrusted Bootstrap record.
- * @param options - Explicit typed leaves overriding markup.
- * @param _root - Document supplied by the component's option projection. Default: document.
- * @returns Dropdown options with serializable positioning configuration.
+ * @param options - Explicit options overriding markup.
+ * @param root - Document for the focus fallbacks. Default: document.
+ * @returns Every option with a value; a markup offset is a pair, and a refused markup value reads as the default.
  * @example
- * resolveDropdownOptions({ autoClose: 'outside' })
+ * resolveDropdownOptions({ autoClose: 'outside' }).autoClose // 'outside'
  */
 export function resolveDropdownOptions(
 	input: unknown,
 	options: BootstrapDropdownOptions = {},
-	_root: Document = document,
-): BootstrapDropdownOptions {
+	root: Document = document,
+): Required<Omit<BootstrapDropdownOptions, 'on' | 'offset'>> &
+	Pick<BootstrapDropdownOptions, 'on'> & {
+		readonly offset: readonly [number, number] | BootstrapOffsetHandler
+	} {
 	const record = isInputRecord(input) ? input : {}
-	const close = record.autoClose
-	const boundary =
-		options.position?.boundary ?? (isHTMLElement(record.boundary) ? record.boundary : undefined)
-	const supplied = parsePopper(options.position?.config ?? record.popperConfig)
-	const offset = {
-		...resolveOffset(record.offset, BOOTSTRAP_DROPDOWN_DEFAULTS.distance),
-		...options.position?.offset,
-	}
-	const config =
-		!boundary &&
-		isString(record.boundary) &&
-		record.boundary !== 'clippingParents' &&
-		supplied?.modifiers === undefined
-			? {
-					...supplied,
-					modifiers: [
-						{ name: 'preventOverflow', options: { boundary: record.boundary } },
-						{ name: 'offset', options: { offset: [offset.skid, offset.distance] } },
-					],
-				}
-			: supplied
+	const defaults = BOOTSTRAP_DROPDOWN_DEFAULTS
+	const close = options.autoClose ?? record.autoClose
+	const reference = options.reference ?? record.reference
 	return {
 		...options,
-		returnFocus: options.returnFocus ?? resolveFocusReturn(record.returnFocus, _root),
-		dismiss: {
-			inside: options.dismiss?.inside ?? (close !== false && close !== 'outside'),
-			outside: options.dismiss?.outside ?? (close !== false && close !== 'inside'),
-		},
-		position: {
-			reference:
-				options.position?.reference ?? (record.reference === 'parent' ? 'parent' : 'toggle'),
-			display: options.position?.display ?? (record.display === 'static' ? 'static' : 'dynamic'),
-			offset,
-			...(boundary ? { boundary } : {}),
-			...(config ? { config } : {}),
-		},
+		autoClose:
+			close === false || close === 'inside' || close === 'outside' ? close : defaults.autoClose,
+		boundary: options.boundary ?? resolveScalar(record.boundary, defaults.boundary),
+		display: (options.display ?? record.display) === 'static' ? 'static' : defaults.display,
+		offset:
+			typeof options.offset === 'function'
+				? options.offset
+				: resolveOffset(options.offset ?? record.offset, defaults.offset),
+		popperConfig:
+			options.popperConfig === undefined
+				? (parsePopper(record.popperConfig) ?? defaults.popperConfig)
+				: options.popperConfig,
+		reference: reference === 'parent' || isRealmElement(reference) ? reference : defaults.reference,
+		returnFocus: resolveFocusReturn(options.returnFocus ?? record.returnFocus, root),
 	}
 }
 
@@ -1087,179 +1117,136 @@ export function resolveScrollspyOptions(
 }
 
 /**
- * Projects Bootstrap tooltip and popover keys while preserving typed sanitizer callbacks and hooks.
- * @param input - Untrusted Bootstrap record.
- * @param options - Explicit typed leaves overriding markup.
- * @param profile - Tip profile supplying defaults.
- * @param root - Document for container and boundary resolution. Default: document.
- * @returns Grouped options with each absent leaf resolved from the selected profile.
- * @throws Thrown for a function as the placement, the custom class, the content, or the title: VeneerError with code TIP_OPTIONS.
+ * Resolves the options of a tooltip or a popover over Bootstrap's defaults and the markup record.
+ * @param input - Untrusted Bootstrap record, which sets no sanitizer option.
+ * @param options - Explicit options overriding markup.
+ * @param name - Plugin whose defaults apply; a tooltip ignores the options a popover adds.
+ * @param root - Document for the container and the focus fallbacks. Default: document.
+ * @returns Every option with a value: a number as text, the container as an element, and the delay as a pair; a refused markup value reads as the default.
  * @example
- * resolveTipOptions({ title: 'Saved' }, {}, 'tooltip')
+ * resolveTipOptions({ title: 'Saved' }, {}, 'tooltip').title // 'Saved'
  */
 export function resolveTipOptions(
 	input: unknown,
-	options: BootstrapTooltipOptions | BootstrapPopoverOptions,
-	profile: BootstrapTipProfile,
+	options: BootstrapPopoverOptions,
+	name: 'tooltip' | 'popover',
 	root: Document = document,
-): BootstrapPopoverOptions {
+): Required<
+	Omit<BootstrapPopoverOptions, 'on' | 'container' | 'content' | 'delay' | 'offset' | 'title'>
+> &
+	Pick<BootstrapPopoverOptions, 'on'> & {
+		readonly container: Element
+		readonly content: string | Element | BootstrapTipContentHandler | null
+		readonly delay: Required<BootstrapTipDelayOptions>
+		readonly offset: readonly [number, number] | BootstrapOffsetHandler
+		readonly title: string | Element | BootstrapTipContentHandler
+	} {
 	const record = isInputRecord(input) ? input : {}
-	const typed: BootstrapPopoverOptions = options
-	for (const [option, values] of [
-		['placement', [record.placement, typed.position?.side]],
-		['customClass', [record.customClass, typed.content?.class]],
-		['content', [record.content, typed.content?.body]],
-		['title', [record.title, typed.content?.title]],
-	] as const)
-		if (values.some(isFunction))
-			throw new VeneerError(`A tip takes no function as its ${option}`, {
-				code: 'TIP_OPTIONS',
-				context: { option },
-			})
-	const defaults = BOOTSTRAP_TIP_DEFAULTS[profile]
-	const trigger = resolveScalar(record.trigger, defaults.trigger).split(' ')
-	const delay = isNumber(record.delay)
-		? { show: record.delay, hide: record.delay }
-		: isInputRecord(record.delay)
-			? record.delay
-			: {}
-	const boundary =
-		options.position?.boundary ?? [resolveElement(record.boundary, root)].find(isHTMLElement)
-	const config = parsePopper(options.position?.config ?? record.popperConfig)
-	const selector = options.selector ?? (isString(record.selector) ? record.selector : undefined)
-	const title = isNumber(record.title) ? String(record.title) : resolveScalar(record.title, '')
-	const body = isNumber(record.content) ? String(record.content) : resolveScalar(record.content, '')
-	const padding = [options.position?.padding, record.padding]
-		.filter(isNumber)
-		.find((value) => Number.isFinite(value) && value >= 0)
-	const fallback =
-		isArray(record.fallbackPlacements) && record.fallbackPlacements.every(isFloatingPlacement)
-			? record.fallbackPlacements
-			: BOOTSTRAP_TIP_FALLBACK
+	const popover = name === 'popover'
+	const defaults = popover ? BOOTSTRAP_POPOVER_DEFAULTS : BOOTSTRAP_TOOLTIP_DEFAULTS
+	const title =
+		options.title ??
+		(isNumber(record.title) ? record.title : resolveScalar(record.title, defaults.title))
+	const content =
+		options.content === undefined
+			? isNumber(record.content)
+				? record.content
+				: resolveScalar(record.content, BOOTSTRAP_POPOVER_DEFAULTS.content)
+			: options.content
+	const container = options.container ?? record.container
+	const delay = options.delay ?? record.delay
+	const waits = isInputRecord(delay) ? delay : { show: delay, hide: delay }
+	const role = options.role ?? record.role
 	return {
 		...options,
+		allowList: options.allowList ?? defaults.allowList,
 		animation: options.animation ?? resolveScalar(record.animation, defaults.animation),
-		persistent: options.persistent ?? resolveScalar(record.persistent, false),
-		dismiss: { outside: options.dismiss?.outside ?? record.autoClose === 'outside' },
-		...(profile === 'popover'
-			? {
-					returnFocus:
-						('returnFocus' in options ? options.returnFocus : undefined) ??
-						resolveFocusReturn(record.returnFocus, root),
-					role:
-						('role' in options ? options.role : undefined) ??
-						(record.role === 'dialog' ? 'dialog' : 'tooltip'),
-				}
-			: {}),
-		container:
-			options.container ??
-			[resolveElement(record.container, root)].find(isHTMLElement) ??
-			root.body,
-		...(selector === undefined ? {} : { selector }),
-		position: {
-			side:
-				options.position?.side ??
-				(isFloatingPlacement(record.placement) ? record.placement : defaults.placement),
-			fallback: options.position?.fallback ?? fallback,
-			padding: padding ?? defaults.padding,
-			offset: { ...resolveOffset(record.offset, defaults.distance), ...options.position?.offset },
-			...(boundary ? { boundary } : {}),
-			...(config ? { config } : {}),
-		},
-		trigger: {
-			click: options.trigger?.click ?? trigger.includes('click'),
-			hover: options.trigger?.hover ?? trigger.includes('hover'),
-			focus: options.trigger?.focus ?? trigger.includes('focus'),
-		},
+		autoClose:
+			(options.autoClose ?? record.autoClose) === 'outside' ? 'outside' : defaults.autoClose,
+		boundary: options.boundary ?? resolveScalar(record.boundary, defaults.boundary),
+		container: isRealmElement(container)
+			? container
+			: (resolveElement(container, root) ?? root.body),
+		content: isNumber(content) ? String(content) : content,
+		customClass: options.customClass ?? resolveScalar(record.customClass, defaults.customClass),
 		delay: {
-			show: options.delay?.show ?? resolveScalar(delay.show, 0),
-			hide: options.delay?.hide ?? resolveScalar(delay.hide, 0),
+			show: resolveScalar(waits.show, defaults.delay),
+			hide: resolveScalar(waits.hide, defaults.delay),
 		},
-		content: {
-			title,
-			body,
-			html: resolveScalar(record.html, false),
-			class: resolveScalar(record.customClass, ''),
-			template: resolveScalar(record.template, BOOTSTRAP_TIP_TEMPLATES[profile]),
-			...options.content,
-		},
-		sanitize: {
-			enabled: resolveScalar(record.sanitize, true),
-			allowlist: isInputAllowlist(record.allowList) ? record.allowList : HTML_ALLOWLIST,
-			...options.sanitize,
-		},
+		fallbackPlacements:
+			options.fallbackPlacements ??
+			(isArray(record.fallbackPlacements) && record.fallbackPlacements.every(isFloatingPlacement)
+				? record.fallbackPlacements
+				: defaults.fallbackPlacements),
+		html: options.html ?? resolveScalar(record.html, defaults.html),
+		offset:
+			typeof options.offset === 'function'
+				? options.offset
+				: resolveOffset(options.offset ?? record.offset, defaults.offset),
+		padding:
+			[options.padding, record.padding]
+				.filter(isNumber)
+				.find((value) => Number.isFinite(value) && value >= 0) ?? defaults.padding,
+		persistent: options.persistent ?? resolveScalar(record.persistent, defaults.persistent),
+		placement:
+			options.placement ??
+			(isFloatingPlacement(record.placement) ? record.placement : defaults.placement),
+		popperConfig:
+			options.popperConfig === undefined
+				? (parsePopper(record.popperConfig) ?? defaults.popperConfig)
+				: options.popperConfig,
+		returnFocus: popover && resolveFocusReturn(options.returnFocus ?? record.returnFocus, root),
+		role: popover && role === 'dialog' ? 'dialog' : BOOTSTRAP_POPOVER_DEFAULTS.role,
+		sanitize: options.sanitize ?? defaults.sanitize,
+		sanitizeFn: options.sanitizeFn ?? defaults.sanitizeFn,
+		selector: options.selector ?? (isString(record.selector) ? record.selector : defaults.selector),
+		template: options.template ?? resolveScalar(record.template, defaults.template),
+		title: isNumber(title) ? String(title) : title,
+		trigger: options.trigger ?? resolveScalar(record.trigger, defaults.trigger),
 	}
 }
 
-/** Selects a delegator's non-default leaves while preserving its supplied offset, resolved container, and delay.
- * @param options - Resolved parent options.
- * @param profile - Profile supplying the default leaves.
- * @param supplied - Whether the parent supplied an offset through markup or typed options.
- * @returns Child overrides with no selector, trigger listeners, or hooks.
+/**
+ * Selects the options a delegating tooltip or popover hands to the tip of one descendant.
+ * @param options - Resolved options of the delegating component.
+ * @param defaults - Defaults of its plugin.
+ * @returns The options that differ from the defaults, with no selector, a manual trigger, and no hooks; the descendant's markup sets the others.
  * @example
- * resolveTipDelegate(resolveTipOptions({}, {}, 'tooltip'), 'tooltip', false)
+ * resolveTipDelegate(resolveTipOptions({}, { html: true }, 'tooltip'), BOOTSTRAP_TOOLTIP_DEFAULTS).html // true
  */
 export function resolveTipDelegate(
-	options: BootstrapPopoverOptions,
-	profile: BootstrapTipProfile,
-	supplied: boolean,
+	options: ReturnType<typeof resolveTipOptions>,
+	defaults: typeof BOOTSTRAP_TOOLTIP_DEFAULTS | typeof BOOTSTRAP_POPOVER_DEFAULTS,
 ): BootstrapPopoverOptions {
-	const defaults = resolveTipOptions({}, {}, profile)
-	const position = options.position
-	const content = options.content
-	const sanitize = options.sanitize
+	const popover = BOOTSTRAP_POPOVER_DEFAULTS
 	return {
-		selector: '',
-		...(options.persistent === undefined ? {} : { persistent: options.persistent }),
-		...(options.dismiss?.outside ? { dismiss: options.dismiss } : {}),
-		...(options.returnFocus ? { returnFocus: options.returnFocus } : {}),
-		...(options.role === 'dialog' ? { role: options.role } : {}),
-		trigger: { click: false, focus: false, hover: false },
-		...(options.container ? { container: options.container } : {}),
-		...(options.delay ? { delay: options.delay } : {}),
-		...(options.animation !== undefined && options.animation !== defaults.animation
-			? { animation: options.animation }
-			: {}),
-		position: {
-			...(position?.side !== undefined && position?.side !== defaults.position?.side
-				? { side: position?.side }
-				: {}),
-			...(position?.fallback !== undefined && position?.fallback !== defaults.position?.fallback
-				? { fallback: position?.fallback }
-				: {}),
-			...(position?.padding !== undefined && position.padding !== defaults.position?.padding
-				? { padding: position.padding }
-				: {}),
-			...(supplied && position?.offset ? { offset: position.offset } : {}),
-			...(position?.boundary ? { boundary: position.boundary } : {}),
-			...(position?.config ? { config: position.config } : {}),
-		},
-		content: {
-			...(content?.title !== undefined && content?.title !== defaults.content?.title
-				? { title: content?.title }
-				: {}),
-			...(content?.body !== undefined && content?.body !== defaults.content?.body
-				? { body: content?.body }
-				: {}),
-			...(content?.html !== undefined && content?.html !== defaults.content?.html
-				? { html: content?.html }
-				: {}),
-			...(content?.class !== undefined && content?.class !== defaults.content?.class
-				? { class: content?.class }
-				: {}),
-			...(content?.template !== undefined && content?.template !== defaults.content?.template
-				? { template: content?.template }
-				: {}),
-		},
-		sanitize: {
-			...(sanitize?.enabled !== undefined && sanitize?.enabled !== defaults.sanitize?.enabled
-				? { enabled: sanitize?.enabled }
-				: {}),
-			...(sanitize?.allowlist !== undefined && sanitize?.allowlist !== defaults.sanitize?.allowlist
-				? { allowlist: sanitize?.allowlist }
-				: {}),
-			...(sanitize?.transform ? { transform: sanitize.transform } : {}),
-		},
+		container: options.container,
+		delay: options.delay,
+		selector: false,
+		trigger: 'manual',
+		...(options.allowList === defaults.allowList ? {} : { allowList: options.allowList }),
+		...(options.animation === defaults.animation ? {} : { animation: options.animation }),
+		...(options.autoClose === defaults.autoClose ? {} : { autoClose: options.autoClose }),
+		...(options.boundary === defaults.boundary ? {} : { boundary: options.boundary }),
+		...(options.content === popover.content ? {} : { content: options.content }),
+		...(options.customClass === defaults.customClass ? {} : { customClass: options.customClass }),
+		...(options.fallbackPlacements === defaults.fallbackPlacements
+			? {}
+			: { fallbackPlacements: options.fallbackPlacements }),
+		...(options.html === defaults.html ? {} : { html: options.html }),
+		...(options.offset === defaults.offset ? {} : { offset: options.offset }),
+		...(options.padding === defaults.padding ? {} : { padding: options.padding }),
+		...(options.persistent === defaults.persistent ? {} : { persistent: options.persistent }),
+		...(options.placement === defaults.placement ? {} : { placement: options.placement }),
+		...(options.popperConfig === defaults.popperConfig
+			? {}
+			: { popperConfig: options.popperConfig }),
+		...(options.returnFocus === popover.returnFocus ? {} : { returnFocus: options.returnFocus }),
+		...(options.role === popover.role ? {} : { role: options.role }),
+		...(options.sanitize === defaults.sanitize ? {} : { sanitize: options.sanitize }),
+		...(options.sanitizeFn === defaults.sanitizeFn ? {} : { sanitizeFn: options.sanitizeFn }),
+		...(options.template === defaults.template ? {} : { template: options.template }),
+		...(options.title === defaults.title ? {} : { title: options.title }),
 	}
 }
 
@@ -1617,15 +1604,15 @@ export function awaitTransition(
 /**
  * Sanitizes HTML with Bootstrap's tag, attribute, and URI rules or the explicit typed replacement.
  * @param html - Markup to sanitize.
- * @param options - Enabled flag, allowlist, and optional transform replacing the built-in walk.
- * @returns Markup safe under the selected policy; a transform's result is returned unchanged.
+ * @param options - Sanitizing flag, allowlist, and optional function replacing the built-in walk.
+ * @returns Markup safe under the selected policy; the function's result is returned unchanged.
  * @example
  * sanitizeMarkup('<b onclick="bad()">Text</b>') // '<b>Text</b>'
  */
 export function sanitizeMarkup(html: string, options: BootstrapTipSanitizeOptions = {}): string {
-	if (!html.length || options.enabled === false) return html
-	if (options.transform) return options.transform(html)
-	const allowlist = options.allowlist ?? HTML_ALLOWLIST
+	const { sanitize = true, allowList = HTML_ALLOWLIST, sanitizeFn } = options
+	if (!html.length || !sanitize) return html
+	if (sanitizeFn) return sanitizeFn(html)
 	// The parser is a markup sink too, though its document runs nothing.
 	const parsed = new DOMParser().parseFromString(
 		new VeneerMarkupPolicy(window).trust(html),
@@ -1633,11 +1620,11 @@ export function sanitizeMarkup(html: string, options: BootstrapTipSanitizeOption
 	)
 	for (const element of parsed.body.querySelectorAll('*')) {
 		const tag = element.nodeName.toLowerCase()
-		if (!Object.hasOwn(allowlist, tag)) {
+		if (!Object.hasOwn(allowList, tag)) {
 			element.remove()
 			continue
 		}
-		const allowed = [...(allowlist['*'] ?? []), ...(allowlist[tag] ?? [])]
+		const allowed = [...(allowList['*'] ?? []), ...(allowList[tag] ?? [])]
 		for (const attribute of Array.from(element.attributes)) {
 			const name = attribute.nodeName.toLowerCase()
 			const keep = allowed.includes(name)
@@ -1719,32 +1706,38 @@ export function readPlacement(element: HTMLElement): FloatingPlacement | undefin
 }
 
 /**
- * Builds keyword flips for same-axis fallbacks and named rules for perpendicular fallbacks.
+ * Builds keyword flips for same-axis fallbacks and named rules for the fallbacks a flip cannot express.
  * @param placement - Requested physical placement.
  * @param fallback - Ordered fallback placements.
- * @param offset - Margin separation and cross-axis skidding.
+ * @param offset - Computes the `[skidding, distance]` pair of a placement; a pair of its own gives a fallback a named rule.
  * @param rtl - If true, reverses the inline axis; if false, keeps it.
  * @param name - Unique CSS identifier prefix for the lifetime.
  * @returns The fallback declaration and rules needed to avoid flip-start dimension swapping.
  * @example
- * buildPlacementFallback('bottom', ['top'], { skid: 0, distance: 6 }, false, '--tip')
+ * buildPlacementFallback('bottom', ['top'], () => [0, 6], false, '--tip')
  */
 export function buildPlacementFallback(
 	placement: FloatingPlacement,
 	fallback: readonly FloatingPlacement[],
-	offset: FloatingOffset,
+	offset: (placement: FloatingPlacement) => readonly [number, number],
 	rtl: boolean,
 	name: string,
 ): BootstrapPlacementFallback {
 	const [side, alignment] = placement.split('-')
 	const vertical = side === 'top' || side === 'bottom'
+	const base = offset(placement)
 	const values: string[] = []
 	const rules: string[] = []
 	for (const [index, candidate] of fallback.entries()) {
 		if (candidate === placement || candidate === 'auto') continue
 		const [next, variation] = candidate.split('-')
 		const aligned = Boolean(alignment) === Boolean(variation)
-		if (vertical === (next === 'top' || next === 'bottom') && aligned) {
+		const pair = offset(candidate)
+		if (
+			vertical === (next === 'top' || next === 'bottom') &&
+			aligned &&
+			pair.every((part, axis) => part === base[axis])
+		) {
 			const flips: string[] = []
 			if (side !== next) flips.push(vertical ? 'flip-block' : 'flip-inline')
 			if (alignment !== variation) flips.push(vertical ? 'flip-inline' : 'flip-block')
@@ -1752,7 +1745,7 @@ export function buildPlacementFallback(
 		} else {
 			const identifier = `${name}-${index}`
 			values.push(identifier)
-			const margin = computePlacementMargin(candidate, offset)
+			const margin = computePlacementMargin(candidate, pair)
 			rules.push(
 				`@position-try ${identifier} { position-area: ${computePlacementArea(candidate, rtl)}; margin: ${margin.top}px ${margin.right}px ${margin.bottom}px ${margin.left}px; }`,
 			)
@@ -1764,22 +1757,22 @@ export function buildPlacementFallback(
 /**
  * Maps physical separation and skidding to margins without changing the anchor box.
  * @param placement - Physical placement.
- * @param offset - Skidding and separation in CSS pixels.
+ * @param offset - `[skidding, distance]` pair in CSS pixels.
  * @returns Physical margins; opposite signed cross-axis margins preserve intrinsic size.
  * @example
- * computePlacementMargin('top', { skid: 0, distance: 6 })
+ * computePlacementMargin('top', [0, 6])
  */
 export function computePlacementMargin(
 	placement: FloatingPlacement,
-	offset: FloatingOffset,
+	[skid, distance]: readonly [number, number],
 ): BootstrapPlacementInset {
 	const side = placement.split('-')[0]
 	const vertical = side !== 'left' && side !== 'right'
 	return {
-		top: vertical ? (side === 'bottom' || side === 'auto' ? offset.distance : 0) : offset.skid,
-		right: vertical ? -offset.skid : side === 'left' ? offset.distance : 0,
-		bottom: vertical ? (side === 'top' ? offset.distance : 0) : -offset.skid,
-		left: vertical ? offset.skid : side === 'right' ? offset.distance : 0,
+		top: vertical ? (side === 'bottom' || side === 'auto' ? distance : 0) : skid,
+		right: vertical ? -skid : side === 'left' ? distance : 0,
+		bottom: vertical ? (side === 'top' ? distance : 0) : -skid,
+		left: vertical ? skid : side === 'right' ? distance : 0,
 	}
 }
 
@@ -1806,7 +1799,7 @@ export function resolvePlacementInset(value: unknown): BootstrapPlacementInset {
  * Narrows the flip and overflow modifier leaves into the correction contract.
  * @param modifier - Popper modifier after same-name option merging.
  * @param alternate - If true, checks the alternate axis by default; if false, leaves it free.
- * @param boundary - Default overflow boundary from the owner.
+ * @param boundary - Default overflow boundary from the owner. Default: `'clippingParents'`.
  * @param padding - Default inset from each boundary edge from the owner. Default: `0`.
  * @returns Normalized physical overflow settings.
  * @example
@@ -1815,22 +1808,22 @@ export function resolvePlacementInset(value: unknown): BootstrapPlacementInset {
 export function resolvePlacementOverflow(
 	modifier: PopperModifierInput | undefined,
 	alternate: boolean,
-	boundary?: HTMLElement,
+	boundary: string | Element = 'clippingParents',
 	padding = 0,
 ): BootstrapPlacementOverflowOptions {
 	const options = modifier?.options ?? {}
-	const candidate = options.boundary
+	const candidate = options.boundary ?? boundary
 	return {
 		enabled: modifier?.enabled !== false,
 		main: options.mainAxis !== false,
 		alternate: isBoolean(options.altAxis) ? options.altAxis : alternate,
-		boundary: isHTMLElement(candidate)
+		boundary: isRealmElement(candidate)
 			? candidate
 			: candidate === 'viewport'
 				? 'viewport'
 				: isString(candidate) && candidate !== 'clippingParents'
 					? 'document'
-					: (boundary ?? 'clippingParents'),
+					: 'clippingParents',
 		root: options.rootBoundary === 'document' ? 'document' : 'viewport',
 		reference: options.altBoundary === true,
 		padding: resolvePlacementInset(options.padding ?? padding),
@@ -1838,8 +1831,8 @@ export function resolvePlacementOverflow(
 }
 
 /**
- * Narrows the serializable Popper subset with Bootstrap's modifier-list replacement semantics.
- * @param options - Owner defaults and serializable overrides.
+ * Narrows the Popper subset with Bootstrap's modifier-list replacement semantics.
+ * @param options - Owner defaults and Popper overrides.
  * @returns The configuration consumed by placement and its correction pass.
  * @example
  * resolvePlacementOptions({ reference: trigger, element: menu, placement: 'bottom-start' })
@@ -1863,7 +1856,8 @@ export function resolvePlacementOptions(
 		: (options.placement ?? 'bottom')
 	const flip = modifiers.get('flip')
 	const overflow = modifiers.get('preventOverflow')
-	const offset = modifiers.get('offset')
+	const modifier = modifiers.get('offset')
+	const gap = modifier?.options?.offset
 	const opposite = placement.replace(/top|bottom|left|right/u, (side) =>
 		side === 'top' ? 'bottom' : side === 'bottom' ? 'top' : side === 'left' ? 'right' : 'left',
 	)
@@ -1887,13 +1881,11 @@ export function resolvePlacementOptions(
 		placement,
 		fallback,
 		offset:
-			offset?.enabled === false
-				? { skid: 0, distance: 0 }
-				: offset?.options && 'offset' in offset.options
-					? resolveOffset(offset.options.offset, 0)
-					: replaced
-						? { skid: 0, distance: 0 }
-						: (options.offset ?? { skid: 0, distance: 0 }),
+			replaced || !options.offset
+				? modifier?.enabled !== false && isFunction(gap)
+					? gap
+					: resolveOffset(modifier?.enabled === false ? undefined : gap, [0, 0])
+				: options.offset,
 		flip: resolvePlacementOverflow(flip, true, undefined, padding),
 		overflow: resolvePlacementOverflow(
 			overflow,
@@ -1933,17 +1925,17 @@ export function resolvePlacementOptions(
  * @param width - Floating border-box width.
  * @param height - Floating border-box height.
  * @param placement - Physical side and alignment.
- * @param offset - Physical skid and separation.
+ * @param offset - `[skidding, distance]` pair in CSS pixels.
  * @returns The candidate border box before clipping and tether correction.
  * @example
- * computePlacementBox(new DOMRect(100, 100, 40, 20), 80, 30, 'bottom', { skid: 0, distance: 6 })
+ * computePlacementBox(new DOMRect(100, 100, 40, 20), 80, 30, 'bottom', [0, 6])
  */
 export function computePlacementBox(
 	reference: DOMRectReadOnly,
 	width: number,
 	height: number,
 	placement: FloatingPlacement,
-	offset: FloatingOffset,
+	[skid, distance]: readonly [number, number],
 ): DOMRect {
 	const [side, variation] = placement.split('-')
 	const centerX = reference.x + (reference.width - width) / 2
@@ -1951,23 +1943,23 @@ export function computePlacementBox(
 	const vertical = side === 'top' || side === 'bottom' || side === 'auto'
 	const main =
 		side === 'top'
-			? reference.top - height - offset.distance
+			? reference.top - height - distance
 			: side === 'bottom' || side === 'auto'
-				? reference.bottom + offset.distance
+				? reference.bottom + distance
 				: side === 'left'
-					? reference.left - width - offset.distance
-					: reference.right + offset.distance
+					? reference.left - width - distance
+					: reference.right + distance
 	const cross = vertical
 		? (variation === 'start'
 				? reference.left
 				: variation === 'end'
 					? reference.right - width
-					: centerX) + offset.skid
+					: centerX) + skid
 		: (variation === 'start'
 				? reference.top
 				: variation === 'end'
 					? reference.bottom - height
-					: centerY) + offset.skid
+					: centerY) + skid
 	return new DOMRect(vertical ? cross : main, vertical ? main : cross, width, height)
 }
 
@@ -2194,6 +2186,8 @@ export function holdWidth(element: HTMLElement, hold: VeneerHoldInterface): void
 
 /**
  * Builds a decorative SVG that draws one path on a 16 by 16 grid in the current text color.
+ * @remarks
+ * The icon takes no pointer events, so a press on it targets the button that holds it, which outlives the icon.
  * @param document - Document that owns the icon.
  * @param path - Path data to draw.
  * @param width - Rendered width in CSS pixels. Default: 16.
@@ -2218,25 +2212,11 @@ export function buildIcon(
 		fill: 'currentColor',
 		'aria-hidden': 'true',
 		focusable: 'false',
+		'pointer-events': 'none',
 	}))
 		icon.setAttribute(name, value)
 	line.setAttribute('d', path)
 	icon.append(line)
-	return icon
-}
-
-/**
- * Builds the warning glyph an armed confirmation button shows before its label.
- * @remarks
- * The glyph takes no pointer events, so a press on it targets the button, which outlives the glyph.
- * @param document - Document that owns the glyph.
- * @returns A decorative 16 by 16 SVG drawn in the current text color.
- * @example
- * buildConfirmIcon(document).getAttribute('aria-hidden') // 'true'
- */
-export function buildConfirmIcon(document: Document): SVGSVGElement {
-	const icon = buildIcon(document, VENEER_CONFIRM_ICON)
-	icon.setAttribute('pointer-events', 'none')
 	return icon
 }
 
@@ -2553,6 +2533,23 @@ export function readDragKeys(element: HTMLElement): readonly string[] | undefine
 }
 
 /**
+ * Reads the color mode leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Color mode host.
+ * @returns Only the leaves whose value the engine knows; any other value counts as absent.
+ * @example
+ * readModeMarkup(host) // { choice: 'dark', print: 'light' }
+ */
+export function readModeMarkup(element: HTMLElement): VeneerModeOptions {
+	const authored = element.getAttribute(ATTRIBUTE_NAMES.veneer.mode.host)
+	const choice = VENEER_MODE_CHOICES.find((candidate) => candidate === authored)
+	const print = element.getAttribute(ATTRIBUTE_NAMES.veneer.mode.print)
+	return {
+		...(choice === undefined ? {} : { choice }),
+		...(print === 'light' || print === 'dark' ? { print } : {}),
+	}
+}
+
+/**
  * Reads the sortable-list leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Sortable-list host.
  * @returns Only the declared leaves. The `data-vn-disabling` presence only turns availability on, and `data-vn-layout` sets the layout only for the value `linear` or `grid`.
@@ -2743,17 +2740,16 @@ export function readIntakeMarkup(element: HTMLElement): NonNullable<VeneerIntake
 }
 
 /**
- * Resolves the native input an intake marker names by its exact id, without selector interpolation.
+ * Finds the native input inside a host that its intake marker names by exact id, without selector interpolation.
  * @param element - Host carrying `data-vn-intake`.
- * @returns The input in the host's document whose id equals the marker value, or undefined when the marker is absent or names no input.
+ * @returns The first `input` descendant whose id equals the marker value, or undefined when the marker is absent or names none.
  * @example
  * readIntakeInput(document.createElement('div')) // undefined
  */
 export function readIntakeInput(element: HTMLElement): HTMLInputElement | undefined {
 	const id = element.getAttribute(ATTRIBUTE_NAMES.veneer.intake.host)
 	if (id === null || id === '') return undefined
-	const input = element.ownerDocument.getElementById(id)
-	return isHTMLInputElement(input) ? input : undefined
+	return Array.from(element.querySelectorAll('input')).find((input) => input.id === id)
 }
 
 /**
@@ -2853,9 +2849,9 @@ export function hasIntakeFiles(transfer: DataTransfer): boolean {
 /**
  * Reads native drop files synchronously and records unreadable file entries.
  * @param transfer - Readable drop transfer.
- * @returns Frozen files and payload issues in transfer order.
+ * @returns Frozen files and unreadable entries in transfer order.
  * @example
- * readIntakePayload(new DataTransfer()).issues // [{ reason: 'payload' }]
+ * readIntakePayload(new DataTransfer()).issues // [{ reason: 'unreadable' }]
  */
 export function readIntakePayload(transfer: DataTransfer): VeneerIntakePayload {
 	const entries = Array.from(transfer.items)
@@ -2866,14 +2862,14 @@ export function readIntakePayload(transfer: DataTransfer): VeneerIntakePayload {
 	).map((file, index) => ({ file, index }))
 	const files = payload.flatMap(({ file }) => (file === null ? [] : [file]))
 	const issues: readonly VeneerIntakeIssue[] = payload.flatMap(({ file, index }) =>
-		file === null ? [Object.freeze({ reason: 'payload' as const, index })] : [],
+		file === null ? [Object.freeze({ reason: 'unreadable' as const, index })] : [],
 	)
 	const positions = payload.flatMap(({ file, index }) => (file === null ? [] : [index]))
 	return Object.freeze({
 		files: Object.freeze(files),
 		issues: Object.freeze(
 			files.length === 0 && issues.length === 0
-				? [Object.freeze({ reason: 'payload' as const })]
+				? [Object.freeze({ reason: 'unreadable' as const })]
 				: issues,
 		),
 		positions: Object.freeze(positions),
@@ -2884,7 +2880,7 @@ export function readIntakePayload(transfer: DataTransfer): VeneerIntakePayload {
  * Audits native file metadata against one immutable batch constraint snapshot.
  * @param files - Ordered native file references.
  * @param snapshot - Batch-start restrictions.
- * @returns Frozen deterministic issues, with batch count before indexed format and size.
+ * @returns Frozen deterministic issues, with batch count before indexed format and size; a malformed `accept` attribute gives a format issue without an index.
  * @example
  * auditIntakeFiles([], { accept: [], multiple: true, disabled: false }) // []
  */
@@ -2895,7 +2891,7 @@ export function auditIntakeFiles(
 	const issues: VeneerIntakeIssue[] = []
 	const count = snapshot.multiple ? snapshot.count : Math.min(1, snapshot.count ?? 1)
 	if (count !== undefined && files.length > count) issues.push(Object.freeze({ reason: 'count' }))
-	if (snapshot.accept === undefined) issues.push(Object.freeze({ reason: 'payload' }))
+	if (snapshot.accept === undefined) issues.push(Object.freeze({ reason: 'format' }))
 	for (const [index, file] of files.entries()) {
 		const tokens = snapshot.accept
 		if (
@@ -3007,7 +3003,7 @@ export function readSplitterGeometry(
 	const primary = anatomy.primary.getBoundingClientRect()
 	const secondary = anatomy.secondary.getBoundingClientRect()
 	const separator = anatomy.separator.getBoundingClientRect()
-	const available = vertical ? primary.height + secondary.height : primary.width + secondary.width
+	const span = vertical ? primary.height + secondary.height : primary.width + secondary.width
 	const hidden = primary.width === 0 && primary.height === 0
 	const sign = vertical
 		? (hidden ? separator.top <= secondary.top : primary.top <= separator.top)
@@ -3019,9 +3015,20 @@ export function readSplitterGeometry(
 	return Object.freeze({
 		start: vertical ? host.top : host.left,
 		end: vertical ? host.bottom : host.right,
-		span: available,
+		span,
 		sign,
 	})
+}
+
+/**
+ * Words the primary size of a splitter by default.
+ * @param size - Primary percentage, 0 while the pane is collapsed.
+ * @returns `Collapsed` at 0; otherwise the rounded percentage.
+ * @example
+ * describeSplitterSize(33.4) // '33%'
+ */
+export function describeSplitterSize(size: number): string {
+	return size === 0 ? 'Collapsed' : `${Math.round(size)}%`
 }
 
 /**
@@ -3088,29 +3095,26 @@ export function readToasterMarkup(element: HTMLElement): VeneerToasterOptions {
 }
 
 /**
- * Reads the clock leaves a time host declares, for the layer between the plugin option and the instance option.
- * @param element - Time host.
+ * Reads the clock leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Clock host.
  * @returns Only the declared leaves; the constructor's validation refuses an unknown zone.
- * @throws Thrown for a clock other than minute or second, or a dial id that names no element: VeneerError with code TIME_OPTIONS.
+ * @throws Thrown for a unit other than minute or second, or a dial id that names no element: VeneerError with code CLOCK_OPTIONS.
  * @example
- * readTimeMarkup(host) // { clock: 'second', zone: 'Europe/Amsterdam' }
+ * readClockMarkup(host) // { unit: 'second', zone: 'Europe/Amsterdam' }
  */
-export function readTimeMarkup(element: HTMLElement): VeneerTimeOptions {
-	const names = ATTRIBUTE_NAMES.veneer.time
-	const clock = element.getAttribute(names.clock)
+export function readClockMarkup(element: HTMLElement): VeneerClockOptions {
+	const names = ATTRIBUTE_NAMES.veneer.clock
+	const unit = element.getAttribute(names.unit)
 	const zone = element.getAttribute(names.zone)
 	const id = element.getAttribute(names.dial)
 	const dial = id === null ? null : element.ownerDocument.getElementById(id)
-	if (
-		(clock !== null && clock !== 'minute' && clock !== 'second') ||
-		(id !== null && dial === null)
-	)
+	if ((unit !== null && unit !== 'minute' && unit !== 'second') || (id !== null && dial === null))
 		throw new VeneerError(
-			'The clock must be minute or second, and its dial must be the id of an element',
-			{ code: 'TIME_OPTIONS', context: { clock, dial: id } },
+			'The unit of a clock must be minute or second, and its dial must be the id of an element',
+			{ code: 'CLOCK_OPTIONS', context: { unit, dial: id } },
 		)
 	return {
-		...(clock === null ? {} : { clock }),
+		...(unit === null ? {} : { unit }),
 		...(zone === null ? {} : { zone }),
 		...(dial === null ? {} : { dial }),
 	}
@@ -3123,9 +3127,9 @@ export function readTimeMarkup(element: HTMLElement): VeneerTimeOptions {
  * @returns The hour, the minute, the second, and the offset in minutes.
  * @throws Thrown when the browser knows no such zone: RangeError.
  * @example
- * computeTimeReading(Date.UTC(2026, 9, 7, 12, 30), 'Europe/Amsterdam') // { hour: 14, minute: 30, second: 0, offset: 120 }
+ * computeClockReading(Date.UTC(2026, 9, 7, 12, 30), 'Europe/Amsterdam') // { hour: 14, minute: 30, second: 0, offset: 120 }
  */
-export function computeTimeReading(instant: number, zone?: string): VeneerTimeReading {
+export function computeClockReading(instant: number, zone?: string): VeneerClockReading {
 	const parts = new Map(
 		new Intl.DateTimeFormat('en-US-u-ca-gregory-nu-latn', {
 			timeZone: zone,
@@ -3449,18 +3453,24 @@ export function renderTimerDuration(milliseconds: number, digits = 0): string {
 /**
  * Reads the token field leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Token field host.
- * @returns Only the declared leaves: `strict` when the host carries `data-vn-strict`, whose presence only turns the rule on.
+ * @returns Only the declared leaves: a limit that is not a valid number reads as NaN, so the constructor refuses it, and `strict` when the host carries `data-vn-strict`, whose presence only turns the rule on.
  * @example
  * readTaggerMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.tagger.host}]`))
  */
 export function readTaggerMarkup(element: HTMLElement): VeneerTaggerOptions {
-	return element.hasAttribute(ATTRIBUTE_NAMES.veneer.tagger.strict) ? { strict: true } : {}
+	const names = ATTRIBUTE_NAMES.veneer.tagger
+	return {
+		...(element.hasAttribute(names.limit)
+			? { limit: parseMarkupNumber(element.getAttribute(names.limit)) ?? NaN }
+			: {}),
+		...(element.hasAttribute(names.strict) ? { strict: true } : {}),
+	}
 }
 
 /**
  * Reads the autocomplete leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Autocomplete host.
- * @returns Only the declared leaves: `press` when the host carries `data-vn-pressable`, whose presence only turns the press on, and `min` when `data-vn-min` holds a valid number.
+ * @returns Only the declared leaves: `pressable` when the host carries `data-vn-pressable`, whose presence only turns the press on, and `min` when `data-vn-min` holds a valid number.
  * @example
  * readAutocompleteMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.autocomplete.host}]`))
  */
@@ -3511,7 +3521,7 @@ export function readRoveMarkup(element: HTMLElement): VeneerRoveOptions {
 /**
  * Reads the palette leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Palette host.
- * @returns Only the declared leaves: `key` from a nonblank `data-vn-shortcut`, and `limit` when `data-vn-limit` holds a valid number.
+ * @returns Only the declared leaves: `shortcut` from a nonblank `data-vn-shortcut`, and `limit` when `data-vn-limit` holds a valid number.
  * @example
  * readPaletteMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.palette.host}]`)) // { key: 'k' }
  */
@@ -3528,7 +3538,7 @@ export function readPaletteMarkup(element: HTMLElement): VeneerPaletteOptions {
 /**
  * Validates a resizable table's last header row and the authored separators its cells hold.
  * @param element - Marked native table.
- * @returns The header row's cells and the column each separator resizes.
+ * @returns The header row's cells and the separator of each column that holds one.
  * @throws Thrown when the marker, header row, or separator placement is invalid: VeneerError with
  * code RESIZER_ANATOMY; when a separator has no authored accessible name: code RESIZER_NAME.
  * @remarks
@@ -3544,7 +3554,7 @@ export function readResizerAnatomy(element: HTMLTableElement): VeneerResizerAnat
 			code: 'RESIZER_ANATOMY',
 		})
 	const cells = Array.from(row.cells)
-	const separators = new Map<HTMLElement, number>()
+	const separators = new Map<number, HTMLElement>()
 	for (const [index, cell] of cells.entries())
 		for (const child of cell.children) {
 			if (!child.hasAttribute(ATTRIBUTE_NAMES.veneer.resizer.separator)) continue
@@ -3554,7 +3564,7 @@ export function readResizerAnatomy(element: HTMLTableElement): VeneerResizerAnat
 				next === undefined ||
 				cell.colSpan !== 1 ||
 				next.colSpan !== 1 ||
-				Array.from(separators.values()).includes(index)
+				separators.has(index)
 			)
 				throw new VeneerError(
 					'A separator requires its own unspanned header cell and an unspanned next cell',
@@ -3564,7 +3574,7 @@ export function readResizerAnatomy(element: HTMLTableElement): VeneerResizerAnat
 				throw new VeneerError('The separator requires an authored accessible name', {
 					code: 'RESIZER_NAME',
 				})
-			separators.set(child, index)
+			separators.set(index, child)
 		}
 	if (separators.size === 0)
 		throw new VeneerError('The header row requires at least one separator', {
@@ -3911,18 +3921,60 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
 }
 
 /**
- * Reports whether a validated listbox anatomy uses a popover frame.
- * @param anatomy - Validated parts returned by `readListboxAnatomy`.
- * @returns True if the frame declares a popover; false for an in-flow frame.
- * @remarks
- * The anatomy reader validates the manual popover value case-insensitively. Composing engines use this predicate to require or refuse popover presentation. `VeneerListbox` uses it for expansion and `showPopover`, resize observation, dismissal, and Enter and Escape handling.
+ * Reads and validates the anatomy of an autocomplete host, whose field is an input or, on a host that carries `data-vn-caret`, a text area.
+ * @param element - Host that wraps the field and its `popover="manual"` frame.
+ * @returns The frozen anatomy.
+ * @throws Thrown for an input whose listbox sits in no manual popover: VeneerError with code AUTOCOMPLETE_PRESENTATION.
+ * @throws Thrown for invalid shared anatomy, or for a `data-vn-caret` host that names no mark, holds no or several text areas or listboxes, whose text area lacks `autocomplete="off"`, whose listbox sits in an input group of the host or outside a manual popover, or whose empty row is doubled or sits inside the listbox: VeneerError with code LISTBOX_ANATOMY.
  * @example
- * hasListboxPopover(readListboxAnatomy(host))
+ * readAutocompleteAnatomy(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.autocomplete.host}]`))
  */
-export function hasListboxPopover(
-	anatomy: VeneerListboxAnatomy<HTMLInputElement | HTMLTextAreaElement>,
-): boolean {
-	return anatomy.frame.hasAttribute('popover')
+export function readAutocompleteAnatomy(
+	element: HTMLElement,
+): VeneerListboxAnatomy<HTMLInputElement | HTMLTextAreaElement> {
+	const { caret, empty } = ATTRIBUTE_NAMES.veneer.listbox
+	if (!element.hasAttribute(caret)) {
+		const anatomy = readListboxAnatomy(element)
+		if (!anatomy.frame.hasAttribute('popover'))
+			throw new VeneerError('The autocomplete listbox requires a popover="manual" frame', {
+				code: 'AUTOCOMPLETE_PRESENTATION',
+			})
+		return anatomy
+	}
+	const fields = element.querySelectorAll('textarea')
+	const lists = element.querySelectorAll('[role="listbox"]')
+	const input = fields[0]
+	const listbox = lists[0]
+	const group = listbox?.closest(`.${CLASS_NAMES.bootstrap.components.input.group.base}`)
+	const frame = listbox?.closest('[popover="manual" i]')
+	const rows = Array.from(frame?.querySelectorAll(`[${empty}]`) ?? [])
+	const row = rows[0]
+	if (
+		element.getAttribute(caret)?.trim() === '' ||
+		fields.length !== 1 ||
+		!isHTMLTextAreaElement(input) ||
+		input.getAttribute('autocomplete')?.trim().toLowerCase() !== 'off' ||
+		lists.length !== 1 ||
+		!isHTMLElement(listbox) ||
+		(isHTMLElement(group) && element.contains(group)) ||
+		!isHTMLElement(frame) ||
+		frame === element ||
+		!element.contains(frame) ||
+		frame.contains(input) ||
+		rows.length > 1 ||
+		(row !== undefined && (listbox.contains(row) || !isHTMLElement(row)))
+	)
+		throw new VeneerError(
+			`A host that carries ${caret} requires a mark in it, one textarea with autocomplete="off", and one [role="listbox"] in a popover="manual" frame outside any input group of the host, with at most one empty row beside the listbox`,
+			{ code: 'LISTBOX_ANATOMY' },
+		)
+	return Object.freeze({
+		host: element,
+		input,
+		frame,
+		listbox,
+		empty: isHTMLElement(row) ? row : undefined,
+	})
 }
 
 /**
@@ -3963,7 +4015,7 @@ export function describeListboxCount(
 }
 
 /** Describes a token operation, remove button, or suggestion count in English.
- * @param notice - Operation and its label, count, and optional maximum.
+ * @param notice - Operation with its count, and its label or its query.
  * @returns The accessible label or status sentence.
  * @example
  * describeTaggerNotice({ reason: 'label', label: 'Harbor desk', count: 1 }) // 'Remove Harbor desk'
@@ -3978,14 +4030,29 @@ export function describeTaggerNotice(notice: VeneerTaggerNotice): string {
 			return `Removed ${notice.label}.`
 		case 'duplicate':
 			return `${notice.label} is already added.`
-		case 'maximum':
-			return `A maximum of ${notice.maximum} tags is allowed.`
+		case 'limit':
+			return `A maximum of ${notice.limit} tags is allowed.`
 		case 'unlisted':
 			return `${notice.label} is not in the list.`
 		case 'reset':
 			return 'Tags reset.'
 		case 'suggestions':
-			return describeListboxCount(notice.count, notice.label)
+			return describeListboxCount(notice.count, notice.query)
+	}
+}
+
+/**
+ * Reads the tree leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Tree host.
+ * @returns Only the declared leaves. The `data-vn-reorder` presence turns reorder on with no option, and the `data-vn-checkable` presence turns the checkboxes on.
+ * @example
+ * readTreeMarkup(host) // { reorder: {}, checkable: true }
+ */
+export function readTreeMarkup(element: HTMLElement): VeneerTreeOptions {
+	const { reorder, checkable } = ATTRIBUTE_NAMES.veneer.tree
+	return {
+		...(element.hasAttribute(reorder) ? { reorder: {} } : {}),
+		...(element.hasAttribute(checkable) ? { checkable: true } : {}),
 	}
 }
 

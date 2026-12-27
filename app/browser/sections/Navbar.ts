@@ -190,8 +190,8 @@ export class Navbar implements VeneerComponentInterface {
 						this.#tooltips.set(
 							link,
 							createBootstrapTooltip(link, {
-								content: { title: this.#name(link) },
-								position: { side: 'right' },
+								title: this.#name(link),
+								placement: 'right',
 							}),
 						)
 					else {

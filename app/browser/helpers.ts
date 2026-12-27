@@ -135,10 +135,10 @@ export function describeFileSize(size: number): string {
 /** Translates an intake issue into a plain-language refusal.
  * @param issue - Engine-owned validation issue.
  * @param files - Borrowed files aligned with issue indexes; empty when unreadable entries break correspondence.
- * @param control - Name of the file control a payload refusal sends the person to. Default: `Add files`.
+ * @param control - Name of the file control an unreadable entry sends the person to. Default: `Add files`.
  * @returns A sentence naming the refused constraint.
  * @example
- * describeFileRefusal({ reason: 'payload' }, [], 'Attach files') // 'A dropped entry could not be read as a file. Choose files with Attach files instead.'
+ * describeFileRefusal({ reason: 'unreadable' }, [], 'Attach files') // 'A dropped entry could not be read as a file. Choose files with Attach files instead.'
  */
 export function describeFileRefusal(
 	issue: VeneerIntakeIssue,

@@ -1,16 +1,12 @@
 import type { OracleStep, TranscriptCheckpoint } from '../../../setupBrowser.js'
-import type {
-	BootstrapTooltipInterface,
-	BootstrapPopoverInterface,
-	BootstrapTipInterface,
-	BootstrapTooltipContent,
-	BootstrapPopoverContent,
-} from '@src/browser'
+import type { BootstrapTooltipInterface, BootstrapPopoverInterface } from '@src/browser'
 import {
 	createBootstrapTooltipPlugin,
 	createBootstrapPopoverPlugin,
 	VeneerRegistry,
-	BootstrapTip,
+	BootstrapTooltip,
+	BootstrapPopover,
+	VeneerHold,
 	createVeneer,
 	createBootstrapTooltip,
 	createBootstrapPopover,
@@ -18,6 +14,7 @@ import {
 	createBootstrapOffcanvas,
 	createBootstrapPlugins,
 	buildPlugin,
+	createVeneerPopout,
 } from '@src/browser'
 import {
 	captureError,
@@ -54,6 +51,8 @@ import {
 	replaceTipHtml,
 	TIP_CONTENT_CASES,
 	TIP_OFFSET_CASES,
+	OPTION_HANDLER_CASES,
+	compareOptionHandler,
 } from '../../../setupBrowser.js'
 import { attempt, isObject } from '@orkestrel/contract'
 import { isVeneerError } from '@src/core'
@@ -64,7 +63,7 @@ import 'bootstrap/dist/css/bootstrap.css'
 interface TipAudit {
 	readonly host: HTMLElement
 	readonly trigger: HTMLElement
-	readonly component: BootstrapTipInterface | undefined
+	readonly component: BootstrapTooltipInterface | undefined
 	readonly signal: AbortSignal
 	readonly events: { readonly count: number; readonly calls: ReadonlyArray<readonly [Event]> }
 	readonly observe: (property: string, value: unknown) => unknown
@@ -96,30 +95,137 @@ interface TipAuditRow {
 	act?(audit: TipAudit): Promise<void> | void
 }
 
-interface TipDeparture {
-	readonly host: HTMLElement
-	readonly panel: () => HTMLElement
-	readonly visible: () => boolean
-	readonly show: () => unknown
-	readonly hide: () => unknown
-	readonly write: () => unknown
-}
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapTooltip')
 
-interface TipDepartureRow {
-	readonly scenario: string
-	readonly markup: string
-	read(realm: TipDeparture): Promise<ReadonlyArray<readonly [string, string | undefined]>>
-}
-
-const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapTip')
+describe('option handlers', () => {
+	it.each(OPTION_HANDLER_CASES)(
+		'calls the $option function of a $plugin with the receiver and the arguments of Bootstrap',
+		async (subject) => {
+			const { expected, actual } = await compareOptionHandler(subject)
+			expect(actual).toEqual(expected)
+			expect(actual.calls).toEqual([subject.call])
+		},
+	)
+	it('keeps the tooltip and the popover of one host apart in the lookups and in the plugin guards', () => {
+		const host = build('button', { attributes: { title: 'Help' } })
+		const popover = BootstrapPopover.getOrCreateInstance(host)
+		try {
+			expect(BootstrapTooltip.getInstance(host)).toBeNull()
+			const tooltip = BootstrapTooltip.getOrCreateInstance(host)
+			expect(tooltip).not.toBe(popover)
+			expect(BootstrapPopover.getInstance(host)).toBe(popover)
+			expect(BootstrapTooltip.getInstance(host)).toBe(tooltip)
+			for (const [plugin, own, other] of [
+				[createBootstrapTooltipPlugin(), tooltip, popover],
+				[createBootstrapPopoverPlugin(), popover, tooltip],
+			] as const)
+				expect([own, other, {}].map((value) => plugin.is(value))).toEqual([true, false, false])
+			tooltip.dispose()
+			expect(BootstrapPopover.getInstance(host)).toBe(popover)
+		} finally {
+			popover.dispose()
+		}
+	})
+	it('hands a setContent function the trigger, at the call on a shown tip and at each later show', () => {
+		const root = render(
+			'<button type="button" title="Help" data-bs-animation="false">Quay</button>',
+		)
+		const tip = createBootstrapTooltip(requireValue(root.querySelector('button')))
+		const calls = createRecorder<readonly [boolean]>()
+		try {
+			tip.show()
+			tip.setContent({
+				'.tooltip-inner'(element) {
+					calls.handler(this === element)
+					return element.textContent
+				},
+			})
+			expect(tip.tip?.textContent).toBe('Quay')
+			tip.hide()
+			tip.show()
+			expect(tip.tip?.textContent).toBe('Quay')
+			expect(calls.calls).toEqual([[true], [true]])
+		} finally {
+			tip.dispose()
+			root.remove()
+		}
+	})
+	it('changes the enabled state on each call, as Bootstrap', async () => {
+		const markup =
+			'<button id="host" type="button" title="Help" data-bs-animation="false">Help</button>'
+		const root = render(markup)
+		const oracle = await createOracle({ plugin: 'Tooltip', markup })
+		const host = requireValue(root.querySelector<HTMLElement>('#host'))
+		const tip = createBootstrapTooltip(host)
+		const handle = oracle.construct(requireValue(oracle.root.querySelector('#host')), 'Tooltip')
+		try {
+			for (const enabled of [false, true, false]) {
+				tip.toggleEnabled()
+				handle.call('toggleEnabled')
+				expect(tip.isEnabled()).toBe(enabled)
+				tip.show()
+				handle.call('show')
+				expect(
+					[document, oracle.document].map((realm) => realm.querySelector('.tooltip') !== null),
+				).toEqual([enabled, enabled])
+				tip.hide()
+				handle.call('hide')
+			}
+			tip.dispose()
+			tip.toggleEnabled()
+			expect(tip.isEnabled()).toBe(false)
+		} finally {
+			tip.dispose()
+			oracle.destroy()
+			root.remove()
+		}
+	})
+	it('hands an offset function each side it can take, and stands where the answer for that side puts it', async () => {
+		const root = render(
+			'<div style="position:fixed;left:150px;top:0"><button type="button" title="Help" data-bs-animation="false" style="height:20px">Help</button></div>',
+		)
+		const host = requireValue(root.querySelector('button'))
+		const sides = createRecorder<readonly [string]>()
+		const tip = createBootstrapTooltip(host, {
+			placement: 'top',
+			fallbackPlacements: ['bottom'],
+			offset: ({ placement }) => {
+				sides.handler(placement)
+				return placement === 'bottom' ? [0, 30] : [0, 5]
+			},
+		})
+		try {
+			tip.show()
+			await waitForFrame()
+			await waitForFrame()
+			expect(tip.placement).toBe('bottom')
+			expect(new Set(sides.calls.flat())).toEqual(new Set(['top', 'bottom']))
+			const gap =
+				requireValue(tip.tip).getBoundingClientRect().top - host.getBoundingClientRect().bottom
+			expect(Math.round(gap)).toBe(30)
+		} finally {
+			tip.dispose()
+			root.remove()
+		}
+	})
+	it('exposes the hold of a tooltip and of a small window', () => {
+		const root = render('<button type="button" title="Help">Help</button><div></div>')
+		const tip = createBootstrapTooltip(requireValue(root.querySelector('button')))
+		const popout = createVeneerPopout(requireValue(root.querySelector('div')))
+		expect([typeof tip.hold.release, typeof popout.hold.release]).toEqual(['function', 'function'])
+		tip.dispose()
+		popout.destroy()
+		root.remove()
+	})
+})
 
 describe('tip engine audit', () => {
-	it('allocates an id of its profile and a number that no other element has', () => {
+	it('allocates an id of its name and a number that no other element has', () => {
 		const root = render('<button title="Help">Help</button>')
 		const trigger = requireValue(root.querySelector('button'))
 		const tip = createBootstrapTooltip(trigger, {
 			animation: false,
-			trigger: { click: false, hover: false, focus: false },
+			trigger: 'manual',
 		})
 		try {
 			tip.show()
@@ -153,7 +259,9 @@ describe('tip engine audit', () => {
 				const panel = requireValue(tip.tip)
 				expect(first.placement).toBe(tip.placement)
 				expect(panel.getAttribute('data-popper-placement')).toBe(first.placement)
-				tip.write({ title: 'Changed help' })
+				tip.setContent({
+					[profile === 'tooltip' ? '.tooltip-inner' : '.popover-header']: 'Changed help',
+				})
 				expect(tip.position).toBe(first)
 				expect(first.placement).toBe(tip.placement)
 				expect(tip.tip).toBe(panel)
@@ -184,7 +292,7 @@ describe('tip engine audit', () => {
 		const foreign = Object.freeze<BootstrapTooltipInterface>({
 			element: trigger,
 			isDisposed: () => false,
-			profile: 'tooltip',
+			hold: new VeneerHold(),
 			position: undefined,
 			isShown: () => false,
 			phase: 'hidden',
@@ -197,7 +305,8 @@ describe('tip engine audit', () => {
 			enable: unused.handler,
 			disable: unused.handler,
 			update: unused.handler,
-			write: unused.handler,
+			toggleEnabled: unused.handler,
+			setContent: unused.handler,
 			dispose: unused.handler,
 		})
 		const plugin = buildPlugin<BootstrapTooltipInterface>({
@@ -205,16 +314,11 @@ describe('tip engine audit', () => {
 			is: (value): value is BootstrapTooltipInterface =>
 				value === foreign || createBootstrapTooltipPlugin().is(value),
 			create: (element, context) =>
-				new BootstrapTip(
-					element,
-					context,
-					{
-						selector: '.child',
-						animation: false,
-						trigger: { click: true, hover: false, focus: false },
-					},
-					'tooltip',
-				),
+				new BootstrapTooltip(element, context, {
+					selector: '.child',
+					animation: false,
+					trigger: 'click',
+				}),
 		})
 		const registry = new VeneerRegistry(document)
 		const context = registry.context(plugin)
@@ -231,12 +335,7 @@ describe('tip engine audit', () => {
 			expect(errors.calls).toEqual([])
 			expect(document.querySelector('.tooltip')).toBeNull()
 			context.release(foreign)
-			const peer = new BootstrapTip(
-				trigger,
-				context,
-				{ animation: false, trigger: { click: false, hover: false, focus: false } },
-				'tooltip',
-			)
+			const peer = new BootstrapTooltip(trigger, context, { animation: false, trigger: 'manual' })
 			expect(context.component(trigger)).toBe(peer)
 			expect(() => trigger.click()).not.toThrow()
 			await waitForCondition('real delegated Tip peer opens', () => peer.isShown())
@@ -407,7 +506,7 @@ describe('tip engine audit', () => {
 					: createBootstrapPopover(trigger, {
 							persistent: true,
 							animation: false,
-							trigger: { hover: true, click: false },
+							trigger: 'hover',
 						})
 			try {
 				trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
@@ -444,7 +543,7 @@ describe('tip engine audit', () => {
 			const hides = createRecorder<readonly [Event]>()
 			const tip = createBootstrapTooltip(trigger, {
 				persistent,
-				trigger: { hover: true, focus: false, click: false },
+				trigger: 'hover',
 				delay: { hide: 300 },
 			})
 			trigger.addEventListener('hide.bs.tooltip', hides.handler)
@@ -473,7 +572,7 @@ describe('tip engine audit', () => {
 		const trigger = requireValue(root.querySelector('button'))
 		const closes = createRecorder<readonly [Event]>()
 		const tip = createBootstrapTooltip(trigger, {
-			trigger: { hover: true, focus: false, click: false },
+			trigger: 'hover',
 			delay: { show: 500, hide: 0 },
 		})
 		trigger.addEventListener('hidden.bs.tooltip', closes.handler)
@@ -498,7 +597,7 @@ describe('tip engine audit', () => {
 		const trigger = requireValue(root.querySelector('button'))
 		const closes = createRecorder<readonly [Event]>()
 		const tip = createBootstrapTooltip(trigger, {
-			trigger: { hover: true, focus: false, click: false },
+			trigger: 'hover',
 			delay: { show: 500, hide: 0 },
 		})
 		trigger.addEventListener('hidden.bs.tooltip', closes.handler)
@@ -523,7 +622,7 @@ describe('tip engine audit', () => {
 		const root = render('<button type="button" title="Opens the order">Order</button>')
 		const trigger = requireValue(root.querySelector('button'))
 		const tip = createBootstrapTooltip(trigger, {
-			trigger: { hover: true, focus: false, click: false },
+			trigger: 'hover',
 		})
 		try {
 			tip.show()
@@ -837,7 +936,7 @@ describe('tip engine audit', () => {
 					? (profile === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(owner, {
 							container: host,
 							animation: animated,
-							...(delegated ? { selector: '#trigger', trigger: { hover: true } } : {}),
+							...(delegated ? { selector: '#trigger', trigger: 'hover' } : {}),
 						})
 					: undefined
 				const reference = native
@@ -875,7 +974,7 @@ describe('tip engine audit', () => {
 						requireValue(component).update.bind(component),
 					write:
 						reference?.call.bind(reference, 'setContent', [{ '.tooltip-inner': 'Written' }]) ??
-						requireValue(component).write.bind(component, { title: 'Written' }),
+						requireValue(component).setContent.bind(component, { '.tooltip-inner': 'Written' }),
 					disable:
 						reference?.call.bind(reference, 'disable') ??
 						requireValue(component).disable.bind(component),
@@ -963,7 +1062,8 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			const host = requireValue(element.querySelector<HTMLElement>('button'))
 			const offcanvas = createBootstrapOffcanvas(element)
 			const tip = (profile === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(host, {
-				content: { title: '<a href="#read">Read</a>', html: true },
+				title: '<a href="#read">Read</a>',
+				html: true,
 				...(contained ? { container: element } : {}),
 			})
 			try {
@@ -1001,10 +1101,10 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			)
 			const tip = (profile === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(host, {
 				animation: false,
-				...(custom ? { content: { template } } : {}),
+				...(custom ? { template } : {}),
 			})
 			try {
-				tip.write(profile === 'tooltip' ? {} : { body: 'Written body' })
+				tip.setContent(profile === 'tooltip' ? {} : { '.popover-body': 'Written body' })
 				reference.call('setContent', [
 					profile === 'tooltip' ? {} : { '.popover-body': 'Written body' },
 				])
@@ -1043,7 +1143,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			const host = requireValue(root.querySelector<HTMLElement>('button'))
 			const tip = (profile === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(host, {
 				delay: { show: 1000 },
-				trigger: { hover: true, focus: false, click: false },
+				trigger: 'hover',
 			})
 			const readings: Array<string | undefined> = []
 			try {
@@ -1186,7 +1286,8 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			const host = requireValue(element.querySelector<HTMLElement>('button'))
 			const modal = createBootstrapModal(element)
 			const tip = (profile === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(host, {
-				content: { title: '<a href="#read">Read</a>', html: true },
+				title: '<a href="#read">Read</a>',
+				html: true,
 				...(contained ? { container: element } : {}),
 			})
 			try {
@@ -1227,7 +1328,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			section,
 			{
 				selector: 'button',
-				content: { title: 'Parent' },
+				title: 'Parent',
 			},
 		)
 		try {
@@ -1252,7 +1353,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			root.remove()
 		}
 	})
-	it('merges previously rendered slots on a partial write', async () => {
+	it('merges previously rendered slots on a partial setContent call', async () => {
 		const root = render(
 			'<button title="Configured" data-bs-content="Body" data-bs-animation="false" data-bs-trigger="manual">Host</button>',
 		)
@@ -1271,7 +1372,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			tip.show()
 			reference.call('show')
 			expect(tip.tip?.textContent).toBe(oracle.root.querySelector(`.${profile}`)?.textContent)
-			tip.write({ title: 'Written' })
+			tip.setContent({ [profile === 'tooltip' ? '.tooltip-inner' : '.popover-header']: 'Written' })
 			reference.call('setContent', [
 				{ [profile === 'tooltip' ? '.tooltip-inner' : '.popover-header']: 'Written' },
 			])
@@ -1304,7 +1405,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			requireValue(root.querySelector<HTMLElement>('section')),
 			{
 				selector: 'button',
-				...(source === 'options' ? { position: { offset: { skid: 0, distance } } } : {}),
+				...(source === 'options' ? { offset: [0, distance] as const } : {}),
 			},
 		)
 		try {
@@ -1427,12 +1528,10 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 			const host = requireValue(root.querySelector<HTMLElement>('button'))
 			const other = (profile === 'tooltip' ? createBootstrapPopover : createBootstrapTooltip)(host)
 			const tip = (profile === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(host, {
-				sanitize: {
-					transform: (html) => {
-						if (!host.hasAttribute('data-refuse')) return html
-						if (failure === 'throw') throw new Error('render refused')
-						return ''
-					},
+				sanitizeFn: (html) => {
+					if (!host.hasAttribute('data-refuse')) return html
+					if (failure === 'throw') throw new Error('render refused')
+					return ''
 				},
 			})
 			try {
@@ -1464,7 +1563,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 	)
 	it.each(TIP_CONTENT_CASES)(
 		'gates configured content before rendering: $name',
-		async ({ attributes, content, shown }) => {
+		async ({ attributes, title, body, shown }) => {
 			const root = render(
 				`<button ${attributes} data-bs-animation="false" data-bs-trigger="manual">Host</button>`,
 			)
@@ -1479,19 +1578,14 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 				profile === 'tooltip' ? 'Tooltip' : 'Popover',
 			)
 			try {
-				tip.write(content)
-				reference.call('setContent', [
-					Object.fromEntries(
-						Object.entries(content).map(([key, value]) => [
-							key === 'body'
-								? '.popover-body'
-								: profile === 'tooltip'
-									? '.tooltip-inner'
-									: '.popover-header',
-							value,
-						]),
-					),
-				])
+				const content = {
+					...(title === undefined
+						? {}
+						: { [profile === 'tooltip' ? '.tooltip-inner' : '.popover-header']: title }),
+					...(body === undefined ? {} : { '.popover-body': body }),
+				}
+				tip.setContent(content)
+				reference.call('setContent', [content])
 				tip.show()
 				reference.call('show')
 				const panel = oracle.root.querySelector(`.${profile}`)
@@ -1519,7 +1613,7 @@ describe.each(['tooltip', 'popover'] as const)('tip repairs %s', (profile) => {
 	)
 })
 
-describe('Tip profile contracts', () => {
+describe('Tip class contracts', () => {
 	it.each(['tooltip', 'popover'] as const)(
 		'measures booted %s children alongside delegation',
 		async (profile) => {
@@ -1536,7 +1630,7 @@ describe('Tip profile contracts', () => {
 			})
 			const parent = (profile === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(
 				requireValue(root.querySelector<HTMLElement>('section')),
-				{ selector: 'button', position: { side: 'bottom' } },
+				{ selector: 'button', placement: 'bottom' },
 			)
 			const readings: number[][] = []
 			try {
@@ -1589,7 +1683,7 @@ describe('Tip profile contracts', () => {
 		const plugin = buildPlugin<BootstrapPopoverInterface>({
 			name: 'popover',
 			is: createBootstrapPopoverPlugin().is,
-			create: (element, context) => new BootstrapTip(element, context, {}, 'popover'),
+			create: (element, context) => new BootstrapPopover(element, context),
 			routes: [{ event: 'click', selector: '[data-bs-toggle="popover"]', execute: () => {} }],
 		})
 		const scope = createVeneer(root, { plugins: [plugin] })
@@ -1636,7 +1730,7 @@ describe('Tip profile contracts', () => {
 				await waitForDelay(20)
 				expect(firstEvents.calls.map(([event]) => event.type)).toEqual([`shown.bs.${profile}`])
 				expect(secondEvents.calls.map(([event]) => event.type)).toEqual([
-					`shown.bs.${retained.profile}`,
+					`shown.bs.${profile === 'tooltip' ? 'popover' : 'tooltip'}`,
 				])
 				replacement.toggle()
 				await waitForDelay(20)
@@ -1661,7 +1755,7 @@ describe('Tip profile contracts', () => {
 			}
 		},
 	)
-	it.each(['tooltip', 'popover'] as const)('tears down only the scoped %s profile', (profile) => {
+	it.each(['tooltip', 'popover'] as const)('tears down only the scoped %s', (profile) => {
 		const root = render(
 			`<button data-bs-toggle="${profile}" title="Hint" data-bs-content="Body" data-bs-animation="false">Host</button>`,
 		)
@@ -1706,32 +1800,22 @@ describe('Tip profile contracts', () => {
 							name: profile,
 							is: createBootstrapTooltipPlugin().is,
 							create: (element, context) =>
-								new BootstrapTip(
-									element,
-									context,
-									{
-										selector: '.child',
-										animation: false,
-										trigger: { hover: true, click: false, focus: false },
-									},
-									'tooltip',
-								),
+								new BootstrapTooltip(element, context, {
+									selector: '.child',
+									animation: false,
+									trigger: 'hover',
+								}),
 							boot: { selector: '#scoped' },
 						})
 					: buildPlugin<BootstrapPopoverInterface>({
 							name: profile,
 							is: createBootstrapPopoverPlugin().is,
 							create: (element, context) =>
-								new BootstrapTip(
-									element,
-									context,
-									{
-										selector: '.child',
-										animation: false,
-										trigger: { hover: true, click: false, focus: false },
-									},
-									'popover',
-								),
+								new BootstrapPopover(element, context, {
+									selector: '.child',
+									animation: false,
+									trigger: 'hover',
+								}),
 							boot: { selector: '#scoped' },
 						})
 			const scope = createVeneer(root, { plugins: [plugin] })
@@ -1740,7 +1824,7 @@ describe('Tip profile contracts', () => {
 				{
 					selector: '.child',
 					animation: false,
-					trigger: { hover: true, click: false, focus: false },
+					trigger: 'hover',
 				},
 			)
 			const registry = new VeneerRegistry(document)
@@ -1767,10 +1851,6 @@ describe('Tip profile contracts', () => {
 			}
 		},
 	)
-	it('pins incompatible profile interfaces', () => {
-		expectTypeOf<BootstrapTooltipInterface>().not.toExtend<BootstrapPopoverInterface>()
-		expectTypeOf<BootstrapPopoverInterface>().not.toExtend<BootstrapTooltipInterface>()
-	})
 	it.each(['tooltip', 'popover'] as const)(
 		'keeps shared host tokens and title in %s creation order',
 		(profile) => {
@@ -1783,14 +1863,14 @@ describe('Tip profile contracts', () => {
 				host,
 				{
 					animation: false,
-					content: { title: 'Hint' },
+					title: 'Hint',
 				},
 			)
 			const second = (profile === 'tooltip' ? createBootstrapPopover : createBootstrapTooltip)(
 				host,
 				{
 					animation: false,
-					content: { title: 'Hint' },
+					title: 'Hint',
 				},
 			)
 			try {
@@ -1844,7 +1924,7 @@ describe('Tip profile contracts', () => {
 				parent,
 				{
 					selector: '.child',
-					trigger: { click: true, hover: false, focus: false },
+					trigger: 'click',
 					on: { show: hook.handler },
 				},
 			)
@@ -1903,15 +1983,13 @@ describe('Tip profile contracts', () => {
 			root.remove()
 		}
 	})
-	it('pins factory profiles, writable content, and plugin construction', () => {
+	it('pins the interface of a factory and of a plugin construction', () => {
 		const host = document.createElement('button')
 		const tooltip = createBootstrapTooltip(host)
 		const popover = createBootstrapPopover(host)
 		try {
-			expectTypeOf(tooltip.profile).toEqualTypeOf<'tooltip'>()
-			expectTypeOf(popover.profile).toEqualTypeOf<'popover'>()
-			expectTypeOf(tooltip.write).parameter(0).toEqualTypeOf<BootstrapTooltipContent>()
-			expectTypeOf(popover.write).parameter(0).toEqualTypeOf<BootstrapPopoverContent>()
+			expectTypeOf(tooltip).toEqualTypeOf<BootstrapTooltipInterface>()
+			expectTypeOf(popover).toEqualTypeOf<BootstrapPopoverInterface>()
 			expectTypeOf(
 				createBootstrapTooltipPlugin().create,
 			).returns.toEqualTypeOf<BootstrapTooltipInterface>()
@@ -1920,7 +1998,7 @@ describe('Tip profile contracts', () => {
 			popover.dispose()
 		}
 	})
-	it('refuses the other profile in each plugin guard', () => {
+	it('refuses the other class in each plugin guard', () => {
 		const tooltipHost = document.createElement('button')
 		const popoverHost = document.createElement('button')
 		const tooltip = createBootstrapTooltip(tooltipHost)
@@ -1947,19 +2025,19 @@ describe('Tip profile contracts', () => {
 		}
 	})
 	it.each(['tooltip', 'popover'] as const)(
-		'keeps the other profile live after destroying %s on one host',
+		'keeps the other tip live after disposing of the %s on one host',
 		(profile) => {
 			const host = document.createElement('button')
 			document.body.append(host)
-			const tooltip = createBootstrapTooltip(host, { animation: false, content: { title: 'Hint' } })
+			const tooltip = createBootstrapTooltip(host, { animation: false, title: 'Hint' })
 			const popover = createBootstrapPopover(host, {
 				animation: false,
-				content: { body: 'Details' },
+				content: 'Details',
 			})
 			try {
 				expect(tooltip).not.toBe(popover)
-				expect(tooltip.profile).toBe('tooltip')
-				expect(popover.profile).toBe('popover')
+				expect(popover).toBeInstanceOf(BootstrapTooltip)
+				expect(tooltip).not.toBeInstanceOf(BootstrapPopover)
 				const destroyed = profile === 'tooltip' ? tooltip : popover
 				const retained = profile === 'tooltip' ? popover : tooltip
 				destroyed.dispose()
@@ -1989,7 +2067,7 @@ describe('Tip profile contracts', () => {
 		},
 	)
 	it.each(['tooltip', 'popover'] as const)(
-		'keeps the delegating parent profile for a %s child',
+		'builds the tip of a %s child from the class of its delegator',
 		async (profile) => {
 			const host = document.createElement('section')
 			const child = document.createElement('button')
@@ -2001,8 +2079,8 @@ describe('Tip profile contracts', () => {
 				{
 					selector: '.child',
 					animation: false,
-					trigger: { click: true, hover: false, focus: false },
-					content: { title: 'Delegated' },
+					trigger: 'click',
+					title: 'Delegated',
 				},
 			)
 			const registry = new VeneerRegistry(document)
@@ -2013,8 +2091,10 @@ describe('Tip profile contracts', () => {
 				const delegated = requireValue(
 					registry.component<BootstrapTooltipInterface | BootstrapPopoverInterface>(plugin, child),
 				)
-				expect(delegated.profile).toBe(parent.profile)
-				expect(delegated.profile).toBe(profile)
+				expect(delegated.constructor).toBe(parent.constructor)
+				expect(delegated.constructor).toBe(
+					profile === 'tooltip' ? BootstrapTooltip : BootstrapPopover,
+				)
 				await waitForCondition('delegated tip shown after its trigger delay', () =>
 					delegated.isShown(),
 				)
@@ -2043,7 +2123,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 		const tip = (plugin === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(
 			fixture.element,
 			{
-				trigger: { hover: true, focus: false, click: false },
+				trigger: 'hover',
 				delay: { show: 50, hide: 50 },
 			},
 		)
@@ -2092,7 +2172,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			const tip = (plugin === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(
 				fixture.element,
 				{
-					content: { title: 'Configured' },
+					title: 'Configured',
 				},
 			)
 			expect(boot.isDisposed()).toBe(true)
@@ -2134,7 +2214,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 		const tip = (plugin === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(
 			fixture.element,
 			{
-				position: { side: 'right' },
+				placement: 'right',
 			},
 		)
 		try {
@@ -2154,7 +2234,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			fixture.element.remove()
 		}
 	})
-	it('binds veto and lifecycle hooks, supports enable and write, and tears listeners down', async () => {
+	it('binds veto and lifecycle hooks, supports enable and setContent, and tears listeners down', async () => {
 		const fixture = plugin === 'tooltip' ? buildTooltip() : buildPopover()
 		document.body.append(fixture.element)
 		const events = createRecorder<readonly [string]>()
@@ -2186,7 +2266,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			fixture.element.removeAttribute('data-veto')
 			tip.show()
 			const previous = requireValue(tip.tip)
-			tip.write({ title: 'Updated' })
+			tip.setContent({ [plugin === 'tooltip' ? '.tooltip-inner' : '.popover-header']: 'Updated' })
 			expect(tip.tip).toBe(previous)
 			expect(previous.textContent).toBe(
 				plugin === 'tooltip' ? 'Updated' : 'UpdatedPlacement message',
@@ -2212,7 +2292,9 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			tip.show()
 			tip.hide()
 			tip.update()
-			tip.write({ title: 'After destruction' })
+			tip.setContent({
+				[plugin === 'tooltip' ? '.tooltip-inner' : '.popover-header']: 'After disposal',
+			})
 			fixture.element.dispatchEvent(new Event(`show.bs.${plugin}`))
 			expect(events.count).toBe(0)
 			expect(tip.isDisposed()).toBe(true)
@@ -2251,7 +2333,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 				fixture.element,
 				{
 					animation: pending === 'transition',
-					trigger: { hover: true },
+					trigger: 'hover',
 					delay: { show: 30 },
 					on: { shown: opened.handler },
 				},
@@ -2290,30 +2372,16 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 		document.body.append(fixture.element)
 		const component =
 			plugin === 'tooltip'
-				? new BootstrapTip(
-						fixture.element,
-						owner.context(createBootstrapTooltipPlugin()),
-						{
-							content: { html: true },
-							sanitize: {
-								transform: (html) =>
-									html.includes(`${plugin}-arrow`) ? html : '<em>Replacement</em>',
-							},
-						},
-						'tooltip',
-					)
-				: new BootstrapTip(
-						fixture.element,
-						owner.context(createBootstrapPopoverPlugin()),
-						{
-							content: { html: true },
-							sanitize: {
-								transform: (html) =>
-									html.includes(`${plugin}-arrow`) ? html : '<em>Replacement</em>',
-							},
-						},
-						'popover',
-					)
+				? new BootstrapTooltip(fixture.element, owner.context(createBootstrapTooltipPlugin()), {
+						html: true,
+						sanitizeFn: (html) =>
+							html.includes(`${plugin}-arrow`) ? html : '<em>Replacement</em>',
+					})
+				: new BootstrapPopover(fixture.element, owner.context(createBootstrapPopoverPlugin()), {
+						html: true,
+						sanitizeFn: (html) =>
+							html.includes(`${plugin}-arrow`) ? html : '<em>Replacement</em>',
+					})
 		try {
 			component.show()
 			expect(requireValue(component.tip).querySelector('em')?.textContent).toBe('Replacement')
@@ -2348,7 +2416,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 		const component = (plugin === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(
 			fixture.element,
 			{
-				content: { title: 'Explicit title' },
+				title: 'Explicit title',
 			},
 		)
 		try {
@@ -2360,7 +2428,7 @@ describe.each(['tooltip', 'popover'] as const)('Tip initialization: %s', (plugin
 			).toBe('Explicit title')
 			expect(
 				(plugin === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(fixture.element, {
-					content: { title: 'Ignored after creation' },
+					title: 'Ignored after creation',
 				}),
 			).toBe(component)
 			expect(requireValue(component.tip).textContent).toBe(
@@ -2506,8 +2574,9 @@ describe('Tip coexistence oracle', () => {
 		const tip = createBootstrapPopover(requireValue(root.querySelector<HTMLElement>('button')), {
 			animation: false,
 			container: root,
-			content: { html: true, body },
-			sanitize: { enabled: false },
+			html: true,
+			content: body,
+			sanitize: false,
 		})
 		const handle = oracle.construct(requireValue(oracle.root.querySelector('button')), 'Popover', {
 			animation: false,
@@ -2758,7 +2827,7 @@ describe('Tip coexistence oracle', () => {
 		}
 	})
 	it.each(['page', 'modal', 'veto', 'nest-tooltip', 'nest-popover'] as const)(
-		'interleaves both profiles in %s',
+		'interleaves a tooltip and a popover in %s',
 		async (scenario) => {
 			const root = document.createElement('section')
 			root.id = 'coexist-zone'
@@ -2880,7 +2949,7 @@ describe('Tip coexistence oracle', () => {
 			}
 		},
 	)
-	it('records the refused profile and the unreachable accumulating panels', async () => {
+	it('records the refused second component and the unreachable accumulating panels', async () => {
 		const root = render(
 			'<button title="Hint" data-bs-content="Body" data-bs-animation="false">Host</button>',
 		)
@@ -3039,7 +3108,7 @@ describe('Tooltip oracle', () => {
 		const parent = createBootstrapTooltip(root, {
 			selector: '.child',
 			animation: false,
-			trigger: { hover: true, focus: false, click: false },
+			trigger: 'hover',
 		})
 		try {
 			child.dispatchEvent(createPointerEvent('mouseover'))
@@ -3050,7 +3119,7 @@ describe('Tooltip oracle', () => {
 			expect(createBootstrapTooltip(child)).toBe(registered)
 			const replacement = createBootstrapTooltip(child, {
 				animation: false,
-				content: { title: 'Replacement' },
+				title: 'Replacement',
 			})
 			expect(registered.isDisposed()).toBe(true)
 			expect(replacement).not.toBe(registered)
@@ -3064,34 +3133,6 @@ describe('Tooltip oracle', () => {
 			root.remove()
 		}
 	})
-	it.each(['tooltip', 'popover'] as const)(
-		'throws TIP_OPTIONS for a function a script passes to a %s, and leaves its trigger alone',
-		(profile) => {
-			const factory = profile === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover
-			const calls = createRecorder<readonly []>()
-			const root = render('<button type="button" title="Rates">Rates</button>')
-			const trigger = requireValue(root.querySelector('button'))
-			const markup = root.innerHTML
-			try {
-				for (const options of [
-					{ position: { side: calls.handler } },
-					{ content: { class: calls.handler } },
-					{ content: { title: calls.handler } },
-					{ content: { body: calls.handler } },
-				]) {
-					const failure = captureError(() => Reflect.apply(factory, undefined, [trigger, options]))
-					expect(isVeneerError(failure) && failure.code).toBe('TIP_OPTIONS')
-				}
-				expect([calls.count, root.innerHTML]).toEqual([0, markup])
-				const tip = factory(trigger)
-				tip.show()
-				expect(tip.isShown()).toBe(true)
-				tip.dispose()
-			} finally {
-				root.remove()
-			}
-		},
-	)
 	it.each(['tooltip', 'popover'] as const)(
 		'stands a %s on its final side in the task that shows it',
 		async (profile) => {
@@ -3258,9 +3299,7 @@ describe('Tooltip oracle', () => {
 							const component = native
 								? createBootstrapTooltip(trigger, {
 										...(scenario === 'container' ? { container: host } : {}),
-										...(scenario === 'transform'
-											? { sanitize: { transform: replaceTipHtml } }
-											: {}),
+										...(scenario === 'transform' ? { sanitizeFn: replaceTipHtml } : {}),
 									})
 								: undefined
 							if (component) teardown.add(() => component.dispose())
@@ -3584,366 +3623,6 @@ describe('Tooltip oracle', () => {
 	})
 })
 
-describe('Popover oracle', () => {
-	it('settles a delegated child and replaces its markup lifetime with options', () => {
-		const root = render(
-			'<section><button class="child" title="Child title" data-bs-content="Child body">Child</button></section>',
-		)
-		document.body.append(root)
-		const child = requireValue(root.querySelector<HTMLElement>('.child'))
-		const parent = createBootstrapPopover(root, {
-			selector: '.child',
-			animation: false,
-			trigger: { hover: true, focus: false, click: false },
-		})
-		try {
-			child.dispatchEvent(createPointerEvent('mouseover'))
-			const registered = requireValue(
-				new VeneerRegistry(document).component(createBootstrapPopoverPlugin(), child),
-			)
-			expect(createBootstrapPopover(child)).toBe(registered)
-			expect(createBootstrapPopover(child)).toBe(registered)
-			const replacement = createBootstrapPopover(child, {
-				animation: false,
-				content: { title: 'Replacement' },
-			})
-			expect(registered.isDisposed()).toBe(true)
-			expect(replacement).not.toBe(registered)
-			expect(createBootstrapPopover(child)).toBe(replacement)
-			expect(new VeneerRegistry(document).component(createBootstrapPopoverPlugin(), child)).toBe(
-				replacement,
-			)
-		} finally {
-			new VeneerRegistry(document).component(createBootstrapPopoverPlugin(), child)?.dispose()
-			parent.dispose()
-			root.remove()
-		}
-	})
-	it.each([
-		{ scenario: 'absent header', removed: ['data-bs-title'] },
-		{ scenario: 'absent body', removed: ['data-bs-content'] },
-		{ scenario: 'both' },
-		{ scenario: 'empty', removed: ['data-bs-title', 'data-bs-content'] },
-		{
-			scenario: 'text',
-			attributes: {
-				'data-bs-title': '<b>Title</b>',
-				'data-bs-content': '<em>Body</em><img onerror="unsafe()">',
-				'data-bs-html': 'false',
-				// Bootstrap leaves this panel nearer the frame's edge than Veneer's default padding does.
-				'data-bs-padding': '0',
-			},
-		},
-		{
-			scenario: 'HTML',
-			attributes: {
-				'data-bs-title': '<b>Title</b>',
-				'data-bs-content': '<em>Body</em><img onerror="unsafe()">',
-				'data-bs-html': 'true',
-			},
-		},
-		{ scenario: 'default click', removed: ['data-bs-trigger'] },
-		{ scenario: 'custom triggers', attributes: { 'data-bs-trigger': 'hover focus' } },
-		{ scenario: 'flip', region: 'position:fixed;right:0;top:150px' },
-		{ scenario: 'destroy' },
-		{ scenario: 'show veto', prevented: ['show.bs.popover'] },
-		{ scenario: 'hide veto', prevented: ['hide.bs.popover'] },
-	])(
-		'matches slots, triggers, placement, and disposal with bounded absence windows: $scenario',
-		async (variant) => {
-			const { scenario, prevented = [] } = variant
-			const fixture = buildPopover()
-			const root = document.createElement('section')
-			root.id = 'fixture'
-			root.style.cssText = variant.region ?? 'position:fixed;left:150px;top:150px'
-			fixture.element.setAttribute('data-bs-container', '#fixture')
-			for (const name of variant.removed ?? []) fixture.element.removeAttribute(name)
-			for (const [name, value] of Object.entries(variant.attributes ?? {}))
-				fixture.element.setAttribute(name, value)
-			root.append(fixture.element)
-			const oracle = await createOracle({ plugin: 'Popover', markup: root.outerHTML, frame: {} })
-			document.body.append(root)
-			const teardown = createTeardown()
-			const transcripts: Array<readonly TranscriptCheckpoint[]> = []
-			try {
-				for (const host of [requireValue(oracle.document.getElementById('fixture')), root]) {
-					const trigger = requireValue(host.querySelector<HTMLElement>('#popover'))
-					const native = host === root
-					// Bootstrap adds `show` before its completion timer fires `shown`, so the wait reads the event.
-					const shown = createRecorder<readonly [Event]>()
-					host.addEventListener('shown.bs.popover', shown.handler)
-					const component = native ? createBootstrapPopover(trigger) : undefined
-					const enable =
-						component?.enable.bind(component) ?? oracle.call.bind(oracle, trigger, 'enable')
-					teardown.add(() => component?.dispose())
-					// The first Bootstrap call constructs its instance.
-					enable()
-					for (const type of prevented)
-						trigger.addEventListener(type, (event) => event.preventDefault())
-					transcripts.push(
-						await recordTranscript(host, async (checkpoint) => {
-							const observations = new Map<string, unknown>()
-							if (scenario === 'default click') trigger.dispatchEvent(createPointerEvent('click'))
-							else if (scenario === 'custom triggers') {
-								trigger.dispatchEvent(createPointerEvent('mouseover'))
-								trigger.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-							} else if (native) component?.show()
-							else oracle.call(trigger, 'show')
-							if (['empty', 'show veto'].includes(scenario)) await waitForDelay(10)
-							else await waitForCondition('popover shown', () => shown.count > 0)
-							await waitForFrame()
-							const panel = host.querySelector('.popover')
-							expect(Boolean(panel)).toBe(!['empty', 'show veto'].includes(scenario))
-							expect(Boolean(panel?.querySelector('.popover-header'))).toBe(
-								!['absent header', 'empty', 'show veto'].includes(scenario),
-							)
-							expect(Boolean(panel?.querySelector('.popover-body'))).toBe(
-								!['absent body', 'empty', 'show veto'].includes(scenario),
-							)
-							expect(Boolean(panel?.querySelector('.popover-arrow'))).toBe(
-								!['empty', 'show veto'].includes(scenario),
-							)
-							expect(panel?.querySelector('b')?.textContent).toBe(
-								scenario === 'HTML' ? 'Title' : undefined,
-							)
-							expect(panel?.querySelector('em')?.textContent).toBe(
-								scenario === 'HTML' ? 'Body' : undefined,
-							)
-							expect(Boolean(panel?.querySelector('[onerror]'))).toBe(false)
-							if (scenario === 'flip')
-								observations.set('side', panel?.getAttribute('data-popper-placement'))
-							checkpoint('opened', [
-								{ path: 'panel', property: 'content', value: panel?.textContent ?? undefined },
-							])
-							if (scenario === 'default click') trigger.dispatchEvent(createPointerEvent('click'))
-							else if (scenario === 'custom triggers') {
-								trigger.dispatchEvent(createPointerEvent('mouseout'))
-								await waitForDelay(10)
-								observations.set('retained', host.querySelector('.popover.show') !== null)
-								checkpoint('retained')
-								trigger.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
-							} else if (scenario !== 'destroy') {
-								if (native) component?.hide()
-								else oracle.call(trigger, 'hide')
-							}
-							if (['destroy', 'hide veto', 'empty', 'show veto'].includes(scenario))
-								await waitForDelay(10)
-							else
-								await waitForCondition(
-									'popover removed',
-									() => host.querySelector('.popover') === null,
-								)
-							expect(Boolean(host.querySelector('.popover.show'))).toBe(
-								['destroy', 'hide veto'].includes(scenario),
-							)
-							checkpoint('closed')
-							if (native) component?.dispose()
-							else oracle.call(trigger, 'dispose')
-							expect(host.querySelector('.popover')).toBeNull()
-							checkpoint(`tip-disposal:popover:${scenario}`)
-							expect(Object.fromEntries(observations)).toEqual({
-								...(scenario === 'flip' ? { side: 'left' } : {}),
-								...(scenario === 'custom triggers' ? { retained: true } : {}),
-							})
-						}),
-					)
-				}
-				const [before, after] = transcripts.map((transcript) =>
-					dropTipPlacement(readTipTranscript(transcript)),
-				)
-				const disposalRows = ledger.rows.filter(
-					(row) =>
-						row.scenario.startsWith('tip-disposal:popover:') &&
-						row.scenario === `tip-disposal:popover:${scenario}`,
-				)
-				expect(ledger.compare(requireValue(before), requireValue(after), disposalRows)).toEqual({
-					differences: [],
-					unused: [],
-				})
-				expect(
-					ledger.compare(
-						requireValue(before),
-						requireValue(after).map((checkpoint) => ({
-							...checkpoint,
-							readings: [
-								...checkpoint.readings,
-								{ path: '$', property: 'undeclared', value: 'mutation' },
-							],
-						})),
-						disposalRows,
-					).differences,
-				).toHaveLength(requireValue(before).length)
-			} finally {
-				await teardown.destroy()
-				createVeneer(document, {
-					plugins: [
-						...createBootstrapPlugins(),
-						createBootstrapTooltipPlugin({ boot: true }),
-						createBootstrapPopoverPlugin({ boot: true }),
-					],
-				}).destroy()
-				root.remove()
-				oracle.destroy()
-			}
-		},
-	)
-	it('boots the click profile, replaces markup configuration, and releases hooks and registry', async () => {
-		const fixture = buildPopover()
-		fixture.element.removeAttribute('data-bs-trigger')
-		document.body.append(fixture.element)
-		const engine = createVeneer(document, {
-			plugins: [
-				...createBootstrapPlugins(),
-				createBootstrapTooltipPlugin({ boot: true }),
-				createBootstrapPopoverPlugin({ boot: true }),
-			],
-		})
-		const owner = new VeneerRegistry(document)
-		const boot = requireValue(owner.component(createBootstrapPopoverPlugin(), fixture.element))
-		const opened = createRecorder<readonly [Event]>()
-		try {
-			expect(createBootstrapPopover(fixture.element)).toBe(boot)
-			const component = createBootstrapPopover(fixture.element, {
-				content: { body: 'Configured body' },
-				on: { shown: opened.handler },
-			})
-			expect(boot.isDisposed()).toBe(true)
-			expect(createBootstrapPopover(fixture.element, { content: { body: 'Ignored' } })).toBe(
-				component,
-			)
-			fixture.element.dispatchEvent(createPointerEvent('click'))
-			await waitForCondition('configured popover shown', () => opened.count === 1)
-			expect(component.tip?.textContent).toBe('PlacementConfigured body')
-			expect(opened.count).toBe(1)
-			component.dispose()
-			expect(component.isDisposed()).toBe(true)
-			expect(component.tip).toBeUndefined()
-			expect(owner.component(createBootstrapPopoverPlugin(), fixture.element)).toBeUndefined()
-			fixture.element.dispatchEvent(new Event('shown.bs.popover'))
-			expect(opened.count).toBe(1)
-		} finally {
-			engine.destroy()
-			fixture.element.remove()
-		}
-	})
-	it('matches manual insertion, generated relationships, and removal', async () => {
-		const fixture = buildPopover()
-		const root = document.createElement('section')
-		root.id = 'fixture'
-		root.style.cssText = 'position:fixed;left:100px;top:100px'
-		fixture.element.setAttribute('data-bs-container', '#fixture')
-		root.append(fixture.element)
-		const oracle = await createOracle({ plugin: 'Popover', markup: root.outerHTML, frame: {} })
-		document.body.append(root)
-		const engine = createVeneer(root, {
-			plugins: [
-				...createBootstrapPlugins(),
-				createBootstrapTooltipPlugin({ boot: true }),
-				createBootstrapPopoverPlugin({ boot: true }),
-			],
-		})
-		const component = createBootstrapPopover(fixture.element)
-		const steps: readonly OracleStep[] = [
-			{ action: 'call', selector: '#popover', method: 'show' },
-			{ action: 'call', selector: '#popover', method: 'hide' },
-		]
-		try {
-			const expectedRoot = requireValue(oracle.document.getElementById('fixture'))
-			const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
-			const actual = await runSteps(
-				{
-					root,
-					call(_element, method) {
-						if (method === 'show') component.show()
-						else component.hide()
-					},
-				},
-				steps,
-			)
-			const [before, after] = [expected, actual].map((transcript) =>
-				readTipTranscript(transcript).map((checkpoint) => ({
-					...checkpoint,
-					label: checkpoint.label === '1:call' ? 'popover:show' : 'popover:hide',
-				})),
-			)
-			const rows = ledger.rows.filter((row) => row.scenario.startsWith('popover'))
-			expect(rows).toHaveLength(10)
-			expect(ledger.compare(requireValue(before), requireValue(after), rows)).toEqual({
-				differences: [],
-				unused: [],
-			})
-			for (const row of rows) {
-				expect(
-					ledger.compare(
-						requireValue(before),
-						requireValue(after),
-						rows.filter((candidate) => candidate !== row),
-					).differences,
-				).toHaveLength(1)
-				for (const property of ['bootstrap', 'engine'] as const)
-					expect(
-						ledger.compare(
-							requireValue(before),
-							requireValue(after),
-							rows.map((candidate) =>
-								candidate === row ? { ...row, [property]: 'wrong' } : candidate,
-							),
-						).differences.length,
-					).toBeGreaterThan(0)
-			}
-			expect(
-				ledger.compare(requireValue(before), requireValue(after), [
-					...rows,
-					{ ...requireValue(rows[0]), scenario: 'planted' },
-				]).unused,
-			).toHaveLength(1)
-		} finally {
-			component.dispose()
-			engine.destroy()
-			createVeneer(document, {
-				plugins: [
-					...createBootstrapPlugins(),
-					createBootstrapTooltipPlugin({ boot: true }),
-					createBootstrapPopoverPlugin({ boot: true }),
-				],
-			}).destroy()
-			root.remove()
-			oracle.destroy()
-		}
-	})
-	it('replaces a markup-built lifetime with explicit hooks and keeps the configured lifetime', () => {
-		const root = render(
-			'<button id="configured" data-bs-toggle="popover" data-bs-content="Context" data-bs-animation="false">Context</button>',
-		)
-		document.body.append(root)
-		const host = requireValue(root.querySelector<HTMLElement>('#configured'))
-
-		const scope = createVeneer(document, {
-			plugins: [
-				...createBootstrapPlugins(),
-				createBootstrapTooltipPlugin({ boot: true }),
-				createBootstrapPopoverPlugin({ boot: true }),
-			],
-		})
-		const first = createRecorder<readonly [Event]>()
-		const second = createRecorder<readonly [Event]>()
-		try {
-			const automatic = createBootstrapPopover(host)
-			const configured = createBootstrapPopover(host, { on: { shown: first.handler } })
-			expect(automatic.isDisposed()).toBe(true)
-			expect(configured).not.toBe(automatic)
-			expect(createBootstrapPopover(host, { on: { shown: second.handler } })).toBe(configured)
-			host.dispatchEvent(new Event('shown.bs.popover'))
-			expect(first.count).toBe(1)
-			expect(second.count).toBe(0)
-		} finally {
-			new VeneerRegistry(document).component(createBootstrapPopoverPlugin(), host)?.dispose()
-			scope.destroy()
-			root.remove()
-		}
-	})
-})
-
 describe('Tip holds', () => {
 	it('drops the hold of a pointer that returns to a trigger with no hover trigger', async () => {
 		const root = render(
@@ -3979,8 +3658,9 @@ describe('Tip holds', () => {
 			const tip = createBootstrapPopover(host, {
 				persistent,
 				animation: false,
-				trigger: { click: false, hover: false, focus: true },
-				content: { body: build('a', { attributes: { href: '#call' }, text: 'Call' }), html: true },
+				trigger: 'focus',
+				content: build('a', { attributes: { href: '#call' }, text: 'Call' }),
+				html: true,
 			})
 			try {
 				host.focus()
@@ -4101,7 +3781,11 @@ describe('Tip writes', () => {
 				link.remove()
 				panel.append(link)
 				link.focus()
-				tip.write({ title: 'Kiel', ...(profile === 'popover' ? { body: 'Ready' } : {}) })
+				tip.setContent(
+					profile === 'tooltip'
+						? { '.tooltip-inner': 'Kiel' }
+						: { '.popover-header': 'Kiel', '.popover-body': 'Ready' },
+				)
 				expect(tip.tip).toBe(panel)
 				expect(events.count).toBe(0)
 				expect(document.activeElement).toBe(link)
@@ -4121,7 +3805,7 @@ describe('Tip writes', () => {
 			}
 		},
 	)
-	it('puts back a slot that an earlier write emptied, in the order of the template', () => {
+	it('puts back a slot that an earlier setContent call emptied, in the order of the template', () => {
 		const root = render(
 			'<button type="button" data-bs-title="Rates" data-bs-content="At 06:00." data-bs-animation="false">Rates</button>',
 		)
@@ -4129,10 +3813,10 @@ describe('Tip writes', () => {
 		try {
 			tip.show()
 			const panel = requireValue(tip.tip)
-			tip.write({ title: '', body: '' })
+			tip.setContent({ '.popover-header': '', '.popover-body': null })
 			expect(panel.querySelector('.popover-header, .popover-body')).toBeNull()
-			tip.write({ body: 'At 07:00.' })
-			tip.write({ title: 'Kiel' })
+			tip.setContent({ '.popover-body': 'At 07:00.' })
+			tip.setContent({ '.popover-header': () => 'Kiel' })
 			expect([...panel.children].map((child) => [child.className, child.textContent])).toEqual([
 				['popover-arrow', ''],
 				['popover-header', 'Kiel'],
@@ -4144,7 +3828,7 @@ describe('Tip writes', () => {
 			root.remove()
 		}
 	})
-	it('sanitizes a written string of HTML in a shown panel', () => {
+	it('sanitizes the HTML that setContent takes in a shown panel', () => {
 		const root = render(
 			'<button type="button" data-bs-title="Rates" data-bs-content="At 06:00." data-bs-html="true" data-bs-animation="false">Rates</button>',
 		)
@@ -4152,7 +3836,7 @@ describe('Tip writes', () => {
 		try {
 			tip.show()
 			const panel = requireValue(tip.tip)
-			tip.write({ body: '<b>Ready</b><script>late()</script>' })
+			tip.setContent({ '.popover-body': '<b>Ready</b><script>late()</script>' })
 			expect(tip.tip).toBe(panel)
 			expect(panel.querySelector('.popover-body')?.innerHTML).toBe('<b>Ready</b>')
 		} finally {
@@ -4160,168 +3844,6 @@ describe('Tip writes', () => {
 			root.remove()
 		}
 	})
-})
-
-describe('Popover focus and role', () => {
-	it.each([
-		{
-			returned: true,
-			by: 'its close control',
-			close: (control: HTMLElement) => control.click(),
-		},
-		{
-			returned: false,
-			by: 'its close control',
-			close: (control: HTMLElement) => control.click(),
-		},
-		{
-			returned: true,
-			by: 'Escape',
-			close: (control: HTMLElement) =>
-				control.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
-		},
-	])(
-		'returns the focus to the trigger when a popover that holds it closes by $by, returnFocus=$returned',
-		async ({ returned, close }) => {
-			const root = render(
-				`<button type="button" data-bs-title="Hold" data-bs-persistent="true" data-bs-animation="false" data-bs-return-focus="${String(returned)}" data-bs-trigger="click focus">Hold</button><button type="button">Next</button>`,
-			)
-			const trigger = requireValue(root.querySelector('button'))
-			const tip = createBootstrapPopover(trigger, {
-				content: {
-					html: true,
-					body: build('button', {
-						attributes: { type: 'button', 'data-bs-dismiss': 'popover' },
-						text: 'Cancel',
-					}),
-				},
-			})
-			try {
-				tip.show()
-				const control = requireValue(tip.tip?.querySelector('button'))
-				control.focus()
-				close(control)
-				expect(tip.isShown()).toBe(false)
-				expect(document.activeElement).toBe(returned ? trigger : document.body)
-				// The returned focus opens no tip, although the trigger opens one on focus.
-				await waitForDelay(150)
-				expect(tip.isShown()).toBe(false)
-			} finally {
-				tip.dispose()
-				root.remove()
-			}
-		},
-	)
-	it('leaves the focus where it is when a popover that does not hold it closes', () => {
-		const root = render(
-			'<button type="button" data-bs-content="At 06:00." data-bs-animation="false" data-bs-return-focus="true">Rates</button><button type="button">Next</button>',
-		)
-		const [trigger, next] = root.querySelectorAll('button')
-		const tip = createBootstrapPopover(requireValue(trigger))
-		try {
-			tip.show()
-			requireValue(next).focus()
-			tip.hide()
-			expect(document.activeElement).toBe(next)
-		} finally {
-			tip.dispose()
-			root.remove()
-		}
-	})
-	it('returns the focus to the fallback when the trigger is gone', () => {
-		const root = render(
-			'<button type="button" data-bs-animation="false">Rates</button><button type="button" id="rates-next">Next</button>',
-		)
-		const [trigger, next] = root.querySelectorAll('button')
-		const host = requireValue(trigger)
-		host.setAttribute('data-bs-return-focus', '{"fallback":["#rates-next"]}')
-		const tip = createBootstrapPopover(host, {
-			content: { html: true, body: build('a', { attributes: { href: '#all' }, text: 'All' }) },
-		})
-		try {
-			tip.show()
-			requireValue(tip.tip?.querySelector('a')).focus()
-			host.disabled = true
-			tip.hide()
-			expect(document.activeElement).toBe(next)
-		} finally {
-			tip.dispose()
-			root.remove()
-		}
-	})
-	it('opens a dialog that its header labels, that its trigger controls, and that takes the focus', async () => {
-		const root = render(
-			'<button type="button" data-bs-role="dialog" data-bs-title="Rename" data-bs-content="A name for the berth" data-bs-animation="false" aria-expanded="mixed">Rename</button>',
-		)
-		const trigger = requireValue(root.querySelector('button'))
-		const tip = createBootstrapPopover(trigger)
-		try {
-			expect([
-				trigger.getAttribute('aria-haspopup'),
-				trigger.getAttribute('aria-expanded'),
-				trigger.getAttribute('aria-controls'),
-			]).toEqual(['dialog', 'false', null])
-			trigger.focus()
-			await userEvent.keyboard('{Enter}')
-			await waitForCondition('the dialog shows', () => tip.isShown())
-			const panel = requireValue(tip.tip)
-			const header = requireValue(panel.querySelector('.popover-header'))
-			expect([
-				panel.getAttribute('role'),
-				panel.getAttribute('aria-labelledby'),
-				trigger.getAttribute('aria-expanded'),
-				trigger.getAttribute('aria-controls'),
-				trigger.getAttribute('aria-describedby'),
-			]).toEqual(['dialog', header.id, 'true', panel.id, null])
-			expect(header.id).not.toBe('')
-			expect(document.activeElement).toBe(panel)
-			await userEvent.keyboard('{Tab}')
-			tip.hide()
-			expect([
-				trigger.getAttribute('aria-expanded'),
-				trigger.getAttribute('aria-controls'),
-			]).toEqual(['false', null])
-		} finally {
-			tip.dispose()
-			expect([
-				trigger.getAttribute('aria-haspopup'),
-				trigger.getAttribute('aria-expanded'),
-				trigger.getAttribute('aria-controls'),
-			]).toEqual([null, 'mixed', null])
-			root.remove()
-		}
-	})
-	it.each([
-		{
-			kind: 'focus',
-			open: (_tip: BootstrapPopoverInterface, trigger: HTMLElement) => trigger.focus(),
-		},
-		{ kind: 'manual', open: (tip: BootstrapPopoverInterface) => tip.show() },
-	])(
-		'gives the first focus of a dialog to its autofocus control and stays open with a $kind trigger',
-		async ({ kind, open }) => {
-			const root = render(
-				`<button type="button" data-bs-role="dialog" data-bs-title="Rename" data-bs-trigger="${kind}">Rename</button>`,
-			)
-			const trigger = requireValue(root.querySelector('button'))
-			const body = build('div')
-			body.append(
-				build('button', { attributes: { type: 'button' }, text: 'Keep' }),
-				build('input', { attributes: { autofocus: '', 'aria-label': 'Name' } }),
-			)
-			const tip = createBootstrapPopover(trigger, { content: { html: true, body } })
-			try {
-				open(tip, trigger)
-				await waitForCondition('the dialog shows', () => tip.phase === 'shown')
-				await waitForDelay(100)
-				expect(tip.isShown()).toBe(true)
-				expect(document.activeElement).toBe(tip.tip?.querySelector('input'))
-			} finally {
-				tip.dispose()
-				root.remove()
-			}
-		},
-	)
 })
 
 describe('Tip dismissal', () => {
@@ -4483,12 +4005,13 @@ describe('Tip dismissal', () => {
 		)
 		const inner = build('button', { attributes: { type: 'button' }, text: 'Why' })
 		const tip = createBootstrapPopover(requireValue(root.querySelector('button')), {
-			content: { html: true, body: inner },
+			html: true,
+			content: inner,
 		})
 		const nested = createBootstrapPopover(inner, {
 			animation: false,
-			dismiss: { outside: true },
-			content: { body: 'The port sets the rate.' },
+			autoClose: 'outside',
+			content: 'The port sets the rate.',
 		})
 		try {
 			tip.show()
@@ -4524,7 +4047,8 @@ describe('Tip dismissal', () => {
 			build('a', { attributes: { href: '#keep', 'data-bs-dismiss': 'popover' }, text: 'Cancel' }),
 		)
 		const tip = createBootstrapPopover(requireValue(root.querySelector('button')), {
-			content: { html: true, body },
+			html: true,
+			content: body,
 		})
 		try {
 			tip.show()
@@ -4564,7 +4088,7 @@ describe('Tip markup options', () => {
 						trigger.setAttribute('data-bs-placement', placement)
 						const tip = (profile === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(
 							trigger,
-							{ position: { fallback: [] } },
+							{ fallbackPlacements: [] },
 						)
 						tip.show()
 						await waitForFrame()
@@ -4735,296 +4259,6 @@ describe('Tip markup options', () => {
 	})
 })
 
-describe('Popover templates', () => {
-	it('shows a fresh clone of the named template on each show, with controls that work', () => {
-		const root = render(
-			'<button type="button" data-vn-popover="customs" data-bs-title="Ignored" data-bs-custom-class="shadow" data-bs-animation="false">Customs</button><template data-vn-popover="other"><div class="popover">Other</div></template><template data-vn-popover="customs"><div class="popover popover-lg"><div class="popover-arrow"></div><h3 class="popover-header">Held at customs</h3><div class="popover-body"><button type="button" onclick="this.textContent = &quot;Sent&quot;">Send</button></div><button type="button" class="btn-close" data-bs-dismiss="popover" aria-label="Close"></button></div></template>',
-		)
-		const trigger = requireValue(root.querySelector('button'))
-		const tip = createBootstrapPopover(trigger)
-		try {
-			tip.show()
-			const panel = requireValue(tip.tip)
-			expect(
-				['popover', 'popover-lg', 'shadow'].every((name) => panel.classList.contains(name)),
-			).toBe(true)
-			expect(panel.querySelector('.popover-header')?.textContent).toBe('Held at customs')
-			expect(panel.getAttribute('role')).toBe('tooltip')
-			expect(trigger.getAttribute('aria-describedby')).toBe(panel.id)
-			const control = requireValue(panel.querySelector('button'))
-			control.click()
-			expect(control.textContent).toBe('Sent')
-			requireValue(panel.querySelector<HTMLElement>('.btn-close')).click()
-			expect(tip.isShown()).toBe(false)
-			tip.show()
-			expect(tip.tip).not.toBe(panel)
-			expect(tip.tip?.querySelector('button')?.textContent).toBe('Send')
-			tip.write({ title: 'Released' })
-			tip.hide()
-			tip.show()
-			expect(tip.tip?.querySelector('.popover-header')?.textContent).toBe('Released')
-			expect(tip.tip?.querySelector('button')?.textContent).toBe('Send')
-		} finally {
-			tip.dispose()
-			root.remove()
-		}
-	})
-	it('keeps the role the template carries and gives a dialog its own', () => {
-		const root = render(
-			'<button type="button" data-vn-popover="berth" data-bs-animation="false">Berth</button><template data-vn-popover="berth"><div class="popover" role="group" aria-label="Berth 4"><div class="popover-body">Berth 4</div></div></template>',
-		)
-		const trigger = requireValue(root.querySelector('button'))
-		try {
-			for (const [role, expected] of [
-				['tooltip', 'group'],
-				['dialog', 'dialog'],
-			] as const) {
-				const tip = createBootstrapPopover(trigger, { role })
-				tip.show()
-				expect([
-					tip.tip?.getAttribute('role'),
-					tip.tip?.getAttribute('aria-label'),
-					tip.tip?.hasAttribute('aria-labelledby'),
-				]).toEqual([expected, 'Berth 4', false])
-				tip.dispose()
-			}
-		} finally {
-			root.remove()
-		}
-	})
-	it.each([
-		{ kind: 'no template carries', markup: '<template data-vn-popover="berth"></template>' },
-		{
-			kind: 'an empty template carries',
-			markup: '<template data-vn-popover="customs">Held</template>',
-		},
-	])('throws TIP_OPTIONS at show for a name that $kind, and shows nothing', ({ markup }) => {
-		const root = render(
-			`<button type="button" data-vn-popover="customs" data-bs-title="Held at customs" data-bs-animation="false">Customs</button>${markup}`,
-		)
-		const trigger = requireValue(root.querySelector('button'))
-		const events = createRecorder<readonly [Event]>()
-		const tip = createBootstrapPopover(trigger, { on: { show: events.handler } })
-		try {
-			const failure = captureError(() => tip.show())
-			expect(isVeneerError(failure) && [failure.code, failure.context]).toEqual([
-				'TIP_OPTIONS',
-				{ template: 'customs' },
-			])
-			expect([tip.tip, tip.isShown(), events.count]).toEqual([undefined, false, 0])
-			expect(trigger.hasAttribute('aria-describedby')).toBe(false)
-			trigger.removeAttribute('data-vn-popover')
-			tip.show()
-			expect(tip.tip?.textContent).toBe('Held at customs')
-		} finally {
-			tip.dispose()
-			root.remove()
-		}
-	})
-	it('keeps a shown clone whose template leaves the page, through a write', () => {
-		const root = render(
-			'<button type="button" data-vn-popover="customs" data-bs-animation="false">Customs</button><template data-vn-popover="customs"><div class="popover"><h3 class="popover-header">Held</h3><div class="popover-body">Rotterdam</div></div></template>',
-		)
-		const tip = createBootstrapPopover(requireValue(root.querySelector('button')))
-		try {
-			tip.show()
-			requireValue(root.querySelector('template')).remove()
-			tip.write({ title: '' })
-			tip.write({ title: 'Released' })
-			expect(tip.tip?.textContent).toBe('ReleasedRotterdam')
-		} finally {
-			tip.dispose()
-			root.remove()
-		}
-	})
-	it('gives the attribute no meaning on a tooltip', () => {
-		const root = render(
-			'<button type="button" data-vn-popover="berth" data-bs-title="Berth 4" data-bs-animation="false">Berth</button><template data-vn-popover="berth"><div class="popover">Pier</div></template>',
-		)
-		const tip = createBootstrapTooltip(requireValue(root.querySelector('button')))
-		try {
-			tip.show()
-			expect(tip.tip?.textContent).toBe('Berth 4')
-		} finally {
-			tip.dispose()
-			root.remove()
-		}
-	})
-})
-
-describe('Tip departures', () => {
-	it.each<TipDepartureRow>([
-		{
-			scenario: 'tip-write',
-			markup:
-				'<button data-bs-title="Rates" data-bs-content="Loading" data-bs-placement="bottom" data-bs-animation="false">Rates</button>',
-			async read({ host, panel, write }: TipDeparture) {
-				const events = createRecorder<readonly [Event]>()
-				for (const name of ['show', 'inserted', 'shown'])
-					host.addEventListener(`${name}.bs.popover`, events.handler)
-				const first = panel()
-				write()
-				await waitForDelay(20)
-				return [
-					['events', String(events.count)],
-					['panel', first.isConnected ? 'kept' : 'replaced'],
-				]
-			},
-		},
-		{
-			scenario: 'tip-trigger-box',
-			markup:
-				'<p><button data-bs-content="At 06:00." data-bs-placement="bottom" data-bs-animation="false">Rates</button></p>',
-			async read({ host, visible }: TipDeparture) {
-				requireValue(host.parentElement).style.display = 'none'
-				await waitForDelay(100)
-				return [['open', String(visible())]]
-			},
-		},
-		{
-			scenario: 'tip-padding',
-			markup:
-				'<button style="position: fixed; inset-inline-start: 0; inset-block-start: 40px; inline-size: 80px" data-bs-content="Rates change at 06:00 in every port on the route." data-bs-placement="bottom" data-bs-fallback-placements="[&quot;bottom&quot;]" data-bs-animation="false">Rates</button>',
-			async read({ panel }: TipDeparture) {
-				await waitForDelay(60)
-				return [['gap', String(Math.round(panel().getBoundingClientRect().left))]]
-			},
-		},
-		{
-			scenario: 'tip-placement',
-			markup:
-				'<button data-bs-content="At 06:00." data-bs-placement="bottom-start" data-bs-animation="false" style="margin: 0 0 200px 200px">Rates</button>',
-			async read({ panel }: TipDeparture) {
-				await waitForFrame()
-				return [['placement', panel().getAttribute('data-popper-placement') ?? undefined]]
-			},
-		},
-		{
-			scenario: 'tip-label',
-			markup:
-				'<button data-bs-title="Delete" data-bs-animation="false" data-bs-placement="bottom"></button>',
-			async read({ host }: TipDeparture) {
-				await waitForFrame()
-				return [['label', host.getAttribute('aria-label') ?? undefined]]
-			},
-		},
-		{
-			scenario: 'tip-hold',
-			markup:
-				'<button data-bs-persistent="true" data-bs-trigger="focus" data-bs-title="Rates" data-bs-placement="bottom" data-bs-animation="false">Rates</button>',
-			async read({ host, panel, visible }: TipDeparture) {
-				const inside = panel()
-				host.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: inside }))
-				inside.dispatchEvent(new FocusEvent('focusin', { bubbles: true, relatedTarget: host }))
-				await waitForDelay(150)
-				return [['focus', String(visible())]]
-			},
-		},
-		{
-			scenario: 'tip-dismiss',
-			markup:
-				'<button data-bs-auto-close="outside" data-bs-title="Rates" data-bs-placement="bottom" data-bs-animation="false">Rates</button>',
-			async read({ host, panel, visible, show }: TipDeparture) {
-				host.ownerDocument.body.click()
-				const outside = String(visible())
-				if (!visible()) show()
-				const control = host.ownerDocument.createElement('button')
-				control.setAttribute('data-bs-dismiss', 'popover')
-				panel().append(control)
-				control.click()
-				await waitForDelay(20)
-				return [
-					['outside', outside],
-					['control', String(visible())],
-				]
-			},
-		},
-		{
-			scenario: 'tip-return',
-			markup:
-				'<button data-bs-return-focus="true" data-bs-title="Rates" data-bs-placement="bottom" data-bs-animation="false">Rates</button>',
-			async read({ host, panel, hide }: TipDeparture) {
-				const inside = panel()
-				inside.tabIndex = -1
-				inside.focus()
-				expect(host.ownerDocument.activeElement).toBe(inside)
-				hide()
-				await waitForDelay(20)
-				return [['returned', String(host.ownerDocument.activeElement === host)]]
-			},
-		},
-		{
-			scenario: 'tip-role',
-			markup:
-				'<button data-bs-role="dialog" data-bs-title="Rates" data-bs-placement="bottom" data-bs-animation="false">Rates</button>',
-			async read({ host, panel }: TipDeparture) {
-				await waitForFrame()
-				return [
-					['role', panel().getAttribute('role') ?? undefined],
-					['popup', host.getAttribute('aria-haspopup') ?? undefined],
-					['described', String(host.hasAttribute('aria-describedby'))],
-				]
-			},
-		},
-		{
-			scenario: 'tip-template',
-			markup:
-				'<button data-vn-popover="rates" data-bs-title="Rates" data-bs-placement="bottom" data-bs-animation="false">Rates</button><template data-vn-popover="rates"><div class="popover">Every rate</div></template>',
-			async read({ panel }: TipDeparture) {
-				await waitForFrame()
-				return [['text', panel().textContent ?? undefined]]
-			},
-		},
-	])('records the $scenario departures from Bootstrap', async ({ scenario, markup, read }) => {
-		const root = render(markup)
-		const oracle = await createOracle({ plugin: 'Popover', markup: root.innerHTML })
-		const trigger = requireValue(root.querySelector<HTMLElement>('button'))
-		const expected = requireValue(oracle.root.querySelector<HTMLElement>('button'))
-		const reference = oracle.construct(expected, 'Popover')
-		const tip = createBootstrapPopover(trigger)
-		try {
-			const transcripts: TranscriptCheckpoint[] = []
-			for (const native of [false, true]) {
-				const host = native ? trigger : expected
-				const show = native ? tip.show.bind(tip) : reference.call.bind(reference, 'show')
-				show()
-				const readings = await read({
-					host,
-					show,
-					panel: () => requireValue(host.ownerDocument.querySelector<HTMLElement>('.popover')),
-					visible: () => host.ownerDocument.querySelector('.popover.show') !== null,
-					hide: native ? tip.hide.bind(tip) : reference.call.bind(reference, 'hide'),
-					write: native
-						? tip.write.bind(tip, { body: 'Ready' })
-						: reference.call.bind(reference, 'setContent', [{ '.popover-body': 'Ready' }]),
-				})
-				transcripts.push({
-					label: scenario,
-					readings: readings.map(([property, value]) => ({
-						path: '$',
-						property: requireValue(property),
-						value,
-					})),
-				})
-			}
-			const rows = ledger.rows.filter((row) => row.scenario === scenario)
-			const [before, after] = transcripts.map((transcript) => [transcript])
-			expect(ledger.compare(requireValue(before), requireValue(after), rows)).toEqual({
-				differences: [],
-				unused: [],
-			})
-			expect(
-				ledger.compare(requireValue(before), requireValue(after), []).differences.length,
-			).toBeGreaterThan(0)
-		} finally {
-			tip.dispose()
-			reference.call('dispose')
-			oracle.destroy()
-			root.remove()
-		}
-	})
-})
-
 describe('Tip option and trigger oracle', () => {
 	const WRAPPERS = [
 		{
@@ -5058,7 +4292,6 @@ describe('Tip option and trigger oracle', () => {
 					'<b>Safe</b><img src="x" onerror="void 0"><a href="javascript:void 0">Link</a>',
 			},
 			config: () => ({ sanitize: false }),
-			options: () => ({ sanitize: { enabled: false } }),
 		},
 		{
 			name: 'tooltip sanitizer attributes are not read',
@@ -5096,9 +4329,6 @@ describe('Tip option and trigger oracle', () => {
 			config: (document: Document) => ({
 				title: Object.assign(document.createElement('b'), { textContent: 'Element' }),
 			}),
-			options: (document: Document) => ({
-				content: { title: Object.assign(document.createElement('b'), { textContent: 'Element' }) },
-			}),
 		},
 		{
 			name: 'tooltip title as an element moves into the tip in HTML mode',
@@ -5110,9 +4340,6 @@ describe('Tip option and trigger oracle', () => {
 			attributes: { 'data-bs-html': 'true' },
 			config: (document: Document) => ({
 				title: Object.assign(document.createElement('b'), { textContent: 'Element' }),
-			}),
-			options: (document: Document) => ({
-				content: { title: Object.assign(document.createElement('b'), { textContent: 'Element' }) },
 			}),
 		},
 		{
@@ -5135,9 +4362,6 @@ describe('Tip option and trigger oracle', () => {
 			config: (document: Document) => ({
 				content: Object.assign(document.createElement('i'), { textContent: 'Element' }),
 			}),
-			options: (document: Document) => ({
-				content: { body: Object.assign(document.createElement('i'), { textContent: 'Element' }) },
-			}),
 		},
 		{
 			name: 'popover content as an element moves into the tip in HTML mode',
@@ -5149,9 +4373,6 @@ describe('Tip option and trigger oracle', () => {
 			attributes: { 'data-bs-html': 'true' },
 			config: (document: Document) => ({
 				content: Object.assign(document.createElement('i'), { textContent: 'Element' }),
-			}),
-			options: (document: Document) => ({
-				content: { body: Object.assign(document.createElement('i'), { textContent: 'Element' }) },
 			}),
 		},
 		{
@@ -5286,7 +4507,7 @@ describe('Tip option and trigger oracle', () => {
 							const component = native
 								? (profile === 'tooltip' ? createBootstrapTooltip : createBootstrapPopover)(
 										target,
-										row.options?.(document) ?? {},
+										row.config?.(document) ?? {},
 									)
 								: undefined
 							if (component) teardown.add(() => component.dispose())

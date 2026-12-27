@@ -3,9 +3,23 @@ import type {
 	VeneerCalendarInterface,
 	VeneerCalendarOptions,
 	VeneerCalendarRange,
+	VeneerCalendarEventMap,
 } from './types.js'
 import { CLASS_NAMES, VeneerError } from '@src/core'
-import { attempt, isFunction, isNumber, isRecord, isString } from '@orkestrel/contract'
+import {
+	attempt,
+	isFunction,
+	isNumber,
+	isRecord,
+	isString,
+	optionalOption,
+	resolveOptions,
+	pickDefined,
+	defaultOption,
+	isBoolean,
+	isMap,
+	whereOf,
+} from '@orkestrel/contract'
 import { VENEER_CALENDAR_DEFAULTS, VENEER_CALENDAR_EVENTS } from './constants.js'
 import {
 	bindEventMap,
@@ -17,8 +31,14 @@ import {
 	shiftCalendarDay,
 	shiftCalendarMonth,
 	writeText,
+	buildVeneerError,
 } from './helpers.js'
-import { isCalendarDay, isRealmElement } from './validators.js'
+import {
+	isCalendarDay,
+	isRealmElement,
+	isComponentHooks,
+	isComponentHandler,
+} from './validators.js'
 
 /** Owns a host's month: the grid of its days, the keys that move over them, and the chosen day or range. */
 export class VeneerCalendar implements VeneerCalendarInterface {
@@ -32,7 +52,7 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 	static #format = Object.freeze({ calendar: 'gregory', timeZone: 'UTC' })
 	#element: HTMLElement
 	#context: ComponentContext<VeneerCalendarInterface>
-	#options: VeneerCalendarOptions
+	#options: typeof VENEER_CALENDAR_DEFAULTS & VeneerCalendarOptions
 	// The marks of the record alone; without them, each draw counts those of the markup again.
 	#marks: ReadonlyMap<string, number> | undefined
 	#lifetime = new AbortController()
@@ -60,24 +80,41 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		context: ComponentContext<VeneerCalendarInterface>,
 		options: VeneerCalendarOptions = {},
 	) {
-		const resolved = Object.freeze({
-			...VENEER_CALENDAR_DEFAULTS,
-			...readCalendarMarkup(element),
-			...options,
-		})
-		const { month, min, max } = resolved
-		if (
-			(month !== undefined && !isCalendarDay(`${month}-01`)) ||
-			[min, max].some((day) => day !== undefined && !isCalendarDay(day)) ||
-			(min !== undefined && max !== undefined && min > max)
+		const resolved = resolveOptions(
+			{ ...readCalendarMarkup(element), ...pickDefined(options) },
+			{
+				month: optionalOption(
+					whereOf(isString, (value) => isCalendarDay(`${value}-01`)),
+					{ limit: 'a month as YYYY-MM' },
+				),
+				min: optionalOption(isCalendarDay, { limit: 'a day as YYYY-MM-DD' }),
+				max: optionalOption(isCalendarDay, { limit: 'a day as YYYY-MM-DD' }),
+				ranged: defaultOption(isBoolean, VENEER_CALENDAR_DEFAULTS.ranged),
+				refuse: optionalOption(isComponentHandler<NonNullable<VeneerCalendarOptions['refuse']>>),
+				marks: optionalOption(isMap<string, number>),
+				describe: optionalOption(
+					isComponentHandler<NonNullable<VeneerCalendarOptions['describe']>>,
+				),
+				on: optionalOption(isComponentHooks<VeneerCalendarEventMap>),
+			},
+			{
+				check: ({ min, max }) => {
+					if (min !== undefined && max !== undefined && min > max)
+						throw new VeneerError(
+							'The earliest day of the calendar must not follow the latest one',
+							{
+								code: 'CALENDAR_OPTIONS',
+								context: { min, max },
+							},
+						)
+				},
+				refuse: (fault) => buildVeneerError(fault, 'VeneerCalendar', 'CALENDAR_OPTIONS'),
+			},
 		)
-			throw new VeneerError(
-				'The calendar requires a month as YYYY-MM, days as YYYY-MM-DD, and an earliest day before the latest one',
-				{ code: 'CALENDAR_OPTIONS', context: { month, min, max } },
-			)
 		this.#element = element
 		this.#context = context
 		this.#options = resolved
+		const { month } = resolved
 		this.#marks = options.marks
 		this.#today = this.#present()
 		this.#active =
@@ -152,7 +189,7 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		)
 			return this.#value !== former && this.#holds(value)
 		this.#value = value
-		this.#open = this.#options.ranged === true && start === undefined
+		this.#open = this.#options.ranged && start === undefined
 		this.#show(day)
 		// A view handler can clear, choose, or destroy too, and that choice stands and is told one time.
 		this.#tell()

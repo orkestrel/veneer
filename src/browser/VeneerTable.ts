@@ -1,5 +1,9 @@
 import type { GridInterface, GridOrder } from '@orkestrel/table'
-import type { TableBindingInterface, GridExpansion } from '@orkestrel/table/browser'
+import type {
+	TableBindingInterface,
+	TableBindingOptions,
+	GridExpansion,
+} from '@orkestrel/table/browser'
 import type {
 	BootstrapCollapseInterface,
 	ComponentContext,
@@ -7,15 +11,12 @@ import type {
 	VeneerCollaborator,
 	VeneerTableInterface,
 	VeneerTableOptions,
+	VeneerTableEventMap,
 } from './types.js'
 import { createTableBinding } from '@orkestrel/table/browser'
-import { attempt } from '@orkestrel/contract'
+import { attempt, optionalOption, resolveOptions, isRecord } from '@orkestrel/contract'
 import { CLASS_NAMES, VeneerError } from '@src/core'
-import {
-	BOOTSTRAP_COLLAPSE_EVENTS,
-	VENEER_TABLE_DEFAULTS,
-	VENEER_TABLE_EVENTS,
-} from './constants.js'
+import { BOOTSTRAP_COLLAPSE_EVENTS, VENEER_TABLE_EVENTS } from './constants.js'
 import {
 	bindEventMap,
 	emitVeneerEvent,
@@ -23,8 +24,9 @@ import {
 	projectEngineProperty,
 	resolveCollaborator,
 	restoreEngineProperties,
+	buildVeneerError,
 } from './helpers.js'
-import { isHTMLElement } from './validators.js'
+import { isHTMLElement, isComponentHooks } from './validators.js'
 import { BootstrapCollapse } from './bootstrap/BootstrapCollapse.js'
 
 /** Presents a native table binding with Bootstrap selection, opening detail panels, and cancelable sort notifications. */
@@ -68,7 +70,14 @@ export class VeneerTable implements VeneerTableInterface {
 		this.#document = document
 		this.#context = context
 		this.#collapses = collapses
-		this.#options = Object.freeze({ ...VENEER_TABLE_DEFAULTS, ...options })
+		this.#options = resolveOptions(
+			options,
+			{
+				binding: optionalOption((value): value is TableBindingOptions => isRecord(value)),
+				on: optionalOption(isComponentHooks<VeneerTableEventMap>),
+			},
+			{ refuse: (fault) => buildVeneerError(fault, 'VeneerTable', 'TABLE_OPTIONS') },
+		)
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_TABLE_EVENTS, this.#options.on)
@@ -272,8 +281,12 @@ export class VeneerTable implements VeneerTableInterface {
 	#onSort(request: CustomEvent<readonly GridOrder[]>): void {
 		if (this.destroyed || request.defaultPrevented) return
 		if (
-			emitVeneerEvent(this.#element, VENEER_TABLE_EVENTS.sort, [...request.detail], true)
-				.defaultPrevented ||
+			emitVeneerEvent(
+				this.#element,
+				VENEER_TABLE_EVENTS.sort,
+				{ orders: Object.freeze([...request.detail]) },
+				true,
+			).defaultPrevented ||
 			this.destroyed
 		)
 			request.preventDefault()

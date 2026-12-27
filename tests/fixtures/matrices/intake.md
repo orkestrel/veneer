@@ -26,14 +26,14 @@ When `VeneerIntake` shows its file-drag hover, which picks and drops it proposes
 | answer      | outcome   | accepted through `accept.vn.intake`, refused through `refuse.vn.intake`, or nothing without both  |
 | selection   | outcome   | whether the native input still holds the pick: cleared or kept                                    |
 | default     | outcome   | prevented or kept                                                                                 |
-| leads       | outcome   | the reason of the first issue: count, payload, format, size, or nothing without an issue          |
+| leads       | outcome   | the reason of the first issue: count, unreadable, format, size, or nothing without an issue       |
 | batch       | outcome   | accepted or refused, always whole                                                                 |
 | field       | condition | plain, or folder for an input that carries `webkitdirectory`                                      |
 | cargo       | condition | loose files, a folder, a deep one with a folder inside, a mixed drop, a hollow one, or a lost one |
 | bound       | condition | nothing, or the limit that the files pass: count or size                                          |
 | meanwhile   | condition | what happens while a folder is read: nothing, a second batch, an end, or a host shut at the drop  |
 | ends        | outcome   | how a drop that can hold a folder ends: accepted, refused, or nothing without an event            |
-| cites       | outcome   | the reason of its first issue: count, payload, size, or nothing without an issue                  |
+| cites       | outcome   | the reason of its first issue: count, unreadable, size, or nothing without an issue               |
 | reads       | outcome   | every for each file at every depth                                                                |
 
 ## Hover transitions
@@ -78,23 +78,23 @@ When `VeneerIntake` shows its file-drag hover, which picks and drops it proposes
 | id        | surplus           | restriction   | oversize | leads   | batch    | why                                                                | state | today |
 | --------- | ----------------- | ------------- | -------- | ------- | -------- | ------------------------------------------------------------------ | ----- | ----- |
 | intake-28 | count \| multiple |               |          | count   | refused  | A surplus batch leads with its count, whatever each file meets.    | holds |       |
-| intake-29 | nothing           | malformed     |          | payload | refused  | A malformed restriction refuses the batch before any file is read. | holds |       |
+| intake-29 | nothing           | malformed     |          | format  | refused  | A malformed restriction refuses the batch before any file is read. | holds |       |
 | intake-30 | nothing           | miss          |          | format  | refused  | A format miss leads an oversize file.                              | holds |       |
 | intake-31 | nothing           | open \| match | true     | size    | refused  | An oversize file of an admitted format is refused for its size.    | holds |       |
 | intake-32 | nothing           | open \| match | false    | nothing | accepted | A batch inside every bound is delivered whole.                     | holds |       |
 
 ## Dropped folders
 
-| id        | door | field  | cargo                            | bound     | meanwhile                                          | ends     | cites   | reads | why                                                                                       | state | today |
-| --------- | ---- | ------ | -------------------------------- | --------- | -------------------------------------------------- | -------- | ------- | ----- | ----------------------------------------------------------------------------------------- | ----- | ----- |
-| intake-33 | drop | plain  | folder \| deep \| hollow \| lost |           |                                                    | refused  | payload |       | A field without `webkitdirectory` refuses a folder as an entry that it cannot read.       | holds |       |
-| intake-34 | drop | plain  | mixed                            | not count |                                                    | refused  | payload |       | A folder beside a loose file refuses the whole batch of a field that takes no folder.     | holds |       |
-| intake-35 | drop | plain  | mixed                            | count     |                                                    | refused  | count   |       | A refused folder counts as one entry, so a surplus batch leads with its count.            | holds |       |
-| intake-36 |      | folder | files                            | nothing   |                                                    | accepted | nothing | every | A folder field takes every file it is handed, with or without `multiple`.                 | holds |       |
-| intake-37 | drop | folder | folder \| deep \| mixed          | nothing   | nothing \| batch                                   | accepted | nothing | every | The files of a dropped folder are read to every depth and delivered in one batch.         | holds |       |
-| intake-38 |      | folder | files \| folder \| deep \| mixed | count     |                                                    | refused  | count   |       | The count limit applies to the files that are read, not to the entries that are dropped.  | holds |       |
-| intake-39 |      | folder | files \| folder \| deep \| mixed | size      |                                                    | refused  | size    |       | The size limit applies to each file that is read.                                         | holds |       |
-| intake-40 | drop | folder | hollow                           |           |                                                    | refused  | payload |       | A folder that holds no file is refused, as a file drop without a readable file is.        | holds |       |
-| intake-41 | drop | folder | lost                             |           |                                                    | refused  | payload |       | A folder that the browser cannot list refuses the batch.                                  | holds |       |
-| intake-42 | drop | folder | folder \| deep \| mixed          | nothing   | input \| fieldset \| host \| detached \| destroyed | nothing  | nothing |       | A field that stops taking files while a folder is read receives none and reports nothing. | holds |       |
-| intake-43 | drop | folder | folder \| deep \| mixed          | nothing   | shut                                               | nothing  | nothing |       | A host that refuses the drop reads no folder, though it takes files again before the end. | holds |       |
+| id        | door | field  | cargo                            | bound     | meanwhile                                          | ends     | cites      | reads | why                                                                                       | state | today |
+| --------- | ---- | ------ | -------------------------------- | --------- | -------------------------------------------------- | -------- | ---------- | ----- | ----------------------------------------------------------------------------------------- | ----- | ----- |
+| intake-33 | drop | plain  | folder \| deep \| hollow \| lost |           |                                                    | refused  | unreadable |       | A field without `webkitdirectory` refuses a folder as an entry that it cannot read.       | holds |       |
+| intake-34 | drop | plain  | mixed                            | not count |                                                    | refused  | unreadable |       | A folder beside a loose file refuses the whole batch of a field that takes no folder.     | holds |       |
+| intake-35 | drop | plain  | mixed                            | count     |                                                    | refused  | count      |       | A refused folder counts as one entry, so a surplus batch leads with its count.            | holds |       |
+| intake-36 |      | folder | files                            | nothing   |                                                    | accepted | nothing    | every | A folder field takes every file it is handed, with or without `multiple`.                 | holds |       |
+| intake-37 | drop | folder | folder \| deep \| mixed          | nothing   | nothing \| batch                                   | accepted | nothing    | every | The files of a dropped folder are read to every depth and delivered in one batch.         | holds |       |
+| intake-38 |      | folder | files \| folder \| deep \| mixed | count     |                                                    | refused  | count      |       | The count limit applies to the files that are read, not to the entries that are dropped.  | holds |       |
+| intake-39 |      | folder | files \| folder \| deep \| mixed | size      |                                                    | refused  | size       |       | The size limit applies to each file that is read.                                         | holds |       |
+| intake-40 | drop | folder | hollow                           |           |                                                    | refused  | unreadable |       | A folder that holds no file is refused, as a file drop without a readable file is.        | holds |       |
+| intake-41 | drop | folder | lost                             |           |                                                    | refused  | unreadable |       | A folder that the browser cannot list refuses the batch.                                  | holds |       |
+| intake-42 | drop | folder | folder \| deep \| mixed          | nothing   | input \| fieldset \| host \| detached \| destroyed | nothing  | nothing    |       | A field that stops taking files while a folder is read receives none and reports nothing. | holds |       |
+| intake-43 | drop | folder | folder \| deep \| mixed          | nothing   | shut                                               | nothing  | nothing    |       | A host that refuses the drop reads no folder, though it takes files again before the end. | holds |       |

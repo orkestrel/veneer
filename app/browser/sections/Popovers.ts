@@ -1,5 +1,5 @@
 import type { BootstrapPopoverInterface, VeneerComponentInterface } from '@src/browser'
-import { BOOTSTRAP_TIP_EVENTS, createBootstrapPopover } from '@src/browser'
+import { BOOTSTRAP_POPOVER_EVENTS, createBootstrapPopover } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { delayAnswer, findExample, showPane, writeState } from '../helpers.js'
 
@@ -88,7 +88,7 @@ export class Popovers implements VeneerComponentInterface {
 			showPane(trigger.firstElementChild, 1)
 			this.#say(trigger, 'INV-2048 is deleted.')
 		})
-		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.hidden, () => {
+		this.#listen(trigger, BOOTSTRAP_POPOVER_EVENTS.hidden, () => {
 			if (this.#popover(trigger).isEnabled()) this.#say(trigger, 'INV-2048 is kept as a draft.')
 		})
 		this.#listen(trigger, 'click', () => {
@@ -105,7 +105,7 @@ export class Popovers implements VeneerComponentInterface {
 	#rename(): void {
 		const trigger = this.#trigger('rename')
 		if (!trigger) return
-		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.inserted, () => {
+		this.#listen(trigger, BOOTSTRAP_POPOVER_EVENTS.inserted, () => {
 			const field = this.#popover(trigger).tip?.querySelector('input')
 			if (field && this.#name !== undefined) field.value = this.#name
 		})
@@ -137,15 +137,17 @@ export class Popovers implements VeneerComponentInterface {
 			.querySelector<HTMLTemplateElement>(`template[data-vn-popover="${name}"]`)
 			?.content.querySelector('.popover-body')?.innerHTML
 		if (!trigger || waiting === undefined) return
-		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.inserted, () => {
+		this.#listen(trigger, BOOTSTRAP_POPOVER_EVENTS.inserted, () => {
 			this.#work = new AbortController()
 			delayAnswer(AbortSignal.any([this.#lifetime.signal, this.#work.signal]), () =>
-				this.#popover(trigger).write({ body: trigger.dataset.popoversAnswer ?? '' }),
+				this.#popover(trigger).setContent({
+					'.popover-body': trigger.dataset.popoversAnswer ?? '',
+				}),
 			)
 		})
-		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.hide, () => this.#work?.abort())
-		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.hidden, () =>
-			this.#popover(trigger).write({ body: waiting }),
+		this.#listen(trigger, BOOTSTRAP_POPOVER_EVENTS.hide, () => this.#work?.abort())
+		this.#listen(trigger, BOOTSTRAP_POPOVER_EVENTS.hidden, () =>
+			this.#popover(trigger).setContent({ '.popover-body': waiting }),
 		)
 	}
 
@@ -158,12 +160,12 @@ export class Popovers implements VeneerComponentInterface {
 		this.#listen(start, 'click', () => this.#popover(first).show())
 		for (const [index, step] of steps.entries()) {
 			this.#listen(step, 'click', () => this.#say(step, step.dataset.popoversSay ?? ''))
-			this.#listen(step, BOOTSTRAP_TIP_EVENTS.popover.inserted, () => {
+			this.#listen(step, BOOTSTRAP_POPOVER_EVENTS.inserted, () => {
 				const next = steps[index + 1]
 				const button = this.#popover(step).tip?.querySelector('[data-popovers-next]')
 				if (next && button) this.#listen(button, 'click', () => this.#popover(next).show())
 			})
-			this.#listen(step, BOOTSTRAP_TIP_EVENTS.popover.hidden, () => {
+			this.#listen(step, BOOTSTRAP_POPOVER_EVENTS.hidden, () => {
 				this.#popovers.get(step)?.dispose()
 				this.#popovers.delete(step)
 			})

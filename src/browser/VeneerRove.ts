@@ -27,7 +27,7 @@ import { VeneerHold } from './VeneerHold.js'
  * Gives a group of controls one Tab stop and the arrow keys, and moves an open menu along a bar of menus.
  * @example
  * const rove = new VeneerRove(toolbar, context, dropdowns, { wrap: true })
- * rove.active?.focus()
+ * rove.current?.focus()
  * rove.destroy()
  */
 export class VeneerRove implements VeneerRoveInterface {
@@ -43,7 +43,7 @@ export class VeneerRove implements VeneerRoveInterface {
 	#lifetime = new AbortController()
 	#mutations: MutationObserver | undefined
 	#sizes: ResizeObserver | undefined
-	#active: HTMLElement | undefined
+	#current: HTMLElement | undefined
 	readonly #holds = new Map<HTMLElement, VeneerHoldInterface>()
 
 	/**
@@ -73,7 +73,7 @@ export class VeneerRove implements VeneerRoveInterface {
 		try {
 			const realm = element.ownerDocument.defaultView ?? window
 			const settings = { signal: this.#lifetime.signal }
-			this.#active = this.#pool().find((item) => item.getAttribute('tabindex') === '0')
+			this.#current = this.#pool().find((item) => item.getAttribute('tabindex') === '0')
 			this.#settle()
 			element.addEventListener('focusin', (event) => this.#follow(event), settings)
 			element.addEventListener('keydown', (event) => this.#press(event), settings)
@@ -100,6 +100,11 @@ export class VeneerRove implements VeneerRoveInterface {
 		return this.#element
 	}
 
+	/** Returns a fresh snapshot of the items and the holds that restore them. The parent owns each hold and releases it during teardown. */
+	get holds(): ReadonlyMap<HTMLElement, VeneerHoldInterface> {
+		return new Map(this.#holds)
+	}
+
 	/** Reports whether teardown ran. */
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
@@ -107,7 +112,7 @@ export class VeneerRove implements VeneerRoveInterface {
 
 	/** Returns the item that holds the Tab stop. */
 	get current(): HTMLElement | undefined {
-		return this.#active
+		return this.#current
 	}
 
 	/** Removes every listener, restores the `tabindex` of each item, and releases the registry entry. An open menu stays open. */
@@ -116,7 +121,7 @@ export class VeneerRove implements VeneerRoveInterface {
 		this.#lifetime.abort()
 		this.#mutations?.disconnect()
 		this.#sizes?.disconnect()
-		this.#active = undefined
+		this.#current = undefined
 		for (const hold of this.#holds.values()) hold.release()
 		this.#holds.clear()
 		this.#context.release(this)
@@ -150,9 +155,9 @@ export class VeneerRove implements VeneerRoveInterface {
 		if (this.destroyed) return
 		const items = this.#pool().filter((item) => !item.matches(VeneerRove.#fields))
 		const shown = items.filter(matchesVisibleElement)
-		const held = this.#active !== undefined && items.includes(this.#active)
-		if (!held || (shown.length > 0 && !shown.some((item) => item === this.#active)))
-			this.#active = shown[0] ?? items[0]
+		const held = this.#current !== undefined && items.includes(this.#current)
+		if (!held || (shown.length > 0 && !shown.some((item) => item === this.#current)))
+			this.#current = shown[0] ?? items[0]
 		for (const [item, hold] of this.#holds)
 			if (!items.includes(item)) {
 				hold.release()
@@ -164,15 +169,15 @@ export class VeneerRove implements VeneerRoveInterface {
 				hold.attributes.acquire(item, 'tabindex')
 				this.#holds.set(item, hold)
 			}
-			const stop = item === this.#active ? '0' : '-1'
+			const stop = item === this.#current ? '0' : '-1'
 			if (item.getAttribute('tabindex') !== stop) item.setAttribute('tabindex', stop)
 		}
 	}
 
 	#follow(event: FocusEvent): void {
 		const item = isRealmElement(event.target) ? this.#find(this.#pool(), event.target) : undefined
-		if (item === undefined || item === this.#active || item.matches(VeneerRove.#fields)) return
-		this.#active = item
+		if (item === undefined || item === this.#current || item.matches(VeneerRove.#fields)) return
+		this.#current = item
 		this.#settle()
 	}
 

@@ -21,7 +21,7 @@ import { BootstrapDropdown } from './bootstrap/BootstrapDropdown.js'
 /**
  * Owns an action menu on a Dropdown toggle and opens it as the context menu of its named targets.
  * @example
- * const menu = new VeneerMenu(toggle, context, dropdowns, { context: [card] })
+ * const menu = new VeneerMenu(toggle, context, dropdowns, { targets: [card] })
  * menu.dropdown.show()
  * menu.destroy()
  */
