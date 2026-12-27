@@ -214,6 +214,7 @@ import paletteMatrix from '../../fixtures/matrices/palette.md?raw'
 import passwordMatrix from '../../fixtures/matrices/password.md?raw'
 import playerMatrix from '../../fixtures/matrices/player.md?raw'
 import pressedMatrix from '../../fixtures/matrices/pressed.md?raw'
+import resetMatrix from '../../fixtures/matrices/reset.md?raw'
 import resizerMatrix from '../../fixtures/matrices/resizer.md?raw'
 import roveMatrix from '../../fixtures/matrices/rove.md?raw'
 import overflowMatrix from '../../fixtures/matrices/overflow.md?raw'
@@ -1756,6 +1757,23 @@ const ATTACH_STEPS: Readonly<
 		intake.input.accept = '.pdf'
 		dispatchIntakeSelection(intake.input, [added])
 	},
+	picked: () => undefined,
+	again: ({ intake }) => intake.input.form?.reset(),
+	destroy: (attach) => attach.destroy(),
+}
+
+// `bound` stands in for `@orkestrel/form`, which writes the controls in the event that it prevents.
+const FORM_RESETS: Readonly<Record<string, (event: Event, form: HTMLFormElement) => void>> = {
+	allowed: () => undefined,
+	prevented: (event) => event.preventDefault(),
+	bound: (event, form) => {
+		event.preventDefault()
+		for (const field of form.querySelectorAll('input')) {
+			field.value = field.defaultValue
+			field.checked = field.defaultChecked
+		}
+		for (const option of form.querySelectorAll('option')) option.selected = option.defaultSelected
+	},
 }
 
 const ATTACH_READINGS: Readonly<Record<string, string>> = {
@@ -2352,6 +2370,103 @@ const PRESSED_ENGINES: Readonly<
 			return [popout, () => popout.toggle()]
 		},
 	],
+}
+
+// Each change returns the choice that the controls default to after it.
+const RESET_ENGINES: Readonly<
+	Record<
+		string,
+		(
+			trees: ConstructorParameters<typeof VeneerTree>[1],
+			drags: ConstructorParameters<typeof VeneerTree>[2],
+		) => {
+			readonly root: HTMLElement
+			readonly component: ComponentInterface
+			readonly field?: HTMLInputElement
+			readonly status?: Element
+			readonly changes: Readonly<Record<string, () => string>>
+			readonly settled: () => string
+			readonly shown: () => string
+			readonly held: () => string
+		}
+	>
+> = {
+	tagger: () => {
+		const { root, host, control, input } = renderStatusFixture({ held: ['booked'] })
+		const tags = createVeneerTagger(host)
+		return {
+			root,
+			component: tags,
+			field: input,
+			status: requireValue(root.querySelector('[data-vn-tagger] + [data-vn-status]')),
+			changes: {
+				replaced: () => {
+					tags.remove('booked')
+					tags.add('transit')
+					return 'booked'
+				},
+				added: () => {
+					tags.add('transit')
+					return 'booked'
+				},
+				accepted: () => {
+					tags.add('transit')
+					for (const option of control.options) option.defaultSelected = true
+					tags.add('customs')
+					return 'booked,transit'
+				},
+				typed: () => 'booked',
+			},
+			settled: () => '',
+			shown: () =>
+				Array.from(host.querySelectorAll('[data-vn-tokens] > li'), (chip) => chip.textContent).join(
+					',',
+				),
+			held: () => tags.values.map(({ label }) => label).join(','),
+		}
+	},
+	tree: (trees, drags) => {
+		const root = render(TREE_CHECKS)
+		const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+		const boxes = Array.from(root.querySelectorAll('input'))
+		return {
+			root,
+			component: new VeneerTree(host, trees, drags),
+			changes: {
+				replaced: () => {
+					boxes[1]?.click()
+					return 'false,false,false,false,false'
+				},
+			},
+			settled: () => '',
+			shown: () => Array.from(host.children, (row) => row.getAttribute('aria-checked')).join(','),
+			held: () => boxes.map((box) => (box.indeterminate ? 'mixed' : box.checked)).join(','),
+		}
+	},
+	combobox: () => {
+		const { root, host, control, input, listbox } = renderComboboxFixture({
+			form: true,
+			value: 'kiel',
+		})
+		const combobox = createVeneerCombobox(host)
+		return {
+			root,
+			component: combobox,
+			field: input,
+			changes: {
+				replaced: () => {
+					combobox.select(
+						requireValue(listbox.querySelector<HTMLElement>('[data-vn-value="tallinn"]')),
+					)
+					return 'Kiel'
+				},
+				typed: () => 'Kiel',
+			},
+			settled: () => control.selectedOptions[0]?.label ?? '',
+			shown: () => listbox.querySelector('[data-vn-chosen]')?.textContent ?? '',
+			held: () => control.selectedOptions[0]?.label ?? '',
+		}
+	},
 }
 
 const MENU_MARKUP =
@@ -8694,12 +8809,12 @@ describe('decision matrix parity', () => {
 		const cases: MatrixCase[] = []
 		for (const subject of [
 			...buildMatrixSubjects({
-				reset: ['allowed', 'prevented'],
+				reset: Object.keys(FORM_RESETS),
 				step: Object.keys(ATTACH_STEPS),
 				enabled: [true],
 			}),
 			...buildMatrixSubjects({
-				reset: ['allowed', 'prevented'],
+				reset: Object.keys(FORM_RESETS),
 				step: ['nothing', 'read'],
 				enabled: [false],
 			}),
@@ -8710,10 +8825,10 @@ describe('decision matrix parity', () => {
 			try {
 				dispatchIntakeSelection(input, [requireValue(held), requireValue(other)])
 				const button = requireValue(list.querySelector('button'))
-				form.addEventListener('reset', (event) =>
-					subject.reset === 'prevented' ? event.preventDefault() : undefined,
-				)
+				form.addEventListener('reset', (event) => FORM_RESETS[String(subject.reset)]?.(event, form))
 				input.disabled = subject.enabled === false
+				for (const pick of subject.step === 'picked' ? [requireValue(added)] : [])
+					dispatchIntakeSelection(input, [pick])
 				form.reset()
 				const read = attach.files
 				requireValue(ATTACH_STEPS[String(subject.step)])(
@@ -8723,18 +8838,16 @@ describe('decision matrix parity', () => {
 					button,
 				)
 				await waitForDelay(5)
-				expect(Array.from(input.files ?? [], ({ name }) => name)).toStrictEqual(
-					attach.files.map(({ name }) => name),
-				)
-				expect(list.children).toHaveLength(attach.files.length)
+				const [submitted, retained] = [
+					input.files ?? [],
+					subject.step === 'read' ? read : attach.files,
+				].map((files) => Array.from(files, ({ name }) => name).join(','))
+				expect(list.children).toHaveLength(attach.destroyed ? 0 : attach.files.length)
 				cases.push({
 					subject,
 					observed: {
-						files: requireValue(
-							ATTACH_READINGS[
-								(subject.step === 'read' ? read : attach.files).map(({ name }) => name).join(',')
-							],
-						),
+						files:
+							submitted === retained ? (ATTACH_READINGS[String(retained)] ?? 'mixed') : 'parted',
 					},
 				})
 			} finally {
@@ -8742,6 +8855,69 @@ describe('decision matrix parity', () => {
 				form.remove()
 			}
 		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('shows what reset.md rules in a token field, a tree, and a combobox after each form reset', async () => {
+		const matrix = parseMatrix('reset', resetMatrix)
+		const registry = new VeneerRegistry(document)
+		const contexts = [
+			registry.context(createVeneerTreePlugin()),
+			registry.context(createVeneerDragPlugin()),
+		] as const
+		const cases: MatrixCase[] = []
+		for (const [engine, create] of Object.entries(RESET_ENGINES))
+			for (const reset of Object.keys(FORM_RESETS))
+				for (const change of ['replaced', 'added', 'accepted', 'typed']) {
+					const { root, component, field, status, changes, settled, shown, held } = create(
+						...contexts,
+					)
+					const form = requireValue(root.closest('form') ?? root.querySelector('form'))
+					try {
+						for (const turn of [changes[change]].filter((entry) => entry !== undefined)) {
+							const defaults = turn()
+							const changed = shown()
+							expect(changed).toBe(held())
+							for (const input of field && change === 'typed' ? [field] : []) {
+								input.focus()
+								input.value = 'l'
+								input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+							}
+							// The engine answers its own change before the reset, as it does after a person's.
+							await waitForDelay(0)
+							form.addEventListener('reset', (event) => FORM_RESETS[reset]?.(event, form))
+							form.reset()
+							await waitForDelay(status ? VENEER_LISTBOX_SETTLE + 60 : 5)
+							cases.push({
+								subject: { engine, reset, change },
+								observed: {
+									view:
+										shown() !== held()
+											? 'stale'
+											: (new Map([
+													[changed, 'kept'],
+													[defaults, 'defaults'],
+												]).get(shown()) ?? 'mixed'),
+									text: field
+										? (new Map([
+												['l', 'kept'],
+												[settled(), 'settled'],
+											]).get(field.value) ?? 'lost')
+										: 'absent',
+									says: status
+										? status.textContent === 'Tags reset.'
+											? 'reset'
+											: 'other'
+										: 'absent',
+								},
+							})
+						}
+					} finally {
+						component.destroy()
+						root.remove()
+					}
+				}
+		expect(cases).toHaveLength(21)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 

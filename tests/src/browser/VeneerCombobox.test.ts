@@ -1211,6 +1211,25 @@ describe('Combobox', () => {
 		}
 	})
 
+	it('rereads the select a task after a prevented reset whose listener writes the select and leaves the input', async () => {
+		const { root, host, control, input } = renderComboboxFixture({ form: true, value: 'riga' })
+		const form = requireValue(root.closest('form') ?? undefined)
+		const combobox = createVeneerCombobox(host)
+		try {
+			form.addEventListener('reset', (event) => {
+				event.preventDefault()
+				control.value = 'kiel'
+			})
+			form.reset()
+			expect(input.value).toBe('Rīga')
+			await waitForDelay()
+			expect(input.value).toBe('Kiel')
+		} finally {
+			combobox.destroy()
+			root.remove()
+		}
+	})
+
 	it('mirrors aria-invalid, describedby, required, disabled, and is-invalid onto the input', async () => {
 		const fixture = renderComboboxFixture()
 		fixture.input.setAttribute('aria-describedby', 'authored')

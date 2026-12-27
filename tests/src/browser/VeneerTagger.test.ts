@@ -385,7 +385,7 @@ describe('Tagger', () => {
 		const tags = entry.createVeneerTagger(fixture.host)
 		try {
 			expect(tags.add({ value: 'ops@example.test', label: 'Operations' })).toBe(true)
-			expect(fixture.control.options[1]?.defaultSelected).toBe(true)
+			expect(fixture.control.options[1]?.defaultSelected).toBe(false)
 			expect(new FormData(fixture.root).getAll('recipients')).toEqual([
 				'desk@example.test',
 				'ops@example.test',
@@ -401,7 +401,10 @@ describe('Tagger', () => {
 				() => tags.values.length === 1 && tags.values[0]?.value === 'desk@example.test',
 			)
 			expect(new FormData(fixture.root).getAll('recipients')).toEqual(['desk@example.test'])
-			expect(fixture.control.options).toHaveLength(1)
+			await waitForCondition(
+				'the reset task removes the created option',
+				() => fixture.control.options.length === 1,
+			)
 			tags.remove('desk@example.test')
 			expect(fixture.control.validity.valueMissing).toBe(true)
 			fixture.root.requestSubmit()

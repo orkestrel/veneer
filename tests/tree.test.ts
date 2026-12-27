@@ -1860,11 +1860,27 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			moment: ['adopted', 'later'],
 			phase: ['blocked', 'released'],
 		})
-		const steps = ['nothing', 'read', 'remove', 'clear', 'press', 'refused', 'pick', 'drop']
+		const steps = [
+			'nothing',
+			'read',
+			'remove',
+			'clear',
+			'press',
+			'refused',
+			'pick',
+			'drop',
+			'picked',
+			'again',
+			'destroy',
+		]
 		const returns = [
-			...buildMatrixSubjects({ reset: ['allowed', 'prevented'], step: steps, enabled: [true] }),
 			...buildMatrixSubjects({
-				reset: ['allowed', 'prevented'],
+				reset: ['allowed', 'bound', 'prevented'],
+				step: steps,
+				enabled: [true],
+			}),
+			...buildMatrixSubjects({
+				reset: ['allowed', 'bound', 'prevented'],
 				step: ['nothing', 'read'],
 				enabled: [false],
 			}),
@@ -3056,6 +3072,28 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			scanMatrix(appendMatrixConflict(matrix, 'pressed-2', 'active', 'worn')).map(
 				({ rule }) => rule,
 			),
+		).toContain('conflict')
+	})
+
+	it('proves reset.md engines, resets, changes, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'reset')
+		const resets = buildMatrixSubjects({
+			engine: ['tagger', 'tree', 'combobox'],
+			reset: ['allowed', 'bound', 'prevented'],
+			change: ['replaced', 'added', 'accepted', 'typed'],
+		}).filter(
+			({ engine, change }) =>
+				change === 'replaced' ||
+				engine === 'tagger' ||
+				(engine === 'combobox' && change === 'typed'),
+		)
+		for (const key of ['view', 'text', 'says'])
+			expect(scanMatrixSilent(matrix, resets, key)).toStrictEqual([])
+		expect(scanMatrixIdle(matrix, resets)).toStrictEqual([])
+		expect(scanMatrixUnlisted(matrix, 'engine', ['tagger', 'tree', 'combobox'])).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(matrix, 'reset-3'), resets, 'view')).toHaveLength(2)
+		expect(
+			scanMatrix(appendMatrixConflict(matrix, 'reset-2', 'view', 'stale')).map(({ rule }) => rule),
 		).toContain('conflict')
 	})
 

@@ -3018,8 +3018,9 @@ and submitted as it stands until then. Intake clears the input before every pick
 the selection rewrites the retained list after every picker change: a refused batch, a vetoed
 `intake` event, and a dialog cancellation leave the submitted files as they were. A drop never
 touches the input, and its accepted batch appends the same way. A form reset clears the retained
-files and the input together; a prevented reset keeps both. A pick that lands after a reset in
-the same task survives it, because the reset's clear applies before that pick commits. The
+files and the input together; a prevented reset keeps both. A form binding prevents the reset and
+writes the input itself while it handles the event, and the list takes the files that the input holds
+after that event. A pick that lands after a reset in the same task survives it, because the reset's clear applies before that pick commits. The
 optional `limit` bounds the retained total with a positive safe integer and refuses a batch that
 would pass it whole. A host's `data-vn-limit` sets it per host: a booted host resolves the
 plugin's `limit`, then `data-vn-limit`; a factory call that passes options resolves
@@ -6711,7 +6712,9 @@ and `clears the committed value and validity through clear` cases pin the rule.
 
 The engine rereads the select after a mutation of its options, their labels, `disabled`, or
 `selected`, on the select's own `change` event, on the window's `pageshow` event, and a task after a
-native `reset` that no listener cancels. The `change` event carries what autofill or a script chose,
+native `reset` that no listener cancels. A canceled `reset` also counts when it leaves the select with
+another value or the input with its default text, because a form binding cancels the event and writes the
+controls itself; any other canceled `reset` keeps the typed text. The `change` event carries what autofill or a script chose,
 and `pageshow` follows the value the browser restores on a return to the page. A reread that leaves the
 select's value unchanged keeps text the person typed, except after a reset. Call `refresh()` after a
 script writes `select.value` directly, or dispatch `change` on the select. Under a `VeneerForm`, the
@@ -6724,9 +6727,13 @@ document clears, since a reset to an unchanged answer writes nothing. The
 `shows a document fill and a reset to a changed answer in the input, %s`,
 `shows the label and clears the refusal on a reset to an unchanged answer, %s`,
 `touches the field once when focus leaves the input, %s`,
-`reflects a value written into the select on %s and keeps typed text over an unchanged one`, and
-`rereads the select a task after a native reset of an unbound form and keeps its text over a direct value write`
-cases pin the rereads. The combobox
+`reflects a value written into the select on %s and keeps typed text over an unchanged one`,
+`rereads the select a task after a native reset of an unbound form and keeps its text over a direct value write`, and
+`rereads the select a task after a prevented reset whose listener writes the select and leaves the input`
+cases pin the rereads. The
+`shows what reset.md rules in a token field, a tree, and a combobox after each form reset` case of the
+[engine parity proofs](../tests/src/browser/integration.test.ts) compares an allowed, a bound, and a
+canceled reset. The combobox
 host shares the autocomplete field's popup geometry, touch targets, and active paint in the styles
 sheet. Its frame reads `--vn-listbox-height` from the host or an ancestor and falls back to 16rem.
 See the [combobox proofs](../tests/src/browser/VeneerCombobox.test.ts).
@@ -6804,9 +6811,11 @@ created, because the output is placed beside it. A host with no parent is refuse
 is inserted.
 Native input and change events precede `change.vn.tagger` on the host.
 
-Each created token uses `new Option(label, value, true, true)`. FormData reads the selected native
-options. After an uncanceled form reset, a task queued after the reset removes options the engine created and
-reflects the authored native defaults; a canceled reset keeps the edits. Destroy retains selected
+Each created token uses `new Option(label, value, false, true)`, so the defaults of the select do not
+hold it. FormData reads the selected native options. After an uncanceled form reset, a task queued after
+the reset removes each created option that the reset deselected and reflects the native defaults. A
+canceled reset keeps the edits, unless the listener that canceled it wrote the select or returned the
+input to its default text, as a form binding does; that reset runs the same task. Destroy retains selected
 values. Programmatic selected-property edits require `refresh` or a native change event.
 
 The engine hides each option whose value the field holds from the suggestions through the
@@ -7000,7 +7009,8 @@ Each toggle emits `change.vn.tree` with the toggled `node` and the checked `leav
 same event reports a move, whose detail holds no `leaves`, so `'leaves' in event.detail` tells them
 apart. An unloaded lazy branch counts as a leaf, and the children that load under a checked one take
 its check. A form reset, a move, a loaded branch, and a row that arrives or leaves all make the
-parents read again and emit no `change` for it. After you write a checkbox from script, call
+parents read again and emit no `change` for it. The rows read again after a canceled reset too, because
+a form binding cancels the event and writes the checkboxes itself. After you write a checkbox from script, call
 `refresh()`. Teardown restores each attribute the engine wrote and keeps the checkboxes as they
 stand. The tree matrix rules each press and state, and the
 `writes each checkbox of a tree as tree.md rules for every press, item state, and later change` case

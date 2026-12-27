@@ -832,6 +832,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'player',
 	'playground',
 	'pressed',
+	'reset',
 	'resizer',
 	'rove',
 	'script',

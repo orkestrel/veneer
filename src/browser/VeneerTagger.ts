@@ -345,7 +345,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			)
 			if (existing) existing.selected = true
 			else {
-				const option = new realm.Option(label, value, true, true)
+				// The page's defaults do not hold the token, so a reset that writes them deselects it.
+				const option = new realm.Option(label, value, false, true)
 				this.#created.add(option)
 				this.#control.add(option)
 			}
@@ -741,10 +742,15 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	#reset(event: Event): void {
 		if (event.target !== this.#control.form) return
 		const signal = this.#lifetime.signal
+		const text = this.input.value
 		const timer = setTimeout(() => {
-			if (this.destroyed || event.defaultPrevented) return
-			for (const option of this.#created) option.remove()
-			this.#created.clear()
+			if (this.destroyed || !this.#stale(event, text)) return
+			// A form binding selects a created token again where its own defaults hold one.
+			for (const option of this.#created)
+				if (!option.selected) {
+					option.remove()
+					this.#created.delete(option)
+				}
 			this.input.value = this.input.defaultValue
 			this.#listbox?.collapse()
 			this.#silence()
@@ -752,6 +758,17 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#announce('reset', '')
 		}, 0)
 		signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+	}
+
+	#stale(event: Event, text: string): boolean {
+		const { selectedOptions } = this.#control
+		const { value, defaultValue } = this.input
+		return (
+			!event.defaultPrevented ||
+			(value !== text && value === defaultValue) ||
+			selectedOptions.length !== this.#chips.size ||
+			Array.from(selectedOptions).some((option) => !this.#chips.has(option))
+		)
 	}
 
 	#announce(reason: VeneerTaggerNotice['reason'], label: string, count = this.values.length): void {

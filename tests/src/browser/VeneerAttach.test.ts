@@ -427,6 +427,26 @@ describe('Attach', () => {
 		}
 	})
 
+	it('clears the rows a task after a prevented reset whose listener empties the input and stops the event', async () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const attach = createVeneerAttach(host)
+		try {
+			dispatchIntakeSelection(input, [new File(['alpha'], 'alpha.txt')])
+			form.addEventListener('reset', (event) => {
+				event.preventDefault()
+				event.stopPropagation()
+				input.value = ''
+			})
+			form.reset()
+			await waitForDelay(0)
+			expect(attach.files).toEqual([])
+			expect(list.children).toHaveLength(0)
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
 	it('applies a reset before a removal in the same task, so the removal finds nothing and writes nothing back', async () => {
 		const { form, host, input, list } = renderAttachFixture()
 		const attach = createVeneerAttach(host)
