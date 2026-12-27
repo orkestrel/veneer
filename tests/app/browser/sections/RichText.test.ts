@@ -300,6 +300,20 @@ describe('RichText', () => {
 			expect(region.textContent).toBe('Gate open')
 		})
 
+		it('keeps the empty line that a person types inside a code block', async () => {
+			const figure = resolveSpecimen('Editing surface')
+			const region = requireValue(figure.querySelector<HTMLElement>('[contenteditable]'))
+			region.innerHTML = '<pre>a</pre>'
+			region.focus()
+			getSelection()?.selectAllChildren(requireValue(region.querySelector('pre')))
+			getSelection()?.collapseToEnd()
+			await userEvent.keyboard('{Enter}{Enter}b')
+			await waitForPaint()
+			expect(figure.querySelector('[data-rich-text-source]')?.textContent.trim()).toBe(
+				'```\na\n\nb\n```',
+			)
+		})
+
 		it('writes no Markdown for a region cleared from a heading, and shows a shortcut at a caret before the next word', async () => {
 			const figure = resolveSpecimen('Editing surface')
 			const region = requireValue(figure.querySelector<HTMLElement>('[contenteditable]'))
