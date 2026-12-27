@@ -876,7 +876,7 @@ export interface SpecimenClass {
 	readonly statements: readonly SpecimenStatement[]
 	/** The accessors and the methods other than `destroy`, in the order of the class. */
 	readonly members: Readonly<Record<string, SpecimenPart>>
-	readonly release: readonly SpecimenStatement[]
+	readonly destroy: readonly SpecimenStatement[]
 }
 
 /** Holds what the build cuts from one module, which the plugin of `vite.config.ts` yields. */

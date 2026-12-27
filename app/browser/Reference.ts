@@ -9,7 +9,6 @@ import {
 	Cards,
 	Cart,
 	Charts,
-	Checklist,
 	Choices,
 	Clock,
 	ColorModes,
@@ -45,6 +44,7 @@ import {
 	Ranges,
 	RelativeTimes,
 	Rove,
+	ScreenLock,
 	Scrollspy,
 	Search,
 	Sortable,
@@ -98,7 +98,7 @@ import {
 	createVeneerSplitterPlugin,
 } from '@src/browser'
 import { ATTRIBUTE_NAMES, TOKEN_NAMES } from '@src/core'
-import { SPECIMENS } from './constants.js'
+import { SPECIMEN_HOSTS } from './constants.js'
 import { Playground } from './Playground.js'
 import { buildElement, collectNames, describeColor } from './helpers.js'
 
@@ -115,7 +115,6 @@ export class Reference {
 		Cards,
 		Cart,
 		Charts,
-		Checklist,
 		Choices,
 		Clock,
 		ColorModes,
@@ -151,6 +150,7 @@ export class Reference {
 		Ranges,
 		RelativeTimes,
 		Rove,
+		ScreenLock,
 		Scrollspy,
 		Search,
 		Sortable,
@@ -235,7 +235,7 @@ export class Reference {
 		this.#playground = new Playground({
 			plugins: [...plugins, createVeneerConfirmPlugin(), createVeneerResizerPlugin()],
 		})
-		for (const [name, selector] of SPECIMENS)
+		for (const [name, selector] of SPECIMEN_HOSTS)
 			for (const host of root.querySelectorAll<HTMLElement>(selector)) {
 				const specimen = new Reference.#types[name](host)
 				lifetime.signal.addEventListener('abort', () => specimen.destroy(), { once: true })

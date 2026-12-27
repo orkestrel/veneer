@@ -36,10 +36,10 @@ import {
 	WAKE_STATUS,
 	EVENT_ROWS,
 	PLAYGROUND_BOOTSTRAP,
-	PLAYGROUND_EMPTY,
+	PLAYGROUND_SHAPE_END,
 	PLAYGROUND_FOLD,
 	PLAYGROUND_GRAMMARS,
-	PLAYGROUND_MEASURE,
+	PLAYGROUND_COMMENT_WIDTH,
 	PLAYGROUND_PACKAGES,
 	PLAYGROUND_OWN,
 	PLAYGROUND_REFERENCES,
@@ -47,8 +47,8 @@ import {
 	PLAYGROUND_SHARED,
 	PLAYGROUND_VOID,
 	PLAYGROUND_WIDTH,
-	SPECIMEN_PARTS,
-	SPECIMENS,
+	SPECIMEN_MODULE,
+	SPECIMEN_HOSTS,
 } from './constants.js'
 import { ICONS, PRICE_ROW_TEMPLATE, RECORD_ROW_TEMPLATE } from './templates.js'
 
@@ -1430,7 +1430,7 @@ export function readSource(
 			node.setAttribute(name, `[${name === 'd' ? 'path' : 'data'} ${folds.length}]`)
 		}
 	const lines = (whole ? copy.outerHTML : copy.innerHTML)
-		.replaceAll(PLAYGROUND_EMPTY, '/>')
+		.replaceAll(PLAYGROUND_SHAPE_END, '/>')
 		.replaceAll(/ (?!alt=|value=)([\w-]+)=""/gu, ' $1')
 		.split('\n')
 		.map((line) => line.trimEnd().replace(/^\t+/u, (tabs) => '  '.repeat(tabs.length)))
@@ -1446,7 +1446,7 @@ export function readSource(
 		.replaceAll(/\n{2,}/gu, '\n')
 		.trim()
 	if (icons.length === 0) return { text, folds }
-	const sheet = icons.map((icon) => `  ${icon.outerHTML.replaceAll(PLAYGROUND_EMPTY, '/>')}`)
+	const sheet = icons.map((icon) => `  ${icon.outerHTML.replaceAll(PLAYGROUND_SHAPE_END, '/>')}`)
 	return {
 		text: [
 			text,
@@ -1672,7 +1672,7 @@ export function matchesMarkup(root: ParentNode, selector: string): boolean {
  * Names the classes of the page that can run an example.
  *
  * @param figure - The example, in the page.
- * @returns The names in the order of `SPECIMENS`: each class whose element holds the example or
+ * @returns The names in the order of `SPECIMEN_HOSTS`: each class whose element holds the example or
  * stands in it.
  *
  * @example
@@ -1681,7 +1681,7 @@ export function matchesMarkup(root: ParentNode, selector: string): boolean {
  * ```
  */
 export function findSpecimens(figure: Element): readonly string[] {
-	return SPECIMENS.filter(
+	return SPECIMEN_HOSTS.filter(
 		([, host]) => figure.closest(host) !== null || figure.querySelector(host) !== null,
 	).map(([name]) => name)
 }
@@ -1703,7 +1703,7 @@ export function findSpecimens(figure: Element): readonly string[] {
  *
  * @example
  * ```ts
- * trimSpecimen('Badge', SPECIMEN_PARTS.classes.Badge, template.content)?.text // 'class Badge {…'
+ * trimSpecimen('Badge', SPECIMEN_MODULE.classes.Badge, template.content)?.text // 'class Badge {…'
  * ```
  */
 export function trimSpecimen(
@@ -1711,7 +1711,7 @@ export function trimSpecimen(
 	specimen: SpecimenClass,
 	root?: ParentNode,
 ): SpecimenPart | undefined {
-	const { fields, head, members, release, statements } = specimen
+	const { fields, head, members, destroy, statements } = specimen
 	const near = statements.filter(
 		({ selectors = [] }) =>
 			root === undefined ||
@@ -1748,7 +1748,7 @@ export function trimSpecimen(
 				for (const next of part.uses) reached.add(next)
 			}
 	}
-	const ends = release.filter(
+	const ends = destroy.filter(
 		({ selectors, uses }) =>
 			(root === undefined ||
 				selectors === undefined ||
@@ -1833,6 +1833,8 @@ export function joinParts(open: string, parts: readonly SpecimenPart[], close: s
  *
  * @param names - The names to start from.
  * @param classes - The text of each class that is cut to a markup.
+ * @param order - The parts that the list holds already.
+ * @param visited - The names that need no visit, so names that read each other end the walk.
  * @returns The part of each name. A name that a package exports has no part.
  *
  * @example
@@ -1843,15 +1845,17 @@ export function joinParts(open: string, parts: readonly SpecimenPart[], close: s
 export function orderParts(
 	names: readonly string[],
 	classes: ReadonlyMap<string, SpecimenPart>,
+	order: Map<string, SpecimenPart> = new Map(),
+	visited: Set<string> = new Set(),
 ): ReadonlyMap<string, SpecimenPart> {
-	const order = new Map<string, SpecimenPart>()
 	for (const name of names) {
-		const whole = SPECIMEN_PARTS.classes[name]
+		if (visited.has(name)) continue
+		visited.add(name)
+		const whole = SPECIMEN_MODULE.classes[name]
 		const part =
-			classes.get(name) ?? SPECIMEN_PARTS.parts[name] ?? (whole && trimSpecimen(name, whole))
+			classes.get(name) ?? SPECIMEN_MODULE.parts[name] ?? (whole && trimSpecimen(name, whole))
 		if (part === undefined) continue
-		const inner = part.uses.filter((use) => use !== name && !order.has(use))
-		for (const [use, item] of orderParts(inner, classes)) order.set(use, item)
+		orderParts(part.uses, classes, order, visited)
 		order.set(name, part)
 	}
 	return order
@@ -1886,7 +1890,7 @@ export function collectScript(
 	)
 	const classes = new Map(
 		names.flatMap((name) => {
-			const specimen = SPECIMEN_PARTS.classes[name]
+			const specimen = SPECIMEN_MODULE.classes[name]
 			const part = specimen && trimSpecimen(name, specimen, root)
 			return part ? [[name, part] as const] : []
 		}),
@@ -1980,7 +1984,7 @@ export function renderNames(
 }
 
 /**
- * Renders one item of a comment list, in lines of at most `PLAYGROUND_MEASURE` characters.
+ * Renders one item of a comment list, in lines of at most `PLAYGROUND_COMMENT_WIDTH` characters.
  *
  * @param lead - What the item names. It stands whole on the first line, however long it is.
  * @param text - What the item says.
@@ -1997,7 +2001,7 @@ export function renderComment(lead: string, text: string): string {
 		.reduce<readonly string[]>(
 			(lines, word) => {
 				const line = `${lines.at(-1)} ${word}`
-				return line.length <= PLAYGROUND_MEASURE
+				return line.length <= PLAYGROUND_COMMENT_WIDTH
 					? [...lines.slice(0, -1), line]
 					: [...lines, `//     ${word}`]
 			},
@@ -2039,7 +2043,7 @@ export function renderScript({ classes, parts, plugins }: PlaygroundScript): str
 		...[...parts.values()].flatMap(({ uses }) => uses),
 	]
 	for (const name of names.toSorted()) {
-		const owner = SPECIMEN_PARTS.imports[name] ?? '@src/browser'
+		const owner = SPECIMEN_MODULE.imports[name] ?? '@src/browser'
 		if (parts.has(name)) continue
 		const module = PLAYGROUND_PACKAGES[owner] ?? owner
 		modules.set(module, (modules.get(module) ?? new Set()).add(name))

@@ -1990,8 +1990,8 @@ case reads the caret; see the [paint proofs](../tests/src/styles/components/pain
 
 ### Menus in a panel
 
-A menu closes with the panel that holds it. When a Modal, an Offcanvas, or a Collapse sends its
-`hidden` event, each open Dropdown inside it closes and sends its own `hide` and `hidden` events,
+A menu closes with the panel that holds it. When a Modal, an Offcanvas, a Collapse, a Toast, or a
+Tab sends its `hidden` event, each open Dropdown inside it closes and sends its own `hide` and `hidden` events,
 where Bootstrap leaves the menu open inside the hidden panel. The rule holds for each way a panel
 closes: a press on the backdrop, a call, a Close button, and a window that widens past the breakpoint
 of a responsive drawer. One Escape closes the menu alone, as § Close requests states. Your
@@ -7506,7 +7506,7 @@ CSS when loaded, even when the consumer only reads its variables.
 
 | Module                                              | CSS on load           | Variables                                                                                                                                                                                                                                                                                                            |
 | --------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@orkestrel/veneer/styles/scss/mixins`              | None                  | `$icons`, `$meter-states`, `$caret-space`, `$caret-gap`                                                                                                                                                                                                                                                              |
+| `@orkestrel/veneer/styles/scss/mixins`              | None                  | `$icons`, `$meter-states`, `$caret-gap-default`, `$caret-gap`                                                                                                                                                                                                                                                        |
 | `@orkestrel/veneer/styles/scss/variants`            | None                  | `$black`, `$white`, `$shade`, `$tint`, `$variants`, `$table-inks`, `$purple`, `$page-shade`, `$orange`, `$mode-tokens`, `$form-floating-label-opacity`, `$navbar-opacity`, `$carousel-opacity`, `$btn-focus-opacity`, `$roles`                                                                                       |
 | `@orkestrel/veneer/styles/themes/scss/one-half`     | One Half theme tokens | `$light`, `$dark`, `$modes`, `$hues`, `$neutral`, `$syntax`, `$focus-ring-width`, `$focus-ring-opacity`, `$btn-focus-opacity`, `$maps`                                                                                                                                                                               |
 | `@orkestrel/veneer/styles/scss/elements/controls`   | Element controls      | `$components`, `$exclusions`, `$button`, `$fields`, `$field`, `$padding`                                                                                                                                                                                                                                             |
@@ -15331,7 +15331,7 @@ script changes an icon, and `readSource` ends the code with a hidden `svg` that 
 
 The script is the code that runs the example in the showcase. The `orkestrel-specimen-parts` plugin of
 `vite.config.ts` reads the classes of `app/browser/sections`, removes their types and TSDoc, and cuts
-them into `SPECIMEN_PARTS`: the fields, constructor statements, and members of each class, and each
+them into `SPECIMEN_MODULE`: the fields, constructor statements, and members of each class, and each
 helper and constant that they reach. `findSpecimens` names the classes that run an example,
 `collectScript` keeps what the markup in the editor needs, and `renderScript` prints one module in this
 order:
@@ -15354,7 +15354,7 @@ order:
   because the registry reads it.
 - `destroy` keeps the statements that end what stays, and goes when none does.
 
-`renderComment` breaks each list item at a word, at `PLAYGROUND_MEASURE` characters, and sets the later
+`renderComment` breaks each list item at a word, at `PLAYGROUND_COMMENT_WIDTH` characters, and sets the later
 lines in under the first. An example that the stylesheets alone run shows no label and no block. An
 edit that adds or removes an attribute of a plugin or a hook of a class adds or removes its code.
 

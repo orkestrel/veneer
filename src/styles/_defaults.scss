@@ -23,7 +23,7 @@
 		#{$name}: #{$value};
 	}
 	// Bootstrap gives its carets three spaces, so this default differs from each of them.
-	--vn-caret-gap: #{mixins.$caret-space};
+	--vn-caret-gap: #{mixins.$caret-gap-default};
 }
 
 // The tokens that differ by color mode take Bootstrap's own mode selectors. The dark rule follows,

@@ -971,6 +971,19 @@ const TOGGLE_HOMES: Readonly<Record<string, string>> = {
 	unseen: TOGGLE_MARKUP.replace('CLASSES', 'd-none'),
 }
 
+const MENU_CLOSERS: Readonly<
+	Record<string, { readonly markup: string; readonly hide: (root: Element) => void }>
+> = {
+	toast: {
+		markup: `<div class="toast fade show" data-bs-autohide="false"><div class="toast-body">${TOGGLE_MARKUP}</div></div>`,
+		hide: (root) => createBootstrapToast(requireValue(root.querySelector('.toast'))).hide(),
+	},
+	tab: {
+		markup: `<div class="nav nav-tabs"><button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#crate">Crate</button><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#pallet" data-other>Pallet</button></div><div class="tab-content"><div class="tab-pane fade show active" id="crate">${TOGGLE_MARKUP}</div><div class="tab-pane fade" id="pallet">Pallet</div></div>`,
+		hide: (root) => createBootstrapTab(requireValue(root.querySelector('[data-other]'))).show(),
+	},
+}
+
 const SUBMENU_MARKUP =
 	'<div class="position-fixed top-0" style="ROOM"><button type="button" class="btn p-0" data-bs-toggle="dropdown" data-level="root">Shipment</button><div class="dropdown-menu" style="min-width:0;width:var(--outer)"><button type="button" class="dropdown-item">Track</button><div class="dropend"><button type="button" class="dropdown-item dropdown-toggle" data-bs-toggle="dropdown" data-level="second">Carrier</button><div class="dropdown-menu" style="min-width:0;width:100px"><button type="button" class="dropdown-item">Northline</button><div class="dropend"><button type="button" class="dropdown-item dropdown-toggle" data-bs-toggle="dropdown" data-level="third">Abroad</button><div class="dropdown-menu" style="min-width:0;width:100px"><button type="button" class="dropdown-item">Oslo</button><button type="button" class="dropdown-item">Riga</button></div></div><button type="button" class="dropdown-item">Skagen</button></div></div><button type="button" class="dropdown-item">Print</button></div></div><button type="button" data-page>Page</button>'
 
@@ -7162,10 +7175,15 @@ describe('decision matrix parity', () => {
 			try {
 				menu.show()
 				expect(menu.visible).toBe(true)
+				requireValue(root.querySelector<HTMLElement>('.dropdown-item')).focus()
 				await resizeWindow(subject.resize === 'narrow' ? PANEL_WIDTHS.narrow : PANEL_WIDTHS.near)
+				// The browser takes focus from an element that lost its box in the frame after it.
+				await waitForFrame()
+				await waitForFrame()
 				cases.push({
 					subject,
 					observed: {
+						falls: document.activeElement === document.body ? 'page' : 'item',
 						stays: menu.visible ? 'open' : 'closed',
 						sends: ['never', 'once'][tells.count] ?? 'again',
 					},
@@ -7176,6 +7194,53 @@ describe('decision matrix parity', () => {
 				root.remove()
 				await releaseMedia()
 				await browserPage.viewport(414, 896)
+			}
+		}
+		expect(
+			scanMatrixCases(matrix, cases).map(({ id, detail }) => `${id}: ${detail}`),
+		).toStrictEqual([])
+	})
+
+	it('closes a menu with the toast or the pane that holds it as dropdown.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('dropdown', dropdownMatrix),
+			(row) => row.section === 'Toast and pane closes',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			closer: Object.keys(MENU_CLOSERS),
+			motion: [true, false],
+			vetoed: [true, false],
+		})) {
+			await stageMedia({ motion: subject.motion === true })
+			const { markup, hide } = requireValue(MENU_CLOSERS[String(subject.closer)])
+			const root = render(markup)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const toggle = requireValue(root.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]'))
+			const menu = createBootstrapDropdown(toggle)
+			const told = createRecorder<readonly [Event]>()
+			const hidden = createRecorder<readonly [Event]>()
+			toggle.addEventListener('hidden.bs.dropdown', told.handler)
+			root.addEventListener(`hidden.bs.${String(subject.closer)}`, hidden.handler)
+			for (const wire of subject.vetoed === true ? ['hide.bs.dropdown'] : [])
+				toggle.addEventListener(wire, (event) => event.preventDefault())
+			try {
+				menu.show()
+				expect(menu.visible).toBe(true)
+				hide(root)
+				await waitForCondition('the holder of the menu is hidden', () => hidden.count === 1)
+				cases.push({
+					subject,
+					observed: {
+						kept: menu.visible ? 'open' : 'closed',
+						told: ['never', 'once'][told.count] ?? 'again',
+					},
+				})
+			} finally {
+				scope.destroy()
+				menu.destroy()
+				root.remove()
+				await releaseMedia()
 			}
 		}
 		expect(

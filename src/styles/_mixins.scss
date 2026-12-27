@@ -351,8 +351,8 @@ $icons: (
 
 // The clear space between a text and the caret beside it: a disclosure chevron, a sort mark, an
 // accordion marker, or a dropdown caret.
-$caret-space: 0.75rem;
-$caret-gap: var(--vn-caret-gap, #{$caret-space});
+$caret-gap-default: 0.75rem;
+$caret-gap: var(--vn-caret-gap, #{$caret-gap-default});
 
 // Emits the inline box of a border-drawn mark on one side of a control's text: `end` sets it after
 // the text and `start` before it, with the caret gap toward the text, and its middle stands at half

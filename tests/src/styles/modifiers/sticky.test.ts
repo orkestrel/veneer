@@ -13,7 +13,7 @@ const BELOW = [
 	{ property: 'position', value: 'sticky', important: false },
 	{ property: 'top', value: SIZE, important: false },
 	{ property: 'z-index', value: '1020', important: false },
-	{ property: 'max-height', value: `calc(100vh - ${SIZE})`, important: false },
+	{ property: 'max-height', value: `calc(100svh - ${SIZE})`, important: false },
 ]
 
 describe('sticky modifiers', () => {

@@ -39,8 +39,8 @@ import {
 	PRICE_ROWS,
 	PRICE_SCHEMA,
 	SECTIONS,
-	SPECIMEN_PARTS,
-	SPECIMENS,
+	SPECIMEN_MODULE,
+	SPECIMEN_HOSTS,
 	THEMES,
 	THEME_STORAGE,
 	TITLE,
@@ -1072,9 +1072,9 @@ describe('showcase metadata', () => {
 		template.innerHTML = Object.entries(FRAGMENTS)
 			.map(([id, markup]) => `<section id="${id}">${markup}</section>`)
 			.join('')
-		const names = SPECIMENS.map(([name]) => name)
+		const names = SPECIMEN_HOSTS.map(([name]) => name)
 		expect(
-			SPECIMENS.filter(([, host]) => template.content.querySelector(host) === null),
+			SPECIMEN_HOSTS.filter(([, host]) => template.content.querySelector(host) === null),
 		).toStrictEqual([])
 		expect(names).toStrictEqual(
 			Object.entries(sections)
@@ -1082,10 +1082,10 @@ describe('showcase metadata', () => {
 				.map(([name]) => name)
 				.toSorted(),
 		)
-		expect(Object.keys(SPECIMEN_PARTS.classes).toSorted()).toStrictEqual(
+		expect(Object.keys(SPECIMEN_MODULE.classes).toSorted()).toStrictEqual(
 			[...names, 'Remote'].toSorted(),
 		)
-		for (const [name, { statements }] of Object.entries(SPECIMEN_PARTS.classes))
+		for (const [name, { statements }] of Object.entries(SPECIMEN_MODULE.classes))
 			expect([name, statements.length > 0]).toStrictEqual([name, true])
 	})
 
@@ -1099,8 +1099,8 @@ describe('showcase metadata', () => {
 			'@src/browser': veneer,
 			'@src/core': core,
 		}
-		for (const [name, module] of Object.entries(SPECIMEN_PARTS.imports))
+		for (const [name, module] of Object.entries(SPECIMEN_MODULE.imports))
 			expect(Object.keys(requireValue(modules[module]))).toContain(name)
-		expect(Object.values(SPECIMEN_PARTS.imports)).toContain('@src/browser')
+		expect(Object.values(SPECIMEN_MODULE.imports)).toContain('@src/browser')
 	})
 })

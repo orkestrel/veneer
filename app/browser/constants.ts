@@ -5106,7 +5106,7 @@ export const PLAYGROUND_INVITATION = 'Edit the code and the example follows.'
 export const PLAYGROUND_FOLD = 80
 
 /** Matches the end of an empty SVG shape, which the playground writes as one tag. */
-export const PLAYGROUND_EMPTY = /><\/(?:path|circle|rect|line|polyline|polygon|use|ellipse)>/gu
+export const PLAYGROUND_SHAPE_END = /><\/(?:path|circle|rect|line|polyline|polygon|use|ellipse)>/gu
 
 /** Lists the attributes that name another element of the page by its id. */
 export const PLAYGROUND_REFERENCES: readonly string[] = Object.freeze([
@@ -5189,7 +5189,7 @@ export const PLAYGROUND_SHARED: ReadonlySet<string> = new Set([
 ])
 
 /** Pairs each class of `app/browser/sections` with the selector of the elements it runs. */
-export const SPECIMENS = Object.freeze([
+export const SPECIMEN_HOSTS = Object.freeze([
 	['Alerts', '[data-alerts]'],
 	['Apps', '[data-apps]'],
 	['Badge', '[data-badge]'],
@@ -5200,7 +5200,6 @@ export const SPECIMENS = Object.freeze([
 	['Cards', '[data-cards]'],
 	['Cart', '[data-cart]'],
 	['Charts', '[data-charts]'],
-	['Checklist', '#wake-lock'],
 	['Choices', '[data-choices]'],
 	['Clock', '[data-clock]'],
 	['ColorModes', '#color-modes'],
@@ -5236,6 +5235,7 @@ export const SPECIMENS = Object.freeze([
 	['Ranges', '#range'],
 	['RelativeTimes', '#relative-time'],
 	['Rove', '[data-rove]'],
+	['ScreenLock', '#wake-lock'],
 	['Scrollspy', '#scrollspy'],
 	['Search', '[data-search]'],
 	['Sortable', '[data-sortable]'],
@@ -5251,8 +5251,8 @@ export const SPECIMENS = Object.freeze([
 	['Wizard', '[data-wizard]'],
 ] as const)
 
-/** Holds the code of the classes of `SPECIMENS`, which the build cuts from their modules. */
-export const SPECIMEN_PARTS: SpecimenModule = Object.freeze(
+/** Holds the code of the classes of `SPECIMEN_HOSTS`, which the build cuts from their modules. */
+export const SPECIMEN_MODULE: SpecimenModule = Object.freeze(
 	Object.values(
 		import.meta.glob<SpecimenModule>('./sections/index.ts', {
 			eager: true,
@@ -5263,7 +5263,7 @@ export const SPECIMEN_PARTS: SpecimenModule = Object.freeze(
 )
 
 /** Holds the longest line, in characters, of a comment in a printed script. */
-export const PLAYGROUND_MEASURE = 72
+export const PLAYGROUND_COMMENT_WIDTH = 72
 
 /** Holds the longest line, in characters, that the formatter of the repository writes. */
 export const PLAYGROUND_WIDTH = 100

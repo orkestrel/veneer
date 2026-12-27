@@ -307,6 +307,8 @@ interface SpecimenScan {
 	readonly data: readonly Named[]
 	readonly functions: readonly ESTree.Span[]
 	readonly calls: readonly ESTree.CallExpression[]
+	// The member that each write reaches: an assignment, a count, or a call that changes a collection.
+	readonly writes: ReadonlySet<number>
 }
 
 interface Named extends ESTree.Span {
@@ -368,6 +370,7 @@ function scanModule(code: string): SpecimenScan {
 	const data: Named[] = []
 	const functions: ESTree.Span[] = []
 	const calls: ESTree.CallExpression[] = []
+	const writes = new Set<number>()
 	new Visitor({
 		Identifier: (node) => void names.push(node),
 		MemberExpression(node) {
@@ -396,7 +399,17 @@ function scanModule(code: string): SpecimenScan {
 						data.push({ end: key.end, name: nameData(key.name), start: key.start })
 		},
 		CatchClause: (node) => void bound.push(...collectBinds(node.param)),
-		CallExpression: (node) => void calls.push(node),
+		CallExpression(node) {
+			calls.push(node)
+			if (
+				node.callee.type === 'MemberExpression' &&
+				node.callee.property.type === 'Identifier' &&
+				/^(?:add|clear|delete|push|set|splice|unshift)$/u.test(node.callee.property.name)
+			)
+				writes.add(node.callee.object.end)
+		},
+		AssignmentExpression: (node) => void writes.add(node.left.end),
+		UpdateExpression: (node) => void writes.add(node.argument.end),
 		ArrowFunctionExpression(node) {
 			functions.push(node)
 			bound.push(...node.params.flatMap((param) => collectBinds(param)))
@@ -420,6 +433,7 @@ function scanModule(code: string): SpecimenScan {
 		members,
 		names: names.filter(({ start }) => !keys.has(start)),
 		program,
+		writes,
 	}
 }
 
@@ -563,9 +577,7 @@ function readFills(
 	return selectWithin(scan.members, span).flatMap(({ end, name }) => {
 		const body = path.includes(name) ? undefined : methods.get(name)?.value.body
 		if (body) return readFills(scan, body, methods, [...path, name])
-		return /^(?:\.(?:add|push|set)\(|\s(?:\?\?)?=\s)/u.test(scan.code.slice(end, end + 8))
-			? [name]
-			: []
+		return scan.writes.has(end) ? [name] : []
 	})
 }
 
@@ -632,7 +644,17 @@ async function cutModule(source: string): Promise<SpecimenModule> {
 	const classes: Record<string, SpecimenModule['classes'][string]> = {}
 	for (const [index, node] of scan.program.body.entries()) {
 		if (node.type === 'ImportDeclaration' && !/^\.|\?/u.test(node.source.value))
-			for (const { local } of node.specifiers) imports[local.name] = node.source.value
+			for (const specifier of node.specifiers) {
+				if (
+					specifier.type !== 'ImportSpecifier' ||
+					specifier.imported.type !== 'Identifier' ||
+					specifier.imported.name !== specifier.local.name
+				)
+					throw new Error(
+						`${specifier.local.name} is not the name that ${node.source.value} exports.`,
+					)
+				imports[specifier.local.name] = node.source.value
+			}
 		const declared = node.type === 'ExportNamedDeclaration' ? node.declaration : node
 		if (declared?.type === 'ClassDeclaration' && declared.id) {
 			const members: Record<string, SpecimenPart> = {}
@@ -656,7 +678,7 @@ async function cutModule(source: string): Promise<SpecimenModule> {
 					? cutPart(scan, { end: maker.value.body.start + 1, start: maker.start }, maker.start)
 					: { text: '', uses: [] },
 				members,
-				release: cutStatements(scan, methods.get('.destroy'), methods),
+				destroy: cutStatements(scan, methods.get('.destroy'), methods),
 				statements: cutStatements(scan, maker, methods),
 			}
 		} else if (
@@ -678,12 +700,16 @@ async function cutModule(source: string): Promise<SpecimenModule> {
 	return { classes, imports, parts }
 }
 
-// Cuts the classes of the sections, with the helpers, the constants, and the imports they reach.
-async function cutSpecimens(root: string): Promise<SpecimenModule> {
-	const paths = [
+// Lists the modules that the printed code can come from.
+function listSpecimens(root: string): readonly string[] {
+	return [
 		...readdirSync(resolvePath(root, 'sections')).map((name) => `sections/${name}`),
 		...readdirSync(root),
 	].filter((path) => path.endsWith('.ts') && !/(?:index|types|main)\.ts$/u.test(path))
+}
+
+// Cuts the classes of the sections, with the helpers, the constants, and the imports they reach.
+async function cutSpecimens(root: string, paths: readonly string[]): Promise<SpecimenModule> {
 	const modules = await Promise.all(
 		paths.map(async (path) => ({
 			path,
@@ -697,19 +723,30 @@ async function cutSpecimens(root: string): Promise<SpecimenModule> {
 	)
 	const listed = modules.flatMap(({ parts }) => Object.entries(parts))
 	const parts = new Map(listed)
-	if (parts.size < listed.length) throw new Error('Two modules of the page declare one name.')
 	const imports = new Map(modules.flatMap((module) => Object.entries(module.imports)))
+	for (const module of modules) {
+		for (const [name, part] of Object.entries(module.parts))
+			if (parts.get(name) !== part)
+				throw new Error(
+					`${module.path} declares ${name}, which another module of the page declares.`,
+				)
+		for (const [name, source] of Object.entries(module.imports))
+			if (imports.get(name) !== source)
+				throw new Error(
+					`${module.path} imports ${name} from ${source}, and another module does not.`,
+				)
+	}
 	const known = new Set([...parts.keys(), ...imports.keys(), ...Object.keys(classes)])
 	const reached = new Set([
 		...modules.flatMap((module) =>
 			module.path.startsWith('sections/') ? Object.keys(module.parts) : [],
 		),
-		...Object.values(classes).flatMap(({ fields, head, members, release, statements }) =>
+		...Object.values(classes).flatMap(({ fields, head, members, destroy, statements }) =>
 			[
 				head,
 				...Object.values(fields),
 				...Object.values(members),
-				...release,
+				...destroy,
 				...statements,
 			].flatMap(({ uses }) => uses),
 		),
@@ -725,7 +762,7 @@ async function cutSpecimens(root: string): Promise<SpecimenModule> {
 				])
 				// A page reads the other accessors of a component from outside, and no printed script does.
 				const inner = new Set(
-					[item.head, ...Object.values(item.fields), ...item.release, ...item.statements].flatMap(
+					[item.head, ...Object.values(item.fields), ...item.destroy, ...item.statements].flatMap(
 						({ uses }) => uses,
 					),
 				)
@@ -739,7 +776,7 @@ async function cutSpecimens(root: string): Promise<SpecimenModule> {
 							Object.entries(item.members).filter(([member]) => inner.has(member)),
 							own,
 						),
-						release: item.release.map((part) => trimPart(part, own)),
+						destroy: item.destroy.map((part) => trimPart(part, own)),
 						statements: item.statements.map((part) => trimPart(part, own)),
 					},
 				]
@@ -766,20 +803,19 @@ function trimParts(
 
 // Yields the parts of the classes in `app/browser/sections` for their barrel with the query `parts`,
 // so the playground prints the code that runs an example from its one source.
-function createSpecimenParts(): PluginOption {
+function createSpecimenPlugin(): PluginOption {
 	const root = resolveWorkspacePath('app/browser')
-	const cuts = new Map<string, Promise<SpecimenModule>>()
 	return {
 		name: 'orkestrel-specimen-parts',
 		enforce: 'pre',
-		watchChange() {
-			cuts.clear()
-		},
 		async load(id) {
 			if (!id.endsWith('/sections/index.ts?parts')) return undefined
-			const cut = cuts.get(root) ?? cutSpecimens(root)
-			cuts.set(root, cut)
-			return { code: `export default ${JSON.stringify(await cut)}`, moduleType: 'js' }
+			const paths = listSpecimens(root)
+			for (const path of paths) this.addWatchFile(resolvePath(root, path))
+			return {
+				code: `export default ${JSON.stringify(await cutSpecimens(root, paths))}`,
+				moduleType: 'js',
+			}
 		},
 	}
 }
@@ -789,7 +825,7 @@ export function appBrowser(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
 		optimizeDeps,
-		plugins: [outputBoundary(output), environmentBoundary('app/browser'), createSpecimenParts()],
+		plugins: [outputBoundary(output), environmentBoundary('app/browser'), createSpecimenPlugin()],
 		root: resolveWorkspacePath('app/browser'),
 		publicDir: false,
 		build: {
@@ -969,7 +1005,7 @@ export function setup(override?: UserConfig): UserConfig {
 export function setupBrowser(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
-		plugins: [createSpecimenParts()],
+		plugins: [createSpecimenPlugin()],
 		optimizeDeps,
 		test: {
 			name: { label: 'setup:browser', color: 'blue' },
@@ -992,7 +1028,7 @@ export function setupBrowser(override?: UserConfig): UserConfig {
 export function guides(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
-		plugins: [createSpecimenParts()],
+		plugins: [createSpecimenPlugin()],
 		test: {
 			name: { label: 'guides', color: 'green' },
 			include: ['tests/guides.test.ts'],

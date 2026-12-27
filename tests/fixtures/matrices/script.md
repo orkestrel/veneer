@@ -15,7 +15,7 @@ What the script part of a playground example prints for each plugin, class, and 
 | ------- | --------- | -------------------------------------------------------------------------------------------------------------------------- |
 | family  | condition | the plugin that starts a component on the example                                                                          |
 | plugins | condition | whether a plugin starts a component on the example                                                                         |
-| class   | condition | whether a class of `SPECIMENS` runs a part of the example                                                                  |
+| class   | condition | whether a class of `SPECIMEN_HOSTS` runs a part of the example                                                             |
 | gate    | condition | open for a statement that looks for no element, held where the markup holds an element it looks for, or absent             |
 | hook    | condition | open for a statement whose code reads no `data-` hook of the page, held where the markup holds one, or absent              |
 | fills   | condition | whether the statement fills a field that the printed code reads                                                            |

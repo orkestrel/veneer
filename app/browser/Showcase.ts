@@ -247,7 +247,9 @@ export class Showcase {
 				panel.addEventListener(
 					name,
 					() => {
-						const trigger = page.querySelector('[data-bs-target="#contents-panel"]')
+						const trigger = page.querySelector(
+							'[data-bs-toggle="offcanvas"][data-bs-target="#contents-panel"]',
+						)
 						trigger?.setAttribute('aria-expanded', String(this.#navigation?.visible ?? false))
 						trigger?.classList.toggle('active', this.#navigation?.visible ?? false)
 					},

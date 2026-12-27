@@ -18,6 +18,8 @@ import {
 	BOOTSTRAP_DROPDOWN_SUBMENU,
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
+	BOOTSTRAP_TAB_EVENTS,
+	BOOTSTRAP_TOAST_EVENTS,
 } from '../constants.js'
 import {
 	bindEventMap,
@@ -314,21 +316,26 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 			BOOTSTRAP_COLLAPSE_EVENTS,
 			BOOTSTRAP_MODAL_EVENTS,
 			BOOTSTRAP_OFFCANVAS_EVENTS,
+			BOOTSTRAP_TOAST_EVENTS,
 		])
 			this.#element.ownerDocument.addEventListener(
 				events.close,
 				(event) => this.#follow(event.target),
 				settings,
 			)
-		// A toggle that was out of view as its menu opened, as under a menu at a point, rules no resize.
-		if (isVisible(this.#element))
-			this.#element.ownerDocument.defaultView?.addEventListener(
-				'resize',
-				() => {
-					if (this.visible && !isVisible(this.#element)) this.#close()
-				},
+		// A toggle that was out of view as its menu opened, as under a menu at a point, rules nothing here.
+		if (isVisible(this.#element)) {
+			this.#element.ownerDocument.addEventListener(
+				BOOTSTRAP_TAB_EVENTS.close,
+				() => this.#depart(),
 				settings,
 			)
+			this.#element.ownerDocument.defaultView?.addEventListener(
+				'resize',
+				() => this.#depart(),
+				settings,
+			)
+		}
 		if (collectSubmenus(menu).length === 0) return
 		menu.addEventListener('pointermove', (event) => this.#rest(event, menu), settings)
 		menu.addEventListener('pointerleave', () => this.#rest(undefined, menu), settings)
@@ -337,6 +344,11 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	// A press on a backdrop that leaves before its release sends no click, so the panel's end closes the menu.
 	#follow(panel: EventTarget | null): void {
 		if (isRealmElement(panel) && panel.contains(this.#element) && this.visible) this.#close()
+	}
+
+	// A tab sends its events and its pane sends none, so the view of the toggle tells whether it left.
+	#depart(): void {
+		if (this.visible && !isVisible(this.#element)) this.#close()
 	}
 
 	// Chromium sends no pointermove for a layout shift, so a row that slides under a still mouse opens nothing.

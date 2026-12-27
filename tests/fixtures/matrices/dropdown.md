@@ -42,6 +42,7 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 | way         | condition | backdrop, call, button, escape, widen, or reopen for a show inside the close                                                                                                                 |
 | motion      | condition | whether the page moves panels, or `prefers-reduced-motion` stops them                                                                                                                        |
 | home        | condition | what takes the toggle out of view: drawer for `offcanvas-lg`, navbar for `navbar-expand-lg`, utility for `d-none d-lg-block`, page for nothing, or unseen for a toggle hidden at every width |
+| closer      | condition | toast for a toast that hides, or tab for a pane that another tab replaces                                                                                                                    |
 | resize      | condition | narrow for a window that crosses `lg`, or near for one that stays over it                                                                                                                    |
 | to          | outcome   | closed, open, or destroyed                                                                                                                                                                   |
 | menu        | outcome   | the menu after the event: open or closed                                                                                                                                                     |
@@ -60,6 +61,9 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 | held        | outcome   | the menu inside the panel after the close: open or closed                                                                                                                                    |
 | tells       | outcome   | how often `hidden.bs.dropdown` is sent: never or once                                                                                                                                        |
 | rests       | outcome   | where focus is after the close: opener, panel, toggle, item, or page                                                                                                                         |
+| falls       | outcome   | where focus is after the resize: item or page                                                                                                                                                |
+| kept        | outcome   | the menu after the toast or the pane is hidden: open or closed                                                                                                                               |
+| told        | outcome   | how often the menu sends its hidden event then: never or once                                                                                                                                |
 | apart       | outcome   | the menu outside the panel after the close: open or closed                                                                                                                                   |
 | stays       | outcome   | the menu after the resize: open or closed                                                                                                                                                    |
 | sends       | outcome   | how often a resize sends `hidden.bs.dropdown`: never or once                                                                                                                                 |
@@ -205,10 +209,17 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 
 ## Toggle leaves the view
 
-| id          | home                        | resize | vetoed | stays  | sends | why                                                                                                | state | today |
-| ----------- | --------------------------- | ------ | ------ | ------ | ----- | -------------------------------------------------------------------------------------------------- | ----- | ----- |
-| dropdown-80 | drawer \| navbar \| utility | narrow | false  | closed | once  | A menu closes when a resize takes its toggle out of view.                                          | holds |       |
-| dropdown-81 | drawer \| navbar \| utility | narrow | true   | open   | never | A vetoed request leaves the menu open, though no person sees it.                                   | holds |       |
-| dropdown-82 | page                        | narrow |        | open   | never | A resize that keeps the toggle in view closes nothing.                                             | holds |       |
-| dropdown-83 | unseen                      |        |        | open   | never | A toggle that was out of view as its menu opened rules nothing, as under a menu opened at a point. | holds |       |
-| dropdown-84 | not unseen                  | near   |        | open   | never | A resize that keeps the toggle in view closes nothing.                                             | holds |       |
+| id          | home                        | resize | vetoed | stays  | sends | falls | why                                                                                                | state | today |
+| ----------- | --------------------------- | ------ | ------ | ------ | ----- | ----- | -------------------------------------------------------------------------------------------------- | ----- | ----- |
+| dropdown-80 | drawer \| navbar \| utility | narrow | false  | closed | once  | page  | A menu closes when a resize takes its toggle out of view.                                          | holds |       |
+| dropdown-81 | drawer \| navbar \| utility | narrow | true   | open   | never | page  | A vetoed request leaves the menu open, though no person sees it.                                   | holds |       |
+| dropdown-82 | page                        | narrow |        | open   | never | item  | A resize that keeps the toggle in view closes nothing.                                             | holds |       |
+| dropdown-83 | unseen                      |        |        | open   | never | item  | A toggle that was out of view as its menu opened rules nothing, as under a menu opened at a point. | holds |       |
+| dropdown-84 | not unseen                  | near   |        | open   | never | item  | A resize that keeps the toggle in view closes nothing.                                             | holds |       |
+
+## Toast and pane closes
+
+| id          | closer       | vetoed | kept   | told  | why                                                                                   | state | today |
+| ----------- | ------------ | ------ | ------ | ----- | ------------------------------------------------------------------------------------- | ----- | ----- |
+| dropdown-85 | toast \| tab | false  | closed | once  | A toast that hides, or a pane that another tab replaces, takes its open menu with it. | holds |       |
+| dropdown-86 | toast \| tab | true   | open   | never | A vetoed request leaves the menu open, though no person sees it.                      | holds |       |

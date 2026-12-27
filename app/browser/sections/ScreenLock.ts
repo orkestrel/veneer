@@ -12,7 +12,7 @@ import {
 } from '../helpers.js'
 
 /** Keeps the screen on at the switch, and states the answer of the browser. */
-export class Checklist implements ComponentInterface {
+export class ScreenLock implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	// Whether the page showed when the request in progress started.

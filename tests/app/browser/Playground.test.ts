@@ -54,12 +54,12 @@ import { page, userEvent } from 'vitest/browser'
 import {
 	FRAGMENTS,
 	PLAYGROUND_GRAMMARS,
-	PLAYGROUND_MEASURE,
+	PLAYGROUND_COMMENT_WIDTH,
 	PLAYGROUND_INVITATION,
 	PLAYGROUND_PAUSE,
 	SECTIONS,
-	SPECIMEN_PARTS,
-	SPECIMENS,
+	SPECIMEN_MODULE,
+	SPECIMEN_HOSTS,
 } from '../../../app/browser/constants.js'
 import { createSection } from '../../../app/browser/factories.js'
 import {
@@ -860,8 +860,8 @@ describe('Playground', () => {
 		const undeclared: string[] = []
 		const wide: string[] = []
 		const names = new Set(
-			[browser, core, application, SPECIMEN_PARTS.parts, SPECIMEN_PARTS.imports].flatMap((entry) =>
-				Object.keys(entry),
+			[browser, core, application, SPECIMEN_MODULE.parts, SPECIMEN_MODULE.imports].flatMap(
+				(entry) => Object.keys(entry),
 			),
 		)
 		const screen = document.createElement('main')
@@ -919,9 +919,9 @@ describe('Playground', () => {
 					})
 				}
 				for (const name of [...needs.parts.keys()].filter(
-					(owner) => owner in SPECIMEN_PARTS.classes,
+					(owner) => owner in SPECIMEN_MODULE.classes,
 				)) {
-					const { members, statements } = requireValue(SPECIMEN_PARTS.classes[name])
+					const { members, statements } = requireValue(SPECIMEN_MODULE.classes[name])
 					const code = requireValue(needs.parts.get(name)).text
 					for (const [key, { text: body }] of Object.entries(members)) {
 						const lines = indentText(body.replace(/^\n+/u, ''), 1)
@@ -973,7 +973,7 @@ describe('Playground', () => {
 						})
 					}
 				}
-				const source = hosts.map((name) => JSON.stringify(SPECIMEN_PARTS.classes[name])).join('')
+				const source = hosts.map((name) => JSON.stringify(SPECIMEN_MODULE.classes[name])).join('')
 				// The table engine of the package reads the `data-table-` attributes itself.
 				const lost = [
 					...new Set(markup.match(/(?<=\s)data-(?!bs-|vn-|table-|tone\b)[a-z][a-z-]*/gu)),
@@ -986,7 +986,7 @@ describe('Playground', () => {
 						marks.some((mark) => source.includes(mark)) &&
 						!marks.some((mark) => text.includes(mark)) &&
 						!needs.classes.some((host) =>
-							SPECIMEN_PARTS.classes[host]?.statements.some(
+							SPECIMEN_MODULE.classes[host]?.statements.some(
 								({ hooks = [], selectors = [], text: line }) =>
 									text.includes(indentText(line.trimStart(), 2)) &&
 									[...hooks, ...selectors].some((selector) => selector.includes(`[${name}`)),
@@ -1019,7 +1019,7 @@ describe('Playground', () => {
 				wide.push(
 					...text
 						.split('\n')
-						.filter((line) => line.startsWith('//') && line.length > PLAYGROUND_MEASURE),
+						.filter((line) => line.startsWith('//') && line.length > PLAYGROUND_COMMENT_WIDTH),
 				)
 				strays.push(...[panel.id].filter(() => text.includes('script of your own')))
 			}
@@ -1105,7 +1105,7 @@ describe('Playground', () => {
 		},
 	)
 
-	it.each(SPECIMENS)(
+	it.each(SPECIMEN_HOSTS)(
 		'runs the printed %s of every example on its printed markup alone, from its start to its end without a fault, and reads the answer of the page to the same presses',
 		{ timeout: 60_000 },
 		async (name, host) => {

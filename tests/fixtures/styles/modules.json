@@ -35,7 +35,7 @@
 			"ring",
 			"meter-fills"
 		],
-		"variables": ["icons", "meter-states", "caret-space", "caret-gap"],
+		"variables": ["icons", "meter-states", "caret-gap-default", "caret-gap"],
 		"emits": false
 	},
 	{

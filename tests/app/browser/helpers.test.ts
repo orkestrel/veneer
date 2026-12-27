@@ -1667,7 +1667,7 @@ describe('trimSpecimen', () => {
 			'#one': { text: '\n#one(port) {\n\tshow(port)\n}', uses: ['show', '#lane'] },
 			'#two': { text: '\n#two() {\n\tthis.#berth.get(this.#crane)\n}', uses: ['#berth', '#crane'] },
 		},
-		release: [
+		destroy: [
 			{ text: 'this.#lane = 0', uses: ['#lane'] },
 			{ text: 'this.#crane = 0', uses: ['#crane'] },
 		],
@@ -1745,6 +1745,14 @@ describe('orderParts', () => {
 		const order = orderParts(['writeState', 'Badge', 'createVeneer'], new Map([['Badge', badge]]))
 		expect([...order.keys()]).toStrictEqual(['paintState', 'writeState', 'Badge'])
 		expect(order.get('Badge')).toBe(badge)
+	})
+
+	it('ends the walk of names that read each other, with each listed one time', () => {
+		const classes = new Map([
+			['Badge', { text: 'class Badge {}', uses: ['Cart'] }],
+			['Cart', { text: 'class Cart {}', uses: ['Badge'] }],
+		])
+		expect([...orderParts(['Badge', 'Cart'], classes).keys()]).toStrictEqual(['Cart', 'Badge'])
 	})
 })
 

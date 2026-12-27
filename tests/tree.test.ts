@@ -1046,6 +1046,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			home: ['drawer', 'navbar', 'utility', 'page', 'unseen'],
 			resize: ['narrow', 'near'],
 		}
+		const closers = { closer: ['toast', 'tab'] }
 		// Each section drops one row and loses one value of an axis, and the scans name what either leaves.
 		const sections = [
 			{
@@ -1128,9 +1129,17 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 				section: 'Toggle leaves the view',
 				axes: views,
 				subjects: buildMatrixSubjects({ ...views, motion: flags, vetoed: flags }),
-				outcomes: ['stays', 'sends'],
+				outcomes: ['stays', 'sends', 'falls'],
 				dropped: { id: 'dropdown-80', silent: 6 },
 				lost: { axis: 'home', value: 'page', idle: ['dropdown-82'] },
+			},
+			{
+				section: 'Toast and pane closes',
+				axes: closers,
+				subjects: buildMatrixSubjects({ ...closers, motion: flags, vetoed: flags }),
+				outcomes: ['kept', 'told'],
+				dropped: { id: 'dropdown-85', silent: 4 },
+				lost: { axis: 'vetoed', value: true, idle: ['dropdown-86'] },
 			},
 		]
 		for (const { section, axes, subjects, outcomes, dropped, lost } of sections) {

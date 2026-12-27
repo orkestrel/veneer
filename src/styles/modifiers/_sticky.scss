@@ -11,7 +11,7 @@
 		position: sticky;
 		top: var(--vn-sticky-size);
 		z-index: 1020;
-		max-height: calc(100vh - var(--vn-sticky-size));
+		max-height: calc(100svh - var(--vn-sticky-size));
 	}
 
 	@each $breakpoint, $width in maps.$grid-breakpoints {
@@ -21,7 +21,7 @@
 					position: sticky;
 					top: var(--vn-sticky-size);
 					z-index: 1020;
-					max-height: calc(100vh - var(--vn-sticky-size));
+					max-height: calc(100svh - var(--vn-sticky-size));
 				}
 			}
 		}
