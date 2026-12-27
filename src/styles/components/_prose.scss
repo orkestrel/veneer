@@ -137,8 +137,11 @@ $boxes: "li > input[type='checkbox']:first-child, li > p:first-child > input[typ
 		margin-block-end: 0;
 	}
 
-	// The words of an empty region that a person edits.
-	.prose[aria-placeholder]:empty::before {
+	// The words of an empty region that a person edits. The block that a browser leaves in a cleared
+	// region keeps its line and its caret, so the words float over that line and take no height.
+	.prose[aria-placeholder]:is(:empty, [data-vn-editor-empty])::before {
+		float: inline-start;
+		block-size: 0;
 		content: attr(aria-placeholder) / '';
 		color: var(--bs-secondary-color);
 		pointer-events: none;

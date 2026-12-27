@@ -106,6 +106,11 @@ const COMBOBOX_SECTIONS: ReadonlyMap<string, number> = new Map([
 ])
 // The withheld options each section holds: Restore the note, which follows Delete the note.
 const WITHHELD_SECTIONS: ReadonlyMap<string, number> = new Map([['command-palette', 1]])
+// The More parts that each section holds: one for each row that folds.
+const MORE_SECTIONS: ReadonlyMap<string, number> = new Map([
+	['navs-tabs', 2],
+	['rich-text', 1],
+])
 // The hidden elements that follow a timer in each section: the next step of the five-minute timer
 // and of the weekly deadline.
 const TIMER_SECTIONS: ReadonlyMap<string, number> = new Map([['clock', 2]])
@@ -127,7 +132,12 @@ describe('section census', () => {
 			).toBe(true)
 			const element = createSection(document, section, FAMILIES)
 			const tokens = collectShownClasses(element)
-			expect(owned.filter((name) => !tokens.has(name))).toStrictEqual([])
+			// An engine writes this class with the words of its first refusal.
+			expect(
+				owned.filter(
+					(name) => !tokens.has(name) && name !== CLASS_NAMES.veneer.components.status.tooltip,
+				),
+			).toStrictEqual([])
 			expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
 			expect(element.querySelectorAll('[style]')).toHaveLength(0)
 			// A figure that scrolls a table or a row sideways or truncates one line can add min-w-0, which
@@ -164,7 +174,7 @@ describe('section census', () => {
 				section.id === 'password-fields' ? 1 : 0,
 			)
 			expect(element.querySelectorAll(`${MORE_PART}[hidden]`)).toHaveLength(
-				section.id === 'navs-tabs' ? 2 : 0,
+				MORE_SECTIONS.get(section.id) ?? 0,
 			)
 		},
 	)

@@ -723,10 +723,12 @@ describe('src core entry', () => {
 			'mode',
 			'popover',
 			'chart',
+			'editor',
 			'theme',
 		])
 		expect(ATTRIBUTE_NAMES.veneer.theme).toBe('data-vn-theme')
 		expect(ATTRIBUTE_NAMES.veneer.chart).toStrictEqual({ share: 'data-vn-share' })
+		expect(ATTRIBUTE_NAMES.veneer.editor).toStrictEqual({ empty: 'data-vn-editor-empty' })
 		expect(ATTRIBUTE_NAMES.veneer.confirm).toStrictEqual({
 			host: 'data-vn-confirm',
 			armed: 'data-vn-armed',
@@ -901,7 +903,7 @@ describe('src core entry', () => {
 			padding: 'data-bs-padding',
 			role: 'data-bs-role',
 		})
-		expect(leaves).toHaveLength(160)
+		expect(leaves).toHaveLength(161)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			format: 'data-vn-format',
 			copied: 'data-vn-copied',

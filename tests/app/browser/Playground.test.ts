@@ -159,6 +159,8 @@ const SCRIPT_MODULES: Readonly<Record<string, string>> = {
 	'@orkestrel/contract': new URL('/@id/@orkestrel/contract', location.href).href,
 	'@orkestrel/form/browser': new URL('/@id/@orkestrel/form/browser', location.href).href,
 	'@orkestrel/form': new URL('/@id/@orkestrel/form', location.href).href,
+	'@orkestrel/html': new URL('/@id/@orkestrel/html', location.href).href,
+	'@orkestrel/markdown': new URL('/@id/@orkestrel/markdown', location.href).href,
 	'@orkestrel/table': new URL('/@id/@orkestrel/table', location.href).href,
 	'@orkestrel/table/browser': new URL('/@id/@orkestrel/table/browser', location.href).href,
 }

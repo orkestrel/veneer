@@ -145,24 +145,187 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 			id="rich-text-editor"
 			class="card flex-fill mb-0"
 			aria-labelledby="rich-text-editor-title"
+			data-rich-text
 		>
 			<div class="card-body">
 				<p id="rich-text-note" class="form-label">Shift note</p>
 				<div class="card">
 					<div
-						class="card-header btn-toolbar gap-1 p-1"
+						class="card-header d-flex gap-1 p-1 text-nowrap"
 						role="toolbar"
 						aria-label="Shift note formats"
 						aria-controls="rich-text-note-region"
+						data-vn-rove
+						data-vn-overflow
 					>
-						<div class="btn-group btn-group-sm" role="group" aria-label="Text">
+						<button
+							type="button"
+							class="btn btn-body lh-lg py-2 py-md-1"
+							aria-label="Undo"
+							title="Undo"
+							command="--undo"
+							commandfor="rich-text-note-region"
+						>
+							<svg
+								width="1.25em"
+								height="1.25em"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<path
+									fill-rule="evenodd"
+									d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2z"
+								/>
+								<path
+									d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466"
+								/>
+							</svg>
+						</button>
+						<button
+							type="button"
+							class="btn btn-body lh-lg py-2 py-md-1"
+							aria-label="Redo"
+							title="Redo"
+							command="--redo"
+							commandfor="rich-text-note-region"
+						>
+							<svg
+								width="1.25em"
+								height="1.25em"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<path
+									fill-rule="evenodd"
+									d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"
+								/>
+								<path
+									d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"
+								/>
+							</svg>
+						</button>
+						<button
+							type="button"
+							class="btn btn-body lh-lg py-2 py-md-1"
+							aria-label="Bold"
+							title="Bold"
+							aria-pressed="false"
+							command="--bold"
+							commandfor="rich-text-note-region"
+						>
+							<svg
+								width="1.25em"
+								height="1.25em"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<path
+									d="M8.21 13c2.106 0 3.412-1.087 3.412-2.823 0-1.306-.984-2.283-2.324-2.386v-.055a2.176 2.176 0 0 0 1.852-2.14c0-1.51-1.162-2.46-3.014-2.46H3.843V13zM5.908 4.674h1.696c.963 0 1.517.451 1.517 1.244 0 .834-.629 1.32-1.73 1.32H5.908V4.673zm0 6.788V8.598h1.73c1.217 0 1.88.492 1.88 1.415 0 .943-.643 1.449-1.832 1.449H5.907z"
+								/>
+							</svg>
+						</button>
+						<button
+							type="button"
+							class="btn btn-body lh-lg py-2 py-md-1"
+							aria-label="Italic"
+							title="Italic"
+							aria-pressed="false"
+							command="--italic"
+							commandfor="rich-text-note-region"
+						>
+							<svg
+								width="1.25em"
+								height="1.25em"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<path
+									d="M7.991 11.674 9.53 4.455c.123-.595.246-.71 1.347-.807l.11-.52H7.211l-.11.52c1.06.096 1.128.212 1.005.807L6.57 11.674c-.123.595-.246.71-1.346.806l-.11.52h3.774l.11-.52c-1.06-.095-1.129-.211-1.006-.806z"
+								/>
+							</svg>
+						</button>
+						<button
+							type="button"
+							class="btn btn-body d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							aria-pressed="false"
+							command="--heading"
+							commandfor="rich-text-note-region"
+						>
+							<svg
+								class="flex-shrink-0"
+								width="1.25em"
+								height="1.25em"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<path
+									d="M13.007 3H15v10h-1.29v-2.051H8.854v-1.18C10.1 7.513 11.586 5.256 13.007 3m-2.82 6.777h3.524v-5.62h-.074a95 95 0 0 0-3.45 5.554zM7.495 13V3.201H6.174v4.15H1.32V3.2H0V13h1.32V8.513h4.854V13z"
+								/></svg
+							>Heading
+						</button>
+						<button
+							type="button"
+							class="btn btn-body d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							aria-pressed="false"
+							command="--quote"
+							commandfor="rich-text-note-region"
+						>
+							<svg
+								class="flex-shrink-0"
+								width="1.25em"
+								height="1.25em"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<path
+									d="M12 12a1 1 0 0 0 1-1V8.558a1 1 0 0 0-1-1h-1.388q0-.527.062-1.054.093-.558.31-.992t.559-.683q.34-.279.868-.279V3q-.868 0-1.52.372a3.3 3.3 0 0 0-1.085.992 4.9 4.9 0 0 0-.62 1.458A7.7 7.7 0 0 0 9 7.558V11a1 1 0 0 0 1 1zm-6 0a1 1 0 0 0 1-1V8.558a1 1 0 0 0-1-1H4.612q0-.527.062-1.054.094-.558.31-.992.217-.434.559-.683.34-.279.868-.279V3q-.868 0-1.52.372a3.3 3.3 0 0 0-1.085.992 4.9 4.9 0 0 0-.62 1.458A7.7 7.7 0 0 0 3 7.558V11a1 1 0 0 0 1 1z"
+								/></svg
+							>Quote
+						</button>
+						<button
+							type="button"
+							class="btn btn-body d-inline-flex align-items-center gap-2 lh-lg py-2 py-md-1"
+							aria-pressed="false"
+							command="--fence"
+							commandfor="rich-text-note-region"
+						>
+							<svg
+								class="flex-shrink-0"
+								width="1.25em"
+								height="1.25em"
+								viewBox="0 0 16 16"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+							>
+								<path
+									d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z"
+								/>
+								<path
+									d="M6.854 4.646a.5.5 0 0 1 0 .708L4.207 8l2.647 2.646a.5.5 0 0 1-.708.708l-3-3a.5.5 0 0 1 0-.708l3-3a.5.5 0 0 1 .708 0m2.292 0a.5.5 0 0 0 0 .708L11.793 8l-2.647 2.646a.5.5 0 0 0 .708.708l3-3a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708 0"
+								/></svg
+							>Code
+						</button>
+						<div class="dropdown" data-vn-overflow-more hidden>
 							<button
 								type="button"
-								class="btn btn-body d-inline-flex align-items-center active"
-								aria-label="Bold"
-								title="Bold"
-								data-bs-toggle="button"
-								aria-pressed="true"
+								class="btn btn-body lh-lg py-2 py-md-1"
+								aria-label="More"
+								title="More"
+								data-bs-toggle="dropdown"
+								aria-expanded="false"
 							>
 								<svg
 									width="1.25em"
@@ -173,166 +336,16 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 									fill="currentColor"
 								>
 									<path
-										d="M8.21 13c2.106 0 3.412-1.087 3.412-2.823 0-1.306-.984-2.283-2.324-2.386v-.055a2.176 2.176 0 0 0 1.852-2.14c0-1.51-1.162-2.46-3.014-2.46H3.843V13zM5.908 4.674h1.696c.963 0 1.517.451 1.517 1.244 0 .834-.629 1.32-1.73 1.32H5.908V4.673zm0 6.788V8.598h1.73c1.217 0 1.88.492 1.88 1.415 0 .943-.643 1.449-1.832 1.449H5.907z"
-									/>
-								</svg></button
-							><button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Italic"
-								title="Italic"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										d="M7.991 11.674 9.53 4.455c.123-.595.246-.71 1.347-.807l.11-.52H7.211l-.11.52c1.06.096 1.128.212 1.005.807L6.57 11.674c-.123.595-.246.71-1.346.806l-.11.52h3.774l.11-.52c-1.06-.095-1.129-.211-1.006-.806z"
-									/>
-								</svg></button
-							><button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Code"
-								title="Code"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										d="M5.854 4.854a.5.5 0 1 0-.708-.708l-3.5 3.5a.5.5 0 0 0 0 .708l3.5 3.5a.5.5 0 0 0 .708-.708L2.707 8zm4.292 0a.5.5 0 0 1 .708-.708l3.5 3.5a.5.5 0 0 1 0 .708l-3.5 3.5a.5.5 0 0 1-.708-.708L13.293 8z"
-									/>
-								</svg></button
-							><button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Link"
-								title="Link"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										d="M4.715 6.542 3.343 7.914a3 3 0 1 0 4.243 4.243l1.828-1.829A3 3 0 0 0 8.586 5.5L8 6.086a1 1 0 0 0-.154.199 2 2 0 0 1 .861 3.337L6.88 11.45a2 2 0 1 1-2.83-2.83l.793-.792a4 4 0 0 1-.128-1.287z"
-									/>
-									<path
-										d="M6.586 4.672A3 3 0 0 0 7.414 9.5l.775-.776a2 2 0 0 1-.896-3.346L9.12 3.55a2 2 0 1 1 2.83 2.83l-.793.792c.112.42.155.855.128 1.287l1.372-1.372a3 3 0 1 0-4.243-4.243z"
+										d="M3 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3"
 									/>
 								</svg>
 							</button>
-						</div>
-						<div class="btn-group btn-group-sm" role="group" aria-label="Blocks">
-							<button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Heading"
-								title="Heading"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										d="M7.495 13V3.201H6.174v4.15H1.32V3.2H0V13h1.32V8.513h4.854V13zm3.174-7.071v-.05c0-.934.66-1.752 1.801-1.752 1.005 0 1.76.639 1.76 1.651 0 .898-.582 1.58-1.12 2.19l-3.69 4.2V13h6.331v-1.149h-4.458v-.079L13.9 8.786c.919-1.048 1.666-1.874 1.666-3.101C15.565 4.149 14.35 3 12.499 3 10.46 3 9.384 4.393 9.384 5.879v.05z"
-									/>
-								</svg></button
-							><button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Bulleted list"
-								title="Bulleted list"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										fill-rule="evenodd"
-										d="M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m-3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2"
-									/>
-								</svg></button
-							><button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Numbered list"
-								title="Numbered list"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										fill-rule="evenodd"
-										d="M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5"
-									/>
-									<path
-										d="M1.713 11.865v-.474H2c.217 0 .363-.137.363-.317 0-.185-.158-.31-.361-.31-.223 0-.367.152-.373.31h-.59c.016-.467.373-.787.986-.787.588-.002.954.291.957.703a.595.595 0 0 1-.492.594v.033a.615.615 0 0 1 .569.631c.003.533-.502.8-1.051.8-.656 0-1-.37-1.008-.794h.582c.008.178.186.306.422.309.254 0 .424-.145.422-.35-.002-.195-.155-.348-.414-.348h-.3zm-.004-4.699h-.604v-.035c0-.408.295-.844.958-.844.583 0 .96.326.96.756 0 .389-.257.617-.476.848l-.537.572v.03h1.054V9H1.143v-.395l.957-.99c.138-.142.293-.304.293-.508 0-.18-.147-.32-.342-.32a.33.33 0 0 0-.342.338zM2.564 5h-.635V2.924h-.031l-.598.42v-.567l.629-.443h.635z"
-									/>
-								</svg></button
-							><button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Quote"
-								title="Quote"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										d="M12 12a1 1 0 0 0 1-1V8.558a1 1 0 0 0-1-1h-1.388q0-.527.062-1.054.093-.558.31-.992t.559-.683q.34-.279.868-.279V3q-.868 0-1.52.372a3.3 3.3 0 0 0-1.085.992 4.9 4.9 0 0 0-.62 1.458A7.7 7.7 0 0 0 9 7.558V11a1 1 0 0 0 1 1zm-6 0a1 1 0 0 0 1-1V8.558a1 1 0 0 0-1-1H4.612q0-.527.062-1.054.094-.558.31-.992.217-.434.559-.683.34-.279.868-.279V3q-.868 0-1.52.372a3.3 3.3 0 0 0-1.085.992 4.9 4.9 0 0 0-.62 1.458A7.7 7.7 0 0 0 3 7.558V11a1 1 0 0 0 1 1z"
-									/>
-								</svg>
-							</button>
+							<div class="dropdown-menu dropdown-menu-end"></div>
 						</div>
 					</div>
 					<div
 						id="rich-text-note-region"
-						class="form-control prose min-lh-3 border-0 rounded-top-0 p-3"
+						class="form-control prose min-lh-3 border-0 rounded-0 p-3"
 						contenteditable="true"
 						role="textbox"
 						aria-multiline="true"
@@ -345,16 +358,27 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 							<li>Load the reefers first.</li>
 							<li>Keep the ramp clear.</li>
 						</ul>
+						<p>Call the foreman when the <em>wind</em> rises.</p>
+					</div>
+					<div class="card-footer">
+						<p id="rich-text-note-source" class="small text-body-secondary mb-1">Markdown</p>
+						<pre
+							class="text-pretty text-break mb-0"
+							role="group"
+							aria-labelledby="rich-text-note-source"
+						><code class="syntax" data-rich-text-source></code></pre>
 					</div>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="rich-text-editor-title" class="d-block fw-semibold">Editing surface</span
-				><code class="text-body-secondary"
-					>btn-toolbar btn-group active form-control prose min-lh-3</code
-				><span class="d-block text-body-secondary"
-					>A person writes in the look of the finished document. The buttons are sample content:
-					each one shows its pressed state and formats nothing.</span
+				<span id="rich-text-editor-title" class="d-block fw-semibold">Editing surface</span>
+				<code class="text-body-secondary"
+					>form-control prose min-lh-3 data-vn-rove data-vn-overflow</code
+				>
+				<span class="d-block text-body-secondary"
+					>A person writes in the look of the finished document, and the Markdown follows each
+					change. Heading, Quote, and Code act on one block, so they rest while the selection
+					crosses two or stands in a list.</span
 				>
 			</figcaption>
 		</figure>
@@ -364,207 +388,31 @@ if (load.weight &gt; 10_000) await crane.request(load)</code></pre>
 			id="rich-text-empty"
 			class="card flex-fill mb-0"
 			aria-labelledby="rich-text-empty-title"
+			data-rich-text
 		>
 			<div class="card-body">
 				<p id="rich-text-reply" class="form-label">Reply</p>
-				<div class="card">
-					<div
-						class="card-header btn-toolbar gap-1 p-1"
-						role="toolbar"
-						aria-label="Reply formats"
-						aria-controls="rich-text-reply-region"
-					>
-						<div class="btn-group btn-group-sm" role="group" aria-label="Text">
-							<button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Bold"
-								title="Bold"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										d="M8.21 13c2.106 0 3.412-1.087 3.412-2.823 0-1.306-.984-2.283-2.324-2.386v-.055a2.176 2.176 0 0 0 1.852-2.14c0-1.51-1.162-2.46-3.014-2.46H3.843V13zM5.908 4.674h1.696c.963 0 1.517.451 1.517 1.244 0 .834-.629 1.32-1.73 1.32H5.908V4.673zm0 6.788V8.598h1.73c1.217 0 1.88.492 1.88 1.415 0 .943-.643 1.449-1.832 1.449H5.907z"
-									/>
-								</svg></button
-							><button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Italic"
-								title="Italic"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										d="M7.991 11.674 9.53 4.455c.123-.595.246-.71 1.347-.807l.11-.52H7.211l-.11.52c1.06.096 1.128.212 1.005.807L6.57 11.674c-.123.595-.246.71-1.346.806l-.11.52h3.774l.11-.52c-1.06-.095-1.129-.211-1.006-.806z"
-									/>
-								</svg></button
-							><button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Code"
-								title="Code"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										d="M5.854 4.854a.5.5 0 1 0-.708-.708l-3.5 3.5a.5.5 0 0 0 0 .708l3.5 3.5a.5.5 0 0 0 .708-.708L2.707 8zm4.292 0a.5.5 0 0 1 .708-.708l3.5 3.5a.5.5 0 0 1 0 .708l-3.5 3.5a.5.5 0 0 1-.708-.708L13.293 8z"
-									/>
-								</svg></button
-							><button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Link"
-								title="Link"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										d="M4.715 6.542 3.343 7.914a3 3 0 1 0 4.243 4.243l1.828-1.829A3 3 0 0 0 8.586 5.5L8 6.086a1 1 0 0 0-.154.199 2 2 0 0 1 .861 3.337L6.88 11.45a2 2 0 1 1-2.83-2.83l.793-.792a4 4 0 0 1-.128-1.287z"
-									/>
-									<path
-										d="M6.586 4.672A3 3 0 0 0 7.414 9.5l.775-.776a2 2 0 0 1-.896-3.346L9.12 3.55a2 2 0 1 1 2.83 2.83l-.793.792c.112.42.155.855.128 1.287l1.372-1.372a3 3 0 1 0-4.243-4.243z"
-									/>
-								</svg>
-							</button>
-						</div>
-						<div class="btn-group btn-group-sm" role="group" aria-label="Blocks">
-							<button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Heading"
-								title="Heading"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										d="M7.495 13V3.201H6.174v4.15H1.32V3.2H0V13h1.32V8.513h4.854V13zm3.174-7.071v-.05c0-.934.66-1.752 1.801-1.752 1.005 0 1.76.639 1.76 1.651 0 .898-.582 1.58-1.12 2.19l-3.69 4.2V13h6.331v-1.149h-4.458v-.079L13.9 8.786c.919-1.048 1.666-1.874 1.666-3.101C15.565 4.149 14.35 3 12.499 3 10.46 3 9.384 4.393 9.384 5.879v.05z"
-									/>
-								</svg></button
-							><button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Bulleted list"
-								title="Bulleted list"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										fill-rule="evenodd"
-										d="M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m-3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2m0 4a1 1 0 1 0 0-2 1 1 0 0 0 0 2"
-									/>
-								</svg></button
-							><button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Numbered list"
-								title="Numbered list"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										fill-rule="evenodd"
-										d="M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5"
-									/>
-									<path
-										d="M1.713 11.865v-.474H2c.217 0 .363-.137.363-.317 0-.185-.158-.31-.361-.31-.223 0-.367.152-.373.31h-.59c.016-.467.373-.787.986-.787.588-.002.954.291.957.703a.595.595 0 0 1-.492.594v.033a.615.615 0 0 1 .569.631c.003.533-.502.8-1.051.8-.656 0-1-.37-1.008-.794h.582c.008.178.186.306.422.309.254 0 .424-.145.422-.35-.002-.195-.155-.348-.414-.348h-.3zm-.004-4.699h-.604v-.035c0-.408.295-.844.958-.844.583 0 .96.326.96.756 0 .389-.257.617-.476.848l-.537.572v.03h1.054V9H1.143v-.395l.957-.99c.138-.142.293-.304.293-.508 0-.18-.147-.32-.342-.32a.33.33 0 0 0-.342.338zM2.564 5h-.635V2.924h-.031l-.598.42v-.567l.629-.443h.635z"
-									/>
-								</svg></button
-							><button
-								type="button"
-								class="btn btn-body d-inline-flex align-items-center"
-								aria-label="Quote"
-								title="Quote"
-								data-bs-toggle="button"
-								aria-pressed="false"
-							>
-								<svg
-									width="1.25em"
-									height="1.25em"
-									viewBox="0 0 16 16"
-									aria-hidden="true"
-									focusable="false"
-									fill="currentColor"
-								>
-									<path
-										d="M12 12a1 1 0 0 0 1-1V8.558a1 1 0 0 0-1-1h-1.388q0-.527.062-1.054.093-.558.31-.992t.559-.683q.34-.279.868-.279V3q-.868 0-1.52.372a3.3 3.3 0 0 0-1.085.992 4.9 4.9 0 0 0-.62 1.458A7.7 7.7 0 0 0 9 7.558V11a1 1 0 0 0 1 1zm-6 0a1 1 0 0 0 1-1V8.558a1 1 0 0 0-1-1H4.612q0-.527.062-1.054.094-.558.31-.992.217-.434.559-.683.34-.279.868-.279V3q-.868 0-1.52.372a3.3 3.3 0 0 0-1.085.992 4.9 4.9 0 0 0-.62 1.458A7.7 7.7 0 0 0 3 7.558V11a1 1 0 0 0 1 1z"
-									/>
-								</svg>
-							</button>
-						</div>
-					</div>
-					<div
-						id="rich-text-reply-region"
-						class="form-control prose min-lh-3 border-0 rounded-top-0 p-3"
-						contenteditable="true"
-						role="textbox"
-						aria-multiline="true"
-						aria-labelledby="rich-text-reply"
-						aria-placeholder="Write to the night shift"
-					></div>
+				<div
+					id="rich-text-reply-region"
+					class="form-control prose min-lh-3"
+					contenteditable="true"
+					role="textbox"
+					aria-multiline="true"
+					aria-labelledby="rich-text-reply"
+					aria-placeholder="Write to the night shift"
+					data-vn-editor-empty
+				>
+					<p><br /></p>
 				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
-				<span id="rich-text-empty-title" class="d-block fw-semibold">Empty region</span
-				><code class="text-body-secondary">form-control prose min-lh-3 aria-placeholder</code
-				><span class="d-block text-body-secondary"
-					>The region shows its hint in the secondary color until the first word.</span
+				<span id="rich-text-empty-title" class="d-block fw-semibold">Empty region</span>
+				<code class="text-body-secondary"
+					>form-control prose min-lh-3 aria-placeholder data-vn-editor-empty</code
+				>
+				<span class="d-block text-body-secondary"
+					>The region shows its hint in the secondary color until the first word, and again after
+					the last one leaves.</span
 				>
 			</figcaption>
 		</figure>

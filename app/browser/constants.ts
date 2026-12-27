@@ -5181,6 +5181,24 @@ export const PLAYGROUND_GRAMMARS = Object.freeze({
 	}),
 }) satisfies Readonly<Record<string, PlaygroundGrammar>>
 
+/** Holds how the Markdown of an edited region takes its colors: a heading, a fence of code, a quote or
+ * list mark, strong or emphasized words, and an escape. */
+export const MARKDOWN_GRAMMAR: PlaygroundGrammar = Object.freeze({
+	pattern:
+		/(^#{1,6} [^\n]*)|(^```[^\n]*\n[\s\S]*?^```$)|(^(?:> ?)+|^ *(?:[-*+]|\d+\.) )|(\*{1,3}(?! )[^*\n]+\*{1,3})|(\\[^\w\s])|[^\n*\\]+|[\s\S]/gmu,
+	families: Object.freeze(['keyword', 'string', 'punctuation', 'attribute', 'escape'] as const),
+})
+
+/** Pairs each block command of the rich text toolbar with the element that it writes. */
+export const RICH_TEXT_COMMANDS: Readonly<Record<string, string>> = Object.freeze({
+	'--heading': 'h4',
+	'--quote': 'blockquote',
+	'--fence': 'pre',
+})
+
+/** Selects the blocks of an edited region that hold its text. */
+export const RICH_TEXT_BLOCKS = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, pre'
+
 /** Lists the selectors of a plugin route that name no component by themselves, because a command or a
  * menu can belong to another plugin. */
 export const PLAYGROUND_SHARED: ReadonlySet<string> = new Set([
@@ -5235,6 +5253,7 @@ export const SPECIMEN_HOSTS = Object.freeze([
 	['Questionnaire', '[data-questionnaire]'],
 	['Ranges', '#range'],
 	['RelativeTimes', '#relative-time'],
+	['RichText', '[data-rich-text]'],
 	['Rove', '[data-rove]'],
 	['ScreenLock', '#wake-lock'],
 	['Scrollspy', '#scrollspy'],
