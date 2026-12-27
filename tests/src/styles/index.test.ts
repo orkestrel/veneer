@@ -406,7 +406,7 @@ describe('styles entry', () => {
 						texts.flatMap((source) =>
 							Array.from(
 								source.matchAll(
-									/(?:\.setAttribute|\.toggleAttribute|\.removeAttribute|\.#write|projectEngineProperty)\(\s*(?:[^,()]+,\s*){0,2}(?:(ATTRIBUTE_NAMES(?:\.\w+)+)|['"`](data-vn-[\w-]+)['"`])/gu,
+									/(?:\.setAttribute|\.toggleAttribute|\.removeAttribute|\.#write|projectVeneerProperty)\(\s*(?:[^,()]+,\s*){0,2}(?:(ATTRIBUTE_NAMES(?:\.\w+)+)|['"`](data-vn-[\w-]+)['"`])/gu,
 								),
 								(match) =>
 									match[2] === undefined

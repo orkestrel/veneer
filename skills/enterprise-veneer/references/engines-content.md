@@ -1,13 +1,8 @@
 # Content engines
 
-## Read a card
+## Before a card
 
-- Paste the fence, then replace its ids, names, files, and words. Draw each name of its `Symbols` line by `screen.md` § Draw an icon.
-- Write a part whose `Written by` cell reads `You`. Only read a part whose cell reads `Engine`.
-- Set an option by its `Attribute` on the host. Pass it in the call where that cell reads `none`.
-- Read `by` as `pointer`, `keyboard`, `api`, or `restore`: a drag that Escape or a lost window focus undid.
 - Write what the reader must hear on a status line of your own: no engine of this file adds one.
-- Expect `element`, `destroyed`, and `destroy()` on every controller: no card lists them.
 
 ## VeneerFollow
 
@@ -17,10 +12,11 @@
 | Refuse    | A `scrollTop` write on each line; a jump to the end while the reader reads up |
 | Create    | `createVeneerFollow(host, options)`; `createVeneerFollowPlugin(options)`      |
 | Host      | `data-vn-follow` on the element that scrolls                                  |
+| Symbols   | `arrow-down`                                                                  |
 
 ```html
 <div
-	class="overflow-auto svh-25 border rounded px-3 pt-3"
+	class="overflow-auto svh-25 border rounded p-3"
 	id="log"
 	role="log"
 	aria-label="Log"
@@ -43,51 +39,53 @@
 </button>
 ```
 
-Symbols: `arrow-down`.
-
-| Part                 | On                             | Written by | Meaning                    |
-| -------------------- | ------------------------------ | ---------- | -------------------------- |
-| `data-vn-follow-end` | An empty `div`, the last child | You        | The end that stays in view |
-| `data-vn-following`  | The host                       | Engine     | The log rests at its end   |
+| Part                 | On                                         | Written by | Meaning                      |
+| -------------------- | ------------------------------------------ | ---------- | ---------------------------- |
+| `data-vn-follow-end` | An empty `div`, the last child of the host | You        | The end that stays in view   |
+| `data-vn-following`  | The host                                   | Engine     | The log rests at its end     |
+| `tabindex="-1"`      | A host with no `tabindex`                  | Engine     | Lets `jump()` focus the host |
+| `hidden`             | Each `--follow` button outside the host    | Engine     | The log rests at its end     |
 
 | Option | Attribute | Default | Effect                      |
 | ------ | --------- | ------- | --------------------------- |
 | `on`   | none      | none    | Listeners `follow`, `leave` |
 
-| Member               | Returns               | Effect                                                                                  |
-| -------------------- | --------------------- | --------------------------------------------------------------------------------------- |
-| `following`          | `boolean`             | The log rests at its end                                                                |
-| `jump()`             | `void`                | Scrolls to the end and focuses the host                                                 |
-| `hold`               | `VeneerHoldInterface` | The restoration owner                                                                   |
-| `command="--follow"` | none                  | On a `button` outside the host: runs `jump()`, and hides while the log rests at its end |
+| Member               | Returns               | Effect                                             |
+| -------------------- | --------------------- | -------------------------------------------------- |
+| `following`          | `boolean`             | The log rests at its end                           |
+| `jump()`             | `void`                | Scrolls to the end and moves the focus to the host |
+| `hold`               | `VeneerHoldInterface` | Owns what the engine wrote                         |
+| `command="--follow"` | none                  | Runs `jump()`                                      |
 
 | Event                                 | Cancelable | Detail | Fires                                                  |
 | ------------------------------------- | ---------- | ------ | ------------------------------------------------------ |
 | `follow.vn.follow`, `leave.vn.follow` | No         | `{}`   | After a scroll came to the end; after one went from it |
 
-| Code             | Thrown when                                                                   |
-| ---------------- | ----------------------------------------------------------------------------- |
-| `FOLLOW_ANATOMY` | The host lacks `data-vn-follow`, or its last child lacks `data-vn-follow-end` |
+| Code             | Thrown when                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `FOLLOW_ANATOMY` | The host lacks `data-vn-follow`, or its last child lacks `data-vn-follow-end`            |
+| `FOLLOW_OPTIONS` | An option stands in no `Option` row, or its value is of another form than its row states |
 
 After:
 
-- `destroy()`: the buttons that it hid show, and the scroll keeps its place.
+- `destroy()`: the buttons that the engine hid show, the `tabindex` of the host is as you wrote it, and the scroll keeps its place.
 
 Rules:
 
 - Insert each entry before the `data-vn-follow-end` element, the oldest first: the log follows with no call of yours.
-- Refuse a bottom padding on the host: put that space in the last entry.
-- Write `role="log"` where each entry must be spoken, and `role="region"` where a status line speaks for it.
+- Put the `--follow` button outside the host: the engine hides no button inside it.
+- Write `role="log"` where each entry must be spoken, and `role="region"` where a status line speaks for it: the engine writes no role and no `aria-live`.
 - After the reader sends a message, call `host.scrollTo({ top: host.scrollHeight })`: `jump()` takes the focus from the field.
 
 ## VeneerPlayer
 
-| Field     | Value                                                                                                                                                              |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Take when | Sound or video needs a track list, or controls of the page's look                                                                                                  |
-| Refuse    | A `play()` or `keydown` handler of your own; a video with no captions; a file that starts by itself; one file that the browser serves: write `controls`, no engine |
-| Create    | `createVeneerPlayer(host, options)`; `createVeneerPlayerPlugin(options)`                                                                                           |
-| Host      | `data-vn-player` on an element that wraps one `audio` or `video` and its parts                                                                                     |
+| Field     | Value                                                                                                                                                                             |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Take when | Sound or video needs a track list, or controls of the page's look                                                                                                                 |
+| Refuse    | A `play()` or `keydown` handler of your own; a video with no captions; a file that starts by itself; one file that the browser's controls serve: write `controls`, with no engine |
+| Create    | `createVeneerPlayer(host, options)`; `createVeneerPlayerPlugin(options)`                                                                                                          |
+| Host      | `data-vn-player` on an element that wraps one `audio` or `video` and its parts                                                                                                    |
+| Symbols   | `skip-start-fill`, `play-fill`, `pause-fill`, `skip-end-fill`                                                                                                                     |
 
 ```html
 <div class="vstack gap-3" id="alarms" data-vn-player>
@@ -147,53 +145,60 @@ Rules:
 </div>
 ```
 
-Symbols: `skip-start-fill`, `play-fill`, `pause-fill`, `skip-end-fill`.
+| Part                                                | On                                                   | Written by | Meaning                                                                                                                                                                                                           |
+| --------------------------------------------------- | ---------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-player-tracks`                             | An element that holds links                          | You        | The track list: a press on a link plays its file                                                                                                                                                                  |
+| `data-vn-player-seek`                               | An `input` with `type="range"`                       | You        | Shows and moves the time                                                                                                                                                                                          |
+| `data-vn-player-volume`                             | An `input` with `type="range"`                       | You        | Shows and sets the volume; write `value="100"`                                                                                                                                                                    |
+| `data-vn-player-elapsed`, `data-vn-player-duration` | An element for each                                  | You        | Receives the time, as `1:05`; receives the length, or `-:--` while it is unknown                                                                                                                                  |
+| `data-vn-player-captions`                           | An element                                           | You        | Receives the lines of the `captions` or `subtitles` track that is on; `--captions` turns the first such track on where none is. Without the part, and in a picture-in-picture window, the browser draws the lines |
+| `hidden`                                            | The `data-vn-player-captions` part                   | Engine     | No line shows                                                                                                                                                                                                     |
+| `aria-current="true"`                               | The link of the loaded track                         | Engine     | The file that the media holds                                                                                                                                                                                     |
+| `aria-pressed`, `active`                            | The `--play`, `--mute`, and `--captions` buttons     | Engine     | The media plays; the sound is off; the captions are on                                                                                                                                                            |
+| `aria-disabled="true"`                              | The `--previous`, `--next`, and `--captions` buttons | Engine     | No track stands on that side; the media has no caption track                                                                                                                                                      |
+| `max`, `value`, `aria-valuetext`, `disabled`        | The seek range and the volume range                  | Engine     | The time and the volume; the seek range is disabled while the length is unknown                                                                                                                                   |
+| `controls`                                          | The media                                            | Engine     | Removed while the engine lives                                                                                                                                                                                    |
 
-| Part                                                | On                             | Written by | Meaning                                                                                             |
-| --------------------------------------------------- | ------------------------------ | ---------- | --------------------------------------------------------------------------------------------------- |
-| `data-vn-player-tracks`                             | An element that holds links    | You        | The track list: a press on a link plays its file; `aria-current="true"` marks the loaded one        |
-| `data-vn-player-seek`                               | An `input` with `type="range"` | You        | Shows and moves the time                                                                            |
-| `data-vn-player-volume`                             | An `input` with `type="range"` | You        | Shows and sets the volume; write `value="100"`                                                      |
-| `data-vn-player-elapsed`, `data-vn-player-duration` | An element for each            | You        | Receives the present time, as `1:05`; receives the length, or `-:--` while it is unknown            |
-| `data-vn-player-captions`                           | An element                     | You        | Receives the lines of the first `captions` or `subtitles` track; without it, the browser draws them |
+| Option     | Attribute                              | Default | Effect                                                                                                 |
+| ---------- | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `yielding` | `data-vn-player-yielding`, by presence | `false` | Pauses this player when another sound or video of the page starts; write it on each player of the page |
+| `on`       | none                                   | none    | Listeners `play`, `change`, `end`, `track`, `error`                                                    |
 
-| Option      | Attribute                              | Default | Effect                                                                                                 |
-| ----------- | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
-| `exclusive` | `data-vn-player-yielding`, by presence | `false` | Pauses this player when another sound or video of the page starts; write it on each player of the page |
-| `on`        | none                                   | none    | Listeners `play`, `change`, `end`, `track`, `error`                                                    |
+| Member                                     | Returns               | Effect                                                             |
+| ------------------------------------------ | --------------------- | ------------------------------------------------------------------ |
+| `media`                                    | `HTMLMediaElement`    | The `audio` or the `video`; set the speed by its `playbackRate`    |
+| `active`                                   | `boolean`             | The media plays                                                    |
+| `play()`                                   | `Promise<void>`       | Asks for a start; never rejects: a refusal fires `error.vn.player` |
+| `pause()`                                  | `void`                | Pauses and keeps the time                                          |
+| `hold`                                     | `VeneerHoldInterface` | Owns what the engine wrote                                         |
+| `command="--play"`                         | none                  | Plays or pauses                                                    |
+| `command="--mute"`                         | none                  | Turns the sound off or on                                          |
+| `command="--captions"`                     | none                  | Turns the captions on or off                                       |
+| `command="--previous"`, `command="--next"` | none                  | Loads the track before or after                                    |
 
-| Member                                     | Returns            | Effect                                                                                 |
-| ------------------------------------------ | ------------------ | -------------------------------------------------------------------------------------- |
-| `media`                                    | `HTMLMediaElement` | The `audio` or the `video`; set the speed by its `playbackRate`                        |
-| `active`                                   | `boolean`          | The media plays                                                                        |
-| `play()`                                   | `Promise<void>`    | Asks for a start; never rejects                                                        |
-| `pause()`                                  | `void`             | Pauses and keeps the time                                                              |
-| `command="--play"`                         | none               | Plays or pauses; `aria-pressed="true"` while the media plays                           |
-| `command="--mute"`                         | none               | Turns the sound off or on; `aria-pressed="true"` while it is off                       |
-| `command="--captions"`                     | none               | Turns the captions on or off; `aria-disabled="true"` where the media has none          |
-| `command="--previous"`, `command="--next"` | none               | Loads the track before or after; `aria-disabled="true"` where none stands on that side |
+| Event              | Cancelable | Detail       | Fires                                                        |
+| ------------------ | ---------- | ------------ | ------------------------------------------------------------ |
+| `play.vn.player`   | Yes        | none         | Before a start; prevented, the media stays paused            |
+| `change.vn.player` | No         | `{ active }` | After the media started or paused, whatever caused it        |
+| `track.vn.player`  | No         | `{ track }`  | After another file began to load; `track` is its link        |
+| `end.vn.player`    | No         | none         | After the media reached its end                              |
+| `error.vn.player`  | No         | `{ error }`  | After the browser refused a start, or `play()` found no file |
 
-| Event              | Cancelable | Detail       | Fires                                                 |
-| ------------------ | ---------- | ------------ | ----------------------------------------------------- |
-| `play.vn.player`   | Yes        | none         | Before a start; prevented, the media stays paused     |
-| `change.vn.player` | No         | `{ active }` | After the media started or paused, whatever caused it |
-| `track.vn.player`  | No         | `{ track }`  | After another file began to load; `track` is its link |
-| `end.vn.player`    | No         | none         | After the media reached its end                       |
-| `error.vn.player`  | No         | `{ error }`  | After the browser refused a start, or no file loaded  |
-
-| Code             | Thrown when                                                |
-| ---------------- | ---------------------------------------------------------- |
-| `PLAYER_ANATOMY` | The host holds no `audio` and no `video`, or more than one |
+| Code             | Thrown when                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `PLAYER_ANATOMY` | The host holds no `audio` and no `video`, or more than one                               |
+| `PLAYER_OPTIONS` | An option stands in no `Option` row, or its value is of another form than its row states |
 
 After:
 
-- `destroy()`: the browser's controls return, and the media plays on.
+- `destroy()`: the browser's controls and the parts as you wrote them return, and the media plays on.
 
 Rules:
 
 - Keep `controls` on the media: it serves until the engine starts. Write its `src` as the `href` of one track.
-- Keep the name of a button in both states: `aria-pressed` tells the state. On `change`, move `active` to the `tab-pane` of `pause-fill` while `detail.active` reads `true`, and back.
+- Keep one name on a button in both states. On `change.vn.player`, move `active` to the `tab-pane` of `pause-fill` while `detail.active` reads `true`, and back.
 - Give a video `playsinline`, an `aria-label`, and `<track kind="captions" srclang="en" label="English" src="dock.vtt" default />`. Stand it and `<div class="video-caption"><p data-vn-player-captions></p></div>` in one `ratio ratio-16x9`.
+- Name these keys in the help of the page, and bind none of them on the host: `k` or Space plays or pauses, Left and Right move the time by 5 seconds, and Up and Down move the volume by 5 percent.
 
 ## VeneerPopout
 
@@ -203,6 +208,7 @@ Rules:
 | Refuse    | `window.open()`                                                                                  |
 | Create    | `createVeneerPopout(host, options)`; `createVeneerPopoutPlugin(options)`                         |
 | Host      | The `video`, or any other element, whose `id` a `--popout` button names; no attribute of its own |
+| Symbols   | `pip`                                                                                            |
 
 ```html
 <section class="card shadow-sm" id="steps" aria-labelledby="steps-title">
@@ -227,24 +233,28 @@ Rules:
 </section>
 ```
 
-Symbols: `pip`.
+| Part                     | On                     | Written by | Meaning                             |
+| ------------------------ | ---------------------- | ---------- | ----------------------------------- |
+| `aria-pressed`, `active` | Each `--popout` button | Engine     | The host stands in the small window |
+| `hidden`                 | Each `--popout` button | Engine     | The browser offers no small window  |
 
 | Option | Attribute | Default | Effect                                       |
 | ------ | --------- | ------- | -------------------------------------------- |
 | `on`   | none      | none    | Listeners `enter`, `exit`, `change`, `error` |
 
-| Member               | Returns         | Effect                                                                                           |
-| -------------------- | --------------- | ------------------------------------------------------------------------------------------------ |
-| `active`             | `boolean`       | The host stands in the small window                                                              |
-| `enter()`, `exit()`  | `Promise<void>` | Moves the host out; moves it back; neither rejects                                               |
-| `toggle()`           | `Promise<void>` | Runs `enter()` or `exit()` by `active`                                                           |
-| `command="--popout"` | none            | Runs `toggle()`; `aria-pressed="true"` in the small window; hidden where the browser offers none |
+| Member               | Returns               | Effect                                             |
+| -------------------- | --------------------- | -------------------------------------------------- |
+| `active`             | `boolean`             | The host stands in the small window                |
+| `enter()`, `exit()`  | `Promise<void>`       | Moves the host out; moves it back; neither rejects |
+| `toggle()`           | `Promise<void>`       | Runs `enter()` or `exit()` by `active`             |
+| `hold`               | `VeneerHoldInterface` | Owns what the engine wrote                         |
+| `command="--popout"` | none                  | Runs `toggle()`                                    |
 
-| Event                               | Cancelable | Detail       | Fires                                                            |
-| ----------------------------------- | ---------- | ------------ | ---------------------------------------------------------------- |
-| `enter.vn.popout`, `exit.vn.popout` | Yes        | none         | Before a move out; before a move back; prevented, the host stays |
-| `change.vn.popout`                  | No         | `{ active }` | After a move, a window that the reader closed included           |
-| `error.vn.popout`                   | No         | `{ error }`  | After the browser refused a move, or offers no small window      |
+| Event                               | Cancelable | Detail       | Fires                                                                                                             |
+| ----------------------------------- | ---------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `enter.vn.popout`, `exit.vn.popout` | Yes        | none         | Before a move out; before a move back; prevented, the host stays. A window that the reader closes fires no `exit` |
+| `change.vn.popout`                  | No         | `{ active }` | After a move, a window that the reader closed included                                                            |
+| `error.vn.popout`                   | No         | `{ error }`  | After the browser refused a move, or offers no small window                                                       |
 
 After:
 
@@ -252,9 +262,10 @@ After:
 
 Rules:
 
-- Write the button in the markup before `load`: the plugin starts the host of each `--popout` button at boot, and hides the button where the browser offers no small window. For a button that you insert later, call the factory.
+- Write the button in the markup before `load`: the plugin starts the host of each `--popout` button at boot. For a button that you insert later, call the factory.
 - Put the button in a host that moves whole, such as the whole player for sound, and beside a `video`.
 - Call `enter()` in the handler of a press: the browser refuses it anywhere else.
+- Offer a host other than a `video` only on a page that stands in no frame.
 - Reach a part of the host by `host.querySelector()`, and hear its events by `on`, never by `document`: the host leaves the page's document.
 - Leave a `data-bs-toggle` part and a `--copy` button out of the host: the scope hears no press in the small window.
 
@@ -286,36 +297,37 @@ Rules:
 </div>
 ```
 
-| Part                | On                                               | Written by | Meaning                                                                                                       |
-| ------------------- | ------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------- |
-| `data-vn-separator` | An empty `span`, a direct child of a header cell | You        | The edge between this column and the next one; needs `aria-label`; `aria-disabled="true"` refuses each change |
-| `data-vn-resizing`  | The table and the separator                      | Engine     | A drag runs                                                                                                   |
+| Part                | On                                                   | Written by | Meaning                                                                                                                              |
+| ------------------- | ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `data-vn-separator` | An empty `span`, a direct child of a header cell     | You        | The edge between this column and the next one; needs `aria-label`; `aria-disabled="true"`, here or on the table, refuses each change |
+| `data-vn-resizing`  | The table and the separator                          | Engine     | A drag runs                                                                                                                          |
+| `aria-label`        | A header cell that holds a separator and has no name | Engine     | The text of the cell                                                                                                                 |
 
-| Option | Attribute | Default | Effect                                                         |
-| ------ | --------- | ------- | -------------------------------------------------------------- |
-| `min`  | none      | `48`    | Narrowest column in pixels; no column narrows past its content |
-| `step` | none      | `2`     | Percent of the row that an arrow key moves                     |
-| `on`   | none      | none    | Listeners `start`, `resize`, `change`, `end`                   |
+| Option | Attribute | Default | Effect                                                                   |
+| ------ | --------- | ------- | ------------------------------------------------------------------------ |
+| `min`  | none      | `48`    | Narrowest column in pixels; no column narrows past its content           |
+| `step` | none      | `2`     | Percent of the row that Left or Right moves; Home and End go to the ends |
+| `on`   | none      | none    | Listeners `start`, `resize`, `change`, `end`                             |
 
-| Member                 | Returns                          | Effect                                                                                       |
-| ---------------------- | -------------------------------- | -------------------------------------------------------------------------------------------- |
-| `resize(column, size)` | `boolean`                        | Sets the column at an index from `0` to a percent of the row; the next column gives the rest |
-| `clear()`              | `boolean`                        | Returns the authored widths                                                                  |
-| `sizes`                | `readonly number[] \| undefined` | The percent of each column; `undefined` for the authored widths                              |
-| `resizing`             | `boolean`                        | A drag runs                                                                                  |
+| Member                 | Returns                          | Effect                                                                                                                                                                                     |
+| ---------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `resize(column, size)` | `boolean`                        | Sets the column at an index from `0` to a percent of the row; the next column gives the rest. `false` while a drag runs, and while the table or the separator is hidden or refuses changes |
+| `clear()`              | `boolean`                        | Returns the authored widths, as Enter and a double press on a separator do                                                                                                                 |
+| `sizes`                | `readonly number[] \| undefined` | The percent of each column; `undefined` for the authored widths                                                                                                                            |
+| `resizing`             | `boolean`                        | A drag runs                                                                                                                                                                                |
 
-| Event               | Cancelable | Detail                 | Fires                                                                           |
-| ------------------- | ---------- | ---------------------- | ------------------------------------------------------------------------------- |
-| `start.vn.resizer`  | Yes        | `{ column }`           | Before a drag; prevented, none starts                                           |
-| `resize.vn.resizer` | Yes        | `{ from, to, by }`     | Before each change; `from` and `to` read as `sizes`; prevented, the widths stay |
-| `change.vn.resizer` | No         | `{ from, to, by }`     | After each change                                                               |
-| `end.vn.resizer`    | No         | `{ column, canceled }` | After a drag; `canceled` reads `true` where the widths went back                |
+| Event               | Cancelable | Detail                | Fires                                                                                                            |
+| ------------------- | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `start.vn.resizer`  | Yes        | `{ column }`          | Before a drag by pointer; prevented, none starts                                                                 |
+| `resize.vn.resizer` | Yes        | `{ from, to, by }`    | Before each change; `from` and `to` read as `sizes`, and `by` as in § VeneerSplitter; prevented, the widths stay |
+| `change.vn.resizer` | No         | `{ from, to, by }`    | After each change                                                                                                |
+| `end.vn.resizer`    | No         | `{ column, aborted }` | After a drag; `aborted` reads `true` where the widths went back                                                  |
 
 | Code              | Thrown when                                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `RESIZER_ANATOMY` | The host is no `table` with `data-vn-resizer` and a header row; the last header row holds no separator; one stands in the last cell, twice in a cell, or in or before a cell with `colspan` |
 | `RESIZER_NAME`    | A separator lacks `aria-label` and `aria-labelledby`                                                                                                                                        |
-| `RESIZER_OPTIONS` | `min` is under `0`, or `step` is not over `0` and up to `100`                                                                                                                               |
+| `RESIZER_OPTIONS` | `min` is under `0`, `step` is not over `0` and up to `100`, or an option stands in no `Option` row                                                                                          |
 | `RESIZER_COLUMN`  | `resize()` names a column with no separator                                                                                                                                                 |
 | `RESIZER_SIZE`    | `resize()` receives no finite number                                                                                                                                                        |
 
@@ -331,12 +343,12 @@ Rules:
 
 ## VeneerSplitter
 
-| Field     | Value                                                                                                       |
-| --------- | ----------------------------------------------------------------------------------------------------------- |
-| Take when | Two panes stay on screen, and the reader sets their share                                                   |
-| Refuse    | The CSS `resize` property; a pointer handler of your own; a padding utility on a pane: pad an element in it |
-| Create    | `createVeneerSplitter(host, options)`; `createVeneerSplitterPlugin(options)`                                |
-| Host      | `data-vn-splitter` on a `div` that holds a pane, the separator, and a pane, in this order                   |
+| Field     | Value                                                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Take when | Two panes stay on screen, and the reader sets their share                                                                 |
+| Refuse    | The CSS `resize` property; a pointer handler of your own; a padding or a border on a pane: write them on an element in it |
+| Create    | `createVeneerSplitter(host, options)`; `createVeneerSplitterPlugin(options)`                                              |
+| Host      | `data-vn-splitter` on a `div` that holds a pane, the separator, and a pane, in this order                                 |
 
 ```html
 <div class="d-flex flex-column flex-lg-row border rounded" id="panes" data-vn-splitter>
@@ -350,42 +362,46 @@ Rules:
 </div>
 ```
 
-| Part                | On                                     | Written by | Meaning                                                                                        |
-| ------------------- | -------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
-| `data-vn-pane`      | Two direct children of the host        | You        | `primary`, with an `id`, takes the size and collapses; `secondary` takes the rest              |
-| `data-vn-separator` | An empty `div`, a direct child between | You        | The grip; needs `aria-label`; `aria-disabled="true"`, here or on the host, refuses each change |
-| `data-vn-resizing`  | The host                               | Engine     | A drag runs                                                                                    |
+| Part                                                                                                                         | On                                     | Written by | Meaning                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
+| `data-vn-pane`                                                                                                               | Two direct children of the host        | You        | `primary`, with an `id`, takes the size and collapses; `secondary` takes the rest              |
+| `data-vn-separator`                                                                                                          | An empty `div`, a direct child between | You        | The grip; needs `aria-label`; `aria-disabled="true"`, here or on the host, refuses each change |
+| `role`, `tabindex`, `aria-controls`, `aria-orientation`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext` | The separator                          | Engine     | The role, the Tab stop, and the value of the grip                                              |
+| `--vn-splitter-size`                                                                                                         | The host                               | Engine     | The percent of the primary pane                                                                |
+| `hidden`, `inert`                                                                                                            | A closed primary pane                  | Engine     | The pane is closed                                                                             |
+| `data-vn-resizing`                                                                                                           | The host                               | Engine     | A drag runs                                                                                    |
 
-| Option        | Attribute                          | Default    | Effect                                                     |
-| ------------- | ---------------------------------- | ---------- | ---------------------------------------------------------- |
-| `size`        | `data-vn-size`                     | `50`       | Percent of the primary pane at first                       |
-| `min`, `max`  | `data-vn-min`, `data-vn-max`       | `10`, `90` | Least percent, over `0`; most percent, under `100`         |
-| `step`        | `data-vn-step`                     | `5`        | Percent that an arrow key moves                            |
-| `vertical`    | `data-vn-vertical`, by presence    | `false`    | Stacks the panes; give the host a height, such as `svh-50` |
-| `collapsible` | `data-vn-collapsible`, by presence | `false`    | Lets Enter and `collapse()` close the primary pane         |
-| `on`          | none                               | none       | Listeners `start`, `resize`, `change`, `end`               |
+| Option        | Attribute                          | Default                | Effect                                                                                   |
+| ------------- | ---------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
+| `size`        | `data-vn-size`                     | `50`                   | Percent of the primary pane at first                                                     |
+| `min`, `max`  | `data-vn-min`, `data-vn-max`       | `10`, `90`             | Least percent, over `0`; most percent, under `100`                                       |
+| `step`        | `data-vn-step`                     | `5`                    | Percent that an arrow key moves; Home and End go to `min` and `max`                      |
+| `vertical`    | `data-vn-vertical`, by presence    | `false`                | Stacks the panes; give the host a height, such as `svh-50`                               |
+| `collapsible` | `data-vn-collapsible`, by presence | `false`                | Lets Enter and `collapse()` close the primary pane                                       |
+| `describe`    | none                               | `describeSplitterSize` | Words of `aria-valuetext`, from `(size)`: by default the rounded percent, or `Collapsed` |
+| `on`          | none                               | none                   | Listeners `start`, `resize`, `change`, `end`                                             |
 
 | Member                   | Returns   | Effect                                                                    |
 | ------------------------ | --------- | ------------------------------------------------------------------------- |
-| `resize(size)`           | `boolean` | Sets the percent, held between `min` and `max`                            |
+| `resize(size)`           | `boolean` | Sets the percent, held between `min` and `max`; `false` while a drag runs |
 | `collapse()`, `expand()` | `boolean` | Closes the primary pane, with `collapsible`; opens it at its last percent |
 | `size`                   | `number`  | The percent of the primary pane; `0` while it is closed                   |
 | `collapsed`, `resizing`  | `boolean` | The primary pane is closed; a drag runs                                   |
 
-| Event                | Cancelable | Detail                   | Fires                                                           |
-| -------------------- | ---------- | ------------------------ | --------------------------------------------------------------- |
-| `start.vn.splitter`  | Yes        | `{ size }`               | Before a drag; prevented, none starts                           |
-| `resize.vn.splitter` | Yes        | `{ from, to, by }`       | Before each change of the percent; prevented, the panes stay    |
-| `change.vn.splitter` | No         | `{ from, to, by }`       | After each change                                               |
-| `end.vn.splitter`    | No         | `{ from, to, canceled }` | After a drag; `canceled` reads `true` where the panes went back |
+| Event                | Cancelable | Detail                  | Fires                                                                                                                                                                |
+| -------------------- | ---------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start.vn.splitter`  | Yes        | `{ size }`              | Before a drag; prevented, none starts                                                                                                                                |
+| `resize.vn.splitter` | Yes        | `{ from, to, by }`      | Before each change of the percent; prevented, the panes stay. `by` reads `pointer`, `keyboard`, `api`, or `restore`: a drag that Escape or a lost window focus undid |
+| `change.vn.splitter` | No         | `{ from, to, by }`      | After each change                                                                                                                                                    |
+| `end.vn.splitter`    | No         | `{ from, to, aborted }` | After a drag; `aborted` reads `true` where the panes went back                                                                                                       |
 
-| Code               | Thrown when                                                                                                                            |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `SPLITTER_ANATOMY` | The host lacks `data-vn-splitter`, or its direct children lack one `primary` with an `id`, one separator, or one `secondary`           |
-| `SPLITTER_ID`      | Another element carries the `id` of the primary pane                                                                                   |
-| `SPLITTER_NAME`    | The separator lacks `aria-label` and `aria-labelledby`                                                                                 |
-| `SPLITTER_OPTIONS` | `min` is not over `0` and under `max`, `max` is not under `100`, `size` stands outside them, or `step` is not over `0` and up to `100` |
-| `SPLITTER_SIZE`    | `resize()` receives no finite number                                                                                                   |
+| Code               | Thrown when                                                                                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SPLITTER_ANATOMY` | The host lacks `data-vn-splitter`, or its direct children lack one `primary` with an `id`, one separator, or one `secondary`                                                |
+| `SPLITTER_ID`      | Another element carries the `id` of the primary pane                                                                                                                        |
+| `SPLITTER_NAME`    | The separator lacks `aria-label` and `aria-labelledby`                                                                                                                      |
+| `SPLITTER_OPTIONS` | `min` is not over `0` and under `max`, `max` is not under `100`, `size` stands outside them, `step` is not over `0` and up to `100`, or an option stands in no `Option` row |
+| `SPLITTER_SIZE`    | `resize()` receives no finite number                                                                                                                                        |
 
 After:
 
@@ -405,6 +421,7 @@ Rules:
 | Refuse    | A sort of the rows in your script; a table that the reader only reads: take `table`                                               |
 | Create    | `createVeneerTable(table, model, options)`; `createVeneerTablePlugin(resolve, options)`, where `resolve(table)` returns the model |
 | Host      | `data-vn-table` on a `table` with one `tbody`                                                                                     |
+| Symbols   | `chevron-left`, `chevron-right`                                                                                                   |
 
 ```html
 <div class="card shadow-sm" id="loads">
@@ -514,8 +531,6 @@ Rules:
 </div>
 ```
 
-Symbols: `chevron-left`, `chevron-right`.
-
 ```ts
 import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
@@ -548,41 +563,44 @@ search.addEventListener('input', () => {
 })
 ```
 
-| Part                                   | On                                                  | Written by | Meaning                                                                                              |
-| -------------------------------------- | --------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
-| `data-table-key`                       | The `table`; each `tr` of the body                  | You        | The column that names a row; the row's own value in that column                                      |
-| `data-table-column`                    | A header cell; each body cell under it              | You        | The key of the column; leave it out on an empty body cell                                            |
-| `data-table-cell`                      | The same header cell                                | You        | `text`, `number`, `flag` for `true` or `false`, or `choice`                                          |
-| `data-table-choices`                   | A header cell of a `choice` column                  | You        | A JSON list of `{ value, label }`, in sort order                                                     |
-| `data-table-sort`                      | A `button` in a header cell                         | You        | Sorts by the column that it names: ascending, descending, then the first order                       |
-| `data-table-select`, `data-table-page` | A checkbox in a row; one in the header or the scope | You        | Selects the row, which takes `table-active`; selects each row of the page                            |
-| `data-table-expand`                    | A `button` in a row; one in the scope               | You        | Opens the row's detail; with the value `page`, the details of the page                               |
-| `data-table-move`                      | A `button` in the scope                             | You        | `previous` or `next` page; disabled at the ends                                                      |
-| `data-table-limit`                     | A `select` in the scope                             | You        | Rows of a page, from the `value` of each `option`; an empty `value` shows every row                  |
-| `data-table-range`                     | An `output` in the scope                            | You        | Receives the rows in view, as `1 to 20 of 64`, with no `limit` too; `0 to 0 of 0` where none matches |
+| Part                                          | On                                                  | Written by | Meaning                                                                                              |
+| --------------------------------------------- | --------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
+| `data-table-key`                              | The `table`; each `tr` of the body                  | You        | The column that names a row; the row's own value in that column                                      |
+| `data-table-column`                           | A header cell; each body cell under it              | You        | The key of the column; leave it out on an empty body cell                                            |
+| `data-table-cell`                             | The same header cell                                | You        | `text`, `number`, `flag` for `true` or `false`, or `choice`                                          |
+| `data-table-choices`                          | A header cell of a `choice` column                  | You        | A JSON list of `{ value, label }`, in sort order                                                     |
+| `data-table-sort`                             | A `button` in a header cell                         | You        | Sorts by the column that it names: ascending, descending, then the first order                       |
+| `data-table-select`, `data-table-page`        | A checkbox in a row; one in the header or the scope | You        | Selects the row; selects each row of the page                                                        |
+| `data-table-expand`                           | A `button` in a row; one in the scope               | You        | Opens the row's detail; with the value `page`, the details of the page                               |
+| `data-table-move`                             | A `button` in the scope                             | You        | `previous` or `next` page; disabled at the ends                                                      |
+| `data-table-limit`                            | A `select` in the scope                             | You        | Rows of a page, from the `value` of each `option`; an empty `value` shows every row                  |
+| `data-table-range`                            | An `output` in the scope                            | You        | Receives the rows in view, as `1 to 20 of 64`, with no `limit` too; `0 to 0 of 0` where none matches |
+| `table-active`, `form-check-input`            | A selected row; each selection checkbox             | Engine     | The paint of the selection                                                                           |
+| `aria-sort`, `aria-expanded`, `aria-controls` | A sorted header cell; a `data-table-expand` button  | Engine     | The order; the open detail                                                                           |
 
 | Option    | Attribute | Default | Effect                                                                                           |
 | --------- | --------- | ------- | ------------------------------------------------------------------------------------------------ |
 | `binding` | none      | none    | `{ row, detail, scope, describe, on, error }`: the handlers and the scope of the following rules |
 | `on`      | none      | none    | Listeners `sort`, `render`, `error`                                                              |
 
-| Member      | Returns                 | Effect                                                               |
-| ----------- | ----------------------- | -------------------------------------------------------------------- |
-| `document`  | `GridInterface`         | The model                                                            |
-| `binding`   | `TableBindingInterface` | The tie of table and model; `binding.refresh()` draws the rows again |
-| `collapses` | `ReadonlyMap`           | The Collapse controller of each detail panel, by its element         |
+| Member      | Returns                                                | Effect                                                               |
+| ----------- | ------------------------------------------------------ | -------------------------------------------------------------------- |
+| `document`  | `GridInterface`                                        | The model                                                            |
+| `binding`   | `TableBindingInterface`                                | The tie of table and model; `binding.refresh()` draws the rows again |
+| `collapses` | `ReadonlyMap<HTMLElement, BootstrapCollapseInterface>` | The Collapse controller of each detail panel, by its element         |
 
-| Event             | Cancelable | Detail                    | Fires                                                                                    |
-| ----------------- | ---------- | ------------------------- | ---------------------------------------------------------------------------------------- |
-| `sort.vn.table`   | Yes        | `[{ column, direction }]` | Before a press sorts, with an empty list for the first order; prevented, the order stays |
-| `render.vn.table` | No         | none                      | After each draw, the first included                                                      |
-| `error.vn.table`  | No         | `{ error }`               | After a cell, a control, or a handler failed                                             |
+| Event             | Cancelable | Detail       | Fires                                                                                                                      |
+| ----------------- | ---------- | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `sort.vn.table`   | Yes        | `{ orders }` | Before a press sorts; `orders` lists `{ column, direction }`, and is empty for the first order; prevented, the order stays |
+| `render.vn.table` | No         | none         | After each draw, the first included                                                                                        |
+| `error.vn.table`  | No         | `{ error }`  | After a cell, a control, or a handler failed                                                                               |
 
-| Code             | Thrown when                                             |
-| ---------------- | ------------------------------------------------------- |
-| `TABLE_HOST`     | The plugin receives a host that is no `table`           |
-| `TABLE_BINDING`  | A listener reads `binding` while the factory still runs |
-| `TABLE_DOCUMENT` | The factory meets a live table that holds another model |
+| Code             | Thrown when                                                    |
+| ---------------- | -------------------------------------------------------------- |
+| `TABLE_HOST`     | The plugin receives a host that is no `table`                  |
+| `TABLE_OPTIONS`  | `binding` is no record, or an option stands in no `Option` row |
+| `TABLE_BINDING`  | A listener reads `binding` while the factory still runs        |
+| `TABLE_DOCUMENT` | The factory meets a live table that holds another model        |
 
 After:
 
@@ -605,43 +623,38 @@ Rules:
 
 ## VeneerTime
 
-| Field     | Value                                                                                                       |
-| --------- | ----------------------------------------------------------------------------------------------------------- |
-| Take when | The age of an event, or the time left to a date, matters more than the date; the page shows the time of day |
-| Refuse    | A timer of your own; a count of seconds for a date weeks away                                               |
-| Create    | `createVeneerTime(host, options)`; `createVeneerTimePlugin(options)`                                        |
-| Host      | `data-vn-time` on a `time`                                                                                  |
+| Field     | Value                                                                                              |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| Take when | The age of an event, or the time left to a date, matters more than the date                        |
+| Refuse    | A timer of your own; a count of seconds for a date weeks away; the time of day: take `VeneerClock` |
+| Create    | `createVeneerTime(host, options)`; `createVeneerTimePlugin(options)`                               |
+| Host      | `data-vn-time` on a `time`                                                                         |
 
 ```html
 <p>Updated <time datetime="2026-10-07T09:30:00Z" data-vn-time>2026-10-07</time></p>
 ```
 
-| Part                | On                 | Written by | Meaning                                                                                            |
-| ------------------- | ------------------ | ---------- | -------------------------------------------------------------------------------------------------- |
-| `datetime`          | The host           | You        | The instant, as an ISO date-time that ends in `Z` or an offset; the engine writes it under `clock` |
-| `data-vn-time-hand` | A part of the dial | You        | `hour`, `minute`, or `second`: the hand that turns                                                 |
+| Part       | On       | Written by | Meaning                                                        |
+| ---------- | -------- | ---------- | -------------------------------------------------------------- |
+| `datetime` | The host | You        | The instant, as an ISO date-time that ends in `Z` or an offset |
 
-| Option  | Attribute            | Default           | Effect                                                                            |
-| ------- | -------------------- | ----------------- | --------------------------------------------------------------------------------- |
-| `clock` | `data-vn-time-clock` | none              | `minute` or `second`: writes the time of day to that unit in the place of the age |
-| `zone`  | `data-vn-time-zone`  | the reader's zone | The time zone of the clock, as `Europe/Amsterdam`                                 |
-| `dial`  | `data-vn-time-dial`  | none              | The dial of the clock: the attribute holds its `id`; the option takes the element |
-| `on`    | none                 | none              | Listeners `change`, `tick`, `error`                                               |
+| Option | Attribute | Default | Effect                      |
+| ------ | --------- | ------- | --------------------------- |
+| `on`   | none      | none    | Listeners `change`, `error` |
 
-| Member    | Returns   | Effect                                     |
-| --------- | --------- | ------------------------------------------ |
-| `write()` | `void`    | Reads `datetime` again and writes the text |
-| `active`  | `boolean` | The engine waits for the next change       |
+| Member      | Returns   | Effect                                     |
+| ----------- | --------- | ------------------------------------------ |
+| `refresh()` | `void`    | Reads `datetime` again and writes the text |
+| `active`    | `boolean` | The engine waits for the next change       |
 
-| Event            | Cancelable | Detail                | Fires                                                                                  |
-| ---------------- | ---------- | --------------------- | -------------------------------------------------------------------------------------- |
-| `change.vn.time` | No         | `{ value, unit }`     | After the age changed, the first text included; `value` is under `0` for the past      |
-| `tick.vn.time`   | No         | `{ instant, offset }` | After a clock wrote; `offset` holds the minutes that its zone is ahead of the reader's |
-| `error.vn.time`  | No         | `{ error }`           | After a `datetime` that is missing or no date; the authored text stays                 |
+| Event            | Cancelable | Detail            | Fires                                                                                           |
+| ---------------- | ---------- | ----------------- | ----------------------------------------------------------------------------------------------- |
+| `change.vn.time` | No         | `{ value, unit }` | After the age changed, the first text included; `value` is under `0` for the past               |
+| `error.vn.time`  | No         | `{ error }`       | After a `datetime` that is missing or no date, one time for each value; the authored text stays |
 
-| Code           | Thrown when                                                                                                             |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `TIME_OPTIONS` | The clock is neither `minute` nor `second`, `data-vn-time-dial` names no element, or the browser does not know the zone |
+| Code           | Thrown when                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| `TIME_OPTIONS` | An option stands in no `Option` row, or its value is of another form than its row states |
 
 After:
 
@@ -649,19 +662,93 @@ After:
 
 Rules:
 
-- Call `write()` after your script changes `datetime`.
+- Write the date as the text of the host: it shows until the engine starts, and after an `error.vn.time`.
+- Call `refresh()` after your script changes `datetime`.
 - Set `lang` on the host or a parent for the words.
-- For a clock, write `<time class="font-monospace" data-vn-time data-vn-time-clock="minute">--:--</time>`, with no `datetime`.
-- Draw a dial as an `svg` with an `id`, `viewBox="0 0 100 100"`, `role="img"`, and an `aria-label`. Draw each hand from the point 50 50 to twelve.
+
+## VeneerClock
+
+| Field     | Value                                                                                                     |
+| --------- | --------------------------------------------------------------------------------------------------------- |
+| Take when | The page shows the time of day, of the reader's zone or of a named one                                    |
+| Refuse    | A timer of your own; a `datetime` on the host: the engine writes it; `aria-live` on the host or around it |
+| Create    | `createVeneerClock(host, options)`; `createVeneerClockPlugin(options)`                                    |
+| Host      | `data-vn-clock` on a `time`                                                                               |
+
+```html
+<svg
+	id="dock-dial"
+	width="96"
+	height="96"
+	viewBox="0 0 100 100"
+	fill="none"
+	stroke="currentColor"
+	stroke-linecap="round"
+	role="img"
+	aria-label="Clock face"
+>
+	<circle cx="50" cy="50" r="48" stroke-width="2" />
+	<line x1="50" y1="50" x2="50" y2="28" stroke-width="5" data-vn-clock-hand="hour" />
+	<line x1="50" y1="50" x2="50" y2="16" stroke-width="3" data-vn-clock-hand="minute" />
+	<line x1="50" y1="58" x2="50" y2="14" stroke-width="1" data-vn-clock-hand="second" />
+</svg>
+<time
+	class="font-monospace"
+	data-vn-clock
+	data-vn-clock-unit="second"
+	data-vn-clock-zone="Europe/Amsterdam"
+	data-vn-clock-dial="dock-dial"
+	>--:--:--</time
+>
+```
+
+| Part                 | On                 | Written by | Meaning                                                       |
+| -------------------- | ------------------ | ---------- | ------------------------------------------------------------- |
+| `data-vn-clock-hand` | A part of the dial | You        | `hour`, `minute`, or `second`: the hand that the engine turns |
+| `datetime`           | The host           | Engine     | The time in 24 hours, as `14:32` or `14:32:05`                |
+| `aria-label`         | The dial           | Engine     | The text of the host                                          |
+| `transform`          | Each hand          | Engine     | A turn about the point 50 50                                  |
+
+| Option | Attribute            | Default           | Effect                                                               |
+| ------ | -------------------- | ----------------- | -------------------------------------------------------------------- |
+| `unit` | `data-vn-clock-unit` | `'minute'`        | `'minute'` or `'second'`: the last unit that the text shows          |
+| `zone` | `data-vn-clock-zone` | the reader's zone | The IANA time zone, as `Europe/Amsterdam`                            |
+| `dial` | `data-vn-clock-dial` | none              | The dial: the attribute holds its `id`; the option takes the element |
+| `on`   | none                 | none              | Listener `tick`                                                      |
+
+| Member      | Returns   | Effect                                                                         |
+| ----------- | --------- | ------------------------------------------------------------------------------ |
+| `refresh()` | `void`    | Reads the time and `lang` again, and writes the text, `datetime`, and the dial |
+| `active`    | `boolean` | The engine waits for the next change                                           |
+
+| Event           | Cancelable | Detail                | Fires                                                                                                                                                                                       |
+| --------------- | ---------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tick.vn.clock` | No         | `{ instant, offset }` | After the text changed, the first text included; `instant` holds the epoch milliseconds, and `offset` the minutes that the zone is ahead of the reader's zone, under `0` where it is behind |
+
+| Code            | Thrown when                                                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOCK_OPTIONS` | `unit` is neither `minute` nor `second`, the browser does not know `zone`, `data-vn-clock-dial` names no element, or an option stands in no `Option` row |
+
+After:
+
+- `destroy()`: the updates stop, and the last text, `datetime`, and dial stay.
+
+Rules:
+
+- Write `--:--` or `--:--:--` as the text, by `unit`, and `font-monospace` on the host: the digits keep their width.
+- Set `lang` on the host or a parent for the digits and their order.
+- Draw the dial as an `svg` with an `id`, `viewBox="0 0 100 100"`, `role="img"`, and an `aria-label`. Draw each hand from the point 50 50 to twelve.
+- Beside a city, write the offset in words from `offset` of `tick.vn.clock`.
+- Refuse a clock update while the page is hidden: the engine stops there, and writes again as the page shows.
 
 ## VeneerTimer
 
-| Field     | Value                                                                                                                |
-| --------- | -------------------------------------------------------------------------------------------------------------------- |
-| Take when | The page measures a duration, or counts down to a deadline                                                           |
-| Refuse    | A live region that speaks each second; a `setInterval()` count of your own; a deadline weeks away: take `VeneerTime` |
-| Create    | `createVeneerTimer(host, options)`; `createVeneerTimerPlugin(options)`                                               |
-| Host      | `data-vn-timer` on an element that wraps its parts                                                                   |
+| Field     | Value                                                                                                                                              |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Take when | The page measures a duration, or counts down to a deadline                                                                                         |
+| Refuse    | A live region that speaks each second; a `setInterval()` count of your own; a `visibilitychange` handler; a deadline weeks away: take `VeneerTime` |
+| Create    | `createVeneerTimer(host, options)`; `createVeneerTimerPlugin(options)`                                                                             |
+| Host      | `data-vn-timer` on an element that wraps its parts                                                                                                 |
 
 ```html
 <div
@@ -690,19 +777,21 @@ Rules:
 </div>
 ```
 
-| Part                                        | On                  | Written by | Meaning                                                                                                             |
-| ------------------------------------------- | ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| `data-vn-timer-text`                        | An element          | You        | Receives the hours, minutes, and seconds, as `00:05:00`                                                             |
-| `data-vn-timer-value`, `data-vn-timer-word` | An element for each | You        | `day`, `hour`, `minute`, or `second`: receives the count of that unit; receives its word, in the language of `lang` |
-| `data-vn-timer-progress`                    | A `progress`        | You        | Shows the time left; needs `duration`, a name, `value="1"`, and `max="1"`                                           |
+| Part                                        | On                  | Written by | Meaning                                                                                                                                                                    |
+| ------------------------------------------- | ------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-timer-text`                        | An element          | You        | Receives the hours, minutes, and seconds, as `00:05:00`; a timer that counts up shows tenths while it does not run, as `00:00:12.3`                                        |
+| `data-vn-timer-value`, `data-vn-timer-word` | An element for each | You        | `day`, `hour`, `minute`, or `second`: receives the count of that unit, and the largest unit of the host takes the whole rest; receives its word, in the language of `lang` |
+| `data-vn-timer-progress`                    | A `progress`        | You        | Shows the time left; needs `duration`, a name, `value="1"`, and `max="1"`                                                                                                  |
+| `max`, `value`                              | The `progress`      | Engine     | `duration`; the time left                                                                                                                                                  |
+| `hidden`                                    | The `next` element  | Engine     | Removed at zero alone                                                                                                                                                      |
 
-| Option     | Attribute                | Default | Effect                                                                                              |
-| ---------- | ------------------------ | ------- | --------------------------------------------------------------------------------------------------- |
-| `duration` | `data-vn-timer-duration` | none    | Milliseconds to count down; without it and `deadline`, the timer counts up                          |
-| `deadline` | `data-vn-timer-deadline` | none    | The instant to count down to: the attribute holds an ISO date-time; the option takes a `Date`       |
-| `marks`    | `data-vn-timer-marks`    | none    | Milliseconds left that fire `mark`: the attribute separates them by spaces; the option takes a list |
-| `next`     | `data-vn-timer-next`     | none    | What shows at zero and hides before: the attribute holds its `id`; the option takes the element     |
-| `on`       | none                     | none    | Listeners `start`, `pause`, `resume`, `lap`, `mark`, `end`, `clear`                                 |
+| Option     | Attribute                | Default | Effect                                                                                                                           |
+| ---------- | ------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `duration` | `data-vn-timer-duration` | none    | Milliseconds to count down; without it and `deadline`, the timer counts up                                                       |
+| `deadline` | `data-vn-timer-deadline` | none    | The instant to count down to: the attribute holds an ISO date-time; the option takes a `Date`                                    |
+| `marks`    | `data-vn-timer-marks`    | none    | Milliseconds left that fire `mark`, each under the whole length: the attribute separates them by spaces; the option takes a list |
+| `next`     | `data-vn-timer-next`     | none    | What shows at zero and hides before: the attribute holds its `id`; the option takes the element                                  |
+| `on`       | none                     | none    | Listeners `start`, `pause`, `resume`, `lap`, `mark`, `end`, `clear`                                                              |
 
 | Member                | Returns                      | Effect                                                   |
 | --------------------- | ---------------------------- | -------------------------------------------------------- |
@@ -712,21 +801,22 @@ Rules:
 | `phase`               | `string`                     | `resting`, `running`, `paused`, or `ended`               |
 | `reading`             | `number`                     | Milliseconds left, or run where the timer counts up      |
 | `laps`                | `readonly { time, total }[]` | Milliseconds of each lap, and from the start to its end  |
+| `hold`                | `VeneerHoldInterface`        | Owns what the engine wrote                               |
 
-| Event                                                                   | Cancelable | Detail            | Fires                                          |
-| ----------------------------------------------------------------------- | ---------- | ----------------- | ---------------------------------------------- |
-| `start.vn.timer`, `pause.vn.timer`, `resume.vn.timer`, `clear.vn.timer` | No         | none              | After the method of that name                  |
-| `lap.vn.timer`                                                          | No         | `{ time, total }` | After `lap()`                                  |
-| `mark.vn.timer`                                                         | No         | `{ mark }`        | After the time left reached a value of `marks` |
-| `end.vn.timer`                                                          | No         | none              | At zero                                        |
+| Event                                                                   | Cancelable | Detail            | Fires                                                                |
+| ----------------------------------------------------------------------- | ---------- | ----------------- | -------------------------------------------------------------------- |
+| `start.vn.timer`, `pause.vn.timer`, `resume.vn.timer`, `clear.vn.timer` | No         | none              | After the method of that name                                        |
+| `lap.vn.timer`                                                          | No         | `{ time, total }` | After `lap()`                                                        |
+| `mark.vn.timer`                                                         | No         | `{ mark }`        | After the time left reached a value of `marks`, on a hidden page too |
+| `end.vn.timer`                                                          | No         | none              | At zero, on a hidden page too                                        |
 
-| Code            | Thrown when                                                                                                 |
-| --------------- | ----------------------------------------------------------------------------------------------------------- |
-| `TIMER_OPTIONS` | `duration` or a mark is no number over `0`, `deadline` is no date, or `data-vn-timer-next` names no element |
+| Code            | Thrown when                                                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `TIMER_OPTIONS` | `duration` or a mark is no number over `0`, `deadline` is no date, `data-vn-timer-next` names no element, or an option stands in no `Option` row |
 
 After:
 
-- `destroy()`: the count stops, and the last text stays.
+- `destroy()`: the count stops, a running timer reads `paused`, the last text stays, and the `next` element is as you wrote it.
 
 Rules:
 

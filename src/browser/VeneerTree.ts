@@ -1,6 +1,6 @@
 import type {
 	ComponentContext,
-	EngineProjection,
+	VeneerProjectionEntry,
 	VeneerDragInterface,
 	VeneerTreeCommand,
 	VeneerTreeDescribeHandler,
@@ -39,12 +39,12 @@ import {
 	emitVeneerEvent,
 	matchesVisibleElement,
 	placeNode,
-	projectEngineProperty,
+	projectVeneerProperty,
 	readDragMarkup,
 	readTreeEntries,
 	readTreeMarkup,
 	computeTreeMove,
-	restoreEngineProperties,
+	restoreVeneerProperties,
 } from './helpers.js'
 import {
 	isComponentHandler,
@@ -76,7 +76,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	#drags: ComponentContext<VeneerDragInterface>
 	#lifetime = new AbortController()
 	// Holds each element's own projections, so a write scans no other row's.
-	#projections = new Map<Element, readonly EngineProjection[]>()
+	#projections = new Map<Element, readonly VeneerProjectionEntry[]>()
 	#entries: readonly VeneerTreeEntry[] = []
 	// Retains the engine's chosen tab stop; DOM markers and platform focus do not record that choice after external writes.
 	#active: HTMLElement | undefined
@@ -470,7 +470,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		this.#unbind?.()
 		for (const child of this.#children) if (child.parentElement === this.#element) child.remove()
 		this.#children = []
-		restoreEngineProperties(Array.from(this.#projections.values()).flat())
+		restoreVeneerProperties(Array.from(this.#projections.values()).flat())
 		this.#projections.clear()
 		this.#entries = []
 		this.#active = undefined
@@ -485,13 +485,13 @@ export class VeneerTree implements VeneerTreeInterface {
 	#set(node: HTMLElement, name: string, value: string | null): void {
 		if (this.destroyed || node.getAttribute(name) === value) return
 		const states = this.#projections.get(node) ?? []
-		this.#projections.set(node, projectEngineProperty(states, node, name, value, 'attribute'))
+		this.#projections.set(node, projectVeneerProperty(states, node, name, value, 'attribute'))
 	}
 
 	// Gives back a row's own projections and those on the elements inside it, such as its checkbox.
 	#restore(node: HTMLElement): void {
 		for (const element of [node, ...node.querySelectorAll('*')]) {
-			restoreEngineProperties(this.#projections.get(element) ?? [])
+			restoreVeneerProperties(this.#projections.get(element) ?? [])
 			this.#projections.delete(element)
 		}
 	}

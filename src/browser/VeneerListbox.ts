@@ -1,5 +1,5 @@
 import type {
-	EngineProjection,
+	VeneerProjectionEntry,
 	VeneerListboxAnatomy,
 	VeneerListboxFolding,
 	VeneerListboxInterface,
@@ -37,9 +37,9 @@ import {
 	generateId,
 	hasHiddenAncestor,
 	matchesVisibleElement,
-	projectEngineProperty,
+	projectVeneerProperty,
 	readListboxOption,
-	restoreEngineProperties,
+	restoreVeneerProperties,
 	buildVeneerError,
 } from './helpers.js'
 import { parseMarkupNumber } from './parsers.js'
@@ -56,7 +56,7 @@ import {
  * Owns the input-driven listbox every listbox kind composes: filtering, the active option, the popup frame, and the status sentence.
  * @example
  * const listbox = new VeneerListbox(readListboxAnatomy(host), { select: (option) => option.click() })
- * listbox.expand()
+ * listbox.show()
  * listbox.destroy()
  */
 export class VeneerListbox implements VeneerListboxInterface {
@@ -64,7 +64,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#options: VeneerListboxOptions
 	#lifetime = new AbortController()
 	// Keeps one record for each attribute name of each element, so a write costs the same in a list of any length.
-	#projections = new Map<Element, Map<string, EngineProjection>>()
+	#projections = new Map<Element, Map<string, VeneerProjectionEntry>>()
 	// Holds each option's folded words until its text, label, or keywords change.
 	#words = new WeakMap<HTMLElement, VeneerListboxEntry>()
 	// Owns the admitted expansion projected onto the DOM; external projection writes do not change the admitted state.
@@ -492,7 +492,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 		this.#release()
 		this.#expanded = false
 		this.#active = undefined
-		restoreEngineProperties(
+		restoreVeneerProperties(
 			Array.from(this.#projections.values()).flatMap((states) => Array.from(states.values())),
 		)
 		this.#projections.clear()
@@ -717,9 +717,9 @@ export class VeneerListbox implements VeneerListboxInterface {
 
 	#set(element: HTMLElement, name: string, value: string | null): void {
 		if (this.destroyed || element.getAttribute(name) === value) return
-		const states = this.#projections.get(element) ?? new Map<string, EngineProjection>()
+		const states = this.#projections.get(element) ?? new Map<string, VeneerProjectionEntry>()
 		const last = states.get(name)
-		const [state] = projectEngineProperty(last ? [last] : [], element, name, value, 'attribute')
+		const [state] = projectVeneerProperty(last ? [last] : [], element, name, value, 'attribute')
 		if (state) states.set(name, state)
 		this.#projections.set(element, states)
 	}

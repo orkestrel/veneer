@@ -166,7 +166,7 @@ import {
 	auditIntakeFiles,
 	emitVeneerEvent,
 	hasIntakeFiles,
-	projectEngineProperty,
+	projectVeneerProperty,
 	readIntakePayload,
 	readCopierMarkup,
 	readIntakeMarkup,
@@ -178,7 +178,7 @@ import {
 	computeResizerRange,
 	computeResizerSizes,
 	hasAuthoredName,
-	restoreEngineProperties,
+	restoreVeneerProperties,
 	computeFolding,
 	computeMatch,
 	readListboxOption,
@@ -980,7 +980,7 @@ describe('plugin binding helpers', () => {
 			registry.component(plugin, trigger)?.dispose()
 		}
 	})
-	it('adopts the hosts after a deferred failure and rethrows a failure no `defer` accepts', () => {
+	it('adopts the hosts after a deferred failure and rethrows a failure no `defer` accepts, with no component left in either', () => {
 		const hosts = [build('button'), build('button')]
 		const [refused, accepted] = hosts
 		const registry = new VeneerRegistry(document)
@@ -1000,7 +1000,7 @@ describe('plugin binding helpers', () => {
 			expect(registry.component(plugin, requireValue(refused))).toBeUndefined()
 			expect(registry.component(plugin, requireValue(accepted))?.isDisposed()).toBe(false)
 			expect(() => adoptHosts(plugin, hosts, interaction)).toThrow(failure)
-			expect(registry.component(plugin, requireValue(refused))?.isDisposed()).toBe(false)
+			expect(registry.component(plugin, requireValue(refused))).toBeUndefined()
 		} finally {
 			for (const host of hosts) registry.component(plugin, host)?.dispose()
 		}
@@ -4806,8 +4806,8 @@ describe('helpers', () => {
 		const observer = new MutationObserver(records.handler)
 		observer.observe(element, { attributes: true })
 		try {
-			const first = projectEngineProperty(
-				projectEngineProperty([], element, 'is-invalid', null, 'class'),
+			const first = projectVeneerProperty(
+				projectVeneerProperty([], element, 'is-invalid', null, 'class'),
 				element,
 				'form-check-input',
 				'',
@@ -4815,8 +4815,8 @@ describe('helpers', () => {
 			)
 			await waitForDelay()
 			records.clear()
-			const second = projectEngineProperty(
-				projectEngineProperty(first, element, 'is-invalid', null, 'class'),
+			const second = projectVeneerProperty(
+				projectVeneerProperty(first, element, 'is-invalid', null, 'class'),
 				element,
 				'form-check-input',
 				'',
@@ -4826,7 +4826,12 @@ describe('helpers', () => {
 			expect(records.count).toBe(0)
 			expect(second).toHaveLength(2)
 			expect(
-				second.map((state) => [state.name, state.category, state.original, state.value]),
+				second.map((state) => [
+					state.name,
+					state.category,
+					state.original.value,
+					state.projected.value,
+				]),
 			).toEqual([
 				['is-invalid', 'class', '', null],
 				['form-check-input', 'class', null, ''],
@@ -4835,14 +4840,14 @@ describe('helpers', () => {
 			// An author toggle after the projection survives: the token that no longer holds the projection stays as the author left it.
 			element.classList.add('external', 'is-invalid')
 			element.classList.remove('form-check-input')
-			restoreEngineProperties(second)
+			restoreVeneerProperties(second)
 			expect(element.classList.contains('is-invalid')).toBe(true)
 			expect(element.classList.contains('form-check-input')).toBe(false)
 			expect(element.classList.contains('authored')).toBe(true)
 			expect(element.classList.contains('external')).toBe(true)
 			// While the projection holds, restoration returns the authored membership.
-			const held = projectEngineProperty(
-				projectEngineProperty([], element, 'is-invalid', null, 'class'),
+			const held = projectVeneerProperty(
+				projectVeneerProperty([], element, 'is-invalid', null, 'class'),
 				element,
 				'form-check-input',
 				'',
@@ -4850,7 +4855,7 @@ describe('helpers', () => {
 			)
 			expect(element.classList.contains('is-invalid')).toBe(false)
 			expect(element.classList.contains('form-check-input')).toBe(true)
-			restoreEngineProperties(held)
+			restoreVeneerProperties(held)
 			expect(element.classList.contains('is-invalid')).toBe(true)
 			expect(element.classList.contains('form-check-input')).toBe(false)
 			expect(element.classList.contains('external')).toBe(true)
@@ -5064,12 +5069,12 @@ describe('file and pane engine leaves', () => {
 		const host = document.createElement('div')
 		host.setAttribute('data-owned', 'original')
 		host.style.setProperty('--owned', '10', 'important')
-		const initial = projectEngineProperty([], host, 'data-owned', '', 'attribute')
-		const second = projectEngineProperty(initial, host, '--owned', '20', 'style')
-		const third = projectEngineProperty(second, host, 'data-added', '', 'attribute')
-		const fourth = projectEngineProperty(third, host, 'data-owned', 'next', 'attribute')
+		const initial = projectVeneerProperty([], host, 'data-owned', '', 'attribute')
+		const second = projectVeneerProperty(initial, host, '--owned', '20', 'style')
+		const third = projectVeneerProperty(second, host, 'data-added', '', 'attribute')
+		const fourth = projectVeneerProperty(third, host, 'data-owned', 'next', 'attribute')
 		host.setAttribute('data-added', 'author')
-		restoreEngineProperties(fourth)
+		restoreVeneerProperties(fourth)
 		expect(host.getAttribute('data-owned')).toBe('original')
 		expect(host.getAttribute('data-added')).toBe('author')
 		expect(host.style.getPropertyValue('--owned')).toBe('10')
@@ -5087,11 +5092,13 @@ describe('file and pane engine leaves', () => {
 		host.title = 'Authored'
 		const writes = new MutationObserver(() => undefined)
 		writes.observe(host, { attributes: true })
-		const first = projectEngineProperty([], host, 'title', 'Held', 'attribute')
-		const second = projectEngineProperty(first, host, 'title', 'Held', 'attribute')
+		const first = projectVeneerProperty([], host, 'title', 'Held', 'attribute')
+		const second = projectVeneerProperty(first, host, 'title', 'Held', 'attribute')
 		expect(writes.takeRecords()).toHaveLength(1)
-		expect(second.map(({ value, original }) => [value, original])).toEqual([['Held', 'Authored']])
-		restoreEngineProperties(second)
+		expect(second.map(({ projected, original }) => [projected.value, original.value])).toEqual([
+			['Held', 'Authored'],
+		])
+		restoreVeneerProperties(second)
 		expect(host.title).toBe('Authored')
 		writes.disconnect()
 	})
@@ -5099,20 +5106,20 @@ describe('file and pane engine leaves', () => {
 	it('moves a projected slot to the end of a fresh frozen list and leaves the list it received', () => {
 		const host = document.createElement('div')
 		host.title = 'Authored'
-		const first = projectEngineProperty([], host, 'title', 'First', 'attribute')
-		const second = projectEngineProperty(first, host, 'title', '', 'class')
-		const third = projectEngineProperty(second, host, 'title', 'Third', 'attribute')
-		expect(second.map(({ category, value }) => [category, value])).toEqual([
+		const first = projectVeneerProperty([], host, 'title', 'First', 'attribute')
+		const second = projectVeneerProperty(first, host, 'title', '', 'class')
+		const third = projectVeneerProperty(second, host, 'title', 'Third', 'attribute')
+		expect(second.map(({ category, projected }) => [category, projected.value])).toEqual([
 			['attribute', 'First'],
 			['class', ''],
 		])
-		expect(third.map(({ category, value }) => [category, value])).toEqual([
+		expect(third.map(({ category, projected }) => [category, projected.value])).toEqual([
 			['class', ''],
 			['attribute', 'Third'],
 		])
-		expect(third.map(({ original }) => original)).toEqual([null, 'Authored'])
+		expect(third.map(({ original }) => original.value)).toEqual([null, 'Authored'])
 		expect([first, second, third].every((states) => Object.isFrozen(states))).toBe(true)
-		restoreEngineProperties(third)
+		restoreVeneerProperties(third)
 		expect(host.title).toBe('Authored')
 		expect(host.classList.contains('title')).toBe(false)
 	})
@@ -5121,7 +5128,7 @@ describe('file and pane engine leaves', () => {
 		const host = document.createElement('div')
 		document.body.append(host)
 		try {
-			const owned = projectEngineProperty(
+			const owned = projectVeneerProperty(
 				[],
 				host,
 				'width',
@@ -5130,14 +5137,14 @@ describe('file and pane engine leaves', () => {
 				'important',
 			)
 			expect(host.style.getPropertyValue('width')).not.toBe('12.205128205128205%')
-			expect(requireValue(owned[0]).value).toBe(host.style.getPropertyValue('width'))
+			expect(requireValue(owned[0]).projected.value).toBe(host.style.getPropertyValue('width'))
 			expect(host.style.getPropertyPriority('width')).toBe('important')
-			restoreEngineProperties(owned)
+			restoreVeneerProperties(owned)
 			expect(host.style.getPropertyValue('width')).toBe('')
 			// Control: an author write after the projection keeps the author's value.
-			const again = projectEngineProperty([], host, 'width', '40%', 'style', 'important')
+			const again = projectVeneerProperty([], host, 'width', '40%', 'style', 'important')
 			host.style.setProperty('width', '50%')
-			restoreEngineProperties(again)
+			restoreVeneerProperties(again)
 			expect(host.style.getPropertyValue('width')).toBe('50%')
 		} finally {
 			host.remove()

@@ -715,12 +715,12 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `readResizerGeometry`            | function  | `(element: HTMLTableElement, anatomy: VeneerResizerAnatomy, min: number) => VeneerResizerGeometry`                                                                                                                                                                            | Measures the header row's column percentages and the content minimum of each column.                                                                                         |
 | `computeResizerRange`            | function  | `(sizes: readonly number[], floors: readonly number[], column: number) => readonly [number, number]`                                                                                                                                                                          | Computes the percentages a column can take while the next column keeps its minimum.                                                                                          |
 | `computeResizerSizes`            | function  | `(sizes: readonly number[], floors: readonly number[], column: number, size: number) => readonly number[]`                                                                                                                                                                    | Computes the percentages after one column takes a size and its next column gives the difference.                                                                             |
-| `EngineProjection`               | interface | `{ element, name, category, original, priority, value, projected }`                                                                                                                                                                                                           | Records authored and latest projected values of an owned DOM property.                                                                                                       |
+| `VeneerProjectionEntry`          | interface | `{ element, name, category, original, projected }`                                                                                                                                                                                                                            | Records authored and latest projected values of an owned DOM property.                                                                                                       |
 | `emitVeneerEvent`                | function  | `<T>(element: HTMLElement, name: string, detail: T, cancelable: boolean) => CustomEvent<T>`                                                                                                                                                                                   | Emits an engine event with explicit cancellation semantics and frozen detail.                                                                                                |
 | `destroyComponent`               | function  | `(component: ComponentContract) => void`                                                                                                                                                                                                                                      | Tears a component down through the method of its lifetime.                                                                                                                   |
 | `matchesDestroyedComponent`      | function  | `(component: ComponentContract) => boolean`                                                                                                                                                                                                                                   | Tests whether a component has ended, through the state of its lifetime.                                                                                                      |
-| `projectEngineProperty`          | function  | `(states: readonly EngineProjection[], element: HTMLElement, name: string, value: string \| null, category: EngineProjection['category'], priority?: string) => readonly EngineProjection[]`                                                                                  | Projects one DOM property while retaining its authored value and priority.                                                                                                   |
-| `restoreEngineProperties`        | function  | `(states: readonly EngineProjection[]) => void`                                                                                                                                                                                                                               | Restores each property only while it still matches the latest projection.                                                                                                    |
+| `projectVeneerProperty`          | function  | `(states: readonly VeneerProjectionEntry[], element: HTMLElement, name: string, value: string \| null, category: VeneerProjectionEntry['category'], priority?: string) => readonly VeneerProjectionEntry[]`                                                                   | Projects one DOM property while retaining its authored value and priority.                                                                                                   |
+| `restoreVeneerProperties`        | function  | `(states: readonly VeneerProjectionEntry[]) => void`                                                                                                                                                                                                                          | Restores each property only while it still matches the latest projection.                                                                                                    |
 | `placeNode`                      | function  | `(parent: Element, node: Node, reference: Node \| null, admits?: () => boolean) => boolean`                                                                                                                                                                                   | Places a node before a reference child, preserving its state where the platform can, and falls back to an ordinary insertion.                                                |
 | `VeneerListbox`                  | class     | `new (anatomy: VeneerListboxAnatomy<HTMLInputElement \| HTMLTextAreaElement>, options: VeneerListboxOptions) => VeneerListboxInterface`                                                                                                                                       | Owns the input-driven listbox every listbox kind composes: filtering, the active option, the popup frame, and the status sentence.                                           |
 | `VeneerListboxInterface`         | interface | `{ input, frame, listbox, shown, current, count, failed, filter(), show(), hide(), activate(), excludes(), next(), previous(), write(), fail(), retry() }`                                                                                                                    | Describes the input-driven listbox every listbox kind composes.                                                                                                              |
@@ -1130,7 +1130,7 @@ before any focus the item that the page gives `tabindex="0"`, or else the first 
 
 The readonly `region` property returns the editable part, and `control` returns the `textarea` of a host
 that has one. The readonly `value` property returns the markup of the region under the markup law, and
-`active` returns the commands whose format holds the whole selection. The controller exposes these methods.
+`formats` returns the commands whose format holds the whole selection. The controller exposes these methods.
 
 | Method    | Returns   | Summary                                                                                                                                                                                                                                    |
 | --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1809,7 +1809,7 @@ A Veneer getter reads a field for committed state the engine computes and projec
 size, Listbox's expansion, and Follow's `following`. An external projection write does not change
 that state. Live population and source facts come from the DOM or platform: Listbox's `count`
 reads live options, `hidden`, authored `aria-disabled`, and the host's `aria-busy`; it reads 0 while
-the host has `aria-busy="true"`. Combobox's `value` and Tagger's `values`
+the host has `aria-busy="true"`. Combobox's `value` and Tagger's `tokens`
 read native select value and `selectedOptions`; Fullscreen's `active` reads the platform's
 fullscreen element. Other retained facts have comments naming what neither the DOM nor platform
 holds. Collaborator getters expose interface-typed fields. A Bootstrap
@@ -2372,7 +2372,7 @@ const booking = createForm({
 	fields: [{ name: 'vessel', control: 'text', label: 'Vessel', rule: { required: true } }],
 })
 createVeneerForm(form, booking, {
-	reserve: true,
+	reserved: true,
 	binding: {
 		feedback: new Map([['vessel', feedback]]),
 		on: {
@@ -2394,7 +2394,7 @@ const tides = readTable(table)
 createVeneerTable(table, createGrid(tides.schema, { rows: tides.rows }))
 
 createVeneerConfirm(renew, {
-	keep: true,
+	kept: true,
 	on: {
 		arm: () => {
 			renew.classList.replace('btn-outline-danger', 'btn-danger')
@@ -2419,7 +2419,7 @@ const mode = createVeneerMode(document.documentElement, {
 	},
 })
 dark.checked = mode.mode === 'dark'
-dark.addEventListener('change', () => mode.choose(dark.checked ? 'dark' : 'light'))
+dark.addEventListener('change', () => mode.select(dark.checked ? 'dark' : 'light'))
 ```
 
 Each part has a section that owns its detail:
@@ -2481,7 +2481,7 @@ its numbers in `limit`, so its constructor merges that record leaf by leaf, such
 only `count` leaves a host's `data-vn-size` in force. Defaults
 records hold scalar values; function-valued defaults use the option's documented describer. Form
 and Table keep their required positional binding resolver before options. A custom construction
-callback must roll back partial resources before rethrowing. After `defer` accepts a failure,
+callback must roll back partial resources before rethrowing. After a construction failure,
 `buildPlugin` snapshots the failed call's registration before invoking the decision callback and
 destroys only that identity. A pre-existing component and a registration created or installed by
 the callback stay untouched. A destroyed component stays unadopted and unreported even if cleanup
@@ -2532,7 +2532,7 @@ started construction. Use `context` for the component's own kind and `registry.c
 for a collaborator's kind. A callback that needs only `element` and `context` can omit the
 registry parameter. The plugin helper proofs verify registry identity and cross-kind construction.
 
-`PluginInput.defer(error)` decides which errors that `create` throws in boot or a route wait for the host's next routed interaction instead of reaching `reportError`. The builder snapshots the failed call's registration before the callback and cleans up only that identity, leaving an incumbent and any callback-created or replacement registration untouched. When cleanup destroys the retained component and no replacement exists, the host stays unadopted and unreported. If cleanup throws while the component stays live, the cleanup error is reported and the host stays adopted by that component; later routes execute on it. An error that `defer` throws or that an `execute` handler throws is reported. The plugin helper proofs verify each branch.
+`PluginInput.defer(error)` decides which errors that `create` throws in boot or a route wait for the host's next routed interaction instead of reaching `reportError`. The builder snapshots the failed call's registration before the callback and cleans up only that identity, leaving an incumbent and any callback-created or replacement registration untouched. When cleanup destroys the retained component and no replacement exists, the host stays unadopted, and an accepted failure stays unreported. If cleanup throws after an accepted failure while the component stays live, the cleanup error is reported and the host stays adopted by that component; later routes execute on it. An error that `defer` throws or that an `execute` handler throws is reported. The plugin helper proofs verify each branch.
 
 Bootstrap and custom engine plugin factories return `PluginInterface` parameterized by the engine's public interface.
 For example, `createVeneerConfirmPlugin()` returns `PluginInterface<VeneerConfirmInterface>`,
@@ -3625,7 +3625,7 @@ after construction, as the form does; the
 event's cancelability against the map. The
 `keeps the document order and freezes the detail when a hook prevents a sort` case reads a vetoed
 sort. Destroying the adapter releases its binding and restores only class membership still owned by
-its last projection, through the `class` category of `EngineProjection`. It never destroys the
+its last projection, through the `class` category of `VeneerProjectionEntry`. It never destroys the
 caller's document. A live registry entry refuses replacement with a different document.
 An initialization failure after registration destroys the partial adapter and rethrows the original
 error, including when cleanup throws; the borrowed document remains available.
@@ -4863,11 +4863,11 @@ const mode = createVeneerMode(document.documentElement, {
 	choice: 'system',
 	on: { change: (event) => console.log(event.detail.choice, event.detail.mode) },
 })
-mode.choose('dark') // true
+mode.select('dark') // true
 mode.mode // 'dark'
 ```
 
-`choose` returns true if the choice changed, and false when the choice is already in force or the
+`select` returns true if the choice changed, and false when the choice is already in force or the
 engine is destroyed. A host names its first choice in markup through `data-vn-mode`, as this
 section does.
 
@@ -5275,7 +5275,7 @@ keyboard paths; on a host with availability, focus moves to the row's grip inste
 recomputation after the move is about to disable that button. Alt+Home and Alt+End aren't
 sortable commands.
 
-Pass `availability: true`, or write `data-vn-disabling` on the host, and Drag serves the
+Pass `disabling: true`, or write `data-vn-disabling` on the host, and Drag serves the
 disabled state of the command buttons in the rows the host holds. It disables each command whose
 step would move nothing and enables the rest: the Up of the first row, the Down of the last row, a
 `--first` or `--last` whose members already sit at that edge, and a `--backward` or `--forward`
@@ -13610,7 +13610,7 @@ import { BOOTSTRAP_TAB_EVENTS, createBootstrapTab } from '@orkestrel/veneer/brow
 for (const tab of document.querySelectorAll<HTMLElement>('#load-tabs [data-bs-target]')) {
 	const fragment = tab.dataset.bsTarget ?? ''
 	if (fragment === location.hash) createBootstrapTab(tab).show()
-	tab.addEventListener(BOOTSTRAP_TAB_EVENTS.open, () =>
+	tab.addEventListener(BOOTSTRAP_TAB_EVENTS.shown, () =>
 		history.replaceState(history.state, '', fragment),
 	)
 }
@@ -14408,7 +14408,7 @@ keep its word and its box, and say in the status line what the second press does
 
 ```ts
 createVeneerConfirm(remove, {
-	keep: true,
+	kept: true,
 	on: {
 		arm: () => {
 			remove.classList.replace('btn-body', 'btn-danger')

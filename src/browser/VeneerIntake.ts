@@ -1,6 +1,6 @@
 import type {
 	ComponentContext,
-	EngineProjection,
+	VeneerProjectionEntry,
 	VeneerIntakeBatch,
 	VeneerIntakeEventMap,
 	VeneerIntakeInterface,
@@ -26,12 +26,12 @@ import {
 	buildVeneerError,
 	emitVeneerEvent,
 	hasIntakeFiles,
-	projectEngineProperty,
+	projectVeneerProperty,
 	readIntakeInput,
 	readIntakeMarkup,
 	readIntakePayload,
 	readIntakeSnapshot,
-	restoreEngineProperties,
+	restoreVeneerProperties,
 } from './helpers.js'
 import { isComponentHooks, isRealmDragEvent, isRealmNode } from './validators.js'
 
@@ -45,7 +45,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 	#limit: { readonly size?: number; readonly count?: number }
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#projections: readonly EngineProjection[] = []
+	#projections: readonly VeneerProjectionEntry[] = []
 	// Retains unmatched file-drag entries across nested targets; neither the DOM nor the platform exposes that count.
 	#depth = 0
 	#busy = false
@@ -173,7 +173,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		if (this.destroyed) return
 		this.#lifetime.abort()
 		this.#depth = 0
-		restoreEngineProperties(this.#projections)
+		restoreVeneerProperties(this.#projections)
 		this.#projections = []
 		this.#unbind?.()
 		if (VeneerIntake.#inputs.get(this.#input) === this) VeneerIntake.#inputs.delete(this.#input)
@@ -249,7 +249,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		} else if (this.#available(true)) {
 			if (event.type === 'dragenter') this.#depth++
 			else if (!this.over) this.#depth = 1
-			this.#projections = projectEngineProperty(
+			this.#projections = projectVeneerProperty(
 				this.#projections,
 				this.#element,
 				ATTRIBUTE_NAMES.veneer.intake.over,
@@ -377,7 +377,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 	#clear(): void {
 		if (this.destroyed || this.#projections.length === 0) return
 		this.#depth = 0
-		this.#projections = projectEngineProperty(
+		this.#projections = projectVeneerProperty(
 			this.#projections,
 			this.#element,
 			ATTRIBUTE_NAMES.veneer.intake.over,

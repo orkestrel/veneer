@@ -1,6 +1,6 @@
 import type {
 	ComponentContext,
-	EngineProjection,
+	VeneerProjectionEntry,
 	VeneerResizerAnatomy,
 	VeneerResizerChange,
 	VeneerResizerGeometry,
@@ -26,10 +26,10 @@ import {
 	computeResizerSizes,
 	emitVeneerEvent,
 	matchesVisibleElement,
-	projectEngineProperty,
+	projectVeneerProperty,
 	readResizerAnatomy,
 	readResizerGeometry,
-	restoreEngineProperties,
+	restoreVeneerProperties,
 	buildVeneerError,
 } from './helpers.js'
 import { isRealmPointerEvent, isComponentHooks } from './validators.js'
@@ -42,8 +42,8 @@ export class VeneerResizer implements VeneerResizerInterface {
 	#options: typeof VENEER_RESIZER_DEFAULTS
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#projections: readonly EngineProjection[] = []
-	#widths: readonly EngineProjection[] = []
+	#projections: readonly VeneerProjectionEntry[] = []
+	#widths: readonly VeneerProjectionEntry[] = []
 	// Retains committed percentage trades; neither rendered widths nor platform layout records those choices.
 	#sizes: readonly number[] | undefined
 	#geometry: VeneerResizerGeometry | undefined
@@ -223,8 +223,8 @@ export class VeneerResizer implements VeneerResizerInterface {
 				this.#anatomy.separators.get(gesture.column)?.releasePointerCapture(gesture.pointer),
 			)
 		this.#unbind?.()
-		restoreEngineProperties(this.#widths)
-		restoreEngineProperties(this.#projections)
+		restoreVeneerProperties(this.#widths)
+		restoreVeneerProperties(this.#projections)
 		this.#widths = []
 		this.#projections = []
 		this.#context.release(this)
@@ -300,12 +300,12 @@ export class VeneerResizer implements VeneerResizerInterface {
 	#commit(to: readonly number[] | undefined): void {
 		this.#sizes = to
 		if (to === undefined) {
-			restoreEngineProperties(this.#widths)
+			restoreVeneerProperties(this.#widths)
 			this.#widths = []
 			this.#measure()
 		} else {
 			for (const [index, cell] of this.#anatomy.cells.entries())
-				this.#widths = projectEngineProperty(
+				this.#widths = projectVeneerProperty(
 					this.#widths,
 					cell,
 					'width',
@@ -337,7 +337,7 @@ export class VeneerResizer implements VeneerResizerInterface {
 
 	#write(element: HTMLElement, name: string, value: string | null): void {
 		if (!this.destroyed)
-			this.#projections = projectEngineProperty(
+			this.#projections = projectVeneerProperty(
 				this.#projections,
 				element,
 				name,

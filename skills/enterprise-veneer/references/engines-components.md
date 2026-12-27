@@ -1,14 +1,8 @@
 # Component engines
 
-## Read a card
+## Before a card
 
-- Paste the fence, then replace its ids, names, and words. Import what `Create` names from `@orkestrel/veneer/browser`.
-- Add each icon of the `Symbols` line to the page: `screen.md` § Draw an icon.
-- Write a part whose `Written by` cell reads `You`. Only read a part whose cell reads `Engine`.
-- Set an option by its `Attribute` on the host. Pass it to the factory or the plugin when that cell reads `none`.
-- Where `Create` names no factory, build one host by `scope.md` § Construct one engine, and reach a booted one by `new VeneerRegistry(document).component(createVeneerTreePlugin(), host)`, with the plugin of the card.
-- Listen by `scope.md` § Listen to events, and run a `command` by `scope.md` § Invoke commands.
-- Read a table that a card leaves out as empty. Expect `element`, `destroyed`, and `destroy()` on every controller.
+- Where `Create` names no factory, start a host that you insert after `load` by `createVeneer(document).start(host)`, and reach its controller by `new VeneerRegistry(document).component(createVeneerMenuPlugin(), host)`, with the plugin of the card.
 
 ## VeneerCalendar
 
@@ -18,6 +12,7 @@
 | Refuse    | A date script of another library; a plain date: take an `input` with `type="date"` |
 | Create    | `createVeneerCalendar(host, options)`; `createVeneerCalendarPlugin(options)`       |
 | Host      | `data-vn-calendar` on an empty `div`                                               |
+| Symbols   | `chevron-left`, `chevron-right`                                                    |
 
 ```html
 <div class="d-flex align-items-center gap-2 mb-3">
@@ -57,14 +52,17 @@
 <input type="hidden" name="hire" />
 ```
 
-Symbols: `chevron-left`, `chevron-right`.
+| Part                         | On                          | Written by | Meaning                                         |
+| ---------------------------- | --------------------------- | ---------- | ----------------------------------------------- |
+| A `table` with `role="grid"` | The host, after its content | Engine     | The month; its caption speaks the month in view |
+| `aria-disabled="true"`       | A refused day               | Engine     | Takes the focus, and a press on it does nothing |
 
 | Option     | Attribute                              | Default                 | Effect                                                                                                                   |
 | ---------- | -------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `month`    | `data-vn-calendar-month`               | the present month       | Month in view at first, as `YYYY-MM`                                                                                     |
-| `min`      | `data-vn-calendar-min`                 | none                    | Earliest day, as `YYYY-MM-DD`                                                                                            |
-| `max`      | `data-vn-calendar-max`                 | none                    | Latest day, as `YYYY-MM-DD`                                                                                              |
-| `range`    | `data-vn-calendar-ranged`, by presence | `false`                 | Two presses choose a range                                                                                               |
+| `min`      | `data-vn-calendar-min`                 | none                    | First day that the reader can pick, as `YYYY-MM-DD`                                                                      |
+| `max`      | `data-vn-calendar-max`                 | none                    | Last day that the reader can pick, as `YYYY-MM-DD`                                                                       |
+| `ranged`   | `data-vn-calendar-ranged`, by presence | `false`                 | Two presses choose a range                                                                                               |
 | `refuse`   | `data-vn-calendar-refuse`              | none                    | Refused days, which no range crosses: the attribute lists them, separated by spaces; the option takes `(day) => boolean` |
 | `marks`    | `data-vn-calendar-marks`               | none                    | Marked days: the attribute holds the id of a list with `time[datetime]` entries; the option takes a map of day to count  |
 | `describe` | none                                   | `describeCalendarCount` | Words for the count of a marked day, from `(count)`                                                                      |
@@ -85,9 +83,9 @@ Symbols: `chevron-left`, `chevron-right`.
 | `change.vn.calendar` | No         | `{ value }` | After the choice changed; `value` reads `undefined` after `clear()` |
 | `view.vn.calendar`   | No         | `{ month }` | After another month came into view                                  |
 
-| Code               | Thrown when                                                                                     |
-| ------------------ | ----------------------------------------------------------------------------------------------- |
-| `CALENDAR_OPTIONS` | A month or a day is no date, `min` is after `max`, or `data-vn-calendar-marks` names no element |
+| Code               | Thrown when                                                                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CALENDAR_OPTIONS` | A month, a day, or a refused day is no date, `min` is after `max`, `data-vn-calendar-marks` names no element, or an option stands in no `Option` row |
 
 After:
 
@@ -97,7 +95,7 @@ After:
 Rules:
 
 - Write `value` from `change.vn.calendar` into the hidden `input` and the `output`: the engine writes no field. Take a range with equal ends as one day.
-- Say in words why a day is refused: it takes `aria-disabled="true"` and the focus, and a press on it does nothing.
+- Say in words why a day is refused.
 - Set `lang` on the host or a parent for the words and the first day of the week.
 - Call `refresh()` after the entries of the marks list change.
 
@@ -114,15 +112,16 @@ Rules:
 <button class="btn btn-body" type="button" data-vn-confirm>Delete</button>
 ```
 
-| Part            | On       | Written by | Meaning                    |
-| --------------- | -------- | ---------- | -------------------------- |
-| `data-vn-armed` | The host | Engine     | Waits for the second press |
+| Part                               | On                                    | Written by | Meaning                                                                                                                   |
+| ---------------------------------- | ------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-armed`                    | The host                              | Engine     | Waits for the second press                                                                                                |
+| A warning glyph and the armed word | The host, in the place of its content | Engine     | The armed label; the button keeps its width, takes the focus, and takes the word as its `aria-label` where it carries one |
 
 | Option     | Attribute                           | Default     | Effect                                                                                  |
 | ---------- | ----------------------------------- | ----------- | --------------------------------------------------------------------------------------- |
-| `describe` | none                                | `'Confirm'` | Armed label, from `(button)`                                                            |
+| `describe` | none                                | `'Confirm'` | Armed word, from `(button)`                                                             |
 | `duration` | none                                | `5000`      | Milliseconds that it stays armed; `0` waits for the second press, Escape, or lost focus |
-| `keep`     | `data-vn-confirm-kept`, by presence | `false`     | Keeps the button's own content while armed                                              |
+| `kept`     | `data-vn-confirm-kept`, by presence | `false`     | Keeps the button's own content and name while armed                                     |
 | `when`     | none                                | none        | Lets a press act at once on `false`, from `(button)`                                    |
 | `on`       | none                                | none        | Listeners `arm`, `disarm`                                                               |
 
@@ -130,27 +129,28 @@ Rules:
 | ---------------- | ---------------------------------- | ------------------------------------------- |
 | `armed`          | `boolean`                          | The button waits for its second press       |
 | `receive(event)` | `void`                             | Gates one event; the engine calls it itself |
-| `hold`           | `VeneerHoldInterface \| undefined` | The restoration owner while armed           |
+| `hold`           | `VeneerHoldInterface \| undefined` | Owns what the engine wrote, while armed     |
 
 | Event               | Cancelable | Detail | Fires                                                              |
 | ------------------- | ---------- | ------ | ------------------------------------------------------------------ |
 | `arm.vn.confirm`    | No         | `{}`   | After the first press                                              |
 | `disarm.vn.confirm` | No         | `{}`   | Before the second press acts, or after the button rests without it |
 
-| Code             | Thrown when             |
-| ---------------- | ----------------------- |
-| `CONFIRM_BUTTON` | The host is no `button` |
+| Code              | Thrown when                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| `CONFIRM_BUTTON`  | The host is no `button`                                                                  |
+| `CONFIRM_OPTIONS` | An option stands in no `Option` row, or its value is of another form than its row states |
 
 After:
 
-- `destroy()`: the label is back, with no event.
+- `destroy()`: the resting content and name are back, with no event.
 
 Rules:
 
 - Do the work in the button's own `click`, `command`, or form submission: the first press reaches none of them.
 - Confirm by two separate presses: the engine holds back the second click of a double click.
-- Name the loss in `describe`, as in `() => 'Delete 3 files'`. Write no glyph in it: the engine draws a warning glyph before the words.
-- Under `keep`, show the armed state by `patterns.md` § Confirm a destructive action.
+- Name the loss in `describe`, as in `() => 'Delete 3 files'`. Write no glyph in it.
+- Under `kept`, show the armed state by `patterns.md` § Confirm a destructive action.
 
 ## VeneerDrag
 
@@ -160,80 +160,79 @@ Rules:
 | Refuse    | `draggable` with handlers of your own; a drag with no keys or buttons; files from outside: take `VeneerIntake`            |
 | Create    | `createVeneerDragPlugin(options)`; `createVeneerDrag(host, options)` beside it for one host                               |
 | Host      | `data-vn-drag` on a named `ul`, `ol`, `tbody`, or `div` with `role="list"`; one same value on each list that shares items |
+| Symbols   | `arrow-up`, `arrow-down`, `grip-vertical`                                                                                 |
 
 ```html
-<div class="vstack gap-2">
-	<ul class="list-group" id="tasks" aria-label="Tasks" data-vn-drag data-vn-disabling>
-		<li class="list-group-item d-flex align-items-center gap-2" aria-label="Labels">
-			<span class="flex-grow-1 min-w-0">Labels</span>
-			<button
-				class="btn btn-body btn-sm"
-				type="button"
-				commandfor="tasks"
-				command="--previous"
-				aria-label="Move Labels up"
-				title="Move Labels up"
-			>
-				<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
-					<use href="#arrow-up" />
-				</svg>
-			</button>
-			<button
-				class="btn btn-body btn-sm"
-				type="button"
-				commandfor="tasks"
-				command="--next"
-				aria-label="Move Labels down"
-				title="Move Labels down"
-			>
-				<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
-					<use href="#arrow-down" />
-				</svg>
-			</button>
-			<button
-				class="btn btn-body btn-sm"
-				type="button"
-				draggable="true"
-				aria-label="Move Labels"
-				title="Move Labels"
-			>
-				<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
-					<use href="#grip-vertical" />
-				</svg>
-			</button>
-		</li>
-	</ul>
-</div>
+<ul class="list-group" id="tasks" aria-label="Tasks" data-vn-drag data-vn-disabling>
+	<li class="list-group-item d-flex align-items-center gap-2" aria-label="Labels">
+		<span class="flex-grow-1 min-w-0">Labels</span>
+		<button
+			class="btn btn-body btn-sm"
+			type="button"
+			commandfor="tasks"
+			command="--previous"
+			aria-label="Move Labels up"
+			title="Move Labels up"
+		>
+			<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+				<use href="#arrow-up" />
+			</svg>
+		</button>
+		<button
+			class="btn btn-body btn-sm"
+			type="button"
+			commandfor="tasks"
+			command="--next"
+			aria-label="Move Labels down"
+			title="Move Labels down"
+		>
+			<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+				<use href="#arrow-down" />
+			</svg>
+		</button>
+		<button
+			class="btn btn-body btn-sm"
+			type="button"
+			draggable="true"
+			aria-label="Move Labels"
+			title="Move Labels"
+		>
+			<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+				<use href="#grip-vertical" />
+			</svg>
+		</button>
+	</li>
+</ul>
 ```
 
-Symbols: `arrow-up`, `arrow-down`, `grip-vertical`.
+| Part                                 | On                                                                       | Written by | Meaning                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------- |
+| `draggable="true"`                   | A grip in an item, or the item                                           | You        | Starts the drag, and takes Alt with an arrow key while it holds the focus                   |
+| `data-vn-key`                        | Each direct child, under `commit`                                        | You        | A key that no other item of the lists carries                                               |
+| `data-vn-hint`                       | The host                                                                 | You        | Text that an empty list shows                                                               |
+| `data-vn-dragging`, `data-vn-insert` | An item                                                                  | Engine     | Moves with the drag; the edge of the drop: `top`, `right`, `bottom`, `left`                 |
+| `data-vn-over`                       | The host                                                                 | Engine     | A drag is over the list                                                                     |
+| An `output`                          | After the host; after the `table` of a `thead`, `tbody`, or `tfoot` host | Engine     | Speaks each move, and shows the sentence of a refusal under the host; takes no room at rest |
+| `disabled`                           | Each command button, under `disabling`                                   | Engine     | The press would move nothing                                                                |
 
-| Part                                 | On                                | Written by | Meaning                                                                     |
-| ------------------------------------ | --------------------------------- | ---------- | --------------------------------------------------------------------------- |
-| `draggable="true"`                   | A grip in an item, or the item    | You        | Starts the drag, and takes Alt with an arrow key while it holds the focus   |
-| `data-vn-key`                        | Each direct child, under `commit` | You        | A key that no other item of the lists carries                               |
-| `data-vn-hint`                       | The host                          | You        | Text that an empty list shows                                               |
-| `data-vn-dragging`, `data-vn-insert` | An item                           | Engine     | Moves with the drag; the edge of the drop: `top`, `right`, `bottom`, `left` |
-| `data-vn-over`                       | The host                          | Engine     | A drag is over the list                                                     |
+| Option      | Attribute                        | Default            | Effect                                                                                                        |
+| ----------- | -------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `disabling` | `data-vn-disabling`, by presence | `false`            | Disables each command button that would move nothing                                                          |
+| `layout`    | `data-vn-layout`                 | `'linear'`         | `'grid'` for items that wrap into rows                                                                        |
+| `selection` | none                             | none               | Returns the selected direct children of `(source)`, which move together                                       |
+| `refuse`    | none                             | none               | Returns the sentence that refuses `{ anchor, members, source, target }` from another list, or `undefined`     |
+| `commit`    | none                             | none               | Moves `{ anchor, keys, source, target, before, from, to, by }` in your data; returns `true` after it rendered |
+| `describe`  | none                             | `describeDragMove` | Status sentence from `{ count, position, total, label }`; the name of the status output from no argument      |
+| `on`        | none                             | none               | Listeners `start`, `move`, `end`                                                                              |
 
-| Option         | Attribute                        | Default            | Effect                                                                                                        |
-| -------------- | -------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `availability` | `data-vn-disabling`, by presence | `false`            | Disables each command button that would move nothing                                                          |
-| `layout`       | `data-vn-layout`                 | `'linear'`         | `'grid'` for items that wrap into rows                                                                        |
-| `selection`    | none                             | none               | Returns the selected direct children of `(source)`, which move together                                       |
-| `refuse`       | none                             | none               | Returns the sentence that refuses `{ anchor, members, source, target }` from another list, or `undefined`     |
-| `commit`       | none                             | none               | Moves `{ anchor, keys, source, target, before, from, to, by }` in your data; returns `true` after it rendered |
-| `describe`     | none                             | `describeDragMove` | Status sentence from `{ count, position, total, label }`; the name of the status output from no argument      |
-| `on`           | none                             | none               | Listeners `start`, `move`, `end`                                                                              |
-
-| Member                                                                              | Returns              | Effect                                                         |
-| ----------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------- |
-| `refresh()`                                                                         | `void`               | Sets the command buttons again under `availability`            |
-| `end(native)`                                                                       | `void`               | Ends a drag; `true` leaves one by touch or pen                 |
-| `layout`                                                                            | `'linear' \| 'grid'` | The layout in force                                            |
-| `receive(event, item)`                                                              | `void`               | Takes one input event; the plugin calls it                     |
-| `command="--previous"`, `command="--next"`, `command="--first"`, `command="--last"` | none                 | From a button in an item: moves it by one place, or to an end  |
-| `command="--backward"`, `command="--forward"`                                       | none                 | From a button in an item: moves it to the list before or after |
+| Member                                                                              | Returns              | Effect                                                                                 |
+| ----------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------- |
+| `refresh()`                                                                         | `void`               | Sets the command buttons again under `disabling`; call it after your selection changes |
+| `abort(native)`                                                                     | `void`               | Ends a drag with no move; `true` leaves one by touch or pen                            |
+| `layout`                                                                            | `'linear' \| 'grid'` | The layout in force                                                                    |
+| `receive(event, item)`                                                              | `void`               | Takes one input event; the plugin calls it                                             |
+| `command="--previous"`, `command="--next"`, `command="--first"`, `command="--last"` | none                 | From a button in an item: moves it by one place, or to an end                          |
+| `command="--backward"`, `command="--forward"`                                       | none                 | From a button in an item: moves it to the list before or after                         |
 
 | Event           | Cancelable | Detail                                      | Fires                                                                                              |
 | --------------- | ---------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -241,9 +240,10 @@ Symbols: `arrow-up`, `arrow-down`, `grip-vertical`.
 | `move.vn.drag`  | Yes        | `{ anchor, members, source, from, to, by }` | On the list that takes the items, before they move; `by` reads `pointer`, `keyboard`, or `command` |
 | `end.vn.drag`   | No         | `{ anchor, members, outcome }`              | On the list that held the items; `outcome` reads `moved`, `unchanged`, or `interrupted`            |
 
-| Code          | Thrown when                                                     |
-| ------------- | --------------------------------------------------------------- |
-| `TREE_LAYOUT` | `layout` reads `'grid'` on a host whose `VeneerTree` moves rows |
+| Code           | Thrown when                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| `DRAG_OPTIONS` | An option stands in no `Option` row, or its value is of another form than its row states |
+| `TREE_LAYOUT`  | `layout` reads `'grid'` on a host whose `VeneerTree` moves rows                          |
 
 After:
 
@@ -252,10 +252,11 @@ After:
 Rules:
 
 - Compose `createVeneerDragPlugin()` in the scope even where you call the factory: the plugin brings the pointer, the keys, and the commands.
-- Keep the list in the `vstack gap-2`: the engine writes its status `output` after the list, and an empty one takes a row elsewhere.
+- Refuse an `::after` rule on the host: the sheet anchors the line of a refusal to that box.
 - Where lists share items, give each item `--backward` and `--forward` buttons too.
-- Return a whole sentence from `refuse`: the status output says it, the list takes `drag-danger` and no drop line, `move.vn.drag` does not fire, and `outcome` reads `unchanged`.
+- Return a whole sentence from `refuse`: the output shows it, the list takes `drag-danger` and no drop line, `move.vn.drag` does not fire, and `outcome` reads `unchanged`. Pass `refuse` in the factory call of the one list that has the rule: a `refuse` of the plugin serves every list.
 - Give a draggable item `tabindex="0"`. Write `aria-disabled="true"` on an item that must stay.
+- Make a grip a `button`, never an inline `span`: a finger on an inline box scrolls the page.
 - Phone: write `draggable` on a grip, never on a whole item of a list that scrolls. A finger on a `draggable` part scrolls nothing.
 - Save the order on `end.vn.drag` when `outcome` reads `moved`, and read the list from `members[0].parentElement`.
 - Pass one `commit` function to every list that shares items, through the plugin, where a framework renders them.
@@ -268,6 +269,7 @@ Rules:
 | Refuse    | A `contextmenu` handler; an action in that menu alone                                     |
 | Create    | `createVeneerMenuPlugin(options)` beside `createBootstrapPlugins()`; no factory           |
 | Host      | `data-vn-menu` on a `button` with `data-bs-toggle="dropdown"`, beside its `dropdown-menu` |
+| Symbols   | `three-dots`                                                                              |
 
 ```html
 <div class="card" id="manifest" tabindex="0" role="group" aria-label="manifest.pdf">
@@ -296,20 +298,18 @@ Rules:
 </div>
 ```
 
-Symbols: `three-dots`.
-
 | Part | On                            | Written by | Meaning                               |
 | ---- | ----------------------------- | ---------- | ------------------------------------- |
 | `id` | Each part that opens the menu | You        | The name that `data-vn-targets` lists |
 
-| Option    | Attribute                       | Default | Effect                                                                                            |
-| --------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `context` | `data-vn-targets`               | none    | Parts that open the menu: the attribute lists ids, separated by spaces; the option takes elements |
-| `pointer` | `data-vn-detached`, by presence | `false` | Opens the menu at the pointer in place of the button                                              |
+| Option     | Attribute                       | Default | Effect                                                                                            |
+| ---------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `targets`  | `data-vn-targets`               | none    | Parts that open the menu: the attribute lists ids, separated by spaces; the option takes elements |
+| `detached` | `data-vn-detached`, by presence | `false` | Opens the menu at the pointer in the place of the button                                          |
 
-| Member     | Returns                      | Effect                                                     |
-| ---------- | ---------------------------- | ---------------------------------------------------------- |
-| `dropdown` | `BootstrapDropdownInterface` | Opens by `dropdown.show()` and closes by `dropdown.hide()` |
+| Member     | Returns                      | Effect                                                                                      |
+| ---------- | ---------------------------- | ------------------------------------------------------------------------------------------- |
+| `dropdown` | `BootstrapDropdownInterface` | The Dropdown of the button: open it by `dropdown.show()`, and close it by `dropdown.hide()` |
 
 | Code            | Thrown when                       |
 | --------------- | --------------------------------- |
@@ -317,13 +317,13 @@ Symbols: `three-dots`.
 
 After:
 
-- `destroy()`: each part has the browser's own menu back, and a Dropdown that Bootstrap's plugin built stays.
+- `destroy()`: each part has the browser's own menu back. A Dropdown that the engine built is gone, with its menu closed; one that Bootstrap's plugin built stays.
 
 Rules:
 
 - Keep the button in view, and do the work in each item's own `click`. Write one button and one menu for each record: no event names the part that opened the menu.
 - Write `disabled` on the button to give its parts the browser's own menu.
-- Give each part that holds no control `tabindex="0"`, a role, and a name.
+- Give each part that holds no control `tabindex="0"`, a role, and a name: the focus returns to the part after the menu closes.
 
 ## VeneerOverflow
 
@@ -353,13 +353,19 @@ Rules:
 </nav>
 ```
 
-| Part                    | On                        | Written by | Meaning                                                              |
-| ----------------------- | ------------------------- | ---------- | -------------------------------------------------------------------- |
-| `data-vn-overflow-more` | The last child of the row | You        | Holds the More button and an empty `dropdown-menu`; carries `hidden` |
+| Part                     | On                        | Written by | Meaning                                                              |
+| ------------------------ | ------------------------- | ---------- | -------------------------------------------------------------------- |
+| `data-vn-overflow-more`  | The last child of the row | You        | Holds the More button and an empty `dropdown-menu`; carries `hidden` |
+| `hidden`                 | The More part             | Engine     | Removed while an item stands behind More                             |
+| `active`, `aria-current` | The More button           | Engine     | The present item stands behind More                                  |
 
 | Option | Attribute | Default | Effect            |
 | ------ | --------- | ------- | ----------------- |
 | `on`   | none      | none    | Listener `change` |
+
+| Member | Returns               | Effect                     |
+| ------ | --------------------- | -------------------------- |
+| `hold` | `VeneerHoldInterface` | Owns what the engine wrote |
 
 | Event                | Cancelable | Detail      | Fires                                                                |
 | -------------------- | ---------- | ----------- | -------------------------------------------------------------------- |
@@ -368,10 +374,11 @@ Rules:
 | Code               | Thrown when                                                                                              |
 | ------------------ | -------------------------------------------------------------------------------------------------------- |
 | `OVERFLOW_ANATOMY` | No child carries `data-vn-overflow-more`, or it lacks a `data-bs-toggle="dropdown"` or a `dropdown-menu` |
+| `OVERFLOW_OPTIONS` | An option stands in no `Option` row, or its value is of another form than its row states                 |
 
 After:
 
-- `destroy()`: every item stands in the row with its classes.
+- `destroy()`: every item stands in the row with its classes, and the More part is as you wrote it.
 
 Rules:
 
@@ -398,7 +405,7 @@ Rules:
 
 | Part                          | On         | Written by | Meaning                                                     |
 | ----------------------------- | ---------- | ---------- | ----------------------------------------------------------- |
-| `aria-orientation="vertical"` | The host   | You        | Up and Down move in place of Left and Right                 |
+| `aria-orientation="vertical"` | The host   | You        | Up and Down move in the place of Left and Right             |
 | `aria-disabled="true"`        | An item    | You        | Stays in the order of the keys; a `disabled` item leaves it |
 | `tabindex`                    | Every item | Engine     | `0` on the Tab stop, `-1` on the rest                       |
 
@@ -406,9 +413,10 @@ Rules:
 | ------ | -------------------------------- | ------- | ----------------------------------------- |
 | `wrap` | `data-vn-rove-wrap`, by presence | `false` | An arrow key at one end goes to the other |
 
-| Member   | Returns                    | Effect                           |
-| -------- | -------------------------- | -------------------------------- |
-| `active` | `HTMLElement \| undefined` | The item that holds the Tab stop |
+| Member    | Returns                                         | Effect                                                   |
+| --------- | ----------------------------------------------- | -------------------------------------------------------- |
+| `current` | `HTMLElement \| undefined`                      | The item that holds the Tab stop                         |
+| `holds`   | `ReadonlyMap<HTMLElement, VeneerHoldInterface>` | The owner of the `tabindex` of each item, by its element |
 
 | Code           | Thrown when            |
 | -------------- | ---------------------- |
@@ -426,12 +434,12 @@ Rules:
 
 ## VeneerToaster
 
-| Field     | Value                                                                                                                                   |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Take when | A result has no place beside its control, or results arrive in a burst                                                                  |
-| Refuse    | A toast for an error that needs action: write it in the page or the dialog; one timer for each toast; a padding utility on a fixed host |
-| Create    | `createVeneerToaster(host, options)`; `createVeneerToasterPlugin(options)`; either beside `createBootstrapPlugins()`                    |
-| Host      | `data-vn-toaster` on the `toast-container`                                                                                              |
+| Field     | Value                                                                                                                                                                       |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Take when | A result has no place beside its control, or results arrive in a burst                                                                                                      |
+| Refuse    | A toast for an error that needs action: write it in the page or the dialog; one timer for each toast; a padding utility on a fixed host; a `role` or `aria-live` on a toast |
+| Create    | `createVeneerToaster(host, options)`; `createVeneerToasterPlugin(options)`; either beside `createBootstrapPlugins()`                                                        |
+| Host      | `data-vn-toaster` on the `toast-container`                                                                                                                                  |
 
 ```html
 <div
@@ -467,34 +475,37 @@ Rules:
 | `data-vn-toaster-more`                      | An element after the templates  | You        | Receives the words for the waiting toasts                                                |
 | `data-vn-severity`, `data-vn-silent`        | A `toast` that you author       | You        | `alert` speaks at once and counts outside `limit`; speaks nothing                        |
 | `data-vn-toaster-waiting`, `data-vn-paused` | The host                        | Engine     | How many toasts wait; every timer rests, as while the pointer or the focus is on a toast |
+| An `output` and a `role="alert"` part       | The host                        | Engine     | Speak each toast                                                                         |
+| `--vn-toaster-size`                         | The root                        | Engine     | How far a stack at the foot of the view reaches up: the sheet keeps the page clear of it |
 
-| Option     | Attribute                        | Default                | Effect                                                                                     |
-| ---------- | -------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
-| `limit`    | `data-vn-limit`                  | `3`                    | Most status toasts that show together                                                      |
-| `delay`    | `data-vn-delay`                  | `5000`                 | Milliseconds for a toast that carries no delay                                             |
-| `order`    | `data-vn-order`                  | `'ascending'`          | `'descending'` puts an arrival first                                                       |
-| `swipe`    | `data-vn-swipeable`, by presence | `false`                | A sideways swipe by touch dismisses                                                        |
-| `shortcut` | `data-vn-shortcut`               | none                   | One letter or digit; Control or Meta with it moves the focus into the stack and back       |
-| `overlay`  | `data-vn-overlay`, by presence   | `false`                | Holds arrivals and timers while a dialog, a drawer, or a full-screen part covers the stack |
-| `describe` | none                             | `describeToasterCount` | Words for the waiting toasts, from `(count)`                                               |
-| `on`       | none                             | none                   | Listeners `admit`, `release`                                                               |
+| Option      | Attribute                        | Default                | Effect                                                                                     |
+| ----------- | -------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
+| `limit`     | `data-vn-limit`                  | `3`                    | Most status toasts that show together                                                      |
+| `delay`     | `data-vn-delay`                  | `5000`                 | Milliseconds for a toast that carries no delay                                             |
+| `order`     | `data-vn-order`                  | `'ascending'`          | `'descending'` puts an arrival first                                                       |
+| `swipeable` | `data-vn-swipeable`, by presence | `false`                | A sideways swipe by touch dismisses                                                        |
+| `shortcut`  | `data-vn-shortcut`               | none                   | One letter or digit; Control or Meta with it moves the focus into the stack and back       |
+| `overlay`   | `data-vn-overlay`, by presence   | `false`                | Holds arrivals and timers while a dialog, a drawer, or a full-screen part covers the stack |
+| `describe`  | none                             | `describeToasterCount` | Words for the waiting toasts, from `(count)`                                               |
+| `on`        | none                             | none                   | Listeners `admit`, `release`                                                               |
 
-| Member          | Returns                                             | Effect                                                                                                                                                                           |
-| --------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `push(input)`   | `HTMLElement \| undefined`                          | Queues a toast, or rewrites the one of the same `key`; `input` takes `text`, and `title`, `template`, `delay`, `autohide`, `severity` (`'status'` or `'alert'`), `silent`, `key` |
-| `clear()`       | `void`                                              | Drops every waiting toast and hides every shown one                                                                                                                              |
-| `toasts`        | `ReadonlyMap<HTMLElement, BootstrapToastInterface>` | The waiting and the shown toasts with their controllers                                                                                                                          |
-| `holds`, `hold` | `VeneerHoldInterface`                               | The restoration owners: of each toast, in a map by its element; of the stack                                                                                                     |
+| Member                  | Returns                                             | Effect                                                                                                                                                                           |
+| ----------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `push(input)`           | `HTMLElement \| undefined`                          | Queues a toast, or rewrites the one of the same `key`; `input` takes `text`, and `title`, `template`, `delay`, `autohide`, `severity` (`'status'` or `'alert'`), `silent`, `key` |
+| `clear()`               | `void`                                              | Drops every waiting toast and hides every shown one                                                                                                                              |
+| `toasts`                | `ReadonlyMap<HTMLElement, BootstrapToastInterface>` | The waiting and the shown toasts with their controllers                                                                                                                          |
+| `swipes`                | `ReadonlyMap<HTMLElement, BootstrapSwipeInterface>` | The swipe controller of each toast, under `swipeable`                                                                                                                            |
+| `holds`, `hold`, `room` | `VeneerHoldInterface`                               | The owners of what the engine wrote: on each toast, in a map by its element; on the stack; on the root                                                                           |
 
 | Event                | Cancelable | Detail              | Fires                                                                                |
 | -------------------- | ---------- | ------------------- | ------------------------------------------------------------------------------------ |
 | `admit.vn.toaster`   | Yes        | `{ toast }`         | Before a toast shows; prevented, a pushed one is removed                             |
 | `release.vn.toaster` | No         | `{ toast, reason }` | After a toast left; `reason` reads `delay`, `dismiss`, `escape`, `swipe`, or `clear` |
 
-| Code              | Thrown when                                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------------- |
-| `TOASTER_ANATOMY` | A push finds no `template` of its name, or one that lacks a single `toast` with `data-vn-toast-text`    |
-| `TOASTER_OPTIONS` | `limit` is no whole number from `1`, or a `delay`, an `order`, a `shortcut`, or a `severity` is invalid |
+| Code              | Thrown when                                                                                                                                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TOASTER_ANATOMY` | A push finds no `template` of its name, or one that lacks a single `toast` with `data-vn-toast-text`                                                                                                            |
+| `TOASTER_OPTIONS` | `limit` is no whole number from `1`; a `delay` is under `0` or not finite; `order` is neither `ascending` nor `descending`; `shortcut` is not one letter or digit; a `severity` is neither `status` nor `alert` |
 
 After:
 
@@ -515,7 +526,7 @@ Rules:
 | --------- | -------------------------------------------------------------------------------------------------------- |
 | Take when | Nested rows have many levels, load late, carry checks, move, or need the arrow keys                      |
 | Refuse    | Arrow keys of your own; a nested list in the host; two levels with few entries: take `details` in a `ul` |
-| Create    | `createVeneerTreePlugin(options)`; no factory                                                            |
+| Create    | `createVeneerTree(host, options)`; `createVeneerTreePlugin(options)`                                     |
 | Host      | `data-vn-tree` on a named element with `role="tree"`                                                     |
 
 ```html
@@ -539,51 +550,56 @@ Rules:
 </div>
 ```
 
-| Part                   | On                                 | Written by | Meaning                                                |
-| ---------------------- | ---------------------------------- | ---------- | ------------------------------------------------------ |
-| `role="treeitem"`      | Each direct child of the host      | You        | One row; its children follow it as the next rows       |
-| `aria-level`           | Each row                           | You        | Depth from `1`; a child is one deeper than its parent  |
-| `aria-expanded="true"` | A parent row                       | You        | Starts open; a parent without it starts closed         |
-| `data-vn-lazy`         | A row with no children in the page | You        | Asks for its children by `request.vn.tree` as it opens |
-| `data-vn-container`    | An empty row                       | You        | Takes children in a move                               |
-| `data-vn-current`      | A row                              | Engine     | Holds the Tab stop                                     |
+| Part                                                         | On                                       | Written by | Meaning                                                                 |
+| ------------------------------------------------------------ | ---------------------------------------- | ---------- | ----------------------------------------------------------------------- |
+| `role="treeitem"`                                            | Each direct child of the host            | You        | One row; its children follow it as the next rows                        |
+| `aria-level`                                                 | Each row                                 | You        | Depth from `1`; a child is one deeper than its parent                   |
+| `aria-expanded="true"`                                       | A parent row                             | You        | Starts open; a parent without it starts closed                          |
+| `data-vn-lazy`                                               | A row with no children in the page       | You        | Asks for its children by `request.vn.tree` as it opens                  |
+| `data-vn-container`                                          | An empty row                             | You        | Takes children in a move                                                |
+| `data-vn-current`                                            | A row                                    | Engine     | Holds the Tab stop                                                      |
+| `aria-setsize`, `aria-posinset`, `aria-checked`, `aria-busy` | Each row                                 | Engine     | Its place among its siblings; the state of its checkbox; a request runs |
+| `tabindex="-1"`, `aria-hidden="true"`                        | The checkbox of a row, under `checkable` | Engine     | The row holds the Tab stop and speaks the state                         |
+| An `output`                                                  | After the host, under `reorder`          | Engine     | Speaks each move                                                        |
 
-| Option    | Attribute                        | Default        | Effect                                                                                                                                                                    |
-| --------- | -------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reorder` | `data-vn-reorder`, by presence   | none           | Moves branches; the option takes `depth`, the deepest level, `accept(move)`, which refuses on `false`, and `describe`, the status sentence, `describeTreeMove` by default |
-| `check`   | `data-vn-checkable`, by presence | `false`        | Keeps the checkbox of each parent in step with the rows under it                                                                                                          |
-| `match`   | none                             | `computeMatch` | Decides which rows a filter shows, from `(node, query)`                                                                                                                   |
-| `on`      | none                             | none           | Listeners `request`, `load`, `error`, `filter`, `move`, `change`                                                                                                          |
+| Option      | Attribute                        | Default        | Effect                                                                                                                                                                   |
+| ----------- | -------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `reorder`   | `data-vn-reorder`, by presence   | none           | Moves branches; the option takes `depth`, the deepest level, `refuse(move)`, which refuses on `true`, and `describe`, the status sentence, `describeTreeMove` by default |
+| `checkable` | `data-vn-checkable`, by presence | `false`        | Keeps the checkbox of each parent in step with the rows under it                                                                                                         |
+| `match`     | none                             | `computeMatch` | Decides which rows a filter shows, from `(node, query)`                                                                                                                  |
+| `on`        | none                             | none           | Listeners `request`, `load`, `error`, `filter`, `move`, `change`, `check`                                                                                                |
 
-| Member                                                                                  | Returns                    | Effect                                                                                                |
-| --------------------------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `active`                                                                                | `HTMLElement \| undefined` | The row that holds the Tab stop                                                                       |
-| `activate(node)`, `reveal(node)`                                                        | `boolean`                  | Focuses a row that shows; opens every parent of a row                                                 |
-| `expand(node)`, `collapse(node)`                                                        | `boolean`                  | Opens a parent or asks for its children; closes it                                                    |
-| `filter(query)`                                                                         | `void`                     | Shows the rows that match, with their parents; a blank text ends it                                   |
-| `can(node, placement)`, `move(node, placement)`                                         | `boolean`                  | Tests a move; moves a branch under `placement.parent`, before `placement.before` or last              |
-| `refresh()`                                                                             | `void`                     | Reads the levels and the checks again                                                                 |
-| `command="--previous"`, `command="--next"`, `command="--indent"`, `command="--outdent"` | none                       | Under `reorder`: moves the active branch, or the one that holds the button, by one place or one level |
+| Member                                                                                  | Returns                    | Effect                                                                                                         |
+| --------------------------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `current`                                                                               | `HTMLElement \| undefined` | The row that holds the Tab stop                                                                                |
+| `activate(node)`, `reveal(node)`                                                        | `boolean`                  | Focuses a row that shows; opens every parent of a row                                                          |
+| `expand(node)`, `collapse(node)`                                                        | `boolean`                  | Opens a parent or asks for its children; closes it                                                             |
+| `filter(query)`                                                                         | `void`                     | Shows the rows that match, with their parents; a blank text ends it                                            |
+| `admits(node, placement)`, `move(node, placement)`                                      | `boolean`                  | Tests a move; moves a branch under `placement.parent`, before `placement.before` or last                       |
+| `refresh()`                                                                             | `void`                     | Reads the levels and the checks again                                                                          |
+| `command="--previous"`, `command="--next"`, `command="--indent"`, `command="--outdent"` | none                       | Under `reorder`: moves the branch of the Tab stop, or the one that holds the button, by one place or one level |
 
-| Event             | Cancelable | Detail                                                      | Fires                                                                       |
-| ----------------- | ---------- | ----------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `request.vn.tree` | Yes        | `{ node, signal, respond }`                                 | As a `data-vn-lazy` row opens                                               |
-| `load.vn.tree`    | No         | `{ node, children }`                                        | After the children stand in the tree                                        |
-| `error.vn.tree`   | No         | `{ node, error }`                                           | After a request failed, or a change of the rows broke the levels            |
-| `filter.vn.tree`  | No         | `{ query, count, partial }`                                 | After a filter; `partial` reads `true` while a lazy row is not loaded       |
-| `move.vn.tree`    | Yes        | `{ node, members, source, target, level, position, total }` | Before a branch moves                                                       |
-| `change.vn.tree`  | No         | The detail of `move.vn.tree`, or `{ node, leaves }`         | After a branch moved, or after a check; `leaves` holds the checked end rows |
+| Event             | Cancelable | Detail                                                      | Fires                                                                   |
+| ----------------- | ---------- | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `request.vn.tree` | Yes        | `{ node, signal, respond }`                                 | As a `data-vn-lazy` row opens                                           |
+| `load.vn.tree`    | No         | `{ node, children }`                                        | After the children stand in the tree                                    |
+| `error.vn.tree`   | No         | `{ node, error }`                                           | After a request failed, or a change of the rows left the levels invalid |
+| `filter.vn.tree`  | No         | `{ query, count, partial }`                                 | After a filter; `partial` reads `true` while a lazy row is not loaded   |
+| `move.vn.tree`    | Yes        | `{ node, members, source, target, level, position, total }` | Before a branch moves                                                   |
+| `change.vn.tree`  | No         | The detail of `move.vn.tree`                                | After a branch moved                                                    |
+| `check.vn.tree`   | No         | `{ node, leaves }`                                          | After a press on a checkbox; `leaves` holds the checked end rows        |
 
 | Code            | Thrown when                                                                                                          |
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `TREE_ANATOMY`  | The host lacks `role="tree"`, or a `role="treeitem"` is no direct child of it                                        |
-| `TREE_LEVEL`    | An `aria-level` is no whole number from `1` or skips a level, or `depth` is no whole number from `1`                 |
+| `TREE_LEVEL`    | An `aria-level` is no whole number from `1`, or skips a level                                                        |
+| `TREE_OPTIONS`  | `depth` is no whole number from `1`, or an option stands in no `Option` row                                          |
 | `TREE_LAYOUT`   | The host takes `reorder` and the grid layout of `VeneerDrag`                                                         |
 | `TREE_CHILDREN` | Never: `error.vn.tree` carries it when a response holds a row twice, a row in the page, or an element that is no row |
 
 After:
 
-- `reset` of the form, under `data-vn-checkable`: the boxes and their parents are back, with no `change.vn.tree`. Write your count again in a task after the `reset` event.
+- `reset` of the form, under `data-vn-checkable`: the boxes and their parents are back, with no `check.vn.tree`. Write your count again in a task after the `reset` event.
 - `destroy()`: the loaded rows and the status output are gone, the attributes are back, and the moved order and the checks stay.
 
 Rules:
@@ -591,7 +607,7 @@ Rules:
 - Write a place as an `a` row, with `active` and `aria-current="page"` on the present one. Act in the `click` of any other row: Enter clicks a row too.
 - Write `aria-disabled="true"` on a row that must not open.
 - Call `respond(children)` inside the `request.vn.tree` listener, with detached `role="treeitem"` rows or a promise of them, and pass `signal` to the source. Write the wait and the fault in a `role="status"` line of your own.
-- Offer the four commands as buttons with `data-vn-reorder`, and put them and the host in a `vstack gap-2`. Alt with an arrow key on the row does the same.
+- Offer the four commands as buttons, under `data-vn-reorder`. Alt with an arrow key on the row does the same.
 - For a drag under `data-vn-reorder`, add `data-vn-drag` to the host, `createVeneerDragPlugin()` to the scope, and to each row `d-flex align-items-center` and a last `span class="btn btn-body btn-sm ms-auto"` with `draggable="true"`, `aria-hidden="true"`, and the `grip-vertical` icon.
-- Put one `form-check-input` in each row under `data-vn-checkable`, with a `name` and a `value` on the end rows alone. Call `refresh()` after your script writes one, and tell a check from a move by `'leaves' in event.detail`.
+- Put one `form-check-input` in each row under `data-vn-checkable`, with a `name` and a `value` on the end rows alone. Call `refresh()` after your script writes one.
 - Add `tree-lines` to the host for lines between the levels.

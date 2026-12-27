@@ -12,7 +12,7 @@ import { execFile, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { basename, join, resolve } from 'node:path'
+import { basename, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { isArray, isRecord, isString } from '@orkestrel/contract'
@@ -2142,4 +2142,146 @@ export function readSkill(root: string): Readonly<Record<string, string>> {
 			([path, text]) => [path.slice(directory.length + 1), text.replaceAll('\r\n', '\n')],
 		),
 	)
+}
+
+/** Carries one documented TypeScript example and the place it stands. */
+export interface DocumentedExample {
+	readonly file: string
+	readonly line: number
+	readonly code: string
+}
+
+/**
+ * Lists the TypeScript fences of a guide or the `@example` blocks of a source file.
+ * @param file - Workspace path; a `.md` path reads its fences, and any other path its doc blocks.
+ * @param text - Text of the file.
+ * @returns Each example with the line it opens at.
+ * @example
+ * listDocumentedExamples('guides/veneer.md', guide)
+ */
+export function listDocumentedExamples(file: string, text: string): readonly DocumentedExample[] {
+	if (file.endsWith('.md'))
+		return Array.from(text.matchAll(/^```ts[^\n]*\n([\s\S]*?)^```/gmu), (match) => ({
+			file,
+			line: text.slice(0, match.index).split('\n').length + 1,
+			code: match[1] ?? '',
+		}))
+	return Array.from(text.matchAll(/^[ \t]*\/\*\*([\s\S]*?)\*\//gmu)).flatMap((block) => {
+		const body = (block[1] ?? '').replaceAll(/^[ \t]*\* ?/gmu, '')
+		return Array.from(
+			body.matchAll(/@example[^\n]*\n([\s\S]*?)(?=\n@\w|$(?![\s\S]))/gu),
+			(match) => ({
+				file,
+				line: text.slice(0, block.index).split('\n').length + 1,
+				code: /```ts\n([\s\S]*?)```/u.exec(match[1] ?? '')?.[1] ?? match[1] ?? '',
+			}),
+		).filter(({ code }) => !code.includes('```'))
+	})
+}
+
+/**
+ * Compiles documented examples against the workspace types and reports each name the types do not hold.
+ * @param examples - Examples to compile; an exported name an example leaves unimported is imported for it.
+ * @returns One line for each missing export, member, option, or event key, with the example's place.
+ * @remarks
+ * An example can leave its own values undeclared, so an undeclared variable reports nothing. Neither
+ * does a member of a string, because an undeclared `status` reads as the string `window.status`.
+ * @example
+ * findStaleExamples(listDocumentedExamples('guides/veneer.md', guide)) // []
+ */
+export function findStaleExamples(examples: readonly DocumentedExample[]): readonly string[] {
+	const files = readInventory(WORKSPACE_ROOT, ['src'], { extensions: ['.ts'] })
+	const [core, browser] = ['src/core/', 'src/browser/']
+		.map((root) =>
+			Object.entries(files)
+				.filter(([path]) => path.startsWith(root))
+				.flatMap(([, text]) =>
+					Array.from(
+						text.matchAll(
+							/^export (?:abstract )?(?:async )?(?:function|const|class|interface|type) (\w+)/gmu,
+						),
+						(match) => match[1] ?? '',
+					),
+				),
+		)
+		.map((names) => new Set(names))
+	const scratch = createWorkspaceScratch()
+	try {
+		for (const [index, { code }] of examples.entries()) {
+			const held = new Set(
+				[
+					...Array.from(code.matchAll(/import (?:type )?\{([^}]*)\}/gu), (match) => match[1] ?? ''),
+					...Array.from(
+						code.matchAll(/\b(?:const|let|function|class|interface|type) (\w+)/gu),
+						(match) => match[1] ?? '',
+					),
+				].flatMap((names) => names.match(/\w+/gu) ?? []),
+			)
+			const used = [...new Set(code.match(/\b[A-Za-z_]\w*\b/gu) ?? [])].filter(
+				(name) => !held.has(name),
+			)
+			const own = used.filter((name) => browser?.has(name) === true)
+			const shared = used.filter((name) => browser?.has(name) !== true && core?.has(name) === true)
+			scratch.write(
+				`example-${index}.ts`,
+				`import { ${own.join(', ')} } from '@orkestrel/veneer/browser'; import { ${shared.join(', ')} } from '@orkestrel/veneer'; ${code}\nexport {}\n`,
+			)
+		}
+		const workspace = relative(scratch.path, WORKSPACE_ROOT).replaceAll('\\', '/')
+		const paths = Object.fromEntries(
+			['core', 'browser'].flatMap((face) => [
+				[`@src/${face}`, [`${workspace}/src/${face}/index.ts`]],
+				[
+					face === 'core' ? '@orkestrel/veneer' : `@orkestrel/veneer/${face}`,
+					[`${workspace}/src/${face}/index.ts`],
+				],
+			]),
+		)
+		scratch.write(
+			'tsconfig.json',
+			JSON.stringify({
+				extends: `${workspace}/tsconfig.json`,
+				compilerOptions: {
+					noEmit: true,
+					composite: false,
+					incremental: false,
+					noUnusedLocals: false,
+					noUnusedParameters: false,
+					isolatedDeclarations: false,
+					verbatimModuleSyntax: false,
+					paths,
+				},
+				include: ['./*.ts'],
+				exclude: [],
+			}),
+		)
+		const compiler = join(
+			resolve(createRequire(import.meta.url).resolve('typescript/package.json'), '..'),
+			'bin',
+			'tsc',
+		)
+		const result = spawnSync(
+			process.execPath,
+			[compiler, '-p', join(scratch.path, 'tsconfig.json'), '--pretty', 'false'],
+			{ cwd: scratch.path, encoding: 'utf8', windowsHide: true, maxBuffer: 2 ** 26 },
+		)
+		if (result.error !== undefined) throw result.error
+		return Array.from(
+			result.stdout.matchAll(/example-(\d+)\.ts\((\d+),\d+\): error (TS\d+): (.*)/gu),
+			([, index = '', line = '', code = '', message = '']) => ({
+				example: requireValue(examples[Number(index)]),
+				line: Number(line),
+				code,
+				message: message.trim(),
+			}),
+		)
+			.filter(
+				({ code, message }) =>
+					['TS2305', 'TS2339', 'TS2353', 'TS2551', 'TS2561', 'TS2724'].includes(code) &&
+					!message.endsWith("on type 'string'."),
+			)
+			.map(({ example, line, message }) => `${example.file}:${example.line + line - 1}: ${message}`)
+	} finally {
+		scratch.destroy()
+	}
 }

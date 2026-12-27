@@ -17,6 +17,7 @@ import * as tla from 'tla'
 import { renderTLAFindings } from '@orkestrel/test'
 import {
 	listTLASpecs,
+	readInventory,
 	readMatrix,
 	readTLASpec,
 	scanTLA,
@@ -29,6 +30,8 @@ import { SCOPE_ACTS, SCOPE_CALLS } from './setup.js'
 import {
 	collectPartHomes,
 	collectUnprovenRows,
+	findStaleExamples,
+	listDocumentedExamples,
 	MATRIX_ROOT,
 	MATRIX_SCOPES,
 	PART_SCOPES,
@@ -3701,4 +3704,22 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			).map(({ id }) => id),
 		).toStrictEqual(['tagger-16'])
 	})
+})
+
+describe('documented examples', () => {
+	it('names only exports, members, options, and events that the types hold, in the guide and in every doc block, beside a planted one', () => {
+		const files = readInventory(WORKSPACE_ROOT, ['guides/veneer.md', 'src'], {
+			extensions: ['.md', '.ts'],
+		})
+		const examples = Object.entries(files).flatMap(([file, text]) =>
+			listDocumentedExamples(file, text),
+		)
+		expect(examples.length).toBeGreaterThan(1)
+		expect(
+			findStaleExamples([
+				...examples,
+				{ file: 'planted.md', line: 1, code: "createVeneerPalette(host, { mood: 'k' })\n" },
+			]),
+		).toEqual([expect.stringMatching(/^planted\.md:1: .*'mood' does not exist/u)])
+	}, 60000)
 })

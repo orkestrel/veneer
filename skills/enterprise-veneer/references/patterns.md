@@ -3,11 +3,11 @@
 ## Write copy
 
 - Word a button as a verb, `Save`, or as the part that it opens, `Filters`: `screen.md` § Write a button.
-- Write a caption, a lead, or a help line as one short sentence of plain words. Leave it out where the part speaks for itself.
-- Write the reader's words. Refuse the name of an engine, a class, or a code.
+- Write a caption, a lead, or a help line as one short sentence of plain words. Leave it out where the part names itself.
+- Refuse the name of an engine, a class, or a code in words that the reader sees.
 - Write the noun beside each count, and the singular for one: `1 shipment`, `3 shipments`.
 - End the label of a required field with `(required)`.
-- On a page that failed, write what happened in the `h1`, the next step in one sentence, and one `btn btn-primary` that leads out. Put the code last, with the copy button of `screen.md` § Build the frame.
+- On a page that failed, write what happened in the `h1`, the next step in one sentence, and one `btn btn-primary` that leads out. Put the error code last, with the copy button of `screen.md` § Build the frame.
 
 ## Report a result
 
@@ -28,7 +28,7 @@
 - Keep the `output` and the `status` line in the page from the start, and change their words alone.
 - Write a result as a sentence with its object: `3 shipments delivered.` Name what was left out: `2 are locked and stay open.`
 - Write a failure as one line with what failed, what stands, and the next step: `The rates did not save. Your changes are still here. Try again.`
-- Clear the words of the last result at the next edit.
+- At the next edit, clear the words of the last result.
 
 ## Confirm a destructive action
 
@@ -40,8 +40,9 @@
 | A list, a cost, or a second choice stands in the answer | `modal` with `role="alertdialog"`, `aria-describedby`, and the focus on `Cancel` |
 
 - Refuse a dialog where two presses or an `Undo` serve.
-- Write `data-vn-confirm-kept` where a button stands beside the gated one. On `arm.vn.confirm`, put `btn-danger` in the place of `btn-body` and write the `status` line: `Press Discard again to drop your changes.` On `disarm.vn.confirm`, undo both.
-- Pass `when` where the action can have nothing to lose: `when: () => model.dirty`.
+- Where a button stands beside the gated one, write `data-vn-confirm-kept` on the gated one: the armed word then moves no neighbor.
+- Under `data-vn-confirm-kept`, the engine leaves the button as it rests. On `arm.vn.confirm`, put `btn-danger` in the place of `btn-body` and write the `status` line: `Press Discard again to drop your changes.` On `disarm.vn.confirm`, undo both.
+- Where the action can have nothing to lose, pass `when`: `when: () => model.dirty`.
 - For a question, put the button and the question in the two `tab-pane` of one `tab-content level`. Write `role="alertdialog"` and `aria-labelledby` on the question, with the verb and `Cancel` as its buttons. Move `active` to it, focus `Cancel`, take Escape as `Cancel`, and return the focus to the button.
 - After a removal, focus the next row, then the row before it, then the button that adds one.
 
@@ -58,17 +59,17 @@
 | Conflict | Both on                                         | An `alert alert-warning` over the first field, with `Reload` that asks for two presses |
 
 - Bind the form, save it, and end each submission by the rules of `engines-forms.md` § VeneerForm.
-- Read Clean and Changed from `model.dirty`, and count the changes by `extractChanges(model.values, model.baseline).size` of `@orkestrel/form`. Do both in `on: { render: () => {} }`.
-- Leave the fields open while a save runs. Say `Saved` only after `model.accept(receipt)` returned `true`.
-- Put `Save`, then `Discard`, then the `status` line after the last field: a `card-footer` or a `modal-footer`. Write `form="FORM_ID"` on a button outside the form.
+- In `on: { render: () => {} }`, read Clean and Changed from `model.dirty`, and count the changes by `extractChanges(model.values, model.baseline).size` of `@orkestrel/form`.
+- While a save runs, leave the fields open. Say `Saved` only after `model.accept(receipt)` returned `true`.
+- Put `Save`, then `Discard`, then the `status` line after the last field, in a `card-footer` or a `modal-footer`. On a button outside the form, write `form="FORM_ID"` with the `id` of the form.
 - Write `type="reset"` on `Discard`, and gate it by § Confirm a destructive action.
-- Move the focus to the last edited field before you write `disabled` on the button that holds it.
+- Before you write `disabled` on a button that holds the focus, move the focus to the last edited field.
 - Put the message of a field after its control and before its help line.
-- Write `autocomplete` on each `input`, `select`, and `textarea` that takes text or a choice: the token of the reader's own data, as `email`, or `off` on a search, a filter, and a value of the product.
-- In a `modal`, listen to `hide.bs.modal` while `model.dirty` reads `true`: call `preventDefault()`, then `click()` on the gated `Cancel` where its `armed` reads `false`. On the second press, call `model.clear()`, then `hide()`.
-- Ask before your own router leaves a form whose `model.dirty` reads `true`: the engine guards the unload of the page alone.
-- To keep a draft over a reload, write `JSON.stringify(model.values)` in `localStorage` on the form's `input` and `change`. After the bind, call `model.fill(values)` with the stored object, and `model.dirty` reads `true`. Remove it after a save and on `Discard`. Say `Draft saved.` in the `status` line.
-- Without a model, write the fields back before you construct an engine.
+- Write `autocomplete` on each `input`, `select`, and `textarea` that takes text or a choice: the token of the reader's own data, such as `email`, or `off` on a search, a filter, and a value of the product.
+- In a `modal`, while `model.dirty` reads `true`, listen to `hide.bs.modal`: call `preventDefault()`, then `click()` on the gated `Cancel` where its `armed` reads `false`. On the second press, call `model.clear()`, then `hide()`.
+- Before your own router leaves a form whose `model.dirty` reads `true`, ask: the engine guards the unload of the page alone.
+- To keep a draft over a reload, write `JSON.stringify(model.values)` in `localStorage` on the form's `input` and `change`, and say `Draft saved.` in the `status` line. After the bind, call `model.fill(values)` with the stored object: `model.dirty` then reads `true`. Remove the draft after a save and on `Discard`.
+- Without a model, write the stored values into the fields before you construct an engine on them.
 
 ## Edit rows in place
 
@@ -137,25 +138,28 @@ export function bindRates(
 ```
 
 - Build `grid` from the saved rows, and `model` with one field for each cell that the reader edits. Name the field by the key of the row, and add the column where a row holds more fields: `R-12.rate`.
-- Let `model` hold the pending cells and `grid` the saved ones: an edit then outlasts a sort, a search, and a page.
-- In `submit`, store the rows of `extractChanges(receipt.values, model.baseline)`, the names of the changed fields. Then call `grid.rows.update(rows)`, which takes one row or a list, and `model.accept(receipt)` last.
-- Draw the controls of a row in the first call of `row` alone. The engine writes their values.
+- Hold the pending cells in `model` and the saved ones in `grid`: an edit then outlasts a sort, a search, and a page.
+- In `submit`, store the rows of the fields that `extractChanges(receipt.values, model.baseline)` names. Then call `grid.rows.update(rows)`, which takes one row or a list, and call `model.accept(receipt)` last.
+- Where `grid.rows.update(rows)` returns `false` or throws, call `model.abort(receipt)`, and report the failure by § Report a result.
+- Draw the controls of a row in the first call of `row` alone: the engine writes their values.
 - Write `form-control-flush` beside `form-control` or `form-select`, and `min-w-max` on a select. Leave `data-vn-changed` to the engine, and count the changes in the `status` line.
 - Put the search outside the form, and the pager inside it.
-- Bring a refused cell back into view in `binding: { reveal: (name) => {} }`: empty the search, then call `grid.pagination.move(page)` with the page that `grid.pagination.locate(key)` returns.
-- Edit in a form for each record where the list holds more than 512 such cells: one model refuses more fields.
+- To bring a refused cell back into view, pass `binding: { reveal: (name) => {} }`: empty the search, then call `grid.pagination.move(page)` with the page that `grid.pagination.locate(key)` returns.
+- Where the list holds more than 512 such cells, edit in a form for each record: one model refuses more fields.
 
 ## Write a time
 
-| The reader needs | Write                                                                          |
-| ---------------- | ------------------------------------------------------------------------------ |
-| The age          | `Updated <time datetime="2027-01-11T10:00:00Z" data-vn-time>2027-01-11</time>` |
-| The day          | `<time datetime="2027-01-11">Jan 11, 2027</time>`                              |
-| The moment       | `<time datetime="2027-01-11T10:00:00Z">Jan 11, 2027, 10:00 UTC</time>`         |
-| The length       | `<time datetime="PT2H30M">2 h 30 min</time>`                                   |
+| The reader needs            | Write                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| The age                     | `Updated <time datetime="2027-01-11T10:00:00Z" data-vn-time>2027-01-11</time>` |
+| The day                     | `<time datetime="2027-01-11">Jan 11, 2027</time>`                              |
+| The moment                  | `<time datetime="2027-01-11T10:00:00Z">Jan 11, 2027, 10:00 UTC</time>`         |
+| The length                  | `<time datetime="PT2H30M">2 h 30 min</time>`                                   |
+| The time of day, as it runs | `<time data-vn-clock data-vn-clock-zone="Europe/Amsterdam"></time>`            |
 
 - Take the age for events of the last days, and the day for a deadline, a booking, and a record.
 - Leave the words of an age as the engine writes them, in lower case, and write the sentence around the `time`.
+- Write no `datetime` and no words in a `data-vn-clock` host: the engine writes both. Leave `data-vn-clock-zone` out for the reader's own zone.
 - Write every day of the product in one form, by one `Intl.DateTimeFormat`. Refuse `04/05/2027`.
 - Name the zone beside a moment.
 
@@ -194,13 +198,13 @@ export function bindRates(
 - Carry the direction by the word and the icon, and the judgment by the color. Write `success` on a fall that is better: `Down 2` on exceptions.
 - Refuse an empty badge: write `No change`.
 - Keep the words of the badge in one line of a `col` at 320 px: `pts` for points.
-- Leave the badge out where the figure has no earlier value.
+- Where the figure has no earlier value, leave the badge out.
 - Write the compared period one time, beside the heading of the set: `vs. yesterday`.
 
 ## Show formatted text
 
-- Store the words as Markdown. Write `host.innerHTML = renderMarkdownHTML(parseMarkdown(text))` of `@orkestrel/markdown` in an element with `prose`: it writes markup in the words as text, and drops a link with a script.
-- Put `mw-measure` beside `prose` where the column is wide, and `text-break` where an address can be long.
+- Store formatted words as Markdown, and write `host.innerHTML = renderMarkdownHTML(parseMarkdown(text))` of `@orkestrel/markdown` in an element with `prose`: the call writes markup of the source as text.
+- Where the column is wide, put `mw-measure` beside `prose`. Where an address can be long, put `text-break` beside it.
 
 ## Compose a screen
 
@@ -247,7 +251,7 @@ export function choosePack(button: HTMLButtonElement, on: boolean): boolean {
 - Offer the pack in a `btn-group` of its own, named `Theme`: `paint.md` § Pick a pack and a mode. Offer the mode by `engines-platform.md` § VeneerMode.
 - Store the pack and the mode under two keys, and remove the key of the pack with its attribute.
 - Read each key in its own `try`, and set the pack in the script that starts the mode, before the page draws. Take a stored value only where it equals one that you offer.
-- Keep the choice on the page where the browser refuses to store it, and say `This browser could not remember the choice.`
+- Where the browser refuses to store the choice, keep it on the page and say `This browser could not remember the choice.`
 - Under `sm`, show each mode as an icon alone.
 
 ## Offer Go to
@@ -255,8 +259,8 @@ export function choosePack(button: HTMLButtonElement, on: boolean): boolean {
 - Take `engines-lists.md` § VeneerPalette, with `data-vn-shortcut="k"`.
 - Build its options from the list that draws the visible navigation. Refuse a place that Go to alone reaches.
 - Open it from a search icon alone in the header, named `Go to`, at every width.
-- Write the `Recent` group first, then one group for each group of the navigation, in the same order. Label a group by `engines-lists.md` § VeneerListbox.
+- Write the `data-vn-recent` group first, labeled `Recent`, and leave its options to the engine. Then write one group for each group of the navigation, in the same order. Label a group by `engines-lists.md` § VeneerListbox.
 - Write each place as `a class="dropdown-item text-wrap ps-4"` with `role="option"`, its title alone, and no icon.
 - Word the count by `describe`: `1 matching page`, `4 matching pages`, `No matching pages`.
 - After a choice, focus the heading of the place, with `tabindex="-1"` on it. On a fresh load, move no focus.
-- Call `modal.hide()` when the page goes elsewhere while the palette is open.
+- Where the page goes elsewhere while the palette is open, call `hide()` on the `modal` of the controller.

@@ -546,7 +546,7 @@ Reorder mode adds these inputs:
 - The structural operation performs the contiguous row move and the level update in one guarded synchronous transaction. Tree reconciles branch metadata only against the complete resulting preorder.
 - Record the original order, levels, and expansion for recovery if an internal mutation fails. Roll back only while the captured ownership and revision still match. If reentrant application work took ownership, stop and report interruption; never overwrite it.
 - Accepted DOM order and levels are persistent document state, not temporary projection. Rebase the projection journal for the committed structural values so destroy never pairs the committed order with stale levels.
-- Ordinary focus, visibility, and metadata projections restore only while owned. The `destroy()` method in `src/browser/VeneerTree.ts` restores its projection journal through the `restoreEngineProperties` helper; implement and prove the committed-value distinction in the engine, never in a consumer's `end` listener.
+- Ordinary focus, visibility, and metadata projections restore only while owned. The `destroy()` method in `src/browser/VeneerTree.ts` restores its projection journal through the `restoreVeneerProperties` helper; implement and prove the committed-value distinction in the engine, never in a consumer's `end` listener.
 
 **Model ownership**
 

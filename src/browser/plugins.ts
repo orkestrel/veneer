@@ -1408,7 +1408,7 @@ export function createVeneerAutocompletePlugin(
  * @param options - Shortcut key, list length, source, recent rows, status wording, and activation hooks.
  * @returns The frozen palette plugin.
  * @example
- * createVeneerPalettePlugin({ key: 'k' })
+ * createVeneerPalettePlugin({ shortcut: 'k' })
  */
 export function createVeneerPalettePlugin(
 	options: VeneerPaletteOptions = {},

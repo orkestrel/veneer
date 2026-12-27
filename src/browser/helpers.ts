@@ -39,7 +39,7 @@ import type {
 	VeneerDragGridSlotInput,
 	VeneerDragStepInput,
 	VeneerDragOptions,
-	EngineProjection,
+	VeneerProjectionEntry,
 	VeneerIntakeIssue,
 	VeneerIntakePayload,
 	VeneerIntakeOptions,
@@ -232,7 +232,7 @@ export function resolveCollaborator<T extends ComponentContract>(
  * @param defer - Decides whether a construction failure waits for the next interaction, as `PluginInput.defer` states. Default: every failure is thrown.
  * @throws Rethrows a construction failure `defer` does not accept, a cleanup failure that leaves the component live, and any failure of `defer` or `execute`.
  * @example
- * adoptHosts(plugin, [host], { trigger: host, registry }, (component) => component.toggle())
+ * adoptHosts(createBootstrapCollapsePlugin(), [host], { trigger: host, registry }, (collapse) => collapse.toggle())
  */
 export function adoptHosts<T extends ComponentContract>(
 	plugin: PluginInterface<T>,
@@ -250,11 +250,12 @@ export function adoptHosts<T extends ComponentContract>(
 			existing === undefined ? attempt(() => plugin.create(host, registry)) : undefined
 		if (created?.success === false) {
 			const retained = registry.component(plugin, host)
-			if (defer?.(created.error) !== true) throw created.error
-			if (retained !== undefined) {
-				const cleanup = attempt(() => destroyComponent(retained))
-				if (!cleanup.success && !matchesDestroyedComponent(retained)) throw cleanup.error
-			}
+			const deferred = attempt(() => defer?.(created.error) === true)
+			const cleanup = retained === undefined ? undefined : attempt(() => destroyComponent(retained))
+			if (!deferred.success) throw deferred.error
+			if (!deferred.value) throw created.error
+			if (cleanup?.success === false && retained && !matchesDestroyedComponent(retained))
+				throw cleanup.error
 			continue
 		}
 		if (signal?.aborted) return
@@ -2606,33 +2607,33 @@ export function emitVeneerEvent<T>(
  * holds the empty string for a present token and `null` for an absent one; restoration restores the
  * authored membership only while the token's membership still equals the projected one.
  * @example
- * projectEngineProperty([], document.body, ATTRIBUTE_NAMES.veneer.drag.over, '', 'attribute')
+ * projectVeneerProperty([], document.body, ATTRIBUTE_NAMES.veneer.drag.over, '', 'attribute')
  */
-export function projectEngineProperty(
-	states: readonly EngineProjection[],
+export function projectVeneerProperty(
+	states: readonly VeneerProjectionEntry[],
 	element: HTMLElement,
 	name: string,
 	value: string | null,
-	category: EngineProjection['category'],
+	category: VeneerProjectionEntry['category'],
 	priority = '',
-): readonly EngineProjection[] {
+): readonly VeneerProjectionEntry[] {
 	// Scan a copy, because Chromium scans a frozen array many times slower than a plain one.
 	const held = [...states]
 	const position = held.findIndex(
 		(state) => state.element === element && state.name === name && state.category === category,
 	)
 	const previous = held[position]
-	const original =
-		previous?.original ??
-		(category === 'attribute'
-			? element.getAttribute(name)
-			: category === 'style'
-				? element.style.getPropertyValue(name)
-				: element.classList.contains(name)
-					? ''
-					: null)
-	const authored =
-		previous?.priority ?? (category === 'style' ? element.style.getPropertyPriority(name) : '')
+	const original = previous?.original ?? {
+		value:
+			category === 'attribute'
+				? element.getAttribute(name)
+				: category === 'style'
+					? element.style.getPropertyValue(name)
+					: element.classList.contains(name)
+						? ''
+						: null,
+		priority: category === 'style' ? element.style.getPropertyPriority(name) : '',
+	}
 	if (category === 'attribute') {
 		if (value === null) element.removeAttribute(name)
 		else if (element.getAttribute(name) !== value) element.setAttribute(name, value)
@@ -2641,21 +2642,22 @@ export function projectEngineProperty(
 			element.classList.toggle(name, value !== null)
 	} else if (value === null) element.style.removeProperty(name)
 	else element.style.setProperty(name, value, priority)
-	const state: EngineProjection = Object.freeze({
+	const state: VeneerProjectionEntry = Object.freeze({
 		element,
 		name,
 		category,
-		original: previous ? previous.original : original,
-		priority: authored,
-		value:
-			value === null
-				? null
-				: category === 'style'
-					? element.style.getPropertyValue(name)
-					: category === 'class'
-						? ''
-						: value,
-		projected: category === 'style' ? element.style.getPropertyPriority(name) : '',
+		original: Object.freeze(original),
+		projected: Object.freeze({
+			value:
+				value === null
+					? null
+					: category === 'style'
+						? element.style.getPropertyValue(name)
+						: category === 'class'
+							? ''
+							: value,
+			priority: category === 'style' ? element.style.getPropertyPriority(name) : '',
+		}),
 	})
 	return Object.freeze([...(previous ? held.toSpliced(position, 1) : held), state])
 }
@@ -2664,27 +2666,29 @@ export function projectEngineProperty(
  * Restores each property only while it still matches the latest projection.
  * @param states - Owned property snapshots.
  * @example
- * restoreEngineProperties([])
+ * restoreVeneerProperties([])
  */
-export function restoreEngineProperties(states: readonly EngineProjection[]): void {
+export function restoreVeneerProperties(states: readonly VeneerProjectionEntry[]): void {
 	for (const state of states) {
 		if (state.category === 'attribute') {
-			if (state.element.getAttribute(state.name) !== state.value) continue
-			if (state.original === null) state.element.removeAttribute(state.name)
-			else state.element.setAttribute(state.name, state.original)
+			if (state.element.getAttribute(state.name) !== state.projected.value) continue
+			if (state.original.value === null) state.element.removeAttribute(state.name)
+			else state.element.setAttribute(state.name, state.original.value)
 		} else if (state.category === 'class') {
-			if (state.element.classList.contains(state.name) !== (state.value !== null)) continue
-			if (state.element.classList.contains(state.name) !== (state.original !== null))
-				state.element.classList.toggle(state.name, state.original !== null)
+			if (state.element.classList.contains(state.name) !== (state.projected.value !== null))
+				continue
+			if (state.element.classList.contains(state.name) !== (state.original.value !== null))
+				state.element.classList.toggle(state.name, state.original.value !== null)
 		} else {
 			if (
-				state.element.style.getPropertyValue(state.name) !== (state.value ?? '') ||
-				state.element.style.getPropertyPriority(state.name) !== state.projected
+				state.element.style.getPropertyValue(state.name) !== (state.projected.value ?? '') ||
+				state.element.style.getPropertyPriority(state.name) !== state.projected.priority
 			)
 				continue
-			if (state.original === null || state.original === '')
+			if (state.original.value === null || state.original.value === '')
 				state.element.style.removeProperty(state.name)
-			else state.element.style.setProperty(state.name, state.original, state.priority)
+			else
+				state.element.style.setProperty(state.name, state.original.value, state.original.priority)
 		}
 	}
 }
@@ -3271,7 +3275,7 @@ export function readPasswordLabel(element: HTMLElement): string {
  * @param notice - Word to write, with the count of met rules and of all rules.
  * @returns The word of one rule, or the sentence of the level.
  * @example
- * describePasswordNotice({ reason: 'level', count: 3, total: 6 }) // '3 of 6 rules met'
+ * describePasswordNotice({ reason: 'level', level: 3, total: 6 }) // '3 of 6 rules met'
  */
 export function describePasswordNotice(notice: VeneerPasswordNotice): string {
 	switch (notice.reason) {
@@ -3390,7 +3394,7 @@ export function describeCalendarCount(count: number): string {
  * @param notice - Occasion with the step's label, its position, and the count of refused fields.
  * @returns The status sentence, or the word a finished marker adds to its name.
  * @example
- * describeWizardNotice({ reason: 'step', label: 'Pickup', position: 2, total: 4, count: 0 }) // 'Step 2 of 4: Pickup'
+ * describeWizardNotice({ reason: 'step', label: 'Pickup', position: 2, total: 4, refused: 0 }) // 'Step 2 of 4: Pickup'
  */
 export function describeWizardNotice(notice: VeneerWizardNotice): string {
 	switch (notice.reason) {

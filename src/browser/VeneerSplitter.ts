@@ -1,6 +1,6 @@
 import type {
 	ComponentContext,
-	EngineProjection,
+	VeneerProjectionEntry,
 	VeneerSplitterAnatomy,
 	VeneerSplitterChange,
 	VeneerSplitterGesture,
@@ -25,11 +25,11 @@ import {
 	bindEventMap,
 	emitVeneerEvent,
 	matchesVisibleElement,
-	projectEngineProperty,
+	projectVeneerProperty,
 	readSplitterAnatomy,
 	readSplitterGeometry,
 	readSplitterMarkup,
-	restoreEngineProperties,
+	restoreVeneerProperties,
 	buildVeneerError,
 	describeSplitterSize,
 } from './helpers.js'
@@ -43,7 +43,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	#options: Required<Omit<VeneerSplitterOptions, 'on'>>
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
-	#projections: readonly EngineProjection[] = []
+	#projections: readonly VeneerProjectionEntry[] = []
 	// Owns the committed percentage projected onto the DOM; external projection writes do not change the committed size.
 	#size: number
 	#expansion: number
@@ -219,7 +219,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			attempt(() => this.#anatomy.separator.releasePointerCapture(gesture.pointer))
 		}
 		this.#unbind?.()
-		restoreEngineProperties(this.#projections)
+		restoreVeneerProperties(this.#projections)
 		this.#projections = []
 		this.#context.release(this)
 	}
@@ -293,10 +293,10 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		element: HTMLElement,
 		name: string,
 		value: string | null,
-		category: EngineProjection['category'] = 'attribute',
+		category: VeneerProjectionEntry['category'] = 'attribute',
 	): void {
 		if (!this.destroyed)
-			this.#projections = projectEngineProperty(this.#projections, element, name, value, category)
+			this.#projections = projectVeneerProperty(this.#projections, element, name, value, category)
 	}
 
 	#keyboard(event: KeyboardEvent): void {

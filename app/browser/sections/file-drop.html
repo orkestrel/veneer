@@ -687,9 +687,31 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="file-drop-events-title" class="d-block fw-semibold">Events</span>
 				<span class="d-block text-body-secondary"
-					>Each area fires the intake events, and the Attachments form fires the attach events too.
-					The <code class="text-body-secondary">by</code> value names the file picker or the
-					drop.</span
+					>Each area fires the intake events. The Attachments form fires the attach events and takes
+					the two options. The <code class="text-body-secondary">by</code> value names the file
+					picker or the drop.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-xl-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="file-drop-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-limit, limit</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Caps the files the Attachments form keeps. No limit by default.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">describe</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Words the accessible name of each file's remove button.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="file-drop-options-title" class="d-block fw-semibold">Attachment options</span>
+				<span class="d-block text-body-secondary"
+					>The form that holds the file field takes both.</span
 				>
 			</figcaption>
 		</figure>

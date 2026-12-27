@@ -1,16 +1,10 @@
 # Platform engines
 
-## Read a card
+## Before a card
 
-- Paste the fence, then replace its ids, names, and words. Add each symbol of the `Symbols` row to the frame: `screen.md` § Draw an icon.
-- Import what `Create` names from `@orkestrel/veneer/browser`.
-- Write a part whose `Written by` cell reads `You`. Only read a part whose cell reads `Engine`.
-- Set an option by its `Attribute` on the host. Pass it to the factory or the plugin when that cell reads `none`.
-- Listen by `scope.md` § Listen to events. Run a `command` by `scope.md` § Invoke commands, with the card's plugin in the scope: the factory alone answers no press.
-- Call `copy()`, `enter()`, and `acquire()` in the handler of a press. Write no `catch` for a member that returns a promise: a refusal arrives in the `error` or the `result` event.
-- Keep one label on a button with `aria-pressed`, and toggle its `active` class by the state: no sheet paints the attribute.
-- Write the refusal of an `error` event in the `output` of the fence.
-- Expect `element`, `destroyed`, and `destroy()` on every controller, and no error code of its own: no card lists them.
+- Call `copy()`, `enter()`, and `acquire()` in the handler of a press: the browser refuses them anywhere else.
+- Write no `catch` for a member that returns a promise: a refusal arrives in the `error` or the `result` event. Write the refusal of an `error` event in the `output` of the fence.
+- Keep one label on a button with `aria-pressed`.
 
 ## VeneerCopier
 
@@ -42,11 +36,13 @@
 </div>
 ```
 
-| Part                                             | On                        | Written by | Meaning                                                  |
-| ------------------------------------------------ | ------------------------- | ---------- | -------------------------------------------------------- |
-| `for`                                            | An empty `output` you add | You        | The `id` of the button; receives the words of the result |
-| `data-vn-copier-copied`, `data-vn-copier-failed` | The button                | Engine     | The result that the button shows                         |
-| `aria-busy`                                      | The button                | Engine     | A write runs longer than 200 ms                          |
+| Part                                                                         | On                        | Written by | Meaning                                                  |
+| ---------------------------------------------------------------------------- | ------------------------- | ---------- | -------------------------------------------------------- |
+| `for`                                                                        | An empty `output` you add | You        | The `id` of the button; receives the words of the result |
+| `data-vn-copier-copied`, `data-vn-copier-failed`                             | The button                | Engine     | The result that the button shows                         |
+| `aria-busy`                                                                  | The button                | Engine     | A write runs longer than 200 ms                          |
+| The label, the paint, and a spinner, a check, or an x in the box of the icon | The button                | Engine     | The result, for `duration`                               |
+| `role`                                                                       | The `output`              | Engine     | Speaks a failure                                         |
 
 | Option     | Attribute               | Default                | Effect                                                                                         |
 | ---------- | ----------------------- | ---------------------- | ---------------------------------------------------------------------------------------------- |
@@ -56,17 +52,21 @@
 | `duration` | none                    | `2000`                 | Milliseconds that the button shows the result; `0` keeps its label                             |
 | `on`       | none                    | none                   | Listeners `copy`, `result`                                                                     |
 
-| Member              | Returns                           | Effect                                                                                    |
-| ------------------- | --------------------------------- | ----------------------------------------------------------------------------------------- |
-| `copy(button)`      | `Promise<void>`                   | Copies, and shows the result on `button`; on every `--copy` button of the host without it |
-| `format`            | `VeneerCopierFormat \| undefined` | The type that the last copy wrote beside the plain text                                   |
-| `buttons`, `alerts` | `ReadonlyMap`                     | The buttons that show a result; the outputs that tell a failure                           |
-| `command="--copy"`  | none                              | Runs `copy()` for the pressed button                                                      |
+| Member              | Returns                           | Effect                                                                                                        |
+| ------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `copy(trigger)`     | `Promise<void>`                   | Copies, and shows the result on the `trigger` button; on every `--copy` button of the host without it         |
+| `format`            | `VeneerCopierFormat \| undefined` | The type that the last copy wrote beside the plain text                                                       |
+| `buttons`, `alerts` | `ReadonlyMap`                     | The buttons that show a result; the outputs that tell a failure; each with the owner of what the engine wrote |
+| `command="--copy"`  | none                              | Runs `copy()` for the pressed button                                                                          |
 
 | Event              | Cancelable | Detail                    | Fires                                                                                       |
 | ------------------ | ---------- | ------------------------- | ------------------------------------------------------------------------------------------- |
 | `copy.vn.copier`   | Yes        | `{ text }`                | Before the write; prevented, the clipboard stays                                            |
 | `result.vn.copier` | No         | `{ text, format, error }` | After the write; `error` stands after a failure alone, `format` where that type was written |
+
+| Code             | Thrown when                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `COPIER_OPTIONS` | An option stands in no `Option` row, or its value is of another form than its row states |
 
 After:
 
@@ -74,7 +74,7 @@ After:
 
 Rules:
 
-- Refuse a script that trades the icon or the class of the button: the engine draws a spinner, a check, or an x in the box of the icon.
+- Refuse a script that trades the icon or the class of the button.
 - Give the button `btn-body` or a `btn-KEY` or `btn-outline-KEY` class. Refuse `btn-link`: it takes no result color.
 - Give a button of another `role`, such as a palette `option`, an `output`: its label and its paint tell no result.
 - Keep the button and the `output` out of the host. Put the `output` after an `input-group`, not in it.
@@ -83,13 +83,13 @@ Rules:
 
 ## VeneerFullscreen
 
-| Field     | Value                                                                            |
-| --------- | -------------------------------------------------------------------------------- |
-| Take when | A map, a preview, or a board needs the whole screen                              |
-| Refuse    | `requestFullscreen()` in your script                                             |
-| Create    | `createVeneerFullscreen(host, options)`; `createVeneerFullscreenPlugin(options)` |
-| Host      | The element whose `id` a `--fullscreen` button names; no attribute of its own    |
-| Symbols   | `arrows-fullscreen`                                                              |
+| Field     | Value                                                                             |
+| --------- | --------------------------------------------------------------------------------- |
+| Take when | A map, a preview, or a board needs the whole screen                               |
+| Refuse    | `requestFullscreen()` in your script; a script that writes `active` on the button |
+| Create    | `createVeneerFullscreen(host, options)`; `createVeneerFullscreenPlugin(options)`  |
+| Host      | The element whose `id` a `--fullscreen` button names; no attribute of its own     |
+| Symbols   | `arrows-fullscreen`                                                               |
 
 ```html
 <section class="card shadow-sm bg-body overflow-auto" id="yard" aria-labelledby="yard-title">
@@ -119,16 +119,18 @@ Rules:
 | Part           | On         | Written by                       | Meaning                                |
 | -------------- | ---------- | -------------------------------- | -------------------------------------- |
 | `aria-pressed` | The button | You, as `false`; then the engine | `true` while the host fills the screen |
+| `active`       | The button | Engine                           | The host fills the screen              |
 
 | Option | Attribute | Default | Effect                                       |
 | ------ | --------- | ------- | -------------------------------------------- |
 | `on`   | none      | none    | Listeners `enter`, `exit`, `change`, `error` |
 
-| Member                          | Returns         | Effect                                                  |
-| ------------------------------- | --------------- | ------------------------------------------------------- |
-| `active`                        | `boolean`       | The host fills the screen                               |
-| `enter()`, `exit()`, `toggle()` | `Promise<void>` | Asks for the screen; leaves it; does either by `active` |
-| `command="--fullscreen"`        | none            | Runs `toggle()`                                         |
+| Member                          | Returns               | Effect                                                  |
+| ------------------------------- | --------------------- | ------------------------------------------------------- |
+| `active`                        | `boolean`             | The host fills the screen                               |
+| `enter()`, `exit()`, `toggle()` | `Promise<void>`       | Asks for the screen; leaves it; does either by `active` |
+| `hold`                          | `VeneerHoldInterface` | Owns what the engine wrote                              |
+| `command="--fullscreen"`        | none                  | Runs `toggle()`                                         |
 
 | Event                                       | Cancelable | Detail       | Fires                                                                    |
 | ------------------------------------------- | ---------- | ------------ | ------------------------------------------------------------------------ |
@@ -136,9 +138,13 @@ Rules:
 | `change.vn.fullscreen`                      | No         | `{ active }` | After the host entered or left, by the browser too                       |
 | `error.vn.fullscreen`                       | No         | `{ error }`  | After the browser refused                                                |
 
+| Code                 | Thrown when                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| `FULLSCREEN_OPTIONS` | An option stands in no `Option` row, or its value is of another form than its row states |
+
 After:
 
-- `destroy()`: `aria-pressed` is the page's own, and the host still fills the screen: call `exit()` before it.
+- `destroy()`: `aria-pressed` and `active` are the page's own, and the host still fills the screen: call `exit()` before it.
 
 Rules:
 
@@ -147,13 +153,13 @@ Rules:
 
 ## VeneerMode
 
-| Field     | Value                                                                                                                                    |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Take when | The reader chooses light, dark, or system, and the choice outlives the page load                                                         |
-| Refuse    | A media query of your own; a write of `data-bs-theme` on the host; a part that stays in one mode: write `data-bs-theme` on it, no engine |
-| Create    | `createVeneerMode(host, options)`; `createVeneerModePlugin(options)`                                                                     |
-| Host      | `data-vn-mode` on `html` for the page, or on a part with a mode of its own                                                               |
-| Symbols   | `sun`, `moon-stars`, `circle-half`                                                                                                       |
+| Field     | Value                                                                                                                                         |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Take when | The reader chooses light, dark, or system, and the choice outlives the page load                                                              |
+| Refuse    | A media query of your own; a write of `data-bs-theme` on the host; a part that stays in one mode: write `data-bs-theme` on it, with no engine |
+| Create    | `createVeneerMode(host, options)`; `createVeneerModePlugin(options)`                                                                          |
+| Host      | `data-vn-mode` on `html` for the page, or on a part with a mode of its own                                                                    |
+| Symbols   | `sun`, `moon-stars`, `circle-half`                                                                                                            |
 
 ```html
 <section class="bg-body text-body p-3" data-vn-mode="system" aria-label="Preview">
@@ -198,25 +204,29 @@ Rules:
 </section>
 ```
 
-| Part            | On       | Written by | Meaning             |
-| --------------- | -------- | ---------- | ------------------- |
-| `data-bs-theme` | The host | Engine     | The mode that shows |
+| Part            | On       | Written by | Meaning                                                   |
+| --------------- | -------- | ---------- | --------------------------------------------------------- |
+| `data-bs-theme` | The host | Engine     | The mode that shows; the engine writes no other attribute |
 
-| Option   | Attribute            | Default    | Effect                                                               |
-| -------- | -------------------- | ---------- | -------------------------------------------------------------------- |
-| `choice` | `data-vn-mode`       | `'system'` | First choice: `light`, `dark`, or `system`, which follows the device |
-| `print`  | `data-vn-mode-print` | none       | Mode on paper: `light` or `dark`                                     |
-| `on`     | none                 | none       | Listener `change`                                                    |
+| Option   | Attribute            | Default    | Effect                                                                                                               |
+| -------- | -------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| `choice` | `data-vn-mode`       | `'system'` | First choice: `light`, `dark`, or `system`, which follows the device; an attribute of another value counts as absent |
+| `print`  | `data-vn-mode-print` | none       | Mode on paper: `light` or `dark`                                                                                     |
+| `on`     | none                 | none       | Listener `change`                                                                                                    |
 
 | Member           | Returns                         | Effect                                          |
 | ---------------- | ------------------------------- | ----------------------------------------------- |
-| `choose(choice)` | `boolean`                       | Takes a choice; `false` where it stands already |
+| `select(choice)` | `boolean`                       | Takes a choice; `false` where it stands already |
 | `choice`         | `'light' \| 'dark' \| 'system'` | The choice; `data-vn-mode` keeps the first one  |
 | `mode`           | `'light' \| 'dark'`             | The mode of the choice                          |
 
-| Event            | Cancelable | Detail             | Fires                                                         |
-| ---------------- | ---------- | ------------------ | ------------------------------------------------------------- |
-| `change.vn.mode` | No         | `{ choice, mode }` | After the choice changed, or the device's mode under `system` |
+| Event            | Cancelable | Detail             | Fires                                                                                     |
+| ---------------- | ---------- | ------------------ | ----------------------------------------------------------------------------------------- |
+| `change.vn.mode` | No         | `{ choice, mode }` | After the choice changed, or the device's mode under `system`; never as the engine starts |
+
+| Code           | Thrown when                                                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `MODE_OPTIONS` | The `choice` option is none of `light`, `dark`, and `system`, the `print` option is neither `light` nor `dark`, or an option stands in no `Option` row |
 
 After:
 
@@ -224,11 +234,10 @@ After:
 
 Rules:
 
-- For the page, call `createVeneerMode(document.documentElement, { choice })` in a script of the `head` with `type="module"` and `blocking="render"`, after the import map. Take the plugin for a part alone.
-- Reach that controller in another module by `createVeneerMode(document.documentElement)`.
-- Store `event.detail.choice` on `change`, and pass it as `choice` at the next load: the engine stores nothing.
+- For the page, call `createVeneerMode(document.documentElement, { choice })` in a script of the `head` with `type="module"` and `blocking="render"`, after the import map: the first frame shows the mode. Take the plugin for a part alone: it starts after `load`.
+- Store `event.detail.choice` on `change.vn.mode`, and pass it as `choice` at the next load: the engine stores nothing.
 - Read a stored value or a button's `value` by `VENEER_MODE_CHOICES.find((choice) => choice === value) ?? 'system'`, with the list from `@orkestrel/veneer/browser`.
-- Call `choose()` in the `click` of each button. Write `aria-pressed` and `active` on the buttons from `choice`, at the start and on `change`.
+- Call `select()` in the `click` of each button. Write `aria-pressed` and `active` on the buttons from `choice`, at the start and on `change.vn.mode`.
 
 ## VeneerSticky
 
@@ -253,10 +262,10 @@ Rules:
 | `sticky-below`, `sticky-lg-below` | A part that sticks           | You        | Sticks under the host, in the place of `sticky-top`; from `lg` up |
 | `--vn-sticky-size`                | The root                     | Engine     | The height of the host                                            |
 
-| Member | Returns               | Effect                                    |
-| ------ | --------------------- | ----------------------------------------- |
-| `size` | `number`              | The height of the host in pixels          |
-| `hold` | `VeneerHoldInterface` | The restoration owner of the root's token |
+| Member | Returns               | Effect                              |
+| ------ | --------------------- | ----------------------------------- |
+| `size` | `number`              | The height of the host in pixels    |
+| `hold` | `VeneerHoldInterface` | Owns `--vn-sticky-size` of the root |
 
 After:
 
@@ -270,13 +279,13 @@ Rules:
 
 ## VeneerWake
 
-| Field     | Value                                                                   |
-| --------- | ----------------------------------------------------------------------- |
-| Take when | The reader looks at the page and does not touch it                      |
-| Refuse    | A lock with no switch; a `visibilitychange` handler that asks again     |
-| Create    | `createVeneerWake(host, options)`; `createVeneerWakePlugin(options)`    |
-| Host      | The element whose `id` a `--wake` button names; no attribute of its own |
-| Symbols   | `display`                                                               |
+| Field     | Value                                                                                                            |
+| --------- | ---------------------------------------------------------------------------------------------------------------- |
+| Take when | The reader looks at the page and does not touch it                                                               |
+| Refuse    | A lock with no switch; a `visibilitychange` handler that asks again; a script that writes `active` on the button |
+| Create    | `createVeneerWake(host, options)`; `createVeneerWakePlugin(options)`                                             |
+| Host      | The element whose `id` a `--wake` button names; no attribute of its own                                          |
+| Symbols   | `display`                                                                                                        |
 
 ```html
 <section class="card shadow-sm" id="checklist" aria-labelledby="checklist-title">
@@ -303,33 +312,39 @@ Rules:
 </section>
 ```
 
-| Part           | On         | Written by                       | Meaning                |
-| -------------- | ---------- | -------------------------------- | ---------------------- |
-| `aria-pressed` | The button | You, as `false`; then the engine | The value of `pressed` |
+| Part           | On         | Written by                       | Meaning                  |
+| -------------- | ---------- | -------------------------------- | ------------------------ |
+| `aria-pressed` | The button | You, as `false`; then the engine | The value of `requested` |
+| `active`       | The button | Engine                           | `requested` reads `true` |
 
 | Option | Attribute | Default | Effect                                            |
 | ------ | --------- | ------- | ------------------------------------------------- |
 | `on`   | none      | none    | Listeners `acquire`, `release`, `change`, `error` |
 
-| Member                               | Returns         | Effect                                                              |
-| ------------------------------------ | --------------- | ------------------------------------------------------------------- |
-| `pressed`                            | `boolean`       | The reader asked for the lock                                       |
-| `active`                             | `boolean`       | The lock holds; the browser can end it while `pressed` stays `true` |
-| `acquire()`, `release()`, `toggle()` | `Promise<void>` | Asks for the lock; drops it; does either by `pressed`               |
-| `command="--wake"`                   | none            | Runs `toggle()`                                                     |
+| Member                               | Returns               | Effect                                                                                                             |
+| ------------------------------------ | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `requested`                          | `boolean`             | The reader asked for the lock                                                                                      |
+| `active`                             | `boolean`             | The lock holds; the browser can end it while `requested` stays `true`, and the engine asks again as the page shows |
+| `acquire()`, `release()`, `toggle()` | `Promise<void>`       | Asks for the lock; drops it; does either by `requested`                                                            |
+| `hold`                               | `VeneerHoldInterface` | Owns what the engine wrote                                                                                         |
+| `command="--wake"`                   | none                  | Runs `toggle()`                                                                                                    |
 
 | Event                                | Cancelable | Detail       | Fires                                                                              |
 | ------------------------------------ | ---------- | ------------ | ---------------------------------------------------------------------------------- |
 | `acquire.vn.wake`, `release.vn.wake` | Yes        | none         | Before a request; before `release()` drops a held lock; prevented, nothing changes |
 | `change.vn.wake`                     | No         | `{ active }` | After the lock began or ended, by the browser too                                  |
-| `error.vn.wake`                      | No         | `{ error }`  | After the browser refused; `pressed` reads `false`                                 |
+| `error.vn.wake`                      | No         | `{ error }`  | After the browser refused; `requested` reads `false`                               |
+
+| Code           | Thrown when                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| `WAKE_OPTIONS` | An option stands in no `Option` row, or its value is of another form than its row states |
 
 After:
 
-- `destroy()`: the lock has ended, and `aria-pressed` is the page's own.
+- `destroy()`: the lock has ended, and `aria-pressed` and `active` are the page's own.
 
 Rules:
 
 - Serve the page over HTTPS.
-- Write in the `output` whether the screen stays on, from `active` on `change`.
-- For a `form-switch`, await `toggle()` in its `change` listener, then write its `checked` from `pressed`.
+- Write in the `output` whether the screen stays on, from `active` on `change.vn.wake`.
+- For a `form-switch`, await `toggle()` in its `change` listener, then write its `checked` from `requested`.

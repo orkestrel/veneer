@@ -1,8 +1,23 @@
 # Selection
 
-- Search this file for the verb or the noun of the task. Rows of one task stand together, cheapest layer first: take the first that does the task.
-- Open the file and the heading that `Open` names before you write markup. When `Open` names no `.md` file, open the `enterprise-bootstrap` reference of that name in its layer table.
-- Put a value in the place of an uppercase word in a name: `classes.md` § Read a family.
+- Find the task by its verb or its noun.
+- Where several rows serve one task, take the first that does it: the rows stand cheapest layer first.
+- Before you write markup, open the file and the heading that the `Open` cell names. Where the cell names no `.md` file, open the `enterprise-bootstrap` reference of that title in its layer table.
+- Before the first engine card, read § Read a card. Then read the `Before a card` section of the card's file, where it has one.
+- For an uppercase word in a name, write a value in its place: `classes.md` § Read a family.
+
+## Read a card
+
+- Copy the fence whole, then replace its ids, names, files, and words.
+- Draw each name of the `Symbols` row by `screen.md` § Draw an icon.
+- Import each name of the `Create` row from `@orkestrel/veneer/browser`, and choose between the factory and the plugin by `scope.md` § Construct one engine.
+- Write each part whose `Written by` cell reads `You`. Refuse a write to a part whose cell reads `Engine`: the engine writes it and takes it back.
+- Set an option by its `Attribute` on the host. Where that cell reads `none`, pass the option in the call: `scope.md` § Resolve options.
+- Listen to a row of the `Event` table by `scope.md` § Listen to events.
+- Write a `command` row of the `Member` table on a `button` by `scope.md` § Invoke commands.
+- For a thrown `code`, correct what its row of the `Code` table names: `scope.md` § Catch errors.
+- Read a table that a card leaves out as empty.
+- Expect `element`, `destroyed`, and `destroy()` on every controller: no card lists them. Leave each `hold` to the engine, and end an engine by `scope.md` § Tear down.
 
 ## Getting started
 
@@ -71,7 +86,7 @@
 | Show a log that grows                               | `createVeneerFollow`                                          | engine    | `engines-content.md` § VeneerFollow                            |
 | Show the date of an event                           | `time` with `datetime`                                        | element   | `patterns.md` § Write a time                                   |
 | Show the age of an event                            | `createVeneerTime`                                            | engine    | `engines-content.md` § VeneerTime                              |
-| Show the time of day                                | `createVeneerTime`                                            | engine    | `engines-content.md` § VeneerTime                              |
+| Show the time of day                                | `createVeneerClock`                                           | engine    | `engines-content.md` § VeneerClock                             |
 | Count down or up                                    | `createVeneerTimer`                                           | engine    | `engines-content.md` § VeneerTimer                             |
 | Play one sound or video                             | `audio` or `video` with `controls`                            | element   | `engines-content.md` § VeneerPlayer                            |
 | Play a track list, or draw the controls of a player | `createVeneerPlayer`                                          | engine    | `engines-content.md` § VeneerPlayer                            |

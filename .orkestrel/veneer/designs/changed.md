@@ -37,7 +37,7 @@ The build waits for the re-pin to form 0.0.18; the untouched-multiple-select pro
 
 - `src/core/constants.ts`: the `changed` leaf.
 - `src/browser/VeneerForm.ts`:
-  - Write the mark with a direct call: `projectEngineProperty(this.#projections, control, ATTRIBUTE_NAMES.veneer.form.changed, changed ? '' : null, 'attribute')`. The registry case's pattern needs the leaf inside that call (`tests/src/styles/index.test.ts:334`).
+  - Write the mark with a direct call: `projectVeneerProperty(this.#projections, control, ATTRIBUTE_NAMES.veneer.form.changed, changed ? '' : null, 'attribute')`. The registry case's pattern needs the leaf inside that call (`tests/src/styles/index.test.ts:334`).
   - Guard the call with `control.hasAttribute(leaf) !== changed`, so an unchanged render writes nothing.
   - Update the `#paint` comment and the class doc.
 - `src/browser/types.ts`: the `VeneerFormInterface` TSDoc sentence.

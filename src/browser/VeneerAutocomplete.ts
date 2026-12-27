@@ -1,5 +1,5 @@
 import type {
-	EngineProjection,
+	VeneerProjectionEntry,
 	VeneerAutocompleteEventMap,
 	VeneerListboxInterface,
 	VeneerAutocompleteInterface,
@@ -24,11 +24,11 @@ import {
 	bindEventMap,
 	emitVeneerEvent,
 	executeCleanup,
-	projectEngineProperty,
+	projectVeneerProperty,
 	readAutocompleteAnatomy,
 	readAutocompleteMarkup,
 	readListboxOption,
-	restoreEngineProperties,
+	restoreVeneerProperties,
 	buildVeneerError,
 	describeListboxCount,
 } from './helpers.js'
@@ -46,7 +46,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	#busy = false
 	// Holds what the query hook returned for the event in dispatch.
 	#answer: unknown
-	#projections: readonly EngineProjection[] = []
+	#projections: readonly VeneerProjectionEntry[] = []
 	#nodes: readonly HTMLElement[] = []
 	#observer: MutationObserver | undefined
 
@@ -216,7 +216,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 			() => {
 				this.#nodes = []
 			},
-			() => restoreEngineProperties(this.#projections),
+			() => restoreVeneerProperties(this.#projections),
 			() => {
 				this.#projections = []
 			},
@@ -228,7 +228,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	// Takes the browser's own list off the input while the engine lives, so two lists never open.
 	#borrow(source: HTMLDataListElement): void {
 		const realm = this.#element.ownerDocument.defaultView ?? window
-		this.#projections = projectEngineProperty([], this.#anatomy.input, 'list', null, 'attribute')
+		this.#projections = projectVeneerProperty([], this.#anatomy.input, 'list', null, 'attribute')
 		this.#render(source)
 		this.#observer = new realm.MutationObserver(() => this.#render(source))
 		this.#observer.observe(source, {

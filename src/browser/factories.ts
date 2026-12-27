@@ -1042,7 +1042,7 @@ export function createVeneerAutocomplete(
  * @throws Thrown for a host that is not a `.modal`: VeneerError with code PALETTE_MODAL.
  * @throws Thrown for a key that is not one letter or digit, or that another live palette of the document claims: VeneerError with code PALETTE_KEY.
  * @example
- * createVeneerPalette(host, { key: 'k' }).modal.show()
+ * createVeneerPalette(host, { shortcut: 'k' }).modal.show()
  */
 export function createVeneerPalette(
 	element: HTMLElement,

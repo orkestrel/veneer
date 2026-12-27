@@ -2,7 +2,7 @@ import type { FormInterface } from '@orkestrel/form'
 import type { FormBindingInterface, FormBindingOptions, FormControl } from '@orkestrel/form/browser'
 import type {
 	ComponentContext,
-	EngineProjection,
+	VeneerProjectionEntry,
 	VeneerComboboxInterface,
 	VeneerFormInterface,
 	VeneerFormOptions,
@@ -24,8 +24,8 @@ import {
 	bindEventMap,
 	emitVeneerEvent,
 	executeCleanup,
-	projectEngineProperty,
-	restoreEngineProperties,
+	projectVeneerProperty,
+	restoreVeneerProperties,
 	buildVeneerError,
 } from './helpers.js'
 import { isComponentHooks } from './validators.js'
@@ -43,7 +43,7 @@ export class VeneerForm implements VeneerFormInterface {
 	readonly #clear = this.#onClear.bind(this)
 	readonly #error = this.#onError.bind(this)
 	// Holds each element's own projections, so a write scans no other control's.
-	readonly #projections = new Map<HTMLElement, readonly EngineProjection[]>()
+	readonly #projections = new Map<HTMLElement, readonly VeneerProjectionEntry[]>()
 	#binding: FormBindingInterface | undefined
 	#observed: boolean
 
@@ -131,7 +131,7 @@ export class VeneerForm implements VeneerFormInterface {
 			() => this.#binding?.emitter.off('error', this.#error),
 			() => this.#document.emitter.off('clear', this.#clear),
 			() => this.#binding?.destroy(),
-			() => restoreEngineProperties(Array.from(this.#projections.values()).flat()),
+			() => restoreVeneerProperties(Array.from(this.#projections.values()).flat()),
 			() => this.#projections.clear(),
 			() => this.#unbind?.(),
 			() => this.#context.release(this),
@@ -295,7 +295,7 @@ export class VeneerForm implements VeneerFormInterface {
 		}
 		for (const [element, states] of this.#projections) {
 			if (present.has(element)) continue
-			restoreEngineProperties(states)
+			restoreVeneerProperties(states)
 			this.#projections.delete(element)
 		}
 		const dirty = this.#document.dirty
@@ -328,10 +328,10 @@ export class VeneerForm implements VeneerFormInterface {
 		element: HTMLElement,
 		name: string,
 		active: boolean,
-		category: EngineProjection['category'],
+		category: VeneerProjectionEntry['category'],
 	): void {
 		const states = this.#projections.get(element) ?? []
 		const value = active ? '' : null
-		this.#projections.set(element, projectEngineProperty(states, element, name, value, category))
+		this.#projections.set(element, projectVeneerProperty(states, element, name, value, category))
 	}
 }

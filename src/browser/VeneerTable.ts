@@ -7,7 +7,7 @@ import type {
 import type {
 	BootstrapCollapseInterface,
 	ComponentContext,
-	EngineProjection,
+	VeneerProjectionEntry,
 	VeneerCollaborator,
 	VeneerTableInterface,
 	VeneerTableOptions,
@@ -21,9 +21,9 @@ import {
 	bindEventMap,
 	emitVeneerEvent,
 	executeCleanup,
-	projectEngineProperty,
+	projectVeneerProperty,
 	resolveCollaborator,
-	restoreEngineProperties,
+	restoreVeneerProperties,
 	buildVeneerError,
 } from './helpers.js'
 import { isHTMLElement, isComponentHooks } from './validators.js'
@@ -49,7 +49,7 @@ export class VeneerTable implements VeneerTableInterface {
 	readonly #sort = this.#onSort.bind(this)
 	readonly #error = this.#onError.bind(this)
 	// Holds each element's own projections, so a write scans no other row's.
-	readonly #projections = new Map<HTMLElement, readonly EngineProjection[]>()
+	readonly #projections = new Map<HTMLElement, readonly VeneerProjectionEntry[]>()
 	#binding: TableBindingInterface | undefined
 
 	/** Creates a presentation adapter over an explicit borrowed table document.
@@ -134,7 +134,7 @@ export class VeneerTable implements VeneerTableInterface {
 			() => this.#binding?.emitter.off('render', this.#render),
 			() => this.#binding?.emitter.off('error', this.#error),
 			() => this.#binding?.destroy(),
-			() => restoreEngineProperties(Array.from(this.#projections.values()).flat()),
+			() => restoreVeneerProperties(Array.from(this.#projections.values()).flat()),
 			() => this.#projections.clear(),
 			() => this.#unbind?.(),
 			() => this.#context.release(this),
@@ -162,7 +162,7 @@ export class VeneerTable implements VeneerTableInterface {
 		}
 		for (const [element, states] of this.#projections) {
 			if (present.has(element)) continue
-			restoreEngineProperties(states)
+			restoreVeneerProperties(states)
 			this.#projections.delete(element)
 		}
 		this.#reveal()
@@ -173,7 +173,7 @@ export class VeneerTable implements VeneerTableInterface {
 		present.add(element)
 		const states = this.#projections.get(element) ?? []
 		const value = active ? '' : null
-		this.#projections.set(element, projectEngineProperty(states, element, name, value, 'class'))
+		this.#projections.set(element, projectVeneerProperty(states, element, name, value, 'class'))
 	}
 
 	// The binding places each detail row after its keyed row. A panel that arrives with a newly opened

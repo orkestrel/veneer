@@ -6,7 +6,7 @@ import type {
 	VeneerComboboxOptions,
 	VeneerComboboxRefusal,
 	ComponentContext,
-	EngineProjection,
+	VeneerProjectionEntry,
 	VeneerListboxAnatomy,
 	VeneerListboxOption,
 	VeneerListboxSelection,
@@ -28,10 +28,10 @@ import {
 	executeCleanup,
 	generateId,
 	matchesListboxLabel,
-	projectEngineProperty,
+	projectVeneerProperty,
 	readListboxAnatomy,
 	readListboxOption,
-	restoreEngineProperties,
+	restoreVeneerProperties,
 	buildVeneerError,
 	describeListboxCount,
 } from './helpers.js'
@@ -68,7 +68,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#observer: MutationObserver | undefined
 	// Watches the host's busy state, so the answer over a blank text makes no row active.
 	#answers: MutationObserver | undefined
-	#projections: readonly EngineProjection[] = []
+	#projections: readonly VeneerProjectionEntry[] = []
 	#sources = new WeakMap<HTMLElement, HTMLOptionElement>()
 	#nodes: readonly HTMLElement[] = []
 	#options: readonly HTMLElement[] = []
@@ -375,7 +375,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			() => {
 				if (owner) this.#release()
 			},
-			() => restoreEngineProperties(this.#projections),
+			() => restoreVeneerProperties(this.#projections),
 			() => {
 				this.#projections = []
 			},
@@ -389,12 +389,12 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 
 	#set(element: HTMLElement, name: string, value: string | null): void {
 		if (this.destroyed || element.getAttribute(name) === value) return
-		this.#projections = projectEngineProperty(this.#projections, element, name, value, 'attribute')
+		this.#projections = projectVeneerProperty(this.#projections, element, name, value, 'attribute')
 	}
 
 	#mark(element: HTMLElement, name: string, active: boolean): void {
 		if (this.destroyed) return
-		this.#projections = projectEngineProperty(
+		this.#projections = projectVeneerProperty(
 			this.#projections,
 			element,
 			name,

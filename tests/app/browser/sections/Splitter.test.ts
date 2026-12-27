@@ -23,6 +23,7 @@ describe('Splitter', () => {
 		const last = output.value
 		pane.dispatchEvent(new CustomEvent(VENEER_SPLITTER_EVENTS.start, { detail: { value: 7 } }))
 		expect([output.value, splitter.destroyed, splitter.element]).toStrictEqual([last, true, host])
+		host.remove()
 	})
 
 	it('says the share of the list in its own words, and hands the separator back at destroy', () => {
@@ -36,5 +37,6 @@ describe('Splitter', () => {
 		expect(separator.getAttribute('aria-valuetext')).toBe('List hidden')
 		splitter.destroy()
 		expect(separator.hasAttribute('aria-valuetext')).toBe(false)
+		host.remove()
 	})
 })

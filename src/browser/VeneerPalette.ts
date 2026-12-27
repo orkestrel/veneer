@@ -2,7 +2,7 @@ import type {
 	BootstrapDropdownInterface,
 	BootstrapModalInterface,
 	ComponentContext,
-	EngineProjection,
+	VeneerProjectionEntry,
 	VeneerListboxAnatomy,
 	VeneerListboxInterface,
 	VeneerListboxSelection,
@@ -45,13 +45,13 @@ import {
 	hasModalOutside,
 	matchesShortcut,
 	returnFocus,
-	projectEngineProperty,
+	projectVeneerProperty,
 	readListboxAnatomy,
 	readListboxOption,
 	readPaletteMarkup,
 	resolveCollaborator,
 	resolveDropdownToggle,
-	restoreEngineProperties,
+	restoreVeneerProperties,
 	writeText,
 	buildVeneerError,
 } from './helpers.js'
@@ -69,7 +69,7 @@ import { VeneerListbox } from './VeneerListbox.js'
 /**
  * Owns a command palette: a filtered list of actions in a Bootstrap modal, its pages, its shortcut, its recent group, and activation after the modal hides.
  * @example
- * const palette = createVeneerPalette(host, { key: 'k' })
+ * const palette = createVeneerPalette(host, { shortcut: 'k' })
  * palette.modal.show()
  * palette.destroy()
  */
@@ -89,11 +89,11 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#listbox: VeneerListboxInterface | undefined
-	#projections: readonly EngineProjection[] = []
+	#projections: readonly VeneerProjectionEntry[] = []
 	// Holds each option's projected `tabindex`, one record for each element.
-	#stops = new Map<HTMLElement, readonly EngineProjection[]>()
+	#stops = new Map<HTMLElement, readonly VeneerProjectionEntry[]>()
 	// Holds the height projected on the host while the palette shows.
-	#room: readonly EngineProjection[] = []
+	#room: readonly VeneerProjectionEntry[] = []
 	#recent: ReadonlyArray<readonly [HTMLElement, HTMLElement]> = []
 	#capacity: number
 	// Holds the starting values no option carried so far; a later opening tries them again.
@@ -107,7 +107,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	// Holds the pages and texts to go back to.
 	#trail: readonly VeneerPaletteStep[] = []
 	// Holds the placeholder projected on the field while a page is open.
-	#prompt: readonly EngineProjection[] = []
+	#prompt: readonly VeneerProjectionEntry[] = []
 	// Holds each page container's authored `hidden` attribute, absent as null, which destroy restores.
 	#covers = new Map<HTMLElement, string | null>()
 	#chip: HTMLElement | undefined
@@ -314,7 +314,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			})
 			if (key !== undefined) {
 				const letter = key.toUpperCase()
-				this.#projections = projectEngineProperty(
+				this.#projections = projectVeneerProperty(
 					this.#projections,
 					input,
 					'aria-keyshortcuts',
@@ -424,7 +424,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				this.#listbox = undefined
 			},
 			() =>
-				restoreEngineProperties([
+				restoreVeneerProperties([
 					...this.#projections,
 					...this.#room,
 					...this.#prompt,
@@ -492,7 +492,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		this.#disarm()
 		this.#interrupt()
 		this.#listbox?.hide()
-		restoreEngineProperties([...this.#room, ...this.#prompt])
+		restoreVeneerProperties([...this.#room, ...this.#prompt])
 		this.#room = []
 		this.#prompt = []
 		const pending = this.#pending
@@ -522,7 +522,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#measure(): void {
 		const viewport = (this.#element.ownerDocument.defaultView ?? window).visualViewport
 		if (this.destroyed || this.#modal.isDisposed() || !this.#modal.isShown() || !viewport) return
-		this.#room = projectEngineProperty(
+		this.#room = projectVeneerProperty(
 			this.#room,
 			this.#element,
 			TOKEN_NAMES.veneer.palette.height,
@@ -664,11 +664,11 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		const { page, placeholder } = this.#view
 		const [container] = page === undefined ? [] : this.#containers(page)
 		const words = placeholder ?? container?.getAttribute(ATTRIBUTE_NAMES.veneer.palette.placeholder)
-		restoreEngineProperties(this.#prompt)
+		restoreVeneerProperties(this.#prompt)
 		this.#prompt =
 			words === undefined || words === null
 				? []
-				: projectEngineProperty([], this.#anatomy.input, 'placeholder', words, 'attribute')
+				: projectVeneerProperty([], this.#anatomy.input, 'placeholder', words, 'attribute')
 	}
 
 	#interrupt(): void {
@@ -805,12 +805,12 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#projectStops(): void {
 		for (const [option, states] of this.#stops) {
 			if (this.#anatomy.listbox.contains(option)) continue
-			restoreEngineProperties(states)
+			restoreVeneerProperties(states)
 			this.#stops.delete(option)
 		}
 		for (const option of this.#anatomy.listbox.querySelectorAll('[role="option"]'))
 			if (isHTMLElement(option) && option.getAttribute('tabindex') !== '-1')
-				this.#stops.set(option, projectEngineProperty([], option, 'tabindex', '-1', 'attribute'))
+				this.#stops.set(option, projectVeneerProperty([], option, 'tabindex', '-1', 'attribute'))
 	}
 
 	#follow(records: readonly MutationRecord[]): void {

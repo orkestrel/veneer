@@ -86,6 +86,7 @@ import {
 	resetShowcase,
 	resolveSpecimen,
 	waitForPaint,
+	recordWindowErrors,
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
@@ -782,10 +783,7 @@ describe('mount.md', () => {
 	it('ends every filled screen without an error, and starts again with empty screens', async () => {
 		const table = filterMatrixRows(matrix, (row) => row.section === 'Lifecycle transitions')
 		const errors = createRecorder<readonly [string]>()
-		const lifetime = new AbortController()
-		window.addEventListener('error', ({ message }) => errors.handler(message), {
-			signal: lifetime.signal,
-		})
+		const stop = recordWindowErrors(window, ({ message }) => errors.handler(message))
 		try {
 			const showcase = await buildShowcase()
 			await enterShowcaseRegion('Splitter')
@@ -828,7 +826,7 @@ describe('mount.md', () => {
 				]),
 			).toStrictEqual([])
 		} finally {
-			lifetime.abort()
+			stop()
 		}
 	})
 

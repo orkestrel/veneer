@@ -775,13 +775,13 @@ export interface BootstrapTooltipEventMap {
  *
  * @remarks
  * A Veneer engine validates the anatomy it declares itself before reading options. Combobox rechecks live select ownership after `context.own` inside the rollback boundary. An engine that delegates anatomy to a dependency binding whose checks depend on options validates through that binding, after the frozen options snapshot and inside the rollback boundary: Table's `binding.row` selects model rendering, and Form delegates to `@orkestrel/form`. A registered engine owns its registry entry before listeners or writes; `VeneerListbox` is an unregistered collaborator. A later failure tears down partial resources and rethrows the original error even when cleanup throws. Construction dispatches no event except Form and Table's first render, Time's first `change` and its `error` for an unparseable value, Clock's first `tick`, and Toaster's `admit` and its child's `show` for toasts present in markup; the child's `shown` also fires synchronously without animation.
- * A Veneer getter reads a field for committed state the engine computes and projects: Splitter's `size`, Listbox's expansion, and Follow's `following` state. An external projection write does not change that state. Live population and source facts come from the DOM or platform: Listbox's `count` reads live options, `hidden` state, authored `aria-disabled`, and the host's `aria-busy`; Combobox's `value` and Tagger's `values` read native `select` value and `selectedOptions`; Fullscreen's `active` state reads the platform's fullscreen element. Other retained facts have comments naming what neither the DOM nor platform holds. Collaborator getters expose interface-typed fields. A Bootstrap family keeps Bootstrap 5.3.8's construction, fields, markup, events, and dispose behavior; its hook binding has no construction rollback.
+ * A Veneer getter reads a field for committed state the engine computes and projects: Splitter's `size`, Listbox's expansion, and Follow's `following` state. An external projection write does not change that state. Live population and source facts come from the DOM or platform: Listbox's `count` reads live options, `hidden` state, authored `aria-disabled`, and the host's `aria-busy`; Combobox's `value` and Tagger's `tokens` read native `select` value and `selectedOptions`; Fullscreen's `active` state reads the platform's fullscreen element. Other retained facts have comments naming what neither the DOM nor platform holds. Collaborator getters expose interface-typed fields. A Bootstrap family keeps Bootstrap 5.3.8's construction, fields, markup, events, and dispose behavior; its hook binding has no construction rollback.
  * `destroy` returns when destroyed, aborts pending work, removes owned listeners, timers, and observers, restores owned writes, and releases registry ownership last. A Veneer engine attempts every cleanup step and rethrows its first cleanup error; `Veneer.destroy` aggregates component errors into `VENEER_DESTROY`. Reached state remains, including Time's rendered text. Teardown dispatches no event. After `destroy`, getters stay readable and mutating methods do nothing.
  *
  * @example
  * ```ts
- * function release(component: ComponentInterface): void {
- * 	if (!component.destroyed) component.destroy()
+ * function reveal(component: ComponentInterface): void {
+ * 	component.element.scrollIntoView()
  * }
  * ```
  */
@@ -1969,7 +1969,7 @@ export interface PluginInput<T extends ComponentContract> {
 	/**
 	 * Decides whether a failure `create` throws in boot or a route waits for the host's next routed interaction; runs with no receiver. Default: every failure reaches the scope's error report.
 	 * @remarks
-	 * After an accepted failure, the builder destroys only the component registered for that plugin and host when the failed call returned, before the decision callback; it leaves a pre-existing component and any registration the callback creates or installs untouched. A destroyed component stays unadopted and unreported even if its cleanup throws. If cleanup throws while the component stays live, that cleanup error reaches the error report and the host stays adopted by that component; later routes execute on it. The next routed interaction on an unadopted host, or boot of a later scope over it, creates it again. The decision covers construction only: a failure in a route or boot `execute` reaches the error report whatever `defer` answers. An error `defer` throws reaches the error report in place of the construction failure.
+	 * After any failure of `create`, the builder destroys only the component registered for that plugin and host when the failed call returned, before the decision callback; it leaves a pre-existing component and any registration the callback creates or installs untouched. A destroyed component stays unadopted and unreported even if its cleanup throws. If cleanup throws after an accepted failure while the component stays live, that cleanup error reaches the error report and the host stays adopted by that component; later routes execute on it. The next routed interaction on an unadopted host, or boot of a later scope over it, creates it again. The decision covers construction only: a failure in a route or boot `execute` reaches the error report whatever `defer` answers. An error `defer` throws reaches the error report in place of the construction failure.
 	 * @param error - The value `create` threw.
 	 * @returns True if the failure waits for the next routed interaction; false otherwise.
 	 */
@@ -3978,16 +3978,14 @@ export interface VeneerResizerGesture {
 /**
  * Records authored and latest projected values of an owned DOM property.
  * @remarks
- * The `class` category names one class token. Its `original` and `value` hold the empty string while the token is present and `null` while it is absent, so restoration restores the authored membership only while the live membership still equals the projected one.
+ * The `class` category names one class token. The `value` of its `original` and of its `projected` holds the empty string while the token is present and `null` while it is absent, so restoration restores the authored membership only while the live membership still equals the projected one.
  */
-export interface EngineProjection {
+export interface VeneerProjectionEntry {
 	readonly element: HTMLElement
 	readonly name: string
 	readonly category: 'attribute' | 'style' | 'class'
-	readonly original: string | null
-	readonly priority: string
-	readonly value: string | null
-	readonly projected: string
+	readonly original: { readonly value: string | null; readonly priority: string }
+	readonly projected: { readonly value: string | null; readonly priority: string }
 }
 
 /**
@@ -4173,7 +4171,7 @@ export type VeneerListboxWhenHandler = (count: number, query: string) => boolean
  * @example
  * ```ts
  * function describe(state: VeneerListboxState): string {
- * 	return state.expanded ? `${state.count} matches` : 'closed'
+ * 	return state.shown ? `${state.count} matches` : 'closed'
  * }
  * ```
  */
@@ -4259,7 +4257,7 @@ export interface VeneerListboxQuery {
  * @example
  * ```ts
  * function open(listbox: VeneerListboxInterface): boolean {
- * 	return listbox.expanded || listbox.expand()
+ * 	return listbox.shown || listbox.show()
  * }
  * ```
  */
@@ -4579,7 +4577,7 @@ export interface VeneerPaletteEventMap {
  *
  * @example
  * ```ts
- * const options: VeneerPaletteOptions = { key: 'k' }
+ * const options: VeneerPaletteOptions = { shortcut: 'k' }
  * ```
  */
 export interface VeneerPaletteOptions {

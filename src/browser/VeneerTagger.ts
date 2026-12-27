@@ -1,7 +1,7 @@
 import type {
 	VeneerListboxInterface,
 	ComponentContext,
-	EngineProjection,
+	VeneerProjectionEntry,
 	VeneerListboxAnatomy,
 	VeneerListboxOption,
 	VeneerTaggerInterface,
@@ -36,11 +36,11 @@ import {
 	hasHiddenAncestor,
 	matchesListboxLabel,
 	placeNode,
-	projectEngineProperty,
+	projectVeneerProperty,
 	readListboxAnatomy,
 	readListboxOption,
 	readTaggerMarkup,
-	restoreEngineProperties,
+	restoreVeneerProperties,
 	returnFocus,
 	buildVeneerError,
 } from './helpers.js'
@@ -74,9 +74,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	// Reports another author's `hidden` writes inside the listbox, and its child changes.
 	#authors: MutationObserver | undefined
 	#unbind: (() => void) | undefined
-	#projections: readonly EngineProjection[] = []
+	#projections: readonly VeneerProjectionEntry[] = []
 	// Holds the `hidden` this engine wrote on options whose values the field holds; an author's later write on one hands it back.
-	#concealed: readonly EngineProjection[] = []
+	#concealed: readonly VeneerProjectionEntry[] = []
 	#classed: boolean | undefined
 	#chips = new Map<HTMLOptionElement, HTMLLIElement>()
 	#created = new Set<HTMLOptionElement>()
@@ -282,7 +282,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#set(control, 'tabindex', '-1')
 			this.#set(control, 'aria-hidden', 'true')
 			this.#classed = control.hasAttribute('class')
-			this.#projections = projectEngineProperty(
+			this.#projections = projectVeneerProperty(
 				this.#projections,
 				control,
 				CLASS_NAMES.bootstrap.components.visually.hidden.base,
@@ -471,7 +471,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			() => {
 				this.#listbox = undefined
 			},
-			() => restoreEngineProperties(this.#concealed),
+			() => restoreVeneerProperties(this.#concealed),
 			() => {
 				this.#concealed = []
 			},
@@ -482,7 +482,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			() => {
 				this.#output = undefined
 			},
-			() => restoreEngineProperties(this.#projections),
+			() => restoreVeneerProperties(this.#projections),
 			() => {
 				if (
 					this.#classed !== undefined &&
@@ -508,7 +508,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 
 	#set(element: HTMLElement, name: string, value: string | null): void {
 		if (element.getAttribute(name) !== value)
-			this.#projections = projectEngineProperty(
+			this.#projections = projectVeneerProperty(
 				this.#projections,
 				element,
 				name,
@@ -651,9 +651,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			(option) =>
 				held.has(readListboxOption(option).value) && !this.#owns(option) && !this.#blocked(option),
 		)
-		restoreEngineProperties(released)
-		this.#concealed = hidden.reduce<readonly EngineProjection[]>(
-			(states, option) => projectEngineProperty(states, option, 'hidden', '', 'attribute'),
+		restoreVeneerProperties(released)
+		this.#concealed = hidden.reduce<readonly VeneerProjectionEntry[]>(
+			(states, option) => projectVeneerProperty(states, option, 'hidden', '', 'attribute'),
 			this.#concealed.filter((state) => !released.includes(state)),
 		)
 		// These writes are this engine's own; drain them so only a later write reads as an author's.
