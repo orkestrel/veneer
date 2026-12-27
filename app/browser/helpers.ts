@@ -15,7 +15,7 @@ import type {
 	SpecimenTone,
 	Theme,
 	Variant,
-	WakeReading,
+	WakeRefusal,
 	PlaygroundGrammar,
 	PlaygroundScript,
 	PlaygroundSource,
@@ -186,7 +186,7 @@ export function selectSettingsPane(
 	if (state === 'unavailable') return 'unavailable'
 	if (summary) return 'summary'
 	if (state === 'failed') return 'failure'
-	if (state === 'loading' && current !== 'summary') return current
+	if (state === 'initial' && current !== 'summary') return current
 	return 'rest'
 }
 
@@ -247,9 +247,9 @@ export function renderRecordDetail(element: HTMLTableRowElement, row: GridRow): 
 	// keeps a gap from the region's edge while the box sticks to it. Collapse owns the panel's classes
 	// after the first draw.
 	note.classList.add('ps-0')
-	const existing = note.firstElementChild
-	const panel = existing ?? note.appendChild(element.ownerDocument.createElement('div'))
-	if (existing === null) panel.className = 'collapse'
+	const previous = note.firstElementChild
+	const panel = previous ?? note.appendChild(element.ownerDocument.createElement('div'))
+	if (previous === null) panel.className = 'collapse'
 	const box =
 		panel.firstElementChild ?? panel.appendChild(element.ownerDocument.createElement('div'))
 	box.className = 'position-sticky start-0 col-4 col-xl-6 ps-2 py-2'
@@ -879,42 +879,42 @@ export function writeTreeStatus(node: HTMLElement, text: string, tone: SpecimenT
 /**
  * Chooses the status sentence that names why the browser refused a screen lock request.
  *
- * @param reading - The page facts read when the refusal arrived.
+ * @param refusal - The page facts read when the refusal arrived.
  * @returns The first reason that applies, in this order: an insecure context; a missing screen
- * lock, read from an `Error` named `NotSupportedError` or from `missing`; a permissions policy
+ * lock, read from an `Error` named `NotSupportedError` or from `unsupported`; a permissions policy
  * that blocks the lock, worded for a frame or for the top-level page; a request that started while
  * the page was hidden; otherwise the plain refusal. An `allowed` value of `undefined` never reads
  * as a policy refusal.
  *
  * @example
  * ```ts
- * const reading: WakeReading = {
+ * const refusal: WakeRefusal = {
  * 	error: new DOMException('Access to Screen Wake Lock features is disallowed', 'NotAllowedError'),
  * 	protocol: 'https:',
  * 	secure: true,
- * 	missing: false,
+ * 	unsupported: false,
  * 	framed: true,
  * 	allowed: false,
  * 	visibility: 'visible',
  * 	agent: 'Dispatch Tablet',
  * 	permission: undefined,
  * }
- * describeWakeRefusal(reading) // 'Screen lock refused: the app showing this page withholds it'
+ * describeWakeRefusal(refusal) // 'Screen lock refused: the app showing this page withholds it'
  * ```
  */
-export function describeWakeRefusal(reading: WakeReading): string {
-	if (!reading.secure) return WAKE_STATUS.insecure
-	if ((isError(reading.error) && reading.error.name === 'NotSupportedError') || reading.missing)
+export function describeWakeRefusal(refusal: WakeRefusal): string {
+	if (!refusal.secure) return WAKE_STATUS.insecure
+	if ((isError(refusal.error) && refusal.error.name === 'NotSupportedError') || refusal.unsupported)
 		return WAKE_STATUS.unsupported
-	if (reading.allowed === false) return reading.framed ? WAKE_STATUS.framed : WAKE_STATUS.policy
-	if (reading.visibility === 'hidden') return WAKE_STATUS.hidden
+	if (refusal.allowed === false) return refusal.framed ? WAKE_STATUS.framed : WAKE_STATUS.policy
+	if (refusal.visibility === 'hidden') return WAKE_STATUS.hidden
 	return WAKE_STATUS.refused
 }
 
 /**
  * Renders the detail lines that print the facts behind a refused screen lock request.
  *
- * @param reading - The page facts read when the refusal arrived.
+ * @param refusal - The page facts read when the refusal arrived.
  * @returns `error name: NAME` for an `Error` and `error name: unknown` otherwise, then
  * `location.protocol`, `isSecureContext`, whether `navigator.wakeLock` is undefined, whether `self`
  * is `top`, the policy answer or `unknown`, the visibility at request, and `navigator.userAgent`,
@@ -922,35 +922,35 @@ export function describeWakeRefusal(reading: WakeReading): string {
  *
  * @example
  * ```ts
- * const reading: WakeReading = {
+ * const refusal: WakeRefusal = {
  * 	error: new DOMException('Wake Lock permission request denied', 'NotAllowedError'),
  * 	protocol: 'https:',
  * 	secure: true,
- * 	missing: false,
+ * 	unsupported: false,
  * 	framed: false,
  * 	allowed: undefined,
  * 	visibility: 'visible',
  * 	agent: 'Dispatch Tablet',
  * 	permission: 'denied',
  * }
- * renderWakeReading(reading)[5] // 'featurePolicy screen-wake-lock: unknown'
- * renderWakeReading(reading)[8] // 'permission screen-wake-lock: denied'
+ * renderWakeRefusal(refusal)[5] // 'featurePolicy screen-wake-lock: unknown'
+ * renderWakeRefusal(refusal)[8] // 'permission screen-wake-lock: denied'
  * ```
  */
-export function renderWakeReading(reading: WakeReading): readonly string[] {
-	const error = reading.error
+export function renderWakeRefusal(refusal: WakeRefusal): readonly string[] {
+	const error = refusal.error
 	return [
 		`error name: ${isError(error) ? error.name : 'unknown'}`,
-		`location.protocol: ${reading.protocol}`,
-		`isSecureContext: ${reading.secure}`,
-		`navigator.wakeLock === undefined: ${reading.missing}`,
-		`self === top: ${!reading.framed}`,
-		`featurePolicy screen-wake-lock: ${reading.allowed ?? 'unknown'}`,
-		`visibilityState at request: ${reading.visibility}`,
-		`navigator.userAgent: ${reading.agent}`,
-		...(reading.permission === undefined
+		`location.protocol: ${refusal.protocol}`,
+		`isSecureContext: ${refusal.secure}`,
+		`navigator.wakeLock === undefined: ${refusal.unsupported}`,
+		`self === top: ${!refusal.framed}`,
+		`featurePolicy screen-wake-lock: ${refusal.allowed ?? 'unknown'}`,
+		`visibilityState at request: ${refusal.visibility}`,
+		`navigator.userAgent: ${refusal.agent}`,
+		...(refusal.permission === undefined
 			? []
-			: [`permission screen-wake-lock: ${reading.permission}`]),
+			: [`permission screen-wake-lock: ${refusal.permission}`]),
 	]
 }
 

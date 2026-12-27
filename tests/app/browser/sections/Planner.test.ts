@@ -15,7 +15,7 @@ import {
 	stageMedia,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
-import { Planning, collectNames } from '@app/browser'
+import { Planner, collectNames } from '@app/browser'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
@@ -141,7 +141,7 @@ const TASKS = [
 	['Set winter rates', ['2027-09-01', '2027-11-30'], 'Planned', 9, 11],
 ] as const
 
-describe('Planning specimens', () => {
+describe('Planner specimens', () => {
 	// One mount serves every look and the behavior: a look changes the paint alone, and each case
 	// enters its section and drives its own figure.
 	beforeAll(async () => {
@@ -589,7 +589,7 @@ describe('Planning specimens', () => {
 		it('draws the present time across the row of its half hour, clear of every word, moves it to the half hour the clock reads, and holds every box and the focus', async () => {
 			await enterShowcaseRegion('Schedule')
 			const host = requireValue(
-				resolveSpecimen('Week of bookings').closest<HTMLElement>('[data-planning]'),
+				resolveSpecimen('Week of bookings').closest<HTMLElement>('[data-planner]'),
 			)
 			for (const [title] of GRIDS) {
 				const figure = resolveSpecimen(title)
@@ -608,7 +608,7 @@ describe('Planning specimens', () => {
 					['14:30', '14:30'],
 					['12:00', '12:29'],
 				] as const) {
-					const planning = new Planning(host, () => clock ?? '12:00')
+					const planner = new Planner(host, () => clock ?? '12:00')
 					try {
 						const rest = readOffsetBoxes(held, figure)
 						button.focus()
@@ -639,7 +639,7 @@ describe('Planning specimens', () => {
 						await waitForPaint()
 						expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
 					} finally {
-						planning.destroy()
+						planner.destroy()
 					}
 				}
 				// The line stands at 12:00 again, where every booking it crosses keeps its words clear of it.
@@ -762,7 +762,7 @@ describe('Planning specimens', () => {
 	})
 })
 
-describe('Planning', () => {
+describe('Planner', () => {
 	it.each([
 		['agenda', agenda, 'nav, ol, ul, h4, time'],
 		['schedule', schedule, 'table.table-schedule, time'],
@@ -824,15 +824,15 @@ describe('Planning', () => {
 
 	it('takes the line away and says why outside the hours of the table, and brings it back inside them', () => {
 		const fixture = render(schedule)
-		const host = requireValue(fixture.querySelector<HTMLElement>('[data-planning]'))
+		const host = requireValue(fixture.querySelector<HTMLElement>('[data-planner]'))
 		const mark = requireValue(host.querySelector('tbody th .badge'))
 		const button = requireValue(host.querySelector('button'))
 		const status = requireValue(host.querySelector('[role="status"]'))
 		const times = ['07:59', '08:00', '15:59', '16:00', '21:40']
 		const readings = times.map((time) => {
-			const planning = new Planning(host, () => time)
+			const planner = new Planner(host, () => time)
 			button.click()
-			planning.destroy()
+			planner.destroy()
 			return [
 				mark.closest('.d-none') === null
 					? mark.closest('tr')?.querySelector('time')?.dateTime
@@ -852,9 +852,9 @@ describe('Planning', () => {
 
 	it('starts nothing until a control asks, reads the clock of the device by default, and answers no control after destroy', () => {
 		const fixture = render(`${agenda}${schedule}`)
-		const hosts = [...fixture.querySelectorAll<HTMLElement>('[data-planning]')]
+		const hosts = [...fixture.querySelectorAll<HTMLElement>('[data-planner]')]
 		const before = hosts.map((host) => host.innerHTML)
-		const plans = hosts.map((host) => new Planning(host))
+		const plans = hosts.map((host) => new Planner(host))
 		try {
 			expect(plans.map((plan) => plan.element)).toStrictEqual(hosts)
 			expect(hosts.map((host) => host.innerHTML)).toStrictEqual(before)

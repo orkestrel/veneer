@@ -35,7 +35,7 @@ import {
 	Passwords,
 	Pictures,
 	Placeholders,
-	Planning,
+	Planner,
 	Player,
 	Popovers,
 	Print,
@@ -155,7 +155,7 @@ export class Reference {
 		Passwords,
 		Pictures,
 		Placeholders,
-		Planning,
+		Planner,
 		Player,
 		Popovers,
 		Print,
@@ -182,7 +182,7 @@ export class Reference {
 	})
 	readonly #lifetime = new AbortController()
 	readonly #root: HTMLElement
-	readonly #cycling = new Set<BootstrapCarouselInterface>()
+	readonly #carousels = new Set<BootstrapCarouselInterface>()
 	readonly #absent = new WeakMap<HTMLElement, string>()
 	readonly #plugins: readonly PluginInterface[] = [
 		...createBootstrapPlugins(),
@@ -319,7 +319,7 @@ export class Reference {
 			registry.component(createBootstrapScrollspyPlugin(), element)?.refresh()
 		for (const element of root.querySelectorAll<HTMLElement>('.carousel')) {
 			const carousel = registry.component(createBootstrapCarouselPlugin(), element)
-			if (carousel !== undefined && this.#cycling.delete(carousel)) carousel.cycle()
+			if (carousel !== undefined && this.#carousels.delete(carousel)) carousel.cycle()
 		}
 	}
 
@@ -349,7 +349,7 @@ export class Reference {
 		for (const element of root.querySelectorAll<HTMLElement>('.carousel')) {
 			const carousel = registry.component(createBootstrapCarouselPlugin(), element)
 			if (carousel?.isCycling()) {
-				this.#cycling.add(carousel)
+				this.#carousels.add(carousel)
 				carousel.pause()
 			}
 		}
@@ -367,7 +367,7 @@ export class Reference {
 		}
 		this.#playground.destroy()
 		this.#lifetime.abort()
-		this.#cycling.clear()
+		this.#carousels.clear()
 	}
 
 	// Starts the readings, the scope, and the specimens of the page or of one screen. The signal ends
@@ -392,7 +392,7 @@ export class Reference {
 		for (const element of root.querySelectorAll<HTMLElement>('.carousel')) {
 			const carousel = registry.component(createBootstrapCarouselPlugin(), element)
 			if (carousel?.isCycling() && element.closest('[hidden]') !== null) {
-				this.#cycling.add(carousel)
+				this.#carousels.add(carousel)
 				carousel.pause()
 			}
 		}

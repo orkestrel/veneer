@@ -40,7 +40,7 @@ export class Sortable implements VeneerComponentInterface {
 	#drag(
 		host: HTMLElement,
 		settle: () => void,
-		refuse?: (crossing: VeneerDragTransfer) => string | undefined,
+		refuse?: (transfer: VeneerDragTransfer) => string | undefined,
 	): void {
 		const drag = createVeneerDrag(host, {
 			...(refuse ? { refuse } : {}),
@@ -59,7 +59,7 @@ export class Sortable implements VeneerComponentInterface {
 					() => {
 						for (const held of lanes) this.#sum(held)
 					},
-					(crossing) => this.#judge(crossing),
+					(transfer) => this.#judge(transfer),
 				)
 		}
 	}

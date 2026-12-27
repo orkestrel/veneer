@@ -84,6 +84,17 @@ describe('src core entry', () => {
 		})
 		expectTypeOf(TOKEN_NAMES.veneer.splitter.size).toEqualTypeOf<'--vn-splitter-size'>()
 		expectTypeOf(TOKEN_NAMES.veneer.splitter.handle).toEqualTypeOf<'--vn-splitter-handle'>()
+		expect(TOKEN_NAMES.veneer.floater).toStrictEqual({
+			gap: '--vn-floater-gap',
+			top: '--vn-floater-top',
+			bottom: '--vn-floater-bottom',
+			start: '--vn-floater-start',
+			end: '--vn-floater-end',
+			inline: '--vn-floater-inline',
+			block: '--vn-floater-block',
+		})
+		expectTypeOf(TOKEN_NAMES.veneer.floater.gap).toEqualTypeOf<'--vn-floater-gap'>()
+		expectTypeOf(TOKEN_NAMES.veneer.floater.inline).toEqualTypeOf<'--vn-floater-inline'>()
 		expect(TOKEN_NAMES.veneer.btn.primary.hover.bg).toBe('--vn-btn-primary-hover-bg')
 		expect(TOKEN_NAMES.veneer.btn.dark.focus.rgb).toBe('--vn-btn-dark-focus-rgb')
 		expect(TOKEN_NAMES.veneer.btn.outline.warning.ink).toBe('--vn-btn-outline-warning-ink')
@@ -220,6 +231,13 @@ describe('src core entry', () => {
 			'--vn-drag-opacity',
 			'--vn-drag-size',
 			'--vn-drag-tint',
+			'--vn-floater-block',
+			'--vn-floater-bottom',
+			'--vn-floater-end',
+			'--vn-floater-gap',
+			'--vn-floater-inline',
+			'--vn-floater-start',
+			'--vn-floater-top',
 			'--vn-form-floating-label-opacity',
 			'--vn-form-focus-border',
 			'--vn-form-invalid-focus-ring',
@@ -722,6 +740,7 @@ describe('src core entry', () => {
 			'drag',
 			'resizer',
 			'splitter',
+			'floater',
 			'intake',
 			'attach',
 			'time',
@@ -798,6 +817,17 @@ describe('src core entry', () => {
 			step: 'data-vn-step',
 			vertical: 'data-vn-vertical',
 			collapsible: 'data-vn-collapsible',
+			captured: 'data-vn-captured',
+		})
+		expect(ATTRIBUTE_NAMES.veneer.floater).toStrictEqual({
+			host: 'data-vn-floater',
+			grip: 'data-vn-grip',
+			place: 'data-vn-place',
+			places: 'data-vn-places',
+			inline: 'data-vn-inline',
+			block: 'data-vn-block',
+			free: 'data-vn-free',
+			step: 'data-vn-step',
 			captured: 'data-vn-captured',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.intake).toStrictEqual({
@@ -932,7 +962,7 @@ describe('src core entry', () => {
 			padding: 'data-bs-padding',
 			role: 'data-bs-role',
 		})
-		expect(leaves).toHaveLength(169)
+		expect(leaves).toHaveLength(178)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			format: 'data-vn-copier-format',
 			copied: 'data-vn-copier-copied',

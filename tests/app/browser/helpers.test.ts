@@ -1,4 +1,4 @@
-import type { WakeReading } from '../../../app/browser/types.js'
+import type { WakeRefusal } from '../../../app/browser/types.js'
 import { auditSchema, evaluateField, Form } from '@orkestrel/form'
 import { createGrid } from '@orkestrel/table'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
@@ -59,7 +59,7 @@ import {
 	renderPattern,
 	renderRecordDetail,
 	renderRecordRow,
-	renderWakeReading,
+	renderWakeRefusal,
 	selectSettingsPane,
 	selectSurface,
 	syncCommands,
@@ -119,7 +119,7 @@ describe('selectSettingsPane', () => {
 		expect(selectSettingsPane('failed', false, 'summary')).toBe('failure')
 	})
 
-	it.each(['ready', 'saving', 'saved', 'canceled'] as const)(
+	it.each(['ready', 'submitted', 'saved', 'canceled'] as const)(
 		'shows the rest text for the %s state without a refusal',
 		(state) => {
 			expect(selectSettingsPane(state, false, 'failure')).toBe('rest')
@@ -130,10 +130,10 @@ describe('selectSettingsPane', () => {
 	it('keeps the alert a load found, and drops a summary that no longer lists a refusal', () => {
 		expect(
 			(['rest', 'failure', 'unavailable', 'conflict', 'recovery'] as const).map((current) =>
-				selectSettingsPane('loading', false, current),
+				selectSettingsPane('initial', false, current),
 			),
 		).toStrictEqual(['rest', 'failure', 'unavailable', 'conflict', 'recovery'])
-		expect(selectSettingsPane('loading', false, 'summary')).toBe('rest')
+		expect(selectSettingsPane('initial', false, 'summary')).toBe('rest')
 	})
 })
 
@@ -676,11 +676,11 @@ describe('describeConsignments', () => {
 })
 
 describe('describeWakeRefusal', () => {
-	const reading: WakeReading = {
+	const reading: WakeRefusal = {
 		error: new DOMException('Wake Lock permission request denied', 'NotAllowedError'),
 		protocol: 'https:',
 		secure: true,
-		missing: false,
+		unsupported: false,
 		framed: false,
 		allowed: true,
 		visibility: 'visible',
@@ -701,7 +701,7 @@ describe('describeWakeRefusal', () => {
 				...reading,
 				error: unsupported,
 				secure: false,
-				missing: true,
+				unsupported: true,
 				framed: true,
 				allowed: false,
 				visibility: 'hidden',
@@ -712,7 +712,7 @@ describe('describeWakeRefusal', () => {
 	it('names a missing screen lock from a NotSupportedError exception or an undefined API', () => {
 		const message = 'Screen lock unavailable: this browser has no screen lock'
 		expect(describeWakeRefusal({ ...reading, error: unsupported })).toBe(message)
-		expect(describeWakeRefusal({ ...reading, missing: true })).toBe(message)
+		expect(describeWakeRefusal({ ...reading, unsupported: true })).toBe(message)
 		expect(
 			describeWakeRefusal({
 				...reading,
@@ -724,7 +724,7 @@ describe('describeWakeRefusal', () => {
 		expect(
 			describeWakeRefusal({
 				...reading,
-				missing: true,
+				unsupported: true,
 				framed: true,
 				allowed: false,
 				visibility: 'hidden',
@@ -772,12 +772,12 @@ describe('describeWakeRefusal', () => {
 	})
 })
 
-describe('renderWakeReading', () => {
-	const reading: WakeReading = {
+describe('renderWakeRefusal', () => {
+	const reading: WakeRefusal = {
 		error: new DOMException('Wake Lock permission request denied', 'NotAllowedError'),
 		protocol: 'https:',
 		secure: true,
-		missing: false,
+		unsupported: false,
 		framed: true,
 		allowed: false,
 		visibility: 'hidden',
@@ -786,7 +786,7 @@ describe('renderWakeReading', () => {
 	}
 
 	it('prints the error, the context, the API, the frame, the policy, the visibility, and the user agent in order', () => {
-		expect(renderWakeReading(reading)).toStrictEqual([
+		expect(renderWakeRefusal(reading)).toStrictEqual([
 			'error name: NotAllowedError',
 			'location.protocol: https:',
 			'isSecureContext: true',
@@ -797,7 +797,7 @@ describe('renderWakeReading', () => {
 			'navigator.userAgent: Mozilla/5.0 (Linux; Android 14; Dispatch Tablet) Chrome/141.0.0.0 Safari/537.36',
 		])
 		expect(
-			renderWakeReading({
+			renderWakeRefusal({
 				...reading,
 				error: new DOMException(
 					'This browser does not support the screen wake lock',
@@ -805,7 +805,7 @@ describe('renderWakeReading', () => {
 				),
 				protocol: 'file:',
 				secure: false,
-				missing: true,
+				unsupported: true,
 				framed: false,
 				allowed: true,
 				visibility: 'visible',
@@ -822,22 +822,22 @@ describe('renderWakeReading', () => {
 	})
 
 	it('prints a value that is not an Error as an unknown name and a missing policy answer as unknown', () => {
-		const lines = renderWakeReading({ ...reading, error: 'Screen lock busy', allowed: undefined })
+		const lines = renderWakeRefusal({ ...reading, error: 'Screen lock busy', allowed: undefined })
 		expect(lines[0]).toBe('error name: unknown')
 		expect(lines[5]).toBe('featurePolicy screen-wake-lock: unknown')
-		expect(renderWakeReading({ ...reading, error: undefined })[0]).toBe('error name: unknown')
-		expect(renderWakeReading({ ...reading, error: { name: 'NotAllowedError' } })[0]).toBe(
+		expect(renderWakeRefusal({ ...reading, error: undefined })[0]).toBe('error name: unknown')
+		expect(renderWakeRefusal({ ...reading, error: { name: 'NotAllowedError' } })[0]).toBe(
 			'error name: unknown',
 		)
 	})
 
 	it('appends the permission state after the permission query answers', () => {
-		expect(renderWakeReading(reading)).toHaveLength(8)
-		const lines = renderWakeReading({ ...reading, permission: 'denied' })
+		expect(renderWakeRefusal(reading)).toHaveLength(8)
+		const lines = renderWakeRefusal({ ...reading, permission: 'denied' })
 		expect(lines).toHaveLength(9)
-		expect(lines.slice(0, 8)).toStrictEqual(renderWakeReading(reading))
+		expect(lines.slice(0, 8)).toStrictEqual(renderWakeRefusal(reading))
 		expect(lines[8]).toBe('permission screen-wake-lock: denied')
-		expect(renderWakeReading({ ...reading, permission: 'granted' })[8]).toBe(
+		expect(renderWakeRefusal({ ...reading, permission: 'granted' })[8]).toBe(
 			'permission screen-wake-lock: granted',
 		)
 	})

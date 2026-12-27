@@ -214,7 +214,7 @@ export class Dispatch {
 			{ signal },
 		)
 		this.#refresh()
-		this.#announce(`${this.#remaining()} to resolve.`, 'warning')
+		this.#announce(`${this.#left()} to resolve.`, 'warning')
 	}
 
 	/**
@@ -286,12 +286,12 @@ export class Dispatch {
 		this.#filter(false)
 		const trigger = this.#stage.querySelector<HTMLElement>('#dispatch-shipments-tab')
 		if (trigger !== null) {
-			const existing = new VeneerRegistry(this.#owner).component(
+			const incumbent = new VeneerRegistry(this.#owner).component(
 				createBootstrapTabPlugin(),
 				trigger,
 			)
-			const tab = existing ?? createBootstrapTab(trigger)
-			if (existing === undefined) this.#tabs.add(tab)
+			const tab = incumbent ?? createBootstrapTab(trigger)
+			if (incumbent === undefined) this.#tabs.add(tab)
 			tab.show()
 		}
 		// A saved view can keep Shipments active, which fires no tab event.
@@ -430,7 +430,7 @@ export class Dispatch {
 	}
 
 	// Counts the exceptions that still wait, in the words the state strip uses.
-	#remaining(): string {
+	#left(): string {
 		const count = this.#stage.querySelectorAll('[data-dispatch-exception-item]').length
 		return `${count === 0 ? 'No' : count} open ${count === 1 ? 'exception' : 'exceptions'}`
 	}
@@ -570,11 +570,11 @@ export class Dispatch {
 				cell.textContent = typeof value === 'number' ? this.#numbers.format(value) : ''
 			else cell.textContent = String(value ?? '')
 		}
-		const tracking = element.querySelector('[data-dispatch-cell="id"]')
-		if (tracking !== null) {
-			tracking.id = `dispatch-tracking-${id}`
+		const cell = element.querySelector('[data-dispatch-cell="id"]')
+		if (cell !== null) {
+			cell.id = `dispatch-tracking-${id}`
 			// The row header names the row by its number alone, without the Copy button beside it.
-			tracking.closest('th')?.setAttribute('aria-labelledby', tracking.id)
+			cell.closest('th')?.setAttribute('aria-labelledby', cell.id)
 		}
 		const badge = element.querySelector('[data-dispatch-cell="status"]')
 		if (badge !== null)

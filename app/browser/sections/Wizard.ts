@@ -44,23 +44,23 @@ export class Wizard implements VeneerComponentInterface {
 		const line = form.querySelector<HTMLElement>('[data-tone]')
 		const glyph = line?.querySelector('.status-dot')
 		if (!line || !glyph) return
-		const settings = { signal: this.#lifetime.signal, capture: true }
+		const listenerOptions = { signal: this.#lifetime.signal, capture: true }
 		form.addEventListener(
 			'invalid',
 			({ target }) => {
 				paintState(line, glyph, 'danger')
 				this.#need(target)
 			},
-			settings,
+			listenerOptions,
 		)
-		form.addEventListener('input', ({ target }) => this.#need(target), settings)
+		form.addEventListener('input', ({ target }) => this.#need(target), listenerOptions)
 		form.addEventListener(
 			VENEER_WIZARD_EVENTS.change,
 			() => {
 				paintState(line, glyph, 'secondary')
 				for (const need of form.querySelectorAll('[data-wizard-need]')) need.textContent = ''
 			},
-			settings,
+			listenerOptions,
 		)
 	}
 
@@ -77,7 +77,7 @@ export class Wizard implements VeneerComponentInterface {
 
 	#review(wizard: VeneerWizardInterface): void {
 		const form = wizard.element
-		const settings = { signal: this.#lifetime.signal }
+		const listenerOptions = { signal: this.#lifetime.signal }
 		form.addEventListener(
 			VENEER_WIZARD_EVENTS.change,
 			() => {
@@ -88,7 +88,7 @@ export class Wizard implements VeneerComponentInterface {
 					else if (field instanceof HTMLInputElement) answer.textContent = field.value
 				}
 			},
-			settings,
+			listenerOptions,
 		)
 		for (const button of form.querySelectorAll<HTMLElement>('[data-wizard-edit]'))
 			button.addEventListener(
@@ -97,7 +97,7 @@ export class Wizard implements VeneerComponentInterface {
 					const step = form.elements.namedItem(button.dataset.wizardEdit ?? '')
 					if (step instanceof HTMLFieldSetElement) wizard.show(step)
 				},
-				settings,
+				listenerOptions,
 			)
 	}
 
@@ -105,7 +105,7 @@ export class Wizard implements VeneerComponentInterface {
 		const form = wizard.element
 		const level = form.closest('.level')
 		const first = wizard.step
-		const settings = { signal: this.#lifetime.signal }
+		const listenerOptions = { signal: this.#lifetime.signal }
 		form.addEventListener(
 			'submit',
 			(event) => {
@@ -113,7 +113,7 @@ export class Wizard implements VeneerComponentInterface {
 				showPane(level, 1)
 				level?.querySelector<HTMLElement>('[data-wizard-result]')?.focus()
 			},
-			settings,
+			listenerOptions,
 		)
 		level?.querySelector('[data-wizard-restart]')?.addEventListener(
 			'click',
@@ -122,7 +122,7 @@ export class Wizard implements VeneerComponentInterface {
 				showPane(level, 0)
 				wizard.show(first)
 			},
-			settings,
+			listenerOptions,
 		)
 	}
 }

@@ -12,9 +12,9 @@ export class Rove implements VeneerComponentInterface {
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
-		const settings = { signal: this.#lifetime.signal }
-		element.addEventListener('click', (event) => this.#press(event), settings)
-		element.addEventListener(VENEER_OVERFLOW_EVENTS.change, () => this.#tell(), settings)
+		const listenerOptions = { signal: this.#lifetime.signal }
+		element.addEventListener('click', (event) => this.#press(event), listenerOptions)
+		element.addEventListener(VENEER_OVERFLOW_EVENTS.change, () => this.#tell(), listenerOptions)
 		this.#tell()
 	}
 

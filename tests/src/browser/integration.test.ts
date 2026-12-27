@@ -2073,8 +2073,8 @@ const TIMER_STEPS: Readonly<Record<string, (timer: VeneerTimerInterface) => unkn
 
 // A deadline runs from its construction, so its steps before the event change nothing.
 const TIMER_PHASES: Readonly<Record<string, readonly string[]>> = {
-	resting: [],
-	running: ['start'],
+	idle: [],
+	active: ['start'],
 	paused: ['start', 'pause'],
 	ended: ['start', 'elapse'],
 	destroyed: ['destroy'],
@@ -2087,9 +2087,9 @@ const TIMER_LENGTHS: Readonly<Record<string, () => VeneerTimerOptions>> = {
 }
 
 const TIMER_REACHED: Readonly<Record<string, readonly string[]>> = {
-	up: ['resting', 'running', 'paused', 'destroyed'],
-	down: ['resting', 'running', 'paused', 'ended', 'destroyed'],
-	until: ['running', 'ended', 'destroyed'],
+	up: ['idle', 'active', 'paused', 'destroyed'],
+	down: ['idle', 'active', 'paused', 'ended', 'destroyed'],
+	until: ['active', 'ended', 'destroyed'],
 }
 
 const PASSWORD_ACCOUNT = 'dana.keller'
@@ -9953,7 +9953,7 @@ describe('decision matrix parity', () => {
 			...scanMatrixCases(notices, reports),
 		]).toStrictEqual([])
 		expect(
-			scanMatrixCases(replaceMatrixOutcome(lifecycle, 'timer-8', 'to', 'running'), phases),
+			scanMatrixCases(replaceMatrixOutcome(lifecycle, 'timer-8', 'to', 'active'), phases),
 		).not.toStrictEqual([])
 	})
 
@@ -10021,7 +10021,7 @@ describe('decision matrix parity', () => {
 						const authored = part.textContent
 						await waitForDelay(1250)
 						const text = part.textContent === authored ? 'stands' : 'moves'
-						expect(timer.phase).toBe('running')
+						expect(timer.phase).toBe('active')
 						await waitForDelay(700)
 						return {
 							subject,

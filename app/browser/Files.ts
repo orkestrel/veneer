@@ -132,9 +132,9 @@ export class Files {
 		// the observer's own delivery can't resize the observed box.
 		this.#observer = new ResizeObserver(() => this.reveal())
 		this.#observer.observe(input)
-		const settings = { signal: this.#lifetime.signal }
-		this.#media.addEventListener('change', () => this.reveal(), settings)
-		host.addEventListener('click', (event) => this.#act(event), settings)
+		const listenerOptions = { signal: this.#lifetime.signal }
+		this.#media.addEventListener('change', () => this.reveal(), listenerOptions)
+		host.addEventListener('click', (event) => this.#act(event), listenerOptions)
 		this.#render()
 	}
 

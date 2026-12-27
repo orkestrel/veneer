@@ -585,8 +585,8 @@ export class Showcase {
 		// The target of a first visit stands in the page only after its screen fills.
 		this.#reference?.mount(anchor)
 		const target = this.#document.getElementById(anchor)
-		const opening = page.querySelector<HTMLElement>('[data-workbench-overview]')
-		const overview = id === 'overview' || (target !== null && opening?.contains(target) === true)
+		const intro = page.querySelector<HTMLElement>('[data-workbench-overview]')
+		const overview = id === 'overview' || (target !== null && intro?.contains(target) === true)
 		const screen =
 			(overview
 				? page.querySelector<HTMLElement>('[data-workbench-screen="board"]')
@@ -617,7 +617,7 @@ export class Showcase {
 		const name = screen.dataset.workbenchScreen ?? 'missing'
 		for (const entry of page.querySelectorAll<HTMLElement>('[data-workbench-screen]'))
 			entry.hidden = entry !== screen
-		if (opening !== null) opening.hidden = !overview
+		if (intro !== null) intro.hidden = !overview
 		const stage = this.#document.getElementById('board-title')
 		if (stage !== null) this.#level(stage, overview ? 'h2' : 'h1')
 		const examples = EXAMPLE_SECTIONS.some((entry) => entry.id === name)
@@ -688,7 +688,7 @@ export class Showcase {
 		if (
 			target !== null &&
 			target.id !== name &&
-			(screen.contains(target) || (overview && opening?.contains(target) === true)) &&
+			(screen.contains(target) || (overview && intro?.contains(target) === true)) &&
 			this.#arrive(target, target, initial)
 		) {
 			return
@@ -697,8 +697,8 @@ export class Showcase {
 		if (heading !== null)
 			this.#arrive(
 				heading,
-				overview && opening !== null
-					? opening
+				overview && intro !== null
+					? intro
 					: examples && navigation !== null
 						? navigation
 						: pages && pageNavigation !== null
@@ -847,12 +847,12 @@ export class Showcase {
 			!toast.classList.contains(CLASS_NAMES.bootstrap.components.toast.base)
 		)
 			return
-		const existing = new VeneerRegistry(this.#document).component(
+		const incumbent = new VeneerRegistry(this.#document).component(
 			createBootstrapToastPlugin(),
 			toast,
 		)
-		const component = existing ?? createBootstrapToast(toast)
-		if (existing === undefined) this.#toasts.add(component)
+		const component = incumbent ?? createBootstrapToast(toast)
+		if (incumbent === undefined) this.#toasts.add(component)
 		component.show()
 	}
 

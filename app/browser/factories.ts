@@ -53,7 +53,7 @@ import { Accounts } from './Accounts.js'
 import { Launch } from './Launch.js'
 import { Access } from './Access.js'
 import { Article } from './Article.js'
-import { ICONS, MISSING_TEMPLATE } from './templates.js'
+import { ICONS, FALLBACK_TEMPLATE } from './templates.js'
 
 /**
  * Creates one inline Bootstrap Icons glyph from the shipped icon templates.
@@ -1434,14 +1434,14 @@ export function createChoices<TValue extends string>(
  * ```
  */
 export function createOverview(document: Document): HTMLElement {
-	const opening = buildElement(
+	const intro = buildElement(
 		document,
 		'section',
 		'border-bottom pt-2 pt-lg-4 pb-4 pb-lg-5 mb-4 sticky-target',
 	)
-	opening.id = 'overview'
-	opening.setAttribute('data-workbench-overview', '')
-	opening.setAttribute('aria-labelledby', 'overview-title')
+	intro.id = 'overview'
+	intro.setAttribute('data-workbench-overview', '')
+	intro.setAttribute('aria-labelledby', 'overview-title')
 	const row = buildElement(document, 'div', 'row g-4 g-lg-5 align-items-start')
 	const thesis = buildElement(document, 'div', 'col-12 col-lg-7')
 	const eyebrow = buildElement(
@@ -1553,7 +1553,7 @@ export function createOverview(document: Document): HTMLElement {
 	}
 	stack.append(heading, plates)
 	row.append(thesis, stack)
-	opening.append(row)
+	intro.append(row)
 	const gallery = buildElement(document, 'section', 'mt-4 mt-lg-5')
 	gallery.setAttribute('data-workbench-gallery', '')
 	gallery.setAttribute('aria-labelledby', 'overview-gallery-title')
@@ -1678,8 +1678,8 @@ export function createOverview(document: Document): HTMLElement {
 		cards.append(column)
 	}
 	gallery.append(galleryTitle, cards)
-	opening.append(gallery)
-	return opening
+	intro.append(gallery)
+	return intro
 }
 
 /**
@@ -2465,12 +2465,12 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		screen.hidden = true
 		main.append(screen)
 	}
-	const missing = buildElement(document, 'div', 'sticky-target')
-	missing.setAttribute('data-workbench-screen', 'missing')
-	missing.setAttribute('data-workbench-title', 'Destination not found')
-	missing.hidden = true
-	missing.innerHTML = MISSING_TEMPLATE
-	main.append(missing)
+	const absent = buildElement(document, 'div', 'sticky-target')
+	absent.setAttribute('data-workbench-screen', 'missing')
+	absent.setAttribute('data-workbench-title', 'Destination not found')
+	absent.hidden = true
+	absent.innerHTML = FALLBACK_TEMPLATE
+	main.append(absent)
 	row.append(contents, main)
 	body.append(row)
 	page.append(header, body, createFooter(document), createGoTo(document, GROUPS, destinations))

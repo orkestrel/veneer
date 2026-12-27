@@ -123,11 +123,11 @@ export class ToastQueue implements VeneerComponentInterface {
 	}
 
 	#rest(): void {
-		if (this.#refusing()) this.#write('Receipts are refused.', 'warning')
+		if (this.#refuses()) this.#write('Receipts are refused.', 'warning')
 		else this.#write('Receipts are admitted.', 'secondary')
 	}
 
-	#refusing(): boolean {
+	#refuses(): boolean {
 		return this.#element.querySelector('#toast-queue-refuse:checked') !== null
 	}
 
@@ -147,9 +147,9 @@ export class ToastQueue implements VeneerComponentInterface {
 
 	#open(stack: HTMLElement): VeneerToasterInterface {
 		const example = findExample(stack)
-		const descending = example.querySelector('[value="descending"]:checked') !== null
+		const reversed = example.querySelector('[value="descending"]:checked') !== null
 		const toaster = createVeneerToaster(stack, {
-			order: descending ? 'descending' : 'ascending',
+			order: reversed ? 'descending' : 'ascending',
 			on: {
 				admit: (event) => {
 					if (example.querySelector('#toast-queue-refuse:checked') === null) {

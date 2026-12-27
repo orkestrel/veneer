@@ -28,7 +28,7 @@ export class CommandPalette implements VeneerComponentInterface {
 	readonly #lifetime = new AbortController()
 	readonly #palettes = new Map<HTMLElement, VeneerPaletteInterface>()
 	// The palettes whose sample source fails its next search.
-	readonly #failing = new Set<HTMLElement>()
+	readonly #faulty = new Set<HTMLElement>()
 	// The rows a palette with a sample source shows under an empty field.
 	readonly #starts = new Map<HTMLElement, readonly Element[]>()
 	// Holds the steps that return each specimen to its authored state.
@@ -73,7 +73,7 @@ export class CommandPalette implements VeneerComponentInterface {
 		for (const palette of this.#palettes.values()) palette.destroy()
 		for (const reset of this.#resets) reset()
 		this.#palettes.clear()
-		this.#failing.clear()
+		this.#faulty.clear()
 	}
 
 	#listen(target: EventTarget, name: string, execute: (event: Event) => void): void {
@@ -250,7 +250,7 @@ export class CommandPalette implements VeneerComponentInterface {
 		const authored = [...group.childNodes]
 		this.#starts.set(host, this.#rows(group))
 		this.#listen(host, BOOTSTRAP_MODAL_EVENTS.show, () => {
-			if (host.dataset.paletteFails !== undefined) this.#failing.add(host)
+			if (host.dataset.paletteFails !== undefined) this.#faulty.add(host)
 		})
 		const retry = host.querySelector('[data-palette-retry]')
 		if (retry) this.#listen(retry, 'click', () => this.#palettes.get(host)?.choices?.retry())
@@ -275,7 +275,7 @@ export class CommandPalette implements VeneerComponentInterface {
 			return
 		}
 		delayAnswer(signal, () => {
-			if (this.#failing.delete(host)) this.#palettes.get(host)?.choices?.fail()
+			if (this.#faulty.delete(host)) this.#palettes.get(host)?.choices?.fail()
 			else this.#answer(host, query)
 		})
 	}

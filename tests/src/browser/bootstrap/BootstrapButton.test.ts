@@ -15,7 +15,7 @@ import {
 	DepartureLedger,
 	buildButton,
 	createOracle,
-	readButtonReadings,
+	readButtonResults,
 	runSteps,
 	type OracleStep,
 } from '../../../setupBrowser.js'
@@ -233,7 +233,7 @@ describe('Button', () => {
 				{
 					label: 'button-destroyed',
 					readings: [
-						...readButtonReadings(expectedHost),
+						...readButtonResults(expectedHost),
 						{ path: '$', property: 'errors', value: String(bootstrapErrors.length) },
 					],
 				},
@@ -242,7 +242,7 @@ describe('Button', () => {
 				{
 					label: 'button-destroyed',
 					readings: [
-						...readButtonReadings(fixture.element),
+						...readButtonResults(fixture.element),
 						{ path: '$', property: 'errors', value: String(engineErrors.length) },
 					],
 				},

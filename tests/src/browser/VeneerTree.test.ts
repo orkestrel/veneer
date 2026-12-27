@@ -42,7 +42,7 @@ import {
 	renderTreeLazyOutline,
 	renderTreeOutline,
 	renderTreeReactionOutline,
-	renderTreeReadings,
+	renderTreeResults,
 	renderTreeShelf,
 	sendPen,
 } from '../../setupBrowser.js'
@@ -1237,7 +1237,7 @@ describe('Tree', () => {
 	})
 
 	it('reads the layout of an untouched row one time for an arrow key, and projects the branches a star opens one time', () => {
-		const { root, host, rows, readings } = renderTreeReadings()
+		const { root, host, rows, readings } = renderTreeResults()
 		const tree = new VeneerTree(
 			host,
 			new VeneerRegistry(document).context(createVeneerTreePlugin()),

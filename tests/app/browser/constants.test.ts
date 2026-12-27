@@ -232,7 +232,7 @@ describe('run labels', () => {
 				'pricing',
 				'cart',
 				'newsletter',
-				'coming-soon',
+				'prelaunch',
 				'error-pages',
 			],
 			helpers: [

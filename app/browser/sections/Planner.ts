@@ -2,7 +2,7 @@ import type { VeneerComponentInterface } from '@src/browser'
 import { readClock, writeState } from '../helpers.js'
 
 /** Scrolls an agenda to a day, shows one column of a schedule on a phone, and moves its line to the present time; nothing starts on load. */
-export class Planning implements VeneerComponentInterface {
+export class Planner implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #clock: () => string
 	readonly #lifetime = new AbortController()
@@ -35,12 +35,12 @@ export class Planning implements VeneerComponentInterface {
 
 	// The browser scrolls the page to a followed fragment too, so the region alone moves here.
 	#days(): void {
-		for (const link of this.#element.querySelectorAll<HTMLAnchorElement>('a[data-planning-day]'))
+		for (const link of this.#element.querySelectorAll<HTMLAnchorElement>('a[data-planner-day]'))
 			link.addEventListener(
 				'click',
 				(event) => {
 					const day = this.#element.querySelector(link.hash)
-					const region = day?.closest('[data-planning-agenda]')
+					const region = day?.closest('[data-planner-agenda]')
 					if (!day || !region) return
 					event.preventDefault()
 					region.scrollTo({
@@ -58,9 +58,7 @@ export class Planning implements VeneerComponentInterface {
 	}
 
 	#schedules(): void {
-		for (const schedule of this.#element.querySelectorAll<HTMLElement>(
-			'[data-planning-schedule]',
-		)) {
+		for (const schedule of this.#element.querySelectorAll<HTMLElement>('[data-planner-schedule]')) {
 			const status = schedule.querySelector<HTMLElement>('[data-tone]')
 			if (!status) continue
 			schedule.addEventListener(
@@ -71,7 +69,7 @@ export class Planning implements VeneerComponentInterface {
 				{ signal: this.#lifetime.signal },
 			)
 			schedule
-				.querySelector('[data-planning-now]')
+				.querySelector('[data-planner-now]')
 				?.addEventListener('click', () => this.#mark(schedule, status), {
 					signal: this.#lifetime.signal,
 				})
@@ -80,20 +78,20 @@ export class Planning implements VeneerComponentInterface {
 
 	// Shows the column a radio names under the breakpoint, where the table holds one beside the hours.
 	#show(schedule: HTMLElement, status: HTMLElement, radio: HTMLInputElement): void {
-		const cells = [...schedule.querySelectorAll<HTMLElement>('[data-planning-column]')]
-		const shown = cells.filter((cell) => cell.dataset.planningColumn === radio.value)
+		const cells = [...schedule.querySelectorAll<HTMLElement>('[data-planner-column]')]
+		const shown = cells.filter((cell) => cell.dataset.plannerColumn === radio.value)
 		for (const cell of cells) cell.classList.toggle('d-none', !shown.includes(cell))
 		const count = shown.filter((cell) => cell.matches('td') && cell.childElementCount > 0).length
 		writeState(
 			status,
-			`${radio.dataset.planningName} has ${count} ${count === 1 ? 'booking' : 'bookings'}.`,
+			`${radio.dataset.plannerName} has ${count} ${count === 1 ? 'booking' : 'bookings'}.`,
 			'secondary',
 		)
 	}
 
 	// Moves the line into the row of the half hour that holds the time, and hides it outside every row.
 	#mark(schedule: HTMLElement, status: HTMLElement): void {
-		const line = schedule.querySelector('[data-planning-line]')
+		const line = schedule.querySelector('[data-planner-line]')
 		if (!line) return
 		const time = this.#clock()
 		const half = `${time.slice(0, 2)}:${time.slice(3) < '30' ? '00' : '30'}`
@@ -105,7 +103,7 @@ export class Planning implements VeneerComponentInterface {
 		writeState(
 			status,
 			head === undefined
-				? `${time} is outside ${schedule.dataset.planningSchedule}, so no line shows.`
+				? `${time} is outside ${schedule.dataset.plannerSchedule}, so no line shows.`
 				: `The line stands at ${half}.`,
 			head === undefined ? 'warning' : 'secondary',
 		)

@@ -35,7 +35,10 @@ import {
 	MATRIX_ROOT,
 	MATRIX_SCOPES,
 	PART_SCOPES,
+	PROGRESSIVE_TOKENS,
+	PROGRESSIVE_WORDS,
 	readPartSubjects,
+	scanProgressiveNames,
 	TLA_CASES,
 	TLA_DIRECTORY,
 	WORKSPACE_ROOT,
@@ -3745,10 +3748,10 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			datetime: ['absent', 'valid', 'invalid'],
 		})
 		const calls = buildMatrixSubjects({
-			from: ['resting', 'running', 'paused', 'ended', 'destroyed'],
+			from: ['idle', 'active', 'paused', 'ended', 'destroyed'],
 			event: ['start', 'pause', 'resume', 'lap', 'clear', 'destroy', 'elapse'],
 			counts: ['up', 'down', 'until'],
-		}).filter(({ from, counts }) => counts !== 'until' || (from !== 'resting' && from !== 'paused'))
+		}).filter(({ from, counts }) => counts !== 'until' || (from !== 'idle' && from !== 'paused'))
 		const ticks = buildMatrixSubjects({ crossed: [0, 1, 2], left: flags })
 		const views = buildMatrixSubjects({ page: ['visible', 'hidden'], runs: ['up', 'down'] })
 		for (const key of ['writes', 'reports'])
@@ -3877,4 +3880,58 @@ describe('documented examples', () => {
 			]),
 		).toEqual([expect.stringMatching(/^planted\.md:1: .*'mood' does not exist/u)])
 	}, 60000)
+})
+
+describe('declared names', () => {
+	it('refuses each declared name that ends in ing and mirrors nothing', () => {
+		const source = readInventory(WORKSPACE_ROOT, ['src', 'app'], { extensions: ['.ts', '.vue'] })
+		const setup = readInventory(WORKSPACE_ROOT, ['tests'], { extensions: ['.ts'] })
+		const files: Readonly<Record<string, string>> = Object.fromEntries([
+			...Object.entries(source).filter(([path]) => !path.startsWith('src/bootstrap/')),
+			...Object.entries(setup).filter(
+				([path]) => /^tests\/setup[^/.]*\.ts$/u.test(path) && path !== 'tests/setupPolicy.ts',
+			),
+		])
+		const allowed = { words: PROGRESSIVE_WORDS, tokens: PROGRESSIVE_TOKENS }
+		const planted = {
+			'planted-interface.ts': 'export interface ClockReading { readonly count: number }\n',
+			'planted-member.ts': 'export class Lane { #waiting = false }\n',
+			'planted-local.ts': 'export function run(): number { const loading = 1; return loading }\n',
+			'planted-plural.ts': 'export const readings = 1\n',
+			'planted-compound.ts': 'export function readWaitingRow(): number { return 1 }\n',
+			'planted-union.ts': "export type Phase = 'ready' | 'saving'\n",
+		}
+		expect(
+			Object.entries(planted).map(([path, text]) =>
+				scanProgressiveNames({ [path]: text }, allowed),
+			),
+		).toStrictEqual([
+			['planted-interface.ts:1: InterfaceDeclaration ClockReading (reading)'],
+			['planted-member.ts:1: PropertyDeclaration #waiting (waiting)'],
+			['planted-local.ts:1: VariableDeclaration loading (loading)'],
+			['planted-plural.ts:1: VariableDeclaration readings (reading)'],
+			['planted-compound.ts:1: FunctionDeclaration readWaitingRow (waiting)'],
+			["planted-union.ts:1: UnionLiteral 'saving' (saving)"],
+		])
+		const baseline = scanProgressiveNames(files, allowed)
+		expect(
+			PROGRESSIVE_WORDS.filter(
+				({ word }) =>
+					scanProgressiveNames(files, {
+						words: PROGRESSIVE_WORDS.filter((entry) => entry.word !== word),
+						tokens: PROGRESSIVE_TOKENS,
+					}).length <= baseline.length,
+			),
+		).toStrictEqual([])
+		expect(
+			PROGRESSIVE_TOKENS.filter(
+				({ word }) =>
+					scanProgressiveNames(files, {
+						words: PROGRESSIVE_WORDS,
+						tokens: PROGRESSIVE_TOKENS.filter((entry) => entry.word !== word),
+					}).length <= baseline.length,
+			),
+		).toStrictEqual([])
+		expect(baseline).toStrictEqual([])
+	})
 })

@@ -38,6 +38,7 @@ export class FileDrop implements VeneerComponentInterface {
 		Record<
 			SpecimenUploadWord,
 			{
+				readonly label: string
 				readonly tone: SpecimenTone
 				readonly action: string
 				readonly glyph: string
@@ -45,15 +46,29 @@ export class FileDrop implements VeneerComponentInterface {
 			}
 		>
 	> = Object.freeze({
-		Uploading: Object.freeze({ tone: 'primary', action: 'Stop', glyph: 'x-lg', reason: '' }),
-		Uploaded: Object.freeze({ tone: 'success', action: 'Remove', glyph: 'trash', reason: '' }),
+		active: Object.freeze({
+			label: 'Uploading',
+			tone: 'primary',
+			action: 'Stop',
+			glyph: 'x-lg',
+			reason: '',
+		}),
+		Uploaded: Object.freeze({
+			label: 'Uploaded',
+			tone: 'success',
+			action: 'Remove',
+			glyph: 'trash',
+			reason: '',
+		}),
 		Failed: Object.freeze({
+			label: 'Failed',
 			tone: 'danger',
 			action: 'Retry',
 			glyph: 'arrow-clockwise',
 			reason: 'Connection closed',
 		}),
 		Stopped: Object.freeze({
+			label: 'Stopped',
 			tone: 'warning',
 			action: 'Retry',
 			glyph: 'arrow-clockwise',
@@ -188,7 +203,7 @@ export class FileDrop implements VeneerComponentInterface {
 			() => {
 				const upload = this.#uploads.get(row)
 				if (upload?.word === 'Uploaded') this.#drop(row, list, input)
-				else if (upload?.word === 'Uploading') this.#show(row, 'Stopped', upload.step)
+				else if (upload?.word === 'active') this.#show(row, 'Stopped', upload.step)
 				else this.#start(row, line)
 				this.#count(line)
 			},
@@ -216,7 +231,7 @@ export class FileDrop implements VeneerComponentInterface {
 
 	#start(row: HTMLLIElement, line: HTMLElement): void {
 		const run = new AbortController()
-		this.#show(row, 'Uploading', 0, run)
+		this.#show(row, 'active', 0, run)
 		this.#advance(row, line, run)
 	}
 
@@ -232,7 +247,7 @@ export class FileDrop implements VeneerComponentInterface {
 				this.#show(row, 'Failed', step)
 			} else if (step >= 12) this.#show(row, 'Uploaded', step)
 			else {
-				this.#show(row, 'Uploading', step, run)
+				this.#show(row, 'active', step, run)
 				this.#advance(row, line, run)
 				return
 			}
@@ -245,7 +260,7 @@ export class FileDrop implements VeneerComponentInterface {
 		const upload = this.#uploads.get(row)
 		if (!upload) return
 		const { file, state, note, track, button } = upload
-		const { tone, action, glyph, reason } = FileDrop.#states[word]
+		const { label, tone, action, glyph, reason } = FileDrop.#states[word]
 		const [mark, text] = state.children
 		const [bar] = track.children
 		if (!run) upload.run?.abort()
@@ -259,11 +274,11 @@ export class FileDrop implements VeneerComponentInterface {
 			word,
 			...(run ? { run } : {}),
 		})
-		if (mark) paintState(state, mark, tone, word === 'Uploading')
-		if (text) text.textContent = word
+		if (mark) paintState(state, mark, tone, word === 'active')
+		if (text) text.textContent = label
 		note.textContent = [reason, this.#weigh(file)].filter((part) => part !== '').join(', ')
 		track.ariaValueNow = String(Math.round((step / 12) * 100))
-		track.ariaValueText = `${word}, ${track.ariaValueNow}%`
+		track.ariaValueText = `${label}, ${track.ariaValueNow}%`
 		if (bar) bar.className = `progress-bar${step > 0 ? ` col-${step}` : ''}`
 		bar?.classList.toggle('bg-danger', word === 'Failed')
 		bar?.classList.toggle('bg-success', word === 'Uploaded')
@@ -294,8 +309,8 @@ export class FileDrop implements VeneerComponentInterface {
 
 	#count(line: HTMLElement): void {
 		const words = [...this.#uploads.values()].map(({ word }) => word)
-		const [done, failed, stopped, running] = (
-			['Uploaded', 'Failed', 'Stopped', 'Uploading'] as const
+		const [done, failed, stopped, active] = (
+			['Uploaded', 'Failed', 'Stopped', 'active'] as const
 		).map((name) => words.filter((word) => word === name).length)
 		const parts = [
 			words.length === 0
@@ -307,8 +322,8 @@ export class FileDrop implements VeneerComponentInterface {
 		writeState(
 			line,
 			`${parts.join(', ')}.`,
-			failed ? 'danger' : running ? 'primary' : done ? 'success' : 'secondary',
-			!failed && Boolean(running),
+			failed ? 'danger' : active ? 'primary' : done ? 'success' : 'secondary',
+			!failed && Boolean(active),
 		)
 	}
 

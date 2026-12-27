@@ -27,12 +27,12 @@ import {
 	SYNTAX_FAMILIES,
 	SYNTAX_PAIRS,
 	SYNTAX_PARTS,
-	SYNTAX_RULINGS,
+	SYNTAX_VERDICTS,
 	buildSyntaxBars,
 	flattenRules,
 	readAtPlacement,
 	readPlacement,
-	scanSyntaxRulings,
+	scanSyntaxVerdicts,
 } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
@@ -97,16 +97,16 @@ describe('syntax components', () => {
 	})
 
 	it('rules on every name of every vocabulary exactly one time, beside a planted missing name and a planted unknown name', () => {
-		expect(scanSyntaxRulings(vocabularies, SYNTAX_RULINGS, LEAVES, STOCK)).toEqual([])
-		const { tag, ...missing } = SYNTAX_RULINGS.prism
+		expect(scanSyntaxVerdicts(vocabularies, SYNTAX_VERDICTS, LEAVES, STOCK)).toEqual([])
+		const { tag, ...missing } = SYNTAX_VERDICTS.prism
 		expect(tag).toBe('tag')
 		expect(
-			scanSyntaxRulings(vocabularies, { ...SYNTAX_RULINGS, prism: missing }, LEAVES, STOCK),
+			scanSyntaxVerdicts(vocabularies, { ...SYNTAX_VERDICTS, prism: missing }, LEAVES, STOCK),
 		).toEqual(['prism tag has no ruling'])
 		expect(
-			scanSyntaxRulings(
+			scanSyntaxVerdicts(
 				vocabularies,
-				{ ...SYNTAX_RULINGS, prism: { ...SYNTAX_RULINGS.prism, berth: 'type' } },
+				{ ...SYNTAX_VERDICTS, prism: { ...SYNTAX_VERDICTS.prism, berth: 'type' } },
 				LEAVES,
 				STOCK,
 			),
@@ -114,7 +114,7 @@ describe('syntax components', () => {
 	})
 
 	it('points every ruling at a syntax leaf or a stock registry class and leaves no family or state leaf without a source name', () => {
-		const targets = Object.values(SYNTAX_RULINGS).flatMap((ruling) => Object.values(ruling))
+		const targets = Object.values(SYNTAX_VERDICTS).flatMap((ruling) => Object.values(ruling))
 		expect(
 			[...new Set(targets.filter((target) => typeof target === 'string'))].sort(),
 		).toStrictEqual(LEAVES.filter((leaf) => !['field', 'line', 'numbered'].includes(leaf)).sort())
@@ -135,12 +135,12 @@ describe('syntax components', () => {
 		])
 		// Controls: a leaf and a stock class the registry does not hold, and a leaf no name reaches.
 		expect(
-			scanSyntaxRulings(
+			scanSyntaxVerdicts(
 				vocabularies,
 				{
-					...SYNTAX_RULINGS,
+					...SYNTAX_VERDICTS,
 					prism: {
-						...SYNTAX_RULINGS.prism,
+						...SYNTAX_VERDICTS.prism,
 						tag: 'element',
 						bold: { refusal: 'a weight says it', stock: 'fw-heavy' },
 					},

@@ -1,6 +1,6 @@
 import { readPaintedContrast, readPriceFeedback, selectText } from '../../setupBrowser.js'
 import type { CensusResult, JournalStep } from '@orkestrel/test/browser'
-import type { CapturePlacement, GeometryReading } from '../../setupBrowser.js'
+import type { CapturePlacement, GeometryResult } from '../../setupBrowser.js'
 import type { TestContext } from 'vitest'
 import {
 	buildCaptureDestinations,
@@ -123,7 +123,7 @@ import {
 	clickContents,
 	clickNavigationControl,
 	collectContrastSubjects,
-	collectMissingShowcaseClasses,
+	collectAbsentShowcaseClasses,
 	collectOverlays,
 	collectShowcaseTabStops,
 	collectStateMarks,
@@ -302,7 +302,7 @@ const JOURNAL = createJournal()
 const proven = new Set<string>()
 const placed = new Set<string>()
 const rows: string[] = []
-const geometryReadings = new Map<string, GeometryReading>()
+const geometryReadings = new Map<string, GeometryResult>()
 const packedContributors = new Set<string>()
 const workingContributions = new Map<string, readonly JournalStep[]>()
 const referenceVisited = new Set<string>()
@@ -3331,7 +3331,7 @@ describe('showcase journeys', () => {
 					() => !readPerception('Alerts').includes('Unsaved changes.'),
 					COMPONENT_WAIT,
 				)
-				expect(await collectMissingShowcaseClasses()).toEqual([])
+				expect(await collectAbsentShowcaseClasses()).toEqual([])
 				await clickContents('JavaScript')
 				await page
 					.getByRole('region', { name: 'JavaScript', exact: true })
@@ -3342,7 +3342,7 @@ describe('showcase journeys', () => {
 					() => !readPerception('JavaScript').includes('This is an example notice.'),
 					COMPONENT_WAIT,
 				)
-				expect(await collectMissingShowcaseClasses()).toEqual([])
+				expect(await collectAbsentShowcaseClasses()).toEqual([])
 
 				await clickContents('Buttons')
 				await page.getByRole('button', { name: 'Alerts', exact: true }).click()

@@ -13,7 +13,11 @@ import type {
 	VeneerEditorCommand,
 	VeneerEditorInterface,
 	VeneerEditorOptions,
+	VeneerFloaterInterface,
+	VeneerFloaterPlace,
 } from '@src/browser'
+import floaterBootstrapSheet from '../dist/src/bootstrap/index.css?raw'
+import floaterStylesSheet from '../dist/src/styles/index.css?raw'
 import {
 	VENEER_EDITOR_COMMANDS,
 	VENEER_EDITOR_EVENTS,
@@ -262,7 +266,7 @@ export interface CaptureGroup {
 }
 
 /** Carries a settled destination's intro and window reading. */
-export interface GeometryReading {
+export interface GeometryResult {
 	readonly name: string
 	readonly variant: string
 	readonly top: number
@@ -681,13 +685,13 @@ export function resolveCaptureSources(
 	const examples = groups
 		.filter((group) => group.id === 'examples')
 		.flatMap((group) => group.sections.map(({ id }) => id))
-	const missing = examples.filter(
+	const absent = examples.filter(
 		(id) => !Object.hasOwn(sources.examples, id) || !sources.examples[id]?.length,
 	)
 	const stray = Object.keys(sources.examples).filter((id) => !examples.includes(id))
-	if (missing.length || stray.length)
+	if (absent.length || stray.length)
 		throw new Error(
-			`Capture example sources disagree with registry: missing ${missing.join(', ')}; stray ${stray.join(', ')}`,
+			`Capture example sources disagree with registry: missing ${absent.join(', ')}; stray ${stray.join(', ')}`,
 		)
 	const [scope] = part.split(':')
 	const id = part.split(':').at(-1)
@@ -1982,7 +1986,7 @@ export async function clickContents(name: string): Promise<void> {
 }
 
 /** Carries the destinations a query leaves visible in the showcase's two lists of sections. */
-export interface DestinationReading {
+export interface DestinationResult {
 	/** Carries the `href` of each visible contents link, in document order. */
 	readonly contents: readonly string[]
 	/** Carries the `href` of each visible Go to option outside the Recent group, in document order. */
@@ -1998,7 +2002,7 @@ export interface DestinationReading {
  * readDestinations().contents // ['#form-controls'] after a contents search for form controls
  * ```
  */
-export function readDestinations(): DestinationReading {
+export function readDestinations(): DestinationResult {
 	return Object.freeze({
 		contents: Object.freeze(
 			Array.from(document.querySelectorAll('#contents-panel nav a'))
@@ -2249,7 +2253,7 @@ export function readStageOverflow(main: Element): number {
 export const REQUIRED_MARKER = '(required)'
 
 /** Carries one required field of the required census. */
-export interface RequiredReading {
+export interface RequiredResult {
 	readonly element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
 	/**
 	 * Holds the text of the field's labels and of the elements its `aria-labelledby` names, with its
@@ -2269,7 +2273,7 @@ export interface RequiredReading {
  * collectRequiredControls().filter(({ marked }) => !marked) // []
  * ```
  */
-export function collectRequiredControls(root: ParentNode = document): readonly RequiredReading[] {
+export function collectRequiredControls(root: ParentNode = document): readonly RequiredResult[] {
 	return Object.freeze(
 		Array.from(
 			root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
@@ -4762,7 +4766,7 @@ const OWN_FOCUS = '.focus-ring, .modal, [class*="offcanvas"], [data-vn-separator
 export const OVERLAID_CONTROLS = '#launch-quotes button'
 
 /** Carries what one focused control's ring paints. */
-export interface RingReading {
+export interface RingResult {
 	/** Names the control by tag and classes. */
 	readonly name: string
 	/** Holds the control's accessible name, empty where it has none. */
@@ -4808,7 +4812,7 @@ export interface RingReading {
  * readFocusRing(requireValue(document.activeElement)).ratio >= 3
  * ```
  */
-export function readFocusRing(control: Element, worn?: Element): RingReading {
+export function readFocusRing(control: Element, worn?: Element): RingResult {
 	const target = worn ?? control
 	const grip = control.matches('[data-vn-separator]')
 	const pseudo = grip ? '::after' : undefined
@@ -4861,11 +4865,11 @@ export function readFocusRing(control: Element, worn?: Element): RingReading {
 export async function readFocusWalk(
 	root: Element,
 	start: HTMLElement | null = root.querySelector<HTMLElement>('[data-start]'),
-): Promise<readonly RingReading[]> {
+): Promise<readonly RingResult[]> {
 	if (start === null) throw new Error('The root holds no start element')
 	start.focus()
 	if (document.activeElement !== start) throw new Error('The start element cannot take focus')
-	const readings: RingReading[] = []
+	const readings: RingResult[] = []
 	await walkFocus((focused) => {
 		if (focused === start) return false
 		if (!root.contains(focused) || focused.hasAttribute('data-end')) return true
@@ -4898,7 +4902,7 @@ export async function readFocusWalk(
  * collectBareFocus(await readShowcaseRings()).map(({ name, label }) => `${name} ${label}`)
  * ```
  */
-export function collectBareFocus(readings: readonly RingReading[]): readonly RingReading[] {
+export function collectBareFocus(readings: readonly RingResult[]): readonly RingResult[] {
 	return Object.freeze(
 		readings.filter(
 			(reading) =>
@@ -4927,7 +4931,7 @@ export function collectBareFocus(readings: readonly RingReading[]): readonly Rin
  * collectHeavyRings(await readShowcaseRings()) // []
  * ```
  */
-export function collectHeavyRings(readings: readonly RingReading[]): readonly RingReading[] {
+export function collectHeavyRings(readings: readonly RingResult[]): readonly RingResult[] {
 	return Object.freeze(
 		readings.filter(
 			(reading) =>
@@ -4959,7 +4963,7 @@ const RING_SHADOW_PATTERN = /([a-z-]+\([^)]*\)) 0px 0px 0px ([0-9.]+)px/gu
  * collectDarkRings(await readShowcaseRings()) // []
  * ```
  */
-export function collectDarkRings(readings: readonly RingReading[]): readonly RingReading[] {
+export function collectDarkRings(readings: readonly RingResult[]): readonly RingResult[] {
 	return Object.freeze(
 		readings.filter((reading) => {
 			if (!reading.visible) return false
@@ -5194,7 +5198,7 @@ export function matchesRingShadow(shadow: string, scope: Element, inset = false)
  * collectBrowserOutlines(await readShowcaseRings()) // []
  * ```
  */
-export function collectBrowserOutlines(readings: readonly RingReading[]): readonly RingReading[] {
+export function collectBrowserOutlines(readings: readonly RingResult[]): readonly RingResult[] {
 	return Object.freeze(readings.filter((reading) => reading.visible && reading.style === 'auto'))
 }
 
@@ -5242,14 +5246,14 @@ export function plantBrowserOutline(scope: Element): () => void {
  * collectBrowserOutlines(await readShowcaseTargets()) // []
  * ```
  */
-export async function readShowcaseTargets(): Promise<readonly RingReading[]> {
+export async function readShowcaseTargets(): Promise<readonly RingResult[]> {
 	const targets = [...document.querySelectorAll<HTMLElement>('[tabindex^="-"]')].filter(
 		(target) => isRendered(target) && target.closest('[inert]') === null,
 	)
 	const first = document.querySelector<HTMLElement>('button, a[href], input, select, textarea')
 	if (first !== null) first.focus({ preventScroll: true })
 	await pressKeys('{Tab}')
-	const readings: RingReading[] = []
+	const readings: RingResult[] = []
 	for (const target of targets) {
 		target.focus({ preventScroll: true })
 		if (document.activeElement !== target)
@@ -5282,14 +5286,14 @@ export async function readShowcaseTargets(): Promise<readonly RingReading[]> {
  */
 export async function readShowcaseRings(
 	excluded = OVERLAID_CONTROLS,
-): Promise<readonly RingReading[]> {
+): Promise<readonly RingResult[]> {
 	const controls = collectShowcaseControls().filter(
 		(control) => isReachable(control) && !control.matches(excluded),
 	)
 	const first = requireValue(controls[0])
 	first.focus({ preventScroll: true })
 	await pressKeys('{Tab}')
-	const readings: RingReading[] = []
+	const readings: RingResult[] = []
 	for (const control of controls) {
 		control.focus({ preventScroll: true })
 		if (document.activeElement !== control)
@@ -5360,7 +5364,7 @@ export function collectShowcaseReferences(): readonly string[] {
 }
 
 /** Reads absent registry leaves after a real dismissal or close. */
-export async function collectMissingShowcaseClasses(): Promise<readonly string[]> {
+export async function collectAbsentShowcaseClasses(): Promise<readonly string[]> {
 	const tokens = readClasses(document.body)
 	return collectLeaves(CLASS_NAMES.bootstrap)
 		.map(([, name]) => name)
@@ -5573,7 +5577,6 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'color-swatches',
 				'colored-links',
 				'colors',
-				'coming-soon',
 				'commands',
 				'containers',
 				'contrast',
@@ -5601,6 +5604,7 @@ export const JOURNEY_PLACEMENTS = Object.freeze({
 				'page-headers',
 				'pagination',
 				'position-utilities',
+				'prelaunch',
 				'pricing',
 				'print',
 				'progress',
@@ -5851,7 +5855,7 @@ export interface OptionHandlerCase {
 }
 
 /** Carries what one realm reads after a show whose option is a function. */
-export interface OptionHandlerReading {
+export interface OptionHandlerResult {
 	/** Lists the distinct calls in sorted order. */
 	readonly calls: readonly string[]
 	/** Names the panel's classes, its text, its side, and its distance from the host. */
@@ -5984,7 +5988,7 @@ export function createHandlerRecord(
  */
 export async function compareOptionHandler(
 	subject: OptionHandlerCase,
-): Promise<{ readonly expected: OptionHandlerReading; readonly actual: OptionHandlerReading }> {
+): Promise<{ readonly expected: OptionHandlerResult; readonly actual: OptionHandlerResult }> {
 	const toggle = '<button id="host" type="button"'
 	const markup = `<div id="stage" style="position:relative;width:400px;padding:180px 130px">${
 		subject.plugin === 'Dropdown'
@@ -6372,7 +6376,7 @@ export function readAnchorStylesheet(
 	reference: HTMLElement,
 	follower: HTMLElement,
 	generated?: string,
-): readonly TranscriptReading[] {
+): readonly TranscriptResult[] {
 	const names = readStyle(reference, 'anchor-name')
 		.split(/,\s*/u)
 		.filter((name) => name !== generated)
@@ -6445,7 +6449,7 @@ export async function createOracle(options: OracleOptions) {
 			document: root,
 			window: realm,
 			root: root.body,
-			get errors(): readonly TranscriptReading[] {
+			get errors(): readonly TranscriptResult[] {
 				return errors.calls.map((args, index) => ({
 					path: '$',
 					property: `console.error[${index}]`,
@@ -6890,7 +6894,7 @@ export async function readLayoutCount(): Promise<number> {
  * @param root - Document whose lock state is observed.
  * @returns Inline, computed, and saved values at each compensation target.
  */
-export function readLockStyles(root: Document): readonly TranscriptReading[] {
+export function readLockStyles(root: Document): readonly TranscriptResult[] {
 	return [root.body, ...root.querySelectorAll<HTMLElement>('.fixed-top, .sticky-top')].flatMap(
 		(element) =>
 			['overflow', 'padding-right', 'margin-right'].flatMap((property) => [
@@ -7028,7 +7032,7 @@ export const ELEMENT_SELECTOR_SCENARIOS = Object.freeze([
 ])
 
 /** Carries a canonical observation at one node and property. */
-export interface TranscriptReading {
+export interface TranscriptResult {
 	readonly path: string
 	readonly property: string
 	readonly value: string | undefined
@@ -7037,7 +7041,7 @@ export interface TranscriptReading {
 /** Carries ordered writes, events, state, and focus for one checkpoint. */
 export interface TranscriptCheckpoint {
 	readonly label: string
-	readonly readings: readonly TranscriptReading[]
+	readonly readings: readonly TranscriptResult[]
 }
 
 /** Carries an unmatched observation or a departure with no witness. */
@@ -7869,10 +7873,10 @@ export class TranscriptRecorder {
 	/** Drains pending writes and snapshots the entire observed subtree.
 	 * @param label - Scenario/checkpoint identity used by departure rows.
 	 */
-	checkpoint(label: string, extra: readonly TranscriptReading[] = []): void {
+	checkpoint(label: string, extra: readonly TranscriptResult[] = []): void {
 		this.#collect(this.#observer.takeRecords())
 		this.#relationships()
-		const readings: TranscriptReading[] = []
+		const readings: TranscriptResult[] = []
 		for (const [index, record] of this.#mutations.entries()) {
 			const path = this.#path(record.target)
 			const prefix = `writes[${index}]`
@@ -8094,7 +8098,7 @@ export class TranscriptRecorder {
 export async function recordTranscript(
 	root: HTMLElement,
 	run: (
-		checkpoint: (label: string, extra?: readonly TranscriptReading[]) => void,
+		checkpoint: (label: string, extra?: readonly TranscriptResult[]) => void,
 	) => void | Promise<void>,
 ): Promise<readonly TranscriptCheckpoint[]> {
 	const recorder = new TranscriptRecorder(root)
@@ -8154,7 +8158,7 @@ export async function runSteps(
 						{ signal: controller.signal },
 					)
 				: undefined
-			const extra: TranscriptReading[] = []
+			const extra: TranscriptResult[] = []
 			try {
 				switch (step.action) {
 					case 'click':
@@ -8472,7 +8476,7 @@ export class DepartureLedger {
  * @param reading - Observation, or undefined when the transcript omitted it.
  * @returns The recorded value, `<unset>` for a valueless observation, or `<absent>` for omission.
  */
-export function renderTranscriptReading(reading: TranscriptReading | undefined): string {
+export function renderTranscriptResult(reading: TranscriptResult | undefined): string {
 	return reading ? (reading.value ?? '<unset>') : '<absent>'
 }
 
@@ -8520,8 +8524,8 @@ export function compareTranscripts(
 					!matched.has(departure) &&
 					departure.scenario === checkpoint &&
 					departure.path === `${reading.path}::${reading.property}` &&
-					departure.bootstrap === renderTranscriptReading(before) &&
-					departure.engine === renderTranscriptReading(after),
+					departure.bootstrap === renderTranscriptResult(before) &&
+					departure.engine === renderTranscriptResult(after),
 			)
 			if (row) matched.add(row)
 			else
@@ -8582,7 +8586,7 @@ export function normalizeTipTranscript(
 	return readTipTranscript(
 		transcript.map((checkpoint) => {
 			const readings = checkpoint.readings
-			const writes = new Map<string, TranscriptReading[]>()
+			const writes = new Map<string, TranscriptResult[]>()
 			for (const reading of readings) {
 				const index = /^writes\[(\d+)\]/u.exec(reading.property)?.[1]
 				if (index === undefined) continue
@@ -10804,7 +10808,7 @@ export function collectTextNodes(root: Node): readonly Node[] {
  * @param element - The button host to read.
  * @returns The `active` class and `aria-pressed` readings at the host's root path.
  */
-export function readButtonReadings(element: Element): readonly TranscriptReading[] {
+export function readButtonResults(element: Element): readonly TranscriptResult[] {
 	return [
 		{ path: '$', property: 'active', value: String(element.classList.contains('active')) },
 		{
@@ -10959,7 +10963,7 @@ export function waitForPointerDown(
 /** Carries what a resizer shows after a gesture ended in a rollback. */
 export interface ResizerRollback {
 	readonly name: string
-	readonly resizing: boolean
+	readonly captured: boolean
 	readonly marked: boolean
 	readonly width: number
 	readonly ended: number
@@ -10984,7 +10988,7 @@ export function readResizerRollback(
 ): ResizerRollback {
 	return {
 		name,
-		resizing: resizer.captured,
+		captured: resizer.captured,
 		marked: table.hasAttribute('data-vn-captured'),
 		width: readBoxWidth(column),
 		ended: ended.calls.length,
@@ -11042,7 +11046,7 @@ export function buildCaptureRoutes(captured: {
  * @param failure - The error every teardown throws.
  * @returns A component that is never destroyed and always throws on `destroy`.
  */
-export function buildFailingComponent(
+export function buildFaultyComponent(
 	element: HTMLElement,
 	releases: { readonly handler: () => void },
 	failure: Error,
@@ -11332,7 +11336,7 @@ export function collectVisibleFigureIds(host: Element): readonly string[] {
  * @param value - The specimen's wrapping utility suffix.
  * @returns The distinct line count and the overflow of the widest line past the frame's right edge.
  */
-export function readWrapReading(
+export function readWrapResult(
 	figure: Element,
 	value: string,
 ): { readonly lines: number; readonly over: number } {
@@ -11351,7 +11355,7 @@ export function readWrapReading(
  * @param element - The element wearing a shadow.
  * @returns The contrast ratio of the stage against the stage under the shadow.
  */
-export function readShadowDarkening(element: Element): number {
+export function readShadowContrast(element: Element): number {
 	const alpha = Number.parseFloat(
 		requireValue(/rgba\([^)]*?,\s*([\d.]+)\)/u.exec(readStyle(element, 'box-shadow'))?.[1]),
 	)
@@ -12171,7 +12175,7 @@ export function renderTreeReactionOutline(): TreeReorderFixture {
 }
 
 /** Reports each layout reading of a tree row, which the platform answers. */
-export class TreeRowReading extends HTMLElement {
+export class TreeRowProbe extends HTMLElement {
 	/** Reports the reading, then answers with the row's own boxes. */
 	override getClientRects(): DOMRectList {
 		this.dispatchEvent(new Event('reading', { bubbles: true }))
@@ -12181,18 +12185,18 @@ export class TreeRowReading extends HTMLElement {
 
 /**
  * Renders a tree of the closed branches Guides, Reference, and Archive, each over one item, whose
- * last branch is a {@link TreeRowReading}, and records each layout reading of that branch.
+ * last branch is a {@link TreeRowProbe}, and records each layout reading of that branch.
  * @returns The attached fixture and its readings; removing its root is the caller's.
  */
-export function renderTreeReadings(): TreeReorderFixture & {
+export function renderTreeResults(): TreeReorderFixture & {
 	readonly readings: RecorderInterface<readonly [Event]>
 } {
-	if (!customElements.get('vn-tree-row-reading'))
-		customElements.define('vn-tree-row-reading', TreeRowReading)
+	if (!customElements.get('vn-tree-row-probe'))
+		customElements.define('vn-tree-row-probe', TreeRowProbe)
 	const root = document.createElement('div')
 	root.innerHTML = `<div role="tree" aria-label="Sections">${['Guides', 'Reference', 'Archive']
 		.map((name) => {
-			const tag = name === 'Archive' ? 'vn-tree-row-reading' : 'div'
+			const tag = name === 'Archive' ? 'vn-tree-row-probe' : 'div'
 			return `<${tag} role="treeitem" aria-level="1" aria-expanded="false" style="display:block">${name}</${tag}><div role="treeitem" aria-level="2">${name} notes</div>`
 		})
 		.join('')}</div>`
@@ -12501,7 +12505,7 @@ export const TREE_SLOT_CASES = Object.freeze([
 ])
 
 /** Carries one reference section's registry row, its parsed markup, and the hashes a Related link can name. */
-export interface SectionReading {
+export interface SectionResult {
 	readonly section: Section
 	readonly root: DocumentFragment
 	readonly hashes: ReadonlySet<string>
@@ -12574,7 +12578,7 @@ export const MONTH_DATE =
 export function readSectionMarkup(
 	groups: ReadonlyArray<{ readonly area?: boolean; readonly sections: readonly Section[] }>,
 	fragments: Readonly<Record<string, string>>,
-): readonly SectionReading[] {
+): readonly SectionResult[] {
 	const hashes = new Set(
 		groups.flatMap((group) => group.sections.map((section) => `#${section.id}`)),
 	)
@@ -12595,8 +12599,8 @@ export function readSectionMarkup(
  * @returns Every finding as `SECTION: ELEMENT: what stands, what the rule asks`, in registry order.
  */
 export function collectDepartures(
-	readings: readonly SectionReading[],
-	scan: (reading: SectionReading) => readonly string[],
+	readings: readonly SectionResult[],
+	scan: (reading: SectionResult) => readonly string[],
 ): readonly string[] {
 	return readings.flatMap((reading) =>
 		scan(reading).map((finding) => `${reading.section.id}: ${finding}`),
@@ -12671,7 +12675,7 @@ export function readSectionRows(root: DocumentFragment): readonly Element[] {
 }
 
 /** Scans rule 1 of the section standard: an optional sprite, one root row, and one Related line, in that order and alone. */
-export function scanSectionLayout({ root }: SectionReading): readonly string[] {
+export function scanSectionLayout({ root }: SectionResult): readonly string[] {
 	const children = [...root.children]
 	const row = readSectionRows(root)[0]
 	const line = children.slice(-1).find(matchesRelatedLine)
@@ -12695,7 +12699,7 @@ export function scanSectionLayout({ root }: SectionReading): readonly string[] {
 }
 
 /** Scans rule 2 of the section standard: the class list of the root row. */
-export function scanSectionRow({ root }: SectionReading): readonly string[] {
+export function scanSectionRow({ root }: SectionResult): readonly string[] {
 	const rows = readSectionRows(root)
 	return rows.length === 0
 		? [`section file: no root row stands, the root row is ${SECTION_FORMS.row}`]
@@ -12705,7 +12709,7 @@ export function scanSectionRow({ root }: SectionReading): readonly string[] {
 }
 
 /** Scans rule 3 of the section standard: the form of each child of the root row and the one figure it holds. */
-export function scanSectionColumns({ root }: SectionReading): readonly string[] {
+export function scanSectionColumns({ root }: SectionResult): readonly string[] {
 	return [
 		...[...root.children]
 			.filter((child) => child.localName === 'figure')
@@ -12738,7 +12742,7 @@ export function scanSectionColumns({ root }: SectionReading): readonly string[] 
 }
 
 /** Scans rule 4 of the section standard: the class list, the text, and the links of the Related line. */
-export function scanRelatedLine({ root, hashes }: SectionReading): readonly string[] {
+export function scanRelatedLine({ root, hashes }: SectionResult): readonly string[] {
 	const lines = [...root.querySelectorAll('p')].filter(
 		(line) => line.closest('figure') === null && matchesRelatedLine(line),
 	)
@@ -12773,7 +12777,7 @@ export function scanRelatedLine({ root, hashes }: SectionReading): readonly stri
 }
 
 /** Scans rule 6 of the section standard: a registry lead of one sentence that ends with a period. */
-export function scanSectionLead({ section }: SectionReading): readonly string[] {
+export function scanSectionLead({ section }: SectionResult): readonly string[] {
 	const count = countSentences(section.lead)
 	return [
 		...(count === 1 ? [] : [`lead "${section.lead}": ${count} sentences, a lead is one sentence`]),
@@ -12784,7 +12788,7 @@ export function scanSectionLead({ section }: SectionReading): readonly string[] 
 }
 
 /** Scans rule 7 of the section standard: the card or bare form of each figure, its body, its caption, and the specimen each form admits. */
-export function scanFigureForms({ root }: SectionReading): readonly string[] {
+export function scanFigureForms({ root }: SectionResult): readonly string[] {
 	return collectSectionFigures(root).flatMap((figure) => {
 		const place = describePlace(figure)
 		const card = figure.classList.contains('card')
@@ -12830,7 +12834,7 @@ export function scanFigureForms({ root }: SectionReading): readonly string[] {
 }
 
 /** Scans rule 8 of the section standard: the `aria-labelledby` of each figure names the id of its caption's title. */
-export function scanFigureLabels({ root }: SectionReading): readonly string[] {
+export function scanFigureLabels({ root }: SectionResult): readonly string[] {
 	return collectSectionFigures(root).flatMap((figure) => {
 		const label = figure.getAttribute('aria-labelledby')
 		const title = readFigureCaption(figure)?.querySelector('.fw-semibold')
@@ -13007,7 +13011,7 @@ export function scanCaptionDescription(caption: Element): readonly string[] {
 }
 
 /** Scans rule 9 of the section standard: the order of a caption's children and the form of each. */
-export function scanCaptions({ section, root }: SectionReading): readonly string[] {
+export function scanCaptions({ section, root }: SectionResult): readonly string[] {
 	return collectSectionFigures(root).flatMap((figure) => {
 		const caption = readFigureCaption(figure)
 		const findings =
@@ -13081,7 +13085,7 @@ export function scanComparisonTable(figure: Element): readonly string[] {
 }
 
 /** Scans rule 10 of the section standard: the form of a reference table, its names, and its meanings, or its comparison form. */
-export function scanReferenceTables({ root }: SectionReading): readonly string[] {
+export function scanReferenceTables({ root }: SectionResult): readonly string[] {
 	return collectSectionFigures(root)
 		.filter(matchesReferenceTable)
 		.flatMap((figure) => {
@@ -13132,7 +13136,7 @@ export function matchesStructuralLabel(element: Element): boolean {
 }
 
 /** Scans rule 11 of the section standard: the element of each structural label, the order of its classes, and its one margin class, or none on a `th` or a `dt`. A label under a drop, a `data-vn-over` host, takes `text-body`, because its ground lowers the contrast of the secondary ink. Text inside a `time` element is no label. */
-export function scanStructuralLabels({ root }: SectionReading): readonly string[] {
+export function scanStructuralLabels({ root }: SectionResult): readonly string[] {
 	return collectMarkup(root)
 		.filter((element) => matchesStructuralLabel(element) && element.closest('time') === null)
 		.flatMap((label) => {
@@ -13165,7 +13169,7 @@ export function scanStructuralLabels({ root }: SectionReading): readonly string[
 }
 
 /** Scans rule 14 of the section standard for a `style` attribute, inside `template` elements too. */
-export function scanStyleAttributes({ root }: SectionReading): readonly string[] {
+export function scanStyleAttributes({ root }: SectionResult): readonly string[] {
 	return collectMarkup(root)
 		.filter((element) => element.hasAttribute('style'))
 		.map(
@@ -13178,7 +13182,7 @@ export function scanStyleAttributes({ root }: SectionReading): readonly string[]
  * Scans rule 17 of the section standard for a date written with a month name, in text and in every attribute but `class`.
  * @remarks A date whose words stand in separate elements is named on the nearest element that holds them all. A month name beside no day and no year is no date. A `time` element whose `datetime` opens with the date in numerals can show a month name.
  */
-export function scanMonthDates({ root }: SectionReading): readonly string[] {
+export function scanMonthDates({ root }: SectionResult): readonly string[] {
 	return collectMarkup(root)
 		.filter(
 			(element) =>
@@ -13788,7 +13792,7 @@ export const SIDEBAR_STOPS: Readonly<Record<string, string>> = Object.freeze({
 })
 
 /** Describes what a sidebar figure shows and where the focus stands. */
-export interface SidebarReading {
+export interface SidebarResult {
 	readonly to: string
 	readonly panel: string
 	readonly current: string
@@ -13802,7 +13806,7 @@ export interface SidebarReading {
  * @param figure - One figure of the Sidebars section.
  * @returns The reading, whose `panel` is `closed`, `open`, or `standing`, or the `row` or `column` of a list with no panel, and whose `focus` is a key of `SIDEBAR_STOPS`, or `page` for a focus outside the figure.
  */
-export function readSidebar(figure: HTMLElement): SidebarReading {
+export function readSidebar(figure: HTMLElement): SidebarResult {
 	const states = [
 		['account', `${SIDEBAR_STOPS.account}[aria-expanded="true"]`],
 		['depot', `${SIDEBAR_STOPS.depot}[aria-expanded="true"]`],
@@ -13920,7 +13924,7 @@ export async function startSidebar(
 }
 
 /** Checks whether two readings of a sidebar figure tell the same state, words, and focus. */
-export function matchesReading(left: SidebarReading, right: SidebarReading): boolean {
+export function matchesSidebarResult(left: SidebarResult, right: SidebarResult): boolean {
 	return JSON.stringify(left) === JSON.stringify(right)
 }
 
@@ -13968,14 +13972,14 @@ export async function driveSidebar({
 }: SidebarStart): Promise<readonly MatrixCase[]> {
 	const figure = requireValue(document.getElementById(SIDEBAR_FIGURES[example]))
 	const cases: MatrixCase[] = []
-	const starts: SidebarReading[] = []
+	const starts: SidebarResult[] = []
 	for (const event of SIDEBAR_EVENTS) {
 		const subject = { example, width, from, event }
 		const [start] = starts
 		if (
 			innerWidth !== SIDEBAR_WIDTHS[width] ||
 			start === undefined ||
-			!matchesReading(start, readSidebar(figure))
+			!matchesSidebarResult(start, readSidebar(figure))
 		) {
 			await restSidebar(figure, width)
 			const reached = await startSidebar(figure, SIDEBAR_PATHS[from][width])
@@ -15554,7 +15558,7 @@ export async function walkVueHost(order: readonly VueWalkEvent[]): Promise<reado
 			})
 			return Object.freeze({
 				engine,
-				reading: useEngineValue(engine, ['shown.bs.collapse'], (collapse) => collapse.element),
+				value: useEngineValue(engine, ['shown.bs.collapse'], (collapse) => collapse.element),
 			})
 		},
 		() => [
@@ -15567,7 +15571,7 @@ export async function walkVueHost(order: readonly VueWalkEvent[]): Promise<reado
 	)
 	for (const event of ['flush', ...order] as const) {
 		VUE_WALK_ACTS[event](state)
-		if (composed.engine.value?.element !== composed.reading.value)
+		if (composed.engine.value?.element !== composed.value.value)
 			faults.push(`${event}: the reading is out of step`)
 		if (event !== 'flush' && event !== 'render') continue
 		await nextTick()
@@ -15577,12 +15581,12 @@ export async function walkVueHost(order: readonly VueWalkEvent[]): Promise<reado
 			faults.push(`${event}: ${live.length} engines live`)
 		if (live[0] !== composed.engine.value) faults.push(`${event}: the ref names another engine`)
 		if (composed.engine.value?.element !== host) faults.push(`${event}: the host is another`)
-		if (composed.reading.value !== host) faults.push(`${event}: the reading is another`)
+		if (composed.value.value !== host) faults.push(`${event}: the reading is another`)
 	}
 	unmount()
 	if (built.calls.some(([collapse]) => !collapse.isDisposed())) faults.push('unmount: one lives')
 	if (composed.engine.value !== undefined) faults.push('unmount: the ref holds')
-	if (composed.reading.value !== undefined) faults.push('unmount: the reading holds')
+	if (composed.value.value !== undefined) faults.push('unmount: the reading holds')
 	if (errors.count > 0) faults.push(describeVueErrors(errors))
 	return faults
 }
@@ -15671,7 +15675,7 @@ export interface VueEngineInput<
 }
 
 /** Reports what one engine did through a render and an unmount. */
-export interface VueEngineReading {
+export interface VueEngineResult {
 	/** Holds the page before the engine was built. */
 	readonly authored: readonly string[]
 	/** Holds the page after the act settled. */
@@ -15693,7 +15697,7 @@ export interface VueEngineReading {
 /** Holds one row of the engine table, ready to run. */
 export interface VueEngine {
 	readonly name: string
-	readonly execute: () => Promise<VueEngineReading>
+	readonly execute: () => Promise<VueEngineResult>
 }
 
 /**
@@ -15704,7 +15708,7 @@ export interface VueEngine {
 export async function driveVueEngine<
 	TElement extends HTMLElement,
 	TEngine extends ComponentContract,
->(input: VueEngineInput<TElement, TEngine>): Promise<VueEngineReading> {
+>(input: VueEngineInput<TElement, TEngine>): Promise<VueEngineResult> {
 	const source = document.createElement('template')
 	source.innerHTML = input.markup()
 	const before = readResidue()
@@ -16838,3 +16842,199 @@ export const VUE_BINDINGS: readonly VueBinding[] = Object.freeze([
 		execute: () => driveVueScope(),
 	},
 ])
+
+/** Configures a rendered floater test fixture. */
+export interface FloaterFixtureOptions {
+	readonly place?: VeneerFloaterPlace
+	readonly places?: readonly VeneerFloaterPlace[]
+	readonly inline?: number
+	readonly block?: number
+	readonly free?: boolean
+	readonly step?: number
+	readonly toolbar?: boolean
+	readonly rove?: boolean
+	readonly dropdown?: boolean
+	readonly fixed?: boolean
+	readonly static?: boolean
+	readonly dir?: 'ltr' | 'rtl'
+	readonly width?: number
+	readonly height?: number
+	readonly gripLabel?: string
+	readonly gripInsideRove?: boolean
+	readonly gripInsideFocusgroup?: boolean
+	readonly gripCount?: number
+	readonly sheet?: boolean
+}
+
+/**
+ * Renders a floater host inside a sized containing box with optional Bootstrap and Veneer sheets.
+ * @param options - Optional markup attributes, toolbar, dropdown, direction, size, and grip overrides.
+ * @returns The mounted elements and a `cleanup` callback that removes the root and releases adopted sheets.
+ */
+export function renderFloaterFixture(options: FloaterFixtureOptions = {}) {
+	const sheets =
+		options.sheet === false
+			? []
+			: [adoptSheet(floaterBootstrapSheet), adoptSheet(floaterStylesSheet)]
+	const position = options.static ? '' : options.fixed ? 'position-fixed' : 'position-absolute'
+	const attrs = [
+		'data-vn-floater',
+		...(options.place === undefined ? [] : [`data-vn-place="${options.place}"`]),
+		...(options.places === undefined ? [] : [`data-vn-places="${options.places.join(' ')}"`]),
+		...(options.inline === undefined ? [] : [`data-vn-inline="${options.inline}"`]),
+		...(options.block === undefined ? [] : [`data-vn-block="${options.block}"`]),
+		...(options.free ? ['data-vn-free'] : []),
+		...(options.step === undefined ? [] : [`data-vn-step="${options.step}"`]),
+	].join(' ')
+	const label = options.gripLabel ?? 'Move tools'
+	const gripMarkup =
+		label === ''
+			? '<button type="button" class="btn btn-body" data-vn-grip><i aria-hidden="true"></i></button>'
+			: `<button type="button" class="btn btn-body" data-vn-grip aria-label="${label}">Move</button>`
+	const gripCount = options.gripCount ?? 1
+	const grips = Array.from({ length: gripCount }, () => gripMarkup).join('')
+	const insideGrip = options.gripInsideRove || options.gripInsideFocusgroup ? grips : ''
+	const outsideGrip = options.gripInsideRove || options.gripInsideFocusgroup ? '' : grips
+	const roveAttr = options.rove || options.gripInsideRove ? ' data-vn-rove' : ''
+	const focusgroupAttr = options.gripInsideFocusgroup ? ' focusgroup' : ''
+	const dropdownMarkup = options.dropdown
+		? '<div class="dropdown"><button type="button" class="btn btn-body dropdown-toggle" data-bs-toggle="dropdown">Menu</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Action</button></div></div>'
+		: ''
+	const toolbarMarkup =
+		options.toolbar === false
+			? ''
+			: `<div class="btn-toolbar d-flex gap-1" role="toolbar" aria-label="Tools"${roveAttr}${focusgroupAttr}><div class="btn-group"><button type="button" class="btn btn-body">Smaller</button><button type="button" class="btn btn-body">Larger</button></div>${dropdownMarkup}${insideGrip}</div>`
+	const dirAttr = options.dir ? ` dir="${options.dir}"` : ''
+	const width = options.width ?? 360
+	const height = options.height ?? 320
+	const inlineStyle =
+		options.sheet === false && !options.static
+			? ` style="position: ${options.fixed ? 'fixed' : 'absolute'}"`
+			: ''
+	const root = render(
+		`<div class="position-relative" data-floater-box${dirAttr} style="width: ${width}px; height: ${height}px"><div class="${position} d-flex gap-1 p-1 bg-body border rounded-3"${inlineStyle} ${attrs}>${toolbarMarkup}${outsideGrip}</div></div>`,
+	)
+	const box = requireValue(root.querySelector<HTMLElement>('[data-floater-box]'))
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-floater]'))
+	const grip = host.querySelector<HTMLButtonElement>('[data-vn-grip]') ?? undefined
+	const toolbar = host.querySelector<HTMLElement>('[role="toolbar"]') ?? undefined
+	const group = toolbar?.querySelector<HTMLElement>('.btn-group') ?? undefined
+	const dropdownToggle =
+		host.querySelector<HTMLButtonElement>('[data-bs-toggle="dropdown"]') ?? undefined
+	const dropdownMenu = host.querySelector<HTMLElement>('.dropdown-menu') ?? undefined
+	return Object.freeze({
+		root,
+		box,
+		host,
+		grip,
+		toolbar,
+		group,
+		dropdownToggle,
+		dropdownMenu,
+		cleanup: () => {
+			root.remove()
+			for (const adopted of sheets) adopted.release()
+		},
+	})
+}
+
+/**
+ * Drives a real mouse, pen, or touch pointer drag on a floater grip through CDP input events.
+ * @param grip - The floater grip button to press and drag.
+ * @param mode - Input device kind (`mouse`, `pen`, or `touch`).
+ * @param dx - Horizontal travel in protocol pixels, which a scaled test frame turns into other CSS pixels.
+ * @param dy - Vertical travel in protocol pixels.
+ * @param options - Optional release toggle and hook invoked after the drag move before release.
+ * @returns The captured pointerId observed on `pointerdown` and start/end protocol coordinates.
+ */
+export async function dragFloaterPointer(
+	grip: HTMLElement,
+	mode: 'mouse' | 'pen' | 'touch',
+	dx: number,
+	dy: number,
+	options: {
+		readonly release?: boolean
+		readonly beforeRelease?: (pointerId: number) => unknown
+	} = {},
+): Promise<{
+	readonly pointerId: number
+	readonly start: ProtocolPoint
+	readonly end: ProtocolPoint
+}> {
+	const rect = grip.getBoundingClientRect()
+	const start = readProtocolPoint(grip, { x: rect.width / 2, y: rect.height / 2 })
+	const end = { x: start.x + dx, y: start.y + dy }
+	const pressed = waitForPointerDown(grip, `floater ${mode} pointerdown`)
+	if (mode === 'touch') {
+		await sendProtocol('Input.dispatchTouchEvent', {
+			type: 'touchStart',
+			touchPoints: [{ x: start.x, y: start.y, id: 1 }],
+		})
+	} else {
+		await sendProtocol('Input.dispatchMouseEvent', {
+			type: 'mouseMoved',
+			x: start.x,
+			y: start.y,
+			pointerType: mode,
+		})
+		await sendProtocol('Input.dispatchMouseEvent', {
+			type: 'mousePressed',
+			x: start.x,
+			y: start.y,
+			button: 'left',
+			buttons: 1,
+			clickCount: 1,
+			pointerType: mode,
+		})
+	}
+	const [{ pointerId }] = await pressed
+	if (dx !== 0 || dy !== 0) {
+		if (mode === 'touch') {
+			await sendProtocol('Input.dispatchTouchEvent', {
+				type: 'touchMove',
+				touchPoints: [{ x: end.x, y: end.y, id: 1 }],
+			})
+		} else {
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseMoved',
+				x: end.x,
+				y: end.y,
+				button: 'left',
+				buttons: 1,
+				pointerType: mode,
+			})
+		}
+	}
+	await options.beforeRelease?.(pointerId)
+	if (options.release !== false) {
+		if (mode === 'touch') {
+			await sendProtocol('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+		} else {
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				x: end.x,
+				y: end.y,
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+				pointerType: mode,
+			})
+		}
+	}
+	return Object.freeze({ pointerId, start, end })
+}
+
+/**
+ * Classifies a floater instance's live lifecycle state for matrix parity checks.
+ * @param floater - Live or destroyed floater instance.
+ * @param authored - The authored rest the host started at.
+ * @returns `destroyed`, `captured`, `authored`, or `placed`.
+ */
+export function readFloaterState(
+	floater: VeneerFloaterInterface,
+	authored: VeneerFloaterPlace,
+): 'authored' | 'placed' | 'captured' | 'destroyed' {
+	if (floater.destroyed) return 'destroyed'
+	if (floater.captured) return 'captured'
+	return floater.place === authored ? 'authored' : 'placed'
+}

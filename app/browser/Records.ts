@@ -161,7 +161,7 @@ export class Records {
 	}
 
 	// Returns the selected records, whichever page or filter hides them, that a review would change.
-	#pending(): readonly GridRow[] {
+	#unreviewed(): readonly GridRow[] {
 		return this.#document.rows
 			.rows()
 			.filter(
@@ -198,12 +198,12 @@ export class Records {
 			this.#filter()
 			this.#search.focus()
 		} else if (button.hasAttribute('data-record-review')) {
-			const pending = this.#pending()
-			if (pending.length === 0) return
-			this.#undo = pending
-			this.#document.rows.update(pending.map((row) => ({ ...row, status: 'Reviewed' })))
+			const unreviewed = this.#unreviewed()
+			if (unreviewed.length === 0) return
+			this.#undo = unreviewed
+			this.#document.rows.update(unreviewed.map((row) => ({ ...row, status: 'Reviewed' })))
 			this.#announce(
-				`${pending.length} selected ${pending.length === 1 ? 'record' : 'records'} marked reviewed.`,
+				`${unreviewed.length} selected ${unreviewed.length === 1 ? 'record' : 'records'} marked reviewed.`,
 				'success',
 			)
 			this.#refresh()
@@ -233,7 +233,7 @@ export class Records {
 			showPane(selected.parentElement, size === 0 ? 0 : 1)
 		}
 		const review = this.#host.querySelector<HTMLButtonElement>('[data-record-review]')
-		if (review !== null) review.disabled = this.#pending().length === 0
+		if (review !== null) review.disabled = this.#unreviewed().length === 0
 		const undo = this.#host.querySelector<HTMLButtonElement>('[data-record-undo]')
 		if (undo !== null) undo.disabled = this.#undo === undefined
 		// A filter that matches nothing folds the header and the rows into one row inside the frame, and

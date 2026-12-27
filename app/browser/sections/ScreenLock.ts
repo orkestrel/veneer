@@ -1,5 +1,5 @@
 import type { VeneerComponentInterface, VeneerWakeInterface } from '@src/browser'
-import type { WakeReading } from '../types.js'
+import type { WakeRefusal } from '../types.js'
 import { createVeneerWake } from '@src/browser'
 import { isFunction, isObject } from '@orkestrel/contract'
 import { WAKE_STATUS } from '../constants.js'
@@ -7,7 +7,7 @@ import {
 	buildElement,
 	describeWakeRefusal,
 	findExample,
-	renderWakeReading,
+	renderWakeRefusal,
 	writeState,
 } from '../helpers.js'
 
@@ -18,7 +18,7 @@ export class ScreenLock implements VeneerComponentInterface {
 	// Whether the page showed when the request in progress started.
 	#visibility: DocumentVisibilityState | undefined
 	// The refusal that the disclosure explains.
-	#refusal: WakeReading | undefined
+	#refusal: WakeRefusal | undefined
 
 	/** Binds the switch of the screen lock.
 	 * @param element - The element that holds the checklist.
@@ -73,14 +73,14 @@ export class ScreenLock implements VeneerComponentInterface {
 					},
 					error: ({ detail: { error } }) => {
 						toggle.checked = wake.requested
-						const reading = this.#read(error)
-						if (reading === undefined) {
+						const refusal = this.#read(error)
+						if (refusal === undefined) {
 							writeState(line, WAKE_STATUS.release, 'danger')
 							return
 						}
-						writeState(line, describeWakeRefusal(reading), 'danger')
+						writeState(line, describeWakeRefusal(refusal), 'danger')
 						detail.classList.remove('d-none')
-						this.#explain(facts, reading)
+						this.#explain(facts, refusal)
 					},
 				},
 			})
@@ -97,7 +97,7 @@ export class ScreenLock implements VeneerComponentInterface {
 	}
 
 	// Reads the facts of the page that can explain a refusal.
-	#read(error: unknown): WakeReading | undefined {
+	#read(error: unknown): WakeRefusal | undefined {
 		if (this.#visibility === undefined) return undefined
 		const policy: unknown = 'featurePolicy' in document ? document.featurePolicy : undefined
 		const answer: unknown =
@@ -108,7 +108,7 @@ export class ScreenLock implements VeneerComponentInterface {
 			error,
 			protocol: location.protocol,
 			secure: isSecureContext,
-			missing: navigator.wakeLock === undefined,
+			unsupported: navigator.wakeLock === undefined,
 			framed: self !== top,
 			allowed: typeof answer === 'boolean' ? answer : undefined,
 			visibility: this.#visibility,
@@ -118,21 +118,21 @@ export class ScreenLock implements VeneerComponentInterface {
 	}
 
 	// Lists the facts, and adds the permission when the browser answers for the same refusal.
-	#explain(facts: HTMLElement, reading: WakeReading): void {
-		this.#refusal = reading
-		this.#list(facts, reading)
+	#explain(facts: HTMLElement, refusal: WakeRefusal): void {
+		this.#refusal = refusal
+		this.#list(facts, refusal)
 		if (navigator.permissions === undefined) return
 		void navigator.permissions.query({ name: 'screen-wake-lock' }).then(
 			({ state }) => {
-				if (this.#refusal === reading) this.#list(facts, { ...reading, permission: state })
+				if (this.#refusal === refusal) this.#list(facts, { ...refusal, permission: state })
 			},
 			() => undefined,
 		)
 	}
 
-	#list(facts: HTMLElement, reading: WakeReading): void {
+	#list(facts: HTMLElement, refusal: WakeRefusal): void {
 		facts.replaceChildren(
-			...renderWakeReading(reading).map((line) =>
+			...renderWakeRefusal(refusal).map((line) =>
 				buildElement(facts.ownerDocument, 'li', '', line),
 			),
 		)

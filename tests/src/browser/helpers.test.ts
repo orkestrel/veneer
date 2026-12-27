@@ -13,7 +13,7 @@ import { TREE_MOVE_CASES, TREE_OUTLINE, TREE_STEP_CASES, readDepartures } from '
 import {
 	DepartureLedger,
 	buildAlert,
-	buildFailingComponent,
+	buildFaultyComponent,
 	buildModal,
 	buildOverlay,
 	buildPopperInput,
@@ -32,6 +32,7 @@ import {
 	DRAG_SLOT_CASES,
 	renderIntakeFixture,
 	renderSplitterFixture,
+	renderFloaterFixture,
 	renderResizerFixture,
 	renderListboxFixture,
 	recordWindowErrors,
@@ -112,6 +113,17 @@ import {
 	resolveCommandTarget,
 	buildVeneerError,
 	describeSplitterSize,
+	isFloaterPlace,
+	isFloaterPoint,
+	resolveFloaterPoint,
+	matchesFloaterSpot,
+	resolveFloaterOptions,
+	readFloaterAnatomy,
+	readFloaterGeometry,
+	readFloaterMarkup,
+	computeFloaterNearest,
+	computeFloaterPress,
+	computeFloaterStep,
 	readModeMarkup,
 	readTreeMarkup,
 	readAutocompleteAnatomy,
@@ -1678,7 +1690,7 @@ describe('plugin binding helpers', () => {
 			const releases = createRecorder<readonly []>()
 			const errors = createRecorder<readonly [unknown]>()
 			const executions = createRecorder<readonly [VeneerComponentInterface]>()
-			const component = buildFailingComponent(host, releases, cleanup)
+			const component = buildFaultyComponent(host, releases, cleanup)
 			const plugin = buildPlugin({
 				name: 'cleanup-boundary',
 				is: (value): value is VeneerComponentInterface => value === component,
@@ -6599,5 +6611,182 @@ describe('placeNode', () => {
 		} finally {
 			root.remove()
 		}
+	})
+})
+
+describe('floater helpers', () => {
+	it('recognizes the nine grid places, valid points, and spot equality', () => {
+		for (const place of [
+			'top-start',
+			'top',
+			'top-end',
+			'start',
+			'center',
+			'end',
+			'bottom-start',
+			'bottom',
+			'bottom-end',
+		])
+			expect(isFloaterPlace(place)).toBe(true)
+		for (const bad of ['', 'left', 'top-left', 0, null, undefined])
+			expect(isFloaterPlace(bad)).toBe(false)
+		expect(isFloaterPoint({ inline: 0, block: 1 })).toBe(true)
+		expect(isFloaterPoint({ inline: 0.25, block: 0.75 })).toBe(true)
+		for (const bad of [
+			{ inline: -0.01, block: 0.5 },
+			{ inline: 0.5, block: 1.01 },
+			{ inline: NaN, block: 0.5 },
+			{ inline: Infinity, block: 0.5 },
+			{ inline: 0.5 },
+			{ inline: 0.5, block: 0.5, extra: 1 },
+			null,
+			'bottom-end',
+		])
+			expect(isFloaterPoint(bad)).toBe(false)
+		expect(resolveFloaterPoint('top-end')).toStrictEqual({ inline: 1, block: 0 })
+		expect(Object.is(resolveFloaterPoint({ inline: -0, block: -0 }).inline, 0)).toBe(true)
+		expect(matchesFloaterSpot('bottom-end', 'bottom-end')).toBe(true)
+		expect(matchesFloaterSpot('bottom-end', 'top-end')).toBe(false)
+		expect(matchesFloaterSpot({ inline: 0.5, block: 0.5 }, { inline: 0.5, block: 0.5 })).toBe(true)
+		expect(matchesFloaterSpot('center', { inline: 0.5, block: 0.5 })).toBe(false)
+	})
+
+	it('merges layered floater options while keeping single-layer conflicts for validation', () => {
+		expect(
+			resolveFloaterOptions(
+				{ place: 'top-start', step: 5 },
+				{ free: true, point: { inline: 0.2, block: 0.8 } },
+			),
+		).toStrictEqual({ step: 5, free: true, point: { inline: 0.2, block: 0.8 } })
+		expect(
+			resolveFloaterOptions(
+				{ free: true, point: { inline: 0.2, block: 0.8 } },
+				{ place: 'bottom-end' },
+			),
+		).toStrictEqual({ free: true, place: 'bottom-end' })
+		expect(
+			resolveFloaterOptions(
+				{ place: 'top-start', point: { inline: 0.2, block: 0.8 } },
+				{ step: 10 },
+			),
+		).toStrictEqual({ place: 'top-start', point: { inline: 0.2, block: 0.8 }, step: 10 })
+	})
+
+	it('reads floater anatomy, markup, and free room geometry', () => {
+		const valid = renderFloaterFixture({
+			place: 'top-end',
+			places: ['top-start', 'top-end', 'bottom-end'],
+			free: true,
+			step: 10,
+		})
+		try {
+			const anatomy = readFloaterAnatomy(valid.host)
+			expect(anatomy.grip).toBe(valid.grip)
+			expect(anatomy.toolbar).toBe(valid.toolbar)
+			expect(readFloaterMarkup(valid.host)).toStrictEqual({
+				place: 'top-end',
+				places: ['top-start', 'top-end', 'bottom-end'],
+				free: true,
+				step: 10,
+			})
+			valid.host.setAttribute('data-vn-captured', '')
+			const ltr = readFloaterGeometry(valid.host)
+			expect(ltr.inline).toBeGreaterThan(80)
+			expect(ltr.block).toBeGreaterThan(150)
+			expect(ltr.sign).toBe(1)
+			expect(valid.host.hasAttribute('data-vn-inline')).toBe(false)
+			expect(valid.host.hasAttribute('data-vn-block')).toBe(false)
+			valid.box.dir = 'rtl'
+			const rtl = readFloaterGeometry(valid.host)
+			expect(rtl.sign).toBe(-1)
+		} finally {
+			valid.cleanup()
+		}
+		const badMarkup = renderFloaterFixture({ sheet: false })
+		try {
+			badMarkup.host.setAttribute('data-vn-place', 'nowhere')
+			expect(() => readFloaterMarkup(badMarkup.host)).toThrow(
+				expect.objectContaining({ code: 'FLOATER_OPTIONS' }),
+			)
+			badMarkup.host.removeAttribute('data-vn-place')
+			badMarkup.host.setAttribute('data-vn-places', '  ')
+			expect(() => readFloaterMarkup(badMarkup.host)).toThrow(
+				expect.objectContaining({ code: 'FLOATER_OPTIONS' }),
+			)
+			badMarkup.host.removeAttribute('data-vn-places')
+			badMarkup.host.setAttribute('data-vn-inline', '0.5')
+			expect(Number.isNaN(readFloaterMarkup(badMarkup.host).point?.block)).toBe(true)
+		} finally {
+			badMarkup.cleanup()
+		}
+	})
+
+	it('resolves nearest snap places, press order, and directional steps in LTR and RTL', () => {
+		expect(
+			computeFloaterNearest({ inline: 0.9, block: 0.1 }, ['top-start', 'top-end', 'bottom-end']),
+		).toBe('top-end')
+		expect(computeFloaterNearest({ inline: 0.5, block: 0 }, ['top-end', 'top-start'])).toBe(
+			'top-end',
+		)
+		expect(() => computeFloaterNearest({ inline: 0.5, block: 0.5 }, [])).toThrow(
+			expect.objectContaining({ code: 'FLOATER_OPTIONS' }),
+		)
+		expect(computeFloaterPress('top-start', ['top-start', 'top-end', 'bottom-end'])).toBe('top-end')
+		expect(computeFloaterPress('bottom-end', ['top-start', 'top-end', 'bottom-end'])).toBe(
+			'top-start',
+		)
+		expect(computeFloaterPress('center', ['top-start', 'bottom-end'])).toBe('top-start')
+		expect(computeFloaterPress({ inline: 0.3, block: 0.4 }, ['top-start', 'bottom-end'])).toBe(
+			'top-start',
+		)
+		expect(computeFloaterPress('bottom-end', ['bottom-end'])).toBeUndefined()
+		expect(
+			computeFloaterStep('bottom-start', 'ArrowRight', {
+				places: ['top-start', 'top-end', 'bottom-end', 'bottom-start'],
+				free: false,
+				step: 5,
+				rtl: false,
+			}),
+		).toBe('bottom-end')
+		expect(
+			computeFloaterStep('bottom-start', 'ArrowLeft', {
+				places: ['top-start', 'top-end', 'bottom-end', 'bottom-start'],
+				free: false,
+				step: 5,
+				rtl: true,
+			}),
+		).toBe('bottom-end')
+		expect(
+			computeFloaterStep('top-end', 'ArrowUp', {
+				places: ['top-start', 'top-end', 'bottom-end'],
+				free: false,
+				step: 5,
+				rtl: false,
+			}),
+		).toBeUndefined()
+		expect(
+			computeFloaterStep({ inline: 0.5, block: 0.5 }, 'ArrowRight', {
+				places: ['bottom-end'],
+				free: true,
+				step: 10,
+				rtl: false,
+			}),
+		).toStrictEqual({ inline: 0.6, block: 0.5 })
+		expect(
+			computeFloaterStep({ inline: 0.5, block: 0.5 }, 'ArrowRight', {
+				places: ['bottom-end'],
+				free: true,
+				step: 10,
+				rtl: true,
+			}),
+		).toStrictEqual({ inline: 0.4, block: 0.5 })
+		expect(
+			computeFloaterStep({ inline: 1, block: 0.5 }, 'ArrowRight', {
+				places: ['bottom-end'],
+				free: true,
+				step: 10,
+				rtl: false,
+			}),
+		).toBeUndefined()
 	})
 })

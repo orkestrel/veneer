@@ -12,14 +12,14 @@ export class Passwords implements VeneerComponentInterface {
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
-		const settings = { signal: this.#lifetime.signal }
+		const listenerOptions = { signal: this.#lifetime.signal }
 		for (const form of element.querySelectorAll('form')) this.#answer(form)
 		element.addEventListener(
 			VENEER_PASSWORD_EVENTS.state,
 			({ target }) => {
 				if (target instanceof Element) this.#draw(target)
 			},
-			settings,
+			listenerOptions,
 		)
 	}
 
@@ -40,7 +40,7 @@ export class Passwords implements VeneerComponentInterface {
 
 	// Words the state line of a form after a submission and a press of Passkey, and rests it at a key.
 	#answer(form: HTMLFormElement): void {
-		const settings = { signal: this.#lifetime.signal }
+		const listenerOptions = { signal: this.#lifetime.signal }
 		const line = form.querySelector<HTMLElement>('[data-tone]')
 		const rest = line?.children[1]?.textContent ?? ''
 		form.addEventListener(
@@ -49,15 +49,15 @@ export class Passwords implements VeneerComponentInterface {
 				event.preventDefault()
 				if (line) this.#submit(form, line)
 			},
-			settings,
+			listenerOptions,
 		)
 		if (!line) return
-		form.addEventListener('input', () => writeState(line, rest, 'secondary'), settings)
+		form.addEventListener('input', () => writeState(line, rest, 'secondary'), listenerOptions)
 		const passkey = form.querySelector<HTMLElement>('[data-passwords-passkey]')
 		passkey?.addEventListener(
 			'click',
 			() => writeState(line, passkey.dataset.passwordsPasskey ?? '', 'warning'),
-			settings,
+			listenerOptions,
 		)
 	}
 

@@ -68,14 +68,14 @@ export class Access {
 	readonly #elements = new Map<AccessForm, HTMLFormElement>()
 	readonly #forms = new Map<AccessForm, VeneerFormInterface>()
 	// Holds each form whose last submission was refused, until its summary has nothing left to list.
-	readonly #listing = new Set<HTMLFormElement>()
+	readonly #listed = new Set<HTMLFormElement>()
 	readonly #lifetime = new AbortController()
 	readonly #observer: MutationObserver
 	readonly #directory = new Map<string, AccessAccount>()
 	#create: VeneerFormInterface | undefined
 	#checking: AbortController | undefined
 	#creating: AbortController | undefined
-	#asking: AbortController | undefined
+	#call: AbortController | undefined
 	#view: AccessView = 'sign-in'
 	// The account signed in, locked, or asked for its password again.
 	#account: AccessAccount | undefined
@@ -258,7 +258,7 @@ export class Access {
 		this.#observer.disconnect()
 		this.#checking?.abort()
 		this.#creating?.abort()
-		this.#asking?.abort()
+		this.#call?.abort()
 		this.#lifetime.abort()
 		this.#dialog.dispose()
 		this.#timer.destroy()
@@ -395,7 +395,7 @@ export class Access {
 	#show(view: AccessView): void {
 		this.#checking?.abort()
 		this.#checking = undefined
-		this.#asking?.abort()
+		this.#call?.abort()
 		const last = this.#view
 		this.#view = view
 		if (last !== view && (last === 'password' || last === 'phone' || last === 'locked'))
@@ -452,13 +452,13 @@ export class Access {
 	// Asks the platform for a passkey where it holds an authenticator, and says what came back. The
 	// button keeps the focus, so it is marked disabled while the platform's own dialog is open.
 	async #ask(button: HTMLButtonElement): Promise<void> {
-		if (this.#asking !== undefined) return
+		if (this.#call !== undefined) return
 		const call = new AbortController()
-		this.#asking = call
+		this.#call = call
 		call.signal.addEventListener(
 			'abort',
 			() => {
-				this.#asking = undefined
+				this.#call = undefined
 				button.removeAttribute('aria-disabled')
 			},
 			{ once: true },
@@ -622,7 +622,7 @@ export class Access {
 		if (form !== this.#entry && form !== this.#enrollment) return
 		const adapter = form === this.#entry ? this.#forms.get('sign-in') : this.#create
 		if (adapter === undefined || adapter.document.pending !== undefined) return
-		this.#listing.add(form)
+		this.#listed.add(form)
 		this.#summarize(form)
 	}
 
@@ -632,8 +632,8 @@ export class Access {
 		const summary = form.querySelector<HTMLElement>('[role="region"]')
 		if (summary === null) return
 		const listed = summary.querySelector('[data-form-summary] > li') !== null
-		if (!listed) this.#listing.delete(form)
-		const shown = listed && this.#listing.has(form)
+		if (!listed) this.#listed.delete(form)
+		const shown = listed && this.#listed.has(form)
 		summary.hidden = !shown
 		if (shown && form === this.#entry) this.#refused.hidden = true
 	}
@@ -658,7 +658,7 @@ export class Access {
 		const field = element?.querySelector<HTMLInputElement>('[name="password"]')
 		if (this.#destroyed || form === undefined || form.pending !== receipt || !button) return
 		const entry = ACCESS_FORMS[kind]
-		this.#asking?.abort()
+		this.#call?.abort()
 		this.#refused.hidden = true
 		const subtle = this.#subtle()
 		if (subtle === undefined) {
@@ -837,8 +837,8 @@ export class Access {
 		this.#checking = undefined
 		this.#creating?.abort()
 		this.#creating = undefined
-		if (this.#asking !== undefined) {
-			this.#asking.abort()
+		if (this.#call !== undefined) {
+			this.#call.abort()
 			this.#announce(ACCESS_FORMS['sign-in'].lead)
 		}
 		this.#conceal()

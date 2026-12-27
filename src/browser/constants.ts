@@ -46,6 +46,10 @@ import type {
 	VeneerSplitterEventMap,
 	VeneerTreeEventMap,
 	VeneerSplitterOptions,
+	VeneerFloaterEventMap,
+	VeneerFloaterOptions,
+	VeneerFloaterPlace,
+	VeneerFloaterPoint,
 	VeneerResizerEventMap,
 	VeneerResizerOptions,
 	VeneerAutocompleteEventMap,
@@ -776,6 +780,51 @@ export const VENEER_SPLITTER_DEFAULTS: Required<Omit<VeneerSplitterOptions, 'des
 		vertical: false,
 		collapsible: false,
 	})
+
+/** Maps floater gesture and rest transition hooks to their wire events. */
+export const VENEER_FLOATER_EVENTS: Readonly<Record<keyof VeneerFloaterEventMap, string>> =
+	Object.freeze({
+		start: 'start.vn.floater',
+		move: 'move.vn.floater',
+		change: 'change.vn.floater',
+		end: 'end.vn.floater',
+	})
+
+/** Maps each named floater place to its inline and block fractions from 0 to 1. */
+export const VENEER_FLOATER_PLACES: Readonly<Record<VeneerFloaterPlace, VeneerFloaterPoint>> =
+	Object.freeze({
+		'top-start': Object.freeze({ inline: 0, block: 0 }),
+		top: Object.freeze({ inline: 0.5, block: 0 }),
+		'top-end': Object.freeze({ inline: 1, block: 0 }),
+		start: Object.freeze({ inline: 0, block: 0.5 }),
+		center: Object.freeze({ inline: 0.5, block: 0.5 }),
+		end: Object.freeze({ inline: 1, block: 0.5 }),
+		'bottom-start': Object.freeze({ inline: 0, block: 1 }),
+		bottom: Object.freeze({ inline: 0.5, block: 1 }),
+		'bottom-end': Object.freeze({ inline: 1, block: 1 }),
+	})
+
+/** Supplies default floater rest, clockwise edge places, snap release, and keyboard step. */
+export const VENEER_FLOATER_DEFAULTS: Required<
+	Pick<VeneerFloaterOptions, 'place' | 'places' | 'free' | 'step'>
+> = Object.freeze({
+	place: 'bottom-end',
+	places: Object.freeze([
+		'top-start',
+		'top',
+		'top-end',
+		'end',
+		'bottom-end',
+		'bottom',
+		'bottom-start',
+		'start',
+	] as const),
+	free: false,
+	step: 5,
+})
+
+/** Sets the CSS pixel click boundary a captured floater pointer must pass to leave a press. */
+export const VENEER_FLOATER_SLOP = 4
 
 /** Maps autocomplete hooks to their wire events. */
 export const VENEER_AUTOCOMPLETE_EVENTS: Readonly<

@@ -9,7 +9,7 @@ export class Media implements VeneerComponentInterface {
 	readonly #lifetime = new AbortController()
 	readonly #stillness = matchMedia('(prefers-reduced-motion: reduce)')
 	// The carousels that a person started with Play, and those that stand in view.
-	readonly #playing = new Set<HTMLElement>()
+	readonly #active = new Set<HTMLElement>()
 	readonly #seen = new Set<HTMLElement>()
 	// The fill of each playing carousel's current segment.
 	readonly #fills = new Map<HTMLElement, Animation>()
@@ -42,9 +42,9 @@ export class Media implements VeneerComponentInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		for (const host of this.#playing) createBootstrapCarousel(host).pause()
+		for (const host of this.#active) createBootstrapCarousel(host).pause()
 		for (const fill of this.#fills.values()) fill.cancel()
-		this.#playing.clear()
+		this.#active.clear()
 		this.#fills.clear()
 	}
 
@@ -121,17 +121,17 @@ export class Media implements VeneerComponentInterface {
 			if (!host) continue
 			this.#slide(host, (index) => this.#fill(host, index))
 			this.#listen(button, 'click', () => {
-				const playing = !this.#playing.has(host)
-				showPane(button.querySelector('.level'), playing ? 1 : 0)
+				const plays = !this.#active.has(host)
+				showPane(button.querySelector('.level'), plays ? 1 : 0)
 				// A slide that moves by itself stays silent; one that a person picks is read out.
-				host.querySelector('.carousel-inner')?.setAttribute('aria-live', playing ? 'off' : 'polite')
-				if (playing) {
-					this.#playing.add(host)
+				host.querySelector('.carousel-inner')?.setAttribute('aria-live', plays ? 'off' : 'polite')
+				if (plays) {
+					this.#active.add(host)
 					if (!this.#fills.has(host)) this.#fill(host, this.#index(host))
 					this.#turn(host)
 					return
 				}
-				this.#playing.delete(host)
+				this.#active.delete(host)
 				createBootstrapCarousel(host).pause()
 				this.#fills.get(host)?.pause()
 			})
@@ -139,7 +139,7 @@ export class Media implements VeneerComponentInterface {
 				this.#listen(host, name, () => this.#turn(host))
 			this.#listen(document, 'visibilitychange', () => this.#turn(host))
 			this.#listen(this.#stillness, 'change', () => {
-				if (this.#playing.has(host)) this.#fill(host, this.#index(host))
+				if (this.#active.has(host)) this.#fill(host, this.#index(host))
 				this.#turn(host)
 			})
 			const sight = new IntersectionObserver((entries) => {
@@ -159,7 +159,7 @@ export class Media implements VeneerComponentInterface {
 	// Runs or stops a playing carousel and its fill together: under a pointer, out of view, and in a
 	// hidden tab both wait.
 	#turn(host: HTMLElement): void {
-		if (!this.#playing.has(host)) return
+		if (!this.#active.has(host)) return
 		const fill = this.#fills.get(host)
 		if (this.#held(host)) {
 			createBootstrapCarousel(host).pause()
@@ -178,11 +178,11 @@ export class Media implements VeneerComponentInterface {
 	#fill(host: HTMLElement, index: number): void {
 		this.#fills.get(host)?.cancel()
 		this.#fills.delete(host)
-		const moving = this.#playing.has(host) && !this.#stillness.matches
+		const moves = this.#active.has(host) && !this.#stillness.matches
 		const bars = this.#find('.progress-bar', findExample(host))
 		for (const [position, bar] of bars.entries())
-			bar.classList.toggle('flex-grow-1', position < index || (position === index && !moving))
-		if (!moving) return
+			bar.classList.toggle('flex-grow-1', position < index || (position === index && !moves))
+		if (!moves) return
 		const fill = bars[index]?.animate(
 			{ flexGrow: [0, 1] },
 			{ duration: Number(host.dataset.bsInterval), fill: 'forwards' },

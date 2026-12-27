@@ -7,7 +7,7 @@ import { parsePreferenceRecord } from './validators.js'
 export class Preferences {
 	#name: string
 	#connection: IDBDatabase | undefined
-	#opening: Promise<IDBDatabase> | undefined
+	#database: Promise<IDBDatabase> | undefined
 	#transactions = new Set<IDBTransaction>()
 	#destroyed = false
 
@@ -66,8 +66,8 @@ export class Preferences {
 	async #open(): Promise<IDBDatabase> {
 		if (this.#destroyed) throw new PreferenceError('Preferences: destroyed', { code: 'destroyed' })
 		if (this.#connection !== undefined) return this.#connection
-		if (this.#opening !== undefined) return this.#opening
-		this.#opening = new Promise<IDBDatabase>((resolve, reject) => {
+		if (this.#database !== undefined) return this.#database
+		this.#database = new Promise<IDBDatabase>((resolve, reject) => {
 			const request = indexedDB.open(this.#name, 1)
 			const refusal = new AbortController()
 			request.addEventListener('upgradeneeded', () => {
@@ -104,9 +104,9 @@ export class Preferences {
 			})
 		})
 		try {
-			return await this.#opening
+			return await this.#database
 		} finally {
-			this.#opening = undefined
+			this.#database = undefined
 		}
 	}
 

@@ -85,7 +85,7 @@ export interface MailMessage {
 	readonly minutes: number
 	readonly subject: string
 	readonly body: readonly string[]
-	readonly tracking?: string
+	readonly shipment?: string
 	readonly attachment?: string
 }
 
@@ -287,10 +287,10 @@ export interface PreferenceErrorOptions {
 
 /** Names the Settings feedback states outside the form document. */
 export type SettingsState =
-	| 'loading'
+	| 'initial'
 	| 'unavailable'
 	| 'ready'
-	| 'saving'
+	| 'submitted'
 	| 'saved'
 	| 'failed'
 	| 'conflict'
@@ -741,7 +741,7 @@ export interface TabInput {
  *
  * @remarks
  * `error` is the value the wake controller's error event carries. `protocol`, `secure`, and `agent`
- * mirror `location.protocol`, `isSecureContext`, and `navigator.userAgent`. `missing` is true when
+ * mirror `location.protocol`, `isSecureContext`, and `navigator.userAgent`. `unsupported` is true when
  * `navigator.wakeLock` is undefined, and `framed` is true when the page is not the top-level
  * browsing context. `allowed` is the `screen-wake-lock` answer of `document.featurePolicy`, or
  * `undefined` when the browser gives none. `visibility` is the document's visibility when the
@@ -750,11 +750,11 @@ export interface TabInput {
  *
  * @example
  * ```ts
- * const reading: WakeReading = {
+ * const refusal: WakeRefusal = {
  * 	error: new DOMException('Wake Lock permission request denied', 'NotAllowedError'),
  * 	protocol: 'https:',
  * 	secure: true,
- * 	missing: false,
+ * 	unsupported: false,
  * 	framed: false,
  * 	allowed: true,
  * 	visibility: 'visible',
@@ -763,11 +763,11 @@ export interface TabInput {
  * }
  * ```
  */
-export interface WakeReading {
+export interface WakeRefusal {
 	readonly error: unknown
 	readonly protocol: string
 	readonly secure: boolean
-	readonly missing: boolean
+	readonly unsupported: boolean
 	readonly framed: boolean
 	readonly allowed: boolean | undefined
 	readonly visibility: DocumentVisibilityState
@@ -778,8 +778,8 @@ export interface WakeReading {
 /** Names a theme color whose tint and glyph a specimen's state line wears. */
 export type SpecimenTone = 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'light'
 
-/** Names the state of an upload, in the word its row shows. */
-export type SpecimenUploadWord = 'Uploading' | 'Uploaded' | 'Failed' | 'Stopped'
+/** Names the state of an upload. */
+export type SpecimenUploadWord = 'active' | 'Uploaded' | 'Failed' | 'Stopped'
 
 /** Holds one moment of a file in the upload queue: the parts of its row, its state, and the run that
  * carries it. The queue replaces the whole record at each change. */

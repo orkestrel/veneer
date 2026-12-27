@@ -88,6 +88,60 @@ describe('VeneerPopout', () => {
 		expect([popout.active, errors.count]).toStrictEqual([false, 1])
 	})
 
+	it.each([
+		{ left: 'leaves its window', removed: true, windows: 1 },
+		{ left: 'stays in its window', removed: false, windows: 0 },
+	])(
+		'ends a controller whose video $left, where removed by the page is $removed',
+		async ({ removed, windows }) => {
+			const clip = await recordClip()
+			teardown.add(() => URL.revokeObjectURL(clip))
+			const root = render(
+				`<video id="camera" muted src="${clip}"></video><button commandfor="camera" command="--popout">Small window</button>`,
+			)
+			teardown.add(() => root.remove())
+			const video = requireValue(root.querySelector('video'))
+			const popout = createVeneerPopout(video)
+			teardown.add(() => popout.destroy())
+			await waitForCondition('the clip loads', () => video.readyState > 0)
+			await userEvent.click(requireValue(root.querySelector('button')))
+			await waitForCondition('the video moves', () => popout.active)
+			const departures = createRecorder<readonly [Event]>()
+			video.addEventListener('leavepictureinpicture', departures.handler)
+			popout.destroy()
+			for (const part of removed ? [video] : []) part.remove()
+			await waitForDelay(300)
+			expect(departures.count).toBe(windows)
+			for (const part of removed ? [] : [document]) await part.exitPictureInPicture()
+		},
+	)
+
+	it('leaves no window where the controller ends and the page removes the video while the browser opens it', async () => {
+		const clip = await recordClip()
+		teardown.add(() => URL.revokeObjectURL(clip))
+		const root = render(`<video muted src="${clip}"></video><button>Press</button>`)
+		teardown.add(() => root.remove())
+		const video = requireValue(root.querySelector('video'))
+		const popout = createVeneerPopout(video)
+		teardown.add(() => popout.destroy())
+		await waitForCondition('the clip loads', () => video.readyState > 0)
+		const moves = createRecorder<readonly [Event]>()
+		for (const name of ['enterpictureinpicture', 'leavepictureinpicture'])
+			video.addEventListener(name, moves.handler)
+		const button = requireValue(root.querySelector('button'))
+		button.addEventListener('click', () => {
+			void popout.enter()
+			popout.destroy()
+			setTimeout(() => video.remove())
+		})
+		await userEvent.click(button)
+		await waitForDelay(500)
+		expect(moves.calls.map(([{ type }]) => type)).toStrictEqual([
+			'enterpictureinpicture',
+			'leavepictureinpicture',
+		])
+	})
+
 	it('refuses an option of another name or form with POPOUT_OPTIONS', () => {
 		const host = document.createElement('div')
 		for (const options of [{ on: 'enter' }, { hooks: {} }])

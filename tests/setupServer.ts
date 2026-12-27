@@ -18,6 +18,7 @@ import { promisify } from 'node:util'
 import { isArray, isRecord, isString } from '@orkestrel/contract'
 import { requireValue, resolveRoot } from '@orkestrel/test'
 import { createScratch, readInventory } from '@orkestrel/test/server'
+import type { ESTree } from 'vite'
 import { compile, compileString, NodePackageImporter } from 'sass'
 import { parseSync, Visitor } from 'vite'
 import { readCaseRegistrations, isEngineRecord, isInventoryRecord } from './setup.js'
@@ -82,6 +83,46 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 				target: 'reportsWhileLive',
 				from: '	if (state.destroyed) return\n	state.reported[attempt]',
 				to: '	state.reported[attempt]',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'floater',
+		subjects: Object.freeze(['src/browser/VeneerFloater.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'keepsRestAtIdle',
+			'blocksReentrantMove',
+			'restoresOnInterrupt',
+			'staysSilentAfterDestroy',
+			'releasesOnDestroy',
+		]),
+		states: 50,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'keepsRestAtIdle',
+				from: "		state.dom = state.rest\n		state.aborted = false\n		state.fromGesture = true\n		state.busy = 'end'\n",
+				to: "		state.aborted = false\n		state.fromGesture = true\n		state.busy = 'end'\n",
+			}),
+			Object.freeze({
+				target: 'blocksReentrantMove',
+				from: "	if (state.busy !== 'none') return\n	if (target === state.rest) return\n",
+				to: '	if (target === state.rest) return\n',
+			}),
+			Object.freeze({
+				target: 'restoresOnInterrupt',
+				from: '	state.dom = state.rest\n	state.aborted = true\n',
+				to: '	state.aborted = true\n',
+			}),
+			Object.freeze({
+				target: 'staysSilentAfterDestroy',
+				from: "	state.fromGesture = false\n	state.busy = 'none'\n	state.dom = 'authored'\n",
+				to: "	state.fromGesture = false\n	state.dom = 'authored'\n",
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: "	state.destroyed = true\n	state.gesture = 'none'\n	state.captured = false\n",
+				to: "	state.destroyed = true\n	state.gesture = 'none'\n",
 			}),
 		]),
 	}),
@@ -1180,6 +1221,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'drag',
 	'dropdown',
 	'editor',
+	'floater',
 	'form',
 	'intake',
 	'listbox',
@@ -2382,4 +2424,559 @@ export function findStaleExamples(examples: readonly DocumentedExample[]): reado
 	} finally {
 		scratch.destroy()
 	}
+}
+
+/** Describes one word ending in `ing` allowed in any declared name, with the source it mirrors. */
+export interface ProgressiveWord {
+	readonly word: string
+	readonly source: string
+}
+
+/** Describes one word ending in `ing` allowed only inside named tokens, with the source it mirrors. */
+export interface ProgressiveToken {
+	readonly word: string
+	readonly tokens: readonly string[]
+	readonly source: string
+}
+
+/** Supplies the allowed words and token-scoped words that `scanProgressiveNames` admits. */
+export interface ProgressiveAllowlist {
+	readonly words: readonly ProgressiveWord[]
+	readonly tokens: readonly ProgressiveToken[]
+}
+
+/** Lists each word ending in `ing` allowed in any declared name, with its source from the ruling. */
+export const PROGRESSIVE_WORDS: readonly ProgressiveWord[] = Object.freeze([
+	Object.freeze({ word: 'string', source: 'ECMAScript String.' }),
+	Object.freeze({ word: 'ring', source: 'Root noun; Bootstrap .focus-ring.' }),
+	Object.freeze({ word: 'sibling', source: 'DOM nextElementSibling.' }),
+	Object.freeze({ word: 'heading', source: 'HTML heading content; Bootstrap .alert-heading.' }),
+	Object.freeze({ word: 'padding', source: 'CSS padding.' }),
+	Object.freeze({ word: 'warning', source: 'Bootstrap warning theme color.' }),
+	Object.freeze({
+		word: 'spacing',
+		source: 'Bootstrap --bs-toast-spacing and docs page "Spacing".',
+	}),
+	Object.freeze({
+		word: 'binding',
+		source:
+			'FormBindingInterface and TableBindingInterface of @orkestrel/form and @orkestrel/table; Vue "binding".',
+	}),
+	Object.freeze({ word: 'finding', source: 'names.md § Standalone helpers, the result of scan*.' }),
+	Object.freeze({ word: 'rating', source: 'ARIA Authoring Practices "Rating" examples.' }),
+	Object.freeze({ word: 'setting', source: 'The application page "Settings".' }),
+	Object.freeze({ word: 'billing', source: 'Commerce noun the pages show.' }),
+	Object.freeze({ word: 'shipping', source: 'Commerce noun the pages show.' }),
+	Object.freeze({ word: 'booking', source: 'Commerce noun the pages show.' }),
+	Object.freeze({
+		word: 'pricing',
+		source: 'Commerce noun the pages show; Bootstrap example page.',
+	}),
+	Object.freeze({
+		word: 'morning',
+		source: 'Root noun in a setup return type, tests/setupBrowser.ts:10261.',
+	}),
+])
+
+/** Lists each word ending in `ing` allowed only inside named tokens, with its source from the ruling. */
+export const PROGRESSIVE_TOKENS: readonly ProgressiveToken[] = Object.freeze([
+	Object.freeze({
+		word: 'sliding',
+		tokens: Object.freeze(['isSliding']),
+		source: 'Bootstrap _isSliding, js/src/carousel.js:98.',
+	}),
+	Object.freeze({
+		word: 'cycling',
+		tokens: Object.freeze(['isCycling', 'BootstrapCarousel.ts:cycling']),
+		source: 'Bootstrap const isCycling, js/src/carousel.js:336.',
+	}),
+	Object.freeze({
+		word: 'showing',
+		tokens: Object.freeze(['composables-showing', 'VisibilityPhase:showing']),
+		source: 'Bootstrap classes, js/src/offcanvas.js:33-34.',
+	}),
+	Object.freeze({
+		word: 'hiding',
+		tokens: Object.freeze(['composables-hiding', 'VisibilityPhase:hiding']),
+		source: 'Bootstrap classes, js/src/offcanvas.js:33-34.',
+	}),
+	Object.freeze({
+		word: 'collapsing',
+		tokens: Object.freeze(['composables-collapsing']),
+		source: 'Bootstrap classes, js/src/collapse.js:34.',
+	}),
+	Object.freeze({
+		word: 'floating',
+		tokens: Object.freeze(['form-floating', 'floating-labels']),
+		source: 'Bootstrap .form-floating, dist/css/bootstrap.css:2595.',
+	}),
+	Object.freeze({
+		word: 'sizing',
+		tokens: Object.freeze(['field-sizing', 'SKILL_SECTIONS:sizing']),
+		source: 'CSS field-sizing; Bootstrap docs "Sizing".',
+	}),
+	Object.freeze({
+		word: 'rendering',
+		tokens: Object.freeze(['image-rendering']),
+		source: 'CSS image-rendering.',
+	}),
+	Object.freeze({
+		word: 'reading',
+		tokens: Object.freeze(['reading-flow']),
+		source: 'CSS reading-flow.',
+	}),
+	Object.freeze({
+		word: 'writing',
+		tokens: Object.freeze(['writing-mode', 'writing-systems']),
+		source: 'CSS writing-mode.',
+	}),
+	Object.freeze({
+		word: 'hanging',
+		tokens: Object.freeze(['text-indent-hanging']),
+		source: 'CSS text-indent: hanging.',
+	}),
+	Object.freeze({
+		word: 'composing',
+		tokens: Object.freeze(['#composing', 'isComposing']),
+		source: 'UI Events isComposing.',
+	}),
+	Object.freeze({
+		word: 'ascending',
+		tokens: Object.freeze(['VeneerToasterOrder:ascending']),
+		source: 'ARIA aria-sort.',
+	}),
+	Object.freeze({
+		word: 'descending',
+		tokens: Object.freeze(['VeneerToasterOrder:descending']),
+		source: 'ARIA aria-sort.',
+	}),
+	Object.freeze({
+		word: 'bounding',
+		tokens: Object.freeze(['getBoundingClientRect']),
+		source: 'DOM getBoundingClientRect.',
+	}),
+	Object.freeze({
+		word: 'building',
+		tokens: Object.freeze(['templates.ts:building']),
+		source: 'Bootstrap Icons building.',
+	}),
+	Object.freeze({
+		word: 'lightning',
+		tokens: Object.freeze(['lightningCharge', 'lightning-charge']),
+		source: 'Bootstrap Icons lightning-charge.',
+	}),
+])
+
+interface ProgressiveCandidate {
+	readonly line: number
+	readonly kind: string
+	readonly name: string
+	readonly words: readonly string[]
+	readonly contexts: readonly string[]
+}
+
+const CANDIDATE_CACHE = new Map<
+	string,
+	{ readonly text: string; readonly entries: readonly ProgressiveCandidate[] }
+>()
+
+function readVueScript(text: string): string {
+	const match = /<script\b[^>]*>([\s\S]*?)<\/script>/u.exec(text)
+	if (match === null) return ''
+	const prefix = text.slice(0, match.index).replaceAll(/[^\n]/gu, '')
+	const tag = match[0].slice(0, match[0].indexOf('>') + 1).replaceAll(/[^\n]/gu, '')
+	return `${prefix}${tag}${match[1] ?? ''}`
+}
+
+function readLineNumber(code: string, offset: number): number {
+	return code.slice(0, offset).split('\n').length
+}
+
+function readKeyText(node: ESTree.Node | null | undefined): string | undefined {
+	if (node === null || node === undefined) return undefined
+	if (node.type === 'Identifier') return node.name
+	if (node.type === 'PrivateIdentifier') return `#${node.name}`
+	if (node.type === 'Literal' && typeof node.value === 'string') return node.value
+	return undefined
+}
+
+function splitNameWords(name: string): readonly string[] {
+	return name
+		.replaceAll(/([a-z])([A-Z])/gu, '$1 $2')
+		.replaceAll(/([A-Z]+)([A-Z][a-z])/gu, '$1 $2')
+		.split(/[^A-Za-z]+/u)
+		.filter((part) => part.length > 0)
+		.map((part) => part.toLowerCase().replace(/s$/u, ''))
+}
+
+function readObjectExpression(node: ESTree.Node): ESTree.ObjectExpression | undefined {
+	if (node.type === 'ObjectExpression') return node
+	if (
+		node.type === 'TSAsExpression' ||
+		node.type === 'TSSatisfiesExpression' ||
+		node.type === 'ParenthesizedExpression'
+	)
+		return readObjectExpression(node.expression)
+	if (node.type === 'CallExpression' && node.arguments.length === 1) {
+		const argument = node.arguments[0]
+		if (argument !== undefined && argument.type !== 'SpreadElement')
+			return readObjectExpression(argument)
+	}
+	return undefined
+}
+
+function collectPatternNames(
+	pattern: ESTree.BindingPattern | ESTree.ParamPattern | null | undefined,
+	sourceMember?: string,
+): ReadonlyArray<{
+	readonly name: string
+	readonly start: number
+	readonly contexts: readonly string[]
+}> {
+	if (pattern === null || pattern === undefined) return []
+	if (pattern.type === 'Identifier')
+		return [
+			{
+				name: pattern.name,
+				start: pattern.start,
+				contexts: sourceMember === undefined ? [] : [`${sourceMember}-${pattern.name}`],
+			},
+		]
+	if (pattern.type === 'AssignmentPattern') return collectPatternNames(pattern.left, sourceMember)
+	if (pattern.type === 'RestElement') return collectPatternNames(pattern.argument)
+	if (pattern.type === 'TSParameterProperty') return collectPatternNames(pattern.parameter)
+	if (pattern.type === 'ArrayPattern')
+		return pattern.elements.flatMap((element) => collectPatternNames(element))
+	if (pattern.type === 'ObjectPattern')
+		return pattern.properties.flatMap((property) =>
+			property.type === 'RestElement'
+				? collectPatternNames(property.argument)
+				: collectPatternNames(property.value, sourceMember),
+		)
+	return []
+}
+
+function appendCandidate(
+	entries: ProgressiveCandidate[],
+	code: string,
+	fileBase: string,
+	kind: string,
+	name: string | undefined,
+	start: number,
+	extra: readonly string[] = [],
+): void {
+	if (name === undefined) return
+	const words = splitNameWords(name).filter((word) => word.endsWith('ing'))
+	if (words.length === 0) return
+	entries.push({
+		line: readLineNumber(code, start),
+		kind,
+		name,
+		words,
+		contexts: [name, `${fileBase}:${name}`, ...extra],
+	})
+}
+
+function collectCandidates(path: string, text: string): readonly ProgressiveCandidate[] {
+	const cached = CANDIDATE_CACHE.get(path)
+	if (cached !== undefined && cached.text === text) return cached.entries
+	const code = path.endsWith('.vue') ? readVueScript(text) : text
+	const parsed = parseSync(path.endsWith('.vue') ? `${path}.ts` : path, code)
+	const entries: ProgressiveCandidate[] = []
+	const owners: string[] = []
+	const keys: string[] = []
+	const patterns: number[] = []
+	const fileBase = basename(path)
+	new Visitor({
+		ObjectPattern() {
+			patterns.push(1)
+		},
+		'ObjectPattern:exit'() {
+			patterns.pop()
+		},
+		VariableDeclarator(node) {
+			const owner = readKeyText(node.id)
+			owners.push(owner ?? '')
+			const member =
+				node.init?.type === 'MemberExpression' &&
+				!node.init.computed &&
+				node.init.property.type === 'Identifier'
+					? node.init.property.name
+					: undefined
+			for (const binding of collectPatternNames(node.id, member))
+				appendCandidate(
+					entries,
+					code,
+					fileBase,
+					'VariableDeclaration',
+					binding.name,
+					binding.start,
+					binding.contexts,
+				)
+		},
+		'VariableDeclarator:exit'() {
+			owners.pop()
+		},
+		FunctionDeclaration(node) {
+			if (node.id !== null)
+				appendCandidate(entries, code, fileBase, 'FunctionDeclaration', node.id.name, node.id.start)
+			for (const param of node.params)
+				for (const binding of collectPatternNames(param))
+					appendCandidate(entries, code, fileBase, 'Parameter', binding.name, binding.start)
+		},
+		FunctionExpression(node) {
+			if (node.id !== null)
+				appendCandidate(entries, code, fileBase, 'FunctionExpression', node.id.name, node.id.start)
+			for (const param of node.params)
+				for (const binding of collectPatternNames(param))
+					appendCandidate(entries, code, fileBase, 'Parameter', binding.name, binding.start)
+		},
+		ArrowFunctionExpression(node) {
+			for (const param of node.params)
+				for (const binding of collectPatternNames(param))
+					appendCandidate(entries, code, fileBase, 'Parameter', binding.name, binding.start)
+		},
+		ClassDeclaration(node) {
+			if (node.id !== null)
+				appendCandidate(entries, code, fileBase, 'ClassDeclaration', node.id.name, node.id.start)
+		},
+		ClassExpression(node) {
+			if (node.id !== null)
+				appendCandidate(entries, code, fileBase, 'ClassExpression', node.id.name, node.id.start)
+		},
+		MethodDefinition(node) {
+			if (!node.computed)
+				appendCandidate(
+					entries,
+					code,
+					fileBase,
+					'MethodDeclaration',
+					readKeyText(node.key),
+					node.key.start,
+				)
+		},
+		PropertyDefinition(node) {
+			const name = node.computed ? undefined : readKeyText(node.key)
+			owners.push(name ?? '')
+			if (name !== undefined)
+				appendCandidate(entries, code, fileBase, 'PropertyDeclaration', name, node.key.start)
+		},
+		'PropertyDefinition:exit'() {
+			owners.pop()
+		},
+		AccessorProperty(node) {
+			if (!node.computed)
+				appendCandidate(
+					entries,
+					code,
+					fileBase,
+					'PropertyDeclaration',
+					readKeyText(node.key),
+					node.key.start,
+				)
+		},
+		Property(node) {
+			if (patterns.length > 0 || node.computed) {
+				keys.push('')
+				return
+			}
+			const name = readKeyText(node.key)
+			keys.push(name ?? '')
+			if (name === undefined) return
+			const extra: string[] = []
+			const active = keys.filter((segment) => segment.length > 0)
+			for (let index = 0; index < active.length - 1; index++)
+				extra.push(active.slice(index).join('-'))
+			const owner = owners.findLast((segment) => segment.length > 0)
+			if (owner !== undefined) extra.push(`${owner}:${name}`)
+			const object = readObjectExpression(node.value)
+			if (object !== undefined && object.properties.length === 1) {
+				const sole = object.properties[0]
+				if (sole !== undefined && sole.type === 'Property' && !sole.computed) {
+					const child = readKeyText(sole.key)
+					if (child !== undefined) extra.push(`${name}-${child}`)
+				}
+			}
+			appendCandidate(
+				entries,
+				code,
+				fileBase,
+				node.shorthand ? 'ShorthandPropertyAssignment' : 'PropertyAssignment',
+				name,
+				node.key.start,
+				extra,
+			)
+		},
+		'Property:exit'() {
+			keys.pop()
+		},
+		TSInterfaceDeclaration(node) {
+			owners.push(node.id.name)
+			appendCandidate(entries, code, fileBase, 'InterfaceDeclaration', node.id.name, node.id.start)
+		},
+		'TSInterfaceDeclaration:exit'() {
+			owners.pop()
+		},
+		TSTypeAliasDeclaration(node) {
+			owners.push(node.id.name)
+			appendCandidate(entries, code, fileBase, 'TypeAliasDeclaration', node.id.name, node.id.start)
+		},
+		'TSTypeAliasDeclaration:exit'() {
+			owners.pop()
+		},
+		TSEnumDeclaration(node) {
+			appendCandidate(entries, code, fileBase, 'EnumDeclaration', node.id.name, node.id.start)
+		},
+		TSEnumMember(node) {
+			if (!node.computed)
+				appendCandidate(entries, code, fileBase, 'EnumMember', readKeyText(node.id), node.id.start)
+		},
+		TSPropertySignature(node) {
+			const name = node.computed ? undefined : readKeyText(node.key)
+			owners.push(name ?? '')
+			if (name !== undefined)
+				appendCandidate(entries, code, fileBase, 'PropertySignature', name, node.key.start)
+		},
+		'TSPropertySignature:exit'() {
+			owners.pop()
+		},
+		TSMethodSignature(node) {
+			if (!node.computed)
+				appendCandidate(
+					entries,
+					code,
+					fileBase,
+					'MethodSignature',
+					readKeyText(node.key),
+					node.key.start,
+				)
+			for (const param of node.params)
+				for (const binding of collectPatternNames(param))
+					appendCandidate(entries, code, fileBase, 'Parameter', binding.name, binding.start)
+		},
+		TSFunctionType(node) {
+			for (const param of node.params)
+				for (const binding of collectPatternNames(param))
+					appendCandidate(entries, code, fileBase, 'Parameter', binding.name, binding.start)
+		},
+		TSConstructorType(node) {
+			for (const param of node.params)
+				for (const binding of collectPatternNames(param))
+					appendCandidate(entries, code, fileBase, 'Parameter', binding.name, binding.start)
+		},
+		TSCallSignatureDeclaration(node) {
+			for (const param of node.params)
+				for (const binding of collectPatternNames(param))
+					appendCandidate(entries, code, fileBase, 'Parameter', binding.name, binding.start)
+		},
+		TSConstructSignatureDeclaration(node) {
+			for (const param of node.params)
+				for (const binding of collectPatternNames(param))
+					appendCandidate(entries, code, fileBase, 'Parameter', binding.name, binding.start)
+		},
+		TSTypeParameter(node) {
+			appendCandidate(entries, code, fileBase, 'TypeParameter', node.name.name, node.name.start)
+		},
+		TSModuleDeclaration(node) {
+			appendCandidate(
+				entries,
+				code,
+				fileBase,
+				'ModuleDeclaration',
+				readKeyText(node.id),
+				node.id.start,
+			)
+		},
+		ImportDefaultSpecifier(node) {
+			appendCandidate(entries, code, fileBase, 'ImportClause', node.local.name, node.local.start)
+		},
+		ImportNamespaceSpecifier(node) {
+			appendCandidate(entries, code, fileBase, 'NamespaceImport', node.local.name, node.local.start)
+		},
+		LabeledStatement(node) {
+			appendCandidate(
+				entries,
+				code,
+				fileBase,
+				'LabeledStatement',
+				node.label.name,
+				node.label.start,
+			)
+		},
+		TSUnionType(node) {
+			const literals = node.types.flatMap((member) =>
+				member.type === 'TSLiteralType' &&
+				member.literal.type === 'Literal' &&
+				typeof member.literal.value === 'string'
+					? [{ value: member.literal.value, start: member.literal.start }]
+					: [],
+			)
+			const owner = owners.findLast((segment) => segment.length > 0)
+			const visibility =
+				literals.length === node.types.length &&
+				literals.every(({ value }) => ['hidden', 'showing', 'shown', 'hiding'].includes(value))
+			for (const { value, start } of literals) {
+				const words = splitNameWords(value).filter((word) => word.endsWith('ing'))
+				if (words.length === 0) continue
+				entries.push({
+					line: readLineNumber(code, start),
+					kind: 'UnionLiteral',
+					name: `'${value}'`,
+					words,
+					contexts: [
+						value,
+						`${fileBase}:${value}`,
+						...(owner === undefined ? [] : [`${owner}:${value}`]),
+						...(visibility ? [`VisibilityPhase:${value}`] : []),
+					],
+				})
+			}
+		},
+	}).visit(parsed.program)
+	const frozen = Object.freeze(entries)
+	CANDIDATE_CACHE.set(path, { text, entries: frozen })
+	return frozen
+}
+
+/**
+ * Scans TypeScript and Vue script sources for declared names and declared union string values
+ * that hold a word ending in `ing` outside the allowlist.
+ *
+ * @param files - Source text keyed by slash-separated file path.
+ * @param allowed - Global allowed words and token-scoped allowed words.
+ * @returns One finding per declared name or declared union string value that holds a refused word.
+ * @example
+ * ```ts
+ * scanProgressiveNames({ 'sample.ts': 'const loading = 1' }, { words: [], tokens: [] })
+ * // ['sample.ts:1: VariableDeclaration loading (loading)']
+ * ```
+ */
+export function scanProgressiveNames(
+	files: Readonly<Record<string, string>>,
+	allowed: ProgressiveAllowlist,
+): readonly string[] {
+	const globalWords = new Set(allowed.words.map(({ word }) => word))
+	const tokenWords = new Map<string, ReadonlySet<string>>()
+	for (const entry of allowed.tokens) {
+		const held = new Set(tokenWords.get(entry.word) ?? [])
+		for (const token of entry.tokens) held.add(token)
+		tokenWords.set(entry.word, held)
+	}
+	const findings: string[] = []
+	for (const [path, text] of Object.entries(files).toSorted(([left], [right]) =>
+		left.localeCompare(right, 'en'),
+	)) {
+		for (const candidate of collectCandidates(path, text)) {
+			const refused = candidate.words.filter(
+				(word) =>
+					!globalWords.has(word) &&
+					!candidate.contexts.some((token) => tokenWords.get(word)?.has(token) === true),
+			)
+			if (refused.length === 0) continue
+			findings.push(
+				`${path}:${candidate.line}: ${candidate.kind} ${candidate.name} (${refused.join(', ')})`,
+			)
+		}
+	}
+	return Object.freeze(findings.toSorted((left, right) => left.localeCompare(right, 'en')))
 }

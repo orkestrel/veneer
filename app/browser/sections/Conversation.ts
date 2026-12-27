@@ -350,8 +350,8 @@ export class Conversation implements VeneerComponentInterface {
 		this.#mark(step, tone, word)
 		const sent = this.#part(step, '[data-conversation-sent]')
 		const received = this.#part(step, '[data-conversation-received]')
-		const waiting = word === 'Waiting' || word === 'Skipped'
-		sent.textContent = (waiting ? undefined : sent.dataset.conversationSent) ?? 'Nothing yet'
+		const unsent = word === 'Waiting' || word === 'Skipped'
+		sent.textContent = (unsent ? undefined : sent.dataset.conversationSent) ?? 'Nothing yet'
 		received.textContent =
 			(word === 'Done' ? received.dataset.conversationReceived : undefined) ?? 'Nothing yet'
 	}

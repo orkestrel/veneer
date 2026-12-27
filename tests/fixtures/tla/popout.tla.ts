@@ -1,5 +1,5 @@
-// Traces: src/browser/VeneerPopout.ts:43-55, src/browser/VeneerPopout.ts:123-126, src/browser/VeneerPopout.ts:133-136, src/browser/VeneerPopout.ts:148-155, src/browser/VeneerPopout.ts:157-182, src/browser/VeneerPopout.ts:199-218, src/browser/VeneerPopout.ts:226-268, src/browser/VeneerPopout.ts:271-284, src/browser/VeneerPopout.ts:322-330, src/browser/VeneerPopout.ts:344-346
-// Contract boundary: src/browser/VeneerPopout.ts:212
+// Traces: src/browser/VeneerPopout.ts:43-55, src/browser/VeneerPopout.ts:123-126, src/browser/VeneerPopout.ts:133-136, src/browser/VeneerPopout.ts:148-158, src/browser/VeneerPopout.ts:163-188, src/browser/VeneerPopout.ts:205-225, src/browser/VeneerPopout.ts:233-282, src/browser/VeneerPopout.ts:285-298, src/browser/VeneerPopout.ts:336-344, src/browser/VeneerPopout.ts:358-360
+// Contract boundary: src/browser/VeneerPopout.ts:219
 interface PopoutState {
 	turn: 0 | 1 | 2
 	moves: Record<1 | 2, 'rest' | 'pending' | 'settling'>

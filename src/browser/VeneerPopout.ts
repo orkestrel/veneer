@@ -150,10 +150,16 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		else await this.enter()
 	}
 
-	/** Returns a moved host to its place, releases listeners and the projected attributes, and releases registry ownership last. A video stays in its window. */
+	/**
+	 * Returns a moved host to its place, releases listeners and the projected attributes, and releases registry ownership last.
+	 * @remarks A video stays in its window while it stands in the page, and leaves the window where the page removes it in the same task.
+	 */
 	destroy(): void {
 		if (this.destroyed) return
+		const shown = this.#observed
 		this.#lifetime.abort()
+		// A page that ends its controllers before it removes their hosts removes them in this task.
+		if (shown) queueMicrotask(() => void this.#vacate())
 		this.#land()
 		this.#unbind?.()
 		this.#hold.release()
@@ -206,6 +212,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		const element = this.#element
 		if (isHTMLVideoElement(element) && this.#supports()) {
 			await element.requestPictureInPicture()
+			if (this.destroyed) await this.#vacate()
 			return
 		}
 		const opener = this.#opener()
@@ -226,6 +233,13 @@ export class VeneerPopout implements VeneerPopoutInterface {
 	async #leave(): Promise<void> {
 		if (isHTMLVideoElement(this.#element)) await this.#home.exitPictureInPicture()
 		else this.#land()
+	}
+
+	// Closes the window of a video that its page removed. The document names no such video as its own, so
+	// only the window itself can refuse.
+	async #vacate(): Promise<void> {
+		if (!isHTMLVideoElement(this.#element) || this.#element.isConnected) return
+		await this.#home.exitPictureInPicture().catch(() => undefined)
 	}
 
 	// Moves the host into the small window with the page's sheets, root attributes, and drawings, and holds its place.

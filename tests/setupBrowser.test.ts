@@ -46,6 +46,7 @@ import {
 	createBootstrapToast,
 	createBootstrapTooltip,
 	createVeneer,
+	createVeneerFloater,
 	createVeneerIntake,
 	createVeneerWizard,
 	createVeneerPlayer,
@@ -90,7 +91,7 @@ import {
 	buildOverlayHolds,
 	buildScrollspy,
 	clickContents,
-	collectMissingShowcaseClasses,
+	collectAbsentShowcaseClasses,
 	collectRepeatedNames,
 	collectRequiredControls,
 	collectSpills,
@@ -233,7 +234,7 @@ import {
 	appendImageSpecimen,
 	buildCaptureRoutes,
 	buildCommandRow,
-	buildFailingComponent,
+	buildFaultyComponent,
 	buildOverlay,
 	buildPopperInput,
 	buildPreviousOverlay,
@@ -254,7 +255,7 @@ import {
 	plantLayerSheets,
 	readBoardRegions,
 	readBoxWidth,
-	readButtonReadings,
+	readButtonResults,
 	readCardReach,
 	readCellWidths,
 	readColumnLefts,
@@ -278,7 +279,7 @@ import {
 	readRecordCells,
 	readResizerRollback,
 	readSelectorText,
-	readShadowDarkening,
+	readShadowContrast,
 	readShownRows,
 	readSideRoom,
 	readTabRings,
@@ -318,7 +319,7 @@ import {
 	resolveEditContext,
 	selectText,
 	readTrend,
-	readWrapReading,
+	readWrapResult,
 	replaceTipHtml,
 	resolveColor,
 	waitForPointerDown,
@@ -451,10 +452,13 @@ import {
 	renderResizerFixture,
 	renderResizerLook,
 	renderSplitterFixture,
+	renderFloaterFixture,
+	dragFloaterPointer,
+	readFloaterState,
 	renderSplitterLook,
 	renderSurfaceLook,
 	renderTagsFixture,
-	renderTranscriptReading,
+	renderTranscriptResult,
 	renderTreeFixture,
 	resetShowcase,
 	resolveSpecimen,
@@ -4921,11 +4925,11 @@ describe('browser setup', () => {
 					collectFamilies(collectNames(CLASS_NAMES), OWNERSHIP),
 				)
 				createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-				expect(await collectMissingShowcaseClasses()).toEqual([])
+				expect(await collectAbsentShowcaseClasses()).toEqual([])
 				expect(collectShowcaseReferences()).toEqual([])
 				for (const element of [...document.getElementsByClassName('alert-dismissible')])
 					element.classList.remove('alert-dismissible')
-				expect(await collectMissingShowcaseClasses()).toContain('alert-dismissible')
+				expect(await collectAbsentShowcaseClasses()).toContain('alert-dismissible')
 				const planted = render(
 					'<span id="content"></span><button aria-describedby="missing-tip">Probe</button>',
 				)
@@ -5128,9 +5132,9 @@ describe('browser setup', () => {
 		})
 		it('distinguishes an omitted reading from a recorded valueless reading in either direction', () => {
 			const reading = { path: '$', property: 'writes[0].title.before', value: undefined }
-			expect(renderTranscriptReading(undefined)).toBe('<absent>')
-			expect(renderTranscriptReading(reading)).toBe('<unset>')
-			expect(renderTranscriptReading({ ...reading, value: 'Title' })).toBe('Title')
+			expect(renderTranscriptResult(undefined)).toBe('<absent>')
+			expect(renderTranscriptResult(reading)).toBe('<unset>')
+			expect(renderTranscriptResult({ ...reading, value: 'Title' })).toBe('Title')
 			const expected = [{ label: 'presence', readings: [] }]
 			const actual = [{ label: 'presence', readings: [reading] }]
 			const row = {
@@ -6455,10 +6459,10 @@ describe('browser setup', () => {
 				`<figure id="held"><div style="width:60px;${STYLE}"><p class="text-nowrap" style="margin:0;white-space:nowrap">aaaa bbbb cccc dddd</p></div></figure><figure id="wrapped"><div style="width:60px;${STYLE}"><p class="text-wrap" style="margin:0">aaaa bbbb cccc dddd</p></div></figure>`,
 			)
 			proofs.add(() => fixture.remove())
-			const held = readWrapReading(requireValue(fixture.querySelector('#held')), 'nowrap')
+			const held = readWrapResult(requireValue(fixture.querySelector('#held')), 'nowrap')
 			expect(held.lines).toBe(1)
 			expect(held.over).toBeGreaterThan(50)
-			const wrapped = readWrapReading(requireValue(fixture.querySelector('#wrapped')), 'wrap')
+			const wrapped = readWrapResult(requireValue(fixture.querySelector('#wrapped')), 'wrap')
 			expect(wrapped.lines).toBe(4)
 			expect(wrapped.over).toBeLessThanOrEqual(0)
 		})
@@ -6708,8 +6712,8 @@ describe('browser setup', () => {
 				'<div style="background-color:rgb(255, 255, 255)"><i id="weak" style="display:block;box-shadow:rgba(0, 0, 0, 0.2) 0 0 0 1px"></i></div><div style="background-color:rgb(255, 255, 255)"><i id="strong" style="display:block;box-shadow:rgba(0, 0, 0, 0.8) 0 0 0 1px"></i></div>',
 			)
 			proofs.add(() => fixture.remove())
-			const weak = readShadowDarkening(requireValue(fixture.querySelector('#weak')))
-			const strong = readShadowDarkening(requireValue(fixture.querySelector('#strong')))
+			const weak = readShadowContrast(requireValue(fixture.querySelector('#weak')))
+			const strong = readShadowContrast(requireValue(fixture.querySelector('#strong')))
 			expect(weak).toBeGreaterThan(1)
 			expect(strong).toBeGreaterThan(weak)
 		})
@@ -6788,11 +6792,11 @@ describe('browser setup', () => {
 			)
 			proofs.add(() => fixture.remove())
 			const [on, off] = Array.from(fixture.querySelectorAll('button'))
-			expect(readButtonReadings(requireValue(on))).toEqual([
+			expect(readButtonResults(requireValue(on))).toEqual([
 				{ path: '$', property: 'active', value: 'true' },
 				{ path: '$', property: 'aria-pressed', value: 'true' },
 			])
-			expect(readButtonReadings(requireValue(off))).toEqual([
+			expect(readButtonResults(requireValue(off))).toEqual([
 				{ path: '$', property: 'active', value: 'false' },
 				{ path: '$', property: 'aria-pressed', value: undefined },
 			])
@@ -6865,7 +6869,7 @@ describe('browser setup', () => {
 			const host = document.createElement('div')
 			const releases = createRecorder<readonly []>()
 			const failure = new Error('release failed')
-			const component = buildFailingComponent(host, releases, failure)
+			const component = buildFaultyComponent(host, releases, failure)
 			expect(component.element).toBe(host)
 			expect(component.destroyed).toBe(false)
 			expect(() => component.destroy()).toThrow(failure)
@@ -6910,7 +6914,7 @@ describe('browser setup', () => {
 			const ended = createRecorder<readonly [{ readonly detail: unknown }]>()
 			expect(readResizerRollback('first', { captured: false }, table, column, ended)).toEqual({
 				name: 'first',
-				resizing: false,
+				captured: false,
 				marked: true,
 				width: readBoxWidth(column),
 				ended: 0,
@@ -6919,7 +6923,7 @@ describe('browser setup', () => {
 			ended.handler({ detail: 'rolled back' })
 			expect(readResizerRollback('second', { captured: true }, table, column, ended)).toMatchObject(
 				{
-					resizing: true,
+					captured: true,
 					ended: 1,
 					last: 'rolled back',
 				},
@@ -8320,5 +8324,33 @@ describe('Vue fixtures', () => {
 				read: () => 'nothing',
 			}),
 		).rejects.toThrow('the engine writes')
+	})
+
+	it('renders a floater fixture, drives mouse, pen, and touch drags, and reads its live state', async () => {
+		const fixture = renderFloaterFixture({ place: 'bottom-end', free: true })
+		const grip = requireValue(fixture.grip)
+		const floater = createVeneerFloater(fixture.host)
+		try {
+			expect(readFloaterState(floater, 'bottom-end')).toBe('authored')
+			const moved = await dragFloaterPointer(grip, 'mouse', -80, -40, { release: false })
+			expect(moved.pointerId).toBeGreaterThanOrEqual(0)
+			expect(readFloaterState(floater, 'bottom-end')).toBe('captured')
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				x: moved.end.x,
+				y: moved.end.y,
+				button: 'left',
+				buttons: 0,
+				clickCount: 1,
+			})
+			expect(readFloaterState(floater, 'bottom-end')).toBe('placed')
+			await dragFloaterPointer(grip, 'pen', -20, 0)
+			await dragFloaterPointer(grip, 'touch', 20, 0)
+			floater.destroy()
+			expect(readFloaterState(floater, 'bottom-end')).toBe('destroyed')
+		} finally {
+			floater.destroy()
+			fixture.cleanup()
+		}
 	})
 })

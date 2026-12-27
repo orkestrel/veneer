@@ -58,8 +58,8 @@ export class Prices {
 	readonly #table: GridInterface
 	readonly #document: FormInterface
 	readonly #feedback: ReadonlyMap<string, HTMLElement>
-	readonly #discarding: VeneerConfirmInterface
-	readonly #resetting: VeneerConfirmInterface
+	readonly #discardConfirm: VeneerConfirmInterface
+	readonly #resetConfirm: VeneerConfirmInterface
 	readonly #binding: VeneerTableInterface
 	readonly #resizer: VeneerResizerInterface
 	readonly #adapter: VeneerFormInterface
@@ -134,11 +134,11 @@ export class Prices {
 		this.#feedback = new Map(
 			schema.fields.map((field) => [field.name, host.ownerDocument.createElement('div')]),
 		)
-		this.#discarding = createVeneerConfirm(discard, {
+		this.#discardConfirm = createVeneerConfirm(discard, {
 			kept: true,
 			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
 		})
-		this.#resetting = createVeneerConfirm(reset, {
+		this.#resetConfirm = createVeneerConfirm(reset, {
 			kept: true,
 			when: () => this.#changed(),
 			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
@@ -210,8 +210,8 @@ export class Prices {
 	destroy(): void {
 		this.#lifetime.abort()
 		this.#observer.disconnect()
-		this.#discarding.destroy()
-		this.#resetting.destroy()
+		this.#discardConfirm.destroy()
+		this.#resetConfirm.destroy()
 		this.#adapter.destroy()
 		this.#resizer.destroy()
 		this.#binding.destroy()
@@ -441,7 +441,7 @@ export class Prices {
 		const cells = [...extractChanges(document.values, document.baseline)].flatMap(
 			(name) => extractPriceCell(document.field(name)) ?? [],
 		)
-		for (const { element, armed } of [this.#discarding, this.#resetting]) {
+		for (const { element, armed } of [this.#discardConfirm, this.#resetConfirm]) {
 			element.classList.toggle('btn-danger', armed)
 			element.classList.toggle('btn-body', !armed)
 		}
@@ -469,12 +469,12 @@ export class Prices {
 				.filter((error) => document.touched.has(error.field))
 				.map((error) => error.field),
 		).size
-		if (this.#discarding.armed)
+		if (this.#discardConfirm.armed)
 			this.#announce({
 				text: `Press Discard again to drop ${cells.length} unsaved ${cells.length === 1 ? 'change' : 'changes'}.`,
 				tone: 'danger',
 			})
-		else if (this.#resetting.armed)
+		else if (this.#resetConfirm.armed)
 			this.#announce({
 				text: 'Press Reset again to restore the sample prices and drop every change.',
 				tone: 'danger',

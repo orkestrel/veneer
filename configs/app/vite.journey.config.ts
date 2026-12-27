@@ -133,7 +133,7 @@ const OWNERS: readonly string[] = Object.freeze([
 	'reference:blocks:pricing',
 	'reference:blocks:cart',
 	'reference:blocks:newsletter',
-	'reference:blocks:coming-soon',
+	'reference:blocks:prelaunch',
 	'reference:blocks:error-pages',
 	'reference:helpers:clearfix',
 	'reference:helpers:color-background',

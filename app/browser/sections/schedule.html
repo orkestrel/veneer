@@ -1,12 +1,12 @@
-<div class="row row-cols-1 row-cols-xl-2 g-4" data-planning>
+<div class="row row-cols-1 row-cols-xl-2 g-4" data-planner>
 	<div class="col-xl-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="schedule-week-title">
-			<div class="card-body vstack gap-3" data-planning-schedule="08:00 to 16:00">
+			<div class="card-body vstack gap-3" data-planner-schedule="08:00 to 16:00">
 				<div class="d-flex justify-content-between align-items-center gap-3">
 					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
 						Depot week from 2027-03-01
 					</p>
-					<button type="button" class="btn btn-body" data-planning-now>
+					<button type="button" class="btn btn-body" data-planner-now>
 						<span class="d-block py-1 py-md-0">Now</span>
 					</button>
 				</div>
@@ -21,7 +21,7 @@
 								name="schedule-week"
 								value="1"
 								autocomplete="off"
-								data-planning-name="Monday 2027-03-01"
+								data-planner-name="Monday 2027-03-01"
 							/>
 							<label class="btn btn-outline-primary w-100 px-0" for="schedule-week-1"
 								><span class="d-block small">Mon</span>
@@ -36,7 +36,7 @@
 								name="schedule-week"
 								value="2"
 								autocomplete="off"
-								data-planning-name="Tuesday 2027-03-02"
+								data-planner-name="Tuesday 2027-03-02"
 							/>
 							<label class="btn btn-outline-primary w-100 px-0" for="schedule-week-2"
 								><span class="d-block small">Tue</span>
@@ -51,7 +51,7 @@
 								name="schedule-week"
 								value="3"
 								autocomplete="off"
-								data-planning-name="Wednesday 2027-03-03"
+								data-planner-name="Wednesday 2027-03-03"
 								checked
 							/>
 							<label class="btn btn-outline-primary w-100 px-0" for="schedule-week-3"
@@ -67,7 +67,7 @@
 								name="schedule-week"
 								value="4"
 								autocomplete="off"
-								data-planning-name="Thursday 2027-03-04"
+								data-planner-name="Thursday 2027-03-04"
 							/>
 							<label class="btn btn-outline-primary w-100 px-0" for="schedule-week-4"
 								><span class="d-block small">Thu</span>
@@ -82,7 +82,7 @@
 								name="schedule-week"
 								value="5"
 								autocomplete="off"
-								data-planning-name="Friday 2027-03-05"
+								data-planner-name="Friday 2027-03-05"
 							/>
 							<label class="btn btn-outline-primary w-100 px-0" for="schedule-week-5"
 								><span class="d-block small">Fri</span>
@@ -98,20 +98,20 @@
 					<thead>
 						<tr>
 							<th scope="col">Time</th>
-							<th class="d-none d-md-table-cell" scope="col" data-planning-column="1">
+							<th class="d-none d-md-table-cell" scope="col" data-planner-column="1">
 								<time datetime="2027-03-01">Mon 1</time>
 							</th>
-							<th class="d-none d-md-table-cell" scope="col" data-planning-column="2">
+							<th class="d-none d-md-table-cell" scope="col" data-planner-column="2">
 								<time datetime="2027-03-02">Tue 2</time>
 							</th>
-							<th class="d-md-table-cell" scope="col" aria-current="date" data-planning-column="3">
+							<th class="d-md-table-cell" scope="col" aria-current="date" data-planner-column="3">
 								<time datetime="2027-03-03">Wed 3</time>
 								<span class="badge text-bg-primary align-middle">Today</span>
 							</th>
-							<th class="d-none d-md-table-cell" scope="col" data-planning-column="4">
+							<th class="d-none d-md-table-cell" scope="col" data-planner-column="4">
 								<time datetime="2027-03-04">Thu 4</time>
 							</th>
-							<th class="d-none d-md-table-cell" scope="col" data-planning-column="5">
+							<th class="d-none d-md-table-cell" scope="col" data-planner-column="5">
 								<time datetime="2027-03-05">Fri 5</time>
 							</th>
 						</tr>
@@ -121,7 +121,7 @@
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="08:00">08:00</time>
 							</th>
-							<td class="d-none d-md-table-cell" rowspan="4" data-planning-column="1">
+							<td class="d-none d-md-table-cell" rowspan="4" data-planner-column="1">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -132,9 +132,9 @@
 									<span class="d-block fw-semibold">Load NL-4108</span>
 								</div>
 							</td>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
-							<td class="d-md-table-cell" data-planning-column="3"></td>
-							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="4">
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
+							<td class="d-md-table-cell" data-planner-column="3"></td>
+							<td class="d-none d-md-table-cell" rowspan="3" data-planner-column="4">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -145,14 +145,14 @@
 									<span class="d-block fw-semibold">Rate call</span>
 								</div>
 							</td>
-							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="5"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="08:30">08:30</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
-							<td class="d-md-table-cell" rowspan="3" data-planning-column="3">
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
+							<td class="d-md-table-cell" rowspan="3" data-planner-column="3">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -163,13 +163,13 @@
 									<span class="d-block fw-semibold">Dock audit</span>
 								</div>
 							</td>
-							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="5"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="09:00">09:00</time>
 							</th>
-							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="2">
+							<td class="d-none d-md-table-cell" rowspan="3" data-planner-column="2">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -180,23 +180,23 @@
 									<span class="d-block fw-semibold">Driver briefing</span>
 								</div>
 							</td>
-							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="5"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="09:30">09:30</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="4"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="4"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="5"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="10:00">10:00</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-md-table-cell" data-planning-column="3"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="4"></td>
-							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="5">
+							<td class="d-none d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-md-table-cell" data-planner-column="3"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="4"></td>
+							<td class="d-none d-md-table-cell" rowspan="3" data-planner-column="5">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -212,8 +212,8 @@
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="10:30">10:30</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="2">
+							<td class="d-none d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-none d-md-table-cell" rowspan="3" data-planner-column="2">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -224,7 +224,7 @@
 									<span class="d-block fw-semibold">Lane review</span>
 								</div>
 							</td>
-							<td class="d-md-table-cell" rowspan="5" data-planning-column="3">
+							<td class="d-md-table-cell" rowspan="5" data-planner-column="3">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -235,27 +235,27 @@
 									<span class="d-block fw-semibold">Load NL-4116</span>
 								</div>
 							</td>
-							<td class="d-none d-md-table-cell" data-planning-column="4"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="4"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="11:00">11:00</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="4"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="4"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="11:30">11:30</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="4"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="4"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="5"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="12:00">12:00</time>
-								<div class="d-inline text-danger-emphasis" data-planning-line>
+								<div class="d-inline text-danger-emphasis" data-planner-line>
 									<span class="badge bg-danger-subtle text-danger-emphasis align-middle">Now</span>
 									<hr
 										class="position-absolute top-0 start-0 w-100 m-0 border-2 opacity-100 pe-none"
@@ -263,25 +263,25 @@
 									/>
 								</div>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="4"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="4"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="5"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="12:30">12:30</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="4"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="4"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="5"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="13:00">13:00</time>
 							</th>
-							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="1">
+							<td class="d-none d-md-table-cell" rowspan="3" data-planner-column="1">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -292,9 +292,9 @@
 									<span class="d-block fw-semibold">Invoice review</span>
 								</div>
 							</td>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
-							<td class="d-md-table-cell" data-planning-column="3"></td>
-							<td class="d-none d-md-table-cell" rowspan="6" data-planning-column="4">
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
+							<td class="d-md-table-cell" data-planner-column="3"></td>
+							<td class="d-none d-md-table-cell" rowspan="6" data-planner-column="4">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -305,22 +305,22 @@
 									<span class="d-block fw-semibold">Load NL-4121</span>
 								</div>
 							</td>
-							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="5"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="13:30">13:30</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
-							<td class="d-md-table-cell" data-planning-column="3"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
+							<td class="d-md-table-cell" data-planner-column="3"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="5"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="14:00">14:00</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
-							<td class="d-md-table-cell" rowspan="3" data-planning-column="3">
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
+							<td class="d-md-table-cell" rowspan="3" data-planner-column="3">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -331,7 +331,7 @@
 									<span class="d-block fw-semibold">Carrier call</span>
 								</div>
 							</td>
-							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="5">
+							<td class="d-none d-md-table-cell" rowspan="3" data-planner-column="5">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -347,24 +347,24 @@
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="14:30">14:30</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="15:00">15:00</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="15:30">15:30</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
-							<td class="d-md-table-cell" data-planning-column="3"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="5"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
+							<td class="d-md-table-cell" data-planner-column="3"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="5"></td>
 						</tr>
 					</tbody>
 				</table>
@@ -395,12 +395,12 @@
 	</div>
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="schedule-docks-title">
-			<div class="card-body vstack gap-3" data-planning-schedule="08:00 to 16:00">
+			<div class="card-body vstack gap-3" data-planner-schedule="08:00 to 16:00">
 				<div class="d-flex justify-content-between align-items-center gap-3">
 					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
 						Docks on 2027-03-03
 					</p>
-					<button type="button" class="btn btn-body" data-planning-now>
+					<button type="button" class="btn btn-body" data-planner-now>
 						<span class="d-block py-1 py-md-0">Now</span>
 					</button>
 				</div>
@@ -415,7 +415,7 @@
 								name="schedule-docks"
 								value="1"
 								autocomplete="off"
-								data-planning-name="Dock 1"
+								data-planner-name="Dock 1"
 								checked
 							/>
 							<label class="btn btn-outline-primary w-100 px-0" for="schedule-docks-1"
@@ -430,7 +430,7 @@
 								name="schedule-docks"
 								value="2"
 								autocomplete="off"
-								data-planning-name="Dock 2"
+								data-planner-name="Dock 2"
 							/>
 							<label class="btn btn-outline-primary w-100 px-0" for="schedule-docks-2"
 								><span class="d-block py-1">Dock 2</span></label
@@ -444,7 +444,7 @@
 								name="schedule-docks"
 								value="3"
 								autocomplete="off"
-								data-planning-name="Dock 3"
+								data-planner-name="Dock 3"
 							/>
 							<label class="btn btn-outline-primary w-100 px-0" for="schedule-docks-3"
 								><span class="d-block py-1">Dock 3</span></label
@@ -459,9 +459,9 @@
 					<thead>
 						<tr>
 							<th scope="col">Time</th>
-							<th class="d-md-table-cell" scope="col" data-planning-column="1">Dock 1</th>
-							<th class="d-none d-md-table-cell" scope="col" data-planning-column="2">Dock 2</th>
-							<th class="d-none d-md-table-cell" scope="col" data-planning-column="3">Dock 3</th>
+							<th class="d-md-table-cell" scope="col" data-planner-column="1">Dock 1</th>
+							<th class="d-none d-md-table-cell" scope="col" data-planner-column="2">Dock 2</th>
+							<th class="d-none d-md-table-cell" scope="col" data-planner-column="3">Dock 3</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -469,9 +469,9 @@
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="08:00">08:00</time>
 							</th>
-							<td class="d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
-							<td class="d-none d-md-table-cell" rowspan="4" data-planning-column="3">
+							<td class="d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
+							<td class="d-none d-md-table-cell" rowspan="4" data-planner-column="3">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -487,7 +487,7 @@
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="08:30">08:30</time>
 							</th>
-							<td class="d-md-table-cell" rowspan="3" data-planning-column="1">
+							<td class="d-md-table-cell" rowspan="3" data-planner-column="1">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -498,25 +498,25 @@
 									<span class="d-block fw-semibold">Dock audit</span>
 								</div>
 							</td>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="09:00">09:00</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="09:30">09:30</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="10:00">10:00</time>
 							</th>
-							<td class="d-md-table-cell" rowspan="5" data-planning-column="1">
+							<td class="d-md-table-cell" rowspan="5" data-planner-column="1">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -527,8 +527,8 @@
 									<span class="d-block fw-semibold">Load NL-4117</span>
 								</div>
 							</td>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
-							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="3">
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
+							<td class="d-none d-md-table-cell" rowspan="3" data-planner-column="3">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -544,7 +544,7 @@
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="10:30">10:30</time>
 							</th>
-							<td class="d-none d-md-table-cell" rowspan="5" data-planning-column="2">
+							<td class="d-none d-md-table-cell" rowspan="5" data-planner-column="2">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -565,12 +565,12 @@
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="11:30">11:30</time>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="3"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="3"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="12:00">12:00</time>
-								<div class="d-inline text-danger-emphasis" data-planning-line>
+								<div class="d-inline text-danger-emphasis" data-planner-line>
 									<span class="badge bg-danger-subtle text-danger-emphasis align-middle">Now</span>
 									<hr
 										class="position-absolute top-0 start-0 w-100 m-0 border-2 opacity-100 pe-none"
@@ -578,37 +578,37 @@
 									/>
 								</div>
 							</th>
-							<td class="d-none d-md-table-cell" data-planning-column="3"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="3"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="12:30">12:30</time>
 							</th>
-							<td class="d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="3"></td>
+							<td class="d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="3"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="13:00">13:00</time>
 							</th>
-							<td class="d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="3"></td>
+							<td class="d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="3"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="13:30">13:30</time>
 							</th>
-							<td class="d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="3"></td>
+							<td class="d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="3"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="14:00">14:00</time>
 							</th>
-							<td class="d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-none d-md-table-cell" rowspan="3" data-planning-column="2">
+							<td class="d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-none d-md-table-cell" rowspan="3" data-planner-column="2">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -619,7 +619,7 @@
 									<span class="d-block fw-semibold">Gate repair</span>
 								</div>
 							</td>
-							<td class="d-none d-md-table-cell" rowspan="4" data-planning-column="3">
+							<td class="d-none d-md-table-cell" rowspan="4" data-planner-column="3">
 								<div
 									class="h-100 border border-primary rounded-2 bg-primary-subtle text-primary-emphasis small lh-sm px-1 py-1"
 								>
@@ -635,20 +635,20 @@
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="14:30">14:30</time>
 							</th>
-							<td class="d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-md-table-cell" data-planner-column="1"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="15:00">15:00</time>
 							</th>
-							<td class="d-md-table-cell" data-planning-column="1"></td>
+							<td class="d-md-table-cell" data-planner-column="1"></td>
 						</tr>
 						<tr>
 							<th class="small fw-normal font-monospace" scope="row">
 								<time datetime="15:30">15:30</time>
 							</th>
-							<td class="d-md-table-cell" data-planning-column="1"></td>
-							<td class="d-none d-md-table-cell" data-planning-column="2"></td>
+							<td class="d-md-table-cell" data-planner-column="1"></td>
+							<td class="d-none d-md-table-cell" data-planner-column="2"></td>
 						</tr>
 					</tbody>
 				</table>

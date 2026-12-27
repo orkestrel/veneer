@@ -737,7 +737,7 @@ export async function visitDragCells(
 }
 
 /** Carries the item geometry that a sortable indicator must leave unchanged. */
-export interface DragItemReading {
+export interface DragItemResult {
 	/** Carries the border box as x, y, width, and height. */
 	readonly box: readonly number[]
 	/** Carries the computed `::before` content, which `.list-group-numbered` owns. */
@@ -755,7 +755,7 @@ export interface DragItemReading {
  * readDragItem(item).marker // 'none'
  * ```
  */
-export function readDragItem(item: Element): DragItemReading {
+export function readDragItem(item: Element): DragItemResult {
 	const { x, y, width, height } = item.getBoundingClientRect()
 	return {
 		box: [x, y, width, height],
@@ -792,7 +792,7 @@ export function buildSortTable(theme: string): string {
 }
 
 /** Carries the sort mark a header button draws on its `::after` pseudo-element. */
-export interface SortMarkReading {
+export interface SortMarkResult {
 	/** Carries the computed `content`, which reads `none` where no rule generates the box. */
 	readonly content: string
 	/** Carries the border widths clockwise from the top edge. */
@@ -812,11 +812,11 @@ export interface SortMarkReading {
  * readSortMark(button).vertex // 'up' on an ascending header
  * ```
  */
-export function readSortMark(button: Element): SortMarkReading {
+export function readSortMark(button: Element): SortMarkResult {
 	const widths = DRAG_EDGES.map((edge) => readStyle(button, `border-${edge}-width`, '::after'))
 	const drawn = DRAG_EDGES.filter((_, index) => Number.parseFloat(requireValue(widths[index])) > 0)
 	const color = readStyle(button, 'color')
-	const reading = {
+	const result = {
 		content: readStyle(button, 'content', '::after'),
 		widths,
 		current:
@@ -828,13 +828,13 @@ export function readSortMark(button: Element): SortMarkReading {
 	// The drawn corner as unit offsets from the box center, where screen y grows downward.
 	const x = drawn.includes('right') ? 1 : drawn.includes('left') ? -1 : 0
 	const y = drawn.includes('bottom') ? 1 : drawn.includes('top') ? -1 : 0
-	if (drawn.length !== 2 || x === 0 || y === 0) return { ...reading, vertex: undefined }
+	if (drawn.length !== 2 || x === 0 || y === 0) return { ...result, vertex: undefined }
 	const { a, b, c, d } = new DOMMatrixReadOnly(readStyle(button, 'transform', '::after'))
 	const across = a * x + c * y
 	const down = b * x + d * y
-	if (Math.abs(down) === Math.abs(across)) return { ...reading, vertex: undefined }
-	if (Math.abs(down) > Math.abs(across)) return { ...reading, vertex: down < 0 ? 'up' : 'down' }
-	return { ...reading, vertex: across > 0 ? 'right' : 'left' }
+	if (Math.abs(down) === Math.abs(across)) return { ...result, vertex: undefined }
+	if (Math.abs(down) > Math.abs(across)) return { ...result, vertex: down < 0 ? 'up' : 'down' }
+	return { ...result, vertex: across > 0 ? 'right' : 'left' }
 }
 
 /** Carries one `@scope` rule's bounds, its layer, and the style rules it holds. */
@@ -1514,7 +1514,7 @@ export type SyntaxVocabulary = keyof typeof vocabularies
 export type SyntaxLeaf = keyof typeof CLASS_NAMES.veneer.components.syntax
 
 /** Names the leaf that paints a token name, or the reason no leaf does. */
-export type SyntaxRuling = SyntaxLeaf | SyntaxRefusal
+export type SyntaxVerdict = SyntaxLeaf | SyntaxRefusal
 
 /** Names each reason a token name takes no `syntax-*` class. */
 export const SYNTAX_REFUSALS = Object.freeze({
@@ -1535,8 +1535,8 @@ export const SYNTAX_REFUSALS = Object.freeze({
  * Rules on every name of every vocabulary one time: a record key admits no second ruling.
  * @remarks A `constructor` key takes its context from `Object`, not from the declared record, so its two rows state their literal.
  */
-export const SYNTAX_RULINGS: Readonly<
-	Record<SyntaxVocabulary, Readonly<Record<string, SyntaxRuling>>>
+export const SYNTAX_VERDICTS: Readonly<
+	Record<SyntaxVocabulary, Readonly<Record<string, SyntaxVerdict>>>
 > = Object.freeze({
 	'lsp.type': {
 		namespace: 'type',
@@ -1899,38 +1899,38 @@ export const SYNTAX_PAIRS: ReadonlyArray<readonly [SyntaxLeaf, SyntaxLeaf]> = Ob
 ])
 
 /**
- * Scans the rulings on token names for each way they can miss a vocabulary or the class registry.
+ * Scans the verdicts on token names for each way they can miss a vocabulary or the class registry.
  * @param sources - The names of each vocabulary, as the fixture carries them.
- * @param rulings - The ruling on each name of each vocabulary.
- * @param leaves - The leaves a ruling can name.
+ * @param verdicts - The verdict on each name of each vocabulary.
+ * @param leaves - The leaves a verdict can name.
  * @param stock - The class names a refusal can name.
- * @returns One line for each name with no ruling, ruling on no name, repeated name, unknown leaf, unknown stock class, and leaf that no name reaches; empty when the rulings are whole.
+ * @returns One line for each name with no verdict, verdict on no name, repeated name, unknown leaf, unknown stock class, and leaf that no name reaches; empty when the verdicts are whole.
  * @example
  * ```ts
- * scanSyntaxRulings({ prism: { names: ['tag'] } }, { prism: {} }, ['line'], [])
+ * scanSyntaxVerdicts({ prism: { names: ['tag'] } }, { prism: {} }, ['line'], [])
  * // ['prism tag has no ruling']
  * ```
  */
-export function scanSyntaxRulings(
+export function scanSyntaxVerdicts(
 	sources: Readonly<Record<string, { readonly names: readonly string[] }>>,
-	rulings: Readonly<Record<string, Readonly<Record<string, string | SyntaxRefusal>>>>,
+	verdicts: Readonly<Record<string, Readonly<Record<string, string | SyntaxRefusal>>>>,
 	leaves: readonly string[],
 	stock: readonly string[],
 ): readonly string[] {
-	const reached = Object.values(rulings).flatMap((ruling) => Object.values(ruling))
+	const reached = Object.values(verdicts).flatMap((verdict) => Object.values(verdict))
 	const parts: readonly string[] = SYNTAX_PARTS
 	return [
-		...[...new Set([...Object.keys(sources), ...Object.keys(rulings)])].flatMap((key) => {
+		...[...new Set([...Object.keys(sources), ...Object.keys(verdicts)])].flatMap((key) => {
 			const names = sources[key]?.names ?? []
-			const ruling = rulings[key] ?? {}
+			const verdict = verdicts[key] ?? {}
 			return [
 				...names
-					.filter((name) => !Object.hasOwn(ruling, name))
+					.filter((name) => !Object.hasOwn(verdict, name))
 					.map((name) => `${key} ${name} has no ruling`),
 				...names
 					.filter((name, index) => names.indexOf(name) !== index)
 					.map((name) => `${key} ${name} is repeated`),
-				...Object.entries(ruling).flatMap(([name, target]) => [
+				...Object.entries(verdict).flatMap(([name, target]) => [
 					...(names.includes(name) ? [] : [`${key} ${name} is no name of the vocabulary`]),
 					...(typeof target === 'string'
 						? leaves.includes(target)

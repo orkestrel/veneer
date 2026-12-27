@@ -13,7 +13,7 @@ import { Offers, collectNames } from '@app/browser'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
-import comingSoon from '../../../../app/browser/sections/coming-soon.html?raw'
+import prelaunch from '../../../../app/browser/sections/prelaunch.html?raw'
 import errorPages from '../../../../app/browser/sections/error-pages.html?raw'
 import newsletter from '../../../../app/browser/sections/newsletter.html?raw'
 import pricing from '../../../../app/browser/sections/pricing.html?raw'
@@ -47,8 +47,8 @@ const SPECIMENS = [
 	['Newsletter', 'Sign-up card'],
 	['Newsletter', 'Topic picker'],
 	['Newsletter', 'Sign-up prompt'],
-	['Coming soon', 'Launch page'],
-	['Coming soon', 'Maintenance page'],
+	['Prelaunch', 'Launch page'],
+	['Prelaunch', 'Maintenance page'],
 	['Error pages', 'Missing page'],
 	['Error pages', 'Refused page'],
 	['Error pages', 'Fault page'],
@@ -366,7 +366,7 @@ describe('Offers specimens', () => {
 				'example.com{Enter}',
 			],
 			[
-				'Coming soon',
+				'Prelaunch',
 				'Launch page',
 				[
 					['{Enter}', 'Enter an email address', 'email'],
@@ -479,7 +479,7 @@ describe('Offers specimens', () => {
 		})
 
 		it('gives the launch its date in numerals and the time left as text, and the maintenance its window and its one link', async () => {
-			await enterShowcaseRegion('Coming soon')
+			await enterShowcaseRegion('Prelaunch')
 			const [date, left] = resolveSpecimen('Launch page').querySelectorAll('time')
 			expect(date?.textContent.trim()).toMatch(/^\d{4}-\d{2}-\d{2}$/u)
 			expect(Number.parseFloat(readStyle(requireValue(date), 'font-size'))).toBeGreaterThan(24)
@@ -508,7 +508,7 @@ describe('Offers specimens', () => {
 			expect([line.textContent, document.activeElement, location.hash]).toStrictEqual([
 				'Page: Status',
 				link,
-				'#coming-soon',
+				'#prelaunch',
 			])
 		})
 
@@ -662,7 +662,7 @@ describe('Offers specimens', () => {
 			['Newsletter', 'Sign-up card'],
 			['Newsletter', 'Topic picker'],
 			['Newsletter', 'Sign-up prompt'],
-			['Coming soon', 'Launch page'],
+			['Prelaunch', 'Launch page'],
 		] as const)(
 			'reads, in the section %s, the refusal and the confirmation of %s over 4.5:1',
 			async (section, title) => {
@@ -725,7 +725,7 @@ describe('Offers', () => {
 	it.each([
 		['pricing', pricing],
 		['newsletter', newsletter],
-		['coming-soon', comingSoon],
+		['prelaunch', prelaunch],
 		['error-pages', errorPages],
 	])('carries no style attribute and only registry classes in the section %s', (_id, markup) => {
 		const host = render(markup)

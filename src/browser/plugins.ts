@@ -30,6 +30,7 @@ import type {
 	VeneerPopoutOptions,
 	VeneerTaggerInterface,
 	VeneerSplitterInterface,
+	VeneerFloaterInterface,
 	VeneerResizerInterface,
 	VeneerIntakeInterface,
 	VeneerAttachInterface,
@@ -62,6 +63,7 @@ import type {
 	VeneerIntakeOptions,
 	VeneerAttachOptions,
 	VeneerSplitterOptions,
+	VeneerFloaterOptions,
 	VeneerResizerOptions,
 	VeneerAutocompleteOptions,
 	VeneerPaletteOptions,
@@ -122,6 +124,8 @@ import {
 	readIntakeMarkup,
 	readAttachMarkup,
 	readSplitterMarkup,
+	readFloaterMarkup,
+	resolveFloaterOptions,
 	readToasterMarkup,
 	readAutocompleteMarkup,
 	readMenuMarkup,
@@ -169,6 +173,7 @@ import { isTableBindingError } from '@orkestrel/table/browser'
 import { VeneerIntake } from './VeneerIntake.js'
 import { VeneerAttach } from './VeneerAttach.js'
 import { VeneerSplitter } from './VeneerSplitter.js'
+import { VeneerFloater } from './VeneerFloater.js'
 import { VeneerResizer } from './VeneerResizer.js'
 import { VeneerAutocomplete } from './VeneerAutocomplete.js'
 import { VeneerPalette } from './VeneerPalette.js'
@@ -1291,6 +1296,31 @@ export function createVeneerSplitterPlugin(
 		create: (element, context) =>
 			new VeneerSplitter(element, context, { ...options, ...readSplitterMarkup(element) }),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.splitter.host}]` },
+	})
+}
+
+/**
+ * Creates the movable floater plugin without registering components or listeners.
+ * @remarks
+ * A host this plugin boots resolves each leaf as default, then these options, then the host's `data-vn-*` leaves. A factory call that passes options on that host rebuilds the floater from the defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * @param options - Initial rest, reachable places, free switch, keyboard step, and hooks; the host's markup overrides them on the boot path.
+ * @returns The frozen floater plugin.
+ * @example
+ * createVeneerFloaterPlugin({ free: true })
+ */
+export function createVeneerFloaterPlugin(
+	options: VeneerFloaterOptions = {},
+): PluginInterface<VeneerFloaterInterface> {
+	return buildPlugin<VeneerFloaterInterface>({
+		name: 'floater',
+		is: (value): value is VeneerFloater => isInstance(value, VeneerFloater),
+		create: (element, context) =>
+			new VeneerFloater(
+				element,
+				context,
+				resolveFloaterOptions(options, readFloaterMarkup(element)),
+			),
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.floater.host}]` },
 	})
 }
 

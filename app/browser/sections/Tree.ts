@@ -34,7 +34,7 @@ export class Tree implements VeneerComponentInterface {
 
 	// Answers for the archive: a known folder opens after the answer, and an unknown one is offline.
 	#archive(): void {
-		const settings = { signal: this.#lifetime.signal }
+		const listenerOptions = { signal: this.#lifetime.signal }
 		for (const host of this.#element.querySelectorAll('[data-vn-tree]:has([data-folder-source])')) {
 			host.addEventListener(
 				VENEER_TREE_EVENTS.request,
@@ -49,7 +49,7 @@ export class Tree implements VeneerComponentInterface {
 							: Promise.resolve(createTreeRows(host.ownerDocument, level, labels)),
 					)
 				},
-				settings,
+				listenerOptions,
 			)
 			host.addEventListener(
 				VENEER_TREE_EVENTS.load,
@@ -58,7 +58,7 @@ export class Tree implements VeneerComponentInterface {
 					const { children, node }: VeneerTreeEventMap['load']['detail'] = event.detail
 					writeTreeStatus(node, `${children.length} folders opened`, 'secondary')
 				},
-				settings,
+				listenerOptions,
 			)
 			host.addEventListener(
 				VENEER_TREE_EVENTS.error,
@@ -67,7 +67,7 @@ export class Tree implements VeneerComponentInterface {
 					const { node }: VeneerTreeEventMap['error']['detail'] = event.detail
 					writeTreeStatus(node, 'The archive is offline. Open it to retry.', 'danger')
 				},
-				settings,
+				listenerOptions,
 			)
 		}
 	}

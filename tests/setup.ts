@@ -2783,11 +2783,11 @@ export function requireCaptureParity(guide: string, entries: readonly CaptureDes
 			),
 		),
 	]
-	const missing = expected.filter((entry) => !actual.includes(entry))
+	const absent = expected.filter((entry) => !actual.includes(entry))
 	const stray = actual.filter((entry) => !expected.includes(entry))
-	if (missing.length > 0 || stray.length > 0)
+	if (absent.length > 0 || stray.length > 0)
 		throw new Error(
-			`Capture guide differs: missing ${JSON.stringify(missing)}; stray ${JSON.stringify(stray)}`,
+			`Capture guide differs: missing ${JSON.stringify(absent)}; stray ${JSON.stringify(stray)}`,
 		)
 }
 
@@ -3540,7 +3540,7 @@ export const SKILL_SECTIONS: Readonly<Record<string, string>> = Object.freeze({
 	card: 'Set one record or topic apart',
 	cart: 'Take an order',
 	newsletter: 'Take an email address',
-	'coming-soon': 'Say that a page opens later',
+	prelaunch: 'Say that a page opens later',
 	'error-pages': 'Say that a page failed',
 	'color-background': 'Fill a block with a role color',
 	'colored-links': 'Color a link by role',

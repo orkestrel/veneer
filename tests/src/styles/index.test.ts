@@ -142,6 +142,23 @@ describe('styles entry', () => {
 				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
 					{ selector: '[data-vn-splitter]', context: '', layer: 'surfaces' },
 				])
+			for (const name of [
+				TOKEN_NAMES.veneer.floater.gap,
+				TOKEN_NAMES.veneer.floater.top,
+				TOKEN_NAMES.veneer.floater.bottom,
+				TOKEN_NAMES.veneer.floater.start,
+				TOKEN_NAMES.veneer.floater.end,
+			])
+				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
+					{ selector: '[data-vn-floater]', context: '', layer: 'surfaces' },
+				])
+			for (const name of [TOKEN_NAMES.veneer.floater.inline, TOKEN_NAMES.veneer.floater.block])
+				expect(
+					requireValue(declared.find((entry) => entry.name === name)).sites.every(
+						({ selector, context, layer }) =>
+							selector.startsWith('[data-vn-floater]') && context === '' && layer === 'surfaces',
+					),
+				).toBe(true)
 			for (const name of Object.values(TOKEN_NAMES.veneer.listbox))
 				expect(requireValue(declared.find((entry) => entry.name === name)).sites).toEqual([
 					{ selector: '[data-vn-autocomplete]', context: '', layer: 'surfaces' },
@@ -423,13 +440,16 @@ describe('styles entry', () => {
 			}
 		})
 		const written = [
+			'data-vn-block',
 			'data-vn-changed',
 			'data-vn-chosen',
 			'data-vn-copier-copied',
 			'data-vn-copier-failed',
 			'data-vn-grabbed',
 			'data-vn-editor-empty',
+			'data-vn-inline',
 			'data-vn-insert',
+			'data-vn-place',
 			'data-vn-slow',
 			'data-vn-over',
 			'data-vn-paused',

@@ -49,7 +49,7 @@ export class Board {
 	readonly #selection: VeneerDragSelectionHandler = this.#members.bind(this)
 	#columns: readonly BoardColumn[] = BOARD_COLUMNS
 	#selected: readonly string[] = []
-	#editing: string | undefined
+	#editKey: string | undefined
 	#opener: HTMLElement | undefined
 	// What the editor's fields held when it opened; absent while no draft is open.
 	#baseline: Pick<BoardCard, 'title' | 'notes' | 'needs'> | undefined
@@ -260,7 +260,7 @@ export class Board {
 	}
 
 	// Lists the cards that a card needs and that neither stand in the last column nor move with it.
-	#pending(card: BoardCard, moved: readonly string[] = []): readonly BoardCard[] {
+	#blockers(card: BoardCard, moved: readonly string[] = []): readonly BoardCard[] {
 		return this.#columns
 			.slice(0, -1)
 			.flatMap((column) => column.cards)
@@ -275,8 +275,8 @@ export class Board {
 		const held = this.#columns
 			.flatMap((column) => column.cards)
 			.filter((card) => keys.includes(card.id))
-			.find((card) => this.#pending(card, keys).length > 0)
-		const count = held === undefined ? 0 : this.#pending(held, keys).length
+			.find((card) => this.#blockers(card, keys).length > 0)
+		const count = held === undefined ? 0 : this.#blockers(held, keys).length
 		this.#reason =
 			held === undefined
 				? undefined
@@ -296,7 +296,7 @@ export class Board {
 			.filter(
 				(card) =>
 					card.needs?.some((need) => keys.includes(need)) === true &&
-					this.#pending(card).length === 0,
+					this.#blockers(card).length === 0,
 			)
 	}
 
@@ -360,17 +360,17 @@ export class Board {
 			)
 		)
 			return false
-		const remaining = target.cards.filter((card) => !keys.has(card.id))
+		const others = target.cards.filter((card) => !keys.has(card.id))
 		const index =
 			proposal.before === undefined
-				? remaining.length
-				: remaining.findIndex((card) => card.id === proposal.before)
+				? others.length
+				: others.findIndex((card) => card.id === proposal.before)
 		if (index < 0 || index !== proposal.to || !Number.isInteger(proposal.to)) return false
 		this.#columns = this.#columns.map((column) => {
 			if (column.id === target.id)
 				return {
 					...column,
-					cards: [...remaining.slice(0, index), ...members, ...remaining.slice(index)],
+					cards: [...others.slice(0, index), ...members, ...others.slice(index)],
 				}
 			if (column.id === source.id)
 				return { ...column, cards: column.cards.filter((card) => !keys.has(card.id)) }
@@ -417,7 +417,7 @@ export class Board {
 				if (notes !== null) notes.textContent = card.notes
 				const lock = node.querySelector<HTMLElement>('[data-card-lock]')
 				const needs = node.querySelector<HTMLElement>('[data-card-needs]')
-				const open = columnIndex === this.#columns.length - 1 ? [] : this.#pending(card)
+				const open = columnIndex === this.#columns.length - 1 ? [] : this.#blockers(card)
 				if (lock !== null) {
 					lock.classList.toggle('d-flex', open.length > 0)
 					lock.classList.toggle('d-none', open.length === 0)
@@ -587,11 +587,11 @@ export class Board {
 		if (!(target instanceof Element)) return
 		const button = target.closest<HTMLElement>('[data-board-add], [data-board-edit]')
 		if (button === null) return
-		this.#editing = button.getAttribute('data-board-edit') ?? undefined
+		this.#editKey = button.getAttribute('data-board-edit') ?? undefined
 		this.#opener = button
 		const card = this.#columns
 			.flatMap((column) => column.cards)
-			.find((candidate) => candidate.id === this.#editing)
+			.find((candidate) => candidate.id === this.#editKey)
 		const title = this.#host.querySelector<HTMLInputElement>('#board-card-title')
 		const notes = this.#host.querySelector<HTMLTextAreaElement>('#board-notes')
 		const heading = this.#host.querySelector('#board-editor-title')
@@ -603,7 +603,7 @@ export class Board {
 		needs.replaceChildren(
 			...this.#columns
 				.flatMap((column) => column.cards)
-				.filter(({ id }) => this.#editing === undefined || !this.#leads(id, this.#editing))
+				.filter(({ id }) => this.#editKey === undefined || !this.#leads(id, this.#editKey))
 				.map(({ id, title: name }) => {
 					const label = buildElement(
 						needs.ownerDocument,
@@ -690,8 +690,8 @@ export class Board {
 			title.focus()
 			return
 		}
-		const id = this.#editing ?? `card-${++this.#sequence}`
-		const existing = this.#columns
+		const id = this.#editKey ?? `card-${++this.#sequence}`
+		const previous = this.#columns
 			.flatMap((column) => column.cards)
 			.find((candidate) => candidate.id === id)
 		const needs = this.#picked()
@@ -699,13 +699,13 @@ export class Board {
 			id,
 			title: title.value.trim(),
 			notes: notes.value.trim(),
-			tag: existing?.tag ?? 'Task',
+			tag: previous?.tag ?? 'Task',
 			...(needs.length === 0 ? {} : { needs }),
 		}
 		this.#columns = this.#columns.map((column, index) => ({
 			...column,
 			cards:
-				this.#editing === undefined && index === 0
+				this.#editKey === undefined && index === 0
 					? [...column.cards, card]
 					: column.cards.map((candidate) => (candidate.id === id ? card : candidate)),
 		}))
@@ -713,7 +713,7 @@ export class Board {
 		this.#opener =
 			this.#nodes.get(id)?.querySelector<HTMLButtonElement>('[data-board-edit]') ?? this.#opener
 		this.#announce(
-			`${card.title} ${this.#editing === undefined ? `added to ${this.#columns[0]?.title}` : 'updated'}.`,
+			`${card.title} ${this.#editKey === undefined ? `added to ${this.#columns[0]?.title}` : 'updated'}.`,
 			'success',
 		)
 		this.#baseline = undefined

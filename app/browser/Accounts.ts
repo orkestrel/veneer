@@ -78,7 +78,7 @@ export class Accounts {
 	#adapter: VeneerFormInterface | undefined
 	#segment = ''
 	#opened: GridKey | undefined
-	#editing: GridKey | undefined
+	#editKey: GridKey | undefined
 	#opener: HTMLElement | undefined
 	#restore: HTMLElement | undefined
 	#handoff = false
@@ -380,9 +380,9 @@ export class Accounts {
 			const row = this.#table.rows.row(id)
 			return row === undefined ? [] : [{ id, [column]: row[column] ?? '' }]
 		})
-		const before = this.#matching(keys)
+		const before = this.#matched(keys)
 		this.#table.rows.update(keys.map((id) => ({ id, [column]: value })))
-		const after = this.#matching(keys)
+		const after = this.#matched(keys)
 		const left = [...before].filter((key) => !after.has(key)).length
 		const subject = keys.length === 1 ? '1 account' : `${keys.length} accounts`
 		this.#announce(`${subject} ${action}${left === 0 ? '' : `, ${left} hidden`}.`, 'success')
@@ -423,7 +423,7 @@ export class Accounts {
 		return toast
 	}
 
-	#matching(keys: readonly GridKey[]): ReadonlySet<GridKey> {
+	#matched(keys: readonly GridKey[]): ReadonlySet<GridKey> {
 		const wanted = new Set(keys)
 		return new Set(
 			filterGridRows(
@@ -483,7 +483,7 @@ export class Accounts {
 		if (table.filter.filters().length === 0) return `${total} accounts, no filters set.`
 		const found = `${table.count === 0 ? 'No' : `${table.count} of ${total}`} accounts match`
 		const keys = [...table.selection.keys]
-		const hidden = keys.length - this.#matching(keys).size
+		const hidden = keys.length - this.#matched(keys).size
 		return hidden === 0 ? `${found} these filters.` : `${found}, ${hidden} selected hidden.`
 	}
 
@@ -688,7 +688,7 @@ export class Accounts {
 		const row = key === undefined ? undefined : this.#table.rows.row(key)
 		if (key !== undefined && row === undefined) return
 		this.#release()
-		this.#editing = key
+		this.#editKey = key
 		this.#opener = opener
 		this.#restore = undefined
 		const heading = this.#host.querySelector('[data-accounts-heading]')
@@ -795,8 +795,8 @@ export class Accounts {
 		if (document === undefined || document.pending !== receipt || receipt.signal.aborted) return
 		const values = receipt.values
 		const name = String(values.name ?? '').trim()
-		const key = this.#editing ?? `AC-${this.#sequence + 1}`
-		const previous = this.#editing === undefined ? undefined : this.#table.rows.row(this.#editing)
+		const key = this.#editKey ?? `AC-${this.#sequence + 1}`
+		const previous = this.#editKey === undefined ? undefined : this.#table.rows.row(this.#editKey)
 		if (
 			this.#table.rows
 				.rows()

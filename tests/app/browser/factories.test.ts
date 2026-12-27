@@ -79,9 +79,9 @@ import {
 	readLabelFindings,
 	readLineBoxes,
 	readPaintContrast,
-	readShadowDarkening,
+	readShadowContrast,
 	readStageOverflow,
-	readWrapReading,
+	readWrapResult,
 	renderContrastLook,
 } from '../../setupBrowser.js'
 
@@ -2546,9 +2546,9 @@ describe('reference specimens', () => {
 				host.style.width = width === 1280 ? '912px' : '358px'
 				try {
 					const figure = requireValue(host.querySelector('#text-wrapping-and-breaking'))
-					const wrap = readWrapReading(figure, 'wrap')
-					const nowrap = readWrapReading(figure, 'nowrap')
-					const split = readWrapReading(figure, 'break')
+					const wrap = readWrapResult(figure, 'wrap')
+					const nowrap = readWrapResult(figure, 'nowrap')
+					const split = readWrapResult(figure, 'break')
 					expect(wrap.lines, `${width} wrap`).toBeGreaterThan(1)
 					expect(nowrap.lines, `${width} nowrap`).toBe(1)
 					expect(split.lines, `${width} break`).toBeGreaterThan(1)
@@ -2589,11 +2589,11 @@ describe('reference specimens', () => {
 			// A shadow reads as far as black at its alpha darkens the stage behind it.
 			for (const name of names) {
 				const shadow = requireValue(surface.querySelector(`.bg-body.${name}`))
-				expect(readShadowDarkening(shadow), `${look.name} ${name}`).toBeGreaterThanOrEqual(1.15)
+				expect(readShadowContrast(shadow), `${look.name} ${name}`).toBeGreaterThanOrEqual(1.15)
 			}
 			// Control: the same shadows on the card read under the bar in the dark looks.
 			const unstaged = [...surface.querySelectorAll('[data-control]')].map((control) =>
-				readShadowDarkening(control),
+				readShadowContrast(control),
 			)
 			expect(unstaged.filter((ratio) => ratio < 1.15)).toHaveLength(
 				look.mode === 'dark' ? names.length : 0,

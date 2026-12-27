@@ -197,10 +197,10 @@ export class Buttons implements VeneerComponentInterface {
 			button.addEventListener(
 				'click',
 				() => {
-					const running = this.#runs.get(button)
-					if (running) {
+					const active = this.#runs.get(button)
+					if (active) {
 						const quarters = Buttons.#quarters.findIndex((name) => bar.classList.contains(name)) + 1
-						running.abort()
+						active.abort()
 						writeState(line, `Stopped at ${quarters * 25}%.`, 'warning')
 						return
 					}

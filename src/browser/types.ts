@@ -3896,6 +3896,119 @@ export interface VeneerSplitterGesture {
 	readonly observers: ReadonlyArray<ResizeObserver | MutationObserver>
 }
 
+/** Names the nine resting places of a floater on its three-by-three logical grid. */
+export type VeneerFloaterPlace =
+	| 'top-start'
+	| 'top'
+	| 'top-end'
+	| 'start'
+	| 'center'
+	| 'end'
+	| 'bottom-start'
+	| 'bottom'
+	| 'bottom-end'
+
+/** Carries a floater rest or live position as inline and block fractions from 0 to 1. */
+export interface VeneerFloaterPoint {
+	/** Carries the inline fraction, 0 at the start edge and 1 at the end edge. */
+	readonly inline: number
+	/** Carries the block fraction, 0 at the top edge and 1 at the bottom edge. */
+	readonly block: number
+}
+
+/** Names a floater rest as either a named place or a free point of two fractions. */
+export type VeneerFloaterSpot = VeneerFloaterPlace | VeneerFloaterPoint
+
+/** Describes one movable floater host and its lifetime. */
+export interface VeneerFloaterInterface extends VeneerComponentInterface {
+	/** Returns the named place at rest, absent when resting at a free point. */
+	readonly place: VeneerFloaterPlace | undefined
+	/** Returns the fractions at rest; a named place reports its own pair. */
+	readonly point: VeneerFloaterPoint
+	/** Reports an active captured pointer gesture. */
+	readonly captured: boolean
+	/**
+	 * Proposes a rest and writes its attributes when accepted.
+	 * @param to - Requested named place or free point of two fractions from 0 to 1.
+	 * @returns Whether a change committed.
+	 */
+	move(to: VeneerFloaterSpot): boolean
+}
+
+/** Configures the initial rest, reachable places, free release, keyboard step, and hooks. */
+export interface VeneerFloaterOptions {
+	/** Sets the initial named place. Booted by a plugin: default `'bottom-end'`, the plugin option, then the host's `data-vn-place`. A factory call that passes options: default `'bottom-end'`, the host's `data-vn-place`, then this option; the plugin's option does not carry over. */
+	readonly place?: VeneerFloaterPlace
+	/** Sets the initial free point, requiring `free` and no `place`. Booted by a plugin: the plugin option, then the host's `data-vn-inline` and `data-vn-block`. A factory call that passes options: the host's pair, then this option; the plugin's option does not carry over. */
+	readonly point?: VeneerFloaterPoint
+	/** Lists the places a release, press, and arrow key can reach, in press order. Booted by a plugin: default the eight edge places clockwise from `'top-start'`, the plugin option, then the host's `data-vn-places`. A factory call that passes options: default, the host's `data-vn-places`, then this option; the plugin's option does not carry over. */
+	readonly places?: readonly VeneerFloaterPlace[]
+	/** Keeps a released point instead of snapping to the nearest listed place when true. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-free`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
+	readonly free?: boolean
+	/** Sets the keyboard percentage step of free room in the free form. Booted by a plugin: default 5, the plugin option, then the host's `data-vn-step`. A factory call that passes options: default 5, the host's `data-vn-step`, then this option; the plugin's option does not carry over. */
+	readonly step?: number
+	/** Supplies lifetime hooks; {@link VeneerFloaterEventMap} declares cancelability. */
+	readonly on?: ComponentHooks<VeneerFloaterEventMap>
+}
+
+/** Carries one proposed or committed transition of a floater rest. */
+export interface VeneerFloaterChange {
+	readonly from: VeneerFloaterSpot
+	readonly to: VeneerFloaterSpot
+	readonly by: 'pointer' | 'keyboard' | 'api'
+}
+
+/** Maps captured gesture and rest transition notifications for a floater. */
+export interface VeneerFloaterEventMap {
+	/** Cancelable. Proposes a captured pointer gesture before it begins; prevention refuses the gesture. */
+	readonly start: CustomEvent<{ readonly from: VeneerFloaterSpot }>
+	/** Cancelable. Proposes a rest transition before attributes commit; prevention refuses the change. */
+	readonly move: CustomEvent<VeneerFloaterChange>
+	/** Not cancelable. Reports a committed rest transition after attributes are written. */
+	readonly change: CustomEvent<VeneerFloaterChange>
+	/** Not cancelable. Reports a captured pointer gesture completion after cleanup; `aborted` reports whether it returned to its origin. */
+	readonly end: CustomEvent<{
+		readonly from: VeneerFloaterSpot
+		readonly to: VeneerFloaterSpot
+		readonly aborted: boolean
+	}>
+}
+
+/** Carries the validated grip and optional direct toolbar of a floater host. */
+export interface VeneerFloaterAnatomy {
+	readonly grip: HTMLButtonElement
+	readonly toolbar: HTMLElement | undefined
+}
+
+/** Carries the measured free room of one captured floater gesture along both axes. */
+export interface VeneerFloaterGeometry {
+	readonly inline: number
+	readonly block: number
+	readonly sign: 1 | -1
+}
+
+/** Carries a captured floater pointer gesture's starting rest, coordinates, geometry, and observers. */
+export interface VeneerFloaterGesture {
+	readonly pointer: number
+	readonly x: number
+	readonly y: number
+	readonly origin: VeneerFloaterSpot
+	readonly start: VeneerFloaterPoint
+	readonly current: VeneerFloaterPoint
+	readonly moved: boolean
+	readonly geometry: VeneerFloaterGeometry
+	/** Watches the host's visibility and grip membership until the gesture ends. */
+	readonly observers: ReadonlyArray<ResizeObserver | MutationObserver>
+}
+
+/** Configures one arrow-key step calculation for a floater. */
+export interface VeneerFloaterStepOptions {
+	readonly places: readonly VeneerFloaterPlace[]
+	readonly free: boolean
+	readonly step: number
+	readonly rtl: boolean
+}
+
 /** Describes the resizable columns of a native table and the widths the user chose for them. */
 export interface VeneerResizerInterface extends VeneerComponentInterface {
 	/** Returns each header cell's percentage of the header row, absent while the table keeps its authored layout. */

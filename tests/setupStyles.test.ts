@@ -46,7 +46,7 @@ import {
 	readSequences,
 	readSortMark,
 	scanSheetRules,
-	scanSyntaxRulings,
+	scanSyntaxVerdicts,
 	visitDragCells,
 	measureCaretOffset,
 	measureCaretSpace,
@@ -1038,39 +1038,39 @@ describe('syntax readers', () => {
 			harbor: { berth: 'type', quay: { refusal: 'a slant says it', stock: 'fst-italic' } },
 		}
 		const leaves = ['line', 'numbered', 'type']
-		expect(scanSyntaxRulings(sources, whole, leaves, ['fst-italic'])).toEqual([])
+		expect(scanSyntaxVerdicts(sources, whole, leaves, ['fst-italic'])).toEqual([])
 		expect(
-			scanSyntaxRulings(sources, { harbor: { berth: 'type' } }, leaves, ['fst-italic']),
+			scanSyntaxVerdicts(sources, { harbor: { berth: 'type' } }, leaves, ['fst-italic']),
 		).toEqual(['harbor quay has no ruling'])
 		expect(
-			scanSyntaxRulings(sources, { harbor: { ...whole.harbor, pier: 'type' } }, leaves, [
+			scanSyntaxVerdicts(sources, { harbor: { ...whole.harbor, pier: 'type' } }, leaves, [
 				'fst-italic',
 			]),
 		).toEqual(['harbor pier is no name of the vocabulary'])
 		expect(
-			scanSyntaxRulings({ harbor: { names: ['berth', 'quay', 'berth'] } }, whole, leaves, [
+			scanSyntaxVerdicts({ harbor: { names: ['berth', 'quay', 'berth'] } }, whole, leaves, [
 				'fst-italic',
 			]),
 		).toEqual(['harbor berth is repeated'])
 		expect(
-			scanSyntaxRulings(
+			scanSyntaxVerdicts(
 				sources,
 				{ harbor: { ...whole.harbor, berth: 'element' } },
 				['line', 'numbered'],
 				['fst-italic'],
 			),
 		).toEqual(['harbor berth names no leaf: element'])
-		expect(scanSyntaxRulings(sources, whole, leaves, ['fw-bold'])).toEqual([
+		expect(scanSyntaxVerdicts(sources, whole, leaves, ['fw-bold'])).toEqual([
 			'harbor quay names no stock class: fst-italic',
 		])
-		expect(scanSyntaxRulings(sources, whole, [...leaves, 'tag'], ['fst-italic'])).toEqual([
+		expect(scanSyntaxVerdicts(sources, whole, [...leaves, 'tag'], ['fst-italic'])).toEqual([
 			'tag answers to no name',
 		])
 		// A name that every object inherits still needs its own ruling, and a vocabulary its own rulings.
 		expect(
-			scanSyntaxRulings({ harbor: { names: ['constructor'] } }, { harbor: {} }, ['line'], []),
+			scanSyntaxVerdicts({ harbor: { names: ['constructor'] } }, { harbor: {} }, ['line'], []),
 		).toEqual(['harbor constructor has no ruling'])
-		expect(scanSyntaxRulings({ harbor: { names: ['berth'] } }, {}, ['line'], [])).toEqual([
+		expect(scanSyntaxVerdicts({ harbor: { names: ['berth'] } }, {}, ['line'], [])).toEqual([
 			'harbor berth has no ruling',
 		])
 	})

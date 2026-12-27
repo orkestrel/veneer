@@ -90,7 +90,7 @@ export class Clock implements VeneerComponentInterface {
 			},
 		})
 		this.#hold(timer)
-		const settings = { signal: this.#lifetime.signal }
+		const listenerOptions = { signal: this.#lifetime.signal }
 		toggle?.addEventListener(
 			'click',
 			() => {
@@ -98,10 +98,10 @@ export class Clock implements VeneerComponentInterface {
 				else if (timer.phase === 'paused') timer.resume()
 				else timer.start()
 			},
-			settings,
+			listenerOptions,
 		)
-		lap?.addEventListener('click', () => timer.lap(), settings)
-		reset?.addEventListener('click', () => timer.clear(), settings)
+		lap?.addEventListener('click', () => timer.lap(), listenerOptions)
+		reset?.addEventListener('click', () => timer.clear(), listenerOptions)
 		if (!reset || !lap) return
 		this.#hold(
 			// The label stays, so the armed button keeps its width and the controls keep their places.

@@ -58,13 +58,13 @@ export class Spinners implements VeneerComponentInterface {
 						return
 					}
 					const started = performance.now()
-					const failing = fault.checked
+					const faulty = fault.checked
 					showPane(run.firstElementChild, 1)
-					this.#advance(run, line, 0, failing)
+					this.#advance(run, line, 0, faulty)
 					this.#timers.set(
 						run,
 						window.setInterval(
-							() => this.#advance(run, line, performance.now() - started, failing),
+							() => this.#advance(run, line, performance.now() - started, faulty),
 							100,
 						),
 					)
@@ -112,11 +112,11 @@ export class Spinners implements VeneerComponentInterface {
 	}
 
 	// Draws the working line for the time spent. Each step runs three checks of 200 ms.
-	#advance(run: HTMLElement, line: HTMLElement, spent: number, failing: boolean): void {
+	#advance(run: HTMLElement, line: HTMLElement, spent: number, faulty: boolean): void {
 		const card = run.closest('.card')
 		const steps = card?.querySelectorAll<HTMLElement>('[data-spinners-phase]') ?? []
 		const fault = [...steps].findIndex((step) => step.dataset.spinnersFault !== undefined)
-		const limit = failing ? fault * 3 + 1 : steps.length * 3
+		const limit = faulty ? fault * 3 + 1 : steps.length * 3
 		const done = Math.min(limit, Math.floor(spent / 200))
 		const count = card?.querySelector<HTMLElement>('[data-spinners-count]')
 		const time = card?.querySelector('time')
@@ -133,7 +133,7 @@ export class Spinners implements VeneerComponentInterface {
 		}
 		const current = steps[Math.floor(done / 3)]
 		if (done < limit) writeState(line, current?.dataset.spinnersPhase ?? '', 'primary', true)
-		else if (failing)
+		else if (faulty)
 			this.#finish(run, line, 'danger', 'Failed', current?.dataset.spinnersFault ?? '')
 		else this.#finish(run, line, 'success', 'Done', `Done. ${limit} checks passed.`)
 	}

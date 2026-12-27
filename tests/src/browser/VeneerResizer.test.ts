@@ -486,7 +486,7 @@ describe('Resizer', () => {
 			await waitForCondition('the cancellation ends the gesture', () => !resizer.captured)
 			const canceled = readResizerRollback('pointercancel', resizer, table, column, ended)
 			for (const [index, rollback] of [lostCapture, canceled].entries()) {
-				expect([rollback.name, rollback.resizing]).toEqual([rollback.name, false])
+				expect([rollback.name, rollback.captured]).toEqual([rollback.name, false])
 				expect([rollback.name, rollback.marked]).toEqual([rollback.name, false])
 				expect(rollback.width).toBeCloseTo(start, 0)
 				expect([rollback.name, rollback.ended]).toEqual([rollback.name, index + 1])

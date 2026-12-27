@@ -46,7 +46,7 @@ export class Documents {
 	#source: string | undefined
 	#opener: HTMLElement | undefined
 	#composing = false
-	#preparing = false
+	#locked = false
 	#message = ''
 	#destroyed = false
 
@@ -155,10 +155,10 @@ export class Documents {
 		form.addEventListener(
 			'submit',
 			() => {
-				this.#preparing = true
+				this.#locked = true
 				this.#render()
 				queueMicrotask(() => {
-					this.#preparing = false
+					this.#locked = false
 					this.#render()
 				})
 			},
@@ -240,7 +240,7 @@ export class Documents {
 	#blocked(): boolean {
 		return (
 			this.#destroyed ||
-			this.#preparing ||
+			this.#locked ||
 			this.#document?.dirty === true ||
 			this.#document?.pending !== undefined
 		)
@@ -275,7 +275,7 @@ export class Documents {
 				on: {
 					submit: (receipt) => this.#save(receipt),
 					error: () => {
-						this.#preparing = false
+						this.#locked = false
 						this.#message = 'Changes could not be saved. Your draft is unchanged. Try Save again.'
 						this.#render()
 					},
@@ -313,7 +313,7 @@ export class Documents {
 			if (document.pending === receipt) document.abort(receipt)
 			this.#message = 'Changes could not be saved. Your draft is unchanged. Try Save again.'
 		} finally {
-			this.#preparing = false
+			this.#locked = false
 			this.#render()
 		}
 	}
@@ -517,28 +517,28 @@ export class Documents {
 		const create = this.#content.querySelector('[data-documents-new]')
 		create?.classList.toggle('btn-primary', files.length === 0)
 		create?.classList.toggle('btn-body', files.length !== 0)
-		const pending = this.#preparing || this.#document?.pending !== undefined
+		const busy = this.#locked || this.#document?.pending !== undefined
 		const dirty = this.#document?.dirty === true
 		const state = this.#content.querySelector('[data-documents-state]')
 		if (state !== null) {
-			state.textContent = pending ? 'Saving' : dirty ? 'Unsaved' : 'Saved'
-			state.classList.toggle('bg-secondary-subtle', pending)
-			state.classList.toggle('text-secondary-emphasis', pending)
-			state.classList.toggle('bg-warning-subtle', !pending && dirty)
-			state.classList.toggle('text-warning-emphasis', !pending && dirty)
-			state.classList.toggle('bg-success-subtle', !pending && !dirty)
-			state.classList.toggle('text-success-emphasis', !pending && !dirty)
+			state.textContent = busy ? 'Saving' : dirty ? 'Unsaved' : 'Saved'
+			state.classList.toggle('bg-secondary-subtle', busy)
+			state.classList.toggle('text-secondary-emphasis', busy)
+			state.classList.toggle('bg-warning-subtle', !busy && dirty)
+			state.classList.toggle('text-warning-emphasis', !busy && dirty)
+			state.classList.toggle('bg-success-subtle', !busy && !dirty)
+			state.classList.toggle('text-success-emphasis', !busy && !dirty)
 		}
 		// Save and Discard have nothing to do while the draft matches the saved text or a save runs.
 		const save = this.#content.querySelector<HTMLButtonElement>('[data-documents-save]')
 		const discard = this.#content.querySelector<HTMLButtonElement>('[data-documents-discard]')
-		for (const button of [save, discard]) if (button !== null) button.disabled = pending || !dirty
+		for (const button of [save, discard]) if (button !== null) button.disabled = busy || !dirty
 		// Focus moves to the text the person was editing before the action that holds it goes inactive.
 		if ((held === save || held === discard) && held instanceof HTMLButtonElement && held.disabled)
 			this.#textarea.focus()
 		const recovery = dirty
 			? 'Unsaved changes. Save or Discard before choosing, creating, renaming, or removing another document.'
-			: pending
+			: busy
 				? 'Finish saving before choosing, creating, renaming, or removing another document.'
 				: this.#selected === undefined
 					? 'No documents. Choose New to start writing.'

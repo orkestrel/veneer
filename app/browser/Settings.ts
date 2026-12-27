@@ -44,16 +44,16 @@ export class Settings {
 	#panes: ReadonlyMap<SettingsPane, HTMLElement>
 	#pane: SettingsPane = 'rest'
 	// Set by a refused Save, so the summary lists what it refused; cleared when nothing is left to list.
-	#listing = false
-	#editing: HTMLElement | undefined
+	#listed = false
+	#focused: HTMLElement | undefined
 	#preferences: Preferences
 	#document: FormInterface | undefined
 	#adapter: VeneerFormInterface | undefined
 	#record: PreferenceRecord | undefined
-	#saving: FormSubmission | undefined
-	#state: SettingsState = 'loading'
-	#canceling = false
-	#reading = false
+	#submission: FormSubmission | undefined
+	#state: SettingsState = 'initial'
+	#cancelDue = false
+	#locked = false
 	#destroyed = false
 	#listeners = new AbortController()
 	#ready: Promise<void>
@@ -128,7 +128,7 @@ export class Settings {
 					event.target instanceof HTMLSelectElement ||
 					event.target instanceof HTMLTextAreaElement
 				)
-					this.#editing = event.target
+					this.#focused = event.target
 			},
 			{ signal: this.#listeners.signal },
 		)
@@ -155,7 +155,7 @@ export class Settings {
 			'submit',
 			() => {
 				if (this.#document?.pending !== undefined) return
-				this.#listing = true
+				this.#listed = true
 				this.#place()
 			},
 			{ signal: this.#listeners.signal },
@@ -186,7 +186,7 @@ export class Settings {
 		this.#destroyed = true
 		this.#listeners.abort()
 		for (const confirm of [this.#discard, ...this.#reloads, this.#reset]) confirm.destroy()
-		if (this.#saving !== undefined) this.#document?.abort(this.#saving)
+		if (this.#submission !== undefined) this.#document?.abort(this.#submission)
 		this.#preferences.destroy()
 		this.#adapter?.destroy()
 		this.#document?.destroy()
@@ -194,11 +194,11 @@ export class Settings {
 	}
 
 	async #load(retain = false): Promise<void> {
-		if (this.#destroyed || this.#saving !== undefined || this.#reading) return
+		if (this.#destroyed || this.#submission !== undefined || this.#locked) return
 		const page = this.#content.ownerDocument
 		const held = page.activeElement
-		this.#reading = true
-		this.#state = 'loading'
+		this.#locked = true
+		this.#state = 'initial'
 		// Text typed under a read that replaces the draft would be dropped, so the fields take none.
 		this.#fields.inert = !retain
 		this.#render()
@@ -206,7 +206,7 @@ export class Settings {
 			(record) => ({ record }),
 			(error: unknown) => ({ error }),
 		)
-		this.#reading = false
+		this.#locked = false
 		if (this.#destroyed) return
 		this.#fields.inert = false
 		if ('error' in outcome) {
@@ -247,7 +247,7 @@ export class Settings {
 						this.#state !== 'conflict' &&
 						this.#state !== 'invalid' &&
 						this.#state !== 'unavailable' &&
-						this.#state !== 'loading'
+						this.#state !== 'initial'
 					)
 						this.#state = 'ready'
 					this.#render()
@@ -292,11 +292,11 @@ export class Settings {
 			document === undefined ||
 			document.pending !== receipt ||
 			receipt.signal.aborted ||
-			this.#saving !== undefined
+			this.#submission !== undefined
 		)
 			return
 		if (
-			this.#state === 'loading' ||
+			this.#state === 'initial' ||
 			this.#state === 'unavailable' ||
 			this.#state === 'conflict' ||
 			this.#state === 'invalid'
@@ -304,9 +304,9 @@ export class Settings {
 			document.abort(receipt)
 			return
 		}
-		this.#saving = receipt
-		this.#canceling = false
-		this.#state = 'saving'
+		this.#submission = receipt
+		this.#cancelDue = false
+		this.#state = 'submitted'
 		this.#render()
 		try {
 			const record = await this.#preferences.save(
@@ -330,15 +330,15 @@ export class Settings {
 						: 'failed'
 			if (document.pending === receipt) document.abort(receipt)
 		} finally {
-			if (this.#saving === receipt) this.#saving = undefined
+			if (this.#submission === receipt) this.#submission = undefined
 			if (!this.#destroyed) this.#render()
 		}
 	}
 
 	#cancel(): void {
-		if (this.#saving === undefined) return
-		this.#canceling = true
-		this.#document?.abort(this.#saving)
+		if (this.#submission === undefined) return
+		this.#cancelDue = true
+		this.#document?.abort(this.#submission)
 		this.#render()
 	}
 
@@ -385,7 +385,7 @@ export class Settings {
 
 	async #recover(): Promise<void> {
 		if (this.#state !== 'invalid' || this.#destroyed) return
-		this.#state = 'loading'
+		this.#state = 'initial'
 		this.#render()
 		try {
 			await this.#preferences.recover()
@@ -402,8 +402,8 @@ export class Settings {
 	#render(): void {
 		const held = this.#content.ownerDocument.activeElement
 		const dirty = this.#document?.dirty === true
-		const pending = this.#saving !== undefined
-		const loading = this.#state === 'loading'
+		const submitted = this.#submission !== undefined
+		const initial = this.#state === 'initial'
 		const notice = this.#describe()
 		this.#status.textContent = notice.text
 		for (const glyph of this.#strip.querySelectorAll<HTMLElement>('[data-settings-tone]')) {
@@ -419,31 +419,31 @@ export class Settings {
 		this.#total()
 		// Nothing is left to save once the saved record matches the draft.
 		const clean = this.#record !== undefined && !dirty
-		this.#spinner.hidden = !pending
+		this.#spinner.hidden = !submitted
 		for (const button of this.#content.querySelectorAll<HTMLButtonElement>('button')) {
 			if (button.hasAttribute('data-settings-save')) {
 				button.disabled =
-					pending ||
-					loading ||
+					submitted ||
+					initial ||
 					clean ||
 					this.#state === 'unavailable' ||
 					this.#state === 'invalid' ||
 					this.#state === 'conflict'
-				button.setAttribute('aria-busy', String(pending))
+				button.setAttribute('aria-busy', String(submitted))
 			}
 			if (button.hasAttribute('data-settings-discard'))
-				button.disabled = pending || !dirty || loading
+				button.disabled = submitted || !dirty || initial
 			if (button.hasAttribute('data-settings-cancel')) {
-				button.hidden = !pending
-				button.disabled = this.#canceling
+				button.hidden = !submitted
+				button.disabled = this.#cancelDue
 			}
-			if (button.hasAttribute('data-settings-retry')) button.disabled = pending || loading
-			if (button.hasAttribute('data-settings-recover')) button.disabled = loading
+			if (button.hasAttribute('data-settings-retry')) button.disabled = submitted || initial
+			if (button.hasAttribute('data-settings-recover')) button.disabled = initial
 			if (button.hasAttribute('data-settings-reload')) {
 				// The conflict alert carries its own Reload, so the bar's steps aside for it.
 				if (button.closest('[data-settings-pane]') === null)
 					button.hidden = this.#record === undefined || this.#state === 'conflict'
-				button.disabled = pending || loading
+				button.disabled = submitted || initial
 			}
 		}
 		this.#place(held)
@@ -460,14 +460,14 @@ export class Settings {
 			return { text: 'Press Reload again to replace your draft.', tone: 'danger' }
 		if (this.#reset.armed)
 			return { text: 'Press Reset again to remove the unreadable preferences.', tone: 'danger' }
-		if (this.#state === 'loading')
+		if (this.#state === 'initial')
 			return {
 				text: this.#document === undefined ? 'Loading preferences…' : 'Checking device storage…',
 				tone: 'secondary',
 			}
-		if (this.#saving !== undefined)
+		if (this.#submission !== undefined)
 			return {
-				text: this.#canceling ? 'Canceling save…' : 'Saving on this device… You can keep editing.',
+				text: this.#cancelDue ? 'Canceling save…' : 'Saving on this device… You can keep editing.',
 				tone: 'secondary',
 			}
 		if (this.#state === 'invalid')
@@ -496,8 +496,8 @@ export class Settings {
 	#place(held = this.#content.ownerDocument.activeElement): void {
 		const list = this.#panes.get('summary')?.querySelector<HTMLElement>('[data-form-summary]')
 		const listed = list !== null && list !== undefined && !list.hidden
-		if (!listed) this.#listing = false
-		this.#pane = selectSettingsPane(this.#state, listed && this.#listing, this.#pane)
+		if (!listed) this.#listed = false
+		this.#pane = selectSettingsPane(this.#state, listed && this.#listed, this.#pane)
 		// Desktop panes reserve space while visibility keeps their controls unreachable.
 		for (const [name, pane] of this.#panes) {
 			pane.classList.toggle('active', name === this.#pane)
@@ -511,7 +511,7 @@ export class Settings {
 	// Moves focus to the field edited last, or to the first one.
 	#refocus(): void {
 		const field =
-			this.#editing ?? this.#fields.querySelector<HTMLElement>('input, select, textarea')
+			this.#focused ?? this.#fields.querySelector<HTMLElement>('input, select, textarea')
 		// The actions close a form taller than a phone's window, so the page stays on the pressed button
 		// and the status beside it.
 		if (field !== null && field !== undefined && this.#reaches(field))

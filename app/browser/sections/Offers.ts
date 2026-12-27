@@ -2,7 +2,7 @@ import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { delayAnswer, findExample, readClock, showPane, writeState } from '../helpers.js'
 
-/** Runs the pricing, newsletter, coming soon, and error page specimens from their own controls; nothing starts on load. */
+/** Runs the pricing, newsletter, prelaunch, and error page specimens from their own controls; nothing starts on load. */
 export class Offers implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()

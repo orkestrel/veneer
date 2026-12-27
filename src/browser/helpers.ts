@@ -48,6 +48,13 @@ import type {
 	VeneerSplitterAnatomy,
 	VeneerSplitterGeometry,
 	VeneerSplitterOptions,
+	VeneerFloaterAnatomy,
+	VeneerFloaterGeometry,
+	VeneerFloaterOptions,
+	VeneerFloaterPlace,
+	VeneerFloaterPoint,
+	VeneerFloaterSpot,
+	VeneerFloaterStepOptions,
 	VeneerToasterOptions,
 	VeneerResizerAnatomy,
 	VeneerResizerGeometry,
@@ -115,6 +122,7 @@ import {
 	VENEER_EDITOR_REFUSED,
 	VENEER_EDITOR_SCHEMES,
 	VENEER_EDITOR_WRAPPERS,
+	VENEER_FLOATER_PLACES,
 	VENEER_MODE_CHOICES,
 } from './constants.js'
 import { parseIntakeAccept, parseMarkupNumber, parsePopper } from './parsers.js'
@@ -140,7 +148,9 @@ import {
 	attempt,
 	isArray,
 	isBoolean,
+	isFiniteNumber,
 	isNumber,
+	isRecord,
 	isString,
 	isFunction,
 	optionFaultToError,
@@ -3061,6 +3071,324 @@ export function readSplitterMarkup(element: HTMLElement): VeneerSplitterOptions 
 		...(element.hasAttribute(names.vertical) ? { vertical: true } : {}),
 		...(element.hasAttribute(names.collapsible) ? { collapsible: true } : {}),
 	}
+}
+
+/**
+ * Checks whether a value names one of the nine floater grid places.
+ * @param value - Untrusted place candidate.
+ * @returns True if the value is a declared floater place; false otherwise.
+ * @example
+ * isFloaterPlace('bottom-end') // true
+ */
+export function isFloaterPlace(value: unknown): value is VeneerFloaterPlace {
+	return isString(value) && Object.hasOwn(VENEER_FLOATER_PLACES, value)
+}
+
+/**
+ * Checks whether a value is a floater point of two finite fractions from 0 to 1.
+ * @param value - Untrusted point candidate.
+ * @returns True if the value is a plain record carrying only `inline` and `block` in `[0, 1]`; false otherwise.
+ * @example
+ * isFloaterPoint({ inline: 0.25, block: 0.75 }) // true
+ */
+export function isFloaterPoint(value: unknown): value is VeneerFloaterPoint {
+	if (!isRecord(value)) return false
+	return (
+		Object.keys(value).length === 2 &&
+		isFiniteNumber(value.inline) &&
+		value.inline >= 0 &&
+		value.inline <= 1 &&
+		isFiniteNumber(value.block) &&
+		value.block >= 0 &&
+		value.block <= 1
+	)
+}
+
+/**
+ * Resolves a floater rest to its frozen fraction pair.
+ * @param spot - Named place or free point.
+ * @returns The place's grid fractions or a frozen point with `-0` normalized to `0`.
+ * @example
+ * resolveFloaterPoint('top-end') // { inline: 1, block: 0 }
+ */
+export function resolveFloaterPoint(spot: VeneerFloaterSpot): VeneerFloaterPoint {
+	if (isString(spot)) return VENEER_FLOATER_PLACES[spot]
+	return Object.freeze({
+		inline: spot.inline === 0 ? 0 : spot.inline,
+		block: spot.block === 0 ? 0 : spot.block,
+	})
+}
+
+/**
+ * Checks whether two floater rests name the same place or hold the same fractions.
+ * @param first - First rest.
+ * @param second - Second rest.
+ * @returns True if both are the same place name or both are points with equal fractions; false otherwise.
+ * @example
+ * matchesFloaterSpot('bottom-end', 'bottom-end') // true
+ */
+export function matchesFloaterSpot(first: VeneerFloaterSpot, second: VeneerFloaterSpot): boolean {
+	if (isString(first) || isString(second)) return first === second
+	return first.inline === second.inline && first.block === second.block
+}
+
+/**
+ * Resolves layered floater options so a higher layer's rest replaces a lower layer's rest while keeping single-layer conflicts for validation.
+ * @param base - Lower-precedence options.
+ * @param override - Higher-precedence options.
+ * @returns The merged options record.
+ * @example
+ * resolveFloaterOptions({ place: 'top-start' }, { free: true, point: { inline: 0.2, block: 0.8 } })
+ */
+export function resolveFloaterOptions(
+	base: VeneerFloaterOptions,
+	override: VeneerFloaterOptions,
+): VeneerFloaterOptions {
+	const picked = pickDefined(override)
+	const both =
+		(base.place !== undefined && base.point !== undefined) ||
+		(picked.place !== undefined && picked.point !== undefined)
+	if (both) return { ...base, ...picked }
+	const { place, point, ...rest } = base
+	return {
+		...rest,
+		...(picked.point === undefined && place !== undefined ? { place } : {}),
+		...(picked.place === undefined && point !== undefined ? { point } : {}),
+		...picked,
+	}
+}
+
+/**
+ * Validates the floater host's position, single named button grip, and optional direct toolbar.
+ * @param element - Floater host.
+ * @returns The validated grip button and optional direct toolbar.
+ * @throws Thrown for missing or duplicate grips, a grip inside `data-vn-rove` or `focusgroup`, a static host, or an unnamed grip.
+ * @example
+ * readFloaterAnatomy(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.floater.host}]`))
+ */
+export function readFloaterAnatomy(element: HTMLElement): VeneerFloaterAnatomy {
+	const names = ATTRIBUTE_NAMES.veneer.floater
+	const grips = Array.from(element.querySelectorAll(`[${names.grip}]`))
+	const grip = grips[0]
+	if (!element.hasAttribute(names.host) || grips.length !== 1 || !isHTMLButtonElement(grip))
+		throw new VeneerError('The floater host requires one button grip', {
+			code: 'FLOATER_ANATOMY',
+		})
+	const group = grip.closest(`[${ATTRIBUTE_NAMES.veneer.rove.host}], [focusgroup]`)
+	if (group !== null && element.contains(group))
+		throw new VeneerError('The floater grip cannot stand inside a roving or focusgroup toolbar', {
+			code: 'FLOATER_ANATOMY',
+		})
+	const realm = element.ownerDocument.defaultView ?? window
+	if (realm.getComputedStyle(element).position === 'static')
+		throw new VeneerError('The floater host requires a non-static CSS position', {
+			code: 'FLOATER_ANATOMY',
+		})
+	const walker = grip.ownerDocument.createTreeWalker(grip, NodeFilter.SHOW_TEXT, (node) => {
+		const parent = node.parentElement
+		const hidden = parent?.closest('[aria-hidden="true"], [hidden]')
+		return (node.textContent ?? '').trim() !== '' && !(hidden && grip.contains(hidden))
+			? NodeFilter.FILTER_ACCEPT
+			: NodeFilter.FILTER_REJECT
+	})
+	if (!hasAuthoredName(grip) && walker.nextNode() === null)
+		throw new VeneerError('The floater grip requires an authored accessible name', {
+			code: 'FLOATER_NAME',
+		})
+	const toolbar = Array.from(element.children).find(
+		(child): child is HTMLElement =>
+			isHTMLElement(child) && child.getAttribute('role') === 'toolbar',
+	)
+	return Object.freeze({ grip, toolbar })
+}
+
+/**
+ * Measures a floater host's free room in CSS pixels by reading it at fractions 0 and 1, then restores its attributes.
+ * @param element - Floater host with transitions suspended.
+ * @returns The free inline and block spans in CSS pixels and the physical inline sign.
+ * @example
+ * readFloaterGeometry(host)
+ */
+export function readFloaterGeometry(element: HTMLElement): VeneerFloaterGeometry {
+	const previousInline = element.getAttribute(ATTRIBUTE_NAMES.veneer.floater.inline)
+	const previousBlock = element.getAttribute(ATTRIBUTE_NAMES.veneer.floater.block)
+	try {
+		element.setAttribute(ATTRIBUTE_NAMES.veneer.floater.inline, '0')
+		element.setAttribute(ATTRIBUTE_NAMES.veneer.floater.block, '0')
+		const start = element.getBoundingClientRect()
+		element.setAttribute(ATTRIBUTE_NAMES.veneer.floater.inline, '1')
+		element.setAttribute(ATTRIBUTE_NAMES.veneer.floater.block, '1')
+		const end = element.getBoundingClientRect()
+		const dx = end.left - start.left
+		const dy = end.top - start.top
+		const realm = element.ownerDocument.defaultView ?? window
+		const sign =
+			dx < -0.5 ? -1 : dx > 0.5 ? 1 : realm.getComputedStyle(element).direction === 'rtl' ? -1 : 1
+		return Object.freeze({
+			inline: Math.abs(dx),
+			block: Math.abs(dy),
+			sign,
+		})
+	} finally {
+		if (previousInline === null) element.removeAttribute(ATTRIBUTE_NAMES.veneer.floater.inline)
+		else element.setAttribute(ATTRIBUTE_NAMES.veneer.floater.inline, previousInline)
+		if (previousBlock === null) element.removeAttribute(ATTRIBUTE_NAMES.veneer.floater.block)
+		else element.setAttribute(ATTRIBUTE_NAMES.veneer.floater.block, previousBlock)
+	}
+}
+
+/**
+ * Reads the floater leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Floater host.
+ * @returns Only the declared leaves; invalid numbers read as NaN so constructor validation refuses them.
+ * @throws Thrown for an unknown place or an empty or unknown places list: VeneerError with code FLOATER_OPTIONS.
+ * @example
+ * readFloaterMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.floater.host}]`))
+ */
+export function readFloaterMarkup(element: HTMLElement): VeneerFloaterOptions {
+	const names = ATTRIBUTE_NAMES.veneer.floater
+	const rawPlace = element.getAttribute(names.place)
+	if (rawPlace !== null && !isFloaterPlace(rawPlace))
+		throw new VeneerError('The floater place must name one of the nine grid places', {
+			code: 'FLOATER_OPTIONS',
+			context: { place: rawPlace },
+		})
+	const rawPlaces = element.getAttribute(names.places)
+	const tokens = rawPlaces === null ? undefined : rawPlaces.trim().split(/\s+/u).filter(Boolean)
+	if (tokens !== undefined && (tokens.length === 0 || !tokens.every(isFloaterPlace)))
+		throw new VeneerError('The floater places list must name one or more valid grid places', {
+			code: 'FLOATER_OPTIONS',
+			context: { places: rawPlaces },
+		})
+	const places = tokens?.filter(isFloaterPlace)
+	const hasInline = element.hasAttribute(names.inline)
+	const hasBlock = element.hasAttribute(names.block)
+	const point =
+		hasInline || hasBlock
+			? Object.freeze({
+					inline: hasInline ? (parseMarkupNumber(element.getAttribute(names.inline)) ?? NaN) : NaN,
+					block: hasBlock ? (parseMarkupNumber(element.getAttribute(names.block)) ?? NaN) : NaN,
+				})
+			: undefined
+	return {
+		...(rawPlace !== null ? { place: rawPlace } : {}),
+		...(point !== undefined ? { point } : {}),
+		...(places !== undefined ? { places: Object.freeze(places) } : {}),
+		...(element.hasAttribute(names.free) ? { free: true } : {}),
+		...(element.hasAttribute(names.step)
+			? { step: parseMarkupNumber(element.getAttribute(names.step)) ?? NaN }
+			: {}),
+	}
+}
+
+/**
+ * Computes the listed floater place nearest to a fraction pair, breaking ties by list order.
+ * @param point - Release fractions from 0 to 1.
+ * @param places - Nonempty ordered reachable places.
+ * @returns The nearest listed place, or the earlier one on a tie.
+ * @throws Thrown when `places` is empty: VeneerError with code FLOATER_OPTIONS.
+ * @example
+ * computeFloaterNearest({ inline: 0.9, block: 0.1 }, ['top-start', 'top-end', 'bottom-end']) // 'top-end'
+ */
+export function computeFloaterNearest(
+	point: VeneerFloaterPoint,
+	places: readonly VeneerFloaterPlace[],
+): VeneerFloaterPlace {
+	const best = places.reduce<
+		{ readonly place: VeneerFloaterPlace; readonly distance: number } | undefined
+	>((winner, candidate) => {
+		const target = VENEER_FLOATER_PLACES[candidate]
+		const di = target.inline - point.inline
+		const db = target.block - point.block
+		const distance = di * di + db * db
+		return winner !== undefined && winner.distance <= distance
+			? winner
+			: { place: candidate, distance }
+	}, undefined)
+	if (best === undefined)
+		throw new VeneerError('The floater places list must not be empty', { code: 'FLOATER_OPTIONS' })
+	return best.place
+}
+
+/**
+ * Computes the next listed floater place for a grip press.
+ * @param from - Current rest.
+ * @param places - Ordered reachable places.
+ * @returns The next place wrapping to the first, the first for an unlisted place or point, or undefined when `places` holds only `from`.
+ * @example
+ * computeFloaterPress('top-start', ['top-start', 'bottom-end']) // 'bottom-end'
+ */
+export function computeFloaterPress(
+	from: VeneerFloaterSpot,
+	places: readonly VeneerFloaterPlace[],
+): VeneerFloaterPlace | undefined {
+	const first = places[0]
+	if (first === undefined) return undefined
+	if (!isString(from)) return first
+	const index = places.indexOf(from)
+	if (index < 0) return first
+	const next = places[(index + 1) % places.length]
+	return next === undefined || next === from ? undefined : next
+}
+
+/**
+ * Computes the floater rest reached by one arrow key in either snap or free form.
+ * @param from - Current rest.
+ * @param key - Arrow key name.
+ * @param options - Reachable places, free switch, percentage step, and RTL flag.
+ * @returns The next place or clamped point, or undefined when nothing lies in the key's direction.
+ * @example
+ * computeFloaterStep('bottom-end', 'ArrowLeft', { places: ['bottom-start', 'bottom', 'bottom-end'], free: false, step: 5, rtl: false }) // 'bottom'
+ */
+export function computeFloaterStep(
+	from: VeneerFloaterSpot,
+	key: string,
+	options: VeneerFloaterStepOptions,
+): VeneerFloaterSpot | undefined {
+	const direction = new Map<string, readonly ['inline' | 'block', 1 | -1]>([
+		['ArrowRight', ['inline', options.rtl ? -1 : 1]],
+		['ArrowLeft', ['inline', options.rtl ? 1 : -1]],
+		['ArrowUp', ['block', -1]],
+		['ArrowDown', ['block', 1]],
+	]).get(key)
+	if (direction === undefined) return undefined
+	const [axis, delta] = direction
+	const origin = resolveFloaterPoint(from)
+	if (options.free) {
+		const shift = (delta * options.step) / 100
+		const inline =
+			axis === 'inline'
+				? Math.max(0, Math.min(1, Math.round((origin.inline + shift) * 1_000_000) / 1_000_000))
+				: origin.inline
+		const block =
+			axis === 'block'
+				? Math.max(0, Math.min(1, Math.round((origin.block + shift) * 1_000_000) / 1_000_000))
+				: origin.block
+		if (inline === origin.inline && block === origin.block) return undefined
+		return Object.freeze({ inline: inline === 0 ? 0 : inline, block: block === 0 ? 0 : block })
+	}
+	const best = options.places.reduce<
+		| { readonly place: VeneerFloaterPlace; readonly cross: number; readonly along: number }
+		| undefined
+	>((winner, candidate) => {
+		const target = VENEER_FLOATER_PLACES[candidate]
+		const along =
+			axis === 'inline'
+				? (target.inline - origin.inline) * delta
+				: (target.block - origin.block) * delta
+		if (along <= 0) return winner
+		const cross =
+			axis === 'inline'
+				? Math.abs(target.block - origin.block)
+				: Math.abs(target.inline - origin.inline)
+		if (
+			winner !== undefined &&
+			(winner.cross < cross || (winner.cross === cross && winner.along <= along))
+		)
+			return winner
+		return { place: candidate, cross, along }
+	}, undefined)
+	return best?.place
 }
 
 /**

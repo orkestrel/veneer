@@ -11,12 +11,16 @@ export class Menus implements VeneerComponentInterface {
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
-		const settings = { signal: this.#lifetime.signal }
+		const listenerOptions = { signal: this.#lifetime.signal }
 		for (const item of element.querySelectorAll<HTMLElement>('[data-menus-say]'))
-			item.addEventListener('click', () => this.#say(item, item.dataset.menusSay ?? ''), settings)
+			item.addEventListener(
+				'click',
+				() => this.#say(item, item.dataset.menusSay ?? ''),
+				listenerOptions,
+			)
 		for (const item of element.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]'))
-			item.addEventListener('click', () => this.#tick(item), settings)
-		element.addEventListener('keydown', (event) => this.#key(event), settings)
+			item.addEventListener('click', () => this.#tick(item), listenerOptions)
+		element.addEventListener('keydown', (event) => this.#key(event), listenerOptions)
 	}
 
 	/** Returns the element that holds the menu specimens. */

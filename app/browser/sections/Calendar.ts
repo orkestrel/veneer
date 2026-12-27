@@ -69,7 +69,7 @@ export class Calendar implements VeneerComponentInterface {
 		const clear = specimen.querySelector<HTMLElement>('[data-calendar-clear]')
 		const calendar = this.#build(specimen, {})
 		if (!line || !clear || !calendar) return
-		const settings = { signal: this.#lifetime.signal }
+		const listenerOptions = { signal: this.#lifetime.signal }
 		calendar.element.addEventListener(
 			'click',
 			({ target }) => {
@@ -95,7 +95,7 @@ export class Calendar implements VeneerComponentInterface {
 						'warning',
 					)
 			},
-			settings,
+			listenerOptions,
 		)
 		clear.addEventListener(
 			'click',
@@ -105,7 +105,7 @@ export class Calendar implements VeneerComponentInterface {
 				clear.ariaDisabled = 'true'
 				writeState(line, 'Choose the first day.', 'secondary')
 			},
-			settings,
+			listenerOptions,
 		)
 	}
 

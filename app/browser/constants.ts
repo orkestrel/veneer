@@ -734,7 +734,7 @@ export const MAIL_MESSAGES: readonly MailMessage[] = Object.freeze([
 			'The signed packing list is ready.',
 			'Confirm the customs reference before the afternoon handover.',
 		]),
-		tracking: 'HL-24071',
+		shipment: 'HL-24071',
 	}),
 	Object.freeze({
 		id: 'mail-message-2',
@@ -750,7 +750,7 @@ export const MAIL_MESSAGES: readonly MailMessage[] = Object.freeze([
 			'The carrier expects a later berth this afternoon.',
 			'Reserve the next available unloading slot.',
 		]),
-		tracking: 'HL-24072',
+		shipment: 'HL-24072',
 	}),
 	Object.freeze({
 		id: 'mail-message-3',
@@ -766,7 +766,7 @@ export const MAIL_MESSAGES: readonly MailMessage[] = Object.freeze([
 			'The morning load reached the terminal.',
 			'The receiving team counted every parcel against the manifest.',
 		]),
-		tracking: 'HL-24073',
+		shipment: 'HL-24073',
 	}),
 	Object.freeze({
 		id: 'mail-message-4',
@@ -782,7 +782,7 @@ export const MAIL_MESSAGES: readonly MailMessage[] = Object.freeze([
 			'Could you share the tracking number for our shipment?',
 			'Our receiving desk is available until 18:00.',
 		]),
-		tracking: 'HL-24074',
+		shipment: 'HL-24074',
 	}),
 	Object.freeze({
 		id: 'mail-message-5',
@@ -1450,7 +1450,7 @@ export const LAUNCH_QUOTES: readonly LaunchQuote[] = Object.freeze([
 		company: 'Baltic Reefer Lines',
 	}),
 	Object.freeze({
-		id: 'planning',
+		id: 'timeline',
 		text: 'A shared timeline makes the morning dispatch meeting shorter.',
 		name: 'Tomas Weber',
 		company: 'Kestrel Produce',
@@ -3268,8 +3268,8 @@ export const GROUPS: readonly Group[] = Object.freeze([
 				kind: 'bootstrap-class',
 			}),
 			Object.freeze({
-				id: 'coming-soon',
-				title: 'Coming soon',
+				id: 'prelaunch',
+				title: 'Prelaunch',
 				group: 'blocks',
 				lead: 'The page that stands in before a launch or during maintenance, with its dates in numerals.',
 				kind: 'bootstrap-class',
@@ -3714,7 +3714,7 @@ export const OWNERSHIP: readonly Owner[] = Object.freeze([
 	Object.freeze({ prefix: 'box-decoration', section: 'typography' }),
 	Object.freeze({ prefix: 'text-upright', section: 'writing-systems' }),
 	Object.freeze({ prefix: 'text-emphasis', section: 'writing-systems' }),
-	Object.freeze({ prefix: 'writing', section: 'writing-systems' }),
+	Object.freeze({ prefix: 'writing-mode', section: 'writing-systems' }),
 	Object.freeze({ prefix: 'img', section: 'images' }),
 	Object.freeze({ prefix: 'object-position', section: 'images' }),
 	Object.freeze({ prefix: 'image-rendering', section: 'images' }),
@@ -5040,11 +5040,11 @@ export const FULLSCREEN_STATUS = Object.freeze({
  *
  * @example
  * ```ts
- * TREE_FOLDERS.sailings // ['Baltic sailings', 'North Sea sailings']
+ * TREE_FOLDERS.voyages // ['Baltic sailings', 'North Sea sailings']
  * ```
  */
 export const TREE_FOLDERS: Readonly<Record<string, readonly string[]>> = Object.freeze({
-	sailings: Object.freeze(['Baltic sailings', 'North Sea sailings']),
+	voyages: Object.freeze(['Baltic sailings', 'North Sea sailings']),
 })
 
 /** Names the device-local database, object store, and singleton record. */
@@ -5264,7 +5264,7 @@ export const SPECIMEN_HOSTS = Object.freeze([
 	['Passwords', '[data-passwords]'],
 	['Pictures', '[data-pictures]'],
 	['Placeholders', '[data-placeholders]'],
-	['Planning', '[data-planning]'],
+	['Planner', '[data-planner]'],
 	['Player', '[data-player]'],
 	['Popovers', '[data-popovers]'],
 	['Print', '[data-print]'],

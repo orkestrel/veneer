@@ -74,6 +74,8 @@ import type {
 	VeneerAttachOptions,
 	VeneerSplitterInterface,
 	VeneerSplitterOptions,
+	VeneerFloaterInterface,
+	VeneerFloaterOptions,
 	VeneerResizerInterface,
 	VeneerResizerOptions,
 	VeneerAutocompleteInterface,
@@ -141,6 +143,7 @@ import {
 	createVeneerIntakePlugin,
 	createVeneerAttachPlugin,
 	createVeneerSplitterPlugin,
+	createVeneerFloaterPlugin,
 	createVeneerResizerPlugin,
 	createVeneerAutocompletePlugin,
 	createVeneerPalettePlugin,
@@ -166,6 +169,7 @@ import { VeneerError } from '@src/core'
 import { VeneerIntake } from './VeneerIntake.js'
 import { VeneerAttach } from './VeneerAttach.js'
 import { VeneerSplitter } from './VeneerSplitter.js'
+import { VeneerFloater } from './VeneerFloater.js'
 import { VeneerResizer } from './VeneerResizer.js'
 import { VeneerAutocomplete } from './VeneerAutocomplete.js'
 import { VeneerPalette } from './VeneerPalette.js'
@@ -989,6 +993,27 @@ export function createVeneerSplitter(
 		element,
 		options,
 		(context) => new VeneerSplitter(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered movable floater engine.
+ * @param element - Marked positioned host holding one named button grip.
+ * @param options - Initial rest, reachable places, free switch, keyboard step, and hooks.
+ * @returns The host's live floater.
+ * @example
+ * createVeneerFloater(host).move('top-start')
+ */
+export function createVeneerFloater(
+	element: HTMLElement,
+	options: VeneerFloaterOptions = {},
+): VeneerFloaterInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	return registry.settle(
+		createVeneerFloaterPlugin(),
+		element,
+		options,
+		(context) => new VeneerFloater(element, context, options),
 	)
 }
 

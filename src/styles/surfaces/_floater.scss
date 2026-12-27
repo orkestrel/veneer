@@ -1,0 +1,153 @@
+@use 'sass:list';
+@use '../mixins' as *;
+
+$places: (
+	'top-start': (
+		0,
+		0,
+	),
+	'top': (
+		0.5,
+		0,
+	),
+	'top-end': (
+		1,
+		0,
+	),
+	'start': (
+		0,
+		0.5,
+	),
+	'center': (
+		0.5,
+		0.5,
+	),
+	'end': (
+		1,
+		0.5,
+	),
+	'bottom-start': (
+		0,
+		1,
+	),
+	'bottom': (
+		0.5,
+		1,
+	),
+	'bottom-end': (
+		1,
+		1,
+	),
+);
+
+$top: calc(var(--vn-floater-gap) + var(--vn-floater-top));
+$bottom: calc(var(--vn-floater-gap) + var(--vn-floater-bottom));
+$start: calc(var(--vn-floater-gap) + var(--vn-floater-start));
+$end: calc(var(--vn-floater-gap) + var(--vn-floater-end));
+
+$fixed-top: calc(var(--vn-floater-gap) + var(--vn-floater-top) + var(--vn-inset-top, 0px));
+$fixed-bottom: calc(
+	var(--vn-floater-gap) + var(--vn-floater-bottom) +
+		max(var(--vn-inset-bottom, 0px), var(--vn-inset-keyboard, 0px))
+);
+$fixed-start: calc(var(--vn-floater-gap) + var(--vn-floater-start) + var(--vn-inset-left, 0px));
+$fixed-end: calc(var(--vn-floater-gap) + var(--vn-floater-end) + var(--vn-inset-right, 0px));
+$fixed-start-rtl: calc(
+	var(--vn-floater-gap) + var(--vn-floater-start) + var(--vn-inset-right, 0px)
+);
+$fixed-end-rtl: calc(var(--vn-floater-gap) + var(--vn-floater-end) + var(--vn-inset-left, 0px));
+
+@layer surfaces {
+	[data-vn-floater] {
+		--vn-floater-gap: 1rem;
+		--vn-floater-top: 0px;
+		--vn-floater-bottom: 0px;
+		--vn-floater-start: 0px;
+		--vn-floater-end: 0px;
+		--vn-floater-inline: attr(data-vn-inline type(<number>), 1);
+		--vn-floater-block: attr(data-vn-block type(<number>), 1);
+
+		inset-block-start: calc(#{$top} + var(--vn-floater-block) * (100% - #{$top} - #{$bottom}));
+		inset-inline-start: calc(#{$start} + var(--vn-floater-inline) * (100% - #{$start} - #{$end}));
+		// The browser fits an automatic width into the room after the inset, which is none at the end edge.
+		inline-size: max-content;
+		max-inline-size: calc(100% - #{$start} - #{$end});
+		max-block-size: calc(100% - #{$top} - #{$bottom});
+		translate: calc(var(--vn-floater-inline) * -100%) calc(var(--vn-floater-block) * -100%);
+		@include transition(
+			inset-block-start 0.2s ease-out,
+			inset-inline-start 0.2s ease-out,
+			translate 0.2s ease-out
+		);
+	}
+
+	[data-vn-floater]:dir(rtl) {
+		translate: calc(var(--vn-floater-inline) * 100%) calc(var(--vn-floater-block) * -100%);
+	}
+
+	@each $name, $pair in $places {
+		[data-vn-floater][data-vn-place='#{$name}'] {
+			--vn-floater-inline: #{list.nth($pair, 1)};
+			--vn-floater-block: #{list.nth($pair, 2)};
+		}
+	}
+
+	// During a gesture the pair leads while `data-vn-place` keeps the origin and toolbar shape.
+	[data-vn-floater][data-vn-inline][data-vn-block] {
+		--vn-floater-inline: attr(data-vn-inline type(<number>), 1);
+		--vn-floater-block: attr(data-vn-block type(<number>), 1);
+	}
+
+	[data-vn-floater][class~='position-fixed'] {
+		z-index: 1030;
+		inset-block-start: calc(
+			#{$fixed-top} + var(--vn-floater-block) * (100% - #{$fixed-top} - #{$fixed-bottom})
+		);
+		inset-inline-start: calc(
+			#{$fixed-start} + var(--vn-floater-inline) * (100% - #{$fixed-start} - #{$fixed-end})
+		);
+		max-inline-size: calc(100% - #{$fixed-start} - #{$fixed-end});
+		max-block-size: calc(100% - #{$fixed-top} - #{$fixed-bottom});
+	}
+
+	[data-vn-floater][class~='position-fixed']:dir(rtl) {
+		inset-inline-start: calc(
+			#{$fixed-start-rtl} + var(--vn-floater-inline) *
+				(100% - #{$fixed-start-rtl} - #{$fixed-end-rtl})
+		);
+		max-inline-size: calc(100% - #{$fixed-start-rtl} - #{$fixed-end-rtl});
+	}
+
+	[data-vn-floater]:is([data-vn-place='start'], [data-vn-place='end']):has(> [role='toolbar']),
+	[data-vn-floater]:is([data-vn-place='start'], [data-vn-place='end']) > [role='toolbar'] {
+		flex-direction: column;
+	}
+
+	[data-vn-floater] [data-vn-grip] {
+		touch-action: none;
+	}
+
+	@media (hover: hover) {
+		[data-vn-floater] [data-vn-grip] {
+			cursor: grab;
+		}
+	}
+
+	@media (pointer: coarse) {
+		[data-vn-floater] [data-vn-grip] {
+			min-inline-size: 44px;
+			min-block-size: 44px;
+		}
+	}
+
+	[data-vn-floater][data-vn-captured] {
+		transition: none;
+		user-select: none;
+	}
+
+	:root:has([data-vn-floater][data-vn-captured]),
+	[data-vn-floater][data-vn-captured] [data-vn-grip] {
+		cursor: grabbing;
+		user-select: none;
+	}
+}

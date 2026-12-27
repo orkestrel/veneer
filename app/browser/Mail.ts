@@ -59,7 +59,7 @@ export class Mail implements PageInterface {
 	readonly #subject: HTMLElement
 	readonly #content: HTMLElement
 	readonly #track: HTMLElement
-	readonly #tracking: HTMLElement
+	readonly #shipment: HTMLElement
 	readonly #attachment: HTMLElement
 	readonly #file: HTMLElement
 	readonly #actions: HTMLElement
@@ -151,7 +151,7 @@ export class Mail implements PageInterface {
 		const subject = stage.querySelector<HTMLElement>('[data-mail-subject]')
 		const content = stage.querySelector<HTMLElement>('[data-mail-content]')
 		const track = stage.querySelector<HTMLElement>('[data-mail-track]')
-		const tracking = stage.querySelector<HTMLElement>('[data-mail-tracking]')
+		const shipment = stage.querySelector<HTMLElement>('[data-mail-shipment]')
 		const attachment = stage.querySelector<HTMLElement>('[data-mail-attachment]')
 		const file = stage.querySelector<HTMLElement>('[data-mail-file]')
 		const actions = stage.querySelector<HTMLElement>('[data-mail-actions]')
@@ -184,7 +184,7 @@ export class Mail implements PageInterface {
 			subject === null ||
 			content === null ||
 			track === null ||
-			tracking === null ||
+			shipment === null ||
 			attachment === null ||
 			file === null ||
 			actions === null ||
@@ -215,7 +215,7 @@ export class Mail implements PageInterface {
 		this.#subject = subject
 		this.#content = content
 		this.#track = track
-		this.#tracking = tracking
+		this.#shipment = shipment
 		this.#attachment = attachment
 		this.#file = file
 		this.#actions = actions
@@ -268,13 +268,13 @@ export class Mail implements PageInterface {
 			describe: (notice) => this.#describe(notice),
 		})
 		this.#toaster = createVeneerToaster(notifications)
-		const settings = { signal: this.#lifetime.signal }
+		const listenerOptions = { signal: this.#lifetime.signal }
 		this.#recipient.input.addEventListener(
 			'blur',
 			() => this.#recipient.add(this.#recipient.input.value),
-			settings,
+			listenerOptions,
 		)
-		stage.addEventListener('click', (event) => this.#act(event), settings)
+		stage.addEventListener('click', (event) => this.#act(event), listenerOptions)
 		search.addEventListener(
 			'input',
 			() => {
@@ -283,21 +283,29 @@ export class Mail implements PageInterface {
 				this.#render()
 				this.#scroller.scrollTop = 0
 			},
-			settings,
+			listenerOptions,
 		)
 		stage
 			.querySelector('[data-mail-searchbar]')
-			?.addEventListener('submit', (event) => event.preventDefault(), settings)
-		reader.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.hidden, () => this.#return(), settings)
-		dialog.addEventListener(BOOTSTRAP_MODAL_EVENTS.hide, (event) => this.#guard(event), settings)
-		dialog.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidden, () => this.#release(), settings)
+			?.addEventListener('submit', (event) => event.preventDefault(), listenerOptions)
+		reader.addEventListener(
+			BOOTSTRAP_OFFCANVAS_EVENTS.hidden,
+			() => this.#return(),
+			listenerOptions,
+		)
+		dialog.addEventListener(
+			BOOTSTRAP_MODAL_EVENTS.hide,
+			(event) => this.#guard(event),
+			listenerOptions,
+		)
+		dialog.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidden, () => this.#release(), listenerOptions)
 		// The stage hears a submit after the form's own binding has refused or prepared it.
 		stage.addEventListener(
 			'submit',
 			(event) => {
 				if (event.target === this.#form) this.#check()
 			},
-			settings,
+			listenerOptions,
 		)
 		for (const control of stage.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
 			'[data-mail-search], [data-mail-compose], [data-mail-archive], [data-mail-reply]',
@@ -435,7 +443,7 @@ export class Mail implements PageInterface {
 		const labels = buildElement(document, 'span', 'd-flex flex-wrap gap-1 mt-1')
 		for (const label of [
 			...(message.flagged ? ['Flagged'] : []),
-			...(message.tracking === undefined ? [] : ['Shipment']),
+			...(message.shipment === undefined ? [] : ['Shipment']),
 			...(message.attachment === undefined ? [] : ['Attachment']),
 		])
 			labels.append(buildElement(document, 'span', 'badge border text-reset fw-normal', label))
@@ -608,8 +616,8 @@ export class Mail implements PageInterface {
 			),
 		)
 		this.#clock = createVeneerTime(time)
-		this.#track.hidden = message.tracking === undefined
-		this.#tracking.textContent = message.tracking ?? ''
+		this.#track.hidden = message.shipment === undefined
+		this.#shipment.textContent = message.shipment ?? ''
 		this.#attachment.hidden = message.attachment === undefined
 		this.#file.textContent = message.attachment ?? ''
 		this.#actions.hidden = false
