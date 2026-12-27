@@ -8,7 +8,7 @@ import type {
 	VeneerIntakeEventMap,
 	VeneerIntakeInterface,
 } from './types.js'
-import { attempt, isInteger } from '@orkestrel/contract'
+import { attempt } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VENEER_ATTACH_EVENTS, VENEER_INTAKE_EVENTS } from './constants.js'
 import {
@@ -17,6 +17,7 @@ import {
 	emitEngineEvent,
 	executeCleanup,
 	hasAttachFiles,
+	placeNode,
 	readAttachMarkup,
 	readIntakeInput,
 	resolveCollaborator,
@@ -46,6 +47,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 	#files: readonly File[] = Object.freeze([])
 	#rows: ReadonlyArray<readonly [File, HTMLLIElement]> = []
 	#pending: readonly Event[] = []
+	readonly #rereads = new Set<ReturnType<typeof setTimeout>>()
 	// Holds the files a prevented reset left in the input where they differ from the list.
 	#returned: readonly File[] | undefined
 
@@ -83,7 +85,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 		const resolved = Object.freeze({ ...readAttachMarkup(element), ...options })
 		if (
 			resolved.limit !== undefined &&
-			(!isInteger(resolved.limit) || !Number.isSafeInteger(resolved.limit) || resolved.limit <= 0)
+			(!Number.isSafeInteger(resolved.limit) || resolved.limit <= 0)
 		)
 			throw new VeneerError('The retained limit requires a positive safe integer', {
 				code: 'ATTACH_LIMIT',
@@ -188,6 +190,10 @@ export class VeneerAttach implements VeneerAttachInterface {
 		executeCleanup([
 			() => this.#lifetime.abort(),
 			() => this.#observer?.disconnect(),
+			() => {
+				for (const timer of this.#rereads) clearTimeout(timer)
+			},
+			() => this.#rereads.clear(),
 			() => this.#subscription?.(),
 			...this.#rows.map(
 				([, row]) =>
@@ -236,10 +242,11 @@ export class VeneerAttach implements VeneerAttachInterface {
 		if (event.target !== this.#intake.input.form) return
 		this.#pending = [...this.#pending, event]
 		const timer = setTimeout(() => {
+			this.#rereads.delete(timer)
 			this.#compare()
 			this.#flush()
 		}, 0)
-		this.#lifetime.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+		this.#rereads.add(timer)
 	}
 
 	#compare(): void {
@@ -363,7 +370,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 		for (const [index, [file, row]] of rows.entries()) {
 			const position = this.#list.children[index] ?? null
 			if (row.parentNode !== this.#list) this.#list.insertBefore(row, position)
-			else if (position !== row) this.#list.moveBefore(row, position)
+			else if (position !== row) placeNode(this.#list, row, position)
 			const button = row.querySelector('button')
 			if (button) {
 				button.disabled = !available

@@ -7,7 +7,7 @@ import type {
 	VeneerIntakeOptions,
 	VeneerIntakeSnapshot,
 } from './types.js'
-import { attempt, isInteger } from '@orkestrel/contract'
+import { attempt } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_INTAKE_EVENTS } from './constants.js'
 import {
@@ -73,17 +73,11 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			})
 		const resolved = Object.freeze({ ...options })
 		const limit = { ...readIntakeMarkup(element), ...resolved.limit }
-		if (
-			limit.size !== undefined &&
-			(!isInteger(limit.size) || !Number.isSafeInteger(limit.size) || limit.size < 0)
-		)
+		if (limit.size !== undefined && (!Number.isSafeInteger(limit.size) || limit.size < 0))
 			throw new VeneerError('The file size limit requires a nonnegative safe integer', {
 				code: 'INTAKE_LIMIT',
 			})
-		if (
-			limit.count !== undefined &&
-			(!isInteger(limit.count) || !Number.isSafeInteger(limit.count) || limit.count <= 0)
-		)
+		if (limit.count !== undefined && (!Number.isSafeInteger(limit.count) || limit.count <= 0))
 			throw new VeneerError('The batch count limit requires a positive safe integer', {
 				code: 'INTAKE_LIMIT',
 			})
@@ -275,23 +269,22 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		snapshot: VeneerIntakeSnapshot,
 	): Promise<void> {
 		if (snapshot.disabled || !this.#available(true)) return
-		const files: Array<File | null> = []
-		for (const entry of cargo)
-			files.push(...(this.#isFolder(entry) ? await this.#walk(entry) : [entry]))
-		this.#deliver(files, snapshot)
+		const parts: Array<ReadonlyArray<File | null>> = []
+		for (const entry of cargo) parts.push(this.#isFolder(entry) ? await this.#walk(entry) : [entry])
+		this.#deliver(parts.flat(), snapshot)
 	}
 
 	// Lists the files of a folder at every depth in name order, with null for each entry it cannot read.
 	async #walk(folder: FileSystemDirectoryEntry): Promise<ReadonlyArray<File | null>> {
 		const entries = await this.#list(folder.createReader())
 		if (entries === null) return [null]
-		const files: Array<File | null> = []
+		const parts: Array<ReadonlyArray<File | null>> = []
 		for (const entry of entries.toSorted((left, right) => (left.name < right.name ? -1 : 1))) {
 			if (this.destroyed) break
-			if (this.#isFolder(entry)) files.push(...(await this.#walk(entry)))
-			else files.push(this.#isDocument(entry) ? await this.#open(entry) : null)
+			if (this.#isFolder(entry)) parts.push(await this.#walk(entry))
+			else parts.push([this.#isDocument(entry) ? await this.#open(entry) : null])
 		}
-		return files
+		return parts.flat()
 	}
 
 	// The browser lists a folder in parts and marks its end with an empty one.
@@ -328,7 +321,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 	#admit(
 		batch: VeneerIntakeBatch,
 		snapshot: VeneerIntakeSnapshot,
-		payload: readonly VeneerIntakeIssue[],
+		unreadable: readonly VeneerIntakeIssue[],
 		positions?: readonly number[],
 	): void {
 		if (snapshot.disabled || !this.#available(batch.by === 'drop')) return
@@ -341,14 +334,14 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			)
 			const count = snapshot.multiple ? snapshot.count : Math.min(1, snapshot.count ?? 1)
 			const length =
-				batch.files.length + payload.filter((issue) => issue.index !== undefined).length
+				batch.files.length + unreadable.filter((issue) => issue.index !== undefined).length
 			const countIssues: readonly VeneerIntakeIssue[] =
 				count !== undefined &&
 				length > count &&
 				!validation.some((issue) => issue.reason === 'count')
 					? [Object.freeze({ reason: 'count' })]
 					: []
-			const all = [...validation, ...payload]
+			const all = [...validation, ...unreadable]
 			const issues = Object.freeze([
 				...countIssues,
 				...all.filter((issue) => issue.index === undefined),

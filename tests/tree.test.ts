@@ -2913,7 +2913,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(dropMatrixRow(parents, 'tree-79'), shares, 'marks')).toHaveLength(3)
 	})
 
-	it('proves calendar.md choices, events, handlers, views, refusals, and planted faults', () => {
+	it('proves calendar.md choices, events, handlers, views, refusals, marks, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'calendar')
 		const choices = filterMatrixRows(matrix, (row) => row.section === 'Choices')
 		const events = filterMatrixRows(matrix, (row) => row.section === 'Events')
@@ -2938,6 +2938,12 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(states, stands, 'says')).toStrictEqual([])
 		expect(scanMatrixIdle(states, stands)).toStrictEqual([])
 		expect(scanMatrixSilent(dropMatrixRow(states, 'calendar-35'), stands, 'says')).toHaveLength(1)
+		const marks = filterMatrixRows(matrix, (row) => row.section === 'Marks')
+		const redraws = buildMatrixSubjects({ list: ['kept', 'removed'], redraw: ['next', 'refresh'] })
+		for (const key of ['marks', 'shows'])
+			expect(scanMatrixSilent(marks, redraws, key)).toStrictEqual([])
+		expect(scanMatrixIdle(marks, redraws)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(marks, 'calendar-37'), redraws, 'marks')).toHaveLength(2)
 		expect(presses).toHaveLength(49)
 		for (const key of ['to', 'value'])
 			expect(scanMatrixSilent(choices, presses, key)).toStrictEqual([])
@@ -3439,13 +3445,13 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(dropMatrixRow(marks, 'timer-37'), ticks, 'says')).toHaveLength(1)
 	})
 
-	it('proves tagger.md admission, field keys, reentrant calls, batches, and planted faults', () => {
+	it('proves tagger.md admission, field keys, reentrant calls, batches, removal controls, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'tagger')
 		const admission = filterMatrixRows(matrix, (row) => row.section === 'Admission')
 		const keys = filterMatrixRows(matrix, (row) => row.section === 'Field keys')
 		const calls = filterMatrixRows(matrix, (row) => row.section === 'Reentrant calls')
 		const tokens = ['blank', 'free', 'value', 'label', 'withheld', 'disabled']
-		const guards = ['nothing', 'shift', 'control', 'meta', 'alt', 'composing', 'prevented']
+		const guards = ['nothing', 'shift', 'control', 'meta', 'alt', 'composing', 'coded', 'prevented']
 		const during = ['idle', 'input', 'change', 'settled']
 		const call = ['add', 'remove', 'refresh', 'show', 'hide']
 		const flags = [true, false]
@@ -3466,6 +3472,17 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const nested = buildMatrixSubjects({ during, call })
 		const batches = filterMatrixRows(matrix, (row) => row.section === 'Batches')
 		const pastes = buildMatrixSubjects({ batch: ['distinct', 'repeated', 'parted'] })
+		const controls = filterMatrixRows(matrix, (row) => row.section === 'Removal controls')
+		const blocks = buildMatrixSubjects({
+			block: ['select', 'fieldset', 'readonly', 'composing'],
+			moment: ['adopted', 'later'],
+			phase: ['blocked', 'released'],
+		})
+		expect(scanMatrixSilent(controls, blocks, 'control')).toStrictEqual([])
+		expect(scanMatrixIdle(controls, blocks)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(controls, 'tagger-30'), blocks, 'control')).toHaveLength(
+			8,
+		)
 		expect(scanMatrixUnlisted(admission, 'token', tokens)).toStrictEqual([])
 		expect(scanMatrixUnlisted(keys, 'guard', guards)).toStrictEqual([])
 		expect(scanMatrixUnlisted(calls, 'during', during)).toStrictEqual([])

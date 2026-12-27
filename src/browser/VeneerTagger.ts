@@ -18,6 +18,7 @@ import {
 	executeCleanup,
 	hasHiddenAncestor,
 	matchesListboxLabel,
+	placeNode,
 	projectEngineProperty,
 	readListboxAnatomy,
 	readListboxOption,
@@ -58,6 +59,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	#created = new Set<HTMLOptionElement>()
 	#timer: ReturnType<typeof setTimeout> | undefined
 	#deletion: ReturnType<typeof setTimeout> | undefined
+	readonly #rereads = new Set<ReturnType<typeof setTimeout>>()
 	#messages: VeneerTaggerNotice[] = []
 	#busy = false
 	#composing = false
@@ -69,7 +71,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	 * @param element - Host with `data-vn-tagger`, a parent node, a multiple select, an empty `ul` that carries `data-vn-tokens`, a text input, and a manual listbox popup.
 	 * @param context - Component registry ownership.
 	 * @param options - Token limit, the listed-values rule, wording, and hooks. Each leaf resolves default, then the host's markup, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
-	 * @throws Thrown for invalid controls with code TAGGER_CONTROL, a host with no parent with code TAGGER_PARENT, invalid popup presentation with code TAGGER_PRESENTATION, invalid shared anatomy with code LISTBOX_ANATOMY, or a limit that is not a nonnegative integer with code TAGGER_LIMIT; partial work is restored.
+	 * @throws Thrown for invalid controls with code TAGGER_CONTROL, a host with no parent with code TAGGER_PARENT, invalid popup presentation with code TAGGER_PRESENTATION, invalid shared anatomy with code LISTBOX_ANATOMY, or a limit that is not a nonnegative safe integer with code TAGGER_LIMIT; partial work is restored.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -100,7 +102,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			})
 		if (
 			!hasListboxPopover(anatomy) ||
-			anatomy.frame.closest('.input-group') !== null ||
+			anatomy.frame.closest(`.${CLASS_NAMES.bootstrap.components.input.group.base}`) !== null ||
 			anatomy.frame.contains(control) ||
 			anatomy.frame.contains(tokens)
 		)
@@ -111,9 +113,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		const resolved = Object.freeze({ ...readTaggerMarkup(element), ...options })
 		if (
 			resolved.maximum !== undefined &&
-			(!Number.isInteger(resolved.maximum) || resolved.maximum < 0)
+			(!Number.isSafeInteger(resolved.maximum) || resolved.maximum < 0)
 		)
-			throw new VeneerError('The tag maximum must be a nonnegative integer', {
+			throw new VeneerError('The tag maximum must be a nonnegative safe integer', {
 				code: 'TAGGER_LIMIT',
 			})
 		this.#element = element
@@ -128,7 +130,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			const { input, frame } = anatomy
 			const document = element.ownerDocument
 			const settings = { signal: this.#lifetime.signal }
-			element.addEventListener('keydown', () => this.#hide(), { ...settings, capture: true })
+			element.addEventListener('keydown', () => this.#hideStatus(), { ...settings, capture: true })
 			input.addEventListener('keydown', (event) => this.#keyboard(event), settings)
 			input.addEventListener(
 				'beforeinput',
@@ -427,6 +429,10 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			() => {
 				if (this.#deletion !== undefined) clearTimeout(this.#deletion)
 			},
+			() => {
+				for (const timer of this.#rereads) clearTimeout(timer)
+			},
+			() => this.#rereads.clear(),
 			() => this.#silence(),
 			() => this.#listbox?.destroy(),
 			() => {
@@ -500,14 +506,14 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				const label = this.#element.ownerDocument.createElement('span')
 				const button = this.#element.ownerDocument.createElement('button')
 				button.type = 'button'
-				button.className = `btn-close ${CLASS_NAMES.veneer.components.chip.remove}`
+				button.className = `${CLASS_NAMES.bootstrap.components.btn.close.base} ${CLASS_NAMES.veneer.components.chip.remove}`
 				button.tabIndex = -1
 				chip.append(label, button)
 				this.#tokens.append(chip)
 				this.#chips.set(option, chip)
 			}
 			const position = this.#tokens.children[index]
-			if (position !== chip) this.#tokens.moveBefore(chip, position ?? null)
+			if (position !== chip) placeNode(this.#tokens, chip, position ?? null)
 			const label = chip.querySelector('span')
 			const button = chip.querySelector('button')
 			if (label) label.textContent = option.label
@@ -520,7 +526,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 						count: selected.length,
 					}),
 				)
-				button.disabled = !this.#available()
+				// A fieldset disables the button itself, and a composition ends before a press on it.
+				button.disabled = this.#control.disabled || this.input.readOnly
 			}
 		}
 		this.#conceal(true)
@@ -634,6 +641,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			!this.#available() ||
 			event.defaultPrevented ||
 			event.isComposing ||
+			// Safari sends the Enter that ends a composition after it, with this code alone.
+			event.keyCode === 229 ||
 			event.ctrlKey ||
 			event.metaKey ||
 			event.altKey
@@ -741,9 +750,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 
 	#reset(event: Event): void {
 		if (event.target !== this.#control.form) return
-		const signal = this.#lifetime.signal
 		const text = this.input.value
 		const timer = setTimeout(() => {
+			this.#rereads.delete(timer)
 			if (this.destroyed || !this.#stale(event, text)) return
 			// A form binding selects a created token again where its own defaults hold one.
 			for (const option of this.#created)
@@ -757,7 +766,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.refresh()
 			this.#announce('reset', '')
 		}, 0)
-		signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+		this.#rereads.add(timer)
 	}
 
 	#stale(event: Event, text: string): boolean {
@@ -783,7 +792,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			...(this.#options.maximum === undefined ? {} : { maximum: this.#options.maximum }),
 		})
 		this.#output.textContent = ''
-		this.#hide()
+		this.#hideStatus()
 		this.#timer = setTimeout(() => {
 			this.#timer = undefined
 			if (this.#output) {
@@ -803,7 +812,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		}, VENEER_LISTBOX_SETTLE)
 	}
 
-	#hide(): void {
+	#hideStatus(): void {
 		this.#output?.classList.add(CLASS_NAMES.bootstrap.components.visually.hidden.base)
 	}
 
@@ -812,6 +821,6 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		this.#timer = undefined
 		this.#messages = []
 		if (this.#output) this.#output.textContent = ''
-		this.#hide()
+		this.#hideStatus()
 	}
 }

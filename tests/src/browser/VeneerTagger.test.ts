@@ -7,7 +7,12 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import { userEvent, page } from 'vitest/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { readListboxOptions, renderStatusFixture, renderTagsFixture } from '../../setupBrowser.js'
-import { adoptSheet, readAccessibilityNode, sendProtocol } from '@orkestrel/test/browser'
+import {
+	adoptSheet,
+	createKeyboardEvent,
+	readAccessibilityNode,
+	sendProtocol,
+} from '@orkestrel/test/browser'
 
 const sheets: Array<{ release(): void }> = []
 
@@ -308,6 +313,83 @@ describe('Tagger', () => {
 			fixture.root.remove()
 		}
 	})
+	it('adds an earlier authored option in a browser that has no moveBefore method', () => {
+		const fixture = renderTagsFixture()
+		fixture.control.prepend(new Option('Earlier recipient', 'earlier'))
+		Object.defineProperty(requireValue(fixture.host.querySelector('ul')), 'moveBefore', {
+			value: undefined,
+		})
+		const tags = entry.createVeneerTagger(fixture.host)
+		const changes = createRecorder<readonly [Event]>()
+		fixture.control.addEventListener('change', changes.handler)
+		try {
+			expect(tags.add('earlier')).toBe(true)
+			expect(Array.from(fixture.host.querySelectorAll('li'), (chip) => chip.textContent)).toEqual([
+				'Earlier recipient',
+				'Harbor desk',
+			])
+			expect(changes.count).toBe(1)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+	it('commits nothing on a composition key that names its key and reports no composition', () => {
+		const fixture = renderTagsFixture()
+		const tags = entry.createVeneerTagger(fixture.host)
+		try {
+			fixture.input.value = 'crew'
+			const composed = createKeyboardEvent('keydown', { key: 'Enter', keyCode: 229 })
+			expect([composed.isComposing, composed.keyCode]).toEqual([false, 229])
+			fixture.input.dispatchEvent(composed)
+			expect([composed.defaultPrevented, tags.values.length, fixture.input.value]).toEqual([
+				false,
+				1,
+				'crew',
+			])
+			fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter', keyCode: 13 }))
+			expect(tags.values).toHaveLength(2)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+	it('removes a chip from its button after the fieldset that disabled the field at the start is enabled', async () => {
+		const fixture = renderTagsFixture()
+		const fieldset = document.createElement('fieldset')
+		fieldset.disabled = true
+		fixture.host.before(fieldset)
+		fieldset.append(fixture.host)
+		const tags = entry.createVeneerTagger(fixture.host)
+		try {
+			const button = requireValue(fixture.host.querySelector('li button'))
+			expect(button.matches(':disabled')).toBe(true)
+			fieldset.disabled = false
+			await userEvent.click(button, { timeout: 1000 })
+			expect(tags.values).toEqual([])
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+	it('keeps the button of a chip that is drawn during a composition enabled', () => {
+		const fixture = renderTagsFixture()
+		const tags = entry.createVeneerTagger(fixture.host)
+		try {
+			const button = requireValue(fixture.host.querySelector('li button'))
+			fixture.input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+			tags.refresh()
+			expect(tags.remove('desk@example.test')).toBe(false)
+			fixture.input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+			expect(button.matches(':disabled')).toBe(false)
+			fixture.control.disabled = true
+			tags.refresh()
+			expect(button.matches(':disabled')).toBe(true)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
 	it('borrows the native multiple select and exposes named chips and a required combobox', async () => {
 		const fixture = renderTagsFixture()
 		expect(entry).toHaveProperty('createVeneerTagger')
@@ -543,7 +625,7 @@ describe('Tagger', () => {
 	it('boots through the shared registry and rejects malformed anatomy and limits without partial ownership', () => {
 		const fixture = renderTagsFixture()
 		try {
-			for (const maximum of [-1, NaN, Infinity, 1.5])
+			for (const maximum of [-1, NaN, Infinity, 1.5, Number.MAX_SAFE_INTEGER + 1])
 				expect(() => entry.createVeneerTagger(fixture.host, { maximum })).toThrow(
 					expect.objectContaining({ code: 'TAGGER_LIMIT' }),
 				)

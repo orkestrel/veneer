@@ -1,5 +1,6 @@
 import type {
 	ComponentContext,
+	VeneerPasswordDescribeHandler,
 	VeneerPasswordInterface,
 	VeneerPasswordNotice,
 	VeneerPasswordOptions,
@@ -17,6 +18,7 @@ import {
 	bindEventMap,
 	describePasswordNotice,
 	emitEngineEvent,
+	readPasswordLabel,
 	readPasswordMarkup,
 } from './helpers.js'
 import {
@@ -56,7 +58,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 	#texts = new Map<Element, readonly ChildNode[]>()
 	#state: VeneerPasswordState
 	// Whether the custom validity of the field is this engine's.
-	#held = false
+	#refused = false
 	#timeout: ReturnType<typeof setTimeout> | undefined
 
 	/**
@@ -217,7 +219,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		if (this.#state.revealed) this.#turn('password')
 		this.#state = Object.freeze({ ...this.#state, revealed: false, caps: false })
 		this.#unbind?.()
-		if (this.#held) this.#input.setCustomValidity('')
+		if (this.#refused) this.#input.setCustomValidity('')
 		for (const [part, nodes] of this.#texts) part.replaceChildren(...nodes)
 		this.#texts.clear()
 		this.#hold.release()
@@ -330,9 +332,9 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		}
 		const required = marks.filter((mark) => mark.required)
 		const missing = required.find(({ met }) => !met)
-		if (missing !== undefined) this.#input.setCustomValidity(this.#label(missing.element))
-		else if (this.#held) this.#input.setCustomValidity('')
-		this.#held = missing !== undefined
+		if (missing !== undefined) this.#input.setCustomValidity(readPasswordLabel(missing.element))
+		else if (this.#refused) this.#input.setCustomValidity('')
+		this.#refused = missing !== undefined
 		const next = { level: count, valid: missing === undefined }
 		if (notify) this.#settle(next)
 		else this.#state = Object.freeze({ ...this.#state, ...next })
@@ -347,21 +349,10 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		return VeneerPassword.#characters.get(rule)?.test(value) ?? false
 	}
 
-	// Reads the text of a rule without its state word, for the message of the browser.
-	#label(rule: HTMLElement): string {
-		const copy = rule.cloneNode(true)
-		if (isBrowserElement(copy))
-			for (const word of copy.querySelectorAll(`[${ATTRIBUTE_NAMES.veneer.password.word}]`))
-				word.remove()
-		const text = (copy.textContent ?? '').replaceAll(/\s+/gu, ' ').trim()
-		// An empty message would let the form go.
-		return text === '' ? (rule.getAttribute(ATTRIBUTE_NAMES.veneer.password.rule) ?? 'rule') : text
-	}
-
 	#print(
 		part: Element,
 		notice: VeneerPasswordNotice,
-		describe: (notice: VeneerPasswordNotice) => string,
+		describe: VeneerPasswordDescribeHandler,
 	): void {
 		const text = describe(notice)
 		if (part.textContent === text) return

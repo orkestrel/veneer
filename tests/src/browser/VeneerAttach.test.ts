@@ -588,6 +588,24 @@ describe('Attach', () => {
 		}
 	})
 
+	it('reorders its rows in a browser that has no moveBefore method', () => {
+		const { form, host, input, list } = renderAttachFixture(false)
+		const alpha = new File(['alpha'], 'alpha.txt')
+		const beta = new File(['beta'], 'beta.txt')
+		input.webkitdirectory = true
+		Object.defineProperty(list, 'moveBefore', { value: undefined })
+		const attach = createVeneerAttach(host)
+		try {
+			dispatchIntakeSelection(input, [alpha, beta])
+			dispatchIntakeSelection(input, [beta, alpha])
+			expect(attach.files).toEqual([beta, alpha])
+			expect(Array.from(list.children, (row) => row.textContent)).toEqual(['beta.txt', 'alpha.txt'])
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
 	it('disables the removal controls while a fieldset disables the input and enables them after', async () => {
 		const { form, host, input, list } = renderAttachFixture()
 		const fieldset = document.createElement('fieldset')

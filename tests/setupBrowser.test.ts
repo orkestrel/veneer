@@ -42,6 +42,7 @@ import {
 	createBootstrapToast,
 	createBootstrapTooltip,
 	createVeneer,
+	createVeneerIntake,
 	createVeneerWizard,
 	createVeneerPlayer,
 	VENEER_EDITOR_EVENTS,
@@ -341,6 +342,7 @@ import {
 	describePage,
 	destroyShowcase,
 	dispatchFilesDrop,
+	dispatchFolderDrop,
 	dispatchIntakeSelection,
 	dropTipPlacement,
 	fillStorage,
@@ -5665,6 +5667,22 @@ describe('browser setup', () => {
 				expect(event.isTrusted).toBe(false)
 				expect(event.cancelable).toBe(true)
 			} finally {
+				host.remove()
+			}
+		})
+		it('dispatches a drop whose one entry is a folder that the intake reads to the nested files', async () => {
+			const { host, input } = renderIntakeFixture()
+			const record = createRecorder<readonly [readonly string[]]>()
+			input.webkitdirectory = true
+			const intake = createVeneerIntake(host, input, {
+				on: { accept: ({ detail }) => record.handler(detail.files.map(({ name }) => name)) },
+			})
+			try {
+				expect(dispatchFolderDrop(host, 2).defaultPrevented).toBe(true)
+				await waitForCondition('the folder is read', () => record.count === 1)
+				expect(record.calls).toStrictEqual([[['manifest.txt', 'manifest.txt']]])
+			} finally {
+				intake.destroy()
 				host.remove()
 			}
 		})

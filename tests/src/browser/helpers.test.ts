@@ -170,10 +170,14 @@ import {
 	readTaggerMarkup,
 	readTimeMarkup,
 	readTimerMarkup,
+	readPasswordLabel,
 	readPasswordMarkup,
 	readPlayerMarkup,
 	describePasswordNotice,
+	readCalendarMarks,
 	readCalendarMarkup,
+	shiftCalendarDay,
+	shiftCalendarMonth,
 	describeCalendarCount,
 	describeWizardNotice,
 	computeTimeReading,
@@ -4923,6 +4927,18 @@ describe('listbox leaves', () => {
 		expect(readPasswordMarkup(host)).toStrictEqual({})
 	})
 
+	it('reads the text of a password rule without its state word, and its name where no text stands', () => {
+		const rule = document.createElement('li')
+		expect(readPasswordLabel(rule)).toBe('rule')
+		rule.setAttribute('data-vn-password-rule', 'length')
+		rule.innerHTML = 'At least\n\t<b>12</b> characters <span data-vn-password-word>Not met</span>'
+		const markup = rule.innerHTML
+		expect(readPasswordLabel(rule)).toBe('At least 12 characters')
+		expect(rule.innerHTML).toBe(markup)
+		rule.innerHTML = '<span data-vn-password-word>Not met</span> '
+		expect(readPasswordLabel(rule)).toBe('length')
+	})
+
 	it('reads the exclusive leaf of a player from the presence of its attribute', () => {
 		const host = document.createElement('section')
 		expect(readPlayerMarkup(host)).toStrictEqual({})
@@ -4977,6 +4993,50 @@ describe('listbox leaves', () => {
 		} finally {
 			root.remove()
 		}
+	})
+
+	it('counts the marked days of the list that a calendar host names, and reads none without the list', () => {
+		const root = render(
+			'<ul id="calendar-marked"><li><time datetime="2027-03-03">3</time></li><li><time datetime="2027-03-03T14:00">14:00</time></li><li><time datetime="2027-03-01">1</time></li><li><time datetime="08:00">08:00</time></li></ul><div data-host></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-host]'))
+		try {
+			expect(readCalendarMarks(host)).toBeUndefined()
+			host.setAttribute('data-vn-calendar-marks', 'calendar-marked')
+			expect([...(readCalendarMarks(host) ?? [])]).toStrictEqual([
+				['2027-03-03', 2],
+				['2027-03-01', 1],
+			])
+			requireValue(root.querySelector('ul')).replaceChildren()
+			expect(readCalendarMarks(host)).toStrictEqual(new Map())
+			requireValue(root.querySelector('ul')).remove()
+			expect(readCalendarMarks(host)).toBeUndefined()
+		} finally {
+			root.remove()
+		}
+	})
+
+	it.each([
+		['2028-02-28', 1, '2028-02-29'],
+		['2027-02-28', 1, '2027-03-01'],
+		['2027-01-01', -1, '2026-12-31'],
+		['2027-03-10', 0, '2027-03-10'],
+		['9999-12-31', 1, '9999-12-31'],
+		['0000-01-01', -1, '0000-01-01'],
+	])('moves the day %s by %i days to %s', (day, count, moved) => {
+		expect(shiftCalendarDay(day, count)).toBe(moved)
+	})
+
+	it.each([
+		['2028-01-31', 1, '2028-02-29'],
+		['2027-03-31', -1, '2027-02-28'],
+		['2028-02-29', 12, '2029-02-28'],
+		['2027-12-10', 1, '2028-01-10'],
+		['9999-12-31', 1, '9999-12-31'],
+		['9999-11-30', 1, '9999-12-30'],
+		['0000-01-15', -1, '0000-01-15'],
+	])('moves the day %s by %i months to %s', (day, count, moved) => {
+		expect(shiftCalendarMonth(day, count)).toBe(moved)
 	})
 
 	it('describes a count of entries in the singular and the plural', () => {

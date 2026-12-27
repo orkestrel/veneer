@@ -3032,6 +3032,22 @@ export function readPasswordMarkup(element: HTMLElement): VeneerPasswordOptions 
 }
 
 /**
+ * Reads the text of a password rule without its state word, for the validation message of the browser.
+ * @param element - Rule that carries `data-vn-password-rule`.
+ * @returns The text on one line; the name of the rule where no text stands, because an empty message lets the form submit.
+ * @example
+ * readPasswordLabel(rule) // 'At least 12 characters'
+ */
+export function readPasswordLabel(element: HTMLElement): string {
+	const names = ATTRIBUTE_NAMES.veneer.password
+	const copy = element.cloneNode(true)
+	if (isBrowserElement(copy))
+		for (const word of copy.querySelectorAll(`[${names.word}]`)) word.remove()
+	const text = (copy.textContent ?? '').replaceAll(/\s+/gu, ' ').trim()
+	return text === '' ? (element.getAttribute(names.rule) ?? 'rule') : text
+}
+
+/**
  * Describes the state of a password rule, or the count of met rules, in English.
  * @param notice - Word to write, with the count of met rules and of all rules.
  * @returns The word of one rule, or the sentence of the level.
@@ -3050,12 +3066,68 @@ export function describePasswordNotice(notice: VeneerPasswordNotice): string {
 }
 
 /**
+ * Reads how many entries each day holds in the list that a calendar host names.
+ * @param element - Calendar host.
+ * @returns The count of each marked day; undefined where the host names no list or its id names no element.
+ * @remarks
+ * A mark counts each `time` element whose `datetime` starts with a day; a time of day alone counts for none.
+ * @example
+ * readCalendarMarks(host)?.get('2027-03-03') // 2
+ */
+export function readCalendarMarks(element: HTMLElement): ReadonlyMap<string, number> | undefined {
+	const id = element.getAttribute(ATTRIBUTE_NAMES.veneer.calendar.marks)
+	const list = id === null ? null : element.ownerDocument.getElementById(id)
+	if (list === null) return undefined
+	const days = Array.from(list.querySelectorAll('time[datetime]'), (time) =>
+		time.getAttribute('datetime')?.slice(0, 10),
+	).filter(isCalendarDay)
+	return new Map(
+		Array.from(
+			Map.groupBy(days, (day) => day),
+			([day, entries]) => [day, entries.length],
+		),
+	)
+}
+
+/**
+ * Moves a calendar day by a count of days.
+ * @param day - Day as `YYYY-MM-DD`.
+ * @param count - Days to move by; a negative count moves back.
+ * @returns The day reached; the same day where the move leaves the years 0000 to 9999.
+ * @example
+ * shiftCalendarDay('2028-02-28', 1) // '2028-02-29'
+ */
+export function shiftCalendarDay(day: string, count: number): string {
+	const date = new Date(`${day}T00:00:00Z`)
+	date.setUTCDate(date.getUTCDate() + count)
+	const moved = date.toISOString().slice(0, 10)
+	return isCalendarDay(moved) ? moved : day
+}
+
+/**
+ * Moves a calendar day by a count of months.
+ * @param day - Day as `YYYY-MM-DD`.
+ * @param count - Months to move by; a negative count moves back.
+ * @returns The same day of the month reached, or the last day of a shorter month; the day itself where the move leaves the years 0000 to 9999.
+ * @example
+ * shiftCalendarMonth('2027-03-31', -1) // '2027-02-28'
+ */
+export function shiftCalendarMonth(day: string, count: number): string {
+	const first = new Date(`${day.slice(0, 7)}-01T00:00:00Z`)
+	first.setUTCMonth(first.getUTCMonth() + count)
+	const month = first.toISOString().slice(0, 7)
+	if (!isCalendarDay(`${month}-01`)) return day
+	first.setUTCMonth(first.getUTCMonth() + 1, 0)
+	return `${month}-${String(Math.min(Number(day.slice(8)), first.getUTCDate())).padStart(2, '0')}`
+}
+
+/**
  * Reads the calendar leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Calendar host.
  * @returns Only the declared leaves; the `data-vn-calendar-range` presence only turns the range on.
  * @throws Thrown when the id of the marks names no element, or a refused day is no date: VeneerError with code CALENDAR_OPTIONS.
  * @remarks
- * A mark counts each `time` element whose `datetime` starts with a day; a time of day alone counts for none.
+ * The marks read through {@link readCalendarMarks}.
  * @example
  * readCalendarMarkup(host).month // '2027-03'
  */
@@ -3067,24 +3139,19 @@ export function readCalendarMarkup(element: HTMLElement): VeneerCalendarOptions 
 	const refuse = element.getAttribute(names.refuse)
 	const refused = new Set(refuse?.split(/\s+/u).filter(Boolean))
 	const id = element.getAttribute(names.marks)
-	const list = id === null ? null : element.ownerDocument.getElementById(id)
-	if ((id !== null && list === null) || ![...refused].every(isCalendarDay))
+	const marks = readCalendarMarks(element)
+	if ((id !== null && marks === undefined) || ![...refused].every(isCalendarDay))
 		throw new VeneerError(
 			'The marks of a calendar must be the id of an element, and each refused day a date',
 			{ code: 'CALENDAR_OPTIONS', context: { marks: id, refuse } },
 		)
-	const marks = new Map<string, number>()
-	for (const time of list?.querySelectorAll('time[datetime]') ?? []) {
-		const day = time.getAttribute('datetime')?.slice(0, 10)
-		if (isCalendarDay(day)) marks.set(day, (marks.get(day) ?? 0) + 1)
-	}
 	return {
 		...(month === null ? {} : { month }),
 		...(min === null ? {} : { min }),
 		...(max === null ? {} : { max }),
 		...(element.hasAttribute(names.range) ? { range: true } : {}),
 		...(refuse === null ? {} : { refuse: refused.has.bind(refused) }),
-		...(list === null ? {} : { marks }),
+		...(marks === undefined ? {} : { marks }),
 	}
 }
 

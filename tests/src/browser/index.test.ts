@@ -46,7 +46,7 @@ describe('src browser entry', () => {
 			].map((name) => `../../../src/browser/bootstrap/${name}.ts`),
 		)
 		const additional =
-			/ATTRIBUTE_NAMES\.veneer\.(?:drag|form|table|time|wake|listbox|autocomplete|palette|combobox|tags)\b|writeText|readText|--copy|commandfor|moveBefore|dataTransfer|data-vn-drag|requestFullscreen|exitFullscreen|fullscreenElement|--fullscreen|@orkestrel\/form|beforeunload|data-vn-form|@orkestrel\/table|aria-sort|data-vn-table|RelativeTimeFormat|data-vn-time|wakeLock|WakeLockSentinel|--wake|data-vn-wake|data-vn-listbox|data-vn-autocomplete|showPopover|hidePopover|CSS\.highlights|aria-activedescendant|insertReplacementText|data-vn-palette|aria-keyshortcuts|data-vn-combobox/u
+			/ATTRIBUTE_NAMES\.veneer\.(?:drag|form|table|time|wake|listbox|autocomplete|palette|combobox|tagger)\b|writeText|readText|--copy|commandfor|moveBefore|dataTransfer|data-vn-drag|requestFullscreen|exitFullscreen|fullscreenElement|--fullscreen|@orkestrel\/form|beforeunload|data-vn-form|@orkestrel\/table|aria-sort|data-vn-table|RelativeTimeFormat|data-vn-time|wakeLock|WakeLockSentinel|--wake|data-vn-wake|data-vn-listbox|data-vn-autocomplete|showPopover|hidePopover|CSS\.highlights|aria-activedescendant|insertReplacementText|data-vn-palette|aria-keyshortcuts|data-vn-combobox/u
 		for (const source of Object.values(sources)) expect(source).not.toMatch(additional)
 		const control = import.meta.glob<string>('../../../src/browser/VeneerDrag.ts', {
 			query: '?raw',
@@ -247,6 +247,7 @@ describe('src browser entry', () => {
 				'createVeneerPassword',
 				'createVeneerPasswordPlugin',
 				'readPasswordMarkup',
+				'readPasswordLabel',
 				'describePasswordNotice',
 				'VENEER_CALENDAR_DEFAULTS',
 				'VENEER_CALENDAR_EVENTS',
@@ -254,6 +255,9 @@ describe('src browser entry', () => {
 				'createVeneerCalendar',
 				'createVeneerCalendarPlugin',
 				'readCalendarMarkup',
+				'readCalendarMarks',
+				'shiftCalendarDay',
+				'shiftCalendarMonth',
 				'describeCalendarCount',
 				'isCalendarDay',
 				'VENEER_WIZARD_DEFAULTS',

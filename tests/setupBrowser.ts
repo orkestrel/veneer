@@ -8436,6 +8436,58 @@ export function dispatchFilesDrop(host: HTMLElement, files: readonly File[]): vo
 	)
 }
 
+/**
+ * Builds a stand-in for a dropped folder's entry, which lists its members in one part.
+ * @param name - Folder name.
+ * @param members - Entries the folder lists.
+ * @returns The directory entry, whose readers each list the members and then the empty end part.
+ */
+export function buildFolderEntry(name: string, members: readonly unknown[]) {
+	return {
+		name,
+		isFile: false,
+		isDirectory: true,
+		createReader: () => {
+			const parts = [members, []].values()
+			return {
+				readEntries: (resolve: (part: readonly unknown[]) => void) =>
+					resolve(parts.next().value ?? []),
+			}
+		},
+	}
+}
+
+/**
+ * Drops a folder whose nested folder lists more files than a fixture can write to a disk.
+ * @param host - Connected intake host.
+ * @param count - Files the nested folder lists, each the same empty File.
+ * @returns The dispatched drop event, whose transfer stands in for the browser's own.
+ */
+export function dispatchFolderDrop(host: HTMLElement, count: number): DragEvent {
+	const file = new File([], 'manifest.txt')
+	const folder = buildFolderEntry('manifests', [
+		buildFolderEntry(
+			'archive',
+			Array.from({ length: count }, () => ({
+				name: file.name,
+				isFile: true,
+				isDirectory: false,
+				file: (resolve: (file: File) => void) => resolve(file),
+			})),
+		),
+	])
+	const event = new DragEvent('drop', { bubbles: true, cancelable: true })
+	Object.defineProperty(event, 'dataTransfer', {
+		value: {
+			types: ['Files'],
+			files: [],
+			items: [{ kind: 'file', getAsFile: () => file, webkitGetAsEntry: () => folder }],
+		},
+	})
+	host.dispatchEvent(event)
+	return event
+}
+
 /** Builds explicit connected pane anatomy with the contracted physical flex geometry. */
 export function renderSplitterFixture(vertical = false): {
 	readonly host: HTMLDivElement

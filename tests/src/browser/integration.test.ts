@@ -547,6 +547,26 @@ const TAGGER_BATCHES: Readonly<Record<string, string>> = {
 	parted: 'Booked, Customs, Booked',
 }
 
+// No event reports a write of `readOnly`, and a change of the select draws the tokens during a composition.
+const TAGGER_BLOCKS: Readonly<
+	Record<string, (fixture: ReturnType<typeof renderStatusFixture>, blocked: boolean) => void>
+> = {
+	select: ({ control }, blocked) => {
+		control.disabled = blocked
+	},
+	fieldset: ({ host }, blocked) => {
+		requireValue(host.closest('fieldset')).disabled = blocked
+	},
+	readonly: ({ control, input }, blocked) => {
+		input.readOnly = blocked
+		control.dispatchEvent(new Event('change'))
+	},
+	composing: ({ control, input }, blocked) => {
+		input.dispatchEvent(new CompositionEvent(blocked ? 'compositionstart' : 'compositionend'))
+		for (const drawn of blocked ? [control] : []) drawn.dispatchEvent(new Event('change'))
+	},
+}
+
 const TAGGER_CALLS: Readonly<Record<string, (field: VeneerTaggerInterface) => () => boolean>> = {
 	add: (field) => {
 		const accepted = field.add('docked')
@@ -2104,6 +2124,28 @@ const CALENDAR_HANDLERS: Readonly<
 	prevents: (_calendar, event) => event.preventDefault(),
 	clears: (calendar) => calendar.clear(),
 	destroys: (calendar) => calendar.destroy(),
+}
+
+const CALENDAR_REDRAWS: Readonly<
+	Record<
+		string,
+		{
+			readonly draw: (calendar: VeneerCalendarInterface) => unknown
+			readonly caption: string
+			readonly first: string
+		}
+	>
+> = {
+	next: {
+		draw: (calendar) => calendar.select('2027-04-15'),
+		caption: 'April 2027',
+		first: '2027-04-01',
+	},
+	refresh: {
+		draw: (calendar) => calendar.refresh(),
+		caption: 'March 2027',
+		first: '2027-03-01',
+	},
 }
 
 const CALENDAR_MOVES: Readonly<
@@ -6760,7 +6802,7 @@ describe('decision matrix parity', () => {
 		const cases: MatrixCase[] = []
 		for (const subject of buildMatrixSubjects({
 			key: ['Enter', 'Backspace', 'ArrowLeft'],
-			guard: ['nothing', 'shift', 'control', 'meta', 'alt', 'composing', 'prevented'],
+			guard: ['nothing', 'shift', 'control', 'meta', 'alt', 'composing', 'coded', 'prevented'],
 			draft: flags,
 			active: flags,
 			tokens: flags,
@@ -6803,6 +6845,44 @@ describe('decision matrix parity', () => {
 				})
 			} finally {
 				stop.abort()
+				field.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('disables and enables the removal buttons of the tagger as tagger.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tagger', taggerMatrix),
+			(row) => row.section === 'Removal controls',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			block: Object.keys(TAGGER_BLOCKS),
+			moment: ['adopted', 'later'],
+		})) {
+			const fixture = renderStatusFixture({ held: ['booked'] })
+			const fieldset = document.createElement('fieldset')
+			fixture.host.replaceWith(fieldset)
+			fieldset.append(fixture.host)
+			const block = requireValue(TAGGER_BLOCKS[String(subject.block)])
+			for (const early of subject.moment === 'adopted' ? [block] : []) early(fixture, true)
+			const field = createVeneerTagger(fixture.host)
+			try {
+				for (const blocked of [true, false]) {
+					block(fixture, blocked)
+					await waitForDelay(0)
+					cases.push({
+						subject: { ...subject, phase: blocked ? 'blocked' : 'released' },
+						observed: {
+							control: requireValue(fixture.host.querySelector('li button')).matches(':disabled')
+								? 'disabled'
+								: 'enabled',
+						},
+					})
+				}
+			} finally {
 				field.destroy()
 				fixture.root.remove()
 			}
@@ -9969,6 +10049,49 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(matrix, 'calendar-28', 'focus', 'the day'), cases),
+		).not.toStrictEqual([])
+	})
+
+	it('draws the month and the marks that calendar.md rules with the list on the page and after it left', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('calendar', calendarMatrix),
+			(row) => row.section === 'Marks',
+		)
+		const cases = buildMatrixSubjects({
+			list: ['kept', 'removed'],
+			redraw: Object.keys(CALENDAR_REDRAWS),
+		}).map((subject): MatrixCase => {
+			const { draw, caption, first } = requireValue(CALENDAR_REDRAWS[String(subject.redraw)])
+			const root = render(
+				'<ul id="calendar-listed"><li><time datetime="2027-04-01">1 April</time></li></ul><div lang="en" data-vn-calendar-month="2027-03" data-vn-calendar-marks="calendar-listed"></div>',
+			)
+			const host = requireValue(root.querySelector('div'))
+			const calendar = createVeneerCalendar(host)
+			try {
+				for (const list of subject.list === 'removed' ? root.querySelectorAll('ul') : [])
+					list.remove()
+				const drawn = attempt(() => draw(calendar))
+				const day = host.querySelector('td > :not(.calendar-day-outside) time')
+				return {
+					subject,
+					observed: {
+						marks: host.querySelector('.calendar-day-marked') === null ? 'nothing' : 'counted',
+						shows:
+							drawn.success &&
+							host.querySelector('caption')?.textContent === caption &&
+							day?.getAttribute('datetime') === first
+								? 'target'
+								: 'former',
+					},
+				}
+			} finally {
+				calendar.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'calendar-37', 'marks', 'counted'), cases),
 		).not.toStrictEqual([])
 	})
 
