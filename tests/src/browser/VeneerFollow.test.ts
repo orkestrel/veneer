@@ -212,6 +212,52 @@ describe('following log', () => {
 		}
 	})
 
+	it('counts the bottom padding of its host as part of the end, at the start, after a jump, and in a log that shrinks to fit', async () => {
+		const root = render(
+			`<style>${styles}</style><div id="padded-log" data-vn-follow style="box-sizing:border-box;height:80px;overflow:auto;padding-bottom:24px;scroll-behavior:auto"><p style="height:300px;margin:0">Earlier activity</p><div data-vn-follow-end></div></div><button command="--follow" commandfor="padded-log">Jump</button>`,
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-follow]'))
+		const row = requireValue(host.querySelector('p'))
+		const button = requireValue(root.querySelector('button'))
+		const events = createRecorder<readonly [Event]>()
+		const scrolls = createRecorder<readonly [Event]>()
+		const follow = engines.createVeneerFollow(host, {
+			on: { follow: events.handler, leave: events.handler },
+		})
+		host.addEventListener('scrollend', scrolls.handler)
+		try {
+			await waitForCondition(
+				'the log opens at its end',
+				() => follow.following && button.hidden === true,
+			)
+			host.scrollTo({ top: 0 })
+			await waitForCondition('the reader leaves', () => !follow.following && scrolls.count === 1)
+			follow.jump()
+			expect([follow.following, button.hidden]).toStrictEqual([true, true])
+			await waitForCondition('the jump settles', () => scrolls.count === 2)
+			host.scrollTo({ top: 0 })
+			await waitForCondition('the reader leaves again', () => !follow.following)
+			// The end of the last entry stands in view, and the padding alone runs out of it.
+			row.style.height = '67px'
+			await waitForCondition('the shorter log follows', () => follow.following)
+			expect(host.scrollHeight - host.clientHeight).toBe(12)
+			row.style.height = '20px'
+			await waitForFrame()
+			await waitForFrame()
+			expect([host.scrollTop, follow.following, button.hidden]).toStrictEqual([0, true, true])
+			expect(events.calls.map(([{ type }]) => type)).toStrictEqual([
+				'leave.vn.follow',
+				'follow.vn.follow',
+				'leave.vn.follow',
+				'follow.vn.follow',
+			])
+		} finally {
+			follow.destroy()
+			root.remove()
+		}
+	})
+
 	it('keeps its last reading and stays silent while the log renders no box, and after teardown', async () => {
 		const root = render(
 			`<style>${styles}</style><div data-vn-follow style="height:80px;overflow:auto"><p style="height:300px">Earlier activity</p><div data-vn-follow-end></div></div>`,

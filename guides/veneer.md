@@ -158,6 +158,7 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `findSibling`                           | function  | `(element: Element \| null, direction: 'nextElementSibling' \| 'previousElementSibling', accepts: (element: Element) => boolean) => Element \| undefined`                                                                                                                                                          | Finds the first sibling accepted by a predicate, starting at the supplied element.                                                                                 |
 | `collectAncestors`                      | function  | `(element: Element \| null, boundary?: Element) => readonly Element[]`                                                                                                                                                                                                                                             | Collects an element and its light-DOM ancestors, stopping before an optional boundary on that chain.                                                               |
 | `collectCommandButtons`                 | function  | `(element: HTMLElement, command: string, documents?: readonly Document[]) => readonly HTMLButtonElement[]`                                                                                                                                                                                                         | Collects the buttons bound to a host by one command that can wear `aria-pressed`.                                                                                  |
+| `projectPressed`                        | function  | `(buttons: readonly HTMLButtonElement[], hold: VeneerHoldInterface, pressed: () => boolean, signal: AbortSignal) => void`                                                                                                                                                                                          | Projects a pressed state onto buttons as `aria-pressed`, with the class that paints it.                                                                            |
 | `focusDropdownItem`                     | function  | `(menu: HTMLElement, target: HTMLElement, forward: boolean) => void`                                                                                                                                                                                                                                               | Focuses the next visible enabled dropdown entry of one menu under Bootstrap's wrapping rules, leaving out the entries of its submenus.                             |
 | `findParentMenu`                        | function  | `(toggle: Element) => HTMLElement \| undefined`                                                                                                                                                                                                                                                                    | Finds the menu that holds a submenu's toggle.                                                                                                                      |
 | `collectSubmenus`                       | function  | `(menu: HTMLElement) => readonly HTMLElement[]`                                                                                                                                                                                                                                                                    | Collects the items of one menu that open a submenu, leaving out the items its submenus hold.                                                                       |
@@ -4246,7 +4247,9 @@ The host dispatches the bubbling events of the following table.
 | `error.vn.popout`  | `error: unknown` | Carries the unchanged rejection, or a `NotSupportedError` in a page without the window. Not cancelable. |
 
 `enter()` requires a press by a person, and no method rejects. A call from a listener of `enter.vn.popout` or
-`exit.vn.popout` joins the move that the event proposes. In headless Chromium 161 on 2026-12-26, a reload of the
+`exit.vn.popout` joins the move that the event proposes. The other direction runs beside it, so an `exit()` from a
+listener of `change.vn.popout` returns the host. A controller that is built while its video stands in the window, such
+as one that replaces the scope's own, writes the pressed state at construction and reports no change. In headless Chromium 161 on 2026-12-26, a reload of the
 page closed the window of a moved element, and the page kept nothing of its state. A player that starts in the small window
 does not pause the `exclusive` players of the page, because its start reaches the document of that window alone;
 pause them from its `play.vn.player` event. The
@@ -4530,12 +4533,15 @@ Keep chronological DOM order.
 
 Place a named `button[command="--follow"][commandfor="LOG_ID"]` outside the host. Jump scrolls to
 the sentinel and focuses the host before the engine hides that button. The surface's smooth scroll
-becomes instant under reduced motion. `following` retains the engine's last settled reading, taken
+becomes instant under reduced motion. A bottom padding of the host is part of the end, so a log is at
+its end when the sentinel stands in view. `following` retains the engine's last settled reading, taken
 on the first animation frame, on `scrollend`, when the end sentinel enters or leaves the view, and by
 `jump()` on a settled scroller. A log that the page clears or that first overflows settles through its
 sentinel, because nothing scrolls there, and a log that renders no box keeps its last reading; the
 `settles a log that shrinks to fit, and one that first overflows, where nothing scrolls` case pins the
-first two. Before the first
+first two, and the
+`counts the bottom padding of its host as part of the end, at the start, after a jump, and in a log that shrinks to fit`
+case pins the padding. Before the first
 frame it reads the authored `data-vn-following` presence. The present-only attribute projects it.
 External marker writes do not change the committed reading or cause a repeated arrival at the next
 settlement. Arrival emits
@@ -4548,8 +4554,7 @@ The `follows appended and streaming content and leaves a reader above the end al
 `jumps instantly with reduced motion and restores borrowed attributes on destroy` cases exercise
 the [follow controller](../tests/src/browser/VeneerFollow.test.ts). The reference fragment is
 `app/browser/sections/log-tail.html`. `app/browser/Reference.ts` composes the plugin and appends
-a finite word-stream sample through Stream. The specimen leaves no padding after
-the end sentinel so Follow reaches the scroll boundary. The Follow host is the only scroller of the
+a finite word-stream sample through Stream. The Follow host is the only scroller of the
 specimen and keeps `overflow-auto svh-25`.
 
 ### Sticky offset

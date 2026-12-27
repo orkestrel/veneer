@@ -5730,6 +5730,49 @@ describe('immutable DOM walks', () => {
 			root.remove()
 		}
 	})
+	it('`projectPressed` reads the state at each button, holds the authored values, and stops where its signal aborts', () => {
+		const root = render(
+			'<button aria-pressed="mixed">Crane</button><button class="btn">Ramp</button><button>Gate</button>',
+		)
+		const buttons = [...root.querySelectorAll('button')]
+		const authored = root.innerHTML
+		const hold = new browser.VeneerHold()
+		const lifetime = new AbortController()
+		const reads = createRecorder<readonly []>()
+		try {
+			browser.projectPressed(
+				buttons,
+				hold,
+				() => root.children[0]?.ariaPressed !== 'true',
+				lifetime.signal,
+			)
+			expect(buttons.map(({ ariaPressed, className }) => [ariaPressed, className])).toEqual([
+				['true', 'active'],
+				['false', 'btn'],
+				['false', ''],
+			])
+			browser.projectPressed(
+				buttons,
+				hold,
+				() => {
+					reads.handler()
+					if (reads.count === 3) lifetime.abort()
+					return true
+				},
+				lifetime.signal,
+			)
+			expect(buttons.map(({ ariaPressed, className }) => [ariaPressed, className])).toEqual([
+				['true', 'active'],
+				['false', 'btn active'],
+				['false', ''],
+			])
+			hold.release()
+			expect(root.innerHTML).toBe(authored)
+		} finally {
+			hold.release()
+			root.remove()
+		}
+	})
 	it('`collectAncestors` keeps nearest-first order and excludes its boundary', () => {
 		const root = render('<section><nav><button></button></nav></section>')
 		root.remove()

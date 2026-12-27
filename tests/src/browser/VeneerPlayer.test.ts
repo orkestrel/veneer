@@ -18,7 +18,7 @@ import {
 import { render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { buildSilence, observePlayer, recordClip } from '../../setupBrowser.js'
+import { buildReaction, buildSilence, observePlayer, recordClip } from '../../setupBrowser.js'
 
 const teardown = createTeardown()
 const [FIRST, MIDDLE, LAST] = [20, 21, 22].map(buildSilence)
@@ -458,6 +458,82 @@ describe('VeneerPlayer', () => {
 		expect(buttons.map((button) => button.outerHTML)).toStrictEqual(authored)
 		expect(first.getAttributeNames()).toStrictEqual(['commandfor', 'command'])
 	})
+
+	it.each<
+		readonly [
+			part: string,
+			markup: string,
+			reaction: readonly ['a' | 'input' | 'p' | 'span', Readonly<Record<string, string>>, string],
+			place: string,
+			act: (media: HTMLMediaElement) => unknown,
+		]
+	>([
+		[
+			'track links',
+			`<div data-vn-player-tracks><a href="${MIDDLE}">Route change</a></div>`,
+			['a', { href: LAST ?? '', 'aria-current': 'false' }, 'aria-current'],
+			'div',
+			(media) => {
+				media.src = MIDDLE ?? ''
+				media.dispatchEvent(new Event('loadstart'))
+			},
+		],
+		[
+			'elapsed parts',
+			'<b data-vn-player-elapsed></b><b data-vn-player-elapsed>Elapsed</b><b data-vn-player-duration>Whole</b>',
+			['span', {}, 'hidden'],
+			'b',
+			(media) => media.dispatchEvent(new Event('timeupdate')),
+		],
+		[
+			'length parts',
+			'<b data-vn-player-duration></b><b data-vn-player-duration>Whole</b><input type="range" data-vn-player-seek="">',
+			['span', {}, 'hidden'],
+			'b',
+			(media) => media.dispatchEvent(new Event('durationchange')),
+		],
+		[
+			'seek ranges',
+			'<p><input type="range" data-vn-player-seek="" disabled=""></p>',
+			['input', { type: 'range', 'data-vn-player-seek': '', disabled: '' }, 'disabled'],
+			'p',
+			(media) => media.dispatchEvent(new Event('timeupdate')),
+		],
+		[
+			'volume ranges',
+			'<p><input type="range" data-vn-player-volume=""></p>',
+			['input', { type: 'range', 'data-vn-player-volume': '' }, 'aria-valuetext'],
+			'p',
+			(media) => media.dispatchEvent(new Event('volumechange')),
+		],
+		[
+			'caption parts',
+			'<div><p data-vn-player-captions="">Authored</p></div>',
+			['p', { 'data-vn-player-captions': '' }, 'hidden'],
+			'div',
+			(media) => media.textTracks.dispatchEvent(new Event('change')),
+		],
+	])(
+		'leaves its later %s as authored when a reaction of the page destroys it between two writes',
+		async (_, markup, [name, attributes, observed], place, act) => {
+			const root = render(`<section><audio src="${FIRST}"></audio><div>${markup}</div></section>`)
+			document.body.append(root)
+			teardown.add(() => root.remove())
+			const parts = requireValue(root.querySelector('section > div'))
+			const authored = parts.innerHTML
+			const player = createVeneerPlayer(requireValue(root.querySelector('section')))
+			teardown.add(() => player.destroy())
+			await waitForCondition('the length is known', () => player.media.readyState > 0)
+			const reaction = buildReaction(name, attributes, observed, () => player.destroy())
+			reaction.append('Reaction')
+			const built = reaction.outerHTML
+			requireValue(parts.querySelector(place)).prepend(reaction)
+			act(player.media)
+			expect([player.destroyed, reaction.outerHTML]).toStrictEqual([true, built])
+			reaction.remove()
+			expect(parts.innerHTML).toBe(authored)
+		},
+	)
 
 	it('stays silent after its teardown while the media plays on', async () => {
 		const root = render(FIXTURE)

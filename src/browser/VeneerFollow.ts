@@ -109,8 +109,7 @@ export class VeneerFollow implements VeneerFollowInterface {
 		this.#end.scrollIntoView(options)
 		this.#element.focus({ preventScroll: true })
 		// An already settled scroller emits no scrollend.
-		if (this.#element.scrollHeight - this.#element.clientHeight - this.#element.scrollTop <= 1)
-			this.#settle(true)
+		if (this.#arrived()) this.#settle(true)
 	}
 
 	/** Releases listeners and restores the host's attributes and every borrowed Jump's hidden state. */
@@ -138,10 +137,18 @@ export class VeneerFollow implements VeneerFollowInterface {
 		this.#observer.observe(this.#end)
 	}
 
+	// Reads whether the scroll stands at the sentinel, which the host's bottom padding keeps short of the scrolled size.
+	#arrived(): boolean {
+		const host = this.#element
+		const view = host.ownerDocument.defaultView ?? window
+		const padding = Number.parseFloat(view.getComputedStyle(host).paddingBottom) || 0
+		return host.scrollHeight - host.clientHeight - host.scrollTop <= padding + 1
+	}
+
 	#settle(notify: boolean): void {
 		if (this.destroyed) return
 		const host = this.#element
-		const following = host.scrollHeight - host.clientHeight - host.scrollTop <= 1
+		const following = this.#arrived()
 		const changed = following !== this.#following
 		this.#following = following
 		host.toggleAttribute(ATTRIBUTE_NAMES.veneer.follow.following, following)

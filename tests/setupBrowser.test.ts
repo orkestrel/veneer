@@ -388,6 +388,7 @@ import {
 	scanCardSpecimen,
 	walkWizard,
 	buildSilence,
+	buildReaction,
 	observePlayer,
 	recordClip,
 	renderAlone,
@@ -3473,6 +3474,23 @@ describe('browser setup', () => {
 			expect(alone.root.ownerDocument).toBe(alone.view.document)
 			expect(alone.view).toBe(window.top)
 			expect(alone.root.isConnected).toBe(true)
+		})
+
+		it('runs the callback of a reaction inside a later write of its attribute and inside its removal, never at its build', () => {
+			const runs = createRecorder<readonly []>()
+			const root = render('<div></div>')
+			teardown.add(() => root.remove())
+			const reaction = buildReaction('input', { type: 'range', max: '4' }, 'max', runs.handler)
+			root.append(reaction)
+			reaction.setAttribute('min', '1')
+			expect([reaction.matches('input[type="range"][max="4"]'), runs.count]).toStrictEqual([
+				true,
+				0,
+			])
+			reaction.setAttribute('max', '8')
+			expect(runs.count).toBe(1)
+			reaction.remove()
+			expect(runs.count).toBe(2)
 		})
 
 		it('walks a form in steps through a refusal to its result and back, and names a refusal that moves a part', async () => {

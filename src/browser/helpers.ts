@@ -429,6 +429,33 @@ export function collectCommandButtons(
 }
 
 /**
+ * Projects a pressed state onto buttons as `aria-pressed`, with the class that paints it.
+ * @param buttons - Buttons to write, in order.
+ * @param hold - Restoration owner that takes each button's authored values first.
+ * @param pressed - Reads the state at each button, so a page's reaction to one write can change the next.
+ * @param signal - Lifetime of the owner; the projection stops where it ends.
+ * @example
+ * projectPressed(collectCommandButtons(host, '--wake'), hold, () => pressed, lifetime.signal)
+ */
+export function projectPressed(
+	buttons: readonly HTMLButtonElement[],
+	hold: VeneerHoldInterface,
+	pressed: () => boolean,
+	signal: AbortSignal,
+): void {
+	const paint = CLASS_NAMES.bootstrap.composables.active
+	for (const button of buttons) {
+		if (signal.aborted) return
+		hold.attributes.acquire(button, 'aria-pressed')
+		hold.classes.acquire(button, paint)
+		button.classList.toggle(paint, pressed())
+		// A reaction to the class can end the owner, whose hold has then restored the button.
+		if (signal.aborted) return
+		button.setAttribute('aria-pressed', String(pressed()))
+	}
+}
+
+/**
  * Collects an element and its light-DOM ancestors, stopping before an optional boundary on that chain.
  * @param element - First element, or null for an empty chain.
  * @param boundary - Element excluded with its ancestors when it lies on the start's ancestor chain; otherwise the walk reaches the root, as with omission.

@@ -1,5 +1,5 @@
-// Traces: src/browser/VeneerPlayer.ts:151-174, src/browser/VeneerPlayer.ts:177-193, src/browser/VeneerPlayer.ts:217-230, src/browser/VeneerPlayer.ts:245-251
-// Contract boundary: src/browser/VeneerPlayer.ts:166
+// Traces: src/browser/VeneerPlayer.ts:152-175, src/browser/VeneerPlayer.ts:178-194, src/browser/VeneerPlayer.ts:218-231, src/browser/VeneerPlayer.ts:246-252
+// Contract boundary: src/browser/VeneerPlayer.ts:167
 interface PlayerState {
 	active: boolean
 	waiting: boolean

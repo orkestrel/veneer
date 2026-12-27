@@ -557,6 +557,7 @@ describe('src browser entry', () => {
 				'findSibling',
 				'collectAncestors',
 				'collectCommandButtons',
+				'projectPressed',
 				'hasButtonText',
 				'escapeSelector',
 				'resolveElement',

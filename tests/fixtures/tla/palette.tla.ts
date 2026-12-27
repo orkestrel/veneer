@@ -1,4 +1,4 @@
-// Traces: src/browser/VeneerPalette.ts:414-463, src/browser/VeneerPalette.ts:548-589, src/browser/VeneerPalette.ts:615-641, src/browser/VeneerListbox.ts:386-420, src/browser/VeneerListbox.ts:1101-1202
+// Traces: src/browser/VeneerPalette.ts:415-464, src/browser/VeneerPalette.ts:549-590, src/browser/VeneerPalette.ts:616-642, src/browser/VeneerListbox.ts:386-420, src/browser/VeneerListbox.ts:1101-1202
 interface PaletteState {
 	shown: boolean
 	focused: boolean

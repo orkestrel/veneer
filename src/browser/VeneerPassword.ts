@@ -20,6 +20,7 @@ import {
 	describePasswordNotice,
 	emitEngineEvent,
 	generateId,
+	projectPressed,
 	readPasswordLabel,
 	readPasswordMarkup,
 } from './helpers.js'
@@ -355,15 +356,13 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		return [...this.#element.querySelectorAll(`[${name}]`)].filter(isBrowserElement)
 	}
 
-	// Writes the state onto each bound button that can wear `aria-pressed`, with the class that paints it, as the fullscreen engine does.
 	#project(revealed: boolean): void {
-		const paint = CLASS_NAMES.bootstrap.composables.active
-		for (const button of collectCommandButtons(this.#element, '--reveal')) {
-			this.#hold.attributes.acquire(button, 'aria-pressed')
-			this.#hold.classes.acquire(button, paint)
-			button.classList.toggle(paint, revealed)
-			button.setAttribute('aria-pressed', String(revealed))
-		}
+		projectPressed(
+			collectCommandButtons(this.#element, '--reveal'),
+			this.#hold,
+			() => revealed,
+			this.#lifetime.signal,
+		)
 	}
 
 	// Reports the state where a member of it differs from the last one.

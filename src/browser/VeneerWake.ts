@@ -1,8 +1,7 @@
 import type { ComponentContext } from './types.js'
 import type { VeneerWakeInterface, VeneerWakeOptions } from './types.js'
 import { attempt } from '@orkestrel/contract'
-import { CLASS_NAMES } from '@src/core'
-import { bindEventMap, collectCommandButtons, emitEngineEvent } from './helpers.js'
+import { bindEventMap, collectCommandButtons, emitEngineEvent, projectPressed } from './helpers.js'
 import { VENEER_WAKE_DEFAULTS, VENEER_WAKE_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
 
@@ -189,16 +188,12 @@ export class VeneerWake implements VeneerWakeInterface {
 		this.#project()
 	}
 
-	// Writes the retained intent onto each bound button that can wear `aria-pressed`, with the class that paints it, and holds the authored values for destroy.
 	#project(): void {
-		if (this.destroyed) return
-		const paint = CLASS_NAMES.bootstrap.composables.active
-		for (const button of collectCommandButtons(this.#element, '--wake')) {
-			if (this.destroyed) return
-			this.#hold.attributes.acquire(button, 'aria-pressed')
-			this.#hold.classes.acquire(button, paint)
-			button.classList.toggle(paint, this.#pressed)
-			button.setAttribute('aria-pressed', String(this.#pressed))
-		}
+		projectPressed(
+			collectCommandButtons(this.#element, '--wake'),
+			this.#hold,
+			() => this.#pressed,
+			this.#lifetime.signal,
+		)
 	}
 }

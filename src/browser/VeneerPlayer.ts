@@ -1,5 +1,5 @@
 import type { ComponentContext, VeneerPlayerInterface, VeneerPlayerOptions } from './types.js'
-import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { attempt, isString } from '@orkestrel/contract'
 import { VENEER_PLAYER_DEFAULTS, VENEER_PLAYER_EVENTS } from './constants.js'
 import {
@@ -7,6 +7,7 @@ import {
 	collectCommandButtons,
 	emitEngineEvent,
 	isDisabled,
+	projectPressed,
 	readLanguage,
 	readPlayerMarkup,
 	renderTimerDuration,
@@ -255,6 +256,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 		const links = this.#links()
 		const link = this.#link
 		for (const entry of links) {
+			if (this.destroyed) return
 			this.#hold.attributes.acquire(entry, 'aria-current')
 			if (entry === link) entry.setAttribute('aria-current', 'true')
 			else entry.removeAttribute('aria-current')
@@ -300,14 +302,22 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 		const names = ATTRIBUTE_NAMES.veneer.player
 		const { currentTime, duration } = this.#media
 		const known = Number.isFinite(duration)
-		for (const part of this.#parts(names.elapsed)) writeText(part, this.#render(currentTime))
-		for (const part of this.#parts(names.duration))
-			writeText(part, known ? this.#render(duration) : '-:--')
+		for (const [name, text] of [
+			[names.elapsed, this.#render(currentTime)],
+			[names.duration, known ? this.#render(duration) : '-:--'],
+		] as const)
+			for (const part of this.#parts(name)) {
+				// A page's reaction to a write can end the player, which has then restored every part.
+				if (this.destroyed) return
+				writeText(part, text)
+			}
 		for (const input of this.#ranges(names.seek)) {
+			if (this.destroyed) return
 			this.#hold.attributes.acquire(input, 'max')
 			this.#hold.attributes.acquire(input, 'disabled')
 			input.disabled = !known
-			if (known) input.max = String(duration)
+			if (known && !this.destroyed) input.max = String(duration)
+			if (this.destroyed) return
 			input.value = String(currentTime)
 			this.#say(input, this.#describe(currentTime))
 		}
@@ -319,6 +329,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 		const share = muted ? 0 : volume
 		this.#project('--mute', muted)
 		for (const input of this.#ranges(ATTRIBUTE_NAMES.veneer.player.volume)) {
+			if (this.destroyed) return
 			input.value = String(share * Number(input.max || 100))
 			this.#say(
 				input,
@@ -365,8 +376,10 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 		const cues =
 			this.#text?.mode === 'hidden' ? [...(this.#text.activeCues ?? [])].filter(isBrowserCue) : []
 		for (const part of this.#parts(ATTRIBUTE_NAMES.veneer.player.captions)) {
+			if (this.destroyed) return
 			this.#hold.attributes.acquire(part, 'hidden')
 			part.hidden = cues.length === 0
+			if (this.destroyed) return
 			part.replaceChildren(
 				...cues.flatMap((cue, index) => [...(index === 0 ? [] : ['\n']), cue.getCueAsHTML()]),
 			)
@@ -456,14 +469,12 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	}
 
 	#project(command: string, active: boolean): void {
-		const paint = CLASS_NAMES.bootstrap.composables.active
-		for (const button of collectCommandButtons(this.#element, command)) {
-			if (this.destroyed) return
-			this.#hold.attributes.acquire(button, 'aria-pressed')
-			this.#hold.classes.acquire(button, paint)
-			button.classList.toggle(paint, active)
-			button.setAttribute('aria-pressed', String(active))
-		}
+		projectPressed(
+			collectCommandButtons(this.#element, command),
+			this.#hold,
+			() => active,
+			this.#lifetime.signal,
+		)
 	}
 
 	// A held button keeps the focus, so a person at the last track loses no place.

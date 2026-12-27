@@ -812,7 +812,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 	Object.freeze({
 		name: 'player',
 		subjects: Object.freeze(['src/browser/VeneerPlayer.ts']),
-		contract: 'src/browser/VeneerPlayer.ts:166',
+		contract: 'src/browser/VeneerPlayer.ts:167',
 		deadlock: false,
 		invariants: Object.freeze([
 			'reportsRefusalOneTime',
@@ -871,16 +871,28 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 	Object.freeze({
 		name: 'popout',
 		subjects: Object.freeze(['src/browser/VeneerPopout.ts']),
-		contract: 'src/browser/VeneerPopout.ts:200',
+		contract: 'src/browser/VeneerPopout.ts:205',
 		deadlock: false,
 		invariants: Object.freeze([
 			'keepsLaterWindow',
 			'returnsHostAfterWindow',
 			'closesWindowOnDestroy',
 			'projectsPlace',
+			'runsOneEntryAtATime',
+			'runsExitDuringEntry',
 		]),
-		states: 40,
+		states: 58,
 		controls: Object.freeze([
+			Object.freeze({
+				target: 'runsOneEntryAtATime',
+				from: "	if (state.moves[1] !== 'rest' || state.moves[2] !== 'rest') return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'runsExitDuringEntry',
+				from: '	state.asked = true\n',
+				to: "	state.asked = true\n	if (state.moves[1] === 'settling' || state.moves[2] === 'settling') return\n",
+			}),
 			Object.freeze({
 				target: 'returnsHostAfterWindow',
 				from: '	state.home = true\n',

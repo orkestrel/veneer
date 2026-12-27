@@ -6,9 +6,14 @@ import type {
 	VeneerPopoutStay,
 } from './types.js'
 import { attempt, isString } from '@orkestrel/contract'
-import { CLASS_NAMES } from '@src/core'
 import { VENEER_POPOUT_DEFAULTS, VENEER_POPOUT_EVENTS } from './constants.js'
-import { bindEventMap, collectCommandButtons, emitEngineEvent, isDisabled } from './helpers.js'
+import {
+	bindEventMap,
+	collectCommandButtons,
+	emitEngineEvent,
+	isDisabled,
+	projectPressed,
+} from './helpers.js'
 import {
 	isBrowserButton,
 	isBrowserElement,
@@ -30,7 +35,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 	// Retains the last notified state, so a change notifies once per transition; active always reads the platform.
 	#observed: boolean
 	#stay: VeneerPopoutStay | undefined
-	readonly #moves = new Set<Promise<void>>()
+	readonly #moves = new Map<Promise<void>, 'enter' | 'exit'>()
 	// Answers a button that the moved host left in the page, where `commandfor` finds no host.
 	readonly #press = (event: MouseEvent): void => {
 		const button = event.currentTarget
@@ -75,6 +80,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 					this.#hold.attributes.acquire(button, 'hidden')
 					button.hidden = true
 				}
+			if (this.#observed) this.#project(true)
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error
@@ -141,31 +147,30 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		this.#context.release(this)
 	}
 
-	// Runs one move at a time, and joins a second call to the one that runs.
-	async #move(event: 'enter' | 'exit', execute: () => Promise<void>): Promise<void> {
-		if (this.#moves.size > 0) {
-			await Promise.all(this.#moves)
+	// Joins a second call for a direction to the move that runs there; the other direction runs beside it.
+	async #move(direction: 'enter' | 'exit', execute: () => Promise<void>): Promise<void> {
+		const pending = [...this.#moves].find(([, entry]) => entry === direction)
+		if (pending !== undefined) {
+			await pending[0]
 			return
 		}
 		// The move stands before its event, so a call from a listener joins it.
 		const { promise, resolve } = Promise.withResolvers<void>()
-		this.#moves.add(promise)
+		this.#moves.set(promise, direction)
 		try {
-			const proposal = emitEngineEvent(this.#element, VENEER_POPOUT_EVENTS[event], null, true)
-			if (!proposal.defaultPrevented && !this.destroyed) await this.#attempt(execute)
-		} finally {
-			this.#moves.delete(promise)
-			resolve()
-		}
-	}
-
-	async #attempt(execute: () => Promise<void>): Promise<void> {
-		try {
+			const name = VENEER_POPOUT_EVENTS[direction]
+			const proposal = emitEngineEvent(this.#element, name, null, true)
+			if (proposal.defaultPrevented || this.destroyed) return
 			await execute()
 			this.#change()
 		} catch (error) {
+			// A refused move leaves before its event, so a listener can ask again.
+			this.#moves.delete(promise)
 			if (!this.destroyed)
 				emitEngineEvent(this.#element, VENEER_POPOUT_EVENTS.error, { error }, false)
+		} finally {
+			this.#moves.delete(promise)
+			resolve()
 		}
 	}
 
@@ -330,14 +335,6 @@ export class VeneerPopout implements VeneerPopoutInterface {
 	}
 
 	#project(active: boolean): void {
-		if (this.destroyed) return
-		const paint = CLASS_NAMES.bootstrap.composables.active
-		for (const button of this.#buttons()) {
-			if (this.destroyed) return
-			this.#hold.attributes.acquire(button, 'aria-pressed')
-			this.#hold.classes.acquire(button, paint)
-			button.classList.toggle(paint, active)
-			button.setAttribute('aria-pressed', String(active))
-		}
+		projectPressed(this.#buttons(), this.#hold, () => active, this.#lifetime.signal)
 	}
 }
