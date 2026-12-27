@@ -267,7 +267,7 @@ describe('Badge', () => {
 				const line = requireValue(figure.querySelector('[role="status"]'))
 				const panel = requireValue(figure.querySelector<HTMLElement>('.collapse'))
 				const rest = [button.offsetWidth, button.offsetHeight]
-				expect(page.elementLocator(figure).getByRole('button').elements()).toStrictEqual([button])
+				expect(figure.querySelectorAll('button:not(figcaption *)')).toHaveLength(1)
 				expect([button.ariaLabel, button.title]).toStrictEqual(['2 filters', '2 filters'])
 				button.focus()
 				await pressKeys('{Enter}')

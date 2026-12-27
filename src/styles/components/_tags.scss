@@ -20,6 +20,7 @@
 
 	.tags-input {
 		flex: 1 1 8rem;
+		min-block-size: 0;
 		min-inline-size: 0;
 		max-inline-size: 100%;
 		padding: 0;

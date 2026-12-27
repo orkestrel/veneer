@@ -32,4 +32,22 @@ describe('input tags paint', () => {
 			'rgb(123, 45, 67)',
 		)
 	})
+
+	it('stands as high as a stock field beside it, empty and with a chip', () => {
+		for (const text of [bootstrap, styles]) {
+			const sheet = adoptSheet(text)
+			teardown.add(() => sheet.release())
+		}
+		const fixture = render(
+			'<input class="form-control" aria-label="Stock"><div class="form-control tags"><input class="tags-input" aria-label="Empty"></div><div class="form-control tags"><span class="chip">Desk</span><input class="tags-input" aria-label="Held"></div><div class="form-control tags"><input aria-label="Bare"></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const [stock, empty, held, bare] = Array.from(
+			fixture.querySelectorAll('.form-control'),
+			(field) => field.getBoundingClientRect().height,
+		)
+		expect([empty, held]).toStrictEqual([stock, stock])
+		// Control: a field without the class keeps the height of a stock field inside the frame.
+		expect(bare).toBeGreaterThan(requireValue(stock))
+	})
 })
