@@ -142,7 +142,7 @@
 		"target": "src/styles/utilities/_sizing.scss",
 		"functions": [],
 		"mixins": [],
-		"variables": ["viewport-heights"],
+		"variables": ["viewport-heights", "width-floors"],
 		"emits": true
 	},
 	{

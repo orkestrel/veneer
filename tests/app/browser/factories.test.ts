@@ -688,6 +688,12 @@ describe('createEngineTable', () => {
 				'Shown in',
 				'What the engine adds',
 			])
+			expect([...host.querySelectorAll('thead th')].map((cell) => cell.className)).toStrictEqual([
+				'',
+				'min-w-24 min-w-xl-0',
+				'min-w-12 min-w-xl-0',
+				'min-w-36 min-w-xl-0',
+			])
 			const rows = [...host.querySelectorAll('tbody tr')]
 			expect(rows.map((row) => row.querySelector('th')?.textContent)).toStrictEqual(
 				ENGINE_ROWS.map((row) => row.module),

@@ -10,6 +10,15 @@ $viewport-heights: (
 	100: 100svh,
 );
 
+// Floors for a column that keeps its width while its table scrolls sideways.
+$width-floors: (
+	12: 12rem,
+	18: 18rem,
+	24: 24rem,
+	30: 30rem,
+	36: 36rem,
+);
+
 @layer utilities {
 	@each $key, $value in $viewport-heights {
 		.svh-#{$key} {
@@ -55,6 +64,23 @@ $viewport-heights: (
 	// widest option.
 	.min-w-max {
 		min-width: max-content;
+	}
+
+	@each $key, $value in $width-floors {
+		.min-w-#{$key} {
+			min-width: $value;
+		}
+	}
+
+	// From its breakpoint each class lifts the floor, so the table sizes the column alone.
+	@each $breakpoint, $width in maps.$grid-breakpoints {
+		@if $width != 0 {
+			@media (min-width: $width) {
+				.min-w-#{$breakpoint}-0 {
+					min-width: 0;
+				}
+			}
+		}
 	}
 
 	// A reading measure: prose stops at 66 characters of its own font, whatever width its column

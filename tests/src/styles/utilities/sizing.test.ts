@@ -60,6 +60,8 @@ describe('sizing utilities', () => {
 			'.min-w-0',
 			'.min-h-0',
 			'.min-w-max',
+			...['12', '18', '24', '30', '36'].map((key) => `.min-w-${key}`),
+			...['sm', 'md', 'lg', 'xl', 'xxl'].map((breakpoint) => `.min-w-${breakpoint}-0`),
 			'.mw-measure',
 			'.hit-area',
 			...Array.from({ length: 7 }, () => '.hit-area::after'),
@@ -80,6 +82,14 @@ describe('sizing utilities', () => {
 				selector: '.min-w-max',
 				declarations: [{ property: 'min-width', value: 'max-content', important: false }],
 			},
+			...['12', '18', '24', '30', '36'].map((key) => ({
+				selector: `.min-w-${key}`,
+				declarations: [{ property: 'min-width', value: `${key}rem`, important: false }],
+			})),
+			...['sm', 'md', 'lg', 'xl', 'xxl'].map((breakpoint) => ({
+				selector: `.min-w-${breakpoint}-0`,
+				declarations: [{ property: 'min-width', value: '0px', important: false }],
+			})),
 			{
 				selector: '.mw-measure',
 				declarations: [{ property: 'max-width', value: '66ch', important: false }],

@@ -772,31 +772,6 @@ export function createTabs(
 }
 
 /**
- * Creates the zero-height spacer that floors its table column's width below the `xl` breakpoint.
- *
- * @param document - The document that owns the spacer.
- * @param steps - The number of 6rem steps the floor spans.
- * @returns A `span.d-flex.d-xl-none`, hidden from assistive technology, holding one empty `span.px-5`
- * for each step.
- *
- * @remarks
- * Append it to a column's header cell. No stock class gives a cell a minimum width, and an empty flex
- * item never shrinks under its own padding, so the column keeps the floor while its table scrolls
- * sideways. From `xl` the spacer leaves layout and the table sizes its columns alone.
- *
- * @example
- * ```ts
- * createColumnFloor(document, 3).childElementCount // 3, which is 18rem
- * ```
- */
-export function createColumnFloor(document: Document, steps: number): HTMLElement {
-	const floor = buildElement(document, 'span', 'd-flex d-xl-none')
-	floor.setAttribute('aria-hidden', 'true')
-	floor.append(...Array.from({ length: steps }, () => buildElement(document, 'span', 'px-5')))
-	return floor
-}
-
-/**
  * Creates the table that records what each Bootstrap JavaScript module writes.
  *
  * @param document - The document that owns the table.
@@ -807,8 +782,8 @@ export function createColumnFloor(document: Document, steps: number): HTMLElemen
  * @remarks
  * Each "Shown in" cell links to the row's sections, each link named by its title from `SECTIONS`
  * and the links separated by commas. A row with no `classes` shows a dash in "What it toggles",
- * hidden from assistive technology beside the visually hidden word "None". Below `xl` a
- * `createColumnFloor` spacer in each list and prose header holds the column's text to three lines.
+ * hidden from assistive technology beside the visually hidden word "None". Below `xl` a `min-w-N`
+ * floor on each list and prose header holds the column's text to three lines.
  *
  * @example
  * ```ts
@@ -822,15 +797,14 @@ export function createEngineTable(document: Document, rows: readonly EngineRow[]
 	scroller.tabIndex = 0
 	const table = buildElement(document, 'table', 'table table-sm align-middle mb-0')
 	const heading = buildElement(document, 'tr')
-	for (const [title, steps] of [
-		['Module', 0],
-		['What it toggles', 4],
-		['Shown in', 2],
-		['What the engine adds', 6],
+	for (const [title, floor] of [
+		['Module', ''],
+		['What it toggles', 'min-w-24 min-w-xl-0'],
+		['Shown in', 'min-w-12 min-w-xl-0'],
+		['What the engine adds', 'min-w-36 min-w-xl-0'],
 	] as const) {
-		const cell = buildElement(document, 'th', '', title)
+		const cell = buildElement(document, 'th', floor, title)
 		cell.setAttribute('scope', 'col')
-		if (steps > 0) cell.append(createColumnFloor(document, steps))
 		heading.append(cell)
 	}
 	const head = buildElement(document, 'thead')
