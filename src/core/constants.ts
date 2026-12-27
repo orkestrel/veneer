@@ -4600,6 +4600,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				}),
 				danger: 'btn-danger' as const,
 				dark: 'btn-dark' as const,
+				icon: 'btn-icon' as const,
 				info: 'btn-info' as const,
 				light: 'btn-light' as const,
 				link: 'btn-link' as const,

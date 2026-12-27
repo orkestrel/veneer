@@ -427,6 +427,7 @@ describe('styles entry', () => {
 			'data-vn-chosen',
 			'data-vn-copied',
 			'data-vn-dragging',
+			'data-vn-editor-empty',
 			'data-vn-failed',
 			'data-vn-insert',
 			'data-vn-over',

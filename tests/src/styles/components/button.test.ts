@@ -6,6 +6,7 @@ import { createTeardown, requireValue } from '@orkestrel/test'
 import { adoptSheet, readPixels, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
@@ -41,9 +42,47 @@ describe('button components', () => {
 			['components', 'bootstrap'].map((name) => ({
 				blocks: [{ keyword: '@layer', name, layer: undefined }],
 				layers: [name],
-				selectors: ['.btn-xs', '.btn-xl'],
+				selectors: ['.btn-xs', '.btn-xl', '.btn-icon', '.btn-icon > span:not([class])'],
 			})),
 		)
+	})
+
+	it('hides the word of a btn-icon button in the components layer, and keeps it in the name of the button', () => {
+		expect(CLASS_NAMES.veneer.components.btn.icon).toBe('btn-icon')
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const icon = '<svg width="16" height="16" aria-hidden="true"></svg>'
+		const fixture = render(
+			`<div class="d-flex align-items-start gap-2"><button type="button" class="btn btn-body btn-icon d-inline-flex align-items-center gap-2">${icon}<span>Print the label</span></button><button type="button" class="btn btn-body btn-icon d-inline-flex align-items-center gap-2">${icon}</button><button type="button" class="btn btn-body d-inline-flex align-items-center gap-2">${icon}<span>Send</span></button><button type="button" class="btn btn-body btn-icon d-inline-flex align-items-center gap-2" aria-label="Alerts">${icon}<span class="badge">4</span></button></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const [hidden, bare, shown, badge] = [...fixture.querySelectorAll('button')].map((button) => ({
+			button,
+			word: button.querySelector('span'),
+		}))
+		const word = requireValue(hidden?.word)
+		const button = requireValue(hidden?.button)
+		expect(
+			['position', 'width', 'height', 'clip-path', 'overflow'].map((property) =>
+				readStyle(word, property),
+			),
+		).toEqual(['absolute', '1px', '1px', 'inset(50%)', 'hidden'])
+		expect(page.getByRole('button', { name: 'Print the label', exact: true }).element()).toBe(
+			button,
+		)
+		expect(readPixels(button, 'padding-left')).toBe(8)
+		expect(button.getBoundingClientRect().height).toBe(
+			requireValue(shown?.button).getBoundingClientRect().height,
+		)
+		expect(button.getBoundingClientRect().height).toBe(button.getBoundingClientRect().width)
+		expect(readStyle(requireValue(badge?.word), 'position')).toBe('relative')
+		// The button is as wide as one that holds no word at all.
+		expect(button.getBoundingClientRect().width).toBe(
+			requireValue(bare?.button).getBoundingClientRect().width,
+		)
+		expect(readStyle(requireValue(shown?.word), 'position')).toBe('static')
 	})
 
 	it.each(LOOKS)(

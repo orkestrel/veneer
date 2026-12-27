@@ -32,6 +32,9 @@ How many items of a row `VeneerOverflow` folds behind its More button at each wi
 | by     | condition | key for an arrow key of the Tab plugin, or press                                                                           |
 | lands  | outcome   | where the focus is after the tab is selected: tab for the tab that was asked for, or more for the button                   |
 | menu   | outcome   | open or closed, the menu of More after the tab is selected                                                                 |
+| place  | condition | row or folded, where a `btn-icon` button stands                                                                            |
+| word   | outcome   | hidden for the icon alone, or shown beside the icon                                                                        |
+| name   | outcome   | word where the accessible name of the button is its word, or other                                                         |
 
 ## Fit
 
@@ -92,3 +95,10 @@ How many items of a row `VeneerOverflow` folds behind its More button at each wi
 | overflow-21 | d-inline       | full | authored | The menu takes the class off, because it would put two items on one line.       | holds |       |
 | overflow-22 | d-inline-block | full | authored | The menu takes the class off, because it would put two items on one line.       | holds |       |
 | overflow-23 | d-inline-flex  | full | authored | The menu writes `d-flex` in its place, so the icon and the word keep their gap. | holds |       |
+
+## Word
+
+| id          | place  | word   | name | why                                                                                   | state | today |
+| ----------- | ------ | ------ | ---- | ------------------------------------------------------------------------------------- | ----- | ----- |
+| overflow-26 | row    | hidden | word | A `btn-icon` button in the row shows its icon alone, and its word adds no width.      | holds |       |
+| overflow-27 | folded | shown  | word | The menu takes `btn-icon` off with each `btn-` class, so the item shows its own word. | holds |       |
