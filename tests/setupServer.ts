@@ -427,12 +427,22 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		name: 'tab',
 		subjects: Object.freeze(['src/browser/bootstrap/BootstrapTab.ts']),
 		deadlock: false,
-		invariants: Object.freeze(['keepsSelectedPane', 'hidesDeselectedPane', 'releasesOnDestroy']),
-		states: 148,
+		invariants: Object.freeze([
+			'selectsOneTab',
+			'keepsSelectedPane',
+			'hidesDeselectedPane',
+			'releasesOnDestroy',
+		]),
+		states: 586,
 		controls: Object.freeze([
 			Object.freeze({
+				target: 'selectsOneTab',
+				from: '	if (selected() !== state.outgoing) return\n',
+				to: '',
+			}),
+			Object.freeze({
 				target: 'keepsSelectedPane',
-				from: '	if (state.selected === pane) return\n	state.shown[pane] = false\n',
+				from: '	if (state.active[pane]) return\n	state.shown[pane] = false\n',
 				to: '	state.shown[pane] = false\n',
 			}),
 			Object.freeze({
@@ -442,7 +452,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 			Object.freeze({
 				target: 'hidesDeselectedPane',
-				from: '	if (state.selected !== pane) return\n',
+				from: '	if (!state.active[pane]) return\n',
 				to: '',
 			}),
 			Object.freeze({
@@ -505,7 +515,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 	Object.freeze({
 		name: 'carousel',
 		subjects: Object.freeze(['src/browser/bootstrap/BootstrapCarousel.ts']),
-		contract: 'tests/src/browser/bootstrap/BootstrapCarousel.test.ts:648',
+		contract: 'tests/src/browser/bootstrap/BootstrapCarousel.test.ts:645',
 		deadlock: false,
 		invariants: Object.freeze([
 			'settlesNewestSelection',
@@ -513,7 +523,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'cyclesAfterResume',
 			'releasesOnDestroy',
 		]),
-		states: 963,
+		states: 798,
 		controls: Object.freeze([
 			Object.freeze({
 				target: 'settlesNewestSelection',
@@ -521,9 +531,14 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 				to: '',
 			}),
 			Object.freeze({
+				target: 'settlesNewestSelection',
+				from: "	if (state.target !== 'none') return\n	state.target = item\n",
+				to: '	state.target = item\n',
+			}),
+			Object.freeze({
 				target: 'keepsPaused',
-				from: "	if (state.target !== 'none') state.resumed = false\n",
-				to: '',
+				from: "	state.request = 'pause'\n	state.resumed = false\n",
+				to: "	state.request = 'pause'\n	if (state.target !== 'none') state.resumed = false\n",
 			}),
 			Object.freeze({
 				target: 'cyclesAfterResume',
@@ -532,8 +547,8 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 			Object.freeze({
 				target: 'releasesOnDestroy',
-				from: '	state.resumed = false\n	state.cycling = false\n}\n',
-				to: '	state.resumed = false\n}\n',
+				from: '	state.selections = []\n	state.resumed = false\n	state.cycling = false\n}\n',
+				to: '	state.selections = []\n	state.resumed = false\n}\n',
 			}),
 		]),
 	}),

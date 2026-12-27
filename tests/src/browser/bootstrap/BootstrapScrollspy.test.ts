@@ -7,7 +7,7 @@ import {
 	createVeneer,
 	createBootstrapScrollspy,
 } from '@src/browser'
-import { isObject } from '@orkestrel/contract'
+import { attempt, isObject } from '@orkestrel/contract'
 import {
 	createRecorder,
 	createTeardown,
@@ -321,6 +321,105 @@ describe('Scrollspy edges', () => {
 		} finally {
 			watcher.destroy()
 			near.element.remove()
+		}
+	})
+
+	it('keeps the first link off the start while its section is in view and the band has chosen no other', async () => {
+		const fixture = buildEdgeSpy()
+		document.body.append(fixture.element)
+		const activations = createRecorder<readonly [string | undefined]>()
+		const component = createBootstrapScrollspy(fixture.spy, { edges: true })
+		try {
+			fixture.spy.scrollTo({ top: 500, behavior: 'instant' })
+			await waitForCondition(
+				'the band marks the second link',
+				() => component.current?.id === 'edge-second-link',
+			)
+			fixture.spy.scrollTo({ top: 0, behavior: 'instant' })
+			await waitForCondition(
+				'the first link marks the start',
+				() => component.current?.id === 'edge-first-link',
+			)
+			fixture.spy.addEventListener('activate.bs.scrollspy', () =>
+				activations.handler(component.current?.id),
+			)
+			for (const top of [10, 100]) {
+				fixture.spy.scrollTo({ top, behavior: 'instant' })
+				await settleScrollspy(fixture.spy, SECTIONS, BAND)
+				expect(component.current?.id).toBe('edge-first-link')
+			}
+			expect(activations.calls.flat()).not.toContain('edge-second-link')
+			fixture.spy.scrollTo({ top: 500, behavior: 'instant' })
+			await waitForCondition(
+				'the band marks the second link again',
+				() => component.current?.id === 'edge-second-link',
+			)
+		} finally {
+			component.destroy()
+			fixture.element.remove()
+		}
+	})
+
+	it('drops an edge link that an activate hook removes and refreshes away', async () => {
+		const fixture = buildEdgeSpy(400)
+		document.body.append(fixture.element)
+		const activations = createRecorder<readonly [string | undefined]>()
+		const component = createBootstrapScrollspy(fixture.spy, {
+			edges: true,
+			on: {
+				activate: (event) => {
+					activations.handler(event.detail.related?.id)
+					event.detail.related?.remove()
+					component.refresh()
+				},
+			},
+		})
+		try {
+			await settleScrollspy(fixture.spy, SECTIONS, BAND)
+			expect(activations.calls).toEqual([])
+			// The section reaches the band with no scroll event, so the observer alone reports it.
+			requireValue(fixture.spy.querySelector<HTMLElement>('div')).style.height = '0px'
+			await waitForCondition('the band reports the first section', () => activations.count > 0)
+			await settleScrollspy(fixture.spy, SECTIONS, BAND)
+			expect(activations.calls).toEqual([['edge-first-link']])
+			expect(component.current).toBeUndefined()
+		} finally {
+			component.destroy()
+			fixture.element.remove()
+		}
+	})
+
+	it('reads every section position ahead of its first class write', async () => {
+		const fixture = buildEdgeSpy(0)
+		document.body.append(fixture.element)
+		const sections = SECTIONS.map((id) =>
+			requireValue(fixture.spy.querySelector<HTMLElement>(`#${id}`)),
+		)
+		// Both sections of the upper view stand in the band of a spy with no root margin.
+		fixture.spy.setAttribute('data-bs-root-margin', '0px')
+		fixture.spy.scrollTo({ top: 200, behavior: 'instant' })
+		const readings = createRecorder<readonly [string, string | undefined]>()
+		const component = createBootstrapScrollspy(fixture.spy, { edges: true })
+		try {
+			for (const section of sections) {
+				const { offsetTop } = section
+				Object.defineProperty(section, 'offsetTop', {
+					configurable: true,
+					get: () => {
+						readings.handler(section.id, component.current?.id)
+						return offsetTop
+					},
+				})
+			}
+			await waitForCondition(
+				'the band marks the second link',
+				() => component.current?.id === 'edge-second-link',
+			)
+			expect(readings.calls.map(([id]) => id)).toContain('edge-second')
+			expect(readings.calls.filter(([, current]) => current !== undefined)).toEqual([])
+		} finally {
+			component.destroy()
+			fixture.element.remove()
 		}
 	})
 })
@@ -1102,6 +1201,57 @@ describe('Scrollspy oracle', () => {
 			}
 		},
 	)
+
+	it.each(['#2026', '#/users', '#100%'])(
+		'skips a link to %s that is no selector, where Bootstrap throws',
+		async (hash) => {
+			const fixture = buildScrollspy()
+			requireValue(fixture.navigation.querySelector('#hashless')).setAttribute('href', hash)
+			requireValue(fixture.spy.querySelector('#hidden')).id = '2026'
+			const oracle = await createOracle({ plugin: 'ScrollSpy', markup: fixture.element.outerHTML })
+			document.body.append(fixture.element)
+			const components: BootstrapScrollspyInterface[] = []
+			try {
+				const outcomes = [
+					attempt(() => oracle.call(requireValue(oracle.root.querySelector('#spy')), 'refresh')),
+					attempt(() => components.push(createBootstrapScrollspy(fixture.spy))),
+				]
+				const [expected, actual] = outcomes.map((outcome) => [
+					{
+						label: 'scrollspy:hash',
+						readings: [{ path: '$', property: 'errors', value: String(Number(!outcome.success)) }],
+					},
+				])
+				const rows = ledger.rows.filter((row) => row.scenario === 'scrollspy:hash')
+				expect(rows).toHaveLength(1)
+				expect(ledger.compare(requireValue(expected), requireValue(actual), rows)).toEqual({
+					differences: [],
+					unused: [],
+				})
+				await settleScrollspy(fixture.spy)
+				expect(components[0]?.current?.id).toBe('first-link')
+			} finally {
+				for (const component of components) component.destroy()
+				oracle.destroy()
+				fixture.element.remove()
+			}
+		},
+	)
+
+	it('marks a link to a section whose ID opens with a digit', async () => {
+		const fixture = buildScrollspy()
+		requireValue(fixture.navigation.querySelector('#first-link')).setAttribute('href', '#2026')
+		requireValue(fixture.spy.querySelector('#first')).id = '2026'
+		document.body.append(fixture.element)
+		const component = createBootstrapScrollspy(fixture.spy)
+		try {
+			await settleScrollspy(fixture.spy, ['2026', 'second', 'café'])
+			expect(component.current?.id).toBe('first-link')
+		} finally {
+			component.destroy()
+			fixture.element.remove()
+		}
+	})
 
 	it.each([
 		{

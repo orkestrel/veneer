@@ -1922,6 +1922,18 @@ export function isVisible(value: HTMLElement): boolean {
 }
 
 /**
+ * Checks whether a document's realm takes touch input, by Bootstrap's reading.
+ * @param document - Document whose root element and navigator answer.
+ * @returns True if the root element has `ontouchstart` or the navigator counts a touch point; false otherwise.
+ * @example
+ * supportsTouch(document)
+ */
+export function supportsTouch(document: Document): boolean {
+	const realm = document.defaultView ?? window
+	return 'ontouchstart' in document.documentElement || realm.navigator.maxTouchPoints > 0
+}
+
+/**
  * Checks whether a DOM candidate has Bootstrap's disabled state.
  * @param value - Candidate DOM value.
  * @param aria - If true, includes aria-disabled for engine routes; if false, keeps Bootstrap's reading.

@@ -58,7 +58,7 @@ export class BootstrapButton implements BootstrapButtonInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		this.#context.release(this)
 		this.#unbind()
+		this.#context.release(this)
 	}
 }

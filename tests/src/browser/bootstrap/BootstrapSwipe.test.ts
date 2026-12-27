@@ -3,7 +3,16 @@ import { createRecorder, createTeardown, requireValue } from '@orkestrel/test'
 import { build, createPointerEvent, sendProtocol } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { BootstrapSwipe } from '@src/browser'
-import { compareTranscripts, createHelperOracle, recordTranscript } from '../../../setupBrowser.js'
+import { readDepartures } from '../../../setup.js'
+import {
+	compareTranscripts,
+	createHelperOracle,
+	DepartureLedger,
+	recordTranscript,
+} from '../../../setupBrowser.js'
+import guide from '../../../../guides/veneer.md?raw'
+
+const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapSwipe')
 
 describe('Swipe', () => {
 	it.each([false, true])('exposes the swipe hold with supported input=%s', async (supported) => {
@@ -221,6 +230,107 @@ describe('Swipe', () => {
 			}
 		},
 	)
+	it.each([
+		{
+			scenario: 'swipe:pair',
+			events: [
+				['pointerdown', { pointerType: 'touch', pointerId: 2, clientX: 100 }],
+				['pointerdown', { pointerType: 'touch', pointerId: 3, clientX: 300, isPrimary: false }],
+				['pointerup', { pointerType: 'touch', pointerId: 2, clientX: 100 }],
+				['pointerup', { pointerType: 'touch', pointerId: 3, clientX: 300, isPrimary: false }],
+			],
+		},
+		{
+			scenario: 'swipe:cancel',
+			events: [
+				['pointerdown', { pointerType: 'touch', pointerId: 2, clientX: 100 }],
+				['pointercancel', { pointerType: 'touch', pointerId: 2 }],
+				['pointerup', { pointerType: 'mouse', pointerId: 1, clientX: 100 }],
+			],
+		},
+		{
+			scenario: 'swipe:entry',
+			events: [['pointerup', { pointerType: 'touch', pointerId: 2, clientX: 100 }]],
+		},
+	] as const)(
+		'calls no direction for a press that moved no distance in $scenario, where Bootstrap calls one',
+		async ({ scenario, events }) => {
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+			const host = build('div', { attributes: { id: 'swipe' } })
+			const oracle = await createHelperOracle(host.outerHTML)
+			const expectedHost = requireValue(oracle.root.querySelector<HTMLElement>('#swipe'))
+			const expectedCalls = createRecorder<readonly [string]>()
+			const actualCalls = createRecorder<readonly [string]>()
+			document.body.append(host)
+			oracle.helper('swipe', [
+				expectedHost,
+				{
+					leftCallback: () => expectedCalls.handler('left'),
+					rightCallback: () => expectedCalls.handler('right'),
+					endCallback: () => expectedCalls.handler('end'),
+				},
+			])
+			const swipe = new BootstrapSwipe(host, {
+				left: () => actualCalls.handler('left'),
+				right: () => actualCalls.handler('right'),
+				end: () => actualCalls.handler('end'),
+			})
+			try {
+				for (const element of [expectedHost, host])
+					for (const [name, options] of events)
+						element.dispatchEvent(createPointerEvent(name, options))
+				const [expected, actual] = [expectedCalls, actualCalls].map((recorder) => [
+					{
+						label: scenario,
+						readings: [
+							{ path: '$', property: 'calls', value: JSON.stringify(recorder.calls.flat()) },
+						],
+					},
+				])
+				const rows = ledger.rows.filter(
+					(row) => row.scenario.startsWith('swipe:') && row.scenario === scenario,
+				)
+				expect(rows).toHaveLength(1)
+				expect(ledger.compare(requireValue(expected), requireValue(actual), rows)).toEqual({
+					differences: [],
+					unused: [],
+				})
+			} finally {
+				swipe.destroy()
+				oracle.destroy()
+				host.remove()
+				await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+			}
+		},
+	)
+	it('recognizes the next primary press after a release the host never received', async () => {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
+		const host = build('div')
+		const calls = createRecorder<readonly [string]>()
+		const swipe = new BootstrapSwipe(host, {
+			left: () => calls.handler('left'),
+			right: () => calls.handler('right'),
+		})
+		try {
+			host.dispatchEvent(
+				createPointerEvent('pointerdown', { pointerType: 'touch', pointerId: 2, clientX: 300 }),
+			)
+			host.dispatchEvent(
+				createPointerEvent('pointerdown', { pointerType: 'touch', pointerId: 3, clientX: 100 }),
+			)
+			host.dispatchEvent(
+				createPointerEvent('pointerup', { pointerType: 'touch', pointerId: 3, clientX: 160 }),
+			)
+			expect(calls.calls).toEqual([['right']])
+		} finally {
+			swipe.destroy()
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+	})
+	it('consumes every selected departure', () => {
+		expect(ledger.unused).toEqual([])
+		expect(ledger.unproven).toEqual([])
+	})
 	it('keeps an existing pointer class and refuses unsupported input', async () => {
 		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		const host = build('div', { classes: 'pointer-event' })

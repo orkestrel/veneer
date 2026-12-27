@@ -564,6 +564,7 @@ describe('src browser entry', () => {
 				'resolveToastOptions',
 				'restoreFocus',
 				'sanitizeMarkup',
+				'supportsTouch',
 				'valueToSerializable',
 			].sort(),
 		)

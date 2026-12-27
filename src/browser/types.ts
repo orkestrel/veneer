@@ -3033,9 +3033,11 @@ export interface BootstrapPlacementSnapshot {
  * Configures callbacks for Bootstrap's horizontal touch and pen gesture recognizer.
  * @remarks
  * A displacement greater than 40 CSS pixels invokes its physical direction callback before
- * the end callback on `pointerup`; `pointercancel` does not finish a gesture. Mouse pointer
- * releases invoke only the end callback unless an earlier gesture left a displacement,
- * as Bootstrap 5.3.8 `util/swipe.js:82-134` specifies.
+ * the end callback on `pointerup`, as Bootstrap 5.3.8 `util/swipe.js:82-134` specifies. The
+ * displacement runs from the `pointerdown` of the same touch or pen pointer: a second finger starts
+ * no gesture while the first is held, a primary press replaces a start whose release never arrived,
+ * and `pointercancel` drops the start and finishes no gesture. Every other release, a mouse release
+ * included, invokes only the end callback.
  * @example
  * const options: BootstrapSwipeOptions = { left: () => carousel.next() }
  */
@@ -3051,8 +3053,8 @@ export interface BootstrapSwipeOptions {
 /**
  * Describes a touch-capable host's horizontal gesture lifetime.
  * @remarks
- * Construction binds `pointerdown` and `pointerup` only when the host document exposes touch
- * support; `pointercancel` invokes no finish callback.
+ * Construction binds `pointerdown`, `pointerup`, and `pointercancel` only when the host document
+ * exposes touch support; `pointercancel` invokes no callback.
  * Destruction removes owned listeners and the
  * pointer-event class when this lifetime added it.
  * @example

@@ -1,3 +1,4 @@
+import type { TranscriptCheckpoint } from '../../../setupBrowser.js'
 import { compareCarousel } from '../../../setupBrowser.js'
 import {
 	createBootstrapPlugins,
@@ -325,7 +326,7 @@ describe('Carousel oracle', () => {
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
 			const rows = ledger.rows.filter(
-				(row) => row.scenario.startsWith('carousel') && row.scenario !== 'carousel-destroy-touch',
+				(row) => row.scenario.startsWith('carousel-') && row.scenario !== 'carousel-destroy-touch',
 			)
 			expect(rows).toHaveLength(40)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
@@ -806,9 +807,10 @@ describe('Carousel oracle', () => {
 							holds.push(changed.count)
 							target.call('pause')
 						} else {
-							target.host.addEventListener('slid.bs.carousel', () => target.call('pause'), {
-								once: scenario !== 'interaction',
-							})
+							const last = scenario === 'interaction' ? 2 : 1
+							target.host.addEventListener('slid.bs.carousel', () =>
+								changed.count === last ? target.call('pause') : undefined,
+							)
 							if (scenario === 'interaction')
 								requireValue(target.root.querySelector('#next')).dispatchEvent(
 									createPointerEvent('click'),
@@ -825,11 +827,7 @@ describe('Carousel oracle', () => {
 								target.host.dispatchEvent(createPointerEvent('mouseleave', { bubbles: false }))
 								target.host.dispatchEvent(createPointerEvent('mouseout'))
 							}
-							await waitForCondition(
-								'timer slide',
-								() => changed.count === (scenario === 'interaction' ? 2 : 1),
-								{ budget: 250 },
-							)
+							await waitForCondition('timer slide', () => changed.count === last, { budget: 250 })
 						}
 						checkpoint(
 							scenario,
@@ -895,6 +893,171 @@ describe('Carousel oracle', () => {
 			expect(carousel.cycling).toBe(true)
 		} finally {
 			carousel.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('stays paused when a change hook pauses ahead of the resume that waits for the slide', async () => {
+		const fixture = buildCarousel()
+		fixture.element.append(
+			build('style', { text: '.carousel-item{transition-duration:.05s!important}' }),
+		)
+		document.body.append(fixture.element)
+		const changes = createRecorder<readonly [Event]>()
+		const carousel = createBootstrapCarousel(fixture.host, {
+			autoplay: { interval: 50, ride: 'interaction' },
+		})
+		try {
+			fixture.host.addEventListener('slid.bs.carousel', () => carousel.pause(), { once: true })
+			fixture.host.addEventListener('slid.bs.carousel', changes.handler)
+			carousel.next()
+			fixture.host.dispatchEvent(createPointerEvent('mouseleave', { bubbles: false }))
+			await waitForCondition('slide finished', () => changes.count === 1)
+			expect(carousel.cycling).toBe(false)
+		} finally {
+			carousel.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('keeps a waiting resume when a queued selection slides ahead of it', async () => {
+		const fixture = buildCarousel()
+		fixture.element.append(
+			build('style', { text: '.carousel-item{transition-duration:.05s!important}' }),
+		)
+		document.body.append(fixture.element)
+		const changes = createRecorder<readonly [Event]>()
+		const carousel = createBootstrapCarousel(fixture.host, {
+			autoplay: { interval: 5000, ride: 'interaction' },
+		})
+		try {
+			fixture.host.addEventListener('slid.bs.carousel', changes.handler)
+			carousel.next()
+			carousel.select(2)
+			carousel.resume()
+			await waitForCondition('queued slide finished', () => changes.count === 2)
+			expect(carousel.index).toBe(2)
+			expect(carousel.cycling).toBe(true)
+		} finally {
+			carousel.destroy()
+			fixture.element.remove()
+		}
+	})
+	it('stays paused when a change hook pauses an unanimated timer slide, where Bootstrap cycles on', async () => {
+		const fixture = buildCarousel(false)
+		fixture.host.setAttribute('data-bs-interval', '30')
+		const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.element.outerHTML })
+		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+		const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('#carousel'))
+		document.body.append(fixture.element)
+		const carousel = createBootstrapCarousel(fixture.host)
+		const counts: number[] = []
+		try {
+			for (const target of createCarouselTargets(
+				oracle,
+				{ root: expectedRoot, host: expectedHost },
+				fixture,
+				carousel,
+			)) {
+				const changes = createRecorder<readonly [Event]>()
+				target.host.addEventListener('slid.bs.carousel', changes.handler)
+				target.host.addEventListener('slid.bs.carousel', () => target.call('pause'), {
+					once: true,
+				})
+				target.call('cycle')
+				await waitForCondition('first timer slide', () => changes.count > 0)
+				// A second slide of the 30 ms interval lands within this window.
+				await waitForDelay(120)
+				counts.push(changes.count)
+				target.call('pause')
+			}
+			expect(counts[0]).toBeGreaterThan(1)
+			expect(counts[1]).toBe(1)
+			expect(carousel.cycling).toBe(false)
+		} finally {
+			carousel.destroy()
+			oracle.destroy()
+			fixture.element.remove()
+		}
+	})
+	it.each(['animated', 'synchronous'])(
+		'keeps only the item a slide listener selects, in a slide that is %s, where Bootstrap activates two',
+		async (scenario) => {
+			const fixture = buildCarousel(scenario === 'animated', 4)
+			fixture.element.append(
+				build('style', { text: '.carousel-item{transition-duration:.05s!important}' }),
+			)
+			const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.element.outerHTML })
+			const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
+			const expectedHost = requireValue(expectedRoot.querySelector<HTMLElement>('#carousel'))
+			document.body.append(fixture.element)
+			const carousel = createBootstrapCarousel(fixture.host)
+			const names: string[][] = []
+			const counts: number[] = []
+			try {
+				for (const target of createCarouselTargets(
+					oracle,
+					{ root: expectedRoot, host: expectedHost },
+					fixture,
+					carousel,
+				)) {
+					const changes = createRecorder<readonly [Event]>()
+					target.host.addEventListener('slid.bs.carousel', changes.handler)
+					target.host.addEventListener('slide.bs.carousel', () => target.call('to', [3]), {
+						once: true,
+					})
+					target.call('next')
+					// The waits of both 50 ms slides end within this window.
+					await waitForDelay(200)
+					names.push(
+						Array.from(target.host.querySelectorAll('.carousel-item'), (item) => item.className),
+					)
+					counts.push(changes.count)
+				}
+				expect(names).toEqual([
+					['carousel-item', 'carousel-item active', 'carousel-item', 'carousel-item active'],
+					['carousel-item', 'carousel-item', 'carousel-item', 'carousel-item active'],
+				])
+				expect(counts).toEqual([2, 1])
+				expect(carousel.sliding).toBe(false)
+			} finally {
+				carousel.destroy()
+				oracle.destroy()
+				fixture.element.remove()
+			}
+		},
+	)
+	it('ignores an indicator whose index is no number, where Bootstrap slides to a neighbor', async () => {
+		const fixture = buildCarousel(false)
+		requireValue(fixture.host.querySelector('[data-bs-slide-to="1"]')).setAttribute(
+			'data-bs-slide-to',
+			'abc',
+		)
+		const oracle = await createOracle({ plugin: 'Carousel', markup: fixture.element.outerHTML })
+		document.body.append(fixture.element)
+		const engine = createVeneer(fixture.element, { plugins: createBootstrapPlugins() })
+		const carousel = createBootstrapCarousel(fixture.host)
+		const transcripts: TranscriptCheckpoint[][] = []
+		try {
+			for (const root of [oracle.root, fixture.element]) {
+				requireValue(root.querySelector('[data-bs-slide-to="abc"]')).dispatchEvent(
+					createPointerEvent('click'),
+				)
+				const items = Array.from(root.querySelectorAll('.carousel-item'))
+				const value = String(items.findIndex((item) => item.classList.contains('active')))
+				transcripts.push([
+					{ label: 'carousel:index', readings: [{ path: '$', property: 'index', value }] },
+				])
+			}
+			const rows = ledger.rows.filter((row) => row.scenario === 'carousel:index')
+			expect(rows).toHaveLength(1)
+			expect(
+				ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), rows),
+			).toEqual({ differences: [], unused: [] })
+			for (const index of [Number.NaN, 1.5, -1, 3]) carousel.select(index)
+			expect(carousel.index).toBe(0)
+		} finally {
+			carousel.destroy()
+			engine.destroy()
+			oracle.destroy()
 			fixture.element.remove()
 		}
 	})

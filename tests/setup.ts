@@ -1643,6 +1643,7 @@ export function createDepartureFamilies(): Readonly<
 				'bootstrap/BootstrapModal',
 				'bootstrap/BootstrapPlacement',
 				'bootstrap/BootstrapScrollspy',
+				'bootstrap/BootstrapSwipe',
 				'bootstrap/BootstrapTab',
 				'bootstrap/BootstrapTip',
 				'bootstrap/BootstrapToast',
