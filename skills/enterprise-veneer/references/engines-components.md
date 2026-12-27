@@ -259,7 +259,7 @@ Rules:
 - Make a grip a `button`, never an inline `span`: a finger on an inline box scrolls the page.
 - Phone: write `draggable` on a grip, never on a whole item of a list that scrolls. A finger on a `draggable` part scrolls nothing.
 - Save the order on `end.vn.drag` when `outcome` reads `moved`, and read the list from `members[0].parentElement`.
-- Pass one `commit` function to every list that shares items, through the plugin, where a framework renders them.
+- Pass one `commit` function to every list that shares items, through the plugin, where a framework renders them before `commit` returns. Where Vue renders them, follow `vue.md` § Reorder a list.
 
 ## VeneerMenu
 

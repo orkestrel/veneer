@@ -18,9 +18,11 @@ import {
  * @remarks
  * Call it in `setup`, before the first `await`. `create` runs one time for each element the host
  * names, and no reactive read inside it builds the engine again: change the `key` of the host to
- * build one with other options. An engine that is shown when it ends releases its backdrop, its
- * scroll lock, and its focus trap, and dispatches no `hidden` event. An error in `create` reaches
- * the error handler of Vue, and the ref stays `undefined`.
+ * build one with other options. A component that `KeepAlive` activates again builds another engine
+ * on its element. An engine that is shown when it ends releases its backdrop, its scroll lock, and
+ * its focus trap, and dispatches no `hidden` event. An error in `create` reaches the error handler
+ * of Vue, and the ref stays `undefined`. The ref is readonly at run time. A scope boots the hosts
+ * that its root holds when `create` runs: call its `start` for a component that Vue renders later.
  *
  * @param host - Element that Vue renders, as a ref, a getter, or the element itself.
  * @param create - Constructs the engine on the rendered element.
@@ -29,7 +31,7 @@ import {
  * ```ts
  * const host = useTemplateRef<HTMLDivElement>('invite')
  * const modal = useEngine(host, (element) => createBootstrapModal(element))
- * modal.value?.show()
+ * modal.value // undefined in `setup`, and the modal after Vue renders the host
  * ```
  */
 export function useEngine<
@@ -72,11 +74,12 @@ export function useEngine<
  *
  * @remarks
  * Call it in `setup`, before the first `await`. The ref follows the engine: it holds `undefined`
- * while there is no engine, and returns to `undefined` when `useEngine` ends one. An error of the
- * first `read` reaches the error handler of Vue, and the listeners stay bound so a later event
- * reads again. An error of a later `read` reaches the page as from any listener. A hook in
- * `options.on` runs before the ref changes. An engine that other code ends dispatches no event, so
- * the ref keeps the last value. End an engine by removing its host.
+ * while there is no engine, and returns to `undefined` when `useEngine` ends one. The ref is
+ * readonly at run time. An error of the first `read` reaches the error handler of Vue, and the
+ * listeners stay bound so a later event reads again. An error of a later `read` reaches the page as
+ * from any listener. A hook in `options.on` runs before the ref changes. An engine that other code
+ * ends dispatches no event, so the ref keeps the last value. End an engine by removing its host,
+ * never by its own `destroy()` or `dispose()`.
  *
  * @param engine - Ref that `useEngine` returned.
  * @param events - Names of the events that change the value.

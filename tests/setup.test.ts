@@ -1845,6 +1845,9 @@ describe('guide case readers', () => {
 		expect(readCaseRegistrations("it(\r\n'opening quote', () => {})").titles).toMatchObject([
 			{ title: 'opening quote', line: 2, modifiers: [] },
 		])
+		expect(
+			readCaseRegistrations("it.for([1, 2] as const)(\n\t'keeps row %s',\n\t() => {},\n)").titles,
+		).toMatchObject([{ title: 'keeps row %s', line: 2, modifiers: ['for'] }])
 		expect(readCaseRegistrations('')).toEqual({ titles: [], heads: 0 })
 		expect(readCaseRegistrations('it.each(["unfinished"]')).toEqual({ titles: [], heads: 1 })
 	})

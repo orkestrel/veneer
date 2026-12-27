@@ -1,4 +1,4 @@
-// Traces: src/vue/helpers.ts:42-67
+// Traces: src/vue/helpers.ts:44-69
 interface VueState {
 	phase: 'created' | 'mounted' | 'unmounted'
 	active: boolean

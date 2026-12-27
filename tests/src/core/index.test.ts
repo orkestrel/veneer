@@ -541,7 +541,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(239)
+		expect(leaves).toHaveLength(243)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar', 'base'], 'avatar'],
 			[['avatar', 'group'], 'avatar-group'],
@@ -632,6 +632,7 @@ describe('src core entry', () => {
 			[['form', 'rating'], 'form-rating'],
 			[['form', 'rule'], 'form-rule'],
 			[['form', 'swatch'], 'form-swatch'],
+			[['form', 'touch'], 'form-touch'],
 			[['list', 'group', 'rows'], 'list-group-rows'],
 			[['list', 'group', 'subgrid'], 'list-group-subgrid'],
 			[['nav', 'body'], 'nav-body'],

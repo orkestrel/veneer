@@ -18,7 +18,9 @@ import {
 	readdirSync,
 	readFileSync,
 	realpathSync,
+	rmSync,
 	statSync,
+	symlinkSync,
 	writeFileSync,
 } from 'node:fs'
 import { createServer } from 'node:http'
@@ -43,7 +45,7 @@ import {
 import { readSkillCards, readSkillFences, readSkillHost, readSkillRoutes } from './setup.js'
 import { build } from 'vite'
 import { resolveBrowser, resolvePinnedBrowser } from '../configs/browsers.js'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, onTestFinished } from 'vitest'
 import browserConsumer from './fixtures/browser/consumer.json'
 import sassModules from './fixtures/styles/modules.json'
 
@@ -1679,6 +1681,12 @@ describe('distribution', () => {
 				BROWSER_DRIVER,
 				modules.map(([name]) => `./skill/${name}`),
 			)
+			// The Vue card asks its reader to install the optional peer, so the peer stands beside the
+			// package while its fences compile, and leaves for the cases that follow.
+			const peer = join(stage.consumer, 'node_modules', 'vue')
+			expect(existsSync(peer)).toBe(false)
+			symlinkSync(join(ROOT, 'node_modules', 'vue'), peer)
+			onTestFinished(() => rmSync(peer))
 			expect(checkProject(stage, project)).toEqual([
 				expect.stringMatching(/planted-added\.ts.*"mood".* does not exist in .*Options/u),
 				expect.stringMatching(/planted-event\.ts.*"mood".* does not exist in .*EventMap/u),

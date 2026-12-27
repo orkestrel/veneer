@@ -4665,6 +4665,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					base: 'form-control' as const,
 					code: 'form-control-code' as const,
 					flush: 'form-control-flush' as const,
+					sm: 'form-control-sm' as const,
 				}),
 				floating: 'form-floating' as const,
 				range: 'form-range' as const,
@@ -4672,11 +4673,14 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				rule: 'form-rule' as const,
 				select: /* @__PURE__ */ Object.freeze({
 					base: 'form-select' as const,
+					sm: 'form-select-sm' as const,
 				}),
 				swatch: 'form-swatch' as const,
+				touch: 'form-touch' as const,
 			}),
 			input: /* @__PURE__ */ Object.freeze({
 				group: /* @__PURE__ */ Object.freeze({
+					sm: 'input-group-sm' as const,
 					text: 'input-group-text' as const,
 				}),
 			}),

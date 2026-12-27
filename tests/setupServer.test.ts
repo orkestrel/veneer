@@ -1071,6 +1071,11 @@ describe('part catalogs', () => {
 			kind: 'utility',
 			part: 'max-height',
 		})
+		expect(readPartSubjects('drafts')).toContainEqual({
+			source: 'mailbox',
+			kind: 'component',
+			part: 'btn-reveal',
+		})
 	})
 
 	it('reads the floor and the use of a platform part from the catalog and the workspace source', () => {

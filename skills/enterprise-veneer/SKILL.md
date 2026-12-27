@@ -20,6 +20,7 @@ description: >-
 | Task                                                             | Read                                                                  |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------- |
 | Any screen                                                       | `references/screen.md`, whole                                         |
+| Vue component or template that holds an engine                   | `references/vue.md`, whole                                            |
 | Find the element, class, or engine of a task                     | `references/selection.md`, by a search for the task                   |
 | Bootstrap markup, layout, and design craft                       | `enterprise-bootstrap`                                                |
 | Plugins, options, events, commands, errors, or teardown          | `references/scope.md`                                                 |
@@ -35,7 +36,7 @@ description: >-
 | Report, where a browser runs                                     | `references/proof.md`                                                 |
 
 - Resolve each path against the directory of this file.
-- In every file but `screen.md`, open one section at a time: the heading that the route or the `Open` cell names.
+- In every file but `screen.md` and `vue.md`, open one section at a time: the heading that the route or the `Open` cell names.
 - Read `enterprise-bootstrap` at `node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap/SKILL.md`, or at `.agents/skills/enterprise-bootstrap/SKILL.md`. Where neither file stands, name the missing skill in the report.
 
 ## Install

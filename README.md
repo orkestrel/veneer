@@ -16,6 +16,7 @@ npm install @orkestrel/veneer
 
 - Chromium 153 or later for the sheets and the browser entry
 - A bundler that resolves package `exports`
+- Vue 3.5.48 or later for the `./vue` entry, which declares `vue` as an optional peer dependency
 
 ## Use
 
@@ -45,6 +46,22 @@ const veneer = createVeneer(document, {
 veneer.destroy()
 ```
 
+In the `setup` of a Vue component, build an engine on an element of the template. Install `vue`
+beside the package. The engine ends when Vue removes the element:
+
+```ts
+import { createBootstrapModal } from '@orkestrel/veneer/browser'
+import { useEngine } from '@orkestrel/veneer/vue'
+import { useTemplateRef } from 'vue'
+
+const host = useTemplateRef<HTMLDivElement>('invite')
+const modal = useEngine(host, (element) => createBootstrapModal(element))
+
+function open(): void {
+	modal.value?.show()
+}
+```
+
 Read a token name or a class name from the registries of the core entry, which runs in any host:
 
 ```ts
@@ -64,7 +81,10 @@ that the package installs for composing interfaces with it.
 See the [Veneer guide](https://github.com/orkestrel/veneer/blob/main/guides/veneer.md) for each export,
 engine, class, and token, and for what the package leaves out. Download the
 [showcase](https://github.com/orkestrel/veneer/blob/main/showcase/browser.html), one file that opens
-without a server, to try each component in both modes.
+without a server, to try each component in both modes. Download the
+[Vue showcase](https://github.com/orkestrel/veneer/blob/main/showcase/vue.html) to try the `./vue`
+entry in a member desk of three screens, Members, Compose, and Board; its source is
+[app/vue](https://github.com/orkestrel/veneer/tree/main/app/vue).
 
 ## Development
 

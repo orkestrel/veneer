@@ -15476,10 +15476,9 @@ export function describeVueErrors(errors: VueMount<unknown>['errors']): string {
 export function readResidue(): readonly string[] {
 	return [
 		...[document.documentElement, document.body].flatMap((element) =>
-			Array.from(
-				element.attributes,
-				({ name, value }) => `${element.localName} ${name}="${value}"`,
-			).filter((line) => !/ (?:class|style)=""$/u.test(line)),
+			Array.from(element.attributes, ({ name, value }) => `${element.localName} ${name}="${value}"`)
+				.filter((line) => !/ (?:class|style)=""$/u.test(line))
+				.toSorted(),
 		),
 		...Array.from(document.body.children, (element) =>
 			[element.localName, ...element.classList].join('.'),

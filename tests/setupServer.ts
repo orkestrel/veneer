@@ -538,7 +538,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 			Object.freeze({
 				target: 'movesOnlyLiveHosts',
-				from: "	if (host === 'source' && state.taken && state.phase.peer === 'ending') return\n",
+				from: "	if (host === 'source' && state.taken && state.phase.peer === 'deferred') return\n",
 				to: '',
 			}),
 			Object.freeze({
@@ -1215,7 +1215,12 @@ export const MATRIX_SCOPES = Object.freeze([
 export const PARTS_ROOT = join(WORKSPACE_ROOT, 'tests', 'fixtures', 'parts')
 
 /** Lists every reconciliation scope: one catalog under {@link PARTS_ROOT} and one matrix under {@link MATRIX_ROOT}. */
-export const PART_SCOPES = Object.freeze(['uicookies', 'chromium', 'applications'] as const)
+export const PART_SCOPES = Object.freeze([
+	'uicookies',
+	'chromium',
+	'applications',
+	'drafts',
+] as const)
 
 // Reads every script under a directory as one text, with its comments removed.
 function readScripts(directory: string): string {
@@ -1299,7 +1304,7 @@ export function readPlatformUse(key: string, sheets: string, scripts: string): b
  * @param scope - A member of {@link PART_SCOPES}.
  * @param root - The workspace whose compiled public sheets and `src/` scripts decide the `used` cell of a `chromium` subject. Default: {@link WORKSPACE_ROOT}.
  * @param directory - The directory holding the catalog. Default: {@link PARTS_ROOT}.
- * @returns One subject for each catalog part: `family` and `part` for `uicookies`; `source`, `kind`, and `part` for `applications`; `floor`, `domain`, `group`, `used`, and `part` for `chromium`.
+ * @returns One subject for each catalog part: `family` and `part` for `uicookies`; `source`, `kind`, and `part` for `applications` and `drafts`; `floor`, `domain`, `group`, `used`, and `part` for `chromium`.
  * @throws Thrown when the catalog is not an object holding a `parts` list of records with a string `part`.
  * @example
  * ```ts
@@ -1321,7 +1326,7 @@ export function readPartSubjects(
 		if (!isRecord(entry) || !isString(entry.part))
 			throw new Error(`Expected every ${scope} part to be a record with a string part`)
 		if (scope === 'uicookies') return { family: readCell(entry.family), part: entry.part }
-		if (scope === 'applications')
+		if (scope === 'applications' || scope === 'drafts')
 			return { source: readCell(entry.source), kind: readCell(entry.kind), part: entry.part }
 		const keys = isArray(entry.keys) ? entry.keys.filter(isString) : []
 		return {

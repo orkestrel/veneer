@@ -121,7 +121,7 @@ export class Showcase {
 	 *
 	 * @remarks
 	 * Appends the Bootstrap sheet, the styles sheet, and the themes sheet to the head, sets the
-	 * document title and the root theme pack, paints the body with `bg-page`, appends the page to the
+	 * document title and the root theme pack, gives the body `bg-page` and `form-touch`, appends the page to the
 	 * body, and listens to the header's buttons, to clicks and submissions in the main region, and to
 	 * the example dialog's open and close events. Copier owns its authored result outputs.
 	 * `VeneerMode` paints the root's color mode from the remembered choice, or from `system` when none
@@ -165,7 +165,10 @@ export class Showcase {
 			on: { change: (event) => this.#keep(event) },
 		})
 		this.#write(pack)
-		document.body.classList.add(CLASS_NAMES.veneer.utilities.bg.page)
+		document.body.classList.add(
+			CLASS_NAMES.veneer.utilities.bg.page,
+			CLASS_NAMES.veneer.components.form.touch,
+		)
 		const page = createShell(document, this.#mode.mode, pack)
 		const controller = new AbortController()
 		const signal = controller.signal

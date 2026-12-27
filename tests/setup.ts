@@ -1009,7 +1009,7 @@ export function readCaseRegistrations(source: string): {
 		const opens =
 			first.text === '(' ||
 			(first.text === '.' &&
-				/^(?:skip|only|todo|concurrent|each|skipIf|runIf)$/u.test(
+				/^(?:skip|only|todo|concurrent|each|for|skipIf|runIf)$/u.test(
 					readCaseToken(source, first.end, '.').text,
 				))
 		const argument = next.text === '(' ? readCaseToken(source, next.end, '(') : undefined
@@ -1055,7 +1055,7 @@ export function readCaseModifiers(
 	const generic = first.text === '<' ? scanCaseGroup(source, first.start) : undefined
 	if (first.text === '<' && generic === undefined) return { next: modifier, modifiers: collected }
 	const next = generic === undefined ? first : readCaseToken(source, generic, '>')
-	if (['each', 'skipIf', 'runIf'].includes(modifier.text) && next.text === '(') {
+	if (['each', 'for', 'skipIf', 'runIf'].includes(modifier.text) && next.text === '(') {
 		const end = scanCaseGroup(source, next.start)
 		return end === undefined
 			? { next: modifier, modifiers: collected }

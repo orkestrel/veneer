@@ -173,7 +173,7 @@ export function mountPanes(host: HTMLElement): () => void {
 
 - Before its host leaves the page, end each engine that your factory call made. Then call `destroy()` on the scope that `createVeneer` returned: the scope ends only the engines that it started.
 - For markup that leaves a live page, call `stop(element)` by § Boot a scope.
-- In a framework component, construct in the mount hook and end in the unmount hook. Keep its bindings off each attribute, class, and child that the engine writes. When the framework swaps the element, end the engine and construct it on the element that stands.
+- In a Vue component, follow `vue.md`. In a component of another framework, construct in the mount hook and end in the unmount hook. Keep its bindings off each attribute, class, and child that the engine writes. When the framework swaps the element, end the engine and construct it on the element that stands.
 - Leave the cleanup to the teardown: it removes what the engine drew and restores the attributes, classes, and styles that it wrote. The values, the text, and the order that the reader set stay.
 - On a Modal, an Offcanvas, or a Toast whose `phase` is not `hidden`, call `hide()`, and call `dispose()` at its `hidden.bs.FAMILY` event: `dispose()` alone hides it at once, with no motion, no event, no return of the focus, and no close of a menu inside it.
 - Before you destroy a scope, call `dispose()` on each Popover and Tooltip that your factory made inside a Modal or an Offcanvas of that scope: the scope hides the panel with no event, and the tip keeps its panel.
@@ -221,6 +221,7 @@ Add an attribute of the following table to the host, or to the toggle of a Dropd
 - Put every space beside a `collapse` panel inside it, as padding of one child: `div class="collapse"`, then `div class="pt-3"`, then the content. Refuse a `gap` of the parent, a margin on the content, and a border, a padding, or `card` on the panel: each makes the page jump at an end of the motion.
 - Put a `collapse-horizontal` panel in a `d-flex` row with no wrap, and give its content one width with `text-nowrap`. Refuse `flex-wrap`: the panel drops under the button as it grows.
 - In a factory call for a Collapse, pass `toggle: false`: without it, the call opens or closes the panel.
+- Expect the focus to return to the element that you hand to `show(opener)` of a Modal, of an Offcanvas, or of the `modal` of a Palette; with none, to the element that held the focus at the show. Where an item of a menu opens it, hand over the toggle of the menu and pass `returnFocus: true`: write no fallback for that.
 - Where the opener can leave the page, write `data-bs-return-focus='{"fallback":["#next-row"]}'`.
 - Give a Popover that holds controls a named template with a `popover-header`, `data-bs-role="dialog"`, and `data-bs-return-focus="true"`. In the `template`, write one whole `popover` with its `popover-arrow`, `popover-header`, and `popover-body`. Close it by a `button` of the template with `data-bs-dismiss="popover"`: the sanitizer removes a `button` from a string.
 - Refuse untrusted text in a named template: the engine does not sanitize it. Refuse `sanitize: false` and a `sanitizeFn` of your own on text that a reader wrote.
