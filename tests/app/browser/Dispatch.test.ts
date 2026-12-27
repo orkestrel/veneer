@@ -12,6 +12,7 @@ import {
 	readPageFit,
 	readToastFit,
 	resetShowcase,
+	waitForPaint,
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
@@ -321,5 +322,58 @@ describe('Dispatch', () => {
 			spill: 'nothing',
 			region: 'nothing',
 		})
+	})
+
+	it('returns focus to Views after a drawer choice at 390 px and leaves focus on the tab at 1200 px', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Dispatch')
+		const views = page.getByRole('button', { name: 'Views', exact: true })
+		const viewsButton = views.element()
+		const sidebar = requireValue(document.querySelector<HTMLElement>('[data-dispatch-sidebar]'))
+		await views.click()
+		await waitForCondition(
+			'Views drawer opens for Shipments',
+			() => sidebar.classList.contains('show') && !sidebar.classList.contains('showing'),
+			COMPONENT_WAIT,
+		)
+		await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+		await waitForCondition(
+			'choosing Shipments returns focus to Views at 390 px',
+			() => !sidebar.classList.contains('show') && document.activeElement === viewsButton,
+			COMPONENT_WAIT,
+		)
+		await views.click()
+		await waitForCondition(
+			'Views drawer opens for Due today',
+			() => sidebar.classList.contains('show') && !sidebar.classList.contains('showing'),
+			COMPONENT_WAIT,
+		)
+		await page.getByRole('button', { name: 'Due today', exact: true }).click()
+		await waitForCondition(
+			'choosing Due today returns focus to Views at 390 px',
+			() => !sidebar.classList.contains('show') && document.activeElement === viewsButton,
+			COMPONENT_WAIT,
+		)
+		// Widening past lg hides Views while the drawer is open; closing cannot focus the hidden trigger.
+		await views.click()
+		await waitForCondition(
+			'Views drawer opens before widening',
+			() => sidebar.classList.contains('show') && !sidebar.classList.contains('showing'),
+			COMPONENT_WAIT,
+		)
+		await page.viewport(1200, 900)
+		await waitForPaint()
+		const overview = page.getByRole('tab', { name: 'Overview', exact: true })
+		await overview.click()
+		await waitForCondition(
+			'drawer closes after widening to 1200 px',
+			() => !sidebar.classList.contains('show') && !sidebar.classList.contains('hiding'),
+			COMPONENT_WAIT,
+		)
+		expect(document.activeElement).not.toBe(viewsButton)
+		const exceptions = page.getByRole('tab', { name: 'Exceptions', exact: true })
+		await exceptions.click()
+		expect(document.activeElement).toBe(exceptions.element())
 	})
 })

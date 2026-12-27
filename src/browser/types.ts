@@ -3033,7 +3033,13 @@ export interface VeneerModeChange {
 	readonly mode: BootstrapMode
 }
 
-/** Describes a host whose color mode follows a choice. */
+/**
+ * Describes a host whose color mode follows a choice.
+ * @remarks
+ * Projects `aria-pressed` and class `active` onto each `--mode` button bound to the host through
+ * `commandfor` whose `value` names a `VeneerModeChoice` and whose role is absent or `button`, at
+ * construction and on each change. Teardown restores every projected button to its authored state.
+ */
 export interface VeneerModeInterface extends VeneerComponentInterface {
 	/** Returns the choice in force. */
 	readonly choice: VeneerModeChoice
@@ -3082,6 +3088,7 @@ export interface VeneerFormEventMap {
 
 /** Configures native form binding, departure protection, and dirtiness notifications. */
 export interface VeneerFormOptions {
+	/** Supplies native form binding options. When `binding.summary` is given, `VeneerForm` holds it `hidden` until a submission is refused, hides it again when its list empties, and restores its authored `hidden` state on `destroy()`. */
 	readonly binding?: FormBindingOptions
 	/** Enables unsaved departure protection. Default: true. */
 	readonly guarded?: boolean

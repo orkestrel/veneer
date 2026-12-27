@@ -1,26 +1,53 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
+import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
+import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import partial from '../../../../src/styles/components/_tabs.scss?inline'
+import scriptless from '../../../../src/styles/utilities/_scriptless.scss?inline'
 import { createTeardown, requireValue, waitForEvent } from '@orkestrel/test'
-import { adoptSheet, readStyle, render, walkFocus } from '@orkestrel/test/browser'
+import {
+	adoptSheet,
+	readStyle,
+	releaseMedia,
+	render,
+	stageMedia,
+	walkFocus,
+} from '@orkestrel/test/browser'
 import { createBootstrapTab } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
+import { CONTRAST_LOOKS, renderContrastLook, waitForPaint } from '../../../setupBrowser.js'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 const LEVEL = CLASS_NAMES.veneer.modifiers.level
 const FADE = CLASS_NAMES.bootstrap.composables.fade
 const SHOW = CLASS_NAMES.bootstrap.composables.show
+const GLYPH = '<svg width="16" height="16" aria-hidden="true"></svg>'
 
 // The panes hold 100px, 300px, and 200px blocks in tab order, so the tallest pane is neither the
 // first nor the last, and each pane holds one button that only a rendered, visible pane exposes.
 const MARKUP =
 	'<div style="inline-size: 480px"><button type="button">Before</button><ul class="nav nav-tabs"><li class="nav-item"><button type="button" class="nav-link active" data-bs-target="#level-short">Short</button></li><li class="nav-item"><button type="button" class="nav-link" data-bs-target="#level-tall">Tall</button></li><li class="nav-item"><button type="button" class="nav-link" data-bs-target="#level-middle">Middle</button></li></ul><div class="tab-content level"><div id="level-short" class="tab-pane active show"><div style="block-size: 100px"><button type="button">Short action</button></div></div><div id="level-tall" class="tab-pane"><div style="block-size: 300px"><button type="button">Tall action</button></div></div><div id="level-middle" class="tab-pane"><div style="block-size: 200px"><button type="button">Middle action</button></div></div></div><button type="button">After</button></div>'
 
+const STATE_MARKUP = [
+	'<div class="d-flex flex-wrap gap-2">',
+	'<button type="button" class="btn btn-body" aria-busy="false" data-state-control="busy-button"><span class="tab-content level"><span class="tab-pane">Save</span><span class="tab-pane active">Saving work</span></span></button>',
+	`<a href="#pin" class="btn btn-body d-inline-flex align-items-center gap-2" aria-pressed="false" data-state-control="pressed-link"><span class="tab-content level" aria-hidden="true"><span class="tab-pane">${GLYPH}</span><span class="tab-pane active">${GLYPH}</span></span><span>Pin</span></a>`,
+	`<span role="button" tabindex="0" class="btn btn-body d-inline-flex align-items-center gap-2" aria-expanded="false" data-state-control="expanded-role"><span class="tab-content level" aria-hidden="true"><span class="tab-pane active">${GLYPH}</span><span class="tab-pane">${GLYPH}</span></span><span>Details</span></span>`,
+	`<button type="button" class="btn btn-body d-inline-flex align-items-center gap-2" aria-busy="false" aria-expanded="false" data-state-control="dual"><span class="tab-content level" aria-hidden="true"><span class="tab-pane">${GLYPH}</span><span class="tab-pane">${GLYPH}</span></span><span>Menu</span></button>`,
+	'<button type="button" class="btn btn-body" data-state-control="unstated"><span class="tab-content level"><span class="tab-pane">Rest</span><span class="tab-pane active">Chosen</span></span></button>',
+	'<button type="button" class="btn btn-body" aria-busy="true" data-state-control="nested"><span><span class="tab-content level"><span class="tab-pane active">Nested one</span><span class="tab-pane">Nested two</span></span></span></button>',
+	'<form aria-busy="true" data-state-control="form"><div class="tab-content level"><div class="tab-pane active">Form one</div><div class="tab-pane">Form two</div></div></form>',
+	'</div>',
+].join('')
+
 describe('tabs components', () => {
-	afterEach(() => teardown.destroy())
+	afterEach(async () => {
+		await releaseMedia()
+		teardown.destroy()
+	})
 
 	it('writes the tabs component partial in one components block, beside a planted bootstrap control', () => {
 		const control = partial.replace('@layer components', '@layer bootstrap')
@@ -41,6 +68,8 @@ describe('tabs components', () => {
 			'.tab-content.level',
 			'.tab-content.level > .tab-pane',
 			'.tab-content.level > .tab-pane.active',
+			':is(button, a, [role="button"]):is([aria-busy], [aria-pressed], [aria-expanded]) > .tab-content.level > .tab-pane',
+			':is(button, a, [role="button"]):is([aria-busy], [aria-pressed], [aria-expanded]):not(:is([aria-busy="true"], [aria-pressed="true"], [aria-expanded="true"])) > .tab-content.level > .tab-pane:first-child, :is(button, a, [role="button"]):is([aria-busy="true"], [aria-pressed="true"], [aria-expanded="true"]) > .tab-content.level > .tab-pane:nth-child(2)',
 		]
 		expect(readings).toEqual([
 			{
@@ -290,5 +319,129 @@ describe('tabs components', () => {
 				[480, 480, 480],
 			],
 		])
+	})
+
+	it.each(CONTRAST_LOOKS)(
+		'turns the direct-child level of a stated control over authored active, keeps its box and accessible name contract, and leaves unstated, nested, and form levels on active in $name',
+		async (look) => {
+			for (const text of [bootstrap, styles, themes, onehalf]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = renderContrastLook(look, '', STATE_MARKUP)
+			teardown.add(() => fixture.remove())
+			const surface = requireValue(fixture.querySelector('[data-surface="body"]'))
+			await waitForPaint()
+
+			for (const [key, attribute, role, restName, heldName] of [
+				['busy-button', 'aria-busy', 'button', 'Save', 'Saving work'],
+				['pressed-link', 'aria-pressed', 'link', 'Pin', 'Pin'],
+				['expanded-role', 'aria-expanded', 'button', 'Details', 'Details'],
+			] as const) {
+				const control = requireValue(
+					surface.querySelector<HTMLElement>(`[data-state-control="${key}"]`),
+				)
+				const panes = [...requireValue(control.querySelector('.level')).children]
+				const restBox = control.getBoundingClientRect()
+				expect(panes.map((pane) => readStyle(pane, 'visibility'))).toEqual(['visible', 'hidden'])
+				expect(
+					page.elementLocator(surface).getByRole(role, { name: restName, exact: true }).element(),
+				).toBe(control)
+
+				control.setAttribute(attribute, 'true')
+				await waitForPaint()
+				const heldBox = control.getBoundingClientRect()
+				expect(panes.map((pane) => readStyle(pane, 'visibility'))).toEqual(['hidden', 'visible'])
+				expect([heldBox.width, heldBox.height]).toEqual([restBox.width, restBox.height])
+				expect(
+					page.elementLocator(surface).getByRole(role, { name: heldName, exact: true }).element(),
+				).toBe(control)
+
+				control.setAttribute(attribute, 'false')
+				await waitForPaint()
+				expect(panes.map((pane) => readStyle(pane, 'visibility'))).toEqual(['visible', 'hidden'])
+			}
+
+			// A dual-state control shows the second pane while either attribute is true.
+			const dual = requireValue(surface.querySelector<HTMLElement>('[data-state-control="dual"]'))
+			const dualPanes = [...requireValue(dual.querySelector('.level')).children]
+			expect(dualPanes.map((pane) => readStyle(pane, 'visibility'))).toEqual(['visible', 'hidden'])
+			dual.setAttribute('aria-expanded', 'true')
+			await waitForPaint()
+			expect(dualPanes.map((pane) => readStyle(pane, 'visibility'))).toEqual(['hidden', 'visible'])
+			dual.setAttribute('aria-expanded', 'false')
+			dual.setAttribute('aria-busy', 'true')
+			await waitForPaint()
+			expect(dualPanes.map((pane) => readStyle(pane, 'visibility'))).toEqual(['hidden', 'visible'])
+			dual.setAttribute('aria-busy', 'false')
+			await waitForPaint()
+			expect(dualPanes.map((pane) => readStyle(pane, 'visibility'))).toEqual(['visible', 'hidden'])
+
+			// Unstated controls, nested levels, and non-controls stay driven by authored active.
+			for (const [key, expected] of [
+				['unstated', ['hidden', 'visible']],
+				['nested', ['visible', 'hidden']],
+				['form', ['visible', 'hidden']],
+			] as const) {
+				const host = requireValue(
+					surface.querySelector<HTMLElement>(`[data-state-control="${key}"]`),
+				)
+				const panes = [...requireValue(host.querySelector('.level')).children]
+				expect(panes.map((pane) => readStyle(pane, 'visibility'))).toEqual(expected)
+			}
+		},
+	)
+
+	it('turns a stated control level under forced colors and keeps it hidden inside a hidden ancestor', async () => {
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		await stageMedia({ forced: true })
+		const fixture = render(
+			`<div class="bg-body text-body p-3">${STATE_MARKUP}<div style="visibility: hidden"><button type="button" class="btn btn-body" aria-busy="true" data-state-control="hidden-host"><span class="tab-content level"><span class="tab-pane">Rest</span><span class="tab-pane">Busy</span></span></button></div></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		await waitForPaint()
+		const button = requireValue(
+			fixture.querySelector<HTMLElement>('[data-state-control="busy-button"]'),
+		)
+		const panes = [...requireValue(button.querySelector('.level')).children]
+		expect(panes.map((pane) => readStyle(pane, 'visibility'))).toEqual(['visible', 'hidden'])
+		button.setAttribute('aria-busy', 'true')
+		await waitForPaint()
+		expect(panes.map((pane) => readStyle(pane, 'visibility'))).toEqual(['hidden', 'visible'])
+		const concealed = requireValue(
+			fixture.querySelector<HTMLElement>('[data-state-control="hidden-host"]'),
+		)
+		expect(
+			[...requireValue(concealed.querySelector('.level')).children].map((pane) =>
+				readStyle(pane, 'visibility'),
+			),
+		).toEqual(['hidden', 'hidden'])
+	})
+
+	it('shows the resting pane of a stated control on a page without script, beside a tabpanel level that scriptless unstacks', async () => {
+		const unwrapped = scriptless.replace('@media (scripting: none)', '@media all')
+		expect(unwrapped).not.toBe(scriptless)
+		expect(scriptless).toContain('.tab-content.level > .tab-pane[role=tabpanel]')
+		for (const text of [bootstrap, styles, unwrapped]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div class="p-3"><button type="submit" class="btn btn-primary" aria-busy="false" data-scriptless="submit"><span class="tab-content level"><span class="tab-pane">Save</span><span class="tab-pane">Saving</span></span></button><div class="tab-content level" data-scriptless="panels"><div class="tab-pane active" role="tabpanel">Panel one</div><div class="tab-pane" role="tabpanel">Panel two</div></div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		await waitForPaint()
+		const submit = requireValue(fixture.querySelector<HTMLElement>('[data-scriptless="submit"]'))
+		const submitPanes = [...requireValue(submit.querySelector('.level')).children]
+		const tabPanels = [
+			...requireValue(fixture.querySelector<HTMLElement>('[data-scriptless="panels"]')).children,
+		]
+		// The unwrapped scriptless sheet unstacks role="tabpanel" panes while leaving the control's resting pane alone.
+		expect(tabPanels.map((pane) => readStyle(pane, 'visibility'))).toEqual(['visible', 'visible'])
+		expect(submitPanes.map((pane) => readStyle(pane, 'visibility'))).toEqual(['visible', 'hidden'])
+		expect(page.getByRole('button', { name: 'Save', exact: true }).element()).toBe(submit)
 	})
 })

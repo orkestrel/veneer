@@ -1,7 +1,7 @@
 import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { BOOTSTRAP_OFFCANVAS_EVENTS, createBootstrapOffcanvas } from '@src/browser'
-import { showPane, writeState } from '../helpers.js'
+import { BOOTSTRAP_OFFCANVAS_EVENTS, createBootstrapOffcanvas, showPane } from '@src/browser'
+import { writeState } from '../helpers.js'
 
 /** Computes each cart and its summary in cents, and runs the checkout that takes an order over; nothing starts on load and nothing is sent. */
 export class Cart implements VeneerComponentInterface {

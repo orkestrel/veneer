@@ -6,14 +6,13 @@ import type {
 } from '@src/browser'
 import type { SpecimenTone } from './types.js'
 import { createGrid } from '@orkestrel/table'
-import { createVeneerConfirm, createVeneerResizer, createVeneerTable } from '@src/browser'
+import { createVeneerConfirm, createVeneerResizer, createVeneerTable, showPane } from '@src/browser'
 import { RECORD_ROWS, RECORD_SCHEMA } from './constants.js'
 import {
 	buildElement,
 	matchesText,
 	renderRecordDetail,
 	renderRecordRow,
-	showPane,
 	writeState,
 } from './helpers.js'
 import { RECORDS_TEMPLATE } from './templates.js'

@@ -32,10 +32,11 @@ import {
 	createVeneerTime,
 	createVeneerToaster,
 	createVeneerForm,
+	showPane,
 } from '@src/browser'
 import { ACCESS_ACCOUNT, MAIL_CONTACTS, MAIL_FOLDERS, MAIL_MESSAGES } from './constants.js'
 import { createIcon } from './factories.js'
-import { buildElement, showPane, writeState } from './helpers.js'
+import { buildElement, writeState } from './helpers.js'
 
 /**
  * Composes the inbox page: folders, matter labels, search, row flags, bulk actions, a reader with
@@ -880,7 +881,7 @@ export class Mail implements PageInterface {
 		const label = this.#labels.find((entry) => entry.id === button.dataset.mailLabel)
 		if (label !== undefined) this.#open(label.id)
 		const message = button.dataset.mailMessage
-		if (message !== undefined) this.#choose(message, button)
+		if (message !== undefined) this.#choose(message)
 		if (button.hasAttribute('data-mail-compose')) this.#write(undefined, button)
 		// The confirmation lets a press of Cancel reach this listener only while the draft is clean or
 		// on its second press.
@@ -915,14 +916,14 @@ export class Mail implements PageInterface {
 		if (this.#folders.phase !== 'hidden') this.#folders.hide()
 	}
 
-	#choose(id: string, button: HTMLButtonElement): void {
+	#choose(id: string): void {
 		if (id !== this.#selected) writeState(this.#status, '')
 		this.#selected = id
 		this.#update(id, { unread: false })
 		this.#render()
 		this.#read()
 		if (!this.#drawn()) return
-		this.#drawer.show(button)
+		this.#drawer.show(this.#openers.get(id))
 	}
 
 	#flag(id: string, source: 'row' | 'reader'): void {
@@ -937,8 +938,6 @@ export class Mail implements PageInterface {
 		const sentence = next ? `Flagged. ${total} in Flagged.` : `Flag removed. ${total} in Flagged.`
 		writeState(this.#strip, sentence, 'success')
 		if (source === 'reader' || id === this.#selected) writeState(this.#status, sentence, 'success')
-		if (source === 'reader' && this.#flagButton.checkVisibility({ visibilityProperty: true }))
-			this.#flagButton.focus()
 	}
 
 	#unread(): void {

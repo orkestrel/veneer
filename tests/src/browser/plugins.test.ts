@@ -68,7 +68,6 @@ import type {
 	VeneerOverflowInterface,
 	VeneerEditorInterface,
 	createVeneerFollowPlugin,
-	createVeneerModePlugin,
 	createVeneerStickyPlugin,
 	createVeneerIntakePlugin,
 	createVeneerAttachPlugin,
@@ -160,6 +159,7 @@ import {
 	VENEER_FULLSCREEN_EVENTS,
 	createVeneerFullscreen,
 	createVeneerFullscreenPlugin,
+	createVeneerModePlugin,
 	createVeneerFormPlugin,
 	createVeneerTablePlugin,
 	createVeneerClockPlugin,
@@ -3824,5 +3824,55 @@ describe('plugin factories', () => {
 		const host = document.createElement('button')
 		expect(tooltip.component(host)).toBeUndefined()
 		expect(popover.component(host)).toBeUndefined()
+	})
+
+	it('routes --mode command clicks through createVeneerModePlugin, skips disabled buttons, and ignores unknown values without constructing', async () => {
+		const root = render(
+			'<section id="mode-route-host"></section>' +
+				'<section id="mode-unbooted-host"></section>' +
+				'<button type="button" command="--mode" commandfor="mode-route-host" value="dark">Dark</button>' +
+				'<button type="button" command="--mode" commandfor="mode-route-host" value="light" disabled>Disabled</button>' +
+				'<button type="button" command="--mode" commandfor="mode-route-host" value="system" aria-disabled="true">Aria disabled</button>' +
+				'<button type="button" command="--mode" commandfor="mode-route-host">Bare</button>' +
+				'<button type="button" command="--mode" commandfor="mode-unbooted-host" value="sepia">Sepia</button>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector<HTMLElement>('#mode-route-host'))
+		const unbooted = requireValue(root.querySelector<HTMLElement>('#mode-unbooted-host'))
+		const dark = requireValue(root.querySelector<HTMLButtonElement>('[value="dark"]'))
+		const disabled = requireValue(root.querySelector<HTMLButtonElement>('[value="light"]'))
+		const ariaDisabled = requireValue(root.querySelector<HTMLButtonElement>('[value="system"]'))
+		const bare = requireValue(
+			root.querySelector<HTMLButtonElement>('[command="--mode"]:not([value])'),
+		)
+		const unknown = requireValue(root.querySelector<HTMLButtonElement>('[value="sepia"]'))
+		const plugin = createVeneerModePlugin()
+		const scope = createVeneer(root, { plugins: [plugin] })
+		const registry = new VeneerRegistry(document)
+		try {
+			await userEvent.click(unknown)
+			expect([
+				unbooted.hasAttribute('data-bs-theme'),
+				registry.component(plugin, unbooted),
+			]).toStrictEqual([false, undefined])
+			await userEvent.click(bare)
+			expect([host.hasAttribute('data-bs-theme'), registry.component(plugin, host)]).toStrictEqual([
+				false,
+				undefined,
+			])
+			await userEvent.click(dark)
+			expect([
+				host.getAttribute('data-bs-theme'),
+				registry.component(plugin, host)?.choice,
+				dark.getAttribute('aria-pressed'),
+				dark.classList.contains('active'),
+			]).toStrictEqual(['dark', 'dark', 'true', true])
+			disabled.click()
+			ariaDisabled.click()
+			expect(registry.component(plugin, host)?.choice).toBe('dark')
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
 	})
 })

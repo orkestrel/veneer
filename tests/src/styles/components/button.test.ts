@@ -4,10 +4,18 @@ import themes from '../../../../dist/src/styles/themes/index.css?raw'
 import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import partial from '../../../../src/styles/components/_button.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
-import { adoptSheet, readPixels, readStyle, render } from '@orkestrel/test/browser'
+import {
+	adoptSheet,
+	readPixels,
+	readStyle,
+	releaseMedia,
+	render,
+	stageMedia,
+} from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
+import { CONTRAST_LOOKS, renderContrastLook, waitForPaint } from '../../../setupBrowser.js'
 import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
@@ -18,9 +26,22 @@ const LOOKS = [
 	{ name: 'One Half in light', pack: 'onehalf', mode: 'light' },
 	{ name: 'One Half in dark', pack: 'onehalf', mode: 'dark' },
 ] as const
+const SPINNER_MARKUP = [
+	'<div class="vstack gap-2">',
+	'<button type="button" class="btn btn-body d-inline-flex align-items-center gap-2" aria-busy="false" data-spinner-host="button-border"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>Save</span></button>',
+	'<button type="button" class="btn btn-body d-inline-flex align-items-center gap-2" aria-busy="false" data-spinner-host="button-grow"><span class="spinner-grow spinner-grow-sm" aria-hidden="true"></span><span>Sync</span></button>',
+	'<form class="d-flex align-items-center gap-2" aria-busy="false" data-spinner-host="form"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>Form</span></form>',
+	'<div class="d-flex align-items-center gap-2" aria-busy="false" data-spinner-host="row"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>Row</span></div>',
+	'<button type="button" class="btn btn-body d-inline-flex align-items-center gap-2" data-spinner-host="unstated"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>Plain</span></button>',
+	'<button type="button" class="btn btn-body d-inline-flex align-items-center gap-2" aria-busy="false" data-spinner-host="nested"><span><span class="spinner-border spinner-border-sm" aria-hidden="true"></span></span><span>Nested</span></button>',
+	'</div>',
+].join('')
 
 describe('button components', () => {
-	afterEach(() => teardown.destroy())
+	afterEach(async () => {
+		await releaseMedia()
+		teardown.destroy()
+	})
 
 	it('names the two outer sizes and writes the button component partial in one components block, beside a planted bootstrap control', () => {
 		expect(CLASS_NAMES.veneer.components.btn.xs).toBe('btn-xs')
@@ -43,7 +64,13 @@ describe('button components', () => {
 			['components', 'bootstrap'].map((name) => ({
 				blocks: [{ keyword: '@layer', name, layer: undefined }],
 				layers: [name],
-				selectors: ['.btn-xs', '.btn-xl', '.btn-icon', '.btn-icon > span:not([class])'],
+				selectors: [
+					'.btn-xs',
+					'.btn-xl',
+					'.btn-icon',
+					'.btn-icon > span:not([class])',
+					'[aria-busy="false"] > :is([class~="spinner-border"], [class~="spinner-grow"])',
+				],
 			})),
 		)
 	})
@@ -122,4 +149,73 @@ describe('button components', () => {
 			expect(new Set(buttons.map((button) => readStyle(button, 'background-color'))).size).toBe(1)
 		},
 	)
+
+	it.each(CONTRAST_LOOKS)(
+		'hides a direct-child spinner under aria-busy="false" while keeping its box across button, form, and row hosts, and leaves unstated and nested spinners visible in $name',
+		async (look) => {
+			for (const text of [bootstrap, styles, themes, onehalf]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = renderContrastLook(look, '', SPINNER_MARKUP)
+			teardown.add(() => fixture.remove())
+			const surface = requireValue(fixture.querySelector('[data-surface="body"]'))
+			await waitForPaint()
+
+			for (const key of ['button-border', 'button-grow', 'form', 'row'] as const) {
+				const host = requireValue(
+					surface.querySelector<HTMLElement>(`[data-spinner-host="${key}"]`),
+				)
+				const spinner = requireValue(
+					host.querySelector<HTMLElement>('.spinner-border, .spinner-grow'),
+				)
+				const restHost = host.getBoundingClientRect()
+				const restBox = [spinner.offsetWidth, spinner.offsetHeight]
+				expect(readStyle(spinner, 'visibility')).toBe('hidden')
+				expect(spinner.offsetWidth).toBeGreaterThan(0)
+				expect(spinner.offsetHeight).toBeGreaterThan(0)
+				host.setAttribute('aria-busy', 'true')
+				await waitForPaint()
+				const busyHost = host.getBoundingClientRect()
+				expect(readStyle(spinner, 'visibility')).toBe('visible')
+				expect([spinner.offsetWidth, spinner.offsetHeight]).toEqual(restBox)
+				expect([busyHost.width, busyHost.height]).toEqual([restHost.width, restHost.height])
+				host.setAttribute('aria-busy', 'false')
+				await waitForPaint()
+				expect(readStyle(spinner, 'visibility')).toBe('hidden')
+			}
+
+			for (const key of ['unstated', 'nested'] as const) {
+				const host = requireValue(
+					surface.querySelector<HTMLElement>(`[data-spinner-host="${key}"]`),
+				)
+				const spinner = requireValue(
+					host.querySelector<HTMLElement>('.spinner-border, .spinner-grow'),
+				)
+				expect(readStyle(spinner, 'visibility')).toBe('visible')
+			}
+		},
+	)
+
+	it('hides and shows a direct-child spinner from aria-busy without shifting its box under forced colors', async () => {
+		for (const text of [bootstrap, styles, themes]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		await stageMedia({ forced: true })
+		const fixture = render(`<div class="bg-body text-body p-3">${SPINNER_MARKUP}</div>`)
+		teardown.add(() => fixture.remove())
+		await waitForPaint()
+		const host = requireValue(
+			fixture.querySelector<HTMLElement>('[data-spinner-host="button-border"]'),
+		)
+		const spinner = requireValue(host.querySelector<HTMLElement>('.spinner-border'))
+		const rest = spinner.getBoundingClientRect()
+		expect(readStyle(spinner, 'visibility')).toBe('hidden')
+		host.setAttribute('aria-busy', 'true')
+		await waitForPaint()
+		const busy = spinner.getBoundingClientRect()
+		expect(readStyle(spinner, 'visibility')).toBe('visible')
+		expect([busy.width, busy.height]).toEqual([rest.width, rest.height])
+	})
 })

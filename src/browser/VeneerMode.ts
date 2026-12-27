@@ -1,6 +1,7 @@
 import type {
 	BootstrapMode,
 	ComponentContext,
+	VeneerHoldInterface,
 	VeneerModeChoice,
 	VeneerModeInterface,
 	VeneerModeOptions,
@@ -15,7 +16,16 @@ import {
 	literalOf,
 } from '@orkestrel/contract'
 import { VENEER_MODE_CHOICES, VENEER_MODE_DEFAULTS, VENEER_MODE_EVENTS } from './constants.js'
-import { bindEventMap, emitVeneerEvent, buildVeneerError, readModeMarkup } from './helpers.js'
+import {
+	bindEventMap,
+	collectCommandButtons,
+	emitVeneerEvent,
+	executeCleanup,
+	projectPressed,
+	buildVeneerError,
+	readModeMarkup,
+} from './helpers.js'
+import { VeneerHold } from './VeneerHold.js'
 import { isComponentHooks } from './validators.js'
 
 /**
@@ -29,6 +39,7 @@ export class VeneerMode implements VeneerModeInterface {
 	#context: ComponentContext<VeneerModeInterface>
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
+	readonly #pressed: VeneerHoldInterface = new VeneerHold()
 	#query: MediaQueryList
 	#choice: VeneerModeChoice
 	// Retains the resolved mode, which tells a preference change from a repeat.
@@ -79,6 +90,7 @@ export class VeneerMode implements VeneerModeInterface {
 				})
 			}
 			element.setAttribute('data-bs-theme', this.#mode)
+			if (!this.destroyed) this.#project()
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error
@@ -117,16 +129,21 @@ export class VeneerMode implements VeneerModeInterface {
 		return true
 	}
 
-	/** Stops following the preference, restores the authored `data-bs-theme` while the host carries the engine's last write, and releases registry ownership last. */
+	/** Stops following the preference, restores projected `--mode` buttons and the authored `data-bs-theme` while the host carries the engine's last write, and releases registry ownership last. */
 	destroy(): void {
 		if (this.destroyed) return
-		this.#lifetime.abort()
-		this.#unbind?.()
-		if (this.#element.getAttribute('data-bs-theme') === (this.#held ?? this.#mode)) {
-			if (this.#authored === undefined) this.#element.removeAttribute('data-bs-theme')
-			else this.#element.setAttribute('data-bs-theme', this.#authored)
-		}
-		this.#context.release(this)
+		executeCleanup([
+			() => this.#lifetime.abort(),
+			() => this.#unbind?.(),
+			() => this.#pressed.release(),
+			() => {
+				if (this.#element.getAttribute('data-bs-theme') === (this.#held ?? this.#mode)) {
+					if (this.#authored === undefined) this.#element.removeAttribute('data-bs-theme')
+					else this.#element.setAttribute('data-bs-theme', this.#authored)
+				}
+			},
+			() => this.#context.release(this),
+		])
 	}
 
 	#resolve(choice: VeneerModeChoice): BootstrapMode {
@@ -150,6 +167,24 @@ export class VeneerMode implements VeneerModeInterface {
 		if (this.#held === undefined) this.#element.setAttribute('data-bs-theme', mode)
 		// An attribute reaction can destroy the engine or take another choice, which reports itself.
 		if (this.destroyed || this.#choice !== choice || this.#mode !== mode) return
+		this.#project()
+		if (this.destroyed || this.#choice !== choice || this.#mode !== mode) return
 		emitVeneerEvent(this.#element, VENEER_MODE_EVENTS.change, { choice, mode }, false)
+		if (!this.destroyed) this.#project()
+	}
+
+	#project(): void {
+		const buttons = collectCommandButtons(this.#element, '--mode').filter((button) =>
+			VENEER_MODE_CHOICES.some((candidate) => candidate === button.value),
+		)
+		for (const button of buttons) {
+			if (this.#lifetime.signal.aborted) return
+			projectPressed(
+				[button],
+				this.#pressed,
+				() => button.value === this.#choice,
+				this.#lifetime.signal,
+			)
+		}
 	}
 }

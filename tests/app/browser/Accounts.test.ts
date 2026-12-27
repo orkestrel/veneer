@@ -4,6 +4,7 @@ import { createVeneerToaster } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
+	COMPONENT_WAIT,
 	LONG_RECEIPT,
 	buildShowcase,
 	collectShownToasts,
@@ -328,5 +329,75 @@ describe('Accounts', () => {
 			next.disabled,
 			nextItem.classList.contains('disabled'),
 		]).toStrictEqual([false, false, true, true])
+	})
+
+	it('returns focus to Move after a bulk stage change', async () => {
+		await page.viewport(1200, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		await page.getByRole('checkbox', { name: 'Select Baltic Reefer Lines', exact: true }).click()
+		const move = page.getByRole('button', { name: 'Move', exact: true })
+		await move.click()
+		await page.getByRole('button', { name: 'Contract', exact: true }).click()
+		await waitForCondition(
+			'focus returns to Move',
+			() => document.activeElement === move.element(),
+			COMPONENT_WAIT,
+		)
+		expect(document.activeElement).toBe(move.element())
+	})
+
+	it('returns drawer and editor focus to each opener at 390 px and 1200 px', async () => {
+		await buildShowcase()
+		await enterPage('Accounts')
+		const name = requireValue(document.querySelector<HTMLInputElement>('#accounts-editor-name'))
+		for (const width of [390, 1200] as const) {
+			await page.viewport(width, 844)
+			await waitForPaint()
+			const create = page.getByRole('button', { name: 'New', exact: true })
+			const createButton = create.element()
+			await create.click()
+			await waitForCondition(
+				'New editor focuses Name',
+				() => document.activeElement === name,
+				COMPONENT_WAIT,
+			)
+			await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+			await waitForCondition(
+				'Cancel returns focus to New',
+				() => document.activeElement === createButton,
+				COMPONENT_WAIT,
+			)
+			const open = page.getByRole('button', { name: 'Open Northline Freight', exact: true })
+			const openButton = open.element()
+			await open.click()
+			await expect
+				.element(page.getByRole('dialog', { name: 'Northline Freight', exact: true }))
+				.toBeVisible()
+			await page.getByRole('button', { name: 'Edit Northline Freight', exact: true }).click()
+			await waitForCondition(
+				'Edit editor focuses Name',
+				() => document.activeElement === name,
+				COMPONENT_WAIT,
+			)
+			await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+			await waitForCondition(
+				'Cancel returns focus to Open Northline Freight',
+				() => document.activeElement === openButton,
+				COMPONENT_WAIT,
+			)
+		}
+		await page.viewport(390, 844)
+		await waitForPaint()
+		const filters = page.getByRole('button', { name: 'Filters', exact: true })
+		const filtersButton = filters.element()
+		await filters.click()
+		await expect.element(page.getByRole('dialog', { name: 'Filters', exact: true })).toBeVisible()
+		await page.getByRole('button', { name: 'Close filters', exact: true }).click()
+		await waitForCondition(
+			'closing Filters returns focus to Filters at 390 px',
+			() => document.activeElement === filtersButton,
+			COMPONENT_WAIT,
+		)
 	})
 })

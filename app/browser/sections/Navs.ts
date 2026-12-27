@@ -1,6 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
 import { BOOTSTRAP_TAB_EVENTS, createBootstrapTab } from '@src/browser'
-import { buildElement, delayAnswer, findExample, showPane, writeState } from '../helpers.js'
+import { buildElement, delayAnswer, findExample, writeState } from '../helpers.js'
 
 /** Runs the tab, pagination, and breadcrumb specimens from their own controls; on load it reads the `tab` parameter of the address alone. */
 export class Navs implements VeneerComponentInterface {
@@ -347,7 +347,6 @@ export class Navs implements VeneerComponentInterface {
 				() => {
 					if (button.getAttribute('aria-disabled') === 'true') return
 					for (const name of ['aria-busy', 'aria-disabled']) button.setAttribute(name, 'true')
-					showPane(button.querySelector('.level'), 1)
 					delayAnswer(this.#lifetime.signal, () => this.#fill(host, button, region, body, line))
 				},
 				{ signal: this.#lifetime.signal },
@@ -368,7 +367,6 @@ export class Navs implements VeneerComponentInterface {
 		batch?.remove()
 		if (first)
 			region.scrollTop += first.getBoundingClientRect().top - region.getBoundingClientRect().top
-		showPane(button.querySelector('.level'), 0)
 		button.setAttribute('aria-busy', 'false')
 		button.setAttribute('aria-disabled', String(rest.length === 0))
 		const shown = body.children.length

@@ -43,6 +43,128 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure
+			id="button-states-parts"
+			class="card flex-fill mb-0"
+			aria-labelledby="button-states-parts-title"
+		>
+			<div class="card-body vstack gap-3">
+				<div class="d-flex flex-wrap gap-2">
+					<button
+						type="button"
+						class="btn btn-body"
+						aria-busy="false"
+						aria-disabled="false"
+						data-button-states-sync
+					>
+						<span class="tab-content level"
+							><span class="tab-pane">Sync</span
+							><span class="tab-pane"
+								><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span
+								>Working</span
+							></span
+						>
+					</button>
+					<button
+						type="button"
+						class="btn btn-body d-inline-flex align-items-center gap-2"
+						data-bs-toggle="button"
+						aria-pressed="false"
+					>
+						<span class="tab-content level" aria-hidden="true"
+							><span class="tab-pane"
+								><svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"
+									/></svg></span
+							><span class="tab-pane"
+								><svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+									viewBox="0 0 16 16"
+								>
+									<path
+										d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
+									/></svg></span></span
+						>Pin
+					</button>
+					<button
+						type="button"
+						class="btn btn-body d-inline-flex align-items-center gap-2"
+						data-bs-toggle="collapse"
+						data-bs-target="#button-states-parts-detail"
+						aria-controls="button-states-parts-detail"
+						aria-expanded="false"
+					>
+						<span class="tab-content level" aria-hidden="true"
+							><span class="tab-pane"
+								><svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+									/></svg></span
+							><span class="tab-pane"
+								><svg
+									xmlns="http://www.w3.org/2000/svg"
+									width="1em"
+									height="1em"
+									aria-hidden="true"
+									focusable="false"
+									fill="currentColor"
+									viewBox="0 0 16 16"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708"
+									/></svg></span></span
+						>Details
+					</button>
+				</div>
+				<div id="button-states-parts-detail" class="collapse">
+					<p class="small text-body-secondary mb-0">
+						Rate updates sync every 15 minutes from Rotterdam.
+					</p>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="button-states-parts-title" class="d-block fw-semibold"
+					>Parts that follow state</span
+				>
+				<code class="text-body-secondary">aria-busy aria-pressed aria-expanded level</code>
+				<span class="d-block text-body-secondary"
+					>Each button holds two panes in a direct-child
+					<code class="text-body-secondary">level</code> with no
+					<code class="text-body-secondary">active</code> class.
+					<code class="text-body-secondary">aria-busy</code> swaps words and a spinner, while
+					<code class="text-body-secondary">aria-pressed</code> and
+					<code class="text-body-secondary">aria-expanded</code> keep one name and swap two
+					<code class="text-body-secondary">aria-hidden</code> glyphs.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col-lg-12 d-flex">
 		<figure
 			id="button-states-save-receipt"
@@ -92,9 +214,9 @@
 						</div>
 					</div>
 					<div class="card-footer d-grid gap-2 d-sm-flex justify-content-sm-end">
-						<button type="submit" class="btn btn-primary">
+						<button type="submit" class="btn btn-primary" aria-busy="false">
 							<span class="tab-content level"
-								><span class="tab-pane active">Save</span
+								><span class="tab-pane">Save</span
 								><span class="tab-pane"
 									><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span
 									>Saving</span

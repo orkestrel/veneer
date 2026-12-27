@@ -1,7 +1,7 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { BOOTSTRAP_CAROUSEL_EVENTS, createBootstrapCarousel } from '@src/browser'
+import { BOOTSTRAP_CAROUSEL_EVENTS, createBootstrapCarousel, showPane } from '@src/browser'
 import { isNumber } from '@orkestrel/contract'
-import { findExample, showPane, writeState } from '../helpers.js'
+import { findExample, writeState } from '../helpers.js'
 
 /** Runs the picture, carousel, and card strip specimens from their own controls; no slide moves on load. */
 export class Media implements VeneerComponentInterface {

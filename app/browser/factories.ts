@@ -2223,7 +2223,10 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		button.prepend(icon)
 	}
 	const modes = createChoices(document, 'Color mode', THEMES, theme, theme)
+	const rootId = document.documentElement.id || 'veneer-root'
 	for (const button of modes.querySelectorAll('button')) {
+		button.setAttribute('command', '--mode')
+		button.setAttribute('commandfor', rootId)
 		const icon = createIcon(
 			document,
 			button.value === 'light' ? 'sun' : button.value === 'dark' ? 'moon-stars' : 'circle-half',

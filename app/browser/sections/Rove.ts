@@ -1,6 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { VENEER_OVERFLOW_EVENTS } from '@src/browser'
-import { showPane, writeState } from '../helpers.js'
+import { VENEER_OVERFLOW_EVENTS, showPane } from '@src/browser'
+import { writeState } from '../helpers.js'
 
 /** Runs the rows that fold behind More from their own controls; on load it reads the count behind More alone. */
 export class Rove implements VeneerComponentInterface {

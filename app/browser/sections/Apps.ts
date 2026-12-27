@@ -5,8 +5,9 @@ import {
 	BOOTSTRAP_DROPDOWN_EVENTS,
 	createBootstrapOffcanvas,
 	createVeneerTime,
+	showPane,
 } from '@src/browser'
-import { showPane, writeState } from '../helpers.js'
+import { writeState } from '../helpers.js'
 
 /** Runs the notification center and the task list from their own controls; loading writes the sample times alone. */
 export class Apps implements VeneerComponentInterface {

@@ -42,4 +42,9 @@
 		white-space: nowrap;
 		border: 0;
 	}
+
+	// The attribute form names both Bootstrap spinner classes and adds no rule on Bootstrap classes alone.
+	[aria-busy='false'] > :is([class~='spinner-border'], [class~='spinner-grow']) {
+		visibility: hidden;
+	}
 }

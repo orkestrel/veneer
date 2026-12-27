@@ -3,9 +3,10 @@ import {
 	BOOTSTRAP_CAROUSEL_EVENTS,
 	BOOTSTRAP_MODAL_EVENTS,
 	createBootstrapCarousel,
+	showPane,
 } from '@src/browser'
 import { isNumber } from '@orkestrel/contract'
-import { findExample, showPane, writeState } from '../helpers.js'
+import { findExample, writeState } from '../helpers.js'
 
 /** Opens each picture of a gallery large, moves the divider between two versions of a picture, and matches the pins of a map to its list; nothing moves on load. */
 export class Pictures implements VeneerComponentInterface {

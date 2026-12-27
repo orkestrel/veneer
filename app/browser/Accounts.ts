@@ -381,7 +381,6 @@ export class Accounts {
 			const toggle =
 				this.#host.querySelector<HTMLButtonElement>('[data-accounts-move]') ?? undefined
 			this.#update('stage', value, `moved to ${value}`, toggle)
-			toggle?.focus()
 		} else if (button.hasAttribute('data-accounts-undo')) this.#revert()
 		else if (button.hasAttribute('data-accounts-open'))
 			this.#open(button.getAttribute('data-accounts-open') ?? '', button)
@@ -845,7 +844,7 @@ export class Accounts {
 		this.#announce(`Entry added to ${String(row.name ?? '')}.`, 'success')
 	}
 
-	// Hands the drawer over to the editor, or returns focus to the row that opened it.
+	// Hands the drawer over to the editor.
 	#close(): void {
 		if (this.#handoff) {
 			this.#handoff = false

@@ -12,7 +12,6 @@ import type { DispatchEvent, DispatchException, DispatchMetrics, SpecimenTone } 
 import { createGrid } from '@orkestrel/table'
 import { readTableSchema } from '@orkestrel/table/browser'
 import {
-	BOOTSTRAP_OFFCANVAS_EVENTS,
 	VeneerRegistry,
 	BOOTSTRAP_TAB_EVENTS,
 	createVeneerConfirm,
@@ -161,7 +160,8 @@ export class Dispatch {
 		})
 		this.#resizer = createVeneerResizer(table)
 		const sidebar = stage.querySelector<HTMLElement>('[data-dispatch-sidebar]')
-		this.#drawer = sidebar === null ? undefined : createBootstrapOffcanvas(sidebar)
+		this.#drawer =
+			sidebar === null ? undefined : createBootstrapOffcanvas(sidebar, { returnFocus: true })
 		const notifications = stage.querySelector<HTMLElement>('[data-dispatch-notifications]')
 		this.#toaster =
 			notifications === null
@@ -326,15 +326,10 @@ export class Dispatch {
 		this.#stage.querySelector<HTMLElement>('#dispatch-exceptions')?.focus()
 	}
 
-	// Below lg the sidebar is a drawer; a choice inside it closes it and returns focus to Views.
+	// Below lg the sidebar is a drawer; a choice inside it closes it and lets the engine return focus.
 	#collapse(): void {
 		const drawer = this.#drawer
 		if (drawer === undefined || !drawer.isShown()) return
-		drawer.element.addEventListener(
-			BOOTSTRAP_OFFCANVAS_EVENTS.hidden,
-			() => this.#stage.querySelector<HTMLElement>('[data-dispatch-menu]')?.focus(),
-			{ once: true, signal: this.#lifetime.signal },
-		)
 		drawer.hide()
 	}
 

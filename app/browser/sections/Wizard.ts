@@ -1,7 +1,7 @@
 import type { VeneerComponentInterface, VeneerWizardInterface } from '@src/browser'
 import { isFormControl } from '@orkestrel/form/browser'
-import { VENEER_WIZARD_EVENTS, createVeneerWizard } from '@src/browser'
-import { paintState, showPane } from '../helpers.js'
+import { VENEER_WIZARD_EVENTS, createVeneerWizard, showPane } from '@src/browser'
+import { paintState } from '../helpers.js'
 
 /** Words the refusals of each form in steps, fills its review, and shows its result; nothing moves on load. */
 export class Wizard implements VeneerComponentInterface {

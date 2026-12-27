@@ -139,6 +139,7 @@ import {
 	findOpener,
 	returnFocus,
 	resolveFocusReturn,
+	showPane,
 	bindEventMap,
 	bindTouch,
 	emitBootstrapEvent,
@@ -6958,6 +6959,28 @@ describe('wizard and reset helpers', () => {
 		} finally {
 			live.abort()
 			canceled.abort()
+			root.remove()
+		}
+	})
+})
+
+describe('showPane', () => {
+	it('moves active to the pane at the index and changes nothing without a level', () => {
+		const root = render('<p class="level"><i class="active"></i><i></i><i></i></p>')
+		try {
+			const level = requireValue(root.querySelector('.level'))
+			const panes = [...level.children]
+			for (const index of [2, 0, 1]) {
+				showPane(level, index)
+				expect(panes.map((pane) => pane.classList.contains('active'))).toStrictEqual(
+					panes.map((_, position) => position === index),
+				)
+			}
+			const before = root.innerHTML
+			showPane(null, 0)
+			showPane(undefined, 0)
+			expect(root.innerHTML).toBe(before)
+		} finally {
 			root.remove()
 		}
 	})

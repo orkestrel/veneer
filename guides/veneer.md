@@ -395,6 +395,7 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `VeneerHoldRecord`                  | interface | `{ element, shape, name }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Names an owner's acquisition for ordered release.                                                                                                    |
 | `findOpener`                        | function  | `(element: HTMLElement, related?: Element) => HTMLElement \| undefined`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Finds the related trigger outside an overlay, or the focused element outside it.                                                                     |
 | `returnFocus`                       | function  | `(element: HTMLElement, opener?: HTMLElement, options?: FocusReturnOptions) => void`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Returns abandoned focus to an available opener or ordered fallback.                                                                                  |
+| `showPane`                          | function  | `(level: Element \| null \| undefined, index: number) => void`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Shows one pane of a level swap, whose cell keeps the size of its largest pane.                                                                       |
 | `resolveFocusReturn`                | function  | `(input: unknown, root: Document) => boolean \| FocusReturnOptions`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Resolves the opt-in focus policy and its fallback targets.                                                                                           |
 | `FocusReturnOptions`                | interface | `{ fallback? }`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Configures ordered focus destinations when an overlay's opener is unavailable.                                                                       |
 | `TRUSTED_MARKUP_POLICY`             | const     | `"veneer"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Names the Trusted Types policy that writes the markup of a tip, as a page's `trusted-types` directive lists it.                                      |
@@ -4682,10 +4683,13 @@ and dirtiness belong to the core document. Control discovery, parsing, native va
 feedback associations, submit, and reset belong to `@orkestrel/form/browser`.
 
 Group native options under `binding`. Supplied feedback destinations receive
-`invalid-feedback` and visible feedback receives `d-block`; summary destinations receive
-`alert alert-danger` while their native summary is visible, and the summary's links receive
-`alert-link` with it, so they read on the danger alert. The summary's list receives `mb-0` with
-them, so the bottom padding of the alert equals its other sides, as the
+`invalid-feedback` and visible feedback receives `d-block`. When `binding.summary` is supplied,
+`VeneerForm` holds the summary element `hidden` until a submission is refused (synchronously or from
+an external `document.invalidate()` refusal after a submit), hides it again when its list empties,
+and restores its authored `hidden` state on `destroy()`, with no option. While the summary shows, it
+receives `alert alert-danger` and its links receive `alert-link`, so they read on the danger alert.
+The summary's list receives `mb-0` with them, so the bottom padding of the alert equals its other
+sides, as the
 `pads the summary alert evenly by clearing its list margin while the alert shows` case reads. A
 heading authored as a direct child of the destination, with `d-none` in its markup, loses `d-none`
 while the alert shows and regains it after, as the
@@ -4703,19 +4707,21 @@ content follows the field, so a form whose actions sit above its fields keeps no
 `reserves one line of feedback height at rest so the content after a field keeps its top through an invalid blur and its repair, beside a form that reserves nothing, and restores authored classes`
 case reads the content after a field through an invalid blur and its repair beside a form that
 reserves nothing, which moves by the host's height and margin; see the
-[adapter proofs](../tests/src/browser/VeneerForm.test.ts). The reservation holds the feedback line
-alone: a summary that appears above the fields moves the content below them whatever the option
-sets, and the binding lists a blurred field's error there at once. To keep the actions in place
-through a blur, keep the summary's region `hidden` until a submission is refused, or place it in a
-slot of fixed height.
+[adapter proofs](../tests/src/browser/VeneerForm.test.ts). Because `VeneerForm` holds
+`binding.summary` `hidden` until a submission is refused, a blur fault marks its field without
+opening the summary or shifting content under it.
 
 The adapter emits the noncancelable `dirty.vn.form` and `clean.vn.form` on transitions of
 `document.dirty`. Its departure guard defaults to enabled; `guarded: false` omits that listener.
 These events describe comparison with the acknowledged baseline, never persistence by themselves.
-After construction and after each binding render, once its own projection ran, the adapter emits the
-noncancelable `render.vn.form` on the form, so a component that presents a control the binding
-writes without an event, such as the tags input's select, rereads it in the same task, as the
-`emits render after each binding render, after its own projection, without a veto` case pins.
+After construction, after each binding render, and after a post-blur refused submit that leaves the
+binding's summary list unchanged, `VeneerForm` updates its projections (including `summary.hidden`)
+and emits the noncancelable `render.vn.form` on the form, so callers that read `summary.hidden` or
+reread controls listen on `render.vn.form` rather than the binding's own `render` event, which runs
+before `VeneerForm` projects, as the
+`emits render after each binding render, after its own projection, without a veto` and
+`updates summary.hidden after the binding render event and before render.vn.form, including after a post-blur refused submit`
+cases pin.
 The adapter presents each live combobox field to the binding, whether the combobox or the adapter
 was constructed first: the binding reads the combobox's input as its select's `presentations`
 entry, and the adapter refreshes the combobox when the binding writes its select and when the
@@ -5239,8 +5245,29 @@ engine is destroyed. A host names its first choice in markup through `data-vn-mo
 section does.
 
 ```text
-<section data-vn-mode="dark">Berth 7 opens at 14:30.</section>
+<section id="berth-panel" data-vn-mode="dark">
+	<button type="button" command="--mode" commandfor="berth-panel" value="light">Light</button>
+	<button type="button" command="--mode" commandfor="berth-panel" value="dark">Dark</button>
+	<button type="button" command="--mode" commandfor="berth-panel" value="system">System</button>
+	<p>Berth 7 opens at 14:30.</p>
+</section>
 ```
+
+Compose `createVeneerModePlugin()` to route enabled `button[command="--mode"][commandfor][value]`
+clicks through `commandForElement` to `select()`. A button whose `value` is not `light`, `dark`, or
+`system`, or a button that is disabled or marked `aria-disabled="true"`, routes nothing and
+constructs no engine on an unbooted host. At construction and on each change, `VeneerMode` projects
+`aria-pressed` and Bootstrap's `active` class onto every matching `--mode` button bound to its host
+whose role is absent or `button`, setting them on buttons whose `value` equals `choice` and clearing
+them on the others. Buttons with an unknown `value` or another role, such as `option`, stay
+untouched. Give the document element an `id` when `--mode` buttons target the whole page, and mount
+those buttons before calling `createVeneerMode(document.documentElement)` so the first projection
+marks the starting choice. The
+`projects aria-pressed and active onto matching --mode buttons at construction, on change, and for later buttons, and restores authored values on destroy`,
+`resolves commandfor to the root element by id and projects onto a banner built before construction`,
+and
+`routes --mode command clicks through createVeneerModePlugin, skips disabled buttons, and ignores unknown values without constructing`
+cases pin both routing and projection.
 
 A `data-vn-mode` value that names no choice counts as absent, as the
 `counts a data-vn-mode value that names no choice as absent` case pins. The engine reads the
@@ -5266,7 +5293,8 @@ takes another choice during the write, the interrupted change reports nothing.
 
 #### Keep a choice between visits
 
-The engine stores nothing and writes no attribute but `data-bs-theme`, as the
+The engine stores nothing, writes `data-bs-theme` on its host (plus `aria-pressed` and `active` on
+matching `--mode` buttons when any target it), and leaves storage and cookies untouched, as the
 `writes data-bs-theme alone and leaves storage and cookies as they stood` case reads. The
 application owns the memory: store `event.detail.choice` in the `change` hook, read it back on the
 next visit, and pass it as `choice`.
@@ -5337,8 +5365,9 @@ read both.
 
 #### Release the host
 
-`destroy()` stops following the preference, restores the `data-bs-theme` the host carried before
-construction, or removes the attribute where the host carried none, and releases the registry entry.
+`destroy()` stops following the preference, restores every projected `--mode` button's authored
+`aria-pressed` and `active` state, restores the `data-bs-theme` the host carried before
+construction (or removes the attribute where the host carried none), and releases the registry entry.
 A host whose `data-bs-theme` no longer holds the engine's last write keeps the value it carries. The
 `restores the authored mode on destroy only while the host carries its last write` and
 `stops following the preference and refuses a choice after destroy` cases read both. During a print
@@ -5454,7 +5483,7 @@ from the line. Clear drops every receipt, so it takes a second press, as § Two-
 `refuses a receipt while Refuse new receipts is on and admits the next once it is off` case places
 `toast-queue-refused`.
 
-The Clipboard copy, Fullscreen, Wake lock, Relative time, Log tail, and Toast queue references each
+The Clipboard copy, Fullscreen, Wake lock, Color modes, Relative time, Log tail, and Toast queue references each
 end with an Options and events figure. The figure lists the options, the markup attributes, and the
 events of its section, and marks each cancelable event. It is a definition list, so it adds no
 scroll region.
@@ -8557,7 +8586,8 @@ default leaves the root's end padding and `scroll-padding-bottom` at `0px`, and 
 engine's write changes them, as § Toast stack states. The following partials name Bootstrap classes in
 the attribute form, as `[class~='collapse']`, and stay out: `utilities/_scriptless.scss` paints only a
 page that runs no script, as § Without script states, one rule of `components/_heading.scss`
-returns a heading to Bootstrap's own size, as § Heading sizes states, one rule of
+returns a heading to Bootstrap's own size, as § Heading sizes states, one rule of `components/_button.scss` hides a direct-child spinner under `aria-busy="false"`, as
+§ Pending paint and motion preference states, one rule of
 `components/_paint.scss` turns the caret of an open inline submenu, as § Submenus states, one rule
 of `modifiers/_sticky.scss` resets `--vn-sticky-size` to `0px` on direct children of scroll
 containers, as § Sticky offset states, and two rules
@@ -8958,9 +8988,9 @@ The sheet holds the following partials:
 | `elements/_target.scss`        | `elements`    | The tint of a passage an address lands on, and the paint of a phrase a text fragment names                                                                                                                                                                                  |
 | `components/_prose.scss`       | `components`  | The `prose` look of a document of plain elements: its space, headings, quotes, code, pictures, captions, and tables, and the hint of an empty region                                                                                                                        |
 | `components/_heading.scss`     | `components`  | The size tokens of `h1` to `h6` and `.h1` to `.h6`, with their defaults in the `theme` layer, and Bootstrap's own size on a heading that wears a class with one                                                                                                             |
-| `components/_tabs.scss`        | `components`  | The `level` tab content's shared pane cell and pane visibility                                                                                                                                                                                                              |
+| `components/_tabs.scss`        | `components`  | The `level` tab content's shared pane cell, pane visibility, and stated-control pane selection from `aria-busy`, `aria-pressed`, and `aria-expanded`                                                                                                                        |
 | `components/_paint.scss`       | `components`  | Bootstrap's compiled variant and state paint, read through tokens                                                                                                                                                                                                           |
-| `components/_button.scss`      | `components`  | The `btn-xs` and `btn-xl` button sizes, and the `btn-icon` button                                                                                                                                                                                                           |
+| `components/_button.scss`      | `components`  | The `btn-xs` and `btn-xl` button sizes, the `btn-icon` button, and the resting visibility of a direct-child spinner under `aria-busy="false"`                                                                                                                               |
 | `components/_check.scss`       | `components`  | The `form-check-default` mark beside the choice a form starts with                                                                                                                                                                                                          |
 | `components/_tile.scss`        | `components`  | The `tile` checked primary subtle fill, primary border, reserved check after a `btn-check`, and forced-colors paint                                                                                                                                                         |
 | `components/_swatch.scss`      | `components`  | The `form-swatch` radio that draws as a tile in the fill of its color class, with a check in the text color of the tile while it is chosen, the ring in focus, half opacity while disabled, and its own fill and check inside a `CanvasText` edge under forced colors       |
@@ -9269,19 +9299,30 @@ Your overrides over the sheet resolve as the following table states:
 Add the `level` class to a Bootstrap `tab-content` to hold the content at its tallest pane's height
 at every tab, with no script. Bootstrap removes an inactive pane from layout with `display: none`,
 so without the class the content's height follows the active pane. The `components/_tabs.scss`
-partial writes three rules in the `components` layer: `.tab-content.level` is a one-column grid
+partial writes five rules in the `components` layer: `.tab-content.level` is a one-column grid
 whose track has a zero minimum, every `.tab-pane` child shares that one cell and stays displayed
 under `visibility: hidden`, and the `.active` pane is `visibility: inherit`, so it shows on the page
-and stays hidden inside a closed drawer or dialog that parks its content at `visibility: hidden`. A
+and stays hidden inside a closed drawer or dialog that parks its content at `visibility: hidden`.
+The last two rules drive a direct-child `level` of a `button`, `a`, or `[role="button"]` that
+carries `aria-busy`, `aria-pressed`, or `aria-expanded`: while none of those attributes is `"true"`,
+the first pane shows; while any of them is `"true"`, the second pane shows, overriding any authored
+`active` class so the page writes no `active` on those panes. Under `aria-busy`, the two panes can
+hold words and a spinner so the button's accessible name reads the shown pane. Under `aria-pressed`
+and `aria-expanded`, keep one constant accessible name on the control and put only `aria-hidden`
+glyphs inside the two panes so the name does not change with the state. A stated control's `level`
+holds two panes; an unstated control, a non-control such as a `form`, or a nested `level` stays
+driven by `active`, which a script moves with `showPane(level, index)`. A
 hidden pane still sizes the cell, and it stays out of the tab order and the accessibility tree. The
 Tab engine keeps
 toggling `active` and `show`, and Bootstrap's `fade` keeps its own opacity transition. The zero
 track minimum keeps a pane's wide content, such as a scrolling table, inside the content's inline
 size. The `CLASS_NAMES.veneer.modifiers.level` member names the class. The class also holds a slot of
-in-place alternatives that no tabs switch, as the Settings alert slot does; the owner then toggles
-`active` on the pane to show and leaves the others at `visibility: hidden`, which takes their
+in-place alternatives that no tabs switch, as the Settings alert slot does; the owner then calls
+`showPane` on the pane to show and leaves the others at `visibility: hidden`, which takes their
 controls out of the tab order and the accessibility tree, and the tallest alternative sets the
 height. Author no `inert` or `aria-hidden` on such a pane, because the cascade already hides it.
+Because `utilities/_scriptless.scss` unstacks only panes carrying `role="tabpanel"`, a stated
+control keeps its resting first pane shown on a page without script.
 
 With three panes of 100px, 300px, and 200px, the
 `holds a level content at its tallest pane at every tab and moves no pane, beside an unlevelled Bootstrap control`
@@ -9293,9 +9334,15 @@ case walks the Tab key and reads the tab panels, the
 case reads the panes under a hidden wrapper, where a planted `visibility: visible` on the active
 pane puts it back into the accessibility tree, the
 `runs the pane fade on show inside a level content, where an immediate pane runs none` case reads
-the incoming pane's opacity transition, and the
+the incoming pane's opacity transition, the
 `keeps a wide scrolling pane inside the level content inline size, beside an unlevelled Bootstrap control`
-case reads the scrolling pane's width; see the
+case reads the scrolling pane's width, the
+`turns the direct-child level of a stated control over authored active, keeps its box and accessible name contract, and leaves unstated, nested, and form levels on active in $name`
+case reads stated controls across all three attributes and dual-state combinations, the
+`turns a stated control level under forced colors and keeps it hidden inside a hidden ancestor` case
+reads forced colors and hidden ancestors, and the
+`shows the resting pane of a stated control on a page without script, beside a tabpanel level that scriptless unstacks`
+case reads the scriptless rule beside a `role="tabpanel"` control; see the
 [tabs proofs](../tests/src/styles/components/tabs.test.ts).
 
 ### Column floors
@@ -12232,6 +12279,17 @@ button without `aria-busy` shows no spinner.
 Applications must refuse their own unavailable actions. This style adds no click guard and
 changes no native disabled behavior. Explain the refusal through `aria-describedby`.
 
+The `components/_button.scss` partial also hides a direct-child `.spinner-border` or `.spinner-grow`
+of an element carrying `aria-busy="false"` with `visibility: hidden`, so a spinner keeps its box at
+rest and appears as soon as `aria-busy` leaves `"false"`, with no script toggling `hidden` or
+`invisible`. A button that takes no room for a spinner at rest puts the resting label and the busy
+spinner label in the two panes of a direct-child `level`, as § Level tab panes states. An element
+without `aria-busy="false"` or a spinner inside a wrapper keeps Bootstrap's resting visibility. The
+`hides a direct-child spinner under aria-busy="false" while keeping its box across button, form, and row hosts, and leaves unstated and nested spinners visible in $name`
+and
+`hides and shows a direct-child spinner from aria-busy without shifting its box under forced colors`
+cases prove it; see the [button component proofs](../tests/src/styles/components/button.test.ts).
+
 The `components/_placeholder.scss` partial stops glow and wave animation under reduced motion
 and removes the wave mask. Ordinary motion keeps Bootstrap's behavior. Pending and unavailable
 shows the focusable button specimens and both placeholder treatments.
@@ -12890,9 +12948,12 @@ banner that grows moves the body offset, the rail, and the next arrival with it.
 
 ### Color mode and theme
 
-The shell runs one `VeneerMode` on the document element. Light, Dark, and System hand their choice
-to it, and the shell remembers the choice under the `veneer.workbench.theme` local storage key from
-the engine's `change` event. A change of the system's preference repaints the page while System is
+The shell runs one `VeneerMode` on the document element after mounting the banner and ensuring the
+root carries an `id` (`veneer-root` when absent). Light, Dark, and System are `--mode` command
+buttons targeting that root id, routed through `createVeneerModePlugin()`, so `VeneerMode` projects
+their `aria-pressed` and `active` state while the shell updates their mode-dependent outline classes
+and remembers the choice under the `veneer.workbench.theme` local storage key from the engine's
+`change` event. A change of the system's preference repaints the page while System is
 in force and stores nothing. The
 `presses the shell choice in force, paints the mode it resolves to, and stores it from the change event under an emulated %s preference`
 case reads each press. The served page loads its entry as a render-blocking module in the `head`, so
@@ -13054,10 +13115,11 @@ class, whose `tab-pane` children are in-place alternatives, not tabs; it takes t
 tallest pane from `lg`, including an `invisible` copy of the longest summary, so the slot, the first
 field, and Save keep their places through every desktop state. Below `lg`, inactive panes and sizers
 leave layout, the active hint or alert takes its natural height, and the status follows the actions.
-`reserve: true` holds each field's feedback line, and the summary takes the slot only after a refused
-Save, so feedback a blur reveals never moves Save, as the
-`keeps Save stationary through invalid email blur at %s` case reads. Settings toggles `active` on
-the panes and toggles `d-none` on inactive panes, with desktop display overrides, and authors no `inert` on a pane. The `level` content holds each inactive desktop pane at
+`reserve: true` holds each field's feedback line, and `VeneerForm` holds `[data-settings-summary]`
+`hidden` until a refused Save, so feedback a blur reveals never moves Save, as the
+`keeps Save stationary through invalid email blur at %s` case reads. Settings listens on
+`render.vn.form`, reads `!summary.hidden` to pick the active pane, toggles `active` on the panes
+and `d-none` on inactive panes with desktop display overrides, and authors no `inert` on a pane. The `level` content holds each inactive desktop pane at
 `visibility: hidden` and the pane leaves the tab order and the accessibility tree. The focus guard that moves focus off a control
 whose pane hid reads the control through `checkVisibility` with `visibilityProperty`. The
 `shows the form summary ahead of the fields and the actions after them, with the alerts out of sight`
@@ -13355,7 +13417,7 @@ rather than a dialog: the first press arms it in place, with its icon and word u
 and the saved-text loss, "Press Remove again to remove NAME and its saved text from this page session.
 This cannot be undone.", until it disarms. Escape, leaving the button, or the
 five-second window disarm it and restore the status; the second press removes the document and
-moves focus to the selected surviving document, then New. The shared `returnFocus` helper returns
+moves focus to the selected surviving document, then New. Modal's `returnFocus` returns
 New and Rename's dialogs to their openers. Save writes the submitted Form receipt synchronously, verifies saved text, and
 accepts that receipt as the baseline. Empty text is valid. A failure keeps the draft, shows the
 status as a danger alert, `alert alert-danger` with a `bi-exclamation-octagon-fill` glyph whose text
@@ -13525,7 +13587,7 @@ grows up to six lines and scrolls beyond them, refuses an empty submission with
 `Reply sent to SENDER.` to the strip and reader status, and offers `Undo` in a toast. `Reply` leaves
 the reader action row, and Mail omits a storage meter because it deletes nothing and uploads nothing.
 Compose in the app bar validates each To recipient as an email address, Subject, and Message through a
-focusable summary, and Send saves the message to Sent with the receipt
+focusable summary that `VeneerForm` holds `hidden` until a refused Send, and Send saves the message to Sent with the receipt
 `Saved to Sent. Nothing left this page.` Cancel, Close, Escape, and a departure release the draft
 unsent. While the draft is `dirty`, Cancel confirms through `createVeneerConfirm` with a second press,
 its `when` reading the draft, and the modal's cancelable `hide.bs.modal` turns Close, Escape, and a
@@ -13672,8 +13734,11 @@ state. Sign in and Register use native `required` and email constraints with
 named rule messages. Each blank field reports `Enter a value for this field.` once, beside its
 label in the summary. Their bindings set `defer: true`, so blur feedback waits through a footer
 press without canceling the button's native focus behavior. `reserve: true` holds each field's
-feedback line, and each form's summary waits for a refused submission, so a blur moves nothing, as the
-`keeps Sign in and Register stationary through an invalid email blur at %s` case reads. A mismatch shows
+feedback line, and `VeneerForm` holds each form's summary `hidden` until a refused submission, so a
+blur moves nothing, as the
+`keeps Sign in and Register stationary through an invalid email blur at %s` case reads. `Access`
+listens on `render.vn.form` to hide the sign-in refusal alert when `VeneerForm` reveals the entry
+summary. A mismatch shows
 the refusal alert and selects the password; a match hides the access tabs and shows the welcome with
 Sign out; a departure while a check runs cancels it
 and says so; and without Web Crypto the page reports that it can't check the password and stays
@@ -14256,12 +14321,17 @@ case proves it with the fade and under reduced motion; see the
 
 ### Button states
 
-The Button states reference closes with a button that saves and then reports, and with actions that
-ask a question in their own place.
+The Button states reference pairs pending buttons with a figure whose direct-child `level` panes
+follow `aria-busy`, `aria-pressed`, and `aria-expanded` with no `active` class, a button that saves
+and then reports, and actions that ask a question in their own place. The
+`turns direct-child level panes from aria-busy, aria-pressed, and aria-expanded without active`
+case proves the three-state figure; see the
+[button state proofs](../tests/app/browser/sections/ButtonStates.test.ts).
 
 #### Button to receipt
 
-Hold both labels in the button, and reserve the receipt's line and its Undo button beside the value:
+Hold both labels in the button under `aria-busy="false"`, and reserve the receipt's line and its
+Undo button beside the value:
 
 ```text
 <div class="d-flex align-items-center gap-2 mt-2">
@@ -14271,9 +14341,9 @@ Hold both labels in the button, and reserve the receipt's line and its Undo butt
 	</div>
 	<button type="button" class="btn btn-body btn-sm flex-shrink-0 invisible">Undo</button>
 </div>
-<button type="submit" class="btn btn-primary">
+<button type="submit" class="btn btn-primary" aria-busy="false">
 	<span class="tab-content level"
-		><span class="tab-pane active">Save</span
+		><span class="tab-pane">Save</span
 		><span class="tab-pane"
 			><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Saving</span
 		></span
@@ -14282,12 +14352,14 @@ Hold both labels in the button, and reserve the receipt's line and its Undo butt
 ```
 
 While the save runs, the button is unavailable and keeps the focus of the person who pressed it, so
-the script sets `aria-disabled` instead of `disabled` and refuses a second press itself:
+the script writes `aria-busy` and `aria-disabled` instead of `disabled` and refuses a second press
+itself; the sheet turns the `level` pane from `aria-busy` without writing `active`:
 
 ```ts
 form.addEventListener('submit', (event) => {
 	event.preventDefault()
 	if (save.getAttribute('aria-disabled') === 'true') return
+	save.setAttribute('aria-busy', 'true')
 	save.setAttribute('aria-disabled', 'true')
 })
 ```
@@ -14600,13 +14672,14 @@ Lay the `progress` behind the label, and let the button clip it to its own corne
 		aria-hidden="true"
 		><span class="progress-bar bg-primary-subtle"></span></span
 	><span class="tab-content level position-relative"
-		><span class="tab-pane active">Upload</span
+		><span class="tab-pane">Upload</span
 		><span class="tab-pane text-body-emphasis">Stop</span></span
 	>
 </button>
 ```
 
-Set `aria-busy="true"` while the task runs, and say the share in a status line, because the bar is
+Set `aria-busy="true"` while the task runs so the sheet swaps `Upload` for `Stop`, and say the share
+in a status line, because the bar is
 hidden from a screen reader. `opacity-100` keeps the busy button at full strength, because a second
 press still acts on it. Give the word over the fill `text-body-emphasis`: the body ink of One Half dark
 reads under 4.5:1 on `bg-primary-subtle`.
@@ -15804,7 +15877,7 @@ each list:
 	FIELD
 	<div class="dropdown position-static">
 		<button type="button" class="btn btn-body dropdown-toggle" data-bs-toggle="dropdown"
-			data-bs-display="static" aria-expanded="false">Browse</button>
+			data-bs-display="static" data-bs-return-focus="true" aria-expanded="false">Browse</button>
 		<div class="dropdown-menu w-100 p-2">
 			<ul class="list-unstyled mb-0">
 				<li class="d-flex">
@@ -15820,8 +15893,8 @@ each list:
 
 `FIELD` stands for the Autocomplete host. The `position-static` class makes the menu measure itself
 from the `position-relative` row, so `w-100` gives it the width of the field and the buttons
-together, and `dropdown-item` on the start button puts it on the path of the arrow keys. A choice
-hides the menu, so move the focus to Browse in the same listener. The
+together, and `dropdown-item` on the start button puts it on the path of the arrow keys.
+`data-bs-return-focus="true"` returns the focus to Browse when a choice hides the menu. The
 `lists recent records and destinations from Browse, starts a record beside its destination, and returns the focus to Browse`
 case proves it.
 
@@ -16351,6 +16424,7 @@ Place a `dropup` in the corner of its positioned frame, and let a `rounded-circl
 		type="button"
 		class="btn btn-primary d-flex rounded-circle shadow p-3"
 		data-bs-toggle="dropdown"
+		data-bs-return-focus="true"
 		aria-expanded="false"
 		aria-label="Add"
 		title="Add"
@@ -17134,7 +17208,7 @@ The following specimens exercise the native modules:
 | Native sortable list    | The `Dispatch priorities` list and the `Returns queue` list with the `drag-success` class, composed through `createVeneerDragPlugin()` in `app/browser/Reference.ts`                                                                                                          | A grip moves a row by pointer or Alt+ArrowUp/Down; the owned `Sort status` output announces its position. The `./styles` sheet paints the dragged row and the insertion line, and on the Returns queue it draws the line in the success emphasis color, over its warning row too, and tints the plain rows with the success subtle fill during a drag. A move with nowhere to go is disabled and hands focus to its row's grip.                                                                     |
 | Wake lock               | The Keep screen on switch, composed through `createVeneerWake()` in `app/browser/Reference.ts`                                                                                                                                                                                | The polite Screen lock status output reads Screen stays on, Screen can sleep, a refusal with its reason, or Screen lock release failed. After a refusal, a closed Reading disclosure under it holds the facts behind the reason.                                                                                                                                                                                                                                                                    |
 | Fullscreen toggle       | The Fullscreen button, composed through `createVeneerFullscreenPlugin()` in `app/browser/Reference.ts`                                                                                                                                                                        | The preview enters or leaves fullscreen; its pressed state and polite Fullscreen status output report Fullscreen or Windowed.                                                                                                                                                                                                                                                                                                                                                                       |
-| Chosen color mode       | The Light, Dark, and System buttons, composed through `createVeneerMode()` in `app/browser/Reference.ts`                                                                                                                                                                      | The specimen takes the chosen mode and the page keeps its own; the output beside the buttons reads the choice and the mode, such as `Choice: system. Mode: dark.`                                                                                                                                                                                                                                                                                                                                   |
+| Chosen color mode       | The Light, Dark, and System `--mode` buttons, routed through `createVeneerModePlugin()` with `createVeneerMode()` in `app/browser/sections/ColorModes.ts`                                                                                                                     | The specimen takes the chosen mode and the page keeps its own; `VeneerMode` projects `aria-pressed` and `active`, and the output beside the buttons reads the choice and the mode, such as `Choice: system. Mode: dark.`                                                                                                                                                                                                                                                                            |
 | Relative time           | The card footer and dispatch table, composed through `createVeneerTimePlugin()` in `app/browser/Reference.ts`                                                                                                                                                                 | Fixed ISO instants gain relative text at runtime. The polite Relative time changes output counts the section's change events.                                                                                                                                                                                                                                                                                                                                                                       |
 | Clock and timers        | The city clocks, stopwatch, timer, and weekly deadline, composed through `Clock` in `app/browser/sections/Clock.ts`, with `createVeneerTimePlugin()` and `createVeneerTimerPlugin()`                                                                                          | Each clock shows the time of day, and each city its offset in words. Start, Lap, and Reset drive the stopwatch and the timer, and one polite status line for each says its state, its marks, and its end.                                                                                                                                                                                                                                                                                           |
 | Media player            | The sound player with its tracks, the video, and the two rows of alarms, composed through `Player` in `app/browser/sections/Player.ts`, with `createVeneerPlayerPlugin()` and `createVeneerPopoutPlugin()`                                                                    | Nothing plays on load. Play, Previous, Next, a track, and the keys drive the sound, a start pauses every other player, and the last button moves the video, or the whole sound player on a page that stands in no frame, to a small window. One polite status line for each figure says what plays, the track, and the window.                                                                                                                                                                      |

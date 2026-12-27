@@ -3,13 +3,13 @@ import type { VeneerInterface } from '@src/browser'
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import { createVeneer, createBootstrapPlugins, createVeneerAutocompletePlugin } from '@src/browser'
-import { createRecorder, requireValue } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { adoptSheet, clickAccessible, mount } from '@orkestrel/test/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { Documents } from '../../../app/browser/Documents.js'
 import { FixtureHolder } from '../../setup.js'
-import { readTreeLines } from '../../setupBrowser.js'
+import { COMPONENT_WAIT, readTreeLines, waitForPaint } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 const documents = new FixtureHolder<Documents>()
@@ -137,6 +137,87 @@ describe('Documents', () => {
 			expect(remove.classList.contains('btn-outline-danger')).toBe(true)
 			expect(remove.classList.contains('btn-danger')).toBe(false)
 			expect(requireValue(documents.value).workspace?.has('release-notes.txt')).toBe(true)
+		} finally {
+			await page.viewport(VIEWPORT.width, VIEWPORT.height)
+		}
+	})
+
+	it('focuses dialog inputs and returns focus to New, Rename, and the editor at 390 px and 1200 px', async () => {
+		try {
+			const root = requireValue(host.value)
+			const create = page.getByRole('button', { name: 'New', exact: true })
+			const rename = page.getByRole('button', { name: 'Rename', exact: true })
+			const createButton = create.element()
+			const renameButton = rename.element()
+			const editorField = requireValue(root.querySelector<HTMLTextAreaElement>('#documents-text'))
+			const createDialog = page.getByRole('dialog', { name: 'New document', exact: true })
+			const renameDialog = page.getByRole('dialog', { name: 'Rename document', exact: true })
+			const createInput = requireValue(root.querySelector<HTMLInputElement>('#documents-new-name'))
+			const renameInput = requireValue(
+				root.querySelector<HTMLInputElement>('#documents-rename-name'),
+			)
+			for (const [index, width] of [390, 1200].entries()) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				await create.click()
+				await waitForCondition(
+					'New dialog focuses its name input',
+					() => document.activeElement === createInput,
+					COMPONENT_WAIT,
+				)
+				await createDialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+				await waitForCondition(
+					'Cancel on New returns focus to New',
+					() =>
+						page.getByRole('dialog').elements().length === 0 &&
+						document.activeElement === createButton,
+					COMPONENT_WAIT,
+				)
+				await create.click()
+				await waitForCondition(
+					'reopened New dialog focuses its name input',
+					() => document.activeElement === createInput,
+					COMPONENT_WAIT,
+				)
+				await createDialog.getByRole('button', { name: 'Create', exact: true }).click()
+				await waitForCondition(
+					'Create moves focus to the document editor',
+					() =>
+						page.getByRole('dialog').elements().length === 0 &&
+						document.activeElement === editorField,
+					COMPONENT_WAIT,
+				)
+				await rename.click()
+				await waitForCondition(
+					'Rename dialog focuses its name input',
+					() => document.activeElement === renameInput,
+					COMPONENT_WAIT,
+				)
+				await renameDialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+				await waitForCondition(
+					'Cancel on Rename returns focus to Rename',
+					() =>
+						page.getByRole('dialog').elements().length === 0 &&
+						document.activeElement === renameButton,
+					COMPONENT_WAIT,
+				)
+				await rename.click()
+				await waitForCondition(
+					'reopened Rename dialog focuses its name input',
+					() => document.activeElement === renameInput,
+					COMPONENT_WAIT,
+				)
+				await page.elementLocator(renameInput).fill(`renamed-${index}.txt`)
+				await renameDialog.getByRole('button', { name: 'Rename', exact: true }).click()
+				await waitForCondition(
+					'Rename returns focus to Rename',
+					() =>
+						page.getByRole('dialog').elements().length === 0 &&
+						document.activeElement === renameButton,
+					COMPONENT_WAIT,
+				)
+				expect(document.activeElement).toBe(renameButton)
+			}
 		} finally {
 			await page.viewport(VIEWPORT.width, VIEWPORT.height)
 		}

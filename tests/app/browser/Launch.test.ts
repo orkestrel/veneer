@@ -1,8 +1,9 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { readPerception, readText, waitForAnimations } from '@orkestrel/test/browser'
+import { pressKeys, readPerception, readText, waitForAnimations } from '@orkestrel/test/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import {
+	COMPONENT_WAIT,
 	buildShowcase,
 	enterPage,
 	readPageFit,
@@ -76,6 +77,66 @@ describe('Launch', () => {
 			'the fresh contact dialog closes',
 			() => page.getByRole('dialog').elements().length === 0,
 		)
+	})
+
+	it('focuses Name on first and second openings and returns focus to each opener at 390 px and 1200 px', async () => {
+		const dialog = page.getByRole('dialog', { name: 'Contact sales', exact: true })
+		const name = requireValue(document.querySelector<HTMLInputElement>('#launch-contact-name'))
+		const hero = page.getByRole('button', { name: 'Contact', exact: true })
+		const enterprise = page.getByRole('button', { name: 'Contact for Enterprise', exact: true })
+		const heroButton = hero.element()
+		const enterpriseButton = enterprise.element()
+		try {
+			await page.viewport(390, 844)
+			await waitForPaint()
+			await hero.click()
+			await expect.element(dialog).toBeVisible()
+			await waitForCondition(
+				'the first contact dialog focuses Name',
+				() => document.activeElement === name,
+				COMPONENT_WAIT,
+			)
+			await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+			await waitForCondition(
+				'closing returns focus to hero Contact at 390 px',
+				() =>
+					page.getByRole('dialog').elements().length === 0 && document.activeElement === heroButton,
+				COMPONENT_WAIT,
+			)
+			await hero.click()
+			await expect.element(dialog).toBeVisible()
+			await waitForCondition(
+				'the second contact dialog focuses Name',
+				() => document.activeElement === name,
+				COMPONENT_WAIT,
+			)
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'Escape returns focus to hero Contact at 390 px',
+				() =>
+					page.getByRole('dialog').elements().length === 0 && document.activeElement === heroButton,
+				COMPONENT_WAIT,
+			)
+			await page.viewport(1200, 900)
+			await waitForPaint()
+			await enterprise.click()
+			await expect.element(dialog).toBeVisible()
+			await waitForCondition(
+				'the Enterprise dialog focuses Name at 1200 px',
+				() => document.activeElement === name,
+				COMPONENT_WAIT,
+			)
+			await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+			await waitForCondition(
+				'closing returns focus to Enterprise Contact at 1200 px',
+				() =>
+					page.getByRole('dialog').elements().length === 0 &&
+					document.activeElement === enterpriseButton,
+				COMPONENT_WAIT,
+			)
+		} finally {
+			await page.viewport(1280, 900)
+		}
 	})
 
 	it.each([

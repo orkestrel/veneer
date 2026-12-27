@@ -9119,11 +9119,33 @@ export function readLabelDeparture(control: HTMLElement, width: number): string 
 	if (!(shown instanceof HTMLElement)) return undefined
 	for (const part of shown.querySelectorAll('*'))
 		if (part.hasAttribute('hidden') || matchesHiddenDisplay(part, width)) part.remove()
+	const stated =
+		shown.matches('button, a, [role="button"]') &&
+		(shown.hasAttribute('aria-busy') ||
+			shown.hasAttribute('aria-pressed') ||
+			shown.hasAttribute('aria-expanded'))
+	const held =
+		shown.getAttribute('aria-busy') === 'true' ||
+		shown.getAttribute('aria-pressed') === 'true' ||
+		shown.getAttribute('aria-expanded') === 'true'
+	const inactive = Array.from(shown.querySelectorAll('.tab-pane')).filter((pane) => {
+		const level = pane.parentElement
+		const managed =
+			stated &&
+			level !== null &&
+			level.parentElement === shown &&
+			level.classList.contains('tab-content') &&
+			level.classList.contains('level')
+		return managed
+			? !pane.matches(held ? ':nth-child(2)' : ':first-child')
+			: !pane.classList.contains('active')
+	})
+	for (const pane of inactive) pane.remove()
 	// A reference resolves in the document alone, and content names a control by what this width shows.
 	const name = readName(control.hasAttribute('aria-labelledby') ? control : shown)
 	const glyph = shown.querySelector('svg.bi')
 	for (const part of shown.querySelectorAll(
-		'.visually-hidden, .tab-pane:not(.active), kbd, .badge, .avatar, svg, .spinner-border, .spinner-grow',
+		'.visually-hidden, kbd, .badge, .avatar, svg, .spinner-border, .spinner-grow',
 	))
 		part.remove()
 	const label = (control instanceof HTMLInputElement ? control.value : shown.textContent)
@@ -9175,7 +9197,7 @@ export function readLabelDeparture(control: HTMLElement, width: number): string 
  * - It shows no word, and its accessible name holds more than two words. The words of the `li` or `tr` that holds the control name its object and do not count, so `Move Review orders up` in the Review orders row reads as two.
  * - It shows no word and has no accessible name apart from its `title`, or its `title`, or the `data-bs-original-title` a live tooltip holds in its place, is absent or differs from that name.
  *
- * A finding reads as the id of the nearest `section` or `article`, a colon, and the label at the narrowest width that departs, or the accessible name where the control shows no word. A label counts the words a person sees at that width: text in `visually-hidden`, `kbd`, `badge`, `avatar`, and spinner elements, in a `tab-pane` that is not `active`, and in an element a display utility hides there, is left out. A control no width shows, such as one script reveals, reads at every width. A control that names content has no finding: a tab, an option, an accordion header, a list row, a navigation or page link, the brand, the close button, and a `form-select` button, which shows its value.
+ * A finding reads as the id of the nearest `section` or `article`, a colon, and the label at the narrowest width that departs, or the accessible name where the control shows no word. A label counts the words a person sees at that width: text in `visually-hidden`, `kbd`, `badge`, `avatar`, and spinner elements, in an inactive `tab-pane` (a `tab-pane` without `active`, or inside a direct-child `level` of a control carrying `aria-busy`, `aria-pressed`, or `aria-expanded`, every pane other than the first at rest or the second while any of those is true), and in an element a display utility hides there, is left out. A control no width shows, such as one script reveals, reads at every width. A control that names content has no finding: a tab, an option, an accordion header, a list row, a navigation or page link, the brand, the close button, and a `form-select` button, which shows its value.
  * @example
  * ```ts
  * const root = render('<div><section id="buttons"><button type="button">Save this draft</button></section></div>')

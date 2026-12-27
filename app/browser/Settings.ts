@@ -43,8 +43,6 @@ export class Settings {
 	#reset: VeneerConfirmInterface
 	#panes: ReadonlyMap<SettingsPane, HTMLElement>
 	#pane: SettingsPane = 'rest'
-	// Set by a refused Save, so the summary lists what it refused; cleared when nothing is left to list.
-	#listed = false
 	#focused: HTMLElement | undefined
 	#preferences: Preferences
 	#document: FormInterface | undefined
@@ -147,16 +145,6 @@ export class Settings {
 					else if (this.#document === undefined) void this.#load()
 					else this.#content.querySelector<HTMLButtonElement>('[data-settings-save]')?.click()
 				}
-			},
-			{ signal: this.#listeners.signal },
-		)
-		// The binding settles a submission on the form itself, so this ancestor reads the outcome.
-		content.addEventListener(
-			'submit',
-			() => {
-				if (this.#document?.pending !== undefined) return
-				this.#listed = true
-				this.#place()
 			},
 			{ signal: this.#listeners.signal },
 		)
@@ -275,9 +263,8 @@ export class Settings {
 					...(summary === null ? {} : { summary }),
 					on: { submit: (receipt) => void this.#save(receipt) },
 				},
+				on: { render: () => this.#place() },
 			})
-			// The summary appears and clears with the binding's own render, which no state change drives.
-			this.#adapter.binding.emitter.on('render', () => this.#place())
 		} catch (error) {
 			document.destroy()
 			this.#document = undefined
@@ -491,13 +478,11 @@ export class Settings {
 		}
 	}
 
-	// Shows one pane in the slot over the fields and moves focus off a control that left it. A blur
-	// lists its error in the summary at once, so the summary takes the slot only after a refused Save.
+	// Shows one pane in the slot over the fields and moves focus off a control that left it.
 	#place(held = this.#content.ownerDocument.activeElement): void {
-		const list = this.#panes.get('summary')?.querySelector<HTMLElement>('[data-form-summary]')
-		const listed = list !== null && list !== undefined && !list.hidden
-		if (!listed) this.#listed = false
-		this.#pane = selectSettingsPane(this.#state, listed && this.#listed, this.#pane)
+		const summary = this.#panes.get('summary')
+		const shown = summary !== undefined && !summary.hidden
+		this.#pane = selectSettingsPane(this.#state, shown, this.#pane)
 		// Desktop panes reserve space while visibility keeps their controls unreachable.
 		for (const [name, pane] of this.#panes) {
 			pane.classList.toggle('active', name === this.#pane)

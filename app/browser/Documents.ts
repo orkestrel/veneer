@@ -14,7 +14,6 @@ import {
 	createBootstrapModal,
 	createVeneerForm,
 	BOOTSTRAP_MODAL_EVENTS,
-	returnFocus,
 } from '@src/browser'
 import { DOCUMENT_SCHEMA, DOCUMENT_SEEDS } from './constants.js'
 import { createIcon } from './factories.js'
@@ -44,7 +43,7 @@ export class Documents {
 	#adapter: VeneerFormInterface | undefined
 	#selected: string | undefined
 	#source: string | undefined
-	#opener: HTMLElement | undefined
+	#created = false
 	#composing = false
 	#locked = false
 	#message = ''
@@ -126,21 +125,24 @@ export class Documents {
 				},
 			},
 		})
+		const createButton = content.querySelector<HTMLElement>('[data-documents-new]')
 		for (const name of ['new', 'rename']) {
 			const dialog = content.querySelector<HTMLElement>(`#documents-${name}`)
 			if (dialog === null) throw new Error('Workspace dialog is incomplete')
-			this.#dialogs.set(name, createBootstrapModal(dialog))
+			this.#dialogs.set(
+				name,
+				createBootstrapModal(dialog, {
+					returnFocus: createButton === null ? true : { fallback: [createButton] },
+				}),
+			)
 			dialog.addEventListener(
 				BOOTSTRAP_MODAL_EVENTS.hidden,
 				() => {
 					this.#source = undefined
-					returnFocus(dialog, this.#opener, {
-						fallback: [
-							...this.#list.querySelectorAll<HTMLElement>('[aria-pressed="true"]'),
-							...this.#content.querySelectorAll<HTMLElement>('[data-documents-new]'),
-						],
-					})
-					this.#opener = undefined
+					if (name === 'new' && this.#created) {
+						this.#created = false
+						this.#textarea.focus()
+					}
 				},
 				{ signal },
 			)
@@ -233,7 +235,7 @@ export class Documents {
 		this.#workspace = undefined
 		this.#selected = undefined
 		this.#source = undefined
-		this.#opener = undefined
+		this.#created = false
 		this.#content.remove()
 	}
 
@@ -357,8 +359,8 @@ export class Documents {
 		if (input === null) return
 		input.value = resolveUntitledName((name) => this.#workspace?.has(name) === true)
 		this.#error('new', '')
-		this.#opener = opener
-		this.#dialogs.get('new')?.show()
+		this.#created = false
+		this.#dialogs.get('new')?.show(opener)
 	}
 
 	#openRename(opener: HTMLElement): void {
@@ -368,8 +370,7 @@ export class Documents {
 		this.#source = this.#selected
 		input.value = this.#selected
 		this.#error('rename', '')
-		this.#opener = opener
-		this.#dialogs.get('rename')?.show()
+		this.#dialogs.get('rename')?.show(opener)
 	}
 
 	// Names what the armed Remove would take, so the status line carries the consequence a dialog did.
@@ -424,7 +425,7 @@ export class Documents {
 		this.#select(name)
 		this.#message = `${name} created.`
 		this.#render()
-		this.#opener = this.#textarea
+		this.#created = true
 		this.#dialogs.get('new')?.hide()
 	}
 

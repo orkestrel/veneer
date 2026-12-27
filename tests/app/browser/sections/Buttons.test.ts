@@ -359,7 +359,7 @@ describe('Buttons', () => {
 				measureContrast(
 					requireValue(
 						parseCSSColor(
-							readStyle(requireValue(upload.querySelector('.tab-pane.active')), 'color'),
+							readStyle(requireValue(upload.querySelector('.tab-pane:nth-child(2)')), 'color'),
 						),
 					),
 					requireValue(parseCSSColor(readStyle(bar, 'background-color'))),

@@ -3,14 +3,18 @@ import type {
 	VeneerToasterInput,
 	VeneerToasterInterface,
 } from '@src/browser'
-import { BOOTSTRAP_TOAST_EVENTS, createBootstrapToast, createVeneerToaster } from '@src/browser'
+import {
+	BOOTSTRAP_TOAST_EVENTS,
+	createBootstrapToast,
+	createVeneerToaster,
+	showPane,
+} from '@src/browser'
 import {
 	clearStacks,
 	delayAnswer,
 	findExample,
 	holdButton,
 	readClock,
-	showPane,
 	writeState,
 } from '../helpers.js'
 

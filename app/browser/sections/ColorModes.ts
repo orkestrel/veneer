@@ -1,5 +1,5 @@
 import type { VeneerComponentInterface, VeneerModeChange } from '@src/browser'
-import { VENEER_MODE_CHOICES, createVeneerMode } from '@src/browser'
+import { createVeneer, createVeneerMode, createVeneerModePlugin } from '@src/browser'
 
 /** Paints the chosen mode on its own frame, so the page keeps the mode of its header. */
 export class ColorModes implements VeneerComponentInterface {
@@ -34,23 +34,22 @@ export class ColorModes implements VeneerComponentInterface {
 			const mode = createVeneerMode(host, {
 				on: { change: ({ detail }) => this.#tell(host, detail) },
 			})
+			const group = host.querySelector<HTMLElement>('[role="group"]')
+			const scope =
+				group === null ? undefined : createVeneer(group, { plugins: [createVeneerModePlugin()] })
 			this.#tell(host, mode)
-			for (const button of host.querySelectorAll<HTMLButtonElement>('button[value]')) {
-				const choice = VENEER_MODE_CHOICES.find((candidate) => candidate === button.value)
-				if (choice !== undefined)
-					button.addEventListener('click', () => mode.select(choice), {
-						signal: this.#lifetime.signal,
-					})
-			}
-			this.#lifetime.signal.addEventListener('abort', () => mode.destroy(), { once: true })
+			this.#lifetime.signal.addEventListener(
+				'abort',
+				() => {
+					scope?.destroy()
+					mode.destroy()
+				},
+				{ once: true },
+			)
 		}
 	}
 
 	#tell(host: HTMLElement, { choice, mode }: VeneerModeChange): void {
-		for (const button of host.querySelectorAll<HTMLButtonElement>('button[value]')) {
-			button.classList.toggle('active', button.value === choice)
-			button.setAttribute('aria-pressed', String(button.value === choice))
-		}
 		const output = host.querySelector('output')
 		if (output) output.value = `Choice: ${choice}. Mode: ${mode}.`
 	}

@@ -5,6 +5,7 @@ import {
 	VENEER_MODE_CHOICES,
 	VENEER_MODE_DEFAULTS,
 	VENEER_MODE_EVENTS,
+	VeneerHold,
 	VeneerMode,
 	VeneerRegistry,
 	createVeneer,
@@ -13,6 +14,7 @@ import {
 } from '@src/browser'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import {
 	CONSTRUCTION_CLEANUP_CASES,
 	countCDPListeners,
@@ -763,4 +765,179 @@ describe('VeneerMode', () => {
 			expect(Reflect.get(requireValue(frame.contentWindow), 'reading')).toEqual([mode, background])
 		},
 	)
+
+	it('projects aria-pressed and active onto matching --mode buttons at construction, on change, and for later buttons, and restores authored values on destroy', () => {
+		const root = render(
+			`<section id="mode-host-a" ${HOST}="dark"></section>` +
+				'<section id="mode-host-b"></section>' +
+				'<div role="group">' +
+				'<button type="button" command="--mode" commandfor="mode-host-a" value="light" class="btn active" aria-pressed="true">Light</button>' +
+				'<button type="button" command="--mode" commandfor="mode-host-a" value="dark" class="btn">Dark</button>' +
+				'<button type="button" command="--mode" commandfor="mode-host-a" value="system" class="btn" aria-pressed="false">System</button>' +
+				'<button type="button" command="--mode" commandfor="mode-host-a" value="sepia" class="btn">Sepia</button>' +
+				'<button type="button" command="--mode" commandfor="mode-host-a" value="dark" role="option" class="btn">Option</button>' +
+				'<button type="button" command="--mode" commandfor="mode-host-b" value="light" class="btn">Other light</button>' +
+				'</div>',
+		)
+		document.body.append(root)
+		teardown.add(() => root.remove())
+		const hostA = requireValue(root.querySelector<HTMLElement>('#mode-host-a'))
+		const hostB = requireValue(root.querySelector<HTMLElement>('#mode-host-b'))
+		const light = requireValue(
+			root.querySelector<HTMLButtonElement>('[commandfor="mode-host-a"][value="light"]'),
+		)
+		const dark = requireValue(
+			root.querySelector<HTMLButtonElement>(
+				'[commandfor="mode-host-a"][value="dark"]:not([role="option"])',
+			),
+		)
+		const system = requireValue(
+			root.querySelector<HTMLButtonElement>('[commandfor="mode-host-a"][value="system"]'),
+		)
+		const unknown = requireValue(
+			root.querySelector<HTMLButtonElement>('[commandfor="mode-host-a"][value="sepia"]'),
+		)
+		const option = requireValue(
+			root.querySelector<HTMLButtonElement>('[commandfor="mode-host-a"][role="option"]'),
+		)
+		const other = requireValue(
+			root.querySelector<HTMLButtonElement>('[commandfor="mode-host-b"][value="light"]'),
+		)
+		const engineA = createVeneerMode(hostA)
+		const engineB = createVeneerMode(hostB, { choice: 'light' })
+		teardown.add(() => engineA.destroy())
+		teardown.add(() => engineB.destroy())
+		expect([
+			[light.getAttribute('aria-pressed'), light.classList.contains('active')],
+			[dark.getAttribute('aria-pressed'), dark.classList.contains('active')],
+			[system.getAttribute('aria-pressed'), system.classList.contains('active')],
+			[unknown.getAttribute('aria-pressed'), unknown.classList.contains('active')],
+			[option.getAttribute('aria-pressed'), option.classList.contains('active')],
+			[other.getAttribute('aria-pressed'), other.classList.contains('active')],
+		]).toStrictEqual([
+			['false', false],
+			['true', true],
+			['false', false],
+			[null, false],
+			[null, false],
+			['true', true],
+		])
+		const added = document.createElement('button')
+		added.type = 'button'
+		added.setAttribute('command', '--mode')
+		added.setAttribute('commandfor', 'mode-host-a')
+		added.value = 'light'
+		root.append(added)
+		engineA.select('light')
+		expect([
+			[light.getAttribute('aria-pressed'), light.classList.contains('active')],
+			[dark.getAttribute('aria-pressed'), dark.classList.contains('active')],
+			[added.getAttribute('aria-pressed'), added.classList.contains('active')],
+			[other.getAttribute('aria-pressed'), other.classList.contains('active')],
+		]).toStrictEqual([
+			['true', true],
+			['false', false],
+			['true', true],
+			['true', true],
+		])
+		engineA.destroy()
+		expect([
+			[light.getAttribute('aria-pressed'), light.classList.contains('active')],
+			[dark.getAttribute('aria-pressed'), dark.classList.contains('active')],
+			[system.getAttribute('aria-pressed'), system.classList.contains('active')],
+			[added.getAttribute('aria-pressed'), added.classList.contains('active')],
+			[unknown.getAttribute('aria-pressed'), unknown.classList.contains('active')],
+			[option.getAttribute('aria-pressed'), option.classList.contains('active')],
+		]).toStrictEqual([
+			['true', true],
+			[null, false],
+			['false', false],
+			[null, false],
+			[null, false],
+			[null, false],
+		])
+	})
+
+	it('resolves commandfor to the root element by id and projects onto a banner built before construction', async () => {
+		const hold = new VeneerHold()
+		hold.attributes.acquire(document.documentElement, 'id')
+		document.documentElement.id = 'mode-root-probe'
+		teardown.add(() => hold.release())
+		const banner = render(
+			'<div role="group" aria-label="Color mode">' +
+				'<button type="button" command="--mode" commandfor="mode-root-probe" value="light" class="btn">Light</button>' +
+				'<button type="button" command="--mode" commandfor="mode-root-probe" value="dark" class="btn">Dark</button>' +
+				'<button type="button" command="--mode" commandfor="mode-root-probe" value="system" class="btn">System</button>' +
+				'</div>',
+		)
+		document.body.append(banner)
+		teardown.add(() => banner.remove())
+		const light = requireValue(banner.querySelector<HTMLButtonElement>('[value="light"]'))
+		const dark = requireValue(banner.querySelector<HTMLButtonElement>('[value="dark"]'))
+		const system = requireValue(banner.querySelector<HTMLButtonElement>('[value="system"]'))
+		expect(dark.commandForElement).toBe(document.documentElement)
+		const engine = createVeneerMode(document.documentElement, { choice: 'system' })
+		const scope = createVeneer(banner, { plugins: [createVeneerModePlugin()] })
+		teardown.add(() => scope.destroy())
+		teardown.add(() => engine.destroy())
+		expect([
+			[light.getAttribute('aria-pressed'), light.classList.contains('active')],
+			[dark.getAttribute('aria-pressed'), dark.classList.contains('active')],
+			[system.getAttribute('aria-pressed'), system.classList.contains('active')],
+		]).toStrictEqual([
+			['false', false],
+			['false', false],
+			['true', true],
+		])
+		await userEvent.click(dark)
+		expect([
+			engine.choice,
+			document.documentElement.getAttribute('data-bs-theme'),
+			dark.getAttribute('aria-pressed'),
+			dark.classList.contains('active'),
+			system.getAttribute('aria-pressed'),
+			system.classList.contains('active'),
+		]).toStrictEqual(['dark', 'dark', 'true', true, 'false', false])
+	})
+
+	it('projects buttons added during a change listener and leaves destroyed buttons restored', () => {
+		const root = render(
+			'<section id="mode-change-host"></section>' +
+				'<button type="button" command="--mode" commandfor="mode-change-host" value="dark" class="btn">Dark</button>',
+		)
+		document.body.append(root)
+		teardown.add(() => root.remove())
+		const host = requireValue(root.querySelector<HTMLElement>('#mode-change-host'))
+		const dark = requireValue(root.querySelector<HTMLButtonElement>('[value="dark"]'))
+		const inserted = document.createElement('button')
+		inserted.type = 'button'
+		inserted.setAttribute('command', '--mode')
+		inserted.setAttribute('commandfor', 'mode-change-host')
+		inserted.value = 'dark'
+		const engine = createVeneerMode(host, {
+			choice: 'light',
+			on: {
+				change: () => {
+					root.append(inserted)
+				},
+			},
+		})
+		teardown.add(() => engine.destroy())
+		engine.select('dark')
+		expect([
+			dark.getAttribute('aria-pressed'),
+			dark.classList.contains('active'),
+			inserted.getAttribute('aria-pressed'),
+			inserted.classList.contains('active'),
+		]).toStrictEqual(['true', true, 'true', true])
+		host.addEventListener(VENEER_MODE_EVENTS.change, () => engine.destroy(), { once: true })
+		engine.select('light')
+		expect([
+			engine.destroyed,
+			dark.getAttribute('aria-pressed'),
+			dark.classList.contains('active'),
+			inserted.getAttribute('aria-pressed'),
+			inserted.classList.contains('active'),
+		]).toStrictEqual([true, null, false, null, false])
+	})
 })

@@ -1,6 +1,6 @@
 # Form
 
-When `VeneerForm` marks a control and shows its feedback, what a reserved line holds, which dirtiness it announces, and when it holds a departure.
+When `VeneerForm` marks a control and shows its feedback, when it holds and reveals a summary, what a reserved line holds, which dirtiness it announces, when it holds a departure, and which pairs the contract refuses.
 
 ## Reading
 
@@ -11,34 +11,64 @@ When `VeneerForm` marks a control and shows its feedback, what a reserved line h
 
 ## Axes
 
-| column   | part      | from                                                                                                                                                        |
-| -------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| last     | condition | nothing, type, blur, submit, or reset, the last thing the person did with the field                                                                         |
-| fault    | condition | nothing, rule from the schema, native from the control, or external from `document.invalidate`                                                              |
-| disabled | condition | whether the document disables the field                                                                                                                     |
-| reserve  | condition | the `reserve` option                                                                                                                                        |
-| shown    | condition | whether the field's message shows                                                                                                                           |
-| from     | condition | clean, dirty, sent for a dirty form with a receipt in flight, destroyed, or dirty when its document ended through `destroy()` or settled through `submit()` |
-| event    | condition | a person's act, a document call, or teardown                                                                                                                |
-| guard    | condition | the `guard` option                                                                                                                                          |
-| control  | outcome   | whether the control carries `is-invalid`: marked or plain                                                                                                   |
-| message  | outcome   | whether the feedback destination is drawn: shown or hidden                                                                                                  |
-| alert    | outcome   | whether the summary reads as an alert, with its heading and links: shown or hidden                                                                          |
-| slot     | outcome   | whether the feedback destination takes space: held or free                                                                                                  |
-| line     | outcome   | whether the destination has a minimum height of one line: one or unset                                                                                      |
-| to       | outcome   | clean, dirty, sent, or destroyed                                                                                                                            |
-| note     | outcome   | the notification that follows: dirty for `dirty.vn.form`, clean for `clean.vn.form`, or nothing                                                             |
-| mark     | outcome   | whether the changed control carries `data-vn-changed`: present or absent                                                                                    |
-| leave    | outcome   | whether `beforeunload` is prevented: held or free                                                                                                           |
+| column   | part      | from                                                                                                                                                                  |
+| -------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| last     | condition | nothing, type, blur, submit, or reset, the last thing the person did with the field                                                                                   |
+| fault    | condition | nothing, rule from the schema, native from the control, or external from `document.invalidate`                                                                        |
+| disabled | condition | whether the document disables the field                                                                                                                               |
+| reserve  | condition | the `reserve` option                                                                                                                                                  |
+| shown    | condition | whether the field's message shows                                                                                                                                     |
+| from     | condition | clean, dirty, sent for a dirty form with a receipt in flight, destroyed, or dirty when its document ended through `destroy()` or settled through `submit()`           |
+| event    | condition | a person's act, a document call, or teardown                                                                                                                          |
+| guard    | condition | the `guard` option                                                                                                                                                    |
+| act      | condition | the summary lifecycle step: blur, submit, server-refuse, server-accept, server-abort, duplicate, defer-blur, defer-submit, clear, reset, blur-after-clear, or destroy |
+| list     | condition | whether the summary list carries visible error links: empty or items                                                                                                  |
+| authored | condition | how the summary element was authored: hidden, shown, or level (inside a `level` pane)                                                                                 |
+| listener | condition | which render event the caller observes: binding (`binding.emitter`) or adapter (`render.vn.form`)                                                                     |
+| control  | outcome   | whether the control carries `is-invalid`: marked or plain                                                                                                             |
+| message  | outcome   | whether the feedback destination is drawn: shown or hidden                                                                                                            |
+| alert    | outcome   | whether the summary reads as an alert, with its heading and links: shown or hidden                                                                                    |
+| slot     | outcome   | whether the feedback destination takes space: held or free                                                                                                            |
+| line     | outcome   | whether the destination has a minimum height of one line: one or unset                                                                                                |
+| to       | outcome   | clean, dirty, sent, or destroyed                                                                                                                                      |
+| note     | outcome   | the notification that follows: dirty for `dirty.vn.form`, clean for `clean.vn.form`, or nothing                                                                       |
+| mark     | outcome   | whether the changed control carries `data-vn-changed`: present or absent                                                                                              |
+| leave    | outcome   | whether `beforeunload` is prevented: held or free                                                                                                                     |
+| summary  | outcome   | the summary element's `hidden` state: hidden, shown, or authored                                                                                                      |
+| reads    | outcome   | whether the listener sees `summary.hidden` before or after `VeneerForm` projects it: before or after                                                                  |
+| ruling   | outcome   | refused for impossible or contract-violating pairs                                                                                                                    |
 
 ## Feedback
 
-| id     | last                     | fault       | disabled | control | message | alert  | why                                                                   | state | today |
-| ------ | ------------------------ | ----------- | -------- | ------- | ------- | ------ | --------------------------------------------------------------------- | ----- | ----- |
-| form-1 | blur \| submit           | not nothing | false    | marked  | shown   | shown  | A fault shows everywhere at once after a blur or a submit.            | holds |       |
-| form-2 | nothing \| type \| reset |             |          | plain   | hidden  | hidden | A field nobody left yet, or one a reset returned, shows no fault.     | holds |       |
-| form-3 |                          | nothing     |          | plain   | hidden  | hidden | A field without a fault shows nothing.                                | holds |       |
-| form-4 |                          |             | true     | plain   | hidden  | hidden | A disabled field shows no fault, because the form asks nothing of it. | holds |       |
+| id      | last                     | fault       | disabled | control | message | alert  | why                                                                                    | state | today |
+| ------- | ------------------------ | ----------- | -------- | ------- | ------- | ------ | -------------------------------------------------------------------------------------- | ----- | ----- |
+| form-1  | submit                   | not nothing | false    | marked  | shown   | shown  | A fault shows on the field and in the summary after a refused submit.                  | holds |       |
+| form-2  | nothing \| type \| reset |             |          | plain   | hidden  | hidden | A field nobody left yet, or one a reset returned, shows no fault.                      | holds |       |
+| form-3  |                          | nothing     |          | plain   | hidden  | hidden | A field without a fault shows nothing.                                                 | holds |       |
+| form-4  |                          |             | true     | plain   | hidden  | hidden | A disabled field shows no fault, because the form asks nothing of it.                  | holds |       |
+| form-22 | blur                     | not nothing | false    | marked  | shown   | hidden | A fault shows on the field after a blur, while the summary waits for a refused submit. | holds |       |
+
+## Summary
+
+| id      | act                    | list           | authored                 | summary  | why                                                                                      | state | today |
+| ------- | ---------------------- | -------------- | ------------------------ | -------- | ---------------------------------------------------------------------------------------- | ----- | ----- |
+| form-23 | blur \| defer-blur     | empty \| items | hidden \| shown \| level | hidden   | Blur faults mark their fields while the summary stays hidden until a submit is refused.  | holds |       |
+| form-24 | submit \| defer-submit | items          | hidden \| shown \| level | shown    | A refused submit reveals the summary and applies its alert styling.                      | holds |       |
+| form-25 | submit \| defer-submit | empty          | hidden \| shown \| level | hidden   | A submit with no listed errors leaves the summary hidden.                                | holds |       |
+| form-26 | server-refuse          | items          | hidden \| shown \| level | shown    | A server refusal that settles after the submit task reveals the summary.                 | holds |       |
+| form-27 | server-accept          | empty          | hidden \| shown \| level | hidden   | An accepted submission clears refusal state and keeps the summary hidden.                | holds |       |
+| form-28 | server-abort           | empty \| items | hidden \| shown \| level | hidden   | An aborted submission without server errors keeps the summary hidden.                    | holds |       |
+| form-29 | duplicate              | empty \| items | hidden \| shown \| level | hidden   | A second submit meeting an in-flight submission does not open the summary.               | holds |       |
+| form-30 | clear \| reset         | empty          | hidden \| shown \| level | hidden   | Clearing or resetting empties the list, hides the summary, and clears refusal state.     | holds |       |
+| form-31 | blur-after-clear       | empty \| items | hidden \| shown \| level | hidden   | A blur fault after the summary emptied does not reopen it before another refused submit. | holds |       |
+| form-32 | destroy                | empty \| items | hidden \| shown \| level | authored | Teardown restores the summary element to the hidden state it was authored with.          | holds |       |
+
+## Render order
+
+| id      | listener | act                             | reads  | why                                                                                                      | state | today |
+| ------- | -------- | ------------------------------- | ------ | -------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| form-33 | binding  | blur \| submit \| server-refuse | before | The binding's own render event fires before `VeneerForm` projects `summary.hidden`.                      | holds |       |
+| form-34 | adapter  | blur \| submit \| server-refuse | after  | `VeneerForm` emits `render.vn.form` after updating `summary.hidden`, including after a post-blur submit. | holds |       |
 
 ## Reserved line
 
@@ -71,3 +101,12 @@ When `VeneerForm` marks a control and shows its feedback, what a reserved line h
 | form-19 | true  | clean \| destroyed | free  | With nothing unsaved, or after teardown, the page leaves.                               | holds |       |
 | form-20 | false |                    | free  | Without the guard option, no departure waits.                                           | holds |       |
 | form-21 | true  | ended \| settled   | free  | A document that ended or settled takes no more answers, so a held departure saves none. | holds |       |
+
+## Impossible pairs
+
+| id      | act            | list  | listener | ruling  | why                                                                                           | state | today |
+| ------- | -------------- | ----- | -------- | ------- | --------------------------------------------------------------------------------------------- | ----- | ----- |
+| form-35 | server-refuse  | empty |          | refused | A server refusal with no listed errors cannot open an empty summary.                          | holds |       |
+| form-36 | server-accept  | items |          | refused | An accepted submission leaves no listed summary errors behind.                                | holds |       |
+| form-37 | clear \| reset | items |          | refused | Clearing or resetting the form leaves no listed summary errors behind.                        | holds |       |
+| form-38 | submit         | items | binding  | refused | Reading `summary.hidden` on the binding's render event sees the state before projection runs. | holds |       |

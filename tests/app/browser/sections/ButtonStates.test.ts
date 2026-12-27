@@ -503,6 +503,76 @@ describe('ButtonStates', () => {
 				),
 			).toStrictEqual(['Booked', 'Booked'])
 		})
+
+		it('turns direct-child level panes from aria-busy, aria-pressed, and aria-expanded without active', async () => {
+			await page.viewport(390, 844)
+			await buildShowcase()
+			await enterShowcaseRegion('Button states')
+			const figure = resolveSpecimen('Parts that follow state')
+			const panel = page.elementLocator(figure)
+			const sync = requireValue(figure.querySelector<HTMLElement>('[data-button-states-sync]'))
+			const pin = requireValue(figure.querySelector<HTMLElement>('[data-bs-toggle="button"]'))
+			const details = requireValue(figure.querySelector<HTMLElement>('[data-bs-toggle="collapse"]'))
+			expect(figure.querySelectorAll('.tab-pane.active')).toHaveLength(0)
+
+			const syncPanes = [...requireValue(sync.querySelector('.level')).children]
+			const pinPanes = [...requireValue(pin.querySelector('.level')).children]
+			const detailsPanes = [...requireValue(details.querySelector('.level')).children]
+			expect(syncPanes.map((pane) => readStyle(pane, 'visibility'))).toStrictEqual([
+				'visible',
+				'hidden',
+			])
+			expect(pinPanes.map((pane) => readStyle(pane, 'visibility'))).toStrictEqual([
+				'visible',
+				'hidden',
+			])
+			expect(detailsPanes.map((pane) => readStyle(pane, 'visibility'))).toStrictEqual([
+				'visible',
+				'hidden',
+			])
+
+			const restSyncBox = sync.getBoundingClientRect()
+			await panel.getByRole('button', { name: 'Sync', exact: true }).click()
+			expect(sync.getAttribute('aria-busy')).toBe('true')
+			expect(syncPanes.map((pane) => readStyle(pane, 'visibility'))).toStrictEqual([
+				'hidden',
+				'visible',
+			])
+			expect(sync.getBoundingClientRect().width).toBe(restSyncBox.width)
+			await waitForCondition(
+				'the sync rests',
+				() => sync.getAttribute('aria-busy') === 'false',
+				COMPONENT_WAIT,
+			)
+			expect(syncPanes.map((pane) => readStyle(pane, 'visibility'))).toStrictEqual([
+				'visible',
+				'hidden',
+			])
+
+			const restPinBox = pin.getBoundingClientRect()
+			await panel.getByRole('button', { name: 'Pin', exact: true }).click()
+			expect(pin.getAttribute('aria-pressed')).toBe('true')
+			expect(pinPanes.map((pane) => readStyle(pane, 'visibility'))).toStrictEqual([
+				'hidden',
+				'visible',
+			])
+			expect(pin.getBoundingClientRect().width).toBe(restPinBox.width)
+			expect(panel.getByRole('button', { name: 'Pin', exact: true }).element()).toBe(pin)
+
+			const restDetailsBox = details.getBoundingClientRect()
+			await panel.getByRole('button', { name: 'Details', exact: true }).click()
+			await waitForCondition(
+				'the details expand',
+				() => details.getAttribute('aria-expanded') === 'true',
+				COMPONENT_WAIT,
+			)
+			expect(detailsPanes.map((pane) => readStyle(pane, 'visibility'))).toStrictEqual([
+				'hidden',
+				'visible',
+			])
+			expect(details.getBoundingClientRect().width).toBe(restDetailsBox.width)
+			expect(panel.getByRole('button', { name: 'Details', exact: true }).element()).toBe(details)
+		})
 	})
 
 	it.each([

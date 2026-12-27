@@ -107,9 +107,12 @@ describe('Player', () => {
 					[play, 'pause-fill'],
 					[mute, 'volume-mute-fill'],
 				] as const)
-					expect(button?.querySelector('.tab-pane.active use')?.getAttribute('href')).toBe(
-						`#media-player-glyph-${glyph}`,
-					)
+					expect(
+						[...requireValue(button).querySelectorAll('.tab-pane')]
+							.find((pane) => pane.checkVisibility({ visibilityProperty: true }))
+							?.querySelector('use')
+							?.getAttribute('href'),
+					).toBe(`#media-player-glyph-${glyph}`)
 				expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
 				expect(scanCardSpecimen(figure)).toStrictEqual([])
 				expect(new Set(links.map((link) => readStyle(link, 'background-color'))).size).toBe(2)
@@ -129,8 +132,8 @@ describe('Player', () => {
 				control.focus({ focusVisible: true })
 				expect(readRing(control)).toBeDefined()
 			}
-			for (const glyph of figure.querySelectorAll(
-				'button:not([hidden]) .tab-pane.active svg, button > svg',
+			for (const glyph of [...figure.querySelectorAll('button:not([hidden]) svg')].filter((node) =>
+				node.checkVisibility({ visibilityProperty: true }),
 			))
 				expect(readColorContrast(glyph, readStyle(glyph, 'color'))).toBeGreaterThanOrEqual(3)
 		}, 60_000)

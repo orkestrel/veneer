@@ -7114,6 +7114,8 @@ describe('browser setup', () => {
 				'<a class="btn btn-body" href="#" aria-label="Mark" title="Mark"><svg class="bi bi-flag"></svg></a>',
 				'<button type="button" draggable="true" aria-label="Star" title="Star"><svg class="bi bi-flag"></svg></button>',
 				'<button type="button" aria-label="Forgot password">Forgot?</button>',
+				'<button type="button" aria-busy="false"><span class="tab-content level"><span class="tab-pane">Save this draft</span><span class="tab-pane active">Saving</span></span></button>',
+				'<button type="button" aria-busy="true"><span class="tab-content level"><span class="tab-pane active">Save</span><span class="tab-pane">Saving this draft</span></span></button>',
 				'</section>',
 				'<section id="allowed">',
 				'<ul><li>Review orders<button type="button" aria-label="Move Review orders up"',
@@ -7123,6 +7125,9 @@ describe('browser setup', () => {
 				'<button type="button" class="navbar-toggler" aria-label="Menu" title="Menu"><span></span></button>',
 				'<button type="button" aria-hidden="true" tabindex="-1">Grid</button>',
 				'<button type="button"><span class="tab-pane active">Run</span><span class="tab-pane">Stop now</span></button>',
+				'<button type="button" aria-busy="false"><span class="tab-content level"><span class="tab-pane">Save</span><span class="tab-pane active">Saving all rows</span></span></button>',
+				'<button type="button" aria-busy="true"><span class="tab-content level"><span class="tab-pane active">Save all rows</span><span class="tab-pane">Saving</span></span></button>',
+				'<button type="button" aria-pressed="false"><span><span class="tab-content level"><span class="tab-pane active">Like</span><span class="tab-pane">Liked all rows</span></span></span></button>',
 				...LABEL_GLYPHS.map(
 					(glyph) =>
 						`<button type="button" aria-label="Sample" title="Sample"><svg class="bi bi-${glyph}"></svg></button>`,
@@ -7154,6 +7159,8 @@ describe('browser setup', () => {
 				'planted: Mark',
 				'planted: Star',
 				'planted: Forgot?',
+				'planted: Save this draft',
+				'planted: Saving this draft',
 			])
 		} finally {
 			host.remove()

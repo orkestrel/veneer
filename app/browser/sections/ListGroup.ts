@@ -1,5 +1,5 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { delayAnswer, showPane, writeState } from '../helpers.js'
+import { delayAnswer, writeState } from '../helpers.js'
 
 /** Runs the list group specimens from their own controls; nothing starts on load. */
 export class ListGroup implements VeneerComponentInterface {
@@ -108,7 +108,6 @@ export class ListGroup implements VeneerComponentInterface {
 				() => {
 					if (button.getAttribute('aria-disabled') === 'true') return
 					for (const name of ['aria-busy', 'aria-disabled']) button.setAttribute(name, 'true')
-					showPane(button.querySelector('.level'), 1)
 					delayAnswer(this.#lifetime.signal, () => {
 						const first = rest.content.querySelector('li')
 						list.append(rest.content)

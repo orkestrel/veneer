@@ -3,6 +3,7 @@ import type {
 	BootstrapOffcanvasInterface,
 	BootstrapModalInterface,
 	VeneerHoldInterface,
+	VeneerInterface,
 	VeneerModeChange,
 	VeneerModeInterface,
 	VeneerPaletteInterface,
@@ -39,9 +40,11 @@ import {
 	createBootstrapDropdownPlugin,
 	createBootstrapTooltipPlugin,
 	createBootstrapPopoverPlugin,
+	createVeneer,
 	createVeneerTree,
 	createBootstrapOffcanvas,
 	createVeneerMode,
+	createVeneerModePlugin,
 	createVeneerPalette,
 	createVeneerSticky,
 	createBootstrapToast,
@@ -91,6 +94,7 @@ export class Showcase {
 	readonly #toasts = new Set<BootstrapToastInterface>()
 	#title = ''
 	#mode: VeneerModeInterface | undefined
+	#modes: VeneerInterface | undefined
 	#hold: VeneerHoldInterface | undefined
 	#style: string | undefined
 
@@ -159,25 +163,24 @@ export class Showcase {
 
 		this.#style = document.documentElement.getAttribute('style') ?? undefined
 		const hold = new VeneerHold()
+		hold.attributes.acquire(document.documentElement, 'id')
 		hold.attributes.acquire(document.documentElement, ATTRIBUTE_NAMES.veneer.theme)
 		hold.classes.acquire(document.body, CLASS_NAMES.veneer.utilities.bg.page)
 		hold.classes.acquire(document.body, CLASS_NAMES.veneer.components.form.touch)
 		this.#hold = hold
+		if (document.documentElement.id === '') document.documentElement.id = 'veneer-root'
 		document.head.append(this.#bootstrap, this.#styles, this.#themes, this.#onehalf)
 		document.title = TITLE
 		// Each key is read on its own, so a refused or unknown value costs only its own choice.
 		const stored = this.#recall(THEME_STORAGE)
 		const pack = resolvePack(this.#recall(PACK_STORAGE))
-		this.#mode = createVeneerMode(document.documentElement, {
-			choice: VENEER_MODE_CHOICES.find((choice) => choice === stored) ?? 'system',
-			on: { change: (event) => this.#keep(event) },
-		})
+		const choice = VENEER_MODE_CHOICES.find((candidate) => candidate === stored) ?? 'system'
 		this.#write(pack)
 		document.body.classList.add(
 			CLASS_NAMES.veneer.utilities.bg.page,
 			CLASS_NAMES.veneer.components.form.touch,
 		)
-		const page = createShell(document, this.#mode.mode, pack)
+		const page = createShell(document, 'light', pack)
 		const controller = new AbortController()
 		const signal = controller.signal
 		page.addEventListener('click', (event) => this.#follow(event), { signal })
@@ -185,7 +188,6 @@ export class Showcase {
 		this.#banner?.addEventListener('click', (event) => this.#select(event.target), {
 			signal,
 		})
-		this.#paint(true)
 		const main = page.querySelector('main')
 		main?.addEventListener('click', (event) => this.#guard(event), { signal })
 		main?.addEventListener('click', (event) => this.#notify(event.target), { signal })
@@ -208,6 +210,17 @@ export class Showcase {
 			{ signal },
 		)
 		document.body.append(page)
+		// Construct the mode engine after the banner mounts so its first projection sets pressed state.
+		this.#mode = createVeneerMode(document.documentElement, {
+			choice,
+			on: { change: (event) => this.#keep(event) },
+		})
+		const modes = this.#banner?.querySelector<HTMLElement>(
+			'[role="group"][aria-label="Color mode"]',
+		)
+		if (modes !== null && modes !== undefined)
+			this.#modes = createVeneer(modes, { plugins: [createVeneerModePlugin()] })
+		this.#paint(true)
 		// A preview that opens this file in a sandboxed frame can hold every form back.
 		bindSubmission(document.body, signal)
 		this.#page = page
@@ -329,6 +342,10 @@ export class Showcase {
 		this.#palette = undefined
 		this.#sticky?.destroy()
 		this.#sticky = undefined
+		this.#modes?.destroy()
+		this.#modes = undefined
+		this.#mode?.destroy()
+		this.#mode = undefined
 		// Factory-created components belong to their creator rather than the boot scope.
 		for (const toast of this.#toasts) toast.dispose()
 		this.#toasts.clear()
@@ -340,8 +357,6 @@ export class Showcase {
 		this.#onehalf.remove()
 		const document = this.#document
 		document.title = this.#title
-		this.#mode?.destroy()
-		this.#mode = undefined
 		this.#hold?.release()
 		this.#hold = undefined
 		if (this.#style === undefined && document.documentElement.getAttribute('style') === '')
@@ -814,18 +829,12 @@ export class Showcase {
 				event.type === BOOTSTRAP_MODAL_EVENTS.shown ? DIALOG_STATUS.open : DIALOG_STATUS.close
 	}
 
-	// A Color mode button hands its choice to the engine and keeps the pack, and the pack button
-	// toggles data-vn-theme and keeps the mode. Each choice is remembered under its own key.
+	// The pack button toggles data-vn-theme and keeps the mode; Color mode buttons route through --mode.
 	#select(target: EventTarget | null): void {
 		const banner = this.#banner
 		if (banner === undefined || !(target instanceof Element) || !banner.contains(target)) return
 		const button = target.closest('button')
 		if (button === null) return
-		const choice = VENEER_MODE_CHOICES.find((candidate) => candidate === button.value)
-		if (choice !== undefined) {
-			this.#mode?.select(choice)
-			return
-		}
 		const pressed = resolvePack(button.value)
 		if (pressed === undefined) return
 		const realm = this.#document.defaultView
@@ -888,20 +897,21 @@ export class Showcase {
 		else root.setAttribute(ATTRIBUTE_NAMES.veneer.theme, pack)
 	}
 
-	// Presses the choices in force and names the look they resolve to. Only a toggle wears the outline
-	// variant of the mode; every other header button wears the neutral `btn-body` in both.
+	// Updates outline variants for the mode and pressed state for the pack toggle; VeneerMode owns
+	// pressed state for the Color mode buttons.
 	#paint(remembered: boolean): void {
 		const banner = this.#banner
 		const engine = this.#mode
 		if (banner === undefined || engine === undefined) return
-		const { choice, mode } = engine
+		const { mode } = engine
 		const pack = resolvePack(
 			this.#document.documentElement.getAttribute(ATTRIBUTE_NAMES.veneer.theme),
 		)
 		for (const button of banner.querySelectorAll<HTMLButtonElement>('button[value]')) {
-			const pressed = button.value === choice || button.value === pack
 			button.classList.toggle('btn-outline-dark', mode === 'light')
 			button.classList.toggle('btn-outline-light', mode === 'dark')
+			if (resolvePack(button.value) === undefined) continue
+			const pressed = button.value === pack
 			button.classList.toggle('active', pressed)
 			button.setAttribute('aria-pressed', String(pressed))
 		}

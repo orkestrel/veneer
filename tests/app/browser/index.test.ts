@@ -287,7 +287,6 @@ describe('app browser entry', () => {
 			'scanFragments',
 			'selectSettingsPane',
 			'selectSurface',
-			'showPane',
 			'syncCommands',
 			'tokenizeSource',
 			'tokenizeText',

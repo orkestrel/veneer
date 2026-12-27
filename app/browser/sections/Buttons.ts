@@ -1,7 +1,7 @@
 import type { VeneerComponentInterface, VeneerHoldInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { createVeneerCopier, VeneerHold } from '@src/browser'
-import { delayAnswer, findExample, showPane, writeState } from '../helpers.js'
+import { createVeneerCopier, showPane, VeneerHold } from '@src/browser'
+import { delayAnswer, findExample, writeState } from '../helpers.js'
 
 /** Runs the button, toolbar, and close button specimens from their own controls; nothing starts on load. */
 export class Buttons implements VeneerComponentInterface {
@@ -98,7 +98,10 @@ export class Buttons implements VeneerComponentInterface {
 
 	#paint(button: HTMLElement, on: boolean): void {
 		button.dataset.buttonsMark = on ? 'on' : 'off'
-		for (const level of button.querySelectorAll('.level')) showPane(level, on ? 1 : 0)
+		for (const level of button.querySelectorAll(
+			button.hasAttribute('aria-pressed') ? ':scope > * .level' : '.level',
+		))
+			showPane(level, on ? 1 : 0)
 		if (button.hasAttribute('aria-pressed')) {
 			button.setAttribute('aria-pressed', String(on))
 			button.classList.toggle('active', on)
@@ -175,7 +178,6 @@ export class Buttons implements VeneerComponentInterface {
 			() => {
 				this.#runs.delete(button)
 				hold.release()
-				showPane(button.querySelector('.level'), 0)
 			},
 			{ once: true },
 		)
@@ -208,7 +210,6 @@ export class Buttons implements VeneerComponentInterface {
 					const run = this.#start(button, hold)
 					hold.attributes.acquire(button, 'aria-busy')
 					button.setAttribute('aria-busy', 'true')
-					showPane(button.querySelector('.level'), 1)
 					this.#advance(run, hold, bar, line, 0)
 				},
 				{ signal: this.#lifetime.signal },
@@ -247,7 +248,6 @@ export class Buttons implements VeneerComponentInterface {
 						hold.attributes.acquire(button, name)
 						button.setAttribute(name, 'true')
 					}
-					showPane(button.querySelector('.level'), 1)
 					delayAnswer(run.signal, () => {
 						run.abort()
 						writeState(line, 'Manifest saved.', 'success')

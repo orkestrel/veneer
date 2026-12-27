@@ -5691,3 +5691,19 @@ export function fillEditorMarkup(markup: string): string {
 		.replaceAll(/<(p|h[1-6]|li|pre)>(?=<\/\1>|<[uo]l[ >])/gu, '<$1><br>')
 		.replaceAll(/<pre><code[^>]*>(?=<\/code>)/gu, '$&<br>')
 }
+
+/**
+ * Shows one pane of a level swap, whose cell keeps the size of its largest pane.
+ *
+ * @param level - The `level` element whose children are the panes. An absent element changes nothing.
+ * @param index - The position of the pane to show; every other pane loses `active`.
+ *
+ * @example
+ * ```ts
+ * showPane(button.querySelector('.level'), 1) // the second label shows
+ * ```
+ */
+export function showPane(level: Element | null | undefined, index: number): void {
+	for (const [position, pane] of [...(level?.children ?? [])].entries())
+		pane.classList.toggle('active', position === index)
+}

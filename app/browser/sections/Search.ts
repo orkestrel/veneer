@@ -191,7 +191,6 @@ export class Search implements VeneerComponentInterface {
 
 	#browse(): void {
 		for (const card of this.#hosts('bar')) {
-			const toggle = card.querySelector<HTMLElement>('.dropdown-toggle')
 			for (const item of card.querySelectorAll<HTMLElement>('.dropdown .dropdown-item'))
 				this.#listen(item, 'click', (event) => {
 					event.preventDefault()
@@ -201,7 +200,6 @@ export class Search implements VeneerComponentInterface {
 						this.#show(card, searchGo, searchText)
 						this.#say(card, `Open: ${searchGo}`)
 					} else this.#open(card, searchOpen)
-					toggle?.focus()
 				})
 		}
 	}

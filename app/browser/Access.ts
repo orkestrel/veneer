@@ -66,8 +66,6 @@ export class Access {
 	readonly #timer: VeneerTimerInterface
 	readonly #elements = new Map<AccessForm, HTMLFormElement>()
 	readonly #forms = new Map<AccessForm, VeneerFormInterface>()
-	// Holds each form whose last submission was refused, until its summary has nothing left to list.
-	readonly #listed = new Set<HTMLFormElement>()
 	readonly #lifetime = new AbortController()
 	readonly #observer: MutationObserver
 	readonly #directory = new Map<string, AccessAccount>()
@@ -166,8 +164,6 @@ export class Access {
 			{ signal },
 		)
 		sample.addEventListener('click', () => this.fill(), { signal })
-		// The binding settles a submission on the form itself, so this ancestor reads the outcome.
-		stage.addEventListener('submit', (event) => this.#refuse(event), { signal })
 		this.#elements.set('sign-in', entry)
 		for (const kind of ['steps', 'phone', 'link', 'reset', 'locked', 'expired'] as const) {
 			const element = stage.querySelector(`[data-sign-in-view="${kind}"]`)
@@ -598,11 +594,11 @@ export class Access {
 					feedback,
 					...(summary === null ? {} : { summary }),
 					on: {
-						render: () => this.#summarize(element),
 						submit: (receipt) =>
 							kind === 'create' ? void this.#enroll(receipt) : this.#receive(kind, receipt),
 					},
 				},
+				on: { render: () => this.#summarize(element) },
 			})
 		} catch (error) {
 			document.destroy()
@@ -610,27 +606,10 @@ export class Access {
 		}
 	}
 
-	// Marks a refused submission's form, so its summary lists what the submission refused.
-	#refuse(event: SubmitEvent): void {
-		const form = event.target
-		if (!(form instanceof HTMLFormElement)) return
-		if (form !== this.#entry && form !== this.#enrollment) return
-		const adapter = form === this.#entry ? this.#forms.get('sign-in') : this.#create
-		if (adapter === undefined || adapter.document.pending !== undefined) return
-		this.#listed.add(form)
-		this.#summarize(form)
-	}
-
-	// Shows a form's summary while a refused submission still lists an error. A blur lists its error
-	// at once, so until then the summary stays hidden and the fields keep their places.
+	// Hides the sign-in refusal alert whenever VeneerForm reveals the form's summary.
 	#summarize(form: HTMLFormElement): void {
 		const summary = form.querySelector<HTMLElement>('[role="region"]')
-		if (summary === null) return
-		const listed = summary.querySelector('[data-form-summary] > li') !== null
-		if (!listed) this.#listed.delete(form)
-		const shown = listed && this.#listed.has(form)
-		summary.hidden = !shown
-		if (shown && form === this.#entry) this.#refused.hidden = true
+		if (summary !== null && !summary.hidden && form === this.#entry) this.#refused.hidden = true
 	}
 
 	// Finds the account a form asks for: by address, by the digits of its phone, or the session's own.

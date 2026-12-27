@@ -1,5 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { delayAnswer, findExample, showPane, writeState } from '../helpers.js'
+import { showPane } from '@src/browser'
+import { delayAnswer, findExample, writeState } from '../helpers.js'
 
 /** Runs the loading block and the loading layouts from their own controls; nothing starts on load. */
 export class Placeholders implements VeneerComponentInterface {

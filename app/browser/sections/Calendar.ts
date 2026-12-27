@@ -3,8 +3,8 @@ import type {
 	VeneerCalendarInterface,
 	VeneerCalendarOptions,
 } from '@src/browser'
-import { createVeneerCalendar, isCalendarDay } from '@src/browser'
-import { showPane, writeState } from '../helpers.js'
+import { createVeneerCalendar, isCalendarDay, showPane } from '@src/browser'
+import { writeState } from '../helpers.js'
 
 /** Says the day, the range, and the loads a person picks in a month, and the free and the taken times of a day; nothing starts on load. */
 export class Calendar implements VeneerComponentInterface {

@@ -161,7 +161,7 @@ describe('ListGroup', () => {
 				const texts = [...figure.querySelectorAll('*')].filter(
 					(element) =>
 						element.checkVisibility({ visibilityProperty: true }) &&
-						element.closest('.visually-hidden, .tab-pane:not(.active)') === null &&
+						element.closest('.visually-hidden') === null &&
 						[...element.childNodes].some((node) => node instanceof Text && node.data.trim() !== ''),
 				)
 				expect(texts.some((element) => element.closest('.card-body') !== null)).toBe(true)

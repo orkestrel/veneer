@@ -1,5 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { showPane, writeState } from '../helpers.js'
+import { showPane } from '@src/browser'
+import { writeState } from '../helpers.js'
 
 /** Runs the steps and timeline specimens from their own controls; nothing starts on load. */
 export class Timeline implements VeneerComponentInterface {

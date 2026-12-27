@@ -1328,4 +1328,330 @@ describe('VeneerForm', () => {
 			presenter.remove()
 		}
 	})
+
+	it('holds the summary hidden on blur faults, reveals it on refused submit, and hides it when the list empties', async () => {
+		const root = render(
+			'<form><input name="title" class="form-control"><input name="note" class="form-control"><button type="submit">Save</button></form>' +
+				'<aside class="authored-summary"><h2 class="d-none">Check the form</h2></aside>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const title = requireValue(host.querySelector<HTMLInputElement>('input[name="title"]'))
+		const note = requireValue(host.querySelector<HTMLInputElement>('input[name="note"]'))
+		const summary = requireValue(root.querySelector<HTMLElement>('aside'))
+		const heading = requireValue(summary.querySelector<HTMLElement>('h2'))
+		const model = createForm({
+			fields: [
+				{ name: 'title', control: 'text', rule: { required: true } },
+				{ name: 'note', control: 'text' },
+			],
+		})
+		const adapter = createVeneerForm(host, model, { binding: { summary }, guarded: false })
+		try {
+			expect(summary.hidden).toBe(true)
+			await userEvent.click(title)
+			await userEvent.click(note)
+			expect([
+				title.classList.contains('is-invalid'),
+				summary.hidden,
+				summary.classList.contains('alert-danger'),
+				heading.classList.contains('d-none'),
+			]).toStrictEqual([true, true, false, true])
+			await userEvent.click(requireValue(host.querySelector('button')))
+			expect([
+				summary.hidden,
+				summary.classList.contains('alert-danger'),
+				heading.classList.contains('d-none'),
+			]).toStrictEqual([false, true, false])
+			await userEvent.type(title, 'Dispatch')
+			expect([
+				summary.hidden,
+				summary.classList.contains('alert-danger'),
+				heading.classList.contains('d-none'),
+			]).toStrictEqual([true, false, true])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps the summary hidden on a later blur fault after the list empties', async () => {
+		const root = render(
+			'<form><input name="title" class="form-control"><input name="note" class="form-control"><button type="submit">Save</button></form><aside></aside>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const title = requireValue(host.querySelector<HTMLInputElement>('input[name="title"]'))
+		const note = requireValue(host.querySelector<HTMLInputElement>('input[name="note"]'))
+		const summary = requireValue(root.querySelector<HTMLElement>('aside'))
+		const model = createForm({
+			fields: [
+				{ name: 'title', control: 'text', rule: { required: true } },
+				{ name: 'note', control: 'text' },
+			],
+		})
+		const adapter = createVeneerForm(host, model, { binding: { summary }, guarded: false })
+		try {
+			await userEvent.click(requireValue(host.querySelector('button')))
+			expect(summary.hidden).toBe(false)
+			await userEvent.type(title, 'Dispatch')
+			expect(summary.hidden).toBe(true)
+			await userEvent.clear(title)
+			await userEvent.click(note)
+			expect([title.classList.contains('is-invalid'), summary.hidden]).toStrictEqual([true, true])
+			await userEvent.click(requireValue(host.querySelector('button')))
+			expect(summary.hidden).toBe(false)
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('opens the summary for a server refusal after the submit task, keeps it hidden on abort or duplicate submit, and clears on accept', async () => {
+		const root = render(
+			'<form><input name="title" class="form-control"><button type="submit">Save</button></form><aside></aside>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const title = requireValue(host.querySelector<HTMLInputElement>('input[name="title"]'))
+		const summary = requireValue(root.querySelector<HTMLElement>('aside'))
+		const model = createForm({
+			fields: [{ name: 'title', control: 'text', default: 'Dispatch', rule: { required: true } }],
+		})
+		const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
+		const errors = createRecorder<readonly [unknown]>()
+		const adapter = createVeneerForm(host, model, {
+			binding: { summary, on: { submit: receipts.handler, error: errors.handler } },
+			guarded: false,
+		})
+		try {
+			// Submit 1: in flight; duplicate second submit must not open summary.
+			await userEvent.click(requireValue(host.querySelector('button')))
+			expect([receipts.count, summary.hidden]).toStrictEqual([1, true])
+			await userEvent.click(requireValue(host.querySelector('button')))
+			expect([errors.count, summary.hidden]).toStrictEqual([1, true])
+			// Server refusal settling after the submit task (invalidate with receipt, then abort).
+			await waitForDelay()
+			const first = requireValue(receipts.calls[0]?.[0])
+			model.invalidate('title', 'Already registered.', first)
+			model.abort(first)
+			expect([summary.hidden, summary.classList.contains('alert-danger')]).toStrictEqual([
+				false,
+				true,
+			])
+			await userEvent.type(title, ' 2')
+			expect(summary.hidden).toBe(true)
+			// Submit 2: plain abort (Cancel) keeps summary hidden.
+			await userEvent.click(requireValue(host.querySelector('button')))
+			const second = requireValue(receipts.calls[1]?.[0])
+			await waitForDelay()
+			model.abort(second)
+			expect(summary.hidden).toBe(true)
+			// Submit 3: abort followed synchronously by invalidate (Access.ts pattern) opens summary.
+			await userEvent.click(requireValue(host.querySelector('button')))
+			const third = requireValue(receipts.calls[2]?.[0])
+			await waitForDelay()
+			model.abort(third)
+			model.invalidate('title', 'Refused by server.')
+			expect([summary.hidden, summary.classList.contains('alert-danger')]).toStrictEqual([
+				false,
+				true,
+			])
+			await userEvent.type(title, ' 3')
+			expect(summary.hidden).toBe(true)
+			// Submit 4: accept clears and keeps summary hidden.
+			await userEvent.click(requireValue(host.querySelector('button')))
+			const fourth = requireValue(receipts.calls[3]?.[0])
+			await waitForDelay()
+			model.accept(fourth)
+			expect(summary.hidden).toBe(true)
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps the summary hidden during deferred blur and opens it on a deferred refused submit', async () => {
+		const root = render(
+			'<form><input name="title" class="form-control"><button type="button" data-other>Other</button><button type="submit">Save</button></form><aside></aside>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const title = requireValue(host.querySelector<HTMLInputElement>('input[name="title"]'))
+		const other = requireValue(host.querySelector<HTMLButtonElement>('[data-other]'))
+		const submit = requireValue(host.querySelector<HTMLButtonElement>('button[type="submit"]'))
+		const summary = requireValue(root.querySelector<HTMLElement>('aside'))
+		const model = createForm({
+			fields: [{ name: 'title', control: 'text', rule: { required: true } }],
+		})
+		const adapter = createVeneerForm(host, model, {
+			binding: { summary, defer: true },
+			guarded: false,
+		})
+		try {
+			await userEvent.click(title)
+			await userEvent.click(other)
+			expect([title.classList.contains('is-invalid'), summary.hidden]).toStrictEqual([true, true])
+			await userEvent.click(title)
+			await userEvent.click(submit)
+			expect([summary.hidden, summary.classList.contains('alert-danger')]).toStrictEqual([
+				false,
+				true,
+			])
+			await userEvent.type(title, 'Dispatch')
+			expect(summary.hidden).toBe(true)
+			await userEvent.click(submit)
+			expect(summary.hidden).toBe(true)
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('hides the summary and clears refusal state on document clear and native reset', async () => {
+		const root = render(
+			'<form><input name="title" class="form-control"><input name="note" class="form-control"><button type="submit">Save</button><button type="reset">Reset</button></form><aside></aside>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const title = requireValue(host.querySelector<HTMLInputElement>('input[name="title"]'))
+		const note = requireValue(host.querySelector<HTMLInputElement>('input[name="note"]'))
+		const summary = requireValue(root.querySelector<HTMLElement>('aside'))
+		const model = createForm({
+			fields: [
+				{ name: 'title', control: 'text', rule: { required: true } },
+				{ name: 'note', control: 'text' },
+			],
+		})
+		const adapter = createVeneerForm(host, model, { binding: { summary }, guarded: false })
+		try {
+			await userEvent.click(requireValue(host.querySelector('button[type="submit"]')))
+			expect(summary.hidden).toBe(false)
+			model.clear()
+			expect(summary.hidden).toBe(true)
+			await userEvent.click(title)
+			await userEvent.click(note)
+			expect([title.classList.contains('is-invalid'), summary.hidden]).toStrictEqual([true, true])
+			await userEvent.click(requireValue(host.querySelector('button[type="submit"]')))
+			expect(summary.hidden).toBe(false)
+			await userEvent.click(requireValue(host.querySelector('button[type="reset"]')))
+			expect(summary.hidden).toBe(true)
+			await userEvent.click(title)
+			await userEvent.click(note)
+			expect([title.classList.contains('is-invalid'), summary.hidden]).toStrictEqual([true, true])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('updates summary.hidden after the binding render event and before render.vn.form, including after a post-blur refused submit', async () => {
+		const root = render(
+			'<form><input name="title" class="form-control"><input name="note" class="form-control"><button type="submit">Save</button></form><aside></aside>',
+		)
+		document.body.append(root)
+		const host = requireValue(root.querySelector('form'))
+		const title = requireValue(host.querySelector<HTMLInputElement>('input[name="title"]'))
+		const note = requireValue(host.querySelector<HTMLInputElement>('input[name="note"]'))
+		const summary = requireValue(root.querySelector<HTMLElement>('aside'))
+		const model = createForm({
+			fields: [
+				{ name: 'title', control: 'text', rule: { required: true } },
+				{ name: 'note', control: 'text' },
+			],
+		})
+		const bindingReads: boolean[] = []
+		const adapterReads: boolean[] = []
+		const adapter = createVeneerForm(host, model, {
+			binding: { summary, on: { render: () => bindingReads.push(summary.hidden === true) } },
+			on: { render: () => adapterReads.push(summary.hidden === true) },
+			guarded: false,
+		})
+		try {
+			// Initial mount hides the summary before render.vn.form.
+			expect(adapterReads.at(-1)).toBe(true)
+			// Blur fault keeps summary hidden on render.vn.form (blur both fields so submit adds no new touch).
+			await userEvent.click(title)
+			await userEvent.click(note)
+			note.blur()
+			expect(adapterReads.at(-1)).toBe(true)
+			// Post-blur refused submit reveals summary and emits render.vn.form with summary.hidden === false,
+			// even though the binding emits no new render because the summary list did not change.
+			const beforeBinding = bindingReads.length
+			const beforeAdapter = adapterReads.length
+			await userEvent.click(requireValue(host.querySelector('button')))
+			expect(bindingReads.length).toBe(beforeBinding)
+			expect(adapterReads.length).toBeGreaterThan(beforeAdapter)
+			expect(adapterReads.at(-1)).toBe(false)
+			// Fresh refused submit without prior blur: the first binding render runs before projection (true),
+			// while the first render.vn.form runs after projection (false).
+			title.blur()
+			model.clear()
+			bindingReads.length = 0
+			adapterReads.length = 0
+			await userEvent.click(requireValue(host.querySelector('button')))
+			expect(bindingReads[0]).toBe(true)
+			expect(adapterReads[0]).toBe(false)
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('restores authored summary hidden state on destroy whether authored shown, hidden, or inside a level pane', async () => {
+		const root = render(
+			'<form id="f-shown"><input name="title"><button type="submit">Save</button></form>' +
+				'<aside id="s-shown"></aside>' +
+				'<form id="f-hidden"><input name="title"><button type="submit">Save</button></form>' +
+				'<aside id="s-hidden" hidden></aside>' +
+				'<form id="f-level-hidden"><input name="title"><button type="submit">Save</button></form>' +
+				'<form id="f-level-shown"><input name="title"><button type="submit">Save</button></form>' +
+				'<div class="tab-content level">' +
+				'<div id="s-level-hidden" class="tab-pane d-lg-block" hidden></div>' +
+				'<div id="s-level-shown" class="tab-pane d-lg-block"></div>' +
+				'</div>',
+		)
+		document.body.append(root)
+		const style = document.createElement('style')
+		style.textContent = `${stylesheet}\n${styles}`
+		root.prepend(style)
+		const pairs = [
+			['#f-shown', '#s-shown', false],
+			['#f-hidden', '#s-hidden', true],
+			['#f-level-hidden', '#s-level-hidden', true],
+			['#f-level-shown', '#s-level-shown', false],
+		] as const
+		const results: Array<readonly [boolean, boolean, boolean]> = []
+		for (const [formSelector, summarySelector, authoredHidden] of pairs) {
+			const form = requireValue(root.querySelector<HTMLFormElement>(formSelector))
+			const summary = requireValue(root.querySelector<HTMLElement>(summarySelector))
+			const model = createForm({
+				fields: [{ name: 'title', control: 'text', rule: { required: true } }],
+			})
+			const adapter = createVeneerForm(form, model, { binding: { summary }, guarded: false })
+			try {
+				const atRest = summary.hidden === true
+				await userEvent.click(requireValue(form.querySelector('button')))
+				const afterRefusal = summary.hidden === true
+				adapter.destroy()
+				results.push([atRest, afterRefusal, summary.hasAttribute('hidden') === authoredHidden])
+			} finally {
+				adapter.destroy()
+				model.destroy()
+			}
+		}
+		root.remove()
+		expect(results).toStrictEqual([
+			[true, false, true],
+			[true, false, true],
+			[true, false, true],
+			[true, false, true],
+		])
+	})
 })

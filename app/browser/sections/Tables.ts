@@ -1,9 +1,9 @@
 import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { createVeneerCopier, createVeneerResizer, createVeneerTable } from '@src/browser'
+import { createVeneerCopier, createVeneerResizer, createVeneerTable, showPane } from '@src/browser'
 import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
-import { delayAnswer, describeConsignments, findExample, showPane, writeState } from '../helpers.js'
+import { delayAnswer, describeConsignments, findExample, writeState } from '../helpers.js'
 
 /** Runs the table specimens from their own controls: sums, folds, views, loading, and rows that save themselves; nothing starts on load. */
 export class Tables implements VeneerComponentInterface {
@@ -105,7 +105,6 @@ export class Tables implements VeneerComponentInterface {
 			this.#listen(button, 'click', () => {
 				const open = button.getAttribute('aria-expanded') !== 'true'
 				button.setAttribute('aria-expanded', String(open))
-				showPane(button.querySelector('.level'), open ? 1 : 0)
 				this.#reveal(button, true)
 			})
 	}

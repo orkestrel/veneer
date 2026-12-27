@@ -195,6 +195,8 @@
 							<button
 								type="button"
 								class="btn btn-outline-secondary"
+								command="--mode"
+								commandfor="color-modes-choice"
 								value="light"
 								aria-pressed="false"
 							>
@@ -203,6 +205,8 @@
 							<button
 								type="button"
 								class="btn btn-outline-secondary"
+								command="--mode"
+								commandfor="color-modes-choice"
 								value="dark"
 								aria-pressed="false"
 							>
@@ -211,6 +215,8 @@
 							<button
 								type="button"
 								class="btn btn-outline-secondary active"
+								command="--mode"
+								commandfor="color-modes-choice"
 								value="system"
 								aria-pressed="true"
 							>
@@ -231,10 +237,14 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="color-modes-choice-title" class="d-block fw-semibold">Chosen mode</span>
-				<code class="text-body-secondary">data-vn-mode</code>
+				<code class="text-body-secondary">data-vn-mode command="--mode"</code>
 				<span class="d-block text-body-secondary"
-					>The <code class="text-body-secondary">createVeneerMode</code> engine writes the pressed
-					button's mode on this frame alone and dispatches
+					>Each button invokes <code class="text-body-secondary">command="--mode"</code> on this
+					frame through <code class="text-body-secondary">commandfor</code>;
+					<code class="text-body-secondary">createVeneerModePlugin</code> routes the click and
+					<code class="text-body-secondary">VeneerMode</code> projects
+					<code class="text-body-secondary">aria-pressed</code> and
+					<code class="text-body-secondary">active</code> and dispatches
 					<code class="text-body-secondary">change.vn.mode</code>. System follows the color scheme
 					the device prefers. The engine stores nothing, so an application that remembers a choice
 					keeps it and passes it back.</span
@@ -506,6 +516,57 @@
 					<code class="text-body-secondary">data-bs-theme</code> picks one. Each column reads the
 					frame that carries its name. A Default frame inside a One Half page reads Bootstrap's
 					values, because the Default pack declares every token One Half retunes.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-lg-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="color-modes-options-title">
+			<div class="card-body">
+				<dl class="row small mb-0">
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-mode</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Names the host's first choice: <code class="text-body-secondary">light</code>,
+						<code class="text-body-secondary">dark</code>, or
+						<code class="text-body-secondary">system</code>. Defaults to
+						<code class="text-body-secondary">system</code>.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-mode-print</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Names the mode (<code class="text-body-secondary">light</code> or
+						<code class="text-body-secondary">dark</code>) painted on the host while the page
+						prints.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">command="--mode"</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Placed on a <code class="text-body-secondary">button</code> with
+						<code class="text-body-secondary">commandfor</code> naming the host and
+						<code class="text-body-secondary">value</code> set to
+						<code class="text-body-secondary">light</code>,
+						<code class="text-body-secondary">dark</code>, or
+						<code class="text-body-secondary">system</code>.
+						<code class="text-body-secondary">createVeneerModePlugin</code> routes enabled clicks to
+						<code class="text-body-secondary">select()</code> and ignores unknown values.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">aria-pressed</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Projected with <code class="text-body-secondary">active</code> onto every matching
+						<code class="text-body-secondary">--mode</code> button at construction and on each
+						change, and restored on <code class="text-body-secondary">destroy()</code>.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.mode</dt>
+					<dd class="col-12 col-md-8 text-body-secondary mb-0">
+						Reports the active <code class="text-body-secondary">choice</code> and resolved
+						<code class="text-body-secondary">mode</code> after either changes.
+					</dd>
+				</dl>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="color-modes-options-title" class="d-block fw-semibold">Options and events</span>
+				<span class="d-block text-body-secondary"
+					>Register <code class="text-body-secondary">createVeneerModePlugin</code> on a scope to
+					route <code class="text-body-secondary">--mode</code> clicks and boot hosts carrying
+					<code class="text-body-secondary">data-vn-mode</code>.</span
 				>
 			</figcaption>
 		</figure>

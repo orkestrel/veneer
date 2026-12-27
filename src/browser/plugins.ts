@@ -102,6 +102,7 @@ import {
 	BOOTSTRAP_DROPDOWN_TOGGLE,
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
+	VENEER_MODE_CHOICES,
 } from './constants.js'
 import { VeneerConfirm } from './VeneerConfirm.js'
 import { VeneerCopier } from './VeneerCopier.js'
@@ -920,7 +921,8 @@ export function createVeneerFullscreenPlugin(
  * host this plugin boots resolves `choice` as default, then these options, then the host's
  * `data-vn-mode`, and `print` as these options, then the host's `data-vn-mode-print`. A factory call
  * that passes options on that host rebuilds the engine from the default, the host's markup, and its
- * own options alone, so these options do not carry over.
+ * own options alone, so these options do not carry over. Routes enabled `--mode` clicks carrying a
+ * known `VeneerModeChoice` value through `commandForElement` to `select()`.
  * @param options - First choice, print mode, and initial hooks shared by hosts this plugin creates; a choice or a print mode in the host's markup overrides this one on the boot path.
  * @returns The frozen color mode plugin.
  * @example
@@ -935,6 +937,23 @@ export function createVeneerModePlugin(
 		create: (element, context) =>
 			new VeneerMode(element, context, { ...options, ...readModeMarkup(element) }),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.mode.host}]` },
+		routes: [
+			{
+				event: 'click',
+				selector: 'button[command="--mode"][commandfor][value]',
+				restricted: true,
+				hosts: (trigger) =>
+					isHTMLButtonElement(trigger) &&
+					VENEER_MODE_CHOICES.some((candidate) => candidate === trigger.value)
+						? resolveCommandTarget(trigger)
+						: [],
+				execute: (component, { trigger }) => {
+					if (!isHTMLButtonElement(trigger)) return
+					const choice = VENEER_MODE_CHOICES.find((candidate) => candidate === trigger.value)
+					if (choice !== undefined) component.select(choice)
+				},
+			},
+		],
 	})
 }
 

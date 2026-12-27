@@ -1,4 +1,4 @@
-import type { FormInterface } from '@orkestrel/form'
+import type { FieldError, FormInterface, FormSubmission } from '@orkestrel/form'
 import type { FormBindingInterface, FormBindingOptions, FormControl } from '@orkestrel/form/browser'
 import type {
 	ComponentContext,
@@ -42,10 +42,19 @@ export class VeneerForm implements VeneerFormInterface {
 	readonly #render = this.#onRender.bind(this)
 	readonly #clear = this.#onClear.bind(this)
 	readonly #error = this.#onError.bind(this)
+	readonly #prepare = this.#onPrepare.bind(this)
+	readonly #validate = this.#onValidate.bind(this)
+	readonly #abort = this.#onAbort.bind(this)
+	readonly #accept = this.#onAccept.bind(this)
+	readonly #reset = this.#onReset.bind(this)
 	// Holds each element's own projections, so a write scans no other control's.
 	readonly #projections = new Map<HTMLElement, readonly VeneerProjectionEntry[]>()
 	#binding: FormBindingInterface | undefined
 	#observed: boolean
+	#refused = false
+	#submitted = false
+	#receipt: FormSubmission | undefined
+	#aborted = false
 
 	/** Creates a presentation adapter over an explicit borrowed form document.
 	 * @param element - The native form.
@@ -80,6 +89,20 @@ export class VeneerForm implements VeneerFormInterface {
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_FORM_EVENTS, this.#options.on)
+			// Track submit attempts and server refusals before the binding's own listeners run.
+			element.addEventListener(
+				'submit',
+				(event) => {
+					if (!this.destroyed && !event.defaultPrevented && this.#document.pending === undefined)
+						this.#submitted = true
+				},
+				{ signal: this.#lifetime.signal },
+			)
+			document.emitter.on('prepare', this.#prepare)
+			document.emitter.on('validate', this.#validate)
+			document.emitter.on('abort', this.#abort)
+			document.emitter.on('accept', this.#accept)
+			document.emitter.on('clear', this.#reset)
 			this.#binding = createFormBinding(element, document, this.#compose(this.#options.binding))
 			if (this.destroyed) {
 				this.#binding.destroy()
@@ -90,6 +113,9 @@ export class VeneerForm implements VeneerFormInterface {
 			// A clear that leaves a select's answer as it was writes nothing, yet a reset still
 			// discards a refusal the person typed; this runs after the binding's own projection.
 			document.emitter.on('clear', this.#clear)
+			// Runs after the binding's submit handler to reveal a summary whose list was already
+			// painted by a prior blur, when the binding emits no new render.
+			element.addEventListener('submit', () => this.#settle(), { signal: this.#lifetime.signal })
 			if (this.#options.guarded)
 				element.ownerDocument.defaultView?.addEventListener(
 					'beforeunload',
@@ -129,6 +155,11 @@ export class VeneerForm implements VeneerFormInterface {
 			() => this.#lifetime.abort(),
 			() => this.#binding?.emitter.off('render', this.#render),
 			() => this.#binding?.emitter.off('error', this.#error),
+			() => this.#document.emitter.off('prepare', this.#prepare),
+			() => this.#document.emitter.off('validate', this.#validate),
+			() => this.#document.emitter.off('abort', this.#abort),
+			() => this.#document.emitter.off('accept', this.#accept),
+			() => this.#document.emitter.off('clear', this.#reset),
 			() => this.#document.emitter.off('clear', this.#clear),
 			() => this.#binding?.destroy(),
 			() => restoreVeneerProperties(Array.from(this.#projections.values()).flat()),
@@ -208,6 +239,67 @@ export class VeneerForm implements VeneerFormInterface {
 		return combobox?.control === control ? combobox : undefined
 	}
 
+	#onPrepare(submission: FormSubmission): void {
+		if (this.destroyed) return
+		this.#receipt = submission
+		this.#aborted = false
+	}
+
+	#onValidate(errors: readonly FieldError[]): void {
+		if (this.destroyed) return
+		const external = errors.some((error) => error.rule === undefined)
+		if (
+			external &&
+			(this.#aborted || (this.#receipt !== undefined && this.#document.pending === this.#receipt))
+		)
+			this.#refused = true
+	}
+
+	#onAbort(submission: FormSubmission): void {
+		if (this.destroyed || submission !== this.#receipt) return
+		this.#aborted = true
+		queueMicrotask(() => {
+			this.#aborted = false
+			if (this.#receipt === submission) this.#receipt = undefined
+		})
+	}
+
+	#onAccept(submission: FormSubmission): void {
+		if (this.destroyed || submission !== this.#receipt) return
+		this.#receipt = undefined
+		this.#aborted = false
+		this.#refused = false
+	}
+
+	#onReset(): void {
+		if (this.destroyed) return
+		this.#refused = false
+		this.#aborted = false
+		this.#receipt = undefined
+	}
+
+	#settle(): void {
+		if (!this.#submitted) return
+		this.#submitted = false
+		if (this.destroyed) return
+		if (this.#document.pending !== undefined) {
+			this.#receipt = this.#document.pending
+			return
+		}
+		if (this.#refused) return
+		const summary = this.#options.binding?.summary
+		if (summary !== undefined && this.#listed(summary)) {
+			this.#refused = true
+			this.#onRender()
+		}
+	}
+
+	#listed(summary: HTMLElement): boolean {
+		return Array.from(summary.querySelectorAll<HTMLElement>('[data-form-summary]')).some(
+			(list) => !list.hidden,
+		)
+	}
+
 	#onClear(): void {
 		if (this.destroyed) return
 		for (const element of this.#element.elements)
@@ -263,9 +355,11 @@ export class VeneerForm implements VeneerFormInterface {
 		}
 		const summary = this.#options.binding?.summary
 		if (summary !== undefined) {
-			const visible = Array.from(summary.querySelectorAll<HTMLElement>('[data-form-summary]')).some(
-				(list) => !list.hidden,
-			)
+			const listed = this.#listed(summary)
+			if (!listed) this.#refused = false
+			else if (this.#submitted) this.#refused = true
+			const visible = listed && this.#refused
+			this.#set(summary, 'hidden', !visible, 'attribute')
 			this.#paint(
 				[summary],
 				{ [components.alert.base]: visible, [components.alert.danger]: visible },

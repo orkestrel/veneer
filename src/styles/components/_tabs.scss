@@ -22,4 +22,17 @@
 	.tab-content.level > .tab-pane.active {
 		visibility: inherit;
 	}
+
+	$control: ':is(button, a, [role="button"])';
+	$stated: ':is([aria-busy], [aria-pressed], [aria-expanded])';
+	$held: ':is([aria-busy="true"], [aria-pressed="true"], [aria-expanded="true"])';
+
+	#{$control}#{$stated} > .tab-content.level > .tab-pane {
+		visibility: hidden;
+	}
+
+	#{$control}#{$stated}:not(#{$held}) > .tab-content.level > .tab-pane:first-child,
+	#{$control}#{$held} > .tab-content.level > .tab-pane:nth-child(2) {
+		visibility: inherit;
+	}
 }

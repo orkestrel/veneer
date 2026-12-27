@@ -27,7 +27,6 @@ export class Launch implements PageInterface {
 	readonly #billing: HTMLElement
 	#contact: FormInterface | undefined
 	#adapter: VeneerFormInterface | undefined
-	#opener: HTMLElement | undefined
 	#thanked = false
 	#destroyed = false
 
@@ -66,21 +65,12 @@ export class Launch implements PageInterface {
 		this.#send = send
 		this.#annual = annual
 		this.#billing = billing
-		this.#modal = createBootstrapModal(host)
+		this.#modal = createBootstrapModal(host, { returnFocus: true })
 		const signal = this.#lifetime.signal
-		host.addEventListener(
-			BOOTSTRAP_MODAL_EVENTS.shown,
-			() => {
-				if (!this.#thanked) host.querySelector<HTMLElement>('input')?.focus()
-			},
-			{ signal },
-		)
 		host.addEventListener(
 			BOOTSTRAP_MODAL_EVENTS.hidden,
 			() => {
 				if (this.#thanked) this.#show(false)
-				if (this.#opener?.isConnected && this.#opener.checkVisibility()) this.#opener.focus()
-				this.#opener = undefined
 			},
 			{ signal },
 		)
@@ -108,7 +98,6 @@ export class Launch implements PageInterface {
 		this.#adapter = undefined
 		this.#contact = undefined
 		this.#modal.dispose()
-		this.#opener = undefined
 	}
 
 	// Opens the dialog from a Contact button and folds the open navbar menu after a link. A
@@ -118,7 +107,6 @@ export class Launch implements PageInterface {
 		if (this.#destroyed || !(event.target instanceof Element)) return
 		const opener = event.target.closest('[data-launch-contact]')
 		if (opener instanceof HTMLButtonElement && !opener.disabled) {
-			this.#opener = opener
 			this.#modal.show(opener)
 			return
 		}

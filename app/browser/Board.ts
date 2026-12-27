@@ -21,10 +21,11 @@ import {
 	createBootstrapModal,
 	BOOTSTRAP_MODAL_EVENTS,
 	shiftCalendarDay,
+	showPane,
 } from '@src/browser'
 import { BOARD_COLUMNS, BOARD_MOVEMENTS } from './constants.js'
 import { createIcon } from './factories.js'
-import { buildElement, fillReset, showPane, writeState } from './helpers.js'
+import { buildElement, fillReset, writeState } from './helpers.js'
 import { BOARD_TEMPLATE } from './templates.js'
 
 /**

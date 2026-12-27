@@ -1,6 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { createVeneerConfirm } from '@src/browser'
-import { delayAnswer, readClock, showPane, writeState } from '../helpers.js'
+import { createVeneerConfirm, showPane } from '@src/browser'
+import { delayAnswer, readClock, writeState } from '../helpers.js'
 
 /** Runs the button to receipt and the questions in place from their own controls; nothing starts on load. */
 export class ButtonStates implements VeneerComponentInterface {
@@ -12,6 +12,7 @@ export class ButtonStates implements VeneerComponentInterface {
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
+		this.#sync()
 		this.#rate()
 		this.#note()
 		this.#loads()
@@ -34,6 +35,16 @@ export class ButtonStates implements VeneerComponentInterface {
 
 	#listen(target: HTMLElement, name: string, execute: (event: Event) => void): void {
 		target.addEventListener(name, execute, { signal: this.#lifetime.signal })
+	}
+
+	#sync(): void {
+		for (const button of this.#element.querySelectorAll<HTMLElement>('[data-button-states-sync]')) {
+			this.#listen(button, 'click', () => {
+				if (button.getAttribute('aria-disabled') === 'true') return
+				this.#hold(button, true)
+				delayAnswer(this.#lifetime.signal, () => this.#hold(button, false))
+			})
+		}
 	}
 
 	#rate(): void {
@@ -198,7 +209,7 @@ export class ButtonStates implements VeneerComponentInterface {
 	// Paints a button as disabled and leaves it focusable, so the person who pressed it keeps their
 	// place; the listener refuses a press while the button is held.
 	#hold(button: HTMLElement, held: boolean): void {
-		showPane(button.querySelector('.level'), held ? 1 : 0)
+		button.setAttribute('aria-busy', String(held))
 		button.setAttribute('aria-disabled', String(held))
 	}
 }

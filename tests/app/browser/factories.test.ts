@@ -2397,16 +2397,23 @@ describe('createShell', () => {
 		)
 		expect(references.length).toBeGreaterThan(0)
 		expect(references.filter((id) => !ids.includes(id))).toStrictEqual([])
-		// The Commands section's refused figure names a missing target on purpose, and nothing else may.
+		// The Commands section's refused figure names a missing target on purpose, and the banner's
+		// --mode buttons target the root element outside the shell.
 		const refused = [...page.querySelectorAll('#commands-refused [commandfor]')]
 		expect(refused.map((element) => element.getAttribute('commandfor'))).toStrictEqual([
 			'commands-archived-reference',
 		])
 		expect(ids).not.toContain('commands-archived-reference')
+		const rootModes = [...page.querySelectorAll('[data-workbench-banner] button[command="--mode"]')]
+		expect(rootModes.map((element) => element.getAttribute('commandfor'))).toStrictEqual([
+			'veneer-root',
+			'veneer-root',
+			'veneer-root',
+		])
 		const targets = [
 			...page.querySelectorAll('[aria-controls], [data-bs-target], [data-bs-parent], [commandfor]'),
 		]
-			.filter((element) => !refused.includes(element))
+			.filter((element) => !refused.includes(element) && !rootModes.includes(element))
 			.flatMap((element) => [
 				...(element.getAttribute('aria-controls') ?? '').split(' ').filter(Boolean),
 				...(element.getAttribute('commandfor') ?? '').split(' ').filter(Boolean),

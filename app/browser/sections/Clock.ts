@@ -5,8 +5,9 @@ import {
 	createVeneerConfirm,
 	createVeneerTimer,
 	renderTimerDuration,
+	showPane,
 } from '@src/browser'
-import { buildElement, showPane, writeState } from '../helpers.js'
+import { buildElement, writeState } from '../helpers.js'
 
 /** Says how far each city stands from the reader, and drives the stopwatch, the timer, and the weekly deadline. */
 export class Clock implements VeneerComponentInterface {

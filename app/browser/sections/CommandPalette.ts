@@ -11,16 +11,10 @@ import {
 	createVeneerFullscreen,
 	createVeneerPalette,
 	readListboxOption,
+	showPane,
 } from '@src/browser'
 import { FULLSCREEN_STATUS } from '../constants.js'
-import {
-	delayAnswer,
-	describeFound,
-	findExample,
-	inferModifier,
-	showPane,
-	writeState,
-} from '../helpers.js'
+import { delayAnswer, describeFound, findExample, inferModifier, writeState } from '../helpers.js'
 
 /** Runs the command palette specimens from their own controls; nothing opens on load, and the sample source fetches nothing. */
 export class CommandPalette implements VeneerComponentInterface {

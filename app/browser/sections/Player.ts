@@ -5,7 +5,7 @@ import {
 	isHTMLElement,
 	renderTimerDuration,
 } from '@src/browser'
-import { findExample, showPane, writeState } from '../helpers.js'
+import { findExample, writeState } from '../helpers.js'
 
 /** Writes the sample sounds and the sample clip into their players, and says what each player does; nothing plays on load. */
 export class Player implements VeneerComponentInterface {
@@ -219,14 +219,7 @@ export class Player implements VeneerComponentInterface {
 		})
 		this.#hold(player)
 		this.#lifetime.signal.addEventListener('abort', () => player.media.pause(), { once: true })
-		// The host can stand in another document, so each one is watched by itself.
-		const observer = new MutationObserver((records) => {
-			for (const { target } of records) this.#paint(target)
-		})
-		observer.observe(host, { subtree: true, attributeFilter: ['aria-pressed'] })
-		this.#lifetime.signal.addEventListener('abort', () => observer.disconnect(), { once: true })
 		for (const button of host.querySelectorAll('button')) {
-			this.#paint(button)
 			const target = button.command === '--popout' ? button.commandForElement : null
 			if (isHTMLElement(target)) this.#float(target, line)
 		}
@@ -246,13 +239,6 @@ export class Player implements VeneerComponentInterface {
 				},
 			}),
 		)
-	}
-
-	// Shows the second glyph of a pressed button that has two; the engine paints the button itself.
-	#paint(button: Node): void {
-		if (!isHTMLElement(button)) return
-		const level = button.querySelector('.level')
-		if (level) showPane(level, button.ariaPressed === 'true' ? 1 : 0)
 	}
 
 	#say(line: HTMLElement, player: VeneerPlayerInterface): void {

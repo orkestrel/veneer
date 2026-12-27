@@ -1,5 +1,5 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { createVeneerConfirm, createVeneerForm } from '@src/browser'
+import { createVeneerConfirm, createVeneerForm, showPane } from '@src/browser'
 import { createForm } from '@orkestrel/form'
 import { CONTACT_MESSAGES, CONTACT_SCHEMA, DISPATCH_SCHEMA } from '../constants.js'
 import {
@@ -8,7 +8,6 @@ import {
 	findExample,
 	holdButton,
 	readClock,
-	showPane,
 	writeState,
 } from '../helpers.js'
 

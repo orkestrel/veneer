@@ -592,6 +592,104 @@ describe('Mail', () => {
 			region: 'nothing',
 		})
 	})
+
+	it('keeps focus on Flag in the reader and returns focus to More after Mark unread at 390 px and 1200 px', async () => {
+		await buildShowcase()
+		await enterPage('Mail')
+		const reader = requireValue(document.querySelector<HTMLElement>('#mail-reader'))
+		const readerFlag = page.getByRole('button', { name: 'Flag', exact: true })
+		const more = page.getByRole('button', { name: 'More', exact: true })
+		await page.viewport(1200, 900)
+		await waitForPaint()
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		await readerFlag.click()
+		expect(document.activeElement).toBe(readerFlag.element())
+		await more.click()
+		await page.getByRole('button', { name: 'Mark unread', exact: true }).click()
+		expect(document.activeElement).toBe(more.element())
+		await page.viewport(390, 844)
+		await waitForPaint()
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		await waitForCondition(
+			'reader drawer opens at 390 px',
+			() => reader.classList.contains('show') && !reader.classList.contains('showing'),
+			COMPONENT_WAIT,
+		)
+		await readerFlag.click()
+		expect(document.activeElement).toBe(readerFlag.element())
+		await more.click()
+		await page.getByRole('button', { name: 'Mark unread', exact: true }).click()
+		expect(document.activeElement).toBe(more.element())
+		await page.getByRole('button', { name: 'Close message', exact: true }).click()
+		await waitForCondition(
+			'reader drawer closes at 390 px',
+			() => !reader.classList.contains('show') && !reader.classList.contains('hiding'),
+			COMPONENT_WAIT,
+		)
+	})
+
+	it('returns focus from the reader drawer to the message button after closing, flagging, and archiving at 390 px and keeps list focus at 1200 px', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Mail')
+		const reader = requireValue(document.querySelector<HTMLElement>('#mail-reader'))
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		await waitForCondition(
+			'reader drawer opens first time',
+			() => reader.classList.contains('show') && !reader.classList.contains('showing'),
+			COMPONENT_WAIT,
+		)
+		await page.getByRole('button', { name: 'Close message', exact: true }).click()
+		await waitForCondition(
+			'closing reader drawer returns focus to message 1',
+			() =>
+				!reader.classList.contains('show') &&
+				document.activeElement ===
+					document.querySelector('button[data-mail-message="mail-message-1"]'),
+			COMPONENT_WAIT,
+		)
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		await waitForCondition(
+			'reader drawer opens before flagging',
+			() => reader.classList.contains('show') && !reader.classList.contains('showing'),
+			COMPONENT_WAIT,
+		)
+		await page.getByRole('button', { name: 'Flag', exact: true }).click()
+		await page.getByRole('button', { name: 'Close message', exact: true }).click()
+		await waitForCondition(
+			'closing reader drawer after flagging returns focus to message 1',
+			() =>
+				!reader.classList.contains('show') &&
+				document.activeElement ===
+					document.querySelector('button[data-mail-message="mail-message-1"]'),
+			COMPONENT_WAIT,
+		)
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		await waitForCondition(
+			'reader drawer opens before archiving',
+			() => reader.classList.contains('show') && !reader.classList.contains('showing'),
+			COMPONENT_WAIT,
+		)
+		await page.getByRole('button', { name: 'Archive message', exact: true }).click()
+		await waitForCondition(
+			'archiving inside reader drawer returns focus to nearest neighbor message 2',
+			() =>
+				!reader.classList.contains('show') &&
+				document.activeElement ===
+					document.querySelector('button[data-mail-message="mail-message-2"]'),
+			COMPONENT_WAIT,
+		)
+		await page.viewport(1200, 900)
+		await waitForPaint()
+		await userEvent.click(
+			requireValue(
+				document.querySelector<HTMLButtonElement>('button[data-mail-message="mail-message-2"]'),
+			),
+		)
+		const archive = page.getByRole('button', { name: 'Archive message', exact: true })
+		await archive.click()
+		expect(document.activeElement).toBe(archive.element())
+	})
 })
 
 describe('Mail compose recipient', () => {

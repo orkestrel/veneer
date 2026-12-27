@@ -1,7 +1,7 @@
 import type { BootstrapPopoverInterface, VeneerComponentInterface } from '@src/browser'
-import { BOOTSTRAP_POPOVER_EVENTS, createBootstrapPopover } from '@src/browser'
+import { BOOTSTRAP_POPOVER_EVENTS, createBootstrapPopover, showPane } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { delayAnswer, findExample, showPane, writeState } from '../helpers.js'
+import { delayAnswer, findExample, writeState } from '../helpers.js'
 
 /** Runs the popover specimens from their own controls: the confirmation, the form, the late quote, and the tour. Nothing opens on load. */
 export class Popovers implements VeneerComponentInterface {
@@ -85,7 +85,7 @@ export class Popovers implements VeneerComponentInterface {
 				return
 			this.#popover(trigger).disable()
 			trigger.setAttribute('aria-haspopup', 'false')
-			showPane(trigger.firstElementChild, 1)
+			showPane(trigger.querySelector('.level'), 1)
 			this.#say(trigger, 'INV-2048 is deleted.')
 		})
 		this.#listen(trigger, BOOTSTRAP_POPOVER_EVENTS.hidden, () => {
@@ -96,10 +96,10 @@ export class Popovers implements VeneerComponentInterface {
 			if (!popover || popover.isEnabled()) return
 			popover.enable()
 			trigger.setAttribute('aria-haspopup', 'dialog')
-			showPane(trigger.firstElementChild, 0)
+			showPane(trigger.querySelector('.level'), 0)
 			this.#say(trigger, 'INV-2048 is a draft.')
 		})
-		this.#resets.push(() => showPane(trigger.firstElementChild, 0))
+		this.#resets.push(() => showPane(trigger.querySelector('.level'), 0))
 	}
 
 	#rename(): void {

@@ -6,8 +6,9 @@ import {
 	createBootstrapModal,
 	createBootstrapOffcanvas,
 	createVeneerConfirm,
+	showPane,
 } from '@src/browser'
-import { findExample, showPane, writeState } from '../helpers.js'
+import { findExample, writeState } from '../helpers.js'
 
 /** Runs the dialog and action sheet specimens from their own controls; nothing starts on load. */
 export class Modals implements VeneerComponentInterface {

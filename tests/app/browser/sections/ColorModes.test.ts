@@ -9,6 +9,22 @@ describe('ColorModes', () => {
 		const host = render(markup)
 		const frame = requireValue(host.querySelector<HTMLElement>('[data-vn-mode]'))
 		const output = requireValue(frame.querySelector('output'))
+		const buttons = [...frame.querySelectorAll<HTMLButtonElement>('button[value]')]
+		expect(
+			buttons.map((button) => [
+				button.getAttribute('command'),
+				button.getAttribute('commandfor'),
+				button.value,
+			]),
+		).toStrictEqual([
+			['--mode', 'color-modes-choice', 'light'],
+			['--mode', 'color-modes-choice', 'dark'],
+			['--mode', 'color-modes-choice', 'system'],
+		])
+		const options = requireValue(
+			host.querySelector('[aria-labelledby="color-modes-options-title"]'),
+		)
+		expect(options.textContent).toContain('command="--mode"')
 		const modes = new ColorModes(host)
 		for (const choice of ['dark', 'light']) {
 			requireValue(frame.querySelector<HTMLElement>(`button[value="${choice}"]`)).click()
