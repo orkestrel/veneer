@@ -9654,8 +9654,9 @@ case reads the default pack and One Half, light and dark; see the
 
 ### Icon button
 
-Add `btn-icon` beside `btn` on a button that holds an icon and its word in a `span`. The button shows
-the icon alone, takes its name from the word, and pads each side by `0.5rem`, whatever its size class.
+Add `btn-icon` beside `btn` on a button that holds an icon and its word in a `span` without a class.
+The button shows the icon alone and takes its name from the word. It is at least a square as high as a
+text button of its size class. A `span` with a class, such as a badge, stays in view.
 A row with `data-vn-overflow` removes each `btn-` class from a button that it folds, so the menu shows
 the icon and the word. The `CLASS_NAMES.veneer.components.btn.icon` leaf names the class. The
 `hides the word of a btn-icon button in the components layer, and keeps it in the name of the button`

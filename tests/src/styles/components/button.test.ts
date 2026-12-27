@@ -42,7 +42,7 @@ describe('button components', () => {
 			['components', 'bootstrap'].map((name) => ({
 				blocks: [{ keyword: '@layer', name, layer: undefined }],
 				layers: [name],
-				selectors: ['.btn-xs', '.btn-xl', '.btn-icon', '.btn-icon > span'],
+				selectors: ['.btn-xs', '.btn-xl', '.btn-icon', '.btn-icon > span:not([class])'],
 			})),
 		)
 	})
@@ -55,10 +55,10 @@ describe('button components', () => {
 		}
 		const icon = '<svg width="16" height="16" aria-hidden="true"></svg>'
 		const fixture = render(
-			`<div class="d-flex align-items-start gap-2"><button type="button" class="btn btn-body btn-icon d-inline-flex align-items-center gap-2">${icon}<span>Print the label</span></button><button type="button" class="btn btn-body btn-icon d-inline-flex align-items-center gap-2">${icon}</button><button type="button" class="btn btn-body d-inline-flex align-items-center gap-2">${icon}<span>Send</span></button></div>`,
+			`<div class="d-flex align-items-start gap-2"><button type="button" class="btn btn-body btn-icon d-inline-flex align-items-center gap-2">${icon}<span>Print the label</span></button><button type="button" class="btn btn-body btn-icon d-inline-flex align-items-center gap-2">${icon}</button><button type="button" class="btn btn-body d-inline-flex align-items-center gap-2">${icon}<span>Send</span></button><button type="button" class="btn btn-body btn-icon d-inline-flex align-items-center gap-2" aria-label="Alerts">${icon}<span class="badge">4</span></button></div>`,
 		)
 		teardown.add(() => fixture.remove())
-		const [hidden, bare, shown] = [...fixture.querySelectorAll('button')].map((button) => ({
+		const [hidden, bare, shown, badge] = [...fixture.querySelectorAll('button')].map((button) => ({
 			button,
 			word: button.querySelector('span'),
 		}))
@@ -73,6 +73,11 @@ describe('button components', () => {
 			button,
 		)
 		expect(readPixels(button, 'padding-left')).toBe(8)
+		expect(button.getBoundingClientRect().height).toBe(
+			requireValue(shown?.button).getBoundingClientRect().height,
+		)
+		expect(button.getBoundingClientRect().height).toBe(button.getBoundingClientRect().width)
+		expect(readStyle(requireValue(badge?.word), 'position')).toBe('relative')
 		// The button is as wide as one that holds no word at all.
 		expect(button.getBoundingClientRect().width).toBe(
 			requireValue(bare?.button).getBoundingClientRect().width,

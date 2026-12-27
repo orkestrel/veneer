@@ -17,12 +17,21 @@
 		--bs-btn-border-radius: var(--bs-border-radius-xl);
 	}
 
+	// The side of the square is the height of a button that holds one line of text at the same size.
 	.btn-icon {
+		$side: calc(
+			var(--bs-btn-font-size) * var(--bs-btn-line-height) + 2 *
+				(var(--bs-btn-padding-y) + var(--bs-btn-border-width))
+		);
+
 		--bs-btn-padding-x: 0.5rem;
+		justify-content: center;
+		min-inline-size: $side;
+		min-block-size: $side;
 	}
 
 	// The word leaves the sight and the flow, and stays in the name of the button.
-	.btn-icon > span {
+	.btn-icon > span:not([class]) {
 		position: absolute;
 		inline-size: 1px;
 		block-size: 1px;

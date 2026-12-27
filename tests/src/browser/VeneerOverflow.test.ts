@@ -568,15 +568,15 @@ describe('VeneerOverflow', () => {
 		// Each reading is the place, the width of the word, and the elements the word names.
 		const readings: Array<readonly [string, number, readonly Element[]]> = []
 		try {
-			// Three icon buttons of 34 px and two gaps of 8 px take 118 px, so no word takes room.
-			await resizeOverflow(frame, 118)
+			// Three icon buttons of 38 px and two gaps of 8 px take 130 px, so no word takes room.
+			await resizeOverflow(frame, 130)
 			expect(readOverflow(host).menu).toStrictEqual([])
 			expect(buttons.map((button) => button.getBoundingClientRect().width)).toStrictEqual([
-				34, 34, 34,
+				38, 38, 38,
 			])
 			expect(host.scrollWidth).toBe(host.clientWidth)
 			readings.push(['row', word.getBoundingClientRect().width, named.elements()])
-			await resizeOverflow(frame, 117)
+			await resizeOverflow(frame, 129)
 			expect(readOverflow(host).menu).toContain('Seal')
 			requireValue(host.querySelector<HTMLElement>('.dropdown-toggle')).click()
 			await waitForFrame()
