@@ -1,4 +1,4 @@
-// Traces: app/browser/Playground.ts:83-90, app/browser/Playground.ts:351-362, app/browser/Playground.ts:364-397, app/browser/Playground.ts:399-417
+// Traces: app/browser/Playground.ts:84-91, app/browser/Playground.ts:353-364, app/browser/Playground.ts:366-399, app/browser/Playground.ts:401-419
 interface PlaygroundState {
 	text: 'authored' | 'edited' | 'faulty'
 	timer: boolean

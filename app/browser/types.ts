@@ -1,4 +1,4 @@
-import type { FormSchema, FormValues } from '@orkestrel/form'
+import type { FormValues } from '@orkestrel/form'
 import type { GridRow } from '@orkestrel/table'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { PluginInterface, VeneerInterface } from '@src/browser'
@@ -847,25 +847,55 @@ export interface PlaygroundOptions {
 	readonly plugins: readonly PluginInterface[]
 }
 
-/** Holds the lines that hook up a host which needs data or a call of its own. */
-export interface PlaygroundFactory {
-	/** The plugin family of the component that the lines create. */
-	readonly name: string
-	/** Selects the host that the lines hook up. */
-	readonly selector: string
-	/** The fields of the form, which the lines read as `fields`. Default: absent. */
-	readonly fields?: FormSchema['fields']
-	readonly code: string
+/** Holds one stretch of a module of the page, without its types. */
+export interface SpecimenPart {
+	/** The lines, set in with tabs from the first one. A blank line leads a part that has one before it. */
+	readonly text: string
+	/** The names of the page that the text reads: a top-level name, a `#field`, or a `.member`. */
+	readonly uses: readonly string[]
+}
+
+/** Holds one statement of a constructor or of a `destroy`. */
+export interface SpecimenStatement extends SpecimenPart {
+	/** The selectors that the statement looks for. Absent where it looks for none. */
+	readonly selectors?: readonly string[]
+	/** Every selector of a `data-` hook of the page that the code behind the statement looks for. Absent
+	 * where it looks for none. */
+	readonly hooks?: readonly string[]
+	/** The fields that the code behind the statement writes or adds to. Absent beside no `hooks`. */
+	readonly fills?: readonly string[]
+	/** The names that the statement only fills, so it stays where a kept part reads one of them. */
+	readonly binds?: readonly string[]
+}
+
+/** Holds the parts of one class of `app/browser/sections`. */
+export interface SpecimenClass {
+	readonly fields: Readonly<Record<string, SpecimenPart>>
+	/** The line that opens the constructor. */
+	readonly head: SpecimenPart
+	readonly statements: readonly SpecimenStatement[]
+	/** The accessors and the methods other than `destroy`, in the order of the class. */
+	readonly members: Readonly<Record<string, SpecimenPart>>
+	readonly release: readonly SpecimenStatement[]
+}
+
+/** Holds what the build cuts from one module, which the plugin of `vite.config.ts` yields. */
+export interface SpecimenModule {
+	/** Pairs each imported name with its package. */
+	readonly imports: Readonly<Record<string, string>>
+	/** The helpers and the constants that a class reaches. */
+	readonly parts: Readonly<Record<string, SpecimenPart>>
+	readonly classes: Readonly<Record<string, SpecimenClass>>
 }
 
 /** Holds what an example needs a script for. */
 export interface PlaygroundScript {
 	/** The plugins that start a component on the example. */
 	readonly plugins: readonly PluginInterface[]
-	/** The hosts that need data or a call of their own. */
-	readonly factories: readonly PlaygroundFactory[]
-	/** The selectors of `PLAYGROUND_HOOKS` that only a script of the page answers. */
-	readonly hooks: readonly string[]
+	/** The names of the classes that run a part of the example. */
+	readonly classes: readonly string[]
+	/** The text of each kept class, helper, and constant, each after the ones it reads. */
+	readonly parts: ReadonlyMap<string, SpecimenPart>
 }
 
 /** Holds the controls that one example shows, and what its edit replaces. */
@@ -875,6 +905,8 @@ export interface PlaygroundExample {
 	readonly specimen: HTMLElement
 	/** If `true`, the source holds the specimen itself; if `false`, what stands inside it. */
 	readonly whole: boolean
+	/** The classes of the page that can run the example. */
+	readonly classes: readonly string[]
 	readonly editor: HTMLTextAreaElement
 	/** The `code` that shows the text of the editor in color, behind it. */
 	readonly layer: HTMLElement

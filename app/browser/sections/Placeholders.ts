@@ -1,5 +1,5 @@
 import type { ComponentInterface } from '@src/browser'
-import { delayAnswer, showPane, writeState } from '../helpers.js'
+import { delayAnswer, findExample, showPane, writeState } from '../helpers.js'
 
 /** Runs the loading block and the loading layouts from their own controls; nothing starts on load. */
 export class Placeholders implements ComponentInterface {
@@ -34,9 +34,9 @@ export class Placeholders implements ComponentInterface {
 		for (const reload of this.#element.querySelectorAll<HTMLElement>(
 			'[data-placeholders-reload]',
 		)) {
-			const figure = reload.closest('figure')
-			const line = figure?.querySelector<HTMLElement>('[data-tone]')
-			const layouts = figure?.querySelectorAll<HTMLElement>('[data-placeholders-layout]')
+			const figure = findExample(reload)
+			const line = figure.querySelector<HTMLElement>('[data-tone]')
+			const layouts = figure.querySelectorAll<HTMLElement>('[data-placeholders-layout]')
 			if (!line || !layouts) continue
 			reload.addEventListener(
 				'click',

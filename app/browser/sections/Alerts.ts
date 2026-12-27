@@ -1,6 +1,6 @@
 import type { ComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { writeState } from '../helpers.js'
+import { findExample, writeState } from '../helpers.js'
 
 /** Runs the alert, checklist, and banner specimens from their own controls; nothing starts on load. */
 export class Alerts implements ComponentInterface {
@@ -43,7 +43,7 @@ export class Alerts implements ComponentInterface {
 
 	// Each figure holds one state line, which speaks for every control of the figure.
 	#say(control: Element, text: string, tone: SpecimenTone): void {
-		const line = control.closest('figure')?.querySelector<HTMLElement>('[data-tone]')
+		const line = findExample(control).querySelector<HTMLElement>('[data-tone]')
 		if (line) writeState(line, text, tone)
 	}
 
@@ -100,9 +100,9 @@ export class Alerts implements ComponentInterface {
 		}
 		for (const reset of this.#find('[data-alerts-reset]'))
 			this.#listen(reset, 'click', () => {
-				for (const banner of reset
-					.closest('figure')
-					?.querySelectorAll('[data-alerts-banner].invisible') ?? []) {
+				for (const banner of findExample(reset).querySelectorAll(
+					'[data-alerts-banner].invisible',
+				)) {
 					banner.classList.remove('invisible', 'order-last')
 					this.#say(reset, 'The banners are back.', 'secondary')
 				}

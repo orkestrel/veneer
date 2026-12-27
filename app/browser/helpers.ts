@@ -1,7 +1,7 @@
 import type { FormField, FormSchema, FormValues } from '@orkestrel/form'
 import type { GridCell, GridFilter, GridRow } from '@orkestrel/table'
 import type { GridRange } from '@orkestrel/table/browser'
-import type { PluginInterface, VeneerIntakeIssue } from '@src/browser'
+import type { PluginInterface, VeneerIntakeIssue, VeneerToasterInterface } from '@src/browser'
 import type {
 	Breakpoint,
 	Matrix,
@@ -19,6 +19,8 @@ import type {
 	PlaygroundScript,
 	PlaygroundSource,
 	PlaygroundToken,
+	SpecimenClass,
+	SpecimenPart,
 } from './types.js'
 import { isError } from '@orkestrel/contract'
 import { describeListboxCount, isRealmElement } from '@src/browser'
@@ -34,19 +36,21 @@ import {
 	WAKE_STATUS,
 	EVENT_ROWS,
 	PLAYGROUND_BOOTSTRAP,
-	PLAYGROUND_FACTORIES,
+	PLAYGROUND_EMPTY,
 	PLAYGROUND_FOLD,
 	PLAYGROUND_GRAMMARS,
-	PLAYGROUND_HOOKS,
 	PLAYGROUND_MEASURE,
-	PLAYGROUND_MODULES,
+	PLAYGROUND_PACKAGES,
 	PLAYGROUND_OWN,
 	PLAYGROUND_REFERENCES,
 	PLAYGROUND_REFUSED,
 	PLAYGROUND_SHARED,
 	PLAYGROUND_VOID,
+	PLAYGROUND_WIDTH,
+	SPECIMEN_PARTS,
+	SPECIMENS,
 } from './constants.js'
-import { PRICE_ROW_TEMPLATE, RECORD_ROW_TEMPLATE } from './templates.js'
+import { ICONS, PRICE_ROW_TEMPLATE, RECORD_ROW_TEMPLATE } from './templates.js'
 
 /**
  * Describes a date, or a date with its time of day, in the one form every page reads.
@@ -856,9 +860,9 @@ export function describeConsignments(range: GridRange): string {
  * @param tone - The theme color of the state, as `paintState` takes it.
  *
  * @remarks
- * A node outside any figure, or a figure without a state line, changes nothing. Words that the line
- * already holds leave it empty until the next frame writes them again, so a screen reader speaks an
- * outcome that repeats. A sentence that arrives before that frame stays.
+ * A page without a state line changes nothing. A node outside any figure takes the first state line of
+ * the page. Words that the line already holds leave it empty until the next frame writes them again, so
+ * a screen reader speaks an outcome that repeats. A sentence that arrives before that frame stays.
  *
  * @example
  * ```ts
@@ -866,7 +870,7 @@ export function describeConsignments(range: GridRange): string {
  * ```
  */
 export function writeTreeStatus(node: HTMLElement, text: string, tone: SpecimenTone): void {
-	const line = node.closest('figure')?.querySelector<HTMLElement>('[data-tone]')
+	const line = findExample(node).querySelector<HTMLElement>('[data-tone]')
 	const words = line?.children[1]
 	if (!line || words?.textContent !== text) {
 		if (line) writeState(line, text, tone)
@@ -981,6 +985,56 @@ export function holdButton(
 ): void {
 	if (held && !button.disabled && button.ownerDocument.activeElement === button) heir?.focus()
 	button.disabled = held
+}
+
+/**
+ * Finds the element that holds the parts of one example: its controls, its state line, and its panes.
+ *
+ * @param part - An element of the example.
+ * @returns The figure around the part, or the body where the example stands in a page of its own.
+ *
+ * @example
+ * ```ts
+ * findExample(button).querySelector('[role="status"]')
+ * ```
+ */
+export function findExample(part: Element): HTMLElement {
+	return part.closest('figure') ?? part.ownerDocument.body
+}
+
+/**
+ * Empties every stack of toasts but one. The stacks of a page stand in one corner, so an admission to
+ * one of them takes the corner from the others.
+ *
+ * @param toasters - The engine of each stack.
+ * @param stack - The stack that takes the corner.
+ *
+ * @example
+ * ```ts
+ * clearStacks(toasters, stack) // each other stack is empty
+ * ```
+ */
+export function clearStacks(
+	toasters: ReadonlyMap<HTMLElement, VeneerToasterInterface>,
+	stack: HTMLElement,
+): void {
+	for (const [other, toaster] of toasters) if (other !== stack) toaster.clear()
+}
+
+/**
+ * Paints a Reset button that asks for a second press: the danger fill while it is armed.
+ *
+ * @param reset - The button, which wears `btn-body` or `btn-danger`.
+ * @param armed - If `true`, the button takes the danger fill; if `false`, it takes its resting class.
+ *
+ * @example
+ * ```ts
+ * fillReset(reset, true) // btn btn-danger
+ * ```
+ */
+export function fillReset(reset: HTMLButtonElement, armed: boolean): void {
+	reset.classList.toggle('btn-danger', armed)
+	reset.classList.toggle('btn-body', !armed)
 }
 
 /**
@@ -1341,30 +1395,42 @@ export function bindSubmission(root: HTMLElement, signal: AbortSignal): void {
  *
  * @param element - The element whose markup to read, from the parsed fragment.
  * @param whole - If `true`, the markup holds the element itself; if `false`, what stands inside it.
+ * @param symbols - The icons that the markup refers to. Default: none.
  * @returns The markup with two spaces for each level, no common indentation, and a numbered fold
- * in place of each path and each `data:` address longer than `PLAYGROUND_FOLD`.
+ * in place of each path and each `data:` address longer than `PLAYGROUND_FOLD`. A hidden `svg` with
+ * the icons ends it where it refers to any.
  *
  * @example
  * ```ts
  * readSource(template.content.querySelector('.card-body'), false).text // '<button type="button">…'
  * ```
  */
-export function readSource(element: Element, whole: boolean): PlaygroundSource {
+export function readSource(
+	element: Element,
+	whole: boolean,
+	symbols: readonly Element[] = [],
+): PlaygroundSource {
 	const copy = element.cloneNode(true)
 	const folds: string[] = []
 	if (!isRealmElement(copy)) return { text: '', folds }
-	for (const icon of copy.querySelectorAll('svg'))
+	const icons = symbols.map((symbol) => symbol.cloneNode(true)).filter(isRealmElement)
+	for (const icon of [...copy.querySelectorAll('svg'), ...icons])
 		for (const node of [icon, ...icon.querySelectorAll('*')])
 			for (const child of [...node.childNodes])
 				if (child.nodeType === Node.TEXT_NODE && child.textContent?.trim() === '') child.remove()
-	for (const node of [copy, ...copy.querySelectorAll('*')])
+	for (const node of [
+		copy,
+		...copy.querySelectorAll('*'),
+		...icons,
+		...icons.flatMap((icon) => [...icon.querySelectorAll('*')]),
+	])
 		for (const { name, value } of [...node.attributes]) {
 			if (value.length <= PLAYGROUND_FOLD || (name !== 'd' && !value.startsWith('data:'))) continue
 			folds.push(value)
 			node.setAttribute(name, `[${name === 'd' ? 'path' : 'data'} ${folds.length}]`)
 		}
 	const lines = (whole ? copy.outerHTML : copy.innerHTML)
-		.replaceAll(/><\/(?:path|circle|rect|line|polyline|polygon|use|ellipse)>/gu, '/>')
+		.replaceAll(PLAYGROUND_EMPTY, '/>')
 		.replaceAll(/ (?!alt=|value=)([\w-]+)=""/gu, ' $1')
 		.split('\n')
 		.map((line) => line.trimEnd().replace(/^\t+/u, (tabs) => '  '.repeat(tabs.length)))
@@ -1379,7 +1445,45 @@ export function readSource(element: Element, whole: boolean): PlaygroundSource {
 		.join('\n')
 		.replaceAll(/\n{2,}/gu, '\n')
 		.trim()
-	return { text, folds }
+	if (icons.length === 0) return { text, folds }
+	const sheet = icons.map((icon) => `  ${icon.outerHTML.replaceAll(PLAYGROUND_EMPTY, '/>')}`)
+	return {
+		text: [
+			text,
+			'<svg class="d-none" aria-hidden="true" focusable="false">',
+			...sheet,
+			'</svg>',
+		].join('\n'),
+		folds,
+	}
+}
+
+/**
+ * Collects the icons that an example takes from the icon sheet of its section.
+ *
+ * @param element - The element that holds the example, from the parsed fragment of the section.
+ * @param sheet - The parsed fragment, whose `symbol` elements are the icons.
+ * @param script - The script of the example. One that changes an icon needs each icon of the section.
+ * @returns The `symbol` elements in the order of the sheet. None for an example that refers to none.
+ *
+ * @example
+ * ```ts
+ * collectSymbols(template.content.querySelector('.card-body'), template.content, '')
+ * ```
+ */
+export function collectSymbols(
+	element: Element,
+	sheet: ParentNode,
+	script: string,
+): readonly Element[] {
+	const names = new Set(
+		Array.from(element.querySelectorAll('use'), (use) => use.getAttribute('href')?.slice(1)),
+	)
+	return names.size === 0
+		? []
+		: [...sheet.querySelectorAll('symbol')].filter(
+				({ id }) => script.includes("'use'") || names.has(id),
+			)
 }
 
 /**
@@ -1565,47 +1669,274 @@ export function matchesMarkup(root: ParentNode, selector: string): boolean {
 }
 
 /**
- * Collects what an example needs a script for: its plugins, the hosts that need data, and the parts
- * that only a script of the page answers.
+ * Names the classes of the page that can run an example.
  *
- * @param root - The parsed markup of the example.
- * @param plugins - The plugins that can start its components.
- * @returns The plugins, the factory rows, and the selectors of `PLAYGROUND_HOOKS` that match, each in
- * the order of its list and each empty where nothing matches.
+ * @param figure - The example, in the page.
+ * @returns The names in the order of `SPECIMENS`: each class whose element holds the example or
+ * stands in it.
  *
  * @example
  * ```ts
- * collectScript(template.content, createBootstrapPlugins()).plugins.map(({ name }) => name) // ['collapse']
+ * findSpecimens(figure) // ['Navbar']
+ * ```
+ */
+export function findSpecimens(figure: Element): readonly string[] {
+	return SPECIMENS.filter(
+		([, host]) => figure.closest(host) !== null || figure.querySelector(host) !== null,
+	).map(([name]) => name)
+}
+
+/**
+ * Cuts the code of a class down to what a markup needs.
+ *
+ * @remarks
+ * A statement of the constructor stays when the markup holds an element it looks for and, where its
+ * code reads hooks of the page (`data-` attributes), one of those hooks. Every member and field that
+ * a kept statement reaches stays with it, and so does a statement that fills such a field. A statement
+ * of `destroy` goes when it serves only fields that went. The state line (`[data-tone]`) is no hook, so
+ * it keeps no statement by itself.
+ *
+ * @param name - The name of the class.
+ * @param specimen - The parts of the class.
+ * @param root - The parsed markup. Default: absent, which keeps every statement.
+ * @returns The class and the names it reads, or `undefined` where the markup needs none of it.
+ *
+ * @example
+ * ```ts
+ * trimSpecimen('Badge', SPECIMEN_PARTS.classes.Badge, template.content)?.text // 'class Badge {…'
+ * ```
+ */
+export function trimSpecimen(
+	name: string,
+	specimen: SpecimenClass,
+	root?: ParentNode,
+): SpecimenPart | undefined {
+	const { fields, head, members, release, statements } = specimen
+	const near = statements.filter(
+		({ selectors = [] }) =>
+			root === undefined ||
+			selectors.some((selector) => selector !== '[data-tone]' && matchesMarkup(root, selector)),
+	)
+	const found = new Set(
+		near.filter(
+			({ hooks = [] }) =>
+				root === undefined || hooks.length === 0 || hooks.some((hook) => matchesMarkup(root, hook)),
+		),
+	)
+	if (found.size === 0) return undefined
+	const pool = [
+		...Object.entries(fields),
+		...Object.entries(members),
+		...statements.flatMap((part) => (part.binds ?? []).map((bind) => [bind, part] as const)),
+	]
+	// A statement that only fills a name waits for a reader, unless it runs a method of the class.
+	const kept = new Set(
+		statements.filter(
+			(part) =>
+				(found.has(part) || part.selectors === undefined) &&
+				(part.binds === undefined || part.uses.some((use) => use in members)),
+		),
+	)
+	const reached = new Set([head, ...kept].flatMap(({ uses }) => uses))
+	for (const use of reached) {
+		for (const [owner, part] of pool)
+			if (owner === use) for (const next of part.uses) reached.add(next)
+		// What a kept part reads from a field needs the statement that fills it.
+		for (const part of near)
+			if (part.fills?.includes(use) === true) {
+				kept.add(part)
+				for (const next of part.uses) reached.add(next)
+			}
+	}
+	const ends = release.filter(
+		({ selectors, uses }) =>
+			(root === undefined ||
+				selectors === undefined ||
+				selectors.some((selector) => matchesMarkup(root, selector))) &&
+			uses.every(
+				(use) =>
+					!use.startsWith('#') ||
+					reached.has(use) ||
+					members[use]?.uses.every((next) => !(next in fields) || reached.has(next)) === true,
+			),
+	)
+	for (const { uses } of ends)
+		for (const use of uses) {
+			reached.add(use)
+			for (const next of members[use]?.uses ?? []) reached.add(next)
+		}
+	const body = statements.filter(
+		(part) => kept.has(part) || part.binds?.some((bind) => reached.has(bind)) === true,
+	)
+	const blocks = [
+		Object.entries(fields)
+			.filter(([field]) => reached.has(field))
+			.map(([, { text }]) => text)
+			.join('\n'),
+		joinParts(head.text, body, '}'),
+		ends.length === 0 ? '' : joinParts('destroy() {', ends, '}'),
+		...Object.entries(members)
+			.filter(([member]) => reached.has(member))
+			.map(([, { text }]) => text),
+	]
+	return {
+		text: [
+			`class ${name} {`,
+			blocks
+				.filter((block) => block !== '')
+				.map((block) => indentText(block.replace(/^\n+/u, ''), 1))
+				.join('\n\n'),
+			'}',
+		].join('\n'),
+		uses: [...reached].filter(
+			(use) => /^\w/u.test(use) && !statements.some(({ binds }) => binds?.includes(use)),
+		),
+	}
+}
+
+/**
+ * Sets the lines of a code in, with 2 spaces for each step.
+ *
+ * @param text - The code, whose own steps are tabs or 2 spaces.
+ * @param depth - The steps to add.
+ * @returns The code, set in with spaces alone.
+ *
+ * @example
+ * ```ts
+ * indentText('run() {\n\tstop()\n}', 1) // '  run() {\n    stop()\n  }'
+ * ```
+ */
+export function indentText(text: string, depth: number): string {
+	return text.replaceAll(/^(\t*)(?=[^\t\n])/gmu, (tabs) => '  '.repeat(tabs.length + depth))
+}
+
+/**
+ * Joins statements between two lines, without a blank line at the start.
+ *
+ * @param open - The line before the statements.
+ * @param parts - The statements, each with the blank line that leads it.
+ * @param close - The line after the statements.
+ * @returns The block.
+ *
+ * @example
+ * ```ts
+ * joinParts('run() {', [{ text: '\nstop()', uses: [] }], '}') // 'run() {\n  stop()\n}'
+ * ```
+ */
+export function joinParts(open: string, parts: readonly SpecimenPart[], close: string): string {
+	const text = parts.map((part) => part.text).join('\n')
+	return [open, indentText(text.replace(/^\n+/u, ''), 1), close].join('\n')
+}
+
+/**
+ * Lists names of the page and everything they read, each after the ones it reads.
+ *
+ * @param names - The names to start from.
+ * @param classes - The text of each class that is cut to a markup.
+ * @returns The part of each name. A name that a package exports has no part.
+ *
+ * @example
+ * ```ts
+ * [...orderParts(['writeState'], new Map()).keys()] // ['paintState', 'writeState']
+ * ```
+ */
+export function orderParts(
+	names: readonly string[],
+	classes: ReadonlyMap<string, SpecimenPart>,
+): ReadonlyMap<string, SpecimenPart> {
+	const order = new Map<string, SpecimenPart>()
+	for (const name of names) {
+		const whole = SPECIMEN_PARTS.classes[name]
+		const part =
+			classes.get(name) ?? SPECIMEN_PARTS.parts[name] ?? (whole && trimSpecimen(name, whole))
+		if (part === undefined) continue
+		const inner = part.uses.filter((use) => use !== name && !order.has(use))
+		for (const [use, item] of orderParts(inner, classes)) order.set(use, item)
+		order.set(name, part)
+	}
+	return order
+}
+
+/**
+ * Collects what an example needs a script for: its plugins, and the code of the page that runs it.
+ *
+ * @param root - The parsed markup of the example.
+ * @param plugins - The plugins that can start its components.
+ * @param names - The classes that can run the example.
+ * @returns The plugins, the classes, and their parts, each in the order to print and each empty where
+ * nothing matches.
+ *
+ * @example
+ * ```ts
+ * collectScript(template.content, createBootstrapPlugins(), []).plugins.map(({ name }) => name) // ['collapse']
  * ```
  */
 export function collectScript(
 	root: ParentNode,
 	plugins: readonly PluginInterface[],
+	names: readonly string[],
 ): PlaygroundScript {
-	const factories = PLAYGROUND_FACTORIES.filter(({ selector }) => matchesMarkup(root, selector))
+	const needed = plugins.filter(({ boot, routes }) =>
+		[boot, ...routes].some(
+			(part) =>
+				part !== undefined &&
+				!PLAYGROUND_SHARED.has(part.selector) &&
+				matchesMarkup(root, part.selector),
+		),
+	)
+	const classes = new Map(
+		names.flatMap((name) => {
+			const specimen = SPECIMEN_PARTS.classes[name]
+			const part = specimen && trimSpecimen(name, specimen, root)
+			return part ? [[name, part] as const] : []
+		}),
+	)
+	const parts = orderParts(
+		[...needed.map(({ name }) => nameFactory(name)), ...classes.keys()],
+		classes,
+	)
 	return {
-		plugins: plugins.filter(
-			({ boot, name, routes }) =>
-				!PLAYGROUND_OWN.has(name) &&
-				[boot, ...routes].some(
-					(part) =>
-						part !== undefined &&
-						!PLAYGROUND_SHARED.has(part.selector) &&
-						matchesMarkup(root, part.selector),
-				),
+		plugins: needed,
+		classes: [...classes.keys()],
+		parts: new Map(
+			[...parts].map(([name, part]) => [
+				name,
+				name === 'ICONS'
+					? { text: renderIcons(parts), uses: [] }
+					: { ...part, text: indentText(part.text, 0) },
+			]),
 		),
-		factories: factories.filter(
-			({ name }, index) => factories.findIndex((row) => row.name === name) === index,
-		),
-		hooks: Object.keys(PLAYGROUND_HOOKS).filter((selector) => matchesMarkup(root, selector)),
 	}
 }
 
 /**
- * Names the export of `@orkestrel/veneer/browser` that creates a plugin.
+ * Renders the icons that a script names, in place of the whole `ICONS` record.
+ *
+ * @param parts - The code of the script. An icon stays where this code holds its name as a string.
+ * @returns The constant.
+ *
+ * @example
+ * ```ts
+ * renderIcons(new Map()) // 'const ICONS = {}'
+ * ```
+ */
+export function renderIcons(parts: ReadonlyMap<string, SpecimenPart>): string {
+	const code = [...parts]
+		.filter(([name]) => name !== 'ICONS')
+		.map(([, { text }]) => text)
+		.join('\n')
+	const rows = Object.entries(ICONS)
+		.filter(([name]) => code.includes(`'${name}'`))
+		.map(([name, markup]) => `  ${/^\w+$/u.test(name) ? name : `'${name}'`}: \`${markup.trim()}\`,`)
+	return rows.length === 0 ? 'const ICONS = {}' : `const ICONS = {\n${rows.join('\n')}\n}`
+}
+
+/**
+ * Names the function that creates a plugin.
  *
  * @param name - The name of the plugin.
- * @returns The name of the factory.
+ * @returns The name of the export of `@orkestrel/veneer/browser`, or of the function of the page for a
+ * plugin of `PLAYGROUND_OWN`.
  *
  * @example
  * ```ts
@@ -1615,25 +1946,37 @@ export function collectScript(
  */
 export function nameFactory(name: string): string {
 	const family = PLAYGROUND_BOOTSTRAP.has(name) ? 'Bootstrap' : 'Veneer'
-	return `create${family}${name.charAt(0).toUpperCase()}${name.slice(1)}Plugin`
+	const owner = PLAYGROUND_OWN.has(name) ? '' : family
+	return `create${owner}${name.charAt(0).toUpperCase()}${name.slice(1)}Plugin`
 }
 
 /**
- * Renders a list of names between two marks, on one line for two names and on a line each for more.
+ * Renders a list between two marks: on one line where it fits, and on a line each where it does not.
  *
- * @param names - The names, in the order to show.
- * @param open - The mark before the names.
- * @param close - The mark after the names.
- * @returns The list, with 2 spaces before each name that has its own line.
+ * @param names - The items, in the order to show.
+ * @param open - The mark before the items.
+ * @param close - The mark after the items.
+ * @param indent - The spaces before the line that holds the list. Default: none.
+ * @returns The list, in the shape that the formatter of the repository gives it.
  *
  * @example
  * ```ts
- * renderNames(['a', 'b'], '{ ', ' }') // '{ a, b }'
+ * renderNames(['a', 'b'], 'import { ', " } from 'c'") // "import { a, b } from 'c'"
  * ```
  */
-export function renderNames(names: readonly string[], open: string, close: string): string {
-	if (names.length <= 2) return `${open}${names.join(', ')}${close}`
-	return `${open.trimEnd()}\n${names.map((name) => `  ${name},`).join('\n')}\n${close.trimStart()}`
+export function renderNames(
+	names: readonly string[],
+	open: string,
+	close: string,
+	indent = '',
+): string {
+	const line = `${indent}${open}${names.join(', ')}${close}`
+	if (line.length <= PLAYGROUND_WIDTH) return line
+	return [
+		`${indent}${open.trimEnd()}`,
+		...names.map((name) => `${indent}  ${name},`),
+		`${indent}${close.trimStart()}`,
+	].join('\n')
 }
 
 /**
@@ -1664,35 +2007,41 @@ export function renderComment(lead: string, text: string): string {
 }
 
 /**
- * Renders the script of an example as a module that a reader can paste into a page.
+ * Renders the script of an example as a module that runs its markup.
  *
  * @param script - What the example needs a script for.
- * @returns The packages, the stylesheets, the imports, the calls, the events, and then the parts that
- * need a script of the reader. An empty text where the example needs none.
+ * @returns The packages, the stylesheets, the imports, the plugins, the helpers, the class, and the
+ * line that starts it. The events of the plugins follow for an example without a class. An empty text
+ * where the example needs no script.
  *
  * @example
  * ```ts
- * renderScript({ plugins: [], factories: [], hooks: [] }) // ''
+ * renderScript({ plugins: [], classes: [], parts: new Map() }) // ''
  * ```
  */
-export function renderScript({ factories, hooks, plugins }: PlaygroundScript): string {
-	const calls = plugins.map(({ boot, name }) => {
-		// Only the tooltip and the popover start on request.
-		const requested = boot?.selector === `[data-bs-toggle="${name}"]`
-		return `${nameFactory(name)}(${requested ? '{ boot: true }' : ''})`
-	})
-	const lines = [
-		...(calls.length === 0
-			? []
-			: [`createVeneer(document, ${renderNames(calls, '{ plugins: [', '] }')})`]),
-		...factories.map(({ code, fields }) =>
-			fields === undefined ? code : `const fields = ${renderFields(fields)}\n${code}`,
-		),
-	]
-	const names = lines.flatMap((text) => text.match(/\b(?:create|read)[A-Z]\w*(?=\()/gu) ?? [])
+export function renderScript({ classes, parts, plugins }: PlaygroundScript): string {
+	if (plugins.length === 0 && classes.length === 0) return ''
+	// Only the tooltip and the popover start on request.
+	const calls = plugins.map(
+		({ boot, name }) =>
+			`${nameFactory(name)}(${boot?.selector === `[data-bs-toggle="${name}"]` ? '{ boot: true }' : ''})`,
+	)
+	// A scope creates its components at once on a page that is loaded, so what its plugins read stands
+	// before it.
+	const early = orderParts(
+		plugins.map(({ name }) => nameFactory(name)),
+		parts,
+	)
 	const modules = new Map<string, Set<string>>()
-	for (const name of [...names].sort()) {
-		const module = PLAYGROUND_MODULES[name] ?? '@orkestrel/veneer/browser'
+	const names = [
+		...(plugins.length === 0 ? [] : ['createVeneer']),
+		...plugins.map(({ name }) => nameFactory(name)).filter((name) => !parts.has(name)),
+		...[...parts.values()].flatMap(({ uses }) => uses),
+	]
+	for (const name of names.toSorted()) {
+		const owner = SPECIMEN_PARTS.imports[name] ?? '@src/browser'
+		if (parts.has(name)) continue
+		const module = PLAYGROUND_PACKAGES[owner] ?? owner
 		modules.set(module, (modules.get(module) ?? new Set()).add(name))
 	}
 	const packages = new Set(
@@ -1700,61 +2049,42 @@ export function renderScript({ factories, hooks, plugins }: PlaygroundScript): s
 			module.split('/').slice(0, 2).join('/'),
 		),
 	)
-	const events = [...plugins, ...factories].flatMap(({ name }) => {
-		const row = EVENT_ROWS.find((entry) =>
-			Object.values(entry.events).some((event) => event.endsWith(`.${name}`)),
-		)
-		return row === undefined
+	const inline = `createVeneer(document, { plugins: [${calls.join(', ')}] })`
+	const events =
+		classes.length > 0
 			? []
-			: [renderComment(`${row.component}:`, Object.values(row.events).join(', '))]
-	})
-	const head = [
-		`// npm install ${[...packages].join(' ')}`,
-		'// In your stylesheet:',
-		"//   @import '@orkestrel/veneer/bootstrap';",
-		"//   @import '@orkestrel/veneer/styles';",
-		...[...modules]
-			.sort(([one], [other]) => one.localeCompare(other, 'en'))
-			.map(
-				([module, exports]) => `import ${renderNames([...exports], '{ ', ' }')} from '${module}'`,
-			),
-	]
+			: plugins.flatMap(({ name }) => {
+					const row = EVENT_ROWS.find((entry) =>
+						Object.values(entry.events).some((event) => event.endsWith(`.${name}`)),
+					)
+					return row === undefined
+						? []
+						: [renderComment(`${row.component}:`, Object.values(row.events).join(', '))]
+				})
 	return [
-		...(lines.length === 0 ? [] : [head.join('\n'), ...lines]),
-		...(events.length === 0 ? [] : [['// Events:', ...events].join('\n')]),
-		...(hooks.length === 0
+		[
+			`// npm install ${[...packages].join(' ')}`,
+			'// In your stylesheet:',
+			"//   @import '@orkestrel/veneer/bootstrap';",
+			"//   @import '@orkestrel/veneer/styles';",
+			...[...modules]
+				.toSorted(([one], [other]) => one.localeCompare(other, 'en'))
+				.map(([module, exports]) => renderNames([...exports], 'import { ', ` } from '${module}'`)),
+		].join('\n'),
+		...[...early.values()].map(({ text }) => text),
+		...(calls.length === 0
 			? []
 			: [
-					[
-						'// These parts need a script of your own:',
-						...hooks.map((selector) =>
-							renderComment(`${selector}:`, PLAYGROUND_HOOKS[selector] ?? ''),
-						),
-					].join('\n'),
+					inline.length <= PLAYGROUND_WIDTH
+						? inline
+						: `createVeneer(document, {\n${renderNames(calls, 'plugins: [', '],', '  ')}\n})`,
 				]),
+		...[...parts].filter(([name]) => !early.has(name)).map(([, { text }]) => text),
+		...(classes.length === 0
+			? []
+			: [classes.map((name) => `new ${name}(document.body)`).join('\n')]),
+		...(events.length === 0 ? [] : [['// Events:', ...events].join('\n')]),
 	].join('\n\n')
-}
-
-/**
- * Renders the fields of a form schema as the literal of a script.
- *
- * @param fields - The fields.
- * @returns The array, with each innermost object on one line.
- *
- * @example
- * ```ts
- * renderFields([{ control: 'text', name: 'port', label: 'Port' }])
- * // "[\n  { control: 'text', name: 'port', label: 'Port' }\n]"
- * ```
- */
-export function renderFields(fields: FormSchema['fields']): string {
-	return JSON.stringify(fields, null, 2)
-		.replaceAll(
-			/\{([^{}[\]]*)\}/gu,
-			(_, body: string) => `{ ${body.trim().replaceAll(/\n\s*/gu, ' ')} }`,
-		)
-		.replaceAll(/"(\w+)":/gu, '$1:')
-		.replaceAll('"', "'")
 }
 
 /**

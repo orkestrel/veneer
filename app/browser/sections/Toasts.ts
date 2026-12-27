@@ -1,12 +1,20 @@
 import type { ComponentInterface, VeneerToasterInput, VeneerToasterInterface } from '@src/browser'
 import { BOOTSTRAP_TOAST_EVENTS, createBootstrapToast, createVeneerToaster } from '@src/browser'
-import { delayAnswer, holdButton, readClock, showPane, writeState } from '../helpers.js'
+import {
+	clearStacks,
+	delayAnswer,
+	findExample,
+	holdButton,
+	readClock,
+	showPane,
+	writeState,
+} from '../helpers.js'
 
-/** Runs the toast specimens from their own controls, in one stack; nothing starts on load. */
+/** Runs the toast specimens from their own controls, each in the stack of its example; nothing starts on load. */
 export class Toasts implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
-	#toaster: VeneerToasterInterface | undefined
+	readonly #toasters = new Map<HTMLElement, VeneerToasterInterface>()
 	// The export in progress, which a second press starts again.
 	#work: AbortController | undefined
 	// The toast whose departure commits the archive; Undo lets go of it.
@@ -21,11 +29,6 @@ export class Toasts implements ComponentInterface {
 		this.#look()
 		this.#archive()
 		this.#export()
-		this.#element
-			.querySelector('#toasts-live-toast')
-			?.addEventListener(BOOTSTRAP_TOAST_EVENTS.show, () => this.#toaster?.clear(), {
-				signal: this.#lifetime.signal,
-			})
 	}
 
 	/** Returns the element that holds the toast specimens. */
@@ -42,10 +45,10 @@ export class Toasts implements ComponentInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		this.#toaster?.destroy()
+		for (const toaster of this.#toasters.values()) toaster.destroy()
 		this.#write('INV-2048 is open.', 0)
 		for (const button of this.#element.querySelectorAll<HTMLButtonElement>('[data-toasts-reset]')) {
-			for (const toast of button.closest('.card')?.querySelectorAll('.toast') ?? []) {
+			for (const toast of findExample(button).querySelectorAll('.toast')) {
 				toast.classList.remove('hide')
 				toast.classList.add('show')
 			}
@@ -57,7 +60,7 @@ export class Toasts implements ComponentInterface {
 	#reset(): void {
 		const { signal } = this.#lifetime
 		for (const button of this.#element.querySelectorAll<HTMLButtonElement>('[data-toasts-reset]')) {
-			const card = button.closest('.card')
+			const card = findExample(button)
 			card?.addEventListener(BOOTSTRAP_TOAST_EVENTS.close, () => holdButton(button, false), {
 				signal,
 			})
@@ -78,7 +81,7 @@ export class Toasts implements ComponentInterface {
 			button.addEventListener(
 				'click',
 				() => {
-					const toast = this.#push({
+					const toast = this.#push(button, {
 						template: button.dataset.toastsPush ?? '',
 						text: button.dataset.toastsText ?? '',
 					})
@@ -101,7 +104,7 @@ export class Toasts implements ComponentInterface {
 					this.#write('INV-2048 is open.', 0)
 					return
 				}
-				this.#receipt = this.#push({
+				this.#receipt = this.#push(button, {
 					template: 'undo',
 					key: 'archive',
 					text: 'Invoice INV-2048 is archived.',
@@ -124,14 +127,15 @@ export class Toasts implements ComponentInterface {
 
 	#export(): void {
 		const { signal } = this.#lifetime
-		this.#element.querySelector('[data-toasts-export]')?.addEventListener(
+		const button = this.#element.querySelector<HTMLElement>('[data-toasts-export]')
+		button?.addEventListener(
 			'click',
 			() => {
 				this.#work?.abort()
 				this.#work = new AbortController()
-				this.#push({ template: 'work', key: 'export', text: 'Exporting 24 manifests.' })
+				this.#push(button, { template: 'work', key: 'export', text: 'Exporting 24 manifests.' })
 				delayAnswer(AbortSignal.any([signal, this.#work.signal]), () => {
-					this.#push({ template: 'result', key: 'export', text: '24 manifests exported.' })
+					this.#push(button, { template: 'result', key: 'export', text: '24 manifests exported.' })
 				})
 			},
 			{ signal },
@@ -148,15 +152,20 @@ export class Toasts implements ComponentInterface {
 		writeState(line, text, 'secondary')
 	}
 
-	// The live toast stands in the same corner, so an admission closes it.
-	#push(input: VeneerToasterInput): HTMLElement | undefined {
-		const stack = this.#element.querySelector<HTMLElement>('[data-vn-toaster]')
+	// The live toast stands in the same corner as the stacks, so the two close each other.
+	#push(button: HTMLElement, input: VeneerToasterInput): HTMLElement | undefined {
+		const stack = findExample(button).querySelector<HTMLElement>('[data-vn-toaster]')
 		if (stack === null) return undefined
-		this.#toaster ??= createVeneerToaster(stack, {
+		return (this.#toasters.get(stack) ?? this.#open(stack)).push(input)
+	}
+
+	#open(stack: HTMLElement): VeneerToasterInterface {
+		const live = this.#element.querySelector<HTMLElement>('#toasts-live-toast')
+		const toaster = createVeneerToaster(stack, {
 			on: {
 				admit: () => {
-					const live = this.#element.querySelector<HTMLElement>('#toasts-live-toast.show')
-					if (live !== null) createBootstrapToast(live).hide()
+					clearStacks(this.#toasters, stack)
+					if (live?.matches('.show') === true) createBootstrapToast(live).hide()
 				},
 				release: ({ detail }) => {
 					if (detail.toast !== this.#receipt) return
@@ -165,6 +174,10 @@ export class Toasts implements ComponentInterface {
 				},
 			},
 		})
-		return this.#toaster.push(input)
+		live?.addEventListener(BOOTSTRAP_TOAST_EVENTS.show, () => toaster.clear(), {
+			signal: this.#lifetime.signal,
+		})
+		this.#toasters.set(stack, toaster)
+		return toaster
 	}
 }

@@ -1,6 +1,6 @@
 import type { ComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { writeState } from '../helpers.js'
+import { findExample, writeState } from '../helpers.js'
 
 /** Names the page that each link of a page block opens and answers its sign-up form; nothing starts on load. */
 export class Blocks implements ComponentInterface {
@@ -63,7 +63,7 @@ export class Blocks implements ComponentInterface {
 	}
 
 	#say(part: Element, text: string, tone: SpecimenTone): void {
-		const line = part.closest('figure')?.querySelector<HTMLElement>('[data-tone]')
+		const line = findExample(part).querySelector<HTMLElement>('[data-tone]')
 		if (line) writeState(line, text, tone)
 	}
 }

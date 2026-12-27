@@ -1,7 +1,7 @@
 import type { BootstrapPopoverInterface, ComponentInterface } from '@src/browser'
 import { BOOTSTRAP_TIP_EVENTS, createBootstrapPopover } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { delayAnswer, showPane, writeState } from '../helpers.js'
+import { delayAnswer, findExample, showPane, writeState } from '../helpers.js'
 
 /** Runs the popover specimens from their own controls: the confirmation, the form, the late quote, and the tour. Nothing opens on load. */
 export class Popovers implements ComponentInterface {
@@ -64,7 +64,7 @@ export class Popovers implements ComponentInterface {
 
 	// Writes the state line of the specimen that holds the element.
 	#say(within: Element, text: string, tone: SpecimenTone = 'secondary'): void {
-		const line = within.closest('figure')?.querySelector<HTMLElement>('[data-popovers-line]')
+		const line = findExample(within).querySelector<HTMLElement>('[data-popovers-line]')
 		if (line) writeState(line, text, tone)
 	}
 

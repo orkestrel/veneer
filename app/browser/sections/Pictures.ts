@@ -5,7 +5,7 @@ import {
 	createBootstrapCarousel,
 } from '@src/browser'
 import { isNumber, isObject } from '@orkestrel/contract'
-import { showPane, writeState } from '../helpers.js'
+import { findExample, showPane, writeState } from '../helpers.js'
 
 /** Opens each picture of a gallery large, moves the divider between two versions of a picture, and matches the pins of a map to its list; nothing moves on load. */
 export class Pictures implements ComponentInterface {
@@ -50,7 +50,7 @@ export class Pictures implements ComponentInterface {
 	#gallery(dialog: HTMLElement): void {
 		const host = dialog.querySelector<HTMLElement>('.carousel')
 		if (!host) return
-		const pictures = this.#find('[data-bs-toggle="modal"]', dialog.closest('figure'))
+		const pictures = this.#find('[data-bs-toggle="modal"]', findExample(dialog))
 		this.#listen(dialog, BOOTSTRAP_MODAL_EVENTS.show, (event) => {
 			const detail: unknown = event instanceof CustomEvent ? event.detail : undefined
 			const related = isObject(detail) && 'related' in detail ? detail.related : undefined

@@ -1,7 +1,7 @@
 import type { ComponentInterface } from '@src/browser'
 import { BOOTSTRAP_CAROUSEL_EVENTS, createBootstrapCarousel } from '@src/browser'
 import { isNumber, isObject } from '@orkestrel/contract'
-import { showPane, writeState } from '../helpers.js'
+import { findExample, showPane, writeState } from '../helpers.js'
 
 /** Runs the picture, carousel, and card strip specimens from their own controls; no slide moves on load. */
 export class Media implements ComponentInterface {
@@ -57,7 +57,7 @@ export class Media implements ComponentInterface {
 	}
 
 	#carousel(part: Element): HTMLElement | null | undefined {
-		return part.closest('figure')?.querySelector<HTMLElement>('.carousel')
+		return findExample(part).querySelector<HTMLElement>('.carousel')
 	}
 
 	#index(host: HTMLElement): number {
@@ -67,7 +67,7 @@ export class Media implements ComponentInterface {
 	// Each file carries its name as a parameter of its data URL, because the page fetches no file.
 	#name(): void {
 		for (const picture of this.#element.querySelectorAll('img')) {
-			const line = picture.closest('figure')?.querySelector('[data-media-file]')
+			const line = findExample(picture).querySelector('[data-media-file]')
 			if (!line) continue
 			this.#write(line, picture)
 			this.#listen(picture, 'load', () => this.#write(line, picture))
@@ -181,7 +181,7 @@ export class Media implements ComponentInterface {
 		this.#fills.get(host)?.cancel()
 		this.#fills.delete(host)
 		const moving = this.#playing.has(host) && !this.#stillness.matches
-		const bars = this.#find('.progress-bar', host.closest('figure') ?? host)
+		const bars = this.#find('.progress-bar', findExample(host))
 		for (const [position, bar] of bars.entries())
 			bar.classList.toggle('flex-grow-1', position < index || (position === index && !moving))
 		if (!moving) return
@@ -196,8 +196,7 @@ export class Media implements ComponentInterface {
 
 	#strip(): void {
 		for (const strip of this.#find('[data-media-strip]')) {
-			const figure = strip.closest('figure')
-			if (!figure) continue
+			const figure = findExample(strip)
 			const cards = [...strip.children].filter((card) => card instanceof HTMLElement)
 			const moves = this.#find('[data-media-move]', figure)
 			for (const button of moves)

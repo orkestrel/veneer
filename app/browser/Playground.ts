@@ -20,7 +20,9 @@ import {
 	cleanSource,
 	collectFigures,
 	collectScript,
+	collectSymbols,
 	expandSource,
+	findSpecimens,
 	findStrayId,
 	inspectSource,
 	matchesToken,
@@ -105,7 +107,14 @@ export class Playground {
 		const whole =
 			authored.classList.contains('card') ||
 			authored.getAttributeNames().some((attribute) => attribute !== 'class')
-		const source = readSource(authored, whole)
+		const classes = findSpecimens(figure)
+		// An icon stands in the sheet of the section, so the copied code brings the ones it draws.
+		const code = authored.querySelector('use')
+			? renderScript(
+					collectScript(authored.parentElement ?? fragment, this.#options.plugins, classes),
+				)
+			: ''
+		const source = readSource(authored, whole, collectSymbols(authored, fragment, code))
 
 		const copy = buildElement(document, 'pre', 'd-none')
 		copy.id = `${id}-text`
@@ -195,6 +204,7 @@ export class Playground {
 			source,
 			specimen,
 			whole,
+			classes,
 			editor,
 			layer,
 			copy,
@@ -327,11 +337,11 @@ export class Playground {
 	// Shows the script of a markup, or no part of one, and reports whether the page itself runs a line
 	// of it.
 	#write(example: PlaygroundExample, root: DocumentFragment): boolean {
-		const lines = collectScript(root, this.#options.plugins)
+		const lines = collectScript(root, this.#options.plugins, example.classes)
 		const text = renderScript(lines)
 		this.#paint(example.script, tokenizeText(text, PLAYGROUND_GRAMMARS.script))
 		this.#arrange(example, text !== '')
-		return lines.factories.length > 0 || lines.hooks.length > 0
+		return lines.classes.length > 0
 	}
 
 	// One copy button shows for one text, and the focus of a button that hides goes to the other one.

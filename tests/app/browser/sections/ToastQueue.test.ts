@@ -152,7 +152,7 @@ describe('ToastQueue', () => {
 		})
 
 		it('shows one toast that counts the arrivals of a repeated key', async () => {
-			const stack = page.getByRole('group', { name: 'Receipts', exact: true }).element()
+			const stack = page.getByRole('group', { name: 'Scanner receipts', exact: true }).element()
 			await clickAccessible('button', 'Repeat')
 			await waitForCondition('the toast shows', () => collectShownToasts(stack).length === 1)
 			const toast = requireValue(collectShownToasts(stack)[0])
@@ -167,7 +167,7 @@ describe('ToastQueue', () => {
 			'moves the stack to each of six positions, spans the width under sm, and puts the later receipt first in descending order',
 			{ timeout: 30_000 },
 			async () => {
-				const stack = page.getByRole('group', { name: 'Receipts', exact: true }).element()
+				const stack = page.getByRole('group', { name: 'Truck receipts', exact: true }).element()
 				const body = requireValue(
 					resolveSpecimen('Position and order').querySelector<HTMLElement>('.card-body'),
 				)
@@ -230,7 +230,7 @@ describe('ToastQueue', () => {
 		)
 
 		it('moves the focus to the first receipt and back on the shortcut, and dismisses a receipt on a sideways swipe', async () => {
-			const stack = page.getByRole('group', { name: 'Receipts', exact: true }).element()
+			const stack = page.getByRole('group', { name: 'Yard receipts', exact: true }).element()
 			const send = page.getByRole('button', { name: 'Send', exact: true }).element()
 			// The swipe binds only on a device that takes touch.
 			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 })
@@ -253,7 +253,7 @@ describe('ToastQueue', () => {
 		})
 
 		it('draws the time left under a receipt of one line, holds it while the pointer rests on the stack, and closes the receipt at its end, at 390 px and 1280 px', async () => {
-			const stack = page.getByRole('group', { name: 'Receipts', exact: true }).element()
+			const stack = page.getByRole('group', { name: 'Gate receipts', exact: true }).element()
 			const figure = resolveSpecimen('Time left')
 			for (const width of [1280, 390]) {
 				await page.viewport(width, 844)
@@ -310,7 +310,7 @@ describe('ToastQueue', () => {
 			})
 			await page.viewport(390, 844)
 			await waitForPaint()
-			const stack = page.getByRole('group', { name: 'Receipts', exact: true }).element()
+			const stack = page.getByRole('group', { name: 'Note receipts', exact: true }).element()
 			const field = page.getByRole('textbox', { name: 'Note for the driver', exact: true })
 			const rest = document.documentElement.scrollHeight
 			field.element().scrollIntoView({ block: 'end', behavior: 'instant' })

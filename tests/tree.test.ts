@@ -2299,36 +2299,56 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		).toStrictEqual(['playground-32'])
 	})
 
-	it('proves script.md for every plugin the browser entry creates, every factory row, and every need, beside planted faults', () => {
+	it('proves script.md for every plugin the browser entry creates, every need of an example, and every kind of statement, beside planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'script')
 		const families = filterMatrixRows(matrix, (row) => row.section === 'Families')
 		const part = filterMatrixRows(matrix, (row) => row.section === 'Part')
-		// No example holds a sticky host, and a row that no example reaches is idle.
+		const statement = filterMatrixRows(matrix, (row) => row.section === 'Statement')
+		// No example holds a sticky host, and no plugin starts a form, a table, or a color mode.
 		const names = Array.from(
 			readFileSync(join(WORKSPACE_ROOT, 'src/browser/plugins.ts'), 'utf8').matchAll(
 				/^\t\tname: '(\w+)',$/gmu,
 			),
 			([, name = '']) => name,
-		).filter((name) => name !== 'sticky')
-		const listed = [...names, 'hook']
+		).filter((name) => !['sticky', 'form', 'table', 'mode'].includes(name))
+		const listed = [...names, 'remote']
 		const subjects = buildMatrixSubjects({ family: listed })
 		const flags = [true, false]
-		const needs = buildMatrixSubjects({ plugins: flags, factories: flags, hooks: flags })
+		const needs = buildMatrixSubjects({ plugins: flags, class: flags })
+		const kinds = [
+			...buildMatrixSubjects({ gate: ['open'], hook: ['open'], fills: [false], binds: ['runs'] }),
+			...buildMatrixSubjects({
+				gate: ['held', 'absent'],
+				hook: ['open', 'held', 'absent'],
+				fills: flags,
+				binds: ['runs'],
+			}),
+			...buildMatrixSubjects({ binds: ['read', 'unread'] }),
+		]
+		const member = filterMatrixRows(matrix, (row) => row.section === 'Member')
+		const readers = buildMatrixSubjects({ reader: ['code', 'engine', 'absent'] })
 		expect(names).toContain('collapse')
 		expect(scanMatrixUnlisted(families, 'family', listed)).toStrictEqual([])
-		for (const key of ['home', 'import', 'install', 'call', 'listens', 'runner'])
+		for (const key of ['home', 'call'])
 			expect(scanMatrixSilent(families, subjects, key)).toStrictEqual([])
-		for (const key of ['head', 'part']) expect(scanMatrixSilent(part, needs, key)).toStrictEqual([])
+		for (const key of ['head', 'scope', 'code', 'events', 'part'])
+			expect(scanMatrixSilent(part, needs, key)).toStrictEqual([])
+		expect(scanMatrixSilent(statement, kinds, 'stands')).toStrictEqual([])
 		expect(scanMatrixIdle(families, subjects)).toStrictEqual([])
 		expect(scanMatrixIdle(part, needs)).toStrictEqual([])
+		expect(scanMatrixIdle(statement, kinds)).toStrictEqual([])
+		expect(scanMatrixSilent(member, readers, 'lasts')).toStrictEqual([])
+		expect(scanMatrixIdle(member, readers)).toStrictEqual([])
 
 		expect(
 			scanMatrixUnlisted(families, 'family', [...listed, 'phantom']).map(({ id }) => id),
 		).toStrictEqual(['phantom'])
-		expect(scanMatrixSilent(dropMatrixRow(families, 'script-8'), subjects, 'call')).toHaveLength(1)
-		expect(scanMatrixSilent(dropMatrixRow(part, 'script-9'), needs, 'part')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(families, 'script-4'), subjects, 'call')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(part, 'script-7'), needs, 'part')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(statement, 'script-13'), kinds, 'stands')).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(member, 'script-17'), readers, 'lasts')).toHaveLength(1)
 		expect(
-			scanMatrix(appendMatrixConflict(part, 'script-10', 'part', 'absent')).map(({ rule }) => rule),
+			scanMatrix(appendMatrixConflict(part, 'script-6', 'part', 'absent')).map(({ rule }) => rule),
 		).toContain('conflict')
 	})
 

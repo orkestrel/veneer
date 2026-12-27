@@ -1,5 +1,5 @@
 import type { ComponentInterface } from '@src/browser'
-import { writeState } from '../helpers.js'
+import { findExample, writeState } from '../helpers.js'
 
 /** Draws each chart from the table under it, and marks the month a person picks. */
 export class Charts implements ComponentInterface {
@@ -39,7 +39,7 @@ export class Charts implements ComponentInterface {
 	}
 
 	#rows(chart: Element): readonly HTMLTableRowElement[] {
-		const table = chart.closest('figure')?.querySelector('details table')
+		const table = findExample(chart).querySelector('details table')
 		return table instanceof HTMLTableElement ? [...(table.tBodies[0]?.rows ?? [])] : []
 	}
 
@@ -53,7 +53,7 @@ export class Charts implements ComponentInterface {
 
 	// Draws one column between its own lowest and highest value, with the mark on the last one.
 	#trend(chart: SVGSVGElement): void {
-		const trends = chart.closest('figure')?.querySelectorAll('[data-charts-trend]') ?? []
+		const trends = findExample(chart).querySelectorAll('[data-charts-trend]')
 		const values = this.#values(this.#rows(chart), [...trends].indexOf(chart) + 1)
 		const { width, height } = chart.viewBox.baseVal
 		const inset = 4
@@ -125,7 +125,7 @@ export class Charts implements ComponentInterface {
 		chart
 			.querySelector('[data-charts-guide]')
 			?.setAttribute('points', `${right},${top} ${right},${bottom}`)
-		this.#mark(chart, Number(chart.closest('figure')?.querySelector('input')?.value ?? 0))
+		this.#mark(chart, Number(findExample(chart).querySelector('input')?.value ?? 0))
 	}
 
 	#write(axis: Element, words: string, y: number, anchor: string): SVGTextElement {
@@ -156,9 +156,9 @@ export class Charts implements ComponentInterface {
 
 	// Ties the slider, the pointer, and the status line of a chart to one picked row.
 	#pick(chart: SVGSVGElement): void {
-		const figure = chart.closest('figure')
-		const range = figure?.querySelector<HTMLInputElement>('input[type="range"]')
-		const line = figure?.querySelector<HTMLElement>('[data-tone]')
+		const figure = findExample(chart)
+		const range = figure.querySelector<HTMLInputElement>('input[type="range"]')
+		const line = figure.querySelector<HTMLElement>('[data-tone]')
 		if (!range || !line) return
 		const { signal } = this.#lifetime
 		range.addEventListener('input', () => this.#say(chart, range, line), { signal })

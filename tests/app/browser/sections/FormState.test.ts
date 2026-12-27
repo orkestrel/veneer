@@ -236,15 +236,20 @@ describe('FormState', () => {
 		expect([...readClasses(host)].filter((name) => !registry.has(name))).toStrictEqual([])
 	})
 
-	it('starts nothing until a press and drops the save in progress on destroy', async () => {
+	it('starts the two bound forms alone until a press, and on destroy drops the save in progress and the bound forms', async () => {
 		const host = document.createElement('div')
 		host.innerHTML = markup
 		document.body.append(host)
-		const before = host.innerHTML
+		const bound = [...host.querySelectorAll('figure:has([data-vn-form], [data-form-validation])')]
+		const rest = [
+			...host.querySelectorAll('figure:not(:has([data-vn-form], [data-form-validation]))'),
+		]
+		const before = rest.map((figure) => figure.innerHTML)
 		const forms = new FormState(host)
 		try {
 			expect(forms.element).toBe(host)
-			expect(host.innerHTML).toBe(before)
+			expect(rest.map((figure) => figure.innerHTML)).toStrictEqual(before)
+			expect(bound.every((figure) => figure.querySelector('form[aria-busy]') !== null)).toBe(true)
 			const line = requireValue(host.querySelector('[data-form-state-address] [role="status"]'))
 			requireValue(
 				host.querySelector<HTMLElement>('[data-form-state-address] [type="submit"]'),
@@ -253,6 +258,12 @@ describe('FormState', () => {
 			forms.destroy()
 			forms.destroy()
 			expect(forms.destroyed).toBe(true)
+			for (const figure of bound) {
+				const field = requireValue(figure.querySelector('input'))
+				field.value = 'NP-15'
+				field.dispatchEvent(new InputEvent('input', { bubbles: true }))
+				expect(field.hasAttribute('data-vn-changed')).toBe(false)
+			}
 			const held = host.innerHTML
 			// The answer is due 600 ms after the press, so its absence reads past that time.
 			await waitForDelay(700)

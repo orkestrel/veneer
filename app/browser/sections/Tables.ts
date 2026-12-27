@@ -1,9 +1,9 @@
 import type { ComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { createVeneerCopier, createVeneerTable } from '@src/browser'
+import { createVeneerCopier, createVeneerResizer, createVeneerTable } from '@src/browser'
 import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
-import { delayAnswer, showPane, writeState } from '../helpers.js'
+import { delayAnswer, describeConsignments, findExample, showPane, writeState } from '../helpers.js'
 
 /** Runs the table specimens from their own controls: sums, folds, views, loading, and rows that save themselves; nothing starts on load. */
 export class Tables implements ComponentInterface {
@@ -21,6 +21,8 @@ export class Tables implements ComponentInterface {
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
+		for (const table of element.querySelectorAll<HTMLTableElement>('table[data-vn-table]'))
+			this.#grid(table)
 		this.#sum()
 		this.#fold()
 		for (const host of this.#find('[data-tables-view]')) this.#view(host)
@@ -55,7 +57,7 @@ export class Tables implements ComponentInterface {
 
 	// Each figure holds one state line, which speaks for every control of the figure.
 	#say(within: Element, text: string, tone: SpecimenTone, busy = false): void {
-		const line = within.closest('figure')?.querySelector<HTMLElement>('[data-tone]')
+		const line = findExample(within).querySelector<HTMLElement>('[data-tone]')
 		if (line) writeState(line, text, tone, busy)
 	}
 
@@ -384,5 +386,60 @@ export class Tables implements ComponentInterface {
 		row.setAttribute('aria-busy', 'true')
 		showPane(level, 2)
 		this.#say(row, `Saving ${name}.`, 'primary', true)
+	}
+
+	// Sorts, resizes, finds, turns, and selects the rows of a table that its markup describes.
+	#grid(host: HTMLTableElement): void {
+		const { signal } = this.#lifetime
+		const scope = host.closest<HTMLElement>('[data-table-scope]')
+		const figure = findExample(host)
+		const projection = readTable(host)
+		const model = createGrid(projection.schema, {
+			rows: projection.rows,
+			...(scope ? { limit: 3 } : {}),
+			on: {
+				sort: ([order]) => {
+					const output = figure.querySelector<HTMLOutputElement>(
+						'[aria-label="Dispatch sort status"]',
+					)
+					const column = projection.schema.columns.find(({ key }) => key === order?.column)?.label
+					if (output) output.value = order ? `Sorted by ${column}, ${order.direction}` : 'Unsorted'
+				},
+				select: () => {
+					const output = scope?.querySelector<HTMLOutputElement>(
+						'[aria-label="Consignment selection"]',
+					)
+					const count = model.selection.keys.size
+					if (output)
+						output.value =
+							count === 0
+								? 'No consignment selected'
+								: `${count} ${count === 1 ? 'consignment' : 'consignments'} selected`
+				},
+			},
+		})
+		const table = createVeneerTable(
+			host,
+			model,
+			scope ? { binding: { scope, describe: { range: describeConsignments } } } : {},
+		)
+		const find = scope?.querySelector<HTMLInputElement>('input[type="search"]')
+		if (find)
+			this.#listen(find, 'input', () => {
+				const text = find.value.trim()
+				model.filter.remove()
+				if (text !== '') model.filter.set({ column: 'reference', operator: 'contains', text })
+				model.pagination.move(1)
+			})
+		const resizer = host.hasAttribute('data-vn-resizer') ? createVeneerResizer(host) : undefined
+		signal.addEventListener(
+			'abort',
+			() => {
+				resizer?.destroy()
+				table.destroy()
+				model.destroy()
+			},
+			{ once: true },
+		)
 	}
 }

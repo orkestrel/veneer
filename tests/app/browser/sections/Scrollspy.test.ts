@@ -1,0 +1,31 @@
+import { requireValue } from '@orkestrel/test'
+import { render } from '@orkestrel/test/browser'
+import { Scrollspy } from '@app/browser'
+import { BOOTSTRAP_SCROLLSPY_EVENTS, createBootstrapScrollspy } from '@src/browser'
+import { describe, expect, it } from 'vitest'
+import markup from '../../../../app/browser/sections/scrollspy.html?raw'
+
+describe('Scrollspy', () => {
+	it('names the stage that the mark reaches, and releases the voyage log at its end', () => {
+		const host = render(markup)
+		const log = requireValue(host.querySelector<HTMLElement>('#scrollspy-voyage'))
+		const output = requireValue(log.closest('figure')?.querySelector('output'))
+		const scrollspy = new Scrollspy(host)
+		const spy = createBootstrapScrollspy(log)
+		const link = requireValue(host.querySelector('#scrollspy-list-nav > a:last-child'))
+		log.dispatchEvent(
+			new CustomEvent(BOOTSTRAP_SCROLLSPY_EVENTS.activate, {
+				bubbles: true,
+				detail: { related: link },
+			}),
+		)
+		expect(output.textContent).toBe('Berthed')
+		expect(spy.destroyed).toBe(false)
+		scrollspy.destroy()
+		expect([spy.destroyed, scrollspy.destroyed, scrollspy.element]).toStrictEqual([
+			true,
+			true,
+			host,
+		])
+	})
+})

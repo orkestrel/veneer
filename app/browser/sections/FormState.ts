@@ -1,16 +1,32 @@
 import type { ComponentInterface } from '@src/browser'
-import { delayAnswer, readClock, showPane, writeState } from '../helpers.js'
+import { createVeneerConfirm, createVeneerForm } from '@src/browser'
+import { createForm } from '@orkestrel/form'
+import { CONTACT_MESSAGES, CONTACT_SCHEMA, DISPATCH_SCHEMA } from '../constants.js'
+import {
+	delayAnswer,
+	fillReset,
+	findExample,
+	holdButton,
+	readClock,
+	showPane,
+	writeState,
+} from '../helpers.js'
 
-/** Runs the save state in words and the settled clash from their own controls; nothing starts on load. */
+/** Runs the guarded preferences, the field with feedback, the save state in words, and the settled clash from their own controls. */
 export class FormState implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
+	// The field that a person edited last in each form.
+	readonly #edited = new Map<HTMLElement, HTMLElement>()
+	#renders = 0
 
-	/** Binds every address form and every field with a clash inside the host.
+	/** Binds every form and every field with a clash inside the host.
 	 * @param element - The element that holds the form state specimens.
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
+		this.#guard()
+		this.#feedback()
 		this.#address()
 		this.#clash()
 	}
@@ -32,6 +48,100 @@ export class FormState implements ComponentInterface {
 
 	#listen(target: HTMLElement, name: string, execute: (event: Event) => void): void {
 		target.addEventListener(name, execute, { signal: this.#lifetime.signal })
+	}
+
+	#guard(): void {
+		const { signal } = this.#lifetime
+		for (const host of this.#element.querySelectorAll<HTMLFormElement>('form[data-vn-form]')) {
+			const line = host.querySelector<HTMLElement>('[data-tone]')
+			const save = host.querySelector<HTMLButtonElement>('button[type="submit"]')
+			const reset = host.querySelector<HTMLButtonElement>('button[type="reset"]')
+			if (!line || !save || !reset) continue
+			// Save and Reset have nothing to do while the form is clean, and a press that leaves them so
+			// hands the focus to the field that the person edited last.
+			const actions = [save, reset]
+			host.addEventListener(
+				'focusin',
+				({ target }) => {
+					if (target instanceof HTMLElement && target.matches('input, select, textarea'))
+						this.#edited.set(host, target)
+				},
+				{ signal },
+			)
+			for (const action of actions) holdButton(action, true)
+			const model = createForm(DISPATCH_SCHEMA)
+			const warning =
+				'Press Reset again to return the dispatch preferences to their last saved values.'
+			const confirm = createVeneerConfirm(reset, {
+				keep: true,
+				on: {
+					arm: () => {
+						fillReset(reset, true)
+						writeState(line, warning, 'warning')
+					},
+					disarm: () => {
+						fillReset(reset, false)
+						if (line.children[1]?.textContent === warning)
+							writeState(line, 'Unsaved changes', 'warning')
+					},
+				},
+			})
+			const form = createVeneerForm(host, model, {
+				on: {
+					dirty: () => {
+						writeState(line, 'Unsaved changes', 'warning')
+						for (const action of actions) holdButton(action, false)
+					},
+					clean: () => {
+						writeState(line, 'All changes saved', 'success')
+						const heir = this.#edited.get(host) ?? host.querySelector('input')
+						for (const action of actions) holdButton(action, true, heir)
+					},
+				},
+			})
+			form.binding.emitter.on('submit', (submission) => model.accept(submission))
+			signal.addEventListener(
+				'abort',
+				() => {
+					confirm.destroy()
+					form.destroy()
+					model.destroy()
+				},
+				{ once: true },
+			)
+		}
+	}
+
+	#feedback(): void {
+		for (const host of this.#element.querySelectorAll<HTMLFormElement>(
+			'form[data-form-validation]',
+		)) {
+			const output = host.querySelector('output')
+			const lines = host.querySelectorAll<HTMLElement>('[data-form-feedback]')
+			const model = createForm(CONTACT_SCHEMA, { messages: CONTACT_MESSAGES })
+			// The feedback line is reserved, so the count under the field keeps its place.
+			const form = createVeneerForm(host, model, {
+				binding: {
+					feedback: new Map([...lines].map((line) => [line.dataset.formFeedback ?? '', line])),
+				},
+				reserve: true,
+				on: {
+					render: () => {
+						this.#renders += 1
+						if (output)
+							output.value = `Rendered ${this.#renders} ${this.#renders === 1 ? 'time' : 'times'}`
+					},
+				},
+			})
+			this.#lifetime.signal.addEventListener(
+				'abort',
+				() => {
+					form.destroy()
+					model.destroy()
+				},
+				{ once: true },
+			)
+		}
 	}
 
 	#address(): void {
@@ -71,7 +181,7 @@ export class FormState implements ComponentInterface {
 			const keep = field.querySelector<HTMLElement>('[data-form-state-keep]')
 			const accept = field.querySelector<HTMLElement>('[data-form-state-accept]')
 			const undo = field.querySelector<HTMLElement>('[data-form-state-undo]')
-			const line = field.closest('figure')?.querySelector<HTMLElement>('[data-tone]')
+			const line = findExample(field).querySelector<HTMLElement>('[data-tone]')
 			if (!input || !settled || !keep || !accept || !undo || !line) continue
 			const theirs = field.dataset.formStateClash ?? ''
 			const rest = line.querySelector('[role="status"]')?.textContent ?? ''

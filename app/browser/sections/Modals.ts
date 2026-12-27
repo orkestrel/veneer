@@ -7,7 +7,7 @@ import {
 	createBootstrapOffcanvas,
 	createVeneerConfirm,
 } from '@src/browser'
-import { showPane, writeState } from '../helpers.js'
+import { findExample, showPane, writeState } from '../helpers.js'
 
 /** Runs the dialog and action sheet specimens from their own controls; nothing starts on load. */
 export class Modals implements ComponentInterface {
@@ -60,7 +60,7 @@ export class Modals implements ComponentInterface {
 	}
 
 	#write(part: Element, text: string, tone: SpecimenTone): void {
-		const line = part.closest('figure')?.querySelector<HTMLElement>('[data-modals-line]')
+		const line = findExample(part).querySelector<HTMLElement>('[data-modals-line]')
 		if (line) writeState(line, text, tone)
 	}
 

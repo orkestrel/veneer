@@ -16,6 +16,7 @@ import {
 	createBootstrapOffcanvas,
 	createBootstrapToast,
 	createVeneerTable,
+	VENEER_TIME_EVENTS,
 } from '@src/browser'
 import type { GridInterface } from '@orkestrel/table'
 
@@ -4139,7 +4140,8 @@ export function readOffsetBoxes(elements: Iterable<Element>, origin: Element): r
 		.map((element) => element.getBoundingClientRect())
 		.map((box) =>
 			[box.left - left, box.top - top, box.width, box.height]
-				.map((length) => length.toFixed(1))
+				// A layout step is 1/64 px, and the scroll offset adds noise under it.
+				.map((length) => (Math.round(length * 64) / 64).toFixed(1))
 				.join(' '),
 		)
 }
@@ -13069,4 +13071,196 @@ export async function driveSidebar({
 		})
 	}
 	return cases
+}
+
+// === Printed scripts of the examples
+
+/** Holds what an example of the reference runs alone: its markup, its script, the sheets, the width, and the modules. */
+export interface SpecimenSource {
+	readonly markup: string
+	readonly script: string
+	readonly sheet: string
+	readonly width: number
+	readonly modules: Readonly<Record<string, string>>
+}
+
+/** Holds what an example shows after the presses that reach its first answer. */
+export interface SpecimenAnswer {
+	readonly answered: boolean
+	readonly presses: number
+}
+
+/** Lists the attributes that a script of an example answers with. */
+export const SPECIMEN_STATES = Object.freeze([
+	'aria-checked',
+	'aria-current',
+	'aria-disabled',
+	'aria-expanded',
+	'aria-invalid',
+	'aria-pressed',
+	'aria-selected',
+	'aria-valuenow',
+	'data-vn-changed',
+	'disabled',
+	'hidden',
+])
+
+/**
+ * Opens the printed script of an example on its printed markup, in a frame that holds the sheets alone.
+ * The entities that the script starts stand under `held` in the window of the frame, and the errors
+ * under `faults`.
+ */
+export async function openSpecimen({
+	markup,
+	modules,
+	script,
+	sheet,
+	width,
+}: SpecimenSource): Promise<HTMLIFrameElement> {
+	const code = resolveScript(script, modules).replaceAll(
+		/^new \w+\(document\.body\)$/gmu,
+		';held.push($&)',
+	)
+	const frame = document.createElement('iframe')
+	const loaded = new Promise((resolve) => {
+		frame.addEventListener('load', resolve, { once: true })
+	})
+	// The frame has the view of the page, and no scrollbar takes from its width.
+	frame.width = '1280'
+	frame.height = '900'
+	// A frame outside the view gets no intersection.
+	frame.style.cssText = 'position: fixed; inset: 0 auto auto 0; pointer-events: none'
+	frame.srcdoc = `<!doctype html><html lang="en"><head><style>${sheet} html { scrollbar-width: none }</style><script>window.held = []; window.faults = ['the script did not run to its end']; for (const kind of ['error', 'unhandledrejection']) addEventListener(kind, (event) => { if (event.target === window || event.target.localName === 'script') faults.push(event.message ?? String(event.reason ?? 'a module did not load')) }, true)</script></head><body><main style="width: ${width}px">${markup}</main><script type="module">${code}\nfaults.shift()</script></body></html>`
+	document.body.append(frame)
+	await loaded
+	return frame
+}
+
+/** Names the modules of a printed script by the addresses that serve them. */
+export function resolveScript(script: string, modules: Readonly<Record<string, string>>): string {
+	return script.replaceAll(/(?<=^(?:import|\}).* from ')[^']*/gmu, (module) =>
+		requireValue(modules[module]),
+	)
+}
+
+/**
+ * Runs the printed script of a scope on its markup in an open frame, ends the scope, and returns the
+ * faults it met. One frame serves many scripts in turn, so the modules load one time.
+ */
+export async function runScope(
+	frame: HTMLIFrameElement,
+	markup: string,
+	script: string,
+	modules: Readonly<Record<string, string>>,
+): Promise<readonly string[]> {
+	const inside = requireValue(frame.contentWindow)
+	const document = requireValue(frame.contentDocument)
+	const faults: string[] = []
+	Reflect.set(inside, 'faults', faults)
+	Reflect.set(inside, 'ended', false)
+	Reflect.set(inside, 'held', [])
+	requireValue(document.querySelector('main')).innerHTML = markup
+	const code = document.createElement('script')
+	code.type = 'module'
+	code.textContent = `${resolveScript(script, modules).replaceAll(/^(?=createVeneer\(document)/gmu, 'held[0] = ')}\nended = true`
+	document.body.append(code)
+	await waitForCondition(
+		'the script ends or faults',
+		() => Reflect.get(inside, 'ended') === true || faults.length > 0,
+		COMPONENT_WAIT,
+	).catch(() => faults.push('the script did not run to its end'))
+	const held: unknown = Reflect.get(inside, 'held')
+	for (const scope of Array.isArray(held) ? held : []) scope.destroy()
+	code.remove()
+	return faults
+}
+
+/** Measures the width that the markup of an example fills: the box of its wrapper, or the room inside it. */
+export function measureSpecimen(specimen: Element, markup: string): number {
+	const { paddingLeft, paddingRight } = getComputedStyle(specimen)
+	return markup.includes(`class="${specimen.classList.value}"`)
+		? specimen.clientWidth
+		: specimen.clientWidth - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight)
+}
+
+/** Destroys what the script of a frame started, removes the frame, and returns the faults it met. */
+export function closeSpecimen(frame: HTMLIFrameElement): readonly string[] {
+	const inside = requireValue(frame.contentWindow)
+	const held: unknown = Reflect.get(inside, 'held')
+	const faults: unknown = Reflect.get(inside, 'faults')
+	if (!Array.isArray(held) || !Array.isArray(faults)) return ['the frame lost its page']
+	for (const entity of held) entity.destroy?.()
+	const lines = Array.from(faults, String)
+	frame.remove()
+	return lines
+}
+
+/** Lists what a reader of an example meets: the state and the own words of each element, less `noise`. */
+export function readSpecimen(host: Element, noise = /^$/u): readonly string[] {
+	return [...host.querySelectorAll('*')]
+		.filter((element) => element.closest('svg, script, style') === null)
+		.map((element) =>
+			[
+				element.localName,
+				...SPECIMEN_STATES.flatMap((name) =>
+					element.hasAttribute(name) ? [`${name}=${element.getAttribute(name)}`] : [],
+				),
+				...(element.matches(':checked') ? ['checked'] : []),
+				...['active', 'show', 'd-none', 'invisible', 'is-invalid', 'was-validated'].filter((name) =>
+					element.classList.contains(name),
+				),
+				...[...element.childNodes].flatMap((node) =>
+					node instanceof (element.ownerDocument.defaultView ?? window).Text
+						? node.data.trim().replaceAll(/\s+/gu, ' ') || []
+						: [],
+				),
+			]
+				.join(' ')
+				.replace(noise, ''),
+		)
+}
+
+/**
+ * Presses the controls of an example in turn until its states answer, or as many as the other copy
+ * took, and returns the count and the states.
+ */
+export async function driveSpecimen(host: Element, count?: number): Promise<SpecimenAnswer> {
+	const rest = readSpecimen(host).join('\n')
+	const controls = [
+		...host.querySelectorAll<HTMLElement>(
+			'button, input, select, textarea, [tabindex="0"], [data-vn-time]',
+		),
+	].slice(0, count ?? 6)
+	for (const [index, control] of controls.entries()) {
+		control.focus({ preventScroll: true })
+		control.click()
+		if (
+			'value' in control &&
+			!control.matches('button, select, [type="checkbox"], [type="radio"], [type="file"]')
+		) {
+			control.value = control.matches('[type="range"]') ? '7' : '2026-03-09'
+			for (const name of ['input', 'change'])
+				control.dispatchEvent(new Event(name, { bubbles: true }))
+		}
+		control.scrollTop = control.scrollHeight
+		control.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+		if (control.localName === 'time')
+			control.dispatchEvent(new CustomEvent(VENEER_TIME_EVENTS.change, { bubbles: true }))
+		await waitForDelay(250)
+		const answered = readSpecimen(host).join('\n') !== rest
+		if (index === controls.length - 1 || (count === undefined && answered))
+			return { answered, presses: index + 1 }
+	}
+	return { answered: false, presses: 0 }
+}
+
+/** Drives the examples of a class in turn and returns the first one that answers a press, or the last. */
+export async function driveSpecimens(
+	hosts: readonly Element[],
+): Promise<{ readonly index: number; readonly answer: SpecimenAnswer }> {
+	for (const [index, host] of hosts.entries()) {
+		const answer = await driveSpecimen(host)
+		if (answer.answered || index === hosts.length - 1) return { index, answer }
+	}
+	throw new Error('The class runs no example')
 }

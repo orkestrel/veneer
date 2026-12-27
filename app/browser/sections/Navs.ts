@@ -1,6 +1,6 @@
 import type { ComponentInterface } from '@src/browser'
 import { BOOTSTRAP_TAB_EVENTS, createBootstrapTab } from '@src/browser'
-import { buildElement, delayAnswer, showPane, writeState } from '../helpers.js'
+import { buildElement, delayAnswer, findExample, showPane, writeState } from '../helpers.js'
 
 /** Runs the tab, pagination, and breadcrumb specimens from their own controls; on load it reads the `tab` parameter of the address alone. */
 export class Navs implements ComponentInterface {
@@ -421,7 +421,7 @@ export class Navs implements ComponentInterface {
 
 	#say(): void {
 		for (const button of this.#find('[data-navs-say]')) {
-			const line = button.closest('figure')?.querySelector<HTMLElement>('[data-tone]')
+			const line = findExample(button).querySelector<HTMLElement>('[data-tone]')
 			if (!line) continue
 			button.addEventListener(
 				'click',

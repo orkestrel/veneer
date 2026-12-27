@@ -96,6 +96,7 @@ describe('Navbar', () => {
 		(_pack, mode, packed) => {
 			const boxes = new Map<string, Set<string>>()
 			const words = new Map<string, string[]>()
+			const early = new Set<string>()
 			const observers = new Set<MutationObserver>()
 
 			// Records every held box of a figure and every sentence its live line speaks, at rest and at
@@ -107,6 +108,7 @@ describe('Navbar', () => {
 				await applyTheme(mode)
 				boxes.clear()
 				words.clear()
+				early.clear()
 				for (const [id, selector] of HELD) {
 					const figure = document.getElementById(id)
 					const line = figure?.querySelector('[role="status"]')
@@ -115,8 +117,11 @@ describe('Navbar', () => {
 					boxes.set(id, shapes)
 					words.set(id, spoken)
 					const observer = new MutationObserver((records) => {
-						if (records.some((record) => record.target === line && record.type === 'childList'))
+						if (records.some((record) => record.target === line && record.type === 'childList')) {
 							spoken.push(line?.textContent ?? '')
+							// An open drawer hides the page from a screen reader, so a line behind it goes unheard.
+							if (figure?.querySelector('.offcanvas.show')) early.add(id)
+						}
 						if (innerWidth !== 390) return
 						const origin = requireValue(figure).getBoundingClientRect()
 						shapes.add(
@@ -206,10 +211,10 @@ describe('Navbar', () => {
 				for (const link of panel.querySelectorAll('.nav-link'))
 					expect(readPaintedContrast(link)).toBeGreaterThan(4.5)
 				await page.elementLocator(panel).getByRole('link', { name: 'Lanes' }).click()
-				expect(spoken).toStrictEqual([])
 				await waitForCondition('the page changes', () => spoken.length > 0, COMPONENT_WAIT)
 				await waitForPaint()
 				expect(spoken).toStrictEqual(['Page: Lanes'])
+				expect(early.has('navbar-drawer')).toBe(false)
 				expect(panel.classList.contains('show')).toBe(false)
 				expect(document.activeElement).toBe(toggler)
 				expect(

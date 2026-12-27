@@ -1,5 +1,5 @@
 import type { ComponentInterface } from '@src/browser'
-import { writeState } from '../helpers.js'
+import { findExample, writeState } from '../helpers.js'
 
 /** Runs the counts on buttons from their own controls; nothing starts on load. */
 export class Badge implements ComponentInterface {
@@ -57,10 +57,10 @@ export class Badge implements ComponentInterface {
 	// The button shows an icon alone, so its name and its title carry the count the badge shows.
 	#filter(): void {
 		for (const panel of this.#element.querySelectorAll<HTMLElement>('[data-badge-filters]')) {
-			const figure = panel.closest('figure')
-			const button = figure?.querySelector<HTMLElement>('[data-bs-toggle="collapse"]')
+			const figure = findExample(panel)
+			const button = figure.querySelector<HTMLElement>('[data-bs-toggle="collapse"]')
 			const badge = button?.querySelector('.badge')
-			const line = figure?.querySelector<HTMLElement>('[data-tone]')
+			const line = figure.querySelector<HTMLElement>('[data-tone]')
 			if (!button || !badge || !line) continue
 			panel.addEventListener(
 				'change',

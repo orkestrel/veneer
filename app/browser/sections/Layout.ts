@@ -1,5 +1,6 @@
 import type { ComponentInterface } from '@src/browser'
 import { createIcon } from '../factories.js'
+import { findExample } from '../helpers.js'
 
 /** Runs the capped text and the saved file of the layout specimens; no state changes on load. */
 export class Layout implements ComponentInterface {
@@ -75,7 +76,7 @@ export class Layout implements ComponentInterface {
 	// The browser follows the address after the click, so the link carries the file by then.
 	#save(): void {
 		for (const link of this.#element.querySelectorAll<HTMLAnchorElement>('[data-layout-save]')) {
-			const table = link.closest('figure')?.querySelector('table')
+			const table = findExample(link).querySelector('table')
 			if (!table) continue
 			this.#listen(link, 'click', () => {
 				const rows = [...table.rows].map((row) =>

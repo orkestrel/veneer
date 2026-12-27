@@ -1,6 +1,6 @@
 import type { ComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { delayAnswer, readClock, showPane, writeState } from '../helpers.js'
+import { delayAnswer, findExample, readClock, showPane, writeState } from '../helpers.js'
 
 /** Runs the pricing, newsletter, coming soon, and error page specimens from their own controls; nothing starts on load. */
 export class Offers implements ComponentInterface {
@@ -50,7 +50,7 @@ export class Offers implements ComponentInterface {
 	}
 
 	#say(part: Element, text: string, tone: SpecimenTone, busy = false): void {
-		const line = part.closest('figure')?.querySelector<HTMLElement>('[data-tone]')
+		const line = findExample(part).querySelector<HTMLElement>('[data-tone]')
 		if (line) writeState(line, text, tone, busy)
 	}
 
@@ -63,7 +63,7 @@ export class Offers implements ComponentInterface {
 	// A year costs ten monthly payments, so the saving is the two that are left out.
 	#price(choice: HTMLElement): void {
 		const annual = choice instanceof HTMLInputElement && choice.value === 'annual'
-		for (const plan of this.#collect(choice.closest('figure'), '[data-offers-plan]')) {
+		for (const plan of this.#collect(findExample(choice), '[data-offers-plan]')) {
 			const monthly = Number(plan.dataset.offersPlan)
 			this.#write(plan, '[data-offers-price]', this.#format(annual ? monthly * 10 : monthly))
 			this.#write(plan, '[data-offers-period]', annual ? 'a year' : 'a month')

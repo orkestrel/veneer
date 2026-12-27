@@ -2,11 +2,15 @@ import type { ComponentInterface } from '@src/browser'
 import type { StatusTone } from '../types.js'
 import {
 	computeFolding,
+	createBootstrapDropdown,
 	createBootstrapModal,
 	createVeneerAutocomplete,
 	createVeneerCombobox,
+	createVeneerConfirm,
+	createVeneerTagger,
+	describeTaggerNotice,
 } from '@src/browser'
-import { describeMatches, writeState } from '../helpers.js'
+import { describeMatches, fillReset, findExample, writeState } from '../helpers.js'
 
 /** Runs the suggestion field, checkbox menu, chip field, and filter specimens from their own controls; nothing starts on load. */
 export class Options implements ComponentInterface {
@@ -31,9 +35,12 @@ export class Options implements ComponentInterface {
 		this.#lines()
 		for (const undo of element.querySelectorAll<HTMLElement>('[data-options-undo]'))
 			this.#listen(undo, 'click', () => {
-				const figure = undo.closest('figure')
-				if (figure) this.#restores.get(figure)?.()
+				const figure = findExample(undo)
+				this.#restores.get(figure)?.()
 			})
+		this.#maximum()
+		this.#recipients()
+		this.#source()
 	}
 
 	/** Returns the element that holds the option specimens. */
@@ -60,9 +67,9 @@ export class Options implements ComponentInterface {
 
 	// Writes the state line of a pattern, with Undo beside it while a removal can be restored.
 	#report(within: Element, text: string, tone: StatusTone, restore?: () => void): void {
-		const figure = within.closest('figure')
-		const line = figure?.querySelector<HTMLElement>('[data-options-state]')
-		if (!figure || !line) return
+		const figure = findExample(within)
+		const line = figure.querySelector<HTMLElement>('[data-options-state]')
+		if (!line) return
 		writeState(line, text, tone)
 		if (restore) this.#restores.set(figure, restore)
 		else this.#restores.delete(figure)
@@ -241,8 +248,9 @@ export class Options implements ComponentInterface {
 	}
 
 	// Draws a chip from a template of the section.
-	#chip(kind: 'chip' | 'fault', name: string): HTMLElement | undefined {
-		const template = this.#element.querySelector<HTMLTemplateElement>(
+	// Fills the chip that the example of the group holds in a template.
+	#chip(group: HTMLElement, kind: 'chip' | 'fault', name: string): HTMLElement | undefined {
+		const template = findExample(group).querySelector<HTMLTemplateElement>(
 			`template[data-options-${kind}]`,
 		)
 		const chip = template?.content.querySelector<HTMLElement>('.chip')?.cloneNode(true)
@@ -315,7 +323,7 @@ export class Options implements ComponentInterface {
 			this.#report(group, `${name} is already added.`, 'warning')
 			return
 		}
-		const chip = this.#chip(source ? 'chip' : 'fault', name)
+		const chip = this.#chip(group, source ? 'chip' : 'fault', name)
 		if (!chip) return
 		if (source?.firstElementChild) chip.prepend(source.firstElementChild.cloneNode(true))
 		const tone = source?.dataset.optionsTone
@@ -428,7 +436,7 @@ export class Options implements ComponentInterface {
 		const row = group.querySelector('[data-options-applied]')
 		const none = group.querySelector('[data-options-none]')
 		for (const chip of row?.querySelectorAll('.chip') ?? []) chip.remove()
-		row?.append(...on.flatMap((input) => this.#chip('chip', input.value) ?? []))
+		row?.append(...on.flatMap((input) => this.#chip(group, 'chip', input.value) ?? []))
 		none?.classList.toggle('d-none', on.length > 0)
 		const total = group.querySelector('[data-options-count]')
 		if (total) total.textContent = String(on.length)
@@ -450,5 +458,61 @@ export class Options implements ComponentInterface {
 		)
 		const count = parcels.filter((parcel) => sets.every((set) => set.has(parcel))).length
 		return `${count} of ${parcels.length} parcels match.`
+	}
+
+	#maximum(): void {
+		for (const host of this.#element.querySelectorAll<HTMLElement>('[data-tags-maximum]')) {
+			const maximum = Number.parseInt(host.dataset.tagsMaximum ?? '', 10)
+			const tags = createVeneerTagger(host, {
+				maximum,
+				describe: (notice) =>
+					notice.reason === 'maximum'
+						? `Only ${maximum} reviewers fit here.`
+						: describeTaggerNotice(notice),
+			})
+			this.#lifetime.signal.addEventListener('abort', () => tags.destroy(), { once: true })
+		}
+	}
+
+	#recipients(): void {
+		for (const reset of this.#element.querySelectorAll<HTMLButtonElement>('[data-tags-reset]')) {
+			const select = reset.form?.querySelector('select')
+			const line = reset.form?.querySelector<HTMLElement>('[data-tone]')
+			if (!select || !line) continue
+			// The engine removes the options it created and restores the authored selection on reset, so
+			// Reset loses work only while the options differ from the ones the markup authored.
+			const authored = new Set(select.options)
+			const rest = line.children[1]?.textContent ?? ''
+			const confirm = createVeneerConfirm(reset, {
+				keep: true,
+				when: () =>
+					[...select.options].some(
+						(option) => !authored.has(option) || option.selected !== option.defaultSelected,
+					),
+				on: {
+					arm: () => {
+						fillReset(reset, true)
+						writeState(
+							line,
+							'Press Reset again to return the recipients to Harbor desk.',
+							'warning',
+						)
+					},
+					disarm: () => {
+						fillReset(reset, false)
+						writeState(line, rest, 'secondary')
+					},
+				},
+			})
+			this.#lifetime.signal.addEventListener('abort', () => confirm.destroy(), { once: true })
+		}
+	}
+
+	// The option of a script wins over each source in the markup.
+	#source(): void {
+		for (const toggle of this.#element.querySelectorAll<HTMLElement>('#options-script')) {
+			const dropdown = createBootstrapDropdown(toggle, { dismiss: { inside: false } })
+			this.#lifetime.signal.addEventListener('abort', () => dropdown.destroy(), { once: true })
+		}
 	}
 }

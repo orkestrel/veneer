@@ -9,7 +9,14 @@ import {
 	readListboxOption,
 } from '@src/browser'
 import { FULLSCREEN_STATUS } from '../constants.js'
-import { delayAnswer, describeFound, inferModifier, showPane, writeState } from '../helpers.js'
+import {
+	delayAnswer,
+	describeFound,
+	findExample,
+	inferModifier,
+	showPane,
+	writeState,
+} from '../helpers.js'
 
 /** Runs the command palette specimens from their own controls; nothing opens on load, and the sample source fetches nothing. */
 export class CommandPalette implements ComponentInterface {
@@ -71,7 +78,7 @@ export class CommandPalette implements ComponentInterface {
 
 	// Writes the state line of the specimen that holds the element.
 	#say(within: Element, text: string): void {
-		const line = within.closest('figure')?.querySelector<HTMLElement>('[data-palette-state]')
+		const line = findExample(within).querySelector<HTMLElement>('[data-palette-state]')
 		if (line) writeState(line, text, 'secondary')
 	}
 
@@ -158,7 +165,7 @@ export class CommandPalette implements ComponentInterface {
 		this.#check(option, on)
 		const value = option.querySelector('[data-palette-value]')
 		if (value) value.textContent = on ? 'On' : 'Off'
-		for (const part of option.closest('figure')?.querySelectorAll('[data-palette-part]') ?? [])
+		for (const part of findExample(option).querySelectorAll('[data-palette-part]'))
 			if (part.getAttribute('data-palette-part') === name) part.classList.toggle('invisible', !on)
 	}
 
@@ -182,7 +189,7 @@ export class CommandPalette implements ComponentInterface {
 			this.#resets.push(() => this.#set(option, option.dataset.paletteStatus ?? ''))
 		for (const button of this.#element.querySelectorAll<HTMLElement>('[data-palette-open]'))
 			this.#listen(button, 'click', () => {
-				const host = button.closest('figure')?.querySelector<HTMLElement>('[data-vn-palette]')
+				const host = findExample(button).querySelector<HTMLElement>('[data-vn-palette]')
 				if (!host) return
 				this.#palettes.get(host)?.open({
 					page: button.dataset.paletteOpen ?? '',

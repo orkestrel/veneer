@@ -1,12 +1,20 @@
-import type { ComponentInterface, VeneerConfirmInterface } from '@src/browser'
+import type { ComponentInterface, VeneerConfirmInterface, VeneerIntakeBatch } from '@src/browser'
 import type { SpecimenTone, SpecimenUpload, SpecimenUploadWord } from '../types.js'
 import { ATTRIBUTE_NAMES } from '@src/core'
-import { createVeneerConfirm, createVeneerIntake } from '@src/browser'
+import {
+	createVeneerAttach,
+	createVeneerConfirm,
+	createVeneerIntake,
+	readAttachMarkup,
+} from '@src/browser'
+import { FILE_KINDS } from '../constants.js'
 import { createIcon } from '../factories.js'
 import {
 	buildElement,
 	delayAnswer,
 	describeFileRefusal,
+	describeFileSize,
+	fillReset,
 	holdButton,
 	paintState,
 	writeState,
@@ -71,6 +79,8 @@ export class FileDrop implements ComponentInterface {
 		this.#picture()
 		this.#folder()
 		this.#overlay()
+		this.#area()
+		this.#attach()
 	}
 
 	/** Returns the element that holds the file drop specimens. */
@@ -562,5 +572,181 @@ export class FileDrop implements ComponentInterface {
 		})
 		this.#lifetime.signal.addEventListener('abort', () => intake.destroy(), { once: true })
 		browse.addEventListener('click', () => input.click(), { signal: this.#lifetime.signal })
+	}
+
+	// Names the files of each accepted batch in one list, and the reason of each refusal in the other.
+	#area(): void {
+		const accepted = this.#element.querySelector('#file-drop-accepted')
+		const refused = this.#element.querySelector('#file-drop-refused')
+		const host = accepted?.closest<HTMLElement>('[data-vn-intake]')
+		const input = host?.querySelector('input')
+		const line = host?.querySelector<HTMLElement>('[data-tone]')
+		if (!accepted || !refused || !host || !input || !line) return
+		this.#own(
+			createVeneerIntake(host, input, {
+				on: {
+					accept: ({ detail }) => {
+						const count = detail.files.length
+						writeState(
+							line,
+							`${count} ${count === 1 ? 'file' : 'files'} accepted from ${this.#source(detail)}.`,
+							'success',
+						)
+						accepted.replaceChildren(...detail.files.map((file) => this.#paper(file, accepted)))
+						refused.replaceChildren(this.#blank(refused))
+					},
+					refuse: ({ detail }) => {
+						// An entry that the browser cannot read breaks the match between the issues and the
+						// files, so no reason names a file then.
+						const files = detail.issues.some(
+							({ index, reason }) => reason === 'payload' && index !== undefined,
+						)
+							? []
+							: detail.files
+						writeState(line, `No files accepted from ${this.#source(detail)}.`, 'danger')
+						refused.replaceChildren(
+							...detail.issues.map((issue) =>
+								this.#reason(describeFileRefusal(issue, files), refused),
+							),
+						)
+						accepted.replaceChildren(this.#blank(accepted))
+					},
+				},
+			}),
+		)
+	}
+
+	#source({ by }: VeneerIntakeBatch): string {
+		return by === 'drop' ? 'the drop' : 'the file picker'
+	}
+
+	#paper(file: File, list: Element): HTMLElement {
+		const document = list.ownerDocument
+		const kind = FILE_KINDS.types[file.type] ?? FILE_KINDS.unknown
+		const row = buildElement(
+			document,
+			'li',
+			'list-group-item d-flex align-items-center gap-2 small',
+		)
+		const glyph = createIcon(document, kind.icon)
+		glyph.classList.add('flex-shrink-0')
+		row.append(
+			glyph,
+			buildElement(document, 'span', 'fw-semibold text-break min-w-0', file.name),
+			' ',
+			buildElement(
+				document,
+				'span',
+				'ms-auto text-body-secondary text-nowrap',
+				`${kind.label} · ${describeFileSize(file.size)}`,
+			),
+		)
+		return row
+	}
+
+	#reason(text: string, list: Element): HTMLElement {
+		const document = list.ownerDocument
+		const row = buildElement(
+			document,
+			'li',
+			'list-group-item list-group-item-danger d-flex align-items-start gap-2 small',
+		)
+		const glyph = createIcon(document, 'exclamation-octagon-fill')
+		glyph.classList.add('flex-shrink-0', 'mt-1')
+		row.append(glyph, buildElement(document, 'span', '', text))
+		return row
+	}
+
+	#blank(list: Element): HTMLElement {
+		return buildElement(
+			list.ownerDocument,
+			'li',
+			'list-group-item small text-body-secondary',
+			'None yet',
+		)
+	}
+
+	// Submit reads the form's own data, so the line names exactly the files that the form sends.
+	#attach(): void {
+		const { signal } = this.#lifetime
+		for (const host of this.#element.querySelectorAll<HTMLElement>('[data-vn-attach]')) {
+			const form = host.closest('form')
+			const input = host.querySelector('input')
+			const line = form?.querySelector<HTMLElement>('[data-tone]')
+			const reset = form?.querySelector<HTMLButtonElement>('button[type="reset"]')
+			if (!form || !input || !line || !reset) continue
+			this.#own(
+				createVeneerIntake(host, input, {
+					on: {
+						refuse: ({ detail }) =>
+							writeState(
+								line,
+								[
+									'Nothing attached.',
+									...detail.issues.map((issue) =>
+										describeFileRefusal(issue, detail.files, 'Attach files'),
+									),
+								].join(' '),
+								'danger',
+							),
+					},
+				}),
+			)
+			this.#own(
+				createVeneerAttach(host, {
+					on: {
+						change: ({ detail }) => this.#attached(line, detail.files.length),
+						error: ({ detail }) =>
+							writeState(
+								line,
+								detail.reason === 'limit'
+									? `Nothing attached. This form holds up to ${readAttachMarkup(host).limit} files; remove one to attach another.`
+									: 'Nothing changed. The browser refused the new file list.',
+								'danger',
+							),
+					},
+				}),
+			)
+			form.addEventListener('submit', () => this.#send(form, input.name, line), { signal })
+			// A reset of an empty form changes no list, so no attach event reports it.
+			form.addEventListener('reset', () => this.#attached(line, 0), { signal })
+			const warning = 'Press Reset again to remove every attached file.'
+			this.#own(
+				createVeneerConfirm(reset, {
+					keep: true,
+					when: () => (input.files?.length ?? 0) > 0,
+					on: {
+						arm: () => {
+							fillReset(reset, true)
+							writeState(line, warning, 'warning')
+						},
+						disarm: () => {
+							fillReset(reset, false)
+							if (line.children[1]?.textContent === warning)
+								this.#attached(line, input.files?.length ?? 0)
+						},
+					},
+				}),
+			)
+		}
+	}
+
+	// An empty file input sends one entry without a name, which names no file.
+	#send(form: HTMLFormElement, name: string, line: HTMLElement): void {
+		const names = new FormData(form)
+			.getAll(name)
+			.flatMap((entry) => (entry instanceof File && entry.name !== '' ? [entry.name] : []))
+		if (names.length === 0) writeState(line, 'Submitted no files.', 'secondary')
+		else
+			writeState(
+				line,
+				`Submitted ${names.length} ${names.length === 1 ? 'file' : 'files'}: ${names.join(', ')}.`,
+				'success',
+			)
+	}
+
+	#attached(line: HTMLElement, count: number): void {
+		if (count === 0) writeState(line, 'No files attached.', 'secondary')
+		else writeState(line, `${count} ${count === 1 ? 'file' : 'files'} attached.`, 'success')
 	}
 }

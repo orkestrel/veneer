@@ -1,4 +1,5 @@
 import type { ComponentInterface } from '@src/browser'
+import { findExample } from '../helpers.js'
 
 /** Runs the typography specimens from their own controls; nothing starts on load. */
 export class Typography implements ComponentInterface {
@@ -33,9 +34,9 @@ export class Typography implements ComponentInterface {
 		for (const list of this.#element.querySelectorAll<HTMLOListElement>(
 			'ol.list-multilevel[start]',
 		)) {
-			const figure = list.closest('figure')
-			const field = figure?.querySelector<HTMLInputElement>('input[type="number"]')
-			const line = figure?.querySelector('[role="status"]')
+			const figure = findExample(list)
+			const field = figure.querySelector<HTMLInputElement>('input[type="number"]')
+			const line = figure.querySelector('[role="status"]')
 			if (!field || !line) continue
 			field.addEventListener(
 				'input',

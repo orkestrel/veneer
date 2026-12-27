@@ -1,12 +1,16 @@
 import type { JourneyVariant } from '@orkestrel/test'
-import type { PluginOption, UserConfig } from 'vite'
-import { mergeConfig } from 'vite'
+import type { ESTree, ParseResult, PluginOption, UserConfig } from 'vite'
+import type { SpecimenModule, SpecimenPart, SpecimenStatement } from './app/browser/types.js'
+import { mergeConfig, parseSync, Visitor } from 'vite'
 import { createProgressPlugin } from '@orkestrel/test/server'
-import { existsSync, renameSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, renameSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
+import { format } from 'oxfmt'
 import { playwright } from '@vitest/browser-playwright'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { resolve as resolvePath } from 'node:path'
 import { defaultExclude, defineConfig } from 'vitest/config'
+import formatting from './.oxfmtrc.json' with { type: 'json' }
 import manifest from './package.json' with { type: 'json' }
 import tsconfig from './tsconfig.json' with { type: 'json' }
 import {
@@ -292,12 +296,500 @@ export function appCore(override?: UserConfig): UserConfig {
 	return mergeOverride(project, override)
 }
 
+interface SpecimenScan {
+	readonly code: string
+	readonly program: ESTree.Program
+	readonly comments: ParseResult['comments']
+	readonly names: readonly Named[]
+	readonly bound: readonly Named[]
+	readonly members: readonly Named[]
+	// The attribute selector of each value that the code reads from a `dataset`.
+	readonly data: readonly Named[]
+	readonly functions: readonly ESTree.Span[]
+	readonly calls: readonly ESTree.CallExpression[]
+}
+
+interface Named extends ESTree.Span {
+	readonly name: string
+}
+
+// What the parameters of a member hold at one call of it.
+interface SpecimenScope {
+	readonly elements: ReadonlySet<string>
+	readonly strings: ReadonlyMap<string, string>
+}
+
+type Methods = ReadonlyMap<string, ESTree.MethodDefinition>
+
+function collectBinds(pattern: ESTree.ParamPattern | null): readonly Named[] {
+	if (pattern === null) return []
+	switch (pattern.type) {
+		case 'Identifier':
+			return [pattern]
+		case 'ObjectPattern':
+			return pattern.properties.flatMap((property) =>
+				collectBinds(property.type === 'Property' ? property.value : property.argument),
+			)
+		case 'ArrayPattern':
+			return pattern.elements.flatMap((element) => collectBinds(element))
+		case 'AssignmentPattern':
+			return collectBinds(pattern.left)
+		case 'RestElement':
+			return collectBinds(pattern.argument)
+		default:
+			return []
+	}
+}
+
+function nameKey(key: ESTree.PropertyKey): string {
+	if (key.type === 'PrivateIdentifier') return `#${key.name}`
+	return key.type === 'Identifier' ? `.${key.name}` : ''
+}
+
+function isDataset(node: ESTree.Expression): boolean {
+	return (
+		node.type === 'MemberExpression' &&
+		node.property.type === 'Identifier' &&
+		node.property.name === 'dataset'
+	)
+}
+
+function nameData(key: string): string {
+	return `[data-${key.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)}]`
+}
+
+// Reads a module once and lists its names, calls, and functions by their place in the text.
+function scanModule(code: string): SpecimenScan {
+	const { comments, program } = parseSync('specimen.js', code)
+	const names: Named[] = []
+	const keys = new Set<number>()
+	const bound: Named[] = []
+	const members: Named[] = []
+	const data: Named[] = []
+	const functions: ESTree.Span[] = []
+	const calls: ESTree.CallExpression[] = []
+	new Visitor({
+		Identifier: (node) => void names.push(node),
+		MemberExpression(node) {
+			if (node.computed) return
+			const { end, start } = node
+			if (node.property.type === 'Identifier') keys.add(node.property.start)
+			// A name reads a member of a class as a private field, or as a static through the class itself.
+			const named =
+				node.object.type === 'Identifier' &&
+				(node.property.type === 'PrivateIdentifier' || /^[A-Z]/u.test(node.object.name))
+			if (node.object.type === 'ThisExpression' || named)
+				members.push({ end, name: nameKey(node.property), start })
+			if (isDataset(node.object) && node.property.type === 'Identifier')
+				data.push({ end, name: nameData(node.property.name), start })
+		},
+		Property: (node) => {
+			if (!node.computed && !node.shorthand) keys.add(node.key.start)
+		},
+		MethodDefinition: (node) => void keys.add(node.key.start),
+		PropertyDefinition: (node) => void keys.add(node.key.start),
+		VariableDeclarator(node) {
+			bound.push(...collectBinds(node.id))
+			if (node.init && isDataset(node.init) && node.id.type === 'ObjectPattern')
+				for (const { key, type } of node.id.properties.filter((part) => part.type === 'Property'))
+					if (type === 'Property' && key.type === 'Identifier')
+						data.push({ end: key.end, name: nameData(key.name), start: key.start })
+		},
+		CatchClause: (node) => void bound.push(...collectBinds(node.param)),
+		CallExpression: (node) => void calls.push(node),
+		ArrowFunctionExpression(node) {
+			functions.push(node)
+			bound.push(...node.params.flatMap((param) => collectBinds(param)))
+		},
+		FunctionExpression(node) {
+			functions.push(node)
+			bound.push(...node.params.flatMap((param) => collectBinds(param)))
+		},
+		FunctionDeclaration(node) {
+			functions.push(node)
+			bound.push(...node.params.flatMap((param) => collectBinds(param)))
+		},
+	}).visit(program)
+	return {
+		bound,
+		calls,
+		code,
+		comments,
+		data,
+		functions,
+		members,
+		names: names.filter(({ start }) => !keys.has(start)),
+		program,
+	}
+}
+
+function selectWithin<T extends ESTree.Span>(list: readonly T[], span: ESTree.Span): readonly T[] {
+	return list.filter(({ start }) => start >= span.start && start < span.end)
+}
+
+// Takes a node with the line comments that lead it and the blank line before it, without the
+// indentation that its lines share.
+function cutPart(
+	{ bound, code, comments, members, names }: SpecimenScan,
+	node: ESTree.Span,
+	floor: number,
+): SpecimenPart {
+	const start = comments
+		.filter((comment) => comment.start >= floor && comment.end <= node.start)
+		.reduceRight(
+			(lead, comment) =>
+				/\S/u.test(code.slice(comment.end, lead)) ||
+				/\S/u.test(code.slice(code.lastIndexOf('\n', comment.start) + 1, comment.start))
+					? lead
+					: comment.start,
+			node.start,
+		)
+	const line = code.lastIndexOf('\n', start - 1) + 1
+	const local = new Set(selectWithin(bound, node).map(({ name }) => name))
+	const [indent = ''] = /^\t*/u.exec(code.slice(line)) ?? []
+	const text = code.slice(line, node.end).replaceAll(new RegExp(`^${indent}`, 'gmu'), '')
+	return {
+		text: `${code.slice(floor, line).endsWith('\n\n') ? '\n' : ''}${text}`,
+		uses: [
+			...new Set([
+				...selectWithin(names, node)
+					.map(({ name }) => name)
+					.filter((name) => !local.has(name)),
+				...selectWithin(members, node).map(({ name }) => name),
+			]),
+		],
+	}
+}
+
+// Matches a selector of a `data-` attribute that only a class answers. The state line is no such hook.
+// No plugin starts a form, a mode, a sticky, or a table, so a class answers their attributes too.
+const HOOK = /\[data-(?!bs-|vn-(?!(?:form|mode|sticky|table)\])|tone\])/u
+
+// Reads a text that the parameters of one call settle, and nothing for a text that only a run knows.
+function readText(
+	node: ESTree.Argument | undefined,
+	strings: ReadonlyMap<string, string>,
+): string | undefined {
+	if (node?.type === 'Literal') return typeof node.value === 'string' ? node.value : undefined
+	if (node?.type === 'Identifier') return strings.get(node.name)
+	if (node?.type !== 'TemplateLiteral') return undefined
+	const parts = node.expressions.map((part) => readText(part, strings))
+	return parts.includes(undefined)
+		? undefined
+		: node.quasis.map(({ value }, index) => `${value.cooked}${parts[index] ?? ''}`).join('')
+}
+
+function isHost(node: ESTree.Argument | undefined, elements: ReadonlySet<string>): boolean {
+	if (node?.type === 'Identifier') return elements.has(node.name)
+	return (
+		node?.type === 'MemberExpression' &&
+		node.object.type === 'ThisExpression' &&
+		!node.computed &&
+		node.property.name === 'element'
+	)
+}
+
+function bindScope(
+	method: ESTree.MethodDefinition,
+	values: readonly ESTree.Argument[],
+	scope: SpecimenScope,
+): SpecimenScope {
+	const elements = new Set<string>()
+	const strings = new Map<string, string>()
+	for (const [index, param] of method.value.params.entries()) {
+		const value = values[index] ?? (param.type === 'AssignmentPattern' ? param.right : undefined)
+		const [bind] = collectBinds(param)
+		if (bind === undefined) continue
+		if (isHost(value, scope.elements)) elements.add(bind.name)
+		const text = readText(value, scope.strings)
+		if (text !== undefined) strings.set(bind.name, text)
+	}
+	return { elements, strings }
+}
+
+// Collects the selectors that a stretch of a class looks for, through the members it calls. A scoped
+// read takes only what it looks for in the element of the class before any event.
+function readSelectors(
+	scan: SpecimenScan,
+	span: ESTree.Span,
+	methods: Methods,
+	scope: SpecimenScope,
+	scoped: boolean,
+	path: readonly string[] = [],
+): readonly string[] {
+	const inner = selectWithin(scan.functions, span)
+	const found = selectWithin(scan.calls, span).flatMap((call) => {
+		const { arguments: values, callee } = call
+		if (scoped && inner.some(({ end, start }) => start <= call.start && end >= call.end)) return []
+		if (callee.type !== 'MemberExpression' || callee.computed) return []
+		const { name } = callee.property
+		if (/^(?:querySelector(?:All)?|closest|matches)$/u.test(name)) {
+			const text = readText(values[0], scope.strings)
+			const reads = scoped
+				? name.startsWith('query') && isHost(callee.object, scope.elements)
+				: true
+			return text !== undefined && reads ? [text] : []
+		}
+		const step = scan.code.slice(call.start, call.end)
+		const method = methods.get(nameKey(callee.property))
+		if (callee.object.type !== 'ThisExpression' || !method?.value.body || path.includes(step))
+			return []
+		return readSelectors(
+			scan,
+			method.value.body,
+			methods,
+			bindScope(method, values, scope),
+			scoped,
+			[...path, step],
+		)
+	})
+	const accessors = selectWithin(scan.members, span).flatMap(({ name }) => {
+		const method = methods.get(name)
+		return method?.kind !== 'get' || !method.value.body || path.includes(name)
+			? []
+			: readSelectors(scan, method.value.body, methods, scope, scoped, [...path, name])
+	})
+	const read = scoped ? [] : selectWithin(scan.data, span).map(({ name }) => name)
+	return [...new Set([...found, ...accessors, ...read])]
+}
+
+// Collects the fields that a stretch of a class writes or adds to, through the members it reaches.
+function readFills(
+	scan: SpecimenScan,
+	span: ESTree.Span,
+	methods: Methods,
+	path: readonly string[] = [],
+): readonly string[] {
+	return selectWithin(scan.members, span).flatMap(({ end, name }) => {
+		const body = path.includes(name) ? undefined : methods.get(name)?.value.body
+		if (body) return readFills(scan, body, methods, [...path, name])
+		return /^(?:\.(?:add|push|set)\(|\s(?:\?\?)?=\s)/u.test(scan.code.slice(end, end + 8))
+			? [name]
+			: []
+	})
+}
+
+// Cuts the statements of a constructor or of a `destroy`, each with what it looks for and fills.
+function cutStatements(
+	scan: SpecimenScan,
+	method: ESTree.MethodDefinition | undefined,
+	methods: Methods,
+): readonly SpecimenStatement[] {
+	const body = method?.value.body
+	if (!method || !body) return []
+	const [first] = method.value.params.flatMap((param) => collectBinds(param))
+	const scope = { elements: new Set(first ? [first.name] : []), strings: new Map() }
+	const held = new Map<string, readonly string[]>()
+	return body.body.map((node, index) => {
+		const part = cutPart(scan, node, body.body[index - 1]?.end ?? body.start + 1)
+		const direct = readSelectors(scan, node, methods, scope, true)
+		const reached = direct.length > 0 ? direct : part.uses.flatMap((name) => held.get(name) ?? [])
+		const all = readSelectors(scan, node, methods, scope, false)
+		const selectors = reached.length > 0 ? reached : all
+		const hooked = selectors.every((selector) => HOOK.test(selector))
+		const hooks = hooked ? [] : all.filter((selector) => HOOK.test(selector))
+		const binds =
+			node.type === 'VariableDeclaration'
+				? node.declarations.flatMap(({ id }) => collectBinds(id).map(({ name }) => name))
+				: node.type === 'ExpressionStatement' &&
+					  node.expression.type === 'AssignmentExpression' &&
+					  node.expression.left.type === 'MemberExpression' &&
+					  node.expression.left.object.type === 'ThisExpression' &&
+					  !node.expression.left.computed
+					? [nameKey(node.expression.left.property)]
+					: []
+		for (const name of binds) held.set(name, selectors)
+		// The registry reads the host of a component that hands itself over.
+		const handed = part.text.includes('.own(this)') ? ['.element'] : []
+		return {
+			...part,
+			uses: [...part.uses, ...handed],
+			...(selectors.length > 0 ? { selectors: [...new Set(selectors)] } : {}),
+			...(hooks.length > 0 ? { fills: [...new Set(readFills(scan, node, methods))], hooks } : {}),
+			...(binds.length > 0 ? { binds } : {}),
+		}
+	})
+}
+
+// Removes the types and the TSDoc of a module and cuts it into the parts that a page can print.
+async function cutModule(source: string): Promise<SpecimenModule> {
+	const { $schema: _schema, overrides: _overrides, ...options } = formatting
+	const bare = stripTypeScriptTypes(source)
+	const plain = parseSync('specimen.js', bare)
+		.comments.filter(({ type, value }) => type === 'Block' && value.startsWith('*'))
+		.reduceRight((text, { end, start }) => text.slice(0, start) + text.slice(end), bare)
+	const { code, errors } = await format('specimen.js', plain, {
+		...options,
+		endOfLine: 'lf',
+		trailingComma: 'all',
+		useTabs: true,
+	})
+	const [error] = errors
+	if (error) throw new Error(error.message)
+	const scan = scanModule(code)
+	const imports: Record<string, string> = {}
+	const parts: Record<string, SpecimenPart> = {}
+	const classes: Record<string, SpecimenModule['classes'][string]> = {}
+	for (const [index, node] of scan.program.body.entries()) {
+		if (node.type === 'ImportDeclaration' && !/^\.|\?/u.test(node.source.value))
+			for (const { local } of node.specifiers) imports[local.name] = node.source.value
+		const declared = node.type === 'ExportNamedDeclaration' ? node.declaration : node
+		if (declared?.type === 'ClassDeclaration' && declared.id) {
+			const members: Record<string, SpecimenPart> = {}
+			const fields: Record<string, SpecimenPart> = {}
+			const methods = new Map(
+				declared.body.body.flatMap((member) =>
+					member.type === 'MethodDefinition' ? [[nameKey(member.key), member] as const] : [],
+				),
+			)
+			const maker = methods.get('.constructor')
+			for (const [place, member] of declared.body.body.entries()) {
+				const edge = declared.body.body[place - 1]?.end ?? declared.body.start + 1
+				const name = 'key' in member ? nameKey(member.key) : ''
+				if (member.type === 'PropertyDefinition') fields[name] = cutPart(scan, member, edge)
+				else if (name !== '.constructor' && name !== '.destroy')
+					members[name] = cutPart(scan, member, edge)
+			}
+			classes[declared.id.name] = {
+				fields,
+				head: maker?.value.body
+					? cutPart(scan, { end: maker.value.body.start + 1, start: maker.start }, maker.start)
+					: { text: '', uses: [] },
+				members,
+				release: cutStatements(scan, methods.get('.destroy'), methods),
+				statements: cutStatements(scan, maker, methods),
+			}
+		} else if (
+			declared?.type === 'VariableDeclaration' ||
+			declared?.type === 'FunctionDeclaration'
+		) {
+			const ids =
+				declared.type === 'VariableDeclaration'
+					? declared.declarations.flatMap(({ id }) => collectBinds(id))
+					: collectBinds(declared.id)
+			const { text, uses } = cutPart(scan, node, scan.program.body[index - 1]?.end ?? 0)
+			for (const { name } of ids)
+				parts[name] = {
+					text: text.trimStart().replace(/^export /mu, ''),
+					uses: uses.filter((use) => use !== name),
+				}
+		}
+	}
+	return { classes, imports, parts }
+}
+
+// Cuts the classes of the sections, with the helpers, the constants, and the imports they reach.
+async function cutSpecimens(root: string): Promise<SpecimenModule> {
+	const paths = [
+		...readdirSync(resolvePath(root, 'sections')).map((name) => `sections/${name}`),
+		...readdirSync(root),
+	].filter((path) => path.endsWith('.ts') && !/(?:index|types|main)\.ts$/u.test(path))
+	const modules = await Promise.all(
+		paths.map(async (path) => ({
+			path,
+			...(await cutModule(readFileSync(resolvePath(root, path), 'utf8'))),
+		})),
+	)
+	const classes = Object.fromEntries(
+		modules.flatMap((module) =>
+			module.path.startsWith('sections/') ? Object.entries(module.classes) : [],
+		),
+	)
+	const listed = modules.flatMap(({ parts }) => Object.entries(parts))
+	const parts = new Map(listed)
+	if (parts.size < listed.length) throw new Error('Two modules of the page declare one name.')
+	const imports = new Map(modules.flatMap((module) => Object.entries(module.imports)))
+	const known = new Set([...parts.keys(), ...imports.keys(), ...Object.keys(classes)])
+	const reached = new Set([
+		...modules.flatMap((module) =>
+			module.path.startsWith('sections/') ? Object.keys(module.parts) : [],
+		),
+		...Object.values(classes).flatMap(({ fields, head, members, release, statements }) =>
+			[
+				head,
+				...Object.values(fields),
+				...Object.values(members),
+				...release,
+				...statements,
+			].flatMap(({ uses }) => uses),
+		),
+	])
+	for (const name of reached) for (const use of parts.get(name)?.uses ?? []) reached.add(use)
+	return {
+		classes: Object.fromEntries(
+			Object.entries(classes).map(([name, item]) => {
+				const own = new Set([
+					...known,
+					...Object.keys({ ...item.fields, ...item.members }),
+					...item.statements.flatMap(({ binds }) => binds ?? []),
+				])
+				// A page reads the other accessors of a component from outside, and no printed script does.
+				const inner = new Set(
+					[item.head, ...Object.values(item.fields), ...item.release, ...item.statements].flatMap(
+						({ uses }) => uses,
+					),
+				)
+				for (const use of inner) for (const next of item.members[use]?.uses ?? []) inner.add(next)
+				return [
+					name,
+					{
+						fields: trimParts(Object.entries(item.fields), own),
+						head: trimPart(item.head, own),
+						members: trimParts(
+							Object.entries(item.members).filter(([member]) => inner.has(member)),
+							own,
+						),
+						release: item.release.map((part) => trimPart(part, own)),
+						statements: item.statements.map((part) => trimPart(part, own)),
+					},
+				]
+			}),
+		),
+		imports: Object.fromEntries([...imports].filter(([name]) => reached.has(name))),
+		parts: trimParts(
+			listed.filter(([name]) => reached.has(name)),
+			known,
+		),
+	}
+}
+
+function trimPart<T extends SpecimenPart>(part: T, known: ReadonlySet<string>): T {
+	return { ...part, uses: part.uses.filter((name) => known.has(name)) }
+}
+
+function trimParts(
+	parts: ReadonlyArray<readonly [name: string, part: SpecimenPart]>,
+	known: ReadonlySet<string>,
+): Readonly<Record<string, SpecimenPart>> {
+	return Object.fromEntries(parts.map(([name, part]) => [name, trimPart(part, known)]))
+}
+
+// Yields the parts of the classes in `app/browser/sections` for their barrel with the query `parts`,
+// so the playground prints the code that runs an example from its one source.
+function createSpecimenParts(): PluginOption {
+	const root = resolveWorkspacePath('app/browser')
+	const cuts = new Map<string, Promise<SpecimenModule>>()
+	return {
+		name: 'orkestrel-specimen-parts',
+		enforce: 'pre',
+		watchChange() {
+			cuts.clear()
+		},
+		async load(id) {
+			if (!id.endsWith('/sections/index.ts?parts')) return undefined
+			const cut = cuts.get(root) ?? cutSpecimens(root)
+			cuts.set(root, cut)
+			return { code: `export default ${JSON.stringify(await cut)}`, moduleType: 'js' }
+		},
+	}
+}
+
 export function appBrowser(override?: UserConfig): UserConfig {
 	const output = 'dist/app/browser'
 	const project: UserConfig = {
 		resolve,
 		optimizeDeps,
-		plugins: [outputBoundary(output), environmentBoundary('app/browser')],
+		plugins: [outputBoundary(output), environmentBoundary('app/browser'), createSpecimenParts()],
 		root: resolveWorkspacePath('app/browser'),
 		publicDir: false,
 		build: {
@@ -477,6 +969,7 @@ export function setup(override?: UserConfig): UserConfig {
 export function setupBrowser(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
+		plugins: [createSpecimenParts()],
 		optimizeDeps,
 		test: {
 			name: { label: 'setup:browser', color: 'blue' },
@@ -499,6 +992,7 @@ export function setupBrowser(override?: UserConfig): UserConfig {
 export function guides(override?: UserConfig): UserConfig {
 	const project: UserConfig = {
 		resolve,
+		plugins: [createSpecimenParts()],
 		test: {
 			name: { label: 'guides', color: 'green' },
 			include: ['tests/guides.test.ts'],

@@ -6,48 +6,45 @@ import type {
 } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { createVeneerConfirm, createVeneerToaster } from '@src/browser'
-import { writeState } from '../helpers.js'
+import { clearStacks, findExample, writeState } from '../helpers.js'
 
-/** Runs the toast queue specimens from their own controls, in one stack; nothing starts on load. */
+/** Runs the toast queue specimens from their own controls, each in the stack of its example; nothing starts on load. */
 export class ToastQueue implements ComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
-	readonly #stack: HTMLElement | null
-	// The stack's place as the page authors it, which destroy returns.
-	readonly #place: string
+	readonly #toasters = new Map<HTMLElement, VeneerToasterInterface>()
+	// The place of each moved stack as the page authors it, which destroy returns.
+	readonly #places = new Map<HTMLElement, string>()
 	readonly #confirm: VeneerConfirmInterface | undefined
-	#toaster: VeneerToasterInterface | undefined
 
 	/** Binds every queue specimen inside the host.
-	 * @param element - The element that holds the toast queue specimens and their stack.
+	 * @param element - The element that holds the toast queue specimens.
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
-		this.#stack = element.querySelector<HTMLElement>('[data-vn-toaster]')
-		this.#place = this.#stack?.className ?? ''
 		this.#receipts()
 		this.#confirm = this.#admission()
 		this.#position()
 		this.#note()
 	}
 
-	/** Returns the element that holds the toast queue specimens and their stack. */
+	/** Returns the element that holds the toast queue specimens. */
 	get element(): HTMLElement {
 		return this.#element
 	}
 
-	/** Reports whether the specimens have released their listeners and the stack. */
+	/** Reports whether the specimens have released their listeners and their stacks. */
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
 
-	/** Empties the stack, returns every control and the stack's place to the authored state, and releases every listener. */
+	/** Empties the stacks, returns every control and the place of each stack to the authored state, and releases every listener. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
 		this.#confirm?.destroy()
-		this.#toaster?.destroy()
-		if (this.#stack !== null) this.#stack.className = this.#place
+		for (const toaster of this.#toasters.values()) toaster.destroy()
+		for (const [stack, place] of this.#places) stack.className = place
 		for (const input of this.#element.querySelectorAll('input'))
 			input.checked = input.defaultChecked
 		this.#element.querySelector<HTMLFormElement>('[data-toast-queue-note]')?.reset()
@@ -67,7 +64,7 @@ export class ToastQueue implements ComponentInterface {
 				const key = button.dataset.toastQueueKey
 				const alert = button.dataset.vnSeverity === 'alert'
 				for (let count = 0; count < (key === undefined ? 1 : 5); count += 1)
-					this.#push({
+					this.#push(button, {
 						text: button.dataset.toastQueuePush ?? '',
 						template: button.dataset.toastQueueTemplate ?? 'receipt',
 						severity: alert ? 'alert' : 'status',
@@ -79,13 +76,14 @@ export class ToastQueue implements ComponentInterface {
 
 	#admission(): VeneerConfirmInterface | undefined {
 		const clear = this.#element.querySelector<HTMLButtonElement>('[data-toast-queue-clear]')
-		this.#listen(clear, 'click', () => this.#toaster?.clear())
+		const stack = clear && this.#stack(clear)
+		this.#listen(clear, 'click', () => stack && this.#toasters.get(stack)?.clear())
 		this.#listen(this.#element.querySelector('#toast-queue-refuse'), 'change', () => this.#rest())
 		return clear === null
 			? undefined
 			: createVeneerConfirm(clear, {
 					// With no toast in the stack the press drops nothing, so it needs no second one.
-					when: () => (this.#toaster?.toasts.size ?? 0) > 0,
+					when: () => (stack ? (this.#toasters.get(stack)?.toasts.size ?? 0) : 0) > 0,
 					on: {
 						arm: () => this.#write('Press again to drop every receipt.', 'warning'),
 						disarm: () => this.#rest(),
@@ -98,28 +96,30 @@ export class ToastQueue implements ComponentInterface {
 		const orders = this.#element.querySelectorAll('[name="toast-queue-order"]')
 		for (const control of [place, ...orders])
 			this.#listen(control, 'change', () => {
-				if (place === null || this.#stack === null) return
-				for (const { value } of place.options) this.#stack.classList.remove(...value.split(' '))
-				this.#stack.classList.add(...place.value.split(' '))
+				const stack = place && this.#stack(place)
+				if (!place || !stack) return
+				this.#places.set(stack, this.#places.get(stack) ?? stack.className)
+				for (const { value } of place.options) stack.classList.remove(...value.split(' '))
+				stack.classList.add(...place.value.split(' '))
 				// The order is read one time, when the stack is built.
-				this.#toaster?.destroy()
-				this.#toaster = undefined
-				this.#pair()
+				this.#toasters.get(stack)?.destroy()
+				this.#toasters.delete(stack)
+				this.#pair(place)
 			})
-		this.#listen(this.#element.querySelector('[data-toast-queue-pair]'), 'click', () =>
-			this.#pair(),
-		)
+		const pair = this.#element.querySelector<HTMLElement>('[data-toast-queue-pair]')
+		this.#listen(pair, 'click', () => pair && this.#pair(pair))
 	}
 
 	#note(): void {
-		this.#listen(this.#element.querySelector('[data-toast-queue-note]'), 'submit', (event) => {
+		const form = this.#element.querySelector<HTMLElement>('[data-toast-queue-note]')
+		this.#listen(form, 'submit', (event) => {
 			event.preventDefault()
-			this.#push({ text: 'Note saved.' })
+			if (form) this.#push(form, { text: 'Note saved.' })
 		})
 	}
 
-	#pair(): void {
-		for (const text of ['Truck 1 checked in.', 'Truck 2 checked in.']) this.#push({ text })
+	#pair(control: HTMLElement): void {
+		for (const text of ['Truck 1 checked in.', 'Truck 2 checked in.']) this.#push(control, { text })
 	}
 
 	#rest(): void {
@@ -136,19 +136,32 @@ export class ToastQueue implements ComponentInterface {
 		if (line !== null) writeState(line, text, tone)
 	}
 
-	#push(input: VeneerToasterInput): void {
-		if (this.#stack === null) return
-		const descending = this.#element.querySelector('[value="descending"]:checked') !== null
-		this.#toaster ??= createVeneerToaster(this.#stack, {
+	#stack(control: HTMLElement): HTMLElement | null {
+		return findExample(control).querySelector<HTMLElement>('[data-vn-toaster]')
+	}
+
+	#push(control: HTMLElement, input: VeneerToasterInput): void {
+		const stack = this.#stack(control)
+		if (stack !== null) (this.#toasters.get(stack) ?? this.#open(stack)).push(input)
+	}
+
+	#open(stack: HTMLElement): VeneerToasterInterface {
+		const example = findExample(stack)
+		const descending = example.querySelector('[value="descending"]:checked') !== null
+		const toaster = createVeneerToaster(stack, {
 			order: descending ? 'descending' : 'ascending',
 			on: {
 				admit: (event) => {
-					if (!this.#refusing()) return
+					if (example.querySelector('#toast-queue-refuse:checked') === null) {
+						clearStacks(this.#toasters, stack)
+						return
+					}
 					event.preventDefault()
 					this.#write('Receipt refused.', 'warning')
 				},
 			},
 		})
-		this.#toaster.push(input)
+		this.#toasters.set(stack, toaster)
+		return toaster
 	}
 }

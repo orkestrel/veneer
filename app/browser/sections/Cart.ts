@@ -204,7 +204,7 @@ export class Cart implements ComponentInterface {
 		for (const sum of form.querySelectorAll<HTMLElement>('[data-cart-sum]'))
 			sum.textContent =
 				host.querySelector(`[data-cart-sum="${sum.dataset.cartSum ?? ''}"]`)?.textContent ?? ''
-		const heading = form.querySelector<HTMLElement>('[data-cart-heading]')
+		const heading = form.querySelector<HTMLElement>('h3[tabindex]')
 		const panel = button.closest<HTMLElement>('.offcanvas')
 		if (panel === null) {
 			heading?.focus()

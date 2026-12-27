@@ -1,6 +1,6 @@
 import type { ComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { delayAnswer, writeState } from '../helpers.js'
+import { delayAnswer, findExample, writeState } from '../helpers.js'
 
 /** Runs the choice controls and the form blocks from their own controls; nothing starts on load. */
 export class Choices implements ComponentInterface {
@@ -48,7 +48,7 @@ export class Choices implements ComponentInterface {
 
 	// Each figure holds one state line, which speaks for every control of the figure.
 	#say(within: Element, text: string, tone: SpecimenTone): void {
-		const line = within.closest('figure')?.querySelector<HTMLElement>('[data-tone]')
+		const line = findExample(within).querySelector<HTMLElement>('[data-tone]')
 		if (line) writeState(line, text, tone)
 	}
 

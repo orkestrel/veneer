@@ -5,7 +5,7 @@ import {
 	isBrowserElement,
 	renderTimerDuration,
 } from '@src/browser'
-import { showPane, writeState } from '../helpers.js'
+import { findExample, showPane, writeState } from '../helpers.js'
 
 /** Writes the sample sounds and the sample clip into their players, and says what each player does; nothing plays on load. */
 export class Player implements ComponentInterface {
@@ -207,7 +207,7 @@ export class Player implements ComponentInterface {
 	}
 
 	#bind(host: HTMLElement): void {
-		const line = host.closest('figure')?.querySelector<HTMLElement>('[data-tone]')
+		const line = findExample(host).querySelector<HTMLElement>('[data-tone]')
 		if (!line) return
 		const player = createVeneerPlayer(host, {
 			on: {
@@ -261,7 +261,7 @@ export class Player implements ComponentInterface {
 		const { active, media } = player
 		const name = this.#name(player)
 		// Another player of the figure that starts has the line, and an end reports itself.
-		const others = [...(line.closest('figure')?.querySelectorAll('audio') ?? [])]
+		const others = [...findExample(line).querySelectorAll('audio')]
 		if (active) writeState(line, `${name} plays.`, 'secondary')
 		else if (
 			!media.ended &&

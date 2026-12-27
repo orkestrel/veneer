@@ -14,6 +14,8 @@ import {
 } from '@orkestrel/test'
 import { adoptSheet, readPixels, readStyle } from '@orkestrel/test/browser'
 import * as browser from '@src/browser'
+import * as application from '@app/browser'
+import * as core from '@src/core'
 import {
 	createBootstrapPlugins,
 	createBootstrapPopoverPlugin,
@@ -51,23 +53,39 @@ import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
 	FRAGMENTS,
-	PLAYGROUND_FACTORIES,
+	PLAYGROUND_GRAMMARS,
 	PLAYGROUND_MEASURE,
 	PLAYGROUND_INVITATION,
 	PLAYGROUND_PAUSE,
 	SECTIONS,
+	SPECIMEN_PARTS,
+	SPECIMENS,
 } from '../../../app/browser/constants.js'
 import { createSection } from '../../../app/browser/factories.js'
 import {
 	collectScript,
 	expandSource,
+	findSpecimens,
+	indentText,
+	matchesMarkup,
 	nameFactory,
 	readSource,
 	renderScript,
 	tokenizeSource,
+	tokenizeText,
 } from '../../../app/browser/helpers.js'
+import { createRemotePlugin } from '../../../app/browser/sections/plugins.js'
 import { Reference } from '../../../app/browser/Reference.js'
-import { readLabelFindings } from '../../setupBrowser.js'
+import {
+	closeSpecimen,
+	driveSpecimen,
+	driveSpecimens,
+	measureSpecimen,
+	openSpecimen,
+	runScope,
+	readLabelFindings,
+	readSpecimen,
+} from '../../setupBrowser.js'
 import { Playground } from '../../../app/browser/Playground.js'
 import playgroundMatrix from '../../fixtures/matrices/playground.md?raw'
 import scriptMatrix from '../../fixtures/matrices/script.md?raw'
@@ -78,7 +96,6 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 const PLAYGROUND_TEXTS: Readonly<Record<string, string>> = {
 	unread: '<p>Lane</p>',
 	nothing: '<p>Lane</p>',
-	page: '<p data-tone="light">Lane</p>',
 	removed: '<p onclick="run()">Lane</p>',
 	stray: '<label for="lane-absent">Lane</label>',
 	fault: '<p>Lane',
@@ -107,6 +124,7 @@ const SCRIPT_PLUGINS = [
 	createBootstrapTooltipPlugin({ boot: true }),
 	createBootstrapPopoverPlugin({ boot: true }),
 	createVeneerCopierPlugin(),
+	createRemotePlugin(),
 	createVeneerAutocompletePlugin(),
 	createVeneerComboboxPlugin(),
 	createVeneerTaggerPlugin(),
@@ -137,6 +155,9 @@ const SCRIPT_PLUGINS = [
 // The address of each module that a printed import names, where the package is its built entry.
 const SCRIPT_MODULES: Readonly<Record<string, string>> = {
 	'@orkestrel/veneer/browser': new URL('../../../dist/src/browser/index.js', import.meta.url).href,
+	'@orkestrel/veneer': new URL('../../../dist/src/core/index.js', import.meta.url).href,
+	'@orkestrel/contract': new URL('/@id/@orkestrel/contract', location.href).href,
+	'@orkestrel/form/browser': new URL('/@id/@orkestrel/form/browser', location.href).href,
 	'@orkestrel/form': new URL('/@id/@orkestrel/form', location.href).href,
 	'@orkestrel/table': new URL('/@id/@orkestrel/table', location.href).href,
 	'@orkestrel/table/browser': new URL('/@id/@orkestrel/table/browser', location.href).href,
@@ -199,6 +220,47 @@ describe('Playground', () => {
 			playground.destroy()
 			scope.destroy()
 			screen.remove()
+		}
+	})
+
+	it('takes the code of a hook out of the script with the hook, returns it with the hook, and prints no script without any', async () => {
+		const section = createSection(
+			document,
+			requireValue(SECTIONS.find(({ id }) => id === 'sidebars')),
+			new Map(),
+		)
+		document.body.append(section)
+		const playground = new Playground({ plugins: SCRIPT_PLUGINS })
+		try {
+			playground.reveal(document.body)
+			const figure = requireValue(
+				section.querySelector<HTMLElement>('figure[aria-labelledby="sidebars-rail-title"]'),
+			)
+			requireValue(figure.querySelector('figcaption > [id$="-playground"]')).dispatchEvent(
+				new CustomEvent('show.bs.collapse'),
+			)
+			const editor = requireValue(figure.querySelector('textarea'))
+			const script = requireValue(figure.querySelector('pre[id$="-script"]'))
+			const authored = editor.value
+			const whole = script.textContent
+			expect(whole).toContain('this.#rail()')
+			const plain = authored.replace(' data-navbar-rail ', ' ')
+			for (const [text, has, lacks] of [
+				[plain, 'this.#links()', '#rail()'],
+				[plain.replace(' data-navbar-links', ''), '', 'Navbar'],
+				[authored, whole, 'script of your own'],
+			] as const) {
+				editor.focus()
+				editor.select()
+				document.execCommand('insertText', false, text)
+				await waitForDelay(PLAYGROUND_PAUSE + 50)
+				expect(script.textContent).toContain(has)
+				expect(script.textContent).not.toContain(lacks)
+			}
+			expect(script.textContent).toBe(whole)
+		} finally {
+			playground.destroy()
+			section.remove()
 		}
 	})
 
@@ -505,9 +567,10 @@ describe('Playground', () => {
 					// The specimen of these examples stays in its place, so its first node tells what runs.
 					figure.querySelector(':scope > .card-body')?.getAttributeNames().join() === 'class',
 			)
-			const hooked = figures.filter((figure) =>
-				/ data-(?!bs-|vn-)/u.test(figure.querySelector('pre[id$="-text"]')?.textContent ?? ''),
-			)
+			const hooked = figures.filter((figure) => {
+				const specimen = requireValue(figure.querySelector(':scope > .card-body'))
+				return collectScript(specimen, [], findSpecimens(figure)).classes.length > 0
+			})
 			const plain = figures.filter((figure) => !hooked.includes(figure))
 			const pages = lanes.filter(({ finding }) => finding === 'page')
 			const rest = lanes.filter(({ finding }) => finding !== 'page')
@@ -552,7 +615,7 @@ describe('Playground', () => {
 				const taken = examples
 					.filter(({ subject }) => events.includes(String(subject.event)))
 					.map((example) => ({ ...example, before: example.state.textContent }))
-				for (const { subject, figure, editor, reset, source } of taken) {
+				for (const { authored, subject, figure, editor, reset, source } of taken) {
 					editor.focus()
 					editor.select()
 					document.execCommand(
@@ -560,9 +623,9 @@ describe('Playground', () => {
 						false,
 						subject.text === 'same'
 							? source
-							: requireValue(
-									PLAYGROUND_TEXTS[String(subject.text === 'fault' ? 'fault' : subject.finding)],
-								),
+							: // The authored hooks stay, so the class of the page still runs the example.
+								(PLAYGROUND_TEXTS[String(subject.text === 'fault' ? 'fault' : subject.finding)] ??
+									`${authored}<p>Lane</p>`),
 					)
 					for (const button of subject.event === 'reset' ? [reset] : []) button.click()
 					for (const toggle of subject.view === 'closed'
@@ -598,7 +661,9 @@ describe('Playground', () => {
 							},
 						})
 					const script = example.figure.querySelector('pre[id$="-script"]')?.textContent
-					const needed = renderScript(collectScript(specimen, plugins))
+					const needed = renderScript(
+						collectScript(specimen, plugins, findSpecimens(example.figure)),
+					)
 					scripts.push({
 						subject: { script: needed !== '', view: requireValue(view) },
 						observed: {
@@ -717,9 +782,10 @@ describe('Playground', () => {
 		expect(
 			[
 				...new Set(
-					[...SCRIPT_PLUGINS, ...PLAYGROUND_FACTORIES, { name: 'sticky' }].map(({ name }) =>
-						nameFactory(name),
-					),
+					[
+						...SCRIPT_PLUGINS.map(({ name }) => name).filter((name) => name !== 'remote'),
+						...['form', 'mode', 'sticky', 'table'],
+					].map((name) => nameFactory(name)),
 				),
 			].toSorted(),
 		).toStrictEqual(names.toSorted())
@@ -751,7 +817,7 @@ describe('Playground', () => {
 		try {
 			for (const { text, folds } of examples) {
 				stage.innerHTML = expandSource(text, folds)
-				const printed = collectScript(stage, SCRIPT_PLUGINS).plugins.map(({ name }) => name)
+				const printed = collectScript(stage, SCRIPT_PLUGINS, []).plugins.map(({ name }) => name)
 				const scope = createVeneer(stage, { plugins: SCRIPT_PLUGINS })
 				const started = new Set<string>()
 				for (const routes of [[], SCRIPT_PLUGINS.flatMap((plugin) => plugin.routes)]) {
@@ -779,15 +845,25 @@ describe('Playground', () => {
 		expect([...idle].toSorted()).toStrictEqual(['alert', 'copier', 'toast'])
 	})
 
-	it('prints on the page the script that the whole package gives each example, and matches every row of the script matrix beside a planted outcome', () => {
+	it('prints for each example the plugins, the class, and the statements that its markup needs, reads every hook that a class reads, declares every name, and matches every row of the script matrix beside a planted outcome', () => {
 		const matrix = parseMatrix('script', scriptMatrix)
 		const families = filterMatrixRows(matrix, (row) => row.section === 'Families')
 		const part = filterMatrixRows(matrix, (row) => row.section === 'Part')
+		const statement = filterMatrixRows(matrix, (row) => row.section === 'Statement')
+		const member = filterMatrixRows(matrix, (row) => row.section === 'Member')
 		const prints: MatrixCase[] = []
+		const lasts: MatrixCase[] = []
 		const parts: MatrixCase[] = []
+		const stands: MatrixCase[] = []
 		const strays: string[] = []
-		const unsaid: string[] = []
+		const unread: string[] = []
+		const undeclared: string[] = []
 		const wide: string[] = []
+		const names = new Set(
+			[browser, core, application, SPECIMEN_PARTS.parts, SPECIMEN_PARTS.imports].flatMap((entry) =>
+				Object.keys(entry),
+			),
+		)
 		const screen = document.createElement('main')
 		screen.append(...SECTIONS.map((section) => createSection(document, section, new Map())))
 		document.body.append(screen)
@@ -797,101 +873,179 @@ describe('Playground', () => {
 			for (const panel of screen.querySelectorAll('figcaption > [id$="-playground"]')) {
 				// The panel writes its parts as it opens, and this event is how it hears of that.
 				panel.dispatchEvent(new CustomEvent('show.bs.collapse'))
+				const markup = panel.parentElement?.querySelector('pre[id$="-text"]')?.textContent ?? ''
 				const template = document.createElement('template')
-				template.innerHTML =
-					panel.parentElement?.querySelector('pre[id$="-text"]')?.textContent ?? ''
-				const needs = collectScript(template.content, SCRIPT_PLUGINS)
+				template.innerHTML = markup
+				const hosts = findSpecimens(requireValue(panel.closest('figure')))
+				const needs = collectScript(template.content, SCRIPT_PLUGINS, hosts)
 				const text = panel.querySelector('pre[id$="-script"]')?.textContent ?? ''
 				strays.push(...[panel.id].filter(() => text !== renderScript(needs)))
 				parts.push({
 					subject: {
 						plugins: needs.plugins.length > 0,
-						factories: needs.factories.length > 0,
-						hooks: needs.hooks.length > 0,
+						class: needs.classes.length > 0,
 					},
 					observed: {
-						head: /^\/\/ npm install .*\n[\s\S]*^import /mu.test(text) ? 'printed' : 'absent',
+						head: /^\/\/ npm install .*\n\/\/ In your stylesheet:\n/u.test(text)
+							? 'printed'
+							: 'absent',
+						scope: /^createVeneer\(document/mu.test(text) ? 'printed' : 'absent',
+						code: /^class (\w+) \{[\s\S]*^new \1\(document\.body\)$/mu.test(text)
+							? 'printed'
+							: 'absent',
+						events: text.includes('\n// Events:\n') ? 'listed' : 'absent',
 						part:
 							panel.querySelectorAll('.vstack > :not(.d-none)').length === 5 ? 'shown' : 'absent',
 					},
 				})
-				const [packages = ''] = /(?<=^\/\/ npm install ).*/u.exec(text) ?? []
-				const imports = [...text.matchAll(/^import \{([^}]*)\} from '([^']*)'$/gmu)]
-				const entry =
-					imports.find(([, , module]) => module === '@orkestrel/veneer/browser')?.[1] ?? ''
-				for (const { name } of [...needs.plugins, ...needs.factories]) {
+				for (const { name } of needs.plugins) {
 					const factory = nameFactory(name)
-					const engine = factory.slice(0, -'Plugin'.length)
-					const call =
-						[
-							[`${factory}()`, 'plugin'],
-							[`${factory}({ boot: true })`, 'boot'],
-							[`${engine}(`, 'lines'],
-						].find(([mark = '']) => text.includes(mark))?.[1] ?? 'missing'
-					const own = packages.includes(`@orkestrel/${name}`)
 					prints.push({
 						subject: { family: name },
 						observed: {
-							home:
-								call === 'lines'
-									? 'factory'
-									: factory.startsWith('createBootstrap')
-										? 'bootstrap'
-										: 'veneer',
-							import: entry.includes(call === 'lines' ? engine : factory)
-								? own
-									? 'model'
-									: 'browser'
-								: 'absent',
-							install: own ? name : packages.includes('@orkestrel/veneer') ? 'veneer' : 'absent',
-							call,
-							listens: new RegExp(`^//   .*\\.${name}\\b`, 'mu').test(text) ? 'listed' : 'silent',
-							runner: call === 'lines' ? 'page' : 'scope',
+							home: text.includes(`\nfunction ${factory}(`)
+								? 'page'
+								: factory.startsWith('createBootstrap')
+									? 'bootstrap'
+									: 'veneer',
+							call:
+								[
+									[`${factory}({ boot: true })`, 'boot'],
+									[`${factory}()`, 'plugin'],
+								].find(([mark = '']) =>
+									text.slice(text.lastIndexOf('createVeneer(document')).includes(mark),
+								)?.[1] ?? 'missing',
 						},
 					})
 				}
-				// Only the selector of a hook can run past the measure, because it stays whole.
+				for (const name of [...needs.parts.keys()].filter(
+					(owner) => owner in SPECIMEN_PARTS.classes,
+				)) {
+					const { members, statements } = requireValue(SPECIMEN_PARTS.classes[name])
+					const code = requireValue(needs.parts.get(name)).text
+					for (const [key, { text: body }] of Object.entries(members)) {
+						const lines = indentText(body.replace(/^\n+/u, ''), 1)
+						const rest = code.replace(lines, '')
+						const calls = key.startsWith('.') ? [`this${key}`, `${name}${key}`] : [`.${key}`]
+						const read = calls.some((call) =>
+							new RegExp(`${RegExp.escape(call)}\\b`, 'u').test(rest),
+						)
+						lasts.push({
+							subject: {
+								reader: read
+									? 'code'
+									: key === '.element' && code.includes('.own(this)')
+										? 'engine'
+										: 'absent',
+							},
+							observed: { lasts: rest === code ? 'cut' : 'whole' },
+						})
+					}
+					for (const { binds, fills = [], hooks, selectors, text: line, uses } of statements) {
+						const lines = indentText(line.replace(/^\n/u, ''), 2)
+						const rest = code.replace(lines, '')
+						const acts = binds === undefined || uses.some((use) => use in members)
+						// The class behind a plugin prints whole, so nothing gates its statements.
+						const held = [selectors, hooks].map((list) =>
+							list === undefined || !needs.classes.includes(name)
+								? 'open'
+								: list.some(
+											(selector) =>
+												selector !== '[data-tone]' && matchesMarkup(template.content, selector),
+									  )
+									? 'held'
+									: 'absent',
+						)
+						stands.push({
+							subject: acts
+								? {
+										gate: requireValue(held[0]),
+										hook: requireValue(held[1]),
+										fills: fills.some((field) => rest.includes(field)),
+										binds: 'runs',
+									}
+								: {
+										binds: binds.some((bind) => new RegExp(`(?<!\\w)${bind}\\b`, 'u').test(rest))
+											? 'read'
+											: 'unread',
+									},
+							observed: { stands: rest === code ? 'gone' : 'kept' },
+						})
+					}
+				}
+				const source = hosts.map((name) => JSON.stringify(SPECIMEN_PARTS.classes[name])).join('')
+				// The table engine of the package reads the `data-table-` attributes itself.
+				const lost = [
+					...new Set(markup.match(/(?<=\s)data-(?!bs-|vn-|table-|tone\b)[a-z][a-z-]*/gu)),
+				].filter((name) => {
+					const key = name
+						.slice(5)
+						.replaceAll(/-(\w)/gu, (_, letter: string) => letter.toUpperCase())
+					const marks = [`[${name}`, `'${name}'`, `dataset.${key}`, `{ ${key}`, `, ${key}`]
+					return (
+						marks.some((mark) => source.includes(mark)) &&
+						!marks.some((mark) => text.includes(mark)) &&
+						!needs.classes.some((host) =>
+							SPECIMEN_PARTS.classes[host]?.statements.some(
+								({ hooks = [], selectors = [], text: line }) =>
+									text.includes(indentText(line.trimStart(), 2)) &&
+									[...hooks, ...selectors].some((selector) => selector.includes(`[${name}`)),
+							),
+						)
+					)
+				})
+				unread.push(...lost.map((name) => `${panel.id} ${name}`))
+				// Only the expressions of a template literal are code.
+				const plain = text.replaceAll(/`[^`]*`/gu, (literal) =>
+					[...literal.matchAll(/\$\{([^}]*)\}/gu)].map(([, inner]) => inner).join(' '),
+				)
+				const code = tokenizeText(plain, PLAYGROUND_GRAMMARS.script)
+					.map((token) =>
+						token.family === 'comment' || token.family === 'string' ? ' ' : token.text,
+					)
+					.join('')
+				const declared = new Set([
+					...[...code.matchAll(/^import \{([^}]*)\}/gmu)].flatMap(([, list = '']) =>
+						list.split(',').map((entry) => entry.trim()),
+					),
+					...[...code.matchAll(/^(?:function|class|const) (\w+)/gmu)].map(([, name]) => name),
+				])
+				const used = Array.from(code.matchAll(/(?<![\w.#$])[A-Za-z]\w*\b(?!:)/gu), ([name]) => name)
+				undeclared.push(
+					...used
+						.filter((name) => names.has(name) && !declared.has(name))
+						.map((name) => `${panel.id} ${name}`),
+				)
 				wide.push(
 					...text
 						.split('\n')
-						.filter((line) => line.startsWith('//') && line.length > PLAYGROUND_MEASURE)
-						.filter((line) => !needs.hooks.includes(line.slice('//   '.length, -1))),
+						.filter((line) => line.startsWith('//') && line.length > PLAYGROUND_MEASURE),
 				)
-				unsaid.push(...needs.hooks.filter((selector) => !text.includes(`\n//   ${selector}:`)))
-				// A script without a plugin and without a host of its own shows what a hook alone prints.
-				for (const family of needs.hooks.length > 0 && entry === '' ? ['hook'] : [])
-					prints.push({
-						subject: { family },
-						observed: {
-							home: 'page',
-							import: imports.length === 0 ? 'absent' : 'browser',
-							install: packages === '' ? 'absent' : 'veneer',
-							call: text.includes('(document') ? 'plugin' : 'sentence',
-							listens: text.includes('// Events:') ? 'listed' : 'silent',
-							runner: needs.plugins.length === 0 ? 'page' : 'scope',
-						},
-					})
+				strays.push(...[panel.id].filter(() => text.includes('script of your own')))
 			}
 		} finally {
 			reference.destroy()
 			screen.remove()
 		}
-		expect([strays, unsaid, wide]).toStrictEqual([[], [], []])
-		expect(scanMatrixCases(families, prints)).toStrictEqual([])
-		expect(scanMatrixCases(part, parts)).toStrictEqual([])
+		expect([strays, unread, [...new Set(undeclared)], wide]).toStrictEqual([[], [], [], []])
+		expect(parts.length).toBeGreaterThan(800)
 		for (const [rows, cases] of [
 			[families, prints],
 			[part, parts],
-		] as const)
+			[statement, stands],
+			[member, lasts],
+		] as const) {
+			expect(scanMatrixCases(rows, cases)).toStrictEqual([])
 			expect(
 				scanMatrixIdle(
 					rows,
 					cases.map(({ subject }) => subject),
 				),
 			).toStrictEqual([])
+		}
 		// The checklist holds the screen from a checkbox, so no example shows the button of a wake lock.
 		expect(
-			[...new Set([...SCRIPT_PLUGINS, ...PLAYGROUND_FACTORIES].map(({ name }) => name))].filter(
+			SCRIPT_PLUGINS.map(({ name }) => name).filter(
 				(name) => !prints.some(({ subject }) => subject.family === name),
 			),
 		).toStrictEqual(['wake'])
@@ -901,6 +1055,121 @@ describe('Playground', () => {
 			),
 		).toContain('outcome')
 	})
+
+	it(
+		'starts the printed scope of every example without a class on its printed markup alone, beside a planted fault',
+		{ timeout: 60_000 },
+		async () => {
+			const screen = document.createElement('main')
+			screen.append(...SECTIONS.map((section) => createSection(document, section, new Map())))
+			document.body.append(screen)
+			const reference = new Reference(screen)
+			reference.reveal(screen)
+			const scopes = [...screen.querySelectorAll('figcaption > [id$="-playground"]')].flatMap(
+				(panel) => {
+					panel.dispatchEvent(new CustomEvent('show.bs.collapse'))
+					const markup = panel.parentElement?.querySelector('pre[id$="-text"]')?.textContent
+					const script = panel.querySelector('pre[id$="-script"]')?.textContent ?? ''
+					return !markup || script === '' || /^new \w+\(document\.body\)$/mu.test(script)
+						? []
+						: [{ id: panel.id, markup, script }]
+				},
+			)
+			// The page of every open example takes long to paint, and each run waits for a paint.
+			reference.destroy()
+			screen.remove()
+			expect(scopes.length).toBeGreaterThan(80)
+			const { markup: host, script: base } = requireValue(scopes[0])
+			const frame = await openSpecimen({
+				markup: '',
+				script: '',
+				width: 600,
+				sheet: bootstrapSheet + stylesSheet,
+				modules: SCRIPT_MODULES,
+			})
+			const met: string[] = []
+			try {
+				for (const { id, markup, script } of [
+					...scopes,
+					{ id: 'planted', markup: host, script: `${base}\nabsentName()` },
+				])
+					met.push(
+						...(await runScope(frame, markup, script, SCRIPT_MODULES)).map(
+							(fault) => `${id}: ${fault}`,
+						),
+					)
+			} finally {
+				frame.remove()
+			}
+			expect(met).toStrictEqual(['planted: Uncaught ReferenceError: absentName is not defined'])
+		},
+	)
+
+	it.each(SPECIMENS)(
+		'runs the printed %s of every example on its printed markup alone, from its start to its end without a fault, and reads the answer of the page to the same presses',
+		{ timeout: 60_000 },
+		async (name, host) => {
+			const adopted = adoptSheet(bootstrapSheet + stylesSheet)
+			await page.viewport(1280, 900)
+			const screen = document.createElement('main')
+			screen.append(
+				...SECTIONS.filter(({ id }) => {
+					const template = document.createElement('template')
+					template.innerHTML = FRAGMENTS[id] ?? ''
+					return host === `#${id}` || matchesMarkup(template.content, host)
+				}).map((section) => createSection(document, section, new Map())),
+			)
+			document.body.append(screen)
+			const reference = new Reference(screen)
+			const start = `\nnew ${name}(document.body)`
+			try {
+				reference.reveal(screen)
+				const examples = [...screen.querySelectorAll<HTMLElement>('figure')].flatMap((figure) => {
+					const panel = figure.querySelector('figcaption > [id$="-playground"]')
+					panel?.dispatchEvent(new CustomEvent('show.bs.collapse'))
+					const markup = figure.querySelector('pre[id$="-text"]')?.textContent
+					const script = figure.querySelector('pre[id$="-script"]')?.textContent ?? ''
+					const specimen = figure.querySelector(':scope > :not(figcaption)')
+					return markup === undefined || specimen === null || !script.includes(start)
+						? []
+						: [{ id: figure.id, markup, script, specimen }]
+				})
+				expect(examples.length).toBeGreaterThan(0)
+				const frames = await Promise.all(
+					examples.map(({ markup, script, specimen }) =>
+						openSpecimen({
+							markup,
+							script,
+							width: measureSpecimen(specimen, markup),
+							sheet: bootstrapSheet + stylesSheet,
+							modules: SCRIPT_MODULES,
+						}),
+					),
+				)
+				const { answer, index } = await driveSpecimens(examples.map(({ specimen }) => specimen))
+				const main = requireValue(frames[index]?.contentDocument?.querySelector('main'))
+				const alone = main.querySelector(':scope > .card-body') ?? main
+				await driveSpecimen(alone, answer.presses)
+				const pair = [requireValue(examples[index]).specimen, alone]
+				// A page that is loading starts its engines later, so more of their first texts count there.
+				await waitForCondition(
+					`${examples[index]?.id} answers alone as in the page`,
+					() => {
+						const [first, second] = pair.map((stage) => readSpecimen(stage, /\d+(?= changes)/u))
+						return first?.join('\n') === second?.join('\n')
+					},
+					{ budget: 8000 },
+				).catch(() => undefined)
+				const [first, second] = pair.map((stage) => readSpecimen(stage, /\d+(?= changes)/u))
+				expect([answer.answered, second]).toStrictEqual([true, first])
+				expect(frames.flatMap((frame) => closeSpecimen(frame))).toStrictEqual([])
+			} finally {
+				reference.destroy()
+				screen.remove()
+				adopted.release()
+			}
+		},
+	)
 
 	it.each([
 		{
@@ -995,7 +1264,6 @@ describe('Playground', () => {
 			)
 			document.body.append(section)
 			const playground = new Playground({ plugins: SCRIPT_PLUGINS })
-			const frame = document.createElement('iframe')
 			try {
 				playground.reveal(document.body)
 				requireValue(section.querySelector(`#${figure}-playground`)).dispatchEvent(
@@ -1004,25 +1272,22 @@ describe('Playground', () => {
 				const [markup, script] = ['text', 'script'].map((part) =>
 					requireValue(section.querySelector(`#${figure}-playground-${part}`)?.textContent),
 				)
-				const code = requireValue(script).replaceAll(
-					/(?<=^(?:import|\}).* from ')[^']*/gmu,
-					(module) => requireValue(SCRIPT_MODULES[module]),
-				)
-				const loaded = new Promise((resolve) => {
-					frame.addEventListener('load', resolve, { once: true })
+				const frame = await openSpecimen({
+					markup: requireValue(markup),
+					script: requireValue(script),
+					width: 640,
+					sheet: bootstrapSheet + stylesSheet,
+					modules: SCRIPT_MODULES,
 				})
-				frame.srcdoc = `<!doctype html><html><head><style>${bootstrapSheet}</style><style>${stylesSheet}</style></head><body>${markup}<script type="module">${code}</script></body></html>`
-				document.body.append(frame)
-				await loaded
 				const inside = requireValue(frame.contentDocument)
 				const before = reads(inside)
 				press(inside)
 				await waitForCondition('the printed script answers', () => reads(inside) !== before)
 				expect(before).toBe(rest)
 				expect(reads(inside)).toBe(answer)
+				expect(closeSpecimen(frame)).toStrictEqual([])
 			} finally {
 				playground.destroy()
-				frame.remove()
 				section.remove()
 			}
 		},

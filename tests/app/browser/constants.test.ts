@@ -3,6 +3,10 @@ import * as veneer from '@src/browser'
 import * as form from '@orkestrel/form'
 import * as table from '@orkestrel/table'
 import * as binding from '@orkestrel/table/browser'
+import * as contract from '@orkestrel/contract'
+import * as core from '@src/core'
+import * as fields from '@orkestrel/form/browser'
+import * as sections from '../../../app/browser/sections/index.js'
 import * as workspace from '@orkestrel/workspace'
 import { requireValue } from '@orkestrel/test'
 import { CLASS_NAMES } from '@src/core'
@@ -30,15 +34,13 @@ import {
 	OWNERSHIP,
 	PACKS,
 	PACK_STORAGE,
-	PLAYGROUND_FACTORIES,
-	PLAYGROUND_HOOKS,
-	PLAYGROUND_IDLE,
-	PLAYGROUND_MODULES,
 	PRICE_CATEGORIES,
 	PRICE_MESSAGES,
 	PRICE_ROWS,
 	PRICE_SCHEMA,
 	SECTIONS,
+	SPECIMEN_PARTS,
+	SPECIMENS,
 	THEMES,
 	THEME_STORAGE,
 	TITLE,
@@ -1065,58 +1067,40 @@ describe('showcase metadata', () => {
 		)
 	})
 
-	it('says what a script does with every data attribute of the examples, or names it idle', () => {
-		const templates = Object.values(FRAGMENTS).flatMap((markup) => {
-			const template = document.createElement('template')
-			// A markup inside a template is out of reach of a selector, so its tags open here.
-			template.innerHTML = markup.replaceAll(/<\/?template/gu, (tag) =>
-				tag.replace('template', 'div data-idle'),
-			)
-			return [...template.content.querySelectorAll('figure[aria-labelledby]')].filter(
-				(figure) => figure.querySelector('tbody:empty') === null,
-			)
-		})
-		const elements = templates.flatMap((figure) => [
-			...figure.querySelectorAll(':scope > :not(figcaption), :scope > :not(figcaption) *'),
-		])
-		const names = new Set(
-			elements
-				.flatMap((element) => element.getAttributeNames())
-				.filter((name) => /^data-(?!bs-|vn-|idle$)/u.test(name)),
+	it('pairs each class of the sections with a host that stands in the page and with the parts of its code', () => {
+		const template = document.createElement('template')
+		template.innerHTML = Object.entries(FRAGMENTS)
+			.map(([id, markup]) => `<section id="${id}">${markup}</section>`)
+			.join('')
+		const names = SPECIMENS.map(([name]) => name)
+		expect(
+			SPECIMENS.filter(([, host]) => template.content.querySelector(host) === null),
+		).toStrictEqual([])
+		expect(names).toStrictEqual(
+			Object.entries(sections)
+				.filter(([name]) => /^[A-Z]/u.test(name) && name !== 'Remote')
+				.map(([name]) => name)
+				.toSorted(),
 		)
-		const rows = PLAYGROUND_FACTORIES.map(({ code, selector }) => selector + code).join(' ')
-		const said = [...names].filter((name) => `[${name}]` in PLAYGROUND_HOOKS)
-		expect(names.size).toBeGreaterThan(500)
-		expect(
-			[...names].filter(
-				(name) => !said.includes(name) && !PLAYGROUND_IDLE.has(name) && !rows.includes(name),
-			),
-		).toStrictEqual([])
-		expect(
-			[...PLAYGROUND_IDLE].filter((name) => !names.has(name) || said.includes(name)),
-		).toStrictEqual([])
-		expect(
-			Object.keys(PLAYGROUND_HOOKS).filter(
-				(selector) => !elements.some((element) => element.matches(selector)),
-			),
-		).toStrictEqual([])
-		expect(names.has('data-absent')).toBe(false)
+		expect(Object.keys(SPECIMEN_PARTS.classes).toSorted()).toStrictEqual(
+			[...names, 'Remote'].toSorted(),
+		)
+		for (const [name, { statements }] of Object.entries(SPECIMEN_PARTS.classes))
+			expect([name, statements.length > 0]).toStrictEqual([name, true])
 	})
 
-	it('pins each factory row to a call that its plugin settles and to exports of the modules it names', () => {
+	it('pairs each import of a printed part with an export of its package', () => {
 		const modules: Readonly<Record<string, object>> = {
+			'@orkestrel/contract': contract,
 			'@orkestrel/form': form,
+			'@orkestrel/form/browser': fields,
 			'@orkestrel/table': table,
 			'@orkestrel/table/browser': binding,
+			'@src/browser': veneer,
+			'@src/core': core,
 		}
-		for (const [name, module] of Object.entries(PLAYGROUND_MODULES))
+		for (const [name, module] of Object.entries(SPECIMEN_PARTS.imports))
 			expect(Object.keys(requireValue(modules[module]))).toContain(name)
-		for (const { code, name } of PLAYGROUND_FACTORIES) {
-			const calls = [...code.matchAll(/\b(?:create|read)[A-Z]\w*(?=\()/gu)].map(([call]) => call)
-			expect(calls).toContain(`createVeneer${name.charAt(0).toUpperCase()}${name.slice(1)}`)
-			expect(
-				calls.filter((call) => !(call in PLAYGROUND_MODULES) && !(call in veneer)),
-			).toStrictEqual([])
-		}
+		expect(Object.values(SPECIMEN_PARTS.imports)).toContain('@src/browser')
 	})
 })

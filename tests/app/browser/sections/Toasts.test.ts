@@ -94,7 +94,7 @@ describe('Toasts', () => {
 			{ timeout: 30_000 },
 			async () => {
 				const figure = resolveSpecimen('Toast with Undo')
-				const stack = page.getByRole('group', { name: 'Notifications', exact: true }).element()
+				const stack = page.getByRole('group', { name: 'Invoice receipts', exact: true }).element()
 				const line = requireValue(figure.querySelector('[role="status"]'))
 				const height = figure.offsetHeight
 				expect(line.textContent).toBe('INV-2048 is open.')
@@ -130,7 +130,7 @@ describe('Toasts', () => {
 		)
 
 		it('turns the toast that waits on the work into its result in the same place', async () => {
-			const stack = page.getByRole('group', { name: 'Notifications', exact: true }).element()
+			const stack = page.getByRole('group', { name: 'Export receipts', exact: true }).element()
 			await clickAccessible('button', 'Export')
 			await waitForCondition(
 				'the work shows',
@@ -153,7 +153,7 @@ describe('Toasts', () => {
 			'draws the time left on a line that stops under the pointer, a finger, and keyboard focus',
 			{ timeout: 30_000 },
 			async () => {
-				const stack = page.getByRole('group', { name: 'Notifications', exact: true }).element()
+				const stack = page.getByRole('group', { name: 'Gate receipts', exact: true }).element()
 				await clickAccessible('button', 'Start')
 				await waitForCondition('the toast shows', () => collectShownToasts(stack).length === 1)
 				const toast = requireValue(collectShownToasts(stack)[0])
@@ -189,7 +189,7 @@ describe('Toasts', () => {
 		it('stops the long text at five lines and keeps the close button whole at 320 px', async () => {
 			await page.viewport(320, 844)
 			await waitForPaint()
-			const stack = page.getByRole('group', { name: 'Notifications', exact: true }).element()
+			const stack = page.getByRole('group', { name: 'Customs receipts', exact: true }).element()
 			await clickAccessible('button', 'Open')
 			await waitForCondition('the toast shows', () => collectShownToasts(stack).length === 1)
 			const toast = requireValue(collectShownToasts(stack)[0])

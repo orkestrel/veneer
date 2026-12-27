@@ -400,6 +400,54 @@
 							</div>
 						</div>
 					</template>
+					<p class="badge text-bg-secondary" data-vn-toaster-more></p>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="toasts-variations-title" class="d-block fw-semibold">Toast variations</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<code class="text-body-secondary"
+					>toast-container position-fixed bottom-0 end-0 align-items-end toast w-auto bg-body
+					avatar</code
+				>
+				<span class="d-block text-body-secondary"
+					>Each button shows one look: a success tint, a title with a time, one line, and an avatar.
+					A toast with no tint carries <code class="text-body-secondary">bg-body</code>, because the
+					toast of the Default pack lets the text under it show through.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="toasts-action-title">
+			<div class="card-body d-flex align-content-start align-items-start gap-2">
+				<button type="button" class="btn btn-body flex-shrink-0" data-toasts-archive>
+					<span class="tab-content level"
+						><span class="tab-pane active">Archive</span><span class="tab-pane">Reset</span></span
+					>
+				</button>
+				<div
+					class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 mt-1 text-secondary-emphasis"
+					data-tone="secondary"
+					data-toasts-line
+				>
+					<span
+						class="status-dot flex-shrink-0 mt-1 status-dot-secondary"
+						aria-hidden="true"
+					></span>
+					<span
+						class="d-block flex-grow-1 min-w-0 min-lh-1"
+						role="status"
+						aria-label="Invoice state"
+						>INV-2048 is open.</span
+					>
+				</div>
+				<div
+					class="toast-container position-fixed bottom-0 end-0 align-items-end"
+					role="group"
+					aria-label="Invoice receipts"
+					data-vn-toaster
+				>
 					<template data-vn-toast="undo">
 						<div class="toast bg-body" aria-atomic="true" data-bs-autohide="false">
 							<div class="d-flex align-items-center gap-2 pe-2">
@@ -421,6 +469,30 @@
 							</div>
 						</div>
 					</template>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="toasts-action-title" class="d-block fw-semibold">Toast with Undo</span>
+				<span class="badge text-bg-secondary">Veneer</span>
+				<span class="d-block text-body-secondary"
+					>Archive shows a toast that stays until you dismiss it. Undo brings the invoice back. Any
+					other way out commits the archive, and the line gives the
+					<code class="text-body-secondary">reason</code> that
+					<code class="text-body-secondary">release.vn.toaster</code> carries.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="toasts-work-title">
+			<div class="card-body">
+				<button type="button" class="btn btn-body" data-toasts-export>Export</button>
+				<div
+					class="toast-container position-fixed bottom-0 end-0 align-items-end"
+					role="group"
+					aria-label="Export receipts"
+					data-vn-toaster
+				>
 					<template data-vn-toast="work">
 						<div class="toast bg-body" aria-atomic="true" data-bs-autohide="false">
 							<div class="toast-body d-flex align-items-center gap-2">
@@ -460,94 +532,7 @@
 							</div>
 						</div>
 					</template>
-					<template data-vn-toast="time">
-						<div class="toast bg-body" aria-atomic="true" data-bs-delay="8000">
-							<div class="d-flex align-items-center">
-								<div class="toast-body me-auto" data-vn-toast-text></div>
-								<button
-									type="button"
-									class="btn-close me-2"
-									data-bs-dismiss="toast"
-									aria-label="Close notification"
-								></button>
-							</div>
-							<span class="mx-2 text-primary" data-vn-toast-time></span>
-						</div>
-					</template>
-					<template data-vn-toast="long">
-						<div class="toast bg-body" aria-atomic="true" data-bs-autohide="false">
-							<div class="toast-header">
-								<strong class="me-auto" data-vn-toast-title>Customs notes</strong>
-								<button
-									type="button"
-									class="btn-close"
-									data-bs-dismiss="toast"
-									aria-label="Close notification"
-								></button>
-							</div>
-							<div class="toast-body" data-vn-toast-text></div>
-						</div>
-					</template>
-					<p class="badge text-bg-secondary" data-vn-toaster-more></p>
 				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="toasts-variations-title" class="d-block fw-semibold">Toast variations</span>
-				<span class="badge text-bg-secondary">Veneer</span>
-				<code class="text-body-secondary"
-					>toast-container position-fixed bottom-0 end-0 align-items-end toast w-auto bg-body
-					avatar</code
-				>
-				<span class="d-block text-body-secondary"
-					>Each button shows one look: a success tint, a title with a time, one line, and an avatar.
-					A toast with no tint carries <code class="text-body-secondary">bg-body</code>, because the
-					toast of the Default pack lets the text under it show through. The specimens that follow
-					use the same stack, whose templates stand in this one.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="toasts-action-title">
-			<div class="card-body d-flex align-content-start align-items-start gap-2">
-				<button type="button" class="btn btn-body flex-shrink-0" data-toasts-archive>
-					<span class="tab-content level"
-						><span class="tab-pane active">Archive</span><span class="tab-pane">Reset</span></span
-					>
-				</button>
-				<div
-					class="d-flex align-items-start gap-2 flex-grow-1 min-w-0 rounded-2 small px-2 py-1 mt-1 text-secondary-emphasis"
-					data-tone="secondary"
-					data-toasts-line
-				>
-					<span
-						class="status-dot flex-shrink-0 mt-1 status-dot-secondary"
-						aria-hidden="true"
-					></span>
-					<span
-						class="d-block flex-grow-1 min-w-0 min-lh-1"
-						role="status"
-						aria-label="Invoice state"
-						>INV-2048 is open.</span
-					>
-				</div>
-			</div>
-			<figcaption class="card-footer bg-transparent small">
-				<span id="toasts-action-title" class="d-block fw-semibold">Toast with Undo</span>
-				<span class="badge text-bg-secondary">Veneer</span>
-				<span class="d-block text-body-secondary"
-					>Archive shows a toast that stays until you dismiss it. Undo brings the invoice back. Any
-					other way out commits the archive, and the line gives the
-					<code class="text-body-secondary">reason</code> that
-					<code class="text-body-secondary">release.vn.toaster</code> carries.</span
-				>
-			</figcaption>
-		</figure>
-	</div>
-	<div class="col d-flex">
-		<figure class="card flex-fill mb-0" aria-labelledby="toasts-work-title">
-			<div class="card-body">
-				<button type="button" class="btn btn-body" data-toasts-export>Export</button>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="toasts-work-title" class="d-block fw-semibold">Work and its result</span>
@@ -571,6 +556,27 @@
 				>
 					Start
 				</button>
+				<div
+					class="toast-container position-fixed bottom-0 end-0 align-items-end"
+					role="group"
+					aria-label="Gate receipts"
+					data-vn-toaster
+				>
+					<template data-vn-toast="time">
+						<div class="toast bg-body" aria-atomic="true" data-bs-delay="8000">
+							<div class="d-flex align-items-center">
+								<div class="toast-body me-auto" data-vn-toast-text></div>
+								<button
+									type="button"
+									class="btn-close me-2"
+									data-bs-dismiss="toast"
+									aria-label="Close notification"
+								></button>
+							</div>
+							<span class="mx-2 text-primary" data-vn-toast-time></span>
+						</div>
+					</template>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="toasts-time-title" class="d-block fw-semibold">Time left</span>
@@ -593,6 +599,27 @@
 				>
 					Open
 				</button>
+				<div
+					class="toast-container position-fixed bottom-0 end-0 align-items-end"
+					role="group"
+					aria-label="Customs receipts"
+					data-vn-toaster
+				>
+					<template data-vn-toast="long">
+						<div class="toast bg-body" aria-atomic="true" data-bs-autohide="false">
+							<div class="toast-header">
+								<strong class="me-auto" data-vn-toast-title>Customs notes</strong>
+								<button
+									type="button"
+									class="btn-close"
+									data-bs-dismiss="toast"
+									aria-label="Close notification"
+								></button>
+							</div>
+							<div class="toast-body" data-vn-toast-text></div>
+						</div>
+					</template>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="toasts-long-title" class="d-block fw-semibold">Long text</span>

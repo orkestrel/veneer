@@ -389,7 +389,7 @@ describe('Cart specimens', () => {
 			)
 			await userEvent.click(requireValue(panel.querySelector('[data-cart-checkout]')))
 			const checkout = resolveSpecimen('One-page checkout')
-			const heading = requireValue(checkout.querySelector('[data-cart-heading]'))
+			const heading = requireValue(checkout.querySelector('#cart-checkout-heading'))
 			await waitForCondition(
 				'the checkout heading has the focus',
 				() => !panel.matches('.show, .hiding') && document.activeElement === heading,
@@ -532,7 +532,7 @@ describe('Cart specimens', () => {
 			expect(code.matches(':disabled')).toBe(true)
 			await userEvent.click(readLabelledButton(figure, 'More Corner boards'))
 			await userEvent.click(button)
-			expect(document.activeElement).toBe(checkout.querySelector('[data-cart-heading]'))
+			expect(document.activeElement).toBe(checkout.querySelector('#cart-checkout-heading'))
 			expect([code.matches(':disabled'), code.value]).toStrictEqual([false, ''])
 			expect(
 				SUMS.map((sum) => checkout.querySelector(`[data-cart-sum="${sum}"]`)?.textContent),

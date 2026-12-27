@@ -1,5 +1,5 @@
 import type { ComponentInterface } from '@src/browser'
-import { writeState } from '../helpers.js'
+import { findExample, writeState } from '../helpers.js'
 
 /** Runs the card specimens from their own controls; nothing starts on load. */
 export class Cards implements ComponentInterface {
@@ -43,7 +43,7 @@ export class Cards implements ComponentInterface {
 	// Writes the one live line of a specimen. Equal words stay unwritten, so each state is spoken one
 	// time.
 	#say(control: HTMLElement, words = ''): void {
-		const line = control.closest('figure')?.querySelector('[role="status"]')
+		const line = findExample(control).querySelector('[role="status"]')
 		if (line && line.textContent !== words) line.textContent = words
 	}
 
@@ -100,7 +100,7 @@ export class Cards implements ComponentInterface {
 	#view(): void {
 		for (const input of this.#element.querySelectorAll<HTMLInputElement>('[data-cards-view]')) {
 			this.#listen(input, 'change', () => {
-				const levels = input.closest('figure')?.querySelectorAll('.level')
+				const levels = findExample(input).querySelectorAll('.level')
 				for (const level of levels ?? []) this.#swap(level, Number(input.dataset.cardsView))
 				this.#say(input, input.dataset.cardsWords)
 			})
@@ -130,7 +130,7 @@ export class Cards implements ComponentInterface {
 		for (const input of this.#element.querySelectorAll<HTMLInputElement>('[data-cards-fit]')) {
 			this.#listen(input, 'change', () => {
 				const shown = Number(input.dataset.cardsFit)
-				const row = input.closest('figure')?.querySelector('.row-cols-fit')
+				const row = findExample(input).querySelector('.row-cols-fit')
 				for (const [index, cell] of [...(row?.children ?? [])].entries())
 					cell.classList.toggle('d-none', index >= shown)
 				this.#say(input, `${shown} lanes shown.`)
@@ -141,7 +141,7 @@ export class Cards implements ComponentInterface {
 	#align(): void {
 		for (const input of this.#element.querySelectorAll<HTMLInputElement>('[data-cards-align]')) {
 			this.#listen(input, 'change', () => {
-				for (const card of input.closest('figure')?.querySelectorAll('.card') ?? []) {
+				for (const card of findExample(input).querySelectorAll('.card')) {
 					card.classList.toggle('card-subgrid', input.checked)
 					card.classList.toggle('h-100', !input.checked)
 				}

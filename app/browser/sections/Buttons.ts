@@ -1,7 +1,7 @@
 import type { ComponentInterface, VeneerHoldInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { createVeneerCopier, VeneerHold } from '@src/browser'
-import { delayAnswer, showPane, writeState } from '../helpers.js'
+import { delayAnswer, findExample, showPane, writeState } from '../helpers.js'
 
 /** Runs the button, toolbar, and close button specimens from their own controls; nothing starts on load. */
 export class Buttons implements ComponentInterface {
@@ -52,7 +52,7 @@ export class Buttons implements ComponentInterface {
 
 	// Each figure holds one state line, which speaks for every control of the figure.
 	#line(control: HTMLElement): HTMLElement | undefined {
-		return control.closest('figure')?.querySelector<HTMLElement>('[data-tone]') ?? undefined
+		return findExample(control).querySelector<HTMLElement>('[data-tone]') ?? undefined
 	}
 
 	#tone(control: HTMLElement): SpecimenTone {
@@ -105,7 +105,7 @@ export class Buttons implements ComponentInterface {
 		}
 		const style = button.dataset.buttonsStyle
 		if (style !== undefined)
-			button.closest('figure')?.querySelector('[data-buttons-text]')?.classList.toggle(style, on)
+			findExample(button).querySelector('[data-buttons-text]')?.classList.toggle(style, on)
 	}
 
 	#count(): void {
@@ -260,7 +260,7 @@ export class Buttons implements ComponentInterface {
 
 	#share(): void {
 		for (const button of this.#find('[data-buttons-share]')) {
-			const link = button.closest('figure')?.querySelector<HTMLElement>('[data-buttons-link]')
+			const link = findExample(button).querySelector<HTMLElement>('[data-buttons-link]')
 			const line = this.#line(button)
 			if (!link || !line) continue
 			// The state line reports the copy, so the button keeps its own word.
@@ -301,10 +301,10 @@ export class Buttons implements ComponentInterface {
 
 	#remove(): void {
 		for (const button of this.#find('[data-buttons-remove]')) {
-			const figure = button.closest('figure')
+			const figure = findExample(button)
 			const bar = button.querySelector<HTMLElement>('.progress-bar')
-			const undo = figure?.querySelector<HTMLElement>('[data-buttons-undo]')
-			const record = figure?.querySelector<HTMLElement>('[data-buttons-record]')
+			const undo = figure.querySelector<HTMLElement>('[data-buttons-undo]')
+			const record = figure.querySelector<HTMLElement>('[data-buttons-record]')
 			const line = this.#line(button)
 			if (!bar || !undo || !record || !line) continue
 			const { signal } = this.#lifetime

@@ -67,7 +67,8 @@ export class Rove implements ComponentInterface {
 		const line = this.#element.querySelector<HTMLElement>('[data-tone]')
 		const count =
 			this.#element.querySelector('[data-vn-overflow-more] .dropdown-menu')?.childElementCount ?? 0
-		const noun = this.#element.dataset.rove ?? 'item'
+		const noun =
+			this.#element.querySelector<HTMLElement>('[data-rove-frame]')?.dataset.roveFrame ?? 'item'
 		if (line)
 			writeState(
 				line,

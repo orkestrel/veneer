@@ -1,5 +1,5 @@
 import type { ComponentInterface } from '@src/browser'
-import { writeState } from '../helpers.js'
+import { findExample, writeState } from '../helpers.js'
 
 /** Runs the menu specimens from their own items and keys; nothing starts on load. */
 export class Menus implements ComponentInterface {
@@ -12,7 +12,10 @@ export class Menus implements ComponentInterface {
 	constructor(element: HTMLElement) {
 		this.#element = element
 		const settings = { signal: this.#lifetime.signal }
-		element.addEventListener('click', (event) => this.#press(event), settings)
+		for (const item of element.querySelectorAll<HTMLElement>('[data-menus-say]'))
+			item.addEventListener('click', () => this.#say(item, item.dataset.menusSay ?? ''), settings)
+		for (const item of element.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]'))
+			item.addEventListener('click', () => this.#tick(item), settings)
 		element.addEventListener('keydown', (event) => this.#key(event), settings)
 	}
 
@@ -33,15 +36,8 @@ export class Menus implements ComponentInterface {
 
 	// Each figure holds one state line, which speaks for every item of the figure.
 	#say(item: Element, text: string): void {
-		const line = item.closest('figure')?.querySelector<HTMLElement>('[data-tone]')
+		const line = findExample(item).querySelector<HTMLElement>('[data-tone]')
 		if (line) writeState(line, text)
-	}
-
-	#press(event: MouseEvent): void {
-		const item = event.target instanceof Element ? event.target.closest('.dropdown-item') : null
-		if (!(item instanceof HTMLElement)) return
-		if (item.getAttribute('role') === 'menuitemcheckbox') this.#tick(item)
-		else if (item.dataset.menusSay !== undefined) this.#say(item, item.dataset.menusSay)
 	}
 
 	#tick(item: HTMLElement): void {
@@ -60,7 +56,7 @@ export class Menus implements ComponentInterface {
 	#key(event: KeyboardEvent): void {
 		if (event.defaultPrevented || event.repeat || event.isComposing) return
 		if (event.altKey || event.ctrlKey || event.metaKey) return
-		const figure = event.target instanceof Element ? event.target.closest('figure') : null
+		const figure = event.target instanceof Element ? findExample(event.target) : undefined
 		const item = [
 			...(figure?.querySelectorAll<HTMLElement>('.dropdown-item[aria-keyshortcuts]') ?? []),
 		].find((candidate) => candidate.getAttribute('aria-keyshortcuts') === event.key.toUpperCase())

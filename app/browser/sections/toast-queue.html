@@ -61,8 +61,6 @@
 					data-vn-toaster
 					data-vn-limit="2"
 					data-vn-overlay
-					data-vn-shortcut="j"
-					data-vn-swipe
 					role="group"
 					aria-label="Receipts"
 				>
@@ -105,37 +103,6 @@
 									aria-label="Close alert"
 								></button>
 							</div>
-						</div>
-					</template>
-					<template data-vn-toast="repeat">
-						<div class="toast bg-body" aria-atomic="true">
-							<div class="d-flex align-items-center gap-2">
-								<div class="toast-body me-auto" data-vn-toast-text></div>
-								<span
-									class="badge rounded-pill text-bg-secondary flex-shrink-0"
-									data-vn-toast-count
-								></span>
-								<button
-									type="button"
-									class="btn-close me-2"
-									data-bs-dismiss="toast"
-									aria-label="Close receipt"
-								></button>
-							</div>
-						</div>
-					</template>
-					<template data-vn-toast="time">
-						<div class="toast w-auto bg-body" aria-atomic="true" data-bs-delay="6000">
-							<div class="d-flex align-items-center">
-								<div class="toast-body me-auto" data-vn-toast-text></div>
-								<button
-									type="button"
-									class="btn-close me-2"
-									data-bs-dismiss="toast"
-									aria-label="Close receipt"
-								></button>
-							</div>
-							<span class="mx-2 text-primary" data-vn-toast-time></span>
 						</div>
 					</template>
 					<p class="badge text-bg-secondary" data-vn-toaster-more></p>
@@ -240,12 +207,35 @@
 					</fieldset>
 				</div>
 				<button type="button" class="btn btn-body" data-toast-queue-pair>Place</button>
+				<div
+					class="toast-container position-fixed bottom-0 end-0 align-items-end"
+					role="group"
+					aria-label="Truck receipts"
+					data-vn-toaster
+					data-vn-limit="2"
+					data-vn-overlay
+				>
+					<template data-vn-toast="receipt">
+						<div class="toast bg-body" aria-atomic="true">
+							<div class="d-flex align-items-center">
+								<div class="toast-body me-auto" data-vn-toast-text></div>
+								<button
+									type="button"
+									class="btn-close me-2"
+									data-bs-dismiss="toast"
+									aria-label="Close receipt"
+								></button>
+							</div>
+						</div>
+					</template>
+					<p class="badge text-bg-secondary" data-vn-toaster-more></p>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="toast-queue-position-title" class="d-block fw-semibold">Position and order</span>
 				<span class="d-block text-body-secondary"
-					>Each choice moves the stack of this page and shows two receipts in it. Ascending puts a
-					later receipt last, and descending puts it first. Under the
+					>Each choice moves the stack of this example and shows two receipts in it. Ascending puts
+					a later receipt last, and descending puts it first. Under the
 					<code class="text-body-secondary">sm</code> breakpoint the stack spans the width at every
 					position.</span
 				>
@@ -264,6 +254,32 @@
 				>
 					Repeat
 				</button>
+				<div
+					class="toast-container position-fixed bottom-0 end-0 align-items-end"
+					role="group"
+					aria-label="Scanner receipts"
+					data-vn-toaster
+					data-vn-limit="2"
+					data-vn-overlay
+				>
+					<template data-vn-toast="repeat">
+						<div class="toast bg-body" aria-atomic="true">
+							<div class="d-flex align-items-center gap-2">
+								<div class="toast-body me-auto" data-vn-toast-text></div>
+								<span
+									class="badge rounded-pill text-bg-secondary flex-shrink-0"
+									data-vn-toast-count
+								></span>
+								<button
+									type="button"
+									class="btn-close me-2"
+									data-bs-dismiss="toast"
+									aria-label="Close receipt"
+								></button>
+							</div>
+						</div>
+					</template>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="toast-queue-repeats-title" class="d-block fw-semibold">Repeated receipt</span>
@@ -291,6 +307,31 @@
 					on a Mac) to reach the first receipt, and press it again to go back. On a touch screen,
 					swipe a receipt sideways to dismiss it.
 				</p>
+				<div
+					class="toast-container position-fixed bottom-0 end-0 align-items-end"
+					role="group"
+					aria-label="Yard receipts"
+					data-vn-toaster
+					data-vn-limit="2"
+					data-vn-overlay
+					data-vn-shortcut="j"
+					data-vn-swipe
+				>
+					<template data-vn-toast="receipt">
+						<div class="toast bg-body" aria-atomic="true">
+							<div class="d-flex align-items-center">
+								<div class="toast-body me-auto" data-vn-toast-text></div>
+								<button
+									type="button"
+									class="btn-close me-2"
+									data-bs-dismiss="toast"
+									aria-label="Close receipt"
+								></button>
+							</div>
+						</div>
+					</template>
+					<p class="badge text-bg-secondary" data-vn-toaster-more></p>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="toast-queue-reach-title" class="d-block fw-semibold">Shortcut and swipe</span>
@@ -318,6 +359,29 @@
 						<button type="submit" class="btn btn-body flex-shrink-0">Save</button>
 					</div>
 				</form>
+				<div
+					class="toast-container position-fixed bottom-0 end-0 align-items-end"
+					role="group"
+					aria-label="Note receipts"
+					data-vn-toaster
+					data-vn-limit="2"
+					data-vn-overlay
+				>
+					<template data-vn-toast="receipt">
+						<div class="toast bg-body" aria-atomic="true">
+							<div class="d-flex align-items-center">
+								<div class="toast-body me-auto" data-vn-toast-text></div>
+								<button
+									type="button"
+									class="btn-close me-2"
+									data-bs-dismiss="toast"
+									aria-label="Close receipt"
+								></button>
+							</div>
+						</div>
+					</template>
+					<p class="badge text-bg-secondary" data-vn-toaster-more></p>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="toast-queue-room-title" class="d-block fw-semibold">Room for the page</span>
@@ -345,6 +409,29 @@
 					Rest the pointer on the receipt, and the line under it stops. It runs on when the pointer
 					leaves, and the receipt closes where the line ends.
 				</p>
+				<div
+					class="toast-container position-fixed bottom-0 end-0 align-items-end"
+					role="group"
+					aria-label="Gate receipts"
+					data-vn-toaster
+					data-vn-limit="2"
+					data-vn-overlay
+				>
+					<template data-vn-toast="time">
+						<div class="toast w-auto bg-body" aria-atomic="true" data-bs-delay="6000">
+							<div class="d-flex align-items-center">
+								<div class="toast-body me-auto" data-vn-toast-text></div>
+								<button
+									type="button"
+									class="btn-close me-2"
+									data-bs-dismiss="toast"
+									aria-label="Close receipt"
+								></button>
+							</div>
+							<span class="mx-2 text-primary" data-vn-toast-time></span>
+						</div>
+					</template>
+				</div>
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="toast-queue-time-title" class="d-block fw-semibold">Time left</span>

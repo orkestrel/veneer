@@ -5,6 +5,7 @@ import {
 	createBootstrapOffcanvas,
 	createBootstrapTooltip,
 } from '@src/browser'
+import { findExample } from '../helpers.js'
 
 /** Runs the navbar, page header, and sidebar specimens from their own controls; nothing starts on load. */
 export class Navbar implements ComponentInterface {
@@ -63,7 +64,7 @@ export class Navbar implements ComponentInterface {
 	// Writes the line of a specimen. An open drawer hides the page from a screen reader, so the line
 	// waits for the drawer to close, and a menu closes on the press, so its toggle takes the focus.
 	#report(source: Element, text: string): void {
-		const line = source.closest('figure')?.querySelector('[data-navbar-line]')
+		const line = findExample(source).querySelector('[data-navbar-line]')
 		if (!line) return
 		source
 			.closest('.dropdown-menu')
@@ -97,10 +98,10 @@ export class Navbar implements ComponentInterface {
 					}
 				// Focus alone leaves a link cut at the edge of a row that scrolls sideways.
 				link.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-				const pane = group.closest('figure')?.querySelector(`.tab-pane[id="${link.hash.slice(1)}"]`)
+				const pane = findExample(group).querySelector(`.tab-pane[id="${link.hash.slice(1)}"]`)
 				for (const other of pane?.parentElement?.children ?? [])
 					other.classList.toggle('active', other === pane)
-				const title = group.closest('figure')?.querySelector('[data-navbar-title]')
+				const title = findExample(group).querySelector('[data-navbar-title]')
 				if (title) title.textContent = this.#name(link)
 				this.#report(link, `Page: ${this.#name(link)}`)
 				const panel = this.#panel(link)

@@ -15320,20 +15320,43 @@ entities, comments, and punctuation, and each key repaints the tokens that it ch
 tag in color too.
 
 An example that needs a script shows it in a second block under the state line, with an `HTML` and a
-`JavaScript` label, each beside a copy button of its own. The block is read-only, scrolls sideways, and
-takes the focus. While both labels show, the copy button of the title row hides, because the `HTML` label
-copies the same text, and a button that hides gives its focus to the other one. `collectScript` reads the markup against the plugins of the page and three tables,
-and `renderScript` prints one module in this order:
+`JavaScript` label, each beside a copy button of its own. The block is read-only, takes the focus, and
+scrolls past half the height of the view, as the editor does. While both labels show, the copy button of the title row hides, because the `HTML` label
+copies the same text, and a button that hides gives its focus to the other one.
+
+An icon that an example draws through `use` stands in the icon sheet of its section, outside the
+example. `collectSymbols` finds each icon that the example refers to, or the whole sheet where its
+script changes an icon, and `readSource` ends the code with a hidden `svg` that holds them, as the
+`leaves no example with an icon that its own code lacks, beside one read without the icons` case reads.
+
+The script is the code that runs the example in the showcase. The `orkestrel-specimen-parts` plugin of
+`vite.config.ts` reads the classes of `app/browser/sections`, removes their types and TSDoc, and cuts
+them into `SPECIMEN_PARTS`: the fields, constructor statements, and members of each class, and each
+helper and constant that they reach. `findSpecimens` names the classes that run an example,
+`collectScript` keeps what the markup in the editor needs, and `renderScript` prints one module in this
+order:
 
 1. The packages to install, the stylesheets to import, and the imports.
-2. The `createVeneer` call with the plugins that start a component on the example.
-3. The lines of `PLAYGROUND_FACTORIES` for a form, a data table, or a color mode, with its sample fields.
-4. The events of each component, from `EVENT_ROWS`.
-5. The parts that need a script of your own, each with its sentence from `PLAYGROUND_HOOKS`.
+2. The `createVeneer` call with the plugins that start a component on the example. The code of
+   `createRemotePlugin`, which belongs to the showcase, stands ahead of the call.
+3. The helpers and constants that the class reads. `ICONS` prints the icons that the script names.
+4. The class, and the call that starts it, such as `new Navbar(document.body)`.
+5. The events of each component, from `EVENT_ROWS`, for an example without a class.
+
+`trimSpecimen` cuts a class to the markup:
+
+- A constructor statement stays while an element that it looks for stands in the markup. A statement
+  that looks for a generic element, such as `button`, stays while the markup holds one of the `data-`
+  hooks that it reads.
+- A statement that fills a field stays while a kept part reads the field.
+- A member, a field, a helper, or a constant stays while a kept part reads it.
+- The `element` getter stays in a class that hands itself to the registry (`context.own(this)`),
+  because the registry reads it.
+- `destroy` keeps the statements that end what stays, and goes when none does.
 
 `renderComment` breaks each list item at a word, at `PLAYGROUND_MEASURE` characters, and sets the later
-lines in under the first. An example that the stylesheets alone run shows no label and no block, and an edit that adds or
-removes a plugin attribute adds or removes them.
+lines in under the first. An example that the stylesheets alone run shows no label and no block. An
+edit that adds or removes an attribute of a plugin or a hook of a class adds or removes its code.
 
 The example takes an edit 300 ms after the last keystroke:
 
@@ -15346,8 +15369,7 @@ The example takes an edit 300 ms after the last keystroke:
 - The first edit sets the authored nodes aside with their components and listeners. The edited
   example starts its components in a `createVeneer` scope of its own with the plugins of the page.
 - The state line names an id that repeats, or an attribute that names an absent id. For an example
-  whose script holds factory lines or parts for a script of your own, it says that the page script is
-  off until Reset.
+  whose script holds a class, it says that the page script is off until Reset.
 - Reset ends the scope of the edit and returns the authored nodes.
 
 No edit is stored. The
@@ -15359,17 +15381,22 @@ case holds the color under the text on the longest source and on the widest line
 `reads the authored code of an example, folds each long path, and expands the same markup back` and
 `names the family of each token of %j and joins to it` cases pin the text and its tokens; see the
 [helper proofs](../tests/app/browser/helpers.test.ts). The
+`runs the printed %s of every example on its printed markup alone, from its start to its end without a fault, and reads the answer of the page to the same presses`
+case runs each printed script in a page with the two sheets alone, class by class, and the
 `runs the printed $home script of $figure on its printed markup in a page with the two sheets alone`
-case pastes a printed script and its markup into an empty page and drives it. The
-`says what a script does with every data attribute of the examples, or names it idle` case refuses a
-hook without a sentence; see the [constant proofs](../tests/app/browser/constants.test.ts).
+case drives one example of each kind there. The
+`takes the code of a hook out of the script with the hook, returns it with the hook, and prints no script without any`
+case edits a hook. The
+`pairs each class of the sections with a host that stands in the page and with the parts of its code`
+case refuses a class without an example; see the
+[constant proofs](../tests/app/browser/constants.test.ts).
 
 `tests/fixtures/matrices/playground.md` rules each phase, state line, control, color, and script part
 for each event, text, and view, and the
 `matches every row of the playground matrix that an example can reach, beside a planted outcome` case
 drives real examples through it. `tests/fixtures/matrices/script.md` rules what the script prints for
-each plugin, host, and hook, and the
-`prints on the page the script that the whole package gives each example, and matches every row of the script matrix beside a planted outcome`
+each plugin and class and which statements of a class stay, and the
+`prints for each example the plugins, the class, and the statements that its markup needs, reads every hook that a class reads, declares every name, and matches every row of the script matrix beside a planted outcome`
 case reads it from every equipped example. The `tests/fixtures/tla/playground.tla.ts` model walks each order of a
 key, a pause, Reset, and teardown.
 

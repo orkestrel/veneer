@@ -6,7 +6,7 @@ import { render, waitForFrame } from '@orkestrel/test/browser'
 import {
 	createBootstrapPlugins,
 	createBootstrapTooltipPlugin,
-	createVeneerAutocompletePlugin,
+	createVeneerToaster,
 	createVeneerDragPlugin,
 	createVeneerTimerPlugin,
 } from '@src/browser'
@@ -14,9 +14,7 @@ import { CLASS_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
 import {
 	BREAKPOINTS,
-	CONTACT_SCHEMA,
 	FRAGMENTS,
-	PLAYGROUND_FACTORIES,
 	PLAYGROUND_GRAMMARS,
 	PRICE_CATEGORIES,
 	PRICE_MESSAGES,
@@ -77,10 +75,19 @@ import {
 	tokenizeSource,
 	tokenizeText,
 	collectScript,
+	collectSymbols,
 	matchesMarkup,
 	nameFactory,
 	renderComment,
-	renderFields,
+	renderIcons,
+	indentText,
+	joinParts,
+	orderParts,
+	trimSpecimen,
+	findSpecimens,
+	findExample,
+	fillReset,
+	clearStacks,
 	renderNames,
 	renderScript,
 } from '../../../app/browser/helpers.js'
@@ -596,17 +603,16 @@ describe('createTreeRows', () => {
 })
 
 describe('writeTreeStatus', () => {
-	it('writes the sentence into the state line of the figure that holds the row, and elsewhere changes nothing', () => {
+	it('writes the sentence into the state line of the figure that holds the row, and of the page for a row that stands alone', () => {
 		const figure = render(
 			'<figure><div id="held" role="treeitem">Archive</div><div data-tone="secondary"><span class="status-dot"></span><output>No folder opened</output></div></figure>',
 		)
 		const held = requireValue(figure.querySelector<HTMLElement>('#held'))
 		writeTreeStatus(held, '2 folders opened', 'secondary')
 		expect(requireValue(figure.querySelector('output')).value).toBe('2 folders opened')
-		// Control: a row outside any figure leaves the output as it was.
 		const loose = render('<div role="treeitem">Loose</div>')
-		expect(() => writeTreeStatus(loose, 'ignored', 'danger')).not.toThrow()
-		expect(requireValue(figure.querySelector('output')).value).toBe('2 folders opened')
+		writeTreeStatus(loose, '3 folders opened', 'secondary')
+		expect(requireValue(figure.querySelector('output')).value).toBe('3 folders opened')
 	})
 
 	it('paints the tint and the glyph of the tone, and drops both when the next sentence is at rest', () => {
@@ -1397,6 +1403,58 @@ describe('bindSubmission', () => {
 		expect(expandSource('[path 2]', folds)).toBe('[path 2]')
 	})
 
+	it('leaves no example with an icon that its own code lacks, beside one read without the icons', () => {
+		const readings = Object.values(FRAGMENTS).flatMap((markup) => {
+			const template = document.createElement('template')
+			template.innerHTML = markup
+			return Array.from(
+				template.content.querySelectorAll('figure[aria-labelledby] > :first-child:not(figcaption)'),
+				(element) =>
+					[collectSymbols(element, template.content, ''), []].map((symbols) => {
+						const page = document.createElement('template')
+						page.innerHTML = readSource(element, true, symbols).text
+						return [...page.content.querySelectorAll('use')]
+							.map((use) => use.getAttribute('href') ?? '')
+							.filter((href) => page.content.querySelector(`[id="${href.slice(1)}"]`) === null)
+					}),
+			)
+		})
+		expect(readings.flatMap(([whole]) => whole ?? [])).toStrictEqual([])
+		// Control: read without the icons, the same examples draw blanks.
+		expect(readings.filter(([, bare]) => (bare ?? []).length > 0).length).toBeGreaterThan(50)
+	})
+
+	it('brings the icons that an example refers to, and every icon of its section where its script changes one', () => {
+		const template = document.createElement('template')
+		template.innerHTML =
+			'<svg class="d-none">\n<symbol id="pier-lock" viewBox="0 0 16 16">\n<path d="M0"/>\n</symbol><symbol id="pier-key" viewBox="0 0 16 16"><path d="M1"/></symbol></svg><p><svg><use href="#pier-lock" /></svg>Pier</p><p>Quay</p>'
+		const [named, plain] = template.content.querySelectorAll('p')
+		const subjects = [
+			[named, ''],
+			[named, "glyph.querySelector('use')"],
+			[plain, "glyph.querySelector('use')"],
+			[plain, ''],
+		] as const
+		const texts = subjects.map(
+			([element, script]) =>
+				readSource(
+					requireValue(element),
+					true,
+					collectSymbols(requireValue(element), template.content, script),
+				).text,
+		)
+		const lock = '  <symbol id="pier-lock" viewBox="0 0 16 16"><path d="M0"/></symbol>'
+		const key = '  <symbol id="pier-key" viewBox="0 0 16 16"><path d="M1"/></symbol>'
+		const open =
+			'<p><svg><use href="#pier-lock"/></svg>Pier</p>\n<svg class="d-none" aria-hidden="true" focusable="false">'
+		expect(texts).toStrictEqual([
+			[open, lock, '</svg>'].join('\n'),
+			[open, lock, key, '</svg>'].join('\n'),
+			'<p>Quay</p>',
+			'<p>Quay</p>',
+		])
+	})
+
 	it.each([
 		['<p>One</p>\n<br><input value="a > b">', undefined],
 		['<!-- <p> -->\n<svg><path d="M0"/></svg>', undefined],
@@ -1508,6 +1566,19 @@ describe('the script grammar', () => {
 			'for~keyword (~punctuation const~keyword of~keyword )~punctuation',
 		],
 		["// it's a note\n'open", "// it's a note~comment"],
+		[
+			'class Lane {\n  #rail() {\n    return this.#rail()\n  }\n}',
+			'class~keyword {~punctuation #rail~function (~punctuation )~punctuation {~punctuation return~keyword this~keyword .~punctuation #rail~function (~punctuation )~punctuation }~punctuation }~punctuation',
+		],
+		[
+			"map.get('it\\'s') // key",
+			".~punctuation get~function (~punctuation 'it\\'s'~string )~punctuation // key~comment",
+		],
+		["`https://${port}\n'a'`", "`https://${port}\n'a'`~string"],
+		[
+			'get lane() {}',
+			'get~keyword lane~function (~punctuation )~punctuation {~punctuation }~punctuation',
+		],
 		['', ''],
 	])('names the family of each token of %j and joins to it', (text, expected) => {
 		const tokens = tokenizeText(text, PLAYGROUND_GRAMMARS.script)
@@ -1522,40 +1593,174 @@ describe('the script grammar', () => {
 
 describe('collectScript', () => {
 	it.each([
-		['<button data-bs-toggle="collapse"></button>', 'collapse', '', ''],
-		['<div data-bs-toggle="tooltip"></div>', 'tooltip', '', ''],
-		['<template><div data-vn-timer></div></template>', 'timer', '', ''],
-		['<div data-remote-suggestions="port,ports"></div>', '', '', '[data-remote-suggestions]'],
-		['<button command="--clear" commandfor="port"></button>', '', '', ''],
-		['<ul class="dropdown-menu"></ul>', '', '', ''],
+		['<button data-bs-toggle="collapse"></button>', ['Badge'], 'collapse', '', ''],
+		['<div data-bs-toggle="tooltip"></div>', [], 'tooltip', '', ''],
+		['<template><div data-vn-timer></div></template>', [], 'timer', '', ''],
 		[
-			'<div data-table-scope><table data-vn-table></table></div>',
+			'<div data-remote-suggestions="port,ports"></div>',
+			[],
+			'remote',
 			'',
-			'[data-table-scope] [data-vn-table]',
-			'',
+			'Remote,createRemotePlugin',
 		],
-		['<table data-vn-table></table>', '', '[data-vn-table]', ''],
-		['<p>Lane</p>', '', '', ''],
+		['<button command="--clear" commandfor="port"></button>', [], '', '', ''],
+		['<ul class="dropdown-menu"></ul>', [], '', '', ''],
+		['<nav data-navbar-links></nav>', ['Badge', 'Navbar'], '', 'Navbar', 'findExample,Navbar'],
+		['<nav data-navbar-links></nav>', [], '', '', ''],
 	])(
-		'collects from %j the plugins %j, the rows %j, and the hooks %j',
-		(markup, plugins, factories, hooks) => {
+		'collects from %j and the classes %j the plugins %j, the classes %j, and the parts %j',
+		(markup, names, plugins, classes, parts) => {
 			const template = document.createElement('template')
 			template.innerHTML = markup
-			const script = collectScript(template.content, [
-				...createBootstrapPlugins(),
-				createBootstrapTooltipPlugin({ boot: true }),
-				createVeneerTimerPlugin(),
-				createVeneerDragPlugin(),
-				createVeneerAutocompletePlugin(),
-				createRemotePlugin(),
-			])
+			const script = collectScript(
+				template.content,
+				[
+					...createBootstrapPlugins(),
+					createBootstrapTooltipPlugin({ boot: true }),
+					createVeneerTimerPlugin(),
+					createVeneerDragPlugin(),
+					createRemotePlugin(),
+				],
+				names,
+			)
 			expect([
 				script.plugins.map(({ name }) => name).join(),
-				script.factories.map(({ selector }) => selector).join(),
-				script.hooks.join(),
-			]).toStrictEqual([plugins, factories, hooks])
+				script.classes.join(),
+				[...script.parts.keys()].slice(-2).join(),
+			]).toStrictEqual([plugins, classes, parts])
 		},
 	)
+})
+
+describe('findSpecimens', () => {
+	it('names the class whose element holds the example or stands in it, and none without one', () => {
+		const host = document.createElement('div')
+		host.innerHTML =
+			'<div data-navbar><figure></figure></div><figure><i data-badge></i></figure><figure></figure>'
+		expect(
+			[...host.querySelectorAll('figure')].map((figure) => findSpecimens(figure)),
+		).toStrictEqual([['Navbar'], ['Badge'], []])
+	})
+})
+
+describe('trimSpecimen', () => {
+	const specimen = {
+		fields: {
+			'#lane': { text: '#lane = 1', uses: [] },
+			'#berth': { text: '#berth = new Map()', uses: [] },
+			'#crane': { text: '#crane = 3', uses: [] },
+		},
+		head: { text: 'constructor(element) {', uses: ['readClock'] },
+		statements: [
+			{ text: 'const port = 1', uses: [], binds: ['port'] },
+			{ text: 'this.#one(port)', uses: ['#one', 'port'], selectors: ['[data-one]'] },
+			{
+				text: '\n// Fills.\nthis.#berth.set(1, 2)',
+				uses: ['#berth'],
+				selectors: ['b'],
+				hooks: ['[data-two]'],
+				fills: ['#berth'],
+			},
+			{ text: 'this.#two()', uses: ['#two'], selectors: ['[data-two]'] },
+		],
+		members: {
+			'#one': { text: '\n#one(port) {\n\tshow(port)\n}', uses: ['show', '#lane'] },
+			'#two': { text: '\n#two() {\n\tthis.#berth.get(this.#crane)\n}', uses: ['#berth', '#crane'] },
+		},
+		release: [
+			{ text: 'this.#lane = 0', uses: ['#lane'] },
+			{ text: 'this.#crane = 0', uses: ['#crane'] },
+		],
+	}
+
+	it('keeps the statements that a markup needs, what they reach, and the end of what stays', () => {
+		const template = document.createElement('template')
+		template.innerHTML = '<b data-one></b>'
+		const part = trimSpecimen('Lane', specimen, template.content)
+		expect(part?.text).toBe(
+			[
+				'class Lane {',
+				'  #lane = 1',
+				'',
+				'  constructor(element) {',
+				'    const port = 1',
+				'    this.#one(port)',
+				'  }',
+				'',
+				'  destroy() {',
+				'    this.#lane = 0',
+				'  }',
+				'',
+				'  #one(port) {',
+				'    show(port)',
+				'  }',
+				'}',
+			].join('\n'),
+		)
+		expect(part?.uses).toStrictEqual(['readClock', 'show'])
+	})
+
+	it('keeps a statement without its hook where it fills what a kept part reads, and every statement without a markup', () => {
+		const template = document.createElement('template')
+		template.innerHTML = '<b></b><i data-two></i>'
+		const kept = [template.content, undefined].map(
+			(root) =>
+				trimSpecimen('Lane', specimen, root)
+					?.text.match(/(?<=^ {4})this\.#\w+/gmu)
+					?.join() ?? '',
+		)
+		expect(kept).toStrictEqual([
+			'this.#berth,this.#two,this.#crane,this.#berth',
+			'this.#one,this.#berth,this.#two,this.#lane,this.#crane,this.#berth',
+		])
+	})
+
+	it('returns undefined for a markup that no statement needs, with the state line alone too', () => {
+		const template = document.createElement('template')
+		template.innerHTML = '<b></b><p data-tone="light"></p>'
+		expect(trimSpecimen('Lane', specimen, template.content)).toBeUndefined()
+	})
+})
+
+describe('joinParts', () => {
+	it('joins the lines between two lines and drops a blank line at the start alone', () => {
+		const parts = ['\nopen()', '\nclose()'].map((text) => ({ text, uses: [] }))
+		expect(joinParts('run() {', parts, '}')).toBe('run() {\n  open()\n\n  close()\n}')
+	})
+})
+
+describe('indentText', () => {
+	it.each([
+		['run() {\n\tstop()\n\n\t\tend()\n}', 0, 'run() {\n  stop()\n\n    end()\n}'],
+		['run() {\n\tstop()\n}', 1, '  run() {\n    stop()\n  }'],
+		['run() {\n  stop()\n}', 1, '  run() {\n    stop()\n  }'],
+	])('sets %j in by %i steps', (text, depth, expected) => {
+		expect(indentText(text, depth)).toBe(expected)
+	})
+})
+
+describe('orderParts', () => {
+	it('lists each part after the ones it reads, one time, and prefers the cut text of a class', () => {
+		const badge = { text: 'class Badge {}', uses: ['writeState'] }
+		const order = orderParts(['writeState', 'Badge', 'createVeneer'], new Map([['Badge', badge]]))
+		expect([...order.keys()]).toStrictEqual(['paintState', 'writeState', 'Badge'])
+		expect(order.get('Badge')).toBe(badge)
+	})
+})
+
+describe('renderIcons', () => {
+	it('renders the icons whose names stand in the other parts, and an empty record without one', () => {
+		const parts = new Map([
+			['ICONS', { text: "'x-lg'", uses: [] }],
+			['draw', { text: "createIcon('house')\ncreateIcon('chevron-up')", uses: [] }],
+		])
+		const text = renderIcons(parts)
+		expect([...text.matchAll(/^ {2}(\S+): `<svg/gmu)].map(([, name]) => name)).toStrictEqual([
+			"'chevron-up'",
+			'house',
+		])
+		expect(renderIcons(new Map())).toBe('const ICONS = {}')
+	})
 })
 
 describe('matchesMarkup', () => {
@@ -1572,6 +1777,7 @@ describe('nameFactory', () => {
 	it.each([
 		['collapse', 'createBootstrapCollapsePlugin'],
 		['copier', 'createVeneerCopierPlugin'],
+		['remote', 'createRemotePlugin'],
 	])('names the factory of %s', (name, expected) => {
 		expect(nameFactory(name)).toBe(expected)
 	})
@@ -1579,28 +1785,12 @@ describe('nameFactory', () => {
 
 describe('renderNames', () => {
 	it.each([
-		[['one'], '{ one }'],
-		[['one', 'two'], '{ one, two }'],
-		[['one', 'two', 'three'], '{\n  one,\n  two,\n  three,\n}'],
-	])('renders %j as %j', (names, expected) => {
-		expect(renderNames(names, '{ ', ' }')).toBe(expected)
-	})
-})
-
-describe('renderFields', () => {
-	it('renders the fields of a schema with each innermost object on one line', () => {
-		expect(renderFields(CONTACT_SCHEMA.fields)).toBe(
-			[
-				'[',
-				'  {',
-				"    control: 'text',",
-				"    name: 'email',",
-				"    label: 'Contact email',",
-				'    rule: { required: true, email: true, maximum: 254 }',
-				'  }',
-				']',
-			].join('\n'),
-		)
+		[['one', 'two', 'three'], '', '{ one, two, three }'],
+		[['a'.repeat(96)], '', `{ ${'a'.repeat(96)} }`],
+		[['a'.repeat(95), 'b'], '', `{\n  ${'a'.repeat(95)},\n  b,\n}`],
+		[['a'.repeat(95)], '  ', `  {\n    ${'a'.repeat(95)},\n  }`],
+	])('renders %j set in by %j as %j', (names, indent, expected) => {
+		expect(renderNames(names, '{ ', ' }', indent)).toBe(expected)
 	})
 })
 
@@ -1617,49 +1807,66 @@ describe('renderComment', () => {
 })
 
 describe('renderScript', () => {
-	it('renders the packages, the stylesheets, the imports, the calls, the events, and the parts in order', () => {
+	it('renders the packages, the stylesheets, the imports, the scope, and the events of an example without a class', () => {
 		const text = renderScript({
 			plugins: [createBootstrapTooltipPlugin({ boot: true })],
-			factories: PLAYGROUND_FACTORIES.filter(({ selector }) => selector === '[data-vn-table]'),
-			hooks: ['[data-badge-count]'],
+			classes: [],
+			parts: new Map(),
 		})
 		expect(text).toBe(
 			[
-				'// npm install @orkestrel/veneer @orkestrel/table',
+				'// npm install @orkestrel/veneer',
 				'// In your stylesheet:',
 				"//   @import '@orkestrel/veneer/bootstrap';",
 				"//   @import '@orkestrel/veneer/styles';",
-				"import { createGrid } from '@orkestrel/table'",
-				"import { readTable } from '@orkestrel/table/browser'",
-				'import {',
-				'  createBootstrapTooltipPlugin,',
-				'  createVeneer,',
-				'  createVeneerTable,',
-				"} from '@orkestrel/veneer/browser'",
+				"import { createBootstrapTooltipPlugin, createVeneer } from '@orkestrel/veneer/browser'",
 				'',
 				'createVeneer(document, { plugins: [createBootstrapTooltipPlugin({ boot: true })] })',
-				'',
-				"const table = document.querySelector('[data-vn-table]')",
-				'const { schema, rows } = readTable(table)',
-				'createVeneerTable(table, createGrid(schema, { rows }))',
 				'',
 				'// Events:',
 				'//   Tooltip: show.bs.tooltip, shown.bs.tooltip, hide.bs.tooltip,',
 				'//     hidden.bs.tooltip, inserted.bs.tooltip',
-				'//   Data table: sort.vn.table, render.vn.table, error.vn.table',
-				'',
-				'// These parts need a script of your own:',
-				'//   [data-badge-count]: holds the count',
 			].join('\n'),
 		)
 	})
 
-	it('renders the sentences alone for a hook, and no text where nothing needs a script', () => {
-		const none = { plugins: [], factories: [], hooks: [] }
-		expect(renderScript({ ...none, hooks: ['[data-badge-count]'] })).toBe(
-			'// These parts need a script of your own:\n//   [data-badge-count]: holds the count',
+	it('renders the parts and the start of a class without events, with the parts of an own plugin before the scope', () => {
+		const text = renderScript({
+			plugins: [createRemotePlugin()],
+			classes: ['Lane'],
+			parts: new Map([
+				['createRemotePlugin', { text: 'function createRemotePlugin() {}', uses: ['buildPlugin'] }],
+				['Lane', { text: 'class Lane {}', uses: ['createGrid', 'CLASS_NAMES'] }],
+			]),
+		})
+		expect(text.slice(text.indexOf('import {'))).toBe(
+			[
+				"import { createGrid } from '@orkestrel/table'",
+				"import { CLASS_NAMES } from '@orkestrel/veneer'",
+				"import { buildPlugin, createVeneer } from '@orkestrel/veneer/browser'",
+				'',
+				'function createRemotePlugin() {}',
+				'',
+				'createVeneer(document, { plugins: [createRemotePlugin()] })',
+				'',
+				'class Lane {}',
+				'',
+				'new Lane(document.body)',
+			].join('\n'),
 		)
-		expect(renderScript(none)).toBe('')
+		expect(text).toContain('// npm install @orkestrel/veneer @orkestrel/table\n')
+	})
+
+	it('breaks a scope that is wider than a line, and renders no text where nothing needs a script', () => {
+		const plugins = createBootstrapPlugins().slice(1, 3)
+		expect(renderScript({ plugins, classes: [], parts: new Map() })).toContain(
+			[
+				'createVeneer(document, {',
+				`  plugins: [${plugins.map(({ name }) => `${nameFactory(name)}()`).join(', ')}],`,
+				'})',
+			].join('\n'),
+		)
+		expect(renderScript({ plugins: [], classes: [], parts: new Map() })).toBe('')
 	})
 })
 
@@ -1687,5 +1894,43 @@ describe('matchesText', () => {
 		expect(matchesText('Footer', contains)).toBe(false)
 		expect(matchesText(undefined, contains)).toBe(false)
 		expect(matchesText('nav', { column: 'title', operator: 'equals', value: 'nav' })).toBe(false)
+	})
+})
+
+describe('findExample', () => {
+	it('returns the figure around a part, and the body for a part that stands alone', () => {
+		const host = document.createElement('div')
+		host.innerHTML = '<figure><p><b></b></p></figure><i></i>'
+		expect(
+			[...host.querySelectorAll('b, i')].map((part) => findExample(part).localName),
+		).toStrictEqual(['figure', 'body'])
+	})
+})
+
+describe('fillReset', () => {
+	it('fills an armed button with danger and gives its resting class back', () => {
+		const button = buildElement(document, 'button', 'btn btn-body')
+		fillReset(button, true)
+		expect(button.className).toBe('btn btn-danger')
+		fillReset(button, false)
+		expect(button.className).toBe('btn btn-body')
+	})
+})
+
+describe('clearStacks', () => {
+	it('empties every stack but the one that takes the corner', () => {
+		const stacks = [1, 2].map(() => {
+			const stack = document.createElement('div')
+			stack.innerHTML =
+				'<template data-vn-toast><div class="toast" data-bs-animation="false"><div data-vn-toast-text></div></div></template>'
+			document.body.append(stack)
+			return stack
+		})
+		const toasters = new Map(stacks.map((stack) => [stack, createVeneerToaster(stack)]))
+		for (const toaster of toasters.values()) toaster.push({ text: 'Port saved' })
+		clearStacks(toasters, requireValue(stacks[1]))
+		expect([...toasters.values()].map(({ toasts }) => toasts.size)).toStrictEqual([0, 1])
+		for (const toaster of toasters.values()) toaster.destroy()
+		for (const stack of stacks) stack.remove()
 	})
 })

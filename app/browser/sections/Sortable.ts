@@ -16,6 +16,9 @@ export class Sortable implements ComponentInterface {
 		this.#lanes()
 		this.#route()
 		for (const host of this.#find(element, '[data-sortable-shelf]')) this.#shelf(host)
+		// The scope starts its lists at `load`, behind this constructor on a fresh page.
+		if (document.readyState === 'complete') this.#space()
+		else window.addEventListener('load', () => this.#space(), { signal: this.#lifetime.signal })
 	}
 
 	/** Returns the element that holds the specimens. */
@@ -208,5 +211,15 @@ export class Sortable implements ComponentInterface {
 		path.textContent = url.pathname + url.search
 		for (const empty of this.#find(zone, '[data-sortable-empty]')) empty.remove()
 		zone.querySelector('ul')?.append(row)
+	}
+
+	// The sentence that a list speaks has no class of its own; the line keeps its height while it is
+	// empty, so a move leaves the page in place.
+	#space(): void {
+		for (const host of this.#element.querySelectorAll(':is(ul, tbody)[data-vn-drag]')) {
+			const output = (host.closest('table') ?? host).nextElementSibling
+			if (output?.localName === 'output')
+				output.classList.add('d-block', 'small', 'mt-2', 'min-lh-1', 'text-secondary-emphasis')
+		}
 	}
 }
