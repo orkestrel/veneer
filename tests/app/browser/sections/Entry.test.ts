@@ -597,4 +597,84 @@ describe('Entry', () => {
 			fixture.remove()
 		}
 	})
+
+	it('keeps the resend countdown silent to screen readers on every tick and holds its geometry at 390 px and 1200 px', async () => {
+		const spoken: string[] = []
+		const rects: Record<string, readonly number[]> = {}
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await applyPack(false)
+		await applyTheme('light')
+		await enterShowcaseRegion('Code field')
+		const figure = resolveSpecimen('Code with Resend')
+		const button = requireValue(figure.querySelector<HTMLElement>('[data-entry-send]'))
+		const input = requireValue(figure.querySelector<HTMLElement>('input'))
+		const line = requireValue(figure.querySelector<HTMLElement>('[role="status"]'))
+		const observer = new MutationObserver(() => spoken.push(line.textContent))
+		try {
+			for (const width of [390, 1200]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				const origin = figure.getBoundingClientRect()
+				const buttonBox = button.getBoundingClientRect()
+				const inputBox = input.getBoundingClientRect()
+				const lineBox = line.getBoundingClientRect()
+				rects[`rest-${width}`] = [
+					Math.round((buttonBox.left - origin.left) * 10) / 10,
+					Math.round((buttonBox.top - origin.top) * 10) / 10,
+					Math.round(buttonBox.width * 10) / 10,
+					Math.round(buttonBox.height * 10) / 10,
+					Math.round(inputBox.width * 10) / 10,
+					Math.round(inputBox.height * 10) / 10,
+					Math.round(lineBox.height * 10) / 10,
+				]
+			}
+			observer.observe(line, { childList: true, characterData: true, subtree: true })
+			await userEvent.click(button)
+			await waitForCondition(
+				'the countdown ticks past two seconds',
+				() => /in 2[0-7] s$/u.test(button.innerText.trim()),
+				COMPONENT_WAIT,
+			)
+			for (const width of [1200, 390]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				const origin = figure.getBoundingClientRect()
+				const buttonBox = button.getBoundingClientRect()
+				const inputBox = input.getBoundingClientRect()
+				const lineBox = line.getBoundingClientRect()
+				rects[`tick-${width}`] = [
+					Math.round((buttonBox.left - origin.left) * 10) / 10,
+					Math.round((buttonBox.top - origin.top) * 10) / 10,
+					Math.round(buttonBox.width * 10) / 10,
+					Math.round(buttonBox.height * 10) / 10,
+					Math.round(inputBox.width * 10) / 10,
+					Math.round(inputBox.height * 10) / 10,
+					Math.round(lineBox.height * 10) / 10,
+				]
+			}
+			const readout = requireValue(
+				button.querySelector<HTMLElement>('[data-vn-timer-value="second"], [data-entry-wait]'),
+			)
+			expect(
+				button.closest('[aria-live], [role="status"], [role="alert"], [role="timer"]'),
+			).toBeNull()
+			expect(
+				button.querySelector('[aria-live], [role="status"], [role="alert"], [role="timer"]'),
+			).toBeNull()
+			expect(readout.closest('[aria-hidden="true"]')).not.toBeNull()
+			expect((await readAccessibilityNode(button)).name).toBe('Resend')
+			expect(spoken).toStrictEqual(['Code sent again. The next send is in 30 s.'])
+			expect(rects).toStrictEqual({
+				'rest-390': [200.6, 49, 136.9, 38, 175.6, 38, 21],
+				'rest-1200': [200.6, 49, 136.9, 38, 175.6, 38, 21],
+				'tick-390': [200.6, 49, 136.9, 38, 175.6, 38, 21],
+				'tick-1200': [200.6, 49, 136.9, 38, 175.6, 38, 21],
+			})
+		} finally {
+			observer.disconnect()
+			localStorage.removeItem(PACK_STORAGE)
+			await resetShowcase(VIEWPORT)
+		}
+	}, 60_000)
 })

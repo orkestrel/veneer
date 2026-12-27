@@ -1,5 +1,6 @@
 import type { FormInterface, FormSchema, FormSubmission, FormValues } from '@orkestrel/form'
 import type {
+	BootstrapButtonInterface,
 	VeneerConfirmInterface,
 	VeneerTaggerInterface,
 	VeneerTaggerNotice,
@@ -17,13 +18,13 @@ import type {
 	MailView,
 	PageInterface,
 } from './types.js'
-import flagFill from 'bootstrap-icons/icons/flag-fill.svg?raw'
 import { Form } from '@orkestrel/form'
 import { arrayOf, isString } from '@orkestrel/contract'
 import {
 	BOOTSTRAP_BUTTON_EVENTS,
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
+	createBootstrapButton,
 	createVeneerConfirm,
 	createVeneerTagger,
 	describeTaggerNotice,
@@ -86,9 +87,8 @@ export class Mail implements PageInterface {
 	readonly #attachment: HTMLElement
 	readonly #file: HTMLElement
 	readonly #actions: HTMLElement
-	readonly #flagButton: HTMLButtonElement
+	readonly #flagControl: BootstrapButtonInterface
 	readonly #archiveButton: HTMLButtonElement
-	readonly #more: HTMLButtonElement
 	readonly #menu: HTMLElement
 	readonly #status: HTMLElement
 	readonly #replyFoot: HTMLElement
@@ -112,6 +112,7 @@ export class Mail implements PageInterface {
 	])
 	readonly #stamps = new Map<string, string>()
 	readonly #items = new Map<string, HTMLLIElement>()
+	readonly #flags = new Map<string, BootstrapButtonInterface>()
 	readonly #openers = new Map<string, HTMLButtonElement>()
 	readonly #times = new Map<string, HTMLTimeElement>()
 	readonly #clocks = new Map<string, VeneerTimeInterface>()
@@ -172,133 +173,53 @@ export class Mail implements PageInterface {
 	 * @throws Error when the stage lacks a hook the Mail fragment declares.
 	 */
 	constructor(document: Document, stage: HTMLElement) {
-		const folderList = stage.querySelector<HTMLElement>('[data-mail-folderlist]')
-		const labelList = stage.querySelector<HTMLElement>('[data-mail-labellist]')
-		const listHead = stage.querySelector<HTMLElement>('[data-mail-listhead]')
-		const title = stage.querySelector<HTMLElement>('[data-mail-foldername]')
-		const bulkCount = stage.querySelector<HTMLElement>('[data-mail-selected]')
-		const bulkArchive = stage.querySelector<HTMLButtonElement>('button[data-mail-bulk-archive]')
-		const strip = stage.querySelector<HTMLElement>('[data-mail-strip]')
-		const list = stage.querySelector<HTMLElement>('[data-mail-messages]')
-		const scroller = stage.querySelector<HTMLElement>('[data-mail-scroller]')
-		const empty = stage.querySelector<HTMLElement>('[data-mail-empty]')
-		const emptyTitle = stage.querySelector<HTMLElement>('[data-mail-empty-title]')
-		const emptyBody = stage.querySelector<HTMLElement>('[data-mail-empty-body]')
-		const emptyClear = stage.querySelector<HTMLButtonElement>('button[data-mail-empty-clear]')
-		const search = stage.querySelector<HTMLInputElement>('input[data-mail-search]')
-		const folders = stage.querySelector<HTMLElement>('[data-mail-folders]')
-		const reader = stage.querySelector<HTMLElement>('[data-mail-reader]')
-		const body = stage.querySelector<HTMLElement>('[data-mail-body]')
-		const header = stage.querySelector<HTMLElement>('[data-mail-header]')
-		const subject = stage.querySelector<HTMLElement>('[data-mail-subject]')
-		const content = stage.querySelector<HTMLElement>('[data-mail-content]')
-		const track = stage.querySelector<HTMLElement>('[data-mail-track]')
-		const shipment = stage.querySelector<HTMLElement>('[data-mail-shipment]')
-		const attachment = stage.querySelector<HTMLElement>('[data-mail-attachment]')
-		const file = stage.querySelector<HTMLElement>('[data-mail-file]')
-		const actions = stage.querySelector<HTMLElement>('[data-mail-actions]')
-		const flagButton = stage.querySelector<HTMLButtonElement>('button[data-mail-flag]')
-		const archiveButton = stage.querySelector<HTMLButtonElement>('button[data-mail-archive]')
-		const more = stage.querySelector<HTMLButtonElement>('button[data-mail-more]')
-		const menu = stage.querySelector<HTMLElement>('[data-mail-menu]')
-		const status = stage.querySelector<HTMLElement>('[data-mail-note]')
-		const replyFoot = stage.querySelector<HTMLElement>('[data-mail-replyfoot]')
-		const replyForm = stage.querySelector<HTMLFormElement>('form[data-mail-quickreply]')
-		const replyLabel = stage.querySelector<HTMLLabelElement>('label[data-mail-replylabel]')
-		const replyInput = stage.querySelector<HTMLTextAreaElement>('textarea[data-mail-replyinput]')
-		const dialog = stage.querySelector<HTMLElement>('[data-mail-modal]')
-		const form = stage.querySelector<HTMLFormElement>('form[data-mail-form]')
-		const recipient = stage.querySelector<HTMLElement>('[data-mail-recipient]')
-		const contacts = stage.querySelector<HTMLElement>('[data-mail-contacts]')
-		const notifications = stage.querySelector<HTMLElement>('[data-mail-notifications]')
-		const cancel = stage.querySelector<HTMLButtonElement>('button[data-mail-cancel]')
-		const clearButton = stage.querySelector<HTMLButtonElement>(
+		this.#stage = stage
+		this.#folderList = this.#part('[data-mail-folderlist]')
+		this.#labelList = this.#part('[data-mail-labellist]')
+		this.#listHead = this.#part('[data-mail-listhead]')
+		this.#title = this.#part('[data-mail-foldername]')
+		this.#bulkCount = this.#part('[data-mail-selected]')
+		this.#bulkArchive = this.#part<HTMLButtonElement>('button[data-mail-bulk-archive]')
+		this.#strip = this.#part('[data-mail-strip]')
+		this.#list = this.#part('[data-mail-messages]')
+		this.#scroller = this.#part('[data-mail-scroller]')
+		this.#empty = this.#part('[data-mail-empty]')
+		this.#emptyTitle = this.#part('[data-mail-empty-title]')
+		this.#emptyBody = this.#part('[data-mail-empty-body]')
+		this.#emptyClear = this.#part<HTMLButtonElement>('button[data-mail-empty-clear]')
+		const search = this.#part<HTMLInputElement>('input[data-mail-search]')
+		const folders = this.#part('[data-mail-folders]')
+		this.#reader = this.#part('[data-mail-reader]')
+		this.#body = this.#part('[data-mail-body]')
+		this.#header = this.#part('[data-mail-header]')
+		this.#subject = this.#part('[data-mail-subject]')
+		this.#content = this.#part('[data-mail-content]')
+		this.#track = this.#part('[data-mail-track]')
+		this.#shipment = this.#part('[data-mail-shipment]')
+		this.#attachment = this.#part('[data-mail-attachment]')
+		this.#file = this.#part('[data-mail-file]')
+		this.#actions = this.#part('[data-mail-actions]')
+		const flagButton = this.#part<HTMLButtonElement>('button[data-mail-flag]')
+		this.#archiveButton = this.#part<HTMLButtonElement>('button[data-mail-archive]')
+		this.#menu = this.#part('[data-mail-menu]')
+		this.#status = this.#part('[data-mail-note]')
+		this.#replyFoot = this.#part('[data-mail-replyfoot]')
+		this.#replyForm = this.#part<HTMLFormElement>('form[data-mail-quickreply]')
+		this.#replyLabel = this.#part<HTMLLabelElement>('label[data-mail-replylabel]')
+		this.#replyInput = this.#part<HTMLTextAreaElement>('textarea[data-mail-replyinput]')
+		const dialog = this.#part('[data-mail-modal]')
+		this.#form = this.#part<HTMLFormElement>('form[data-mail-form]')
+		const recipient = this.#part('[data-mail-recipient]')
+		const contacts = this.#part('[data-mail-contacts]')
+		const notifications = this.#part('[data-mail-notifications]')
+		this.#cancel = this.#part<HTMLButtonElement>('button[data-mail-cancel]')
+		this.#clearButton = this.#part<HTMLButtonElement>(
 			'[data-mail-searchbar] button[data-mail-clear]',
 		)
-		const warning = stage.querySelector<HTMLElement>('[data-mail-warning]')
-		if (
-			folderList === null ||
-			labelList === null ||
-			listHead === null ||
-			title === null ||
-			bulkCount === null ||
-			bulkArchive === null ||
-			strip === null ||
-			list === null ||
-			scroller === null ||
-			empty === null ||
-			emptyTitle === null ||
-			emptyBody === null ||
-			emptyClear === null ||
-			search === null ||
-			folders === null ||
-			reader === null ||
-			body === null ||
-			header === null ||
-			subject === null ||
-			content === null ||
-			track === null ||
-			shipment === null ||
-			attachment === null ||
-			file === null ||
-			actions === null ||
-			flagButton === null ||
-			archiveButton === null ||
-			more === null ||
-			menu === null ||
-			status === null ||
-			replyFoot === null ||
-			replyForm === null ||
-			replyLabel === null ||
-			replyInput === null ||
-			dialog === null ||
-			form === null ||
-			recipient === null ||
-			contacts === null ||
-			notifications === null ||
-			cancel === null ||
-			clearButton === null ||
-			warning === null
-		)
-			throw new Error('Mail fragment is incomplete')
-		this.#stage = stage
-		this.#folderList = folderList
-		this.#labelList = labelList
-		this.#listHead = listHead
-		this.#title = title
-		this.#bulkCount = bulkCount
-		this.#bulkArchive = bulkArchive
-		this.#strip = strip
-		this.#list = list
-		this.#scroller = scroller
-		this.#empty = empty
-		this.#emptyTitle = emptyTitle
-		this.#emptyBody = emptyBody
-		this.#emptyClear = emptyClear
-		this.#reader = reader
-		this.#body = body
-		this.#header = header
-		this.#subject = subject
-		this.#content = content
-		this.#track = track
-		this.#shipment = shipment
-		this.#attachment = attachment
-		this.#file = file
-		this.#actions = actions
-		this.#flagButton = flagButton
-		this.#archiveButton = archiveButton
-		this.#more = more
-		this.#menu = menu
-		this.#status = status
-		this.#replyFoot = replyFoot
-		this.#replyForm = replyForm
-		this.#replyLabel = replyLabel
-		this.#replyInput = replyInput
-		this.#form = form
-		this.#cancel = cancel
-		this.#clearButton = clearButton
-		this.#warning = warning
-		this.#confirm = createVeneerConfirm(cancel, {
+		this.#warning = this.#part('[data-mail-warning]')
+		flagButton.replaceChildren(this.#glyph(), 'Flag')
+		this.#flagControl = createBootstrapButton(flagButton)
+		this.#confirm = createVeneerConfirm(this.#cancel, {
 			kept: true,
 			when: () => this.#draft?.dirty === true,
 			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
@@ -329,7 +250,7 @@ export class Mail implements PageInterface {
 			)
 			const item = buildElement(document, 'li', 'nav-item')
 			item.append(button)
-			folderList.append(item)
+			this.#folderList.append(item)
 		}
 		for (const entry of this.#labels) {
 			const button = buildElement(
@@ -342,11 +263,11 @@ export class Mail implements PageInterface {
 			button.append(buildElement(document, 'span', '', entry.title))
 			const item = buildElement(document, 'li', 'nav-item')
 			item.append(button)
-			labelList.append(item)
+			this.#labelList.append(item)
 		}
 		this.#folders = createBootstrapOffcanvas(folders)
-		this.#drawer = createBootstrapOffcanvas(reader)
-		this.#modal = createBootstrapModal(dialog, { returnFocus: { fallback: [title] } })
+		this.#drawer = createBootstrapOffcanvas(this.#reader)
+		this.#modal = createBootstrapModal(dialog, { returnFocus: { fallback: [this.#title] } })
 		contacts.replaceChildren(...MAIL_CONTACTS.map((contact) => this.#contact(contact)))
 		this.#recipient = createVeneerTagger(recipient, {
 			describe: (notice) => this.#describe(notice),
@@ -364,10 +285,13 @@ export class Mail implements PageInterface {
 		stage.addEventListener(
 			BOOTSTRAP_BUTTON_EVENTS.toggle,
 			({ target }) => {
-				if (target === flagButton) {
-					if (this.#selected !== undefined) this.#flag(this.#selected, 'reader')
-				} else if (target instanceof HTMLElement && target.dataset.mailRowFlag !== undefined)
-					this.#flag(target.dataset.mailRowFlag, 'row')
+				if (target === flagButton && this.#selected !== undefined)
+					this.#flag(this.#selected, 'reader', this.#flagControl.isActive())
+				else if (target instanceof HTMLElement && target.dataset.mailRowFlag !== undefined) {
+					const control = this.#flags.get(target.dataset.mailRowFlag)
+					if (control !== undefined)
+						this.#flag(target.dataset.mailRowFlag, 'row', control.isActive())
+				}
 			},
 			listenerOptions,
 		)
@@ -377,7 +301,7 @@ export class Mail implements PageInterface {
 			listenerOptions,
 		)
 		stage.addEventListener('click', (event) => this.#act(event), listenerOptions)
-		list.addEventListener('change', (event) => this.#toggle(event), listenerOptions)
+		this.#list.addEventListener('change', (event) => this.#toggle(event), listenerOptions)
 		search.addEventListener(
 			'input',
 			() => {
@@ -392,7 +316,7 @@ export class Mail implements PageInterface {
 		stage
 			.querySelector('[data-mail-searchbar]')
 			?.addEventListener('submit', (event) => event.preventDefault(), listenerOptions)
-		replyForm.addEventListener(
+		this.#replyForm.addEventListener(
 			'submit',
 			(event) => {
 				event.preventDefault()
@@ -400,14 +324,14 @@ export class Mail implements PageInterface {
 			},
 			listenerOptions,
 		)
-		replyInput.addEventListener(
+		this.#replyInput.addEventListener(
 			'input',
 			() => {
-				if (replyInput.value.trim() !== '') this.#reset()
+				if (this.#replyInput.value.trim() !== '') this.#reset()
 			},
 			listenerOptions,
 		)
-		reader.addEventListener(
+		this.#reader.addEventListener(
 			BOOTSTRAP_OFFCANVAS_EVENTS.hidden,
 			() => this.#return(),
 			listenerOptions,
@@ -454,6 +378,9 @@ export class Mail implements PageInterface {
 		this.#clock = undefined
 		this.#folders.dispose()
 		this.#drawer.dispose()
+		this.#flagControl.dispose()
+		for (const control of this.#flags.values()) control.dispose()
+		this.#flags.clear()
 		this.#recipient.destroy()
 		this.#modal.dispose()
 		this.#toaster.destroy()
@@ -462,24 +389,27 @@ export class Mail implements PageInterface {
 		writeState(this.#status, '')
 	}
 
+	#part<T extends Element = HTMLElement>(selector: string): T {
+		const part = this.#stage.querySelector<T>(selector)
+		if (part === null) throw new Error('Mail fragment is incomplete')
+		return part
+	}
+
 	// Below lg the stock offcanvas-lg panel is fixed; from lg it is static page flow.
 	#drawn(): boolean {
 		return getComputedStyle(this.#reader).position === 'fixed'
 	}
 
-	#glyph(filled: boolean): SVGSVGElement {
+	#glyph(): HTMLSpanElement {
 		const document = this.#stage.ownerDocument
-		if (!filled) return createIcon(document, 'flag')
-		const template = document.createElement('template')
-		template.innerHTML = flagFill
-			.replace(
-				' width="16" height="16" ',
-				' width="1em" height="1em" aria-hidden="true" focusable="false" ',
-			)
-			.trim()
-		const icon = template.content.firstElementChild
-		if (!(icon instanceof SVGSVGElement)) throw new Error('Flag icon markup is invalid')
-		return icon
+		const swap = buildElement(document, 'span', 'tab-content level')
+		swap.setAttribute('aria-hidden', 'true')
+		for (const name of ['flag', 'flag-fill']) {
+			const pane = buildElement(document, 'span', 'tab-pane d-inline-flex')
+			pane.append(createIcon(document, name))
+			swap.append(pane)
+		}
+		return swap
 	}
 
 	#view(query = this.#query): readonly MailMessage[] {
@@ -520,7 +450,22 @@ export class Mail implements PageInterface {
 		const time = buildElement(document, 'time')
 		time.dateTime = this.#stamps.get(message.id) ?? ''
 		time.setAttribute('data-vn-time', '')
+		const flag = buildElement(
+			document,
+			'button',
+			'btn btn-sm btn-icon border-0 hit-area position-relative z-2 flex-shrink-0 text-reset d-inline-flex align-items-center',
+		)
+		flag.type = 'button'
+		flag.dataset.bsToggle = 'button'
+		flag.dataset.mailRowFlag = message.id
+		flag.setAttribute('aria-pressed', 'false')
+		flag.setAttribute('aria-label', `Flag: ${message.subject}`)
+		flag.title = `Flag: ${message.subject}`
+		flag.append(this.#glyph())
+		const control = createBootstrapButton(flag)
+		this.#sync(control, message.flagged)
 		this.#items.set(message.id, row)
+		this.#flags.set(message.id, control)
 		this.#times.set(message.id, time)
 		this.#clocks.set(message.id, createVeneerTime(time))
 		return row
@@ -613,21 +558,16 @@ export class Mail implements PageInterface {
 			badges.append(badge)
 		}
 		if (badges.childElementCount > 0) middle.append(badges)
-		const flag = buildElement(
-			document,
-			'button',
-			'btn btn-sm btn-icon border-0 hit-area position-relative z-2 flex-shrink-0 text-reset d-inline-flex align-items-center',
-		)
-		flag.type = 'button'
-		flag.dataset.bsToggle = 'button'
-		flag.dataset.mailRowFlag = message.id
-		flag.classList.toggle('active', message.flagged)
-		flag.setAttribute('aria-pressed', String(message.flagged))
-		flag.setAttribute('aria-label', `Flag: ${message.subject}`)
-		flag.title = `Flag: ${message.subject}`
-		flag.append(this.#glyph(message.flagged))
-		row.replaceChildren(check, middle, flag)
+		const flag = this.#flags.get(message.id)
+		if (flag !== undefined) {
+			this.#sync(flag, message.flagged)
+			row.replaceChildren(check, middle, flag.element)
+		} else row.replaceChildren(check, middle)
 		return row
+	}
+
+	#sync(control: BootstrapButtonInterface, flagged: boolean): void {
+		if (control.isActive() !== flagged) control.toggle()
 	}
 
 	// Draws the initials of a sender, whose name always stands beside them.
@@ -843,9 +783,7 @@ export class Mail implements PageInterface {
 		this.#attachment.hidden = message.attachment === undefined
 		this.#file.textContent = message.attachment ?? ''
 		this.#actions.hidden = false
-		this.#flagButton.setAttribute('aria-pressed', String(message.flagged))
-		this.#flagButton.classList.toggle('active', message.flagged)
-		this.#flagButton.replaceChildren(this.#glyph(message.flagged), 'Flag')
+		this.#sync(this.#flagControl, message.flagged)
 		this.#archiveButton.hidden = message.folder === 'archive'
 		const entries: Array<readonly [action: string, label: string]> = [['unread', 'Mark unread']]
 		if (message.folder !== 'inbox') entries.push(['inbox', 'To Inbox'])
@@ -926,10 +864,9 @@ export class Mail implements PageInterface {
 		this.#drawer.show(this.#openers.get(id))
 	}
 
-	#flag(id: string, source: 'row' | 'reader'): void {
+	#flag(id: string, source: 'row' | 'reader', next: boolean): void {
 		const message = this.#messages.find((entry) => entry.id === id)
-		if (message === undefined) return
-		const next = !message.flagged
+		if (message === undefined || message.flagged === next) return
 		this.#update(message.id, { flagged: next })
 		this.#drop()
 		this.#render()
@@ -947,7 +884,6 @@ export class Mail implements PageInterface {
 		this.#render()
 		this.#read()
 		writeState(this.#status, 'Marked as unread.', 'success')
-		this.#more.focus()
 	}
 
 	#move(folder: MailFolder): void {
@@ -1085,6 +1021,8 @@ export class Mail implements PageInterface {
 			this.#messages = this.#messages.filter((entry) => entry.id !== undo.id)
 			this.#clocks.get(undo.id)?.destroy()
 			this.#clocks.delete(undo.id)
+			this.#flags.get(undo.id)?.dispose()
+			this.#flags.delete(undo.id)
 			this.#times.delete(undo.id)
 			this.#items.delete(undo.id)
 			this.#openers.delete(undo.id)

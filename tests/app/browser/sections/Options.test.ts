@@ -1032,6 +1032,36 @@ describe('Options', () => {
 				'hidden',
 			])
 		})
+
+		it('keeps an unlisted status out of the strict tag field and tells why', async () => {
+			await enterShowcaseRegion('Tags input')
+			await page.viewport(390, 844)
+			await waitForPaint()
+			const figure = resolveSpecimen('Listed values only')
+			const host = requireValue(figure.querySelector<HTMLElement>('[data-vn-tagger]'))
+			const input = requireValue(host.querySelector<HTMLInputElement>('.tags-input'))
+			const select = requireValue(host.querySelector<HTMLSelectElement>('select'))
+			const status = requireValue(figure.querySelector<HTMLElement>('[data-vn-status]'))
+			await page.elementLocator(input).click()
+			await pressKeys('Cancelled{Enter}')
+			expect(host.querySelectorAll('[data-vn-tokens] > li')).toHaveLength(0)
+			expect([input.value, select.selectedOptions.length]).toStrictEqual(['Cancelled', 0])
+			await waitForCondition(
+				'the unlisted status refusal shows',
+				() =>
+					status.textContent === 'Cancelled is not in the list.' &&
+					!status.classList.contains('visually-hidden'),
+				COMPONENT_WAIT,
+			)
+			expect(status.checkVisibility()).toBe(true)
+			input.select()
+			await pressKeys('Delayed{Enter}')
+			expect(
+				[...host.querySelectorAll('[data-vn-tokens] > li')].map((chip) => chip.textContent),
+			).toStrictEqual(['Delayed'])
+			expect([...select.selectedOptions].map((option) => option.value)).toStrictEqual(['delayed'])
+			expect(host.querySelector<HTMLElement>('[data-vn-value="delayed"]')?.hidden).toBe(true)
+		})
 	})
 
 	it.each(['suggestion-lists', 'autocomplete', 'combobox'])(

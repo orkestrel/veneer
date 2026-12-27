@@ -1,10 +1,16 @@
 import type {
+	VeneerAttachInterface,
 	VeneerConfirmInterface,
 	VeneerIntakeInterface,
 	VeneerSplitterInterface,
 } from '@src/browser'
-import type { Attachment, FileTone } from './types.js'
-import { createVeneerConfirm, createVeneerIntake, createVeneerSplitter } from '@src/browser'
+import type { FileTone } from './types.js'
+import {
+	createVeneerAttach,
+	createVeneerConfirm,
+	createVeneerIntake,
+	createVeneerSplitter,
+} from '@src/browser'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import { FILE_KINDS, FILE_LIMITS, FILE_PANES } from './constants.js'
 import { createIcon } from './factories.js'
@@ -18,24 +24,24 @@ import {
 import { FILES_TEMPLATE } from './templates.js'
 
 /**
- * Composes page-session attachments over native Intake and responsive Splitter lifetimes.
+ * Composes retained page-session files over Intake, Attach, Confirm, and responsive Splitter lifetimes.
  *
  * @remarks
- * Reset drops every held file, which takes more than one act to restore, so while files are held
- * it confirms with a second press and the status names the consequence while it is armed. With no
- * file held it only shows the list at its first size and acts at once. Under `md` the panes stack at
- * their natural height, so no size is there to share: the page holds no Splitter, its size controls
- * and its separator are not shown, and Hide writes the list's own `hidden`.
+ * `VeneerAttach` owns the held files, their limit of 10, the list rows, removal, input sync, and
+ * post-removal focus; the page renders each row's details button and keeps only the chosen `File`.
+ * Reset confirms with a second press while files are held and acts at once when empty. Under `md`
+ * the panes stack without a Splitter, and Hide writes the list's own `hidden`.
  */
 export class Files {
 	readonly #host: HTMLElement
 	readonly #nodes: readonly Node[]
-	readonly #input: HTMLInputElement
+	readonly #list: HTMLUListElement
 	readonly #status: HTMLOutputElement
 	readonly #strip: HTMLElement
 	readonly #panes: HTMLElement
 	readonly #primary: HTMLElement
 	readonly #intake: VeneerIntakeInterface
+	readonly #attach: VeneerAttachInterface
 	readonly #confirm: VeneerConfirmInterface
 	readonly #media: MediaQueryList
 	readonly #observer: ResizeObserver
@@ -43,11 +49,10 @@ export class Files {
 	// Present only while the panes stand side by side.
 	#splitter: VeneerSplitterInterface | undefined
 	#expanded: number = FILE_PANES.size
-	#entries: readonly Attachment[] = []
-	#selected: string | undefined
-	#serial = 0
+	#previous: readonly File[] = []
+	#selected: File | undefined
 
-	/** Mounts real file admission and pane controls without reading or uploading contents.
+	/** Mounts real file admission, retained selection, and pane controls without reading or uploading contents.
 	 * @param host - The mounted Files destination.
 	 */
 	constructor(host: HTMLElement) {
@@ -55,26 +60,24 @@ export class Files {
 		const previous = host.childNodes.length
 		host.insertAdjacentHTML('beforeend', FILES_TEMPLATE)
 		this.#nodes = Array.from(host.childNodes).slice(previous)
-		const input = host.querySelector<HTMLInputElement>('#files-input')
+		const list = host.querySelector<HTMLUListElement>(`ul[${ATTRIBUTE_NAMES.veneer.attach.files}]`)
 		const status = host.querySelector<HTMLOutputElement>('output[aria-label="Files status"]')
 		const strip = host.querySelector<HTMLElement>('[data-files-strip]')
 		const intake = host.querySelector<HTMLElement>('[data-vn-intake]')
-		const frame = host.querySelector<HTMLElement>('[data-files-frame]')
-		const panes = frame?.querySelector<HTMLElement>('[data-files-panes]') ?? null
+		const panes = host.querySelector<HTMLElement>('[data-files-frame] [data-files-panes]')
 		const primary = host.querySelector<HTMLElement>('#files-primary')
 		const reset = host.querySelector<HTMLButtonElement>('button[data-files-reset]')
 		if (
-			input === null ||
+			list === null ||
 			status === null ||
 			strip === null ||
 			intake === null ||
-			frame === null ||
 			panes === null ||
 			primary === null ||
 			reset === null
 		)
 			throw new Error('Files template is incomplete')
-		this.#input = input
+		this.#list = list
 		this.#status = status
 		this.#strip = strip
 		this.#panes = panes
@@ -82,48 +85,38 @@ export class Files {
 		this.#media = (host.ownerDocument.defaultView ?? window).matchMedia('(min-width: 768px)')
 		this.#intake = createVeneerIntake(intake, {
 			on: {
-				intake: (event) => {
-					if (this.#entries.length + event.detail.files.length > FILE_LIMITS.held) {
-						event.preventDefault()
-						this.#announce(
-							'No files added. Hold up to 10 files on this page. Remove files or Reset to make room.',
-							'danger',
-						)
-					}
-				},
-				accept: (event) => {
-					const entries = event.detail.files.map((file) => ({ id: `file-${++this.#serial}`, file }))
-					this.#entries = [...this.#entries, ...entries]
-					this.#selected ??= entries[0]?.id
-					this.#render()
-					this.#announce(
-						`${entries.length} ${entries.length === 1 ? 'file' : 'files'} added. ${this.#entries.length} held on this page.`,
-						'success',
-					)
-				},
-				refuse: (event) => {
-					const issues = event.detail.issues
+				refuse: ({ detail: { issues } }) =>
 					this.#announce(
 						issues.length > 1
 							? issues.map((issue) => describeFileRow(issue))
 							: `No files added. ${issues.map((issue) => describeFileRefusal(issue)).join(' ')}`,
 						'danger',
-					)
-				},
+					),
+			},
+		})
+		this.#attach = createVeneerAttach(intake, {
+			limit: FILE_LIMITS.held,
+			render: (file) => this.#row(file),
+			describe: (file) => `Remove ${file.name}, ${describeFileSize(file.size)}`,
+			on: {
+				change: ({ detail }) => this.#sync(detail.files),
+				refuse: ({ detail }) =>
+					this.#announce(
+						detail.reason === 'limit'
+							? `No files added. Hold up to ${FILE_LIMITS.held} files on this page. Remove files or Reset to make room.`
+							: 'No files changed. The browser refused the file list.',
+						'danger',
+					),
 			},
 		})
 		if (this.#media.matches) this.#compose()
 		const warning = 'Press Reset again to remove every held file.'
 		this.#confirm = createVeneerConfirm(reset, {
 			kept: true,
-			when: () => this.#entries.length > 0,
+			when: () => this.#attach.files.length > 0,
 			on: {
-				arm: () => {
-					reset.classList.replace('btn-body', 'btn-danger')
-					this.#announce(warning, 'warning')
-				},
+				arm: () => this.#announce(warning, 'warning'),
 				disarm: () => {
-					reset.classList.replace('btn-danger', 'btn-body')
 					if (this.#status.value === warning) this.#announce(this.#tally())
 				},
 			},
@@ -131,7 +124,7 @@ export class Files {
 		// The input's box follows visibility and width but never the splitter, so reconciling inside
 		// the observer's own delivery can't resize the observed box.
 		this.#observer = new ResizeObserver(() => this.reveal())
-		this.#observer.observe(input)
+		this.#observer.observe(this.#intake.input)
 		const listenerOptions = { signal: this.#lifetime.signal }
 		this.#media.addEventListener('change', () => this.reveal(), listenerOptions)
 		host.addEventListener('click', (event) => this.#act(event), listenerOptions)
@@ -161,12 +154,12 @@ export class Files {
 		this.#lifetime.abort()
 		this.#confirm.destroy()
 		this.#observer.disconnect()
+		this.#attach.destroy()
 		this.#intake.destroy()
 		this.#release()
-		this.#entries = []
+		this.#previous = []
 		this.#selected = undefined
-		this.#render()
-		this.#input.value = ''
+		this.#intake.input.value = ''
 		for (const node of this.#nodes) node.parentNode?.removeChild(node)
 	}
 
@@ -204,18 +197,11 @@ export class Files {
 	}
 
 	#act(event: MouseEvent): void {
-		if (!(event.target instanceof Element)) return
-		const button = event.target.closest('button')
+		const button = event.target instanceof Element ? event.target.closest('button') : null
 		if (button === null || button.disabled || button.getAttribute('aria-disabled') === 'true')
 			return
 		this.#settle()
-		const selected = button.getAttribute('data-files-select')
-		const removed = button.getAttribute('data-files-remove')
-		if (selected !== null) {
-			this.#selected = selected
-			this.#render()
-		} else if (removed !== null) this.#remove(removed)
-		else if (button.hasAttribute('data-files-smaller'))
+		if (button.hasAttribute('data-files-smaller'))
 			this.#splitter?.resize(this.#expanded - FILE_PANES.step)
 		else if (button.hasAttribute('data-files-larger'))
 			this.#splitter?.resize(this.#expanded + FILE_PANES.step)
@@ -226,167 +212,155 @@ export class Files {
 				this.#expanded = FILE_PANES.size
 				this.#compose()
 			}
-			this.#entries = []
+			this.#attach.clear()
 			this.#selected = undefined
 			this.#fold(false)
 			this.#splitter?.resize(FILE_PANES.size)
 			this.#expanded = FILE_PANES.size
 			this.#render()
 			this.#announce('Files reset. No files added.', 'success')
-			this.#input.focus()
+			this.#intake.input.focus()
 		}
 		this.#refresh()
 	}
 
-	#remove(id: string): void {
-		const index = this.#entries.findIndex((entry) => entry.id === id)
-		const removed = this.#entries[index]
-		if (removed === undefined) return
-		this.#entries = this.#entries.filter((entry) => entry.id !== id)
-		if (this.#selected === id)
-			this.#selected = this.#entries[Math.min(index, this.#entries.length - 1)]?.id
+	#sync(files: readonly File[]): void {
+		const previous = this.#previous
+		const delta = files.length - previous.length
+		this.#previous = files
+		if (delta > 0) {
+			this.#selected ??= files[0]
+			this.#render()
+			this.#announce(
+				`${delta} ${delta === 1 ? 'file' : 'files'} added. ${files.length} held on this page.`,
+				'success',
+			)
+			return
+		}
+		const index = previous.findIndex((file, position) => files[position] !== file)
+		const removed = index >= 0 ? previous[index] : undefined
+		if (this.#selected === undefined || !files.includes(this.#selected))
+			this.#selected = files[Math.min(Math.max(index, 0), files.length - 1)]
 		this.#render()
-		this.#announce(
-			`${removed.file.name} removed. ${this.#entries.length} ${this.#entries.length === 1 ? 'file remains' : 'files remain'}.`,
-			'success',
-		)
-		if (this.#entries.length === 0) this.#input.focus()
-		else
-			this.#host
-				.querySelector<HTMLButtonElement>(`[data-files-select="${this.#selected}"]`)
-				?.focus()
+		if (delta < 0)
+			this.#announce(
+				`${removed?.name ?? 'File'} removed. ${files.length} ${files.length === 1 ? 'file remains' : 'files remain'}.`,
+				'success',
+			)
 	}
 
-	// Builds one file's row, with its select and remove buttons, and appends it to the list.
-	#build(document: Document, list: Element, entry: Attachment): HTMLElement {
-		const kind = FILE_KINDS.types[entry.file.type] ?? FILE_KINDS.unknown
-		const row = buildElement(document, 'li', 'list-group-item d-flex align-items-center gap-2 p-2')
-		row.setAttribute('data-files-entry', entry.id)
+	#row(file: File): HTMLButtonElement {
+		const document = this.#host.ownerDocument
+		const kind = FILE_KINDS.types[file.type] ?? FILE_KINDS.unknown
 		const selector = buildElement(
 			document,
 			'button',
 			'btn flex-grow-1 min-w-0 text-start text-break text-reset bg-transparent border-0 d-flex align-items-start gap-2 p-1',
 		)
 		selector.type = 'button'
-		selector.setAttribute('data-files-select', entry.id)
-		selector.setAttribute('aria-label', `Select ${entry.file.name}, ${entry.id}`)
+		selector.setAttribute('aria-label', `Select ${file.name}`)
 		const glyph = buildElement(document, 'span', 'fs-5 lh-1 flex-shrink-0')
 		glyph.append(createIcon(document, kind.icon))
-		const text = buildElement(document, 'span', 'd-block')
 		const facts = buildElement(document, 'span', 'd-block small', `${kind.label} · `)
-		facts.append(
-			buildElement(
-				document,
-				'span',
-				'font-monospace',
-				`${describeFileSize(entry.file.size)} · ${entry.id}`,
-			),
-		)
-		text.append(buildElement(document, 'span', 'd-block fw-semibold', entry.file.name), facts)
+		facts.append(buildElement(document, 'span', 'font-monospace', describeFileSize(file.size)))
+		const text = buildElement(document, 'span', 'd-block')
+		text.append(buildElement(document, 'span', 'd-block fw-semibold', file.name), facts)
 		selector.append(glyph, text)
-		const remove = buildElement(document, 'button', 'btn btn-sm btn-body flex-shrink-0')
-		remove.type = 'button'
-		remove.setAttribute('data-files-remove', entry.id)
-		remove.title = `Remove ${entry.file.name}, ${entry.id}`
-		remove.setAttribute('aria-label', remove.title)
-		remove.append(createIcon(document, 'trash'))
-		row.append(selector, remove)
-		list.append(row)
-		return row
+		selector.addEventListener(
+			'click',
+			() => {
+				this.#settle()
+				this.#selected = file
+				this.#render()
+			},
+			{ signal: this.#lifetime.signal },
+		)
+		return selector
 	}
 
 	#render(): void {
 		const document = this.#host.ownerDocument
-		const list = this.#host.querySelector('[data-files-list]')
-		if (list === null) return
-		const retained = new Map(
-			Array.from(list.children).map((node) => [node.getAttribute('data-files-entry'), node]),
-		)
-		for (const entry of this.#entries) {
-			const row = retained.get(entry.id) ?? this.#build(document, list, entry)
-			const pressed = entry.id === this.#selected
-			const selector = row.querySelector('[data-files-select]')
-			selector?.setAttribute('aria-pressed', String(pressed))
-			row.classList.toggle('active', pressed)
-			// btn-body draws its focus ring in the primary color, which the selected row's solid primary fill
-			// hides, so Remove takes the light outline Bootstrap pairs with a dark or primary surface.
-			const remove = row.querySelector('[data-files-remove]')
-			remove?.classList.toggle('btn-body', !pressed)
-			remove?.classList.toggle('btn-outline-light', pressed)
-			retained.delete(entry.id)
+		const files = this.#attach.files
+		const selected = this.#selected === undefined ? -1 : files.indexOf(this.#selected)
+		for (const [index, row] of Array.from(this.#list.children).entries()) {
+			const current = index === selected
+			row.classList.add('p-2')
+			row.classList.toggle('active', current)
+			const [selector, remove] = row.querySelectorAll('button')
+			if (current) selector?.setAttribute('aria-current', 'true')
+			else selector?.removeAttribute('aria-current')
+			remove?.classList.add('flex-shrink-0')
+			remove?.classList.toggle('btn-close-white', current)
 		}
-		for (const node of retained.values()) node.remove()
 		const count = this.#host.querySelector('[data-files-count]')
 		if (count !== null)
-			count.textContent = `${this.#entries.length} ${this.#entries.length === 1 ? 'file' : 'files'}`
+			count.textContent = `${files.length} ${files.length === 1 ? 'file' : 'files'}`
 		const empty = this.#host.querySelector<HTMLElement>('[data-files-empty]')
-		if (empty !== null) empty.hidden = this.#entries.length > 0
+		if (empty !== null) empty.hidden = files.length > 0
 		const details = this.#host.querySelector('[data-files-details]')
-		const entry = this.#entries.find((attachment) => attachment.id === this.#selected)
-		if (details !== null) {
-			if (entry === undefined) {
-				const placeholder = buildElement(
-					document,
-					'div',
-					'd-flex flex-column align-items-center justify-content-center text-center py-5 h-100',
-				)
-				const content = buildElement(document, 'div')
-				const glyph = buildElement(document, 'span', 'd-block fs-1 lh-1 mb-2 text-body-secondary')
-				glyph.setAttribute('aria-hidden', 'true')
-				glyph.append(createIcon(document, 'file-earmark-text'))
-				content.append(
-					glyph,
-					buildElement(document, 'h3', 'h6 mb-1', 'No file selected'),
-					buildElement(
-						document,
-						'p',
-						'small text-body-secondary mb-0',
-						'Add a file to see its details.',
-					),
-				)
-				placeholder.append(content)
-				details.replaceChildren(placeholder)
-			} else {
-				const kind = FILE_KINDS.types[entry.file.type] ?? FILE_KINDS.unknown
-				const size = describeFileSize(entry.file.size)
-				const tile = buildElement(
-					document,
-					'span',
-					'd-inline-flex flex-shrink-0 rounded-3 bg-body-tertiary text-body-secondary p-3 fs-2 lh-1',
-				)
-				tile.append(createIcon(document, kind.icon))
-				const summary = buildElement(document, 'div')
-				const facts = buildElement(
+		const file = selected >= 0 ? files[selected] : undefined
+		if (details !== null && file === undefined) {
+			const glyph = buildElement(document, 'span', 'd-block fs-1 lh-1 mb-2 text-body-secondary')
+			glyph.setAttribute('aria-hidden', 'true')
+			glyph.append(createIcon(document, 'file-earmark-text'))
+			const content = buildElement(document, 'div')
+			content.append(
+				glyph,
+				buildElement(document, 'h3', 'h6 mb-1', 'No file selected'),
+				buildElement(
 					document,
 					'p',
 					'small text-body-secondary mb-0',
-					`${kind.label} · `,
+					'Add a file to see its details.',
+				),
+			)
+			const placeholder = buildElement(
+				document,
+				'div',
+				'd-flex flex-column align-items-center justify-content-center text-center py-5 h-100',
+			)
+			placeholder.append(content)
+			details.replaceChildren(placeholder)
+		} else if (details !== null && file !== undefined) {
+			const kind = FILE_KINDS.types[file.type] ?? FILE_KINDS.unknown
+			const size = describeFileSize(file.size)
+			const tile = buildElement(
+				document,
+				'span',
+				'd-inline-flex flex-shrink-0 rounded-3 bg-body-tertiary text-body-secondary p-3 fs-2 lh-1',
+			)
+			tile.append(createIcon(document, kind.icon))
+			const facts = buildElement(
+				document,
+				'p',
+				'small text-body-secondary mb-0',
+				`${kind.label} · `,
+			)
+			facts.append(buildElement(document, 'span', 'font-monospace', size))
+			const summary = buildElement(document, 'div')
+			summary.append(buildElement(document, 'p', 'fw-semibold mb-0', file.name), facts)
+			const header = buildElement(document, 'div', 'd-flex align-items-center gap-3 mb-3')
+			header.append(tile, summary)
+			// The header names the file, so the list holds what the header does not. A stacked list
+			// holds at every pane width; viewport-keyed `dl.row` columns would crush the values in a
+			// narrow pane.
+			const values = buildElement(document, 'dl', 'mb-0')
+			const pairs: ReadonlyArray<readonly [string, string]> = [
+				['Declared type', file.type || 'Unknown'],
+				['Size', size],
+				['Last modified', describeDate(file.lastModified, true)],
+			]
+			for (const [index, [name, value]] of pairs.entries())
+				values.append(
+					buildElement(document, 'dt', 'small fw-normal text-body-secondary', name),
+					buildElement(
+						document,
+						'dd',
+						`font-monospace ${index === pairs.length - 1 ? 'mb-0' : 'mb-2'}`,
+						value,
+					),
 				)
-				facts.append(buildElement(document, 'span', 'font-monospace', size))
-				summary.append(buildElement(document, 'p', 'fw-semibold mb-0', entry.file.name), facts)
-				const header = buildElement(document, 'div', 'd-flex align-items-center gap-3 mb-3')
-				header.append(tile, summary)
-				// The header names the file, so the list holds what the header does not. A stacked list
-				// holds at every pane width; viewport-keyed `dl.row` columns would crush the values in a
-				// narrow pane.
-				const values = buildElement(document, 'dl', 'mb-0')
-				const pairs: ReadonlyArray<readonly [string, string]> = [
-					['Declared type', entry.file.type || 'Unknown'],
-					['Size', size],
-					['Last modified', describeDate(entry.file.lastModified, true)],
-				]
-				for (const [index, [name, value]] of pairs.entries())
-					values.append(
-						buildElement(document, 'dt', 'small fw-normal text-body-secondary', name),
-						buildElement(
-							document,
-							'dd',
-							`font-monospace ${index === pairs.length - 1 ? 'mb-0' : 'mb-2'}`,
-							value,
-						),
-					)
-				details.replaceChildren(header, values)
-			}
+			details.replaceChildren(header, values)
 		}
 		this.#refresh()
 	}
@@ -399,18 +373,16 @@ export class Files {
 		}
 		const splitter = this.#splitter
 		if (splitter === undefined) return
-		const smaller = this.#host.querySelector<HTMLButtonElement>('[data-files-smaller]')
-		const larger = this.#host.querySelector<HTMLButtonElement>('[data-files-larger]')
 		// ARIA disabling retains native focus when the clicked button reaches its bound.
-		if (smaller !== null) {
-			const disabled = splitter.collapsed || splitter.captured || splitter.size <= FILE_PANES.min
-			smaller.setAttribute('aria-disabled', String(disabled))
-			smaller.classList.toggle('disabled', disabled)
-		}
-		if (larger !== null) {
-			const disabled = splitter.collapsed || splitter.captured || splitter.size >= FILE_PANES.max
-			larger.setAttribute('aria-disabled', String(disabled))
-			larger.classList.toggle('disabled', disabled)
+		const locked = splitter.collapsed || splitter.captured
+		const controls: ReadonlyArray<readonly [string, boolean]> = [
+			['[data-files-smaller]', locked || splitter.size <= FILE_PANES.min],
+			['[data-files-larger]', locked || splitter.size >= FILE_PANES.max],
+		]
+		for (const [selector, disabled] of controls) {
+			const control = this.#host.querySelector<HTMLButtonElement>(selector)
+			control?.setAttribute('aria-disabled', String(disabled))
+			control?.classList.toggle('disabled', disabled)
 		}
 	}
 
@@ -422,7 +394,7 @@ export class Files {
 
 	// Counts the held files, the sentence a refusal or a disarmed Reset returns to.
 	#tally(): string {
-		const held = this.#entries.length
+		const held = this.#attach.files.length
 		return held === 0
 			? 'No files added.'
 			: `${held} ${held === 1 ? 'file' : 'files'} held on this page.`

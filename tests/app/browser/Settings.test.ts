@@ -155,6 +155,78 @@ describe('Settings', () => {
 		return resetShowcase(VIEWPORT)
 	})
 
+	it.each([1280, 390])(
+		'sizes the message slot to its shown note at %i px, leaving no empty strip',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Settings')
+			const stage = requireValue(document.querySelector<HTMLElement>('#settings'))
+			const slot = requireValue(stage.querySelector<HTMLElement>('[data-settings-slot]'))
+			const note = requireValue(stage.querySelector<HTMLElement>('[data-settings-pane=rest] p'))
+			const sections = Array.from(
+				stage.querySelectorAll<HTMLElement>('[data-settings-fields] > section'),
+			)
+			const workspaceTitle = requireValue(
+				stage.querySelector<HTMLElement>('#settings-workspace-title'),
+			)
+			const updatesTitle = requireValue(stage.querySelector<HTMLElement>('#settings-updates-title'))
+			const messagesTitle = requireValue(
+				stage.querySelector<HTMLElement>('#settings-messages-title'),
+			)
+			const workspaceSection = requireValue(sections[0])
+			const updatesSection = requireValue(sections[1])
+			const summaryFeedback = requireValue(
+				stage.querySelector<HTMLElement>('[data-settings-feedback=summary]'),
+			)
+			const slotHeight = Math.round(slot.getBoundingClientRect().height)
+			const noteHeight = Math.round(note.getBoundingClientRect().height)
+			const noteToWorkspace = Math.round(
+				workspaceTitle.getBoundingClientRect().top - note.getBoundingClientRect().bottom,
+			)
+			const borderToUpdates = Math.round(
+				updatesTitle.getBoundingClientRect().top - workspaceSection.getBoundingClientRect().bottom,
+			)
+			const borderToMessages = Math.round(
+				messagesTitle.getBoundingClientRect().top - updatesSection.getBoundingClientRect().bottom,
+			)
+			const summaryToUpdates = Math.round(
+				updatesTitle.getBoundingClientRect().top - summaryFeedback.getBoundingClientRect().bottom,
+			)
+			expect(Math.abs(slotHeight - noteHeight)).toBeLessThanOrEqual(1)
+			expect([noteToWorkspace, borderToUpdates, borderToMessages, summaryToUpdates]).toStrictEqual([
+				24, 24, 24, 41,
+			])
+		},
+		30_000,
+	)
+
+	it.each([390, 1280])(
+		'brings the summary into view and focuses the refused field on a refused submit at %i px',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Settings')
+			const stage = requireValue(document.querySelector<HTMLElement>('#settings'))
+			const email = page.getByRole('textbox', { name: 'Contact email (required)', exact: true })
+			const save = page.getByRole('button', { name: 'Save', exact: true })
+			const summary = requireValue(stage.querySelector<HTMLElement>('[data-settings-summary]'))
+			await email.fill('invalid')
+			await save.click()
+			await waitForCondition(
+				'the summary lists the refusal',
+				() => stage.querySelector('[data-form-summary] li') !== null,
+			)
+			await settleShowcaseScroll()
+			const box = summary.getBoundingClientRect()
+			expect(readSettingsSlot(stage)).toContain('Contact email: Enter a valid email address.')
+			expect(box.top).toBeGreaterThanOrEqual(0)
+			expect(box.bottom).toBeLessThanOrEqual(innerHeight)
+			expect(document.activeElement).toBe(email.element())
+		},
+		30_000,
+	)
+
 	it.each([1280, 390, 320])(
 		'keeps Save stationary through invalid email blur at %s',
 		async (width) => {
@@ -190,7 +262,7 @@ describe('Settings', () => {
 			expect(document.activeElement).toBe(email.element())
 			expect(readSettingsSlot(stage)).toContain('Contact email: Enter a valid email address.')
 			const refused = save.element().getBoundingClientRect().top + scrollY
-			expect(width < 992 || Math.abs(refused - Math.min(...tops)) < 1).toBe(true)
+			expect(refused).toBeGreaterThan(Math.max(...tops))
 			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width)
 		},
 		30_000,
@@ -412,7 +484,9 @@ describe('Settings', () => {
 			await waitForCondition('the conflict shows', () =>
 				readSettingsSlot(host).startsWith('Saved preferences changed while you were editing.'),
 			)
-			const alert = requireValue(host.querySelector<HTMLElement>('[data-settings-pane=conflict]'))
+			const alert = requireValue(
+				host.querySelector<HTMLElement>('[data-settings-pane=conflict] [role=alert]'),
+			)
 			const reload = requireValue(alert.querySelector('button'))
 			const sentence = requireValue(reload.previousElementSibling)
 			const edge = Number.parseFloat(readStyle(alert, 'padding-right')) + 1
@@ -853,7 +927,6 @@ describe('Settings', () => {
 					const nameShift = name.getBoundingClientRect().top + scrollY - positions.name
 					const emailShift = email.getBoundingClientRect().top + scrollY - positions.email
 					expect(Math.abs(nameShift - emailShift)).toBeLessThan(1)
-					expect(width < 992 || Math.abs(nameShift) < 1).toBe(true)
 					expect(name.value).toBe('My workspace')
 					expect(document.activeElement).toBe(email)
 					expect(email.classList.contains('is-invalid')).toBe(true)
@@ -984,12 +1057,12 @@ describe('Settings', () => {
 			expect(summary.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 			expect(summary.classList.contains('active')).toBe(true)
 			expect(summary.classList.contains('alert-danger')).toBe(true)
-			expect(readStyle(summary, 'visibility')).toBe('visible')
+			expect(readStyle(summary, 'display')).toBe('block')
 			expect(readSettingsSlot(host)).toContain('Contact email: Enter a valid email address.')
 			const others = Array.from(slot.children).filter((pane) => pane !== summary)
-			expect(others.length).toBeGreaterThan(1)
-			expect(others.map((pane) => readStyle(pane, 'visibility'))).toStrictEqual(
-				others.map(() => 'hidden'),
+			expect(others).toHaveLength(5)
+			expect(others.map((pane) => readStyle(pane, 'display'))).toStrictEqual(
+				others.map(() => 'none'),
 			)
 		} finally {
 			settings.destroy()

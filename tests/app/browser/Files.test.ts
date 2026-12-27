@@ -327,7 +327,7 @@ describe('Files', () => {
 		const figures = Array.from(intake.querySelectorAll<HTMLElement>('.font-monospace'))
 			.filter((element) => !element.matches('.text-uppercase'))
 			.map((element) => element.textContent)
-		expect(figures).toEqual(expect.arrayContaining(['5 bytes · file-1', '5 bytes', 'text/plain']))
+		expect(figures).toEqual(expect.arrayContaining(['5 bytes', 'text/plain']))
 		// A figure inside a sentence, and the count pill, keep the body face.
 		const face = readStyle(document.body, 'font-family')
 		const count = requireValue(intake.querySelector('[data-files-count]'))
@@ -359,7 +359,7 @@ describe('Files', () => {
 			for (const token of readClasses(stage)) tokens.add(token)
 		}
 		expect(tokens.has('bg-danger-subtle')).toBe(true)
-		expect(tokens.has('btn-outline-light')).toBe(true)
+		expect(tokens.has('btn-close-white')).toBe(true)
 		expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
 		const splitter = requireValue(stage.querySelector<HTMLElement>('[data-files-panes]'))
 		// The panes hold a Splitter from 768 px; under it they stack and nothing writes a style.
@@ -376,12 +376,9 @@ describe('Files', () => {
 		expect(reset.hasAttribute('data-vn-armed')).toBe(true)
 		for (const finding of readLabelFindings(stage)) labels.add(finding)
 		// Each held file's selector is a list row, whose name and facts are content and no command.
-		expect([...labels]).toStrictEqual([
-			'files: planning.txtText · 5 bytes · file-1',
-			'files: planning.txtText · 5 bytes · file-2',
-		])
+		expect([...labels]).toStrictEqual(['files: planning.txtText · 5 bytes'])
 		reset.click()
-		expect(stage.querySelectorAll('[data-files-entry]')).toHaveLength(0)
+		expect(stage.querySelectorAll('[data-vn-files] > li')).toHaveLength(0)
 		expect(readLabelFindings(stage)).toStrictEqual([])
 		// Control: a planted class outside the registry and a planted style attribute are both read.
 		const planted = stage.appendChild(document.createElement('span'))
@@ -496,19 +493,17 @@ describe('Files', () => {
 			lastModified: 1700000000000,
 		})
 		dispatchIntakeSelection(input, [file])
-		expect(input.value).toBe('')
-		expect(input.files?.length).toBe(0)
+		expect(Array.from(input.files ?? [])).toStrictEqual([file])
 		expect(readPerception('Files status')).toBe('1 file added. 1 held on this page.')
 		const intake = requireValue(input.closest<HTMLElement>('[data-vn-intake]'))
 		dispatchFilesDrop(intake, [file])
+		expect(Array.from(input.files ?? [])).toStrictEqual([file, file])
 		expect(readPerception('Files status')).toBe('1 file added. 2 held on this page.')
 		expect(
-			page.getByRole('button', { name: 'Select planning.txt, file-1', exact: true }).element(),
-		).toBeDefined()
-		expect(
-			page.getByRole('button', { name: 'Select planning.txt, file-2', exact: true }).element(),
-		).toBeDefined()
+			page.getByRole('button', { name: 'Select planning.txt', exact: true }).elements(),
+		).toHaveLength(2)
 		dispatchIntakeSelection(input, [])
+		expect(Array.from(input.files ?? [])).toStrictEqual([file, file])
 		expect(readPerception('Files status')).toBe('1 file added. 2 held on this page.')
 		expect(readPerception('File list')).toContain('2 files')
 	})
@@ -524,9 +519,12 @@ describe('Files', () => {
 		const file = new File(['text'], '<img src=x onerror=throw(1)>.txt', {
 			lastModified: 1700000000000,
 		})
+		const twin = new File(['text'], '<img src=x onerror=throw(1)>.txt', {
+			lastModified: 1700000000000,
+		})
 		dispatchIntakeSelection(input, [
 			file,
-			file,
+			twin,
 			new File(['last'], 'last.txt', { type: 'text/plain' }),
 		])
 		const details = readPerception('File details')
@@ -541,15 +539,16 @@ describe('Files', () => {
 		)
 		expect(details).not.toContain('Name ')
 		expect(document.querySelector('#files img')).toBeNull()
-		const first = page
-			.getByRole('button', { name: `Select ${file.name}, file-1`, exact: true })
-			.element()
-		const second = page
-			.getByRole('button', { name: `Select ${file.name}, file-2`, exact: true })
-			.element()
-		expect(readStates(first)).toContain('pressed=true')
-		expect(readStates(second)).toContain('pressed=false')
-		expect(first.textContent).toContain('Unknown type · 4 bytes · file-1')
+		const selectors = page.getByRole('button', { name: `Select ${file.name}`, exact: true })
+		const first = selectors.nth(0).element()
+		const second = selectors.nth(1).element()
+		expect(first.getAttribute('aria-current')).toBe('true')
+		expect(second.getAttribute('aria-current')).toBeNull()
+		expect(first.hasAttribute('aria-pressed')).toBe(false)
+		expect(second.hasAttribute('aria-pressed')).toBe(false)
+		expect(readStates(first)).toContain('current')
+		expect(readStates(second)).not.toContain('current')
+		expect(first.textContent).toContain('Unknown type · 4 bytes')
 		expect(first.firstElementChild?.firstElementChild?.classList.contains('bi-file-earmark')).toBe(
 			true,
 		)
@@ -567,34 +566,33 @@ describe('Files', () => {
 		expect(getComputedStyle(requireValue(first.lastElementChild?.lastElementChild)).color).toBe(
 			getComputedStyle(first).color,
 		)
-		const remove = page
-			.getByRole('button', { name: `Remove ${file.name}, file-1`, exact: true })
-			.element()
+		const removes = page.getByRole('button', { name: `Remove ${file.name}, 4 bytes`, exact: true })
+		const remove = removes.nth(0).element()
 		expect(remove.textContent).toBe('')
-		expect(remove.getAttribute('title')).toBe(`Remove ${file.name}, file-1`)
-		expect(remove.firstElementChild?.classList.contains('bi-trash')).toBe(true)
-		expect(getComputedStyle(remove).textDecorationLine).toBe('none')
-		expect(remove.classList.contains('btn-outline-light')).toBe(true)
-		await page.getByRole('button', { name: `Select ${file.name}, file-2`, exact: true }).click()
+		expect(remove.classList.contains('btn-close')).toBe(true)
+		expect(remove.classList.contains('btn-close-white')).toBe(true)
+		await selectors.nth(1).click()
 		expect(document.activeElement).toBe(second)
-		expect(readStates(second)).toContain('pressed=true')
-		expect(readStates(first)).toContain('pressed=false')
+		expect(second.getAttribute('aria-current')).toBe('true')
+		expect(first.getAttribute('aria-current')).toBeNull()
+		expect(readStates(second)).toContain('current')
+		expect(readStates(first)).not.toContain('current')
 		expect(first.parentElement?.classList.contains('active')).toBe(false)
 		expect(second.parentElement?.classList.contains('active')).toBe(true)
-		// The Remove control follows its row: neutral at rest, light on the selected row's solid fill.
-		expect([
-			remove.classList.contains('btn-body'),
-			remove.classList.contains('btn-outline-light'),
-		]).toEqual([true, false])
-		await page.getByRole('button', { name: `Remove ${file.name}, file-1`, exact: true }).click()
-		expect(readStates(second)).toContain('pressed=true')
-		expect(document.activeElement).toBe(second)
-		await page.getByRole('button', { name: `Remove ${file.name}, file-2`, exact: true }).click()
-		expect(document.activeElement).toBe(
-			page.getByRole('button', { name: 'Select last.txt, file-3', exact: true }).element(),
-		)
+		// The Remove control follows its row: plain at rest, white on the selected row's solid fill.
+		expect(remove.classList.contains('btn-close-white')).toBe(false)
+		expect(removes.nth(1).element().classList.contains('btn-close-white')).toBe(true)
+		const removeSecond = removes.nth(1).element()
+		const removeLast = page
+			.getByRole('button', { name: 'Remove last.txt, 4 bytes', exact: true })
+			.element()
+		await removes.nth(0).click()
+		expect(second.getAttribute('aria-current')).toBe('true')
+		expect(document.activeElement).toBe(removeSecond)
+		await page.getByRole('button', { name: `Remove ${file.name}, 4 bytes`, exact: true }).click()
+		expect(document.activeElement).toBe(removeLast)
 		expect(readPerception('File details')).toContain('last.txt')
-		await page.getByRole('button', { name: 'Remove last.txt, file-3', exact: true }).click()
+		await page.getByRole('button', { name: 'Remove last.txt, 4 bytes', exact: true }).click()
 		expect(document.activeElement).toBe(input)
 		expect(readPerception('File details')).toContain('Add a file to see its details.')
 		dispatchIntakeSelection(input, [file])
@@ -603,5 +601,49 @@ describe('Files', () => {
 		await page.getByRole('button', { name: 'Reset', exact: true }).click()
 		expect(document.activeElement).toBe(input)
 		expect(readPerception('Files status')).toBe('Files reset. No files added.')
+	})
+
+	it('keeps the file input equal to the held list after an add, a removal, and a clear', async () => {
+		await buildShowcase()
+		await enterExample('Files')
+		const input = requireValue(document.querySelector<HTMLInputElement>('#files-input'))
+		const intake = requireValue(input.closest<HTMLElement>('[data-vn-intake]'))
+		const first = new File(['one'], 'first.txt', { type: 'text/plain' })
+		const second = new File(['two'], 'second.txt', { type: 'text/plain' })
+		dispatchIntakeSelection(input, [first])
+		expect(Array.from(input.files ?? [])).toStrictEqual([first])
+		dispatchFilesDrop(intake, [second])
+		expect(Array.from(input.files ?? [])).toStrictEqual([first, second])
+		await page.getByRole('button', { name: 'Remove first.txt, 3 bytes', exact: true }).click()
+		expect(Array.from(input.files ?? [])).toStrictEqual([second])
+		await page.getByRole('button', { name: 'Reset', exact: true }).click()
+		await page.getByRole('button', { name: 'Reset', exact: true }).click()
+		expect(Array.from(input.files ?? [])).toStrictEqual([])
+	})
+
+	it('moves focus to the next remove button after a removal and to the file input after the last one', async () => {
+		await buildShowcase()
+		await enterExample('Files')
+		const input = requireValue(document.querySelector<HTMLInputElement>('#files-input'))
+		const first = new File(['one'], 'first.txt', { type: 'text/plain' })
+		const second = new File(['two'], 'second.txt', { type: 'text/plain' })
+		const third = new File(['three'], 'third.txt', { type: 'text/plain' })
+		dispatchIntakeSelection(input, [first, second, third])
+		const removeFirst = page
+			.getByRole('button', { name: 'Remove first.txt, 3 bytes', exact: true })
+			.element()
+		const removeSecond = page
+			.getByRole('button', { name: 'Remove second.txt, 3 bytes', exact: true })
+			.element()
+		const removeThird = page
+			.getByRole('button', { name: 'Remove third.txt, 5 bytes', exact: true })
+			.element()
+		await page.getByRole('button', { name: 'Remove first.txt, 3 bytes', exact: true }).click()
+		expect(document.activeElement).toBe(removeSecond)
+		expect(removeFirst.isConnected).toBe(false)
+		await page.getByRole('button', { name: 'Remove second.txt, 3 bytes', exact: true }).click()
+		expect(document.activeElement).toBe(removeThird)
+		await page.getByRole('button', { name: 'Remove third.txt, 5 bytes', exact: true }).click()
+		expect(document.activeElement).toBe(input)
 	})
 })

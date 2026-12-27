@@ -1,6 +1,7 @@
 import type { FormInterface, FormSubmission } from '@orkestrel/form'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type {
+	BootstrapButtonInterface,
 	VeneerConfirmInterface,
 	BootstrapModalInterface,
 	VeneerFormInterface,
@@ -10,12 +11,13 @@ import template from './sections/workspace.html?raw'
 import { Form } from '@orkestrel/form'
 import { createWorkspace } from '@orkestrel/workspace'
 import {
+	createBootstrapButton,
 	createVeneerConfirm,
 	createBootstrapModal,
 	createVeneerForm,
 	BOOTSTRAP_MODAL_EVENTS,
 } from '@src/browser'
-import { DOCUMENT_SCHEMA, DOCUMENT_SEEDS } from './constants.js'
+import { DOCUMENT_NAME_SCHEMA, DOCUMENT_SCHEMA, DOCUMENT_SEEDS } from './constants.js'
 import { createIcon } from './factories.js'
 import { buildElement, resolveUntitledName } from './helpers.js'
 
@@ -35,12 +37,15 @@ export class Documents {
 	readonly #status: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #dialogs = new Map<string, BootstrapModalInterface>()
+	readonly #expand: BootstrapButtonInterface
 	readonly #confirm: VeneerConfirmInterface
 	readonly #discard: VeneerConfirmInterface
 	readonly #handed: WorkspaceInterface | undefined
 	#workspace: WorkspaceInterface | undefined
 	#document: FormInterface | undefined
 	#adapter: VeneerFormInterface | undefined
+	#dialogForm: FormInterface | undefined
+	#dialogAdapter: VeneerFormInterface | undefined
 	#selected: string | undefined
 	#source: string | undefined
 	#created = false
@@ -62,6 +67,7 @@ export class Documents {
 		const query = content?.querySelector('#documents-query')
 		const list = content?.querySelector('[data-documents-list]')
 		const status = content?.querySelector('[data-documents-status]')
+		const expand = content?.querySelector('[data-documents-expand]')
 		const remove = content?.querySelector('[data-documents-remove]')
 		const discard = content?.querySelector('[data-documents-discard]')
 		if (
@@ -71,6 +77,7 @@ export class Documents {
 			!(query instanceof HTMLInputElement) ||
 			!(list instanceof HTMLElement) ||
 			!(status instanceof HTMLElement) ||
+			!(expand instanceof HTMLButtonElement) ||
 			!(remove instanceof HTMLButtonElement) ||
 			!(discard instanceof HTMLButtonElement)
 		)
@@ -88,43 +95,13 @@ export class Documents {
 		if (options.workspace === undefined) this.#workspace.write(DOCUMENT_SEEDS)
 		const signal = this.#lifetime.signal
 		const media = (element.ownerDocument.defaultView ?? window).matchMedia('(min-width: 992px)')
+		this.#expand = createBootstrapButton(expand, { on: { toggle: () => this.#layout(media) } })
 		media.addEventListener('change', () => this.#layout(media), { signal })
 		this.#layout(media)
 		// Remove and Discard keep their resting content while armed, because a wider label moves the
-		// neighbor from under a press.
-		this.#confirm = createVeneerConfirm(remove, {
-			kept: true,
-			on: {
-				arm: () => {
-					remove.classList.replace('btn-outline-danger', 'btn-danger')
-					this.#message = this.#warning()
-					this.#render()
-				},
-				disarm: () => {
-					remove.classList.replace('btn-danger', 'btn-outline-danger')
-					if (this.#message !== this.#warning()) return
-					this.#message = ''
-					this.#render()
-				},
-			},
-		})
-		// Discard is disabled while the draft is clean, so every press that reaches it would lose work.
-		this.#discard = createVeneerConfirm(discard, {
-			kept: true,
-			on: {
-				arm: () => {
-					discard.classList.replace('btn-body', 'btn-danger')
-					this.#message = this.#caution()
-					this.#render()
-				},
-				disarm: () => {
-					discard.classList.replace('btn-danger', 'btn-body')
-					if (this.#message !== this.#caution()) return
-					this.#message = ''
-					this.#render()
-				},
-			},
-		})
+		// neighbor from under a press; Discard is disabled while clean so every press would lose work.
+		this.#confirm = this.#arm(remove, 'btn-outline-danger', () => this.#warning())
+		this.#discard = this.#arm(discard, 'btn-body', () => this.#caution())
 		const createButton = content.querySelector<HTMLElement>('[data-documents-new]')
 		for (const name of ['new', 'rename']) {
 			const dialog = content.querySelector<HTMLElement>(`#documents-${name}`)
@@ -138,6 +115,7 @@ export class Documents {
 			dialog.addEventListener(
 				BOOTSTRAP_MODAL_EVENTS.hidden,
 				() => {
+					this.#release()
 					this.#source = undefined
 					if (name === 'new' && this.#created) {
 						this.#created = false
@@ -148,12 +126,6 @@ export class Documents {
 			)
 		}
 		content.addEventListener('click', (event) => this.#act(event), { signal })
-		content
-			.querySelector('[data-documents-create]')
-			?.addEventListener('submit', (event) => this.#create(event), { signal })
-		content
-			.querySelector('[data-documents-name]')
-			?.addEventListener('submit', (event) => this.#rename(event), { signal })
 		form.addEventListener(
 			'submit',
 			() => {
@@ -220,8 +192,10 @@ export class Documents {
 		if (this.#destroyed) return
 		this.#destroyed = true
 		this.#lifetime.abort()
+		this.#expand.dispose()
 		this.#confirm.destroy()
 		this.#discard.destroy()
+		this.#release()
 		this.#adapter?.destroy()
 		this.#document?.destroy()
 		this.#adapter = undefined
@@ -321,9 +295,7 @@ export class Documents {
 	}
 
 	#layout(media: MediaQueryList): void {
-		const expanded =
-			this.#content.querySelector('[data-documents-expand]')?.getAttribute('aria-expanded') ===
-			'true'
+		const expanded = this.#expand.isActive()
 		this.#textarea.rows = media.matches ? (expanded ? 28 : 14) : expanded ? 16 : 10
 	}
 
@@ -339,38 +311,81 @@ export class Documents {
 			}
 			return
 		}
-		if (button.hasAttribute('data-documents-expand')) {
-			const expanded = button.getAttribute('aria-expanded') !== 'true'
-			button.setAttribute('aria-expanded', String(expanded))
-			button.textContent = expanded ? 'Reduce' : 'Expand'
-			this.#layout(
-				(this.#element.ownerDocument.defaultView ?? window).matchMedia('(min-width: 992px)'),
-			)
-		}
-		if (button.hasAttribute('data-documents-new')) this.#openNew(button)
-		if (button.hasAttribute('data-documents-rename')) this.#openRename(button)
+		if (button.hasAttribute('data-documents-new')) this.#open('new', button)
+		if (button.hasAttribute('data-documents-rename')) this.#open('rename', button)
 		// The confirmation lets only the second press of Remove reach this listener.
 		if (button.hasAttribute('data-documents-remove')) this.#remove()
 	}
 
-	#openNew(opener: HTMLElement): void {
-		if (this.#blocked()) return
-		const input = this.#content.querySelector<HTMLInputElement>('#documents-new-name')
-		if (input === null) return
-		input.value = resolveUntitledName((name) => this.#workspace?.has(name) === true)
-		this.#error('new', '')
-		this.#created = false
-		this.#dialogs.get('new')?.show(opener)
+	#arm(button: HTMLButtonElement, rest: string, message: () => string): VeneerConfirmInterface {
+		return createVeneerConfirm(button, {
+			kept: true,
+			on: {
+				arm: () => {
+					button.classList.replace(rest, 'btn-danger')
+					this.#message = message()
+					this.#render()
+				},
+				disarm: () => {
+					button.classList.replace('btn-danger', rest)
+					if (this.#message !== message()) return
+					this.#message = ''
+					this.#render()
+				},
+			},
+		})
 	}
 
-	#openRename(opener: HTMLElement): void {
-		if (this.#blocked() || this.#selected === undefined) return
-		const input = this.#content.querySelector<HTMLInputElement>('#documents-rename-name')
-		if (input === null) return
-		this.#source = this.#selected
-		input.value = this.#selected
-		this.#error('rename', '')
-		this.#dialogs.get('rename')?.show(opener)
+	#open(operation: 'new' | 'rename', opener: HTMLElement): void {
+		if (this.#blocked() || (operation === 'rename' && this.#selected === undefined)) return
+		const dialog = this.#dialogs.get(operation)
+		const formElement = dialog?.element.querySelector<HTMLFormElement>('form')
+		const feedback = formElement?.querySelector<HTMLElement>('[data-documents-feedback="name"]')
+		if (!dialog || dialog.phase !== 'hidden' || !formElement || !feedback) return
+		this.#release()
+		this.#created = false
+		this.#source = operation === 'rename' ? this.#selected : undefined
+		const value =
+			operation === 'new'
+				? resolveUntitledName((name) => this.#workspace?.has(name) === true)
+				: (this.#selected ?? '')
+		const form = new Form(DOCUMENT_NAME_SCHEMA, {
+			values: { name: value },
+			messages: {
+				required: 'Enter a name without slash or backslash.',
+				pattern: 'Enter a name without slash or backslash.',
+			},
+		})
+		this.#dialogForm = form
+		try {
+			this.#dialogAdapter = createVeneerForm(formElement, form, {
+				binding: {
+					defer: true,
+					feedback: new Map([['name', feedback]]),
+					on: { submit: (receipt) => this.#commit(operation, receipt) },
+				},
+			})
+		} catch (error) {
+			form.destroy()
+			this.#dialogForm = undefined
+			throw error
+		}
+		dialog.show(opener)
+	}
+
+	#release(): void {
+		const form = this.#dialogForm
+		if (form?.pending !== undefined) form.abort(form.pending)
+		this.#dialogAdapter?.destroy()
+		form?.destroy()
+		this.#dialogAdapter = undefined
+		this.#dialogForm = undefined
+	}
+
+	#refuse(form: FormInterface, receipt: FormSubmission, message: string): void {
+		form.invalidate('name', message, receipt)
+		form.abort(receipt)
+		this.#dialogAdapter?.element.querySelector<HTMLInputElement>('input[name="name"]')?.focus()
 	}
 
 	// Names what the armed Remove would take, so the status line carries the consequence a dialog did.
@@ -387,76 +402,56 @@ export class Documents {
 			: `Press Discard again to drop your changes to ${this.#selected}. Its saved text stays.`
 	}
 
-	#name(dialog: string): string | undefined {
-		const input = this.#content.querySelector<HTMLInputElement>(`#documents-${dialog}-name`)
-		if (input === null) return undefined
-		const name = input.value.trim()
-		if (name === '' || name.includes('/') || name.includes('\\')) {
-			this.#error(dialog, 'Enter a name without slash or backslash.')
-			return undefined
-		}
-		return name
-	}
-
-	#error(dialog: string, message: string): void {
-		const input = this.#content.querySelector<HTMLInputElement>(`#documents-${dialog}-name`)
-		const feedback = this.#content.querySelector<HTMLElement>(`[data-documents-${dialog}-error]`)
-		if (input === null || feedback === null) return
-		input.classList.toggle('is-invalid', message !== '')
-		input.setAttribute('aria-invalid', String(message !== ''))
-		feedback.textContent = message
-		feedback.classList.toggle('d-block', message !== '')
-		if (message !== '') input.focus()
-	}
-
-	#create(event: Event): void {
-		event.preventDefault()
-		if (this.#blocked()) return
-		const name = this.#name('new')
+	#commit(operation: 'new' | 'rename', receipt: FormSubmission): void {
+		const form = this.#dialogForm
 		const workspace = this.#workspace
-		if (name === undefined || workspace === undefined) return
-		if (workspace.has(name)) {
-			this.#error('new', 'A document with this name already exists. Choose another name.')
+		if (
+			this.#blocked() ||
+			form === undefined ||
+			workspace === undefined ||
+			form.pending !== receipt ||
+			receipt.signal.aborted
+		)
 			return
-		}
-		workspace.write(name, '')
-		this.#query.value = ''
-		this.#composing = false
-		this.#select(name)
-		this.#message = `${name} created.`
-		this.#render()
-		this.#created = true
-		this.#dialogs.get('new')?.hide()
-	}
-
-	#rename(event: Event): void {
-		event.preventDefault()
-		if (this.#blocked()) return
-		const name = this.#name('rename')
-		const workspace = this.#workspace
+		const name = String(receipt.values.name ?? '').trim()
 		const source = this.#source
-		if (name === undefined || workspace === undefined) return
-		if (source === undefined || source !== this.#selected || !workspace.has(source)) {
-			this.#error(
-				'rename',
-				'This document is no longer available. Close this dialog and choose a document.',
-			)
-			return
+		if (operation === 'new') {
+			if (workspace.has(name))
+				return this.#refuse(
+					form,
+					receipt,
+					'A document with this name already exists. Choose another name.',
+				)
+			workspace.write(name, '')
+			if (!form.accept(receipt)) return
+			this.#query.value = ''
+			this.#composing = false
+			this.#select(name)
+			this.#created = true
+			this.#message = `${name} created.`
+		} else {
+			if (source === undefined || source !== this.#selected || !workspace.has(source))
+				return this.#refuse(
+					form,
+					receipt,
+					'This document is no longer available. Close this dialog and choose a document.',
+				)
+			if (name !== source && workspace.has(name))
+				return this.#refuse(
+					form,
+					receipt,
+					'A document with this name already exists. Choose another name.',
+				)
+			if (name !== source && !workspace.move(source, name))
+				return this.#refuse(form, receipt, 'The document could not be renamed. Try again.')
+			if (!form.accept(receipt)) return
+			this.#selected = name
+			this.#query.value = ''
+			this.#composing = false
+			this.#message = name === source ? 'Document name unchanged.' : `Document renamed to ${name}.`
 		}
-		if (name !== source && workspace.has(name)) {
-			this.#error('rename', 'A document with this name already exists. Choose another name.')
-			return
-		}
-		if (name !== source && !workspace.move(source, name)) {
-			this.#error('rename', 'The document could not be renamed. Try again.')
-			return
-		}
-		this.#selected = name
-		this.#query.value = ''
-		this.#composing = false
-		this.#message = name === source ? 'Document name unchanged.' : `Document renamed to ${name}.`
 		this.#render()
-		this.#dialogs.get('rename')?.hide()
+		this.#dialogs.get(operation)?.hide()
 	}
 
 	#remove(): void {
@@ -478,8 +473,8 @@ export class Documents {
 		this.#message = `${source} removed.`
 		this.#render()
 		// Focus moves to the document that took the removed one's place, or to New in an empty session.
-		const pressed = this.#list.querySelector<HTMLElement>('[aria-pressed="true"]')
-		;(pressed ?? this.#content.querySelector<HTMLElement>('[data-documents-new]'))?.focus()
+		const current = this.#list.querySelector<HTMLElement>('[aria-current="true"]')
+		;(current ?? this.#content.querySelector<HTMLElement>('[data-documents-new]'))?.focus()
 	}
 
 	#render(): void {
@@ -630,8 +625,7 @@ export class Documents {
 			button.setAttribute('aria-label', file.path)
 			button.type = 'button'
 			button.dataset.documentsPath = file.path
-			// A row is a toggle that keeps the open document pressed, as the Files selector does.
-			button.setAttribute('aria-pressed', String(file.path === this.#selected))
+			if (file.path === this.#selected) button.setAttribute('aria-current', 'true')
 			this.#list.append(button)
 		}
 		const results = this.#content.querySelector('[data-documents-results]')

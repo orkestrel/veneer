@@ -50,6 +50,7 @@ import fileEarmarkPlus from 'bootstrap-icons/icons/file-earmark-plus.svg?raw'
 import fileEarmarkText from 'bootstrap-icons/icons/file-earmark-text.svg?raw'
 import fingerprint from 'bootstrap-icons/icons/fingerprint.svg?raw'
 import flag from 'bootstrap-icons/icons/flag.svg?raw'
+import flagFill from 'bootstrap-icons/icons/flag-fill.svg?raw'
 import folder2Open from 'bootstrap-icons/icons/folder2-open.svg?raw'
 import funnel from 'bootstrap-icons/icons/funnel.svg?raw'
 import gear from 'bootstrap-icons/icons/gear.svg?raw'
@@ -174,6 +175,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'file-earmark-text': fileEarmarkText,
 			fingerprint,
 			flag,
+			'flag-fill': flagFill,
 			'folder2-open': folder2Open,
 			funnel,
 			gear,
@@ -439,22 +441,23 @@ export const PRICE_ROW_TEMPLATE = `<th scope="row" class="ps-3 text-nowrap fw-se
  * and the inspector.
  *
  * @remarks
- * The whole window is the Intake host, a `card` whose `data-vn-limit-size` and `data-vn-limit-count` state the
- * limits the engine reads, and carries no background utility, because a `bg-*` utility's important
- * declaration would suppress the composable's over tint. The band is the card's header, whose
- * translucent paint lets that tint show through, so a file drag tints the band with the rest of the
- * window. At rest the one `drop-zone` is the band's block of help and input, because a dashed line
- * around the window reads as a second frame. The Add files label is uppercase, so the input takes its
- * sentence-case name from `aria-label`. The polite Files status follows that block and stays the
- * template's one `output`, inside `[data-files-strip]`, which takes the status tone's tint and
- * shows the one `[data-files-tone]` glyph that names the tone. The neutral tone takes no tint, so the
- * line it leaves free reads as space. The status reserves its lines with
+ * The whole window is the Intake and Attach host, a `card` whose `data-vn-limit-size` and
+ * `data-vn-limit-count` state the batch limits the intake reads, holding one empty
+ * `ul[data-vn-files]` for `VeneerAttach`, and carries no background utility, because a `bg-*`
+ * utility's important declaration would suppress the composable's over tint. The band is the card's
+ * header, whose translucent paint lets that tint show through, so a file drag tints the band with
+ * the rest of the window. At rest the one `drop-zone` is the band's block of help and input,
+ * because a dashed line around the window reads as a second frame. The Add files label is uppercase,
+ * so the input takes its sentence-case name from `aria-label`. The polite Files status follows that
+ * block and stays the template's one `output`, inside `[data-files-strip]`, which takes the status
+ * tone's tint and shows the one `[data-files-tone]` glyph that names the tone. The neutral tone
+ * takes no tint, so the line it leaves free reads as space. The status reserves its lines with
  * `min-lh-2`, so the pane bar keeps its place as the sentence changes. The pane bar sits outside the
- * collapsing pane, so Hide and Show stay reachable, and its four controls share equal
- * columns, two to a row below sm. Narrow panes take their natural height and scroll with the page.
+ * collapsing pane, so Hide and Show stay reachable, and its four controls share equal columns, two
+ * to a row below sm. Narrow panes take their natural height and scroll with the page.
  */
 export const FILES_TEMPLATE = `
-<div class="card shadow-sm svh-lg-75" data-vn-intake="files-input" data-vn-limit-size="${FILE_LIMITS.size}" data-vn-limit-count="${FILE_LIMITS.count}">
+<div class="card shadow-sm svh-lg-75" data-vn-intake="files-input" data-vn-attach data-vn-limit-size="${FILE_LIMITS.size}" data-vn-limit-count="${FILE_LIMITS.count}">
  <div class="card-header p-3 flex-shrink-0">
   <label class="form-label small text-uppercase fw-semibold font-monospace text-body-secondary mb-2" for="files-input">Add files</label>
   <div class="drop-zone rounded-3 p-3 mb-3"><div class="row g-3 align-items-center">
@@ -482,7 +485,7 @@ export const FILES_TEMPLATE = `
     <p class="small text-body-secondary mb-0">Choose files, or drop them on this window.</p>
     </div></div>
    </div>
-   <ul class="list-group mb-0" data-files-list></ul>
+   <ul class="list-group mb-0" data-vn-files></ul>
   </section><div class="border-bottom d-md-none"></div></div>
   <div class="d-none d-md-block" data-vn-separator aria-label="File list size"></div>
   <div data-vn-pane="secondary"><section class="h-100 overflow-auto p-3 text-break d-flex flex-column" aria-label="File details"><h2 class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-3">File details</h2><div data-files-details class="flex-grow-1"></div></section></div>

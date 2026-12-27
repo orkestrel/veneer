@@ -682,4 +682,81 @@ describe('Tables', () => {
 			host.remove()
 		}
 	})
+
+	it('keeps the totals table and compact density button geometry at 390 px and 1200 px', async () => {
+		const rects: Record<string, readonly number[]> = {}
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await applyPack(false)
+		await applyTheme('light')
+		try {
+			await enterShowcaseRegion('Tables')
+			const totals = resolveSpecimen('Totals in the foot')
+			const sumTable = requireValue(totals.querySelector('table'))
+			const firstBox = requireValue(
+				sumTable.querySelector<HTMLInputElement>('input[type="checkbox"]'),
+			)
+			for (const width of [390, 1200]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				const tableBox = sumTable.getBoundingClientRect()
+				const rowBox = requireValue(sumTable.tBodies[0]?.rows[0]).getBoundingClientRect()
+				rects[`sum-${width}`] = [
+					Math.round(tableBox.width * 10) / 10,
+					Math.round(tableBox.height * 10) / 10,
+					Math.round(rowBox.height * 10) / 10,
+				]
+			}
+			await userEvent.click(firstBox)
+			await waitForCondition(
+				'checked invoice row takes table-active',
+				() => requireValue(sumTable.tBodies[0]?.rows[0]).classList.contains('table-active'),
+				COMPONENT_WAIT,
+			)
+			await page.viewport(1280, 844)
+			await enterShowcaseRegion('Data tables')
+			const toolbar = resolveSpecimen('Table toolbar')
+			const compact = requireValue(toolbar.querySelector<HTMLElement>('[data-tables-compact]'))
+			const viewTable = requireValue(toolbar.querySelector('table'))
+			for (const width of [390, 1200]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				const compactBox = compact.getBoundingClientRect()
+				const rowBox = requireValue(viewTable.tBodies[0]?.rows[0]).getBoundingClientRect()
+				rects[`compact-off-${width}`] = [
+					Math.round(compactBox.width * 10) / 10,
+					Math.round(compactBox.height * 10) / 10,
+					Math.round(rowBox.height * 10) / 10,
+				]
+			}
+			await userEvent.click(compact)
+			expect([
+				compact.getAttribute('aria-pressed'),
+				compact.classList.contains('active'),
+				viewTable.classList.contains('table-sm'),
+			]).toStrictEqual(['true', true, true])
+			for (const width of [390, 1200]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				const compactBox = compact.getBoundingClientRect()
+				const rowBox = requireValue(viewTable.tBodies[0]?.rows[0]).getBoundingClientRect()
+				rects[`compact-on-${width}`] = [
+					Math.round(compactBox.width * 10) / 10,
+					Math.round(compactBox.height * 10) / 10,
+					Math.round(rowBox.height * 10) / 10,
+				]
+			}
+			expect(rects).toStrictEqual({
+				'sum-390': [324, 166, 33],
+				'sum-1200': [380, 166, 33],
+				'compact-off-390': [94.6, 38, 41],
+				'compact-off-1200': [94.6, 38, 41],
+				'compact-on-390': [94.6, 38, 33],
+				'compact-on-1200': [94.6, 38, 33],
+			})
+		} finally {
+			localStorage.removeItem(PACK_STORAGE)
+			await resetShowcase(VIEWPORT)
+		}
+	}, 60_000)
 })

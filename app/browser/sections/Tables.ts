@@ -1,6 +1,14 @@
-import type { VeneerComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface, VeneerTableOptions } from '@src/browser'
+import type { GridInterface } from '@orkestrel/table'
 import type { SpecimenTone } from '../types.js'
-import { createVeneerCopier, createVeneerResizer, createVeneerTable, showPane } from '@src/browser'
+import {
+	BOOTSTRAP_BUTTON_EVENTS,
+	createBootstrapButton,
+	createVeneerCopier,
+	createVeneerResizer,
+	createVeneerTable,
+	showPane,
+} from '@src/browser'
 import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
 import { delayAnswer, describeConsignments, findExample, writeState } from '../helpers.js'
@@ -21,8 +29,7 @@ export class Tables implements VeneerComponentInterface {
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
-		for (const table of element.querySelectorAll<HTMLTableElement>('table[data-vn-table]'))
-			this.#grid(table)
+		for (const table of this.#find<HTMLTableElement>('table[data-vn-table]')) this.#grid(table)
 		this.#sum()
 		this.#fold()
 		for (const host of this.#find('[data-tables-view]')) this.#view(host)
@@ -47,12 +54,16 @@ export class Tables implements VeneerComponentInterface {
 		for (const run of [...this.#runs.values()]) run.abort()
 	}
 
-	#find(selector: string): readonly HTMLElement[] {
-		return [...this.#element.querySelectorAll<HTMLElement>(selector)]
+	#find<T extends HTMLElement = HTMLElement>(selector: string): readonly T[] {
+		return [...this.#element.querySelectorAll<T>(selector)]
 	}
 
 	#listen(target: EventTarget, name: string, execute: (event: Event) => void): void {
 		target.addEventListener(name, execute, { signal: this.#lifetime.signal })
+	}
+
+	#clean(run: () => void, signal = this.#lifetime.signal): void {
+		signal.addEventListener('abort', run, { once: true })
 	}
 
 	// Each figure holds one state line, which speaks for every control of the figure.
@@ -67,36 +78,49 @@ export class Tables implements VeneerComponentInterface {
 		this.#runs.get(host)?.abort()
 		const run = new AbortController()
 		this.#runs.set(host, run)
-		run.signal.addEventListener(
-			'abort',
-			() => {
-				this.#runs.delete(host)
-				settle()
-			},
-			{ once: true },
-		)
+		this.#clean(() => {
+			this.#runs.delete(host)
+			settle()
+		}, run.signal)
 		delayAnswer(run.signal, () => {
 			run.abort()
 			answer()
 		})
 	}
 
+	#bind(
+		table: HTMLTableElement,
+		model: GridInterface,
+		options?: VeneerTableOptions,
+		after?: () => void,
+	): void {
+		const controller = createVeneerTable(table, model, options)
+		this.#clean(() => {
+			after?.()
+			controller.destroy()
+			model.destroy()
+		})
+	}
+
 	#sum(): void {
-		for (const table of this.#find('table[data-tables-sum]')) {
-			const boxes = [...table.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
-			this.#listen(table, 'change', () => {
-				for (const box of boxes) box.closest('tr')?.classList.toggle('table-active', box.checked)
-				const picked = boxes.filter((box) => box.checked)
-				const parcels = picked.reduce((sum, box) => sum + Number(box.dataset.tablesParcels), 0)
-				const amount = picked.reduce((sum, box) => sum + Number(box.dataset.tablesAmount), 0)
-				this.#say(
-					table,
-					picked.length === 0
-						? 'No invoice is checked.'
-						: `${picked.length} checked: ${parcels} parcels, ${Tables.#money.format(amount)} euros.`,
-					'secondary',
-				)
+		for (const table of this.#find<HTMLTableElement>('table[data-tables-sum]')) {
+			const { schema, rows } = readTable(table)
+			const model = createGrid(schema, {
+				rows,
+				on: {
+					select: () => {
+						const picked = rows.filter((row) => model.selection.keys.has(String(row.invoice)))
+						const parcels = picked.reduce((sum, row) => sum + Number(row.parcels), 0)
+						const amount = picked.reduce((sum, row) => sum + Number(row.amount), 0)
+						const text =
+							picked.length === 0
+								? 'No invoice is checked.'
+								: `${picked.length} checked: ${parcels} parcels, ${Tables.#money.format(amount)} euros.`
+						this.#say(table, text, 'secondary')
+					},
+				},
 			})
+			this.#bind(table, model)
 		}
 	}
 
@@ -131,32 +155,34 @@ export class Tables implements VeneerComponentInterface {
 		const form = host.querySelector('form')
 		if (!table || !select || !compact || !sheet || !form) return
 		const boxes = [...host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+		const density = createBootstrapButton(compact)
+		this.#clean(() => density.dispose())
 		this.#rank(table)
 		for (const box of boxes)
 			this.#listen(box, 'change', () => {
-				this.#paint(table, compact, boxes)
-				this.#match(select, compact, boxes)
+				this.#paint(table, density.isActive(), boxes)
+				this.#match(select, density.isActive(), boxes)
 				const label = box.labels?.[0]?.textContent.trim() ?? ''
 				this.#say(host, `${label} is ${box.checked ? 'shown' : 'hidden'}.`, 'secondary')
 			})
-		this.#listen(compact, 'click', () => {
-			const on = compact.getAttribute('aria-pressed') !== 'true'
-			compact.setAttribute('aria-pressed', String(on))
-			this.#paint(table, compact, boxes)
-			this.#match(select, compact, boxes)
+		this.#listen(compact, BOOTSTRAP_BUTTON_EVENTS.toggle, () => {
+			const on = density.isActive()
+			this.#paint(table, on, boxes)
+			if (this.#describe(on, boxes) === select.value) return
+			this.#match(select, on, boxes)
 			this.#say(host, `Compact rows are ${on ? 'on' : 'off'}.`, 'secondary')
 		})
 		this.#listen(select, 'change', () => {
 			const names = select.value.split(' ')
 			for (const box of boxes) box.checked = names.includes(box.value)
-			compact.setAttribute('aria-pressed', String(names.includes('compact')))
-			this.#paint(table, compact, boxes)
+			if (density.isActive() !== names.includes('compact')) density.toggle()
+			this.#paint(table, density.isActive(), boxes)
 			this.#say(host, `The view ${select.selectedOptions[0]?.text ?? ''} is open.`, 'secondary')
 		})
 		this.#listen(form, 'submit', (event) => {
 			event.preventDefault()
 			const field = form.querySelector<HTMLInputElement>('input[type="text"]')
-			if (field) this.#keep(field, select, this.#describe(compact, boxes))
+			if (field) this.#keep(field, select, this.#describe(density.isActive(), boxes))
 		})
 		this.#export(host, table, sheet)
 	}
@@ -165,54 +191,37 @@ export class Tables implements VeneerComponentInterface {
 	// takes the mark that the sort paint reads here, together with its model.
 	#rank(table: HTMLTableElement): void {
 		table.setAttribute('data-vn-table', '')
-		const projection = readTable(table)
-		const model = createGrid(projection.schema, {
-			rows: projection.rows,
+		const { schema, rows } = readTable(table)
+		const model = createGrid(schema, {
+			rows,
 			on: {
-				sort: ([order]) => {
-					const label = projection.schema.columns.find(({ key }) => key === order?.column)?.label
+				sort: ([order]) =>
 					this.#say(
 						table,
-						order ? `Sorted by ${label}, ${order.direction}.` : 'The first order is back.',
+						order
+							? `Sorted by ${schema.columns.find(({ key }) => key === order.column)?.label}, ${order.direction}.`
+							: 'The first order is back.',
 						'secondary',
-					)
-				},
+					),
 			},
 		})
-		const controller = createVeneerTable(table, model)
-		this.#lifetime.signal.addEventListener(
-			'abort',
-			() => {
-				controller.destroy()
-				model.destroy()
-				table.removeAttribute('data-vn-table')
-			},
-			{ once: true },
-		)
+		this.#bind(table, model, {}, () => table.removeAttribute('data-vn-table'))
 	}
 
-	#describe(compact: HTMLElement, boxes: readonly HTMLInputElement[]): string {
-		return [
-			...boxes.filter((box) => box.checked).map((box) => box.value),
-			...(compact.getAttribute('aria-pressed') === 'true' ? ['compact'] : []),
-		].join(' ')
+	#describe(compact: boolean, boxes: readonly HTMLInputElement[]): string {
+		const names = boxes.filter((box) => box.checked).map((box) => box.value)
+		return (compact ? [...names, 'compact'] : names).join(' ')
 	}
 
-	#paint(table: HTMLTableElement, compact: HTMLElement, boxes: readonly HTMLInputElement[]): void {
+	#paint(table: HTMLTableElement, compact: boolean, boxes: readonly HTMLInputElement[]): void {
 		for (const box of boxes)
 			for (const cell of table.querySelectorAll(`[data-table-column="${box.value}"]`))
 				cell.classList.toggle('d-none', !box.checked)
-		const on = compact.getAttribute('aria-pressed') === 'true'
-		table.classList.toggle('table-sm', on)
-		compact.classList.toggle('active', on)
+		table.classList.toggle('table-sm', compact)
 	}
 
 	// Names the view the table stands in, or says that no saved view holds it.
-	#match(
-		select: HTMLSelectElement,
-		compact: HTMLElement,
-		boxes: readonly HTMLInputElement[],
-	): void {
+	#match(select: HTMLSelectElement, compact: boolean, boxes: readonly HTMLInputElement[]): void {
 		select.value = this.#describe(compact, boxes)
 		if (select.selectedIndex === -1) select.value = 'unsaved'
 	}
@@ -261,7 +270,7 @@ export class Tables implements VeneerComponentInterface {
 					),
 			},
 		})
-		this.#lifetime.signal.addEventListener('abort', () => copier.destroy(), { once: true })
+		this.#clean(() => copier.destroy())
 		this.#listen(button, 'click', () => {
 			sheet.textContent = [...table.rows]
 				.map((row) =>
@@ -389,20 +398,19 @@ export class Tables implements VeneerComponentInterface {
 
 	// Sorts, resizes, finds, turns, and selects the rows of a table that its markup describes.
 	#grid(host: HTMLTableElement): void {
-		const { signal } = this.#lifetime
 		const scope = host.closest<HTMLElement>('[data-table-scope]')
-		const figure = findExample(host)
-		const projection = readTable(host)
-		const model = createGrid(projection.schema, {
-			rows: projection.rows,
+		const { schema, rows } = readTable(host)
+		const model = createGrid(schema, {
+			rows,
 			...(scope ? { limit: 3 } : {}),
 			on: {
 				sort: ([order]) => {
-					const output = figure.querySelector<HTMLOutputElement>(
+					const output = findExample(host).querySelector<HTMLOutputElement>(
 						'[aria-label="Dispatch sort status"]',
 					)
-					const column = projection.schema.columns.find(({ key }) => key === order?.column)?.label
-					if (output) output.value = order ? `Sorted by ${column}, ${order.direction}` : 'Unsorted'
+					if (!output) return
+					const column = schema.columns.find(({ key }) => key === order?.column)?.label
+					output.value = order ? `Sorted by ${column}, ${order.direction}` : 'Unsorted'
 				},
 				select: () => {
 					const output = scope?.querySelector<HTMLOutputElement>(
@@ -417,11 +425,11 @@ export class Tables implements VeneerComponentInterface {
 				},
 			},
 		})
-		const table = createVeneerTable(
-			host,
-			model,
-			scope ? { binding: { scope, describe: { range: describeConsignments } } } : {},
-		)
+		const resizer = host.hasAttribute('data-vn-resizer') ? createVeneerResizer(host) : undefined
+		const options = scope
+			? { binding: { scope, describe: { range: describeConsignments } } }
+			: undefined
+		this.#bind(host, model, options, () => resizer?.destroy())
 		const find = scope?.querySelector<HTMLInputElement>('input[type="search"]')
 		if (find)
 			this.#listen(find, 'input', () => {
@@ -430,15 +438,5 @@ export class Tables implements VeneerComponentInterface {
 				if (text !== '') model.filter.set({ column: 'reference', operator: 'contains', text })
 				model.pagination.move(1)
 			})
-		const resizer = host.hasAttribute('data-vn-resizer') ? createVeneerResizer(host) : undefined
-		signal.addEventListener(
-			'abort',
-			() => {
-				resizer?.destroy()
-				table.destroy()
-				model.destroy()
-			},
-			{ once: true },
-		)
 	}
 }

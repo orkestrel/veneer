@@ -1,6 +1,13 @@
 import type { VeneerComponentInterface, VeneerTimeInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { createVeneerAttach, createVeneerIntake, createVeneerTime } from '@src/browser'
+import {
+	BootstrapCollapse,
+	createBootstrapCollapse,
+	createVeneerAttach,
+	createVeneerIntake,
+	createVeneerTime,
+	showPane,
+} from '@src/browser'
 import { describeFileRefusal } from '../helpers.js'
 
 /** Runs the conversation specimens from their own controls; nothing starts on load. */
@@ -45,6 +52,9 @@ export class Conversation implements VeneerComponentInterface {
 		for (const timer of this.#timers.values()) window.clearInterval(timer)
 		this.#timers.clear()
 		this.#dated?.destroy()
+		BootstrapCollapse.getInstance(
+			this.#part(this.#element, '[data-conversation-anchor] .accordion-collapse'),
+		)?.dispose()
 	}
 
 	#part<T extends Element = HTMLElement>(host: ParentNode, selector: string): T {
@@ -98,12 +108,6 @@ export class Conversation implements VeneerComponentInterface {
 		glyph.classList.toggle(`status-dot-${tone}`, !busy)
 		glyph.classList.toggle('spinner-border', busy)
 		glyph.classList.toggle('spinner-border-sm', busy)
-	}
-
-	// Shows one pane of a level swap, whose cell keeps the size of its largest pane.
-	#swap(level: Element, index: number): void {
-		for (const [position, pane] of [...level.children].entries())
-			pane.classList.toggle('active', position === index)
 	}
 
 	// Names the current local time as the 24-hour clock reads it.
@@ -198,12 +202,8 @@ export class Conversation implements VeneerComponentInterface {
 		const answer = this.#part(latest, '[data-conversation-answer]')
 		const cut = this.#part(latest, '[data-conversation-cut]')
 		const item = this.#clone(card, 'fold')
-		const toggle = this.#part(item, 'button')
-		const panel = this.#part(item, '.accordion-collapse')
 		this.#serial += 1
-		panel.id = `conversation-earlier-${this.#serial}`
-		toggle.dataset.bsTarget = `#${panel.id}`
-		toggle.setAttribute('aria-controls', panel.id)
+		this.#wire(item, 'earlier', this.#serial)
 		this.#part(item, '[data-conversation-question]').textContent = this.#part(
 			latest,
 			'[data-conversation-question]',
@@ -277,7 +277,7 @@ export class Conversation implements VeneerComponentInterface {
 					// The answers leave with their pane, so the focus of either one moves to Undo.
 					const focused = document.activeElement === button
 					for (const other of answers) other.setAttribute('aria-disabled', 'false')
-					this.#swap(level, 1)
+					showPane(level, 1)
 					if (focused) undo.focus()
 					const word = button.dataset.conversationAnswers
 					this.#state(
@@ -288,7 +288,7 @@ export class Conversation implements VeneerComponentInterface {
 				})
 			})
 		this.#listen(undo, 'click', () => {
-			this.#swap(level, 0)
+			showPane(level, 0)
 			answers[0]?.focus()
 			this.#state(line, 'Undone. Waiting again', 'secondary')
 		})
@@ -303,7 +303,7 @@ export class Conversation implements VeneerComponentInterface {
 				return
 			}
 			const started = performance.now()
-			this.#swap(this.#part(run, '.level'), 1)
+			showPane(this.#part(run, '.level'), 1)
 			this.#advance(card, 0)
 			this.#timers.set(
 				card,
@@ -338,7 +338,7 @@ export class Conversation implements VeneerComponentInterface {
 		for (const [index, step] of open.entries())
 			this.#step(step, 'secondary', index === 0 ? 'Stopped' : 'Skipped')
 		this.#gather(card)
-		this.#swap(this.#part(card, '[data-conversation-run] .level'), 0)
+		showPane(this.#part(card, '[data-conversation-run] .level'), 0)
 		this.#state(
 			this.#part(card, '[data-conversation-state]'),
 			whole
@@ -570,7 +570,7 @@ export class Conversation implements VeneerComponentInterface {
 		const badge = this.#part(vote, '.badge')
 		const voted = level.firstElementChild?.classList.contains('active') === true
 		const count = Number(vote.dataset.conversationVote) + (voted ? 1 : 0)
-		this.#swap(level, voted ? 1 : 0)
+		showPane(level, voted ? 1 : 0)
 		this.#part<SVGUseElement>(vote, 'use').setAttribute(
 			'href',
 			`#conversation-glyph-hand-thumbs-up${voted ? '-fill' : ''}`,
@@ -593,79 +593,73 @@ export class Conversation implements VeneerComponentInterface {
 		const anchor = this.#part(list, '[data-conversation-anchor]')
 		const level = this.#part(host, '[data-conversation-confirm]')
 		const form = this.#part<HTMLFormElement>(level, '[data-conversation-approve]')
-		const proposal = this.#part(form, '[data-conversation-proposal]')
 		const departure = this.#part<HTMLSelectElement>(form, '[data-conversation-departure]')
-		const approve = this.#part(form, '[type="submit"]')
-		const decline = this.#part(form, '[data-conversation-decline]')
 		const line = this.#part(level, '[data-conversation-state]')
-		const undo = this.#part(level, '[data-conversation-undo]')
 		this.#listen(departure, 'change', () => {
 			const [date = '2027-01-22', port = 'Antwerp'] = departure.value.split('|')
-			proposal.textContent = `Move HL-24072 to the sailing of ${date} from ${port}. The customer gets a message.`
+			this.#part(form, '[data-conversation-proposal]').textContent =
+				`Move HL-24072 to the sailing of ${date} from ${port}. The customer gets a message.`
 		})
 		this.#listen(form, 'submit', (event) => {
 			event.preventDefault()
 			const [date = '2027-01-22', port = 'Antwerp'] = departure.value.split('|')
-			this.#toggleTurn(anchor, false)
+			this.#toggle(anchor, false)
 			const tool = this.#clone(host, 'agent-tool')
-			this.#wireTurn(tool)
+			this.#turns += 1
+			this.#wire(tool, 'agent', this.#turns)
 			this.#part(tool, '[data-conversation-call]').textContent = 'reschedule_shipment'
-			this.#part(tool, '[data-conversation-sent]').textContent = JSON.stringify({
-				shipment: 'HL-24072',
-				departure: date,
-				port,
-			})
-			this.#part(tool, '[data-conversation-received]').textContent = JSON.stringify({
-				status: 'booked',
-				departure: date,
-				notified: true,
-			})
+			const sent = { shipment: 'HL-24072', departure: date, port }
+			const received = { status: 'booked', departure: date, notified: true }
+			this.#part(tool, '[data-conversation-sent]').textContent = JSON.stringify(sent)
+			this.#part(tool, '[data-conversation-received]').textContent = JSON.stringify(received)
 			const summary = `Done. HL-24072 sails on ${date}.`
 			const reply = this.#clone(host, 'agent-turn')
-			this.#wireTurn(reply)
+			this.#turns += 1
+			this.#wire(reply, 'agent', this.#turns)
 			this.#part(reply, '[data-conversation-summary]').textContent = summary
 			this.#part(reply, '[data-conversation-words]').textContent =
 				`${summary} The customer message from ${port} is queued.`
 			list.append(tool, reply)
-			this.#swap(level, 1)
+			showPane(level, 1)
 			this.#state(line, 'Approved.', 'success')
-			undo.focus()
+			this.#part(level, '[data-conversation-undo]').focus()
 		})
-		this.#listen(decline, 'click', () => {
-			this.#toggleTurn(anchor, false)
+		this.#listen(this.#part(form, '[data-conversation-decline]'), 'click', () => {
+			this.#toggle(anchor, false)
 			const reply = this.#clone(host, 'agent-turn')
-			this.#wireTurn(reply)
+			this.#turns += 1
+			this.#wire(reply, 'agent', this.#turns)
 			this.#part(reply, '[data-conversation-summary]').textContent = 'No change made.'
 			this.#part(reply, '[data-conversation-words]').textContent =
 				'No change made. HL-24072 stays on its current schedule.'
 			list.append(reply)
-			this.#swap(level, 1)
+			showPane(level, 1)
 			this.#state(line, 'Declined.', 'secondary')
-			undo.focus()
+			this.#part(level, '[data-conversation-undo]').focus()
 		})
-		this.#listen(undo, 'click', () => {
+		this.#listen(this.#part(level, '[data-conversation-undo]'), 'click', () => {
 			for (const added of list.querySelectorAll('[data-conversation-added]')) added.remove()
-			this.#toggleTurn(anchor, true)
-			this.#swap(level, 0)
+			this.#toggle(anchor, true)
+			showPane(level, 0)
 			this.#state(line, 'Waiting for approval.', 'secondary')
-			approve.focus()
+			this.#part(form, '[type="submit"]').focus()
 		})
 	}
 
-	#wireTurn(item: Element): void {
+	#wire(item: Element, group: string, serial: number): void {
 		const toggle = this.#part(item, 'button')
 		const panel = this.#part(item, '.accordion-collapse')
-		this.#turns += 1
-		panel.id = `conversation-agent-${this.#turns}`
+		panel.id = `conversation-${group}-${serial}`
 		toggle.dataset.bsTarget = `#${panel.id}`
 		toggle.setAttribute('aria-controls', panel.id)
 	}
 
-	#toggleTurn(item: Element, open: boolean): void {
-		const toggle = this.#part(item, 'button')
+	#toggle(item: Element, open: boolean): void {
 		const panel = this.#part(item, '.accordion-collapse')
-		toggle.classList.toggle('collapsed', !open)
-		toggle.setAttribute('aria-expanded', String(open))
-		panel.classList.toggle('show', open)
+		const active = createBootstrapCollapse(panel, { toggle: false })
+		if (active.phase === (open ? 'hiding' : 'showing')) active.dispose()
+		const collapse = createBootstrapCollapse(panel, { toggle: false })
+		if (open) collapse.show()
+		else collapse.hide()
 	}
 }

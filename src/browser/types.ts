@@ -3801,10 +3801,15 @@ export interface VeneerAttachRefusal {
 /** Labels the removal control of one retained file. */
 export type VeneerAttachDescribeHandler = (file: File) => string
 
-/** Configures the retained limit, the removal label, and the selection hooks. */
+/** Builds the content of one retained file's row, placed before its removal button. */
+export type VeneerAttachRenderHandler = (file: File) => Node
+
+/** Configures the retained limit, the row content, the removal label, and the selection hooks. */
 export interface VeneerAttachOptions {
 	/** Bounds the retained files with a positive safe integer, separate from the intake's per-batch `count`; absent imposes no limit. Booted by a plugin: the leaf resolves the plugin option, then the host's `data-vn-limit`. A factory call that passes options: the leaf resolves the host's `data-vn-limit`, then this option; the plugin's option does not carry over. */
 	readonly limit?: number
+	/** Supplies the content of each retained file's row, called one time for each row built and placed before its removal button. Default: a `span` holding the file's name. */
+	readonly render?: VeneerAttachRenderHandler
 	/** Supplies the accessible name of each removal button. Default: `describeAttachFile`. */
 	readonly describe?: VeneerAttachDescribeHandler
 	/** Supplies hooks for this component lifetime. Default: none. */

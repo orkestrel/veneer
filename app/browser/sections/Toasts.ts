@@ -56,10 +56,8 @@ export class Toasts implements VeneerComponentInterface {
 		for (const toaster of this.#toasters.values()) toaster.destroy()
 		this.#write('INV-2048 is open.', 0)
 		for (const button of this.#element.querySelectorAll<HTMLButtonElement>('[data-toasts-reset]')) {
-			for (const toast of findExample(button).querySelectorAll('.toast')) {
-				toast.classList.remove('hide')
-				toast.classList.add('show')
-			}
+			for (const toast of findExample(button).querySelectorAll<HTMLElement>('.toast:not(.show)'))
+				createBootstrapToast(toast).show()
 			holdButton(button, true)
 		}
 	}

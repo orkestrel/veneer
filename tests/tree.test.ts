@@ -1948,10 +1948,11 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		}).filter(({ verdict, door }) => verdict !== 'empty' || door === 'picker')
 		const faults = ['nothing', 'input', 'fieldset', 'destroyed']
 		const asks = [
-			...buildMatrixSubjects({ door: ['remove', 'clear', 'press'], fault: faults }),
+			...buildMatrixSubjects({ door: ['remove', 'clear', 'press', 'page'], fault: faults }),
 			{ door: 'remove', fault: 'foreign' },
 		]
 		const blocks = buildMatrixSubjects({
+			button: ['remove', 'page'],
 			block: ['input', 'host', 'inner'],
 			moment: ['adopted', 'later'],
 			phase: ['blocked', 'released'],
@@ -1989,7 +1990,11 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(
 			scanMatrixUnlisted(batches, 'multiple', ['kept', 'absent', 'lost', 'folder']),
 		).toStrictEqual([])
+		expect(
+			scanMatrixUnlisted(requests, 'door', ['remove', 'clear', 'press', 'page']),
+		).toStrictEqual([])
 		expect(scanMatrixUnlisted(requests, 'fault', [...faults, 'foreign'])).toStrictEqual([])
+		expect(scanMatrixUnlisted(controls, 'button', ['remove', 'page'])).toStrictEqual([])
 		expect(scanMatrixUnlisted(controls, 'phase', ['blocked', 'released'])).toStrictEqual([])
 		expect(scanMatrixUnlisted(resets, 'step', steps)).toStrictEqual([])
 		expect(scanMatrixUnlisted(focus, 'seat', ['removed', 'other', 'page'])).toStrictEqual([])
@@ -2014,6 +2019,12 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		]
 		expect(scanMatrixSpoken(matrix, spoken)).toStrictEqual([])
 
+		expect(scanMatrixSilent(dropMatrixRow(requests, 'attach-25'), asks, 'answer')).toHaveLength(
+			faults.length,
+		)
+		expect(scanMatrixSilent(dropMatrixRow(controls, 'attach-26'), blocks, 'control')).toHaveLength(
+			12,
+		)
 		expect(
 			scanMatrixSilent(dropMatrixRow(resets, 'attach-13'), returns, 'files').length,
 		).toBeGreaterThan(0)

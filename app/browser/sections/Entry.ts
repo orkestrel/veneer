@@ -1,11 +1,12 @@
-import type { VeneerComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface, VeneerTimerInterface } from '@src/browser'
+import { createVeneerTimer, showPane } from '@src/browser'
 import { writeState } from '../helpers.js'
 
 /** Sends a code again after a wait and names the color a set of swatches picks; nothing starts on load. */
 export class Entry implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
-	readonly #timers = new Map<HTMLElement, number>()
+	readonly #timers = new Map<HTMLElement, VeneerTimerInterface>()
 
 	/** Binds every resend card and every swatch set inside the host.
 	 * @param element - The element that holds the specimens.
@@ -30,7 +31,7 @@ export class Entry implements VeneerComponentInterface {
 	destroy(): void {
 		this.#lifetime.abort()
 		for (const [button, timer] of this.#timers) {
-			window.clearTimeout(timer)
+			timer.destroy()
 			this.#hold(button, false)
 		}
 		this.#timers.clear()
@@ -41,46 +42,34 @@ export class Entry implements VeneerComponentInterface {
 			const button = card.querySelector<HTMLElement>('[data-entry-send]')
 			const line = card.querySelector<HTMLElement>('[data-tone]')
 			if (!button || !line) continue
+			const timer = createVeneerTimer(button, {
+				duration: 30_000,
+				on: {
+					end: () => {
+						this.#hold(button, false)
+						writeState(line, 'You can send the code again.', 'secondary')
+					},
+				},
+			})
+			this.#timers.set(button, timer)
 			button.addEventListener(
 				'click',
 				() => {
-					if (this.#timers.has(button)) return
+					if (timer.phase === 'active') return
 					this.#hold(button, true)
 					writeState(line, 'Code sent again. The next send is in 30 s.', 'success')
-					this.#count(button, line, performance.now() + 30_000)
+					timer.clear()
+					timer.start()
 				},
 				{ signal: this.#lifetime.signal },
 			)
 		}
 	}
 
-	// Writes the seconds left until the deadline, and offers the button again when none is left.
-	#count(button: HTMLElement, line: HTMLElement, deadline: number): void {
-		const left = deadline - performance.now()
-		if (left <= 0) {
-			this.#timers.delete(button)
-			this.#hold(button, false)
-			writeState(line, 'You can send the code again.', 'secondary')
-			return
-		}
-		const seconds = Math.ceil(left / 1000)
-		const wait = button.querySelector('[data-entry-wait]')
-		// A figure space takes the place of a missing digit, so the button keeps its width.
-		if (wait) wait.textContent = String(seconds).padStart(2, '\u2007')
-		this.#timers.set(
-			button,
-			window.setTimeout(
-				() => this.#count(button, line, deadline),
-				Math.max(0, left - (seconds - 1) * 1000),
-			),
-		)
-	}
-
 	// Shows the label of the wait or of the command, and keeps the button in the focus order.
 	#hold(button: HTMLElement, held: boolean): void {
 		button.ariaDisabled = String(held)
-		for (const [index, label] of button.querySelectorAll('.tab-pane').entries())
-			label.classList.toggle('active', (index === 1) === held)
+		showPane(button.querySelector('.level'), held ? 1 : 0)
 	}
 
 	#swatches(): void {

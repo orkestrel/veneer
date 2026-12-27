@@ -1995,6 +1995,18 @@ export const DOCUMENT_SCHEMA = Object.freeze<FormSchema>({
 	fields: [{ name: 'text', control: 'editor', label: 'Document text' }],
 })
 
+/** Declares the document name field shared by the New and Rename dialogs. */
+export const DOCUMENT_NAME_SCHEMA: FormSchema = cloneFormSchema({
+	fields: [
+		{
+			name: 'name',
+			control: 'text',
+			label: 'Document name',
+			rule: { required: true, pattern: '^[^/\\\\]+$' },
+		},
+	],
+})
+
 /** Supplies useful saved text for the page-session documents. */
 export const DOCUMENT_SEEDS: Readonly<Record<string, string>> = Object.freeze({
 	'release-notes.txt':

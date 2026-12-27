@@ -2149,14 +2149,14 @@ describe('showcase journeys', () => {
 				.getByRole('region', { name: 'Write session documents', exact: true })
 				.getByRole('button', { name: 'Expand', exact: true })
 				.click()
-			await waitForState('button', 'Reduce', 'expanded')
+			await waitForState('button', 'Expand', 'pressed=true')
 			expect(resolveRendered('textbox', 'Document text').getAttribute('rows')).toBe(
 				OWN.width >= 992 ? '28' : '16',
 			)
 			await placeShowcaseCapture(PORTFOLIO, 'workspace-expanded', CAPTURE)
 			placed.add('workspace-expanded')
-			await page.getByRole('button', { name: 'Reduce', exact: true }).click()
-			await waitForState('button', 'Expand', 'collapsed')
+			await page.getByRole('button', { name: 'Expand', exact: true }).click()
+			await waitForState('button', 'Expand', 'pressed=false')
 			await page
 				.getByRole('textbox', { name: 'Document text', exact: true })
 				.fill('Acknowledged release\nRepeated text and repeated text.\nLiteral [release].')
@@ -2394,12 +2394,11 @@ describe('showcase journeys', () => {
 				'1 file added. 1 held on this page.',
 				{ exact: true },
 			)
-			expect(input.value).toBe('')
-			expect(input.files?.length).toBe(0)
+			expect(Array.from(input.files ?? [], ({ name }) => name)).toEqual(['planning.txt'])
 			expect(readPerception('File details')).toContain(
 				'planning.txt Text · 4 bytes Declared type text/plain Size 4 bytes Last modified',
 			)
-			await waitForState('button', 'Select planning.txt, file-1', 'pressed=true')
+			await waitForState('button', 'Select planning.txt', 'current')
 			await placeShowcaseCapture(PORTFOLIO, 'files-selected', CAPTURE)
 			placed.add('files-selected')
 			await chooseAccessible('Add files', [
@@ -2443,8 +2442,8 @@ describe('showcase journeys', () => {
 			).toHaveLength(stacked ? 0 : 1)
 			await page.getByRole('button', { name: 'Hide', exact: true }).click()
 			await waitForState('button', 'Show', 'collapsed')
-			expect(readRefusal('button', 'Select planning.txt, file-1')).toBe(
-				'Interactive target "Select planning.txt, file-1" is not visible and focus-reachable',
+			expect(readRefusal('button', 'Select planning.txt')).toBe(
+				'Interactive target "Select planning.txt" is not visible and focus-reachable',
 			)
 			expect(readRefusal('button', 'Smaller')).toBe(
 				'Interactive target "Smaller" is not visible and focus-reachable',
@@ -2474,7 +2473,7 @@ describe('showcase journeys', () => {
 			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
 			const subjects = [
 				input,
-				page.getByRole('button', { name: 'Select planning.txt, file-1', exact: true }).element(),
+				page.getByRole('button', { name: 'Select planning.txt', exact: true }).element(),
 				content,
 			]
 			const contrast = buildContrast(4.5)

@@ -676,7 +676,8 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VeneerAttachChange`             | interface | `{ files }`                                                                                                                                                                                                                                                                   | Carries the retained files after a committed write.                                                                                                                          |
 | `VeneerAttachRefusal`            | interface | `{ reason, files, error? }`                                                                                                                                                                                                                                                   | Describes a refused selection update, which leaves the retained files as the input submits them.                                                                             |
 | `VeneerAttachDescribeHandler`    | type      | `(file: File) => string`                                                                                                                                                                                                                                                      | Labels the removal control of one retained file.                                                                                                                             |
-| `VeneerAttachOptions`            | interface | `{ limit?, describe?, on? }`                                                                                                                                                                                                                                                  | Configures the retained limit, the removal label, and the selection hooks.                                                                                                   |
+| `VeneerAttachRenderHandler`      | type      | `(file: File) => Node`                                                                                                                                                                                                                                                        | Builds the content of one retained file's row, placed before its removal button.                                                                                             |
+| `VeneerAttachOptions`            | interface | `{ limit?, render?, describe?, on? }`                                                                                                                                                                                                                                         | Configures the retained limit, the row content, the removal label, and the selection hooks.                                                                                  |
 | `VeneerAttachEventMap`           | interface | `{ change, refuse }`                                                                                                                                                                                                                                                          | Maps retained selection writes and refusals to their payloads.                                                                                                               |
 | `VENEER_ATTACH_EVENTS`           | const     | `Readonly<Record<keyof VeneerAttachEventMap, string>>`                                                                                                                                                                                                                        | Maps retained file selection hooks to their wire events.                                                                                                                     |
 | `createVeneerAttach`             | function  | `(element: HTMLElement, options?: VeneerAttachOptions) => VeneerAttachInterface`                                                                                                                                                                                              | Creates or returns the registered retained file selection on an intake host.                                                                                                 |
@@ -3304,11 +3305,22 @@ entries, and nothing is deduplicated. The `remove(file)` method removes the firs
 that reference, and `clear()` empties both lists. Each returns false while the input is
 disabled.
 
-Each row is a `list-group-item` holding the file name and a native `btn-close` button, so Enter,
-Space, and a tap remove it. The `describe` option names each button, `Remove NAME` by default
-through `describeAttachFile`. When the removed row held focus, `returnFocus` moves it to the next
-row's button, or to the native input after the last row or when that button cannot take focus.
-A removal while focus sits outside the row leaves focus where it is. The noncancelable `change`
+Each row is a `list-group-item` holding the row content before a native `btn-close` removal button.
+The optional `render` handler builds the row content for each `File` one time when its row is built;
+without it, the row holds a `span` with the file name. Only a press on the engine's own `btn-close`
+removal button removes the file, so a button the page renders in the row runs its own action without
+removing the entry, as the
+`renders each row once before its removal button and ignores presses on buttons the page rendered`
+case reads. Both `render` and `describe` pass through `createVeneerAttachPlugin` and markup boot, as
+the `passes render and describe through the plugin and markup boot` case reads. The `describe`
+option names each removal button, `Remove NAME` by default through `describeAttachFile`. Disabling
+the input disables the removal button alone and leaves any button the page rendered untouched, as the
+`disables the removal button alone when the input is disabled and leaves a page button untouched`
+case reads. When the removed row held focus, `returnFocus` moves it to the next row's removal button,
+or to the native input after the last row or when that button cannot take focus, even when a row
+renders its own button, as the
+`moves focus to the next removal button and then the input when a row renders its own button` case
+reads. A removal while focus sits outside the row leaves focus where it is. The noncancelable `change`
 event carries the retained files after the input reads back a changed list. The noncancelable
 `error` event carries
 the refusal's `reason` (`limit`, `multiple`, or `write`), the proposed `files`, and the platform's
@@ -9317,7 +9329,7 @@ Tab engine keeps
 toggling `active` and `show`, and Bootstrap's `fade` keeps its own opacity transition. The zero
 track minimum keeps a pane's wide content, such as a scrolling table, inside the content's inline
 size. The `CLASS_NAMES.veneer.modifiers.level` member names the class. The class also holds a slot of
-in-place alternatives that no tabs switch, as the Settings alert slot does; the owner then calls
+in-place alternatives that no tabs switch; the owner then calls
 `showPane` on the pane to show and leaves the others at `visibility: hidden`, which takes their
 controls out of the tab order and the accessibility tree, and the tallest alternative sets the
 height. Author no `inert` or `aria-hidden` on such a pane, because the cascade already hides it.
@@ -12667,8 +12679,10 @@ case plants each departure; see the [setup proofs](../tests/setupBrowser.test.ts
 
 ## Showcase
 
-The phone page bars use deliberate rows at 320, 360, 390, and 440 px. Settings, Dispatch, Files,
+The phone page bars use deliberate rows at 320, 360, 390, and 440 px. Dispatch, Files,
 and Accounts remove their phone-only status reservations; desktop retains its held geometry.
+Settings lets its top message slot take the height of its active pane at every width while each
+field keeps its reserved feedback line.
 Mail keeps Folders and Compose the same height beside the brand glyph, and the recipient field
 draws one focus ring: the tags wrapper takes Bootstrap's ring and focus border, and the input
 inside it draws neither an outline nor a shadow.
@@ -13110,17 +13124,18 @@ armed Discard's, Reload's, or Reset's consequence, so no later render overwrites
 Reload, and Cancel, then the status in a tint, a glyph, and words; Save shows a `spinner-border-sm`
 while a save runs. Over the first field, one slot holds the form summary, a failed save, a revision conflict,
 unavailable storage, or unreadable storage as an alert with its icon and its recovering action, and
-the `form-text` hint on editing where no alert shows. The slot is a `tab-content` with the `level`
-class, whose `tab-pane` children are in-place alternatives, not tabs; it takes the height of its
-tallest pane from `lg`, including an `invisible` copy of the longest summary, so the slot, the first
-field, and Save keep their places through every desktop state. Below `lg`, inactive panes and sizers
-leave layout, the active hint or alert takes its natural height, and the status follows the actions.
-`reserve: true` holds each field's feedback line, and `VeneerForm` holds `[data-settings-summary]`
-`hidden` until a refused Save, so feedback a blur reveals never moves Save, as the
+the `form-text` hint on editing where no alert shows. The slot is a plain Bootstrap `tab-content`
+whose `tab-pane` children are in-place alternatives, not tabs, with each flex alert nested inside
+its pane so Bootstrap's `d-flex` does not override the hidden pane. Each inactive pane leaves layout
+under `display: none` and leaves the tab order and the accessibility tree, so the slot takes the
+height of its active pane at every width with no empty strip, as the
+`sizes the message slot to its shown note at %i px, leaving no empty strip` case reads. A message
+from a refused Save or a device storage event can move the fields down, while `reserved: true` holds
+each field's feedback line and `VeneerForm` holds `[data-settings-summary]` `hidden` until a refused
+Save, so a blur, a key, or a save that succeeds moves nothing, as the
 `keeps Save stationary through invalid email blur at %s` case reads. Settings listens on
-`render.vn.form`, reads `!summary.hidden` to pick the active pane, toggles `active` on the panes
-and `d-none` on inactive panes with desktop display overrides, and authors no `inert` on a pane. The `level` content holds each inactive desktop pane at
-`visibility: hidden` and the pane leaves the tab order and the accessibility tree. The focus guard that moves focus off a control
+`render.vn.form`, reads `!summary.hidden` to pick the active pane, calls `showPane` to move `active`
+alone, and authors no `inert` on a pane. The focus guard that moves focus off a control
 whose pane hid reads the control through `checkVisibility` with `visibilityProperty`. The
 `shows the form summary ahead of the fields and the actions after them, with the alerts out of sight`
 case reads the summary there. A failed save shows its sentence in an `alert-danger` with Retry beside
@@ -13286,8 +13301,8 @@ name, arms Discard, saves, and searches to an empty list while one edit is held,
 `prices-*` states. See the [Prices proofs](../tests/app/browser/Prices.test.ts) and the
 [browser journeys](../tests/app/browser/integration.test.ts).
 
-Files composes Intake and Splitter in one window, `div.card.shadow-sm[data-vn-intake]`,
-which is the Intake host, so a drop anywhere on the window admits through the engine and a file
+Files composes Intake, Attach, and Splitter in one window, `div.card.shadow-sm[data-vn-intake][data-vn-attach]`,
+which is the Intake and Attach host, so a drop anywhere on the window admits through the engine and a file
 drag over it tints the whole window. The window carries no `bg-*` utility, because a background
 utility's important declaration would suppress the tint. Its intake band, `card-header p-3`, holds
 the Add files label, then a `drop-zone rounded-3 p-3` block around the help and the visible native
@@ -13301,8 +13316,10 @@ band reads as part of the tinted window. Add files admits PDF, PNG, JPEG, and pl
 window's own `data-vn-limit-size` and `data-vn-limit-count` state the limits of 5 MiB per file and 5 files per
 batch, as the
 `states its size and count limits in the markup of the window, which alone refuse a sixth file and a byte over 5 MiB`
-case reads. The application vetoes a valid batch when adding it would
-exceed 10 held files and says to remove files or press Reset to make room. Every rejected batch
+case reads. Attach bounds the retained total to 10 through `createVeneerAttach` with `limit: FILE_LIMITS.held`,
+keeps the native input's files equal to the held list across adds, removals, and Reset, and refuses
+a valid batch that would pass 10, saying to remove files or press Reset to make room, as the
+`keeps the file input equal to the held list after an add, a removal, and a clear` case reads. Every rejected batch
 adds no files and reports its validation issues. The status sits in one strip that takes the glyph
 and the subtle tint of its tone: danger for a refusal, warning while Reset is armed, and success after
 files are added, removed, or reset. A count reads in the secondary tone, which takes the glyph and no
@@ -13332,22 +13349,23 @@ neither Smaller, Larger, nor the separator, as the
 `offers no size control and no separator while its panes stack at 390 px, keeps Hide and Reset working there, and grows the list by Larger at 1280 px`
 case reads.
 Reset turns `btn-danger` and keeps its word while it is armed. The
-splitter frame holds the file list and the File details inspector. Each list row holds a type glyph
-from `FILE_KINDS`, the name, and a kind, size, and identity line inside a native selector button
-inside a `list-group` row. The selected row carries `active`, Bootstrap's solid active fill,
-around its selector and Remove, a `trash` glyph alone whose `title` repeats its name. Remove is `btn-body` on a row at rest and
-`btn-outline-light` on the selected row, where the primary fill hides the ring `btn-body` draws in
-the primary color. Each attachment has a stable page-session identity, so equal
-filenames coexist, and each Remove name identifies both the filename and the identity. The
-inspector shows a glyph tile with the name, kind, and byte size in its header, then a stacked
+splitter frame holds the file list and the File details inspector. Each list row is owned by `VeneerAttach` inside `ul[data-vn-files]`: Files passes `render` to build
+the native selector button with a type glyph from `FILE_KINDS`, the name, and the kind and size
+before the engine's `btn-close` removal button, which `describe` names with the filename and size.
+The selected row carries `active`, Bootstrap's solid active fill, its selector carries
+`aria-current="true"`, and its `btn-close` takes `btn-close-white` on the primary fill. Equal
+filenames coexist as independent `VeneerAttach` rows.
+The inspector shows a glyph tile with the name, kind, and byte size in its header, then a stacked
 definition list of the declared type or Unknown type, the byte size with a readable unit, and the
 last-modified time as text in the one date form with its time in UTC, such as
 `Nov 14, 2023, 22:13 UTC`. The header names the file once, so the list holds no Name row to repeat
 it; the declared type is native metadata, not inspected content. While no file is held, it reads
-"Add a file to see its details." Removing the selection chooses the nearest
-surviving neighbor and focuses its selector. Removing the last file and Reset return focus to Add
-files, as the `renders safe metadata and independent duplicate identities with removal focus` case
-reads.
+"Add a file to see its details." Removing the chosen file shows the file that took its place or the
+last surviving file. Removing a row moves focus to the next remove button, and removing
+the last file or Reset returns focus to Add files, as the
+`renders safe metadata and independent duplicate identities with removal focus` and
+`moves focus to the next remove button after a removal and to the file input after the last one`
+cases read.
 
 From `md` the panes stand side by side in a Splitter, and File list size is its separator's
 accessible name. Expanded list size starts at 45%, with 25–55% bounds and a 5% step. From `lg` the cap leaves the details at least 45% of the frame. Narrow panes
@@ -13389,9 +13407,9 @@ around a `row g-0 flex-lg-nowrap svh-lg-75 min-h-0` row that holds its height fr
 Below `lg` the panes take their natural height and the page scrolls. The rail,
 `col-12 col-lg-4 col-xl-3 overflow-y-auto`, holds the Documents heading with New, Find in saved
 text with its help, the results line with Clear, and the document `list-group`, a `group` named
-Documents whose buttons press, with `aria-pressed` on the open document, so it is no navigation
+Documents whose buttons mark the open document with `aria-current="true"`, so it is no navigation
 landmark made of buttons, as the
-`lists the documents as one labelled group of buttons that press, and not as a navigation landmark`
+`lists the documents as one labelled group of buttons that mark the open document with aria-current, and not as a navigation landmark`
 case reads. From `lg` the rail scrolls inside the window and the textarea fills the editor pane.
 No pane scrolls inside another pane. An
 `hr.d-lg-none` separates the rail from the editor below `lg`, and a `vr.d-none.d-lg-block` from
@@ -13399,7 +13417,7 @@ No pane scrolls inside another pane. An
 Saved, Unsaved, or Saving in its subtle color pair, and a `btn-group-sm` containing icon-labelled
 Rename in `btn-body` and Remove in `btn-outline-danger`; the
 commit row holds Save and Discard with the Workspace status on the next line; then the Document text
-label with Expand or Reduce over the textarea. New is `btn-body` while documents exist and
+label with the Expand toggle button over the textarea. New is `btn-body` while documents exist and
 `btn-primary` while the session is empty, where an empty state with a journal glyph replaces the
 editor. Save and Discard are disabled while the draft matches the saved text and while a save runs,
 because neither has anything to do. When focus sits on the one that goes inactive, as it does on Save
@@ -13409,9 +13427,14 @@ stays visible in every state as `small text-body-secondary`, with "No unsaved ch
 draft is clean, and the rows a dirty draft withholds take `opacity-50`, because Bootstrap's
 disabled list color equals its action color.
 
-New opens a Bootstrap modal with an editable unused `untitled-N.txt` name. Names are trimmed,
-nonblank, case-sensitive session keys without slash or backslash, and Create and Rename refuse
-collisions before writing or moving. Remove confirms with a second press through `createVeneerConfirm`
+New opens a Bootstrap modal with an editable unused `untitled-N.txt` name, and both New and Rename
+back their form with `Form` and `createVeneerForm` with `defer: true`. Names are trimmed,
+nonblank, case-sensitive session keys without slash or backslash; Create and Rename report
+collisions through `invalidate`, and a refusal leaves when the person types a valid name, as the
+`keeps the New dialog open with focus on the field on the first press of Create for an empty name at 390 px and 1200 px, and clears the refusal when a valid name is typed`
+and
+`refuses a name in use in both dialogs, clears the refusal when a valid name is typed, and refuses the same name again when typed a second time`
+cases read. Remove confirms with a second press through `createVeneerConfirm`
 rather than a dialog: the first press arms it in place, with its icon and word unchanged and
 `btn-danger` in place of `btn-outline-danger`, and the Workspace status names the selected document
 and the saved-text loss, "Press Remove again to remove NAME and its saved text from this page session.
@@ -13443,8 +13466,11 @@ height, and the row's `align-items-baseline` keeps Clear on the first line of th
 whether it runs one line or two; it
 restores the list immediately and returns focus to the field. A filtered-out selected
 document keeps its editor. Successful create, rename, and removal clear the query. The textarea
-starts at 10 rows below `lg`; Expand sets 16 and reads Reduce until it restores 10. From `lg`,
-the corresponding row counts remain 14 and 28. The title sits above Rename and Remove below `lg`.
+starts at 10 rows below `lg`; Expand is a `BootstrapButton` toggle (`data-bs-toggle="button"`,
+`aria-pressed`) that keeps the name Expand in both states and switches between 10 and 16 rows
+below `lg`, and between 14 and 28 rows from `lg`, as the
+`toggles the editor height through BootstrapButton with one computed name and aria-pressed in both states`
+case reads. The title sits above Rename and Remove below `lg`.
 From `lg` the textarea
 fills the available editor height; below `lg` its rows set its natural height. It keeps its stock
 resize grip. Pane resizing remains in Files. The
@@ -13871,7 +13897,7 @@ sentence because rule messages are shared across fields. Each binding sets `defe
 hold blur feedback through a footer press. Each form's summary region carries an
 `h2.fs-6` heading with the `bi-exclamation-octagon` glyph and the region's name, such as
 `Check your message`, and every summary leads the fields of its form; the Settings summary sits in
-the slot under its control bar, whose held height keeps the fields in place when feedback appears.
+the message slot over the fields, taking the height of the shown pane when a refused Save reveals it.
 
 Bootstrap stacks the toast container at 1090, above the modal at 1055 and the offcanvas at 1045,
 so a shown toast covers an open overlay's controls. Mail, Dispatch, and Accounts use Toaster with overlay

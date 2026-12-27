@@ -9,7 +9,7 @@ import type {
 } from './types.js'
 import template from './sections/settings.html?raw'
 import { Form } from '@orkestrel/form'
-import { createVeneerConfirm, createVeneerForm } from '@src/browser'
+import { createVeneerConfirm, createVeneerForm, showPane } from '@src/browser'
 import { PREFERENCES_ID, PREFERENCES_SCHEMA, SETTINGS_PANES } from './constants.js'
 import { PreferenceError } from './errors.js'
 import { createIcon } from './factories.js'
@@ -41,7 +41,8 @@ export class Settings {
 	#discard: VeneerConfirmInterface
 	#reloads: readonly VeneerConfirmInterface[]
 	#reset: VeneerConfirmInterface
-	#panes: ReadonlyMap<SettingsPane, HTMLElement>
+	#slot: HTMLElement
+	#summary: HTMLElement
 	#pane: SettingsPane = 'rest'
 	#focused: HTMLElement | undefined
 	#preferences: Preferences
@@ -66,6 +67,7 @@ export class Settings {
 		const content = element.querySelector('[data-settings-content]')
 		const form = content?.querySelector('form')
 		const fields = content?.querySelector('[data-settings-fields]')
+		const slot = content?.querySelector('[data-settings-slot]')
 		const status = content?.querySelector('[data-settings-status]')
 		const strip = content?.querySelector('[data-settings-strip]')
 		const spinner = content?.querySelector('[data-settings-spinner]')
@@ -75,6 +77,7 @@ export class Settings {
 			!(content instanceof HTMLElement) ||
 			!(form instanceof HTMLFormElement) ||
 			!(fields instanceof HTMLFieldSetElement) ||
+			!(slot instanceof HTMLElement) ||
 			!(status instanceof HTMLElement) ||
 			!(strip instanceof HTMLElement) ||
 			!(spinner instanceof HTMLElement) ||
@@ -82,21 +85,28 @@ export class Settings {
 			!(recover instanceof HTMLButtonElement)
 		)
 			throw new Error('Settings template is incomplete')
-		const panes = new Map<SettingsPane, HTMLElement>()
-		for (const name of SETTINGS_PANES) {
-			const pane = content.querySelector(`[data-settings-slot] > [data-settings-pane="${name}"]`)
-			if (!(pane instanceof HTMLElement)) throw new Error('Settings template is incomplete')
-			panes.set(name, pane)
-		}
-		for (const slot of content.querySelectorAll<HTMLElement>('[data-workbench-icon]'))
-			slot.replaceWith(createIcon(element.ownerDocument, slot.dataset.workbenchIcon ?? ''))
+		const panes = Array.from(slot.children)
+		if (
+			panes.length !== SETTINGS_PANES.length ||
+			SETTINGS_PANES.some(
+				(name, index) =>
+					!(panes[index] instanceof HTMLElement) || panes[index].dataset.settingsPane !== name,
+			)
+		)
+			throw new Error('Settings template is incomplete')
+		const summary = panes[SETTINGS_PANES.indexOf('summary')]
+		if (!(summary instanceof HTMLElement) || !summary.hasAttribute('data-settings-summary'))
+			throw new Error('Settings template is incomplete')
+		for (const icon of content.querySelectorAll<HTMLElement>('[data-workbench-icon]'))
+			icon.replaceWith(createIcon(element.ownerDocument, icon.dataset.workbenchIcon ?? ''))
 		this.#content = content
 		this.#form = form
 		this.#fields = fields
+		this.#slot = slot
+		this.#summary = summary
 		this.#status = status
 		this.#strip = strip
 		this.#spinner = spinner
-		this.#panes = panes
 		// Each armed or disarmed gate renders, so the status reads the armed gate's consequence and the
 		// armed button takes the danger fill. Each keeps its resting word, because a wider label moves
 		// its neighbor from under a press.
@@ -253,14 +263,13 @@ export class Settings {
 			const name = destination.dataset.settingsFeedback
 			if (name !== undefined) feedback.set(name, destination)
 		}
-		const summary = this.#content.querySelector<HTMLElement>('[data-settings-summary]')
 		try {
 			this.#adapter = createVeneerForm(this.#form, document, {
 				reserved: true,
 				binding: {
 					defer: true,
 					feedback,
-					...(summary === null ? {} : { summary }),
+					summary: this.#summary,
 					on: { submit: (receipt) => void this.#save(receipt) },
 				},
 				on: { render: () => this.#place() },
@@ -480,14 +489,8 @@ export class Settings {
 
 	// Shows one pane in the slot over the fields and moves focus off a control that left it.
 	#place(held = this.#content.ownerDocument.activeElement): void {
-		const summary = this.#panes.get('summary')
-		const shown = summary !== undefined && !summary.hidden
-		this.#pane = selectSettingsPane(this.#state, shown, this.#pane)
-		// Desktop panes reserve space while visibility keeps their controls unreachable.
-		for (const [name, pane] of this.#panes) {
-			pane.classList.toggle('active', name === this.#pane)
-			pane.classList.toggle('d-none', name !== this.#pane)
-		}
+		this.#pane = selectSettingsPane(this.#state, !this.#summary.hidden, this.#pane)
+		showPane(this.#slot, SETTINGS_PANES.indexOf(this.#pane))
 		if (!(held instanceof HTMLElement) || !this.#content.contains(held) || this.#reaches(held))
 			return
 		this.#refocus()
@@ -504,7 +507,7 @@ export class Settings {
 	}
 
 	// Reports whether a person can still focus the element: enabled, and neither it nor an ancestor
-	// hidden by `display` or `visibility`, which is how a slot pane without `active` leaves the page.
+	// hidden by `display` or `visibility`.
 	#reaches(element: HTMLElement): boolean {
 		return !element.matches(':disabled') && element.checkVisibility({ visibilityProperty: true })
 	}

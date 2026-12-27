@@ -121,9 +121,10 @@
 								<label class="form-label small mb-0" for="documents-text">Document text</label>
 								<button
 									type="button"
-									class="btn btn-sm btn-link link-body-emphasis"
+									class="btn btn-sm btn-body"
+									data-bs-toggle="button"
 									aria-controls="documents-text"
-									aria-expanded="false"
+									aria-pressed="false"
 									data-documents-expand
 								>
 									Expand
@@ -162,7 +163,7 @@
 	>
 		<div class="modal-dialog modal-dialog-scrollable">
 			<div class="modal-content">
-				<form novalidate data-documents-create>
+				<form novalidate>
 					<div class="modal-header">
 						<h2 class="modal-title fs-5" id="documents-new-title">New document</h2>
 						<button
@@ -177,13 +178,14 @@
 						<input
 							class="form-control"
 							id="documents-new-name"
+							name="name"
 							autofocus
 							autocomplete="off"
 							spellcheck="false"
 							aria-required="true"
-							aria-describedby="documents-new-help documents-new-error"
+							aria-describedby="documents-new-help"
 						/>
-						<p class="invalid-feedback" id="documents-new-error" data-documents-new-error></p>
+						<div class="text-break" data-documents-feedback="name"></div>
 						<p class="form-text" id="documents-new-help">
 							Use a unique name without slash or backslash. Names are case-sensitive.
 						</p>
@@ -205,7 +207,7 @@
 	>
 		<div class="modal-dialog modal-dialog-scrollable">
 			<div class="modal-content">
-				<form novalidate data-documents-name>
+				<form novalidate>
 					<div class="modal-header">
 						<h2 class="modal-title fs-5" id="documents-rename-title">Rename document</h2>
 						<button
@@ -220,13 +222,14 @@
 						<input
 							class="form-control"
 							id="documents-rename-name"
+							name="name"
 							autofocus
 							autocomplete="off"
 							spellcheck="false"
 							aria-required="true"
-							aria-describedby="documents-rename-help documents-rename-error"
+							aria-describedby="documents-rename-help"
 						/>
-						<p class="invalid-feedback" id="documents-rename-error" data-documents-rename-error></p>
+						<div class="text-break" data-documents-feedback="name"></div>
 						<p class="form-text" id="documents-rename-help">
 							Use a unique name without slash or backslash. Existing documents are never replaced.
 						</p>

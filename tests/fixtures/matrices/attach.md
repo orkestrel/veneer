@@ -11,28 +11,29 @@ Which files `VeneerAttach` retains after each batch, removal, and form reset, wh
 
 ## Axes
 
-| column   | part      | from                                                                                                    |
-| -------- | --------- | ------------------------------------------------------------------------------------------------------- |
-| verdict  | condition | accepted, refused, or vetoed by the intake, or empty for a dismissed chooser                            |
-| door     | condition | picker or drop for a batch; remove, clear, or press on a row control for a request                      |
-| multiple | condition | kept, absent, folder for a `webkitdirectory` input without it, or lost during the intake                |
-| room     | condition | free or passed, the retained total against the `limit` option                                           |
-| fault    | condition | nothing, input or fieldset for what disables the input, foreign for a File never retained               |
-| block    | condition | what disables the input: its attribute, a fieldset around the host, or one around the input             |
-| moment   | condition | adopted for a block in place at construction, or later                                                  |
-| phase    | condition | blocked, or released after the block ends                                                               |
-| reset    | condition | allowed; prevented by a listener; or bound, prevented by a listener that empties the input in the event |
-| step     | condition | what follows the reset in the same task, with again for a second reset, or picked for a pick before it  |
-| enabled  | condition | whether the input is enabled at the reset                                                               |
-| seat     | condition | where focus is before the removal: removed row, other row, or page                                      |
-| next     | condition | whether a row follows the removed one                                                                   |
-| twin     | condition | whether that row holds the same File reference                                                          |
-| retained | outcome   | appended, replaced, or kept                                                                             |
-| error    | outcome   | the reason of `refuse.vn.attach`, or nothing without the event                                          |
-| answer   | outcome   | accepted or refused                                                                                     |
-| control  | outcome   | enabled or disabled                                                                                     |
-| files    | outcome   | empty, kept, reduced by the removed file, appended to, or picked for the pick alone                     |
-| lands    | outcome   | next, input, or kept                                                                                    |
+| column   | part      | from                                                                                                                         |
+| -------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| verdict  | condition | accepted, refused, or vetoed by the intake, or empty for a dismissed chooser                                                 |
+| door     | condition | picker or drop for a batch; remove, clear, press on the removal button, or page for a press on a button rendered by the page |
+| button   | condition | remove for the engine's removal button, or page for a button rendered by the page                                            |
+| multiple | condition | kept, absent, folder for a `webkitdirectory` input without it, or lost during the intake                                     |
+| room     | condition | free or passed, the retained total against the `limit` option                                                                |
+| fault    | condition | nothing, input or fieldset for what disables the input, foreign for a File never retained                                    |
+| block    | condition | what disables the input: its attribute, a fieldset around the host, or one around the input                                  |
+| moment   | condition | adopted for a block in place at construction, or later                                                                       |
+| phase    | condition | blocked, or released after the block ends                                                                                    |
+| reset    | condition | allowed; prevented by a listener; or bound, prevented by a listener that empties the input in the event                      |
+| step     | condition | what follows the reset in the same task, with again for a second reset, or picked for a pick before it                       |
+| enabled  | condition | whether the input is enabled at the reset                                                                                    |
+| seat     | condition | where focus is before the removal: removed row, other row, or page                                                           |
+| next     | condition | whether a row follows the removed one                                                                                        |
+| twin     | condition | whether that row holds the same File reference                                                                               |
+| retained | outcome   | appended, replaced, or kept                                                                                                  |
+| error    | outcome   | the reason of `refuse.vn.attach`, or nothing without the event                                                               |
+| answer   | outcome   | accepted or refused                                                                                                          |
+| control  | outcome   | enabled, disabled, or kept                                                                                                   |
+| files    | outcome   | empty, kept, reduced by the removed file, appended to, or picked for the pick alone                                          |
+| lands    | outcome   | next, input, or kept                                                                                                         |
 
 ## Batches
 
@@ -48,18 +49,20 @@ Which files `VeneerAttach` retains after each batch, removal, and form reset, wh
 
 ## Requests
 
-| id       | door   | fault                          | answer   | why                                                               | state | today |
-| -------- | ------ | ------------------------------ | -------- | ----------------------------------------------------------------- | ----- | ----- |
-| attach-6 |        | nothing                        | accepted | An enabled input takes every removal.                             | holds |       |
-| attach-7 |        | input \| fieldset \| destroyed | refused  | A disabled input and a destroyed selection refuse each request.   | holds |       |
-| attach-8 | remove | foreign                        | refused  | A File that was never retained names no entry, whatever its name. | holds |       |
+| id        | door                     | fault                          | answer   | why                                                               | state | today |
+| --------- | ------------------------ | ------------------------------ | -------- | ----------------------------------------------------------------- | ----- | ----- |
+| attach-6  | remove \| clear \| press | nothing                        | accepted | An enabled input takes every removal request.                     | holds |       |
+| attach-7  | remove \| clear \| press | input \| fieldset \| destroyed | refused  | A disabled input and a destroyed selection refuse each removal.   | holds |       |
+| attach-8  | remove                   | foreign                        | refused  | A File that was never retained names no entry, whatever its name. | holds |       |
+| attach-25 | page                     |                                | refused  | A press on a button rendered by the page removes nothing.         | holds |       |
 
 ## Removal controls
 
-| id        | block | moment | phase    | control  | why                                                                     | state | today |
-| --------- | ----- | ------ | -------- | -------- | ----------------------------------------------------------------------- | ----- | ----- |
-| attach-9  |       |        | blocked  | disabled | A blocked input refuses the removal, so its controls read disabled.     | holds |       |
-| attach-10 |       |        | released | enabled  | A released input takes the removal again, so its controls read enabled. | holds |       |
+| id        | button | block | moment | phase    | control  | why                                                                            | state | today |
+| --------- | ------ | ----- | ------ | -------- | -------- | ------------------------------------------------------------------------------ | ----- | ----- |
+| attach-9  | remove |       |        | blocked  | disabled | A blocked input refuses the removal, so its removal button reads disabled.     | holds |       |
+| attach-10 | remove |       |        | released | enabled  | A released input takes the removal again, so its removal button reads enabled. | holds |       |
+| attach-26 | page   |       |        |          | kept     | A button rendered by the page keeps its own disabled state.                    | holds |       |
 
 ## Form resets
 
@@ -77,8 +80,8 @@ Which files `VeneerAttach` retains after each batch, removal, and form reset, wh
 
 ## Focus after a removal
 
-| id        | seat          | next  | twin | lands | why                                                                               | state | today |
-| --------- | ------------- | ----- | ---- | ----- | --------------------------------------------------------------------------------- | ----- | ----- |
-| attach-18 | other \| page |       |      | kept  | A removal moves no focus that sits outside the removed row.                       | holds |       |
-| attach-19 | removed       | true  |      | next  | The next row's control takes the focus, for a repeated File reference as for any. | holds |       |
-| attach-20 | removed       | false |      | input | After the last row, the focus returns to the native input.                        | holds |       |
+| id        | seat          | next  | twin | lands | why                                                                                      | state | today |
+| --------- | ------------- | ----- | ---- | ----- | ---------------------------------------------------------------------------------------- | ----- | ----- |
+| attach-18 | other \| page |       |      | kept  | A removal moves no focus that sits outside the removed row.                              | holds |       |
+| attach-19 | removed       | true  |      | next  | The next row's removal button takes the focus, for a repeated File reference as for any. | holds |       |
+| attach-20 | removed       | false |      | input | After the last row, the focus returns to the native input.                               | holds |       |

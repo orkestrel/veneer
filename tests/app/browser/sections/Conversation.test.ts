@@ -748,4 +748,84 @@ describe('Conversation', () => {
 			host.remove()
 		}
 	})
+
+	it('keeps the agent thread anchor geometry and toggle contract at 390 px and 1200 px', async () => {
+		const rects: Record<string, readonly number[]> = {}
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Conversation')
+		await applyPack(false)
+		await applyTheme('light')
+		try {
+			const figure = resolveSpecimen('Agent thread')
+			const anchor = requireValue(figure.querySelector<HTMLElement>('[data-conversation-anchor]'))
+			const toggle = requireValue(anchor.querySelector<HTMLElement>('button'))
+			const panel = requireValue(anchor.querySelector<HTMLElement>('.accordion-collapse'))
+			const confirm = requireValue(figure.querySelector<HTMLElement>('[data-conversation-confirm]'))
+			const approve = requireValue(
+				figure.querySelector<HTMLElement>('[data-conversation-approve] [type="submit"]'),
+			)
+			const undo = requireValue(figure.querySelector<HTMLElement>('[data-conversation-undo]'))
+			for (const width of [390, 1200]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				const origin = figure.getBoundingClientRect()
+				const toggleBox = toggle.getBoundingClientRect()
+				const panelBox = panel.getBoundingClientRect()
+				const confirmBox = confirm.getBoundingClientRect()
+				rects[`open-${width}`] = [
+					Math.round(toggleBox.width * 10) / 10,
+					Math.round(toggleBox.height * 10) / 10,
+					Math.round(panelBox.width * 10) / 10,
+					Math.round(panelBox.height * 10) / 10,
+					Math.round((confirmBox.top - origin.top) * 10) / 10,
+					Math.round(confirmBox.height * 10) / 10,
+				]
+			}
+			approve.focus()
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'anchor collapses after approve',
+				() =>
+					toggle.getAttribute('aria-expanded') === 'false' &&
+					!panel.classList.contains('show') &&
+					!panel.classList.contains('collapsing'),
+				COMPONENT_WAIT,
+			)
+			for (const width of [390, 1200]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				const toggleBox = toggle.getBoundingClientRect()
+				const panelBox = panel.getBoundingClientRect()
+				rects[`closed-${width}`] = [
+					Math.round(toggleBox.width * 10) / 10,
+					Math.round(toggleBox.height * 10) / 10,
+					Math.round(panelBox.width * 10) / 10,
+					Math.round(panelBox.height * 10) / 10,
+				]
+			}
+			undo.focus()
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'anchor reopens after undo',
+				() =>
+					toggle.getAttribute('aria-expanded') === 'true' &&
+					panel.classList.contains('show') &&
+					!panel.classList.contains('collapsing'),
+				COMPONENT_WAIT,
+			)
+			await page.viewport(1200, 844)
+			await waitForPaint()
+			expect(toggle.classList.contains('collapsed')).toBe(false)
+			expect(rects).toStrictEqual({
+				'open-390': [338, 40, 338, 102, 289, 290.2],
+				'open-1200': [816, 40, 816, 60, 255, 223.2],
+				'closed-390': [338, 40, 0, 0],
+				'closed-1200': [816, 40, 0, 0],
+			})
+		} finally {
+			localStorage.removeItem(PACK_STORAGE)
+			await resetShowcase(VIEWPORT)
+		}
+	}, 60_000)
 })

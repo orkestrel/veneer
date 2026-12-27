@@ -547,60 +547,68 @@
 					class="table table-sm align-middle mb-0"
 					aria-labelledby="tables-totals-label"
 					data-tables-sum
+					data-table-key="invoice"
 				>
 					<thead>
 						<tr>
 							<th scope="col"><span class="visually-hidden">Check</span></th>
-							<th scope="col">Invoice</th>
-							<th scope="col" class="text-end">Parcels</th>
-							<th scope="col" class="text-end">Euros</th>
+							<th scope="col" data-table-column="invoice" data-table-cell="text">Invoice</th>
+							<th scope="col" class="text-end" data-table-column="parcels" data-table-cell="number">
+								Parcels
+							</th>
+							<th scope="col" class="text-end" data-table-column="amount" data-table-cell="number">
+								Euros
+							</th>
 						</tr>
 					</thead>
 					<tbody>
-						<tr>
+						<tr data-table-key="INV-3079">
 							<td>
 								<input
 									class="form-check-input"
 									type="checkbox"
 									autocomplete="off"
-									data-tables-parcels="14"
-									data-tables-amount="2072"
+									data-table-select
 									aria-label="Check INV-3079"
 								/>
 							</td>
-							<th scope="row" class="font-monospace">INV-3079</th>
-							<td class="font-monospace text-end">14</td>
-							<td class="font-monospace text-end">2,072.00</td>
+							<th scope="row" class="font-monospace" data-table-column="invoice">INV-3079</th>
+							<td class="font-monospace text-end" data-table-column="parcels">14</td>
+							<td class="font-monospace text-end" data-table-column="amount">
+								<data value="2072">2,072.00</data>
+							</td>
 						</tr>
-						<tr>
+						<tr data-table-key="INV-3081">
 							<td>
 								<input
 									class="form-check-input"
 									type="checkbox"
 									autocomplete="off"
-									data-tables-parcels="3"
-									data-tables-amount="486.5"
+									data-table-select
 									aria-label="Check INV-3081"
 								/>
 							</td>
-							<th scope="row" class="font-monospace">INV-3081</th>
-							<td class="font-monospace text-end">3</td>
-							<td class="font-monospace text-end">486.50</td>
+							<th scope="row" class="font-monospace" data-table-column="invoice">INV-3081</th>
+							<td class="font-monospace text-end" data-table-column="parcels">3</td>
+							<td class="font-monospace text-end" data-table-column="amount">
+								<data value="486.5">486.50</data>
+							</td>
 						</tr>
-						<tr>
+						<tr data-table-key="INV-3084">
 							<td>
 								<input
 									class="form-check-input"
 									type="checkbox"
 									autocomplete="off"
-									data-tables-parcels="27"
-									data-tables-amount="4131"
+									data-table-select
 									aria-label="Check INV-3084"
 								/>
 							</td>
-							<th scope="row" class="font-monospace">INV-3084</th>
-							<td class="font-monospace text-end">27</td>
-							<td class="font-monospace text-end">4,131.00</td>
+							<th scope="row" class="font-monospace" data-table-column="invoice">INV-3084</th>
+							<td class="font-monospace text-end" data-table-column="parcels">27</td>
+							<td class="font-monospace text-end" data-table-column="amount">
+								<data value="4131">4,131.00</data>
+							</td>
 						</tr>
 					</tbody>
 					<tfoot class="table-group-divider">

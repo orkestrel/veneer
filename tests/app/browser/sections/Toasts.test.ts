@@ -7,6 +7,7 @@ import {
 	releaseTouch,
 	sendTouch,
 } from '@orkestrel/test/browser'
+import { createBootstrapToast } from '@src/browser'
 import { Toasts } from '@app/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -263,6 +264,64 @@ describe('Toasts', () => {
 			expect(host.innerHTML).toBe(before)
 		} finally {
 			toasts.destroy()
+			host.remove()
+		}
+	})
+
+	it('restores a dismissed toast on destroy and holds its geometry at 390 px and 1200 px', async () => {
+		const rects: Record<string, readonly number[]> = {}
+		await page.viewport(1280, 844)
+		await buildShowcase()
+		await enterShowcaseRegion('Toasts')
+		await applyPack(false)
+		await applyTheme('light')
+		try {
+			const figure = resolveSpecimen('Header with an icon')
+			const toast = requireValue(figure.querySelector<HTMLElement>('.toast'))
+			const reset = requireValue(figure.querySelector<HTMLButtonElement>('[data-toasts-reset]'))
+			for (const width of [390, 1200]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				const toastBox = toast.getBoundingClientRect()
+				const resetBox = reset.getBoundingClientRect()
+				rects[`rest-${width}`] = [
+					Math.round(toastBox.width * 10) / 10,
+					Math.round(toastBox.height * 10) / 10,
+					Math.round(resetBox.width * 10) / 10,
+					Math.round(resetBox.height * 10) / 10,
+				]
+			}
+			expect(rects).toStrictEqual({
+				'rest-390': [324, 106, 55.1, 31],
+				'rest-1200': [350, 85, 55.1, 31],
+			})
+		} finally {
+			localStorage.removeItem(PACK_STORAGE)
+			await resetShowcase(VIEWPORT)
+		}
+		const host = document.createElement('div')
+		host.innerHTML = markup
+		document.body.append(host)
+		const toasts = new Toasts(host)
+		const first = requireValue(host.querySelector<HTMLElement>('.toast'))
+		const reset = requireValue(host.querySelector<HTMLButtonElement>('[data-toasts-reset]'))
+		try {
+			createBootstrapToast(first, { animation: false }).hide()
+			await waitForCondition(
+				'the toast hides before destroy',
+				() => !first.classList.contains('show') && !reset.disabled,
+				COMPONENT_WAIT,
+			)
+			toasts.destroy()
+			await waitForCondition(
+				'destroy restores the dismissed toast',
+				() => first.classList.contains('show') && !first.classList.contains('hide'),
+				COMPONENT_WAIT,
+			)
+			expect(reset.disabled).toBe(true)
+		} finally {
+			toasts.destroy()
+			createBootstrapToast(first).dispose()
 			host.remove()
 		}
 	})

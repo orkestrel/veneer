@@ -2,9 +2,14 @@ import type { FormSubmission } from '@orkestrel/form'
 import type { VeneerInterface } from '@src/browser'
 import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
 import stylesSheet from '../../../dist/src/styles/index.css?raw'
-import { createVeneer, createBootstrapPlugins, createVeneerAutocompletePlugin } from '@src/browser'
+import {
+	BootstrapButton,
+	createVeneer,
+	createBootstrapPlugins,
+	createVeneerAutocompletePlugin,
+} from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import { adoptSheet, clickAccessible, mount } from '@orkestrel/test/browser'
+import { adoptSheet, clickAccessible, mount, readName } from '@orkestrel/test/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { Documents } from '../../../app/browser/Documents.js'
@@ -42,36 +47,244 @@ describe('Documents', () => {
 		scope.clear()
 	})
 
-	it('lists the documents as one labelled group of buttons that press, and not as a navigation landmark', async () => {
-		expect(readTreeLines(requireValue(host.value))).toContain('group "Documents"')
-		expect(readTreeLines(requireValue(host.value))).toContain(
-			'button "release-notes.txt" [pressed=true]',
-		)
-		expect(readTreeLines(requireValue(host.value))).toContain(
-			'button "accessibility-checklist.txt" [pressed=false]',
-		)
+	it('lists the documents as one labelled group of buttons that mark the open document with aria-current, and not as a navigation landmark', async () => {
+		const root = requireValue(host.value)
+		expect(readTreeLines(root)).toContain('group "Documents"')
 		expect(
-			readTreeLines(requireValue(host.value)).filter((line) => line.startsWith('navigation')),
-		).toStrictEqual([])
+			root.querySelector('[data-documents-path="release-notes.txt"]')?.getAttribute('aria-current'),
+		).toBe('true')
 		expect(
-			requireValue(host.value).querySelectorAll('[data-documents-list] [aria-current]'),
-		).toHaveLength(0)
+			root
+				.querySelector('[data-documents-path="accessibility-checklist.txt"]')
+				?.hasAttribute('aria-current'),
+		).toBe(false)
+		expect(root.querySelectorAll('[data-documents-list] [aria-pressed]')).toHaveLength(0)
+		expect(readTreeLines(root).filter((line) => line.startsWith('navigation'))).toStrictEqual([])
 		await clickAccessible('button', 'accessibility-checklist.txt')
-		expect(readTreeLines(requireValue(host.value))).toContain(
-			'button "release-notes.txt" [pressed=false]',
-		)
-		expect(readTreeLines(requireValue(host.value))).toContain(
-			'button "accessibility-checklist.txt" [pressed=true]',
+		expect(
+			root.querySelector('[data-documents-path="release-notes.txt"]')?.hasAttribute('aria-current'),
+		).toBe(false)
+		expect(
+			root
+				.querySelector('[data-documents-path="accessibility-checklist.txt"]')
+				?.getAttribute('aria-current'),
+		).toBe('true')
+		await clickAccessible('button', 'accessibility-checklist.txt')
+		expect(
+			root
+				.querySelector('[data-documents-path="accessibility-checklist.txt"]')
+				?.getAttribute('aria-current'),
+		).toBe('true')
+		expect(root.querySelectorAll('[data-documents-list] [aria-pressed]')).toHaveLength(0)
+		// Remove moves focus to the surviving current document row.
+		await clickAccessible('button', 'Remove')
+		await clickAccessible('button', 'Remove')
+		expect(document.activeElement).toBe(
+			root.querySelector('[data-documents-list] [aria-current="true"]'),
 		)
 		// Control: the reading names a navigation landmark when one is planted.
 		const planted = document.createElement('nav')
 		planted.setAttribute('aria-label', 'Planted')
-		requireValue(host.value).append(planted)
+		root.append(planted)
 		try {
-			expect(readTreeLines(requireValue(host.value))).toContain('navigation "Planted"')
+			expect(readTreeLines(root)).toContain('navigation "Planted"')
 		} finally {
 			planted.remove()
 		}
+	})
+
+	it('toggles the editor height through BootstrapButton with one computed name and aria-pressed in both states', async () => {
+		try {
+			const root = requireValue(host.value)
+			const expand = requireValue(
+				root.querySelector<HTMLButtonElement>('button[data-documents-expand]'),
+			)
+			const editor = requireValue(root.querySelector<HTMLTextAreaElement>('#documents-text'))
+			const control = BootstrapButton.getInstance(expand)
+			expect(control).not.toBeNull()
+			expect(expand.getAttribute('data-bs-toggle')).toBe('button')
+			expect(expand.hasAttribute('aria-expanded')).toBe(false)
+			for (const [width, collapsedRows, expandedRows] of [
+				[1200, 14, 28],
+				[390, 10, 16],
+			] as const) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				expect(expand.getAttribute('aria-pressed')).toBe('false')
+				expect(expand.classList.contains('active')).toBe(false)
+				expect(control?.isActive()).toBe(false)
+				expect(readName(expand)).toBe('Expand')
+				await expect.element(expand).toHaveAccessibleName('Expand')
+				expect(editor.rows).toBe(collapsedRows)
+				await page.getByRole('button', { name: 'Expand', exact: true }).click()
+				expect(expand.getAttribute('aria-pressed')).toBe('true')
+				expect(expand.hasAttribute('aria-expanded')).toBe(false)
+				expect(expand.classList.contains('active')).toBe(true)
+				expect(control?.isActive()).toBe(true)
+				expect(readName(expand)).toBe('Expand')
+				await expect.element(expand).toHaveAccessibleName('Expand')
+				expect(editor.rows).toBe(expandedRows)
+				await page.getByRole('button', { name: 'Expand', exact: true }).click()
+				expect(expand.getAttribute('aria-pressed')).toBe('false')
+				expect(expand.classList.contains('active')).toBe(false)
+				expect(control?.isActive()).toBe(false)
+				expect(readName(expand)).toBe('Expand')
+				await expect.element(expand).toHaveAccessibleName('Expand')
+				expect(editor.rows).toBe(collapsedRows)
+			}
+		} finally {
+			await page.viewport(VIEWPORT.width, VIEWPORT.height)
+		}
+	})
+
+	it('keeps the New dialog open with focus on the field on the first press of Create for an empty name at 390 px and 1200 px, and clears the refusal when a valid name is typed', async () => {
+		try {
+			const root = requireValue(host.value)
+			const create = page.getByRole('button', { name: 'New', exact: true })
+			const createDialog = page.getByRole('dialog', { name: 'New document', exact: true })
+			const createInput = requireValue(root.querySelector<HTMLInputElement>('#documents-new-name'))
+			for (const width of [390, 1200]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				await create.click()
+				await waitForCondition(
+					'New dialog focuses its name input',
+					() => document.activeElement === createInput,
+					COMPONENT_WAIT,
+				)
+				await page.elementLocator(createInput).fill('')
+				await createDialog.getByRole('button', { name: 'Create', exact: true }).click()
+				expect(createDialog.elements()).toHaveLength(1)
+				expect(createDialog.element().classList.contains('show')).toBe(true)
+				expect(document.activeElement).toBe(createInput)
+				expect(createInput.classList.contains('is-invalid')).toBe(true)
+				expect(createInput.getAttribute('aria-invalid')).toBe('true')
+				const feedback = requireValue(
+					createDialog.element().querySelector<HTMLElement>('[data-form-feedback="name"]'),
+				)
+				expect(feedback.hidden).toBe(false)
+				expect(feedback.textContent).toBe('Enter a name without slash or backslash.')
+				await page.elementLocator(createInput).fill('bad/name.txt')
+				expect(createInput.classList.contains('is-invalid')).toBe(true)
+				expect(feedback.hidden).toBe(false)
+				await page.elementLocator(createInput).fill('   ')
+				await createDialog.getByRole('button', { name: 'Create', exact: true }).click()
+				expect(createInput.classList.contains('is-invalid')).toBe(true)
+				expect(requireValue(documents.value).selected).toBe('release-notes.txt')
+				await page.elementLocator(createInput).fill('valid-name.txt')
+				expect(createInput.classList.contains('is-invalid')).toBe(false)
+				expect(createInput.getAttribute('aria-invalid')).toBeNull()
+				expect(feedback.hidden).toBe(true)
+				await createDialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+				await waitForCondition(
+					'Cancel closes the New dialog',
+					() => page.getByRole('dialog').elements().length === 0,
+					COMPONENT_WAIT,
+				)
+			}
+		} finally {
+			await page.viewport(VIEWPORT.width, VIEWPORT.height)
+		}
+	})
+
+	it('refuses a name in use in both dialogs, clears the refusal when a valid name is typed, and refuses the same name again when typed a second time', async () => {
+		const root = requireValue(host.value)
+		const create = page.getByRole('button', { name: 'New', exact: true })
+		const rename = page.getByRole('button', { name: 'Rename', exact: true })
+		const createDialog = page.getByRole('dialog', { name: 'New document', exact: true })
+		const renameDialog = page.getByRole('dialog', { name: 'Rename document', exact: true })
+		const createInput = requireValue(root.querySelector<HTMLInputElement>('#documents-new-name'))
+		const renameInput = requireValue(root.querySelector<HTMLInputElement>('#documents-rename-name'))
+		await create.click()
+		await waitForCondition(
+			'New dialog opens with focus on its field',
+			() => document.activeElement === createInput,
+			COMPONENT_WAIT,
+		)
+		await page.elementLocator(createInput).fill('release-notes.txt')
+		await createDialog.getByRole('button', { name: 'Create', exact: true }).click()
+		const createFeedback = requireValue(
+			createDialog.element().querySelector<HTMLElement>('[data-form-feedback="name"]'),
+		)
+		expect(createDialog.element().classList.contains('show')).toBe(true)
+		expect(document.activeElement).toBe(createInput)
+		expect(createInput.classList.contains('is-invalid')).toBe(true)
+		expect(createInput.getAttribute('aria-invalid')).toBe('true')
+		expect(createFeedback.hidden).toBe(false)
+		expect(createFeedback.textContent).toBe(
+			'A document with this name already exists. Choose another name.',
+		)
+		await page.elementLocator(createInput).fill('draft-note.txt')
+		expect(createInput.classList.contains('is-invalid')).toBe(false)
+		expect(createInput.getAttribute('aria-invalid')).toBeNull()
+		expect(createFeedback.hidden).toBe(true)
+		await page.elementLocator(createInput).fill('release-notes.txt')
+		await createDialog.getByRole('button', { name: 'Create', exact: true }).click()
+		expect(createDialog.element().classList.contains('show')).toBe(true)
+		expect(document.activeElement).toBe(createInput)
+		expect(createInput.classList.contains('is-invalid')).toBe(true)
+		expect(createInput.getAttribute('aria-invalid')).toBe('true')
+		expect(createFeedback.hidden).toBe(false)
+		expect(createFeedback.textContent).toBe(
+			'A document with this name already exists. Choose another name.',
+		)
+		await page.elementLocator(createInput).fill('draft-note.txt')
+		await createDialog.getByRole('button', { name: 'Create', exact: true }).click()
+		await waitForCondition(
+			'Create closes after a valid name',
+			() => page.getByRole('dialog').elements().length === 0,
+			COMPONENT_WAIT,
+		)
+		expect(requireValue(documents.value).selected).toBe('draft-note.txt')
+		await rename.click()
+		await waitForCondition(
+			'Rename dialog opens with focus on its field',
+			() => document.activeElement === renameInput,
+			COMPONENT_WAIT,
+		)
+		await page.elementLocator(renameInput).fill('')
+		await renameDialog.getByRole('button', { name: 'Rename', exact: true }).click()
+		const renameFeedback = requireValue(
+			renameDialog.element().querySelector<HTMLElement>('[data-form-feedback="name"]'),
+		)
+		expect(renameDialog.element().classList.contains('show')).toBe(true)
+		expect(document.activeElement).toBe(renameInput)
+		expect(renameInput.classList.contains('is-invalid')).toBe(true)
+		expect(renameFeedback.hidden).toBe(false)
+		expect(renameFeedback.textContent).toBe('Enter a name without slash or backslash.')
+		await page.elementLocator(renameInput).fill('handoff.txt')
+		expect(renameInput.classList.contains('is-invalid')).toBe(false)
+		expect(renameFeedback.hidden).toBe(true)
+		await renameDialog.getByRole('button', { name: 'Rename', exact: true }).click()
+		expect(renameDialog.element().classList.contains('show')).toBe(true)
+		expect(document.activeElement).toBe(renameInput)
+		expect(renameInput.classList.contains('is-invalid')).toBe(true)
+		expect(renameInput.getAttribute('aria-invalid')).toBe('true')
+		expect(renameFeedback.hidden).toBe(false)
+		expect(renameFeedback.textContent).toBe(
+			'A document with this name already exists. Choose another name.',
+		)
+		await page.elementLocator(renameInput).fill('revised-note.txt')
+		expect(renameInput.classList.contains('is-invalid')).toBe(false)
+		expect(renameInput.getAttribute('aria-invalid')).toBeNull()
+		expect(renameFeedback.hidden).toBe(true)
+		await page.elementLocator(renameInput).fill('handoff.txt')
+		await renameDialog.getByRole('button', { name: 'Rename', exact: true }).click()
+		expect(renameDialog.element().classList.contains('show')).toBe(true)
+		expect(document.activeElement).toBe(renameInput)
+		expect(renameInput.classList.contains('is-invalid')).toBe(true)
+		expect(renameFeedback.hidden).toBe(false)
+		expect(renameFeedback.textContent).toBe(
+			'A document with this name already exists. Choose another name.',
+		)
+		await page.elementLocator(renameInput).fill('revised-note.txt')
+		await renameDialog.getByRole('button', { name: 'Rename', exact: true }).click()
+		await waitForCondition(
+			'Rename closes after a valid name',
+			() => page.getByRole('dialog').elements().length === 0,
+			COMPONENT_WAIT,
+		)
+		expect(requireValue(documents.value).selected).toBe('revised-note.txt')
 	})
 
 	it('acknowledges exact receipts repeatedly and discards to the accepted baseline, including empty text', async () => {

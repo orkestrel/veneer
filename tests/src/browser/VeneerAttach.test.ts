@@ -884,4 +884,174 @@ describe('Attach', () => {
 			}
 		},
 	)
+
+	it('renders each row once before its removal button and ignores presses on buttons the page rendered', () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const rendered = createRecorder<readonly [File]>()
+		const opened = createRecorder<readonly [File]>()
+		const attach = createVeneerAttach(host, {
+			describe: (file) => `Drop ${file.name}`,
+			render: (file) => {
+				rendered.handler(file)
+				const button = document.createElement('button')
+				button.type = 'button'
+				button.textContent = file.name
+				button.setAttribute('aria-label', `Open ${file.name}`)
+				button.addEventListener('click', () => opened.handler(file))
+				return button
+			},
+		})
+		const alpha = new File(['alpha'], 'alpha.txt')
+		const beta = new File(['beta'], 'beta.txt')
+		const gamma = new File(['gamma'], 'gamma.txt')
+		try {
+			dispatchIntakeSelection(input, [alpha, beta])
+			expect(rendered.calls).toStrictEqual([[alpha], [beta]])
+			const [firstRow, secondRow] = Array.from(list.children)
+			const [firstOpen, firstRemove] = Array.from(requireValue(firstRow).querySelectorAll('button'))
+			expect(requireValue(firstRow).firstElementChild).toBe(firstOpen)
+			expect(requireValue(firstRow).lastElementChild).toBe(firstRemove)
+			expect(requireValue(firstOpen).getAttribute('aria-label')).toBe('Open alpha.txt')
+			expect(requireValue(firstRemove).getAttribute('aria-label')).toBe('Drop alpha.txt')
+			requireValue(firstOpen).click()
+			expect(opened.calls).toStrictEqual([[alpha]])
+			expect(attach.files).toStrictEqual([alpha, beta])
+			expect(Array.from(input.files ?? [])).toStrictEqual([alpha, beta])
+			dispatchIntakeSelection(input, [gamma])
+			expect(rendered.calls).toStrictEqual([[alpha], [beta], [gamma]])
+			requireValue(firstRemove).click()
+			expect(attach.files).toStrictEqual([beta, gamma])
+			expect(Array.from(input.files ?? [])).toStrictEqual([beta, gamma])
+			expect(list.firstElementChild).toBe(secondRow)
+			expect(rendered.calls).toStrictEqual([[alpha], [beta], [gamma]])
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
+	it('passes render and describe through the plugin and markup boot', () => {
+		const fixture = renderAttachFixture()
+		fixture.host.setAttribute('data-vn-limit', '2')
+		const root = document.createElement('div')
+		root.append(fixture.form)
+		document.body.append(root)
+		const opened = createRecorder<readonly [File]>()
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerAttachPlugin({
+					limit: 4,
+					describe: (file) => `Clear ${file.name}`,
+					render: (file) => {
+						const button = document.createElement('button')
+						button.type = 'button'
+						button.textContent = `Inspect ${file.name}`
+						button.addEventListener('click', () => opened.handler(file))
+						return button
+					},
+				}),
+				createVeneerIntakePlugin(),
+			],
+		})
+		const registry = new VeneerRegistry(document)
+		const alpha = new File(['alpha'], 'alpha.txt')
+		const beta = new File(['beta'], 'beta.txt')
+		const gamma = new File(['gamma'], 'gamma.txt')
+		try {
+			const attach = requireValue(registry.component(createVeneerAttachPlugin(), fixture.host))
+			dispatchIntakeSelection(fixture.input, [alpha, beta, gamma])
+			expect(attach.files).toStrictEqual([])
+			dispatchIntakeSelection(fixture.input, [alpha, beta])
+			expect(attach.files).toStrictEqual([alpha, beta])
+			const row = requireValue(fixture.list.firstElementChild)
+			const [pageButton, removeButton] = Array.from(row.querySelectorAll('button'))
+			expect(requireValue(pageButton).textContent).toBe('Inspect alpha.txt')
+			expect(requireValue(removeButton).getAttribute('aria-label')).toBe('Clear alpha.txt')
+			requireValue(pageButton).click()
+			expect(opened.calls).toStrictEqual([[alpha]])
+			expect(attach.files).toStrictEqual([alpha, beta])
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('moves focus to the next removal button and then the input when a row renders its own button', async () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const attach = createVeneerAttach(host, {
+			render: (file) => {
+				const button = document.createElement('button')
+				button.type = 'button'
+				button.textContent = file.name
+				return button
+			},
+		})
+		const files = ['alpha.txt', 'beta.txt', 'gamma.txt'].map((name) => new File([name], name))
+		try {
+			dispatchIntakeSelection(input, files)
+			const removes = Array.from(list.children, (row) =>
+				requireValue(row.querySelector<HTMLButtonElement>('button.btn-close')),
+			)
+			requireValue(removes[0]).focus()
+			await userEvent.keyboard('{Enter}')
+			expect(document.activeElement).toBe(removes[1])
+			await userEvent.keyboard(' ')
+			expect(document.activeElement).toBe(removes[2])
+			await userEvent.keyboard('{Enter}')
+			expect(document.activeElement).toBe(input)
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
+	it('disables the removal button alone when the input is disabled and leaves a page button untouched', async () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const alpha = new File(['alpha'], 'alpha.txt')
+		const beta = new File(['beta'], 'beta.txt')
+		const attach = createVeneerAttach(host, {
+			render: (file) => {
+				const button = document.createElement('button')
+				button.type = 'button'
+				button.textContent = file.name
+				button.disabled = file === beta
+				return button
+			},
+		})
+		try {
+			dispatchIntakeSelection(input, [alpha, beta])
+			const [firstRow, secondRow] = Array.from(list.children)
+			const [firstPage, firstRemove] = Array.from(requireValue(firstRow).querySelectorAll('button'))
+			const [secondPage, secondRemove] = Array.from(
+				requireValue(secondRow).querySelectorAll('button'),
+			)
+			expect([
+				requireValue(firstPage).disabled,
+				requireValue(firstRemove).disabled,
+				requireValue(secondPage).disabled,
+				requireValue(secondRemove).disabled,
+			]).toStrictEqual([false, false, true, false])
+			input.disabled = true
+			await waitForCondition(
+				'the disabled input disables only the removal buttons',
+				() => requireValue(firstRemove).disabled && requireValue(secondRemove).disabled,
+			)
+			expect([requireValue(firstPage).disabled, requireValue(secondPage).disabled]).toStrictEqual([
+				false,
+				true,
+			])
+			input.disabled = false
+			await waitForCondition(
+				'the re-enabled input enables only the removal buttons',
+				() => !requireValue(firstRemove).disabled && !requireValue(secondRemove).disabled,
+			)
+			expect([requireValue(firstPage).disabled, requireValue(secondPage).disabled]).toStrictEqual([
+				false,
+				true,
+			])
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
 })

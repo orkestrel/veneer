@@ -8,6 +8,7 @@ import type {
 	VeneerIntakeInterface,
 	VeneerAttachEventMap,
 	VeneerAttachDescribeHandler,
+	VeneerAttachRenderHandler,
 } from './types.js'
 import {
 	attempt,
@@ -57,7 +58,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 	#unbind: (() => void) | undefined
 	#subscription: (() => void) | undefined
 	#files: readonly File[] = Object.freeze([])
-	#rows: ReadonlyArray<readonly [File, HTMLLIElement]> = []
+	#rows: ReadonlyArray<readonly [File, HTMLLIElement, HTMLButtonElement]> = []
 	#resets: readonly Event[] = []
 	readonly #rereads = new Set<ReturnType<typeof setTimeout>>()
 	// Holds the files a prevented reset left in the input where they differ from the list.
@@ -68,7 +69,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 	 * @param element - Host that carries `data-vn-attach` beside its `data-vn-intake` marker and holds one empty `ul[data-vn-files]`.
 	 * @param context - Component registry ownership.
 	 * @param intakes - Intake registry ownership, which supplies the host's live intake or registers the one the selection constructs from the marker's input.
-	 * @param options - Retained limit, removal label, and hooks. The `limit` resolves the host's `data-vn-limit`, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
+	 * @param options - Retained limit, row content, removal label, and hooks. The `limit` resolves the host's `data-vn-limit`, then this record, the last winning; a plugin lays the host's markup over its own record before it constructs.
 	 * @throws Thrown for a host without both markers or without exactly one empty `ul[data-vn-files]`: VeneerError with code ATTACH_ANATOMY.
 	 * @throws Thrown for a limit, from options or `data-vn-limit`, that is not a positive safe integer: VeneerError with code ATTACH_OPTIONS.
 	 * @throws Thrown when no live intake exists and the marker names no native input: VeneerError with code INTAKE_INPUT; the intake's own construction errors pass through. Partial work is rolled back.
@@ -100,6 +101,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 				limit: optionalOption(andOf(isSafeInteger, boundsOf(1)), {
 					limit: 'a positive safe integer',
 				}),
+				render: optionalOption(isComponentHandler<VeneerAttachRenderHandler>),
 				describe: defaultOption(
 					isComponentHandler<VeneerAttachDescribeHandler>,
 					describeAttachFile,
@@ -249,7 +251,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 	#click(event: Event): void {
 		this.#flush()
 		const button = isRealmElement(event.target) ? event.target.closest('button') : null
-		const index = this.#rows.findIndex(([, row]) => button !== null && row.contains(button))
+		const index = this.#rows.findIndex(([, , remove]) => button === remove)
 		if (index >= 0 && this.#available()) this.#drop(index)
 	}
 
@@ -323,7 +325,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 		if (removed !== undefined) {
 			const row = this.#rows[removed]?.[1]
 			if (row?.contains(this.#element.ownerDocument.activeElement))
-				returnFocus(row, this.#rows[removed + 1]?.[1].querySelector('button') ?? undefined, {
+				returnFocus(row, this.#rows[removed + 1]?.[2], {
 					fallback: [input],
 				})
 			row?.remove()
@@ -373,29 +375,26 @@ export class VeneerAttach implements VeneerAttachInterface {
 		const available = this.#available()
 		const { describe } = this.#options
 		const previous = [...this.#rows]
-		const rows = this.#files.map((file): readonly [File, HTMLLIElement] => {
+		const rows = this.#files.map((file): readonly [File, HTMLLIElement, HTMLButtonElement] => {
 			const index = previous.findIndex(([held]) => held === file)
 			const [entry] = index >= 0 ? previous.splice(index, 1) : []
-			return entry ?? [file, this.#build(file)]
+			return entry ?? this.#build(file)
 		})
 		for (const [, row] of previous) {
 			if (row.contains(document.activeElement)) this.#intake.input.focus()
 			row.remove()
 		}
-		for (const [index, [file, row]] of rows.entries()) {
+		for (const [index, [file, row, button]] of rows.entries()) {
 			const position = this.#list.children[index] ?? null
 			if (row.parentNode !== this.#list) this.#list.insertBefore(row, position)
 			else if (position !== row) placeNode(this.#list, row, position)
-			const button = row.querySelector('button')
-			if (button) {
-				button.disabled = !available
-				button.setAttribute('aria-label', describe(file))
-			}
+			button.disabled = !available
+			button.setAttribute('aria-label', describe(file))
 		}
 		this.#rows = rows
 	}
 
-	#build(file: File): HTMLLIElement {
+	#build(file: File): readonly [File, HTMLLIElement, HTMLButtonElement] {
 		const document = this.#element.ownerDocument
 		const { components, utilities } = CLASS_NAMES.bootstrap
 		const row = document.createElement('li')
@@ -405,13 +404,19 @@ export class VeneerAttach implements VeneerAttachInterface {
 			utilities.align.items.center,
 			utilities.gap[2],
 		].join(' ')
-		const label = document.createElement('span')
-		label.className = `${utilities.flex.grow[1]} ${utilities.text.break}`
-		label.textContent = file.name
+		const content = this.#options.render?.(file) ?? this.#label(document, file)
 		const button = document.createElement('button')
 		button.type = 'button'
 		button.className = components.btn.close.base
-		row.append(label, button)
-		return row
+		row.append(content, button)
+		return [file, row, button]
+	}
+
+	#label(document: Document, file: File): HTMLSpanElement {
+		const { utilities } = CLASS_NAMES.bootstrap
+		const label = document.createElement('span')
+		label.className = `${utilities.flex.grow[1]} ${utilities.text.break}`
+		label.textContent = file.name
+		return label
 	}
 }

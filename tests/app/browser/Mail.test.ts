@@ -690,6 +690,72 @@ describe('Mail', () => {
 		await archive.click()
 		expect(document.activeElement).toBe(archive.element())
 	})
+
+	it('keeps the row and reader flag button geometry and glyphs at 390 px and 1200 px', async () => {
+		const rects: Record<string, readonly number[]> = {}
+		await page.viewport(1200, 900)
+		await buildShowcase()
+		await enterPage('Mail')
+		const reader = requireValue(document.querySelector<HTMLElement>('#mail-reader'))
+		const readerFlag = requireValue(
+			document.querySelector<HTMLButtonElement>('button[data-mail-flag]'),
+		)
+		const readerGlyph = requireValue(readerFlag.firstElementChild)
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		await waitForPaint()
+		const rowFlagInitial = requireValue(
+			document.querySelector<HTMLButtonElement>('button[data-mail-row-flag="mail-message-1"]'),
+		)
+		for (const [state, outline, filled] of [
+			['off', 'visible', 'hidden'],
+			['on', 'hidden', 'visible'],
+		] as const) {
+			const rowFlag = requireValue(
+				document.querySelector<HTMLButtonElement>('button[data-mail-row-flag="mail-message-1"]'),
+			)
+			expect([rowFlag, readerFlag.firstElementChild]).toStrictEqual([rowFlagInitial, readerGlyph])
+			expect([
+				readStyle(requireValue(rowFlag.querySelector('svg.bi-flag')), 'visibility'),
+				readStyle(requireValue(rowFlag.querySelector('svg.bi-flag-fill')), 'visibility'),
+				readStyle(requireValue(readerFlag.querySelector('svg.bi-flag')), 'visibility'),
+				readStyle(requireValue(readerFlag.querySelector('svg.bi-flag-fill')), 'visibility'),
+			]).toStrictEqual([outline, filled, outline, filled])
+			const rowBox = rowFlag.getBoundingClientRect()
+			const readerBox = readerFlag.getBoundingClientRect()
+			rects[`1200-${state}`] = [
+				Math.round(rowBox.width * 10) / 10,
+				Math.round(rowBox.height * 10) / 10,
+				Math.round(readerBox.width * 10) / 10,
+				Math.round(readerBox.height * 10) / 10,
+			]
+			await userEvent.click(readerFlag)
+			await waitForPaint()
+		}
+		await page.viewport(390, 844)
+		await waitForPaint()
+		const rowFlag390 = requireValue(
+			document.querySelector<HTMLButtonElement>('button[data-mail-row-flag="mail-message-1"]'),
+		)
+		const rowBox390 = rowFlag390.getBoundingClientRect()
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		await waitForCondition(
+			'reader drawer opens for flag measurement at 390 px',
+			() => reader.classList.contains('show') && !reader.classList.contains('showing'),
+			COMPONENT_WAIT,
+		)
+		const readerBox390 = readerFlag.getBoundingClientRect()
+		rects['390-off'] = [
+			Math.round(rowBox390.width * 10) / 10,
+			Math.round(rowBox390.height * 10) / 10,
+			Math.round(readerBox390.width * 10) / 10,
+			Math.round(readerBox390.height * 10) / 10,
+		]
+		expect(rects).toStrictEqual({
+			'1200-off': [31, 31, 82.1, 38],
+			'1200-on': [31, 31, 82.1, 38],
+			'390-off': [31, 31, 82.1, 38],
+		})
+	})
 })
 
 describe('Mail compose recipient', () => {
