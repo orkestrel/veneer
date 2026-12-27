@@ -50,7 +50,6 @@ const SPECIMENS = [
 	['Navs and tabs', 'Tab kept in the address'],
 	['Navs and tabs', 'Mark that slides'],
 	['Navs and tabs', 'Tabs that close'],
-	['Navs and tabs', 'Counted pills in one menu'],
 	['Navs and tabs', 'Counted pills in a scrolling row'],
 	['Pagination', 'Pages left out'],
 	['Pagination', 'Page counter under a table'],
@@ -413,47 +412,6 @@ describe('Navs', () => {
 			expect(requireValue(boxes.get('Tabs that close')).size).toBe(1)
 		}, 60_000)
 
-		it('folds the counted pills into one menu whose button names the current pill, returns the focus to it, and shows the same choice in the row from md', async () => {
-			await enterShowcaseRegion('Navs and tabs')
-			const figure = resolveSpecimen('Counted pills in one menu')
-			const toggle = requireValue(figure.querySelector<HTMLElement>('.dropdown-toggle'))
-			const row = requireValue(figure.querySelector('nav'))
-			expect(row.checkVisibility()).toBe(false)
-			toggle.focus()
-			await pressKeys('{Enter}')
-			await waitForCondition(
-				'the menu opens',
-				() => toggle.getAttribute('aria-expanded') === 'true',
-				COMPONENT_WAIT,
-			)
-			await pressKeys('{ArrowDown}')
-			await userEvent.click(
-				page.elementLocator(figure).getByRole('button', { name: /^Invoices 4$/u }),
-			)
-			await waitForCondition(
-				'the menu closes',
-				() => toggle.getAttribute('aria-expanded') === 'false',
-				COMPONENT_WAIT,
-			)
-			expect(document.activeElement).toBe(toggle)
-			expect(toggle.innerText.replaceAll(/\s+/gu, ' ').trim()).toBe('Invoices 4')
-			expect(figure.querySelector<HTMLElement>('.level > .active')?.innerText).toBe(
-				'Four invoices bill the load, and one is unpaid.',
-			)
-			expect(words.get('Counted pills in one menu')).toStrictEqual(['4 invoices shown.'])
-			await page.viewport(1280, 844)
-			await waitForPaint()
-			expect(toggle.checkVisibility()).toBe(false)
-			expect(
-				[...row.querySelectorAll('[aria-current="page"]')].map((link) =>
-					link.textContent?.replaceAll(/\s+/gu, ' ').trim(),
-				),
-			).toStrictEqual(['Invoices 4'])
-			await userEvent.click(page.elementLocator(row).getByRole('link', { name: 'Drivers 2' }))
-			expect(document.activeElement).toBe(row.querySelector('.active'))
-			expect(toggle.textContent?.replaceAll(/\s+/gu, ' ').trim()).toBe('Drivers 2')
-		}, 60_000)
-
 		it('leaves pages out behind a spoken ellipsis in nine equal slots, jumps by the select, and keeps the focus on the page or the arrow', async () => {
 			await enterShowcaseRegion('Pagination')
 			const figure = resolveSpecimen('Pages left out')
@@ -624,7 +582,7 @@ describe('Navs', () => {
 		})
 
 		it.each([
-			['navs-tabs', tabs, 10],
+			['navs-tabs', tabs, 9],
 			['pagination', pages, 3],
 			['breadcrumb', crumbs, 4],
 		] as const)(

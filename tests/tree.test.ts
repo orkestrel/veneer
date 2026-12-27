@@ -2986,7 +2986,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		})
 		const line = filterMatrixRows(matrix, (row) => row.section === 'Line')
 		for (const key of ['line', 'back']) expect(scanMatrixSilent(line, lines, key)).toStrictEqual([])
-		expect(scanMatrixSilent(dropMatrixRow(line, 'overflow-20'), lines, 'line')).toHaveLength(4)
+		expect(scanMatrixSilent(dropMatrixRow(line, 'overflow-20'), lines, 'line')).toHaveLength(1)
 		for (const key of ['folded', 'more'])
 			expect(scanMatrixSilent(fit, widths, key)).toStrictEqual([])
 		expect(scanMatrixSilent(moment, moments, 'moves')).toStrictEqual([])

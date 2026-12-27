@@ -15,7 +15,6 @@ export class Navs implements ComponentInterface {
 		this.#element = element
 		this.#scroll()
 		this.#address()
-		this.#link()
 		this.#quote()
 		this.#page()
 		this.#turn()
@@ -83,44 +82,6 @@ export class Navs implements ComponentInterface {
 				{ signal: this.#lifetime.signal },
 			)
 		}
-	}
-
-	#link(): void {
-		for (const host of this.#find('[data-navs-links]')) {
-			const toggle = host.querySelector<HTMLElement>('[data-navs-toggle]')
-			const line = host.querySelector<HTMLElement>('[data-tone]')
-			if (!toggle || !line) continue
-			for (const link of host.querySelectorAll<HTMLElement>('[data-navs-link]'))
-				link.addEventListener('click', () => this.#pick(host, toggle, line, link), {
-					signal: this.#lifetime.signal,
-				})
-		}
-	}
-
-	// One name can stand in a menu and in a row of pills, so the pick marks every link of that name.
-	#pick(host: HTMLElement, toggle: HTMLElement, line: HTMLElement, link: HTMLElement): void {
-		const links = [...host.querySelectorAll<HTMLElement>('[data-navs-link]')]
-		const names = [...new Set(links.map((peer) => peer.dataset.navsLink))]
-		for (const peer of links) {
-			const current = peer.dataset.navsLink === link.dataset.navsLink
-			peer.classList.toggle('active', current)
-			if (current)
-				peer.setAttribute(
-					'aria-current',
-					peer.classList.contains('dropdown-item') ? 'true' : 'page',
-				)
-			else peer.removeAttribute('aria-current')
-		}
-		showPane(host.querySelector('[data-navs-panes]'), names.indexOf(link.dataset.navsLink))
-		const [word = '', count = ''] = [...link.children].map((part) => part.textContent.trim())
-		for (const [selector, text] of [
-			['[data-navs-word]', word],
-			['[data-navs-count]', count],
-		] as const)
-			toggle.querySelector(selector)?.replaceChildren(text)
-		// The menu closes over its item, so the focus returns to the button that names the choice.
-		if (link.closest('.dropdown-menu')) toggle.focus()
-		writeState(line, `${count} ${word.toLowerCase()} shown.`, 'secondary')
 	}
 
 	#quote(): void {

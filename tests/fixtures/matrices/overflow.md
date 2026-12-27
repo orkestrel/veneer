@@ -77,6 +77,9 @@ How many items of a row `VeneerOverflow` folds behind its More button at each wi
 
 ## Line
 
-| id          | wears | line | back     | why                                                                  | state | today |
-| ----------- | ----- | ---- | -------- | -------------------------------------------------------------------- | ----- | ----- |
-| overflow-20 |       | full | authored | Each item of the menu takes a line, as a `dropdown-item` of its own. | holds |       |
+| id          | wears          | line | back     | why                                                                             | state | today |
+| ----------- | -------------- | ---- | -------- | ------------------------------------------------------------------------------- | ----- | ----- |
+| overflow-20 | none           | full | authored | An item takes a line of the menu as a `dropdown-item`.                          | holds |       |
+| overflow-21 | d-inline       | full | authored | The menu takes the class off, because it would put two items on one line.       | holds |       |
+| overflow-22 | d-inline-block | full | authored | The menu takes the class off, because it would put two items on one line.       | holds |       |
+| overflow-23 | d-inline-flex  | full | authored | The menu writes `d-flex` in its place, so the icon and the word keep their gap. | holds |       |
