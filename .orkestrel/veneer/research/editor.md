@@ -84,6 +84,19 @@ The first row read a stand-in for the markup law. `renderEditorMarkup` itself, 1
 
 The difference is one habit: `isRealmElement` and `isBrowserForm` answer false through a caught `TypeError`, and the walk asked them of every text and every element. The walk reads `nodeType` and the native `matches` first. So `value` follows each `input` in the same task.
 
+## The control and the typing step
+
+Read in Chromium with a region, a `textarea`, and the keys `One`, ` more words`, `Control+z`:
+
+- A write of `textarea.value` at each `input`, at the next frame, or after a timeout ends the typing step of the browser each time: one Undo gives `One more word`. A hidden, a disabled, a read-only, an empty, and a `display: none` control read the same. So does a node that leaves the page anywhere.
+- A write into an `input type="hidden"`, an attribute, a `select`, or a text node ends no step, and none of them takes `required` with a message of its own.
+- With a write at each `input`, each letter is one step of the browser. A composition stays one step through writes during it, as the protocol of the browser drives one; no real input method ran.
+- Without a write, letters and Enter merge, a deletion after a letter starts a step, a letter after a deletion joins it, and a moved caret, a cut, and a paste each start a step.
+
+So the engine writes the control at each `input`, counts the browser's steps of one go, and takes them together. A walk of 90 seeds with 14 keys each, over letters, deletions, Enter, arrows, a cut, four commands, Undo, and Redo, returned the first markup at the last Undo and the last markup at the last Redo in every one. One Undo over 400 typed letters took 34 ms. One letter with the write took 2.9 ms at 4,104 characters and 8.1 ms at 16,200.
+
+The history belongs to the page: an Undo in one editor takes back the letters of another field where they came last. A nested `execCommand` runs nothing, so a script that calls `document.execCommand('undo')` takes back one letter alone.
+
 ## Not read
 
 - A composition on Android with `insertHTML` and a press in the toolbar.

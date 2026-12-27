@@ -780,7 +780,10 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VeneerEditorEventMap`           | interface | `{ command, change }`                                                                                                                                                                                                                                 | Maps editor notifications to their payloads.                                                                                                                                          |
 | `VeneerEditorCommand`            | type      | `'--bold' \| '--italic' \| '--code' \| '--link' \| '--unlink' \| '--heading' \| '--quote' \| '--fence' \| '--list' \| '--ordered' \| '--undo' \| '--redo'`                                                                                            | Names a command of an editor, as the `command` attribute of its button writes it.                                                                                                     |
 | `VeneerEditorLine`               | interface | `{ tag, depth, html, selected }`                                                                                                                                                                                                                      | Describes one paragraph, heading, or list item of an editor, apart from the lists inside it.                                                                                          |
-| `VeneerEditorPlace`              | interface | `{ line, offset }`                                                                                                                                                                                                                                    | Describes a place in an editor by its line and its character, which holds while the blocks around the line change.                                                                    |
+| `VeneerEditorStep`               | interface | `{ start, end, size, limit, seat? }`                                                                                                                                                                                                                  | Describes one step that an Undo of an editor takes back: a command, a paste, or the words of one go.                                                                                  |
+| `VENEER_EDITOR_SCHEMES`          | const     | `readonly string[]`                                                                                                                                                                                                                                   | Lists the schemes that a link of an editor takes; an address without a scheme needs none.                                                                                             |
+| `isEditorAddress`                | function  | `(address: string) => boolean`                                                                                                                                                                                                                        | Checks whether a link of an editor takes an address: one with a scheme of `VENEER_EDITOR_SCHEMES`, or one without a scheme.                                                           |
+| `VeneerEditorPlace`              | interface | `{ line, offset, opens? }`                                                                                                                                                                                                                            | Describes a place in an editor by its line and its character, which holds while the blocks around the line change.                                                                    |
 | `VeneerEditorSeat`               | interface | `{ start, end }`                                                                                                                                                                                                                                      | Describes a selection in an editor by its two places, in the order of the document.                                                                                                   |
 | `VeneerEditorFacts`              | interface | `{ lines, code, link, caret, fenced, coded }`                                                                                                                                                                                                         | Describes what the commands of an editor ask of a selection.                                                                                                                          |
 | `VENEER_EDITOR_EVENTS`           | const     | `Readonly<Record<keyof VeneerEditorEventMap, string>>`                                                                                                                                                                                                | Maps editor hooks to their wire events.                                                                                                                                               |
@@ -6629,8 +6632,8 @@ the focus on the item that holds it. The decisions stand in
 Compose `createVeneerEditorPlugin(options)` beside the Bootstrap plugins to edit each region of a
 `data-vn-editor` host as a formatted document, or call `createVeneerEditor(host, options)` for one host.
 The engine runs the editing commands of the browser, so typing, composition, spelling, and undo stay the
-browser's, and one Undo returns the markup before a command. The following markup edits a note inside a
-form:
+browser's. One Undo returns the markup before a command, or before the words that a person typed in one
+go. The following markup edits a note inside a form:
 
 ```text
 <div class="card" data-vn-editor data-vn-editor-level="3" id="note-editor">
@@ -6660,25 +6663,32 @@ no `textarea`, is refused with `EDITOR_ANATOMY`:
 Each command belongs to a `button` whose `commandfor` names the host, anywhere in the page. The following
 table lists the commands, the shortcut of each, and the selection that rests its button:
 
-| `command`   | Shortcut       | Effect                                                                | Rests                                                            |
-| ----------- | -------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `--bold`    | `Ctrl+B`       | Sets or removes `strong`; at a caret, formats the next word           | In a fence, and with an end in `code`                            |
-| `--italic`  | `Ctrl+I`       | Sets or removes `em`; at a caret, formats the next word               | In a fence, and with an end in `code`                            |
-| `--code`    | `Ctrl+E`       | Writes the words as `code`, or takes the whole `code` around them off | At a caret outside `code`, in a fence, and over two lines        |
-| `--link`    | `Ctrl+K`       | Links the words to an address, or gives a link another address        | At a caret outside a link, and in a fence                        |
-| `--unlink`  | None           | Removes the whole link around the selection                           | Outside a link                                                   |
-| `--heading` | None           | Turns one block into a heading, and a heading into a paragraph        | Over two lines, in a list, and in a quote that holds a paragraph |
-| `--quote`   | `Ctrl+Shift+.` | Turns one block into a quote, and a quote into a paragraph            | As `--heading`                                                   |
-| `--fence`   | None           | Turns one block into a `pre` without its marks, and back              | As `--heading`                                                   |
-| `--list`    | `Ctrl+Shift+8` | Lists each selected line, or returns each to a paragraph              | In a quote and in a fence                                        |
-| `--ordered` | `Ctrl+Shift+7` | The same with numbers; a list of the other kind changes its kind      | In a quote and in a fence                                        |
-| `--undo`    | `Ctrl+Z`       | Takes the last step back                                              | With no step to take back                                        |
-| `--redo`    | `Ctrl+Shift+Z` | Takes the last undone step again                                      | With no step to take again                                       |
+| `command`   | Shortcut       | Effect                                                                                                   | Rests                                                                       |
+| ----------- | -------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `--bold`    | `Ctrl+B`       | Sets or removes `strong`; at a caret, formats the next word                                              | In a fence, with an end in `code`, and in a heading of weight 600 or more   |
+| `--italic`  | `Ctrl+I`       | Sets or removes `em`; at a caret, formats the next word                                                  | In a fence, with an end in `code`, and in a line whose own style is slanted |
+| `--code`    | `Ctrl+E`       | Writes the words as `code`, or takes the whole `code` around them off                                    | At a caret outside `code`, in a fence, and over two lines                   |
+| `--link`    | `Ctrl+K`       | Links the words, and the whole of each `code` they reach, to an address, or gives a link another address | At a caret outside a link, and in a fence                                   |
+| `--unlink`  | None           | Removes the whole link around the selection                                                              | Outside a link                                                              |
+| `--heading` | None           | Turns one block into a heading, and a heading into a paragraph                                           | Over two lines, in a list, and in a quote that holds a paragraph            |
+| `--quote`   | `Ctrl+Shift+.` | Turns one block into a quote, and a quote into a paragraph                                               | As `--heading`                                                              |
+| `--fence`   | None           | Turns one block into a `pre` without its marks, and back                                                 | As `--heading`                                                              |
+| `--list`    | `Ctrl+Shift+8` | Lists each selected line, or returns each to a paragraph                                                 | In a quote and in a fence                                                   |
+| `--ordered` | `Ctrl+Shift+7` | The same with numbers; a list of the other kind changes its kind                                         | In a quote and in a fence                                                   |
+| `--undo`    | `Ctrl+Z`       | Takes the last step back                                                                                 | With no step to take back                                                   |
+| `--redo`    | `Ctrl+Shift+Z` | Takes the last undone step again                                                                         | With no step to take again                                                  |
 
 The `Command` key takes the place of `Ctrl` on macOS. A button that rests keeps its place in the Tab order: it wears
 `aria-disabled="true"` and the class `disabled`, and a press on it does nothing. A button of a format
 wears `aria-pressed`, with the class `active` while the format holds the whole selection. A press on a
-button in a `role="toolbar"` leaves the focus and the selection in the region.
+button in a `role="toolbar"` leaves the focus and the selection in the region. Where one end of the
+selection stands outside the region, every button rests, and a command and a paste change nothing.
+
+A page has one undo history for all of its fields. Undo and Redo therefore rest while the last change of
+the page stands in another field or in another editor, and they return at the next change in the region
+or as that field leaves the page. The `Ctrl+Z` key stays the browser's, and takes back the last change of
+the page. In a script, call `apply('--undo')`: `document.execCommand('undo')` takes back one letter
+alone.
 
 `Ctrl+K` presses the first Link button of the host, so give that button a popover with a form, as
 [Browser entry](#browser-entry) writes a popover from a template, and compose
@@ -6702,26 +6712,38 @@ button in a `role="toolbar"` leaves the focus and the selection in the region.
 
 The engine fills the field with the address of the link around the selection, holds the selection that the
 field takes away, runs the command as the form submits, and closes the popover. A `--link` button with a
-`value` takes that address and needs no form. An address that `HTML_URI_PATTERN` refuses, such as a
-script, changes nothing. A popover closes with a button that hides, so where the toolbar folds by
-`data-vn-overflow`, write Link early in the row. Where the editor stands in your own form, give the
-popover a `data-bs-container` outside it, because a form cannot hold a form.
+`value` takes that address and needs no form. A link takes an address with the scheme `http:`, `https:`,
+`mailto:`, or `tel:`, and an address without a scheme, such as `/plan` or `#berth`; every other address
+changes nothing, and the markup law takes its link off a text that you load. A popover closes with a
+button that hides, so where the toolbar folds by `data-vn-overflow`, write Link early in the row. Where
+the editor stands in your own form, give the popover a `data-bs-container` outside it, because a form
+cannot hold a form.
 
 The `value` property returns the markup under one law. The blocks are `p`, `h1` to `h6`, `ul`, `ol`,
 `blockquote`, and `pre`; the marks are `strong`, `em`, `code`, and `a` with its `href`; and `br` parts a
 line. Every other element leaves and its text stays, a table gives a paragraph for each cell, and a
 script, a picture, and a style leave with their content. A paste brings its text and no markup. An
 image, a table, and a task item thus leave a document that you load, so keep a document with one of them
-out of the editor.
+out of the editor. The law holds no locked part: an element with `contenteditable="false"` loses its lock
+and keeps its text.
 
 A `textarea` part makes the editor a form control. The engine reads its text at the start, and writes the
-value into it as the region loses the focus, after a command, and as a form submits or a `FormData` reads
-it, with an `input` event each time. It writes nothing there at a letter, because a write into a
-`textarea` ends the typing step of the browser's undo; listen to `change.vn.editor` for each letter. Pass
+value into it at each letter, paste, command, undo, and redo, with an `input` event each time, so
+`required`, a `FormData`, and a listener of the control read the words that stand in the region. Pass
 `sanitize` to transform the markup of the control before the law reads it, and call `refresh()` after your
-script writes the control. A reset of the form runs `refresh` by itself. A `disabled` or `readonly`
-control rests every button and refuses every command and paste; set `contenteditable="false"` on the region to
-stop typing too.
+script writes the control. A reset of the form runs `refresh` by itself.
+
+The region follows the state of its control, and a disabled `fieldset` around the control counts as
+`disabled`:
+
+| Control    | Region                                                                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------- |
+| `readonly` | `contenteditable="false"`, `aria-readonly="true"`, and `tabindex="0"`, so a person can select and copy the text |
+| `disabled` | `contenteditable="false"` and `aria-disabled="true"`, and no stop of the Tab key                                |
+
+Every button rests in both states, and every command and paste is refused. The engine returns the
+attributes of the region as the state leaves. Set `contenteditable="false"` on the region to lock an
+editor without a control.
 
 The engine reports two events on the host:
 
@@ -6730,14 +6752,16 @@ The engine reports two events on the host:
 | `command.vn.editor` | Yes        | `{ command, trigger }` | Before a command writes; a key that undoes or redoes proposes none                  |
 | `change.vn.editor`  | No         | `{ value }`            | After a letter, a paste, a command, an undo, a redo, or `refresh` changed the value |
 
-`destroy` writes the value into the control, returns each button and each attribute, and leaves the region
-as the person left it. The decisions stand in `tests/fixtures/matrices/editor.md`, and the model in
-`tests/fixtures/tla/editor.tla.ts` walks the value, the undo history, the control, and a composition. The
+`destroy` returns each button and each attribute, and leaves the region and the control as the person left
+them. The decisions stand in `tests/fixtures/matrices/editor.md`, and the model in
+`tests/fixtures/tla/editor.tla.ts` walks the value, the control, a reset, and a composition. The
 `lists the second and the third of four paragraphs from a selection and from a caret in each, and one Undo of the keyboard returns the markup before`,
 `keeps the text, the selection, and the markup law of 244 generated documents, and takes one Undo and one Redo for each command`,
 `opens the prompt of its Link button with the address of the link, links the selection the field took away, and closes it`,
+`rests Undo and Redo while the last step of the page stands in another editor or field, as editor.md rules`,
+`locks the region with its control and with a disabled fieldset around it, and opens it again, as editor.md rules`,
 and
-`writes the control where the region loses the focus, after a command, and as a form reads it, and never at a letter`
+`writes the control at each letter and command with one input event, and takes a run of letters back with one Undo`
 cases read the engine; see the [editor proofs](../tests/src/browser/VeneerEditor.test.ts).
 
 ### Combobox field

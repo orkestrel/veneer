@@ -209,13 +209,15 @@ Rules:
 
 After:
 
-- `destroy()`: the `textarea` carries the value, the text stays, and each button has its own classes back.
+- `destroy()`: the `textarea` keeps the value, the text stays, and each button has its own classes back.
 
 Rules:
 
 - Pass `createBootstrapPopoverPlugin({ boot: true })` beside the engine, or the Link button opens nothing. Give the popover a `data-bs-container` outside your own form.
 - Write Link early in a toolbar that folds by `data-vn-overflow`: a popover closes with a button that hides.
-- Set an `error` or a count from `change.vn.editor`: the `textarea` takes the value after a command, as the region loses the focus, and as the form submits.
+- Set `required`, `readonly`, and `disabled` on the `textarea`: it holds the value after each letter, and its state locks the region. Read a count or an `error` from `change.vn.editor`.
+- Write a link with `http:`, `https:`, `mailto:`, `tel:`, or no scheme; the engine refuses every other address.
+- Undo in a script by `apply('--undo')`. The Undo button rests while the last change of the page stands in another field.
 - Expect the text of a paste without its look. Clean the markup again where your server takes it.
 
 ## VeneerForm
