@@ -29,6 +29,7 @@ import {
 	cloneTipTemplate,
 	emitEvent,
 	findFocusable,
+	generateId,
 	isDisabled,
 	renderTip,
 	renderTipSlot,
@@ -47,14 +48,13 @@ import { parseTipInput } from '../parsers.js'
 export class BootstrapTip<
 	P extends BootstrapTipProfile = BootstrapTipProfile,
 > implements BootstrapTipInterface<P> {
-	static #sequence = 0
 	static #hosts = new WeakMap<HTMLElement, Set<BootstrapTipInterface>>()
 	static #dismissals = new WeakSet<Event>()
 	#element: HTMLElement
 	#context: ComponentContext<BootstrapTipInterface<P>>
 	#profile: P
 	#options: BootstrapPopoverOptions
-	#offset: boolean
+	#supplied: boolean
 	#controller = new AbortController()
 	#unbind: () => void
 	// Retains Bootstrap's enabled switch; neither the DOM nor the platform records this permission to show.
@@ -98,7 +98,7 @@ export class BootstrapTip<
 		this.#context = context
 		this.#profile = profile
 		const input = parseTipInput(element)
-		this.#offset = input.offset !== undefined || options.position?.offset !== undefined
+		this.#supplied = input.offset !== undefined || options.position?.offset !== undefined
 		this.#named = profile === 'popover' && options.content?.template === undefined
 		this.#options = resolveTipOptions(input, options, profile, element.ownerDocument)
 		context.own(this)
@@ -155,7 +155,7 @@ export class BootstrapTip<
 		}
 		const trigger = this.#options.trigger
 		if (trigger?.click)
-			element.addEventListener('click', (event) => this.#handleTrigger(event), {
+			element.addEventListener('click', (event) => this.#receive(event), {
 				signal,
 				capture: Boolean(this.#options.selector),
 			})
@@ -165,7 +165,7 @@ export class BootstrapTip<
 		] as const)
 			if (enabled)
 				for (const name of names)
-					element.addEventListener(name, (event) => this.#handleTrigger(event), {
+					element.addEventListener(name, (event) => this.#receive(event), {
 						signal,
 						capture: Boolean(this.#options.selector),
 					})
@@ -180,8 +180,7 @@ export class BootstrapTip<
 				element.setAttribute('data-bs-original-title', title)
 				element.removeAttribute('title')
 			}
-			const label = this.#options.content?.html ? undefined : resolveTipLabel(element)
-			if (label) element.setAttribute('aria-label', label)
+			this.#name()
 			if (this.#dialog) {
 				for (const name of ['aria-haspopup', 'aria-expanded', 'aria-controls'])
 					this.#hold.attributes.acquire(element, name)
@@ -267,7 +266,7 @@ export class BootstrapTip<
 		)
 			return
 		const previous = this.#description
-		this.#disposePanel(false)
+		this.#destroyPanel(false)
 		this.#rendered = { ...this.#rendered, ...content }
 		try {
 			this.#panel = this.#render(clone, this.#rendered)
@@ -282,7 +281,7 @@ export class BootstrapTip<
 			CLASS_NAMES.bootstrap.composables.show,
 		)
 		panel.classList.add(BOOTSTRAP_TIP_CLASSES[this.#profile])
-		const id = this.#identify()
+		const id = generateId(this.#element.ownerDocument, this.#profile)
 		panel.setAttribute('id', id)
 		this.#description = id
 		if (this.#options.animation) panel.classList.add(CLASS_NAMES.bootstrap.composables.fade)
@@ -407,8 +406,10 @@ export class BootstrapTip<
 			const title = this.#element.getAttribute('data-bs-original-title')
 			if (title) this.#element.setAttribute('title', title)
 		}
-		this.#disposePanel()
+		this.#destroyPanel()
 		this.#hold.release()
+		// A tip that stays on the host names the trigger in place of this one.
+		for (const tip of tips ?? []) if (isInstance(tip, BootstrapTip)) tip.#name()
 		this.#unbind()
 		this.#context.release(this)
 	}
@@ -543,6 +544,13 @@ export class BootstrapTip<
 			nested.ownerDocument.querySelector(`[aria-describedby~="${id}"], [aria-controls~="${id}"]`),
 		)
 	}
+	#name(): void {
+		if (this.#options.selector || this.#options.content?.html) return
+		const label = resolveTipLabel(this.#element)
+		if (!label) return
+		this.#hold.attributes.acquire(this.#element, 'aria-label')
+		this.#element.setAttribute('aria-label', label)
+	}
 	#label(panel: HTMLElement): void {
 		const header = panel.querySelector(`.${CLASS_NAMES.bootstrap.components.popover.header}`)
 		if (!this.#dialog || !header || panel.hasAttribute('aria-label')) return
@@ -572,13 +580,7 @@ export class BootstrapTip<
 		if (!this.#element.checkVisibility()) this.hide()
 	}
 
-	#identify(): string {
-		while (true) {
-			const id = `${this.#profile}${++BootstrapTip.#sequence}`
-			if (!this.#element.ownerDocument.getElementById(id)) return id
-		}
-	}
-	#disposePanel(describe = true): void {
+	#destroyPanel(describe = true): void {
 		this.#panelListeners?.abort()
 		this.#panelListeners = undefined
 		this.#active.panel = false
@@ -626,7 +628,7 @@ export class BootstrapTip<
 				this.#removeDescription(this.#panel?.id)
 				return
 			}
-			if (!this.#hovered) this.#disposePanel()
+			if (!this.#hovered) this.#destroyPanel()
 			this.#removeDescription(this.#panel?.id)
 			emitEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].close)
 		}
@@ -659,7 +661,7 @@ export class BootstrapTip<
 				}
 				if (this.#pending.size > 0) return
 				const withheld = this.#withheld
-				this.#disposePanel()
+				this.#destroyPanel()
 				if (withheld) emitEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].close)
 			},
 			Math.max(
@@ -668,7 +670,7 @@ export class BootstrapTip<
 			),
 		)
 	}
-	#resolveContext(event: Event): BootstrapTipInterface<P> | undefined {
+	#resolveTip(event: Event): BootstrapTipInterface<P> | undefined {
 		const selector = this.#options.selector
 		if (selector) {
 			const element = isRealmElement(event.target) ? event.target.closest(selector) : undefined
@@ -684,35 +686,35 @@ export class BootstrapTip<
 				: new BootstrapTip(
 						element,
 						this.#context,
-						resolveTipDelegate(this.#options, this.#profile, this.#offset),
+						resolveTipDelegate(this.#options, this.#profile, this.#supplied),
 						this.#profile,
 					)
 		}
 		return this
 	}
-	#handleTrigger(event: Event): void {
-		const context = this.#resolveContext(event)
-		if (!isInstance(context, BootstrapTip)) return
+	#receive(event: Event): void {
+		const tip = this.#resolveTip(event)
+		if (!isInstance(tip, BootstrapTip)) return
 		if (event.type === 'click') {
-			context.#active.click = !(context.visible && context.#active.click)
-			context.toggle()
+			tip.#active.click = !(tip.visible && tip.#active.click)
+			tip.toggle()
 			return
 		}
 		const related =
 			'relatedTarget' in event && isRealmElement(event.relatedTarget)
 				? event.relatedTarget
 				: undefined
-		if (event.type.startsWith('mouse') && related && context.element.contains(related)) return
+		if (event.type.startsWith('mouse') && related && tip.element.contains(related)) return
 		const entering = event.type === 'mouseover' || event.type === 'focusin'
-		if (event.type === 'focusin' && context.#returning) return
-		if (related && context.#panel?.contains(related)) {
-			if (event.type === 'mouseout' && context.#options.persistent) context.#active.panel = true
-			if (event.type === 'focusout' && (context.#options.persistent || context.#dialog))
-				context.#active.within = true
+		if (event.type === 'focusin' && tip.#returning) return
+		if (related && tip.#panel?.contains(related)) {
+			if (event.type === 'mouseout' && tip.#options.persistent) tip.#active.panel = true
+			if (event.type === 'focusout' && (tip.#options.persistent || tip.#dialog))
+				tip.#active.within = true
 		}
-		context.#active[event.type.startsWith('focus') ? 'focus' : 'hover'] =
-			entering || Boolean(related && context.element.contains(related))
-		if (entering) context.#enter()
-		else context.#leave()
+		tip.#active[event.type.startsWith('focus') ? 'focus' : 'hover'] =
+			entering || Boolean(related && tip.element.contains(related))
+		if (entering) tip.#enter()
+		else tip.#leave()
 	}
 }

@@ -394,9 +394,10 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'abortsOnlyOwnRequest',
 			'marksBusyWhilePending',
 			'clearsStaleSentence',
+			'speaksBesideHost',
 			'releasesOnDestroy',
 		]),
-		states: 492,
+		states: 2832,
 		controls: Object.freeze([
 			Object.freeze({
 				target: 'settlesOnlyLiveRequest',
@@ -419,9 +420,88 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 				to: '',
 			}),
 			Object.freeze({
+				target: 'speaksBesideHost',
+				from: "	if (state.seat === 'apart') {\n		state.seat = 'beside'\n		return\n	}\n",
+				to: '',
+			}),
+			Object.freeze({
 				target: 'releasesOnDestroy',
 				from: "	state.destroyed = true\n	abort('caller')\n",
 				to: '	state.destroyed = true\n',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'outline',
+		subjects: Object.freeze(['src/browser/VeneerTree.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'keepsShownStop',
+			'stopsAtFocus',
+			'takesNoOutsideFocus',
+			'releasesOnDestroy',
+		]),
+		states: 438,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'keepsShownStop',
+				from: "	if (state.stop === 'none' || !shown(state.stop)) state.stop = shown('branch') ? 'branch' : 'none'\n",
+				to: '',
+			}),
+			Object.freeze({ target: 'stopsAtFocus', from: '	state.stop = row\n', to: '' }),
+			Object.freeze({ target: 'takesNoOutsideFocus', from: ' && inside', to: '' }),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: "	state.destroyed = true\n	state.stop = 'none'\n",
+				to: '	state.destroyed = true\n',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'drag',
+		subjects: Object.freeze(['src/browser/VeneerDrag.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'freesTakenPeer',
+			'holdsOneGesture',
+			'paintsUnderTouch',
+			'movesOnlyLiveHosts',
+			'returnsFocus',
+			'keepsDivertedFocus',
+			'releasesOnDestroy',
+		]),
+		states: 2292,
+		controls: Object.freeze([
+			Object.freeze({ target: 'freesTakenPeer', from: "	state.phase.peer = 'idle'\n", to: '' }),
+			Object.freeze({
+				target: 'holdsOneGesture',
+				from: "	if (host === 'source' && state.touch !== 'none') return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'paintsUnderTouch',
+				from: "	if (state.touch !== 'held' || state.destroyed.peer) return\n	state.painted",
+				to: '	state.painted',
+			}),
+			Object.freeze({
+				target: 'movesOnlyLiveHosts',
+				from: "	if (host === 'source' && state.taken && state.phase.peer === 'ending') return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'returnsFocus',
+				from: "	state.restoredFrom = state.focus\n	state.focus = 'anchor'\n",
+				to: '	state.restoredFrom = state.focus\n',
+			}),
+			Object.freeze({
+				target: 'keepsDivertedFocus',
+				from: "	if (state.focus === 'field') return\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: '	state.destroyed[host] = true\n	release(host)\n',
+				to: '	state.destroyed[host] = true\n',
 			}),
 		]),
 	}),
@@ -791,7 +871,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 	Object.freeze({
 		name: 'popout',
 		subjects: Object.freeze(['src/browser/VeneerPopout.ts']),
-		contract: 'src/browser/VeneerPopout.ts:185',
+		contract: 'src/browser/VeneerPopout.ts:200',
 		deadlock: false,
 		invariants: Object.freeze([
 			'keepsLaterWindow',
@@ -801,6 +881,21 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		]),
 		states: 40,
 		controls: Object.freeze([
+			Object.freeze({
+				target: 'returnsHostAfterWindow',
+				from: '	state.home = true\n',
+				to: '	state.home = state.framed\n',
+			}),
+			Object.freeze({
+				target: 'projectsPlace',
+				from: '	state.kept = true\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'projectsPlace',
+				from: '	project(false)\n',
+				to: '',
+			}),
 			Object.freeze({
 				target: 'keepsLaterWindow',
 				from: '	if (turn === 2) state.notices[1] = false\n',
@@ -818,8 +913,8 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 			Object.freeze({
 				target: 'projectsPlace',
-				from: '	state.stay = turn\n	state.home = false\n	change()\n',
-				to: '	state.stay = turn\n	state.home = false\n',
+				from: '	state.kept = true\n	state.home = false\n	change()\n',
+				to: '	state.kept = true\n	state.home = false\n',
 			}),
 		]),
 	}),

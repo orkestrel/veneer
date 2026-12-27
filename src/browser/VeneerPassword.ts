@@ -1,5 +1,6 @@
 import type {
 	ComponentContext,
+	VeneerPasswordDescribeHandler,
 	VeneerPasswordInterface,
 	VeneerPasswordNotice,
 	VeneerPasswordOptions,
@@ -15,21 +16,18 @@ import {
 } from './constants.js'
 import {
 	bindEventMap,
+	collectCommandButtons,
 	describePasswordNotice,
 	emitEngineEvent,
+	generateId,
+	readPasswordLabel,
 	readPasswordMarkup,
 } from './helpers.js'
-import {
-	isBrowserButton,
-	isBrowserElement,
-	isBrowserInput,
-	isRealmKeyboardEvent,
-} from './validators.js'
+import { isBrowserElement, isBrowserInput, isRealmKeyboardEvent } from './validators.js'
 import { VeneerHold } from './VeneerHold.js'
 
 /** Owns a host's password field: its text in view, its rules, its level, and its Caps Lock hint. */
 export class VeneerPassword implements VeneerPasswordInterface {
-	static #serial = 0
 	// A space is no symbol, because a person who reads the rule does not type one for it.
 	static #characters: ReadonlyMap<VeneerPasswordRule, RegExp> = new Map([
 		['lower', /\p{Ll}/u],
@@ -56,7 +54,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 	#texts = new Map<Element, readonly ChildNode[]>()
 	#state: VeneerPasswordState
 	// Whether the custom validity of the field is this engine's.
-	#held = false
+	#refused = false
 	#timeout: ReturnType<typeof setTimeout> | undefined
 
 	/**
@@ -217,7 +215,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		if (this.#state.revealed) this.#turn('password')
 		this.#state = Object.freeze({ ...this.#state, revealed: false, caps: false })
 		this.#unbind?.()
-		if (this.#held) this.#input.setCustomValidity('')
+		if (this.#refused) this.#input.setCustomValidity('')
 		for (const [part, nodes] of this.#texts) part.replaceChildren(...nodes)
 		this.#texts.clear()
 		this.#hold.release()
@@ -280,7 +278,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		const hints = this.#parts(ATTRIBUTE_NAMES.veneer.password.caps).map((hint) => {
 			if (hint.id === '') {
 				this.#hold.attributes.acquire(hint, 'id')
-				hint.id = this.#identify()
+				hint.id = generateId(hint.ownerDocument, 'vn-password-caps-')
 			}
 			return hint.id
 		})
@@ -290,11 +288,6 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		const list = caps ? [...ids, ...hints] : ids
 		if (list.length > 0) input.setAttribute('aria-describedby', list.join(' '))
 		else input.removeAttribute('aria-describedby')
-	}
-
-	#identify(): string {
-		const id = `vn-password-caps-${++VeneerPassword.#serial}`
-		return this.#element.ownerDocument.getElementById(id) === null ? id : this.#identify()
 	}
 
 	// Checks every rule, and writes the marks, the words, the meter, the level, and the validity.
@@ -330,9 +323,9 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		}
 		const required = marks.filter((mark) => mark.required)
 		const missing = required.find(({ met }) => !met)
-		if (missing !== undefined) this.#input.setCustomValidity(this.#label(missing.element))
-		else if (this.#held) this.#input.setCustomValidity('')
-		this.#held = missing !== undefined
+		if (missing !== undefined) this.#input.setCustomValidity(readPasswordLabel(missing.element))
+		else if (this.#refused) this.#input.setCustomValidity('')
+		this.#refused = missing !== undefined
 		const next = { level: count, valid: missing === undefined }
 		if (notify) this.#settle(next)
 		else this.#state = Object.freeze({ ...this.#state, ...next })
@@ -347,21 +340,10 @@ export class VeneerPassword implements VeneerPasswordInterface {
 		return VeneerPassword.#characters.get(rule)?.test(value) ?? false
 	}
 
-	// Reads the text of a rule without its state word, for the message of the browser.
-	#label(rule: HTMLElement): string {
-		const copy = rule.cloneNode(true)
-		if (isBrowserElement(copy))
-			for (const word of copy.querySelectorAll(`[${ATTRIBUTE_NAMES.veneer.password.word}]`))
-				word.remove()
-		const text = (copy.textContent ?? '').replaceAll(/\s+/gu, ' ').trim()
-		// An empty message would let the form go.
-		return text === '' ? (rule.getAttribute(ATTRIBUTE_NAMES.veneer.password.rule) ?? 'rule') : text
-	}
-
 	#print(
 		part: Element,
 		notice: VeneerPasswordNotice,
-		describe: (notice: VeneerPasswordNotice) => string,
+		describe: VeneerPasswordDescribeHandler,
 	): void {
 		const text = describe(notice)
 		if (part.textContent === text) return
@@ -375,21 +357,12 @@ export class VeneerPassword implements VeneerPasswordInterface {
 
 	// Writes the state onto each bound button that can wear `aria-pressed`, with the class that paints it, as the fullscreen engine does.
 	#project(revealed: boolean): void {
-		for (const button of this.#element.ownerDocument.querySelectorAll(
-			'button[command="--reveal"][commandfor]',
-		)) {
-			const role = button.getAttribute('role')
-			if (
-				isBrowserButton(button) &&
-				button.commandForElement === this.#element &&
-				(role === null || role === 'button')
-			) {
-				const paint = CLASS_NAMES.bootstrap.composables.active
-				this.#hold.attributes.acquire(button, 'aria-pressed')
-				this.#hold.classes.acquire(button, paint)
-				button.classList.toggle(paint, revealed)
-				button.setAttribute('aria-pressed', String(revealed))
-			}
+		const paint = CLASS_NAMES.bootstrap.composables.active
+		for (const button of collectCommandButtons(this.#element, '--reveal')) {
+			this.#hold.attributes.acquire(button, 'aria-pressed')
+			this.#hold.classes.acquire(button, paint)
+			button.classList.toggle(paint, revealed)
+			button.setAttribute('aria-pressed', String(revealed))
 		}
 	}
 

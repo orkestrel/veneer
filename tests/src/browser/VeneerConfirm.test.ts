@@ -18,6 +18,8 @@ import {
 import {
 	VENEER_CONFIRM_EVENTS,
 	VeneerRegistry,
+	createBootstrapAlertPlugin,
+	createVeneer,
 	createVeneerConfirm,
 	createVeneerConfirmPlugin,
 } from '@src/browser'
@@ -183,6 +185,37 @@ describe('Confirm', () => {
 			confirm.destroy()
 			root.remove()
 			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', x: -1, y: -1 })
+		}
+	})
+
+	it('acts through a delegated listener and a plugin route on a press of the armed glyph', async () => {
+		const root = render(
+			'<div class="alert"><button type="button" data-vn-confirm data-bs-dismiss="alert">Discard draft</button></div>',
+		)
+		const button = requireValue(root.querySelector('button'))
+		const targets = createRecorder<readonly [Element | null]>()
+		root.addEventListener('click', ({ target }) =>
+			targets.handler(target instanceof Element ? target.closest('button') : null),
+		)
+		const scope = createVeneer(root, {
+			plugins: [createVeneerConfirmPlugin(), createBootstrapAlertPlugin()],
+		})
+		try {
+			await userEvent.click(button)
+			const glyph = requireValue(button.querySelector('svg')).getBoundingClientRect()
+			const box = button.getBoundingClientRect()
+			await userEvent.click(button, {
+				position: {
+					x: glyph.left + glyph.width / 2 - box.left - button.clientLeft,
+					y: glyph.top + glyph.height / 2 - box.top - button.clientTop,
+				},
+			})
+			expect(targets.calls).toEqual([[button]])
+			expect(button.isConnected).toBe(false)
+		} finally {
+			scope.destroy()
+			root.remove()
+			await parkPointer()
 		}
 	})
 

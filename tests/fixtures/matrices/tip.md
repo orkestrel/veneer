@@ -52,6 +52,7 @@ When a `BootstrapTip` shows, waits, and leaves, what holds it open, what closes 
 | text       | condition | whether the trigger has text                                                                                                                                                                        |
 | labeled    | condition | whether the trigger has an `aria-label`                                                                                                                                                             |
 | titled     | condition | whether the trigger has a text `data-bs-title`                                                                                                                                                      |
+| ended      | condition | whether the tip has been destroyed                                                                                                                                                                  |
 | to         | outcome   | the state after the event: crossed follows an exit before the tip shows, and held needs a trigger                                                                                                   |
 | tip        | outcome   | stays or hides                                                                                                                                                                                      |
 | answer     | outcome   | opens, refused, or throws                                                                                                                                                                           |
@@ -255,9 +256,10 @@ When a `BootstrapTip` shows, waits, and leaves, what holds it open, what closes 
 
 ## Trigger name
 
-| id      | text  | labeled | titled | name    | why                                         | state | today |
-| ------- | ----- | ------- | ------ | ------- | ------------------------------------------- | ----- | ----- |
-| tip-102 | true  |         |        | own     | The text of a trigger names it.             | holds |       |
-| tip-103 |       | true    |        | own     | An authored label names a trigger.          | holds |       |
-| tip-104 | false | false   | true   | title   | A title names a trigger that has neither.   | holds |       |
-| tip-105 | false | false   | false  | nothing | With no title, the tip has no name to give. | holds |       |
+| id      | text  | labeled | titled | ended | name    | why                                          | state | today |
+| ------- | ----- | ------- | ------ | ----- | ------- | -------------------------------------------- | ----- | ----- |
+| tip-102 | true  |         |        |       | own     | The text of a trigger names it.              | holds |       |
+| tip-103 |       | true    |        |       | own     | An authored label names a trigger.           | holds |       |
+| tip-104 | false | false   | true   | false | title   | A title names a trigger that has neither.    | holds |       |
+| tip-105 | false | false   | false  |       | nothing | With no title, the tip has no name to give.  | holds |       |
+| tip-108 | false | false   | true   | true  | nothing | A destroyed tip takes back the name it gave. | holds |       |

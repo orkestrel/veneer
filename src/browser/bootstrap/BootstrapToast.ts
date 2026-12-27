@@ -72,7 +72,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 				signal: this.#lifetime.signal,
 			})
 		for (const name of ['mouseover', 'mouseout', 'focusin', 'focusout'])
-			element.addEventListener(name, (event) => this.#interact(event), {
+			element.addEventListener(name, (event) => this.#receive(event), {
 				signal: this.#lifetime.signal,
 			})
 	}
@@ -234,7 +234,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 		this.#timer = undefined
 	}
 
-	#interact(event: Event): void {
+	#receive(event: Event): void {
 		const entering = event.type === 'mouseover' || event.type === 'focusin'
 		if (event.type === 'mouseover' || event.type === 'mouseout') this.#hovered = entering
 		else this.#focused = entering

@@ -1,6 +1,7 @@
 import type {
 	VeneerHoldInterface,
 	ComponentContext,
+	VeneerConfirmGate,
 	VeneerConfirmInterface,
 	VeneerConfirmOptions,
 } from './types.js'
@@ -25,9 +26,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#read = new WeakSet<Event>()
-	#hold: VeneerHoldInterface | undefined
-	#rest: readonly Node[] = []
-	#timer: ReturnType<typeof setTimeout> | undefined
+	#gate: VeneerConfirmGate | undefined
 
 	/**
 	 * Gates a native button and listens ahead of every page listener for its presses.
@@ -69,7 +68,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 
 	/** Returns the armed restoration owner, absent while unarmed and after disarm or destruction. The parent owns its lifetime; each arming creates a replacement without reading this property allocating one. */
 	get hold(): VeneerHoldInterface | undefined {
-		return this.#hold
+		return this.#gate?.hold
 	}
 
 	/** Returns the gated button. */
@@ -82,7 +81,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	}
 	/** Reports whether the button waits for its second press. */
 	get armed(): boolean {
-		return this.#hold !== undefined
+		return this.#gate !== undefined
 	}
 
 	/**
@@ -150,20 +149,22 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		if (word !== undefined) holdWidth(element, hold)
 		hold.attributes.acquire(element, ATTRIBUTE_NAMES.veneer.confirm.armed)
 		element.setAttribute(ATTRIBUTE_NAMES.veneer.confirm.armed, '')
-		if (word !== undefined) this.#relabel(word, hold)
-		this.#hold = hold
+		const rest = word === undefined ? [] : this.#relabel(word, hold)
 		const duration = this.#options.duration ?? VENEER_CONFIRM_DEFAULTS.duration
-		if (duration > 0 && Number.isFinite(duration))
-			this.#timer = setTimeout(() => this.#disarm(), Math.min(duration, 2147483647))
+		const timer =
+			duration > 0 && Number.isFinite(duration)
+				? setTimeout(() => this.#disarm(), Math.min(duration, 2147483647))
+				: undefined
+		this.#gate = { hold, rest, timer }
 		emitEngineEvent(element, VENEER_CONFIRM_EVENTS.arm, {}, false)
 		if (this.armed && element.ownerDocument.activeElement !== element)
 			element.focus({ preventScroll: true })
 	}
 
-	// Shows the warning glyph and the armed word, and names the button by that word.
-	#relabel(word: string, hold: VeneerHoldInterface): void {
+	// Shows the warning glyph and the armed word, names the button by that word, and returns the nodes they replaced.
+	#relabel(word: string, hold: VeneerHoldInterface): readonly Node[] {
 		const element = this.#element
-		this.#rest = Array.from(element.childNodes)
+		const rest = Array.from(element.childNodes)
 		element.replaceChildren(buildConfirmIcon(element.ownerDocument), ` ${word}`)
 		if (element.hasAttribute('aria-labelledby')) {
 			hold.attributes.acquire(element, 'aria-labelledby')
@@ -173,6 +174,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 			hold.attributes.acquire(element, 'aria-label')
 			element.setAttribute('aria-label', word)
 		}
+		return rest
 	}
 
 	#disarm(): void {
@@ -182,14 +184,12 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 
 	// Returns whether an armed button was restored.
 	#restore(): boolean {
-		const hold = this.#hold
-		if (hold === undefined) return false
-		clearTimeout(this.#timer)
-		this.#timer = undefined
-		this.#hold = undefined
-		if (!this.#options.keep) this.#element.replaceChildren(...this.#rest)
-		this.#rest = []
-		hold.release()
+		const gate = this.#gate
+		if (gate === undefined) return false
+		this.#gate = undefined
+		clearTimeout(gate.timer)
+		if (!this.#options.keep) this.#element.replaceChildren(...gate.rest)
+		gate.hold.release()
 		return true
 	}
 }

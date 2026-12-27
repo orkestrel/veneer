@@ -149,6 +149,7 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `createBootstrapOffcanvas`              | function  | `(element: HTMLElement, options?: BootstrapOffcanvasOptions) => BootstrapOffcanvasInterface`                                                                                                                                                                                                                       | Creates or returns the registered panel with resolved markup and typed options.                                                                                    |
 | `adoptHosts`                            | function  | `<T extends ComponentInterface>(plugin: PluginInterface<T>, hosts: readonly HTMLElement[], interaction: VeneerInteraction, execute?: PluginRouteInput<T>['execute'], defer?: PluginInput<T>['defer']) => void`                                                                                                     | Finds or creates a plugin's component on each host in order and performs a handler on each live one.                                                               |
 | `buildPlugin`                           | function  | `<T extends ComponentInterface>(input: PluginInput<T>) => PluginInterface<T>`                                                                                                                                                                                                                                      | Binds typed plugin routes and boot work into executable descriptors.                                                                                               |
+| `buildStatusOutput`                     | function  | `(document: Document, label?: string) => HTMLOutputElement`                                                                                                                                                                                                                                                        | Builds the visually hidden polite output an engine places beside its host.                                                                                         |
 | `executeCleanup`                        | function  | `(steps: ReadonlyArray<() => void>) => void`                                                                                                                                                                                                                                                                       | Executes every cleanup step in order and rethrows the first failure after all steps finish.                                                                        |
 | `resolveCollaborator`                   | function  | `<T extends ComponentInterface>(element: HTMLElement, context: ComponentContext<T>, build: (context: ComponentContext<T>) => NoInfer<T>) => VeneerCollaborator<T>`                                                                                                                                                 | Resolves a live collaborator or constructs one through its context and records ownership.                                                                          |
 | `resolvePlugins`                        | function  | `(plugins: readonly PluginInterface[]) => readonly PluginInterface[]`                                                                                                                                                                                                                                              | Resolves duplicate plugin names by replacing each earlier record in its original position.                                                                         |
@@ -156,6 +157,7 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `resolveDropdownToggle`                 | function  | `(trigger: Element) => readonly HTMLElement[]`                                                                                                                                                                                                                                                                     | Resolves an enabled dropdown toggle from itself, siblings, or its parent.                                                                                          |
 | `findSibling`                           | function  | `(element: Element \| null, direction: 'nextElementSibling' \| 'previousElementSibling', accepts: (element: Element) => boolean) => Element \| undefined`                                                                                                                                                          | Finds the first sibling accepted by a predicate, starting at the supplied element.                                                                                 |
 | `collectAncestors`                      | function  | `(element: Element \| null, boundary?: Element) => readonly Element[]`                                                                                                                                                                                                                                             | Collects an element and its light-DOM ancestors, stopping before an optional boundary on that chain.                                                               |
+| `collectCommandButtons`                 | function  | `(element: HTMLElement, command: string, documents?: readonly Document[]) => readonly HTMLButtonElement[]`                                                                                                                                                                                                         | Collects the buttons bound to a host by one command that can wear `aria-pressed`.                                                                                  |
 | `focusDropdownItem`                     | function  | `(menu: HTMLElement, target: HTMLElement, forward: boolean) => void`                                                                                                                                                                                                                                               | Focuses the next visible enabled dropdown entry of one menu under Bootstrap's wrapping rules, leaving out the entries of its submenus.                             |
 | `findParentMenu`                        | function  | `(toggle: Element) => HTMLElement \| undefined`                                                                                                                                                                                                                                                                    | Finds the menu that holds a submenu's toggle.                                                                                                                      |
 | `collectSubmenus`                       | function  | `(menu: HTMLElement) => readonly HTMLElement[]`                                                                                                                                                                                                                                                                    | Collects the items of one menu that open a submenu, leaving out the items its submenus hold.                                                                       |
@@ -202,6 +204,9 @@ Import the engine's contract and the names it writes that no sheet rule declares
 | `computeArrow`                          | function  | `(reference: { readonly start: number; readonly length: number; }, floating: { readonly start: number; readonly length: number; readonly client: number; }, arrow: number) => number`                                                                                                                              | Computes Popper's anchor-relative arrow coordinate with edge clamping.                                                                                             |
 | `isVisible`                             | function  | `(value: HTMLElement) => boolean`                                                                                                                                                                                                                                                                                  | Checks whether an element occupies visible layout outside a closed details body.                                                                                   |
 | `supportsTouch`                         | function  | `(document: Document) => boolean`                                                                                                                                                                                                                                                                                  | Checks whether a document's realm takes touch input, by Bootstrap's reading.                                                                                       |
+| `hasModalOutside`                       | function  | `(element: HTMLElement) => boolean`                                                                                                                                                                                                                                                                                | Checks whether an open modal surface holds the page away from an element.                                                                                          |
+| `matchesShortcut`                       | function  | `(event: KeyboardEvent, key: string) => boolean`                                                                                                                                                                                                                                                                   | Checks whether a key press is Control or Meta with one letter or digit.                                                                                            |
+| `generateId`                            | function  | `(document: Document, prefix: string) => string`                                                                                                                                                                                                                                                                   | Generates an id that no element of the document has.                                                                                                               |
 | `isDisabled`                            | function  | `(value: Element, aria?: boolean) => boolean`                                                                                                                                                                                                                                                                      | Checks whether a DOM candidate has Bootstrap's disabled state.                                                                                                     |
 | `BootstrapLock`                         | class     | `new (root?: Document) => BootstrapLockInterface`                                                                                                                                                                                                                                                                  | Shares Bootstrap body and fixed-content scrollbar compensation across overlapping owners.                                                                          |
 | `BootstrapModal`                        | class     | `new (element: HTMLElement, context: ComponentContext<BootstrapModalInterface>, options?: BootstrapModalOptions) => BootstrapModalInterface`                                                                                                                                                                       | Composes modal dismissal, transitions, focus, and document compensation.                                                                                           |
@@ -430,8 +435,12 @@ The stack and announcement contracts are exported from the browser entry.
 | `readTimeMarkup`            | function  | `(element: HTMLElement) => VeneerTimeOptions`                                                                                                                                                | Reads the clock leaves a time host declares, for the layer between the plugin option and the instance option.                 |
 | `readTimerMarkup`           | function  | `(element: HTMLElement) => VeneerTimerOptions`                                                                                                                                               | Reads the timer leaves a host declares, for the layer between the plugin option and the instance option.                      |
 | `readPasswordMarkup`        | function  | `(element: HTMLElement) => VeneerPasswordOptions`                                                                                                                                            | Reads the password leaves a host declares, for the layer between the plugin option and the instance option.                   |
+| `readPasswordLabel`         | function  | `(element: HTMLElement) => string`                                                                                                                                                           | Reads the text of a password rule without its state word, for the validation message of the browser.                          |
 | `describePasswordNotice`    | function  | `(notice: VeneerPasswordNotice) => string`                                                                                                                                                   | Describes the state of a password rule, or the count of met rules, in English.                                                |
 | `readCalendarMarkup`        | function  | `(element: HTMLElement) => VeneerCalendarOptions`                                                                                                                                            | Reads the calendar leaves a host declares, for the layer between the plugin option and the instance option.                   |
+| `readCalendarMarks`         | function  | `(element: HTMLElement) => ReadonlyMap<string, number> \| undefined`                                                                                                                         | Reads how many entries each day holds in the list that a calendar host names.                                                 |
+| `shiftCalendarDay`          | function  | `(day: string, count: number) => string`                                                                                                                                                     | Moves a calendar day by a count of days.                                                                                      |
+| `shiftCalendarMonth`        | function  | `(day: string, count: number) => string`                                                                                                                                                     | Moves a calendar day by a count of months.                                                                                    |
 | `describeCalendarCount`     | function  | `(count: number) => string`                                                                                                                                                                  | Describes the count of entries of a marked day in English.                                                                    |
 | `describeWizardNotice`      | function  | `(notice: VeneerWizardNotice) => string`                                                                                                                                                     | Describes the step a wizard shows, a move it refuses, or a finished marker in English.                                        |
 | `readPlayerMarkup`          | function  | `(element: HTMLElement) => VeneerPlayerOptions`                                                                                                                                              | Reads the player leaves a host declares, for the layer between the plugin option and the instance option.                     |
@@ -471,6 +480,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `buildIcon`                      | function  | `(document: Document, path: string, width?: number, height?: number) => SVGSVGElement`                                                                                                                                                                | Builds a decorative SVG that draws one path on a 16 by 16 grid in the current text color.                                                                                             |
 | `buildCopierIcon`                | function  | `(icon: Element, state: 'wait' \| 'copied' \| 'failed') => Element`                                                                                                                                                                                   | Builds the mark that takes the place of a copy button's icon while the button waits or reports.                                                                                       |
 | `VENEER_CONFIRM_ICON`            | const     | `"M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"`          | Draws the armed button's warning glyph, Bootstrap Icons 1.13.2 `exclamation-triangle-fill`, on a 16 by 16 view box.                                                                   |
+| `VeneerConfirmGate`              | interface | `{ hold, rest, timer }`                                                                                                                                                                                                                               | Carries what one armed confirmation button gives back when it disarms.                                                                                                                |
 | `buildConfirmIcon`               | function  | `(document: Document) => SVGSVGElement`                                                                                                                                                                                                               | Builds the warning glyph an armed confirmation button shows before its label.                                                                                                         |
 | `createVeneerConfirm`            | function  | `(element: HTMLButtonElement, options?: VeneerConfirmOptions) => VeneerConfirmInterface`                                                                                                                                                              | Creates or returns the registered two-press confirmation for a native button.                                                                                                         |
 | `createVeneerConfirmPlugin`      | function  | `(options?: VeneerConfirmOptions) => PluginInterface<VeneerConfirmInterface>`                                                                                                                                                                         | Creates the two-press confirmation plugin without registering components or listeners.                                                                                                |
@@ -613,7 +623,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VeneerPopoutOptions`            | interface | `{ on? }`                                                                                                                                                                                                                                             | Configures the initial small window hooks.                                                                                                                                            |
 | `VeneerPopoutEventMap`           | interface | `{ enter, exit, change, error }`                                                                                                                                                                                                                      | Maps small window notifications to their payloads.                                                                                                                                    |
 | `VeneerPopoutOpener`             | interface | `{ requestWindow() }`                                                                                                                                                                                                                                 | Describes the part of the browser's `documentPictureInPicture` object that opens a small window.                                                                                      |
-| `VeneerPopoutStay`               | interface | `{ window, frame, observer }`                                                                                                                                                                                                                         | Carries the small window a host stands in, the frame that holds its place in the page, and what ends the reflection of the page's root.                                               |
+| `VeneerPopoutStay`               | interface | `{ window, frame, observer, buttons }`                                                                                                                                                                                                                | Carries a host's small window, the frame that holds its place, what ends the reflection of the page's root, and the bound buttons left in the page.                                   |
 | `VENEER_POPOUT_EVENTS`           | const     | `Readonly<Record<keyof VeneerPopoutEventMap, string>>`                                                                                                                                                                                                | Maps small window hooks to their wire events.                                                                                                                                         |
 | `VENEER_POPOUT_DEFAULTS`         | const     | `VeneerPopoutOptions`                                                                                                                                                                                                                                 | Supplies small window options with no initial hooks.                                                                                                                                  |
 | `createVeneerPopout`             | function  | `(element: HTMLElement, options?: VeneerPopoutOptions) => VeneerPopoutInterface`                                                                                                                                                                      | Creates or returns the registered small window controller for a host.                                                                                                                 |
@@ -734,13 +744,13 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VENEER_LISTBOX_SETTLE`          | const     | `500`                                                                                                                                                                                                                                                 | Sets the milliseconds a listbox waits after its last filter before writing the status sentence.                                                                                       |
 | `computeFolding`                 | function  | `(text: string) => VeneerListboxFolding`                                                                                                                                                                                                              | Folds text per code point for listbox matching and keeps the source index of each folded unit.                                                                                        |
 | `computeListboxWords`            | function  | `(text: string, label: string, keywords: string) => VeneerListboxWords`                                                                                                                                                                               | Folds one option's words, so a listbox folds them again only after they change.                                                                                                       |
-| `computeListboxMatch`            | function  | `(words: VeneerListboxWords, query: string) => readonly VeneerListboxRange[] \| undefined`                                                                                                                                                            | Matches every whitespace-separated query token in an option's text or its keywords.                                                                                                   |
-| `computeListboxRank`             | function  | `(words: VeneerListboxWords, query: string) => number`                                                                                                                                                                                                | Ranks how well a query names an option.                                                                                                                                               |
-| `computeMatch`                   | function  | `(text: string \| VeneerListboxFolding, query: string) => readonly VeneerListboxRange[] \| undefined`                                                                                                                                                 | Matches every whitespace-separated query token as a folded substring of the text, in any order.                                                                                       |
+| `computeListboxMatch`            | function  | `(words: VeneerListboxWords, query: string \| VeneerListboxFolding) => readonly VeneerListboxRange[] \| undefined`                                                                                                                                    | Matches every whitespace-separated query token in an option's text or its keywords.                                                                                                   |
+| `computeListboxRank`             | function  | `(words: VeneerListboxWords, query: string \| VeneerListboxFolding) => number`                                                                                                                                                                        | Ranks how well a query names an option.                                                                                                                                               |
+| `computeMatch`                   | function  | `(text: string \| VeneerListboxFolding, query: string \| VeneerListboxFolding) => readonly VeneerListboxRange[] \| undefined`                                                                                                                         | Matches every whitespace-separated query token as a folded substring of the text, in any order.                                                                                       |
 | `readListboxOption`              | function  | `(option: HTMLElement) => VeneerListboxOption`                                                                                                                                                                                                        | Reads one option's value and label from its markers or its text.                                                                                                                      |
 | `matchesListboxLabel`            | function  | `(option: HTMLElement, text: string) => boolean`                                                                                                                                                                                                      | Checks whether text names an option's label once both collapse whitespace and fold as `computeFolding` folds them.                                                                    |
 | `readListboxAnatomy`             | function  | `(element: HTMLElement) => VeneerListboxAnatomy`                                                                                                                                                                                                      | Reads and validates the host, input, frame, listbox, and empty row of one listbox field.                                                                                              |
-| `hasListboxPopover`              | function  | `(anatomy: VeneerListboxAnatomy) => boolean`                                                                                                                                                                                                          | Reports whether a validated listbox anatomy uses a popover frame.                                                                                                                     |
+| `hasListboxPopover`              | function  | `(anatomy: VeneerListboxAnatomy<HTMLInputElement \| HTMLTextAreaElement>) => boolean`                                                                                                                                                                 | Reports whether a validated listbox anatomy uses a popover frame.                                                                                                                     |
 | `hasHiddenAncestor`              | function  | `(element: Element, listbox: Element) => boolean`                                                                                                                                                                                                     | Reports whether an ancestor inside a listbox carries the `hidden` attribute, whoever wrote it.                                                                                        |
 | `describeListboxCount`           | function  | `(count: number, query: string, disabled?: number, more?: boolean) => string`                                                                                                                                                                         | Describes a filter result as the default polite status sentence.                                                                                                                      |
 | `VeneerAutocomplete`             | class     | `new (element: HTMLElement, context: ComponentContext<VeneerAutocompleteInterface>, options?: VeneerAutocompleteOptions) => VeneerAutocompleteInterface`                                                                                              | Owns a free-text field's suggestion popup, its cancelable commit, and the value write a form binding reads.                                                                           |
@@ -757,6 +767,9 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `VeneerPalette`                  | class     | `new (element: HTMLElement, context: ComponentContext<VeneerPaletteInterface>, modals: ComponentContext<BootstrapModalInterface>, dropdowns: ComponentContext<BootstrapDropdownInterface>, options?: VeneerPaletteOptions) => VeneerPaletteInterface` | Owns a command palette: a filtered list of actions in a Bootstrap modal, its pages, its shortcut, its recent group, and activation after the modal hides.                             |
 | `VeneerPaletteInterface`         | interface | `{ choices, modal, input, listbox, active, select(), open() }`                                                                                                                                                                                        | Describes a command palette: a filtered list of actions inside the engine's Bootstrap modal.                                                                                          |
 | `VeneerPaletteTarget`            | interface | `{ page, label?, placeholder? }`                                                                                                                                                                                                                      | Names a palette page to open and the words of its label and its field.                                                                                                                |
+| `VeneerPaletteView`              | interface | `{ page, label, placeholder? }`                                                                                                                                                                                                                       | Carries the page a palette shows and the words of its label and its field.                                                                                                            |
+| `VeneerPaletteStep`              | interface | `{ text }`                                                                                                                                                                                                                                            | Carries a palette page to go to with the text its field takes.                                                                                                                        |
+| `VeneerPaletteGate`              | interface | `{ option, note, timer }`                                                                                                                                                                                                                             | Carries the option that waits for its second press.                                                                                                                                   |
 | `VeneerPaletteSelection`         | interface | `{ secondary, query }`                                                                                                                                                                                                                                | Carries one proposed palette choice.                                                                                                                                                  |
 | `VeneerPaletteOptions`           | interface | `{ key?, limit?, delay?, recent?, describe?, on? }`                                                                                                                                                                                                   | Configures the palette's shortcut, list length, source, recent rows, status sentence, and initial hooks.                                                                              |
 | `VeneerPaletteEventMap`          | interface | `{ query, select, state }`                                                                                                                                                                                                                            | Maps palette hooks to the events their wire names dispatch.                                                                                                                           |
@@ -1687,7 +1700,7 @@ A tip hides with its closest modal, and when its trigger loses its box: when the
 
 A tip keeps 8 px between its panel and the edge of its boundary, for the turn to another side and for the shift along the trigger. Set `data-bs-padding`, or `position.padding`, to another number of pixels; `0` restores Bootstrap's reading. A `popperConfig` that lists modifiers replaces the padding too. `data-bs-placement` takes an aligned side, such as `bottom-start`, beside `auto` and the four sides; a right-to-left document mirrors `left` and `right`, and the alignment of a tip on the `top` or `bottom`. The arrow of a trigger that breaks onto two lines points at the center of the box around both lines, as Popper's does. The panel stands on its final side in the task that shows it, so no frame paints it elsewhere; see `stands a %s on its final side in the task that shows it`. See also `keeps the panel $gap px from the edge of the view with the markup: $attributes` and `mirrors the aligned sides a %s takes from its markup in a right-to-left document`.
 
-A trigger with no text, no `aria-label`, no `aria-labelledby`, and no labelled child takes its `aria-label` from its `data-bs-title`, unless the tip renders that title as HTML or the trigger is a form field. See `labels a trigger with no name of its own by its text title: $markup`.
+A trigger with no text, no `aria-label`, no `aria-labelledby`, and no labelled child takes its `aria-label` from its `data-bs-title`, unless the tip renders that title as HTML or the trigger is a form field. `destroy()` takes that name back. See `labels a trigger with no name of its own by its text title: $markup` and `takes back the name it gave a trigger at its teardown, so the next tip names the trigger again`.
 
 A popover shows a template that you write in the page when its trigger names the template. Each show clones the whole `popover` element, so the controls inside it are real and each clone starts fresh:
 
@@ -1809,11 +1822,11 @@ the boundary and its ancestors only when the boundary lies on the start's ancest
 Otherwise the walk reaches the root, as with an omitted boundary. A `null` start returns an empty
 collection. See the [native walk proofs](../tests/src/browser/helpers.test.ts).
 
-Tip allocates identifiers with a loop over its serial, including consecutive occupied identifiers
-in flat markup. Scrollspy collects every matching native ancestor list first, then searches and
+Tip takes an identifier of its profile and a random number, as Bootstrap 5.3.8 does, and takes
+another where an element has it. Scrollspy collects every matching native ancestor list first, then searches and
 activates each list's preceding link in that order, as Bootstrap 5.3.8 does.
-The `allocates a tooltip id past 20000 consecutive flat collisions` and
-`activates links through a 20000-deep native navigation chain` cases prove these input sizes;
+The `allocates an id of its profile and a number that no other element has` and
+`activates links through a 20000-deep native navigation chain` cases prove both;
 see the [Tip proofs](../tests/src/browser/bootstrap/BootstrapTip.test.ts) and
 [Scrollspy proofs](../tests/src/browser/bootstrap/BootstrapScrollspy.test.ts).
 Tab's target recursion and Carousel's queued synchronous `select` calls retain Bootstrap 5.3.8's
@@ -3976,7 +3989,8 @@ plugin carries.
 | `on`       | None                      | None                    | Takes a hook for each event of this section.                                                                                                   |
 
 A month or a day that is no date, a `min` after the `max`, and a marks id that names no element are refused
-with `CALENDAR_OPTIONS` before the first write.
+with `CALENDAR_OPTIONS` before the first write. If the page removes the list of marks later, each redraw
+marks no day.
 
 Each day is a `YYYY-MM-DD` string of the Gregorian calendar with no time, so no time zone moves it. The
 closest `lang` writes the month, the weekdays, the numerals, and the spoken day, and sets the first day of
@@ -4199,7 +4213,8 @@ list of videos, the captions, and teardown.
 
 Load `createVeneerPopoutPlugin()`, or call `createVeneerPopout(host, options)`, to move a `video` or any other
 element to a small window that stays over the other windows. A `button` whose `commandfor` names the host and
-whose `command` is `--popout` moves it there and back. This markup moves a video.
+whose `command` is `--popout` moves it there and back, from inside the host or from the page around it. This
+markup moves a video.
 
 ```text
 <video id="dock" controls src="CLIP"></video>
@@ -4218,7 +4233,8 @@ The engine writes `aria-pressed` on each bound button at every move, with Bootst
 element is in the small window. It hides each bound button while it lives
 in a page without such a window: a page inside a frame offers one for a `video` alone, and a `video` with
 `disablepictureinpicture` stays in its place. `destroy()` shows the buttons again, returns a moved element to its
-place, and leaves a video in its window.
+place, and leaves a video in its window. An element whose place the page removed returns to the page's document
+without a parent, so the page can insert `popout.element` where it belongs.
 
 The host dispatches the bubbling events of the following table.
 
@@ -4438,7 +4454,9 @@ acting: the gate holds back that press's page listeners, plugin routes, and nati
 as a form submission or a command, because it listens in the window's capture phase ahead of all of
 them. The armed button shows `buildConfirmIcon`'s warning glyph and the word `describe(button)`
 returns, `Confirm` by default, keeps its own classes and colors, takes `data-vn-armed`, and keeps no
-less than its resting width through `holdWidth`. The word becomes the accessible name of a host
+less than its resting width through `holdWidth`. The glyph takes no pointer events, so a press on it
+targets the button, as the
+`acts through a delegated listener and a plugin route on a press of the armed glyph` case pins. The word becomes the accessible name of a host
 named by its content, `aria-label`, or `aria-labelledby`, and the resting name returns on disarm;
 `arm.vn.confirm` fires on the button. Arming moves focus to the button, so a pointer press that did not focus it, as in Safari,
 still lets Escape and focus leaving disarm it. The `when(button)` option reports whether a press of
@@ -5042,7 +5060,9 @@ leave. A refused step emits no `move`, leaves both orders and the focus, ends as
 shows the returned sentence under the target. The next press, key, or drag on an item of either list
 hides it, and the next change of the target's children clears it. A handler that throws leaves both orders, and the browser reports its error. The
 `availability` option doesn't ask the handler, so a command that would be refused stays enabled and
-its press says why. A key and a transfer command reach the adjacent host of the group alone, so a host
+its press says why. A handler can call `end()`, `destroy()`, or `refresh()` on either host, and no
+host keeps the paint of an ended drag, as the
+`leaves no paint on a host whose refusal ends the source while a touch is over it` case reads. A key and a transfer command reach the adjacent host of the group alone, so a host
 that refuses them isn't stepped over. A handler passed to `createVeneerDragPlugin` serves every host
 of the scope, and a peer that a crossing constructs takes the handler of the host that constructed it.
 The `paints a host that refuses the members in danger while a %s drag is over it, and says the reason after the drop`,
@@ -5391,9 +5411,9 @@ suppresses the end.
 The move uses the platform's state-preserving `moveBefore` method. When that method is absent
 or throws a `DOMException`, the controller attempts `insertBefore` and restores focus with
 `preventScroll`. See the [DOM move contract](https://dom.spec.whatwg.org/#dom-parentnode-movebefore).
-Chromium 141 and 153 ship `moveBefore`, so the `insertBefore` fallback has no proof under this
-harness. The fixtures don't replace platform methods. The fallback cannot promise every state
-preserved by an atomic move. An idle controller holds no listeners: its plugin routes
+The drag suite runs in a browser that ships `moveBefore`, so it proves no `insertBefore` step; the
+Tagger and Attach suites prove the fallback on a list without the method. The fallback cannot
+promise every state preserved by an atomic move. An idle controller holds no listeners: its plugin routes
 `pointerdown`, the native drag events, `keydown`, and clicks on command buttons through the scope.
 A touch or pen session listens on the document for `pointermove`, `pointerup`, `pointercancel`,
 and `lostpointercapture` events, because a pen has no implicit capture before the slop, and
@@ -5415,7 +5435,12 @@ the input. Remove all proposed keys from the source and insert them together in 
 Render those complete orders synchronously, then return true. Returning false refuses acceptance.
 A true return produces `outcome: 'moved'` and an announcement only after both rendered key orders
 match exactly. Preserve keyed nodes to retain control state; the controller restores a retained
-focused descendant, or the replacement anchor's draggable descendant or focusable row.
+focused descendant, or the replacement anchor's draggable descendant or focusable row. It restores
+only the focus the move displaced, which stands on the page or on the row that took the item's old
+place, so the focus a `move` listener puts elsewhere stays there. The
+`leaves the focus where a move listener put it after a step of a %s-owned list` and
+`moves the focus with the item when the model writes the new order into the rows that stand` cases
+read both.
 The callback owns its changes, including recovery after rejection or an exception; Drag does
 not roll them back. Both controllers reject reentrant movement while the move event, commit,
 and DOM reactions run. DOM-owned movement checks each intermediate projection and the final
@@ -5770,7 +5795,7 @@ alone: a note keeps the browser's capitals, corrections, and spelling marks, and
 there. The engine writes none of them. The
 engine projects `role="combobox"`, `aria-autocomplete="list"`, `aria-controls`,
 `aria-expanded`, and, while an option is active, `aria-activedescendant` on the input. It gives the
-listbox an ID where it lacks one, from a counter, gives an option one when that option first becomes
+listbox an ID where it lacks one, with a random number, gives an option one when that option first becomes
 active, and marks the active option with `aria-selected="true"` and `data-vn-active`. The
 `writes an id on the active option alone and reads the words of an option again after they change`
 case reads the IDs. The composable's active paint, weight, match highlight,
@@ -5867,7 +5892,15 @@ Alt+ArrowDown opens with no option active, and Alt+ArrowUp closes. Page Down and
 rows that fit in the frame, stop at each end, and leave the page where it is; on a closed list they
 stay the browser's keys, as the
 `moves by the whole rows in view on Page Down and Page Up, stops at each end, and prevents the scroll of the page`
-case pins. Moving to the first option that shows in a group scrolls the group's label into view with
+case pins. The active option scrolls into view when the list opens and when typed text brings back the
+rows before it, as the
+`shows the row it activates past the height of the frame, on the letter that opens the list and after a deletion brings the rows before it back`
+case pins. The list stays closed over a field that is disabled, stands in a disabled `fieldset`, or is
+read-only, and after a listener prevents the frame's `beforetoggle` event, as the
+`refuses to open in a disabled fieldset, and opens after the fieldset is enabled` and
+`stays closed and paints nothing when a beforetoggle listener prevents the opening, and opens on the next request`
+cases pin. Autocomplete and Combobox write nothing from a press on a row of a list that was open before
+its field took one of those states. Moving to the first option that shows in a group scrolls the group's label into view with
 it, as the
 `scrolls the label of a group into view with the first option that shows in it` case pins. Home and
 End move the caret. They clear the active option, except under `automatic`, where the option that
@@ -6309,8 +6342,11 @@ Write `data-vn-confirm` on an option that destroys something. Its first commit r
 option takes `data-vn-armed`, stays in the list whatever the query, shows the words "Press again to
 run", and the status speaks them. The second commit runs it. Another active option, a typed key,
 Escape, another page, a close, and `VENEER_CONFIRM_DURATION` (5000) milliseconds each disarm it. The
+rest of the multi-click run that armed it, which a click's `detail` above 1 reads, confirms nothing, so
+a double click never runs it. The
 gate is the palette's own and needs no Confirm plugin; the words have no option of their own. The
-`arms an option with data-vn-confirm on its first commit, keeps it listed and says so, and runs it on the second`
+`arms an option with data-vn-confirm on its first commit, keeps it listed and says so, and runs it on the second`,
+`runs nothing on the rest of the multi-click run that arms an option, and runs it on a later press`,
 and
 `disarms an armed option on another active option, a typed key, Escape, a close, and the Confirm duration`
 cases pin the gate.
@@ -6396,17 +6432,22 @@ cases pin the source.
 #### Palette shortcut
 
 For letter shortcuts, the palette also accepts the matching physical `event.code`, such as
-`KeyK` when `event.key` is non-Latin. Digits still match `event.key` only. The
-`falls back to the physical letter code on a non-Latin keyboard layout` case pins the fallback.
+`KeyK`, when `event.key` is one character outside ASCII, as on a Cyrillic layout. Another Latin letter
+or a punctuation mark at that place stays with the page. Digits match `event.key` only.
+`matchesShortcut` holds the rule. The
+`falls back to the physical letter code on a non-Latin keyboard layout` and
+`leaves a chord of another Latin key at the physical place of its letter to the page: $layout` cases
+pin the fallback.
 
 With `key`, a letter or digit, or `data-vn-key` on the host, Control or Meta with that key opens and
 closes the palette from anywhere in the document and prevents the browser's own shortcut. An open
 Dropdown hides before the palette shows. The shortcut does nothing, and
 prevents nothing, when Alt or Shift is held, the key repeats, composition is running, another
 listener already prevented the event, a full-screen element that does not contain the palette fills
-the screen, or another dialog or drawer the engine holds open is on the
-page: the Modal and Offcanvas engines write `aria-modal="true"` while they show, whatever class the
-panel wears, and a frozen `modal show` drawn in flow never carries it, so it refuses nothing. A key
+the screen, or another modal surface is open outside the palette. `hasModalOutside` finds one: a
+visible element with `aria-modal="true"`, which the Modal and Offcanvas engines write while they show,
+or a native `dialog` opened through `showModal()`. A hidden dialog that keeps the attribute in its
+markup refuses nothing, and neither does a frozen `modal show` drawn in flow without it. A key
 that is not one letter or digit, or a key another live palette
 of the document holds, throws `PALETTE_KEY` from the constructor and the factory. A host the plugin
 boots comes to life without the shortcut instead, and the window's `error` event reports
@@ -6417,6 +6458,8 @@ document answers no key and holds none; the
 `Control+K Meta+K`, on the field and restores it on `destroy`. The
 `opens on Control+K and Meta+K, suppresses the default, and closes on the second press`,
 `refuses to open over an open modal or offcanvas panel and opens once they close`,
+`opens on the shortcut beside a hidden dialog that keeps aria-modal in its markup`,
+`leaves the shortcut to the page while a native dialog holds it, and opens after the dialog closes`,
 `refuses a second live palette claiming the same key in one document`,
 `leaves the shortcut to the page while a full-screen element holds no palette`,
 `hides an open Dropdown on the shortcut before the palette shows`, and
@@ -6609,8 +6652,8 @@ a `select` keep their own arrow keys and their own Tab stop, so Tab leaves them.
 
 On a host with `role="menubar"`, each item is the toggle of a Dropdown, which opens and closes its own
 menu. While one menu is open, Left and Right close it and open the menu of the next item, from the item
-and from inside the menu, and the focus stands on that item. A mouse or a pen that enters another item
-does the same. Inside a submenu, Left closes the submenu, as § Submenus states, and Right on an item
+and from inside the menu, and the focus stands on that item. A mouse or a pen that moves onto another
+item does the same, and one at rest changes nothing as an item comes under it. Inside a submenu, Left closes the submenu, as § Submenus states, and Right on an item
 with no submenu of its own opens the menu of the next item of the bar. The
 following markup gives one menu of a bar:
 
@@ -6670,7 +6713,9 @@ menu, its link or button takes `dropdown-item` in the place of its `nav-link` an
 folded item carries `active` or `aria-current`, the More button takes `active` and
 `aria-current="true"`. The engine reads the row when its width, an item's width, or its items change. It
 moves nothing during a pointer press in the row or while the menu is open, and fits the row after either
-ends. A folded item takes a line of the menu alone, and its
+ends. A change of the row's width alone moves only the items whose place changes, as the
+`moves no item for a narrower row that folds the same ones, and one item for a row that folds one more`
+case pins. A folded item takes a line of the menu alone, and its
 own classes again in the row. The focus of an item that folds goes to More, and the focus of a More button that leaves goes to
 the last item.
 
@@ -6684,7 +6729,8 @@ it. The first fit can report one while the plugin boots, so read the menu for th
 the focus on the item that holds it. The decisions stand in
 `tests/fixtures/matrices/overflow.md`, which the
 `gives each folded item a line of the menu, and its classes back, as overflow.md rules`,
-`folds the count of items that overflow.md rules at each width, at the moment it rules` and
+`folds the count of items that overflow.md rules at each width, at the moment it rules`,
+`moves the items that overflow.md rules for a narrower row`, and
 `hands on the focus, marks More, and shows a selected tab as overflow.md rules` cases read; see the
 [overflow proofs](../tests/src/browser/VeneerOverflow.test.ts).
 
@@ -7120,8 +7166,14 @@ createVeneer(document, { plugins: [createVeneerTreePlugin()] })
 ```
 
 Up and Down move through visible rows without wrapping. Right expands or enters a branch; Left
-collapses or climbs. Home and End reach visible ends, `*` expands siblings, and typeahead matches
-folded name prefixes. Repeated letters cycle matching rows; the prefix expires after 500 ms.
+collapses or climbs. In a right-to-left host the two change places, so Left expands or enters and
+Right collapses or climbs, as the
+`opens, enters, closes, and leaves a branch by the logical arrows under a right-to-left direction`
+case reads. Home and End reach visible ends, `*` expands siblings, and typeahead matches
+folded name prefixes. Under a filter, `*` opens the siblings the filter shows and emits one
+`filter.vn.tree`, as the
+`opens every closed sibling with one filter event for a star, and leaves a sibling the filter hides closed`
+case reads. Repeated letters cycle matching rows; the prefix expires after 500 ms.
 Focus remains independent of authored selection and current-location attributes. The
 `drives every APG navigation key without wrapping or selecting` case follows the
 [APG Tree View keyboard pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/).
@@ -7234,7 +7286,11 @@ proves. A `move` listener that adds or removes a row, or destroys the tree, refu
 before any mutation, and a row reaction that breaks the verification gets Tree's own move put back
 with no `change` and no sentence. Tree places one polite `output` after
 the host and writes one sentence per verified move, never for a refusal, so the output stays
-`visually-hidden` and takes no room. `reorder.describe`
+`visually-hidden` and takes no room. Before each sentence Tree places the output beside the host
+again where the host mounted late or moved to another parent, a move inside the `change` event
+included, as the
+`speaks a move beside its host after the host mounts late and after it moves to another parent` and
+`speaks a move beside a host that a change listener moves to another parent` cases read. `reorder.describe`
 receives the branch `label`, the destination `parent` label, empty at the top level, the one-based
 `position` and the `total` among direct siblings, and the `descendants` count; it never receives a
 flat row total. `describeTreeMove` supplies the English default, such as
@@ -11653,7 +11709,8 @@ to five destinations chosen in this page session, most recent first. The
 and
 `ignores Control+K while the Contents drawer or another dialog is open` cases drive it by keyboard
 and pointer; see the [Showcase proofs](../tests/app/browser/Showcase.test.ts). The shortcut
-refuses only while a dialog or drawer the engine holds open carries `aria-modal="true"`, so the
+refuses only while a visible dialog or drawer carries `aria-modal="true"` or a native `dialog` is
+modal, so the
 reference's frozen `.modal.show` specimens drawn in flow don't block it. A departure Go to didn't
 start, such as Back, Forward, or a typed hash, dismisses it before the arriving heading takes focus. The
 `renders one Go to option per Contents destination in Contents order under the Contents group labels`

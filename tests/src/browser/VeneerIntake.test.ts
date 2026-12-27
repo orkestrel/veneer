@@ -19,6 +19,7 @@ import { describe, expect, it } from 'vitest'
 import { commands, server } from 'vitest/browser'
 import {
 	createEngineErrorListener,
+	dispatchFolderDrop,
 	dispatchIntakeSelection,
 	renderIntakeFixture,
 } from '../../setupBrowser.js'
@@ -102,6 +103,24 @@ describe('Intake', () => {
 			expect(await requireValue(files[0]).text()).toBe('older')
 			expect(Object.isFrozen(files)).toBe(true)
 			expect(host.hasAttribute('data-vn-over')).toBe(false)
+		} finally {
+			intake.destroy()
+			host.remove()
+		}
+	})
+
+	it('delivers a nested folder that lists more files than a call takes as arguments', async () => {
+		const { host, input } = renderIntakeFixture()
+		const count = 200_000
+		input.webkitdirectory = true
+		const accepted = createRecorder<readonly [VeneerIntakeEventMap['accept']]>()
+		const intake = createVeneerIntake(host, input, { on: { accept: accepted.handler } })
+		try {
+			// Control: the engine refuses this many arguments in one call.
+			expect(() => Math.max(...Array.from({ length: count }, () => 0))).toThrow(RangeError)
+			dispatchFolderDrop(host, count)
+			await waitForCondition('the folder is delivered', () => accepted.count === 1)
+			expect(requireValue(accepted.calls[0]?.[0]).detail.files).toHaveLength(count)
 		} finally {
 			intake.destroy()
 			host.remove()

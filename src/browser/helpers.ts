@@ -217,6 +217,23 @@ export function adoptHosts<T extends ComponentInterface>(
 }
 
 /**
+ * Builds the visually hidden polite output an engine places beside its host.
+ * @param document - Document that owns the output.
+ * @param label - Accessible name of the output. Default: none.
+ * @returns A detached, empty output with the status tooltip paint, which speaks its whole text.
+ * @example
+ * buildStatusOutput(document, 'Move status').ariaLabel // 'Move status'
+ */
+export function buildStatusOutput(document: Document, label?: string): HTMLOutputElement {
+	const output = document.createElement('output')
+	output.className = `${CLASS_NAMES.veneer.components.status.tooltip} ${CLASS_NAMES.bootstrap.components.visually.hidden.base}`
+	output.setAttribute('aria-live', 'polite')
+	output.setAttribute('aria-atomic', 'true')
+	if (label !== undefined) output.setAttribute('aria-label', label)
+	return output
+}
+
+/**
  * Binds typed plugin routes and boot work into executable descriptors.
  * @param input - Plugin identity, construction, and typed handlers.
  * @returns A frozen plugin with bound routing and boot work.
@@ -383,6 +400,32 @@ export function findSibling(
 		if (isRealmElement(sibling)) candidates.push(sibling)
 	}
 	return undefined
+}
+
+/**
+ * Collects the buttons bound to a host by one command that can wear `aria-pressed`.
+ * @param element - Host that `commandfor` names.
+ * @param command - Value of the `command` attribute.
+ * @param documents - Documents to search. Default: the host's own document.
+ * @returns The buttons in document order. ARIA admits `aria-pressed` on a button only, so a button that wears another role, such as a palette option, is left out.
+ * @example
+ * collectCommandButtons(host, '--wake')
+ */
+export function collectCommandButtons(
+	element: HTMLElement,
+	command: string,
+	documents: readonly Document[] = [element.ownerDocument],
+): readonly HTMLButtonElement[] {
+	return documents
+		.flatMap((document) => [
+			...document.querySelectorAll(`button[command="${CSS.escape(command)}"][commandfor]`),
+		])
+		.filter(isBrowserButton)
+		.filter(
+			(button) =>
+				button.commandForElement === element &&
+				['button', null].includes(button.getAttribute('role')),
+		)
 }
 
 /**
@@ -1954,6 +1997,62 @@ export function isDisabled(value: Element, aria = false): boolean {
 }
 
 /**
+ * Checks whether an open modal surface holds the page away from an element.
+ * @param element - Element that can stand inside the surface.
+ * @returns True if a visible `[aria-modal="true"]` or `:modal` element does not contain the element; false otherwise.
+ * @example
+ * hasModalOutside(document.body) // false while no dialog is open
+ */
+export function hasModalOutside(element: HTMLElement): boolean {
+	return Array.from(element.ownerDocument.querySelectorAll('[aria-modal="true"], :modal')).some(
+		(surface) => isBrowserElement(surface) && !surface.contains(element) && isVisible(surface),
+	)
+}
+
+/**
+ * Checks whether a key press is Control or Meta with one letter or digit.
+ * @param event - Key press to read.
+ * @param key - Lowercase letter or digit.
+ * @returns True if the press is new, unprevented, and outside composition, holds neither Alt nor Shift, and names the key; false otherwise.
+ * @remarks
+ * A letter also matches by its physical `event.code` when `event.key` is one character outside ASCII, as on a Cyrillic layout.
+ * @example
+ * matchesShortcut(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }), 'k') // true
+ */
+export function matchesShortcut(event: KeyboardEvent, key: string): boolean {
+	if (
+		event.defaultPrevented ||
+		event.repeat ||
+		event.isComposing ||
+		event.altKey ||
+		event.shiftKey ||
+		!(event.ctrlKey || event.metaKey)
+	)
+		return false
+	return (
+		event.key.toLowerCase() === key ||
+		(/^[a-z]$/u.test(key) &&
+			/^\P{ASCII}$/u.test(event.key) &&
+			event.code.toLowerCase() === `key${key}`)
+	)
+}
+
+/**
+ * Generates an id that no element of the document has.
+ * @param document - Document whose elements the id differs from.
+ * @param prefix - Text the id opens with, its separator included.
+ * @returns The prefix followed by a random number.
+ * @example
+ * generateId(document, 'vn-listbox-').startsWith('vn-listbox-') // true
+ */
+export function generateId(document: Document, prefix: string): string {
+	for (;;) {
+		const id = `${prefix}${Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)}`
+		if (document.getElementById(id) === null) return id
+	}
+}
+
+/**
  * Describes a clipboard result with English wording derived from its platform error name.
  * @param error - Platform failure, absent for success.
  * @returns The result sentence.
@@ -2076,13 +2175,17 @@ export function buildIcon(
 
 /**
  * Builds the warning glyph an armed confirmation button shows before its label.
+ * @remarks
+ * The glyph takes no pointer events, so a press on it targets the button, which outlives the glyph.
  * @param document - Document that owns the glyph.
  * @returns A decorative 16 by 16 SVG drawn in the current text color.
  * @example
  * buildConfirmIcon(document).getAttribute('aria-hidden') // 'true'
  */
 export function buildConfirmIcon(document: Document): SVGSVGElement {
-	return buildIcon(document, VENEER_CONFIRM_ICON)
+	const icon = buildIcon(document, VENEER_CONFIRM_ICON)
+	icon.setAttribute('pointer-events', 'none')
+	return icon
 }
 
 /**
@@ -3090,6 +3193,22 @@ export function readPasswordMarkup(element: HTMLElement): VeneerPasswordOptions 
 }
 
 /**
+ * Reads the text of a password rule without its state word, for the validation message of the browser.
+ * @param element - Rule that carries `data-vn-password-rule`.
+ * @returns The text on one line; the name of the rule where no text stands, because an empty message lets the form submit.
+ * @example
+ * readPasswordLabel(rule) // 'At least 12 characters'
+ */
+export function readPasswordLabel(element: HTMLElement): string {
+	const names = ATTRIBUTE_NAMES.veneer.password
+	const copy = element.cloneNode(true)
+	if (isBrowserElement(copy))
+		for (const word of copy.querySelectorAll(`[${names.word}]`)) word.remove()
+	const text = (copy.textContent ?? '').replaceAll(/\s+/gu, ' ').trim()
+	return text === '' ? (element.getAttribute(names.rule) ?? 'rule') : text
+}
+
+/**
  * Describes the state of a password rule, or the count of met rules, in English.
  * @param notice - Word to write, with the count of met rules and of all rules.
  * @returns The word of one rule, or the sentence of the level.
@@ -3108,12 +3227,68 @@ export function describePasswordNotice(notice: VeneerPasswordNotice): string {
 }
 
 /**
+ * Reads how many entries each day holds in the list that a calendar host names.
+ * @param element - Calendar host.
+ * @returns The count of each marked day; undefined where the host names no list or its id names no element.
+ * @remarks
+ * A mark counts each `time` element whose `datetime` starts with a day; a time of day alone counts for none.
+ * @example
+ * readCalendarMarks(host)?.get('2027-03-03') // 2
+ */
+export function readCalendarMarks(element: HTMLElement): ReadonlyMap<string, number> | undefined {
+	const id = element.getAttribute(ATTRIBUTE_NAMES.veneer.calendar.marks)
+	const list = id === null ? null : element.ownerDocument.getElementById(id)
+	if (list === null) return undefined
+	const days = Array.from(list.querySelectorAll('time[datetime]'), (time) =>
+		time.getAttribute('datetime')?.slice(0, 10),
+	).filter(isCalendarDay)
+	return new Map(
+		Array.from(
+			Map.groupBy(days, (day) => day),
+			([day, entries]) => [day, entries.length],
+		),
+	)
+}
+
+/**
+ * Moves a calendar day by a count of days.
+ * @param day - Day as `YYYY-MM-DD`.
+ * @param count - Days to move by; a negative count moves back.
+ * @returns The day reached; the same day where the move leaves the years 0000 to 9999.
+ * @example
+ * shiftCalendarDay('2028-02-28', 1) // '2028-02-29'
+ */
+export function shiftCalendarDay(day: string, count: number): string {
+	const date = new Date(`${day}T00:00:00Z`)
+	date.setUTCDate(date.getUTCDate() + count)
+	const moved = date.toISOString().slice(0, 10)
+	return isCalendarDay(moved) ? moved : day
+}
+
+/**
+ * Moves a calendar day by a count of months.
+ * @param day - Day as `YYYY-MM-DD`.
+ * @param count - Months to move by; a negative count moves back.
+ * @returns The same day of the month reached, or the last day of a shorter month; the day itself where the move leaves the years 0000 to 9999.
+ * @example
+ * shiftCalendarMonth('2027-03-31', -1) // '2027-02-28'
+ */
+export function shiftCalendarMonth(day: string, count: number): string {
+	const first = new Date(`${day.slice(0, 7)}-01T00:00:00Z`)
+	first.setUTCMonth(first.getUTCMonth() + count)
+	const month = first.toISOString().slice(0, 7)
+	if (!isCalendarDay(`${month}-01`)) return day
+	first.setUTCMonth(first.getUTCMonth() + 1, 0)
+	return `${month}-${String(Math.min(Number(day.slice(8)), first.getUTCDate())).padStart(2, '0')}`
+}
+
+/**
  * Reads the calendar leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Calendar host.
  * @returns Only the declared leaves; the `data-vn-calendar-range` presence only turns the range on.
  * @throws Thrown when the id of the marks names no element, or a refused day is no date: VeneerError with code CALENDAR_OPTIONS.
  * @remarks
- * A mark counts each `time` element whose `datetime` starts with a day; a time of day alone counts for none.
+ * The marks read through {@link readCalendarMarks}.
  * @example
  * readCalendarMarkup(host).month // '2027-03'
  */
@@ -3125,24 +3300,19 @@ export function readCalendarMarkup(element: HTMLElement): VeneerCalendarOptions 
 	const refuse = element.getAttribute(names.refuse)
 	const refused = new Set(refuse?.split(/\s+/u).filter(Boolean))
 	const id = element.getAttribute(names.marks)
-	const list = id === null ? null : element.ownerDocument.getElementById(id)
-	if ((id !== null && list === null) || ![...refused].every(isCalendarDay))
+	const marks = readCalendarMarks(element)
+	if ((id !== null && marks === undefined) || ![...refused].every(isCalendarDay))
 		throw new VeneerError(
 			'The marks of a calendar must be the id of an element, and each refused day a date',
 			{ code: 'CALENDAR_OPTIONS', context: { marks: id, refuse } },
 		)
-	const marks = new Map<string, number>()
-	for (const time of list?.querySelectorAll('time[datetime]') ?? []) {
-		const day = time.getAttribute('datetime')?.slice(0, 10)
-		if (isCalendarDay(day)) marks.set(day, (marks.get(day) ?? 0) + 1)
-	}
 	return {
 		...(month === null ? {} : { month }),
 		...(min === null ? {} : { min }),
 		...(max === null ? {} : { max }),
 		...(element.hasAttribute(names.range) ? { range: true } : {}),
 		...(refuse === null ? {} : { refuse: refused.has.bind(refused) }),
-		...(list === null ? {} : { marks }),
+		...(marks === undefined ? {} : { marks }),
 	}
 }
 
@@ -3477,19 +3647,17 @@ export function computeFolding(text: string): VeneerListboxFolding {
 /**
  * Matches every whitespace-separated query token as a folded substring of the text, in any order.
  * @param text - Source text an option shows, or the folding `computeFolding` returned for it.
- * @param query - Typed query.
+ * @param query - Typed query, or the folding `computeFolding` returned for it.
  * @returns The source ranges of each token's first occurrence, sorted and merged; an empty array for a blank query; undefined when any token is absent.
  * @example
  * computeMatch('Files Resizable and collapsible panes', 'panes resizable') // [{ start: 6, end: 15 }, { start: 32, end: 37 }]
  */
 export function computeMatch(
 	text: string | VeneerListboxFolding,
-	query: string,
+	query: string | VeneerListboxFolding,
 ): readonly VeneerListboxRange[] | undefined {
-	const tokens = query
-		.split(/\s+/u)
-		.map((token) => computeFolding(token).text)
-		.filter((token) => token !== '')
+	const typed = isString(query) ? computeFolding(query) : query
+	const tokens = typed.text.split(/\s+/u).filter((token) => token !== '')
 	if (tokens.length === 0) return Object.freeze([])
 	const folding = isString(text) ? computeFolding(text) : text
 	const ranges: VeneerListboxRange[] = []
@@ -3547,18 +3715,19 @@ export function computeListboxWords(
 /**
  * Matches every whitespace-separated query token in an option's text or its keywords.
  * @param words - Folded words of the option.
- * @param query - Typed query.
+ * @param query - Typed query, or the folding `computeFolding` returned for it.
  * @returns The ranges the text holds, sorted and merged, which leave out a token that the keywords alone hold; undefined when a token is in neither.
  * @example
  * computeListboxMatch(computeListboxWords('Copy the note', 'Copy the note', 'clipboard'), 'clip copy') // [{ start: 0, end: 4 }]
  */
 export function computeListboxMatch(
 	words: VeneerListboxWords,
-	query: string,
+	query: string | VeneerListboxFolding,
 ): readonly VeneerListboxRange[] | undefined {
-	const matched = computeMatch(words.folding, query)
+	const typed = isString(query) ? computeFolding(query) : query
+	const matched = computeMatch(words.folding, typed)
 	if (matched || words.aliases === '') return matched
-	const tokens = query.split(/\s+/u).map((token) => computeFolding(token).text)
+	const tokens = typed.text.split(/\s+/u)
 	const shown = tokens.filter((token) => words.folding.text.includes(token))
 	return tokens.every((token) => shown.includes(token) || words.aliases.includes(token))
 		? computeMatch(words.folding, shown.join(' '))
@@ -3568,18 +3737,22 @@ export function computeListboxMatch(
 /**
  * Ranks how well a query names an option.
  * @param words - Folded words of the option.
- * @param query - Typed query.
+ * @param query - Typed query, or the folding `computeFolding` returned for it.
  * @returns 0 for the whole label and for a blank query, 1 for the start of the label, 2 for query tokens that each start a word of the label, 3 for any other match in the text, and 4 for a match in the keywords alone or none.
  * @example
  * computeListboxRank(computeListboxWords('New Port', 'New Port', ''), 'port') // 2
  */
-export function computeListboxRank(words: VeneerListboxWords, query: string): number {
-	const text = computeFolding(query).text.replace(/\s+/gu, ' ').trim()
+export function computeListboxRank(
+	words: VeneerListboxWords,
+	query: string | VeneerListboxFolding,
+): number {
+	const typed = isString(query) ? computeFolding(query) : query
+	const text = typed.text.replace(/\s+/gu, ' ').trim()
 	if (text === '' || words.name === text) return 0
 	if (words.name.startsWith(text)) return 1
 	const starts = [...words.name.split(' '), ...words.name.split(/[^\p{L}\p{N}]+/u)]
 	if (text.split(' ').every((token) => starts.some((start) => start.startsWith(token)))) return 2
-	return computeMatch(words.folding, query) === undefined ? 4 : 3
+	return computeMatch(words.folding, typed) === undefined ? 4 : 3
 }
 
 /**
@@ -3692,7 +3865,9 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
  * @example
  * hasListboxPopover(readListboxAnatomy(host))
  */
-export function hasListboxPopover(anatomy: VeneerListboxAnatomy): boolean {
+export function hasListboxPopover(
+	anatomy: VeneerListboxAnatomy<HTMLInputElement | HTMLTextAreaElement>,
+): boolean {
 	return anatomy.frame.hasAttribute('popover')
 }
 

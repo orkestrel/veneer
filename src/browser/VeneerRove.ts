@@ -71,7 +71,8 @@ export class VeneerRove implements VeneerRoveInterface {
 			this.#settle()
 			element.addEventListener('focusin', (event) => this.#follow(event), settings)
 			element.addEventListener('keydown', (event) => this.#press(event), settings)
-			element.addEventListener('pointerover', (event) => this.#enter(event), settings)
+			// An item that comes under a mouse at rest is entered without a move, and the keys keep their menu.
+			element.addEventListener('pointermove', (event) => this.#enter(event), settings)
 			this.#mutations = new realm.MutationObserver(() => this.#settle())
 			this.#mutations.observe(element, {
 				attributes: true,
@@ -210,6 +211,8 @@ export class VeneerRove implements VeneerRoveInterface {
 	// A finger sends no hover, so its press opens a menu as the Dropdown opens it.
 	#enter(event: PointerEvent): void {
 		if (event.pointerType === 'touch' || !isRealmElement(event.target)) return
+		// A mouse moves the menu of a bar alone, so another role measures none of its items.
+		if (this.#element.getAttribute('role') !== 'menubar') return
 		const items = this.#items()
 		const item = this.#find(items, event.target)
 		const opened = this.#opened(items)

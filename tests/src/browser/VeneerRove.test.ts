@@ -7,7 +7,7 @@ import {
 } from '@src/browser'
 import { isVeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
-import { requireValue } from '@orkestrel/test'
+import { createRecorder, requireValue } from '@orkestrel/test'
 import { adoptSheet, pressKeys, render, waitForFrame } from '@orkestrel/test/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -309,8 +309,8 @@ describe('VeneerRove', () => {
 			expect(readRove(host).open).toStrictEqual([])
 			await userEvent.click(file)
 			expect(readRove(host)).toStrictEqual({ focus: 'File', stops: ['File'], open: ['File'] })
-			// A finger enters an item only with its press, which the Dropdown answers.
-			edit.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'touch' }))
+			// A finger moves onto an item only with its press, which the Dropdown answers.
+			edit.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'touch' }))
 			expect(readRove(host).open).toStrictEqual(['File'])
 			await userEvent.hover(edit)
 			expect(readRove(host)).toStrictEqual({ focus: 'Edit', stops: ['Edit'], open: ['Edit'] })
@@ -324,6 +324,53 @@ describe('VeneerRove', () => {
 			expect(readRove(host)).toStrictEqual({ focus: 'File', stops: ['File'], open: [] })
 		} finally {
 			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps the menu that a key opened while another item comes under a mouse at rest', async () => {
+		const root = render(BAR)
+		const host = requireValue(root.querySelector('[role="menubar"]'))
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerRovePlugin()],
+		})
+		const edit = requireValue(root.querySelector<HTMLElement>('#rove-edit'))
+		try {
+			requireValue(root.querySelector<HTMLElement>('#rove-file')).focus()
+			await pressKeys('{ArrowDown}')
+			edit.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+			expect(readRove(host)).toStrictEqual({ focus: 'New', stops: ['File'], open: ['File'] })
+			edit.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }))
+			expect(readRove(host)).toStrictEqual({ focus: 'Edit', stops: ['Edit'], open: ['Edit'] })
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('measures no item of a toolbar for a mouse that crosses it', async () => {
+		const root = render(TOOLBAR)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-rove]'))
+		const send = requireValue(root.querySelector<HTMLElement>('#rove-send'))
+		const rove = createVeneerRovePlugin().create(host, new VeneerRegistry(document))
+		const readings = createRecorder<readonly []>()
+		// The size observer of the group reports one time at the end of the first frame.
+		await waitForFrame()
+		await waitForFrame()
+		Object.defineProperty(send, 'getClientRects', {
+			value: () => {
+				readings.handler()
+				return Element.prototype.getClientRects.call(send)
+			},
+		})
+		try {
+			await userEvent.hover(requireValue(root.querySelector('#rove-open')))
+			expect(readings.count).toBe(0)
+			requireValue(root.querySelector<HTMLElement>('#rove-print')).focus()
+			await pressKeys('{End}')
+			expect([readRove(host).focus, readings.count > 0]).toStrictEqual(['Send', true])
+		} finally {
+			rove.destroy()
 			root.remove()
 		}
 	})

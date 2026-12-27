@@ -41,6 +41,7 @@ import type { PortfolioInterface, ProtocolPoint, RGBA, ScopeHandler } from '@ork
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
+import type { VeneerDragOptions, VeneerDragProposal } from '../src/browser/types.js'
 import type { VeneerDragSlotInput, VeneerDragSlotResult } from '../src/browser/types.js'
 import { createForm } from '@orkestrel/form'
 import { promisifyRequest, promisifyTransaction } from '@orkestrel/indexeddb'
@@ -875,6 +876,47 @@ export function renderDragGroup(
 					.join('')}</ul>`,
 		).join(''),
 	)
+}
+
+/**
+ * Accepts a model-owned move of the keyed items {@link renderDragGroup} renders, and places them.
+ * @param proposal - Keys, hosts, and slot of the move.
+ * @returns True, because the model accepts every move.
+ */
+export function commitDragGroup({ keys, source, target, before }: VeneerDragProposal): boolean {
+	const reference = Array.from(target.children).find(
+		(child) => child.getAttribute('data-vn-key') === before && before !== undefined,
+	)
+	const members = Array.from(source.children).filter((child) =>
+		keys.includes(child.getAttribute('data-vn-key') ?? ''),
+	)
+	for (const member of members) target.insertBefore(member, reference ?? null)
+	return true
+}
+
+/**
+ * Builds drag options that admit every move and report each handler's call as an event of its name.
+ * @param root - Element that receives the `refuse`, `commit`, and `describe` events, with `name` for the output's name.
+ * @returns The handlers, whose commit is {@link commitDragGroup}; leave it out for a DOM-owned group.
+ */
+export function buildDragHandlers(
+	root: HTMLElement,
+): Required<Pick<VeneerDragOptions, 'refuse' | 'commit' | 'describe'>> {
+	return {
+		refuse: () => {
+			root.dispatchEvent(new Event('refuse'))
+			return undefined
+		},
+		describe: (move) => {
+			root.dispatchEvent(new Event(move ? 'describe' : 'name'))
+			return 'Moved'
+		},
+		commit: (proposal) => {
+			const accepted = commitDragGroup(proposal)
+			root.dispatchEvent(new Event('commit'))
+			return accepted
+		},
+	}
 }
 
 /** Renders grouped lists whose grips admit touch input.
@@ -8436,6 +8478,58 @@ export function dispatchFilesDrop(host: HTMLElement, files: readonly File[]): vo
 	)
 }
 
+/**
+ * Builds a stand-in for a dropped folder's entry, which lists its members in one part.
+ * @param name - Folder name.
+ * @param members - Entries the folder lists.
+ * @returns The directory entry, whose readers each list the members and then the empty end part.
+ */
+export function buildFolderEntry(name: string, members: readonly unknown[]) {
+	return {
+		name,
+		isFile: false,
+		isDirectory: true,
+		createReader: () => {
+			const parts = [members, []].values()
+			return {
+				readEntries: (resolve: (part: readonly unknown[]) => void) =>
+					resolve(parts.next().value ?? []),
+			}
+		},
+	}
+}
+
+/**
+ * Drops a folder whose nested folder lists more files than a fixture can write to a disk.
+ * @param host - Connected intake host.
+ * @param count - Files the nested folder lists, each the same empty File.
+ * @returns The dispatched drop event, whose transfer stands in for the browser's own.
+ */
+export function dispatchFolderDrop(host: HTMLElement, count: number): DragEvent {
+	const file = new File([], 'manifest.txt')
+	const folder = buildFolderEntry('manifests', [
+		buildFolderEntry(
+			'archive',
+			Array.from({ length: count }, () => ({
+				name: file.name,
+				isFile: true,
+				isDirectory: false,
+				file: (resolve: (file: File) => void) => resolve(file),
+			})),
+		),
+	])
+	const event = new DragEvent('drop', { bubbles: true, cancelable: true })
+	Object.defineProperty(event, 'dataTransfer', {
+		value: {
+			types: ['Files'],
+			files: [],
+			items: [{ kind: 'file', getAsFile: () => file, webkitGetAsEntry: () => folder }],
+		},
+	})
+	host.dispatchEvent(event)
+	return event
+}
+
 /** Builds explicit connected pane anatomy with the contracted physical flex geometry. */
 export function renderSplitterFixture(vertical = false): {
 	readonly host: HTMLDivElement
@@ -11309,6 +11403,38 @@ export function renderTreeReactionOutline(): TreeReorderFixture {
 	replacement.append(...archive.childNodes)
 	archive.replaceWith(replacement)
 	return readTreeFixture(fixture.root)
+}
+
+/** Reports each layout reading of a tree row, which the platform answers. */
+export class TreeRowReading extends HTMLElement {
+	/** Reports the reading, then answers with the row's own boxes. */
+	override getClientRects(): DOMRectList {
+		this.dispatchEvent(new Event('reading', { bubbles: true }))
+		return super.getClientRects()
+	}
+}
+
+/**
+ * Renders a tree of the closed branches Guides, Reference, and Archive, each over one item, whose
+ * last branch is a {@link TreeRowReading}, and records each layout reading of that branch.
+ * @returns The attached fixture and its readings; removing its root is the caller's.
+ */
+export function renderTreeReadings(): TreeReorderFixture & {
+	readonly readings: RecorderInterface<readonly [Event]>
+} {
+	if (!customElements.get('vn-tree-row-reading'))
+		customElements.define('vn-tree-row-reading', TreeRowReading)
+	const root = document.createElement('div')
+	root.innerHTML = `<div role="tree" aria-label="Sections">${['Guides', 'Reference', 'Archive']
+		.map((name) => {
+			const tag = name === 'Archive' ? 'vn-tree-row-reading' : 'div'
+			return `<${tag} role="treeitem" aria-level="1" aria-expanded="false" style="display:block">${name}</${tag}><div role="treeitem" aria-level="2">${name} notes</div>`
+		})
+		.join('')}</div>`
+	document.body.append(root)
+	const readings = createRecorder<readonly [Event]>()
+	root.addEventListener('reading', readings.handler)
+	return Object.freeze({ ...readTreeFixture(root), readings })
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { VeneerPopoutEventMap } from '@src/browser'
+import type { VeneerPopoutEventMap, VeneerPopoutInterface } from '@src/browser'
 import {
 	VeneerPopout,
 	VeneerRegistry,
@@ -195,6 +195,109 @@ describe('VeneerPopout', () => {
 		expect([root.contains(host), root.childElementCount, states.count]).toStrictEqual([true, 1, 3])
 		await popout.enter()
 		expect(root.contains(host)).toBe(true)
+	})
+
+	it.each<readonly [name: string, execute: (popout: VeneerPopoutInterface) => unknown]>([
+		['exit()', (popout) => popout.exit()],
+		['destroy()', (popout) => popout.destroy()],
+		['a closed window', ({ element }) => element.ownerDocument.defaultView?.close()],
+	])(
+		'returns the host to the document of the page through %s where the page dropped its place',
+		async (_name, execute) => {
+			const press = render('<button>Press</button>')
+			teardown.add(() => press.remove())
+			const { root, view } = renderAlone(
+				'<section id="lost">Northline Freight</section><button commandfor="lost" command="--popout">Small window</button>',
+			)
+			teardown.add(() => root.remove())
+			const button = requireValue(root.querySelector('button'))
+			const popout = createVeneerPopout(requireValue(root.querySelector('section')))
+			teardown.add(() => popout.destroy())
+			await userEvent.click(requireValue(press.querySelector('button')))
+			await popout.enter()
+			expect(popout.active).toBe(true)
+			requireValue(root.querySelector('div')).remove()
+			await execute(popout)
+			await waitForCondition('the host leaves the window', () => !popout.active)
+			expect([popout.element.ownerDocument === view.document, popout.element.isConnected]).toEqual([
+				true,
+				false,
+			])
+			expect(button.ariaPressed === 'true').toBe(false)
+		},
+	)
+
+	it('moves the host there and back by a button that stays in the page', async () => {
+		const press = render('<button>Press</button>')
+		teardown.add(() => press.remove())
+		const { root } = renderAlone(
+			'<section id="dock">Northline Freight</section><button commandfor="dock" command="--popout">Small window</button><div role="listbox"><button role="option" commandfor="dock" command="--popout">Dock</button></div>',
+		)
+		teardown.add(() => root.remove())
+		const [button, option] = root.querySelectorAll('button')
+		const bound = requireValue(button)
+		const choice = requireValue(option)
+		const host = requireValue(root.querySelector('section'))
+		const moves = createRecorder<readonly [Event]>()
+		const popout = createVeneerPopout(host, {
+			on: {
+				enter: moves.handler,
+				exit: moves.handler,
+				change: moves.handler,
+				error: moves.handler,
+			},
+		})
+		teardown.add(() => popout.destroy())
+		for (const control of [bound, choice]) {
+			moves.clear()
+			await userEvent.click(requireValue(press.querySelector('button')))
+			control.click()
+			await waitForCondition('the host moves', () => popout.active)
+			expect([bound.ariaPressed, bound.classList.contains('active')]).toStrictEqual(['true', true])
+			expect(choice.hasAttribute('aria-pressed')).toBe(false)
+			control.setAttribute('aria-disabled', 'true')
+			control.click()
+			await waitForDelay(50)
+			expect(popout.active).toBe(true)
+			control.removeAttribute('aria-disabled')
+			control.click()
+			await waitForDelay(50)
+			expect([root.contains(host), bound.ariaPressed]).toStrictEqual([true, 'false'])
+			expect(moves.calls.map(([{ type }]) => type)).toStrictEqual([
+				'enter.vn.popout',
+				'change.vn.popout',
+				'exit.vn.popout',
+				'change.vn.popout',
+			])
+		}
+		popout.destroy()
+		bound.click()
+		await waitForDelay(50)
+		expect([root.contains(host), bound.hasAttribute('aria-pressed')]).toStrictEqual([true, false])
+	})
+
+	it('leaves a press to the page where the page prevents it or gives the button another host', async () => {
+		const press = render('<button>Press</button>')
+		teardown.add(() => press.remove())
+		const { root } = renderAlone(
+			'<section id="held">Northline Freight</section><button commandfor="held" command="--popout">Small window</button>',
+		)
+		teardown.add(() => root.remove())
+		const button = requireValue(root.querySelector('button'))
+		button.addEventListener('click', (event) => event.preventDefault(), { once: true })
+		const popout = createVeneerPopout(requireValue(root.querySelector('section')))
+		teardown.add(() => popout.destroy())
+		await userEvent.click(requireValue(press.querySelector('button')))
+		await popout.enter()
+		button.click()
+		expect(popout.active).toBe(true)
+		const other = render('<section id="other">Yard</section>')
+		teardown.add(() => other.remove())
+		root.append(other)
+		button.setAttribute('commandfor', 'other')
+		button.click()
+		await waitForDelay(50)
+		expect(popout.active).toBe(true)
 	})
 
 	it('keeps a window that opens straight after the last one closed', async () => {

@@ -3189,6 +3189,20 @@ export interface VeneerConfirmOptions {
 	readonly when?: (button: HTMLButtonElement) => boolean
 }
 
+/**
+ * Carries what one armed confirmation button gives back when it disarms.
+ * @example
+ * function release(gate: VeneerConfirmGate): void { gate.hold.release() }
+ */
+export interface VeneerConfirmGate {
+	/** Restores the attributes the armed button wears. */
+	readonly hold: VeneerHoldInterface
+	/** Carries the resting child nodes the armed word replaced; empty under the `keep` option. */
+	readonly rest: readonly Node[]
+	/** Ends the window of the second press; absent when the window has no end. */
+	readonly timer: ReturnType<typeof setTimeout> | undefined
+}
+
 /** Describes a scroller whose end sentinel anchors appended and streaming content. */
 export interface VeneerFollowInterface extends ComponentInterface {
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
@@ -3376,7 +3390,7 @@ export interface VeneerDragSession {
 	/** Lists every original source key under model ownership; remains undefined under DOM ownership. */
 	readonly keys: readonly string[] | undefined
 	/** Holds the active element at preparation for focus restoration. */
-	readonly focus: Element | null
+	readonly focus: Element | undefined
 }
 
 /** Describes one proposed move of ordered stable-keyed members between model-owned lists. */
@@ -4152,11 +4166,12 @@ export interface VeneerPopoutOpener {
 	requestWindow(options: { readonly width: number; readonly height: number }): Promise<Window>
 }
 
-/** Carries the small window a host stands in, the frame that holds its place in the page, and what ends the reflection of the page's root. */
+/** Carries a host's small window, the frame that holds its place, what ends the reflection of the page's root, and the bound buttons left in the page. */
 export interface VeneerPopoutStay {
 	readonly window: Window
 	readonly frame: HTMLElement
 	readonly observer: MutationObserver
+	readonly buttons: readonly HTMLButtonElement[]
 }
 
 /**
@@ -5024,6 +5039,56 @@ export interface VeneerPaletteTarget {
 }
 
 /**
+ * Carries the page a palette shows and the words of its label and its field.
+ *
+ * @example
+ * ```ts
+ * const view: VeneerPaletteView = { page: 'status', label: 'DSP-2051' }
+ * ```
+ */
+export interface VeneerPaletteView {
+	/** Names the open page, absent on the first one. */
+	readonly page: string | undefined
+	/** Carries the words beside the field, empty on the first page. */
+	readonly label: string
+	/** Carries the placeholder a script gave the page; absent for the container's own. */
+	readonly placeholder?: string | undefined
+}
+
+/**
+ * Carries a palette page to go to with the text its field takes.
+ *
+ * @example
+ * ```ts
+ * const step: VeneerPaletteStep = { page: 'status', label: 'DSP-2051', text: 'late' }
+ * ```
+ */
+export interface VeneerPaletteStep extends VeneerPaletteView {
+	/** Carries the text the field takes. */
+	readonly text: string
+}
+
+/**
+ * Carries the option that waits for its second press.
+ *
+ * @example
+ * ```ts
+ * function release(gate: VeneerPaletteGate): void {
+ * 	clearTimeout(gate.timer)
+ * 	gate.note.remove()
+ * }
+ * ```
+ */
+export interface VeneerPaletteGate {
+	/** Names the armed option, or the armed recent copy of one. */
+	readonly option: HTMLElement
+	/** Names the element whose words ask for the second press. */
+	readonly note: HTMLElement
+	/** Ends the wait. */
+	readonly timer: ReturnType<typeof setTimeout>
+}
+
+/**
  * Carries one proposed palette choice.
  *
  * @example
@@ -5533,7 +5598,7 @@ export interface VeneerTaggerEventMap {
 
 /** Configures the token limit, the listed-values rule, localized wording, and change hooks. */
 export interface VeneerTaggerOptions {
-	/** Limits committed tokens to a nonnegative integer. Default: no limit. */
+	/** Limits committed tokens to a nonnegative safe integer. Default: no limit. */
 	readonly maximum?: number
 	/** If true, refuses a token whose value no listed option carries, under the `unlisted` reason; if false, admits free text. A listed option is one the listbox holds that is neither `aria-disabled` nor withheld by an author's `hidden` state. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-strict`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
 	readonly strict?: boolean

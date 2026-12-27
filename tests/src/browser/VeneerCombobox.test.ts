@@ -1653,6 +1653,27 @@ describe('Combobox', () => {
 		}
 	})
 
+	it('commits nothing from a click on a row of an open list whose fieldset turned disabled', async () => {
+		const fixture = renderComboboxFixture({ value: 'gdansk' })
+		const fieldset = document.createElement('fieldset')
+		fixture.host.before(fieldset)
+		fieldset.append(fixture.host)
+		const combobox = createVeneerCombobox(fixture.host)
+		const changes = createRecorder<readonly [Event]>()
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('{ArrowDown}')
+			expect(combobox.visible).toBe(true)
+			fixture.control.addEventListener('change', changes.handler)
+			fieldset.disabled = true
+			requireValue(fixture.listbox.querySelectorAll<HTMLElement>('[role="option"]')[5]).click()
+			expect([fixture.control.value, changes.calls.length]).toStrictEqual(['gdansk', 0])
+		} finally {
+			combobox.destroy()
+			fixture.root.remove()
+		}
+	})
+
 	it('ends a refusal that its select was disabled over', async () => {
 		const fixture = renderComboboxFixture({ value: 'gdansk' })
 		const combobox = createVeneerCombobox(fixture.host)

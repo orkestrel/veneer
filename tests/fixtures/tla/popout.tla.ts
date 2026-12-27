@@ -1,5 +1,5 @@
-// Traces: src/browser/VeneerPopout.ts:95-108, src/browser/VeneerPopout.ts:120-127, src/browser/VeneerPopout.ts:130-155, src/browser/VeneerPopout.ts:172-196, src/browser/VeneerPopout.ts:226-250
-// Contract boundary: src/browser/VeneerPopout.ts:185
+// Traces: src/browser/VeneerPopout.ts:35-47, src/browser/VeneerPopout.ts:110-113, src/browser/VeneerPopout.ts:120-123, src/browser/VeneerPopout.ts:135-142, src/browser/VeneerPopout.ts:145-160, src/browser/VeneerPopout.ts:162-170, src/browser/VeneerPopout.ts:187-206, src/browser/VeneerPopout.ts:214-256, src/browser/VeneerPopout.ts:259-272, src/browser/VeneerPopout.ts:310-318, src/browser/VeneerPopout.ts:332-342
+// Contract boundary: src/browser/VeneerPopout.ts:200
 interface PopoutState {
 	turn: 0 | 1 | 2
 	pending: boolean
@@ -7,6 +7,8 @@ interface PopoutState {
 	open: Record<1 | 2, boolean>
 	notices: Record<1 | 2, boolean>
 	home: boolean
+	framed: boolean
+	kept: boolean
 	pressed: boolean
 	destroyed: boolean
 	lostAt: boolean
@@ -19,6 +21,8 @@ const state: PopoutState = {
 	open: { 1: false, 2: false },
 	notices: { 1: false, 2: false },
 	home: true,
+	framed: true,
+	kept: false,
 	pressed: false,
 	destroyed: false,
 	lostAt: false,
@@ -30,21 +34,28 @@ function close(turn: 1 | 2): void {
 	state.notices[turn] = true
 }
 
+function project(pressed: boolean): void {
+	if (state.destroyed || !(state.kept || (state.home && state.framed))) return
+	state.pressed = pressed
+}
+
 function land(): void {
 	if (state.stay === 0) return
+	project(false)
 	const turn = state.stay
 	state.stay = 0
 	state.home = true
+	state.kept = false
 	close(turn)
 }
 
 function change(): void {
-	if (state.destroyed) return
-	state.pressed = !state.home
+	project(!state.home)
 }
 
 export function enter(turn: 1 | 2): void {
-	if (state.destroyed || !state.home || state.pending || state.turn !== turn - 1) return
+	if (state.destroyed || !state.home || !state.framed || state.pending) return
+	if (state.turn !== turn - 1) return
 	state.turn = turn
 	state.pending = true
 }
@@ -59,8 +70,14 @@ export function grant(turn: 1 | 2): void {
 		return
 	}
 	state.stay = turn
+	state.kept = true
 	state.home = false
 	change()
+}
+
+export function rerender(): void {
+	if (state.stay === 0) return
+	state.framed = false
 }
 
 export function refuse(): void {

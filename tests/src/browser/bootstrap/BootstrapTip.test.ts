@@ -113,7 +113,7 @@ interface TipDepartureRow {
 const ledger = new DepartureLedger(readDepartures(guide, 'Engine departures'), 'BootstrapTip')
 
 describe('tip engine audit', () => {
-	it('allocates a tooltip id past 20000 consecutive flat collisions', () => {
+	it('allocates an id of its profile and a number that no other element has', () => {
 		const root = render('<button title="Help">Help</button>')
 		const trigger = requireValue(root.querySelector('button'))
 		const tip = createBootstrapTooltip(trigger, {
@@ -122,17 +122,10 @@ describe('tip engine audit', () => {
 		})
 		try {
 			tip.show()
-			const serial = Number(requireValue(tip.panel).id.slice('tooltip'.length))
-			tip.hide()
-			const collisions = Array.from({ length: 20000 }, (_, index) => {
-				const element = document.createElement('span')
-				element.id = `tooltip${serial + index + 1}`
-				return element
-			})
-			root.append(...collisions)
-			tip.show()
-			expect(requireValue(tip.panel).id).toBe(`tooltip${serial + 20001}`)
-			expect(tip.visible).toBe(true)
+			const { id } = requireValue(tip.panel)
+			expect(id).toMatch(/^tooltip\d+$/u)
+			expect(document.querySelectorAll(`#${id}`)).toHaveLength(1)
+			expect(trigger.getAttribute('aria-describedby')).toBe(id)
 		} finally {
 			tip.destroy()
 			root.remove()
@@ -4675,6 +4668,39 @@ describe('Tip markup options', () => {
 			expect(trigger.getAttribute('aria-label')).toBe(label)
 		} finally {
 			tip.destroy()
+			root.remove()
+		}
+	})
+	it('takes back the name it gave a trigger at its teardown, so the next tip names the trigger again', () => {
+		const root = render('<button data-bs-title="Mute"><i></i></button>')
+		const trigger = requireValue(root.querySelector('button'))
+		const first = createBootstrapTooltip(trigger)
+		try {
+			expect(trigger.ariaLabel).toBe('Mute')
+			first.destroy()
+			expect(trigger.hasAttribute('aria-label')).toBe(false)
+			trigger.setAttribute('data-bs-title', 'Unmute')
+			const second = createBootstrapTooltip(trigger)
+			expect(trigger.ariaLabel).toBe('Unmute')
+			second.destroy()
+		} finally {
+			first.destroy()
+			root.remove()
+		}
+	})
+	it('keeps the trigger named while a second tip of the trigger lives', () => {
+		const root = render('<button data-bs-title="Mute"><i></i></button>')
+		const trigger = requireValue(root.querySelector('button'))
+		const tooltip = createBootstrapTooltip(trigger)
+		const popover = createBootstrapPopover(trigger)
+		try {
+			tooltip.destroy()
+			expect(trigger.ariaLabel).toBe('Mute')
+			popover.destroy()
+			expect(trigger.hasAttribute('aria-label')).toBe(false)
+		} finally {
+			tooltip.destroy()
+			popover.destroy()
 			root.remove()
 		}
 	})

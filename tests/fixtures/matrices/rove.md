@@ -25,7 +25,7 @@ Which item of a group `VeneerRove` gives the focus after each key, which element
 | stop   | outcome   | shared where the group sets its `tabindex`, or own where the page's stands                                                                                                               |
 | role   | condition | menubar or toolbar, the `role` of the group                                                                                                                                              |
 | menu   | condition | closed or open, the menu of the item the action starts from                                                                                                                              |
-| by     | condition | key for the arrow key toward the next item, or mouse for a pointer that enters it                                                                                                        |
+| by     | condition | key for the arrow key toward the next item, mouse for a pointer that moves onto it, or under for an item that comes under a pointer at rest                                              |
 | seat   | condition | where the focus is before the action: on the item, or inside its menu                                                                                                                    |
 | next   | condition | menu for a next item that opens one, or plain                                                                                                                                            |
 | opens  | outcome   | the menu that is open after the action: next, kept for the one that was open, or nothing                                                                                                 |
@@ -69,13 +69,14 @@ Which item of a group `VeneerRove` gives the focus after each key, which element
 
 ## Menus of a bar
 
-| id      | role    | menu   | by    | seat   | next  | opens   | focus | why                                                              | state | today |
-| ------- | ------- | ------ | ----- | ------ | ----- | ------- | ----- | ---------------------------------------------------------------- | ----- | ----- |
-| rove-22 |         | closed | key   |        |       | nothing | next  | An arrow key moves along a bar with no open menu and opens none. | holds |       |
-| rove-23 |         | closed | mouse |        |       | nothing | kept  | A pointer opens a bar with a press alone.                        | holds |       |
-| rove-24 | menubar | open   |       |        | menu  | next    | next  | An open bar goes from one menu to the next one.                  | holds |       |
-| rove-25 | menubar | open   | key   |        | plain | nothing | next  | The keys reach an item that opens nothing, and the menu closes.  | holds |       |
-| rove-26 | menubar | open   | mouse |        | plain | kept    | kept  | A pointer that crosses an item without a menu closes nothing.    | holds |       |
-| rove-27 | toolbar | open   | key   | item   |       | kept    | next  | Another role than a menu bar leaves its menus to the Dropdown.   | holds |       |
-| rove-28 | toolbar | open   | key   | inside |       | kept    | kept  | A key inside a menu belongs to the Dropdown.                     | holds |       |
-| rove-29 | toolbar | open   | mouse |        |       | kept    | kept  | Another role than a menu bar leaves its menus to the Dropdown.   | holds |       |
+| id      | role    | menu   | by             | seat   | next  | opens   | focus | why                                                              | state | today |
+| ------- | ------- | ------ | -------------- | ------ | ----- | ------- | ----- | ---------------------------------------------------------------- | ----- | ----- |
+| rove-22 |         | closed | key            |        |       | nothing | next  | An arrow key moves along a bar with no open menu and opens none. | holds |       |
+| rove-23 |         | closed | mouse \| under |        |       | nothing | kept  | A pointer opens a bar with a press alone.                        | holds |       |
+| rove-24 | menubar | open   | key \| mouse   |        | menu  | next    | next  | An open bar goes from one menu to the next one.                  | holds |       |
+| rove-25 | menubar | open   | key            |        | plain | nothing | next  | The keys reach an item that opens nothing, and the menu closes.  | holds |       |
+| rove-26 | menubar | open   | mouse \| under |        | plain | kept    | kept  | A pointer that crosses an item without a menu closes nothing.    | holds |       |
+| rove-27 | toolbar | open   | key            | item   |       | kept    | next  | Another role than a menu bar leaves its menus to the Dropdown.   | holds |       |
+| rove-28 | toolbar | open   | key            | inside |       | kept    | kept  | A key inside a menu belongs to the Dropdown.                     | holds |       |
+| rove-29 | toolbar | open   | mouse \| under |        |       | kept    | kept  | Another role than a menu bar leaves its menus to the Dropdown.   | holds |       |
+| rove-30 | menubar | open   | under          |        | menu  | kept    | kept  | A pointer at rest takes no menu from the keys.                   | holds |       |

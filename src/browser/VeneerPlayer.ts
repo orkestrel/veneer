@@ -4,6 +4,7 @@ import { attempt, isString } from '@orkestrel/contract'
 import { VENEER_PLAYER_DEFAULTS, VENEER_PLAYER_EVENTS } from './constants.js'
 import {
 	bindEventMap,
+	collectCommandButtons,
 	emitEngineEvent,
 	isDisabled,
 	readLanguage,
@@ -12,7 +13,6 @@ import {
 	writeText,
 } from './helpers.js'
 import {
-	isBrowserButton,
 	isBrowserCue,
 	isBrowserElement,
 	isBrowserInput,
@@ -455,22 +455,9 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 		}
 	}
 
-	// Lists the buttons bound to a command. ARIA admits `aria-pressed` on a button only, so a bound button that wears another role keeps its own state.
-	#buttons(command: string): readonly HTMLButtonElement[] {
-		return [
-			...this.#element.ownerDocument.querySelectorAll(`button[command="${command}"][commandfor]`),
-		].flatMap((button) =>
-			isBrowserButton(button) &&
-			button.commandForElement === this.#element &&
-			['button', null].includes(button.getAttribute('role'))
-				? [button]
-				: [],
-		)
-	}
-
 	#project(command: string, active: boolean): void {
 		const paint = CLASS_NAMES.bootstrap.composables.active
-		for (const button of this.#buttons(command)) {
+		for (const button of collectCommandButtons(this.#element, command)) {
 			if (this.destroyed) return
 			this.#hold.attributes.acquire(button, 'aria-pressed')
 			this.#hold.classes.acquire(button, paint)
@@ -481,7 +468,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 
 	// A held button keeps the focus, so a person at the last track loses no place.
 	#block(command: string, held: boolean): void {
-		for (const button of this.#buttons(command)) {
+		for (const button of collectCommandButtons(this.#element, command)) {
 			if (this.destroyed) return
 			this.#hold.attributes.acquire(button, 'aria-disabled')
 			button.setAttribute('aria-disabled', String(held))

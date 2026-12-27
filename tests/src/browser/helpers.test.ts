@@ -89,7 +89,10 @@ import {
 	resolveToastOptions,
 	resolveTargets,
 	resolveSelector,
+	generateId,
+	hasModalOutside,
 	isDisabled,
+	matchesShortcut,
 	describeCopyResult,
 	buildButtonLabel,
 	buildConfirmIcon,
@@ -175,10 +178,14 @@ import {
 	readTaggerMarkup,
 	readTimeMarkup,
 	readTimerMarkup,
+	readPasswordLabel,
 	readPasswordMarkup,
 	readPlayerMarkup,
 	describePasswordNotice,
+	readCalendarMarks,
 	readCalendarMarkup,
+	shiftCalendarDay,
+	shiftCalendarMonth,
 	describeCalendarCount,
 	describeWizardNotice,
 	computeTimeReading,
@@ -188,6 +195,7 @@ import {
 	hasHiddenAncestor,
 	describeListboxCount,
 	describeTreeMove,
+	buildStatusOutput,
 	computeTreeBranch,
 	findTreeSlot,
 	placeNode,
@@ -533,6 +541,59 @@ describe('touch workaround ownership', () => {
 		button.setAttribute('aria-disabled', 'false')
 		expect(isDisabled(button, true)).toBe(false)
 	})
+	it('finds a visible modal surface outside an element and passes one that is hidden or holds it', () => {
+		const root = render(
+			'<div role="dialog" aria-modal="true" hidden>Draft</div><div role="dialog" aria-modal="true" id="open"><button>Send</button></div><dialog>Native</dialog><button id="page">Page</button>',
+		)
+		const open = requireValue(root.querySelector<HTMLElement>('#open'))
+		const page = requireValue(root.querySelector<HTMLElement>('#page'))
+		const native = requireValue(root.querySelector('dialog'))
+		try {
+			expect(hasModalOutside(page)).toBe(true)
+			expect(hasModalOutside(requireValue(open.querySelector('button')))).toBe(false)
+			open.hidden = true
+			expect(hasModalOutside(page)).toBe(false)
+			native.show()
+			expect(hasModalOutside(page)).toBe(false)
+			native.close()
+			native.showModal()
+			expect([hasModalOutside(page), hasModalOutside(native)]).toStrictEqual([true, false])
+		} finally {
+			native.close()
+			root.remove()
+		}
+	})
+	it.each<readonly [name: string, init: KeyboardEventInit, matched: boolean]>([
+		['Control and the letter', { key: 'k', code: 'KeyK', ctrlKey: true }, true],
+		['Meta and the letter under Caps Lock', { key: 'K', code: 'KeyK', metaKey: true }, true],
+		['the place of a Cyrillic letter', { key: 'л', code: 'KeyK', ctrlKey: true }, true],
+		['the place of another Latin letter', { key: 'e', code: 'KeyK', ctrlKey: true }, false],
+		['the place of a punctuation mark', { key: ',', code: 'KeyK', ctrlKey: true }, false],
+		['a named key', { key: 'Enter', code: 'KeyK', ctrlKey: true }, false],
+		['the letter alone', { key: 'k', code: 'KeyK' }, false],
+		['Shift too', { key: 'K', code: 'KeyK', ctrlKey: true, shiftKey: true }, false],
+		['Alt too', { key: 'k', code: 'KeyK', ctrlKey: true, altKey: true }, false],
+		['a repeat', { key: 'k', code: 'KeyK', ctrlKey: true, repeat: true }, false],
+		['a composition', { key: 'k', code: 'KeyK', ctrlKey: true, isComposing: true }, false],
+	])('reads the shortcut of a letter from %s', (_name, init, matched) => {
+		expect(matchesShortcut(new KeyboardEvent('keydown', init), 'k')).toBe(matched)
+	})
+	it('reads the shortcut of a digit from its key alone, and no press that a listener prevented', () => {
+		const digit = new KeyboardEvent('keydown', { key: '1', code: 'Digit1', ctrlKey: true })
+		const accent = new KeyboardEvent('keydown', { key: 'é', code: 'Digit2', ctrlKey: true })
+		const held = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true })
+		held.preventDefault()
+		expect([
+			matchesShortcut(digit, '1'),
+			matchesShortcut(accent, '2'),
+			matchesShortcut(held, 'k'),
+		]).toStrictEqual([true, false, false])
+	})
+	it('generates an id with the prefix it takes, and another one for each call', () => {
+		const ids = Array.from({ length: 50 }, () => generateId(document, 'port-'))
+		expect(ids.filter((id) => !/^port-\d+$/u.test(id))).toStrictEqual([])
+		expect(new Set(ids).size).toBe(50)
+	})
 	it('builds a one-word button label that keeps icons and a hidden name hidden', () => {
 		const root = render(
 			'<button id="text">Copy<span class="visually-hidden"> link</span></button><button id="icon-text"><svg aria-hidden="true"></svg> Copy note</button><button id="icon-only"><svg aria-hidden="true"></svg><span class="visually-hidden">Copy number</span></button><button id="blank"></button>',
@@ -595,6 +656,7 @@ describe('touch workaround ownership', () => {
 		expect(icon.getAttribute('focusable')).toBe('false')
 		expect(icon.getAttribute('fill')).toBe('currentColor')
 		expect(icon.getAttribute('viewBox')).toBe('0 0 16 16')
+		expect(icon.getAttribute('pointer-events')).toBe('none')
 		expect(icon.querySelector('path')?.getAttribute('d')).toBe(VENEER_CONFIRM_ICON)
 		expect(icon.textContent).toBe('')
 	})
@@ -733,6 +795,16 @@ describe('touch workaround ownership', () => {
 		} finally {
 			root.remove()
 		}
+	})
+
+	it('builds an empty polite output that speaks its whole text, named only when a label is given', () => {
+		const named = buildStatusOutput(document, 'Move status')
+		const plain = buildStatusOutput(document)
+		const attributes =
+			'class="status-tooltip visually-hidden" aria-live="polite" aria-atomic="true"'
+		expect(named.outerHTML).toBe(`<output ${attributes} aria-label="Move status"></output>`)
+		expect(plain.outerHTML).toBe(`<output ${attributes}></output>`)
+		expect([named.parentNode, named.ownerDocument]).toEqual([null, document])
 	})
 
 	it('returns abandoned focus through available targets without stealing outside focus', () => {
@@ -4862,6 +4934,9 @@ describe('listbox leaves', () => {
 		expect(computeMatch('Gdańsk', 'dan')).toEqual([{ start: 1, end: 5 }])
 		expect(computeMatch('Århus', 'arh')).toEqual([{ start: 0, end: 3 }])
 		expect(computeMatch('Łódź', 'lodz')).toBeUndefined()
+		expect(computeMatch(text, computeFolding('PANES resizable'))).toEqual(
+			computeMatch(text, 'PANES resizable'),
+		)
 		expect(Object.isFrozen(computeMatch(text, 'panes'))).toBe(true)
 	})
 
@@ -4975,6 +5050,18 @@ describe('listbox leaves', () => {
 		expect(readPasswordMarkup(host)).toStrictEqual({})
 	})
 
+	it('reads the text of a password rule without its state word, and its name where no text stands', () => {
+		const rule = document.createElement('li')
+		expect(readPasswordLabel(rule)).toBe('rule')
+		rule.setAttribute('data-vn-password-rule', 'length')
+		rule.innerHTML = 'At least\n\t<b>12</b> characters <span data-vn-password-word>Not met</span>'
+		const markup = rule.innerHTML
+		expect(readPasswordLabel(rule)).toBe('At least 12 characters')
+		expect(rule.innerHTML).toBe(markup)
+		rule.innerHTML = '<span data-vn-password-word>Not met</span> '
+		expect(readPasswordLabel(rule)).toBe('length')
+	})
+
 	it('reads the exclusive leaf of a player from the presence of its attribute', () => {
 		const host = document.createElement('section')
 		expect(readPlayerMarkup(host)).toStrictEqual({})
@@ -5029,6 +5116,50 @@ describe('listbox leaves', () => {
 		} finally {
 			root.remove()
 		}
+	})
+
+	it('counts the marked days of the list that a calendar host names, and reads none without the list', () => {
+		const root = render(
+			'<ul id="calendar-marked"><li><time datetime="2027-03-03">3</time></li><li><time datetime="2027-03-03T14:00">14:00</time></li><li><time datetime="2027-03-01">1</time></li><li><time datetime="08:00">08:00</time></li></ul><div data-host></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-host]'))
+		try {
+			expect(readCalendarMarks(host)).toBeUndefined()
+			host.setAttribute('data-vn-calendar-marks', 'calendar-marked')
+			expect([...(readCalendarMarks(host) ?? [])]).toStrictEqual([
+				['2027-03-03', 2],
+				['2027-03-01', 1],
+			])
+			requireValue(root.querySelector('ul')).replaceChildren()
+			expect(readCalendarMarks(host)).toStrictEqual(new Map())
+			requireValue(root.querySelector('ul')).remove()
+			expect(readCalendarMarks(host)).toBeUndefined()
+		} finally {
+			root.remove()
+		}
+	})
+
+	it.each([
+		['2028-02-28', 1, '2028-02-29'],
+		['2027-02-28', 1, '2027-03-01'],
+		['2027-01-01', -1, '2026-12-31'],
+		['2027-03-10', 0, '2027-03-10'],
+		['9999-12-31', 1, '9999-12-31'],
+		['0000-01-01', -1, '0000-01-01'],
+	])('moves the day %s by %i days to %s', (day, count, moved) => {
+		expect(shiftCalendarDay(day, count)).toBe(moved)
+	})
+
+	it.each([
+		['2028-01-31', 1, '2028-02-29'],
+		['2027-03-31', -1, '2027-02-28'],
+		['2028-02-29', 12, '2029-02-28'],
+		['2027-12-10', 1, '2028-01-10'],
+		['9999-12-31', 1, '9999-12-31'],
+		['9999-11-30', 1, '9999-12-30'],
+		['0000-01-15', -1, '0000-01-15'],
+	])('moves the day %s by %i months to %s', (day, count, moved) => {
+		expect(shiftCalendarMonth(day, count)).toBe(moved)
 	})
 
 	it('describes a count of entries in the singular and the plural', () => {
@@ -5578,6 +5709,24 @@ describe('immutable DOM walks', () => {
 			expect(events.count).toBe(1)
 		} finally {
 			registry.component(plugin, scroller)?.destroy()
+			root.remove()
+		}
+	})
+	it('`collectCommandButtons` lists the pressable buttons one command binds to a host, in each document asked for', () => {
+		const root = render(
+			'<section id="berth"></section><button id="plain" commandfor="berth" command="--wake"></button><button id="named" role="button" commandfor="berth" command="--wake"></button><button role="option" commandfor="berth" command="--wake"></button><button commandfor="berth" command="--popout"></button><button commandfor="yard" command="--wake"></button><button command="--wake"></button><a href="#berth" commandfor="berth" command="--wake"></a>',
+		)
+		const host = requireValue(root.querySelector('section'))
+		const other = document.implementation.createHTMLDocument()
+		try {
+			expect(browser.collectCommandButtons(host, '--wake').map(({ id }) => id)).toEqual([
+				'plain',
+				'named',
+			])
+			expect(browser.collectCommandButtons(host, '--wake', [other])).toEqual([])
+			expect(browser.collectCommandButtons(host, '--wake', [other, document])).toHaveLength(2)
+			expect(browser.collectCommandButtons(host, '"], [command="--wake')).toEqual([])
+		} finally {
 			root.remove()
 		}
 	})

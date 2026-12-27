@@ -152,6 +152,7 @@ import { page as browserPage, commands, server, userEvent } from 'vitest/browser
 import {
 	BROWSER_PROOFS,
 	buildButton,
+	buildDragHandlers,
 	buildDropdown,
 	buildModal,
 	createAdapterFormDocument,
@@ -449,6 +450,22 @@ const QUERY_ENGINES = [
 	},
 ] as const
 
+// Each withholds a field that stands in a fieldset, and `free` leaves it.
+const FIELD_GATES: Readonly<
+	Record<string, (field: HTMLInputElement | HTMLSelectElement, input: HTMLInputElement) => unknown>
+> = {
+	free: () => undefined,
+	disabled: (field) => field.setAttribute('disabled', ''),
+	fieldset: (field) => field.closest('fieldset')?.setAttribute('disabled', ''),
+	readonly: (_field, input) => input.setAttribute('readonly', ''),
+}
+
+const LISTBOX_GATES: typeof FIELD_GATES = {
+	...FIELD_GATES,
+	prevented: (field) =>
+		field.nextElementSibling?.addEventListener('beforetoggle', (event) => event.preventDefault()),
+}
+
 const AUTOCOMPLETE_CALLS: Readonly<
 	Record<string, (field: VeneerAutocompleteInterface, option: HTMLElement) => () => boolean>
 > = {
@@ -547,6 +564,26 @@ const TAGGER_BATCHES: Readonly<Record<string, string>> = {
 	parted: 'Booked, Customs, Booked',
 }
 
+// No event reports a write of `readOnly`, and a change of the select draws the tokens during a composition.
+const TAGGER_BLOCKS: Readonly<
+	Record<string, (fixture: ReturnType<typeof renderStatusFixture>, blocked: boolean) => void>
+> = {
+	select: ({ control }, blocked) => {
+		control.disabled = blocked
+	},
+	fieldset: ({ host }, blocked) => {
+		requireValue(host.closest('fieldset')).disabled = blocked
+	},
+	readonly: ({ control, input }, blocked) => {
+		input.readOnly = blocked
+		control.dispatchEvent(new Event('change'))
+	},
+	composing: ({ control, input }, blocked) => {
+		input.dispatchEvent(new CompositionEvent(blocked ? 'compositionstart' : 'compositionend'))
+		for (const drawn of blocked ? [control] : []) drawn.dispatchEvent(new Event('change'))
+	},
+}
+
 const TAGGER_CALLS: Readonly<Record<string, (field: VeneerTaggerInterface) => () => boolean>> = {
 	add: (field) => {
 		const accepted = field.add('docked')
@@ -623,6 +660,7 @@ const PALETTE_KEYS: Readonly<Record<string, KeyboardEventInit>> = {
 	text: { key: 'k', code: 'KeyK' },
 	code: { key: 'л', code: 'KeyK' },
 	other: { key: 'j', code: 'KeyJ' },
+	place: { key: 'e', code: 'KeyK' },
 }
 
 const PALETTE_DOORS: Readonly<
@@ -682,6 +720,10 @@ const PALETTE_ENDS: Readonly<Record<string, (palette: VeneerPaletteInterface) =>
 	turn: (palette) => palette.open({ page: 'status' }),
 	close: (palette) => palette.modal.hide(),
 	filter: (palette) => palette.choices?.filter('zebra'),
+	run: ({ active }) =>
+		active?.dispatchEvent(
+			new PointerEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 2 }),
+		),
 }
 
 // Each step leaves an opened page for the place it names.
@@ -1464,6 +1506,31 @@ const DRAG_ROUTES: Readonly<
 	},
 }
 
+// Each crossing holds the item over the group host; every input but the abort lets it go there.
+const DRAG_CROSSINGS: Readonly<
+	Record<string, (grip: HTMLElement, point: PointerEventInit) => void>
+> = {
+	...Object.fromEntries(
+		Object.entries(DRAG_ROUTES).map(([by, route]) => [
+			by,
+			(grip: HTMLElement, point: PointerEventInit) => {
+				route.hold(grip, point)
+				route.drop(grip, point, false)
+			},
+		]),
+	),
+	abort: (grip, point) => {
+		DRAG_ROUTES.touch?.hold(grip, point)
+		grip.dispatchEvent(createPointerEvent('pointercancel', { ...DRAG_POINT, ...point }))
+	},
+}
+
+const DRAG_CALLS: Readonly<Record<string, (drag: VeneerDragInterface) => void>> = {
+	end: (drag) => drag.end(),
+	destroy: (drag) => drag.destroy(),
+	refresh: (drag) => drag.refresh(),
+}
+
 const DRAG_ACTS: Readonly<Record<string, (event: Event, drag: VeneerDragInterface) => void>> = {
 	nothing: () => undefined,
 	veto: (event) => event.preventDefault(),
@@ -2111,6 +2178,28 @@ const CALENDAR_HANDLERS: Readonly<
 	destroys: (calendar) => calendar.destroy(),
 }
 
+const CALENDAR_REDRAWS: Readonly<
+	Record<
+		string,
+		{
+			readonly draw: (calendar: VeneerCalendarInterface) => unknown
+			readonly caption: string
+			readonly first: string
+		}
+	>
+> = {
+	next: {
+		draw: (calendar) => calendar.select('2027-04-15'),
+		caption: 'April 2027',
+		first: '2027-04-01',
+	},
+	refresh: {
+		draw: (calendar) => calendar.refresh(),
+		caption: 'March 2027',
+		first: '2027-03-01',
+	},
+}
+
 const CALENDAR_MOVES: Readonly<
 	Record<
 		string,
@@ -2399,6 +2488,14 @@ const PRESSED_ENGINES: Readonly<
 	popout: [
 		'--popout',
 		'<video id="pressed-host" muted></video>',
+		(host) => {
+			const popout = createVeneerPopout(host)
+			return [popout, () => popout.toggle()]
+		},
+	],
+	window: [
+		'--popout',
+		'<section id="pressed-host">Yard map</section>',
 		(host) => {
 			const popout = createVeneerPopout(host)
 			return [popout, () => popout.toggle()]
@@ -3836,6 +3933,78 @@ describe('decision matrix parity', () => {
 		)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
+
+	it('opens the listbox past the gates listbox.md rules', () => {
+		const cases = Object.entries(LISTBOX_GATES).map(([gate, close]): MatrixCase => {
+			const fixture = renderListboxFixture()
+			const fieldset = build('fieldset')
+			fixture.host.before(fieldset)
+			fieldset.append(fixture.host)
+			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
+				select: () => undefined,
+			})
+			try {
+				close(fixture.input, fixture.input)
+				listbox.expand()
+				return {
+					subject: { gate },
+					observed: { expansion: listbox.expanded ? 'shown' : 'refused' },
+				}
+			} finally {
+				listbox.destroy()
+				fixture.root.remove()
+			}
+		})
+		const matrix = filterMatrixRows(
+			parseMatrix('listbox', listboxMatrix),
+			(row) => row.section === 'Opening gate',
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it.each([
+		{
+			scope: 'autocomplete',
+			source: autocompleteMatrix,
+			render: renderListboxFixture,
+			create: createVeneerAutocomplete,
+		},
+		{
+			scope: 'combobox',
+			source: comboboxMatrix,
+			render: renderComboboxFixture,
+			create: createVeneerCombobox,
+		},
+	])(
+		'commits a pressed row of the $scope into the fields its matrix rules',
+		({ scope, source, render: draw, create }) => {
+			const cases = Object.entries(FIELD_GATES).map(([gate, close]): MatrixCase => {
+				const { root, host, input } = draw()
+				const fieldset = build('fieldset')
+				host.before(fieldset)
+				fieldset.append(host)
+				const field = create(host)
+				try {
+					expect(field.show()).toBe(true)
+					const before = input.value
+					close(host.querySelector('select') ?? input, input)
+					requireValue(host.querySelectorAll<HTMLElement>('[role="option"]')[3]).click()
+					return {
+						subject: { gate },
+						observed: { commits: input.value === before ? 'nothing' : 'written' },
+					}
+				} finally {
+					field.destroy()
+					root.remove()
+				}
+			})
+			const matrix = filterMatrixRows(
+				parseMatrix(scope, source),
+				(row) => row.section === 'Unavailable field',
+			)
+			expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		},
+	)
 
 	it('spaces a completed word as autocomplete.md rules', () => {
 		const matrix = filterMatrixRows(
@@ -5988,32 +6157,36 @@ describe('decision matrix parity', () => {
 			(row) => row.section === 'Trigger name',
 		)
 		const flags = [true, false]
-		const cases = buildMatrixSubjects({ text: flags, labeled: flags, titled: flags }).map(
-			(subject): MatrixCase => {
-				const root = render(
-					`<button type="button"${subject.labeled === true ? ' aria-label="Order"' : ''}${subject.titled === true ? ' data-bs-title="Opens the order"' : ''}>${subject.text === true ? 'Order' : '<i></i>'}</button>`,
-				)
-				const trigger = requireValue(root.querySelector('button'))
-				const tip = createBootstrapTooltip(trigger)
-				try {
-					const label = trigger.getAttribute('aria-label')
-					return {
-						subject,
-						observed: {
-							name:
-								label === 'Opens the order'
-									? 'title'
-									: label === 'Order' || (label === null && trigger.textContent === 'Order')
-										? 'own'
-										: 'nothing',
-						},
-					}
-				} finally {
-					tip.destroy()
-					root.remove()
+		const cases = buildMatrixSubjects({
+			text: flags,
+			labeled: flags,
+			titled: flags,
+			ended: flags,
+		}).map((subject): MatrixCase => {
+			const root = render(
+				`<button type="button"${subject.labeled === true ? ' aria-label="Order"' : ''}${subject.titled === true ? ' data-bs-title="Opens the order"' : ''}>${subject.text === true ? 'Order' : '<i></i>'}</button>`,
+			)
+			const trigger = requireValue(root.querySelector('button'))
+			const tip = createBootstrapTooltip(trigger)
+			try {
+				for (const ended of subject.ended === true ? [tip] : []) ended.destroy()
+				const label = trigger.getAttribute('aria-label')
+				return {
+					subject,
+					observed: {
+						name:
+							label === 'Opens the order'
+								? 'title'
+								: label === 'Order' || (label === null && trigger.textContent === 'Order')
+									? 'own'
+									: 'nothing',
+					},
 				}
-			},
-		)
+			} finally {
+				tip.destroy()
+				root.remove()
+			}
+		})
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
@@ -6766,7 +6939,7 @@ describe('decision matrix parity', () => {
 		const cases: MatrixCase[] = []
 		for (const subject of buildMatrixSubjects({
 			key: ['Enter', 'Backspace', 'ArrowLeft'],
-			guard: ['nothing', 'shift', 'control', 'meta', 'alt', 'composing', 'prevented'],
+			guard: ['nothing', 'shift', 'control', 'meta', 'alt', 'composing', 'coded', 'prevented'],
 			draft: flags,
 			active: flags,
 			tokens: flags,
@@ -6809,6 +6982,44 @@ describe('decision matrix parity', () => {
 				})
 			} finally {
 				stop.abort()
+				field.destroy()
+				fixture.root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('disables and enables the removal buttons of the tagger as tagger.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('tagger', taggerMatrix),
+			(row) => row.section === 'Removal controls',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			block: Object.keys(TAGGER_BLOCKS),
+			moment: ['adopted', 'later'],
+		})) {
+			const fixture = renderStatusFixture({ held: ['booked'] })
+			const fieldset = document.createElement('fieldset')
+			fixture.host.replaceWith(fieldset)
+			fieldset.append(fixture.host)
+			const block = requireValue(TAGGER_BLOCKS[String(subject.block)])
+			for (const early of subject.moment === 'adopted' ? [block] : []) early(fixture, true)
+			const field = createVeneerTagger(fixture.host)
+			try {
+				for (const blocked of [true, false]) {
+					block(fixture, blocked)
+					await waitForDelay(0)
+					cases.push({
+						subject: { ...subject, phase: blocked ? 'blocked' : 'released' },
+						observed: {
+							control: requireValue(fixture.host.querySelector('li button')).matches(':disabled')
+								? 'disabled'
+								: 'enabled',
+						},
+					})
+				}
+			} finally {
 				field.destroy()
 				fixture.root.remove()
 			}
@@ -7782,6 +7993,81 @@ describe('decision matrix parity', () => {
 				root.remove()
 			}
 		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('settles a crossing as drag.md rules after a handler ends, destroys, or refreshes a host', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('drag', dragMatrix),
+			(row) => row.section === 'Calls inside a crossing',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of [
+			...buildMatrixSubjects({
+				by: Object.keys(DRAG_ROUTES),
+				during: ['start', 'refuse', 'move', 'commit', 'describe', 'end'],
+				call: Object.keys(DRAG_CALLS),
+				asks: ['source', 'peer'],
+			}),
+			...buildMatrixSubjects({
+				by: ['abort'],
+				during: ['start', 'refuse', 'end'],
+				call: Object.keys(DRAG_CALLS),
+				asks: ['source', 'peer'],
+			}),
+		]) {
+			const root = renderDragGroup(undefined, '', true)
+			const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+			const dock = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+			const grip = requireValue(host.querySelector<HTMLElement>('[draggable]'))
+			const during = String(subject.during)
+			const ends = createRecorder<readonly [string]>()
+			const { commit, ...handlers } = buildDragHandlers(root)
+			const options = during === 'commit' ? { ...handlers, commit } : handlers
+			const drags = {
+				source: createVeneerDrag(host, options),
+				peer: createVeneerDrag(dock, options),
+			}
+			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+			const box = dock.getBoundingClientRect()
+			try {
+				root.addEventListener('end.vn.drag', (event) =>
+					ends.handler(event instanceof CustomEvent ? String(event.detail.outcome) : 'none'),
+				)
+				root.addEventListener(
+					['start', 'move', 'end'].includes(during) ? `${during}.vn.drag` : during,
+					() =>
+						DRAG_CALLS[String(subject.call)]?.(drags[subject.asks === 'peer' ? 'peer' : 'source']),
+					{ once: true },
+				)
+				DRAG_CROSSINGS[String(subject.by)]?.(grip, {
+					clientX: box.left + 20,
+					clientY: box.bottom - 5,
+				})
+				const crosses = ends.calls.join('|') || 'nothing'
+				const left = root.querySelector(
+					'[data-vn-dragging], [data-vn-insert], [data-vn-over], .drag-danger',
+				)
+				ends.clear()
+				for (const list of [dock, host])
+					list
+						.querySelector('[draggable]')
+						?.dispatchEvent(createKeyboardEvent('keydown', { key: 'ArrowDown', altKey: true }))
+				cases.push({
+					subject,
+					observed: {
+						crosses,
+						left: left?.outerHTML ?? 'nothing',
+						next: ends.count === 2 ? [...new Set(ends.calls.flat())].join('|') : 'nothing',
+					},
+				})
+			} finally {
+				scope.destroy()
+				for (const drag of Object.values(drags)) drag.destroy()
+				root.remove()
+			}
+		}
+		expect(cases).toHaveLength(162)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
@@ -9978,6 +10264,49 @@ describe('decision matrix parity', () => {
 		).not.toStrictEqual([])
 	})
 
+	it('draws the month and the marks that calendar.md rules with the list on the page and after it left', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('calendar', calendarMatrix),
+			(row) => row.section === 'Marks',
+		)
+		const cases = buildMatrixSubjects({
+			list: ['kept', 'removed'],
+			redraw: Object.keys(CALENDAR_REDRAWS),
+		}).map((subject): MatrixCase => {
+			const { draw, caption, first } = requireValue(CALENDAR_REDRAWS[String(subject.redraw)])
+			const root = render(
+				'<ul id="calendar-listed"><li><time datetime="2027-04-01">1 April</time></li></ul><div lang="en" data-vn-calendar-month="2027-03" data-vn-calendar-marks="calendar-listed"></div>',
+			)
+			const host = requireValue(root.querySelector('div'))
+			const calendar = createVeneerCalendar(host)
+			try {
+				for (const list of subject.list === 'removed' ? root.querySelectorAll('ul') : [])
+					list.remove()
+				const drawn = attempt(() => draw(calendar))
+				const day = host.querySelector('td > :not(.calendar-day-outside) time')
+				return {
+					subject,
+					observed: {
+						marks: host.querySelector('.calendar-day-marked') === null ? 'nothing' : 'counted',
+						shows:
+							drawn.success &&
+							host.querySelector('caption')?.textContent === caption &&
+							day?.getAttribute('datetime') === first
+								? 'target'
+								: 'former',
+					},
+				}
+			} finally {
+				calendar.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'calendar-37', 'marks', 'counted'), cases),
+		).not.toStrictEqual([])
+	})
+
 	it('refuses the days calendar.md rules at each limit and in the list of a page', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('calendar', calendarMatrix),
@@ -10389,14 +10718,15 @@ describe('decision matrix parity', () => {
 			authored: [true, false],
 		})
 		for (const [engine, [command, markup, create]] of Object.entries(PRESSED_ENGINES)) {
-			const root = render(
-				`${markup}${buttons
-					.map(
-						({ role, authored }) =>
-							`<button type="button" commandfor="pressed-host" command="${command}" class="btn btn-secondary${authored === true ? ' active' : ''}" ${role === 'absent' ? '' : `role="${role}"`}>Turn</button>`,
-					)
-					.join('')}<p>Yard</p>`,
-			)
+			const press = render('<p>Yard</p>')
+			const content = `${markup}${buttons
+				.map(
+					({ role, authored }) =>
+						`<button type="button" commandfor="pressed-host" command="${command}" class="btn btn-secondary${authored === true ? ' active' : ''}" ${role === 'absent' ? '' : `role="${role}"`}>Turn</button>`,
+				)
+				.join('')}`
+			// The browser moves an element that is no video from a page that stands in no frame alone.
+			const root = engine === 'window' ? renderAlone(content).root : render(content)
 			const [first, ...others] = root.querySelectorAll('button')
 			for (const video of root.querySelectorAll('video')) {
 				video.src = clip
@@ -10409,7 +10739,7 @@ describe('decision matrix parity', () => {
 			try {
 				for (const phase of ['pressed', 'released', 'pressed', 'destroyed']) {
 					// A person has pressed the page, so the browser lets the engine turn on.
-					for (const page of phase === 'pressed' ? root.querySelectorAll('p') : [])
+					for (const page of phase === 'pressed' ? press.querySelectorAll('p') : [])
 						await userEvent.click(page)
 					await (phase === 'destroyed' ? component.destroy() : turn())
 					await waitForCondition(
@@ -10436,10 +10766,11 @@ describe('decision matrix parity', () => {
 				await document.fullscreenElement?.ownerDocument.exitFullscreen()
 				await document.pictureInPictureElement?.ownerDocument.exitPictureInPicture()
 				root.remove()
+				press.remove()
 			}
 		}
 		URL.revokeObjectURL(clip)
-		expect(cases).toHaveLength(120)
+		expect(cases).toHaveLength(144)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	}, 60_000)
 
@@ -11144,11 +11475,13 @@ describe('decision matrix parity', () => {
 		const registry = new VeneerRegistry(document)
 		const keys = buildMatrixSubjects({
 			key: ['ArrowDown', 'ArrowUp', 'Home', 'End', 'ArrowRight', 'ArrowLeft', '*', 'Enter'],
+			dir: ['ltr', 'rtl'],
 			row: Object.keys(TREE_ROWS),
 			disabled: [true, false],
 		}).map((subject): MatrixCase => {
 			const root = render(TREE_MARKUP)
 			const host = requireValue(root.querySelector<HTMLElement>('[role="tree"]'))
+			host.dir = String(subject.dir)
 			const rows = Array.from(host.querySelectorAll<HTMLElement>('[role="treeitem"]'))
 			const tree = new VeneerTree(
 				host,
@@ -12264,7 +12597,7 @@ describe('browser composition', () => {
 		const cases = buildMatrixSubjects({
 			role: ['menubar', 'toolbar'],
 			menu: ['closed', 'open'],
-			by: ['key', 'mouse'],
+			by: ['key', 'mouse', 'under'],
 			seat: ['item', 'inside'],
 			next: Object.keys(ROVE_NEXT),
 		})
@@ -12292,7 +12625,10 @@ describe('browser composition', () => {
 									bubbles: true,
 									cancelable: true,
 								})
-							: createPointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }),
+							: createPointerEvent(subject.by === 'under' ? 'pointerover' : 'pointermove', {
+									bubbles: true,
+									pointerType: 'mouse',
+								}),
 					)
 					const open = [
 						...(dropdown.visible ? ['kept'] : []),
@@ -12311,7 +12647,7 @@ describe('browser composition', () => {
 					root.remove()
 				}
 			})
-		expect(cases).toHaveLength(24)
+		expect(cases).toHaveLength(36)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(matrix, 'rove-26', 'opens', 'nothing'), cases),
@@ -12380,6 +12716,41 @@ describe('browser composition', () => {
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(kept, 'overflow-2', 'folded', 2), widths),
 		).not.toStrictEqual([])
+	})
+
+	it('moves the items that overflow.md rules for a narrower row', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('overflow', overflowMatrix),
+			(row) => row.section === 'Moves',
+		)
+		const cases: MatrixCase[] = []
+		for (const [folds, width] of [
+			['same', 235],
+			['further', 200],
+		] as const) {
+			const root = render(OVERFLOW_MARKUP)
+			const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+			frame.style.width = '250px'
+			const overflow = createVeneerOverflowPlugin().create(host, new VeneerRegistry(document))
+			const moves = createRecorder<readonly [readonly MutationRecord[]]>()
+			const observer = new MutationObserver(moves.handler)
+			try {
+				await waitForFrame()
+				await waitForFrame()
+				observer.observe(host, { childList: true, subtree: true })
+				await resizeOverflow(frame, width)
+				const { length } = moves.calls.flatMap(([records]) =>
+					records.flatMap(({ addedNodes }) => [...addedNodes]),
+				)
+				cases.push({ subject: { folds }, observed: { moved: length } })
+			} finally {
+				observer.disconnect()
+				overflow.destroy()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
 	it('gives each folded item a line of the menu, and its classes back, as overflow.md rules', async () => {

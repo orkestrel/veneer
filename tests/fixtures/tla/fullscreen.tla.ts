@@ -1,4 +1,4 @@
-// Traces: src/browser/VeneerFullscreen.ts:41-46, src/browser/VeneerFullscreen.ts:76-89, src/browser/VeneerFullscreen.ts:101-107, src/browser/VeneerFullscreen.ts:110-154, src/browser/VeneerFullscreen.ts:157-193
+// Traces: src/browser/VeneerFullscreen.ts:40-45, src/browser/VeneerFullscreen.ts:75-88, src/browser/VeneerFullscreen.ts:100-106, src/browser/VeneerFullscreen.ts:109-153, src/browser/VeneerFullscreen.ts:156-181
 interface FullscreenState {
 	outer: boolean
 	active: boolean
