@@ -33,7 +33,6 @@ import {
 	isRendered,
 	parkPointer,
 	readName,
-	readStates,
 	resolveRendered,
 	matchesColor,
 	parseCSSColor,
@@ -50,7 +49,13 @@ import {
 	pressKeys,
 	releasePointer,
 } from '@orkestrel/test/browser'
-import { VeneerRegistry, createBootstrapModalPlugin, BOOTSTRAP_MODAL_EVENTS } from '@src/browser'
+import {
+	VeneerHold,
+	VeneerRegistry,
+	createBootstrapModalPlugin,
+	createVeneerTree,
+	BOOTSTRAP_MODAL_EVENTS,
+} from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, assert, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -68,6 +73,8 @@ import {
 import { createScreen } from '../../../app/browser/factories.js'
 import { collectFamilies, collectFigures, collectNames } from '../../../app/browser/helpers.js'
 import {
+	CONTENTS_LINK_INPUTS,
+	CONTENTS_LINK_MODIFIERS,
 	CONTENTS_QUERIES,
 	CONTENTS_WIDTHS,
 	FIGURE_SAMPLES,
@@ -76,9 +83,11 @@ import {
 	collectContentsRows,
 	enterPage,
 	readFigureSet,
+	readLineBoxes,
 	readPageFit,
 	readTrend,
 	driveContents,
+	driveContentsLink,
 	driveContentsSearch,
 	readContents,
 	readContentsLook,
@@ -833,19 +842,22 @@ describe('Showcase', () => {
 				const summary = requireValue(
 					document.querySelector('button[aria-controls="contents-panel"]'),
 				)
+				const panel = requireValue(document.getElementById('contents-panel'))
 				await waitForCondition(
 					'the folded Contents summary finishes its color transition',
-					() => readStates(summary).includes('collapsed') && summary.getAnimations().length === 0,
+					() => !panel.classList.contains('show') && summary.getAnimations().length === 0,
 					COMPONENT_WAIT,
 				)
+				expect(summary.classList.contains('active')).toBe(false)
 				expect(readPaintedContrast(summary)).toBeGreaterThanOrEqual(4.5)
 				await openContents()
 				await parkPointer()
 				await waitForCondition(
 					'the expanded Contents summary finishes its color transition',
-					() => readStates(summary).includes('expanded') && summary.getAnimations().length === 0,
+					() => panel.classList.contains('show') && summary.getAnimations().length === 0,
 					COMPONENT_WAIT,
 				)
+				expect(summary.classList.contains('active')).toBe(false)
 				expect(readPaintedContrast(summary)).toBeGreaterThanOrEqual(4.5)
 				const subjects = collectContrastSubjects().map((subject) => ({
 					text: subject.textContent,
@@ -869,7 +881,7 @@ describe('Showcase', () => {
 				await clickAccessible('button', 'Close contents')
 				await waitForCondition(
 					'navigation closes before changing theme',
-					() => readStates(summary).includes('collapsed'),
+					() => !panel.classList.contains('show'),
 					COMPONENT_WAIT,
 				)
 			}
@@ -1254,8 +1266,10 @@ describe('Showcase', () => {
 			expect(results.textContent).toBe('1 matching section')
 			expect(isRendered(clear)).toBe(true)
 			await pressKeys('{Enter}')
-			const files = region.getByRole('link', { name: 'Form controls', exact: true }).element()
+			const treeHost = requireValue(panel.querySelector<HTMLElement>('[data-vn-tree]'))
+			const files = region.getByRole('treeitem', { name: 'Form controls', exact: true }).element()
 			expect(document.activeElement).toBe(files)
+			expect(createVeneerTree(treeHost).current).toBe(files)
 			expect(panel.classList.contains('show')).toBe(true)
 			await pressKeys('{Enter}')
 			await waitForCondition(
@@ -1280,9 +1294,9 @@ describe('Showcase', () => {
 				SECTIONS.filter((section) => section.group === 'forms').map((section) => `#${section.id}`),
 			)
 			await pressKeys('{Enter}')
-			expect(document.activeElement).toBe(
-				region.getByRole('link', { name: 'Form controls', exact: true }).element(),
-			)
+			const first = region.getByRole('treeitem', { name: 'Form controls', exact: true }).element()
+			expect(document.activeElement).toBe(first)
+			expect(createVeneerTree(treeHost).current).toBe(first)
 		} finally {
 			showcase.destroy()
 			await page.viewport(original.width, original.height)
@@ -1298,13 +1312,13 @@ describe('Showcase', () => {
 			showcase.start()
 			const trigger = requireValue(document.querySelector('button[aria-controls="contents-panel"]'))
 			const panel = requireValue(document.getElementById('contents-panel'))
-			expect(readStates(trigger)).toContain('collapsed')
+			expect(trigger.classList.contains('active')).toBe(false)
 			expect(readStyle(panel, 'visibility')).toBe('hidden')
-			expect(() => resolveRendered('link', 'Containers')).toThrow(
+			expect(() => resolveRendered('treeitem', 'Containers')).toThrow(
 				'Interactive target "Containers" is not visible and focus-reachable',
 			)
 			await openContents()
-			expect(readStates(trigger)).toContain('expanded')
+			expect(trigger.classList.contains('active')).toBe(false)
 			expect(panel.getAttribute('role')).toBe('dialog')
 			expect(panel.getAttribute('aria-modal')).toBe('true')
 			expect(document.body.style.overflow).toBe('hidden')
@@ -1322,7 +1336,7 @@ describe('Showcase', () => {
 				COMPONENT_WAIT,
 			)
 			expect(document.activeElement).toBe(trigger)
-			expect(readStates(trigger)).toContain('collapsed')
+			expect(trigger.classList.contains('active')).toBe(false)
 			await openContents()
 			await clickAccessible('button', 'Close contents')
 			await waitForCondition(
@@ -1515,6 +1529,31 @@ describe('Showcase', () => {
 		} finally {
 			showcase.destroy()
 			await page.viewport(original.width, original.height)
+		}
+	})
+
+	it('leaves root theme attributes and body classes written by another owner intact on destroy', () => {
+		const root = document.documentElement
+		const showcase = new Showcase(document)
+		const peer = new VeneerHold()
+		try {
+			showcase.start()
+			expect(document.body.classList.contains('bg-page')).toBe(true)
+			expect(document.body.classList.contains('form-touch')).toBe(true)
+			peer.attributes.acquire(root, 'data-vn-theme')
+			root.setAttribute('data-vn-theme', 'onehalf')
+			document.body.classList.add('text-break')
+			showcase.destroy()
+			expect(document.body.classList.contains('bg-page')).toBe(false)
+			expect(document.body.classList.contains('form-touch')).toBe(false)
+			expect(document.body.classList.contains('text-break')).toBe(true)
+			expect(root.getAttribute('data-vn-theme')).toBe('onehalf')
+			peer.release()
+			expect(root.hasAttribute('data-vn-theme')).toBe(false)
+		} finally {
+			peer.release()
+			document.body.classList.remove('text-break')
+			showcase.destroy()
 		}
 	})
 
@@ -2129,6 +2168,96 @@ describe('contents.md', () => {
 		// The title, the field, and the pills start on one line.
 		expect(new Set(requireValue(readings[0]).starts)).toStrictEqual(new Set([16]))
 	}, 60_000)
+
+	it('follows a link row on Enter and click, leaves middle and modified actions to the browser, and moves roving focus on arrows as contents.md rules', async () => {
+		const table = filterMatrixRows(matrix, (row) => row.section === 'Link rows')
+		const subjects = buildMatrixSubjects({
+			input: [...CONTENTS_LINK_INPUTS],
+			modifier: [...CONTENTS_LINK_MODIFIERS],
+		})
+		const cases: MatrixCase[] = []
+		for (const subject of subjects) {
+			await stageContents('rail', false)
+			cases.push({
+				subject,
+				observed: await driveContentsLink(String(subject.input), String(subject.modifier)),
+			})
+		}
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+		expect(scanMatrixUnlisted(table, 'input', [...CONTENTS_LINK_INPUTS])).toStrictEqual([])
+		expect(scanMatrixUnlisted(table, 'modifier', [...CONTENTS_LINK_MODIFIERS])).toStrictEqual([])
+		expect(scanMatrixIdle(table, subjects)).toStrictEqual([])
+		for (const key of ['default', 'follows', 'active'])
+			expect(scanMatrixSilent(table, subjects, key)).toStrictEqual([])
+		// Controls: a wrong outcome, an unlisted input, a dropped row, and a filtered axis are findings.
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(table, 'contents-34', 'follows', 'browser'), cases),
+		).toHaveLength(1)
+		expect(scanMatrixUnlisted(table, 'input', ['space'])).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(table, 'contents-38'), subjects, 'follows')).toHaveLength(
+			5,
+		)
+		expect(
+			scanMatrixIdle(
+				table,
+				subjects.filter(({ input }) => input !== 'arrow'),
+			).map(({ id }) => id),
+		).toStrictEqual(['contents-39', 'contents-40'])
+	}, 120_000)
+
+	it('keeps every section name on one line in the 320 px drawer and wraps the longest names cleanly inside the 992 px panel without sideways scroll', async () => {
+		const wrapped: Record<string, readonly string[]> = {}
+		const overflow: Record<string, number> = {}
+		for (const [label, width, drawer] of [
+			['320', 320, true],
+			['992', 992, false],
+		] as const) {
+			await stageContents('rail', false)
+			await page.viewport(width, 860)
+			await waitForFrame()
+			const trigger = requireValue(
+				document.querySelector<HTMLElement>('button[aria-controls="contents-panel"]'),
+			)
+			for (const _ of drawer ? [0] : []) {
+				await page.elementLocator(trigger).click()
+				await waitForCondition(
+					'the 320 px drawer opens',
+					() => requireValue(document.getElementById('contents-panel')).classList.contains('show'),
+					COMPONENT_WAIT,
+				)
+			}
+			const list = requireValue(
+				document.querySelector<HTMLElement>('#contents-panel .offcanvas-body'),
+			)
+			const treeHost = requireValue(
+				document.querySelector<HTMLElement>('#contents-panel [data-vn-tree]'),
+			)
+			const tree = createVeneerTree(treeHost)
+			for (const group of treeHost.querySelectorAll<HTMLElement>('[aria-level="1"]'))
+				tree.expand(group)
+			await waitForFrame()
+			wrapped[label] = Array.from(
+				treeHost.querySelectorAll<HTMLElement>('[aria-level="2"]'),
+			).flatMap((row) => {
+				const lines = readLineBoxes(row).length
+				return lines > 1 ? [`${row.textContent.trim()} (${lines})`] : []
+			})
+			overflow[label] = list.scrollWidth - list.clientWidth
+			for (const _ of drawer ? [0] : []) {
+				await pressKeys('{Escape}')
+				await waitForCondition(
+					'the 320 px drawer closes',
+					() => !requireValue(document.getElementById('contents-panel')).classList.contains('show'),
+					COMPONENT_WAIT,
+				)
+			}
+		}
+		expect(wrapped['320']).toStrictEqual([])
+		expect(wrapped['992']).toEqual(
+			expect.arrayContaining(['Color and background (2)', 'Notification center (2)']),
+		)
+		expect(overflow).toStrictEqual({ '320': 0, '992': 0 })
+	}, 60_000)
 })
 
 describe('Go to', () => {
@@ -2349,9 +2478,9 @@ describe('workbench styles', () => {
 				const current = requireValue(
 					document.querySelector<HTMLElement>('#contents-panel a[aria-current="location"]'),
 				)
-				// The current row's link is Bootstrap's active pill and reads in the pill's own ink.
-				const row = requireValue(current.parentElement)
-				expect(row.getAttribute('aria-current')).toBe('location')
+				// The current row is Bootstrap's active pill and reads in the pill's own ink.
+				expect(current.getAttribute('role')).toBe('treeitem')
+				expect(current.getAttribute('aria-current')).toBe('location')
 				await parkPointer()
 				// The link's color transition settles before its ink is read.
 				await waitForAnimations(current)

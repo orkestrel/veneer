@@ -5331,6 +5331,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-confirm' as const,
 			armed: 'data-vn-armed' as const,
 			kept: 'data-vn-confirm-kept' as const,
+			guarded: 'data-vn-confirm-guarded' as const,
 		}),
 		listbox: /* @__PURE__ */ Object.freeze({
 			filter: 'data-vn-filter' as const,
@@ -5500,6 +5501,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		table: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-table' as const,
+			empty: 'data-vn-empty' as const,
 		}),
 		autocomplete: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-autocomplete' as const,
@@ -5553,6 +5555,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			empty: 'data-vn-editor-empty' as const,
 		}),
 		theme: 'data-vn-theme' as const,
+		tone: 'data-vn-tone' as const,
 	}),
 	bootstrap: /* @__PURE__ */ Object.freeze({
 		toast: /* @__PURE__ */ Object.freeze({

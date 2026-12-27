@@ -41,8 +41,7 @@ import {
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 } from '@src/browser'
-import { ACCOUNT_BASELINE, ACCOUNT_OWNERS, ACCOUNT_ROWS, ACCOUNT_SCHEMA } from './constants.js'
-import { createIcon } from './factories.js'
+import { ACCOUNT_OWNERS, ACCOUNT_ROWS, ACCOUNT_SCHEMA } from './constants.js'
 import { buildElement, describeDate, matchesText, writeState } from './helpers.js'
 
 /**
@@ -266,6 +265,8 @@ export class Accounts {
 					range: ({ first, last, count }) =>
 						count === 0 ? 'No matching accounts' : `${first}–${last} of ${count} accounts`,
 				},
+				// The page items follow the buttons the binding drew last.
+				on: { render: () => this.#pager() },
 			},
 		})
 		this.#resizer = createVeneerResizer(table)
@@ -521,67 +522,25 @@ export class Accounts {
 		this.#syncBars(rows)
 	}
 
+	// Marks each page item disabled with the button the binding disabled.
+	#pager(): void {
+		for (const button of this.#host.querySelectorAll<HTMLButtonElement>('[data-table-move]'))
+			button.closest('.page-item')?.classList.toggle('disabled', button.disabled)
+	}
+
 	#metrics(rows: readonly GridRow[]): void {
 		const live: AccountMetrics = {
-			accounts: rows.length,
 			open: rows.reduce(
 				(sum, row) =>
 					sum + (row.stage === 'Customer' || typeof row.value !== 'number' ? 0 : row.value),
 				0,
 			),
-			customers: rows.filter((row) => row.stage === 'Customer').length,
 			contact: rows.filter((row) => this.#overdue(row.contacted)).length,
 		}
-		this.#writeMetric(
-			'accounts',
-			this.#numbers.format(live.accounts),
-			live.accounts - ACCOUNT_BASELINE.accounts,
-			'',
-			false,
-		)
-		const openDelta =
-			ACCOUNT_BASELINE.open === 0
-				? 0
-				: Math.round(((live.open - ACCOUNT_BASELINE.open) / ACCOUNT_BASELINE.open) * 100)
-		this.#writeMetric('open', this.#compact.format(live.open), openDelta, '%', false)
-		this.#writeMetric(
-			'customers',
-			this.#numbers.format(live.customers),
-			live.customers - ACCOUNT_BASELINE.customers,
-			'',
-			false,
-		)
-		this.#writeMetric(
-			'contact',
-			this.#numbers.format(live.contact),
-			live.contact - ACCOUNT_BASELINE.contact,
-			'',
-			true,
-		)
-	}
-
-	#writeMetric(
-		key: keyof AccountMetrics,
-		value: string,
-		delta: number,
-		unit: string,
-		lowerBetter: boolean,
-	): void {
-		const figure = this.#host.querySelector(`[data-accounts-metric="${key}"]`)
-		if (figure !== null) figure.textContent = value
-		const badge = this.#host.querySelector(`[data-accounts-change="${key}"]`)
-		if (badge === null) return
-		const size = Math.abs(delta)
-		const better = lowerBetter ? delta < 0 : delta > 0
-		const tone: SpecimenTone = delta === 0 ? 'secondary' : better ? 'success' : 'danger'
-		badge.replaceChildren(
-			createIcon(
-				this.#host.ownerDocument,
-				delta === 0 ? 'dash' : delta > 0 ? 'arrow-up-right' : 'arrow-down-right',
-			),
-			delta === 0 ? 'No change' : `${delta > 0 ? 'Up' : 'Down'} ${size}${unit}`,
-		)
-		badge.className = `badge bg-${tone}-subtle text-${tone}-emphasis d-inline-flex align-items-center gap-1`
+		const open = this.#host.querySelector('[data-accounts-metric="open"]')
+		if (open !== null) open.textContent = this.#compact.format(live.open)
+		const contact = this.#host.querySelector('[data-accounts-metric="contact"]')
+		if (contact !== null) contact.textContent = this.#numbers.format(live.contact)
 	}
 
 	#overdue(contacted: GridCell | undefined): boolean {

@@ -486,12 +486,14 @@ export const VENEER_CONFIRM_EVENTS: Readonly<Record<keyof VeneerConfirmEventMap,
 		disarm: 'disarm.vn.confirm',
 	})
 
-/** Supplies confirmation options that keep a button armed for 5 s and trade its content. */
-export const VENEER_CONFIRM_DEFAULTS: Required<Pick<VeneerConfirmOptions, 'duration' | 'kept'>> =
-	Object.freeze({
-		duration: 5000,
-		kept: false,
-	})
+/** Supplies confirmation options that keep a button armed for 5 s, trade its content, and guard no surface. */
+export const VENEER_CONFIRM_DEFAULTS: Required<
+	Pick<VeneerConfirmOptions, 'duration' | 'guarded' | 'kept'>
+> = Object.freeze({
+	duration: 5000,
+	guarded: false,
+	kept: false,
+})
 
 /**
  * Draws the armed button's warning glyph, Bootstrap Icons 1.13.2 `exclamation-triangle-fill`, on a 16 by 16 view box.

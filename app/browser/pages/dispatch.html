@@ -332,7 +332,6 @@
 						<thead class="visually-hidden">
 							<tr>
 								<th scope="col">Route</th>
-								<th scope="col">Bar</th>
 								<th scope="col">On time</th>
 								<th scope="col">State</th>
 							</tr>
@@ -620,10 +619,12 @@
 </template>
 <template data-dispatch-route>
 	<tr>
-		<th class="fw-normal text-nowrap ps-0" scope="row" data-dispatch-route-title></th>
-		<td class="w-100 px-0"><span class="chart-bar rounded-1 text-primary"></span></td>
-		<td class="fw-semibold font-tabular text-end" data-dispatch-route-value></td>
-		<td class="px-0"><span class="badge" data-dispatch-route-band></span></td>
+		<th class="w-100 fw-normal ps-0" scope="row">
+			<span class="d-block" data-dispatch-route-title></span>
+			<div class="chart-bar chart-bar-sm rounded-1 text-primary mt-1" aria-hidden="true"></div>
+		</th>
+		<td class="fw-semibold font-tabular text-end text-nowrap" data-dispatch-route-value></td>
+		<td class="text-end text-nowrap pe-0"><span class="badge" data-dispatch-route-band></span></td>
 	</tr>
 </template>
 <template data-dispatch-entry>

@@ -1,4 +1,4 @@
-// Traces: app/browser/Playground.ts:103-116, app/browser/Playground.ts:408-416, app/browser/Playground.ts:428-454, app/browser/Playground.ts:456-527, app/browser/Playground.ts:547-567
+// Traces: app/browser/Playground.ts:102-114, app/browser/Playground.ts:407-415, app/browser/Playground.ts:427-453, app/browser/Playground.ts:455-524, app/browser/Playground.ts:546-565
 type Slot = 'first' | 'second'
 
 interface PlaygroundState {

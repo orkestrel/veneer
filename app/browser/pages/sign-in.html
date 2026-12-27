@@ -196,8 +196,18 @@
 										/>
 										<div data-sign-in-feedback="email"></div>
 									</div>
-									<div class="mb-3">
-										<label class="form-label" for="sign-in-password">Password (required)</label>
+									<div class="mb-3" id="sign-in-secret" data-vn-password>
+										<div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+											<label class="form-label mb-0" for="sign-in-password"
+												>Password (required)</label
+											><span
+												id="sign-in-password-caps"
+												class="badge bg-warning-subtle text-warning-emphasis"
+												data-vn-password-caps
+												hidden
+												>Caps Lock is on</span
+											>
+										</div>
 										<div class="input-group">
 											<input
 												class="form-control"
@@ -206,54 +216,16 @@
 												type="password"
 												autocomplete="current-password"
 												required
-												data-sign-in-password
 											/><button
 												class="btn btn-body"
 												type="button"
-												data-bs-toggle="button"
-												aria-pressed="false"
+												commandfor="sign-in-secret"
+												command="--reveal"
+												aria-controls="sign-in-password"
 												aria-label="Show password"
 												title="Show password"
-												aria-controls="sign-in-password"
-												data-sign-in-reveal
-												disabled
 											>
-												<svg
-													xmlns="http://www.w3.org/2000/svg"
-													width="16"
-													height="16"
-													fill="currentColor"
-													class="bi bi-eye"
-													viewBox="0 0 16 16"
-													aria-hidden="true"
-													data-sign-in-eye
-												>
-													<path
-														d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z"
-													/>
-													<path
-														d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0"
-													/></svg
-												><svg
-													xmlns="http://www.w3.org/2000/svg"
-													width="16"
-													height="16"
-													fill="currentColor"
-													class="bi bi-eye-slash d-none"
-													viewBox="0 0 16 16"
-													aria-hidden="true"
-													data-sign-in-conceal
-												>
-													<path
-														d="M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7 7 0 0 0-2.79.588l.77.771A6 6 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755q-.247.248-.517.486z"
-													/>
-													<path
-														d="M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829zm-2.943 1.299.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829"
-													/>
-													<path
-														d="M3.35 5.47q-.27.24-.518.487A13 13 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7 7 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709zm10.296 8.884-12-12 .708-.708 12 12z"
-													/>
-												</svg>
+												<span data-workbench-icon="eye"></span>
 											</button>
 										</div>
 										<div data-sign-in-feedback="password"></div>
@@ -401,110 +373,132 @@
 							</div>
 							<form
 								class="d-flex flex-column h-100"
-								aria-labelledby="sign-in-steps-title"
+								id="sign-in-steps"
+								aria-label="Sign in by steps"
 								novalidate
+								data-vn-wizard
 								data-sign-in-view="steps"
 								hidden
 							>
-								<div class="card-body">
-									<h3 id="sign-in-steps-title" class="h5 mb-1" tabindex="-1">Your email</h3>
-									<p class="text-body-secondary">Your password comes next.</p>
-									<div class="form-floating">
-										<input
-											class="form-control"
-											id="sign-in-steps-email"
-											name="email"
-											type="email"
-											placeholder="Email"
-											autocapitalize="none"
-											spellcheck="false"
-											autocomplete="username"
-											required
-										/><label for="sign-in-steps-email">Email (required)</label>
-									</div>
-									<div data-sign-in-feedback="email"></div>
-								</div>
-								<div class="card-footer d-flex flex-wrap gap-2 p-3">
-									<button
-										class="btn btn-primary flex-fill lh-lg py-2 py-md-1"
-										type="submit"
-										disabled
-									>
-										Continue</button
-									><button
-										class="btn btn-body lh-lg py-2 py-md-1"
-										type="button"
-										data-sign-in-way="back"
-										disabled
-									>
-										Back
-									</button>
-								</div>
-							</form>
-							<form
-								class="d-flex flex-column h-100"
-								aria-labelledby="sign-in-word-title"
-								novalidate
-								data-sign-in-view="password"
-								hidden
-							>
-								<div class="card-body">
-									<h3 id="sign-in-word-title" class="h5 mb-3" tabindex="-1">Your password</h3>
-									<div class="mb-3">
-										<label class="form-label" for="sign-in-word-email">Email</label>
-										<div class="input-group">
+								<fieldset
+									class="d-flex flex-column flex-fill"
+									name="step-email"
+									data-vn-wizard-step
+								>
+									<legend class="h5 px-3 pt-3 mb-1">Your email</legend>
+									<div class="card-body pt-0">
+										<p class="text-body-secondary">Your password comes next.</p>
+										<div class="form-floating">
 											<input
-												class="form-control form-control-lg"
-												id="sign-in-word-email"
+												class="form-control"
+												id="sign-in-steps-email"
+												name="email"
 												type="email"
+												placeholder="Email"
+												autocapitalize="none"
+												spellcheck="false"
 												autocomplete="username"
-												readonly
-												data-sign-in-address
-											/><button
-												class="btn btn-body"
+												required
+											/><label for="sign-in-steps-email">Email (required)</label>
+										</div>
+										<div data-sign-in-feedback="email"></div>
+									</div>
+									<div class="card-footer d-flex flex-wrap gap-2 p-3">
+										<button
+											class="btn btn-primary flex-fill lh-lg py-2 py-md-1"
+											type="button"
+											commandfor="sign-in-steps"
+											command="--next"
+											disabled
+										>
+											Continue</button
+										><button
+											class="btn btn-body lh-lg py-2 py-md-1"
+											type="button"
+											data-sign-in-way="back"
+											disabled
+										>
+											Back
+										</button>
+									</div>
+								</fieldset>
+								<fieldset
+									class="d-flex flex-column flex-fill"
+									name="step-password"
+									data-vn-wizard-step
+								>
+									<legend class="h5 px-3 pt-3 mb-0">Your password</legend>
+									<div class="card-body">
+										<div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+											<p class="mb-0 text-break" data-sign-in-address></p>
+											<button
+												class="btn btn-body flex-shrink-0 lh-lg py-2 py-md-1"
 												type="button"
-												data-sign-in-way="steps"
+												commandfor="sign-in-steps"
+												command="--previous"
 												disabled
 											>
 												Change
 											</button>
 										</div>
+										<div id="sign-in-word-secret" data-vn-password>
+											<div class="input-group">
+												<div class="form-floating">
+													<input
+														class="form-control"
+														id="sign-in-word-password"
+														name="password"
+														type="password"
+														placeholder="Password"
+														autocomplete="current-password"
+														required
+													/><label for="sign-in-word-password">Password (required)</label>
+												</div>
+												<button
+													class="btn btn-body px-3"
+													type="button"
+													commandfor="sign-in-word-secret"
+													command="--reveal"
+													aria-controls="sign-in-word-password"
+													aria-label="Show password"
+													title="Show password"
+												>
+													<span data-workbench-icon="eye"></span>
+												</button>
+											</div>
+											<span
+												id="sign-in-word-password-caps"
+												class="badge bg-warning-subtle text-warning-emphasis mt-1"
+												data-vn-password-caps
+												hidden
+												>Caps Lock is on</span
+											>
+											<div data-sign-in-feedback="password"></div>
+										</div>
 									</div>
-									<div class="form-floating">
-										<input
-											class="form-control"
-											id="sign-in-word-password"
-											name="password"
-											type="password"
-											placeholder="Password"
-											autocomplete="current-password"
-											required
-										/><label for="sign-in-word-password">Password (required)</label>
+									<div class="card-footer d-flex flex-wrap gap-2 p-3">
+										<button
+											class="btn btn-primary flex-fill d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"
+											type="submit"
+											disabled
+										>
+											<span
+												class="spinner-border spinner-border-sm"
+												aria-hidden="true"
+												data-sign-in-spinner
+												hidden
+											></span
+											>Sign in</button
+										><button
+											class="btn btn-body lh-lg py-2 py-md-1"
+											type="button"
+											data-sign-in-way="back"
+											disabled
+										>
+											Back
+										</button>
 									</div>
-									<div data-sign-in-feedback="password"></div>
-								</div>
-								<div class="card-footer d-flex flex-wrap gap-2 p-3">
-									<button
-										class="btn btn-primary flex-fill d-inline-flex align-items-center justify-content-center gap-2 lh-lg py-2 py-md-1"
-										type="submit"
-										disabled
-									>
-										<span
-											class="spinner-border spinner-border-sm"
-											aria-hidden="true"
-											data-sign-in-spinner
-											hidden
-										></span
-										>Sign in</button
-									><button
-										class="btn btn-body lh-lg py-2 py-md-1"
-										type="button"
-										data-sign-in-way="back"
-										disabled
-									>
-										Back
-									</button>
-								</div>
+								</fieldset>
 							</form>
 							<form
 								class="d-flex flex-column h-100"
@@ -531,17 +525,38 @@
 										/>
 										<div data-sign-in-feedback="phone"></div>
 									</div>
-									<div>
-										<label class="form-label" for="sign-in-phone-password"
-											>Password (required)</label
-										><input
-											class="form-control form-control-lg"
-											id="sign-in-phone-password"
-											name="password"
-											type="password"
-											autocomplete="current-password"
-											required
-										/>
+									<div id="sign-in-phone-secret" data-vn-password>
+										<div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+											<label class="form-label mb-0" for="sign-in-phone-password"
+												>Password (required)</label
+											><span
+												id="sign-in-phone-password-caps"
+												class="badge bg-warning-subtle text-warning-emphasis"
+												data-vn-password-caps
+												hidden
+												>Caps Lock is on</span
+											>
+										</div>
+										<div class="input-group input-group-lg">
+											<input
+												class="form-control"
+												id="sign-in-phone-password"
+												name="password"
+												type="password"
+												autocomplete="current-password"
+												required
+											/><button
+												class="btn btn-body"
+												type="button"
+												commandfor="sign-in-phone-secret"
+												command="--reveal"
+												aria-controls="sign-in-phone-password"
+												aria-label="Show password"
+												title="Show password"
+											>
+												<span data-workbench-icon="eye"></span>
+											</button>
+										</div>
 										<div data-sign-in-feedback="password"></div>
 									</div>
 								</div>
@@ -719,16 +734,40 @@
 											data-sign-in-address
 										/>
 									</div>
-									<label class="form-label" for="sign-in-locked-password">Password (required)</label
-									><input
-										class="form-control form-control-lg"
-										id="sign-in-locked-password"
-										name="password"
-										type="password"
-										autocomplete="current-password"
-										required
-									/>
-									<div data-sign-in-feedback="password"></div>
+									<div id="sign-in-locked-secret" data-vn-password>
+										<div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+											<label class="form-label mb-0" for="sign-in-locked-password"
+												>Password (required)</label
+											><span
+												id="sign-in-locked-password-caps"
+												class="badge bg-warning-subtle text-warning-emphasis"
+												data-vn-password-caps
+												hidden
+												>Caps Lock is on</span
+											>
+										</div>
+										<div class="input-group input-group-lg">
+											<input
+												class="form-control"
+												id="sign-in-locked-password"
+												name="password"
+												type="password"
+												autocomplete="current-password"
+												required
+											/><button
+												class="btn btn-body"
+												type="button"
+												commandfor="sign-in-locked-secret"
+												command="--reveal"
+												aria-controls="sign-in-locked-password"
+												aria-label="Show password"
+												title="Show password"
+											>
+												<span data-workbench-icon="eye"></span>
+											</button>
+										</div>
+										<div data-sign-in-feedback="password"></div>
+									</div>
 								</div>
 								<div class="card-footer d-flex flex-wrap gap-2 p-3">
 									<button
@@ -806,34 +845,85 @@
 										/>
 										<div data-sign-in-create-feedback="email"></div>
 									</div>
-									<div class="mb-3">
-										<label class="form-label" for="sign-in-create-password"
-											>Password (required)</label
-										><input
-											class="form-control"
-											id="sign-in-create-password"
-											name="password"
-											type="password"
-											autocomplete="new-password"
-											required
-											aria-describedby="sign-in-create-password-help"
-										/>
-										<div class="form-text" id="sign-in-create-password-help">
-											At least 12 characters.
+									<div class="mb-3" id="sign-in-create-secret" data-vn-password>
+										<div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+											<label class="form-label mb-0" for="sign-in-create-password"
+												>Password (required)</label
+											><span
+												id="sign-in-create-password-caps"
+												class="badge bg-warning-subtle text-warning-emphasis"
+												data-vn-password-caps
+												hidden
+												>Caps Lock is on</span
+											>
+										</div>
+										<div class="input-group">
+											<input
+												class="form-control"
+												id="sign-in-create-password"
+												name="password"
+												type="password"
+												minlength="12"
+												autocomplete="new-password"
+												required
+											/><button
+												class="btn btn-body"
+												type="button"
+												commandfor="sign-in-create-secret"
+												command="--reveal"
+												aria-controls="sign-in-create-password"
+												aria-label="Show password"
+												title="Show password"
+											>
+												<span data-workbench-icon="eye"></span>
+											</button>
+										</div>
+										<div class="form-rule small mt-2" data-vn-password-rule="length">
+											12 characters or more
+											<span class="visually-hidden" data-vn-password-word>Not met</span>
 										</div>
 										<div data-sign-in-create-feedback="password"></div>
 									</div>
-									<div>
-										<label class="form-label" for="sign-in-create-confirm"
-											>Confirm password (required)</label
-										><input
-											class="form-control"
-											id="sign-in-create-confirm"
-											name="confirm"
-											type="password"
-											autocomplete="new-password"
-											required
-										/>
+									<div id="sign-in-create-confirm-secret" data-vn-password>
+										<div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+											<label class="form-label mb-0" for="sign-in-create-confirm"
+												>Confirm password (required)</label
+											><span
+												id="sign-in-create-confirm-caps"
+												class="badge bg-warning-subtle text-warning-emphasis"
+												data-vn-password-caps
+												hidden
+												>Caps Lock is on</span
+											>
+										</div>
+										<div class="input-group">
+											<input
+												class="form-control"
+												id="sign-in-create-confirm"
+												name="confirm"
+												type="password"
+												autocomplete="new-password"
+												required
+											/><button
+												class="btn btn-body"
+												type="button"
+												commandfor="sign-in-create-confirm-secret"
+												command="--reveal"
+												aria-controls="sign-in-create-confirm"
+												aria-label="Show confirmation"
+												title="Show confirmation"
+											>
+												<span data-workbench-icon="eye"></span>
+											</button>
+										</div>
+										<div
+											class="form-rule small mt-2"
+											data-vn-password-rule="match"
+											data-vn-password-field="sign-in-create-password"
+										>
+											Same as the password
+											<span class="visually-hidden" data-vn-password-word>Not met</span>
+										</div>
 										<div data-sign-in-create-feedback="confirm"></div>
 									</div>
 								</div>
@@ -881,81 +971,6 @@
 								</div>
 							</form>
 						</div>
-						<div class="tab-pane" data-sign-in-sizer>
-							<div class="card-body">
-								<div class="alert alert-info d-flex gap-2">
-									<span class="flex-shrink-0"
-										><span data-workbench-icon="info-circle-fill"></span
-									></span>
-									<div class="min-w-0">
-										<p class="mb-2">
-											Sample account: <code class="text-reset">dana@harborline.test</code> with the
-											password <code class="text-reset">harbor-sample-2026</code>.
-										</p>
-										<span class="btn btn-sm btn-body">Fill</span>
-									</div>
-								</div>
-								<div class="alert alert-danger text-break">
-									<h3 class="alert-heading fs-6 d-flex align-items-center gap-2">
-										<span data-workbench-icon="exclamation-octagon"></span>Check your sign-in
-									</h3>
-									<ul class="mb-0">
-										<li>
-											<span class="alert-link">Email: Enter a valid email address.</span>
-										</li>
-										<li>
-											<span class="alert-link">Password: Enter a value for this field.</span>
-										</li>
-									</ul>
-								</div>
-								<div class="mb-3">
-									<span class="form-label d-block">Email (required)</span>
-									<div class="form-control">&nbsp;</div>
-									<div class="invalid-feedback d-block min-lh-1">Enter a valid email address.</div>
-								</div>
-								<div class="mb-3">
-									<span class="form-label d-block">Password (required)</span>
-									<div class="form-control">&nbsp;</div>
-									<div class="invalid-feedback d-block min-lh-1">Enter a value for this field.</div>
-								</div>
-								<span class="btn btn-body lh-lg py-2 py-md-1">Forgot?</span>
-								<span class="d-flex align-items-center gap-2 lh-lg py-2 mt-2"
-									><span class="form-check-input flex-shrink-0 m-0"></span
-									><span class="lh-sm">Keep me signed in for 30 days on this device</span></span
-								>
-								<p class="form-text mt-0 mb-0">
-									This sample ends every session when the page closes.
-								</p>
-							</div>
-							<div class="card-footer d-grid p-3">
-								<span class="btn btn-primary lh-lg py-2 py-md-1">Sign in</span>
-								<div class="d-flex align-items-center gap-3 my-3">
-									<hr class="flex-fill my-0" />
-									<span class="small text-body-secondary">or</span>
-									<hr class="flex-fill my-0" aria-hidden="true" />
-								</div>
-								<div class="row row-cols-2 row-cols-sm-3 g-2">
-									<div class="col d-grid">
-										<span class="btn btn-body lh-lg py-2 py-md-1">Steps</span>
-									</div>
-									<div class="col d-grid">
-										<span class="btn btn-body lh-lg py-2 py-md-1">Phone</span>
-									</div>
-									<div class="col d-grid">
-										<span class="btn btn-body lh-lg py-2 py-md-1">Link</span>
-									</div>
-									<div class="col d-grid">
-										<span class="btn btn-body lh-lg py-2 py-md-1">Passkey</span>
-									</div>
-									<div class="col d-grid">
-										<span class="btn btn-body lh-lg py-2 py-md-1">Company</span>
-									</div>
-									<div class="col d-grid">
-										<span class="btn btn-body lh-lg py-2 py-md-1">Partner</span>
-									</div>
-								</div>
-							</div>
-						</div>
 					</div>
 				</div>
 			</div>
@@ -997,16 +1012,39 @@
 						data-sign-in-address
 					/>
 				</div>
-				<label class="form-label" for="sign-in-expired-password">Password (required)</label
-				><input
-					class="form-control form-control-lg"
-					id="sign-in-expired-password"
-					name="password"
-					type="password"
-					autocomplete="current-password"
-					required
-				/>
-				<div data-sign-in-feedback="password"></div>
+				<div id="sign-in-expired-secret" data-vn-password>
+					<div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+						<label class="form-label mb-0" for="sign-in-expired-password">Password (required)</label
+						><span
+							id="sign-in-expired-password-caps"
+							class="badge bg-warning-subtle text-warning-emphasis"
+							data-vn-password-caps
+							hidden
+							>Caps Lock is on</span
+						>
+					</div>
+					<div class="input-group input-group-lg">
+						<input
+							class="form-control"
+							id="sign-in-expired-password"
+							name="password"
+							type="password"
+							autocomplete="current-password"
+							required
+						/><button
+							class="btn btn-body"
+							type="button"
+							commandfor="sign-in-expired-secret"
+							command="--reveal"
+							aria-controls="sign-in-expired-password"
+							aria-label="Show password"
+							title="Show password"
+						>
+							<span data-workbench-icon="eye"></span>
+						</button>
+					</div>
+					<div data-sign-in-feedback="password"></div>
+				</div>
 			</div>
 			<div class="modal-footer">
 				<button class="btn btn-body lh-lg py-2 py-md-1" type="button" data-sign-in-signout>

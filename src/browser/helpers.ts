@@ -125,6 +125,7 @@ import {
 	VENEER_EDITOR_SCHEMES,
 	VENEER_EDITOR_WRAPPERS,
 	VENEER_FLOATER_PLACES,
+	VENEER_FORM_EVENTS,
 	VENEER_MODE_CHOICES,
 } from './constants.js'
 import { parseIntakeAccept, parseMarkupNumber, parsePopper } from './parsers.js'
@@ -1353,6 +1354,61 @@ export function collectFocusable(element: HTMLElement): readonly HTMLElement[] {
 		.filter(isHTMLElement)
 		.filter(matchesVisibleElement)
 		.filter((candidate) => !matchesDisabledElement(candidate))
+}
+
+/**
+ * Finds the first visible, enabled, non-inert descendant that Tab reaches.
+ * @param element - Container to search.
+ * @returns The first descendant in document order with a non-negative `tabIndex`, or undefined where none stands.
+ * @example
+ * findTabStop(document.body)
+ */
+export function findTabStop(element: HTMLElement): HTMLElement | undefined {
+	return collectFocusable(element).find(
+		(candidate) =>
+			candidate.tabIndex >= 0 &&
+			!candidate.matches(':disabled, a:not([href]):not([tabindex]), details:not([tabindex])') &&
+			candidate.closest('[inert]') === null,
+	)
+}
+
+/**
+ * Schedules a callback on the next task when a form's `reset` event takes effect, either natively or through a live `VeneerForm` render during that event.
+ * @param form - Form whose reset event is in dispatch.
+ * @param event - Reset event in dispatch on `form`.
+ * @param signal - Lifetime signal whose abort cancels the scheduled callback and removes the temporary render listener.
+ * @param callback - Action run on the next task when the reset took effect.
+ * @example
+ * const form = document.createElement('form')
+ * scheduleFormReset(form, new Event('reset'), new AbortController().signal, () => undefined)
+ */
+export function scheduleFormReset(
+	form: HTMLFormElement,
+	event: Event,
+	signal: AbortSignal,
+	callback: () => void,
+): void {
+	if (signal.aborted) return
+	const bound = new AbortController()
+	const wait = new AbortController()
+	form.addEventListener(
+		VENEER_FORM_EVENTS.render,
+		() => {
+			if (event.eventPhase !== event.NONE) bound.abort()
+		},
+		{ signal: AbortSignal.any([signal, bound.signal]) },
+	)
+	const realm = form.ownerDocument.defaultView ?? window
+	const timer = realm.setTimeout(() => {
+		wait.abort()
+		const rendered = bound.signal.aborted
+		bound.abort()
+		if (!signal.aborted && (!event.defaultPrevented || rendered)) callback()
+	}, 0)
+	signal.addEventListener('abort', () => realm.clearTimeout(timer), {
+		once: true,
+		signal: wait.signal,
+	})
 }
 
 /** Resolves the opt-in focus policy and its fallback targets.

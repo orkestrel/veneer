@@ -1131,10 +1131,10 @@ export function createStrip(
  *
  * @remarks
  * Each group is a collapsed parent row, so the Tree hides its leaf rows until the reader or the
- * shell opens it. Its leaf rows retain native destination links. The tree is a `nav-pills nav-body`
- * scope, so each row takes a pill under the pointer and the current section reads as Bootstrap's
- * active pill. The words of a group and of its links start in one column. A Veneer addition closes
- * its row with the `bi-layers-half` glyph, which its description spells out.
+ * shell opens it. Each leaf row is one `a.nav-link[role="treeitem"][aria-level="2"]` destination
+ * link. The tree is a `nav-pills nav-body` scope, so each row takes a pill under the pointer, the
+ * current section reads as Bootstrap's active pill, and the Tree's own rule spaces both levels. A
+ * Veneer addition closes its row with the `bi-layers-half` glyph, which its description spells out.
  *
  * @example
  * ```ts
@@ -1160,13 +1160,13 @@ export function createContents(
 	for (const group of groups) {
 		const members = sections.filter((section) => section.group === group.id)
 		if (members.length === 0) continue
-		// The group row is a pill too, so it answers the pointer as its links do. Its padding holds the
-		// Tree's chevron, and its height is all padding and line, so no strip between two rows misses a
-		// press.
+		// The group row is a pill too, so it answers the pointer as its links do. The Tree spaces its
+		// chevron and indent, and its height is all padding and line, so no strip between two rows
+		// misses a press.
 		const label = buildElement(
 			document,
 			'p',
-			'nav-link fw-semibold text-body-emphasis lh-lg ps-4 pe-2 py-2 py-lg-1 mx-2 mb-0',
+			'nav-link fw-semibold text-body-emphasis lh-lg py-2 py-lg-1 mx-2 mb-0',
 			group.title,
 		)
 		label.setAttribute('role', 'treeitem')
@@ -1178,11 +1178,15 @@ export function createContents(
 			const link = buildElement(
 				document,
 				'a',
-				'nav-link d-flex align-items-center gap-2 flex-grow-1 min-w-0 ps-4 pe-2 py-2 py-lg-1',
+				'nav-link d-flex align-items-center lh-lg py-2 py-lg-1 mx-2',
 				section.title,
 			)
 			link.href = `#${section.id}`
-			link.tabIndex = -1
+			link.setAttribute('role', 'treeitem')
+			link.setAttribute('aria-level', '2')
+			link.dataset.contentsGroup = group.id
+			// The row starts under its collapsed group, so it is hidden before the Tree boots as after.
+			link.hidden = true
 			if (
 				['layout', 'content', 'forms', 'components', 'blocks', 'helpers', 'utilities'].includes(
 					group.id,
@@ -1194,19 +1198,7 @@ export function createContents(
 				link.setAttribute('aria-describedby', provenance.id)
 				link.append(mark)
 			}
-			// The row drops the Tree's level indent, so its pill is as wide as the field and the group row.
-			// The Tree draws its focus ring inside the row, so the row's padding keeps the ring clear of
-			// the pill, whose fill would cover it.
-			const item = buildElement(document, 'div', 'hstack rounded px-2 py-1')
-			item.setAttribute('role', 'treeitem')
-			item.setAttribute('aria-level', '2')
-			item.dataset.contentsGroup = group.id
-			// The row starts under its collapsed group, so it is hidden before the Tree boots as after.
-			item.hidden = true
-			if (link.hasAttribute('aria-describedby'))
-				item.setAttribute('aria-describedby', provenance.id)
-			item.append(link)
-			tree.append(item)
+			tree.append(link)
 		}
 	}
 	navigation.append(tree)
@@ -2189,7 +2181,6 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	summary.setAttribute('aria-label', 'Contents')
 	summary.title = 'Contents'
 	summary.setAttribute('aria-controls', 'contents-panel')
-	summary.setAttribute('aria-expanded', 'false')
 	summary.setAttribute('type', 'button')
 	summary.setAttribute('data-bs-toggle', 'offcanvas')
 	summary.setAttribute('data-bs-target', '#contents-panel')

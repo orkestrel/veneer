@@ -1901,11 +1901,16 @@ export async function openContents(): Promise<void> {
 		)
 	}
 	const summary = document.querySelector('button[aria-controls="contents-panel"]')
-	if (summary === null || !isRendered(summary) || summary.getAttribute('aria-expanded') === 'true')
+	const panel = document.getElementById('contents-panel')
+	if (
+		summary === null ||
+		panel === null ||
+		!isRendered(summary) ||
+		panel.classList.contains('show')
+	)
 		return
 	// The Article page names its own opener Contents too, so the press goes to the control of this panel.
 	await page.elementLocator(summary).click()
-	const panel = requireValue(document.getElementById('contents-panel'))
 	await waitForCondition(
 		'the Contents drawer settles open',
 		() =>
@@ -1965,7 +1970,7 @@ export async function clickContents(name: string): Promise<void> {
 	if (owner !== undefined && row instanceof HTMLElement && row.hidden)
 		await region.getByRole('treeitem', { name: owner.title, exact: true }).click()
 	// The shared scoped helper uses substring matching (Background also matches Color and background).
-	const link = region.getByRole('link', { name, exact: true })
+	const link = region.getByRole('treeitem', { name, exact: true })
 	const href = requireValue(link.element().getAttribute('href'))
 	await link.click({ timeout: COMPONENT_WAIT.budget })
 	await waitForCondition(
@@ -9046,6 +9051,9 @@ export const LABEL_GLYPHS: readonly string[] = Object.freeze([
 	'arrow-up',
 	'arrow-down',
 	'arrows-fullscreen',
+	'zoom-in',
+	'zoom-out',
+	'aspect-ratio',
 	'printer',
 	'sun',
 	'moon-stars',
@@ -13568,9 +13576,7 @@ export async function typeContents(query: string): Promise<void> {
  */
 export async function driveContentsSearch(event: string): Promise<void> {
 	const { panel, list } = resolveContents()
-	const link = collectContentsRows()
-		.map((row) => row.querySelector<HTMLElement>('a'))
-		.find((candidate) => candidate !== null)
+	const link = collectContentsRows().find((row) => row.localName === 'a')
 	await requireValue(
 		new Map<string, () => Promise<void>>([
 			['type', waitForFrame],
@@ -13591,7 +13597,7 @@ export async function driveContentsSearch(event: string): Promise<void> {
 			[
 				'choose',
 				async () => {
-					if (await pressContents(link ?? undefined))
+					if (await pressContents(link))
 						await waitForCondition(
 							'the chosen heading takes focus',
 							() => readContents().focus === 'heading',
@@ -13625,7 +13631,7 @@ export function readContentsSearch(
 ): Readonly<Record<string, string>> {
 	const { panel, list, field } = resolveContents()
 	const rows = collectContentsRows()
-	const links = rows.flatMap((row) => Array.from(row.querySelectorAll('a')))
+	const links = rows.filter((row) => row.localName === 'a')
 	const query = field.value.trim()
 	const matched =
 		query !== '' &&
@@ -13727,7 +13733,7 @@ export async function readContentsLook(
 			)
 			?.closest<HTMLElement>('[role="treeitem"], output'),
 	)
-	const pill = holder.querySelector<HTMLElement>('a') ?? holder
+	const group = row === 'group' || row === 'opened'
 	await parkPointer()
 	// Tab puts the keyboard's focus in the tree, so the row it moves to shows its ring.
 	field.focus({ preventScroll: true })
@@ -13739,16 +13745,16 @@ export async function readContentsLook(
 	if (pointer === 'hover')
 		await sendProtocol('Input.dispatchMouseEvent', {
 			type: 'mouseMoved',
-			...readProtocolPoint(pill),
+			...readProtocolPoint(holder),
 		})
 	await waitForFrame()
 	await waitForAnimations(holder, COMPONENT_WAIT)
-	const surface = readBackdrop(pill, CANVAS_COLOR)
-	const ink = readStyle(pill, 'color')
+	const surface = readBackdrop(holder, CANVAS_COLOR)
+	const ink = readStyle(holder, 'color')
 	const surfaces = [
 		['page', readStyle(document.body, 'background-color')],
 		['secondary', readToken(document.body, '--bs-secondary-bg')],
-		['primary', readToken(pill, '--bs-nav-pills-link-active-bg')],
+		['primary', readToken(holder, '--bs-nav-pills-link-active-bg')],
 	] as const
 	// One Half paints the body and the emphasis words one color, so the word the row asks for is read
 	// first.
@@ -13758,14 +13764,15 @@ export async function readContentsLook(
 	]
 	const inks = [
 		...(row === 'current'
-			? [['pill', readToken(pill, '--bs-nav-pills-link-active-color')] as const]
+			? [['pill', readToken(holder, '--bs-nav-pills-link-active-color')] as const]
 			: []),
 		...(row === 'count'
 			? [['quiet', readToken(document.body, '--bs-secondary-color')] as const]
 			: []),
-		...(pill.matches('.text-body-emphasis, :hover') ? plain.toReversed() : plain),
+		...(holder.matches('.text-body-emphasis, :hover, :focus') ? plain.toReversed() : plain),
 	]
-	const room = pill.getBoundingClientRect().top - holder.getBoundingClientRect().top
+	const shadow = readStyle(holder, 'box-shadow')
+	const ringColor = shadow.slice(0, shadow.indexOf(')') + 1)
 	const words = readContentsWords(holder)
 	const title = readContentsWords(requireValue(panel.querySelector('#contents-title')))
 	const column = readContentsWords(requireValue(panel.querySelector('[aria-level="1"]')))
@@ -13774,21 +13781,166 @@ export async function readContentsLook(
 			? Math.abs(words.top + words.height / 2 - (title.top + title.height / 2)) <= 2 &&
 				words.left > title.right &&
 				Math.abs(words.right - holder.getBoundingClientRect().right) <= 1
-			: pill === holder
+			: group
 				? await matchesContentsChevron(holder)
-				: Math.abs(words.left - column.left) < 0.5
+				: Math.abs(words.left - (column.left + 20)) < 0.5
 	return Object.freeze({
-		place: held ? (row === 'count' ? 'head' : pill === holder ? 'centered' : 'column') : 'off',
+		place: held ? (row === 'count' ? 'head' : group ? 'centered' : 'indented') : 'off',
 		surface:
 			surfaces.find(([, color]) => matchesColor(surface, color))?.[0] ??
 			`rgb(${surface.slice(0, 3).join(', ')})`,
 		ink: inks.find(([, color]) => matchesColor(ink, color))?.[0] ?? ink,
 		ring:
-			readStyle(holder, 'box-shadow') === 'none'
+			shadow === 'none'
 				? 'nothing'
-				: pill === holder || room >= readRingWidth(holder)
+				: row !== 'current' || readColorContrast(holder, ringColor) >= 3
 					? 'shown'
 					: 'covered',
+	})
+}
+
+/**
+ * Reads the accessible description the browser computed for one connected element.
+ * @param element - The connected element to read.
+ * @returns The computed description string, or `undefined` when the browser computes none.
+ * @example
+ * ```ts
+ * await readAccessibleDescription(row) // 'Veneer addition'
+ * ```
+ */
+export async function readAccessibleDescription(element: Element): Promise<string | undefined> {
+	const tree = await sendProtocol('Accessibility.getPartialAXTree', {
+		nodeId: await readProtocolNode(element),
+		fetchRelatives: false,
+	})
+	const nodes = readCDPField(tree, ['nodes'])
+	if (!isArray(nodes) || nodes.length === 0) return undefined
+	const value = readCDPField(nodes[0], ['description', 'value'])
+	return isString(value) && value !== '' ? value : undefined
+}
+
+/** Names the link row inputs that the Link rows table of `contents.md` rules on. */
+export const CONTENTS_LINK_INPUTS = Object.freeze(['enter', 'click', 'middle', 'arrow'] as const)
+
+/** Names the modifier keys that the Link rows table of `contents.md` rules on. */
+export const CONTENTS_LINK_MODIFIERS = Object.freeze([
+	'nothing',
+	'control',
+	'meta',
+	'shift',
+	'alt',
+] as const)
+
+/**
+ * Drives one combination of input and modifier on the Gallery link row of the mounted Contents list,
+ * and reads the outcome in the words of the Link rows table of `contents.md`.
+ * @param input - One of `enter`, `click`, `middle`, or `arrow`.
+ * @param modifier - One of `nothing`, `control`, `meta`, `shift`, or `alt`.
+ * @returns The `default`, `follows`, and `active` outcomes.
+ * @throws Thrown when the input or modifier is unknown, or an in-page arrival does not settle within `COMPONENT_WAIT`.
+ * @example
+ * ```ts
+ * await stageContents('rail', false)
+ * await driveContentsLink('enter', 'nothing') // { default: 'prevented', follows: 'page', active: 'link' }
+ * ```
+ */
+export async function driveContentsLink(
+	input: string,
+	modifier: string,
+): Promise<Readonly<Record<string, string>>> {
+	const { list } = resolveContents()
+	const target = requireValue(list.querySelector<HTMLAnchorElement>('a[href="#gallery"]'))
+	const origin = requireValue(
+		list.querySelector<HTMLAnchorElement>(`a[href="#${CONTENTS_ORIGIN}"]`),
+	)
+	target.scrollIntoView({ behavior: 'instant', block: 'nearest' })
+	if (input === 'enter' || input === 'arrow') target.focus({ preventScroll: true })
+	else origin.focus({ preventScroll: true })
+	await waitForFrame()
+	const before = list.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')
+	const masks: Readonly<Record<string, number>> = {
+		alt: 1,
+		control: 2,
+		meta: 4,
+		shift: 8,
+	}
+	const keys: Readonly<Record<string, string>> = {
+		control: 'Control',
+		meta: 'Meta',
+		shift: 'Shift',
+		alt: 'Alt',
+	}
+	const mask = masks[modifier] ?? 0
+	const hold = keys[modifier] ?? ''
+	const observed = { prevented: false, seen: false, clicks: 0 }
+	const lifetime = new AbortController()
+	const watched = input === 'middle' ? 'auxclick' : input === 'click' ? 'click' : 'keydown'
+	const browserAction = input === 'middle' || modifier !== 'nothing'
+	window.addEventListener(
+		watched,
+		(event) => {
+			if (event.target instanceof Node && !target.contains(event.target)) return
+			observed.seen = true
+			observed.prevented = event.defaultPrevented
+			if (browserAction) event.preventDefault()
+		},
+		{ signal: lifetime.signal },
+	)
+	target.addEventListener(
+		'click',
+		() => {
+			observed.clicks += 1
+		},
+		{ signal: lifetime.signal },
+	)
+	try {
+		if (input === 'enter' || input === 'arrow') {
+			const stroke = input === 'enter' ? '{Enter}' : '{ArrowDown}'
+			await pressKeys(hold === '' ? stroke : `{${hold}>}${stroke}{/${hold}}`)
+		} else {
+			const point = readProtocolPoint(target)
+			const button = input === 'middle' ? 'middle' : 'left'
+			const buttons = input === 'middle' ? 4 : 1
+			await sendProtocol('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mousePressed',
+				...point,
+				button,
+				buttons,
+				clickCount: 1,
+				modifiers: mask,
+			})
+			await sendProtocol('Input.dispatchMouseEvent', {
+				type: 'mouseReleased',
+				...point,
+				button,
+				buttons: 0,
+				clickCount: 1,
+				modifiers: mask,
+			})
+		}
+		if ((input === 'enter' || input === 'click') && modifier === 'nothing') {
+			await waitForCondition(
+				'the Gallery heading takes focus',
+				() => location.hash === '#gallery' && document.activeElement?.id === 'gallery-title',
+				COMPONENT_WAIT,
+			)
+		} else await waitForFrame()
+	} finally {
+		lifetime.abort()
+	}
+	const stop = list.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]')
+	return Object.freeze({
+		default: observed.seen && observed.prevented ? 'prevented' : 'kept',
+		follows:
+			location.hash === '#gallery' && document.activeElement?.id === 'gallery-title'
+				? 'page'
+				: input === 'arrow'
+					? 'nothing'
+					: !observed.prevented && (input !== 'enter' || observed.clicks === 0)
+						? 'browser'
+						: 'nothing',
+		active: stop === target ? 'link' : stop === before ? 'kept' : 'moved',
 	})
 }
 
@@ -17755,4 +17907,84 @@ export function collectSpecimenGlobals(module: SpecimenModule): readonly string[
 		}
 	}
 	return [...found].toSorted((left, right) => left.localeCompare(right, 'en'))
+}
+
+/**
+ * Reads every Sign in password and confirmation input with its host, reveal button, and Caps Lock hint presence.
+ * @param stage - The mounted Sign in stage element.
+ * @returns One frozen record per password or confirmation input in document order.
+ * @example
+ * readAccessPasswords(stage).every((entry) => entry.reveal) // true
+ */
+export function readAccessPasswords(stage: HTMLElement): ReadonlyArray<
+	Readonly<{
+		id: string
+		type: string
+		host: boolean
+		reveal: boolean
+		caps: boolean
+	}>
+> {
+	return [
+		...stage.querySelectorAll<HTMLInputElement>('input[name="password"], input[name="confirm"]'),
+	].map((input) => {
+		const host = input.closest('[data-vn-password]')
+		return Object.freeze({
+			id: input.id,
+			type: input.type,
+			host: host !== null,
+			reveal: host?.querySelector('button[command="--reveal"]') !== null && host !== null,
+			caps: host?.querySelector('[data-vn-password-caps]') !== null && host !== null,
+		})
+	})
+}
+
+/**
+ * Reads the ids and trimmed texts referenced by a control's `aria-describedby` attribute.
+ * @param field - The form control to inspect.
+ * @returns The referenced ids and the nonempty trimmed text of each resolved element.
+ * @example
+ * readFieldDescription(input).texts // ['Enter a value for this field.']
+ */
+export function readFieldDescription(field: HTMLElement): Readonly<{
+	ids: readonly string[]
+	texts: readonly string[]
+}> {
+	const ids = (field.getAttribute('aria-describedby') ?? '').split(/\s+/u).filter(Boolean)
+	const texts = ids
+		.map(
+			(id) =>
+				field.ownerDocument.getElementById(id)?.textContent.replaceAll(/\s+/gu, ' ').trim() ?? '',
+		)
+		.filter(Boolean)
+	return Object.freeze({ ids: Object.freeze(ids), texts: Object.freeze(texts) })
+}
+
+/**
+ * Reads the inline room of a revealed password input beside its reveal button at the active viewport.
+ * @param input - The visible password input to measure.
+ * @returns The input width, client and scroll widths, fit flag, reveal button width, and page overflow.
+ * @example
+ * readPasswordRoom(input).fits // true
+ */
+export function readPasswordRoom(input: HTMLInputElement): Readonly<{
+	width: number
+	clientWidth: number
+	scrollWidth: number
+	fits: boolean
+	buttonWidth: number
+	pageOverflow: number
+}> {
+	const host = input.closest('[data-vn-password]')
+	const button = host?.querySelector<HTMLElement>('button[command="--reveal"]') ?? null
+	const root = input.ownerDocument.documentElement
+	const view = input.ownerDocument.defaultView
+	return Object.freeze({
+		width: Math.round(input.getBoundingClientRect().width),
+		clientWidth: input.clientWidth,
+		scrollWidth: input.scrollWidth,
+		fits: input.scrollWidth <= input.clientWidth + 1,
+		buttonWidth: button === null ? 0 : Math.round(button.getBoundingClientRect().width),
+		pageOverflow: root.scrollWidth - (view?.innerWidth ?? root.clientWidth),
+	})
 }

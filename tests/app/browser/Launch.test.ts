@@ -1,5 +1,5 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { readPerception, waitForAnimations } from '@orkestrel/test/browser'
+import { readPerception, readText, waitForAnimations } from '@orkestrel/test/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import {
@@ -131,18 +131,69 @@ describe('Launch', () => {
 		expect(location.hash).toBe('#launch-questions')
 	})
 
-	it('closes with two footer navigations that fit at 320, 390, and 1280 px and lead to Article', async () => {
+	it('sets the three hero figures in one dl line at 390 px and wraps without a cut word at 320 px', async () => {
+		const hero = requireValue(document.querySelector<HTMLElement>('[data-launch-hero]'))
+		const list = requireValue(hero.querySelector<HTMLDListElement>('[data-launch-figures]'))
+		expect(hero.querySelectorAll('.col-lg-6:first-child .card')).toHaveLength(0)
+		const groups = [...list.querySelectorAll(':scope > div')]
+		expect(
+			groups.map((group) => [
+				readText(requireValue(group.querySelector('dt'))),
+				readText(requireValue(group.querySelector('dd'))),
+			]),
+		).toStrictEqual([
+			['Carriers', '14'],
+			['Event delay', '2 min'],
+			['On time', '96%'],
+		])
+		await page.viewport(390, 900)
+		await waitForPaint()
+		const tops390 = groups.map((group) => Math.round(group.getBoundingClientRect().top))
+		expect(new Set(tops390).size).toBe(1)
+		expect(readPageFit()).toStrictEqual({
+			repeated: 'nothing',
+			sideways: 'fits',
+			spill: 'nothing',
+			region: 'nothing',
+		})
+		await page.viewport(320, 900)
+		await waitForPaint()
+		const listRect = list.getBoundingClientRect()
+		const cells = [...list.querySelectorAll('dt, dd')]
+		expect(cells.every((cell) => cell.scrollWidth <= cell.clientWidth)).toBe(true)
+		expect(cells.every((cell) => cell.getBoundingClientRect().right <= listRect.right + 1)).toBe(
+			true,
+		)
+		expect(readPageFit()).toStrictEqual({
+			repeated: 'nothing',
+			sideways: 'fits',
+			spill: 'nothing',
+			region: 'nothing',
+		})
+		await page.viewport(1280, 900)
+	})
+
+	it('keeps an unbroken heading order across the launch page', () => {
+		const screen = page
+			.getByRole('region', { name: 'Launch Harborline Track', exact: true })
+			.element()
+		const headings = [...screen.querySelectorAll('h1, h2, h3, h4, h5, h6')]
+		const levels = headings.map((heading) => Number(heading.tagName.slice(1)))
+		expect(levels[0]).toBe(1)
+		expect(levels.slice(1).every((level, index) => level <= requireValue(levels[index]) + 1)).toBe(
+			true,
+		)
+		expect(levels).toStrictEqual([1, 2, 3, 2, 3, 3, 3, 2, 2, 3, 3, 3, 2, 3, 3, 3, 3, 3, 2, 2])
+	})
+
+	it('closes with one footer navigation that wraps under Harborline at 390 px, fits at 320 and 1280 px, and leads to Article', async () => {
 		const footer = requireValue(document.querySelector('[data-launch-footer]'))
 		const scope = page.elementLocator(footer)
 		const navs = [...footer.querySelectorAll('nav')]
-		expect(navs.map((nav) => nav.getAttribute('aria-labelledby'))).toStrictEqual([
-			'launch-footer-product',
-			'launch-footer-company',
-		])
-		const product = scope.getByRole('navigation', { name: 'Product', exact: true })
-		const company = scope.getByRole('navigation', { name: 'Company', exact: true })
+		expect(navs).toHaveLength(1)
+		const more = scope.getByRole('navigation', { name: 'More from Harborline', exact: true })
 		expect(
-			product
+			more
 				.getByRole('link')
 				.elements()
 				.map((link) => [link.textContent.trim(), link.getAttribute('href')]),
@@ -150,19 +201,18 @@ describe('Launch', () => {
 			['Dispatch', '#dispatch'],
 			['Mail', '#mail'],
 			['Accounts', '#accounts'],
+			['Journal', '#article'],
 		])
-		expect(
-			company
-				.getByRole('link')
-				.elements()
-				.map((link) => [link.textContent.trim(), link.getAttribute('href')]),
-		).toStrictEqual([['Journal', '#article']])
 		expect(scope.getByRole('link', { name: 'Harborline', exact: true }).elements()).toHaveLength(0)
-		expect(footer.lastElementChild?.textContent?.trim()).toBe(
+		expect(readText(footer)).not.toContain('Dispatch, mail, and accounts for freight teams.')
+		expect(footer.querySelector('#launch-footer-product')).toBeNull()
+		expect(footer.querySelector('#launch-footer-company')).toBeNull()
+		const container = requireValue(footer.firstElementChild)
+		expect(container.lastElementChild?.textContent?.trim()).toBe(
 			'Harborline is a sample company. Its figures, quotes, and prices are samples.',
 		)
-		const blocks = [...footer.querySelectorAll(':scope > .row > *')]
-		expect(blocks).toHaveLength(3)
+		const brand = requireValue(container.firstElementChild)
+		const nav = requireValue(navs[0])
 		await page.viewport(320, 900)
 		await waitForPaint()
 		expect(readPageFit()).toStrictEqual({
@@ -179,9 +229,9 @@ describe('Launch', () => {
 			spill: 'nothing',
 			region: 'nothing',
 		})
-		const narrow = blocks.map((block) => Math.round(block.getBoundingClientRect().top + scrollY))
-		expect(requireValue(narrow[1])).toBeGreaterThan(requireValue(narrow[0]))
-		expect(narrow[1]).toBe(narrow[2])
+		expect(Math.round(nav.getBoundingClientRect().top)).toBeGreaterThanOrEqual(
+			Math.round(brand.getBoundingClientRect().bottom),
+		)
 		await page.viewport(1280, 900)
 		await waitForPaint()
 		expect(readPageFit()).toStrictEqual({
@@ -190,10 +240,11 @@ describe('Launch', () => {
 			spill: 'nothing',
 			region: 'nothing',
 		})
-		const wide = blocks.map((block) => Math.round(block.getBoundingClientRect().top + scrollY))
-		expect(new Set(wide).size).toBe(1)
+		expect(Math.round(nav.getBoundingClientRect().top)).toBeLessThan(
+			Math.round(brand.getBoundingClientRect().bottom),
+		)
 		try {
-			await company.getByRole('link', { name: 'Journal', exact: true }).click()
+			await more.getByRole('link', { name: 'Journal', exact: true }).click()
 			await waitForCondition(
 				'the footer Journal link arrives at Article',
 				() => location.hash === '#article' && document.title === 'Article · Veneer showcase',

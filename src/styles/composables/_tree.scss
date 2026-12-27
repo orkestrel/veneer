@@ -10,8 +10,8 @@ $reserve: calc(var(--bs-border-width) * 7 + #{$caret-gap});
 
 	[data-vn-tree] > [role='treeitem'] {
 		padding-inline-start: calc(
-			var(--bs-list-group-item-padding-x) + (attr(aria-level type(<integer>), 1) - 1) *
-				var(--vn-tree-indent, 1.25rem) + #{$reserve}
+			var(--bs-list-group-item-padding-x, var(--bs-nav-link-padding-x)) +
+				(attr(aria-level type(<integer>), 1) - 1) * var(--vn-tree-indent, 1.25rem) + #{$reserve}
 		);
 		cursor: pointer;
 	}
@@ -22,6 +22,7 @@ $reserve: calc(var(--bs-border-width) * 7 + #{$caret-gap});
 	// is closed and turns down as it opens.
 	[data-vn-tree] > [role='treeitem']::before {
 		@include chevron($side: start);
+		flex-shrink: 0;
 		margin-inline-start: calc(-1 * #{$reserve});
 		transform: translateX(-35%) rotate(-45deg);
 		visibility: hidden;
@@ -55,5 +56,15 @@ $reserve: calc(var(--bs-border-width) * 7 + #{$caret-gap});
 	// never cuts it.
 	[data-vn-tree] > [role='treeitem']:focus-visible {
 		@include ring($inset: true);
+	}
+
+	// A current row fills with the primary surface, where the translucent or blue focus ring falls
+	// under 3:1, so the inset ring takes the row's own ink there.
+	[data-vn-tree]
+		> [role='treeitem']:is(
+			.active,
+			[aria-current]:not([aria-current='false'], [aria-current=''])
+		):focus-visible {
+		box-shadow: inset 0 0 0 var(--bs-focus-ring-width) currentcolor;
 	}
 }

@@ -1,13 +1,15 @@
 import type { VeneerCalendarEventMap, VeneerCalendarRange } from '@src/browser'
 import { attempt } from '@orkestrel/contract'
+import { createForm } from '@orkestrel/form'
 import {
 	VENEER_CALENDAR_EVENTS,
 	VeneerCalendar,
 	VeneerRegistry,
 	createVeneerCalendar,
 	createVeneerCalendarPlugin,
+	createVeneerForm,
 } from '@src/browser'
-import { createRecorder, requireValue } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
 import { pressKeys, readAccessibilityNode, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -615,6 +617,243 @@ describe('VeneerCalendar', () => {
 			}
 		} finally {
 			calendar.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns a single-day calendar in a form to no choice and its opening month on reset, reporting each changed aspect once', async () => {
+		const root = render(
+			'<form><div id="cal-day" data-vn-calendar data-vn-calendar-month="2027-03"></div><button type="reset">Reset</button></form>',
+		)
+		const form = requireValue(root.querySelector('form'))
+		const host = requireValue(root.querySelector<HTMLElement>('#cal-day'))
+		const events = createRecorder<readonly [string, string | undefined]>()
+		const calendar = createVeneerCalendar(host, {
+			on: {
+				change: ({ detail }) => events.handler('change', detail.value?.start),
+				view: ({ detail }) => events.handler('view', detail.month),
+			},
+		})
+		try {
+			// Same month: reports change once and no view.
+			expect(calendar.select('2027-03-14')).toBe(true)
+			events.clear()
+			form.reset()
+			await waitForDelay(5)
+			expect([calendar.value, calendar.month]).toStrictEqual([undefined, '2027-03'])
+			expect(readCalendarDays(host, '.active')).toStrictEqual([])
+			expect(readCalendarDays(host, '[tabindex="0"]')).toStrictEqual(['2027-03-01'])
+			expect(events.calls).toStrictEqual([['change', undefined]])
+
+			// Another month: reports view once and change once.
+			expect(calendar.select('2027-05-09')).toBe(true)
+			events.clear()
+			form.reset()
+			await waitForDelay(5)
+			expect([calendar.value, calendar.month]).toStrictEqual([undefined, '2027-03'])
+			expect(readCalendarDays(host, '.active')).toStrictEqual([])
+			expect(readCalendarDays(host, '[tabindex="0"]')).toStrictEqual(['2027-03-01'])
+			expect(events.calls).toStrictEqual([
+				['view', '2027-03'],
+				['change', undefined],
+			])
+		} finally {
+			calendar.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns a closed range and an open range after its first press to no choice and its opening month on form reset', async () => {
+		const root = render(
+			'<form><div id="cal-range" data-vn-calendar data-vn-calendar-month="2027-03" data-vn-calendar-ranged></div></form>',
+		)
+		const form = requireValue(root.querySelector('form'))
+		const host = requireValue(root.querySelector<HTMLElement>('#cal-range'))
+		const events = createRecorder<readonly [string, VeneerCalendarRange | string | undefined]>()
+		const calendar = createVeneerCalendar(host, {
+			on: {
+				change: ({ detail }) => events.handler('change', detail.value),
+				view: ({ detail }) => events.handler('view', detail.month),
+			},
+		})
+		try {
+			// Closed range in another month.
+			expect(calendar.select('2027-04-08')).toBe(true)
+			expect(calendar.select('2027-04-12')).toBe(true)
+			events.clear()
+			form.reset()
+			await waitForDelay(5)
+			expect([calendar.value, calendar.month]).toStrictEqual([undefined, '2027-03'])
+			expect(readCalendarDays(host, '.active, .calendar-day-between')).toStrictEqual([])
+			expect(events.calls).toStrictEqual([
+				['view', '2027-03'],
+				['change', undefined],
+			])
+
+			// Open range after its first press: reset clears it and closes the open state.
+			expect(calendar.select('2027-03-10')).toBe(true)
+			events.clear()
+			form.reset()
+			await waitForDelay(5)
+			expect([calendar.value, calendar.month]).toStrictEqual([undefined, '2027-03'])
+			expect(events.calls).toStrictEqual([['change', undefined]])
+			// A press after reset opens a fresh range instead of closing from 2027-03-10.
+			expect(calendar.select('2027-03-15')).toBe(true)
+			expect(calendar.value).toStrictEqual({ start: '2027-03-15', end: '2027-03-15' })
+		} finally {
+			calendar.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns a calendar whose month turned with no choice to its opening month on reset, reporting view alone', async () => {
+		const root = render(`
+			<form>
+				<button type="button" commandfor="cal-view" command="--next">Next</button>
+				<div id="cal-view" data-vn-calendar data-vn-calendar-month="2027-03"></div>
+			</form>
+		`)
+		const form = requireValue(root.querySelector('form'))
+		const host = requireValue(root.querySelector<HTMLElement>('#cal-view'))
+		const events = createRecorder<readonly [string, unknown]>()
+		const calendar = createVeneerCalendar(host, {
+			on: {
+				change: ({ detail }) => events.handler('change', detail.value),
+				view: ({ detail }) => events.handler('view', detail.month),
+			},
+		})
+		try {
+			await userEvent.click(requireValue(form.querySelector('button')))
+			expect([calendar.month, calendar.value]).toStrictEqual(['2027-04', undefined])
+			events.clear()
+			form.reset()
+			await waitForDelay(5)
+			expect([calendar.month, calendar.value]).toStrictEqual(['2027-03', undefined])
+			expect(events.calls).toStrictEqual([['view', '2027-03']])
+		} finally {
+			calendar.destroy()
+			root.remove()
+		}
+	})
+
+	it('hears nothing outside a form and resolves the closest form at the time of the reset event', async () => {
+		const root = render(
+			'<form id="a"></form><form id="b"></form><div id="cal-outside" data-vn-calendar data-vn-calendar-month="2027-03"></div>',
+		)
+		const first = requireValue(root.querySelector<HTMLFormElement>('#a'))
+		const second = requireValue(root.querySelector<HTMLFormElement>('#b'))
+		const host = requireValue(root.querySelector<HTMLElement>('#cal-outside'))
+		const events = createRecorder<readonly [string]>()
+		const calendar = createVeneerCalendar(host, {
+			on: {
+				change: () => events.handler('change'),
+				view: () => events.handler('view'),
+			},
+		})
+		try {
+			calendar.select('2027-04-04')
+			events.clear()
+			first.reset()
+			second.reset()
+			await waitForDelay(5)
+			expect([calendar.month, calendar.value?.start, events.count]).toStrictEqual([
+				'2027-04',
+				'2027-04-04',
+				0,
+			])
+
+			// Moving into form #b makes it answer #b alone, not #a.
+			second.append(host)
+			first.reset()
+			await waitForDelay(5)
+			expect([calendar.month, calendar.value?.start, events.count]).toStrictEqual([
+				'2027-04',
+				'2027-04-04',
+				0,
+			])
+			second.reset()
+			await waitForDelay(5)
+			expect([calendar.month, calendar.value, events.calls]).toStrictEqual([
+				'2027-03',
+				undefined,
+				[['view'], ['change']],
+			])
+
+			// Moving back out of the form stops it from hearing #b.
+			root.append(host)
+			calendar.select('2027-04-04')
+			events.clear()
+			second.reset()
+			await waitForDelay(5)
+			expect([calendar.month, calendar.value?.start, events.count]).toStrictEqual([
+				'2027-04',
+				'2027-04-04',
+				0,
+			])
+		} finally {
+			calendar.destroy()
+			root.remove()
+		}
+	})
+
+	it('answers a reset that a live VeneerForm prevents to write its defaults and ignores a reset that the page cancels', async () => {
+		const root = render(
+			'<form><input name="note" value="Initial"><div id="cal-bound" data-vn-calendar data-vn-calendar-month="2027-03"></div></form>',
+		)
+		const form = requireValue(root.querySelector('form'))
+		const host = requireValue(root.querySelector<HTMLElement>('#cal-bound'))
+		const model = createForm({
+			fields: [{ name: 'note', control: 'text', default: 'Initial' }],
+		})
+		const events = createRecorder<readonly [string]>()
+		const calendar = createVeneerCalendar(host, {
+			on: {
+				change: () => events.handler('change'),
+				view: () => events.handler('view'),
+			},
+		})
+		const adapter = createVeneerForm(form, model, { guarded: false })
+		try {
+			// Live VeneerForm prevents the native reset and writes its defaults: calendar resets.
+			calendar.select('2027-04-05')
+			events.clear()
+			form.reset()
+			await waitForDelay(5)
+			expect([calendar.month, calendar.value, events.calls]).toStrictEqual([
+				'2027-03',
+				undefined,
+				[['view'], ['change']],
+			])
+
+			// A page listener canceling the reset ahead of VeneerForm changes nothing.
+			calendar.select('2027-04-05')
+			events.clear()
+			document.addEventListener('reset', (event) => event.preventDefault(), {
+				capture: true,
+				once: true,
+			})
+			form.reset()
+			await waitForDelay(5)
+			expect([calendar.month, calendar.value?.start, events.count]).toStrictEqual([
+				'2027-04',
+				'2027-04-05',
+				0,
+			])
+
+			// Without VeneerForm, a page listener canceling the reset changes nothing.
+			adapter.destroy()
+			form.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+			form.reset()
+			await waitForDelay(5)
+			expect([calendar.month, calendar.value?.start, events.count]).toStrictEqual([
+				'2027-04',
+				'2027-04-05',
+				0,
+			])
+		} finally {
+			calendar.destroy()
+			adapter.destroy()
+			model.destroy()
 			root.remove()
 		}
 	})

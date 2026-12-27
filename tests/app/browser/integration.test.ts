@@ -405,14 +405,8 @@ const SHELL_ROUTES = [
 		opener: 'Contents',
 		arrive: async () => {
 			await waitForCondition(
-				'the Contents opener announces expansion',
-				() =>
-					readStates(
-						page
-							.getByRole('banner')
-							.getByRole('button', { name: 'Contents', exact: true })
-							.element(),
-					).includes('expanded'),
+				'the Contents dialog opens',
+				() => page.getByRole('dialog', { name: 'Contents', exact: true }).elements().length === 1,
 				COMPONENT_WAIT,
 			)
 			const contents = page.getByRole('dialog', { name: 'Contents', exact: true }).element()
@@ -3200,7 +3194,8 @@ describe('showcase journeys', () => {
 			const row = requireValue(document.activeElement)
 			expect(readRole(row)).toBe('treeitem')
 			expect(row.getAttribute('aria-level')).toBe('2')
-			expect(readName(requireValue(row.querySelector('a')))).toBe('Form controls')
+			expect(row.localName).toBe('a')
+			expect(readText(row)).toBe('Form controls')
 			JOURNAL.record('arrow', 'Form controls', readFocus() ?? '')
 			await pressKeys('{Enter}')
 			await waitForCondition(
@@ -4184,7 +4179,7 @@ describe('showcase journeys', () => {
 									.element()
 									.querySelector<HTMLAnchorElement>(`a[href="#${CSS.escape(section.id)}"]`),
 							)
-							// Tree items own keyboard focus; their native links remain visible pointer targets.
+							// Unselected tree rows hold tabindex -1 until roving focus reaches them.
 							expect(destination.getAttribute('tabindex')).toBe('-1')
 							// A destination group no earlier case of this mount opened starts collapsed.
 							expect(isRendered(destination)).toBe(MOUNT.opened.has(section.group))
@@ -4211,14 +4206,9 @@ describe('showcase journeys', () => {
 								document.querySelectorAll('[data-workbench-screen]:not([hidden])'),
 							).toHaveLength(1)
 							// A followed link folds the phone drawer and leaves the wide rail showing.
-							const summary = requireValue(
-								document.querySelector('button[aria-controls="contents-panel"]'),
-							)
-							assert.isTrue(OWN.width !== 390 || readStates(summary).includes('collapsed'))
-							assert.equal(
-								readStyle(requireValue(document.getElementById('contents-panel')), 'visibility'),
-								OWN.width === 390 ? 'hidden' : 'visible',
-							)
+							const panel = requireValue(document.getElementById('contents-panel'))
+							assert.isTrue(OWN.width !== 390 || !panel.classList.contains('show'))
+							assert.equal(readStyle(panel, 'visibility'), OWN.width === 390 ? 'hidden' : 'visible')
 							await waitForCondition(
 								`the ${section.title} heading lands clear of the header`,
 								() => {

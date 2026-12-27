@@ -2386,4 +2386,26 @@ describe('Listbox', () => {
 			await page.viewport(viewport.width, viewport.height)
 		}
 	})
+
+	it('closes a top-layer list after its enclosing step takes hidden', async () => {
+		const fixture = renderListboxFixture({ popup: true })
+		const step = document.createElement('fieldset')
+		fixture.root.append(step)
+		step.append(fixture.host)
+		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
+		try {
+			expect(listbox.show()).toBe(true)
+			expect([listbox.shown, fixture.frame.matches(':popover-open')]).toStrictEqual([true, true])
+			step.hidden = true
+			await waitForDelay(80)
+			expect([
+				listbox.shown,
+				fixture.frame.matches(':popover-open'),
+				fixture.input.getAttribute('aria-expanded'),
+			]).toStrictEqual([false, false, 'false'])
+		} finally {
+			listbox.destroy()
+			fixture.root.remove()
+		}
+	})
 })

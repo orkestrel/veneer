@@ -86,11 +86,10 @@ export interface MailFolderEntry {
 	readonly icon: string
 }
 
-/** Describes a matter label and its status-dot tone in the mail navigation. */
+/** Describes a matter label in the mail navigation. */
 export interface MailLabelEntry {
 	readonly id: MailLabel
 	readonly title: string
-	readonly tone: 'warning' | 'info' | 'primary'
 }
 
 /** Names a folder, the flagged view, or a matter label shown in the mail list. */
@@ -149,11 +148,9 @@ export interface AccountRow {
 	readonly activity: readonly PageActivity[]
 }
 
-/** Carries the baseline and live figure totals of the accounts page. */
+/** Carries the live figure totals of the accounts page. */
 export interface AccountMetrics {
-	readonly accounts: number
 	readonly open: number
-	readonly customers: number
 	readonly contact: number
 }
 
@@ -230,15 +227,7 @@ export interface AccessAccount {
 export type AccessField = 'email' | 'phone' | 'password'
 
 /** Names a form that signs a person in or asks for a link; the dialog holds `expired`. */
-export type AccessForm =
-	| 'sign-in'
-	| 'steps'
-	| 'password'
-	| 'phone'
-	| 'link'
-	| 'reset'
-	| 'locked'
-	| 'expired'
+export type AccessForm = 'sign-in' | 'steps' | 'phone' | 'link' | 'reset' | 'locked' | 'expired'
 
 /** Names a view of the Sign in tab, which shows one at a time. */
 export type AccessView = Exclude<AccessForm, 'expired'> | 'sent' | 'accepted'
@@ -246,7 +235,7 @@ export type AccessView = Exclude<AccessForm, 'expired'> | 'sent' | 'accepted'
 /** Describes the fields of a sign-in form and what the status and the refused password field say. */
 export interface AccessEntry {
 	readonly fields: readonly AccessField[]
-	/** States what the form asks for when it opens; `{email}` stands for the address it holds. */
+	/** States what the form asks for when it opens. */
 	readonly lead: string
 	/** States, at the password field, why a check refused. */
 	readonly refusal?: string
@@ -384,6 +373,12 @@ export interface BoardCard {
 	readonly tag: string
 	/** Lists the ids of the cards that reach the last column before this one can. */
 	readonly needs?: readonly string[]
+	/** Holds the card's due date as an ISO `YYYY-MM-DD` day. */
+	readonly due?: string
+	/** States a fixture card's due date as whole days from today, resolved into `due` at load. */
+	readonly days?: number
+	/** Lists the full names of the people who hold the card. */
+	readonly owners?: readonly string[]
 }
 
 /** Describes an ordered board column. */
@@ -391,6 +386,8 @@ export interface BoardColumn {
 	readonly id: string
 	readonly title: string
 	readonly mark: string
+	/** Sets the soft work-in-progress limit whose count badge warns and refuses no move. */
+	readonly limit?: number
 	readonly cards: readonly BoardCard[]
 }
 

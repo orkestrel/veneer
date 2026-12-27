@@ -1,5 +1,6 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
+import onehalf from '../../../../dist/src/onehalf/index.css?raw'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import {
 	adoptSheet,
@@ -7,6 +8,7 @@ import {
 	parseCSSColor,
 	parseColor,
 	readAccessibilityNode,
+	readColorContrast,
 	readStyle,
 	readToken,
 	releaseMedia,
@@ -14,7 +16,7 @@ import {
 	stageMedia,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import { renderTreeFixture } from '../../../setupBrowser.js'
+import { CONTRAST_LOOKS, renderContrastLook, renderTreeFixture } from '../../../setupBrowser.js'
 
 const teardown = createTeardown()
 describe('tree composables', () => {
@@ -252,4 +254,74 @@ describe('tree composables', () => {
 		expect(Number.parseFloat(readStyle(parent, 'outline-width'))).toBeGreaterThan(0)
 		expect(readStyle(parent, 'transition-duration', '::before')).toBe('0s')
 	})
+
+	it('leaves 16 px before the caret and 12 px after it at level 1 and adds one indent step at level 2, for a list group and for pills, in both directions', () => {
+		for (const sheet of [bootstrap, styles]) teardown.add(adoptSheet(sheet).release)
+		const stage = render(
+			'<div data-kind="list" class="list-group" role="tree" aria-label="List" data-vn-tree><div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="true">Group</div><div class="list-group-item" role="treeitem" aria-level="2">Leaf</div></div><div data-kind="pills" class="nav nav-pills flex-column" role="tree" aria-label="Pills" data-vn-tree><p class="nav-link mb-0" role="treeitem" aria-level="1" aria-expanded="true">Group</p><a class="nav-link" href="#leaf" role="treeitem" aria-level="2">Leaf</a></div>',
+		)
+		teardown.add(() => stage.remove())
+		const readings: Record<string, readonly number[]> = {}
+		for (const direction of ['ltr', 'rtl'] as const) {
+			stage.dir = direction
+			for (const kind of ['list', 'pills'] as const) {
+				const host = requireValue(stage.querySelector(`[data-kind="${kind}"]`))
+				for (const level of ['1', '2'] as const) {
+					const row = requireValue(host.querySelector(`[aria-level="${level}"]`))
+					const range = document.createRange()
+					range.selectNodeContents(row)
+					const text = range.getBoundingClientRect()
+					const box = row.getBoundingClientRect()
+					const offset =
+						(direction === 'ltr' ? text.left - box.left : box.right - text.right) -
+						Number.parseFloat(readStyle(row, 'border-inline-start-width'))
+					const before =
+						offset + Number.parseFloat(readStyle(row, 'margin-inline-start', '::before'))
+					const caret = Number.parseFloat(readStyle(row, 'width', '::before'))
+					const gap = Number.parseFloat(readStyle(row, 'margin-inline-end', '::before'))
+					readings[`${kind} ${level} ${direction}`] = [
+						Math.round(before),
+						Math.round(gap),
+						Math.round(offset - (before + caret)),
+					]
+				}
+			}
+		}
+		expect(readings).toStrictEqual({
+			'list 1 ltr': [16, 12, 12],
+			'list 2 ltr': [36, 12, 12],
+			'pills 1 ltr': [16, 12, 12],
+			'pills 2 ltr': [36, 12, 12],
+			'list 1 rtl': [16, 12, 12],
+			'list 2 rtl': [36, 12, 12],
+			'pills 1 rtl': [16, 12, 12],
+			'pills 2 rtl': [36, 12, 12],
+		})
+	})
+
+	it.each(CONTRAST_LOOKS)(
+		'draws the inset focus ring of a current row in its ink at 3:1 or more against the fill in $name, where the stock ring falls under 3:1',
+		(look) => {
+			for (const sheet of [bootstrap, styles, onehalf]) teardown.add(adoptSheet(sheet).release)
+			const fixture = renderContrastLook(
+				look,
+				'',
+				'<div class="nav nav-pills flex-column" role="tree" aria-label="Pills" data-vn-tree><a class="nav-link active" href="#buttons" role="treeitem" aria-level="2" aria-current="location">Buttons</a></div><div class="list-group" role="tree" aria-label="List" data-vn-tree><div class="list-group-item" role="treeitem" aria-level="2" aria-current="location">Buttons</div></div>',
+			)
+			teardown.add(() => fixture.remove())
+			for (const row of fixture.querySelectorAll<HTMLElement>('[role="treeitem"]')) {
+				row.tabIndex = 0
+				row.focus()
+				expect(row.matches(':focus-visible')).toBe(true)
+				const shadow = readStyle(row, 'box-shadow')
+				expect(shadow).toMatch(/ 0px 0px 0px \d+px inset$/u)
+				const ring = shadow.slice(0, shadow.indexOf(')') + 1)
+				expect(matchesColor(ring, readStyle(row, 'color'))).toBe(true)
+				expect(readColorContrast(row, ring)).toBeGreaterThanOrEqual(3)
+				// Control: the stock focus ring token reads under 3:1 against the primary fill.
+				expect(readColorContrast(row, readToken(row, '--bs-focus-ring-color'))).toBeLessThan(3)
+				row.blur()
+			}
+		},
+	)
 })

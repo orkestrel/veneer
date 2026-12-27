@@ -67,7 +67,7 @@ Standing directives for the Veneer campaign. `.orkestrel/veneer/README.md` holds
 
 - **P1.** Keep `src/bootstrap` a byte-for-byte recreation of Bootstrap. Write no value, selector, or context departure there, and put every addition in `src/styles`.
 - **P2.** Keep `src/styles` Veneer's own layer. Record additions against the Bootstrap pin, never copy the Bootstrap cascade, and load nothing from `src/bootstrap` but `_maps.scss`.
-- **P3.** Keep the default pack on Bootstrap's values. Land a contrast repair as an opt-in Veneer class or in the One Half pack.
+- **P3.** Keep the default pack on Bootstrap's values. Land a contrast repair as an opt-in Veneer class, in the One Half pack, or in the `highcontrast` pack. Publish each pack as a face of its own, and bundle none into `./styles`, by the user's ruling of 2026-12-27.
 - **P4.** Give an element a default only where the element alone decides the treatment.
   - Keep the default on that element, and never compound it onto nested elements.
   - Leave table cells and rows, input groups, floating labels, and validation layouts to explicit Bootstrap classes.
@@ -124,6 +124,9 @@ Standing directives for the Veneer campaign. `.orkestrel/veneer/README.md` holds
   5. put compositions with persistence, navigation, or domain policy in Examples or Pages; give a visual effect with no baseline task no destination.
 
   When parents compete, follow the page whose class the markup requires; prefer a Veneer family when the specimens compose with its members. Treat a family of one as an extension. Resolve remaining doubt by the Bootstrap reader's task and record the reason in guide § Reference destinations. Keep Bootstrap's relative sidebar order; put extensions directly after their parent in build-on order. Place an independent section after the Bootstrap pages in a task-ordered group, or in its alphabetical slot in an alphabetical group. Order a Veneer group by dependencies, then alphabetically among peers.
+
+- **H12.** Before you build an idea from a draft or from another library, write the one sentence of the job that it does for the reader of the page that would hold it, and name the part that does that job at present. Build only when no part does, or when the idea replaces that part. Compose it from a recipe of a reference section with Harborline data, and take nothing of the source's name, order, sentences, or markup.
+- **H13.** Write no line in an example or a page that repeats a job of Veneer, by the user's ruling of 2026-12-27. Keep a line only when it holds the data, the words, or the rule of that page. When Veneer lacks the job, add it to Veneer and use it there.
 
 ## Verification (V)
 

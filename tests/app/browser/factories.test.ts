@@ -8,6 +8,7 @@ import {
 	adoptSheet,
 	describeTree,
 	mount,
+	readAccessibilityNode,
 	readClasses,
 	readClippedBlock,
 	readName,
@@ -15,6 +16,7 @@ import {
 	readShotPixel,
 	readStates,
 	readStyle,
+	readText,
 	stageMedia,
 } from '@orkestrel/test/browser'
 import { UNDECLARED_CLASS_NAMES, createVeneer, createBootstrapPlugins } from '@src/browser'
@@ -71,6 +73,7 @@ import {
 	appendImageSpecimen,
 	collectVisibleFigureIds,
 	fillScreens,
+	readAccessibleDescription,
 	readCardReach,
 	readCornerElement,
 	readFrameLabels,
@@ -1462,7 +1465,7 @@ describe('page and overview composition', () => {
 		expect(field.parentElement?.querySelectorAll('#contents-clear')).toHaveLength(1)
 		expect(field.matches(':has(~ button[command="--clear"])')).toBe(true)
 		for (const link of shell.querySelectorAll('#contents-panel nav a'))
-			expect(link.parentElement?.getAttribute('aria-level')).toBe('2')
+			expect(link.getAttribute('aria-level')).toBe('2')
 	})
 
 	it('keeps compact shell intros and opens their details at full width', () => {
@@ -1668,9 +1671,12 @@ describe('createContents', () => {
 		)
 		try {
 			for (const [index, section] of SECTIONS.entries()) {
-				const link = requireValue(shell.querySelector(`#contents-panel a[href="#${section.id}"]`))
+				const link = requireValue(
+					shell.querySelector<HTMLElement>(`#contents-panel a[href="#${section.id}"]`),
+				)
 				const option = requireValue(shell.querySelector(`#go-to a[href="#${section.id}"]`))
-				expect(readName(link)).toBe(section.title)
+				link.hidden = false
+				expect(readText(link)).toBe(section.title)
 				expect(readName(option)).toBe(section.title)
 				const marked =
 					['layout', 'content', 'forms', 'components', 'blocks', 'helpers', 'utilities'].includes(
@@ -1718,7 +1724,7 @@ describe('createContents', () => {
 		}
 	})
 
-	it('authors flat parent rows and leaf links for the Contents Tree and targets its clear command', () => {
+	it('authors flat parent rows and single-element link rows for the Contents Tree and targets its clear command', () => {
 		const shell = createShell(document, 'light')
 		const tree = requireValue(shell.querySelector('#contents-panel [data-vn-tree]'))
 		expect(tree.getAttribute('role')).toBe('tree')
@@ -1735,33 +1741,39 @@ describe('createContents', () => {
 		expect(
 			leaves.every(
 				(leaf) =>
-					leaf.getAttribute('role') === 'treeitem' && leaf.querySelector('a[href]') !== null,
+					leaf.localName === 'a' &&
+					leaf.getAttribute('role') === 'treeitem' &&
+					leaf.hasAttribute('href') &&
+					leaf.querySelector('a') === null,
 			),
 		).toBe(true)
 		const clear = requireValue(shell.querySelector('#contents-clear'))
 		expect(clear.getAttribute('command')).toBe('--clear')
 		expect(clear.getAttribute('commandfor')).toBe('contents-search')
-		// The tree is a neutral pills scope: each group row and each leaf's link is a padded nav-link
-		// pill whose words start in one column.
+		// The tree is a neutral pills scope: each group row and each leaf is one nav-link pill, and no
+		// row wears an inline-axis padding utility because the Tree's own rule spaces both levels.
 		expect(tree.classList.contains('nav-pills')).toBe(true)
 		expect(tree.classList.contains('nav-body')).toBe(true)
 		for (const parent of parents) {
 			expect(
-				['nav-link', 'fw-semibold', 'ps-4', 'py-2'].every((name) =>
+				['nav-link', 'fw-semibold', 'py-2', 'py-lg-1', 'mx-2'].every((name) =>
 					parent.classList.contains(name),
 				),
 			).toBe(true)
 			expect(parent.classList.contains('text-uppercase')).toBe(false)
 			expect(parent.querySelector('svg')).toBeNull()
 		}
-		for (const row of [...parents, ...leaves])
+		for (const row of [...parents, ...leaves]) {
 			expect(row.classList.contains('list-group-item')).toBe(false)
+			expect(/\bp[sex]-/u.test(row.className)).toBe(false)
+		}
 		for (const leaf of leaves) {
-			const link = requireValue(leaf.querySelector('a'))
 			expect(
-				['nav-link', 'ps-4', 'py-2', 'py-lg-1'].every((name) => link.classList.contains(name)),
+				['nav-link', 'd-flex', 'align-items-center', 'lh-lg', 'py-2', 'py-lg-1', 'mx-2'].every(
+					(name) => leaf.classList.contains(name),
+				),
 			).toBe(true)
-			expect(link.classList.contains('link-body-emphasis')).toBe(false)
+			expect(leaf.classList.contains('link-body-emphasis')).toBe(false)
 		}
 		// The count stands in the row of the title and holds its line while it is empty, so a query
 		// moves no row.
@@ -1770,6 +1782,34 @@ describe('createContents', () => {
 			'flex-grow-1 text-end small text-body-secondary min-lh-1 ms-2 me-2 me-lg-0',
 		)
 		expect(results.previousElementSibling?.id).toBe('contents-title')
+	})
+
+	it('speaks the Veneer addition description on a marked link row and leaves an unmarked row undescribed', async () => {
+		const shell = mount(createShell(document, 'light'))
+		try {
+			const marked = requireValue(
+				shell.querySelector<HTMLElement>('#contents-panel a[href="#image-compare"]'),
+			)
+			const plain = requireValue(
+				shell.querySelector<HTMLElement>('#contents-panel a[href="#typography"]'),
+			)
+			marked.hidden = false
+			plain.hidden = false
+			const markedNode = await readAccessibilityNode(marked)
+			const plainNode = await readAccessibilityNode(plain)
+			expect([
+				markedNode.role,
+				markedNode.name,
+				await readAccessibleDescription(marked),
+			]).toStrictEqual(['treeitem', 'Image compare', 'Veneer addition'])
+			expect([
+				plainNode.role,
+				plainNode.name,
+				await readAccessibleDescription(plain),
+			]).toStrictEqual(['treeitem', 'Typography', undefined])
+		} finally {
+			shell.remove()
+		}
 	})
 	it('names its navigation Sections, apart from the Contents region that holds it', () => {
 		const navigation = createContents(document, GROUPS, SECTIONS)
@@ -1791,16 +1831,19 @@ describe('createContents', () => {
 		expect(readName(document.createElement('nav'))).toBe('')
 	})
 
-	it('includes visible Files pane discovery inside its accessible Contents name', () => {
-		const navigation = createContents(
-			document,
-			[{ id: 'examples', title: 'Examples' }],
-			EXAMPLE_SECTIONS,
+	it('includes visible Files pane discovery inside its accessible Contents name', async () => {
+		const navigation = mount(
+			createContents(document, [{ id: 'examples', title: 'Examples' }], EXAMPLE_SECTIONS),
 		)
-		const files = requireValue(navigation.querySelector('a[href="#files"]'))
-		expect(readName(files)).toBe('Files')
-		expect(files.querySelector('span')).toBeNull()
-		expect(navigation.querySelector('a[href="#workspace"]')?.textContent).toBe('Workspace')
+		try {
+			const files = requireValue(navigation.querySelector<HTMLElement>('a[href="#files"]'))
+			files.hidden = false
+			expect((await readAccessibilityNode(files)).name).toBe('Files')
+			expect(files.querySelector('span')).toBeNull()
+			expect(navigation.querySelector('a[href="#workspace"]')?.textContent).toBe('Workspace')
+		} finally {
+			navigation.remove()
+		}
 	})
 	it('links every section by title under its group label, in page order', () => {
 		const navigation = createContents(document, GROUPS, SECTIONS)
@@ -1808,10 +1851,12 @@ describe('createContents', () => {
 			SECTIONS.filter((section) => section.group === group.id),
 		)
 		expect(navigation.tagName).toBe('NAV')
-		expect(
-			[...navigation.querySelectorAll('a')].map((link) => link.getAttribute('href')),
-		).toStrictEqual(grouped.map((section) => `#${section.id}`))
-		expect([...navigation.querySelectorAll('a')].map((link) => readName(link))).toStrictEqual(
+		const links = [...navigation.querySelectorAll<HTMLElement>('a')]
+		for (const link of links) link.hidden = false
+		expect(links.map((link) => link.getAttribute('href'))).toStrictEqual(
+			grouped.map((section) => `#${section.id}`),
+		)
+		expect(links.map((link) => readText(link))).toStrictEqual(
 			grouped.map((section) => section.title),
 		)
 		expect([...navigation.querySelectorAll('p')].map((label) => label.textContent)).toStrictEqual(
@@ -1959,7 +2004,8 @@ describe('createGoTo', () => {
 		expect(recentLabel.querySelector('svg')).toBeNull()
 		expect(recent.getAttribute('aria-labelledby')).toBe(recentLabel.id)
 		const destinations = GROUPS.flatMap((group) => group.sections)
-		const links = [...contents.querySelectorAll('a')]
+		const links = [...contents.querySelectorAll<HTMLElement>('a')]
+		for (const link of links) link.hidden = false
 		const options = [...listbox.querySelectorAll('[role="option"]')]
 		expect(options.map((option) => option.getAttribute('href'))).toEqual(
 			destinations.map((section) => `#${section.id}`),
@@ -1975,7 +2021,7 @@ describe('createGoTo', () => {
 		for (const badge of listbox.querySelectorAll('.badge')) {
 			expect(badge.className).toBe('badge text-bg-secondary ms-2')
 		}
-		expect(links.map((link) => readName(link))).toEqual(SECTIONS.map((section) => section.title))
+		expect(links.map((link) => readText(link))).toEqual(SECTIONS.map((section) => section.title))
 		const named = groups.slice(1)
 		const populated = GROUPS.filter((group) => group.sections.length > 0)
 		expect(named.map((group) => group.querySelector('[role="presentation"]')?.textContent)).toEqual(
@@ -2163,7 +2209,7 @@ describe('createShell', () => {
 				[...host.querySelectorAll('#contents-panel nav a')]
 					.filter(
 						(link) =>
-							link.parentElement?.getAttribute('data-contents-group') ===
+							link.getAttribute('data-contents-group') ===
 							first.getAttribute('data-contents-group'),
 					)
 					.map((link) => link.getAttribute('href')),
@@ -2212,7 +2258,7 @@ describe('createShell', () => {
 			const trigger = requireValue(header.querySelector('[data-bs-toggle=offcanvas]'))
 			expect(readName(trigger)).toBe('Contents')
 			expect(trigger.getAttribute('data-bs-target')).toBe('#contents-panel')
-			expect(readStates(trigger)).toContain('collapsed')
+			expect(trigger.hasAttribute('aria-expanded')).toBe(false)
 			const panel = requireValue(host.querySelector('#contents-panel'))
 			expect(panel.classList.contains('offcanvas-lg')).toBe(true)
 			expect(

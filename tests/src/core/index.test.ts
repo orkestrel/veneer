@@ -774,8 +774,14 @@ describe('src core entry', () => {
 			'chart',
 			'editor',
 			'theme',
+			'tone',
 		])
 		expect(ATTRIBUTE_NAMES.veneer.theme).toBe('data-vn-theme')
+		expect(ATTRIBUTE_NAMES.veneer.tone).toBe('data-vn-tone')
+		expect(ATTRIBUTE_NAMES.veneer.table).toStrictEqual({
+			host: 'data-vn-table',
+			empty: 'data-vn-empty',
+		})
 		expect(ATTRIBUTE_NAMES.veneer.chart).toStrictEqual({ share: 'data-vn-share' })
 		expect(ATTRIBUTE_NAMES.veneer.editor).toStrictEqual({
 			host: 'data-vn-editor',
@@ -788,6 +794,7 @@ describe('src core entry', () => {
 			host: 'data-vn-confirm',
 			armed: 'data-vn-armed',
 			kept: 'data-vn-confirm-kept',
+			guarded: 'data-vn-confirm-guarded',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.mode).toStrictEqual({
 			host: 'data-vn-mode',
@@ -979,15 +986,16 @@ describe('src core entry', () => {
 			padding: 'data-bs-padding',
 			role: 'data-bs-role',
 		})
-		expect(leaves).toHaveLength(182)
+		expect(leaves).toHaveLength(185)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			format: 'data-vn-copier-format',
 			copied: 'data-vn-copier-copied',
 			failed: 'data-vn-copier-failed',
 		})
-		// The pack belongs to no engine, so its leaf stands on the face itself.
+		// The pack and the tone belong to no engine, so each leaf stands on the face itself.
 		expect(leaves.filter(([path]) => path.length !== 3)).toStrictEqual([
 			[['veneer', 'theme'], 'data-vn-theme'],
+			[['veneer', 'tone'], 'data-vn-tone'],
 		])
 		for (const [path, name] of leaves) {
 			expect(name.startsWith(path[0] === 'veneer' ? 'data-vn-' : 'data-bs-')).toBe(true)

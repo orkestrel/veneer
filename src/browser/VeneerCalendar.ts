@@ -28,6 +28,7 @@ import {
 	readCalendarMarks,
 	readCalendarMarkup,
 	readLanguage,
+	scheduleFormReset,
 	shiftCalendarDay,
 	shiftCalendarMonth,
 	writeText,
@@ -60,6 +61,8 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 	#table: HTMLTableElement
 	#days: ReadonlyMap<string, HTMLButtonElement> = new Map()
 	#today = ''
+	// The day the calendar opened on, restored on a reset of its enclosing form.
+	#origin: string
 	// The day that holds the Tab stop, whose month is the one in view.
 	#active: string
 	#value: VeneerCalendarRange | undefined
@@ -117,14 +120,19 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		const { month } = resolved
 		this.#marks = options.marks
 		this.#today = this.#present()
-		this.#active =
+		this.#origin =
 			month === undefined || this.#today.startsWith(month) ? this.#today : `${month}-01`
+		this.#active = this.#origin
 		this.#table = element.ownerDocument.createElement('table')
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_CALENDAR_EVENTS, resolved.on)
 			const listenerOptions = { signal: this.#lifetime.signal }
 			element.addEventListener('command', (event) => this.#invoke(event), listenerOptions)
+			element.ownerDocument.addEventListener('reset', (event) => this.#reset(event), {
+				...listenerOptions,
+				capture: true,
+			})
 			this.#table.addEventListener('click', (event) => this.#press(event), listenerOptions)
 			this.#table.addEventListener('keydown', (event) => this.#key(event), listenerOptions)
 			this.#table.className = CLASS_NAMES.veneer.components.calendar.base
@@ -415,5 +423,19 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		const months = VeneerCalendar.#commands.get(command)
 		if (months === undefined) return
 		this.#show(months === 0 ? this.#today : shiftCalendarMonth(this.#active, months))
+	}
+
+	#reset(event: Event): void {
+		const form = this.#element.closest('form')
+		if (form === null || event.target !== form) return
+		scheduleFormReset(form, event, this.#lifetime.signal, () => this.#restore())
+	}
+
+	#restore(): void {
+		this.#clears += 1
+		this.#value = undefined
+		this.#open = false
+		this.#show(this.#origin)
+		this.#tell()
 	}
 }

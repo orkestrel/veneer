@@ -1,19 +1,28 @@
 import type { VeneerWizardEventMap, VeneerWizardNotice } from '@src/browser'
+import { attempt } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
 import {
 	VENEER_WIZARD_EVENTS,
 	VeneerRegistry,
 	VeneerWizard,
+	createVeneerAutocomplete,
+	createVeneerCalendar,
 	createVeneerCombobox,
 	createVeneerForm,
 	createVeneerWizard,
 	createVeneerWizardPlugin,
 } from '@src/browser'
-import { createRecorder, requireValue } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
 import { build, pressKeys, readAccessibilityNode, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { createPortFormDocument, findBookingParts, readWizard } from '../../setupBrowser.js'
+import {
+	createPortFormDocument,
+	findBookingParts,
+	findCalendarDay,
+	readWizard,
+	recordWindowErrors,
+} from '../../setupBrowser.js'
 
 // Three steps: a text field with a rule, a set of radios beside a field no check reads, and a check.
 const FIXTURE = `
@@ -734,6 +743,476 @@ describe('VeneerWizard', () => {
 			expect([wizard.show(pickup), wizard.step]).toStrictEqual([true, pickup])
 		} finally {
 			wizard.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns to the first step on form reset through show and change, clears refusal marks on every step, and restores the status line', async () => {
+		const root = render(FIXTURE)
+		const { form, parcel, pickup, terms, weight, morning } = findBookingParts(root)
+		const goods = requireValue(form.querySelector<HTMLInputElement>('[name="goods"]'))
+		const events = createRecorder<readonly [string, string, string]>()
+		const refused = new Set<HTMLElement>()
+		const wizard = createVeneerWizard(form, {
+			refuse: (step) => [...refused].filter((element) => step.contains(element)),
+			on: {
+				show: ({ detail }) => events.handler('show', detail.from.name, detail.to.name),
+				change: ({ detail }) => events.handler('change', detail.from.name, detail.to.name),
+			},
+		})
+		try {
+			// Refuse on step 1 with a page-refused control, then reset on step 1: no move proposed, marks cleared, status says step 1.
+			refused.add(goods)
+			expect(wizard.show(pickup)).toBe(false)
+			expect([goods.classList.contains('is-invalid'), readWizard(form).line]).toStrictEqual([
+				true,
+				'Parcel: 1 field needs attention.',
+			])
+			events.clear()
+			form.reset()
+			await waitForDelay(5)
+			expect([
+				wizard.step,
+				goods.classList.contains('is-invalid'),
+				parcel.classList.contains('was-validated'),
+				readWizard(form).line,
+				events.calls,
+			]).toStrictEqual([parcel, false, false, 'Step 1 of 3: Parcel', []])
+
+			// Move to step 2, leave refusal marks on step 2, then reset: moves to step 1 through show and change without checking anything.
+			refused.clear()
+			expect(wizard.show(pickup)).toBe(true)
+			expect(wizard.show(terms)).toBe(false)
+			expect([pickup.classList.contains('was-validated'), readWizard(form).line]).toStrictEqual([
+				true,
+				'Pickup: 1 field needs attention.',
+			])
+			// Even an invalid step 2 moves back on reset without checking anything.
+			events.clear()
+			morning.focus()
+			form.reset()
+			await waitForDelay(5)
+			expect([
+				wizard.step,
+				pickup.classList.contains('was-validated'),
+				readWizard(form).line,
+				document.activeElement,
+				events.calls,
+			]).toStrictEqual([
+				parcel,
+				false,
+				'Step 1 of 3: Parcel',
+				parcel.querySelector('legend'),
+				[
+					['show', 'pickup', 'parcel'],
+					['change', 'pickup', 'parcel'],
+				],
+			])
+
+			// A prevented show.vn.wizard keeps the step while still clearing refusal marks and restoring its step sentence.
+			expect(wizard.show(pickup)).toBe(true)
+			expect(wizard.show(terms)).toBe(false)
+			weight.value = ''
+			form.addEventListener(VENEER_WIZARD_EVENTS.show, (event) => event.preventDefault(), {
+				once: true,
+			})
+			form.reset()
+			await waitForDelay(5)
+			expect([
+				wizard.step,
+				pickup.classList.contains('was-validated'),
+				readWizard(form).line,
+			]).toStrictEqual([pickup, false, 'Step 2 of 3: Pickup'])
+		} finally {
+			wizard.destroy()
+			root.remove()
+		}
+	})
+
+	it('focuses the first step heading on reset only where focus stood in the form or in the hidden step', async () => {
+		const root = render(
+			`${FIXTURE}<button type="reset" form="booking" id="outer-reset">Reset outside</button>`,
+		)
+		const { form, parcel, pickup } = findBookingParts(root)
+		const outer = requireValue(root.querySelector<HTMLButtonElement>('#outer-reset'))
+		const inner = build('button', { attributes: { type: 'reset' }, text: 'Reset inside' })
+		pickup.append(inner)
+		const wizard = createVeneerWizard(form)
+		try {
+			// Reset from a button outside the form leaves focus outside the form.
+			expect(wizard.show(pickup)).toBe(true)
+			await userEvent.click(outer)
+			await waitForDelay(5)
+			expect([wizard.step, document.activeElement]).toStrictEqual([parcel, outer])
+
+			// Reset from a button inside the hidden step moves focus to the first step heading.
+			expect(wizard.show(pickup)).toBe(true)
+			await userEvent.click(inner)
+			await waitForDelay(5)
+			expect([wizard.step, document.activeElement]).toStrictEqual([
+				parcel,
+				parcel.querySelector('legend'),
+			])
+		} finally {
+			wizard.destroy()
+			root.remove()
+		}
+	})
+
+	it('answers a reset that a live VeneerForm prevents to write its defaults and ignores a reset that the page cancels', async () => {
+		const root = render(FIXTURE)
+		const { form, parcel, pickup } = findBookingParts(root)
+		const model = createForm({
+			fields: [
+				{ name: 'weight', control: 'text', default: '120', rule: { required: true } },
+				{ name: 'goods', control: 'text', default: 'Tiles', rule: { required: true } },
+			],
+		})
+		const wizard = createVeneerWizard(form)
+		const adapter = createVeneerForm(form, model, { guarded: false })
+		try {
+			// Live VeneerForm prevents native reset and writes its defaults: wizard returns to step 1.
+			expect(wizard.show(pickup)).toBe(true)
+			form.reset()
+			await waitForDelay(5)
+			expect(wizard.step).toBe(parcel)
+
+			// A page listener canceling ahead of VeneerForm leaves the wizard on step 2.
+			expect(wizard.show(pickup)).toBe(true)
+			document.addEventListener('reset', (event) => event.preventDefault(), {
+				capture: true,
+				once: true,
+			})
+			form.reset()
+			await waitForDelay(5)
+			expect(wizard.step).toBe(pickup)
+
+			// Without VeneerForm, a canceled reset leaves the wizard on step 2.
+			adapter.destroy()
+			form.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+			form.reset()
+			await waitForDelay(5)
+			expect(wizard.step).toBe(pickup)
+		} finally {
+			wizard.destroy()
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns to the first step when a page calls form.reset() while a native or VeneerForm submit is under way', async () => {
+		const root = render(FIXTURE)
+		const { form, parcel, pickup, terms, morning, accepted } = findBookingParts(root)
+		const model = createForm({
+			fields: [
+				{ name: 'weight', control: 'text', default: '120', rule: { required: true } },
+				{ name: 'goods', control: 'text', default: 'Tiles', rule: { required: true } },
+			],
+		})
+		const receipts = createRecorder<readonly [AbortSignal]>()
+		const wizard = createVeneerWizard(form)
+		const adapter = createVeneerForm(form, model, {
+			guarded: false,
+			binding: {
+				on: {
+					submit: (receipt) => {
+						receipts.handler(receipt.signal)
+					},
+				},
+			},
+		})
+		try {
+			// Live VeneerForm submit pending in flight: page calls form.reset() before acknowledgement.
+			morning.checked = true
+			accepted.checked = true
+			expect(wizard.show(terms)).toBe(true)
+			await userEvent.click(requireValue(terms.querySelector('[type="submit"]')))
+			expect([receipts.count, model.pending !== undefined]).toStrictEqual([1, true])
+			form.reset()
+			await waitForDelay(5)
+			expect([
+				wizard.step,
+				model.pending,
+				receipts.calls[0]?.[0].aborted,
+				morning.checked,
+				accepted.checked,
+			]).toStrictEqual([parcel, undefined, true, false, false])
+
+			// Native submit handler calling form.reset() synchronously while on the last step.
+			adapter.destroy()
+			morning.checked = true
+			accepted.checked = true
+			expect(wizard.show(terms)).toBe(true)
+			form.addEventListener(
+				'submit',
+				(event) => {
+					event.preventDefault()
+					form.reset()
+				},
+				{ once: true },
+			)
+			await userEvent.click(requireValue(terms.querySelector('[type="submit"]')))
+			await waitForDelay(5)
+			expect([wizard.step, morning.checked, accepted.checked]).toStrictEqual([parcel, false, false])
+			expect(wizard.show(pickup)).toBe(true)
+		} finally {
+			wizard.destroy()
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('combines page refusals with native ones across move forward, jump, and submit sweep, orders by document, marks controls alone, and focuses the first Tab stop of a non-control', async () => {
+		const root = render(`
+			<form id="booking-cal" data-vn-wizard>
+				<p role="status" data-vn-wizard-status></p>
+				<fieldset name="dates" data-vn-wizard-step>
+					<legend>Dates</legend>
+					<div id="step-calendar" data-vn-calendar data-vn-calendar-month="2027-03"></div>
+					<input name="reference" aria-label="Reference" value="NL-42" required>
+					<button type="button" commandfor="booking-cal" command="--next">Next</button>
+				</fieldset>
+				<fieldset name="cargo" data-vn-wizard-step>
+					<legend>Cargo</legend>
+					<input name="weight" aria-label="Weight" value="120" required>
+					<button type="button" commandfor="booking-cal" command="--next">Next</button>
+				</fieldset>
+				<fieldset name="confirm" data-vn-wizard-step>
+					<legend>Confirm</legend>
+					<button type="submit">Send</button>
+				</fieldset>
+			</form>
+			<div id="outside-el" tabindex="0">Outside</div>
+		`)
+		const form = requireValue(root.querySelector('form'))
+		const [dates, cargo, confirm] = form.querySelectorAll('fieldset')
+		const calHost = requireValue(root.querySelector<HTMLElement>('#step-calendar'))
+		const reference = requireValue(form.querySelector<HTMLInputElement>('[name="reference"]'))
+		const weight = requireValue(form.querySelector<HTMLInputElement>('[name="weight"]'))
+		const outside = requireValue(root.querySelector<HTMLElement>('#outside-el'))
+		const calendar = createVeneerCalendar(calHost)
+		const submits = createRecorder<readonly [Event]>()
+		form.addEventListener('submit', (event) => {
+			event.preventDefault()
+			submits.handler(event)
+		})
+		const extra = new Map<HTMLFieldSetElement, readonly HTMLElement[]>()
+		const wizard = createVeneerWizard(form, {
+			refuse: (step) => [
+				...(step === dates && calendar.value === undefined ? [calHost] : []),
+				...(extra.get(step) ?? []),
+			],
+		})
+		try {
+			// Calendar alone refused on move forward: no class on calendar or step, count 1, focus lands on active day.
+			await userEvent.click(requireValue(dates?.querySelector('button[command="--next"]')))
+			expect([
+				wizard.step,
+				calHost.classList.length,
+				dates?.classList.contains('was-validated'),
+				form.querySelector('[role="status"]')?.textContent,
+				document.activeElement,
+			]).toStrictEqual([
+				dates,
+				0,
+				false,
+				'Dates: 1 field needs attention.',
+				findCalendarDay(calHost, '2027-03-01'),
+			])
+
+			// Combined with a native invalid input and an outside element and a duplicate: outside dropped, duplicate counted once, ordered by document (calendar before reference).
+			reference.value = ''
+			extra.set(requireValue(dates), [reference, outside, reference])
+			await userEvent.click(requireValue(dates?.querySelector('button[command="--next"]')))
+			expect([
+				wizard.step,
+				form.querySelector('[role="status"]')?.textContent,
+				document.activeElement,
+				reference.classList.contains('is-invalid'),
+				dates?.classList.contains('was-validated'),
+				calHost.classList.length,
+			]).toStrictEqual([
+				dates,
+				'Dates: 2 fields need attention.',
+				findCalendarDay(calHost, '2027-03-01'),
+				true,
+				true,
+				0,
+			])
+
+			// Page-refused valid control alone takes is-invalid, no was-validated on step, and clears when repaired.
+			calendar.select('2027-03-10')
+			reference.value = 'NL-42'
+			extra.set(requireValue(dates), [reference])
+			expect(wizard.show(requireValue(cargo))).toBe(false)
+			expect([
+				reference.classList.contains('is-invalid'),
+				dates?.classList.contains('was-validated'),
+				document.activeElement,
+				form.querySelector('[role="status"]')?.textContent,
+			]).toStrictEqual([true, false, reference, 'Dates: 1 field needs attention.'])
+
+			// The mark stays through a key that the page still refuses and leaves at the first one it takes.
+			await userEvent.type(reference, '7')
+			expect(reference.classList.contains('is-invalid')).toBe(true)
+			extra.set(requireValue(dates), [])
+			await userEvent.type(reference, '8')
+			expect(reference.classList.contains('is-invalid')).toBe(false)
+			extra.set(requireValue(dates), [reference])
+			expect(wizard.show(requireValue(cargo))).toBe(false)
+
+			// Jump from step 1 to step 3 stops at step 2 when refuse holds step 2.
+			extra.set(requireValue(dates), [outside])
+			extra.set(requireValue(cargo), [weight])
+			expect(wizard.show(requireValue(confirm))).toBe(false)
+			expect([wizard.step, reference.classList.contains('is-invalid')]).toStrictEqual([
+				cargo,
+				false,
+			])
+
+			// Sweep on last step returns to step 1 when calendar was cleared again.
+			extra.clear()
+			expect(wizard.show(requireValue(confirm))).toBe(true)
+			calendar.clear()
+			await userEvent.click(requireValue(confirm?.querySelector('[type="submit"]')))
+			expect([
+				submits.count,
+				wizard.step,
+				form.querySelector('[role="status"]')?.textContent,
+				document.activeElement,
+			]).toStrictEqual([
+				0,
+				dates,
+				'Dates: 1 field needs attention.',
+				findCalendarDay(calHost, '2027-03-10'),
+			])
+
+			// Choosing a day lets the last step submit.
+			calendar.select('2027-03-10')
+			expect(wizard.show(requireValue(confirm))).toBe(true)
+			await userEvent.click(requireValue(confirm?.querySelector('[type="submit"]')))
+			expect(submits.count).toBe(1)
+		} finally {
+			wizard.destroy()
+			calendar.destroy()
+			root.remove()
+		}
+	})
+
+	it('lets a throwing refuse handler reach the caller without changing the step or submitting, and refuses a non-function refuse option', () => {
+		const root = render(FIXTURE)
+		const { form, parcel, pickup, terms, morning, accepted } = findBookingParts(root)
+		const submits = createRecorder<readonly [Event]>()
+		form.addEventListener('submit', (event) => {
+			event.preventDefault()
+			submits.handler(event)
+		})
+		const failure = new Error('Refuse failed')
+		const thrown = new Set<HTMLFieldSetElement>()
+		const errors = createRecorder<readonly [ErrorEvent]>()
+		const release = recordWindowErrors(window, errors.handler)
+		const wizard = createVeneerWizard(form, {
+			refuse: (step) => {
+				for (const cause of thrown.has(step) ? [failure] : []) throw cause
+				return []
+			},
+		})
+		try {
+			// Move forward throws.
+			thrown.add(parcel)
+			expect(attempt(() => wizard.show(pickup))).toStrictEqual({ success: false, error: failure })
+			expect(wizard.step).toBe(parcel)
+
+			// Jump throws on middle step.
+			thrown.clear()
+			thrown.add(pickup)
+			expect(attempt(() => wizard.show(terms))).toStrictEqual({ success: false, error: failure })
+			expect(wizard.step).toBe(parcel)
+
+			// Sweep on last submit throws, prevents submit, and keeps the last step.
+			thrown.clear()
+			morning.checked = true
+			accepted.checked = true
+			expect(wizard.show(terms)).toBe(true)
+			thrown.add(parcel)
+			requireValue(terms.querySelector<HTMLButtonElement>('[type="submit"]')).click()
+			expect([wizard.step, submits.count, errors.calls.at(-1)?.[0].error]).toStrictEqual([
+				terms,
+				0,
+				failure,
+			])
+
+			wizard.destroy()
+			expect(attempt(() => createVeneerWizard(form, JSON.parse('{"refuse":"bad"}')))).toMatchObject(
+				{ success: false, error: { code: 'WIZARD_OPTIONS' } },
+			)
+		} finally {
+			release()
+			wizard.destroy()
+			root.remove()
+		}
+	})
+
+	it('closes the open list with no active row and also moves the wizard when Enter is pressed in a combobox or an autocomplete inside a step', async () => {
+		const root = render(`
+			<form id="enter-wizard" data-vn-wizard>
+				<fieldset name="combo" data-vn-wizard-step>
+					<legend>Combo</legend>
+					<div data-vn-combobox>
+						<select name="port" aria-label="Port">
+							<option value=""></option>
+							<option value="OSL">Oslo</option>
+							<option value="GDN">Gdansk</option>
+						</select>
+						<input type="text" aria-label="Port" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="enter-ports" autocomplete="off" hidden>
+						<div popover="manual"><div id="enter-ports" role="listbox" aria-label="Ports"></div><p data-vn-empty hidden>None</p></div>
+					</div>
+					<button type="button" commandfor="enter-wizard" command="--next">Next</button>
+				</fieldset>
+				<fieldset name="auto" data-vn-wizard-step>
+					<legend>Auto</legend>
+					<div data-vn-autocomplete>
+						<input type="text" name="city" aria-label="City" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="enter-cities" autocomplete="off">
+						<div popover="manual"><div id="enter-cities" role="listbox" aria-label="Cities"><div role="option">Oslo</div><div role="option">Gdansk</div></div></div>
+					</div>
+					<button type="button" commandfor="enter-wizard" command="--next">Next</button>
+				</fieldset>
+				<fieldset name="done" data-vn-wizard-step>
+					<legend>Done</legend>
+					<button type="submit">Send</button>
+				</fieldset>
+			</form>
+		`)
+		const form = requireValue(root.querySelector('form'))
+		const [, autoStep, doneStep] = form.querySelectorAll('fieldset')
+		const combobox = createVeneerCombobox(
+			requireValue(root.querySelector<HTMLElement>('[data-vn-combobox]')),
+		)
+		const autocomplete = createVeneerAutocomplete(
+			requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]')),
+		)
+		const wizard = createVeneerWizard(form)
+		try {
+			// Combobox: list open with no active row -> Enter closes the list and moves to step 2.
+			combobox.input.focus()
+			expect(combobox.show()).toBe(true)
+			combobox.choices?.activate(undefined)
+			expect([combobox.shown, combobox.current]).toStrictEqual([true, undefined])
+			await pressKeys('{Enter}')
+			expect([combobox.shown, wizard.step]).toStrictEqual([false, autoStep])
+
+			// Autocomplete: list open with no active row -> Enter closes the list and moves to step 3.
+			autocomplete.input.focus()
+			expect(autocomplete.show()).toBe(true)
+			expect([autocomplete.shown, autocomplete.current]).toStrictEqual([true, undefined])
+			await pressKeys('{Enter}')
+			expect([autocomplete.shown, wizard.step]).toStrictEqual([false, doneStep])
+		} finally {
+			wizard.destroy()
+			combobox.destroy()
+			autocomplete.destroy()
 			root.remove()
 		}
 	})

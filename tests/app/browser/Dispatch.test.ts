@@ -2,7 +2,7 @@ import { requireValue, waitForCondition } from '@orkestrel/test'
 import { readPerception, readStyle, readText } from '@orkestrel/test/browser'
 import { createVeneerToaster } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import {
 	COMPONENT_WAIT,
 	LONG_RECEIPT,
@@ -219,5 +219,107 @@ describe('Dispatch', () => {
 		await expect
 			.element(page.getByRole('button', { name: 'Deliver HL-24081', exact: true }))
 			.toBeVisible()
+	})
+
+	it('marks each parent page item disabled whenever its Shipments pagination button is disabled', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Dispatch')
+		await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+		const pager = requireValue(document.querySelector<HTMLElement>('[data-dispatch-pager]'))
+		const previous = requireValue(
+			pager.querySelector<HTMLButtonElement>('button[data-table-move="previous"]'),
+		)
+		const next = requireValue(
+			pager.querySelector<HTMLButtonElement>('button[data-table-move="next"]'),
+		)
+		const previousItem = requireValue(previous.closest('.page-item'))
+		const nextItem = requireValue(next.closest('.page-item'))
+		expect([
+			previous.disabled,
+			previousItem.classList.contains('disabled'),
+			next.disabled,
+			nextItem.classList.contains('disabled'),
+		]).toStrictEqual([true, true, false, false])
+		await userEvent.click(next)
+		expect([
+			previous.disabled,
+			previousItem.classList.contains('disabled'),
+			next.disabled,
+			nextItem.classList.contains('disabled'),
+		]).toStrictEqual([false, false, false, false])
+		await userEvent.click(next)
+		expect([
+			previous.disabled,
+			previousItem.classList.contains('disabled'),
+			next.disabled,
+			nextItem.classList.contains('disabled'),
+		]).toStrictEqual([false, false, true, true])
+	})
+
+	it('rewinds the Shipments scroll offset on filter, sort, and page changes', async () => {
+		await page.viewport(1280, 420)
+		await buildShowcase()
+		await enterPage('Dispatch')
+		await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
+		const panes = requireValue(document.querySelector<HTMLElement>('[data-dispatch-panes]'))
+		const limit = page.getByRole('combobox', { name: 'Shipments per page', exact: true })
+		await limit.selectOptions('')
+		expect(panes.scrollHeight).toBeGreaterThan(panes.clientHeight)
+		panes.scrollTop = panes.scrollHeight
+		expect(panes.scrollTop).toBeGreaterThan(0)
+		await page.getByRole('searchbox', { name: 'Find shipment', exact: true }).fill('HL-240')
+		expect(panes.scrollTop).toBe(0)
+		panes.scrollTop = panes.scrollHeight
+		expect(panes.scrollTop).toBeGreaterThan(0)
+		await page.getByRole('button', { name: 'Destination', exact: true }).click()
+		expect(panes.scrollTop).toBe(0)
+		await limit.selectOptions('5')
+		expect(panes.scrollHeight).toBeGreaterThan(panes.clientHeight)
+		panes.scrollTop = panes.scrollHeight
+		expect(panes.scrollTop).toBeGreaterThan(0)
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		expect(panes.scrollTop).toBe(0)
+	})
+
+	it('places each route bar inside the route name cell wide enough at 390 px to separate 91% from 98%', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Dispatch')
+		const body = requireValue(document.querySelector<HTMLElement>('[data-dispatch-routes]'))
+		const rows = [...body.querySelectorAll('tr')]
+		expect(rows).toHaveLength(3)
+		expect(rows.every((row) => row.cells.length === 3)).toBe(true)
+		expect(
+			rows.map((row) => [
+				readText(requireValue(row.querySelector('[data-dispatch-route-title]'))),
+				readText(requireValue(row.querySelector('[data-dispatch-route-value]'))),
+				readText(requireValue(row.querySelector('[data-dispatch-route-band]'))),
+			]),
+		).toStrictEqual([
+			['Baltic ports', '98%', 'On target'],
+			['North Sea ports', '94%', 'Watch'],
+			['Nordic ports', '89%', 'Behind'],
+		])
+		const firstRow = requireValue(rows[0])
+		const bar = requireValue(firstRow.querySelector<HTMLElement>('th .chart-bar.chart-bar-sm'))
+		expect(bar.getAttribute('data-vn-share')).toBe('98')
+		const width98 = bar.getBoundingClientRect().width
+		try {
+			bar.setAttribute('data-vn-share', '91')
+			const width91 = bar.getBoundingClientRect().width
+			const diff = width98 - width91
+			expect(width98).toBeGreaterThan(140)
+			expect(diff).toBeGreaterThan(10)
+			expect(Math.round(width98)).toBe(Math.round(width91 + diff))
+		} finally {
+			bar.setAttribute('data-vn-share', '98')
+		}
+		expect(readPageFit()).toStrictEqual({
+			repeated: 'nothing',
+			sideways: 'fits',
+			spill: 'nothing',
+			region: 'nothing',
+		})
 	})
 })

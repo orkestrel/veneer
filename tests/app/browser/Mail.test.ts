@@ -1,5 +1,6 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
 import {
+	parkPointer,
 	readHit,
 	readPerception,
 	readStyle,
@@ -114,32 +115,54 @@ describe('Mail', () => {
 		expect(readStyle(receipt, 'background-color').split(',')).toHaveLength(3)
 	})
 
-	it('filters derived label views with dots, drops Flagged badges, and shows the empty label state at 1280 px', async () => {
+	it('filters derived label views without dots, keeps Shipment and Attachment icons apart from label badges, and shows the empty label state at 1280 px', async () => {
 		await page.viewport(1280, 900)
 		await buildShowcase()
 		await enterPage('Mail')
 		const nav = page.getByRole('navigation', { name: 'Folders', exact: true })
 		await expect.element(nav.getByRole('heading', { name: 'Labels', exact: true })).toBeVisible()
-		const dots = [
+		const labelButtons = [
 			...document.querySelectorAll('[data-mail-labellist] button[data-mail-label]'),
-		].map((button) => [
-			button.textContent.trim(),
-			requireValue(button.querySelector('.status-dot')).className,
+		]
+		expect(labelButtons.map((button) => button.textContent.trim())).toStrictEqual([
+			'Customs',
+			'Billing',
+			'Carrier',
 		])
-		expect(dots).toStrictEqual([
-			['Customs', 'status-dot status-dot-sm status-dot-warning'],
-			['Billing', 'status-dot status-dot-sm status-dot-info'],
-			['Carrier', 'status-dot status-dot-sm status-dot-primary'],
-		])
-		// No row carries a Flagged badge or an avatar, and no row carries more than three badges.
+		expect(labelButtons.every((button) => button.querySelector('.status-dot') === null)).toBe(true)
+		// No row carries a Flagged badge, an avatar, or a dot inside any badge; the unread dot is the row's only dot.
 		const rows = [...document.querySelectorAll('[data-mail-messages] > li')]
 		expect(rows.every((row) => row.querySelector('.avatar') === null)).toBe(true)
 		expect(rows.every((row) => row.querySelectorAll('.badge').length <= 3)).toBe(true)
+		expect(rows.every((row) => row.querySelector('.badge .status-dot') === null)).toBe(true)
+		expect(rows.every((row) => row.querySelectorAll('.status-dot').length <= 1)).toBe(true)
 		expect(
 			rows.some((row) =>
 				[...row.querySelectorAll('.badge')].some((badge) => badge.textContent.trim() === 'Flagged'),
 			),
 		).toBe(false)
+		// Row 1 carries a plain label badge beside an icon-marked Shipment badge.
+		const firstRowBadges = [...requireValue(rows[0]).querySelectorAll('.badge')]
+		expect(
+			firstRowBadges.map((badge) => [
+				readText(badge),
+				badge.querySelector('svg')?.getAttribute('class') ?? null,
+				badge.querySelector('svg')?.getAttribute('aria-hidden') ?? null,
+			]),
+		).toStrictEqual([
+			['Customs', null, null],
+			['Shipment', 'bi bi-truck', 'true'],
+		])
+		// Sent holds an Attachment badge marked with its own icon.
+		await nav.getByRole('button', { name: 'Sent', exact: true }).click()
+		const sentBadges = [...document.querySelectorAll('[data-mail-messages] > li .badge')]
+		expect(
+			sentBadges.map((badge) => [
+				readText(badge),
+				badge.querySelector('svg')?.getAttribute('class') ?? null,
+				badge.querySelector('svg')?.getAttribute('aria-hidden') ?? null,
+			]),
+		).toStrictEqual([['Attachment', 'bi bi-file-earmark', 'true']])
 		const customs = nav.getByRole('button', { name: 'Customs', exact: true })
 		await customs.click()
 		expect(customs.element().classList.contains('active')).toBe(true)
@@ -148,9 +171,7 @@ describe('Mail', () => {
 			'Customs',
 		)
 		expect(document.querySelectorAll('[data-mail-messages] > li')).toHaveLength(1)
-		expect(
-			document.querySelector('[data-mail-messages] .badge .status-dot.status-dot-warning'),
-		).not.toBeNull()
+		expect(document.querySelector('[data-mail-messages] .badge .status-dot')).toBeNull()
 		const carrier = nav.getByRole('button', { name: 'Carrier', exact: true })
 		await carrier.click()
 		expect(requireValue(document.querySelector('#mail-list-title')).textContent.trim()).toBe(
@@ -272,6 +293,88 @@ describe('Mail', () => {
 			button.textContent.trim(),
 		)
 		expect(items).toStrictEqual(['Mark unread'])
+	})
+
+	it('toggles the active class with aria-pressed on both row and reader Flag buttons', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Mail')
+		const firstFlag = page.getByRole('button', {
+			name: 'Flag: Customs documents for Hamburg',
+			exact: true,
+		})
+		const secondFlag = page.getByRole('button', {
+			name: 'Flag: Revised Rotterdam arrival',
+			exact: true,
+		})
+		expect([
+			firstFlag.element().getAttribute('aria-pressed'),
+			firstFlag.element().classList.contains('active'),
+			secondFlag.element().getAttribute('aria-pressed'),
+			secondFlag.element().classList.contains('active'),
+		]).toStrictEqual(['false', false, 'true', true])
+		await firstFlag.click()
+		expect([
+			firstFlag.element().getAttribute('aria-pressed'),
+			firstFlag.element().classList.contains('active'),
+		]).toStrictEqual(['true', true])
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		const readerFlag = page.getByRole('button', { name: 'Flag', exact: true })
+		expect([
+			readerFlag.element().getAttribute('aria-pressed'),
+			readerFlag.element().classList.contains('active'),
+		]).toStrictEqual(['true', true])
+		await readerFlag.click()
+		expect([
+			readerFlag.element().getAttribute('aria-pressed'),
+			readerFlag.element().classList.contains('active'),
+			firstFlag.element().getAttribute('aria-pressed'),
+			firstFlag.element().classList.contains('active'),
+		]).toStrictEqual(['false', false, 'false', false])
+	})
+
+	it('auto-dismisses non-undoable receipts and drops held Undo state when an undoable toast closes', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Mail')
+		const host = requireValue(document.querySelector<HTMLElement>('[data-mail-notifications]'))
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		await page.getByRole('button', { name: 'Archive message', exact: true }).click()
+		await waitForCondition('archive toast shows', () => collectShownToasts(host).length === 1)
+		const archived = requireValue(collectShownToasts(host)[0])
+		expect(archived.getAttribute('data-bs-autohide')).toBe('false')
+		await page.getByRole('button', { name: 'Undo', exact: true }).click()
+		await waitForCondition(
+			'returned receipt shows',
+			() =>
+				collectShownToasts(host).length === 1 &&
+				readText(requireValue(collectShownToasts(host)[0])).includes('Message returned to Inbox.'),
+		)
+		const returned = requireValue(collectShownToasts(host)[0])
+		expect(returned.getAttribute('data-bs-autohide')).toBe('true')
+		await parkPointer()
+		await waitForCondition(
+			'non-undoable receipt auto-dismisses',
+			() => collectShownToasts(host).length === 0,
+			{ budget: 8000 },
+		)
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		await page.getByRole('button', { name: 'Archive message', exact: true }).click()
+		await waitForCondition(
+			'second archive toast shows',
+			() => collectShownToasts(host).length === 1,
+		)
+		await page.getByRole('button', { name: 'Close notification', exact: true }).click()
+		await waitForCondition(
+			'dismissed archive toast leaves',
+			() => collectShownToasts(host).length === 0,
+		)
+		const list = requireValue(document.querySelector<HTMLElement>('[data-mail-messages]'))
+		expect(list.querySelectorAll(':scope > li')).toHaveLength(5)
+		createVeneerToaster(host).push({ text: 'Check', autohide: false })
+		await waitForCondition('check toast shows', () => collectShownToasts(host).length === 1)
+		await page.getByRole('button', { name: 'Undo', exact: true }).click()
+		expect(list.querySelectorAll(':scope > li')).toHaveLength(5)
 	})
 
 	it('measures whether the bulk bar count and three buttons fit one line at 390 px and at 320 px', async () => {

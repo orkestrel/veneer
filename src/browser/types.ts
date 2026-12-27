@@ -2574,11 +2574,13 @@ export interface VeneerConfirmEventMap {
 
 /** Configures the confirmation label, its window, the initial hooks, and which presses arm. */
 export interface VeneerConfirmOptions {
-	/** Words the armed label for the button. Default: `Confirm`. */
+	/** Words the armed label for the button, or under `kept` the sentence of each `output` whose `for` names the button. Default: `Confirm`, and no sentence under `kept`. */
 	readonly describe?: (button: HTMLButtonElement) => string
 	/** Keeps the button armed for this duration in milliseconds. Default: 5000; zero or a value that is not finite keeps it armed until Escape, focus leaving, or the second press. */
 	readonly duration?: number
-	/** Keeps the button's resting content and accessible name while armed. Default: `false`, which shows the warning glyph and the armed word. */
+	/** If `true`, any other route that asks to close the modal or offcanvas the button dismisses is refused and arms the button while `when` admits; if `false`, the surface closes at once. Default: the presence of `data-vn-confirm-guarded`, or `false`. */
+	readonly guarded?: boolean
+	/** Keeps the button's resting content and accessible name while armed, and shows the armed state in the `btn-danger` variant. Default: the presence of `data-vn-confirm-kept`, or `false`, which shows the warning glyph and the armed word. */
 	readonly kept?: boolean
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerConfirmEventMap>
@@ -3409,7 +3411,7 @@ export interface VeneerCalendarInterface extends VeneerComponentInterface {
 export interface VeneerCalendarEventMap {
 	/** Cancelable. Proposes a choice before any write; prevention keeps the choice as it is. */
 	readonly select: CustomEvent<{ readonly value: VeneerCalendarRange }>
-	/** Not cancelable. Carries the changed choice, absent after a clear. */
+	/** Not cancelable. Carries the changed choice, absent after a clear or a form reset. */
 	readonly change: CustomEvent<{ readonly value: VeneerCalendarRange | undefined }>
 	/** Not cancelable. Carries the month that came into view. */
 	readonly view: CustomEvent<{ readonly month: string }>
@@ -3480,9 +3482,9 @@ export interface VeneerWizardInterface extends VeneerComponentInterface {
 
 /** Maps wizard notifications to their payloads. */
 export interface VeneerWizardEventMap {
-	/** Cancelable. Proposes a move before any write; prevention keeps the step. A refused check proposes none for the step it refuses; a refused submit can propose the move to the first step that holds an invalid field. */
+	/** Cancelable. Proposes a move before any write; prevention keeps the step. A refused check proposes none for the step it refuses; a refused submit can propose the move to the first step that holds a refused element, and a reset of the form proposes the move to the first step where another step shows. */
 	readonly show: CustomEvent<VeneerWizardChange>
-	/** Not cancelable. Reports a move after the step shows and its heading takes the focus. */
+	/** Not cancelable. Reports a move after the step shows and its heading takes the focus where the move focuses it. */
 	readonly change: CustomEvent<VeneerWizardChange>
 }
 
@@ -3496,17 +3498,19 @@ export interface VeneerWizardNotice {
 	readonly position: number
 	/** Counts the steps of the form. */
 	readonly total: number
-	/** Counts the refused fields, a set of radios as one; 0 where no move was refused. */
+	/** Counts the refused elements of the step, a set of radios or a combobox as one; 0 where no move was refused. */
 	readonly refused: number
 }
 
 /** Words a wizard's status line and the spoken word of a finished marker. */
 export type VeneerWizardDescribeHandler = (notice: VeneerWizardNotice) => string
 
-/** Configures the wording and the initial hooks of a wizard. */
+/** Configures the wording, page refusals, and initial hooks of a wizard. */
 export interface VeneerWizardOptions {
 	/** Supplies every sentence and word the engine writes. Default: `describeWizardNotice`. */
 	readonly describe?: VeneerWizardDescribeHandler
+	/** Returns the elements of a step that the page refuses beside the browser's own check. Default: none. */
+	readonly refuse?: (step: HTMLFieldSetElement) => readonly HTMLElement[]
 	/** Supplies hooks for this component lifetime. Only `show` is cancelable. Default: none. */
 	readonly on?: ComponentHooks<VeneerWizardEventMap>
 }

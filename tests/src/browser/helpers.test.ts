@@ -117,7 +117,9 @@ import {
 	resolveCommandTarget,
 	buildVeneerError,
 	describeSplitterSize,
+	findTabStop,
 	isFloaterPlace,
+	scheduleFormReset,
 	isFloaterPoint,
 	resolveFloaterPoint,
 	matchesFloaterSpot,
@@ -6834,6 +6836,93 @@ describe('interval helpers', () => {
 				6.25, 7.5,
 			])
 		} finally {
+			root.remove()
+		}
+	})
+})
+
+describe('wizard and reset helpers', () => {
+	it('finds the first visible, enabled, non-inert Tab stop inside a container', () => {
+		const root = render(`
+			<div>
+				<a>No href</a>
+				<button type="button" tabindex="-1">Skip</button>
+				<button type="button" disabled>Disabled</button>
+				<span inert><button type="button">Inert</button></span>
+				<fieldset disabled><input type="text"></fieldset>
+				<button type="button" hidden>Hidden</button>
+				<button type="button" data-stop>Reachable</button>
+				<a href="#later">Later</a>
+			</div>
+		`)
+		const host = requireValue(root.querySelector('div'))
+		const stop = requireValue(host.querySelector<HTMLElement>('[data-stop]'))
+		try {
+			expect(findTabStop(host)).toBe(stop)
+			stop.tabIndex = -1
+			expect(findTabStop(host)).toBe(host.querySelector('a[href]'))
+			host.innerHTML = '<span>Plain text</span>'
+			expect(findTabStop(host)).toBeUndefined()
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('runs a scheduled reset callback for an allowed reset and a render-in-event reset, and skips canceled or aborted ones', async () => {
+		const root = render('<form><input name="title" value="Alpha"></form>')
+		const form = requireValue(root.querySelector('form'))
+		const runs = createRecorder<readonly [string]>()
+		const live = new AbortController()
+		const canceled = new AbortController()
+		try {
+			document.addEventListener(
+				'reset',
+				(event) => scheduleFormReset(form, event, live.signal, () => runs.handler('allowed')),
+				{ capture: true, once: true },
+			)
+			form.reset()
+			await waitForDelay(5)
+			expect(runs.calls).toStrictEqual([['allowed']])
+
+			document.addEventListener(
+				'reset',
+				(event) => scheduleFormReset(form, event, live.signal, () => runs.handler('prevented')),
+				{ capture: true, once: true },
+			)
+			form.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+			form.reset()
+			await waitForDelay(5)
+			expect(runs.calls).toStrictEqual([['allowed']])
+
+			document.addEventListener(
+				'reset',
+				(event) => scheduleFormReset(form, event, live.signal, () => runs.handler('bound')),
+				{ capture: true, once: true },
+			)
+			form.addEventListener(
+				'reset',
+				(event) => {
+					event.preventDefault()
+					form.dispatchEvent(new CustomEvent('render.vn.form', { bubbles: true }))
+				},
+				{ once: true },
+			)
+			form.reset()
+			await waitForDelay(5)
+			expect(runs.calls).toStrictEqual([['allowed'], ['bound']])
+
+			document.addEventListener(
+				'reset',
+				(event) => scheduleFormReset(form, event, canceled.signal, () => runs.handler('aborted')),
+				{ capture: true, once: true },
+			)
+			form.reset()
+			canceled.abort()
+			await waitForDelay(5)
+			expect(runs.calls).toStrictEqual([['allowed'], ['bound']])
+		} finally {
+			live.abort()
+			canceled.abort()
 			root.remove()
 		}
 	})

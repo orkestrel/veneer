@@ -21,6 +21,7 @@ import flagFill from 'bootstrap-icons/icons/flag-fill.svg?raw'
 import { Form } from '@orkestrel/form'
 import { arrayOf, isString } from '@orkestrel/contract'
 import {
+	BOOTSTRAP_BUTTON_EVENTS,
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 	createVeneerConfirm,
@@ -104,9 +105,9 @@ export class Mail implements PageInterface {
 	readonly #recipient: VeneerTaggerInterface
 	readonly #toaster: VeneerToasterInterface
 	readonly #labels: readonly MailLabelEntry[] = Object.freeze([
-		Object.freeze({ id: 'customs', title: 'Customs', tone: 'warning' }),
-		Object.freeze({ id: 'billing', title: 'Billing', tone: 'info' }),
-		Object.freeze({ id: 'carrier', title: 'Carrier', tone: 'primary' }),
+		Object.freeze({ id: 'customs', title: 'Customs' }),
+		Object.freeze({ id: 'billing', title: 'Billing' }),
+		Object.freeze({ id: 'carrier', title: 'Carrier' }),
 	])
 	readonly #stamps = new Map<string, string>()
 	readonly #items = new Map<string, HTMLLIElement>()
@@ -337,13 +338,7 @@ export class Mail implements PageInterface {
 			)
 			button.type = 'button'
 			button.dataset.mailLabel = entry.id
-			const dot = buildElement(
-				document,
-				'span',
-				`status-dot status-dot-sm status-dot-${entry.tone}`,
-			)
-			dot.setAttribute('aria-hidden', 'true')
-			button.append(dot, buildElement(document, 'span', '', entry.title))
+			button.append(buildElement(document, 'span', '', entry.title))
 			const item = buildElement(document, 'li', 'nav-item')
 			item.append(button)
 			labelList.append(item)
@@ -355,8 +350,26 @@ export class Mail implements PageInterface {
 		this.#recipient = createVeneerTagger(recipient, {
 			describe: (notice) => this.#describe(notice),
 		})
-		this.#toaster = createVeneerToaster(notifications)
+		this.#toaster = createVeneerToaster(notifications, {
+			on: {
+				release: (event) => {
+					if (event.detail.toast !== this.#notification) return
+					this.#undo = undefined
+					this.#notification = undefined
+				},
+			},
+		})
 		const listenerOptions = { signal: this.#lifetime.signal }
+		stage.addEventListener(
+			BOOTSTRAP_BUTTON_EVENTS.toggle,
+			({ target }) => {
+				if (target === flagButton) {
+					if (this.#selected !== undefined) this.#flag(this.#selected, 'reader')
+				} else if (target instanceof HTMLElement && target.dataset.mailRowFlag !== undefined)
+					this.#flag(target.dataset.mailRowFlag, 'row')
+			},
+			listenerOptions,
+		)
 		this.#recipient.input.addEventListener(
 			'blur',
 			() => this.#recipient.add(this.#recipient.input.value),
@@ -582,36 +595,32 @@ export class Mail implements PageInterface {
 		)
 		const badges = buildElement(document, 'span', 'd-flex flex-wrap gap-1 mt-1')
 		const labelEntry = this.#labels.find((entry) => entry.id === message.label)
-		if (labelEntry !== undefined) {
+		if (labelEntry !== undefined)
+			badges.append(
+				buildElement(document, 'span', 'badge border text-reset fw-normal', labelEntry.title),
+			)
+		for (const [icon, word] of [
+			...(message.shipment === undefined ? [] : ([['truck', 'Shipment']] as const)),
+			...(message.attachment === undefined ? [] : ([['file-earmark', 'Attachment']] as const)),
+		]) {
 			const badge = buildElement(
 				document,
 				'span',
 				'badge border text-reset fw-normal d-inline-flex align-items-center gap-1',
 			)
-			const dot = buildElement(
-				document,
-				'span',
-				selected && labelEntry.tone === 'primary'
-					? 'status-dot status-dot-sm'
-					: `status-dot status-dot-sm status-dot-${labelEntry.tone}`,
-			)
-			dot.setAttribute('aria-hidden', 'true')
-			badge.append(dot, labelEntry.title)
+			badge.append(createIcon(document, icon), word)
 			badges.append(badge)
 		}
-		for (const word of [
-			...(message.shipment === undefined ? [] : ['Shipment']),
-			...(message.attachment === undefined ? [] : ['Attachment']),
-		])
-			badges.append(buildElement(document, 'span', 'badge border text-reset fw-normal', word))
 		if (badges.childElementCount > 0) middle.append(badges)
 		const flag = buildElement(
 			document,
 			'button',
-			'btn btn-sm btn-icon hit-area position-relative z-2 flex-shrink-0 text-reset d-inline-flex align-items-center',
+			'btn btn-sm btn-icon border-0 hit-area position-relative z-2 flex-shrink-0 text-reset d-inline-flex align-items-center',
 		)
 		flag.type = 'button'
+		flag.dataset.bsToggle = 'button'
 		flag.dataset.mailRowFlag = message.id
+		flag.classList.toggle('active', message.flagged)
 		flag.setAttribute('aria-pressed', String(message.flagged))
 		flag.setAttribute('aria-label', `Flag: ${message.subject}`)
 		flag.title = `Flag: ${message.subject}`
@@ -674,12 +683,6 @@ export class Mail implements PageInterface {
 			button.classList.toggle('active', current)
 			if (current) button.setAttribute('aria-current', 'true')
 			else button.removeAttribute('aria-current')
-			const dot = button.querySelector<HTMLElement>('.status-dot')
-			if (dot !== null)
-				dot.className =
-					current && entry.tone === 'primary'
-						? 'status-dot status-dot-sm'
-						: `status-dot status-dot-sm status-dot-${entry.tone}`
 		}
 		const activeLabel = this.#labels.find((entry) => entry.id === this.#viewId)
 		const viewTitle =
@@ -878,10 +881,6 @@ export class Mail implements PageInterface {
 		if (label !== undefined) this.#open(label.id)
 		const message = button.dataset.mailMessage
 		if (message !== undefined) this.#choose(message, button)
-		const rowFlag = button.dataset.mailRowFlag
-		if (rowFlag !== undefined) this.#flag(rowFlag, 'row')
-		if (button.hasAttribute('data-mail-flag') && this.#selected !== undefined)
-			this.#flag(this.#selected, 'reader')
 		if (button.hasAttribute('data-mail-compose')) this.#write(undefined, button)
 		// The confirmation lets a press of Cancel reach this listener only while the draft is clean or
 		// on its second press.
@@ -1118,7 +1117,7 @@ export class Mail implements PageInterface {
 
 	#notify(text: string, undoable: boolean): void {
 		this.#notification?.remove()
-		this.#notification = this.#toaster.push({ text })
+		this.#notification = this.#toaster.push({ text, autohide: !undoable })
 		const undo = this.#notification?.querySelector<HTMLButtonElement>('[data-mail-undo]')
 		if (undo !== null && undo !== undefined) undo.hidden = !undoable
 	}

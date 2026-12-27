@@ -2,6 +2,7 @@ import type {
 	BootstrapToastInterface,
 	BootstrapOffcanvasInterface,
 	BootstrapModalInterface,
+	VeneerHoldInterface,
 	VeneerModeChange,
 	VeneerModeInterface,
 	VeneerPaletteInterface,
@@ -30,6 +31,7 @@ import {
 	BOOTSTRAP_TOOLTIP_EVENTS,
 	VENEER_MODE_CHOICES,
 	VENEER_TREE_EVENTS,
+	VeneerHold,
 	VeneerRegistry,
 	computeMatch,
 	createBootstrapModalPlugin,
@@ -89,9 +91,8 @@ export class Showcase {
 	readonly #toasts = new Set<BootstrapToastInterface>()
 	#title = ''
 	#mode: VeneerModeInterface | undefined
-	#packAttribute: string | undefined
+	#hold: VeneerHoldInterface | undefined
 	#style: string | undefined
-	#surface: string | undefined
 
 	/**
 	 * Prepares a showcase for one document without changing it.
@@ -156,10 +157,12 @@ export class Showcase {
 		const document = this.#document
 		this.#title = document.title
 
-		this.#packAttribute =
-			document.documentElement.getAttribute(ATTRIBUTE_NAMES.veneer.theme) ?? undefined
 		this.#style = document.documentElement.getAttribute('style') ?? undefined
-		this.#surface = document.body.getAttribute('class') ?? undefined
+		const hold = new VeneerHold()
+		hold.attributes.acquire(document.documentElement, ATTRIBUTE_NAMES.veneer.theme)
+		hold.classes.acquire(document.body, CLASS_NAMES.veneer.utilities.bg.page)
+		hold.classes.acquire(document.body, CLASS_NAMES.veneer.components.form.touch)
+		this.#hold = hold
 		document.head.append(this.#bootstrap, this.#styles, this.#themes, this.#onehalf)
 		document.title = TITLE
 		// Each key is read on its own, so a refused or unknown value costs only its own choice.
@@ -193,48 +196,9 @@ export class Showcase {
 		const search = page.querySelector<HTMLInputElement>('#contents-search')
 		search?.addEventListener('input', () => this.#search(), { signal })
 		search?.addEventListener('keydown', (event) => this.#advance(event), { signal })
-		search?.addEventListener(
-			'command',
-			(event) => {
-				if (
-					!('command' in event) ||
-					event.command !== '--clear' ||
-					search.disabled ||
-					search.readOnly
-				)
-					return
-				search.value = ''
-				search.dispatchEvent(
-					new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
-				)
-				search.dispatchEvent(new Event('change', { bubbles: true }))
-				search.focus()
-			},
-			{ signal },
-		)
 		const tree = page.querySelector<HTMLElement>('#contents-panel [data-vn-tree]')
 		this.#contents = [...(tree?.querySelectorAll<HTMLElement>(':scope > [role="treeitem"]') ?? [])]
 		tree?.addEventListener(VENEER_TREE_EVENTS.filter, (event) => this.#count(event), { signal })
-		tree?.addEventListener(
-			'click',
-			(event) => {
-				if (event.target instanceof HTMLElement && event.target.parentElement === tree)
-					event.target.querySelector<HTMLAnchorElement>('a')?.click()
-			},
-			{ signal },
-		)
-		// Search Enter focuses the native link; route its keys through the owning Tree row too.
-		tree?.addEventListener(
-			'keydown',
-			(event) => {
-				if (!(event instanceof KeyboardEvent) || !(event.target instanceof HTMLAnchorElement))
-					return
-				const row = event.target.parentElement
-				if (row?.parentElement === tree && !row.dispatchEvent(new KeyboardEvent('keydown', event)))
-					event.preventDefault()
-			},
-			{ signal },
-		)
 		document.defaultView?.addEventListener('hashchange', () => this.#locate(), { signal })
 		document.defaultView?.addEventListener(
 			'pagehide',
@@ -253,18 +217,6 @@ export class Showcase {
 		if (this.#banner !== undefined) this.#sticky = createVeneerSticky(this.#banner)
 		if (panel !== null) {
 			this.#navigation = createBootstrapOffcanvas(panel)
-			for (const name of [BOOTSTRAP_OFFCANVAS_EVENTS.shown, BOOTSTRAP_OFFCANVAS_EVENTS.hidden])
-				panel.addEventListener(
-					name,
-					() => {
-						const trigger = page.querySelector(
-							'[data-bs-toggle="offcanvas"][data-bs-target="#contents-panel"]',
-						)
-						trigger?.setAttribute('aria-expanded', String(this.#navigation?.isShown() ?? false))
-						trigger?.classList.toggle('active', this.#navigation?.isShown() ?? false)
-					},
-					{ signal },
-				)
 			// A change of width to lg closes the drawer and hides the button that would take focus back,
 			// while the same panel stays beside the page, so the panel keeps the focus it held.
 			panel.addEventListener(
@@ -284,15 +236,12 @@ export class Showcase {
 		if (jump !== null)
 			this.#palette = createVeneerPalette(jump, { shortcut: 'k', describe: describeSections })
 		// The Contents tree also exists before the scope boots, so the scope keeps it. Its search counts
-		// destinations, so only a row whose link matches is a match, and a group row shows only as the
-		// holder of one. Go to filters through the same `computeMatch`, so both find the same
-		// destinations for one query.
+		// destinations, so only a link row matches, and a group row shows only as the holder of one. Go
+		// to filters through the same `computeMatch`, so both find the same destinations for one query.
 		if (tree !== null)
 			this.#tree = createVeneerTree(tree, {
-				match: (node, query) => {
-					const link = node.querySelector('a')
-					return link !== null && computeMatch(link.textContent, query) !== undefined
-				},
+				match: (node, query) =>
+					node.localName === 'a' && computeMatch(node.textContent, query) !== undefined,
 			})
 		const board = page.querySelector<HTMLElement>('#board')
 		if (board !== null) this.#board = new Board(board)
@@ -393,13 +342,10 @@ export class Showcase {
 		document.title = this.#title
 		this.#mode?.destroy()
 		this.#mode = undefined
-		if (this.#packAttribute === undefined)
-			document.documentElement.removeAttribute(ATTRIBUTE_NAMES.veneer.theme)
-		else document.documentElement.setAttribute(ATTRIBUTE_NAMES.veneer.theme, this.#packAttribute)
-		if (this.#style === undefined) document.documentElement.removeAttribute('style')
-		else document.documentElement.setAttribute('style', this.#style)
-		if (this.#surface === undefined) document.body.removeAttribute('class')
-		else document.body.setAttribute('class', this.#surface)
+		this.#hold?.release()
+		this.#hold = undefined
+		if (this.#style === undefined && document.documentElement.getAttribute('style') === '')
+			document.documentElement.removeAttribute('style')
 	}
 
 	#arrive(destination: HTMLElement, carrier: HTMLElement = destination, initial = false): boolean {
@@ -496,7 +442,7 @@ export class Showcase {
 		).find((candidate) => candidate.closest('[hidden]') === null)
 		if (link === undefined) return
 		event.preventDefault()
-		link.focus()
+		this.#tree?.activate(link)
 	}
 
 	// Opens the Contents group that holds a current row and leaves every other group as the reader
@@ -657,7 +603,7 @@ export class Showcase {
 			...page.querySelectorAll<HTMLAnchorElement>(
 				'[data-workbench-banner] a, [data-workbench-examples] a, [data-workbench-pages] a',
 			),
-			...this.#contents.flatMap((row) => [...row.querySelectorAll('a')]),
+			...this.#contents.filter((row): row is HTMLAnchorElement => row instanceof HTMLAnchorElement),
 		]) {
 			if (link.hash === location) link.setAttribute('aria-current', 'location')
 			else if (
@@ -678,14 +624,11 @@ export class Showcase {
 				link.classList.toggle('active', here)
 				link.classList.toggle('link-body-emphasis', !here)
 			}
-			// The current Contents link is Bootstrap's active pill inside its row and keeps its weight.
-			if (link.parentElement?.matches('[role="treeitem"]')) {
+			// The current Contents row is Bootstrap's active pill and opens its group.
+			if (link.matches('[role="treeitem"]')) {
 				const here = link.hash === location
 				link.classList.toggle('active', here)
-				if (here) {
-					link.parentElement.setAttribute('aria-current', 'location')
-					this.#unfold(link.parentElement)
-				} else link.parentElement.removeAttribute('aria-current')
+				if (here) this.#unfold(link)
 			}
 		}
 		this.#pages.get(name)?.reveal()

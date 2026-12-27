@@ -29,6 +29,9 @@ What each page of the showcase shows on a phone, a tablet, and a desktop, and wh
 | readable | outcome   | yes when the words of the badge reach 4.5:1 on its color                                                                          |
 | columns  | outcome   | two or four, the number of figures that a full row of the set holds                                                               |
 | whole    | outcome   | yes when each name, number, and badge stands in one line inside its card, with `Down 12 pts` in the badge                         |
+| path     | condition | the Sign in action or route: `reveal`, `blur`, `submit`, `locked`, `expired`, `sign-out`, `link`, `back`, `change`, or `tab`      |
+| text     | outcome   | `shown` or `hidden`, the password input type after the path completes                                                             |
+| caret    | outcome   | `kept` when `selectionStart`, `selectionEnd`, and `selectionDirection` survive, or blank when unchanged                           |
 
 ## One list
 
@@ -59,3 +62,12 @@ A blank `mode` is the claim: the badge says the same in both modes.
 | -------- | ----- | -------------------------- | ------- | ----- | -------------------------------------------------------------------------------------------- | ----- | ----- |
 | pages-12 |       | 320 px \| 390 px \| 768 px | two     | yes   | Two figures share a row under `xl`, and an odd last figure keeps the width of its neighbors. | holds |       |
 | pages-13 |       | 1280 px                    | four    | yes   | Four figures share a row from `xl`, and a shorter set keeps the same width for each.         | holds |       |
+
+## Sign in
+
+| id       | page    | path                                                           | text   | caret | why                                                                                                            | state | today |
+| -------- | ------- | -------------------------------------------------------------- | ------ | ----- | -------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| pages-14 | sign-in | reveal                                                         | shown  | kept  | Pressing the reveal button shows the password text and keeps the caret and selection range in place.           | holds |       |
+| pages-15 | sign-in | blur                                                           | hidden |       | Leaving a revealed password field hides the text after the engine duration expires.                            | holds |       |
+| pages-16 | sign-in | submit                                                         | hidden |       | Submitting any Sign in or Register form hides revealed password text before form listeners read the values.    | holds |       |
+| pages-17 | sign-in | locked \| expired \| sign-out \| link \| back \| change \| tab | hidden |       | Locking, expiring, signing out, navigating away, stepping back, or switching tabs returns passwords to hidden. | holds |       |

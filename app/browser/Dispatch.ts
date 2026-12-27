@@ -122,10 +122,17 @@ export class Dispatch {
 			on: {
 				write: () => this.#refresh(),
 				select: () => this.#refresh(),
-				filter: () => this.#refresh(),
-				paginate: () => this.#refresh(),
+				filter: () => {
+					this.#refresh()
+					this.#rewind()
+				},
+				paginate: () => {
+					this.#refresh()
+					this.#rewind()
+				},
 				sort: (orders) => {
 					this.#refresh()
+					this.#rewind()
 					const order = orders[0]
 					const label = this.#document.schema.columns.find(
 						(column) => column.key === order?.column,
@@ -148,6 +155,8 @@ export class Dispatch {
 					range: ({ first, last, count }) =>
 						count === 0 ? 'No matching shipments' : `${first}–${last} of ${count} shipments`,
 				},
+				// The page items follow the buttons the binding drew last.
+				on: { render: () => this.#pager() },
 			},
 		})
 		this.#resizer = createVeneerResizer(table)
@@ -813,6 +822,17 @@ export class Dispatch {
 		if (label !== null)
 			label.textContent =
 				this.#view === 'delayed' ? 'Delayed' : this.#view === 'due' ? 'Due today' : ''
+	}
+
+	// Marks each page item disabled with the button the binding disabled.
+	#pager(): void {
+		for (const button of this.#stage.querySelectorAll<HTMLButtonElement>('[data-table-move]'))
+			button.closest('.page-item')?.classList.toggle('disabled', button.disabled)
+	}
+
+	// A page, filter, or order change opens the rows at their top.
+	#rewind(): void {
+		this.#panes.scrollTop = 0
 	}
 
 	#paint(badge: Element, tone: SpecimenTone): void {

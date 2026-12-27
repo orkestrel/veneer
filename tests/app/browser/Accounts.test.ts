@@ -8,10 +8,8 @@ import {
 	buildShowcase,
 	collectShownToasts,
 	enterPage,
-	readFigureSet,
 	readPageFit,
 	readToastFit,
-	readTrend,
 	resetShowcase,
 	waitForPaint,
 } from '../../setupBrowser.js'
@@ -164,12 +162,29 @@ describe('Accounts', () => {
 		).toHaveProperty('checked', true)
 	})
 
-	it('shows live figures in two columns at 390 px and four at 1280 px, updates on Move, Edit, New, and Entry, and fits at 320 px', async () => {
+	it('sets two live figures in one dl line at 390 px, wraps without a cut word at 320 px, and updates on Move, Edit, and New', async () => {
 		await page.viewport(320, 844)
 		await buildShowcase()
 		await enterPage('Accounts')
-		const set = requireValue(document.querySelector<HTMLElement>('[data-accounts-metrics]'))
-		expect(set.querySelectorAll('button')).toHaveLength(0)
+		const set = requireValue(document.querySelector<HTMLDListElement>('[data-accounts-metrics]'))
+		expect(set.localName).toBe('dl')
+		expect(set.querySelectorAll('.card, button, [data-accounts-change]')).toHaveLength(0)
+		const groups = [...set.querySelectorAll(':scope > div')]
+		expect(
+			groups.map((group) => [
+				readText(requireValue(group.querySelector('dt'))),
+				readText(requireValue(group.querySelector('dd'))),
+			]),
+		).toStrictEqual([
+			['Open value', '$553.5K'],
+			['To contact', '4'],
+		])
+		const rect320 = set.getBoundingClientRect()
+		const cells320 = [...set.querySelectorAll('dt, dd')]
+		expect(cells320.every((cell) => cell.scrollWidth <= cell.clientWidth)).toBe(true)
+		expect(cells320.every((cell) => cell.getBoundingClientRect().right <= rect320.right + 1)).toBe(
+			true,
+		)
 		expect(readPageFit()).toStrictEqual({
 			repeated: 'nothing',
 			sideways: 'fits',
@@ -178,15 +193,8 @@ describe('Accounts', () => {
 		})
 		await page.viewport(390, 844)
 		await waitForPaint()
-		const region = page.getByRole('region', { name: 'Customer accounts', exact: true }).element()
-		const withFigures = region.getBoundingClientRect().top + scrollY
-		set.hidden = true
-		await waitForPaint()
-		const withoutFigures = region.getBoundingClientRect().top + scrollY
-		set.hidden = false
-		await waitForPaint()
-		const push = Math.round((withFigures - withoutFigures) * 10) / 10
-		expect(push).toBeCloseTo(216.9, 0)
+		const tops390 = groups.map((group) => Math.round(group.getBoundingClientRect().top))
+		expect(new Set(tops390).size).toBe(1)
 		expect(readPageFit()).toStrictEqual({
 			repeated: 'nothing',
 			sideways: 'fits',
@@ -201,27 +209,9 @@ describe('Accounts', () => {
 			spill: 'nothing',
 			region: 'fits',
 		})
-		expect(
-			['accounts', 'open', 'customers', 'contact'].map((key) =>
-				readText(requireValue(set.querySelector(`[data-accounts-metric="${key}"]`))),
-			),
-		).toStrictEqual(['12', '$553.5K', '3', '4'])
-		expect(
-			['accounts', 'open', 'customers', 'contact'].map((key) =>
-				readTrend(requireValue(set.querySelector(`[data-accounts-change="${key}"]`))),
-			),
-		).toStrictEqual([
-			{ word: 'Up', icon: 'arrow-up-right', role: 'success', readable: 'yes' },
-			{ word: 'Up', icon: 'arrow-up-right', role: 'success', readable: 'yes' },
-			{ word: 'No change', icon: 'dash', role: 'secondary', readable: 'yes' },
-			{ word: 'Up', icon: 'arrow-up-right', role: 'danger', readable: 'yes' },
-		])
 		await page.getByRole('checkbox', { name: 'Select Baltic Reefer Lines', exact: true }).click()
 		await page.getByRole('button', { name: 'Move', exact: true }).click()
 		await page.getByRole('button', { name: 'Customer', exact: true }).click()
-		expect(readText(requireValue(set.querySelector('[data-accounts-metric="customers"]')))).toBe(
-			'4',
-		)
 		expect(readText(requireValue(set.querySelector('[data-accounts-metric="open"]')))).toBe('$522K')
 		await page.getByRole('button', { name: 'Open Northline Freight', exact: true }).click()
 		await page.getByRole('button', { name: 'Edit Northline Freight', exact: true }).click()
@@ -236,14 +226,7 @@ describe('Accounts', () => {
 			.getByRole('spinbutton', { name: 'Annual value (required)', exact: true })
 			.fill('10000')
 		await page.getByRole('button', { name: 'Save', exact: true }).click()
-		expect(readText(requireValue(set.querySelector('[data-accounts-metric="accounts"]')))).toBe(
-			'13',
-		)
 		expect(readText(requireValue(set.querySelector('[data-accounts-metric="contact"]')))).toBe('5')
-		expect(readFigureSet(set, 'Up 99%')).toStrictEqual({ columns: 'four', whole: 'yes' })
-		await page.viewport(320, 844)
-		await waitForPaint()
-		expect(readFigureSet(set, 'Up 99%')).toStrictEqual({ columns: 'two', whole: 'yes' })
 	})
 
 	it('sorts the Value column numerically with a proportional chart-bar in each cell', async () => {
@@ -310,8 +293,40 @@ describe('Accounts', () => {
 		expect(readText(requireValue(document.querySelector('[data-accounts-metric="contact"]')))).toBe(
 			'3',
 		)
-		expect(
-			readTrend(requireValue(document.querySelector('[data-accounts-change="contact"]'))),
-		).toStrictEqual({ word: 'No change', icon: 'dash', role: 'secondary', readable: 'yes' })
+	})
+
+	it('marks each parent page item disabled whenever its pagination button is disabled', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		const pager = requireValue(document.querySelector<HTMLElement>('[data-accounts-pager]'))
+		const previous = requireValue(
+			pager.querySelector<HTMLButtonElement>('button[data-table-move="previous"]'),
+		)
+		const next = requireValue(
+			pager.querySelector<HTMLButtonElement>('button[data-table-move="next"]'),
+		)
+		const previousItem = requireValue(previous.closest('.page-item'))
+		const nextItem = requireValue(next.closest('.page-item'))
+		expect([
+			previous.disabled,
+			previousItem.classList.contains('disabled'),
+			next.disabled,
+			nextItem.classList.contains('disabled'),
+		]).toStrictEqual([true, true, false, false])
+		await userEvent.click(next)
+		expect([
+			previous.disabled,
+			previousItem.classList.contains('disabled'),
+			next.disabled,
+			nextItem.classList.contains('disabled'),
+		]).toStrictEqual([false, false, false, false])
+		await userEvent.click(next)
+		expect([
+			previous.disabled,
+			previousItem.classList.contains('disabled'),
+			next.disabled,
+			nextItem.classList.contains('disabled'),
+		]).toStrictEqual([false, false, true, true])
 	})
 })

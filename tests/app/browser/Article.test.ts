@@ -24,27 +24,20 @@ describe('Article', () => {
 
 	afterAll(() => resetShowcase(VIEWPORT))
 
-	it('names the snippet Copy and the Share card Copy apart while each shows its icon alone', () => {
+	it('shows the snippet Copy as an icon alone with a name of its own', () => {
 		const copies = [...document.querySelectorAll('[data-article-copy]')]
-		expect(copies.map((copy) => copy.getAttribute('data-article-copy'))).toStrictEqual([
-			'snippet',
-			'link',
-		])
-		expect(copies.map((copy) => readName(copy))).toStrictEqual(['Copy snippet', 'Copy link'])
-		// Each button shows its icon alone.
-		expect(copies.map((copy) => hasButtonText(copy))).toStrictEqual([false, false])
-		expect(copies.map((copy) => copy.getAttribute('title'))).toStrictEqual([
-			'Copy snippet',
-			'Copy link',
-		])
+		expect(copies.map((copy) => copy.getAttribute('data-article-copy'))).toStrictEqual(['snippet'])
+		expect(copies.map((copy) => readName(copy))).toStrictEqual(['Copy snippet'])
+		expect(copies.map((copy) => hasButtonText(copy))).toStrictEqual([false])
+		expect(copies.map((copy) => copy.getAttribute('title'))).toStrictEqual(['Copy snippet'])
 		const tree = describeTree(page.getByRole('main').element())
 			.split('\n')
 			.map((line) => line.trim())
 		expect(
 			tree.flatMap((line) => /^button "(Copy[^"]*)"/u.exec(line)?.slice(1) ?? []),
-		).toStrictEqual(['Copy snippet', 'Copy link'])
-		// Control: the same two buttons without their subjects would share one name.
-		expect(new Set(copies.map((copy) => copy.textContent?.trim().split(/\s+/u)[0])).size).toBe(1)
+		).toStrictEqual(['Copy snippet'])
+		expect(document.getElementById('article-share-title')).toBeNull()
+		expect(document.getElementById('article-link')).toBeNull()
 	})
 
 	// Each act lands while the footnote still opens, except the clicks, which wait for it to rest.
@@ -249,32 +242,24 @@ describe('Article', () => {
 		},
 	)
 
-	it('renders the author card with Topics underneath and keeps the byline on one line', async () => {
+	it('states the author, the role, the date, and the reading time in the byline alone', async () => {
 		await page.viewport(1280, 900)
 		await buildShowcase()
 		await enterPage('Article')
 		const article = requireValue(document.querySelector<HTMLElement>('[data-article-body]'))
 		const byline = requireValue(article.querySelector<HTMLElement>('[data-article-byline]'))
-		const author = requireValue(document.querySelector<HTMLElement>('[data-article-author]'))
-		const topics = requireValue(author.nextElementSibling)
-		expect(topics.getAttribute('aria-label')).toBe('Topics')
-		expect(byline.querySelector('[aria-label="Topics"]')).toBeNull()
-		expect(author.previousElementSibling).toBe(article)
-		expect(author.querySelectorAll('button, a')).toHaveLength(0)
-		expect(author.querySelector('.avatar')?.textContent?.trim()).toBe('MH')
-		expect(readText(requireValue(author.querySelector('.avatar')))).toBe('')
-		expect(readText(author)).toContain('Mira Haddad')
-		expect(readText(author)).toContain('Operations editor, Rotterdam')
-		expect([...topics.querySelectorAll('.badge')].map(readText)).toStrictEqual([
-			'Engineering',
-			'Shipment tracking',
+		expect(document.querySelector('[data-article-author]')).toBeNull()
+		expect(document.querySelector('[aria-label="Topics"]')).toBeNull()
+		expect(article.querySelector('.text-uppercase')).toBeNull()
+		expect(byline.querySelector('.avatar')?.textContent?.trim()).toBe('MH')
+		expect(readText(requireValue(byline.querySelector('.avatar')))).toBe('')
+		const lines = [...byline.querySelectorAll(':scope > div > div')]
+		expect(lines.map(readText)).toStrictEqual([
+			'Mira Haddad, operations editor',
+			expect.stringMatching(/^Published .+, 7 min read$/u),
 		])
 		for (const width of [390, 1280]) {
 			await page.viewport(width, 844)
-			const parts = [...byline.querySelectorAll(':scope > div > span')].map((node) =>
-				node.getBoundingClientRect(),
-			)
-			expect(Math.abs(requireValue(parts[0]).top - requireValue(parts[1]).top)).toBeLessThan(2)
 			expect(readPageFit()).toStrictEqual({
 				repeated: 'nothing',
 				sideways: 'fits',
@@ -284,13 +269,28 @@ describe('Article', () => {
 		}
 	})
 
-	it('lays three Related cards in one column at 390 px and three at 1280 px, opens Mail, and keeps two cards in the aside', async () => {
+	it('keeps an unbroken heading order across the article', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Article')
+		const screen = page
+			.getByRole('region', { name: 'Read the engineering journal', exact: true })
+			.element()
+		const headings = [...screen.querySelectorAll('h1, h2, h3, h4, h5, h6')]
+		const levels = headings.map((heading) => Number(heading.tagName.slice(1)))
+		expect(levels).toStrictEqual([1, 2, 3, 3, 3, 3, 2, 2, 3, 3, 3])
+		expect(levels.slice(1).every((level, index) => level <= requireValue(levels[index]) + 1)).toBe(
+			true,
+		)
+	})
+
+	it('lays three Related cards in one column at 390 px and three at 1280 px, opens Mail, and keeps Contents alone in the aside', async () => {
 		await page.viewport(1280, 900)
 		await buildShowcase()
 		await enterPage('Article')
 		const aside = requireValue(document.querySelector('div:has(> [data-article-body]) + div'))
 		expect(aside.querySelector('#article-contents')).not.toBeNull()
-		expect(aside.querySelector('#article-share-title')).not.toBeNull()
+		expect(aside.querySelector('#article-share-title')).toBeNull()
 		expect(aside.querySelector('#article-related')).toBeNull()
 		const related = requireValue(document.getElementById('article-related'))
 		const cards = [...related.querySelectorAll('.card')]

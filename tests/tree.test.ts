@@ -3554,8 +3554,9 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 
 	it('proves reset.md engines, resets, changes, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'reset')
+		const engines = ['tagger', 'tree', 'combobox', 'calendar', 'wizard']
 		const resets = buildMatrixSubjects({
-			engine: ['tagger', 'tree', 'combobox'],
+			engine: engines,
 			reset: ['allowed', 'bound', 'prevented'],
 			change: ['replaced', 'added', 'accepted', 'typed'],
 		}).filter(
@@ -3567,8 +3568,9 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		for (const key of ['view', 'text', 'says'])
 			expect(scanMatrixSilent(matrix, resets, key)).toStrictEqual([])
 		expect(scanMatrixIdle(matrix, resets)).toStrictEqual([])
-		expect(scanMatrixUnlisted(matrix, 'engine', ['tagger', 'tree', 'combobox'])).toStrictEqual([])
+		expect(scanMatrixUnlisted(matrix, 'engine', engines)).toStrictEqual([])
 		expect(scanMatrixSilent(dropMatrixRow(matrix, 'reset-3'), resets, 'view')).toHaveLength(2)
+		expect(scanMatrixSilent(dropMatrixRow(matrix, 'reset-11'), resets, 'says')).toHaveLength(2)
 		expect(
 			scanMatrix(appendMatrixConflict(matrix, 'reset-2', 'view', 'stale')).map(({ rule }) => rule),
 		).toContain('conflict')
@@ -3732,6 +3734,27 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(dropMatrixRow(buttons, 'wizard-32'), verdicts, 'answers')).toHaveLength(
 			3,
 		)
+		const pageRefusals = filterMatrixRows(matrix, (row) => row.section === 'Page refusals')
+		const returnedElements = filterMatrixRows(matrix, (row) => row.section === 'Returned elements')
+		const callers = buildMatrixSubjects({
+			caller: ['next', 'jump', 'submit'],
+			page: ['clear', 'foreign', 'part', 'throws'],
+		})
+		const returns = buildMatrixSubjects({
+			returned: ['control', 'calendar', 'both', 'earlier'],
+		})
+		for (const key of ['lands', 'submits', 'throws'])
+			expect(scanMatrixSilent(pageRefusals, callers, key)).toStrictEqual([])
+		for (const key of ['tally', 'paints', 'focus'])
+			expect(scanMatrixSilent(returnedElements, returns, key)).toStrictEqual([])
+		expect(scanMatrixIdle(pageRefusals, callers)).toStrictEqual([])
+		expect(scanMatrixIdle(returnedElements, returns)).toStrictEqual([])
+		expect(
+			scanMatrixSilent(dropMatrixRow(pageRefusals, 'wizard-40'), callers, 'lands'),
+		).toHaveLength(1)
+		expect(
+			scanMatrixSilent(dropMatrixRow(returnedElements, 'wizard-43'), returns, 'focus'),
+		).toHaveLength(1)
 		for (const key of ['to', 'emits']) {
 			expect(scanMatrixSilent(moves, presses, key)).toStrictEqual([])
 			expect(scanMatrixSilent(jumps, calls, key)).toStrictEqual([])

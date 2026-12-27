@@ -8,6 +8,8 @@ import arrowRight from 'bootstrap-icons/icons/arrow-right.svg?raw'
 import arrowUp from 'bootstrap-icons/icons/arrow-up.svg?raw'
 import arrowUpRight from 'bootstrap-icons/icons/arrow-up-right.svg?raw'
 import arrowsFullscreen from 'bootstrap-icons/icons/arrows-fullscreen.svg?raw'
+import arrowsMove from 'bootstrap-icons/icons/arrows-move.svg?raw'
+import aspectRatio from 'bootstrap-icons/icons/aspect-ratio.svg?raw'
 import bell from 'bootstrap-icons/icons/bell.svg?raw'
 import boxArrowInRight from 'bootstrap-icons/icons/box-arrow-in-right.svg?raw'
 import boxArrowRight from 'bootstrap-icons/icons/box-arrow-right.svg?raw'
@@ -97,6 +99,8 @@ import truck from 'bootstrap-icons/icons/truck.svg?raw'
 import uiChecks from 'bootstrap-icons/icons/ui-checks.svg?raw'
 import windowStack from 'bootstrap-icons/icons/window-stack.svg?raw'
 import xLg from 'bootstrap-icons/icons/x-lg.svg?raw'
+import zoomIn from 'bootstrap-icons/icons/zoom-in.svg?raw'
+import zoomOut from 'bootstrap-icons/icons/zoom-out.svg?raw'
 import { FILE_LIMITS } from './constants.js'
 
 /**
@@ -128,6 +132,8 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'arrow-up': arrowUp,
 			'arrow-up-right': arrowUpRight,
 			'arrows-fullscreen': arrowsFullscreen,
+			'arrows-move': arrowsMove,
+			'aspect-ratio': aspectRatio,
 			bell,
 			'box-arrow-in-right': boxArrowInRight,
 			'box-arrow-right': boxArrowRight,
@@ -217,6 +223,8 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			'ui-checks': uiChecks,
 			'window-stack': windowStack,
 			'x-lg': xLg,
+			'zoom-in': zoomIn,
+			'zoom-out': zoomOut,
 		}).map(([name, source]): readonly [string, string] => [
 			name,
 			source.replace(
@@ -227,43 +235,60 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 	),
 )
 /**
- * Holds the session board's toolbar, status line, column row, and Bootstrap edit dialog.
+ * Holds the session board's toolbar, label filter, status line, column row, and Bootstrap edit
+ * dialog.
  *
  * @remarks
  * The toolbar's first cell is one `level` that shows the count of the cards, or the selection beside
  * its Clear while cards are selected, so neither moves the other parts. The status line stands
- * between that cell and the buttons from lg and takes a row of its own below lg. It holds one line and
- * cuts a sentence that a long card title makes longer, so no sentence moves the columns. The Help button opens the instructions as a Popover. `Board`
- * renders the columns into `[data-board-columns]`. The dialog's footer holds one state line that
- * turns to the discard warning while Cancel is armed.
+ * between that cell and the label filter from lg and takes a row of its own below lg, while the
+ * filter spans a full row below lg and sits beside Help from lg. The status line holds one line and
+ * cuts a sentence that a long card title makes longer, so no sentence moves the columns. The Help
+ * button opens the instructions as a Popover. `Board` renders the columns and each column's quick
+ * add into `[data-board-columns]`. The dialog's footer holds one state line that turns to the
+ * discard warning while Cancel is armed.
  */
 export const BOARD_TEMPLATE = `
 <div class="row gx-3 gy-2 align-items-center mb-2 mb-lg-3">
- <div class="col col-lg-4"><div class="tab-content level align-items-center">
+ <div class="col col-lg-3"><div class="tab-content level align-items-center">
   <span class="tab-pane active" data-board-total></span>
   <div class="tab-pane" data-board-selected><div class="d-flex align-items-center gap-2"><span class="small lh-sm" data-board-selection aria-live="polite"></span><button type="button" class="btn btn-sm btn-body flex-shrink-0" data-board-clear aria-label="Clear" title="Clear">${ICONS['x-lg'] ?? ''}</button></div></div>
  </div></div>
- <div class="col-12 col-lg order-1 order-lg-0">
+ <div class="col-12 col-lg order-2 order-lg-0">
   <div class="d-flex gap-2 small rounded px-2 py-2 text-secondary-emphasis" data-tone="secondary" data-board-state><span class="status-dot status-dot-secondary flex-shrink-0 mt-1" aria-hidden="true"></span><output aria-label="Board status" class="min-lh-1 min-w-0 text-truncate" aria-live="polite">Ready. Drag a card by its grip, or open its menu.</output></div>
  </div>
- <div class="col-auto d-flex gap-2">
+ <div class="col-12 col-lg-auto order-1 order-lg-0">
+  <label class="visually-hidden" for="board-filter">Label</label>
+  <select id="board-filter" class="form-select form-select-sm" autocomplete="off" data-board-filter>
+   <option value="">All</option>
+   <option value="Content">Content</option>
+   <option value="Accessibility">Accessibility</option>
+   <option value="Release">Release</option>
+   <option value="Quality">Quality</option>
+  </select>
+ </div>
+ <div class="col-auto">
   <button type="button" class="btn btn-body" data-bs-toggle="popover" data-bs-placement="bottom" data-bs-auto-close="outside" data-bs-persistent="true" data-vn-popover="board-help" aria-label="Help" title="Help">${ICONS['info-circle'] ?? ''}</button>
-  <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" data-board-add>${ICONS['plus-lg'] ?? ''}Add</button>
  </div>
 </div>
 <template data-vn-popover="board-help"><div class="popover"><div class="popover-arrow"></div><h3 class="popover-header">Move cards</h3><div class="popover-body"><ul class="list-unstyled vstack gap-2 mb-0"><li>Drag a card by its grip, or press <kbd class="keycap"><kbd>Alt</kbd> + <kbd>an arrow key</kbd></kbd> on the grip.</li><li>Open the menu of a card for each move.</li><li>Check cards of one stage to move them together.</li><li>A locked card moves to Complete after the cards it needs.</li></ul></div></div></template>
 <div class="row g-3" data-board-columns></div>
 <div class="modal fade" id="board-editor" tabindex="-1" aria-labelledby="board-editor-title">
- <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-  <div class="modal-header"><h2 class="modal-title h5" id="board-editor-title">Add card</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close editor" title="Close editor"></button></div>
-  <form aria-label="Card editor" novalidate>
-   <div class="modal-body">
-    <div class="mb-3"><label class="form-label" for="board-card-title">Card title (required)</label><input class="form-control" id="board-card-title" name="title" autocomplete="off" maxlength="120" required aria-describedby="board-error"><div id="board-error" class="invalid-feedback">Enter a card title.</div></div>
+ <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h2 class="modal-title h5" id="board-editor-title">Edit card</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close editor" title="Close editor"></button></div>
+  <div class="modal-body">
+   <form id="board-editor-form" aria-label="Card editor" novalidate>
+    <div class="mb-3"><label class="form-label" for="board-card-title">Card title (required)</label><input class="form-control" id="board-card-title" name="title" autofocus autocomplete="off" maxlength="120" aria-required="true"><div class="text-break" data-board-feedback="title"></div></div>
+    <div class="row g-3 mb-3">
+     <div class="col-sm-6"><label class="form-label" for="board-tag">Label</label><select class="form-select" id="board-tag" name="tag" autocomplete="off"><option value="Content">Content</option><option value="Accessibility">Accessibility</option><option value="Release">Release</option><option value="Quality">Quality</option></select></div>
+     <div class="col-sm-6"><label class="form-label" for="board-due">Due</label><input class="form-control" id="board-due" name="due" type="date" autocomplete="off"></div>
+    </div>
     <div class="mb-3"><label class="form-label" for="board-notes">Notes</label><div class="form-control"><textarea class="d-block w-100 min-lh-3 max-lh-6 p-0 border-0 bg-transparent resize-none field-sizing-content" id="board-notes" name="notes" autocomplete="off" rows="3" maxlength="800"></textarea></div></div>
+    <fieldset class="mb-3"><legend class="fs-6 mb-1">Owners</legend><div class="vstack" data-board-owners></div></fieldset>
     <fieldset aria-describedby="board-needs-help"><legend class="fs-6 mb-1">Needs</legend><p id="board-needs-help" class="form-text mt-0 mb-1">The card stays out of Complete until each card you check is there.</p><div class="vstack" data-board-needs></div></fieldset>
-   </div>
-   <div class="modal-footer"><div class="d-flex gap-2 small rounded px-2 py-2 w-100 text-secondary-emphasis" data-tone="secondary" data-board-warning><span class="status-dot status-dot-secondary flex-shrink-0 mt-1" aria-hidden="true"></span><output class="min-lh-1 min-w-0" aria-live="polite" aria-label="Card editor status">Changes last for this page session.</output></div><button type="button" class="btn btn-body" data-vn-confirm data-board-cancel>Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
-  </form>
+   </form>
+  </div>
+  <div class="modal-footer"><div class="d-flex gap-2 small rounded px-2 py-2 w-100 text-secondary-emphasis" data-tone="secondary" data-board-warning><span class="status-dot status-dot-secondary flex-shrink-0 mt-1" aria-hidden="true"></span><output class="min-lh-1 min-w-0" aria-live="polite" aria-label="Card editor status">Changes last for this page session.</output></div><button type="button" class="btn btn-body" data-vn-confirm data-board-cancel form="board-editor-form">Cancel</button><button type="submit" class="btn btn-primary" form="board-editor-form">Save</button></div>
  </div></div>
 </div>`
 /**

@@ -7,13 +7,15 @@ import type {
 import type { AccessAccount, AccessField, AccessForm, AccessView, StatusTone } from './types.js'
 import { Form } from '@orkestrel/form'
 import {
-	BOOTSTRAP_BUTTON_EVENTS,
+	BOOTSTRAP_TAB_EVENTS,
+	VENEER_WIZARD_EVENTS,
 	VeneerRegistry,
-	createBootstrapButtonPlugin,
 	createBootstrapModal,
 	createBootstrapTabPlugin,
 	createVeneerForm,
+	createVeneerPasswordPlugin,
 	createVeneerTimer,
+	createVeneerWizardPlugin,
 } from '@src/browser'
 import {
 	ACCESS_ACCOUNT,
@@ -51,8 +53,6 @@ export class Access {
 	readonly #stage: HTMLElement
 	readonly #entry: HTMLFormElement
 	readonly #enrollment: HTMLFormElement
-	readonly #password: HTMLInputElement
-	readonly #reveal: HTMLButtonElement
 	readonly #sample: HTMLButtonElement
 	readonly #submit: HTMLButtonElement
 	readonly #register: HTMLButtonElement
@@ -81,7 +81,7 @@ export class Access {
 	#account: AccessAccount | undefined
 	// Holds from the end of a session until its password or a sign-out settles it.
 	#ended = false
-	// The address the steps, the link, and the read-only email fields hold.
+	// The address the link and the read-only email fields hold.
 	#address = ''
 	// The button that left the entry form, which Back returns the focus to.
 	#opener: HTMLElement | undefined
@@ -99,8 +99,6 @@ export class Access {
 		this.#stage = stage
 		const entry = stage.querySelector('[data-sign-in-form]')
 		const enrollment = stage.querySelector('[data-sign-in-create]')
-		const password = stage.querySelector('[data-sign-in-password]')
-		const reveal = stage.querySelector('[data-sign-in-reveal]')
 		const sample = stage.querySelector('[data-sign-in-fill]')
 		const submit = stage.querySelector('[data-sign-in-submit]')
 		const register = stage.querySelector('[data-sign-in-create-submit]')
@@ -118,8 +116,6 @@ export class Access {
 		if (
 			!(entry instanceof HTMLFormElement) ||
 			!(enrollment instanceof HTMLFormElement) ||
-			!(password instanceof HTMLInputElement) ||
-			!(reveal instanceof HTMLButtonElement) ||
 			!(sample instanceof HTMLButtonElement) ||
 			!(submit instanceof HTMLButtonElement) ||
 			!(register instanceof HTMLButtonElement) ||
@@ -138,8 +134,6 @@ export class Access {
 			throw new Error('Sign in fragment is incomplete')
 		this.#entry = entry
 		this.#enrollment = enrollment
-		this.#password = password
-		this.#reveal = reveal
 		this.#sample = sample
 		this.#submit = submit
 		this.#register = register
@@ -163,21 +157,7 @@ export class Access {
 		})
 		this.#directory.set(ACCESS_ACCOUNT.email, ACCESS_ACCOUNT)
 		const signal = this.#lifetime.signal
-		const media = (document.defaultView ?? window).matchMedia('(min-width: 992px)')
-		this.#layout(media)
-		media.addEventListener('change', () => this.#layout(media), { signal })
-		// The label stays Show password and aria-pressed carries the state, so the name a person
-		// meets never flips under them.
-		reveal.addEventListener(
-			BOOTSTRAP_BUTTON_EVENTS.toggle,
-			() => {
-				const shown = reveal.getAttribute('aria-pressed') === 'true'
-				password.type = shown ? 'text' : 'password'
-				reveal.querySelector('[data-sign-in-eye]')?.classList.toggle('d-none', shown)
-				reveal.querySelector('[data-sign-in-conceal]')?.classList.toggle('d-none', !shown)
-			},
-			{ signal },
-		)
+		stage.addEventListener(BOOTSTRAP_TAB_EVENTS.hide, () => this.#hidePasswords(stage), { signal })
 		stage.addEventListener('click', (event) => this.#act(event), { signal })
 		// Preventing the click cancels the submission it would start, Enter in a field included.
 		register.addEventListener(
@@ -191,19 +171,14 @@ export class Access {
 		// The binding settles a submission on the form itself, so this ancestor reads the outcome.
 		stage.addEventListener('submit', (event) => this.#refuse(event), { signal })
 		this.#elements.set('sign-in', entry)
-		for (const kind of [
-			'steps',
-			'password',
-			'phone',
-			'link',
-			'reset',
-			'locked',
-			'expired',
-		] as const) {
+		for (const kind of ['steps', 'phone', 'link', 'reset', 'locked', 'expired'] as const) {
 			const element = stage.querySelector(`[data-sign-in-view="${kind}"]`)
 			if (!(element instanceof HTMLFormElement)) throw new Error('Sign in fragment is incomplete')
 			this.#elements.set(kind, element)
 		}
+		this.#elements
+			.get('steps')
+			?.addEventListener(VENEER_WIZARD_EVENTS.change, () => this.#step(), { signal })
 		for (const kind of this.#elements.keys()) this.#forms.set(kind, this.#compose(kind))
 		this.#create = this.#compose('create')
 		this.#enable(true)
@@ -269,22 +244,17 @@ export class Access {
 		this.#forms.clear()
 		this.#create = undefined
 		for (const element of this.#elements.values()) this.#blank(element)
-		this.#password.type = 'password'
-		this.#reveal.setAttribute('aria-pressed', 'false')
-		this.#reveal.classList.remove('active')
-		this.#reveal.querySelector('[data-sign-in-eye]')?.classList.remove('d-none')
-		this.#reveal.querySelector('[data-sign-in-conceal]')?.classList.add('d-none')
+		this.#blank(this.#enrollment)
 		this.#enable(false)
 	}
 
 	#enable(enabled: boolean): void {
 		for (const button of [
-			this.#reveal,
 			this.#sample,
 			this.#submit,
 			this.#register,
 			...this.#stage.querySelectorAll<HTMLButtonElement>(
-				'[data-sign-in-way], [data-sign-in-view] [type="submit"]',
+				'[data-sign-in-way], [data-sign-in-view] [type="submit"], [data-sign-in-view] [command="--next"], [data-sign-in-view] [command="--previous"]',
 			),
 		])
 			button.disabled = !enabled
@@ -292,8 +262,19 @@ export class Access {
 
 	// Empties a form's password fields, because a binding leaves an unanswered control as it stands.
 	#blank(form: HTMLElement): void {
-		for (const input of form.querySelectorAll<HTMLInputElement>('[name="password"]'))
+		this.#hidePasswords(form)
+		for (const input of form.querySelectorAll<HTMLInputElement>(
+			'[name="password"], [name="confirm"]',
+		))
 			input.value = ''
+	}
+
+	// Returns revealed passwords in a scope to hidden text through VeneerPassword.
+	#hidePasswords(scope: ParentNode): void {
+		const registry = new VeneerRegistry(this.#document)
+		const plugin = createVeneerPasswordPlugin()
+		for (const host of scope.querySelectorAll<HTMLElement>('[data-vn-password]'))
+			registry.component(plugin, host)?.conceal()
 	}
 
 	// Runs the button a press lands on: a way in, an act on the session, or a held submission.
@@ -361,8 +342,30 @@ export class Access {
 	#open(kind: Exclude<AccessForm, 'sign-in' | 'expired'>): void {
 		this.#show(kind)
 		this.#prepare(kind)
-		this.#announce(ACCESS_FORMS[kind].lead.replace('{email}', this.#address))
-		this.#elements.get(kind)?.querySelector('h3')?.focus()
+		const element = this.#elements.get(kind)
+		if (kind === 'steps' && element !== undefined) {
+			const first = element.querySelector<HTMLFieldSetElement>('[data-vn-wizard-step]')
+			if (first !== null)
+				new VeneerRegistry(this.#document)
+					.component(createVeneerWizardPlugin(), element)
+					?.show(first)
+		}
+		this.#announce(ACCESS_FORMS[kind].lead)
+		element?.querySelector<HTMLElement>('h3, [data-vn-wizard-step]:not([hidden]) > legend')?.focus()
+	}
+
+	// Updates the Steps address line and status sentence after VeneerWizard moves between steps.
+	#step(): void {
+		const steps = this.#elements.get('steps')
+		if (steps === undefined) return
+		this.#hidePasswords(steps)
+		const active = steps.querySelector<HTMLFieldSetElement>('[data-vn-wizard-step]:not([hidden])')
+		if (active?.name === 'step-password') {
+			const address = this.#text(this.#forms.get('steps')?.document.values.email).trim()
+			const label = steps.querySelector('[data-sign-in-address]')
+			if (label !== null) label.textContent = address
+			this.#announce(`Step 2 of 2. Enter the password of ${address}.`)
+		} else this.#announce(ACCESS_FORMS.steps.lead)
 	}
 
 	// Gives a form a fresh document with the address it stands on, and names the account it asks for.
@@ -374,8 +377,8 @@ export class Access {
 				? { email: this.#address }
 				: {},
 		)
-		for (const input of element?.querySelectorAll<HTMLInputElement>('[data-sign-in-address]') ?? [])
-			input.value = this.#address
+		for (const node of element?.querySelectorAll('[data-sign-in-address]') ?? [])
+			if (node instanceof HTMLInputElement) node.value = this.#address
 		const person = element?.querySelector('[data-sign-in-person]')
 		if (person) person.textContent = this.#account?.name ?? ''
 	}
@@ -398,7 +401,8 @@ export class Access {
 		this.#call?.abort()
 		const last = this.#view
 		this.#view = view
-		if (last !== view && (last === 'password' || last === 'phone' || last === 'locked'))
+		this.#hidePasswords(this.#stage)
+		if (last !== view && (last === 'steps' || last === 'phone' || last === 'locked'))
 			this.#renew(last)
 		this.#outcome.hidden = view !== 'accepted'
 		this.#entry.hidden = view !== 'sign-in'
@@ -407,23 +411,22 @@ export class Access {
 			'#sign-in-pane > [data-sign-in-view]',
 		))
 			element.hidden = element.dataset.signInView !== view
-		const tabs = this.#stage.querySelector('[data-sign-in-tabs]')
-		for (const name of ['invisible', 'd-none', 'd-lg-flex'])
-			tabs?.classList.toggle(name, view === 'accepted' || view === 'locked')
+		this.#stage
+			.querySelector('[data-sign-in-tabs]')
+			?.classList.toggle('invisible', view === 'accepted' || view === 'locked')
 	}
 
-	// Routes an accepted submission: an address moves on, and a password is checked.
+	// Routes an accepted submission: an address sends a link, and a password is checked.
 	#receive(kind: AccessForm, receipt: FormSubmission): void {
 		const form = this.#forms.get(kind)?.document
-		if (kind !== 'steps' && kind !== 'link' && kind !== 'reset') {
+		if (kind !== 'link' && kind !== 'reset') {
 			void this.#check(kind, receipt)
 			return
 		}
 		if (this.#destroyed || form === undefined || form.pending !== receipt) return
 		form.accept(receipt)
 		this.#address = this.#text(receipt.values.email).trim()
-		if (kind === 'steps') this.#open('password')
-		else if (kind === 'link') this.#send()
+		if (kind === 'link') this.#send()
 		// One sentence answers a known and an unknown address, so it tells nobody who has an account.
 		else this.#announce('If an account uses that address, a reset link goes to it.')
 	}
@@ -495,10 +498,6 @@ export class Access {
 					: 'Your passkey answered. This sample holds no passkey to check it against, so you are not signed in.'
 				: 'This device offers no passkey here. Use the sample account.',
 		)
-	}
-
-	#layout(media: MediaQueryList): void {
-		this.#stage.querySelector('[data-sign-in-content]')?.classList.toggle('level', media.matches)
 	}
 
 	#field(name: AccessField): FormSchema['fields'][number] {
@@ -647,7 +646,7 @@ export class Access {
 				({ phone }) => phone !== undefined && this.#digits(phone) === digits,
 			)
 		}
-		const address = kind === 'password' ? this.#address : this.#text(values.email).trim()
+		const address = this.#text(values.email).trim()
 		return this.#directory.get(address.toLocaleLowerCase('en'))
 	}
 
@@ -715,7 +714,6 @@ export class Access {
 			return
 		}
 		form.accept(receipt)
-		this.#conceal()
 		const sentence = entry.accepted ?? 'Signed in.'
 		if (kind === 'expired') {
 			this.#ended = false
@@ -812,7 +810,7 @@ export class Access {
 		if (tab !== null)
 			new VeneerRegistry(this.#document).component(createBootstrapTabPlugin(), tab)?.show()
 		this.#announce('Account created for this session. Sign in to continue.', 'success')
-		this.#password.focus()
+		this.#entry.querySelector<HTMLInputElement>('[name="password"]')?.focus()
 	}
 
 	#leave(): void {
@@ -841,19 +839,9 @@ export class Access {
 			this.#call.abort()
 			this.#announce(ACCESS_FORMS['sign-in'].lead)
 		}
-		this.#conceal()
+		this.#hidePasswords(this.#stage)
 		// The shell closes a dialog with its page, so leaving signs an ended session out.
 		if (this.#ended) this.#leave()
-	}
-
-	// Hides a revealed password through the Button engine, so its pressed state stays truthful.
-	#conceal(): void {
-		const button = new VeneerRegistry(this.#document).component(
-			createBootstrapButtonPlugin(),
-			this.#reveal,
-		)
-		if (button?.isActive() === true) button.toggle()
-		this.#password.type = 'password'
 	}
 
 	// A busy button keeps the focus a person gave it, so it is marked disabled rather than made

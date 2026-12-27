@@ -466,6 +466,9 @@ import {
 	isBlobRevoked,
 	probeOpaqueBlobScript,
 	collectSpecimenGlobals,
+	readAccessPasswords,
+	readFieldDescription,
+	readPasswordRoom,
 	renderSplitterLook,
 	renderSurfaceLook,
 	renderTagsFixture,
@@ -2104,13 +2107,12 @@ describe('browser setup', () => {
 				)
 				const panel = requireValue(document.getElementById('contents-panel'))
 				await openContents()
-				expect(readStates(summary)).toContain('expanded')
+				expect(panel.classList.contains('show')).toBe(true)
 				expect(isRendered(requireValue(panel.querySelector('nav')))).toBe(true)
 				await openContents()
-				expect(readStates(summary)).toContain('expanded')
+				expect(panel.classList.contains('show')).toBe(true)
 				await clickContents('Accordion')
 				expect(location.hash).toBe('#accordion')
-				expect(readStates(summary)).toContain('collapsed')
 				expect(readStyle(panel, 'visibility')).toBe('hidden')
 				expect(
 					['show', 'showing', 'hiding'].filter((name) => panel.classList.contains(name)),
@@ -2121,12 +2123,12 @@ describe('browser setup', () => {
 				for (const name of ['Background', 'Float', 'Text']) {
 					await clickContents(name)
 					expect(location.hash).toBe(`#${name.toLowerCase()}`)
-					expect(readStates(summary)).toContain('collapsed')
+					expect(panel.classList.contains('show')).toBe(false)
 				}
 				await page.viewport(1280, 800)
 				await openContents()
 				expect(isRendered(summary)).toBe(false)
-				expect(readStates(summary)).toContain('collapsed')
+				expect(panel.classList.contains('show')).toBe(false)
 				expect(isRendered(requireValue(panel.querySelector('nav')))).toBe(true)
 			} finally {
 				await parkPointer()
@@ -2185,7 +2187,7 @@ describe('browser setup', () => {
 				)
 				// Control: a link inside a hidden element leaves the contents reading.
 				const item = requireValue(
-					document.querySelector('#contents-panel nav a[href="#accordion"]')?.parentElement,
+					document.querySelector<HTMLElement>('#contents-panel nav a[href="#accordion"]'),
 				)
 				item.hidden = true
 				expect(readDestinations().contents).toStrictEqual(
@@ -7707,16 +7709,23 @@ describe('contents drivers', () => {
 			surface: 'primary',
 			ink: 'pill',
 			ring: 'shown',
-			place: 'column',
+			place: 'indented',
 		})
-		// Control: without the padding of its row the pill covers the ring, and an indent moves its words.
+		// Control: a stock focus ring over the primary fill falls under 3:1, and an inline padding utility moves its words.
 		const link = requireValue(document.querySelector('#contents-panel a[aria-current]'))
-		requireValue(link.parentElement).classList.remove('py-1')
-		link.classList.replace('ps-4', 'ps-5')
-		expect(await readContentsLook('current', 'focus')).toMatchObject({
-			ring: 'covered',
-			place: 'off',
-		})
+		const planted = adoptSheet(
+			'[data-vn-tree] > [role="treeitem"]:focus-visible { box-shadow: inset 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color); }',
+		)
+		link.classList.add('ps-5')
+		try {
+			expect(await readContentsLook('current', 'focus')).toMatchObject({
+				ring: 'covered',
+				place: 'off',
+			})
+		} finally {
+			planted.release()
+			link.classList.remove('ps-5')
+		}
 	}, 60_000)
 
 	it.each([
@@ -8482,5 +8491,37 @@ describe('Vue fixtures', () => {
 				classes: {},
 			}),
 		).toStrictEqual(['location', 'window'])
+	})
+
+	it('reads Sign in password hosts, accessible descriptions, and input room beside the reveal button', () => {
+		const root = render(`
+			<div>
+				<div id="host-one" data-vn-password>
+					<input id="pw-one" name="password" type="password" aria-describedby="desc-one missing-id" value="1234">
+					<button type="button" commandfor="host-one" command="--reveal" aria-label="Show password">Show</button>
+					<span id="caps-one" data-vn-password-caps hidden>Caps Lock is on</span>
+				</div>
+				<input id="pw-two" name="confirm" type="password">
+				<span id="desc-one">Enter a value.</span>
+			</div>
+		`)
+		try {
+			const first = requireValue(root.querySelector<HTMLInputElement>('#pw-one'))
+			expect(readAccessPasswords(root)).toStrictEqual([
+				{ id: 'pw-one', type: 'password', host: true, reveal: true, caps: true },
+				{ id: 'pw-two', type: 'password', host: false, reveal: false, caps: false },
+			])
+			expect(readFieldDescription(first)).toStrictEqual({
+				ids: ['desc-one', 'missing-id'],
+				texts: ['Enter a value.'],
+			})
+			const room = readPasswordRoom(first)
+			expect(room.width).toBeGreaterThan(0)
+			expect(room.buttonWidth).toBeGreaterThan(0)
+			expect(room.fits).toBe(true)
+			expect(room.pageOverflow).toBeLessThanOrEqual(0)
+		} finally {
+			root.remove()
+		}
 	})
 })

@@ -17,11 +17,14 @@ import {
 	bindEventMap,
 	describeWizardNotice,
 	emitVeneerEvent,
+	findTabStop,
+	scheduleFormReset,
 	writeText,
 	buildVeneerError,
 } from './helpers.js'
 import {
 	isHTMLButtonElement,
+	isHTMLElement,
 	isHTMLInputElement,
 	isRealmElement,
 	isRealmNode,
@@ -51,6 +54,8 @@ export class VeneerWizard implements VeneerWizardInterface {
 	#authored: readonly ChildNode[]
 	#step: HTMLFieldSetElement
 	#moves = 0
+	// Form controls that received `is-invalid` from this engine's own `refuse` handler.
+	#marked = new Set<FormControl>()
 
 	/**
 	 * Registers a form and shows its first step.
@@ -90,6 +95,7 @@ export class VeneerWizard implements VeneerWizardInterface {
 			options,
 			{
 				describe: optionalOption(isComponentHandler<VeneerWizardDescribeHandler>),
+				refuse: optionalOption(isComponentHandler<NonNullable<VeneerWizardOptions['refuse']>>),
 				on: optionalOption(isComponentHooks<VeneerWizardEventMap>),
 			},
 			{ refuse: (fault) => buildVeneerError(fault, 'VeneerWizard', 'WIZARD_OPTIONS') },
@@ -118,6 +124,12 @@ export class VeneerWizard implements VeneerWizardInterface {
 				},
 				listenerOptions,
 			)
+			for (const name of ['input', 'change'])
+				element.addEventListener(name, (event) => this.#review(event), listenerOptions)
+			element.ownerDocument.addEventListener('reset', (event) => this.#reset(event), {
+				...listenerOptions,
+				capture: true,
+			})
 			for (const step of steps) this.#hold.attributes.acquire(step, 'hidden')
 			for (const marker of markers) this.#hold.attributes.acquire(marker, 'aria-current')
 			for (const button of buttons) {
@@ -174,7 +186,7 @@ export class VeneerWizard implements VeneerWizardInterface {
 		if (this.#refuse()) return this.#shows(step)
 		const open = this.#steps
 			.slice(place + 1, target)
-			.find((entry) => this.#refused(entry).length > 0)
+			.find((entry) => this.#collect(entry).all.length > 0)
 		this.#move(open ?? step)
 		return this.#shows(step)
 	}
@@ -185,6 +197,7 @@ export class VeneerWizard implements VeneerWizardInterface {
 		this.#lifetime.abort()
 		this.#unbind?.()
 		for (const word of this.#words) word.remove()
+		this.#marked.clear()
 		this.#hold.release()
 		this.#status?.replaceChildren(...this.#authored)
 		this.#context.release(this)
@@ -204,10 +217,14 @@ export class VeneerWizard implements VeneerWizardInterface {
 		})
 	}
 
-	// Reads the fields of a step that its check refuses, a set of radios as its first one and a combobox
-	// as its select, because the select carries the name.
-	#refused(step: HTMLFieldSetElement): readonly FormControl[] {
-		return [...this.#element.elements]
+	// Reads the fields of a step that the browser refuses, combined with the elements that `refuse`
+	// returns inside that step, deduplicated and ordered by the document.
+	#collect(step: HTMLFieldSetElement): Readonly<{
+		native: readonly FormControl[]
+		extra: readonly HTMLElement[]
+		all: readonly HTMLElement[]
+	}> {
+		const native = [...this.#element.elements]
 			.filter(isFormControl)
 			.filter(
 				(control) => step.contains(control) && control.willValidate && !control.validity.valid,
@@ -226,33 +243,96 @@ export class VeneerWizard implements VeneerWizardInterface {
 					!controls.some((other) => other.localName === 'select' && host.contains(other))
 				)
 			})
+		const extra = [...(this.#options.refuse?.(step) ?? [])].filter(
+			(element): element is HTMLElement => isHTMLElement(element) && step.contains(element),
+		)
+		const all = [...new Set<HTMLElement>([...native, ...extra])].sort((first, second) =>
+			first === second
+				? 0
+				: (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+					? -1
+					: 1,
+		)
+		return { native, extra, all }
 	}
 
-	// Marks the refused fields of the step that shows, says their count, and focuses the first.
-	#refuse(): boolean {
+	// Removes the refusal marks that this engine wrote on one step.
+	#clear(step: HTMLFieldSetElement): void {
+		step.classList.remove(CLASS_NAMES.bootstrap.components.was.validated)
+		const { invalid } = CLASS_NAMES.bootstrap.components.is
+		for (const control of this.#marked)
+			if (step.contains(control)) {
+				control.classList.remove(invalid)
+				this.#marked.delete(control)
+			}
+	}
+
+	// Marks the refused elements of the step that shows, says their count, and focuses the first.
+	#refuse(
+		collected?: Readonly<{
+			native: readonly FormControl[]
+			extra: readonly HTMLElement[]
+			all: readonly HTMLElement[]
+		}>,
+	): boolean {
 		const step = this.#step
-		const refused = this.#refused(step)
-		const [first] = refused
-		if (first === undefined) return false
+		const { native, extra, all } = collected ?? this.#collect(step)
+		const [first] = all
+		if (first === undefined) {
+			this.#clear(step)
+			return false
+		}
 		const form = this.#forms.component(this.#element)?.document
-		const bound = refused.filter(
+		const bound = native.filter(
 			({ name }) => form?.status === 'editing' && form.field(name) !== undefined,
 		)
 		for (const { name } of bound) form?.touch(name)
 		// Bootstrap's class marks every field of the step, so it stands in where no form document does.
 		const { validated } = CLASS_NAMES.bootstrap.components.was
 		this.#hold.classes.acquire(step, validated)
-		step.classList.toggle(validated, bound.length < refused.length)
+		step.classList.toggle(validated, bound.length < native.length)
+		// The engine writes `is-invalid` on a refused form control alone, and no class on any other element.
+		const { invalid } = CLASS_NAMES.bootstrap.components.is
+		const controls = new Set(extra.filter(isFormControl))
+		for (const control of this.#marked)
+			if (step.contains(control) && !controls.has(control)) {
+				control.classList.remove(invalid)
+				this.#marked.delete(control)
+			}
+		for (const control of controls)
+			if (!this.#marked.has(control) && !control.classList.contains(invalid)) {
+				this.#hold.classes.acquire(control, invalid)
+				control.classList.add(invalid)
+				this.#marked.add(control)
+			}
 		// The browser's own check reports each refused field, so a page hears it through `invalid`.
-		for (const control of refused) control.checkValidity()
+		for (const control of native) control.checkValidity()
 		if (this.destroyed || this.#step !== step) return true
 		if (this.#status !== null)
-			this.#status.textContent = this.#describe('refusal', step, refused.length)
-		first.focus()
+			this.#status.textContent = this.#describe('refusal', step, all.length)
+		this.#focus(first)
 		return true
 	}
 
-	#move(step: HTMLFieldSetElement): boolean {
+	// Asks the page again about a field that wears the mark of `refuse`, and drops the mark it lifts.
+	#review({ target }: Event): void {
+		const control = [...this.#marked].find((entry) => entry === target)
+		if (control === undefined) return
+		const step = this.#steps.find((entry) => entry.contains(control))
+		if (step === undefined || this.#collect(step).extra.includes(control)) return
+		control.classList.remove(CLASS_NAMES.bootstrap.components.is.invalid)
+		this.#marked.delete(control)
+	}
+
+	#focus(element: HTMLElement): void {
+		const root = this.#element.ownerDocument
+		const before = root.activeElement
+		element.focus()
+		if (root.activeElement === element || root.activeElement !== before) return
+		findTabStop(element)?.focus()
+	}
+
+	#move(step: HTMLFieldSetElement, focus = true): boolean {
 		const from = this.#step
 		const moves = this.#moves
 		const detail = Object.freeze({ from, to: step })
@@ -260,12 +340,12 @@ export class VeneerWizard implements VeneerWizardInterface {
 		// A handler that moved, even away and back, or destroyed settled the step itself.
 		if (proposal.defaultPrevented || this.destroyed || this.#moves !== moves)
 			return this.#shows(step)
-		from.classList.remove(CLASS_NAMES.bootstrap.components.was.validated)
+		this.#clear(from)
 		this.#step = step
 		this.#moves += 1
 		this.#write()
 		if (this.#status !== null) this.#status.textContent = this.#describe('step', step)
-		this.#heading(step)?.focus()
+		if (focus) this.#heading(step)?.focus()
 		// A focus handler can move or destroy too, and its own report stands.
 		if (this.destroyed || this.#moves !== moves + 1) return this.#shows(step)
 		emitVeneerEvent(this.#element, VENEER_WIZARD_EVENTS.change, detail, false)
@@ -328,10 +408,57 @@ export class VeneerWizard implements VeneerWizardInterface {
 			this.#shift(1)
 			return
 		}
-		const open = this.#steps.find((step) => this.#refused(step).length > 0)
-		// The second press of a double click sends nothing: the first one moved here, or it submitted.
-		if (open === undefined && event.detail < 2) return
-		event.preventDefault()
-		if (open !== undefined && (open === this.#step || this.#move(open))) this.#refuse()
+		try {
+			const open = this.#first()
+			// The second press of a double click sends nothing: the first one moved here, or it submitted.
+			if (open === undefined && event.detail < 2) return
+			event.preventDefault()
+			if (open === undefined) return
+			if (open.step === this.#step) this.#refuse(open.collected)
+			else if (this.#move(open.step)) this.#refuse()
+		} catch (error) {
+			event.preventDefault()
+			throw error
+		}
+	}
+
+	#first():
+		| Readonly<{
+				step: HTMLFieldSetElement
+				collected: Readonly<{
+					native: readonly FormControl[]
+					extra: readonly HTMLElement[]
+					all: readonly HTMLElement[]
+				}>
+		  }>
+		| undefined {
+		for (const step of this.#steps) {
+			const collected = this.#collect(step)
+			if (collected.all.length > 0) return { step, collected }
+		}
+		return undefined
+	}
+
+	#reset(event: Event): void {
+		if (event.target !== this.#element) return
+		const inside = this.#element.contains(this.#element.ownerDocument.activeElement)
+		scheduleFormReset(this.#element, event, this.#lifetime.signal, () => this.#restore(inside))
+	}
+
+	#restore(inside: boolean): void {
+		for (const step of this.#steps) this.#clear(step)
+		const [first] = this.#steps
+		if (first === undefined) return
+		if (this.#step === first) {
+			if (this.#status !== null) this.#status.textContent = this.#describe('step', first)
+			return
+		}
+		const root = this.#element.ownerDocument
+		const active = root.activeElement
+		const focus =
+			this.#element.contains(active) || (inside && (active === null || active === root.body))
+		this.#move(first, focus)
+		if (!this.destroyed && this.#step !== first && this.#status !== null)
+			this.#status.textContent = this.#describe('step', this.#step)
 	}
 }

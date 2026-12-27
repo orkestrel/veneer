@@ -47,32 +47,20 @@
 					Contact
 				</button>
 			</div>
-			<div class="row row-cols-3 row-cols-xl-4 g-2">
-				<div class="col">
-					<div class="card h-100">
-						<div class="card-body p-2 p-sm-3">
-							<h3 class="h6 fw-normal text-body-secondary mb-0">Carriers</h3>
-							<p class="fs-2 lh-sm fw-semibold font-tabular mb-0">14</p>
-						</div>
-					</div>
+			<dl class="d-flex flex-wrap column-gap-4 row-gap-1 mb-0" data-launch-figures>
+				<div>
+					<dt class="small fw-normal text-body-secondary">Carriers</dt>
+					<dd class="fw-semibold font-tabular mb-0">14</dd>
 				</div>
-				<div class="col">
-					<div class="card h-100">
-						<div class="card-body p-2 p-sm-3">
-							<h3 class="h6 fw-normal text-body-secondary mb-0">Event delay</h3>
-							<p class="fs-2 lh-sm fw-semibold font-tabular mb-0">2 min</p>
-						</div>
-					</div>
+				<div>
+					<dt class="small fw-normal text-body-secondary">Event delay</dt>
+					<dd class="fw-semibold font-tabular mb-0">2 min</dd>
 				</div>
-				<div class="col">
-					<div class="card h-100">
-						<div class="card-body p-2 p-sm-3">
-							<h3 class="h6 fw-normal text-body-secondary mb-0">On time</h3>
-							<p class="fs-2 lh-sm fw-semibold font-tabular mb-0">96%</p>
-						</div>
-					</div>
+				<div>
+					<dt class="small fw-normal text-body-secondary">On time</dt>
+					<dd class="fw-semibold font-tabular mb-0">96%</dd>
 				</div>
-			</div>
+			</dl>
 		</div>
 		<div class="col-lg-6">
 			<figure class="card shadow-sm mb-0" aria-labelledby="launch-shipment">
@@ -547,45 +535,28 @@
 	</div>
 </section>
 <footer class="border-top px-3 px-lg-5 py-4" data-launch-footer>
-	<div class="row g-4">
-		<div class="col-12 col-md-6">
-			<p class="fs-5 fw-semibold d-flex align-items-center gap-2 mb-1">
-				<span class="d-inline-flex rounded-2 text-bg-primary p-1"
-					><span data-workbench-icon="rocket-takeoff"></span></span
-				>Harborline
-			</p>
-			<p class="small text-body-secondary mw-measure mb-0">
-				Dispatch, mail, and accounts for freight teams.
-			</p>
-		</div>
-		<nav class="col-6 col-md-3" aria-labelledby="launch-footer-product">
-			<p
-				id="launch-footer-product"
-				class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
-			>
-				Product
-			</p>
-			<ul class="nav flex-column">
-				<li><a class="nav-link link-body-emphasis px-0 py-1" href="#dispatch">Dispatch</a></li>
-				<li><a class="nav-link link-body-emphasis px-0 py-1" href="#mail">Mail</a></li>
-				<li><a class="nav-link link-body-emphasis px-0 py-1" href="#accounts">Accounts</a></li>
+	<div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+		<span class="fw-semibold">Harborline</span>
+		<nav aria-label="More from Harborline">
+			<ul class="nav column-gap-4">
+				<li class="nav-item">
+					<a class="nav-link link-body-emphasis px-0" href="#dispatch">Dispatch</a>
+				</li>
+				<li class="nav-item">
+					<a class="nav-link link-body-emphasis px-0" href="#mail">Mail</a>
+				</li>
+				<li class="nav-item">
+					<a class="nav-link link-body-emphasis px-0" href="#accounts">Accounts</a>
+				</li>
+				<li class="nav-item">
+					<a class="nav-link link-body-emphasis px-0" href="#article">Journal</a>
+				</li>
 			</ul>
 		</nav>
-		<nav class="col-6 col-md-3" aria-labelledby="launch-footer-company">
-			<p
-				id="launch-footer-company"
-				class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-2"
-			>
-				Company
-			</p>
-			<ul class="nav flex-column">
-				<li><a class="nav-link link-body-emphasis px-0 py-1" href="#article">Journal</a></li>
-			</ul>
-		</nav>
+		<p class="small text-body-secondary w-100 mb-0">
+			Harborline is a sample company. Its figures, quotes, and prices are samples.
+		</p>
 	</div>
-	<p class="small text-body-secondary border-top mt-4 pt-3 mb-0">
-		Harborline is a sample company. Its figures, quotes, and prices are samples.
-	</p>
 </footer>
 <div
 	class="modal fade"

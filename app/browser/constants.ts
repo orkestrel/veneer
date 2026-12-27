@@ -20,7 +20,6 @@ import type {
 	DispatchException,
 	MailFolderEntry,
 	MailMessage,
-	AccountMetrics,
 	AccountRow,
 	LaunchPlan,
 	LaunchQuote,
@@ -409,10 +408,16 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				role: 'Sign in and Register.',
 			}),
 			Object.freeze({
-				name: 'createBootstrapButtonPlugin',
-				label: 'Button',
+				name: 'createVeneerPasswordPlugin',
+				label: 'Password',
 				source: 'veneer',
-				role: 'Password visibility.',
+				role: 'Password visibility, Caps Lock hint, and live rules.',
+			}),
+			Object.freeze({
+				name: 'createVeneerWizardPlugin',
+				label: 'Form steps',
+				source: 'veneer',
+				role: 'Email and password steps.',
 			}),
 			Object.freeze({
 				name: 'createBootstrapPlugins',
@@ -433,7 +438,15 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				role: 'Sign-in and account validation.',
 			}),
 		]),
-		links: Object.freeze(['navs-tabs', 'input-group', 'validation', 'spinners', 'modal']),
+		links: Object.freeze([
+			'navs-tabs',
+			'input-group',
+			'password-fields',
+			'form-wizard',
+			'validation',
+			'spinners',
+			'modal',
+		]),
 		group: 'pages',
 		scope: 'session',
 	}),
@@ -467,7 +480,7 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				name: 'createVeneerCopierPlugin',
 				label: 'Copy',
 				source: 'veneer',
-				role: 'The snippet and article link.',
+				role: 'The code snippet.',
 			}),
 			Object.freeze({
 				name: 'createVeneerFullscreenPlugin',
@@ -872,14 +885,6 @@ export const ACCOUNT_OWNERS: readonly string[] = Object.freeze([
 	'Alex Morgan',
 	'Samira Khan',
 ])
-
-/** Supplies the figures of the month before, which the accounts page compares its live figures with. */
-export const ACCOUNT_BASELINE: AccountMetrics = Object.freeze({
-	accounts: 10,
-	open: 510_000,
-	customers: 3,
-	contact: 3,
-})
 
 /** Supplies customer records, contacts, and relative activity for the session. */
 export const ACCOUNT_ROWS: readonly AccountRow[] = Object.freeze([
@@ -1536,10 +1541,9 @@ export const ACCESS_ACCOUNT: AccessAccount = Object.freeze({
 /** Declares the fields of each sign-in form and the sentences that open, refuse, and accept it. */
 export const ACCESS_FORMS: Readonly<Record<AccessForm, AccessEntry>> = Object.freeze({
 	'sign-in': { fields: ['email', 'password'], lead: 'Not signed in.' },
-	steps: { fields: ['email'], lead: 'Step 1 of 2. Enter your email.' },
-	password: {
-		fields: ['password'],
-		lead: 'Step 2 of 2. Enter the password of {email}.',
+	steps: {
+		fields: ['email', 'password'],
+		lead: 'Step 1 of 2. Enter your email.',
 		refusal: "That email and password don't match an account on this page.",
 	},
 	phone: {
@@ -1779,8 +1783,20 @@ export const EXAMPLE_SECTIONS: readonly ExampleSection[] = Object.freeze([
 				source: 'veneer',
 				role: 'The card editor dialog.',
 			}),
+			Object.freeze({
+				name: 'createVeneerForm',
+				label: 'Form fields and feedback',
+				source: 'veneer',
+				role: 'The card editor fields and feedback.',
+			}),
+			Object.freeze({
+				name: 'Form',
+				label: 'Form validation',
+				source: 'form',
+				role: 'Card editor validation and unsaved change tracking.',
+			}),
 		]),
-		links: Object.freeze(['sortable-list', 'modal']),
+		links: Object.freeze(['sortable-list', 'modal', 'validation']),
 	}),
 	Object.freeze({
 		id: 'settings',
@@ -2072,23 +2088,29 @@ export const BOARD_COLUMNS: readonly BoardColumn[] = Object.freeze([
 		mark: 'calendar-event',
 		cards: [
 			{
-				id: 'navigation',
+				id: 'RB-1',
 				tag: 'Content',
 				title: 'Review navigation labels',
 				notes: 'Check that each destination names the task clearly.',
+				days: 3,
+				owners: ['Kai Ito', 'Mira Haddad'],
 			},
 			{
-				id: 'keyboard',
+				id: 'RB-2',
 				tag: 'Accessibility',
 				title: 'Walk the keyboard flow',
 				notes: 'Reach every action with Tab and Enter.',
+				days: 5,
+				owners: ['Dana Ortiz'],
 			},
 			{
-				id: 'publish',
+				id: 'RB-3',
 				tag: 'Release',
 				title: 'Publish the release',
 				notes: 'Announce it to the desks that asked for it.',
-				needs: ['navigation', 'preferences'],
+				needs: ['RB-1', 'RB-4'],
+				days: 7,
+				owners: ['Kai Ito', 'Mira Haddad', 'Dana Ortiz'],
 			},
 		],
 	},
@@ -2096,12 +2118,23 @@ export const BOARD_COLUMNS: readonly BoardColumn[] = Object.freeze([
 		id: 'progress',
 		title: 'In progress',
 		mark: 'clock-history',
+		limit: 3,
 		cards: [
 			{
-				id: 'preferences',
+				id: 'RB-4',
 				tag: 'Quality',
 				title: 'Test preference recovery',
 				notes: 'Keep the draft when a save is refused.',
+				days: -2,
+				owners: ['Mira Haddad'],
+			},
+			{
+				id: 'RB-5',
+				tag: 'Accessibility',
+				title: 'Check contrast in dark mode',
+				notes: 'Measure text and controls in both theme packs.',
+				days: 1,
+				owners: ['Kai Ito', 'Dana Ortiz'],
 			},
 		],
 	},

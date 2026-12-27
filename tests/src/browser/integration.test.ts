@@ -2288,6 +2288,15 @@ const WIZARD_PLACES: Readonly<Record<string, (wizard: VeneerWizardInterface) => 
 	destroyed: (wizard) => wizard.destroy(),
 }
 
+// Each caller that asks a wizard's refuse handler.
+const WIZARD_CALLERS: Readonly<Record<string, (wizard: VeneerWizardInterface) => unknown>> = {
+	next: ({ element }) =>
+		requireValue(element.querySelector<HTMLElement>('[data-press="next"]')).click(),
+	jump: (wizard) => wizard.show(findWizardStep(wizard.element, 'last')),
+	submit: ({ element }) =>
+		requireValue(element.querySelector<HTMLElement>('[data-press="submit"]')).click(),
+}
+
 // Three links in the order of a list, each to a file of its own.
 const PLAYER_TRACKS = ['first', 'middle', 'last'].map(
 	(name, index) => `<a href="${buildSilence(20 + index)}" data-name="${name}">${name}</a>`,
@@ -2525,6 +2534,7 @@ const RESET_ENGINES: Readonly<
 		) => {
 			readonly root: HTMLElement
 			readonly component: VeneerComponentInterface
+			readonly liveForm?: boolean
 			readonly field?: HTMLInputElement
 			readonly status?: Element
 			readonly changes: Readonly<Record<string, () => string>>
@@ -2608,6 +2618,59 @@ const RESET_ENGINES: Readonly<
 			settled: () => control.selectedOptions[0]?.label ?? '',
 			shown: () => listbox.querySelector('[data-vn-chosen]')?.textContent ?? '',
 			held: () => control.selectedOptions[0]?.label ?? '',
+		}
+	},
+	calendar: () => {
+		const root = render(
+			'<form><input name="note" value="Initial"><div data-vn-calendar data-vn-calendar-month="2027-03"></div></form>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-calendar]'))
+		const calendar = createVeneerCalendar(host)
+		return {
+			root,
+			component: calendar,
+			liveForm: true,
+			changes: {
+				replaced: () => {
+					calendar.select('2027-04-08')
+					return '2027-03/'
+				},
+			},
+			settled: () => '',
+			shown: () =>
+				`${calendar.month}/${host.querySelector('.active time')?.getAttribute('datetime') ?? ''}`,
+			held: () => `${calendar.month}/${calendar.value?.start ?? ''}`,
+		}
+	},
+	wizard: () => {
+		const root = render(
+			`<form id="reset-wizard"><p role="status" data-vn-wizard-status></p>${[
+				'first',
+				'middle',
+				'last',
+			]
+				.map(
+					(name) =>
+						`<fieldset name="${name}" data-vn-wizard-step><legend>${name}</legend><input name="${name}" value="Answer" required></fieldset>`,
+				)
+				.join('')}</form>`,
+		)
+		const form = requireValue(root.querySelector('form'))
+		const wizard = createVeneerWizard(form)
+		return {
+			root,
+			component: wizard,
+			liveForm: true,
+			status: requireValue(form.querySelector('[data-vn-wizard-status]')),
+			changes: {
+				replaced: () => {
+					wizard.show(findWizardStep(form, 'middle'))
+					return 'first'
+				},
+			},
+			settled: () => '',
+			shown: () => findWizardStep(form).name,
+			held: () => wizard.step.name,
 		}
 	},
 }
@@ -9235,7 +9298,7 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
-	it('shows what reset.md rules in a token field, a tree, and a combobox after each form reset', async () => {
+	it('shows what reset.md rules in a token field, a tree, a combobox, a calendar, and a wizard after each form reset', async () => {
 		const matrix = parseMatrix('reset', resetMatrix)
 		const registry = new VeneerRegistry(document)
 		const contexts = [
@@ -9246,10 +9309,22 @@ describe('decision matrix parity', () => {
 		for (const [engine, create] of Object.entries(RESET_ENGINES))
 			for (const reset of Object.keys(FORM_RESETS))
 				for (const change of ['replaced', 'added', 'accepted', 'typed']) {
-					const { root, component, field, status, changes, settled, shown, held } = create(
-						...contexts,
-					)
+					const { root, component, liveForm, field, status, changes, settled, shown, held } =
+						create(...contexts)
 					const form = requireValue(root.closest('form') ?? root.querySelector('form'))
+					const model =
+						liveForm === true && reset === 'bound'
+							? createForm({
+									fields: [
+										{
+											name: engine === 'calendar' ? 'note' : 'first',
+											control: 'text',
+											default: engine === 'calendar' ? 'Initial' : 'Answer',
+										},
+									],
+								})
+							: undefined
+					const adapter = model ? createVeneerForm(form, model, { guarded: false }) : undefined
 					try {
 						for (const turn of [changes[change]].filter((entry) => entry !== undefined)) {
 							const defaults = turn()
@@ -9262,9 +9337,11 @@ describe('decision matrix parity', () => {
 							}
 							// The engine answers its own change before the reset, as it does after a person's.
 							await waitForDelay(0)
-							form.addEventListener('reset', (event) => FORM_RESETS[reset]?.(event, form))
+							for (const listener of adapter ? [] : [FORM_RESETS[reset]])
+								form.addEventListener('reset', (event) => listener?.(event, form))
 							form.reset()
 							await waitForDelay(status ? VENEER_LISTBOX_STATUS_DELAY + 60 : 5)
+							const sentence = status?.textContent ?? ''
 							cases.push({
 								subject: { engine, reset, change },
 								observed: {
@@ -9282,19 +9359,23 @@ describe('decision matrix parity', () => {
 											]).get(field.value) ?? 'lost')
 										: 'absent',
 									says: status
-										? status.textContent === 'Tags reset.'
+										? sentence === 'Tags reset.'
 											? 'reset'
-											: 'other'
+											: sentence === 'Step 1 of 3: first'
+												? 'step'
+												: 'other'
 										: 'absent',
 								},
 							})
 						}
 					} finally {
 						component.destroy()
+						adapter?.destroy()
+						model?.destroy()
 						root.remove()
 					}
 				}
-		expect(cases).toHaveLength(21)
+		expect(cases).toHaveLength(27)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
@@ -10648,6 +10729,131 @@ describe('decision matrix parity', () => {
 			...scanMatrixCases(
 				filterMatrixRows(matrix, (row) => row.section === 'Markers'),
 				places,
+			),
+		]).toStrictEqual([])
+	})
+
+	it('asks refuse on each caller, and marks, counts, and focuses returned elements as wizard.md rules', () => {
+		const matrix = parseMatrix('wizard', wizardMatrix)
+		const failure = new Error('Refuse failed')
+		const errors = createRecorder<readonly [ErrorEvent]>()
+		const release = recordWindowErrors(window, errors.handler)
+		const callers: MatrixCase[] = []
+		try {
+			for (const subject of buildMatrixSubjects({
+				caller: ['next', 'jump', 'submit'],
+				page: ['clear', 'foreign', 'part', 'throws'],
+			})) {
+				const root = render(`${WIZARD_MARKUP}<div data-outside>Outside</div>`)
+				const form = requireValue(root.querySelector('form'))
+				const outside = requireValue(root.querySelector<HTMLElement>('[data-outside]'))
+				const target = findWizardStep(form, subject.caller === 'jump' ? 'middle' : 'first')
+				const submits = createRecorder<readonly [Event]>()
+				form.addEventListener('submit', (event) => {
+					event.preventDefault()
+					submits.handler(event)
+				})
+				const armed = { active: false }
+				const wizard = createVeneerWizard(form, {
+					refuse: (step) => {
+						for (const cause of armed.active && step === target && subject.page === 'throws'
+							? [failure]
+							: [])
+							throw cause
+						return armed.active && step === target
+							? subject.page === 'foreign'
+								? [outside]
+								: subject.page === 'part'
+									? [requireValue(step.querySelector('input'))]
+									: []
+							: []
+					},
+				})
+				try {
+					for (const dest of subject.caller === 'submit' ? [findWizardStep(form, 'last')] : [])
+						wizard.show(dest)
+					armed.active = true
+					errors.clear()
+					const result = attempt(() => requireValue(WIZARD_CALLERS[String(subject.caller)])(wizard))
+					callers.push({
+						subject,
+						observed: {
+							lands: wizard.step.name,
+							submits: submits.count > 0 ? 'yes' : 'no',
+							throws: !result.success || errors.count > 0 ? 'yes' : 'no',
+						},
+					})
+				} finally {
+					wizard.destroy()
+					root.remove()
+				}
+			}
+		} finally {
+			release()
+		}
+		const returned = buildMatrixSubjects({
+			returned: ['control', 'calendar', 'both', 'earlier'],
+		}).map((subject): MatrixCase => {
+			const root = render(`
+				<form>
+					<p data-vn-wizard-status></p>
+					<fieldset name="first" data-vn-wizard-step>
+						<legend>First</legend>
+						<div data-vn-calendar data-vn-calendar-month="2027-03"></div>
+						<input name="city" aria-label="City" value="Oslo" required>
+					</fieldset>
+					<fieldset name="second" data-vn-wizard-step><legend>Second</legend></fieldset>
+				</form>
+			`)
+			const form = requireValue(root.querySelector('form'))
+			const calHost = requireValue(root.querySelector<HTMLElement>('[data-vn-calendar]'))
+			const field = requireValue(form.querySelector('input'))
+			const calendar = createVeneerCalendar(calHost)
+			const counts: Readonly<Record<number, string>> = { 1: 'one', 2: 'two' }
+			const picks: Readonly<Record<string, readonly HTMLElement[]>> = {
+				control: [field],
+				calendar: [calHost],
+				both: [field],
+				earlier: [calHost],
+			}
+			const wizard = createVeneerWizard(form, {
+				describe: ({ refused: count }) => counts[count] ?? String(count),
+				refuse: () => picks[String(subject.returned)] ?? [],
+			})
+			try {
+				field.value = subject.returned === 'both' || subject.returned === 'earlier' ? '' : 'Oslo'
+				wizard.show(findWizardStep(form, 'second'))
+				const marks = [
+					...(field.classList.contains('is-invalid') ? ['the field'] : []),
+					...(wizard.step.classList.contains('was-validated') ? ['the step'] : []),
+				]
+				return {
+					subject,
+					observed: {
+						tally: requireValue(form.querySelector('p')).textContent,
+						paints: marks.length === 2 ? 'both' : (marks[0] ?? 'nothing'),
+						focus:
+							document.activeElement === findCalendarDay(calHost, '2027-03-01')
+								? 'its day'
+								: document.activeElement === field
+									? 'the element'
+									: 'other',
+					},
+				}
+			} finally {
+				wizard.destroy()
+				calendar.destroy()
+				root.remove()
+			}
+		})
+		expect([
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Page refusals'),
+				callers,
+			),
+			...scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Returned elements'),
+				returned,
 			),
 		]).toStrictEqual([])
 	})
