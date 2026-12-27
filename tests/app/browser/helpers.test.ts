@@ -21,6 +21,7 @@ import {
 	PRICE_ROWS,
 	PRICE_SCHEMA,
 	RECORD_TONES,
+	SECTIONS,
 } from '../../../app/browser/constants.js'
 import {
 	bindSubmission,
@@ -48,6 +49,8 @@ import {
 	describeWakeRefusal,
 	holdButton,
 	inferModifier,
+	inferSection,
+	scanFragments,
 	resolveFigureId,
 	resolvePack,
 	resolveUntitledName,
@@ -1170,6 +1173,58 @@ describe('resolveFigureId', () => {
 			root.remove()
 		}
 	})
+})
+
+describe('scanFragments', () => {
+	it('maps each authored id to its section, past other attributes, and leaves the words of a text out', () => {
+		const index = scanFragments({
+			badge: '<span class="badge" id="badge-count">4</span><p>id="badge-text"</p>',
+			tree: '<ul\n\tdata-tree-id="tree-data"\n\tid="tree-list"\n></ul>',
+			empty: '',
+		})
+		expect([...index].toSorted()).toStrictEqual([
+			['badge-count', 'badge'],
+			['tree-list', 'tree'],
+		])
+	})
+
+	it('gives an id that two fragments hold to the first one', () => {
+		expect(
+			scanFragments({ badge: '<i id="shared"></i>', tree: '<i id="shared"></i>' }).get('shared'),
+		).toBe('badge')
+	})
+})
+
+describe('inferSection', () => {
+	const sections = SECTIONS.filter(({ id }) => ['grid', 'grid-lists', 'badge', 'tree'].includes(id))
+	const index = new Map([
+		['native-board', 'tree'],
+		['sequence-steps-title', 'badge'],
+		['grid-extra', 'tree'],
+	])
+
+	it.each([
+		['badge', 'badge'],
+		['native-board', 'tree'],
+		['badge-tab-top', 'badge'],
+		['native-board-title', 'tree'],
+		['sequence-steps', 'badge'],
+		['sequence-steps-figure', 'badge'],
+		['grid-extra-title', 'tree'],
+		['grid-other', 'grid'],
+	])(
+		'names the section of the longest part of %s that a section or a fragment owns',
+		(id, owner) => {
+			expect(inferSection(id, index, sections)?.id).toBe(owner)
+		},
+	)
+
+	it.each(['', '-', 'nowhere', 'badges', 'native', 'sequence'])(
+		'returns undefined for %s, which no section owns',
+		(id) => {
+			expect(inferSection(id, index, sections)).toBeUndefined()
+		},
+	)
 })
 
 describe('resolveUntitledName', () => {

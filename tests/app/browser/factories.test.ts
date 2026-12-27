@@ -1816,6 +1816,32 @@ describe('capture portfolio of the guide', () => {
 	})
 })
 
+describe('createScreen', () => {
+	it('opens the section with the way back to its group and closes the screen with its neighbors', () => {
+		const section = requireValue(SECTIONS.find(({ id }) => id === 'badge'))
+		const screen = createScreen(document, section, SCREEN_FAMILIES)
+		expect(Array.from(screen.children, (child) => child.localName)).toStrictEqual([
+			'section',
+			'nav',
+		])
+		const trail = requireValue(screen.querySelector('section > nav:first-child'))
+		expect(trail.getAttribute('aria-label')).toBe('Breadcrumb')
+		expect(
+			Array.from(trail.querySelectorAll('a'), (link) => [
+				link.getAttribute('href'),
+				link.textContent,
+			]),
+		).toStrictEqual([
+			['#reference', 'Reference'],
+			[
+				`#reference-${section.group}`,
+				requireValue(GROUPS.find(({ id }) => id === section.group)).title,
+			],
+		])
+		expect(screen.lastElementChild?.getAttribute('aria-label')).toBe('Badge reference navigation')
+	})
+})
+
 describe('createGoTo', () => {
 	it('renders one Go to option per Contents destination in Contents order under the Contents group labels', () => {
 		const page = createShell(document, 'light')
