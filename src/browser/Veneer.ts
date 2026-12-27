@@ -25,7 +25,7 @@ export class Veneer implements VeneerInterface {
 	#plugins: readonly PluginInterface[]
 	#controller = new AbortController()
 	#owned = new Map<ComponentInterface, PluginInterface>()
-	#context: VeneerRegistryInterface
+	#registry: VeneerRegistryInterface
 	#scoped: VeneerRegistryInterface
 
 	/**
@@ -41,28 +41,24 @@ export class Veneer implements VeneerInterface {
 		this.#root = root
 		this.#document = isRealmDocument(root) ? root : root.ownerDocument
 		this.#plugins = resolvePlugins(plugins)
-		const registry = new VeneerRegistry(this.#document)
-		this.#context = Object.freeze<VeneerRegistryInterface>({
-			component: (plugin, element) => registry.component(plugin, element),
-			context: (plugin) => this.#componentContext(registry, plugin),
+		const store = new VeneerRegistry(this.#document)
+		this.#registry = Object.freeze<VeneerRegistryInterface>({
+			component: (plugin, element) => store.component(plugin, element),
+			context: (plugin) => this.#componentContext(store, plugin),
 			settle: (plugin, element, options, build) => {
-				if (this.destroyed)
-					throw new VeneerError('The scope is destroyed', {
-						code: 'VENEER_DESTROYED',
-						context: { root: this.#root },
-					})
-				return registry.settle(plugin, element, options, () =>
-					build(this.#componentContext(registry, plugin)),
+				this.#requireLive()
+				return store.settle(plugin, element, options, () =>
+					build(this.#componentContext(store, plugin)),
 				)
 			},
 		})
 		this.#scoped = Object.freeze<VeneerRegistryInterface>({
-			...this.#context,
+			...this.#registry,
 			component: (plugin, element) =>
-				this.#nearest(element) === this ? registry.component(plugin, element) : undefined,
+				this.#nearest(element) === this ? store.component(plugin, element) : undefined,
 			context: (plugin) =>
 				Object.freeze({
-					...this.#context.context(plugin),
+					...this.#registry.context(plugin),
 					component: (element: HTMLElement) => this.#scoped.component(plugin, element),
 				}),
 		})
@@ -143,7 +139,7 @@ export class Veneer implements VeneerInterface {
 				const result = attempt(() => component.destroy())
 				if (!result.success) errors.push(result.error)
 			}
-			this.#context.context(plugin).release(component)
+			this.#registry.context(plugin).release(component)
 		}
 		if (Veneer.#scopes.get(this.#root) === this) Veneer.#scopes.delete(this.#root)
 		if (errors.length)
@@ -162,19 +158,10 @@ export class Veneer implements VeneerInterface {
 			admits: (element) => !this.destroyed && this.#nearest(element) === this,
 			component: (element) => context.component(element),
 			own: (component) => {
-				if (this.destroyed)
-					throw new VeneerError('The scope is destroyed', {
-						code: 'VENEER_DESTROYED',
-						context: { root: this.#root },
-					})
+				this.#requireLive()
 				context.own(component)
-				if (this.destroyed) {
-					context.release(component)
-					throw new VeneerError('The scope is destroyed', {
-						code: 'VENEER_DESTROYED',
-						context: { root: this.#root },
-					})
-				}
+				if (this.destroyed) context.release(component)
+				this.#requireLive()
 				if (component.destroyed) return
 				this.#owned.set(component, plugin)
 			},
@@ -185,22 +172,33 @@ export class Veneer implements VeneerInterface {
 		})
 	}
 
-	#nearest(element: Element): Veneer | undefined {
-		return Veneer.#closest(element) ?? Veneer.#serving(element.ownerDocument)
+	#requireLive(): void {
+		if (this.destroyed)
+			throw new VeneerError('The scope is destroyed', {
+				code: 'VENEER_DESTROYED',
+				context: { root: this.#root },
+			})
 	}
 
-	static #closest(node: Element | null): Veneer | undefined {
-		for (const ancestor of collectAncestors(node)) {
+	#report(error: unknown): void {
+		;(this.#document.defaultView ?? window).reportError(error)
+	}
+
+	#nearest(element: Element): Veneer | undefined {
+		for (const ancestor of collectAncestors(element)) {
 			const scope = isBrowserElement(ancestor) ? Veneer.#serving(ancestor) : undefined
 			if (scope) return scope
 		}
-		return undefined
+		return Veneer.#serving(element.ownerDocument)
 	}
 
 	// A root inside a shadow tree serves nothing; it is read at lookup because a root can move after construction.
 	static #serving(root: Document | HTMLElement): Veneer | undefined {
 		const scope = Veneer.#scopes.get(root)
-		return scope && !scope.destroyed && root.getRootNode() === root.getRootNode({ composed: true })
+		return scope &&
+			!scope.destroyed &&
+			Node.prototype.getRootNode.call(root) ===
+				Node.prototype.getRootNode.call(root, { composed: true })
 			? scope
 			: undefined
 	}
@@ -242,9 +240,8 @@ export class Veneer implements VeneerInterface {
 			)
 		for (const { scope, route, match } of admissions) {
 			if (Veneer.#serving(scope.#root) !== scope) continue
-			const realm = scope.#document.defaultView ?? window
 			if (!match.success) {
-				realm.reportError(match.error)
+				scope.#report(match.error)
 				continue
 			}
 			const trigger = match.value
@@ -253,11 +250,11 @@ export class Veneer implements VeneerInterface {
 				route.execute({
 					trigger,
 					event,
-					registry: scope.#context,
+					registry: scope.#registry,
 					signal: scope.#controller.signal,
 				}),
 			)
-			if (!result.success) realm.reportError(result.error)
+			if (!result.success) scope.#report(result.error)
 		}
 	}
 
@@ -267,16 +264,11 @@ export class Veneer implements VeneerInterface {
 			const clear = plugin.clear
 			if (!clear?.events.includes(event.type)) continue
 			const result = attempt(() => clear.execute(event, this.#scoped))
-			if (!result.success) (this.#document.defaultView ?? window).reportError(result.error)
+			if (!result.success) this.#report(result.error)
 		}
 	}
 
 	#boot(): void {
-		const result = attempt(() => this.#initialize())
-		if (!result.success) (this.#document.defaultView ?? window).reportError(result.error)
-	}
-
-	#initialize(): void {
 		for (const plugin of this.#plugins) {
 			if (this.destroyed) return
 			const boot = plugin.boot
@@ -288,7 +280,7 @@ export class Veneer implements VeneerInterface {
 				return hosts
 			})
 			if (!matches.success) {
-				;(this.#document.defaultView ?? window).reportError(matches.error)
+				this.#report(matches.error)
 				continue
 			}
 			for (const host of matches.value) {
@@ -297,11 +289,11 @@ export class Veneer implements VeneerInterface {
 					const result = attempt(() =>
 						boot.execute({
 							trigger: host,
-							registry: this.#context,
+							registry: this.#registry,
 							signal: this.#controller.signal,
 						}),
 					)
-					if (!result.success) (this.#document.defaultView ?? window).reportError(result.error)
+					if (!result.success) this.#report(result.error)
 				}
 			}
 		}

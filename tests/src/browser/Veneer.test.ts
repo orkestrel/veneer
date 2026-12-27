@@ -105,6 +105,38 @@ describe('engine contexts and routing', () => {
 			root.remove()
 		}
 	})
+	it('routes every scope of a document whose form root holds a control named getRootNode', () => {
+		const root = render(
+			'<div data-outer><form><input name="getRootNode"><button type="button" data-inner>Save</button></form></div>',
+		)
+		const form = requireValue(root.querySelector('form'))
+		const button = requireValue(root.querySelector('button'))
+		const errors = createRecorder<readonly [unknown]>()
+		const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
+		const routed = createRecorder<readonly [string]>()
+		const inner = buildEnginePlugin({
+			routes: [
+				{ event: 'click', selector: '[data-inner]', execute: () => routed.handler('inner') },
+			],
+			boot: { selector: '[data-inner]' },
+		})
+		const outer = buildEnginePlugin({
+			routes: [
+				{ event: 'click', selector: '[data-outer]', execute: () => routed.handler('outer') },
+			],
+		})
+		const scopes = [new Veneer(form, [inner.plugin]), new Veneer(root, [outer.plugin])]
+		try {
+			expect(inner.creations.calls.map(([host]) => host)).toEqual([button])
+			button.click()
+			expect(routed.calls).toEqual([['inner'], ['outer']])
+			expect(errors.calls).toEqual([])
+		} finally {
+			for (const scope of scopes) scope.destroy()
+			stop()
+			root.remove()
+		}
+	})
 	it('keeps the nearest matching trigger in its inner scope', () => {
 		const root = render('<div data-notice><button data-notice>Notice</button></div>')
 		const button = requireValue(root.querySelector('button'))
