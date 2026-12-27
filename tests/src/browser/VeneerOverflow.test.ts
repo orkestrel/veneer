@@ -1,5 +1,8 @@
+import type { MatrixCase } from '@orkestrel/test'
 import type { VeneerOverflowEventMap } from '@src/browser'
 import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
+import partial from '../../../src/styles/components/_button.scss?inline'
+import matrix from '../../fixtures/matrices/overflow.md?raw'
 import {
 	VeneerRegistry,
 	createBootstrapDropdown,
@@ -10,10 +13,16 @@ import {
 } from '@src/browser'
 import { isVeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
-import { createRecorder, requireValue } from '@orkestrel/test'
+import {
+	createRecorder,
+	filterMatrixRows,
+	parseMatrix,
+	requireValue,
+	scanMatrixCases,
+} from '@orkestrel/test'
 import { adoptSheet, pressKeys, render, waitForFrame } from '@orkestrel/test/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { readOverflow, readRove, resizeOverflow } from '../../setupBrowser.js'
 
 // Each item is 80 px wide and More is 70 px, so 320 px holds every item and 250 px holds two and More.
@@ -47,6 +56,20 @@ const BUTTONS = `
 			<a href="#seal" id="overflow-seal" class="btn btn-secondary btn-sm" style="min-width: 80px">Seal</a>
 			<div class="dropdown" data-vn-overflow-more hidden>
 				<button type="button" class="btn btn-secondary btn-sm dropdown-toggle" style="min-width: 80px" data-bs-toggle="dropdown" aria-expanded="false">More</button>
+				<div class="dropdown-menu"></div>
+			</div>
+		</div>
+	</div>
+`
+
+const ICONS = `
+	<div style="width: 300px" data-frame>
+		<div role="toolbar" aria-label="Manifest" class="d-flex gap-2 text-nowrap" data-vn-overflow>
+			<button type="button" class="btn btn-secondary btn-icon d-inline-flex align-items-center gap-2"><svg width="16" height="16" aria-hidden="true"></svg><span>Print</span></button>
+			<button type="button" class="btn btn-secondary btn-icon d-inline-flex align-items-center gap-2"><svg width="16" height="16" aria-hidden="true"></svg><span>Share</span></button>
+			<button type="button" class="btn btn-secondary btn-icon d-inline-flex align-items-center gap-2"><svg width="16" height="16" aria-hidden="true"></svg><span>Seal</span></button>
+			<div class="dropdown" data-vn-overflow-more hidden>
+				<button type="button" class="btn btn-secondary dropdown-toggle" style="min-width: 80px" data-bs-toggle="dropdown" aria-expanded="false">More</button>
 				<div class="dropdown-menu"></div>
 			</div>
 		</div>
@@ -526,6 +549,60 @@ describe('VeneerOverflow', () => {
 		} finally {
 			first.destroy()
 			root.remove()
+		}
+	})
+
+	it('shows the word of a folded btn-icon button in the menu, and hides it in the row again, as overflow.md rules', async () => {
+		const adopted = adoptSheet(partial)
+		const root = render(ICONS)
+		const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const buttons = [...host.querySelectorAll<HTMLElement>(':scope > button')]
+		const seal = requireValue(buttons.at(-1))
+		const word = requireValue(seal.querySelector('span'))
+		const authored = seal.className
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerOverflowPlugin()],
+		})
+		const named = page.getByRole('button', { name: 'Seal', exact: true })
+		// Each reading is the place, the width of the word, and the elements the word names.
+		const readings: Array<readonly [string, number, readonly Element[]]> = []
+		try {
+			// Three icon buttons of 34 px and two gaps of 8 px take 118 px, so no word takes room.
+			await resizeOverflow(frame, 118)
+			expect(readOverflow(host).menu).toStrictEqual([])
+			expect(buttons.map((button) => button.getBoundingClientRect().width)).toStrictEqual([
+				34, 34, 34,
+			])
+			expect(host.scrollWidth).toBe(host.clientWidth)
+			readings.push(['row', word.getBoundingClientRect().width, named.elements()])
+			await resizeOverflow(frame, 117)
+			expect(readOverflow(host).menu).toContain('Seal')
+			requireValue(host.querySelector<HTMLElement>('.dropdown-toggle')).click()
+			await waitForFrame()
+			expect(seal.className).toBe('dropdown-item align-items-center gap-2 d-flex')
+			readings.push(['folded', word.getBoundingClientRect().width, named.elements()])
+			requireValue(host.querySelector<HTMLElement>('.dropdown-toggle')).click()
+			await resizeOverflow(frame, 300)
+			expect(seal.className).toBe(authored)
+			readings.push(['row', word.getBoundingClientRect().width, named.elements()])
+			const cases: MatrixCase[] = readings.map(([place, width, elements]) => ({
+				subject: { place },
+				observed: {
+					word: width > 1 ? 'shown' : 'hidden',
+					name: elements.length === 1 && elements[0] === seal ? 'word' : 'other',
+				},
+			}))
+			expect(
+				scanMatrixCases(
+					filterMatrixRows(parseMatrix('overflow', matrix), (row) => row.section === 'Word'),
+					cases,
+				),
+			).toStrictEqual([])
+		} finally {
+			scope.destroy()
+			root.remove()
+			adopted.release()
 		}
 	})
 })
