@@ -76,6 +76,8 @@ import type {
 	VeneerSplitterOptions,
 	VeneerFloaterInterface,
 	VeneerFloaterOptions,
+	VeneerIntervalInterface,
+	VeneerIntervalOptions,
 	VeneerResizerInterface,
 	VeneerResizerOptions,
 	VeneerAutocompleteInterface,
@@ -144,6 +146,7 @@ import {
 	createVeneerAttachPlugin,
 	createVeneerSplitterPlugin,
 	createVeneerFloaterPlugin,
+	createVeneerIntervalPlugin,
 	createVeneerResizerPlugin,
 	createVeneerAutocompletePlugin,
 	createVeneerPalettePlugin,
@@ -170,6 +173,7 @@ import { VeneerIntake } from './VeneerIntake.js'
 import { VeneerAttach } from './VeneerAttach.js'
 import { VeneerSplitter } from './VeneerSplitter.js'
 import { VeneerFloater } from './VeneerFloater.js'
+import { VeneerInterval } from './VeneerInterval.js'
 import { VeneerResizer } from './VeneerResizer.js'
 import { VeneerAutocomplete } from './VeneerAutocomplete.js'
 import { VeneerPalette } from './VeneerPalette.js'
@@ -1014,6 +1018,28 @@ export function createVeneerFloater(
 		element,
 		options,
 		(context) => new VeneerFloater(element, context, options),
+	)
+}
+
+/**
+ * Creates or returns the registered two-value range interval for a host.
+ * @param element - Marked `data-vn-interval` host holding two direct horizontal range inputs.
+ * @param options - Initial least distance between `low` and `high`, applied when configuring the lifetime.
+ * @returns The host's live interval.
+ * @throws Thrown for invalid anatomy (`INTERVAL_ANATOMY`) or invalid options (`INTERVAL_OPTIONS`): VeneerError.
+ * @example
+ * createVeneerInterval(host, { gap: 5 }).low
+ */
+export function createVeneerInterval(
+	element: HTMLElement,
+	options: VeneerIntervalOptions = {},
+): VeneerIntervalInterface {
+	const registry = new VeneerRegistry(element.ownerDocument)
+	return registry.settle(
+		createVeneerIntervalPlugin(),
+		element,
+		options,
+		(context) => new VeneerInterval(element, context, options),
 	)
 }
 

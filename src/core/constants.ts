@@ -1353,6 +1353,10 @@ export const TOKEN_NAMES = /* @__PURE__ */ Object.freeze({
 			inline: '--vn-floater-inline' as const,
 			block: '--vn-floater-block' as const,
 		} as const),
+		interval: /* @__PURE__ */ Object.freeze({
+			start: '--vn-interval-start' as const,
+			end: '--vn-interval-end' as const,
+		} as const),
 		sticky: /* @__PURE__ */ Object.freeze({
 			size: '--vn-sticky-size' as const,
 		} as const),
@@ -4551,6 +4555,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			chart: /* @__PURE__ */ Object.freeze({
 				base: 'chart' as const,
 				bar: 'chart-bar' as const,
+				sm: 'chart-bar-sm' as const,
 			}),
 			image: /* @__PURE__ */ Object.freeze({
 				compare: /* @__PURE__ */ Object.freeze({
@@ -5415,6 +5420,12 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			step: 'data-vn-step' as const,
 			captured: 'data-vn-captured' as const,
 		}),
+		interval: /* @__PURE__ */ Object.freeze({
+			host: 'data-vn-interval' as const,
+			gap: 'data-vn-gap' as const,
+			start: 'data-vn-start' as const,
+			end: 'data-vn-end' as const,
+		}),
 		intake: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-intake' as const,
 			over: 'data-vn-over' as const,
@@ -5603,6 +5614,8 @@ export const VENEER_ERROR_CODES = /* @__PURE__ */ Object.freeze([
 	'FLOATER_NAME',
 	'FLOATER_OPTIONS',
 	'FLOATER_PLACE',
+	'INTERVAL_ANATOMY',
+	'INTERVAL_OPTIONS',
 	'RESIZER_ANATOMY',
 	'RESIZER_NAME',
 	'RESIZER_OPTIONS',

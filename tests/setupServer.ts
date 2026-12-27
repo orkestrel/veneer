@@ -1165,6 +1165,46 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		]),
 	}),
 	Object.freeze({
+		name: 'interval',
+		subjects: Object.freeze(['src/browser/VeneerInterval.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'holdsGap',
+			'projectsValues',
+			'stopsHeldEvent',
+			'reportsMovedChange',
+			'clearsOnDestroy',
+		]),
+		states: 5000,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'holdsGap',
+				from: "\tconst low: Level = thumb === 'low' ? clampLow(asked, high) : state.domLow === 2 ? 1 : state.domLow\n",
+				to: "\tconst low: Level = thumb === 'low' ? asked : state.domLow === 2 ? 1 : state.domLow\n",
+			}),
+			Object.freeze({
+				target: 'projectsValues',
+				from: '\tstate.committedLow = low\n\tstate.committedHigh = high\n\tproject()\n}',
+				to: '\tstate.committedLow = low\n\tstate.committedHigh = high\n}',
+			}),
+			Object.freeze({
+				target: 'stopsHeldEvent',
+				from: '\tconst passes = held !== prior\n\tif (passes && held === prior)',
+				to: '\tconst passes = true\n\tif (passes && held === prior)',
+			}),
+			Object.freeze({
+				target: 'reportsMovedChange',
+				from: '\tconst prior = commit ? committed : live\n',
+				to: '\tconst prior = live\n',
+			}),
+			Object.freeze({
+				target: 'clearsOnDestroy',
+				from: "\tstate.destroyed = true\n\tstate.reread[1] = 'idle'\n\tstate.reread[2] = 'idle'\n",
+				to: '\tstate.destroyed = true\n',
+			}),
+		]),
+	}),
+	Object.freeze({
 		name: 'vue',
 		subjects: Object.freeze(['src/vue/helpers.ts']),
 		deadlock: false,
@@ -1224,6 +1264,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'floater',
 	'form',
 	'intake',
+	'interval',
 	'listbox',
 	'menu',
 	'mount',

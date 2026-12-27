@@ -1,0 +1,114 @@
+@layer composables {
+	// Two native range inputs share one track cell. Typed attr() carries the engine's percentages into
+	// the fill insets and midpoint clip-paths without inline style.
+	[data-vn-interval] {
+		--vn-interval-start: attr(data-vn-start type(<number>), 0);
+		--vn-interval-end: attr(data-vn-end type(<number>), 100);
+		position: relative;
+		display: grid;
+		align-items: center;
+	}
+
+	[data-vn-interval]::before {
+		position: absolute;
+		inset-block-start: 50%;
+		inset-inline: 0;
+		block-size: 0.5rem;
+		margin-block-start: -0.25rem;
+		pointer-events: none;
+		content: '';
+		background-color: var(--bs-secondary-bg);
+		border-radius: 1rem;
+	}
+
+	// The fill is drawn as a border so forced colors keep it; logical insets align both ends with the
+	// 1rem thumb centers in LTR and RTL alike.
+	[data-vn-interval]::after {
+		position: absolute;
+		inset-block-start: 50%;
+		inset-inline-start: calc(0.5rem + (100% - 1rem) * var(--vn-interval-start) / 100);
+		inset-inline-end: calc(0.5rem + (100% - 1rem) * (100 - var(--vn-interval-end)) / 100);
+		block-size: 0;
+		margin-block-start: -0.25rem;
+		pointer-events: none;
+		content: '';
+		border-block-start: 0.5rem solid var(--bs-primary);
+	}
+
+	[data-vn-interval] > input[type='range'] {
+		position: relative;
+		z-index: 1;
+		grid-area: 1 / 1;
+		margin: 0;
+	}
+
+	// Chromium drops a selector list holding an unknown pseudo-element, so each vendor track rule stands alone.
+	[data-vn-interval] > input[type='range']::-webkit-slider-runnable-track {
+		background-color: transparent;
+	}
+
+	[data-vn-interval] > input[type='range']::-moz-range-track {
+		background-color: transparent;
+	}
+
+	// Clip each range at the midpoint between the two thumb centers so a press hits the nearer thumb
+	// and overlapping thumbs split into a start half and an end half. Negative outer insets keep focus
+	// rings unclipped on the three outer sides.
+	[data-vn-interval] > input[type='range']:first-of-type {
+		clip-path: inset(
+			-1rem
+				calc(
+					0.5rem + (100% - 1rem) * (200 - var(--vn-interval-start) - var(--vn-interval-end)) / 200
+				)
+				-1rem -1rem
+		);
+	}
+
+	[data-vn-interval] > input[type='range']:last-of-type {
+		clip-path: inset(
+			-1rem -1rem -1rem
+				calc(0.5rem + (100% - 1rem) * (var(--vn-interval-start) + var(--vn-interval-end)) / 200)
+		);
+	}
+
+	[data-vn-interval]:dir(rtl) > input[type='range']:first-of-type {
+		clip-path: inset(
+			-1rem -1rem -1rem
+				calc(
+					0.5rem + (100% - 1rem) * (200 - var(--vn-interval-start) - var(--vn-interval-end)) / 200
+				)
+		);
+	}
+
+	[data-vn-interval]:dir(rtl) > input[type='range']:last-of-type {
+		clip-path: inset(
+			-1rem calc(0.5rem + (100% - 1rem) * (var(--vn-interval-start) + var(--vn-interval-end)) / 200)
+				-1rem -1rem
+		);
+	}
+
+	[data-vn-interval]:has(> input[type='range']:disabled)::after {
+		border-color: var(--bs-secondary-color);
+	}
+
+	@media (pointer: coarse) {
+		[data-vn-interval],
+		[data-vn-interval] > input[type='range'] {
+			block-size: 2.75rem;
+		}
+	}
+
+	@media (forced-colors: active) {
+		[data-vn-interval]::before {
+			border: 1px solid CanvasText;
+		}
+
+		[data-vn-interval]::after {
+			border-color: Highlight;
+		}
+
+		[data-vn-interval]:has(> input[type='range']:disabled)::after {
+			border-color: GrayText;
+		}
+	}
+}

@@ -108,6 +108,7 @@ import {
 	createVeneerForm,
 	createVeneerFullscreen,
 	createVeneerIntake,
+	createVeneerInterval,
 	createVeneerMenuPlugin,
 	createVeneerPalette,
 	createVeneerPalettePlugin,
@@ -188,7 +189,9 @@ import {
 	renderComboboxFixture,
 	renderDetailTable,
 	renderDragGroup,
+	driveIntervalSettlement,
 	renderIntakeFixture,
+	renderIntervalFixture,
 	renderListboxFixture,
 	renderPaletteFixture,
 	renderResizerFixture,
@@ -213,6 +216,7 @@ import dragMatrix from '../../fixtures/matrices/drag.md?raw'
 import dropdownMatrix from '../../fixtures/matrices/dropdown.md?raw'
 import formMatrix from '../../fixtures/matrices/form.md?raw'
 import intakeMatrix from '../../fixtures/matrices/intake.md?raw'
+import intervalMatrix from '../../fixtures/matrices/interval.md?raw'
 import menuMatrix from '../../fixtures/matrices/menu.md?raw'
 import paletteMatrix from '../../fixtures/matrices/palette.md?raw'
 import passwordMatrix from '../../fixtures/matrices/password.md?raw'
@@ -13036,6 +13040,114 @@ describe('browser composition', () => {
 		]).toStrictEqual([])
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(kept, 'overflow-12', 'focus', 'kept'), seats),
+		).not.toStrictEqual([])
+	})
+
+	it('holds limits, settlements, and construction faults as interval.md rules', async () => {
+		const matrix = parseMatrix('interval', intervalMatrix)
+		const limits: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			thumb: ['low', 'high'],
+			asked: ['inside', 'past'],
+			moved: [true, false],
+			source: ['input', 'change'],
+		})) {
+			const lowStart = subject.moved ? 50 : subject.thumb === 'low' ? 70 : 50
+			const highStart = subject.moved ? 80 : subject.thumb === 'high' ? 60 : 80
+			const { root, host, low, high } = renderIntervalFixture({
+				min: 40,
+				max: 100,
+				step: '5',
+				low: lowStart,
+				high: highStart,
+				gap: 10,
+			})
+			const interval = createVeneerInterval(host)
+			try {
+				const target = subject.thumb === 'low' ? low : high
+				const before = subject.thumb === 'low' ? interval.low : interval.high
+				const asked =
+					subject.thumb === 'low'
+						? subject.asked === 'inside'
+							? subject.moved
+								? 65
+								: before
+							: 90
+						: subject.asked === 'inside'
+							? subject.moved
+								? 70
+								: before
+							: 45
+				const limit = subject.thumb === 'low' ? interval.high - 10 : interval.low + 10
+				const seen = createRecorder<readonly [Event]>()
+				target.addEventListener(String(subject.source), seen.handler)
+				target.value = String(asked)
+				target.dispatchEvent(new Event(String(subject.source), { bubbles: true }))
+				const after = subject.thumb === 'low' ? interval.low : interval.high
+				limits.push({
+					subject,
+					observed: {
+						held:
+							after === before
+								? 'kept'
+								: after === asked
+									? 'asked'
+									: after === limit
+										? 'limit'
+										: 'other',
+						event: seen.count === 1 ? 'passes' : 'stopped',
+					},
+				})
+			} finally {
+				interval.destroy()
+				root.remove()
+			}
+		}
+		const settlements: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			source: ['reset', 'restore', 'boot', 'refresh', 'destroyed'],
+			fault: ['nothing'],
+		}))
+			settlements.push({
+				subject,
+				observed: await driveIntervalSettlement(String(subject.source)),
+			})
+		const faults: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			source: ['boot'],
+			fault: ['anatomy', 'options'],
+		})) {
+			const { root, host } = renderIntervalFixture({
+				min: 40,
+				max: 100,
+				step: '5',
+				vertical: subject.fault === 'anatomy',
+			})
+			try {
+				const result = attempt(() =>
+					createVeneerInterval(host, subject.fault === 'options' ? { gap: -5 } : {}),
+				)
+				faults.push({
+					subject,
+					observed: {
+						held: result.success ? 'other' : 'thrown',
+						event: 'nothing',
+					},
+				})
+			} finally {
+				root.remove()
+			}
+		}
+		const limitsRows = filterMatrixRows(matrix, (row) => row.section === 'Limits')
+		const settlementRows = filterMatrixRows(matrix, (row) => row.section === 'Settlement')
+		const constructionRows = filterMatrixRows(matrix, (row) => row.section === 'Construction')
+		expect([
+			...scanMatrixCases(limitsRows, limits),
+			...scanMatrixCases(settlementRows, settlements),
+			...scanMatrixCases(constructionRows, faults),
+		]).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(limitsRows, 'interval-5', 'event', 'passes'), limits),
 		).not.toStrictEqual([])
 	})
 

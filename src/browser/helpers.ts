@@ -55,6 +55,8 @@ import type {
 	VeneerFloaterPoint,
 	VeneerFloaterSpot,
 	VeneerFloaterStepOptions,
+	VeneerIntervalAnatomy,
+	VeneerIntervalOptions,
 	VeneerToasterOptions,
 	VeneerResizerAnatomy,
 	VeneerResizerGeometry,
@@ -3389,6 +3391,130 @@ export function computeFloaterStep(
 		return { place: candidate, cross, along }
 	}, undefined)
 	return best?.place
+}
+
+/**
+ * Validates the direct two-range anatomy and shared numeric scale of an interval host.
+ * @param element - Marked `data-vn-interval` host.
+ * @returns The validated low and high inputs with their shared `min`, `max`, and `step`.
+ * @throws Thrown when the host lacks the marker, carries `range-vertical`, holds anything other than two direct range inputs, or declares invalid or unequal bounds or steps: VeneerError with code INTERVAL_ANATOMY.
+ * @example
+ * readIntervalAnatomy(host) // { low, high, min: 40, max: 100, step: 1 }
+ */
+export function readIntervalAnatomy(element: HTMLElement): VeneerIntervalAnatomy {
+	const children = Array.from(element.children)
+	const first = children[0]
+	const second = children[1]
+	const vertical = CLASS_NAMES.veneer.components.range.vertical
+	if (
+		!element.hasAttribute(ATTRIBUTE_NAMES.veneer.interval.host) ||
+		element.classList.contains(vertical) ||
+		children.length !== 2 ||
+		!isHTMLInputElement(first) ||
+		!isHTMLInputElement(second) ||
+		first.type !== 'range' ||
+		second.type !== 'range' ||
+		first.classList.contains(vertical) ||
+		second.classList.contains(vertical)
+	)
+		throw new VeneerError('The interval host requires exactly two direct horizontal range inputs', {
+			code: 'INTERVAL_ANATOMY',
+		})
+	const [minLow, minHigh] = [first.min, second.min].map((raw) =>
+		raw === '' ? 0 : parseMarkupNumber(raw),
+	)
+	const [maxLow, maxHigh] = [first.max, second.max].map((raw) =>
+		raw === '' ? 100 : parseMarkupNumber(raw),
+	)
+	const [stepLow, stepHigh] = [first.step, second.step].map((raw): number | 'any' | undefined => {
+		if (raw === '') return 1
+		if (raw.toLowerCase() === 'any') return 'any'
+		const parsed = parseMarkupNumber(raw)
+		return parsed !== undefined && parsed > 0 ? parsed : undefined
+	})
+	if (
+		minLow === undefined ||
+		minHigh === undefined ||
+		maxLow === undefined ||
+		maxHigh === undefined ||
+		stepLow === undefined ||
+		stepHigh === undefined ||
+		minLow !== minHigh ||
+		maxLow !== maxHigh ||
+		stepLow !== stepHigh ||
+		maxLow <= minLow
+	)
+		throw new VeneerError(
+			'Both interval range inputs must share a valid min, max, and step with max over min',
+			{ code: 'INTERVAL_ANATOMY' },
+		)
+	return Object.freeze({ low: first, high: second, min: minLow, max: maxLow, step: stepLow })
+}
+
+/**
+ * Reads the interval leaves a host declares, for the layer between the plugin option and the instance option.
+ * @param element - Interval host.
+ * @returns Only the declared leaves; a `data-vn-gap` that is not a valid number reads as NaN so the constructor's validation refuses it.
+ * @remarks
+ * Reads `data-vn-gap` through {@link parseMarkupNumber}.
+ * @example
+ * readIntervalMarkup(host) // { gap: 5 }
+ */
+export function readIntervalMarkup(element: HTMLElement): VeneerIntervalOptions {
+	const name = ATTRIBUTE_NAMES.veneer.interval.gap
+	return element.hasAttribute(name)
+		? { gap: parseMarkupNumber(element.getAttribute(name)) ?? NaN }
+		: {}
+}
+
+/**
+ * Settles two interval values against the scale and least gap, holding one end and yielding the other.
+ * @param low - Candidate low value.
+ * @param high - Candidate high value.
+ * @param scale - Shared `min`, `max`, and `step` of both inputs.
+ * @param gap - Validated nonnegative gap.
+ * @param anchor - Which end holds when the two values cross: `'high'` for boot, refresh, reset, or low moves, and `'low'` for high moves. Default: `'high'`.
+ * @returns The frozen `[low, high]` pair satisfying `low <= high - gap` inside `[min, max]`.
+ * @example
+ * computeIntervalValues(80, 60, { min: 40, max: 100, step: 5 }, 10) // [50, 60]
+ */
+export function computeIntervalValues(
+	low: number,
+	high: number,
+	scale: Pick<VeneerIntervalAnatomy, 'min' | 'max' | 'step'>,
+	gap: number,
+	anchor: 'low' | 'high' = 'high',
+): readonly [number, number] {
+	const { min, max, step } = scale
+	const safeLow = Number.isFinite(low) ? low : min
+	const safeHigh = Number.isFinite(high) ? high : max
+	const [primaryCandidate, secondaryOffset] =
+		anchor === 'low'
+			? [Math.min(safeLow, Number((max - gap).toPrecision(12))), gap]
+			: [Math.max(Number((min + gap).toPrecision(12)), safeHigh), -gap]
+	const primaryBounded = Math.max(min, Math.min(max, primaryCandidate))
+	const primarySteps = step === 'any' ? 0 : Math.round((primaryBounded - min) / step)
+	const primaryRaw =
+		step === 'any' ? primaryBounded : Number((min + primarySteps * step).toPrecision(12))
+	const primary =
+		step === 'any'
+			? primaryRaw
+			: primaryRaw > max
+				? Number((min + (primarySteps - 1) * step).toPrecision(12))
+				: Math.max(min, primaryRaw)
+	const limit = Number((primary + secondaryOffset).toPrecision(12))
+	const secondaryCandidate = anchor === 'low' ? Math.max(limit, safeHigh) : Math.min(safeLow, limit)
+	const secondaryBounded = Math.max(min, Math.min(max, secondaryCandidate))
+	const secondarySteps = step === 'any' ? 0 : Math.round((secondaryBounded - min) / step)
+	const secondaryRaw =
+		step === 'any' ? secondaryBounded : Number((min + secondarySteps * step).toPrecision(12))
+	const secondary =
+		step === 'any'
+			? secondaryRaw
+			: secondaryRaw > max
+				? Number((min + (secondarySteps - 1) * step).toPrecision(12))
+				: Math.max(min, secondaryRaw)
+	return Object.freeze(anchor === 'low' ? [primary, secondary] : [secondary, primary])
 }
 
 /**

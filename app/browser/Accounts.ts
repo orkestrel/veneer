@@ -18,7 +18,13 @@ import type {
 	VeneerFormInterface,
 	VeneerTableInterface,
 } from '@src/browser'
-import type { AccountChange, AccountContact, PageActivity, SpecimenTone } from './types.js'
+import type {
+	AccountChange,
+	AccountContact,
+	AccountMetrics,
+	PageActivity,
+	SpecimenTone,
+} from './types.js'
 import { Form } from '@orkestrel/form'
 import { createGrid, filterGridRows, isGridError, sortGridRows } from '@orkestrel/table'
 import {
@@ -35,7 +41,8 @@ import {
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 } from '@src/browser'
-import { ACCOUNT_OWNERS, ACCOUNT_ROWS, ACCOUNT_SCHEMA } from './constants.js'
+import { ACCOUNT_BASELINE, ACCOUNT_OWNERS, ACCOUNT_ROWS, ACCOUNT_SCHEMA } from './constants.js'
+import { createIcon } from './factories.js'
 import { buildElement, describeDate, matchesText, writeState } from './helpers.js'
 
 /**
@@ -59,6 +66,8 @@ export class Accounts {
 	readonly #toaster: VeneerToasterInterface
 	readonly #tab: BootstrapTabInterface
 	readonly #form: HTMLFormElement
+	readonly #entryForm: HTMLFormElement
+	readonly #entry: HTMLTextAreaElement
 	readonly #search: HTMLInputElement
 	readonly #owner: HTMLSelectElement
 	readonly #wipe: HTMLButtonElement
@@ -70,6 +79,17 @@ export class Accounts {
 	readonly #matchers: Readonly<Record<string, CellMatcher>>
 	readonly #stages: readonly string[]
 	readonly #regions: readonly string[]
+
+	readonly #compact = new Intl.NumberFormat('en-US', {
+		style: 'currency',
+		currency: 'USD',
+		notation: 'compact',
+		maximumFractionDigits: 1,
+	})
+	readonly #numbers = new Intl.NumberFormat('en-US')
+	// The sample's account day is its latest contacted date, so the 30-day window stays stable on any clock.
+	readonly #dayText: string
+	readonly #day: number
 	readonly #mounted = Date.now()
 	readonly #contacts = new Map<GridKey, readonly AccountContact[]>()
 	readonly #activity = new Map<GridKey, readonly PageActivity[]>()
@@ -100,6 +120,8 @@ export class Accounts {
 		const filters = stage.querySelector<HTMLElement>('[data-accounts-filters]')
 		const editor = stage.querySelector<HTMLElement>('[data-accounts-modal]')
 		const form = stage.querySelector<HTMLFormElement>('form[data-accounts-form]')
+		const entryForm = stage.querySelector<HTMLFormElement>('form[data-accounts-entry-form]')
+		const field = stage.querySelector<HTMLTextAreaElement>('textarea[data-accounts-entry]')
 		const notifications = stage.querySelector<HTMLElement>('[data-accounts-notifications]')
 		const tab = stage.querySelector<HTMLElement>('#accounts-overview-tab')
 		const search = stage.querySelector<HTMLInputElement>('input[data-accounts-search]')
@@ -117,6 +139,8 @@ export class Accounts {
 			filters === null ||
 			editor === null ||
 			form === null ||
+			entryForm === null ||
+			field === null ||
 			notifications === null ||
 			tab === null ||
 			search === null ||
@@ -133,6 +157,8 @@ export class Accounts {
 				'Accounts fragment is incomplete: table, drawer, editor, toast, and toolbar hooks are required',
 			)
 		this.#form = form
+		this.#entryForm = entryForm
+		this.#entry = field
 		this.#search = search
 		this.#owner = owner
 		this.#wipe = wipe
@@ -149,6 +175,11 @@ export class Accounts {
 		const column = ACCOUNT_SCHEMA.columns.find((entry) => entry.key === 'stage')
 		this.#stages = column?.cell === 'choice' ? column.choices.map((choice) => choice.value) : []
 		this.#regions = [...new Set(ACCOUNT_ROWS.map((account) => account.region))].sort()
+		this.#dayText = ACCOUNT_ROWS.reduce(
+			(latest, account) => (account.contacted > latest ? account.contacted : latest),
+			'',
+		)
+		this.#day = Date.parse(`${this.#dayText}T00:00:00Z`)
 		for (const account of ACCOUNT_ROWS) {
 			this.#contacts.set(account.id, account.contacts)
 			this.#activity.set(account.id, account.activity)
@@ -265,6 +296,17 @@ export class Accounts {
 		)
 		search.addEventListener('compositionend', () => this.#filter(), { signal })
 		owner.addEventListener('change', () => this.#filter(), { signal })
+		entryForm.addEventListener('submit', (event) => this.#submitEntry(event), { signal })
+		field.addEventListener(
+			'input',
+			() => {
+				if (field.value.trim() !== '') {
+					entryForm.classList.remove('was-validated')
+					field.removeAttribute('aria-invalid')
+				}
+			},
+			{ signal },
+		)
 		detail.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.hidden, () => this.#close(), { signal })
 		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.hide, (event) => this.#guard(event), { signal })
 		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidden, () => this.#dismiss(), { signal })
@@ -475,6 +517,103 @@ export class Accounts {
 		this.#wipe.classList.toggle('invisible', this.#search.value === '')
 		const page = this.#host.querySelector<HTMLInputElement>('input[data-table-page]')
 		if (page !== null) page.disabled = table.view.length === 0
+		this.#metrics(rows)
+		this.#syncBars(rows)
+	}
+
+	#metrics(rows: readonly GridRow[]): void {
+		const live: AccountMetrics = {
+			accounts: rows.length,
+			open: rows.reduce(
+				(sum, row) =>
+					sum + (row.stage === 'Customer' || typeof row.value !== 'number' ? 0 : row.value),
+				0,
+			),
+			customers: rows.filter((row) => row.stage === 'Customer').length,
+			contact: rows.filter((row) => this.#overdue(row.contacted)).length,
+		}
+		this.#writeMetric(
+			'accounts',
+			this.#numbers.format(live.accounts),
+			live.accounts - ACCOUNT_BASELINE.accounts,
+			'',
+			false,
+		)
+		const openDelta =
+			ACCOUNT_BASELINE.open === 0
+				? 0
+				: Math.round(((live.open - ACCOUNT_BASELINE.open) / ACCOUNT_BASELINE.open) * 100)
+		this.#writeMetric('open', this.#compact.format(live.open), openDelta, '%', false)
+		this.#writeMetric(
+			'customers',
+			this.#numbers.format(live.customers),
+			live.customers - ACCOUNT_BASELINE.customers,
+			'',
+			false,
+		)
+		this.#writeMetric(
+			'contact',
+			this.#numbers.format(live.contact),
+			live.contact - ACCOUNT_BASELINE.contact,
+			'',
+			true,
+		)
+	}
+
+	#writeMetric(
+		key: keyof AccountMetrics,
+		value: string,
+		delta: number,
+		unit: string,
+		lowerBetter: boolean,
+	): void {
+		const figure = this.#host.querySelector(`[data-accounts-metric="${key}"]`)
+		if (figure !== null) figure.textContent = value
+		const badge = this.#host.querySelector(`[data-accounts-change="${key}"]`)
+		if (badge === null) return
+		const size = Math.abs(delta)
+		const better = lowerBetter ? delta < 0 : delta > 0
+		const tone: SpecimenTone = delta === 0 ? 'secondary' : better ? 'success' : 'danger'
+		badge.replaceChildren(
+			createIcon(
+				this.#host.ownerDocument,
+				delta === 0 ? 'dash' : delta > 0 ? 'arrow-up-right' : 'arrow-down-right',
+			),
+			delta === 0 ? 'No change' : `${delta > 0 ? 'Up' : 'Down'} ${size}${unit}`,
+		)
+		badge.className = `badge bg-${tone}-subtle text-${tone}-emphasis d-inline-flex align-items-center gap-1`
+	}
+
+	#overdue(contacted: GridCell | undefined): boolean {
+		if (typeof contacted !== 'string' || contacted === '') return true
+		const time = Date.parse(`${contacted}T00:00:00Z`)
+		return Number.isNaN(time) || (this.#day - time) / 86_400_000 > 30
+	}
+
+	#peak(rows: readonly GridRow[]): number {
+		return rows.reduce(
+			(highest, row) =>
+				typeof row.value === 'number' && row.value > highest ? row.value : highest,
+			0,
+		)
+	}
+
+	#share(value: GridCell | undefined, peak: number): number {
+		return typeof value === 'number' && peak > 0 ? Math.round((value / peak) * 100) : 0
+	}
+
+	#syncBars(rows: readonly GridRow[]): void {
+		const peak = this.#peak(rows)
+		for (const element of this.#host.querySelectorAll<HTMLTableRowElement>(
+			'tbody > tr[data-table-key]',
+		)) {
+			const key = element.getAttribute('data-table-key')
+			if (key === null) continue
+			const row = this.#table.rows.row(key)
+			element
+				.querySelector('[data-accounts-bar]')
+				?.setAttribute('data-vn-share', String(this.#share(row?.value, peak)))
+		}
 	}
 
 	#describe(): string {
@@ -514,7 +653,16 @@ export class Accounts {
 			const owner = buildElement(document, 'td', 'text-nowrap')
 			owner.setAttribute('data-accounts-cell', 'owner')
 			const value = buildElement(document, 'td', 'text-end text-nowrap font-tabular pe-4')
-			value.setAttribute('data-accounts-cell', 'value')
+			const amount = buildElement(document, 'span', 'd-block')
+			amount.setAttribute('data-accounts-cell', 'value')
+			const bar = buildElement(
+				document,
+				'span',
+				'chart-bar chart-bar-sm rounded-1 text-primary mt-1',
+			)
+			bar.setAttribute('data-accounts-bar', '')
+			bar.setAttribute('aria-hidden', 'true')
+			value.append(amount, bar)
 			const contacted = buildElement(document, 'td', 'text-nowrap')
 			contacted.append(buildElement(document, 'time'))
 			const action = buildElement(document, 'td', 'text-end')
@@ -540,6 +688,12 @@ export class Accounts {
 				cell.textContent = stage
 			} else if (key !== null) cell.textContent = String(row[key] ?? '')
 		}
+		element
+			.querySelector('[data-accounts-bar]')
+			?.setAttribute(
+				'data-vn-share',
+				String(this.#share(row.value, this.#peak(this.#table.rows.rows()))),
+			)
 		const time = element.querySelector('time')
 		if (time !== null) {
 			if (typeof row.contacted === 'string') {
@@ -583,28 +737,7 @@ export class Accounts {
 		this.#opener = opener
 		const title = this.#host.querySelector('[data-accounts-name]')
 		if (title !== null) title.textContent = String(row.name ?? '')
-		const overview = this.#host.querySelector('[data-accounts-overview]')
-		if (overview !== null) {
-			overview.replaceChildren()
-			for (const [term, detail] of [
-				['Account ID', String(row.id ?? '')],
-				['Region', String(row.region ?? '')],
-				['Stage', String(row.stage ?? '')],
-				['Owner', String(row.owner ?? '')],
-				['Annual value', this.#money(row.value)],
-				[
-					'Last contact',
-					typeof row.contacted === 'string' ? describeDate(row.contacted) : 'No contact yet',
-				],
-				['Notes', String(row.notes ?? '') || 'No notes.'],
-			] as const) {
-				const description = buildElement(document, 'dd', 'col-7 text-break')
-				if (term === 'Stage')
-					description.append(buildElement(document, 'span', `badge ${this.#tone(detail)}`, detail))
-				else description.textContent = detail
-				overview.append(buildElement(document, 'dt', 'col-5', term), description)
-			}
-		}
+		this.#renderOverview(row)
 		const contacts = this.#host.querySelector('[data-accounts-contacts]')
 		if (contacts !== null) {
 			const people = this.#contacts.get(key) ?? []
@@ -635,35 +768,10 @@ export class Accounts {
 						})),
 			)
 		}
-		const activity = this.#host.querySelector('[data-accounts-activity]')
-		if (activity !== null) {
-			for (const time of this.#times) time.destroy()
-			const entries = [...(this.#activity.get(key) ?? [])].sort(
-				(left, right) => left.minutes - right.minutes,
-			)
-			const items = entries.map((entry) => {
-				const item = buildElement(document, 'li', 'list-group-item')
-				const instant = new Date(this.#mounted - entry.minutes * 60_000)
-				const time = buildElement(
-					document,
-					'time',
-					'small text-body-secondary',
-					instant.toISOString().slice(0, 16).replace('T', ' '),
-				)
-				time.dateTime = instant.toISOString()
-				time.setAttribute('data-vn-time', '')
-				item.append(buildElement(document, 'p', 'mb-0 text-balance text-break', entry.text), time)
-				return item
-			})
-			activity.replaceChildren(
-				...(items.length === 0
-					? [buildElement(document, 'li', 'list-group-item', 'No activity yet.')]
-					: items),
-			)
-			this.#times = [...activity.querySelectorAll<HTMLElement>('time[data-vn-time]')].map((time) =>
-				createVeneerTime(time),
-			)
-		}
+		this.#entry.value = ''
+		this.#entryForm.classList.remove('was-validated')
+		this.#entry.removeAttribute('aria-invalid')
+		this.#renderActivity(key)
 		const edit = this.#host.querySelector<HTMLButtonElement>('[data-accounts-edit]')
 		if (edit !== null) {
 			edit.disabled = false
@@ -671,6 +779,111 @@ export class Accounts {
 		}
 		this.#tab.show()
 		this.#drawer.show(opener)
+	}
+
+	#renderOverview(row: GridRow): void {
+		const document = this.#host.ownerDocument
+		const overview = this.#host.querySelector('[data-accounts-overview]')
+		if (overview === null) return
+		overview.replaceChildren()
+		for (const [term, detail] of [
+			['Account ID', String(row.id ?? '')],
+			['Region', String(row.region ?? '')],
+			['Stage', String(row.stage ?? '')],
+			['Owner', String(row.owner ?? '')],
+			['Annual value', this.#money(row.value)],
+			[
+				'Last contact',
+				typeof row.contacted === 'string' ? describeDate(row.contacted) : 'No contact yet',
+			],
+			['Notes', String(row.notes ?? '') || 'No notes.'],
+		] as const) {
+			const description = buildElement(document, 'dd', 'col-7 text-break')
+			if (term === 'Stage') {
+				const step = Math.max(1, this.#stages.indexOf(detail) + 1)
+				const bar = buildElement(document, 'progress', 'w-100 d-block mb-1')
+				bar.max = this.#stages.length
+				bar.value = step
+				bar.setAttribute(
+					'aria-label',
+					`Stage progress: ${detail}, ${step} of ${this.#stages.length}`,
+				)
+				description.append(
+					bar,
+					buildElement(
+						document,
+						'span',
+						'small text-body-secondary',
+						`${detail}, ${step} of ${this.#stages.length}`,
+					),
+				)
+			} else description.textContent = detail
+			overview.append(buildElement(document, 'dt', 'col-5', term), description)
+		}
+	}
+
+	#renderActivity(key: GridKey): void {
+		const document = this.#host.ownerDocument
+		const activity = this.#host.querySelector('[data-accounts-activity]')
+		if (activity === null) return
+		for (const time of this.#times) time.destroy()
+		const entries = [...(this.#activity.get(key) ?? [])].sort(
+			(left, right) => left.minutes - right.minutes,
+		)
+		const items = entries.map((entry) => {
+			const item = buildElement(document, 'li', 'list-group-item')
+			const instant = new Date(this.#mounted - entry.minutes * 60_000)
+			const time = buildElement(
+				document,
+				'time',
+				'small text-body-secondary',
+				instant.toISOString().slice(0, 16).replace('T', ' '),
+			)
+			time.dateTime = instant.toISOString()
+			time.setAttribute('data-vn-time', '')
+			item.append(buildElement(document, 'p', 'mb-0 text-balance text-break', entry.text), time)
+			return item
+		})
+		activity.replaceChildren(
+			...(items.length === 0
+				? [buildElement(document, 'li', 'list-group-item', 'No activity yet.')]
+				: items),
+		)
+		this.#times = [...activity.querySelectorAll<HTMLElement>('time[data-vn-time]')].map((time) =>
+			createVeneerTime(time),
+		)
+	}
+
+	#submitEntry(event: SubmitEvent): void {
+		event.preventDefault()
+		const key = this.#opened
+		if (key === undefined) return
+		const row = this.#table.rows.row(key)
+		if (row === undefined) return
+		const text = this.#entry.value.trim()
+		if (text === '') {
+			this.#entry.value = ''
+			this.#entryForm.classList.add('was-validated')
+			this.#entry.setAttribute('aria-invalid', 'true')
+			this.#entry.focus()
+			return
+		}
+		this.#entryForm.classList.remove('was-validated')
+		this.#entry.removeAttribute('aria-invalid')
+		this.#entry.value = ''
+		this.#activity.set(key, [
+			{
+				id: `${key}-${Date.now()}`,
+				minutes: (this.#mounted - Date.now()) / 60_000,
+				text,
+			},
+			...(this.#activity.get(key) ?? []),
+		])
+		this.#table.rows.update([{ id: key, contacted: this.#dayText }])
+		const updated = this.#table.rows.row(key)
+		if (updated !== undefined) this.#renderOverview(updated)
+		this.#renderActivity(key)
+		this.#announce(`Entry added to ${String(row.name ?? '')}.`, 'success')
 	}
 
 	// Hands the drawer over to the editor, or returns focus to the row that opened it.

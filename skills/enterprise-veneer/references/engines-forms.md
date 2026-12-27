@@ -396,6 +396,106 @@
 - To follow a drag, observe `data-vn-over` on the host: no event reports it.
 - After `destroy()`, expect `data-vn-over` gone and the selection of the input kept.
 
+## VeneerInterval
+
+| Field     | Value                                                                                                                             |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Take when | The reader sets a lowest and a highest number on one track, and neither can pass the other                                        |
+| Refuse    | A script of yours that stops one range at the other; `range-vertical`; a third element in the host; one number: take `form-range` |
+| Create    | `createVeneerInterval(host, options)`; `createVeneerIntervalPlugin(options)`                                                      |
+| Host      | `data-vn-interval` on a `div` whose only children are two `input` with `type="range"`                                             |
+
+```html
+<fieldset>
+	<legend class="form-label">Rate per pallet in EUR</legend>
+	<div id="rate" data-vn-interval data-vn-gap="5">
+		<input
+			class="form-range"
+			id="rate-low"
+			name="rate-low"
+			type="range"
+			min="40"
+			max="100"
+			value="50"
+			autocomplete="off"
+			aria-label="Lowest rate"
+		/>
+		<input
+			class="form-range"
+			id="rate-high"
+			name="rate-high"
+			type="range"
+			min="40"
+			max="100"
+			value="80"
+			autocomplete="off"
+			aria-label="Highest rate"
+		/>
+	</div>
+	<output
+		class="d-block small text-body-secondary"
+		id="rate-values"
+		for="rate-low rate-high"
+		aria-label="Rate values"
+		>50 to 80</output
+	>
+</fieldset>
+```
+
+```ts
+import { createVeneerInterval, isHTMLElement } from '@orkestrel/veneer/browser'
+
+const host = document.querySelector('#rate')
+const output = document.querySelector('#rate-values')
+if (!isHTMLElement(host) || !isHTMLElement(output))
+	throw new Error('The page lacks #rate or #rate-values')
+const interval = createVeneerInterval(host)
+const write = (): void => {
+	output.textContent = `${interval.low} to ${interval.high}`
+}
+write()
+host.addEventListener('input', write)
+host.closest('form')?.addEventListener('reset', () => setTimeout(write))
+window.addEventListener('pageshow', write)
+```
+
+| Part                           | On                           | Written by | Meaning                                                                               |
+| ------------------------------ | ---------------------------- | ---------- | ------------------------------------------------------------------------------------- |
+| `type="range"`, `form-range`   | The two children of the host | You        | The first holds the low value, the second the high one                                |
+| `min`, `max`, `step`           | Both inputs                  | You        | The same value on both, with `max` over `min`; an absent one reads `0`, `100`, or `1` |
+| `data-vn-start`, `data-vn-end` | The host                     | Engine     | The percent of the track at each value; the sheet draws the fill between them         |
+
+| Option | Attribute     | Default | Effect                                                                                                       |
+| ------ | ------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| `gap`  | `data-vn-gap` | `0`     | Least distance between the two values, in units of the value: a multiple of `step`, at most `max` less `min` |
+
+| Member        | Returns  | Effect                                                                                                                                    |
+| ------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `low`, `high` | `number` | The value that the first input holds; the value that the second holds                                                                     |
+| `refresh()`   | `void`   | Reads both inputs after your script wrote one, keeps the high value, lowers a low value that passes it, and draws the fill, with no event |
+
+| Code               | Thrown when                                                                                                                                                                                                                                                            |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `INTERVAL_ANATOMY` | The host lacks `data-vn-interval` or holds anything but two range inputs; the host or an input carries `range-vertical`; the inputs differ in `min`, `max`, or `step`; one of the three is no number, or `step` is neither over `0` nor `any`; `max` is not over `min` |
+| `INTERVAL_OPTIONS` | `gap` or `data-vn-gap` is no number from `0`, is over `max` less `min`, or is no multiple of a `step` other than `any`; or an option stands in no `Option` row                                                                                                         |
+
+- Name the pair in the `legend` of a `fieldset` around the host, and name each input by its end, as in `aria-label="Lowest rate"`: a screen reader meets two sliders.
+- Where a visible word names an end, such as `From`, keep the word outside the host and name the input by `aria-labelledby`.
+- Write one `output` after the host, with the `id` of both inputs in `for`, and write both values in it yourself: the engine writes no text.
+- Write the `output` after the factory call, at each `input` event of the host, after each `refresh()`, one task after a `reset` event of the form, and at `pageshow` of the window in a listener that you add after the factory call: the engine settles the pair at each of them, and only the reader's move fires an event.
+- Read the pair from `low` and `high`. In a listener of `input` or `change` on an input, on the host, or on the form, `valueAsNumber` of each input holds the same pair. A posted form carries each value under the `name` of its input.
+- Refuse a capture listener on an ancestor of the host: it runs before the engine holds the value.
+- Expect no `input` and no `change` event while the reader pushes a thumb that stands at its limit.
+- Write the `value` of the first input at most the `value` of the second less the gap: at the start the engine keeps the high value and lowers the low one, with no event.
+- After your script writes the `value` of an input, call `refresh()`. Before you write the second input, raise the value to `low` plus the gap: `refresh()` keeps the second input and lowers the first.
+- For a number field beside the track, write `low` or `high` in it at each `input` event of the host. At `change` of the field, write its value in the range, call `refresh()`, and write both fields again.
+- In a form of `VeneerForm`, give each input a `number` field of the model, keep `min`, `max`, and `step` on the inputs, and call `refresh()` after `createVeneerForm` returns: the model writes both values with no event.
+- After a form reset, call nothing: the engine reads both inputs one task after the `reset` event.
+- Where the two values must differ, set `data-vn-gap` to one `step` or more: at `0` both thumbs can stand on one value.
+- To lock one end, write `disabled` on its input: the other thumb still stops at it, and the sheet mutes the fill.
+- Write no rule for a phone or for `dir="rtl"`: under a coarse pointer the sheet gives the host and both inputs a height of `2.75rem`, and the low value stands at the start of the line.
+- After `destroy()`, expect `data-vn-start` and `data-vn-end` gone, both values kept, and each thumb free to pass the other.
+
 ## VeneerPassword
 
 | Field     | Value                                                                                          |

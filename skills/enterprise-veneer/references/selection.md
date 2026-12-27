@@ -109,6 +109,7 @@
 | Pick one of a few                                       | `form-check`, `btn-check`                                  | bootstrap | Inputs § One of a few                           |
 | Answer yes or no                                        | `form-check`, `form-switch`                                | bootstrap | Inputs § One on/off answer                      |
 | Pick a number in a span                                 | `form-range` with an `output`                              | bootstrap | Inputs § A number in a bounded range            |
+| Pick a lowest and a highest number in a span            | `createVeneerInterval` on two `form-range`                 | engine    | `engines-forms.md` § VeneerInterval             |
 | Stand a slider or a gauge upright                       | `range-vertical`                                           | class     | `classes.md` § Components                       |
 | Join a unit or a button to a field                      | `input-group`, `input-group-text`                          | bootstrap | Components § Forms                              |
 | Put the label inside the field                          | `form-floating`                                            | bootstrap | Components § Forms                              |

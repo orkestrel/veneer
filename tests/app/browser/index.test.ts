@@ -10,6 +10,7 @@ describe('app browser entry', () => {
 			'ACCESS_FORMS',
 			'ACCESS_PARAMETERS',
 			'ACCESS_RESEND',
+			'ACCOUNT_BASELINE',
 			'ACCOUNT_OWNERS',
 			'ACCOUNT_ROWS',
 			'ACCOUNT_SCHEMA',

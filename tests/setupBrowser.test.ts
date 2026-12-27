@@ -90,6 +90,13 @@ import {
 	buildEnginePlugin,
 	buildOverlayHolds,
 	buildScrollspy,
+	computeIntervalX,
+	dragIntervalMouse,
+	driveIntervalSettlement,
+	pressIntervalMouse,
+	pressIntervalTouch,
+	probeIntervalReload,
+	renderIntervalFixture,
 	clickContents,
 	collectAbsentShowcaseClasses,
 	collectRepeatedNames,
@@ -8385,6 +8392,48 @@ describe('Vue fixtures', () => {
 		} finally {
 			floater.destroy()
 			fixture.cleanup()
+		}
+	})
+
+	it('builds interval fixtures, computes logical coordinates, dispatches real mouse and touch input, and probes iframe reload', async () => {
+		expect(computeIntervalX(400, 0, 'ltr')).toBe(8)
+		expect(computeIntervalX(400, 100, 'ltr')).toBe(392)
+		expect(computeIntervalX(400, 0, 'rtl')).toBe(392)
+		expect(computeIntervalX(400, 100, 'rtl')).toBe(8)
+		const { root, form, low, high } = renderIntervalFixture({
+			min: 0,
+			max: 100,
+			low: 20,
+			high: 80,
+			gap: 10,
+			form: true,
+		})
+		try {
+			expect(form).not.toBeUndefined()
+			expect([low.value, high.value]).toStrictEqual(['20', '80'])
+			const box = high.getBoundingClientRect()
+			const y = box.height / 2
+			await pressIntervalMouse(high, { x: computeIntervalX(box.width, 70, 'ltr'), y })
+			expect(Number(high.value)).toBeGreaterThanOrEqual(65)
+			expect(Number(high.value)).toBeLessThanOrEqual(75)
+			await dragIntervalMouse(
+				high,
+				{ x: computeIntervalX(box.width, 70, 'ltr'), y },
+				{ x: computeIntervalX(box.width, 90, 'ltr'), y },
+				4,
+			)
+			expect(Number(high.value)).toBeGreaterThanOrEqual(85)
+			await pressIntervalTouch(high, { x: computeIntervalX(box.width, 60, 'ltr'), y })
+			expect(Number(high.value)).toBeGreaterThanOrEqual(55)
+			expect(Number(high.value)).toBeLessThanOrEqual(65)
+			const probe = await probeIntervalReload()
+			expect(probe.events).toContain('pageshow')
+			expect(await driveIntervalSettlement('boot')).toStrictEqual({
+				held: 'high-holds',
+				event: 'nothing',
+			})
+		} finally {
+			root.remove()
 		}
 	})
 })

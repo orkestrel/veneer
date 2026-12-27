@@ -3870,6 +3870,72 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			).map(({ id }) => id),
 		).toStrictEqual(['tagger-16'])
 	})
+
+	it('proves interval.md limits, settlement, construction, pointer reach, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'interval')
+		const limits = filterMatrixRows(matrix, (row) => row.section === 'Limits')
+		const settlement = filterMatrixRows(matrix, (row) => row.section === 'Settlement')
+		const construction = filterMatrixRows(matrix, (row) => row.section === 'Construction')
+		const reach = filterMatrixRows(matrix, (row) => row.section === 'Pointer reach')
+		const events = buildMatrixSubjects({
+			thumb: ['low', 'high'],
+			asked: ['inside', 'past'],
+			moved: [true, false],
+			source: ['input', 'change'],
+		})
+		const settlements = buildMatrixSubjects({
+			source: ['reset', 'boot', 'refresh', 'destroyed'],
+			fault: ['nothing'],
+		})
+		const faults = buildMatrixSubjects({
+			source: ['boot'],
+			fault: ['anatomy', 'options'],
+		})
+		const presses = buildMatrixSubjects({
+			place: ['track', 'overlap'],
+			side: ['start', 'end'],
+			disabled: [false, true],
+		})
+		expect(matrix.rows).toHaveLength(13)
+		expect(scanMatrix(matrix)).toStrictEqual([])
+		expect(scanMatrixUnlisted(limits, 'thumb', ['low', 'high'])).toStrictEqual([])
+		expect(scanMatrixUnlisted(limits, 'asked', ['inside', 'past'])).toStrictEqual([])
+		expect(scanMatrixUnlisted(limits, 'source', ['input', 'change'])).toStrictEqual([])
+		expect(
+			scanMatrixUnlisted(settlement, 'source', [
+				'reset',
+				'restore',
+				'boot',
+				'refresh',
+				'destroyed',
+			]),
+		).toStrictEqual([])
+		expect(scanMatrixUnlisted(construction, 'fault', ['anatomy', 'options'])).toStrictEqual([])
+		expect(scanMatrixUnlisted(reach, 'place', ['track', 'overlap'])).toStrictEqual([])
+		expect(scanMatrixUnlisted(reach, 'side', ['start', 'end'])).toStrictEqual([])
+		for (const key of ['held', 'event']) {
+			expect(scanMatrixSilent(limits, events, key)).toStrictEqual([])
+			expect(scanMatrixSilent(settlement, settlements, key)).toStrictEqual([])
+			expect(scanMatrixSilent(construction, faults, key)).toStrictEqual([])
+		}
+		expect(scanMatrixSilent(reach, presses, 'reaches')).toStrictEqual([])
+		expect(scanMatrixIdle(limits, events)).toStrictEqual([])
+		expect(scanMatrixIdle(settlement, settlements)).toStrictEqual([])
+		expect(scanMatrixIdle(construction, faults)).toStrictEqual([])
+		expect(scanMatrixIdle(reach, presses)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(limits, 'interval-5'), events, 'event')).toHaveLength(8)
+		expect(
+			scanMatrixSilent(dropMatrixRow(settlement, 'interval-6'), settlements, 'held'),
+		).toHaveLength(1)
+		expect(scanMatrixSilent(dropMatrixRow(reach, 'interval-12'), presses, 'reaches')).toHaveLength(
+			2,
+		)
+		expect(
+			scanMatrix(appendMatrixConflict(limits, 'interval-1', 'event', 'stopped')).map(
+				({ rule }) => rule,
+			),
+		).toContain('conflict')
+	})
 })
 
 describe('documented examples', () => {

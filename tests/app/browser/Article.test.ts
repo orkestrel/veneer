@@ -1,5 +1,5 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { describeTree, readName, readRole, waitForFrame } from '@orkestrel/test/browser'
+import { describeTree, readName, readRole, readText, waitForFrame } from '@orkestrel/test/browser'
 import { hasButtonText } from '@src/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -7,6 +7,7 @@ import {
 	buildShowcase,
 	enterPage,
 	openArticleContents,
+	readPageFit,
 	resetShowcase,
 	settleShowcaseScroll,
 	waitForPaint,
@@ -216,7 +217,7 @@ describe('Article', () => {
 		{ width: 390, height: 844 },
 		{ width: 1280, height: 900 },
 	] as const)(
-		'grows the reading line from 0 as the first line reaches the banner to 100% as the last reaches the foot at $width px',
+		'grows the reading line from 0 as the article reaches the banner to 100% as the last reaches the foot at $width px',
 		async ({ width, height }) => {
 			await page.viewport(width, height)
 			await buildShowcase()
@@ -230,9 +231,9 @@ describe('Article', () => {
 			const bar = requireValue(line.querySelector('.progress-bar'))
 			const banner = requireValue(document.querySelector('[data-workbench-banner]'))
 			const sticky = banner.getBoundingClientRect().height
-			const first = requireValue(line.nextElementSibling)
+
 			const last = requireValue(article.querySelector('#article-lessons > p:last-child'))
-			const start = Math.round(first.getBoundingClientRect().top + scrollY - sticky)
+			const start = Math.round(article.getBoundingClientRect().top + scrollY - sticky)
 			const end = Math.round(last.getBoundingClientRect().bottom + scrollY - innerHeight)
 			const middle = Math.round((start + end) / 2)
 			const shares = []
@@ -247,4 +248,84 @@ describe('Article', () => {
 			expect(Math.abs(requireValue(shares[2]) - 100)).toBeLessThanOrEqual(1)
 		},
 	)
+
+	it('renders the author card with Topics underneath and keeps the byline on one line', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Article')
+		const article = requireValue(document.querySelector<HTMLElement>('[data-article-body]'))
+		const byline = requireValue(article.querySelector<HTMLElement>('[data-article-byline]'))
+		const author = requireValue(document.querySelector<HTMLElement>('[data-article-author]'))
+		const topics = requireValue(author.nextElementSibling)
+		expect(topics.getAttribute('aria-label')).toBe('Topics')
+		expect(byline.querySelector('[aria-label="Topics"]')).toBeNull()
+		expect(author.previousElementSibling).toBe(article)
+		expect(author.querySelectorAll('button, a')).toHaveLength(0)
+		expect(author.querySelector('.avatar')?.textContent?.trim()).toBe('MH')
+		expect(readText(requireValue(author.querySelector('.avatar')))).toBe('')
+		expect(readText(author)).toContain('Mira Haddad')
+		expect(readText(author)).toContain('Operations editor, Rotterdam')
+		expect([...topics.querySelectorAll('.badge')].map(readText)).toStrictEqual([
+			'Engineering',
+			'Shipment tracking',
+		])
+		for (const width of [390, 1280]) {
+			await page.viewport(width, 844)
+			const parts = [...byline.querySelectorAll(':scope > div > span')].map((node) =>
+				node.getBoundingClientRect(),
+			)
+			expect(Math.abs(requireValue(parts[0]).top - requireValue(parts[1]).top)).toBeLessThan(2)
+			expect(readPageFit()).toStrictEqual({
+				repeated: 'nothing',
+				sideways: 'fits',
+				spill: 'nothing',
+				region: width === 390 ? 'scrolls' : 'fits',
+			})
+		}
+	})
+
+	it('lays three Related cards in one column at 390 px and three at 1280 px, opens Mail, and keeps two cards in the aside', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Article')
+		const aside = requireValue(document.querySelector('div:has(> [data-article-body]) + div'))
+		expect(aside.querySelector('#article-contents')).not.toBeNull()
+		expect(aside.querySelector('#article-share-title')).not.toBeNull()
+		expect(aside.querySelector('#article-related')).toBeNull()
+		const related = requireValue(document.getElementById('article-related'))
+		const cards = [...related.querySelectorAll('.card')]
+		expect(cards).toHaveLength(3)
+		expect(
+			cards.map((card) => [
+				readText(requireValue(card.querySelector('a.stretched-link'))),
+				card.querySelector('a.stretched-link')?.getAttribute('href'),
+			]),
+		).toStrictEqual([
+			['Launch Harborline Track', '#launch'],
+			["Run today's dispatch", '#dispatch'],
+			['Work through the dispatch inbox', '#mail'],
+		])
+		const wideBoxes = cards.map((card) => card.getBoundingClientRect())
+		expect(new Set(wideBoxes.map((box) => Math.round(box.top))).size).toBe(1)
+		expect(requireValue(wideBoxes[1]).left).toBeGreaterThan(requireValue(wideBoxes[0]).right - 1)
+		expect(requireValue(wideBoxes[2]).left).toBeGreaterThan(requireValue(wideBoxes[1]).right - 1)
+		await page.viewport(390, 844)
+		const narrowBoxes = cards.map((card) => card.getBoundingClientRect())
+		expect(new Set(narrowBoxes.map((box) => Math.round(box.left))).size).toBe(1)
+		expect(requireValue(narrowBoxes[1]).top).toBeGreaterThanOrEqual(
+			requireValue(narrowBoxes[0]).bottom - 1,
+		)
+		expect(requireValue(narrowBoxes[2]).top).toBeGreaterThanOrEqual(
+			requireValue(narrowBoxes[1]).bottom - 1,
+		)
+		await page.viewport(1280, 900)
+		await page
+			.getByRole('region', { name: 'Related', exact: true })
+			.getByRole('link', { name: 'Work through the dispatch inbox', exact: true })
+			.click()
+		await waitForCondition(
+			'related card arrives at Mail',
+			() => document.title === 'Mail · Veneer showcase',
+		)
+	})
 })

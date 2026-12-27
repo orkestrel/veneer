@@ -56,6 +56,7 @@ import {
 	createVeneerIntake,
 	createVeneerAttach,
 	createVeneerSplitter,
+	createVeneerInterval,
 	createVeneerResizer,
 	createVeneerAutocomplete,
 	createVeneerPalette,
@@ -17092,4 +17093,274 @@ export function readFloaterState(
 	if (floater.destroyed) return 'destroyed'
 	if (floater.captured) return 'captured'
 	return floater.place === authored ? 'authored' : 'placed'
+}
+
+/** Configures a rendered interval fixture for sheet and engine proofs. */
+export interface IntervalFixtureOptions {
+	readonly min?: number
+	readonly max?: number
+	readonly step?: string
+	readonly low?: number
+	readonly high?: number
+	readonly gap?: number
+	readonly start?: number
+	readonly end?: number
+	readonly dir?: 'ltr' | 'rtl'
+	readonly disabled?: 'none' | 'low' | 'high' | 'both'
+	readonly vertical?: boolean
+	readonly form?: boolean
+	readonly width?: number
+	readonly mode?: 'light' | 'dark'
+	readonly pack?: boolean
+}
+
+/**
+ * Renders a two-range interval fixture in a bounded box for real pointer, touch, and engine proofs.
+ * @param options - Limits, initial values, direction, disabled state, and optional form wrapper.
+ * @returns The mounted root, optional form, interval host, and both native range inputs.
+ */
+export function renderIntervalFixture(options: IntervalFixtureOptions = {}) {
+	const min = options.min ?? 0
+	const max = options.max ?? 100
+	const lowValue = options.low ?? 20
+	const highValue = options.high ?? 80
+	const step = options.step === undefined ? '' : ` step="${options.step}"`
+	const gap = options.gap === undefined ? '' : ` data-vn-gap="${String(options.gap)}"`
+	const start = options.start === undefined ? '' : ` data-vn-start="${String(options.start)}"`
+	const end = options.end === undefined ? '' : ` data-vn-end="${String(options.end)}"`
+	const dir = options.dir === undefined ? '' : ` dir="${options.dir}"`
+	const vertical = options.vertical ? ' range-vertical' : ''
+	const lowDisabled = options.disabled === 'low' || options.disabled === 'both' ? ' disabled' : ''
+	const highDisabled = options.disabled === 'high' || options.disabled === 'both' ? ' disabled' : ''
+	const width = options.width ?? 400
+	const mode = options.mode === undefined ? '' : ` data-bs-theme="${options.mode}"`
+	const pack = options.pack ? ' data-vn-theme="one-half"' : ''
+	const body = `<div data-vn-interval${gap}${start}${end} style="width: ${String(width)}px"><input type="range" class="form-range${vertical}" name="low" min="${String(min)}" max="${String(max)}"${step} value="${String(lowValue)}" aria-label="Lowest"${lowDisabled} /><input type="range" class="form-range${vertical}" name="high" min="${String(min)}" max="${String(max)}"${step} value="${String(highValue)}" aria-label="Highest"${highDisabled} /></div>`
+	const wrapped = options.form ? `<form>${body}</form>` : body
+	const root = render(`<div class="bg-body text-body p-5"${mode}${pack}${dir}>${wrapped}</div>`)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-interval]'))
+	const inputs = Array.from(host.querySelectorAll<HTMLInputElement>('input[type="range"]'))
+	const low = requireValue(inputs[0])
+	const high = requireValue(inputs[1])
+	const form = root.querySelector('form') ?? undefined
+	return Object.freeze({ root, form, host, low, high })
+}
+
+/**
+ * Presses and releases one real mouse point at an offset inside an element through CDP.
+ * @param element - Connected element locating the press.
+ * @param point - Offset in CSS pixels from the element's top-left corner.
+ */
+export async function pressIntervalMouse(
+	element: HTMLElement,
+	point: ProtocolPoint,
+): Promise<void> {
+	const at = readProtocolPoint(element, point)
+	await sendProtocol('Input.dispatchMouseEvent', {
+		type: 'mouseMoved',
+		x: at.x,
+		y: at.y,
+		button: 'none',
+		buttons: 0,
+	})
+	await sendProtocol('Input.dispatchMouseEvent', {
+		type: 'mousePressed',
+		x: at.x,
+		y: at.y,
+		button: 'left',
+		buttons: 1,
+		clickCount: 1,
+	})
+	await sendProtocol('Input.dispatchMouseEvent', {
+		type: 'mouseReleased',
+		x: at.x,
+		y: at.y,
+		button: 'left',
+		buttons: 0,
+		clickCount: 1,
+	})
+}
+
+/**
+ * Presses and releases one real touch point at an offset inside an element through CDP.
+ * @param element - Connected element locating the tap.
+ * @param point - Offset in CSS pixels from the element's top-left corner.
+ */
+export async function pressIntervalTouch(
+	element: HTMLElement,
+	point: ProtocolPoint,
+): Promise<void> {
+	await sendTouch('touchStart', element, point)
+	await sendTouch('touchEnd')
+}
+
+/**
+ * Drags a real mouse pointer across an element in steps from one offset to another through CDP.
+ * @param element - Connected element locating the drag.
+ * @param from - Starting offset in CSS pixels from the element's top-left corner.
+ * @param to - Ending offset in CSS pixels from the element's top-left corner.
+ * @param steps - Intermediate move steps. Default: `6`.
+ */
+export async function dragIntervalMouse(
+	element: HTMLElement,
+	from: ProtocolPoint,
+	to: ProtocolPoint,
+	steps = 6,
+): Promise<void> {
+	const start = readProtocolPoint(element, from)
+	const end = readProtocolPoint(element, to)
+	await sendProtocol('Input.dispatchMouseEvent', {
+		type: 'mouseMoved',
+		x: start.x,
+		y: start.y,
+		button: 'none',
+		buttons: 0,
+	})
+	await sendProtocol('Input.dispatchMouseEvent', {
+		type: 'mousePressed',
+		x: start.x,
+		y: start.y,
+		button: 'left',
+		buttons: 1,
+		clickCount: 1,
+	})
+	for (const step of Array.from({ length: steps }, (_, index) => index + 1)) {
+		const ratio = step / steps
+		await sendProtocol('Input.dispatchMouseEvent', {
+			type: 'mouseMoved',
+			x: start.x + (end.x - start.x) * ratio,
+			y: start.y + (end.y - start.y) * ratio,
+			button: 'left',
+			buttons: 1,
+		})
+	}
+	await sendProtocol('Input.dispatchMouseEvent', {
+		type: 'mouseReleased',
+		x: end.x,
+		y: end.y,
+		button: 'left',
+		buttons: 0,
+		clickCount: 1,
+	})
+}
+
+/**
+ * Computes the physical x offset from an interval host's left edge for a logical percentage.
+ * @param width - Host width in CSS pixels.
+ * @param percent - Logical percentage from 0 to 100 along the inline axis.
+ * @param dir - Inline direction, `'ltr'` or `'rtl'`.
+ * @param thumb - Thumb width in CSS pixels. Default: `16`.
+ */
+export function computeIntervalX(
+	width: number,
+	percent: number,
+	dir: 'ltr' | 'rtl',
+	thumb = 16,
+): number {
+	const logical = thumb / 2 + ((width - thumb) * percent) / 100
+	return dir === 'rtl' ? width - logical : logical
+}
+
+/**
+ * Loads a same-origin iframe containing a two-range form, mutates its low value, reloads it, and records the events Chromium fires during load and form restoration.
+ * @returns The ordered event names observed after reload and the low input's restored value.
+ */
+export async function probeIntervalReload(): Promise<{
+	readonly events: readonly string[]
+	readonly value: string
+}> {
+	const html =
+		'<!doctype html><form><input type="range" name="low" min="0" max="100" value="20"><input type="range" name="high" min="0" max="100" value="80"></form><script>window.__events=[];for(const t of ["input","change","reset"])document.addEventListener(t,()=>window.__events.push(t),true);window.addEventListener("pageshow",()=>window.__events.push("pageshow"));</script>'
+	const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
+	const frame = document.createElement('iframe')
+	frame.src = url
+	document.body.append(frame)
+	try {
+		await waitForCondition(
+			'initial iframe load',
+			() => frame.contentDocument?.querySelector('input') !== null,
+		)
+		const firstWindow = requireValue(frame.contentWindow)
+		const firstInput = requireValue(
+			frame.contentDocument?.querySelector<HTMLInputElement>('input[name="low"]'),
+		)
+		firstInput.value = '42'
+		firstWindow.location.reload()
+		await waitForCondition('reloaded iframe pageshow', () => {
+			const win = frame.contentWindow
+			if (win === null || frame.contentDocument?.readyState !== 'complete') return false
+			const recorded = Reflect.get(win, '__events')
+			return isArray(recorded) && recorded.includes('pageshow')
+		})
+		const reloaded = requireValue(frame.contentWindow)
+		const recorded = Reflect.get(reloaded, '__events')
+		const events = isArray(recorded) ? Array.from(recorded).filter(isString) : []
+		const value = requireValue(
+			frame.contentDocument?.querySelector<HTMLInputElement>('input[name="low"]'),
+		).value
+		return Object.freeze({ events: Object.freeze(events), value })
+	} finally {
+		frame.remove()
+		URL.revokeObjectURL(url)
+	}
+}
+
+/**
+ * Executes one `Settlement` row scenario of `interval.md` against a live `VeneerInterval`.
+ * @param source - One of `'reset'`, `'restore'`, `'boot'`, `'refresh'`, or `'destroyed'`.
+ * @returns The observed `held` and `event` outcomes matching the matrix vocabulary.
+ */
+export async function driveIntervalSettlement(
+	source: string,
+): Promise<Readonly<Record<'held' | 'event', string>>> {
+	const { root, form, host, low, high } = renderIntervalFixture({
+		min: 40,
+		max: 100,
+		step: '5',
+		low: source === 'boot' ? 80 : 50,
+		high: source === 'boot' ? 60 : 80,
+		gap: 10,
+		form: true,
+	})
+	const seen = createRecorder<readonly [Event]>()
+	host.addEventListener('input', seen.handler)
+	host.addEventListener('change', seen.handler)
+	const interval = createVeneerInterval(host)
+	try {
+		if (source === 'reset') {
+			low.value = '65'
+			interval.refresh()
+			requireValue(form).reset()
+			await waitForCondition('reset settles', () => interval.low === 50 && interval.high === 80)
+			return Object.freeze({
+				held: interval.low === 50 && interval.high === 80 ? 'restored' : 'other',
+				event: seen.count === 0 ? 'nothing' : 'passes',
+			})
+		}
+		if (source === 'boot')
+			return Object.freeze({
+				held: interval.low === 50 && interval.high === 60 ? 'high-holds' : 'other',
+				event: seen.count === 0 ? 'nothing' : 'passes',
+			})
+		if (source === 'refresh' || source === 'restore') {
+			low.value = '45'
+			high.value = '45'
+			if (source === 'refresh') interval.refresh()
+			else window.dispatchEvent(new PageTransitionEvent('pageshow'))
+			return Object.freeze({
+				held: interval.low === 40 && interval.high === 50 ? 'high-holds' : 'other',
+				event: seen.count === 0 ? 'nothing' : 'passes',
+			})
+		}
+		interval.destroy()
+		low.value = '95'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		return Object.freeze({
+			held: low.value === '95' && !host.hasAttribute('data-vn-start') ? 'kept' : 'other',
+			event: seen.count === 1 ? 'passes' : 'stopped',
+		})
+	} finally {
+		interval.destroy()
+		root.remove()
+	}
 }

@@ -11,6 +11,7 @@ import type {
 	DispatchException,
 	MailFolderEntry,
 	MailMessage,
+	AccountMetrics,
 	AccountRow,
 	LaunchPlan,
 	LaunchQuote,
@@ -655,21 +656,25 @@ export const DISPATCH_ACTIVITY: readonly PageActivity[] = Object.freeze([
 		id: 'arrival',
 		minutes: 4,
 		text: 'HL-24074 arrived in Antwerp.',
+		event: 'arrived',
 	}),
 	Object.freeze({
 		id: 'customs',
 		minutes: 18,
 		text: 'Customs documents received for HL-24073.',
+		event: 'received',
 	}),
 	Object.freeze({
 		id: 'loading',
 		minutes: 37,
 		text: 'The Gdańsk morning load left the warehouse.',
+		event: 'departed',
 	}),
 	Object.freeze({
 		id: 'delay',
 		minutes: 62,
 		text: 'Carrier reported a delay for HL-24072.',
+		event: 'delayed',
 	}),
 ])
 
@@ -858,6 +863,14 @@ export const ACCOUNT_OWNERS: readonly string[] = Object.freeze([
 	'Samira Khan',
 ])
 
+/** Supplies the figures of the month before, which the accounts page compares its live figures with. */
+export const ACCOUNT_BASELINE: AccountMetrics = Object.freeze({
+	accounts: 10,
+	open: 510_000,
+	customers: 3,
+	contact: 3,
+})
+
 /** Supplies customer records, contacts, and relative activity for the session. */
 export const ACCOUNT_ROWS: readonly AccountRow[] = Object.freeze([
 	Object.freeze({
@@ -947,7 +960,7 @@ export const ACCOUNT_ROWS: readonly AccountRow[] = Object.freeze([
 		stage: 'Contract',
 		owner: 'Samira Khan',
 		value: 39000,
-		contacted: '2026-10-10',
+		contacted: '2026-08-25',
 		notes:
 			'Sample account for Kestrel Produce. Coordinate receiving slots with its logistics team.',
 		contacts: Object.freeze([
@@ -1027,7 +1040,7 @@ export const ACCOUNT_ROWS: readonly AccountRow[] = Object.freeze([
 		stage: 'Lead',
 		owner: 'Alex Morgan',
 		value: 54000,
-		contacted: '2026-10-08',
+		contacted: '2026-08-19',
 		notes: 'Sample account for Nordic Paper. Coordinate receiving slots with its logistics team.',
 		contacts: Object.freeze([
 			Object.freeze({
@@ -1105,7 +1118,7 @@ export const ACCOUNT_ROWS: readonly AccountRow[] = Object.freeze([
 		stage: 'Contract',
 		owner: 'Dana Ortiz',
 		value: 69000,
-		contacted: '2026-10-06',
+		contacted: '2026-08-30',
 		notes: 'Sample account for Amber Textiles. Coordinate receiving slots with its logistics team.',
 		contacts: Object.freeze([
 			Object.freeze({
@@ -1184,7 +1197,7 @@ export const ACCOUNT_ROWS: readonly AccountRow[] = Object.freeze([
 		stage: 'Lead',
 		owner: 'Samira Khan',
 		value: 84000,
-		contacted: '2026-10-04',
+		contacted: '2026-09-02',
 		notes:
 			'Sample account for Fjord Equipment. Coordinate receiving slots with its logistics team.',
 		contacts: Object.freeze([

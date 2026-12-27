@@ -8,7 +8,7 @@ import type {
 	VeneerToasterInterface,
 	VeneerTableInterface,
 } from '@src/browser'
-import type { DispatchException, DispatchMetrics, SpecimenTone } from './types.js'
+import type { DispatchEvent, DispatchException, DispatchMetrics, SpecimenTone } from './types.js'
 import { createGrid } from '@orkestrel/table'
 import { readTableSchema } from '@orkestrel/table/browser'
 import {
@@ -65,14 +65,26 @@ export class Dispatch {
 	readonly #drawer: BootstrapOffcanvasInterface | undefined
 	readonly #toaster: VeneerToasterInterface | undefined
 	readonly #tabs = new Set<BootstrapTabInterface>()
-	readonly #times = new Set<VeneerTimeInterface>()
+	readonly #times = new Map<HTMLElement, VeneerTimeInterface>()
 	readonly #confirms = new Map<HTMLButtonElement, VeneerConfirmInterface>()
+	readonly #needConfirms = new Map<HTMLButtonElement, VeneerConfirmInterface>()
+	readonly #open = new Set<string>()
+	readonly #events: Readonly<Record<DispatchEvent, Readonly<{ tone: string; word: string }>>> =
+		Object.freeze({
+			arrived: Object.freeze({ tone: 'success', word: 'Arrived' }),
+			received: Object.freeze({ tone: 'info', word: 'Received' }),
+			departed: Object.freeze({ tone: 'primary', word: 'Departed' }),
+			delayed: Object.freeze({ tone: 'warning', word: 'Delayed' }),
+			resolved: Object.freeze({ tone: 'success', word: 'Resolved' }),
+			delivered: Object.freeze({ tone: 'success', word: 'Delivered' }),
+		})
 	readonly #numbers = new Intl.NumberFormat('en')
 	// The sample's dispatch day is its latest ship date, so "Due today" stays stable on any clock.
 	readonly #day: string
 	#view = 'all'
 	#undo: readonly GridRow[] | undefined
 	#origin: HTMLElement | undefined
+	#fromNeeds = false
 	#receipt: HTMLElement | undefined
 	// The last state an armed Resolve covers, which returns when it disarms.
 	#rest: readonly [text: string, tone: SpecimenTone] = ['', 'secondary']
@@ -153,17 +165,26 @@ export class Dispatch {
 								this.#undo = undefined
 								this.#receipt = undefined
 								this.#origin = undefined
+								this.#fromNeeds = false
 							},
 						},
 					})
 		const now = Date.now()
 		const activity = stage.querySelector('[data-dispatch-activity]')
-		for (const entry of DISPATCH_ACTIVITY)
+		for (const entry of DISPATCH_ACTIVITY.slice(0, 5))
 			activity?.append(
-				this.#entry(entry.text, new Date(now - entry.minutes * 60_000).toISOString()),
+				this.#entry(
+					entry.event ?? 'received',
+					entry.text,
+					new Date(now - entry.minutes * 60_000).toISOString(),
+				),
 			)
 		this.#chart()
-		for (const exception of DISPATCH_EXCEPTIONS) this.#raise(exception)
+		for (const exception of DISPATCH_EXCEPTIONS) {
+			this.#open.add(exception.id)
+			this.#raise(exception)
+		}
+		this.#needs()
 		this.#measure()
 		stage.addEventListener('click', (event) => this.#act(event), { signal })
 		stage.addEventListener(
@@ -231,10 +252,12 @@ export class Dispatch {
 	/** Releases listeners, added time controllers, Resolve confirmations, created tabs, the toast, the drawer, the column resizer, the Table binding, and the Table document. */
 	destroy(): void {
 		this.#lifetime.abort()
-		for (const time of this.#times) time.destroy()
+		for (const time of this.#times.values()) time.destroy()
 		this.#times.clear()
 		for (const confirm of this.#confirms.values()) confirm.destroy()
 		this.#confirms.clear()
+		for (const confirm of this.#needConfirms.values()) confirm.destroy()
+		this.#needConfirms.clear()
 		for (const tab of this.#tabs) tab.dispose()
 		this.#tabs.clear()
 		this.#toaster?.destroy()
@@ -244,10 +267,16 @@ export class Dispatch {
 		this.#document.destroy()
 		this.#undo = undefined
 		this.#origin = undefined
+		this.#fromNeeds = false
 	}
 
 	#act(event: Event): void {
 		if (!(event.target instanceof Element)) return
+		if (event.target.closest('[data-dispatch-all-exceptions]') !== null) {
+			event.preventDefault()
+			this.#showExceptions()
+			return
+		}
 		if (event.target.closest('[data-dispatch-tab]') !== null) {
 			this.#collapse()
 			return
@@ -260,9 +289,32 @@ export class Dispatch {
 		else if (button.hasAttribute('data-dispatch-clear')) this.#clear()
 		else if (button.hasAttribute('data-dispatch-deliver'))
 			this.#deliver(Array.from(table.selection.keys), button)
-		else if (button.hasAttribute('data-dispatch-deliver-row')) this.#deliver([button.value], button)
+		else if (
+			button.hasAttribute('data-dispatch-deliver-row') ||
+			button.hasAttribute('data-dispatch-need-deliver')
+		)
+			this.#deliver([button.value], button)
 		else if (button.hasAttribute('data-dispatch-undo')) this.#restore()
-		else if (button.hasAttribute('data-dispatch-resolve')) this.#resolve(button)
+		else if (
+			button.hasAttribute('data-dispatch-resolve') ||
+			button.hasAttribute('data-dispatch-need-resolve')
+		)
+			this.#resolve(button)
+	}
+
+	#showExceptions(): void {
+		const trigger = this.#stage.querySelector<HTMLElement>('#dispatch-exceptions-tab')
+		if (trigger !== null) {
+			const incumbent = new VeneerRegistry(this.#owner).component(
+				createBootstrapTabPlugin(),
+				trigger,
+			)
+			const tab = incumbent ?? createBootstrapTab(trigger)
+			if (incumbent === undefined) this.#tabs.add(tab)
+			tab.show()
+		}
+		this.#panes.scrollTop = 0
+		this.#stage.querySelector<HTMLElement>('#dispatch-exceptions')?.focus()
 	}
 
 	// Below lg the sidebar is a drawer; a choice inside it closes it and returns focus to Views.
@@ -372,12 +424,21 @@ export class Dispatch {
 		}
 		this.#undo = prior
 		this.#origin = origin
+		this.#fromNeeds = origin?.hasAttribute('data-dispatch-need-deliver') === true
 		this.#document.rows.update(prior.map((row) => ({ id: row.id ?? '', status: 'Delivered' })))
+		const [first] = prior
+		this.#prepend(
+			'delivered',
+			prior.length === 1 && first !== undefined
+				? `${String(first.id ?? '')} delivered to ${String(first.destination ?? '')}.`
+				: `${prior.length} shipments marked delivered.`,
+		)
+		this.#needs()
 		const message = `${prior.length} ${prior.length === 1 ? 'shipment' : 'shipments'} marked delivered.`
 		this.#receipt?.remove()
 		this.#receipt = this.#toaster?.push({ text: message })
 		this.#announce(message, 'success')
-		this.#focus(origin)
+		this.#focus(origin, this.#fromNeeds)
 	}
 
 	#restore(): void {
@@ -385,16 +446,26 @@ export class Dispatch {
 		if (prior === undefined) return
 		this.#undo = undefined
 		this.#document.rows.replace(prior)
+		this.#needs()
 		this.#announce(
 			`Delivery undone for ${prior.length} ${prior.length === 1 ? 'shipment' : 'shipments'}.`,
 		)
-		this.#focus(this.#origin)
+		this.#focus(this.#origin, this.#fromNeeds)
 		this.#origin = undefined
+		this.#fromNeeds = false
 		this.#receipt?.remove()
 		this.#receipt = undefined
 	}
 
-	#focus(origin: HTMLElement | undefined): void {
+	#focus(origin: HTMLElement | undefined, fromNeeds = false): void {
+		if (fromNeeds) {
+			const target =
+				this.#stage.querySelector<HTMLElement>('[data-dispatch-needs] button') ??
+				this.#stage.querySelector<HTMLElement>('[data-dispatch-all-exceptions]') ??
+				this.#stage.querySelector<HTMLElement>('#dispatch-overview')
+			target?.focus()
+			return
+		}
 		const target =
 			origin !== undefined && origin.isConnected && !origin.matches(':disabled')
 				? origin
@@ -403,35 +474,38 @@ export class Dispatch {
 	}
 
 	#resolve(button: HTMLButtonElement): void {
-		const item = button.closest('[data-dispatch-exception-item]')
+		const fromNeeds = button.hasAttribute('data-dispatch-need-resolve')
 		const exception = DISPATCH_EXCEPTIONS.find((entry) => entry.id === button.value)
-		if (item === null || exception === undefined) return
-		const next =
-			item.nextElementSibling?.querySelector<HTMLElement>('[data-dispatch-resolve]') ??
-			item.previousElementSibling?.querySelector<HTMLElement>('[data-dispatch-resolve]') ??
-			this.#stage.querySelector<HTMLElement>('#dispatch-exceptions')
+		if (exception === undefined || !this.#open.has(exception.id)) return
+		const tabButton = [
+			...this.#stage.querySelectorAll<HTMLButtonElement>('[data-dispatch-resolve]'),
+		].find((candidate) => candidate.value === exception.id)
+		const item = tabButton?.closest('[data-dispatch-exception-item]') ?? null
+		const next = fromNeeds
+			? undefined
+			: (item?.nextElementSibling?.querySelector<HTMLElement>('[data-dispatch-resolve]') ??
+				item?.previousElementSibling?.querySelector<HTMLElement>('[data-dispatch-resolve]') ??
+				this.#stage.querySelector<HTMLElement>('#dispatch-exceptions'))
 		// The gate listens on the window, so it goes with the button it guards.
-		this.#confirms.get(button)?.destroy()
-		this.#confirms.delete(button)
-		item.remove()
-		const entry = this.#entry(
-			`Resolved: ${exception.title} for ${exception.shipment}.`,
-			new Date().toISOString(),
-		)
-		this.#stage.querySelector('[data-dispatch-activity]')?.prepend(entry)
-		const time = entry.querySelector('time')
-		if (time !== null) this.#times.add(createVeneerTime(time))
+		if (tabButton !== undefined) {
+			this.#confirms.get(tabButton)?.destroy()
+			this.#confirms.delete(tabButton)
+		}
+		item?.remove()
+		this.#open.delete(exception.id)
+		this.#prepend('resolved', `${exception.title} for ${exception.shipment}.`)
 		const empty = this.#stage.querySelector<HTMLElement>('[data-dispatch-resolved]')
-		if (empty !== null)
-			empty.hidden = this.#stage.querySelector('[data-dispatch-exception-item]') !== null
-		const left = this.#stage.querySelectorAll('[data-dispatch-exception-item]').length
+		if (empty !== null) empty.hidden = this.#open.size !== 0
+		this.#needs()
+		const left = this.#open.size
 		this.#announce(`${exception.title} resolved. ${left === 0 ? 'None' : left} left.`, 'success')
-		next?.focus()
+		if (fromNeeds) this.#focus(undefined, true)
+		else next?.focus()
 	}
 
 	// Counts the exceptions that still wait, in the words the state strip uses.
 	#left(): string {
-		const count = this.#stage.querySelectorAll('[data-dispatch-exception-item]').length
+		const count = this.#open.size
 		return `${count === 0 ? 'No' : count} open ${count === 1 ? 'exception' : 'exceptions'}`
 	}
 
@@ -537,14 +611,112 @@ export class Dispatch {
 
 	// Arming a second Resolve disarms the first, so the strip keeps the warning while one stays armed.
 	#disarm(): void {
-		if (this.#stage.querySelector('[data-dispatch-resolve].btn-danger') === null)
+		if (
+			this.#stage.querySelector(
+				'[data-dispatch-resolve].btn-danger, [data-dispatch-need-resolve].btn-danger',
+			) === null
+		)
 			writeState(this.#strip, ...this.#rest)
 	}
 
-	#entry(text: string, instant: string): HTMLElement {
+	#needs(): void {
+		const list = this.#stage.querySelector<HTMLElement>('[data-dispatch-needs]')
+		if (list === null) return
+		for (const confirm of this.#needConfirms.values()) confirm.destroy()
+		this.#needConfirms.clear()
+		const exceptions = DISPATCH_EXCEPTIONS.filter((entry) => this.#open.has(entry.id)).map(
+			(entry) => ({
+				kind: 'resolve' as const,
+				value: entry.id,
+				shipment: entry.shipment,
+				title: entry.title,
+				meta: `Exception · ${entry.shipment}`,
+				label: 'Resolve',
+			}),
+		)
+		const due = this.#document.rows
+			.rows()
+			.filter(
+				(row) =>
+					row.status !== 'Delivered' &&
+					typeof row.eta === 'string' &&
+					row.eta.startsWith(this.#day),
+			)
+			.map((row) => ({
+				kind: 'deliver' as const,
+				value: String(row.id ?? ''),
+				shipment: String(row.id ?? ''),
+				title: `${String(row.id ?? '')} to ${String(row.destination ?? '')}`,
+				meta: `Due today · ${String(row.status ?? '')}`,
+				label: 'Deliver',
+			}))
+		const items = [...exceptions, ...due].slice(0, 3)
+		list.replaceChildren()
+		for (const row of items) {
+			const fragment = this.#clone('template[data-dispatch-need]')
+			const title = fragment.querySelector('[data-dispatch-need-title]')
+			if (title !== null) title.textContent = row.title
+			const meta = fragment.querySelector('[data-dispatch-need-meta]')
+			if (meta !== null) meta.textContent = row.meta
+			const label = fragment.querySelector('[data-dispatch-need-label]')
+			if (label !== null) label.textContent = row.label
+			const subject = fragment.querySelector('[data-dispatch-need-subject]')
+			if (subject !== null) subject.textContent = ` ${row.shipment}`
+			const button = fragment.querySelector<HTMLButtonElement>('[data-dispatch-need-action]')
+			list.append(fragment)
+			if (button === null) continue
+			button.value = row.value
+			if (row.kind === 'resolve') {
+				button.setAttribute('data-dispatch-need-resolve', '')
+				button.setAttribute('data-vn-confirm', '')
+				this.#needConfirms.set(
+					button,
+					createVeneerConfirm(button, {
+						kept: true,
+						on: {
+							arm: () => {
+								button.classList.replace('btn-body', 'btn-danger')
+								writeState(this.#strip, 'Press Resolve again. It cannot be reopened.', 'warning')
+							},
+							disarm: () => {
+								button.classList.replace('btn-danger', 'btn-body')
+								this.#disarm()
+							},
+						},
+					}),
+				)
+			} else button.setAttribute('data-dispatch-need-deliver', '')
+		}
+		list.hidden = items.length === 0
+		const empty = this.#stage.querySelector<HTMLElement>('[data-dispatch-needs-empty]')
+		if (empty !== null) empty.hidden = items.length !== 0
+	}
+
+	#prepend(event: DispatchEvent, text: string): void {
+		const activity = this.#stage.querySelector('[data-dispatch-activity]')
+		if (activity === null) return
+		const entry = this.#entry(event, text, new Date().toISOString())
+		activity.prepend(entry)
+		const time = entry.querySelector('time')
+		if (time !== null) this.#times.set(entry, createVeneerTime(time))
+		while (activity.children.length > 5) {
+			const removed = activity.lastElementChild
+			if (!(removed instanceof HTMLElement)) break
+			this.#times.get(removed)?.destroy()
+			this.#times.delete(removed)
+			removed.remove()
+		}
+	}
+
+	#entry(event: DispatchEvent, text: string, instant: string): HTMLElement {
 		const entry = this.#clone('template[data-dispatch-entry]')
 		const item = entry.querySelector<HTMLElement>('li')
 		if (item === null) throw new Error('Dispatch activity template is incomplete')
+		const { tone, word } = this.#events[event]
+		const dot = item.querySelector('[data-dispatch-entry-dot]')
+		if (dot !== null) dot.className = `status-dot status-dot-${tone} flex-shrink-0 mt-1`
+		const label = item.querySelector('[data-dispatch-entry-word]')
+		if (label !== null) label.textContent = word
 		const paragraph = item.querySelector('[data-dispatch-entry-text]')
 		if (paragraph !== null) paragraph.textContent = text
 		item.querySelector('time')?.setAttribute('datetime', instant)

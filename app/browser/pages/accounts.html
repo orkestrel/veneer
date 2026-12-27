@@ -34,6 +34,44 @@
 </div>
 <div class="p-3 p-lg-4">
 	<h2 class="h4 mb-3">Customer accounts</h2>
+	<div class="row row-cols-2 row-cols-xl-4 g-2 mb-3" data-accounts-metrics>
+		<div class="col">
+			<div class="card h-100">
+				<div class="card-body p-2 p-sm-3">
+					<h3 class="h6 fw-normal text-body-secondary mb-1">Accounts</h3>
+					<p class="fs-2 lh-sm fw-semibold font-tabular mb-1" data-accounts-metric="accounts"></p>
+					<p class="lh-1 mb-0"><span data-accounts-change="accounts"></span></p>
+				</div>
+			</div>
+		</div>
+		<div class="col">
+			<div class="card h-100">
+				<div class="card-body p-2 p-sm-3">
+					<h3 class="h6 fw-normal text-body-secondary mb-1">Open value</h3>
+					<p class="fs-2 lh-sm fw-semibold font-tabular mb-1" data-accounts-metric="open"></p>
+					<p class="lh-1 mb-0"><span data-accounts-change="open"></span></p>
+				</div>
+			</div>
+		</div>
+		<div class="col">
+			<div class="card h-100">
+				<div class="card-body p-2 p-sm-3">
+					<h3 class="h6 fw-normal text-body-secondary mb-1">Customers</h3>
+					<p class="fs-2 lh-sm fw-semibold font-tabular mb-1" data-accounts-metric="customers"></p>
+					<p class="lh-1 mb-0"><span data-accounts-change="customers"></span></p>
+				</div>
+			</div>
+		</div>
+		<div class="col">
+			<div class="card h-100">
+				<div class="card-body p-2 p-sm-3">
+					<h3 class="h6 fw-normal text-body-secondary mb-1">To contact</h3>
+					<p class="fs-2 lh-sm fw-semibold font-tabular mb-1" data-accounts-metric="contact"></p>
+					<p class="lh-1 mb-0"><span data-accounts-change="contact"></span></p>
+				</div>
+			</div>
+		</div>
+	</div>
 	<ul
 		class="nav nav-pills flex-nowrap text-nowrap overflow-x-auto position-relative gap-1 p-1 mb-2"
 		aria-label="Account stages"
@@ -343,6 +381,29 @@
 				aria-labelledby="accounts-activity-tab"
 				tabindex="0"
 			>
+				<form class="mb-3" novalidate data-accounts-entry-form>
+					<div class="mb-2">
+						<label class="form-label" for="accounts-entry">Entry</label>
+						<textarea
+							class="form-control field-sizing-content resize-none"
+							id="accounts-entry"
+							name="entry"
+							rows="2"
+							maxlength="500"
+							autocomplete="off"
+							required
+							aria-describedby="accounts-entry-feedback"
+							data-accounts-entry
+						></textarea>
+						<div class="invalid-feedback" id="accounts-entry-feedback">Write an entry first.</div>
+					</div>
+					<button
+						class="btn btn-sm btn-primary d-inline-flex align-items-center gap-2"
+						type="submit"
+					>
+						<span data-workbench-icon="plus-lg"></span>Add
+					</button>
+				</form>
 				<ol class="list-group list-group-flush timeline" data-accounts-activity></ol>
 			</div>
 		</div>

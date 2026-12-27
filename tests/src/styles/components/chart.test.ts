@@ -30,7 +30,11 @@ describe('chart components', () => {
 	afterEach(() => teardown.destroy())
 
 	it('names the chart and its bar and writes the chart partial in one components block, beside a planted bootstrap control', () => {
-		expect(CLASS_NAMES.veneer.components.chart).toStrictEqual({ base: 'chart', bar: 'chart-bar' })
+		expect(CLASS_NAMES.veneer.components.chart).toStrictEqual({
+			base: 'chart',
+			bar: 'chart-bar',
+			sm: 'chart-bar-sm',
+		})
 		const control = partial.replace('@layer components', '@layer bootstrap')
 		expect(control).not.toBe(partial)
 		const readings = [partial, control].map((text) => {
@@ -53,7 +57,7 @@ describe('chart components', () => {
 			['components', 'bootstrap'].map((name) => ({
 				blocks: [{ keyword: '@layer', name, layer: undefined }],
 				layers: [name],
-				classes: ['.chart', '.chart-bar'],
+				classes: ['.chart', '.chart-bar', '.chart-bar-sm'],
 			})),
 		)
 	})
@@ -132,6 +136,8 @@ describe('chart components', () => {
 				expect(box.height).toBeCloseTo(16, 0)
 				expect(readStyle(bar, 'background-color')).toBe(readStyle(bar, 'color'))
 				expect(readColorContrast(row, readStyle(bar, 'color'))).toBeGreaterThanOrEqual(3)
+				bar.classList.add('chart-bar-sm')
+				expect(bar.getBoundingClientRect().height).toBeCloseTo(6, 0)
 			}
 		},
 	)

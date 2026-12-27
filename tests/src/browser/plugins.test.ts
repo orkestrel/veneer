@@ -49,6 +49,7 @@ import type {
 	VeneerResizerInterface,
 	VeneerSplitterInterface,
 	VeneerFloaterInterface,
+	VeneerIntervalInterface,
 	VeneerTableInterface,
 	VeneerTaggerInterface,
 	VeneerClockInterface,
@@ -74,6 +75,7 @@ import type {
 	createVeneerResizerPlugin,
 	createVeneerSplitterPlugin,
 	createVeneerFloaterPlugin,
+	createVeneerIntervalPlugin,
 	createVeneerTaggerPlugin,
 	createVeneerToasterPlugin,
 	createVeneerTreePlugin,
@@ -3624,6 +3626,9 @@ describe('plugin factories', () => {
 		>()
 		expectTypeOf<ReturnType<typeof createVeneerFloaterPlugin>>().toEqualTypeOf<
 			PluginInterface<VeneerFloaterInterface>
+		>()
+		expectTypeOf<ReturnType<typeof createVeneerIntervalPlugin>>().toEqualTypeOf<
+			PluginInterface<VeneerIntervalInterface>
 		>()
 		expectTypeOf<ReturnType<typeof createVeneerTablePlugin>>().toEqualTypeOf<
 			PluginInterface<VeneerTableInterface>

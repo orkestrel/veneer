@@ -95,6 +95,12 @@ describe('src core entry', () => {
 		})
 		expectTypeOf(TOKEN_NAMES.veneer.floater.gap).toEqualTypeOf<'--vn-floater-gap'>()
 		expectTypeOf(TOKEN_NAMES.veneer.floater.inline).toEqualTypeOf<'--vn-floater-inline'>()
+		expect(TOKEN_NAMES.veneer.interval).toStrictEqual({
+			start: '--vn-interval-start',
+			end: '--vn-interval-end',
+		})
+		expectTypeOf(TOKEN_NAMES.veneer.interval.start).toEqualTypeOf<'--vn-interval-start'>()
+		expectTypeOf(TOKEN_NAMES.veneer.interval.end).toEqualTypeOf<'--vn-interval-end'>()
 		expect(TOKEN_NAMES.veneer.btn.primary.hover.bg).toBe('--vn-btn-primary-hover-bg')
 		expect(TOKEN_NAMES.veneer.btn.dark.focus.rgb).toBe('--vn-btn-dark-focus-rgb')
 		expect(TOKEN_NAMES.veneer.btn.outline.warning.ink).toBe('--vn-btn-outline-warning-ink')
@@ -256,6 +262,8 @@ describe('src core entry', () => {
 			'--vn-inset-left',
 			'--vn-inset-right',
 			'--vn-inset-top',
+			'--vn-interval-end',
+			'--vn-interval-start',
 			'--vn-link-external-text',
 			'--vn-listbox-height',
 			'--vn-navbar-opacity',
@@ -559,7 +567,7 @@ describe('src core entry', () => {
 			collectLeaves(CLASS_NAMES.bootstrap.components).map(([path, name]) => [path.join('.'), name]),
 		)
 		const leaves = collectLeaves(CLASS_NAMES.veneer.components)
-		expect(leaves).toHaveLength(244)
+		expect(leaves).toHaveLength(245)
 		expect(leaves.filter(([path, name]) => paths.get(path.join('.')) !== name)).toEqual([
 			[['avatar', 'base'], 'avatar'],
 			[['avatar', 'group'], 'avatar-group'],
@@ -623,6 +631,7 @@ describe('src core entry', () => {
 			[['org', 'chart'], 'org-chart'],
 			[['chart', 'base'], 'chart'],
 			[['chart', 'bar'], 'chart-bar'],
+			[['chart', 'sm'], 'chart-bar-sm'],
 			[['image', 'compare', 'base'], 'image-compare'],
 			[['image', 'compare', 'grip'], 'image-compare-grip'],
 			[['image', 'compare', 'pane'], 'image-compare-pane'],
@@ -742,6 +751,7 @@ describe('src core entry', () => {
 			'resizer',
 			'splitter',
 			'floater',
+			'interval',
 			'intake',
 			'attach',
 			'time',
@@ -830,6 +840,12 @@ describe('src core entry', () => {
 			free: 'data-vn-free',
 			step: 'data-vn-step',
 			captured: 'data-vn-captured',
+		})
+		expect(ATTRIBUTE_NAMES.veneer.interval).toStrictEqual({
+			host: 'data-vn-interval',
+			gap: 'data-vn-gap',
+			start: 'data-vn-start',
+			end: 'data-vn-end',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.intake).toStrictEqual({
 			host: 'data-vn-intake',
@@ -963,7 +979,7 @@ describe('src core entry', () => {
 			padding: 'data-bs-padding',
 			role: 'data-bs-role',
 		})
-		expect(leaves).toHaveLength(178)
+		expect(leaves).toHaveLength(182)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
 			format: 'data-vn-copier-format',
 			copied: 'data-vn-copier-copied',

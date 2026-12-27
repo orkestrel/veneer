@@ -48,11 +48,21 @@ export interface DispatchRoute {
 	readonly punctuality: number
 }
 
+/** Names the event kind an activity entry marks with its dot and word. */
+export type DispatchEvent =
+	| 'arrived'
+	| 'received'
+	| 'departed'
+	| 'delayed'
+	| 'resolved'
+	| 'delivered'
+
 /** Describes an activity timestamp as minutes before page mounting. */
 export interface PageActivity {
 	readonly id: string
 	readonly minutes: number
 	readonly text: string
+	readonly event?: DispatchEvent
 }
 
 /** Describes a resolvable sample shipment exception. */
@@ -137,6 +147,14 @@ export interface AccountRow {
 	readonly notes: string
 	readonly contacts: readonly AccountContact[]
 	readonly activity: readonly PageActivity[]
+}
+
+/** Carries the baseline and live figure totals of the accounts page. */
+export interface AccountMetrics {
+	readonly accounts: number
+	readonly open: number
+	readonly customers: number
+	readonly contact: number
 }
 
 /**

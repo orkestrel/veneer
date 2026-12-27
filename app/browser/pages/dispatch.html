@@ -175,8 +175,10 @@
 				tabindex="0"
 			>
 				<header class="d-flex align-items-center gap-2 mb-3">
-					<h2 class="h4 mb-0">Overview</h2>
-					<span class="small text-body-secondary" data-dispatch-comparison></span>
+					<div class="d-sm-flex align-items-baseline gap-2">
+						<h2 class="h4 mb-0">Overview</h2>
+						<span class="small text-body-secondary text-nowrap" data-dispatch-comparison></span>
+					</div>
 					<select
 						class="form-select form-select-sm w-auto min-w-0 ms-auto"
 						id="dispatch-period"
@@ -287,30 +289,57 @@
 						</div>
 					</div>
 				</div>
-				<div class="row g-4">
-					<section class="col-xl-6" aria-labelledby="dispatch-routes-title">
-						<h3 class="h5 mb-2" id="dispatch-routes-title">On time by route</h3>
-						<table class="table align-middle mb-0" aria-labelledby="dispatch-routes-title">
-							<thead class="visually-hidden">
-								<tr>
-									<th scope="col">Route</th>
-									<th scope="col">Bar</th>
-									<th scope="col">On time</th>
-									<th scope="col">State</th>
-								</tr>
-							</thead>
-							<tbody data-dispatch-routes></tbody>
-						</table>
+				<div class="row g-3 mb-4">
+					<section class="col-lg-6" aria-labelledby="dispatch-needs-title">
+						<div class="card h-100">
+							<div class="card-body">
+								<div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+									<h3 class="h5 mb-0" id="dispatch-needs-title">Needs action</h3>
+									<a
+										class="small link-body-emphasis text-nowrap"
+										href="#dispatch-exceptions"
+										data-dispatch-all-exceptions
+										>All exceptions</a
+									>
+								</div>
+								<ul
+									class="list-group list-group-flush"
+									aria-labelledby="dispatch-needs-title"
+									data-dispatch-needs
+								></ul>
+								<p class="small text-body-secondary mb-0" data-dispatch-needs-empty hidden>
+									Nothing needs action.
+								</p>
+							</div>
+						</div>
 					</section>
-					<section class="col-xl-6" aria-labelledby="dispatch-activity-title">
-						<h3 class="h5 mb-2" id="dispatch-activity-title">Activity</h3>
-						<ol
-							class="list-group list-group-flush timeline"
-							aria-labelledby="dispatch-activity-title"
-							data-dispatch-activity
-						></ol>
+					<section class="col-lg-6" aria-labelledby="dispatch-activity-title">
+						<div class="card h-100">
+							<div class="card-body">
+								<h3 class="h5 mb-2" id="dispatch-activity-title">Activity</h3>
+								<ol
+									class="list-group list-group-flush"
+									aria-labelledby="dispatch-activity-title"
+									data-dispatch-activity
+								></ol>
+							</div>
+						</div>
 					</section>
 				</div>
+				<section aria-labelledby="dispatch-routes-title">
+					<h3 class="h5 mb-2" id="dispatch-routes-title">On time by route</h3>
+					<table class="table align-middle mb-0" aria-labelledby="dispatch-routes-title">
+						<thead class="visually-hidden">
+							<tr>
+								<th scope="col">Route</th>
+								<th scope="col">Bar</th>
+								<th scope="col">On time</th>
+								<th scope="col">State</th>
+							</tr>
+						</thead>
+						<tbody data-dispatch-routes></tbody>
+					</table>
+				</section>
 			</section>
 			<section
 				class="tab-pane fade"
@@ -598,9 +627,27 @@
 	</tr>
 </template>
 <template data-dispatch-entry>
-	<li class="list-group-item">
-		<p class="text-balance mb-0" data-dispatch-entry-text></p>
-		<time class="small text-body-secondary" data-vn-time data-dispatch-entry-time></time>
+	<li class="list-group-item d-flex align-items-start gap-2 px-0">
+		<span class="status-dot flex-shrink-0 mt-1" aria-hidden="true" data-dispatch-entry-dot></span>
+		<div class="min-w-0">
+			<p class="text-balance mb-0">
+				<span class="fw-semibold" data-dispatch-entry-word></span>
+				<span data-dispatch-entry-text></span>
+			</p>
+			<time class="small text-body-secondary" data-vn-time data-dispatch-entry-time></time>
+		</div>
+	</li>
+</template>
+<template data-dispatch-need>
+	<li class="list-group-item d-flex align-items-center justify-content-between gap-2 px-0">
+		<div class="min-w-0">
+			<p class="fw-semibold text-balance mb-0" data-dispatch-need-title></p>
+			<p class="small text-body-secondary mb-0" data-dispatch-need-meta></p>
+		</div>
+		<button class="btn btn-sm btn-body flex-shrink-0" type="button" data-dispatch-need-action>
+			<span data-dispatch-need-label></span
+			><span class="visually-hidden" data-dispatch-need-subject></span>
+		</button>
 	</li>
 </template>
 <template data-dispatch-exception>

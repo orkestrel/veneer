@@ -50,6 +50,7 @@ import type {
 	VeneerFloaterOptions,
 	VeneerFloaterPlace,
 	VeneerFloaterPoint,
+	VeneerIntervalOptions,
 	VeneerResizerEventMap,
 	VeneerResizerOptions,
 	VeneerAutocompleteEventMap,
@@ -825,6 +826,15 @@ export const VENEER_FLOATER_DEFAULTS: Required<
 
 /** Sets the CSS pixel click boundary a captured floater pointer must pass to leave a press. */
 export const VENEER_FLOATER_SLOP = 4
+
+/**
+ * Supplies the default least distance between the two values of a range interval.
+ * @example
+ * VENEER_INTERVAL_DEFAULTS.gap // 0
+ */
+export const VENEER_INTERVAL_DEFAULTS: Required<VeneerIntervalOptions> = Object.freeze({
+	gap: 0,
+})
 
 /** Maps autocomplete hooks to their wire events. */
 export const VENEER_AUTOCOMPLETE_EVENTS: Readonly<

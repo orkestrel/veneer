@@ -9,6 +9,7 @@ import {
 	buildShowcase,
 	collectShownToasts,
 	enterPage,
+	readPageFit,
 	readToastFit,
 	resetShowcase,
 } from '../../setupBrowser.js'
@@ -108,9 +109,9 @@ describe('Dispatch', () => {
 			.element(
 				page
 					.getByRole('region', { name: 'Activity', exact: true })
-					.getByText('Resolved: Customs document check for HL-24073.', { exact: true }),
+					.getByText('Customs document check for HL-24073.', { exact: true }),
 			)
-			.toHaveTextContent('Resolved: Customs document check for HL-24073.')
+			.toHaveTextContent('Customs document check for HL-24073.')
 		await page.getByRole('tab', { name: 'Shipments', exact: true }).click()
 		await expect
 			.element(
@@ -120,5 +121,103 @@ describe('Dispatch', () => {
 					.getByRole('cell', { name: 'At customs', exact: true }),
 			)
 			.toHaveTextContent('At customs')
+	})
+
+	it('marks each Activity row with one status dot and its word, caps the list at five, and adds Deliver entries', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Dispatch')
+		const list = requireValue(document.querySelector<HTMLElement>('[data-dispatch-activity]'))
+		expect(list.classList.contains('timeline')).toBe(false)
+		expect(list.children).toHaveLength(4)
+		expect(
+			[...list.querySelectorAll('[data-dispatch-entry-dot]')].map((dot) => dot.className),
+		).toStrictEqual([
+			'status-dot status-dot-success flex-shrink-0 mt-1',
+			'status-dot status-dot-info flex-shrink-0 mt-1',
+			'status-dot status-dot-primary flex-shrink-0 mt-1',
+			'status-dot status-dot-warning flex-shrink-0 mt-1',
+		])
+		expect([...list.querySelectorAll('[data-dispatch-entry-word]')].map(readText)).toStrictEqual([
+			'Arrived',
+			'Received',
+			'Departed',
+			'Delayed',
+		])
+		expect(list.querySelectorAll('time[data-vn-time]')).toHaveLength(4)
+		const resolve = page.getByRole('button', { name: 'Resolve HL-24073', exact: true })
+		await resolve.click()
+		await resolve.click()
+		expect(list.children).toHaveLength(5)
+		expect(readText(requireValue(list.querySelector('[data-dispatch-entry-word]')))).toBe(
+			'Resolved',
+		)
+		expect(readText(requireValue(list.querySelector('[data-dispatch-entry-text]')))).toBe(
+			'Customs document check for HL-24073.',
+		)
+		await page.getByRole('button', { name: 'Deliver HL-24071', exact: true }).click()
+		expect(list.children).toHaveLength(5)
+		expect([...list.querySelectorAll('[data-dispatch-entry-word]')].map(readText)).toStrictEqual([
+			'Delivered',
+			'Resolved',
+			'Arrived',
+			'Received',
+			'Departed',
+		])
+		expect(readText(requireValue(list.querySelector('[data-dispatch-entry-text]')))).toBe(
+			'HL-24071 delivered to Gdańsk.',
+		)
+	})
+
+	it('acts on Needs action beside Activity at 1280 px and stacked at 390 px until nothing needs action', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Dispatch')
+		const needs = page.getByRole('region', { name: 'Needs action', exact: true }).element()
+		const activity = page.getByRole('region', { name: 'Activity', exact: true }).element()
+		expect(
+			Math.abs(needs.getBoundingClientRect().top - activity.getBoundingClientRect().top),
+		).toBeLessThan(2)
+		expect(activity.getBoundingClientRect().left).toBeGreaterThan(
+			needs.getBoundingClientRect().right - 1,
+		)
+		expect(readPageFit()).toStrictEqual({
+			repeated: 'nothing',
+			sideways: 'fits',
+			spill: 'nothing',
+			region: 'nothing',
+		})
+		await page.viewport(390, 844)
+		expect(activity.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			needs.getBoundingClientRect().bottom - 1,
+		)
+		expect(readPageFit()).toStrictEqual({
+			repeated: 'nothing',
+			sideways: 'fits',
+			spill: 'nothing',
+			region: 'nothing',
+		})
+		await page.viewport(1280, 900)
+		expect(needs.querySelectorAll('[data-dispatch-needs] > li')).toHaveLength(3)
+		await page.getByRole('link', { name: 'All exceptions', exact: true }).click()
+		await expect
+			.element(page.getByRole('tab', { name: 'Exceptions', exact: true }))
+			.toHaveAttribute('aria-selected', 'true')
+		await page.getByRole('tab', { name: 'Overview', exact: true }).click()
+		for (const id of ['HL-24073', 'HL-24072', 'HL-24079']) {
+			const button = page.getByRole('button', { name: `Resolve ${id}`, exact: true })
+			await button.click()
+			await button.click()
+		}
+		expect(
+			[...needs.querySelectorAll('[data-dispatch-needs] button')].map((button) => readText(button)),
+		).toStrictEqual(['Deliver HL-24071', 'Deliver HL-24076', 'Deliver HL-24081'])
+		for (const id of ['HL-24071', 'HL-24076', 'HL-24081'])
+			await page.getByRole('button', { name: `Deliver ${id}`, exact: true }).click()
+		await expect.element(page.getByText('Nothing needs action.', { exact: true })).toBeVisible()
+		await page.getByRole('button', { name: 'Undo', exact: true }).click()
+		await expect
+			.element(page.getByRole('button', { name: 'Deliver HL-24081', exact: true }))
+			.toBeVisible()
 	})
 })

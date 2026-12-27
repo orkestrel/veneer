@@ -31,6 +31,7 @@ import {
 	DRAG_SLOT_BOXES,
 	DRAG_SLOT_CASES,
 	renderIntakeFixture,
+	renderIntervalFixture,
 	renderSplitterFixture,
 	renderFloaterFixture,
 	renderResizerFixture,
@@ -67,6 +68,9 @@ import {
 	createBootstrapCollapse,
 	createBootstrapModal,
 	createBootstrapOffcanvas,
+	readIntervalAnatomy,
+	readIntervalMarkup,
+	computeIntervalValues,
 	parseTipInput,
 	renderTip,
 	sanitizeMarkup,
@@ -6788,5 +6792,49 @@ describe('floater helpers', () => {
 				rtl: false,
 			}),
 		).toBeUndefined()
+	})
+})
+
+describe('interval helpers', () => {
+	it('reads valid two-range anatomy and markup leaves and settles values along either anchor', () => {
+		const { root, host, low, high } = renderIntervalFixture({
+			min: 40,
+			max: 100,
+			step: '5',
+			low: 50,
+			high: 80,
+			gap: 10,
+		})
+		try {
+			expect(readIntervalAnatomy(host)).toStrictEqual({
+				low,
+				high,
+				min: 40,
+				max: 100,
+				step: 5,
+			})
+			expect(readIntervalMarkup(host)).toStrictEqual({ gap: 10 })
+			host.removeAttribute('data-vn-gap')
+			expect(readIntervalMarkup(host)).toStrictEqual({})
+			host.setAttribute('data-vn-gap', '+10')
+			expect(Number.isNaN(readIntervalMarkup(host).gap)).toBe(true)
+			expect(computeIntervalValues(80, 60, { min: 40, max: 100, step: 5 }, 10)).toStrictEqual([
+				50, 60,
+			])
+			expect(computeIntervalValues(40, 45, { min: 40, max: 100, step: 5 }, 10)).toStrictEqual([
+				40, 50,
+			])
+			expect(
+				computeIntervalValues(50, 45, { min: 40, max: 100, step: 5 }, 10, 'low'),
+			).toStrictEqual([50, 60])
+			expect(computeIntervalValues(0.6, 0.7, { min: 0, max: 1, step: 0.1 }, 0.2)).toStrictEqual([
+				0.5, 0.7,
+			])
+			expect(computeIntervalValues(8, 7.5, { min: 0, max: 10, step: 'any' }, 1.25)).toStrictEqual([
+				6.25, 7.5,
+			])
+		} finally {
+			root.remove()
+		}
 	})
 })

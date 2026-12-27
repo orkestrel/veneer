@@ -3877,6 +3877,75 @@ export interface VeneerSplitterAnatomy {
 	readonly secondary: HTMLElement
 }
 
+/**
+ * Describes two native range inputs on one track whose low value never passes its high value.
+ *
+ * @remarks
+ * The engine handles no key and no pointer and dispatches no event of its own; the native `input`
+ * and `change` events on the two range inputs are the events. It listens in the capture phase on
+ * the host, writes each held value before any target or bubble listener reads it, stops the event
+ * of a thumb whose held value equals the value before the event, writes `data-vn-start` and
+ * `data-vn-end` percents onto the host, and restores authored attributes at `destroy()`.
+ *
+ * @example
+ * ```ts
+ * function readSpan(interval: VeneerIntervalInterface): number {
+ * 	return interval.high - interval.low
+ * }
+ * ```
+ */
+export interface VeneerIntervalInterface extends VeneerComponentInterface {
+	/** Returns the held low value as a number. */
+	readonly low: number
+	/** Returns the held high value as a number. */
+	readonly high: number
+	/**
+	 * Reads both range inputs after the application wrote one, settles them so high holds and low yields, and repaints the host percents without dispatching an event.
+	 */
+	refresh(): void
+}
+
+/**
+ * Configures the least distance between the two values of a range interval.
+ *
+ * @remarks
+ * A host a plugin boots resolves `gap` as default `0`, then the plugin option, then the host's
+ * `data-vn-gap`. A factory call that passes options resolves `gap` as default `0`, then that
+ * markup, then its own option; the plugin's option does not carry over.
+ *
+ * @example
+ * ```ts
+ * const options: VeneerIntervalOptions = { gap: 5 }
+ * ```
+ */
+export interface VeneerIntervalOptions {
+	/** Sets the least distance between `low` and `high`, in value units, as a nonnegative multiple of a numeric `step` at most `max - min`. Default: `0`. */
+	readonly gap?: number
+}
+
+/**
+ * Carries the validated direct range inputs and shared numeric scale of an interval host.
+ *
+ * @example
+ * ```ts
+ * function readLimits(anatomy: VeneerIntervalAnatomy): readonly [number, number] {
+ * 	return [anatomy.min, anatomy.max]
+ * }
+ * ```
+ */
+export interface VeneerIntervalAnatomy {
+	/** Names the first direct `<input type="range">` child, which holds the low value. */
+	readonly low: HTMLInputElement
+	/** Names the second direct `<input type="range">` child, which holds the high value. */
+	readonly high: HTMLInputElement
+	/** Gives the shared numeric minimum of both inputs. */
+	readonly min: number
+	/** Gives the shared numeric maximum of both inputs. */
+	readonly max: number
+	/** Gives the shared numeric step of both inputs, or `'any'`. */
+	readonly step: number | 'any'
+}
+
 /** Carries physical pane geometry used by one captured gesture. */
 export interface VeneerSplitterGeometry {
 	readonly start: number

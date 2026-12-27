@@ -6,8 +6,8 @@ description: >-
   Veneer: choosing between a native element, a Bootstrap component, a Veneer
   class, and a Veneer engine; writing an engine's host markup, options,
   commands, events, and teardown; forms, data tables, suggestion fields, command
-  palettes, toast stacks, calendars, wizards, trees, splitters, floaters, file intake,
-  rich text editors, media players, clipboard copy, fullscreen, and color modes;
+  palettes, toast stacks, calendars, wizards, trees, splitters, floaters, two-thumb
+  ranges, file intake, rich text editors, media players, clipboard copy, fullscreen, and color modes;
   windows of one height, fixed banners, theme packs, and contrast. The
   `enterprise-bootstrap` skill owns Bootstrap markup, layout, and design craft;
   load it beside this skill.
@@ -17,23 +17,23 @@ description: >-
 
 ## Load
 
-| Task                                                                  | Read                                                                  |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Any screen                                                            | `references/screen.md`, whole                                         |
-| Vue component or template that holds an engine                        | `references/vue.md`, whole                                            |
-| Find the element, class, or engine of a task                          | `references/selection.md`, by a search for the task                   |
-| Bootstrap markup, layout, and design craft                            | `enterprise-bootstrap`                                                |
-| Plugins, options, events, commands, errors, or teardown               | `references/scope.md`                                                 |
-| Form, wizard, password, file field, or document editor                | `references/engines-forms.md`; `references/patterns.md` § Save a form |
-| Suggestions, searched choice, chips, or command palette               | `references/engines-lists.md`                                         |
-| Table, panes, movable tools, log, time, clock, timer, sound, or video | `references/engines-content.md`                                       |
-| Calendar, menu, toasts, tree, reorder, or two-press confirmation      | `references/engines-components.md`                                    |
-| Copy, fullscreen, color mode, fixed banner, or wake lock              | `references/engines-platform.md`                                      |
-| Look that Bootstrap lacks                                             | `references/classes.md`                                               |
-| Window, scroll region, drawer, or bar at an edge                      | `references/layout.md`                                                |
-| Theme pack, token, contrast, or mark                                  | `references/paint.md`                                                 |
-| Words, results, loss, times, or a whole screen                        | `references/patterns.md`                                              |
-| Report, where a browser runs                                          | `references/proof.md`                                                 |
+| Task                                                                    | Read                                                                  |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Any screen                                                              | `references/screen.md`, whole                                         |
+| Vue component or template that holds an engine                          | `references/vue.md`, whole                                            |
+| Find the element, class, or engine of a task                            | `references/selection.md`, by a search for the task                   |
+| Bootstrap markup, layout, and design craft                              | `enterprise-bootstrap`                                                |
+| Plugins, options, events, commands, errors, or teardown                 | `references/scope.md`                                                 |
+| Form, wizard, password, file field, two-thumb range, or document editor | `references/engines-forms.md`; `references/patterns.md` § Save a form |
+| Suggestions, searched choice, chips, or command palette                 | `references/engines-lists.md`                                         |
+| Table, panes, movable tools, log, time, clock, timer, sound, or video   | `references/engines-content.md`                                       |
+| Calendar, menu, toasts, tree, reorder, or two-press confirmation        | `references/engines-components.md`                                    |
+| Copy, fullscreen, color mode, fixed banner, or wake lock                | `references/engines-platform.md`                                      |
+| Look that Bootstrap lacks                                               | `references/classes.md`                                               |
+| Window, scroll region, drawer, or bar at an edge                        | `references/layout.md`                                                |
+| Theme pack, token, contrast, or mark                                    | `references/paint.md`                                                 |
+| Words, results, loss, times, or a whole screen                          | `references/patterns.md`                                              |
+| Report, where a browser runs                                            | `references/proof.md`                                                 |
 
 - Resolve each path against the directory of this file.
 - In every file but `screen.md` and `vue.md`, open one section at a time: the heading that the route or the `Open` cell names.

@@ -31,6 +31,7 @@ import type {
 	VeneerTaggerInterface,
 	VeneerSplitterInterface,
 	VeneerFloaterInterface,
+	VeneerIntervalInterface,
 	VeneerResizerInterface,
 	VeneerIntakeInterface,
 	VeneerAttachInterface,
@@ -64,6 +65,7 @@ import type {
 	VeneerAttachOptions,
 	VeneerSplitterOptions,
 	VeneerFloaterOptions,
+	VeneerIntervalOptions,
 	VeneerResizerOptions,
 	VeneerAutocompleteOptions,
 	VeneerPaletteOptions,
@@ -126,6 +128,7 @@ import {
 	readSplitterMarkup,
 	readFloaterMarkup,
 	resolveFloaterOptions,
+	readIntervalMarkup,
 	readToasterMarkup,
 	readAutocompleteMarkup,
 	readMenuMarkup,
@@ -174,6 +177,7 @@ import { VeneerIntake } from './VeneerIntake.js'
 import { VeneerAttach } from './VeneerAttach.js'
 import { VeneerSplitter } from './VeneerSplitter.js'
 import { VeneerFloater } from './VeneerFloater.js'
+import { VeneerInterval } from './VeneerInterval.js'
 import { VeneerResizer } from './VeneerResizer.js'
 import { VeneerAutocomplete } from './VeneerAutocomplete.js'
 import { VeneerPalette } from './VeneerPalette.js'
@@ -1321,6 +1325,29 @@ export function createVeneerFloaterPlugin(
 				resolveFloaterOptions(options, readFloaterMarkup(element)),
 			),
 		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.floater.host}]` },
+	})
+}
+
+/**
+ * Creates the two-value range interval plugin without registering components or listeners.
+ * @remarks
+ * A host this plugin boots resolves `gap` as default `0`, then these options, then the host's
+ * `data-vn-gap`. A factory call that passes options on that host rebuilds the interval from the
+ * defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * @param options - Least gap shared by booted hosts; the host's `data-vn-gap` overrides it on the boot path.
+ * @returns The frozen interval plugin.
+ * @example
+ * createVeneerIntervalPlugin({ gap: 5 })
+ */
+export function createVeneerIntervalPlugin(
+	options: VeneerIntervalOptions = {},
+): PluginInterface<VeneerIntervalInterface> {
+	return buildPlugin<VeneerIntervalInterface>({
+		name: 'interval',
+		is: (value): value is VeneerInterval => isInstance(value, VeneerInterval),
+		create: (element, context) =>
+			new VeneerInterval(element, context, { ...options, ...readIntervalMarkup(element) }),
+		boot: { selector: `[${ATTRIBUTE_NAMES.veneer.interval.host}]` },
 	})
 }
 
