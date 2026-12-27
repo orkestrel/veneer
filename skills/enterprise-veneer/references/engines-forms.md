@@ -361,7 +361,7 @@ Rules:
 			Step 1 of 2: Parcel
 		</p>
 		<fieldset name="parcel" data-vn-wizard-step>
-			<legend class="h5 mb-3">Parcel</legend>
+			<legend class="visually-hidden">Parcel</legend>
 			<label class="form-label" for="weight">Weight in kg (required)</label>
 			<input
 				class="form-control"
@@ -383,7 +383,7 @@ Rules:
 			</div>
 		</fieldset>
 		<fieldset name="pickup" data-vn-wizard-step>
-			<legend class="h5 mb-3">Pickup</legend>
+			<legend class="visually-hidden">Pickup</legend>
 			<label class="form-label" for="city">City (required)</label>
 			<input
 				class="form-control"

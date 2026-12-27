@@ -565,6 +565,7 @@ Rules:
 - Put the `id`, the `name`, `required`, and `aria-describedby` on the select, never on the input.
 - Write each suggestion as an option of the listbox, with its value in `data-vn-value`: this engine asks no source.
 - Write no status line and no `chip` of your own. Refused text stays in the field for the reader to correct; of a pasted list, the refused values alone stay.
+- Write an `option` in the `select` for each chosen value alone: the engine adds one for a value that it takes.
 - React to a change in `change.vn.tagger` alone, never again after your own `add()` or `remove()`.
 - Call `refresh()` after your script writes `selected` on an option.
 - Refuse `--clear` on this input: remove a value by `remove(value)`.

@@ -207,7 +207,7 @@ export function choosePack(button: HTMLButtonElement, on: boolean): boolean {
 
 - Take `engines-lists.md` § VeneerPalette, with `data-vn-key="k"`.
 - Build its options from the list that draws the visible navigation. Refuse a place that Go to alone reaches.
-- Open it from a search icon alone in the header, named `Go to`, `d-none d-md-inline-flex`. Keep the menu for a narrow screen.
+- Open it from a search icon alone in the header, named `Go to`, at every width.
 - Write the `Recent` group first, then one group for each group of the navigation, in the same order. Label a group by `engines-lists.md` § VeneerListbox.
 - Write each place as `a class="dropdown-item text-wrap ps-4"` with `role="option"`, its title alone, and no icon.
 - Word the count by `describe`: `1 matching page`, `4 matching pages`, `No matching pages`.

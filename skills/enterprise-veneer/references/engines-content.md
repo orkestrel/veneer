@@ -595,7 +595,7 @@ Rules:
 - Write a formatted value as `<data value="1280">1,280</data>`, a choice as `<data value="held">On hold</data>`, and a time as `<time datetime="2026-10-08T09:00:00Z">09:00</time>`: the model reads the attribute, and a time in a `text` column sorts by it.
 - Filter a `text` or a `choice` column by `operator: 'contains'`, any column by `{ column, operator: 'equals', value }`, and a `text` or a `number` column by `{ column, operator: 'between', minimum, maximum }`. End every filter by `model.filter.remove()`.
 - For several values of one column, join them in the `text` of `contains`, and pass `matchers: { status: (cell, filter) => filter.operator === 'contains' && filter.text.split(' ').includes(String(cell)) }`.
-- Word the range by `binding: { describe: { range: ({ first, last, count }) => '' } }`.
+- Word the range by `binding: { describe: { range: ({ first, last, count }) => '' } }`. It runs each time the range changes: show the empty state from its `count`.
 - Read the picked keys from `model.selection.keys`, and hear them by `on: { select: (keys) => {} }` of `createGrid`.
 - For rows from a source, leave the `tbody` empty, write the schema as `{ key: 'load', columns: [{ key: 'load', cell: 'text', label: 'Load' }] }`, and fill each `tr` in `binding: { row: (element, row) => {} }`: append its cells, and a checkbox with `data-table-select` where the reader selects. The engine writes the row's `data-table-key`.
 - Expect the same `tr` for a row in every draw: where `element.cells.length` is `0`, append its controls and construct an engine for each, as `createVeneerConfirm`. In a later call, write its words alone.

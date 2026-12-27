@@ -189,10 +189,10 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 
 ## Write a button
 
-- Show an icon, an icon and one word, or one word.
+- Show an icon, an icon and one word, or one word: `New`, `Save`, `Delete`, `Edit`. Refuse a word that the heading, the title, or the row says: `New shipment`, `Change password`, `Delete account`.
 - Write `aria-label` and the same `title` on an icon alone. Write `d-inline-flex align-items-center gap-2` on an icon with a word.
 - Give a page one `btn btn-primary`, with its word, and `btn-body` to each other button.
-- Let the heading, the row, or the field name the object. Where buttons of a region look alike, name the object after the word: `aria-label="Remove manifest.pdf"`.
+- Where buttons of a region look alike, name the object in the accessible name alone: `aria-label="Remove manifest.pdf"`.
 - Copy by the icon alone. `engines-platform.md` § VeneerCopier draws the green check and the red x.
 - Show a password by an eye icon alone, a `btn btn-body` in the field's `input-group`, named `Show password`: `engines-forms.md` § VeneerPassword.
 
@@ -226,4 +226,4 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 ## Mark the current step
 
 - Write `aria-current="step"` on the step in progress of a `steps` list: `classes.md` § Components.
-- Put the `data-vn-wizard-markers` list inside the `data-vn-wizard` form, with `d-none d-md-flex`. Show the `data-vn-wizard-status` line at every width.
+- Put the `data-vn-wizard-markers` list inside the `data-vn-wizard` form, with `d-none d-md-flex`. Show the `data-vn-wizard-status` line at every width, and write `visually-hidden` on the `legend` of each step, because the line names it.

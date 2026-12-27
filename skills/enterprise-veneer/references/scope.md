@@ -197,7 +197,7 @@ Add an attribute of the following table to the host, or to the toggle of a Dropd
 - Write `data-bs-return-focus='{"fallback":["#next-row"]}'` where the opener can leave the page.
 - Give a Popover that holds controls a named template with a `popover-header`, `data-bs-role="dialog"`, and `data-bs-return-focus="true"`. Close it by a `button` of the template with `data-bs-dismiss="popover"`.
 - Open a submenu by a `dropdown-item` with `data-bs-toggle="dropdown"`, directly in a `dropend` of the menu.
-- Write `aria-labelledby` on a Modal, and `aria-describedby` where it asks a question: the engine writes `role="dialog"` and `aria-modal` alone.
+- Write `aria-labelledby` on a Modal, and `aria-describedby` where it asks a question: the engine writes `aria-modal`, and `role="dialog"` where the markup names no role.
 - Expect a Modal with a `'static'` backdrop or `escape: false` to bounce at a refused close and to fire `hidePrevented.bs.modal`.
 - Name the policy `veneer` in `trusted-types` where the page requires Trusted Types.
 
