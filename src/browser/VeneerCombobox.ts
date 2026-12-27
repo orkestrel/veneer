@@ -19,6 +19,7 @@ import {
 	computeFolding,
 	emitEngineEvent,
 	executeCleanup,
+	generateId,
 	matchesListboxLabel,
 	projectEngineProperty,
 	readListboxAnatomy,
@@ -45,7 +46,7 @@ import { VeneerListbox } from './VeneerListbox.js'
  */
 export class VeneerCombobox implements VeneerComboboxInterface {
 	static #controls = new WeakMap<HTMLSelectElement, VeneerCombobox>()
-	static #serial = 0
+
 	#element: HTMLElement
 	#control: HTMLSelectElement
 	#context: ComponentContext<VeneerComboboxInterface>
@@ -305,7 +306,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	/**
 	 * Commits an option through the cancelable select event.
 	 * @param option - Enabled rendered option of this field's listbox.
-	 * @returns True if the option was committed; false when the option is refused or the select event is prevented.
+	 * @returns True if the option was committed; false when the field is disabled or read-only, the option is refused, or the select event is prevented.
 	 */
 	select(option: HTMLElement): boolean {
 		return this.#commit(option, 'api')
@@ -381,19 +382,11 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		)
 	}
 
-	#identify(prefix: string): string {
-		const document = this.#element.ownerDocument
-		for (;;) {
-			const id = `${prefix}-${++VeneerCombobox.#serial}`
-			if (document.getElementById(id) === null) return id
-		}
-	}
-
 	#label(): void {
 		const labels = Array.from(this.#control.labels)
 		if (labels.length === 0) return
 		for (const label of labels)
-			if (!label.id) this.#set(label, 'id', this.#identify('vn-combobox-label'))
+			if (!label.id) this.#set(label, 'id', generateId(label.ownerDocument, 'vn-combobox-label-'))
 		this.#set(this.#anatomy.input, 'aria-labelledby', labels.map(({ id }) => id).join(' '))
 	}
 
@@ -419,7 +412,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				const group = document.createElement('div')
 				const label = document.createElement('div')
 				const { utilities } = CLASS_NAMES.bootstrap
-				label.id = this.#identify('vn-combobox-group')
+				label.id = generateId(document, 'vn-combobox-group-')
 				label.setAttribute('role', 'presentation')
 				label.className = [
 					CLASS_NAMES.bootstrap.components.small,
@@ -777,6 +770,9 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			this.#busy ||
 			this.destroyed ||
 			!listbox ||
+			control.matches(':disabled') ||
+			this.input.matches(':disabled') ||
+			this.input.readOnly ||
 			source === undefined ||
 			!this.#options.includes(option) ||
 			!control.contains(source) ||

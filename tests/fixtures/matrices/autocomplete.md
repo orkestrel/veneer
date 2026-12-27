@@ -19,6 +19,8 @@ Which door opens a `VeneerAutocomplete` popup over which text, what a remote res
 | source   | condition | whether the input names a `datalist`                                                                                                              |
 | authored | condition | whether the listbox holds authored options                                                                                                        |
 | after    | condition | what follows the completed word of a text area: space, newline, or end                                                                            |
+| gate     | condition | what holds the field of an open list: free, disabled, fieldset for a disabled `fieldset` around it, or readonly                                   |
+| commits  | outcome   | what a press on a row does to the field: written or nothing                                                                                       |
 | options  | outcome   | the options the listbox offers: rendered, authored, or refused                                                                                    |
 | list     | outcome   | the input's `list` attribute while the engine lives: taken or kept                                                                                |
 | gap      | outcome   | whether the commit writes a space after the word: written or kept                                                                                 |
@@ -97,6 +99,13 @@ Which door opens a `VeneerAutocomplete` popup over which text, what a remote res
 | --------------- | -------------- | ------- | ------------------------------------------------------------------ | ----- | ----- |
 | autocomplete-26 | newline \| end | written | One space after a completed word keeps it apart from the next one. | holds |       |
 | autocomplete-27 | space          | kept    | A space that follows the word stands.                              | holds |       |
+
+## Unavailable field
+
+| id              | gate                             | commits | why                                                           | state | today |
+| --------------- | -------------------------------- | ------- | ------------------------------------------------------------- | ----- | ----- |
+| autocomplete-35 | free                             | written | A press on a row writes a field that takes text.              | holds |       |
+| autocomplete-36 | disabled \| fieldset \| readonly | nothing | A press on a row of an open list writes no unavailable field. | holds |       |
 
 ## Reentrant calls
 

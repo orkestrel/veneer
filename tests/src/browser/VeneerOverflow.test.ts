@@ -112,6 +112,111 @@ describe('VeneerOverflow', () => {
 		}
 	})
 
+	it('moves no item for a narrower row that folds the same ones, and one item for a row that folds one more', async () => {
+		const root = render(TABS.replace('width: 320px', 'width: 250px'))
+		const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const overflow = createVeneerOverflowPlugin().create(host, new VeneerRegistry(document))
+		const moves = createRecorder<readonly [readonly MutationRecord[]]>()
+		const observer = new MutationObserver(moves.handler)
+		try {
+			expect(readOverflow(host).menu).toStrictEqual(['Drivers', 'Claims'])
+			await waitForFrame()
+			await waitForFrame()
+			observer.observe(host, { childList: true, subtree: true })
+			await resizeOverflow(frame, 240)
+			expect(moves.calls.flatMap(([records]) => records)).toHaveLength(0)
+			await resizeOverflow(frame, 160)
+			// A move is one node that leaves the row and one that joins the menu.
+			expect(moves.calls.flatMap(([records]) => records)).toHaveLength(2)
+			expect(readOverflow(host).menu).toStrictEqual(['Lanes', 'Drivers', 'Claims'])
+		} finally {
+			observer.disconnect()
+			overflow.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns an item for a narrower row whose own padding leaves', async () => {
+		const root = render(TABS.replace('width: 320px', 'width: 319px'))
+		const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		host.style.paddingRight = '20px'
+		const overflow = createVeneerOverflowPlugin().create(host, new VeneerRegistry(document))
+		try {
+			expect(readOverflow(host).menu).toStrictEqual(['Drivers', 'Claims'])
+			await waitForFrame()
+			await waitForFrame()
+			host.style.paddingRight = '0px'
+			await resizeOverflow(frame, 315)
+			expect(readOverflow(host).menu).toStrictEqual(['Claims'])
+		} finally {
+			overflow.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps the order of the page for an item that arrives in front of More while others are folded', async () => {
+		const root = render(TABS.replace('width: 320px', 'width: 250px'))
+		const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const overflow = createVeneerOverflowPlugin().create(host, new VeneerRegistry(document))
+		const seal = document.createElement('li')
+		seal.className = 'nav-item'
+		seal.innerHTML =
+			'<button type="button" class="nav-link overflow-item" data-bs-toggle="tab">Seal</button>'
+		try {
+			requireValue(host.querySelector('[data-vn-overflow-more]')).before(seal)
+			await waitForFrame()
+			await waitForFrame()
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Lanes'],
+				menu: ['Drivers', 'Claims', 'Seal'],
+				more: 'plain',
+				open: false,
+			})
+			await resizeOverflow(frame, 400)
+			expect(readOverflow(host).row).toStrictEqual([
+				'Parcels',
+				'Lanes',
+				'Drivers',
+				'Claims',
+				'Seal',
+			])
+		} finally {
+			overflow.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns items narrower than More together where the row has room for them without the button', async () => {
+		const root = render(
+			TABS.replace('width: 320px', 'width: 230px').replace(
+				'id="overflow-claims" class="nav-link overflow-item"',
+				'id="overflow-claims" class="nav-link overflow-item" style="width: 40px"',
+			),
+		)
+		const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+		const overflow = createVeneerOverflowPlugin().create(host, new VeneerRegistry(document))
+		try {
+			expect(readOverflow(host).menu).toStrictEqual(['Drivers', 'Claims'])
+			await waitForFrame()
+			await waitForFrame()
+			// Three items of 80 px and one of 40 px fit, while Drivers beside a More of 70 px does not.
+			await resizeOverflow(frame, 280)
+			expect(readOverflow(host)).toStrictEqual({
+				row: ['Parcels', 'Lanes', 'Drivers', 'Claims'],
+				menu: [],
+				more: 'gone',
+				open: false,
+			})
+		} finally {
+			overflow.destroy()
+			root.remove()
+		}
+	})
+
 	it('folds at construction, and restores the row and the markup at teardown', () => {
 		const root = render(TABS.replace('width: 320px', 'width: 250px'))
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))

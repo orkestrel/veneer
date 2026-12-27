@@ -29,6 +29,8 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | past      | condition | what the last query of a remote host asked: nothing, the same text, or other text, or dismissed where the field's own query waited and never left |
 | moved     | condition | whether the person moved to a pinned row while the query for the field ran                                                                        |
 | offered   | condition | whether the answer holds the chosen option                                                                                                        |
+| gate      | condition | what holds the field of an open list: free, disabled, fieldset for a disabled `fieldset` around it, or readonly                                   |
+| commits   | outcome   | what a press on a row does to the field: written or nothing                                                                                       |
 | asked     | outcome   | what the opening of a closed field asks a remote source for: the field's text or nothing                                                          |
 | opens     | outcome   | what that opening shows at once: the plain rows, or the loading row alone                                                                         |
 | promise   | condition | what the `on.query` hook returned: nothing, or a promise that resolved, rejected, or rejected after the next query left                           |
@@ -157,6 +159,13 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | combobox-40 | refresh \| reset   |         | label     | valid    | A requested reread writes the chosen label over typed text.         | holds |       |
 | combobox-41 | change \| pageshow | true    | label     | valid    | A value the page or the browser wrote replaces typed text.          | holds |       |
 | combobox-42 | change \| pageshow | false   | typed     | refused  | An unchanged value leaves typed text and its refusal as they stand. | holds |       |
+
+## Unavailable field
+
+| id          | gate                             | commits | why                                                           | state | today |
+| ----------- | -------------------------------- | ------- | ------------------------------------------------------------- | ----- | ----- |
+| combobox-62 | free                             | written | A press on a row commits it into a field that takes a choice. | holds |       |
+| combobox-63 | disabled \| fieldset \| readonly | nothing | A press on a row of an open list writes no unavailable field. | holds |       |
 
 ## Reentrant calls
 
