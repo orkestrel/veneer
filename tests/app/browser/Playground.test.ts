@@ -65,9 +65,14 @@ import {
 } from '../../../app/browser/constants.js'
 import { createSection } from '../../../app/browser/factories.js'
 import {
+	collectClasses,
 	collectScript,
+	collectSymbols,
 	expandSource,
 	findSpecimens,
+	findStrayClass,
+	findStrayStyle,
+	findStrayTag,
 	indentText,
 	matchesMarkup,
 	nameFactory,
@@ -99,7 +104,10 @@ const PLAYGROUND_TEXTS: Readonly<Record<string, string>> = {
 	unread: '<p>Lane</p>',
 	nothing: '<p>Lane</p>',
 	removed: '<p onclick="run()">Lane</p>',
-	stray: '<label for="lane-absent">Lane</label>',
+	tag: '<div>\n<tr><td>Lane</td></tr></div>',
+	id: '<label for="lane-absent">Lane</label>',
+	class: '<p class="btn-primry">Lane</p>',
+	style: '<p style="color: redd">Lane</p>',
 	fault: '<p>Lane',
 }
 
@@ -109,7 +117,10 @@ const PLAYGROUND_WORDS = [
 	['Updated. The page script is off until Reset.', 'off'],
 	['Updated.', 'updated'],
 	['Scripts and inline handlers do not run here.', 'refused'],
-	['for names lane-absent', 'stray'],
+	['tr has no place in div, so the browser drops it.', 'tag'],
+	['for names lane-absent', 'id'],
+	['btn-primry is no class of Bootstrap or Veneer.', 'class'],
+	['The browser refuses the style color: redd.', 'style'],
 	['Line 1: p has no closing tag.', 'fault'],
 	['The authored example is back.', 'back'],
 ] as const
@@ -516,7 +527,7 @@ describe('Playground', () => {
 				event: ['settle'],
 				text: ['clean'],
 				held: [true, false],
-				finding: ['nothing', 'page', 'removed', 'stray'],
+				finding: ['nothing', 'page', 'removed', 'tag', 'id', 'class', 'style'],
 				view: ['open'],
 			}),
 			// The authored text drops no script and loses no id, so it reads these findings alone.
@@ -551,7 +562,7 @@ describe('Playground', () => {
 		]
 		const screen = document.createElement('main')
 		screen.append(
-			...['tokens', 'typography', 'buttons', 'progress', 'badge'].map((name) =>
+			...['tokens', 'typography', 'buttons', 'progress', 'badge', 'card'].map((name) =>
 				createSection(document, requireValue(SECTIONS.find(({ id }) => id === name)), new Map()),
 			),
 		)
@@ -649,7 +660,7 @@ describe('Playground', () => {
 					const words =
 						event !== 'settle' && said === before
 							? 'standing'
-							: (PLAYGROUND_WORDS.find(([start]) => said.startsWith(start))?.[1] ?? said)
+							: (PLAYGROUND_WORDS.find(([part]) => said.includes(part))?.[1] ?? said)
 					const off = reset.disabled ? 'disabled' : 'enabled'
 					const runs = specimen.firstChild === example.node ? 'nodes' : 'scope'
 					const back = event === 'reset' && words === 'back'
@@ -781,6 +792,239 @@ describe('Playground', () => {
 				({ rule }) => rule,
 			),
 		).toContain('outcome')
+	})
+
+	it('orders every adjacent pair of findings in both source orders as Finding order rules, beside a planted outcome', async () => {
+		const matrix = parseMatrix('playground', playgroundMatrix)
+		const order = filterMatrixRows(matrix, (row) => row.section === 'Finding order')
+		const pairs = [
+			['removed', 'tag', `${PLAYGROUND_TEXTS.removed}\n${PLAYGROUND_TEXTS.tag}`],
+			['tag', 'removed', `${PLAYGROUND_TEXTS.tag}\n${PLAYGROUND_TEXTS.removed}`],
+			['tag', 'id', `${PLAYGROUND_TEXTS.tag}\n${PLAYGROUND_TEXTS.id}`],
+			['id', 'tag', `${PLAYGROUND_TEXTS.id}\n${PLAYGROUND_TEXTS.tag}`],
+			['id', 'class', `${PLAYGROUND_TEXTS.id}\n${PLAYGROUND_TEXTS.class}`],
+			['class', 'id', `${PLAYGROUND_TEXTS.class}\n${PLAYGROUND_TEXTS.id}`],
+			['class', 'style', `${PLAYGROUND_TEXTS.class}\n${PLAYGROUND_TEXTS.style}`],
+			['style', 'class', `${PLAYGROUND_TEXTS.style}\n${PLAYGROUND_TEXTS.class}`],
+			['style', 'page', 'before'],
+			['page', 'style', 'after'],
+		] as const
+		const screen = document.createElement('main')
+		screen.append(
+			...['badge', 'buttons'].map((name) =>
+				createSection(document, requireValue(SECTIONS.find(({ id }) => id === name)), new Map()),
+			),
+		)
+		document.body.append(screen)
+		const plugins = createBootstrapPlugins()
+		const scope = createVeneer(screen, { plugins })
+		const playground = new Playground({ plugins })
+		const observed: MatrixCase[] = []
+		try {
+			playground.reveal(screen)
+			const figures = [...screen.querySelectorAll('figure')].filter(
+				(figure) =>
+					figure.querySelector(':scope [aria-label="Edit code"]') !== null &&
+					figure.querySelector(':scope > .card-body')?.getAttributeNames().join() === 'class',
+			)
+			const hooked = figures.filter((figure) => {
+				const specimen = requireValue(figure.querySelector(':scope > .card-body'))
+				return collectScript(specimen, [], findSpecimens(figure)).classes.length > 0
+			})
+			const plain = figures.filter((figure) => !hooked.includes(figure))
+			const stands = pairs.map(([first, second, markup], index) => ({
+				first,
+				second,
+				markup,
+				figure: requireValue(
+					first === 'page' || second === 'page' ? hooked[index - 8] : plain[index],
+				),
+			}))
+			for (const { figure } of stands)
+				requireValue(figure.querySelector<HTMLElement>('[aria-label="Edit code"]')).click()
+			const examples = stands.map((entry) => ({
+				...entry,
+				editor: requireValue(entry.figure.querySelector('textarea')),
+				state: requireValue(entry.figure.querySelector('output[for$="-editor"]')),
+				authored: requireValue(entry.figure.querySelector('textarea')).value,
+			}))
+			for (const { editor, markup, authored } of examples) {
+				editor.focus()
+				editor.select()
+				document.execCommand(
+					'insertText',
+					false,
+					markup === 'before'
+						? `${PLAYGROUND_TEXTS.style}\n${authored}`
+						: markup === 'after'
+							? `${authored}\n${PLAYGROUND_TEXTS.style}`
+							: markup,
+				)
+			}
+			await waitForDelay(PLAYGROUND_PAUSE + 50)
+			const labels: Readonly<Record<string, string>> = {
+				refused: 'removed',
+				tag: 'tag',
+				id: 'id',
+				class: 'class',
+				style: 'style',
+				off: 'page',
+			}
+			for (const { first, second, state } of examples) {
+				const said = state.textContent
+				const word = PLAYGROUND_WORDS.find(([part]) => said.includes(part))?.[1] ?? said
+				const winner = labels[word] ?? word
+				observed.push({
+					subject: { first, second },
+					observed: {
+						leads: winner === first ? 'first' : winner === second ? 'second' : winner,
+					},
+				})
+			}
+		} finally {
+			playground.destroy()
+			scope.destroy()
+			screen.remove()
+		}
+		expect(scanMatrixCases(order, observed)).toStrictEqual([])
+		expect(
+			scanMatrixIdle(
+				order,
+				observed.map(({ subject }) => subject),
+			),
+		).toStrictEqual([])
+		expect(
+			scanMatrixCases(
+				replaceMatrixOutcome(order, 'playground-46', 'leads', 'second'),
+				observed,
+			).map(({ rule }) => rule),
+		).toContain('outcome')
+	})
+
+	it('finds no stray tag, class, or style in any authored example when its authored classes stay known', () => {
+		const examples = Object.entries(FRAGMENTS).flatMap(([section, markup]) => {
+			const template = document.createElement('template')
+			template.innerHTML = markup
+			return [
+				...template.content.querySelectorAll(
+					'figure[aria-labelledby] > :first-child:not(figcaption)',
+				),
+			]
+				.filter((authored) => authored.querySelector('tbody:empty') === null)
+				.map((authored) => {
+					const whole =
+						authored.classList.contains('card') ||
+						authored.getAttributeNames().some((attribute) => attribute !== 'class')
+					const symbols = authored.querySelector('use')
+						? collectSymbols(authored, template.content, '')
+						: []
+					const source = readSource(authored, whole, symbols)
+					const parsed = document.createElement('template')
+					parsed.innerHTML = expandSource(source.text, source.folds)
+					return {
+						section,
+						tag: findStrayTag(source.text),
+						name: findStrayClass(parsed.content, collectClasses(parsed.content)),
+						style: findStrayStyle(parsed.content),
+					}
+				})
+		})
+		expect(examples.length).toBeGreaterThan(800)
+		expect(
+			examples.filter(
+				({ tag, name, style }) => tag !== undefined || name !== undefined || style !== undefined,
+			),
+		).toStrictEqual([])
+	})
+
+	it('keeps authored non-registry classes quiet across edits while naming a newly typed stray class', async () => {
+		const section = createSection(
+			document,
+			requireValue(SECTIONS.find(({ id }) => id === 'carousel')),
+			new Map(),
+		)
+		document.body.append(section)
+		const plugins = createBootstrapPlugins()
+		const scope = createVeneer(section, { plugins })
+		const playground = new Playground({ plugins })
+		try {
+			playground.reveal(document.body)
+			const figure = requireValue(
+				[...section.querySelectorAll('figure')].find(
+					(entry) => entry.querySelector('.slide') !== null,
+				),
+			)
+			requireValue(figure.querySelector<HTMLElement>('[aria-label="Edit code"]')).click()
+			const editor = requireValue(figure.querySelector('textarea'))
+			const state = requireValue(figure.querySelector('output[for$="-editor"]'))
+			const authored = editor.value
+			expect(authored).toContain('slide')
+			editor.value = `${authored}\n`
+			editor.dispatchEvent(new Event('input'))
+			await waitForDelay(PLAYGROUND_PAUSE + 50)
+			expect(state.textContent).toBe('Updated.')
+			editor.value = `${authored}\n<p class="btn-primry">Lane</p>`
+			editor.dispatchEvent(new Event('input'))
+			await waitForDelay(PLAYGROUND_PAUSE + 50)
+			expect(state.textContent).toBe('btn-primry is no class of Bootstrap or Veneer.')
+		} finally {
+			playground.destroy()
+			scope.destroy()
+			section.remove()
+		}
+	})
+
+	it('updates the longest authored example with all finders under a human-visible pause', async () => {
+		const entries = Object.entries(FRAGMENTS).flatMap(([section, markup]) => {
+			const template = document.createElement('template')
+			template.innerHTML = markup
+			return [...template.content.querySelectorAll('figure[aria-labelledby]')]
+				.filter((figure) => figure.querySelector('tbody:empty') === null)
+				.map((figure) => {
+					const authored = requireValue(figure.querySelector(':scope > :not(figcaption)'))
+					const whole =
+						authored.classList.contains('card') ||
+						authored.getAttributeNames().some((attribute) => attribute !== 'class')
+					return {
+						section,
+						label: figure.getAttribute('aria-labelledby') ?? '',
+						length: readSource(authored, whole).text.length,
+					}
+				})
+		})
+		const longest = requireValue(entries.toSorted((left, right) => right.length - left.length)[0])
+		const section = createSection(
+			document,
+			requireValue(SECTIONS.find(({ id }) => id === longest.section)),
+			new Map(),
+		)
+		document.body.append(section)
+		const plugins = SCRIPT_PLUGINS
+		const scope = createVeneer(section, { plugins })
+		const playground = new Playground({ plugins })
+		const marks: number[] = []
+		try {
+			playground.reveal(document.body)
+			const figure = requireValue(
+				section.querySelector(`figure[aria-labelledby="${longest.label}"]`),
+			)
+			requireValue(figure.querySelector<HTMLElement>('[aria-label="Edit code"]')).click()
+			const editor = requireValue(figure.querySelector('textarea'))
+			const state = requireValue(figure.querySelector('output[for$="-editor"]'))
+			const authored = editor.value
+			editor.value = `${authored} `
+			editor.dispatchEvent(new Event('input'))
+			const queued = performance.now()
+			window.setTimeout(() => marks.push(performance.now()), PLAYGROUND_PAUSE)
+			await waitForCondition('the longest update finishes', () => marks.length === 1)
+			const elapsed = Number((requireValue(marks[0]) - queued - PLAYGROUND_PAUSE).toFixed(2))
+			expect(state.textContent.startsWith('Updated.')).toBe(true)
+			expect(elapsed).toBeLessThan(100)
+		} finally {
+			playground.destroy()
+			scope.destroy()
+			section.remove()
+		}
 	})
 
 	it('prints for each example the plugins that start a component on it, and no plugin that leaves none', () => {

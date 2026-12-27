@@ -37,6 +37,7 @@ import {
 	WAKE_STATUS,
 	EVENT_ROWS,
 	PLAYGROUND_BOOTSTRAP,
+	PLAYGROUND_CLASSES,
 	PLAYGROUND_SHAPE_END,
 	PLAYGROUND_FOLD,
 	PLAYGROUND_GRAMMARS,
@@ -1625,25 +1626,29 @@ export function matchesToken(node: Node | undefined, token: PlaygroundToken): bo
  * ```
  */
 export function inspectSource(text: string): string | undefined {
-	const open: Array<readonly [name: string, line: number]> = []
+	const open: Array<readonly [name: string, at: number]> = []
 	// A comment holds no tag, so it blanks in its place and keeps its lines.
 	const markup = text.replaceAll(/<!--[\s\S]*?-->/gu, (part) => part.replaceAll(/[^\n]/gu, ' '))
 	const tags = /<(\/?)([a-z][\w-]*)((?:"[^"]*"|'[^']*'|[^"'<>])*)(>?)/giu
 	for (const match of markup.matchAll(tags)) {
 		const [, close, word = '', rest = '', end] = match
 		const name = word.toLowerCase()
-		const line = markup.slice(0, match.index).split('\n').length
-		if (end === '') return `Line ${line}: ${name} has no end of its tag.`
+		if (end === '')
+			return `Line ${markup.slice(0, match.index).split('\n').length}: ${name} has no end of its tag.`
 		if (close === '') {
-			if (!PLAYGROUND_VOID.has(name) && !rest.endsWith('/')) open.push([name, line])
+			if (!PLAYGROUND_VOID.has(name) && !rest.endsWith('/')) open.push([name, match.index])
 			continue
 		}
 		const last = open.pop()
-		if (last === undefined) return `Line ${line}: ${name} closes and never opened.`
-		if (last[0] !== name) return `Line ${last[1]}: ${last[0]} has no closing tag.`
+		if (last === undefined)
+			return `Line ${markup.slice(0, match.index).split('\n').length}: ${name} closes and never opened.`
+		if (last[0] !== name)
+			return `Line ${markup.slice(0, last[1]).split('\n').length}: ${last[0]} has no closing tag.`
 	}
 	const [left] = open
-	return left === undefined ? undefined : `Line ${left[1]}: ${left[0]} has no closing tag.`
+	return left === undefined
+		? undefined
+		: `Line ${markup.slice(0, left[1]).split('\n').length}: ${left[0]} has no closing tag.`
 }
 
 /**
@@ -1694,6 +1699,158 @@ export function findStrayId(root: HTMLElement): string | undefined {
 			for (const id of (element.getAttribute(name) ?? '').split(/\s+/u))
 				if (id !== '' && document.getElementById(id) === null)
 					return `${name} names ${id}, and no element has that id.`
+	return undefined
+}
+
+/**
+ * Collects every class name worn by an element inside a root, in its templates too.
+ *
+ * @param root - The example, or its parsed markup.
+ * @returns The distinct class names present on descendants and inside nested templates.
+ *
+ * @example
+ * ```ts
+ * collectClasses(template.content).has('btn') // true
+ * ```
+ */
+export function collectClasses(root: ParentNode): ReadonlySet<string> {
+	return new Set(
+		[...root.querySelectorAll('[class], template')].flatMap((element) => [
+			...element.classList,
+			...(element instanceof HTMLTemplateElement ? collectClasses(element.content) : []),
+		]),
+	)
+}
+
+/**
+ * Finds the first element of a markup that the browser moves or drops when parsing it.
+ *
+ * @param text - The markup that the editor holds.
+ * @returns One sentence that names the line, the element, its written parent, and whether the
+ * browser moves or drops it; `undefined` where every element stands where the text puts it.
+ *
+ * @example
+ * ```ts
+ * findStrayTag('<div>\n<tr><td>One</td></tr></div>')
+ * // 'Line 2: tr has no place in div, so the browser drops it.'
+ * ```
+ */
+export function findStrayTag(text: string): string | undefined {
+	// A comment holds no tag, so it blanks in its place and keeps its lines.
+	const markup = text.replaceAll(/<!--[\s\S]*?-->/gu, (part) => part.replaceAll(/[^\n]/gu, ' '))
+	const open: number[] = []
+	const written: Array<{
+		readonly name: string
+		readonly at: number
+		readonly parent: number | undefined
+	}> = []
+	const stamped = markup.replaceAll(
+		/<(\/?)([a-z][\w-]*)((?:"[^"]*"|'[^']*'|[^"'<>])*)>/giu,
+		(tag, close: string, word: string, rest: string, at: number) => {
+			const name = word.toLowerCase()
+			if (close !== '') {
+				open.pop()
+				return tag
+			}
+			const index = written.length
+			written.push({ name, at, parent: open.at(-1) })
+			if (!PLAYGROUND_VOID.has(name) && !rest.endsWith('/')) open.push(index)
+			return `<${word} data-n="${index}"${rest}>`
+		},
+	)
+	const template = document.createElement('template')
+	template.innerHTML = `<div>${stamped}</div>`
+	const found = new Map<number, number | undefined>()
+	const queue: Array<readonly [root: ParentNode, host: number | undefined]> = [
+		[template.content, undefined],
+	]
+	for (const [root, host] of queue) {
+		for (const node of root.children) {
+			const mark = node.getAttribute('data-n')
+			const number = mark === null ? undefined : Number(mark)
+			if (number !== undefined && !found.has(number)) found.set(number, host)
+			const next = number ?? host
+			queue.push([node instanceof HTMLTemplateElement ? node.content : node, next])
+		}
+	}
+	const index = written.findIndex((entry, at) => !found.has(at) || found.get(at) !== entry.parent)
+	const fault = written[index]
+	if (fault === undefined) return undefined
+	const line = markup.slice(0, fault.at).split('\n').length
+	const host = fault.parent === undefined ? undefined : written[fault.parent]
+	const place = host === undefined ? 'here' : `in ${host.name}`
+	return `Line ${line}: ${fault.name} has no place ${place}, so the browser ${found.has(index) ? 'moves' : 'drops'} it.`
+}
+
+/**
+ * Finds the first class of an example that belongs to neither Bootstrap, Veneer, nor the authored source.
+ *
+ * @param root - The example, or its parsed markup.
+ * @param known - The classes of the authored source, which pass beside `PLAYGROUND_CLASSES`.
+ * Default: none.
+ * @returns One sentence that names the class, or `undefined` where every class is known.
+ *
+ * @example
+ * ```ts
+ * findStrayClass(stage, new Set()) // 'btn-primry is no class of Bootstrap or Veneer.'
+ * ```
+ */
+export function findStrayClass(
+	root: ParentNode,
+	known: ReadonlySet<string> = new Set(),
+): string | undefined {
+	for (const element of root.querySelectorAll('[class], template')) {
+		for (const name of element.classList)
+			if (!PLAYGROUND_CLASSES.has(name) && !known.has(name))
+				return `${name} is no class of Bootstrap or Veneer.`
+		if (element instanceof HTMLTemplateElement) {
+			const inside = findStrayClass(element.content, known)
+			if (inside !== undefined) return inside
+		}
+	}
+	return undefined
+}
+
+/**
+ * Finds the first inline style declaration of an example that the browser refuses.
+ *
+ * @param root - The example, or its parsed markup.
+ * @returns One sentence that names the refused declaration, or `undefined` where every declaration
+ * passes `CSS.supports` or declares a custom property.
+ *
+ * @example
+ * ```ts
+ * findStrayStyle(stage) // 'The browser refuses the style color: redd.'
+ * ```
+ */
+export function findStrayStyle(root: ParentNode): string | undefined {
+	for (const element of root.querySelectorAll('[style], template')) {
+		const style = element.getAttribute('style')
+		if (style !== null) {
+			// A semicolon inside quotes or parentheses ends no declaration.
+			const entries = style
+				.replaceAll(/\/\*[\s\S]*?\*\//gu, '')
+				.match(/(?:"[^"]*"|'[^']*'|\([^)]*\)|[^;])+/gu)
+			for (const entry of (entries ?? []).map((text) => text.trim()).filter(Boolean)) {
+				const [property = '', ...value] = entry.split(':')
+				if (/^--\S/u.test(property) && value.length > 0) continue
+				if (
+					!CSS.supports(
+						property.trim(),
+						value
+							.join(':')
+							.replace(/\s*!\s*important\s*$/iu, '')
+							.trim(),
+					)
+				)
+					return `The browser refuses the style ${entry}.`
+			}
+		}
+		if (element instanceof HTMLTemplateElement) {
+			const inside = findStrayStyle(element.content)
+			if (inside !== undefined) return inside
+		}
+	}
 	return undefined
 }
 

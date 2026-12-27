@@ -11,27 +11,30 @@ Which phase the source of one example is in after each key, pause, Reset, and te
 
 ## Axes
 
-| column  | part      | from                                                                                                                                                                  |
-| ------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| from    | condition | authored, waiting, edited, faulty, or destroyed, read from the pause, the edit the example holds, and its last update                                                 |
-| event   | condition | type for an `input` of the editor, settle for the end of `PLAYGROUND_PAUSE`, reset for a press of Reset, or destroy                                                   |
-| text    | condition | the text of the editor: same as the authored source, clean for another complete one, or fault where `inspectSource` names a tag                                       |
-| held    | condition | whether the example holds an edit, so the authored nodes stand aside                                                                                                  |
-| finding | condition | the first that applies to an update: removed, stray for an id, page for lines or hooks that only the page runs, or nothing; unread where the pause updates no example |
-| view    | condition | unopened, open, or closed for the panel, or away for an open panel on a screen that is hidden                                                                         |
-| script  | condition | whether the markup that the example shows needs a script                                                                                                              |
-| button  | condition | code for a copy of the markup, or script for a copy of the script                                                                                                     |
-| to      | outcome   | authored, waiting, edited, faulty, or destroyed                                                                                                                       |
-| words   | outcome   | invitation, standing for the words before the event, updated, off, refused, stray, fault, or back                                                                     |
-| reset   | outcome   | enabled or disabled, the Reset button                                                                                                                                 |
-| runs    | outcome   | nodes for the authored nodes, or scope for the edit in a scope of its own                                                                                             |
-| copies  | outcome   | authored for the authored source, typed for the text of the editor, each with its long values, or running for the script of the markup that the example shows         |
-| ink     | outcome   | empty for a layer with no text, or current for the tokens of the text of the editor                                                                                   |
-| parts   | outcome   | empty for a panel that never opened, html for the editor alone with no label, or both for the two labels and the block of the script                                  |
-| title   | outcome   | shown or hidden, the copy button of the title row                                                                                                                     |
-| holder  | condition | the button or the block that holds the focus: title, html, or script                                                                                                  |
-| change  | condition | open for a panel that opens on a script, come for an update that brings the script, or leave for one that takes it away                                               |
-| focus   | outcome   | html or title, the copy button that takes the focus                                                                                                                   |
+| column  | part      | from                                                                                                                                                                        |
+| ------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| from    | condition | authored, waiting, edited, faulty, or destroyed, read from the pause, the edit the example holds, and its last update                                                       |
+| event   | condition | type for an `input` of the editor, settle for the end of `PLAYGROUND_PAUSE`, reset for a press of Reset, or destroy                                                         |
+| text    | condition | the text of the editor: same as the authored source, clean for another complete one, or fault where `inspectSource` names a tag                                             |
+| held    | condition | whether the example holds an edit, so the authored nodes stand aside                                                                                                        |
+| finding | condition | the first that applies to an update: removed, tag, id, class, style, page for lines or hooks that only the page runs, or nothing; unread where the pause updates no example |
+| view    | condition | unopened, open, or closed for the panel, or away for an open panel on a screen that is hidden                                                                               |
+| script  | condition | whether the markup that the example shows needs a script                                                                                                                    |
+| button  | condition | code for a copy of the markup, or script for a copy of the script                                                                                                           |
+| to      | outcome   | authored, waiting, edited, faulty, or destroyed                                                                                                                             |
+| words   | outcome   | invitation, standing for the words before the event, updated, off, refused, tag, id, class, style, fault, or back                                                           |
+| reset   | outcome   | enabled or disabled, the Reset button                                                                                                                                       |
+| runs    | outcome   | nodes for the authored nodes, or scope for the edit in a scope of its own                                                                                                   |
+| copies  | outcome   | authored for the authored source, typed for the text of the editor, each with its long values, or running for the script of the markup that the example shows               |
+| ink     | outcome   | empty for a layer with no text, or current for the tokens of the text of the editor                                                                                         |
+| parts   | outcome   | empty for a panel that never opened, html for the editor alone with no label, or both for the two labels and the block of the script                                        |
+| title   | outcome   | shown or hidden, the copy button of the title row                                                                                                                           |
+| holder  | condition | the button or the block that holds the focus: title, html, or script                                                                                                        |
+| change  | condition | open for a panel that opens on a script, come for an update that brings the script, or leave for one that takes it away                                                     |
+| focus   | outcome   | html or title, the copy button that takes the focus                                                                                                                         |
+| first   | condition | the finding that stands earlier in an update with two findings: removed, tag, id, class, style, or page                                                                     |
+| second  | condition | the finding that stands later in an update with two findings: removed, tag, id, class, style, or page                                                                       |
+| leads   | outcome   | first or second, whichever finding the state line names                                                                                                                     |
 
 ## Lifecycle transitions
 
@@ -63,8 +66,11 @@ Which phase the source of one example is in after each key, pause, Reset, and te
 | playground-19 | settle  | fault    |       | unread  | fault      | The words name the tag, its line, and the result that stays.             | holds |       |
 | playground-20 | settle  |          |       | nothing | updated    | The example took the edit whole.                                         | holds |       |
 | playground-21 | settle  |          |       | page    | off        | A page script holds the authored nodes, so it does not reach the edit.   | holds |       |
-| playground-22 | settle  |          |       | removed | refused    | A dropped script or handler outranks an absent id and a page script.     | holds |       |
-| playground-23 | settle  |          |       | stray   | stray      | The words name an id that repeats or an attribute that names no element. | holds |       |
+| playground-22 | settle  |          |       | removed | refused    | A dropped script or handler outranks every other finding.                | holds |       |
+| playground-23 | settle  |          |       | id      | id         | The words name an id that repeats or an attribute that names no element. | holds |       |
+| playground-43 | settle  |          |       | tag     | tag        | The words name an element that the browser moves or drops, and its line. | holds |       |
+| playground-44 | settle  |          |       | class   | class      | The words name a class that no sheet of Bootstrap or Veneer has.         | holds |       |
+| playground-45 | settle  |          |       | style   | style      | The words name a style declaration that the browser refuses.             | holds |       |
 | playground-24 | reset   | same     | false |         | standing   | Reset is off while nothing differs.                                      | holds |       |
 | playground-25 | reset   | same     | true  |         | back       | The words say that the authored nodes stand again.                       | holds |       |
 | playground-26 | reset   | not same |       |         | back       | The words say that the authored nodes stand again.                       | holds |       |
@@ -109,3 +115,18 @@ Which phase the source of one example is in after each key, pause, Reset, and te
 | ------------- | -------------- | ------------ | ----- | ------------------------------------------------------------------------------- | ----- | ----- |
 | playground-41 | title          | open \| come | html  | The title button leaves, and the HTML label holds the button for the same text. | holds |       |
 | playground-42 | html \| script | leave        | title | The labels leave, and the title button is the one copy that stays.              | holds |       |
+
+## Finding order
+
+| id            | first   | second                                 | leads  | why                                                                                      | state | today |
+| ------------- | ------- | -------------------------------------- | ------ | ---------------------------------------------------------------------------------------- | ----- | ----- |
+| playground-46 | removed | tag \| id \| class \| style \| page    | first  | A dropped script or handler outranks every other finding.                                | holds |       |
+| playground-47 | tag     | removed                                | second | A dropped script or handler outranks a moved or dropped element.                         | holds |       |
+| playground-48 | tag     | id \| class \| style \| page           | first  | A moved or dropped element outranks an id, a class, a style, and the off-page note.      | holds |       |
+| playground-49 | id      | removed \| tag                         | second | A dropped script or handler and a moved or dropped element each outrank a stray id.      | holds |       |
+| playground-50 | id      | class \| style \| page                 | first  | A stray id outranks an unknown class, a refused style, and the off-page note.            | holds |       |
+| playground-51 | class   | removed \| tag \| id                   | second | A dropped script or handler, a moved or dropped element, and a stray id outrank a class. | holds |       |
+| playground-52 | class   | style \| page                          | first  | An unknown class outranks a refused style and the off-page note.                         | holds |       |
+| playground-53 | style   | removed \| tag \| id \| class          | second | A dropped script or handler, a stray tag, a stray id, and a stray class outrank a style. | holds |       |
+| playground-54 | style   | page                                   | first  | A refused style outranks the off-page note.                                              | holds |       |
+| playground-55 | page    | removed \| tag \| id \| class \| style | second | Every finding of the markup outranks the off-page note.                                  | holds |       |

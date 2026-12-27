@@ -1549,7 +1549,7 @@ describe('showcase journeys', () => {
 			)
 			await page.getByRole('button', { name: 'Close contents', exact: true }).click()
 			await waitForCondition('Contents releases the shortcut', () => collectOverlays().length === 0)
-			await waitForAnimations(document.body)
+			await waitForPaint()
 			await openGoTo()
 			assert.equal(countDialogs('Go to'), 1)
 			proven.add('Refusal')
@@ -1577,7 +1577,7 @@ describe('showcase journeys', () => {
 				const palette = page.getByRole('dialog', { name: 'Go to', exact: true })
 				{
 					// Every group label and option reads at 4.5:1 or more in the look under test.
-					await waitForAnimations(document.body)
+					await waitForPaint()
 					const subjects = collectTextSubjects(palette.element())
 					expect(subjects.length).toBeGreaterThan(readDestinations().palette.length)
 					expect(
@@ -1615,7 +1615,7 @@ describe('showcase journeys', () => {
 					.toHaveTextContent('Sortable listVeneer')
 				{
 					// The Recent label with its glyph and the copied option read at 4.5:1 or more as well.
-					await waitForAnimations(document.body)
+					await waitForPaint()
 					const subjects = collectTextSubjects(palette.element())
 					expect(subjects.length).toBeGreaterThan(readDestinations().palette.length)
 					expect(
@@ -1663,7 +1663,7 @@ describe('showcase journeys', () => {
 				await enterPage('Article')
 				const toc = page.getByRole('navigation', { name: 'In this article', exact: true })
 				{
-					await waitForAnimations(document.body)
+					await waitForPaint()
 					const subjects = collectTextSubjects(document.body)
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
@@ -1712,7 +1712,7 @@ describe('showcase journeys', () => {
 					COMPONENT_WAIT,
 				)
 				{
-					await waitForAnimations(document.body)
+					await waitForPaint()
 					const subjects = collectTextSubjects(document.body)
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
@@ -1794,7 +1794,7 @@ describe('showcase journeys', () => {
 				)
 				expect(copied.classList.contains('btn-body')).toBe(true)
 				{
-					await waitForAnimations(document.body)
+					await waitForPaint()
 					const subjects = collectTextSubjects(document.body)
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
@@ -1910,7 +1910,7 @@ describe('showcase journeys', () => {
 				)
 				const arrival = frame.getBoundingClientRect().height
 				{
-					await waitForAnimations(document.body)
+					await waitForPaint()
 					const subjects = collectTextSubjects(document.body)
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
@@ -1933,7 +1933,7 @@ describe('showcase journeys', () => {
 					'Email: Enter a value for this field. Password: Enter a value for this field.',
 				)
 				{
-					await waitForAnimations(document.body)
+					await waitForPaint()
 					const subjects = collectTextSubjects(document.body)
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
@@ -1968,7 +1968,7 @@ describe('showcase journeys', () => {
 					0,
 				)
 				{
-					await waitForAnimations(document.body)
+					await waitForPaint()
 					const subjects = collectTextSubjects(document.body)
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
@@ -1993,7 +1993,7 @@ describe('showcase journeys', () => {
 					.toBeVisible()
 				expect(page.getByRole('form', { name: 'Sign in', exact: true }).elements()).toHaveLength(0)
 				{
-					await waitForAnimations(document.body)
+					await waitForPaint()
 					const subjects = collectTextSubjects(document.body)
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
@@ -2063,7 +2063,7 @@ describe('showcase journeys', () => {
 						.element(),
 				).toHaveProperty('type', 'password')
 				{
-					await waitForAnimations(document.body)
+					await waitForPaint()
 					const subjects = collectTextSubjects(document.body)
 					expect(subjects.length).toBeGreaterThan(0)
 					expect(
@@ -2653,7 +2653,7 @@ describe('showcase journeys', () => {
 				// The capture shows the refusal at rest, with its disclosure closed.
 				await page.elementLocator(summary).click()
 				expect(disclosure.open).toBe(false)
-				await waitForAnimations(document.body, COMPONENT_WAIT)
+				await waitForPaint()
 				await parkPointer()
 				await placeShowcaseCapture(PORTFOLIO, 'wake-lock-refused', CAPTURE, card)
 				placed.add('wake-lock-refused')
@@ -3888,7 +3888,7 @@ describe('showcase journeys', () => {
 			async (arrival) => {
 				await MOUNTS.section()
 				await clickContents(arrival.name)
-				await waitForAnimations(document.body)
+				await waitForPaint()
 				const stage = requireValue(document.getElementById(arrival.id))
 				expect(location.hash).toBe(`#${arrival.id}`)
 				expect(document.title).toBe(`${arrival.name} · ${TITLE}`)

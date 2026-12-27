@@ -66,6 +66,12 @@
 			</div>
 			<nav class="offcanvas-body d-block p-3" aria-label="Folders">
 				<ul class="nav nav-pills flex-column gap-1" data-mail-folderlist></ul>
+				<h3 class="small text-body-secondary mt-3 mb-2 px-3" id="mail-labels-title">Labels</h3>
+				<ul
+					class="nav nav-pills flex-column gap-1"
+					aria-labelledby="mail-labels-title"
+					data-mail-labellist
+				></ul>
 			</nav>
 		</div>
 	</div>
@@ -105,29 +111,63 @@
 			</div>
 		</form>
 		<section class="d-flex flex-column flex-grow-1 min-h-0" aria-labelledby="mail-list-title">
-			<h2
-				class="h6 px-3 py-2 mb-0 border-bottom"
-				id="mail-list-title"
-				tabindex="-1"
-				data-mail-foldername
-			>
-				Inbox
-			</h2>
+			<div class="tab-content level align-items-center px-3 py-2 border-bottom" data-mail-listhead>
+				<h2 class="tab-pane active h6 mb-0" id="mail-list-title" tabindex="-1" data-mail-foldername>
+					Inbox
+				</h2>
+				<div class="tab-pane" data-mail-bulk>
+					<div class="d-flex align-items-center flex-wrap gap-1">
+						<span
+							class="small fw-semibold text-nowrap me-auto"
+							aria-live="polite"
+							data-mail-selected
+						></span>
+						<button
+							class="btn btn-sm btn-body btn-icon d-inline-flex align-items-center"
+							type="button"
+							aria-label="Archive selected"
+							title="Archive selected"
+							data-mail-bulk-archive
+						>
+							<span data-workbench-icon="archive"></span>
+						</button>
+						<button
+							class="btn btn-sm btn-body d-inline-flex align-items-center gap-1 text-nowrap"
+							type="button"
+							data-mail-bulk-read
+						>
+							<span data-workbench-icon="envelope-open"></span>Mark read
+						</button>
+						<button
+							class="btn btn-sm btn-body btn-icon d-inline-flex align-items-center"
+							type="button"
+							aria-label="Clear selection"
+							title="Clear selection"
+							data-mail-bulk-clear
+						>
+							<span data-workbench-icon="x-lg"></span>
+						</button>
+					</div>
+				</div>
+			</div>
 			<div class="flex-grow-1 min-h-0 overflow-y-lg-auto position-relative" data-mail-scroller>
-				<div class="list-group list-group-flush" data-mail-messages></div>
+				<ul class="list-group list-group-flush" data-mail-messages></ul>
 				<div data-mail-empty hidden>
 					<div class="d-flex flex-column align-items-center text-center py-5 px-3">
 						<span class="fs-1 lh-1 mb-2 text-body-secondary" aria-hidden="true"
 							><span data-workbench-icon="inbox"></span
 						></span>
-						<h2 class="h6 mb-1">No messages match</h2>
-						<p class="small text-body-secondary mb-3">Clear the search to see the folder.</p>
+						<h2 class="h6 mb-1" data-mail-empty-title>No messages match</h2>
+						<p class="small text-body-secondary mb-3" data-mail-empty-body>
+							Clear the search to see the folder.
+						</p>
 						<button
 							class="btn btn-sm btn-body"
 							type="button"
 							command="--clear"
 							commandfor="mail-search"
 							data-mail-clear
+							data-mail-empty-clear
 						>
 							Clear
 						</button>
@@ -160,20 +200,19 @@
 			<div data-mail-actions hidden>
 				<div class="d-flex align-items-center gap-2 border-top border-bottom px-3 px-lg-4 py-2">
 					<button
-						class="btn btn-body"
+						class="btn btn-body d-inline-flex align-items-center gap-2"
 						type="button"
-						aria-label="Reply"
-						title="Reply"
-						data-mail-reply
+						aria-pressed="false"
+						data-mail-flag
 						disabled
 					>
-						<span data-workbench-icon="reply"></span>
+						<span data-workbench-icon="flag"></span>Flag
 					</button>
 					<button
 						class="btn btn-body"
 						type="button"
-						aria-label="Archive"
-						title="Archive"
+						aria-label="Archive message"
+						title="Archive message"
 						data-mail-archive
 						disabled
 					>
@@ -247,6 +286,38 @@
 						>
 					</p>
 				</div>
+			</div>
+			<div class="flex-shrink-0" data-mail-replyfoot hidden>
+				<form
+					class="border-top p-2 d-flex gap-2 align-items-end"
+					aria-label="Quick reply"
+					novalidate
+					data-mail-quickreply
+				>
+					<div class="flex-grow-1 min-w-0">
+						<label class="visually-hidden" for="mail-reply-input" data-mail-replylabel>Reply</label>
+						<textarea
+							class="form-control field-sizing-content max-lh-6 resize-none"
+							id="mail-reply-input"
+							name="reply"
+							rows="1"
+							required
+							maxlength="2000"
+							autocomplete="off"
+							placeholder="Write a reply"
+							aria-describedby="mail-reply-error"
+							data-mail-replyinput
+						></textarea>
+						<div class="invalid-feedback" id="mail-reply-error">Write a reply first.</div>
+					</div>
+					<button
+						class="btn btn-primary d-inline-flex align-items-center gap-2 flex-shrink-0"
+						type="submit"
+						data-mail-replysend
+					>
+						<span data-workbench-icon="send"></span>Send
+					</button>
+				</form>
 			</div>
 		</div>
 	</div>

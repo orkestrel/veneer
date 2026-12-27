@@ -1,5 +1,5 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { describeTree, readName, readRole, waitForAnimations } from '@orkestrel/test/browser'
+import { describeTree, readName, readRole, waitForFrame } from '@orkestrel/test/browser'
 import { hasButtonText } from '@src/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -9,6 +9,7 @@ import {
 	openArticleContents,
 	resetShowcase,
 	settleShowcaseScroll,
+	waitForPaint,
 } from '../../setupBrowser.js'
 
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
@@ -84,7 +85,7 @@ describe('Article', () => {
 			)
 			// A persistent popover waits 100 ms before a click closes it, so the result holds past that.
 			await waitForDelay(150)
-			await waitForAnimations(document.body)
+			await waitForPaint()
 			expect(footnotes.elements().map((heading) => heading.textContent)).toEqual(open)
 		} finally {
 			await userEvent.keyboard('{Escape}')
@@ -210,4 +211,40 @@ describe('Article', () => {
 		expect(list.closest('[role="dialog"]')).toBeNull()
 		expect(opener.elements()).toHaveLength(0)
 	})
+
+	it.each([
+		{ width: 390, height: 844 },
+		{ width: 1280, height: 900 },
+	] as const)(
+		'grows the reading line from 0 as the first line reaches the banner to 100% as the last reaches the foot at $width px',
+		async ({ width, height }) => {
+			await page.viewport(width, height)
+			await buildShowcase()
+			await enterPage('Article')
+			const article = requireValue(document.querySelector('[data-article-body]'))
+			const lines = [...document.querySelectorAll('.progress-scroll')]
+			expect(lines).toHaveLength(1)
+			const line = requireValue(lines[0])
+			expect(article.firstElementChild).toBe(line)
+			expect(line.getAttribute('aria-hidden')).toBe('true')
+			const bar = requireValue(line.querySelector('.progress-bar'))
+			const banner = requireValue(document.querySelector('[data-workbench-banner]'))
+			const sticky = banner.getBoundingClientRect().height
+			const first = requireValue(line.nextElementSibling)
+			const last = requireValue(article.querySelector('#article-lessons > p:last-child'))
+			const start = Math.round(first.getBoundingClientRect().top + scrollY - sticky)
+			const end = Math.round(last.getBoundingClientRect().bottom + scrollY - innerHeight)
+			const middle = Math.round((start + end) / 2)
+			const shares = []
+			for (const target of [start, middle, end]) {
+				window.scrollTo({ top: target, behavior: 'instant' })
+				await waitForFrame()
+				await waitForFrame()
+				shares.push((bar.getBoundingClientRect().width / line.getBoundingClientRect().width) * 100)
+			}
+			expect(requireValue(shares[0])).toBeLessThanOrEqual(1)
+			expect(Math.abs(requireValue(shares[1]) - 50)).toBeLessThanOrEqual(1)
+			expect(Math.abs(requireValue(shares[2]) - 100)).toBeLessThanOrEqual(1)
+		},
+	)
 })

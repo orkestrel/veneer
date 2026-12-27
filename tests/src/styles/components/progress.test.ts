@@ -13,15 +13,17 @@ import {
 	releaseMedia,
 	render,
 	stageMedia,
+	waitForFrame,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { CONTRAST_LOOKS } from '../../../setupBrowser.js'
-import { readAtPlacement, readPlacement } from '../../../setupStyles.js'
+import { flattenRules, readAtPlacement, readPlacement } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 const NAMES = CLASS_NAMES.veneer.components.progress.ring
+const SCROLL = CLASS_NAMES.veneer.components.progress.scroll
 // One ring for each value, then the same ring as a half circle: its viewBox ends at the diameter, and a
 // quarter turn back starts its bar at the left end.
 const RINGS = [0, 25, 62, 100].map(
@@ -30,15 +32,21 @@ const RINGS = [0, 25, 62, 100].map(
 )
 const GAUGE =
 	'<svg class="progress-ring text-primary" viewBox="0 0 100 50" width="200" aria-hidden="true"><circle cx="50" cy="50" r="45" pathLength="100"></circle><g transform="rotate(-90 50 50)"><circle class="progress-ring-bar" cx="50" cy="50" r="45" pathLength="200" stroke-dasharray="75 200"></circle></g></svg>'
+const SCROLL_LINE =
+	'<div class="progress progress-scroll sticky-below" aria-hidden="true"><div class="progress-bar"></div></div>'
 
 describe('progress components', () => {
-	afterEach(() => teardown.destroy())
+	afterEach(async () => {
+		await releaseMedia()
+		return teardown.destroy()
+	})
 
-	it('names the ring and its bar and writes the progress component partial in one components block, beside a planted bootstrap control', () => {
+	it('names the ring, its bar, and the scroll line, and writes the progress component partial in one components block, beside a planted bootstrap control', () => {
 		expect(NAMES).toStrictEqual({ bar: 'progress-ring-bar', base: 'progress-ring' })
+		expect(SCROLL).toBe('progress-scroll')
 		const control = partial.replace('@layer components', '@layer bootstrap')
 		expect(control).not.toBe(partial)
-		const readings = [partial, control].map((text) => {
+		const results = [partial, control].map((text) => {
 			const adopted = adoptSheet(text)
 			try {
 				return {
@@ -50,11 +58,20 @@ describe('progress components', () => {
 				adopted.release()
 			}
 		})
-		expect(readings).toEqual(
+		expect(results).toEqual(
 			['components', 'bootstrap'].map((name) => ({
-				blocks: [{ keyword: '@layer', name, layer: undefined }],
+				blocks: [
+					{ keyword: '@layer', name, layer: undefined },
+					{ keyword: '@keyframes', name: 'vn-progress-scroll', layer: name },
+				],
 				layers: [name],
-				selectors: ['.progress-ring', '.progress-ring-bar'],
+				selectors: [
+					'.progress-ring',
+					'.progress-ring-bar',
+					':where(:has(> .progress-scroll))',
+					'.progress-scroll',
+					'.progress-scroll > .progress-bar',
+				],
 			})),
 		)
 	})
@@ -131,5 +148,160 @@ describe('progress components', () => {
 		const surface = requireValue(fixture.firstElementChild)
 		for (const color of forced)
 			expect(readColorContrast(surface, requireValue(color))).toBeGreaterThanOrEqual(3)
+	})
+
+	it.each([
+		{ label: 'full motion', motion: true },
+		{ label: 'reduced motion', motion: false },
+	] as const)(
+		'draws a 3 px square line on the track of a progress bar and grows its bar from 0 to 100% over its parent below the banner under $label',
+		async ({ motion }) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			await stageMedia({ motion })
+			const fixture = render(
+				`<div data-bs-theme="light" class="bg-body text-body" style="--vn-sticky-size: 60px; height: 400px; overflow-y: auto"><div style="height: 200px"></div><article style="height: 1200px">${SCROLL_LINE}</article><div style="height: 400px"></div></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const scroller = requireValue(fixture.firstElementChild)
+			const line = requireValue(scroller.querySelector(`.${SCROLL}`))
+			const bar = requireValue(line.querySelector('.progress-bar'))
+			expect(readStyle(line, 'height')).toBe('3px')
+			expect(readStyle(line, 'border-top-left-radius')).toBe('0px')
+			expect(
+				matchesColor(readStyle(line, 'background-color'), readToken(line, '--bs-secondary-bg')),
+			).toBe(true)
+			// Inset 60 px at top leaves a 340 px scrollport; article spans 1200 px, so travel is 860 px
+			// from scrollTop 140 (top reaches banner) to scrollTop 1000 (bottom reaches foot).
+			const shares = []
+			for (const offset of [0, 140, 570, 1000, 1150]) {
+				scroller.scrollTop = offset
+				await waitForFrame()
+				await waitForFrame()
+				shares.push((bar.getBoundingClientRect().width / line.getBoundingClientRect().width) * 100)
+			}
+			expect(requireValue(shares[0])).toBeLessThanOrEqual(1)
+			expect(requireValue(shares[1])).toBeLessThanOrEqual(1)
+			expect(Math.abs(requireValue(shares[2]) - 50)).toBeLessThanOrEqual(1)
+			expect(Math.abs(requireValue(shares[3]) - 100)).toBeLessThanOrEqual(1)
+			expect(Math.abs(requireValue(shares[4]) - 100)).toBeLessThanOrEqual(1)
+		},
+	)
+
+	it('shows a full bar when the article is shorter than the window, with or without scrollable content after it', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			`<div style="--vn-sticky-size: 60px; height: 400px; overflow-y: auto" data-case="still"><article style="height: 200px">${SCROLL_LINE}</article></div>` +
+				`<div style="--vn-sticky-size: 60px; height: 400px; overflow-y: auto" data-case="tail"><div style="height: 40px"></div><article style="height: 200px">${SCROLL_LINE}</article><div style="height: 800px"></div></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const still = requireValue(fixture.querySelector('[data-case="still"]'))
+		const stillLine = requireValue(still.querySelector(`.${SCROLL}`))
+		const stillBar = requireValue(stillLine.querySelector('.progress-bar'))
+		const tail = requireValue(fixture.querySelector('[data-case="tail"]'))
+		const tailLine = requireValue(tail.querySelector(`.${SCROLL}`))
+		const tailBar = requireValue(tailLine.querySelector('.progress-bar'))
+		await waitForFrame()
+		await waitForFrame()
+		expect(
+			Math.abs(
+				(stillBar.getBoundingClientRect().width / stillLine.getBoundingClientRect().width) * 100 -
+					100,
+			),
+		).toBeLessThanOrEqual(1)
+		for (const offset of [0, 40, 100]) {
+			tail.scrollTop = offset
+			await waitForFrame()
+			await waitForFrame()
+			expect(
+				Math.abs(
+					(tailBar.getBoundingClientRect().width / tailLine.getBoundingClientRect().width) * 100 -
+						100,
+				),
+			).toBeLessThanOrEqual(1)
+		}
+	})
+
+	it('stops the line when an ancestor clips with overflow hidden, where overflow clip and visible let the scrollport drive it', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const tracks = []
+		for (const overflow of ['hidden', 'clip', 'visible']) {
+			const fixture = render(
+				`<div style="--vn-sticky-size: 0px; height: 400px; overflow-y: auto"><div style="overflow: ${overflow}"><article style="height: 1200px">${SCROLL_LINE}</article></div></div>`,
+			)
+			const scroller = requireValue(fixture.firstElementChild)
+			const line = requireValue(scroller.querySelector(`.${SCROLL}`))
+			const bar = requireValue(line.querySelector('.progress-bar'))
+			const shares = []
+			for (const offset of [0, 400, 800]) {
+				scroller.scrollTop = offset
+				await waitForFrame()
+				await waitForFrame()
+				shares.push((bar.getBoundingClientRect().width / line.getBoundingClientRect().width) * 100)
+			}
+			tracks.push(shares)
+			fixture.remove()
+		}
+		// An overflow: hidden ancestor becomes a zero-travel scroll container, so the line stays stuck at 100%.
+		const [hidden, clipped, visible] = tracks
+		expect(requireValue(hidden).every((share) => Math.abs(share - 100) <= 1)).toBe(true)
+		for (const active of [requireValue(clipped), requireValue(visible)]) {
+			expect(requireValue(active[0])).toBeLessThanOrEqual(1)
+			expect(Math.abs(requireValue(active[1]) - 50)).toBeLessThanOrEqual(1)
+			expect(Math.abs(requireValue(active[2]) - 100)).toBeLessThanOrEqual(1)
+		}
+	})
+
+	it('hides the scroll line on print and where view timelines are absent, and paints its bar in a system color under forced colors', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			`<div data-bs-theme="light" class="bg-body text-body" style="height: 400px; overflow-y: auto"><article style="height: 1200px">${SCROLL_LINE}</article></div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const scroller = requireValue(fixture.firstElementChild)
+		const line = requireValue(scroller.querySelector(`.${SCROLL}`))
+		const bar = requireValue(line.querySelector('.progress-bar'))
+		scroller.scrollTop = 400
+		await waitForFrame()
+		await waitForFrame()
+		expect(readStyle(line, 'display')).toBe('flex')
+		await stageMedia({ print: true })
+		expect(readStyle(line, 'display')).toBe('none')
+		await releaseMedia()
+		const rest = readStyle(bar, 'background-color')
+		await stageMedia({ forced: true })
+		const forced = readStyle(bar, 'background-color')
+		expect(forced).not.toBe(rest)
+		expect(readColorContrast(scroller, forced)).toBeGreaterThanOrEqual(3)
+		await releaseMedia()
+		const parsed = adoptSheet(styles)
+		teardown.add(() => parsed.release())
+		const fallback = flattenRules(parsed.sheet).find(
+			({ selector, context }) =>
+				selector === `.${SCROLL}` && context === '@supports not (animation-timeline: view())',
+		)
+		expect(fallback?.declarations).toEqual([
+			{ property: 'display', value: 'none', important: false },
+		])
+		// Control: removing `not` from the supports rule hides the line in this browser too.
+		const planted = adoptSheet(
+			styles.replace(
+				'@supports not (animation-timeline: view())',
+				'@supports (animation-timeline: view())',
+			),
+		)
+		teardown.add(() => planted.release())
+		expect(readStyle(line, 'display')).toBe('none')
 	})
 })

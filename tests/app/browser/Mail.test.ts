@@ -1,16 +1,24 @@
 import { requireValue, waitForCondition } from '@orkestrel/test'
-import { readPerception, readStyle, readText, typeAccessible } from '@orkestrel/test/browser'
+import {
+	readHit,
+	readPerception,
+	readStyle,
+	readText,
+	typeAccessible,
+} from '@orkestrel/test/browser'
 import { VeneerRegistry, createBootstrapModalPlugin, createVeneerToaster } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
 	COMPONENT_WAIT,
 	LONG_RECEIPT,
+	PAGE_WIDTHS,
 	buildShowcase,
 	clickContents,
 	collectShownToasts,
 	enterPage,
 	readListboxOptions,
+	readPageFit,
 	readToastFit,
 	resetShowcase,
 	waitForPaint,
@@ -30,6 +38,7 @@ describe('Mail', () => {
 			.element()
 		expect(readPerception('Search results')).toBe('6 messages in Inbox, 4 unread.')
 		expect(page.getByRole('button', { name: 'Reply', exact: true }).elements()).toHaveLength(0)
+		expect(page.getByRole('button', { name: 'Flag', exact: true }).elements()).toHaveLength(0)
 		expect(page.getByRole('button', { name: 'Copy', exact: true }).elements()).toHaveLength(0)
 		expect(page.getByRole('button', { name: 'More', exact: true }).elements()).toHaveLength(0)
 		await expect
@@ -40,8 +49,11 @@ describe('Mail', () => {
 		expect(search.element().getAttribute('name')).toBe('query')
 		await search.fill('customs')
 		expect(readPerception('Search results')).toBe('1 of 6 messages in Inbox match “customs”.')
-		await page.getByRole('region', { name: 'Inbox', exact: true }).getByRole('button').click()
-		await expect.element(page.getByRole('button', { name: 'Reply', exact: true })).toBeVisible()
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		await expect.element(page.getByRole('button', { name: 'Flag', exact: true })).toBeVisible()
+		await expect
+			.element(page.getByRole('textbox', { name: 'Reply to Marta Nowak', exact: true }))
+			.toBeVisible()
 		expect(readPerception('Search results')).toBe('1 of 6 messages in Inbox match “customs”.')
 		await search.fill('absent-mail')
 		expect(readPerception('Search results')).toBe('No messages in Inbox match “absent-mail”.')
@@ -56,7 +68,7 @@ describe('Mail', () => {
 			.getByRole('button', { name: 'Sent', exact: true })
 			.click()
 		expect(readPerception('Search results')).toBe('1 message in Sent, 0 unread.')
-		expect(page.getByRole('button', { name: 'Reply', exact: true }).elements()).toHaveLength(0)
+		expect(page.getByRole('button', { name: 'Flag', exact: true }).elements()).toHaveLength(0)
 		await page
 			.getByRole('navigation', { name: 'Folders', exact: true })
 			.getByRole('button', { name: 'Flagged 1 unread', exact: true })
@@ -100,6 +112,382 @@ describe('Mail', () => {
 		})
 		expect(receipt.offsetWidth).toBe(document.documentElement.clientWidth - 32)
 		expect(readStyle(receipt, 'background-color').split(',')).toHaveLength(3)
+	})
+
+	it('filters derived label views with dots, drops Flagged badges, and shows the empty label state at 1280 px', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Mail')
+		const nav = page.getByRole('navigation', { name: 'Folders', exact: true })
+		await expect.element(nav.getByRole('heading', { name: 'Labels', exact: true })).toBeVisible()
+		const dots = [
+			...document.querySelectorAll('[data-mail-labellist] button[data-mail-label]'),
+		].map((button) => [
+			button.textContent.trim(),
+			requireValue(button.querySelector('.status-dot')).className,
+		])
+		expect(dots).toStrictEqual([
+			['Customs', 'status-dot status-dot-sm status-dot-warning'],
+			['Billing', 'status-dot status-dot-sm status-dot-info'],
+			['Carrier', 'status-dot status-dot-sm status-dot-primary'],
+		])
+		// No row carries a Flagged badge or an avatar, and no row carries more than three badges.
+		const rows = [...document.querySelectorAll('[data-mail-messages] > li')]
+		expect(rows.every((row) => row.querySelector('.avatar') === null)).toBe(true)
+		expect(rows.every((row) => row.querySelectorAll('.badge').length <= 3)).toBe(true)
+		expect(
+			rows.some((row) =>
+				[...row.querySelectorAll('.badge')].some((badge) => badge.textContent.trim() === 'Flagged'),
+			),
+		).toBe(false)
+		const customs = nav.getByRole('button', { name: 'Customs', exact: true })
+		await customs.click()
+		expect(customs.element().classList.contains('active')).toBe(true)
+		expect(customs.element().getAttribute('aria-current')).toBe('true')
+		expect(requireValue(document.querySelector('#mail-list-title')).textContent.trim()).toBe(
+			'Customs',
+		)
+		expect(document.querySelectorAll('[data-mail-messages] > li')).toHaveLength(1)
+		expect(
+			document.querySelector('[data-mail-messages] .badge .status-dot.status-dot-warning'),
+		).not.toBeNull()
+		const carrier = nav.getByRole('button', { name: 'Carrier', exact: true })
+		await carrier.click()
+		expect(requireValue(document.querySelector('#mail-list-title')).textContent.trim()).toBe(
+			'Carrier',
+		)
+		expect(document.querySelectorAll('[data-mail-messages] > li')).toHaveLength(2)
+		const billing = nav.getByRole('button', { name: 'Billing', exact: true })
+		await billing.click()
+		expect(requireValue(document.querySelector('#mail-list-title')).textContent.trim()).toBe(
+			'Billing',
+		)
+		expect(document.querySelectorAll('[data-mail-messages] > li')).toHaveLength(0)
+		await expect
+			.element(page.getByRole('heading', { name: 'No messages with this label.', exact: true }))
+			.toBeVisible()
+		expect(
+			requireValue(document.querySelector<HTMLButtonElement>('[data-mail-empty-clear]')).hidden,
+		).toBe(true)
+	})
+
+	it('reaches label views through the Folders drawer at 390 px', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Mail')
+		await page.getByRole('button', { name: 'Folders', exact: true }).click()
+		const drawer = requireValue(document.querySelector<HTMLElement>('#mail-folders'))
+		await waitForCondition(
+			'Folders drawer opens',
+			() => drawer.classList.contains('show') && !drawer.classList.contains('showing'),
+			COMPONENT_WAIT,
+		)
+		await page.getByRole('button', { name: 'Billing', exact: true }).click()
+		await waitForCondition(
+			'Folders drawer closes',
+			() => !drawer.classList.contains('show') && !drawer.classList.contains('hiding'),
+			COMPONENT_WAIT,
+		)
+		expect(requireValue(document.querySelector('#mail-list-title')).textContent.trim()).toBe(
+			'Billing',
+		)
+		await expect
+			.element(page.getByRole('heading', { name: 'No messages with this label.', exact: true }))
+			.toBeVisible()
+	})
+
+	it('reaches the row checkbox, row flag, and stretched opener by real pointer presses', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Mail')
+		const reader = requireValue(document.querySelector<HTMLElement>('#mail-reader'))
+		const check = requireValue(
+			document.querySelector<HTMLInputElement>(
+				'input[aria-label="Select: Customs documents for Hamburg"]',
+			),
+		)
+		const flag = requireValue(
+			document.querySelector<HTMLButtonElement>(
+				'button[aria-label="Flag: Customs documents for Hamburg"]',
+			),
+		)
+		expect(readHit(check)).toBe(check)
+		expect(flag.contains(readHit(flag) ?? null)).toBe(true)
+		await userEvent.click(check)
+		expect(check.checked).toBe(true)
+		expect(reader.classList.contains('show')).toBe(false)
+		await userEvent.click(flag)
+		expect(
+			requireValue(
+				document.querySelector<HTMLButtonElement>(
+					'button[aria-label="Flag: Customs documents for Hamburg"]',
+				),
+			).getAttribute('aria-pressed'),
+		).toBe('true')
+		expect(reader.classList.contains('show')).toBe(false)
+		await userEvent.click(
+			requireValue(
+				document.querySelector<HTMLButtonElement>('button[data-mail-message="mail-message-1"]'),
+			),
+		)
+		await waitForCondition(
+			'reader drawer opens from row body press',
+			() => reader.classList.contains('show') && !reader.classList.contains('showing'),
+			COMPONENT_WAIT,
+		)
+	})
+
+	it('toggles Flag in the row and in the reader action row without a toast and drops Flag from More', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Mail')
+		const host = requireValue(document.querySelector<HTMLElement>('[data-mail-notifications]'))
+		const rowFlag = page.getByRole('button', {
+			name: 'Flag: Customs documents for Hamburg',
+			exact: true,
+		})
+		expect(rowFlag.element().getAttribute('aria-pressed')).toBe('false')
+		expect(rowFlag.element().querySelector('svg.bi-flag')).not.toBeNull()
+		await rowFlag.click()
+		expect(rowFlag.element().getAttribute('aria-pressed')).toBe('true')
+		expect(rowFlag.element().querySelector('svg.bi-flag-fill')).not.toBeNull()
+		expect(readPerception('Search results')).toBe('Flagged. 3 in Flagged.')
+		expect(collectShownToasts(host)).toHaveLength(0)
+		await rowFlag.click()
+		expect(rowFlag.element().getAttribute('aria-pressed')).toBe('false')
+		expect(rowFlag.element().querySelector('svg.bi-flag')).not.toBeNull()
+		expect(readPerception('Search results')).toBe('Flag removed. 2 in Flagged.')
+		expect(collectShownToasts(host)).toHaveLength(0)
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		const readerFlag = page.getByRole('button', { name: 'Flag', exact: true })
+		expect(readerFlag.element().getAttribute('aria-pressed')).toBe('false')
+		await readerFlag.click()
+		expect(readerFlag.element().getAttribute('aria-pressed')).toBe('true')
+		expect(readerFlag.element().querySelector('svg.bi-flag-fill')).not.toBeNull()
+		expect(rowFlag.element().getAttribute('aria-pressed')).toBe('true')
+		expect(readPerception('Search results')).toBe('Flagged. 3 in Flagged.')
+		expect(collectShownToasts(host)).toHaveLength(0)
+		await page.getByRole('button', { name: 'More', exact: true }).click()
+		const items = [...document.querySelectorAll('[data-mail-menu] button')].map((button) =>
+			button.textContent.trim(),
+		)
+		expect(items).toStrictEqual(['Mark unread'])
+	})
+
+	it('measures whether the bulk bar count and three buttons fit one line at 390 px and at 320 px', async () => {
+		await buildShowcase()
+		await enterPage('Mail')
+		await userEvent.click(
+			requireValue(
+				document.querySelector<HTMLInputElement>(
+					'input[aria-label="Select: Customs documents for Hamburg"]',
+				),
+			),
+		)
+		await userEvent.click(
+			requireValue(
+				document.querySelector<HTMLInputElement>(
+					'input[aria-label="Select: Revised Rotterdam arrival"]',
+				),
+			),
+		)
+		const boxes: Record<
+			string,
+			Readonly<{ lines: number; spills: number; widths: readonly number[]; row: number }>
+		> = {}
+		for (const width of [390, 320]) {
+			await page.viewport(width, 844)
+			await waitForPaint()
+			const bar = requireValue(document.querySelector<HTMLElement>('[data-mail-bulk] > div'))
+			const rowBox = bar.getBoundingClientRect()
+			const parts = [...bar.children].map((child) => child.getBoundingClientRect())
+			const lines = new Set(parts.map((box) => Math.round((box.top + box.bottom) / 2))).size
+			const spills = parts.filter((box) => box.right > Math.ceil(rowBox.right)).length
+			boxes[String(width)] = {
+				lines,
+				spills,
+				widths: parts.map((box) => Math.round(box.width)),
+				row: Math.round(rowBox.width),
+			}
+		}
+		expect(boxes).toStrictEqual({
+			'390': { lines: 1, spills: 0, widths: expect.any(Array), row: expect.any(Number) },
+			'320': { lines: 1, spills: 0, widths: expect.any(Array), row: expect.any(Number) },
+		})
+	})
+
+	it('marks selected messages read, clears selection, and archives multiple messages with one Undo', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Mail')
+		const first = page.getByRole('checkbox', {
+			name: 'Select: Customs documents for Hamburg',
+			exact: true,
+		})
+		const second = page.getByRole('checkbox', {
+			name: 'Select: Revised Rotterdam arrival',
+			exact: true,
+		})
+		await first.click()
+		await second.click()
+		expect(requireValue(document.querySelector('[data-mail-selected]')).textContent.trim()).toBe(
+			'2 selected',
+		)
+		await page.getByRole('button', { name: 'Clear selection', exact: true }).click()
+		await expect.element(first).not.toBeChecked()
+		await expect.element(second).not.toBeChecked()
+		expect(
+			requireValue(document.querySelector('#mail-list-title')).classList.contains('active'),
+		).toBe(true)
+		await first.click()
+		await second.click()
+		await page.getByRole('button', { name: 'Mark read', exact: true }).click()
+		expect(readPerception('Search results')).toBe('2 messages marked as read.')
+		expect(
+			requireValue(document.querySelector('#mail-list-title')).classList.contains('active'),
+		).toBe(true)
+		await first.click()
+		await second.click()
+		await page.getByRole('button', { name: 'Archive selected', exact: true }).click()
+		const list = requireValue(document.querySelector<HTMLElement>('[data-mail-messages]'))
+		expect(list.querySelectorAll(':scope > li')).toHaveLength(4)
+		expect(list.contains(document.activeElement)).toBe(true)
+		const host = requireValue(document.querySelector<HTMLElement>('[data-mail-notifications]'))
+		await waitForCondition('archive toast shows', () => collectShownToasts(host).length === 1)
+		expect(readText(requireValue(collectShownToasts(host)[0]))).toContain('2 messages archived.')
+		await page.getByRole('button', { name: 'Undo', exact: true }).click()
+		expect(list.querySelectorAll(':scope > li')).toHaveLength(6)
+	})
+
+	it('validates, grows, sends, and undoes a quick reply outside the reader scroller at 1280 px', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Mail')
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		const body = requireValue(document.querySelector<HTMLElement>('[data-mail-body]'))
+		const foot = requireValue(document.querySelector<HTMLElement>('[data-mail-replyfoot]'))
+		expect(body.contains(foot)).toBe(false)
+		await expect.element(page.elementLocator(foot)).toBeVisible()
+		const field = page.getByRole('textbox', { name: 'Reply to Marta Nowak', exact: true })
+		const send = page.getByRole('button', { name: 'Send', exact: true })
+		await send.click()
+		await expect.element(page.getByText('Write a reply first.', { exact: true })).toBeVisible()
+		expect(field.element().getAttribute('aria-invalid')).toBe('true')
+		const oneLine = field.element().getBoundingClientRect().height
+		await field.fill('Line 1\nLine 2\nLine 3\nLine 4')
+		await waitForPaint()
+		const grown = field.element().getBoundingClientRect().height
+		expect(grown).toBeGreaterThan(oneLine)
+		await field.fill('1\n2\n3\n4\n5\n6\n7\n8\n9\n10')
+		await waitForPaint()
+		const capped = field.element().getBoundingClientRect().height
+		expect(field.element().scrollHeight).toBeGreaterThan(Math.ceil(capped))
+		await field.fill('Confirmed for afternoon handover.')
+		await send.click()
+		await expect.element(field).toHaveValue('')
+		expect(readPerception('Search results')).toBe('Reply sent to Marta Nowak.')
+		const host = requireValue(document.querySelector<HTMLElement>('[data-mail-notifications]'))
+		await waitForCondition('reply toast shows', () => collectShownToasts(host).length === 1)
+		expect(readText(requireValue(collectShownToasts(host)[0]))).toContain(
+			'Reply sent to Marta Nowak.',
+		)
+		await page
+			.getByRole('navigation', { name: 'Folders', exact: true })
+			.getByRole('button', { name: 'Sent', exact: true })
+			.click()
+		expect(readPerception('Search results')).toBe('2 messages in Sent, 0 unread.')
+		await expect
+			.element(page.getByRole('button', { name: /Re: Customs documents for Hamburg/u }).first())
+			.toBeVisible()
+		await page.getByRole('button', { name: 'Undo', exact: true }).click()
+		expect(readPerception('Search results')).toBe('1 message in Sent, 0 unread.')
+	})
+
+	it('sends a quick reply from the reader drawer at 390 px and releases its Undo toast when the drawer closes', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterPage('Mail')
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		const reader = requireValue(document.querySelector<HTMLElement>('#mail-reader'))
+		await waitForCondition(
+			'reader drawer opens',
+			() => reader.classList.contains('show') && !reader.classList.contains('showing'),
+			COMPONENT_WAIT,
+		)
+		const body = requireValue(document.querySelector<HTMLElement>('[data-mail-body]'))
+		const foot = requireValue(document.querySelector<HTMLElement>('[data-mail-replyfoot]'))
+		expect(body.contains(foot)).toBe(false)
+		await expect.element(page.elementLocator(foot)).toBeVisible()
+		const field = page.getByRole('textbox', { name: 'Reply to Marta Nowak', exact: true })
+		const send = page.getByRole('button', { name: 'Send', exact: true })
+		await send.click()
+		await expect.element(page.getByText('Write a reply first.', { exact: true })).toBeVisible()
+		await field.fill('Confirmed for afternoon handover.')
+		await send.click()
+		await expect.element(field).toHaveValue('')
+		expect(readPerception('Mail status')).toBe('Reply sent to Marta Nowak.')
+		expect(readPerception('Search results')).toBe('Reply sent to Marta Nowak.')
+		await page.getByRole('button', { name: 'Close message', exact: true }).click()
+		await waitForCondition(
+			'reader drawer closes',
+			() => !reader.classList.contains('show') && !reader.classList.contains('hiding'),
+			COMPONENT_WAIT,
+		)
+		const host = requireValue(document.querySelector<HTMLElement>('[data-mail-notifications]'))
+		await waitForCondition(
+			'reply toast shows after drawer closes',
+			() => collectShownToasts(host).length === 1,
+		)
+		expect(readText(requireValue(collectShownToasts(host)[0]))).toContain(
+			'Reply sent to Marta Nowak.',
+		)
+		await page.getByRole('button', { name: 'Undo', exact: true }).click()
+		await page.getByRole('button', { name: 'Folders', exact: true }).click()
+		await page.getByRole('button', { name: 'Sent', exact: true }).click()
+		expect(readPerception('Search results')).toBe('1 message in Sent, 0 unread.')
+	})
+
+	it.each(PAGE_WIDTHS)(
+		'keeps no repeated control name, sideways scroll, or edge spill at %d px across views and selection',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterPage('Mail')
+			await waitForPaint()
+			expect(readPageFit()).toStrictEqual({
+				repeated: 'nothing',
+				sideways: 'fits',
+				spill: 'nothing',
+				region: 'nothing',
+			})
+			await page
+				.getByRole('checkbox', { name: 'Select: Customs documents for Hamburg', exact: true })
+				.click()
+			await waitForPaint()
+			expect(readPageFit()).toStrictEqual({
+				repeated: 'nothing',
+				sideways: 'fits',
+				spill: 'nothing',
+				region: 'nothing',
+			})
+		},
+	)
+
+	it('keeps no repeated control name, sideways scroll, or edge spill at 1280 px with selection and reader open together', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Mail')
+		await page
+			.getByRole('checkbox', { name: 'Select: Customs documents for Hamburg', exact: true })
+			.click()
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		await waitForPaint()
+		expect(readPageFit()).toStrictEqual({
+			repeated: 'nothing',
+			sideways: 'fits',
+			spill: 'nothing',
+			region: 'nothing',
+		})
 	})
 })
 
@@ -167,7 +555,10 @@ describe('Mail compose recipient', () => {
 			COMPONENT_WAIT,
 		)
 		await page.getByRole('button', { name: 'Sent', exact: true }).click()
-		await page.getByRole('button', { name: /Welcome to Harborline/u }).click()
+		await page
+			.getByRole('button', { name: /Welcome to Harborline/u })
+			.first()
+			.click()
 		expect(requireValue(document.querySelector('[data-mail-content]')).textContent).toContain(
 			'To harbor@newclient.test',
 		)

@@ -2747,9 +2747,62 @@ export function parseTheme(name: string): Theme | undefined {
 }
 
 /**
+ * Holds each running animation that a scroll position drives at the value it shows.
+ *
+ * @returns A function that lets the held animations follow the scroll position again.
+ *
+ * @remarks Such an animation finishes at the end of its range and never by time, so a wait for the
+ * animations of the whole page would never return while one runs.
+ *
+ * @example
+ * ```ts
+ * const release = holdScrollAnimations()
+ * await waitForAnimations(document.body)
+ * release()
+ * ```
+ */
+export function holdScrollAnimations(): () => void {
+	const held = document
+		.getAnimations()
+		.filter(
+			(animation) =>
+				animation.playState === 'running' && !(animation.timeline instanceof DocumentTimeline),
+		)
+	for (const animation of held) animation.pause()
+	return () => {
+		for (const animation of held) animation.play()
+	}
+}
+
+/**
+ * Settles the page for a placed capture while each scroll-driven animation holds its value.
+ *
+ * @param options - The wait and pointer options of `settleCapture`.
+ * @returns A function that releases what `settleCapture` holds.
+ *
+ * @example
+ * ```ts
+ * const release = await settlePlacement(COMPONENT_WAIT)
+ * release()
+ * ```
+ */
+export async function settlePlacement(
+	options: Parameters<typeof settleCapture>[0],
+): Promise<() => void> {
+	const release = holdScrollAnimations()
+	try {
+		return await settleCapture(options)
+	} finally {
+		release()
+	}
+}
+
+/**
  * Waits until no finite animation or transition runs anywhere in the document body.
  *
  * @returns A promise resolving after one frame and the settled paint.
+ *
+ * @remarks An animation that a scroll position drives holds its value during the wait.
  *
  * @example
  * ```ts
@@ -2759,7 +2812,12 @@ export function parseTheme(name: string): Theme | undefined {
  */
 export async function waitForPaint(): Promise<void> {
 	await waitForFrame()
-	await waitForAnimations(document.body, COMPONENT_WAIT)
+	const release = holdScrollAnimations()
+	try {
+		await waitForAnimations(document.body, COMPONENT_WAIT)
+	} finally {
+		release()
+	}
 }
 
 /**
@@ -10045,7 +10103,7 @@ export async function placeShowcaseCapture(
 					.filter((region) => !region.contains(document.activeElement))
 					.map((region) => ({ region, left: region.scrollLeft, top: region.scrollTop }))
 			: []
-	const release = await settleCapture({ ...COMPONENT_WAIT, pointer })
+	const release = await settlePlacement({ ...COMPONENT_WAIT, pointer })
 	try {
 		for (const entry of frames) {
 			entry.frame.style.setProperty('height', `${entry.height}px`, 'important')
@@ -10128,7 +10186,7 @@ export async function placeViewportCapture(
 	console.info(
 		`capture ${state}\n${describeScrollRegions(collectScrollRegions(document.documentElement))}`,
 	)
-	const release = await settleCapture(COMPONENT_WAIT)
+	const release = await settlePlacement(COMPONENT_WAIT)
 	try {
 		return await portfolio.view(state)
 	} finally {

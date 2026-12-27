@@ -465,6 +465,8 @@ import {
 	resolveThemeButton,
 	runSteps,
 	traverseFocus,
+	holdScrollAnimations,
+	settlePlacement,
 	waitForPaint,
 	collectContentsRows,
 	driveContents,
@@ -2553,6 +2555,38 @@ describe('browser setup', () => {
 			expect(parseTheme('desktop')).toBeUndefined()
 			expect(parseTheme('darkness-390')).toBeUndefined()
 			expect(parseTheme('')).toBeUndefined()
+		})
+	})
+
+	describe('holdScrollAnimations', () => {
+		it('lets the page settle beside an animation that the scroll drives, which follows the scroll again after', async () => {
+			const style = document.createElement('style')
+			style.textContent =
+				'@keyframes grow-line { from { width: 0 } to { width: 100px } } .grow-line { height: 4px; animation: grow-line linear both; animation-timeline: scroll(nearest) }'
+			document.head.append(style)
+			teardown.add(() => style.remove())
+			const root = render(
+				'<div style="height: 100px; overflow: auto"><div style="height: 300px"><div class="grow-line"></div></div></div>',
+			)
+			teardown.add(() => root.remove())
+			const line = requireValue(root.querySelector('.grow-line'))
+			const box = requireValue(line.parentElement?.parentElement)
+			box.scrollTop = 100
+			await waitForFrame()
+			await waitForFrame()
+			await waitForPaint()
+			const settled = await settlePlacement({ pointer: false })
+			settled()
+			expect(line.getBoundingClientRect().width).toBeCloseTo(50, 0)
+			const release = holdScrollAnimations()
+			box.scrollTop = 200
+			await waitForFrame()
+			await waitForFrame()
+			expect(line.getBoundingClientRect().width).toBeCloseTo(50, 0)
+			release()
+			await waitForFrame()
+			await waitForFrame()
+			expect(line.getBoundingClientRect().width).toBeCloseTo(100, 0)
 		})
 	})
 

@@ -2267,10 +2267,12 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const script = filterMatrixRows(matrix, (row) => row.section === 'Script part')
 		const copy = filterMatrixRows(matrix, (row) => row.section === 'Copy')
 		const focus = filterMatrixRows(matrix, (row) => row.section === 'Focus')
+		const order = filterMatrixRows(matrix, (row) => row.section === 'Finding order')
 		const states = ['authored', 'waiting', 'edited', 'faulty', 'destroyed']
 		const events = ['type', 'settle', 'reset', 'destroy']
 		const texts = ['same', 'clean', 'fault']
-		const findings = ['nothing', 'page', 'removed', 'stray']
+		const ranks = ['removed', 'tag', 'id', 'class', 'style', 'page']
+		const findings = ['nothing', ...ranks]
 		const views = ['unopened', 'open', 'closed', 'away']
 		const axes = { text: texts, held: [true, false] }
 		const chart = {
@@ -2300,6 +2302,12 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			...buildMatrixSubjects({ holder: ['html', 'script'], change: ['leave'] }),
 		]
 		const presses = buildMatrixSubjects({ text: texts, button: ['code', 'script'] })
+		const pairs = buildMatrixSubjects({ first: ranks, second: ranks }).filter(
+			({ first, second }) => first !== second,
+		)
+		expect(scanMatrixSilent(order, pairs, 'leads')).toStrictEqual([])
+		expect(scanMatrixIdle(order, pairs)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(order, 'playground-46'), pairs, 'leads')).toHaveLength(5)
 		expect(scanMatrixTransitions(lifecycle, chart)).toStrictEqual([])
 		expect(scanMatrixUnlisted(lifecycle, 'from', states)).toStrictEqual([])
 		expect(scanMatrixUnlisted(lifecycle, 'event', events)).toStrictEqual([])
@@ -2368,9 +2376,9 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(
 			scanMatrixIdle(
 				line,
-				lines.filter(({ finding }) => finding !== 'stray'),
+				lines.filter(({ finding }) => finding !== 'tag'),
 			).map(({ id }) => id),
-		).toStrictEqual(['playground-23'])
+		).toStrictEqual(['playground-43'])
 		expect(
 			scanMatrixSpoken(
 				replaceMatrixWhy(matrix, 'playground-32', 'A page script fills the layer.'),
@@ -3354,8 +3362,8 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 						'readonly',
 						'disabled',
 						'fieldset',
-						'composing',
-						'crossing',
+						'composed',
+						'crossed',
 					],
 				},
 			],
@@ -3418,8 +3426,8 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 						'readonly',
 						'disabled',
 						'fieldset',
-						'composing',
-						'crossing',
+						'composed',
+						'crossed',
 						'prevented',
 					],
 				},

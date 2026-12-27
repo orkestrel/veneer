@@ -1,7 +1,19 @@
 // A ring that fills from its top to the share its bar holds: an `svg` of two circles, whose bar takes the
 // value as its `stroke-dasharray` attribute, because `pathLength="100"` counts its dash in percent. The
 // stroke stays in units of the `viewBox`, so a width utility on the wrapper scales the whole ring.
+// A reading line names a view timeline on its parent, measured from the sticky banner's height, and
+// grows its bar from 0 to 100% as the parent passes through the window.
 @layer components {
+	@keyframes vn-progress-scroll {
+		from {
+			inline-size: 0;
+		}
+
+		to {
+			inline-size: 100%;
+		}
+	}
+
 	.progress-ring {
 		display: block;
 		fill: none;
@@ -22,6 +34,44 @@
 
 		@media (forced-colors: active) {
 			stroke: Highlight;
+		}
+	}
+
+	:where(:has(> .progress-scroll)) {
+		view-timeline: --vn-progress-scroll block;
+		view-timeline-inset: var(--vn-sticky-size, 0px) 0;
+	}
+
+	.progress-scroll {
+		--bs-progress-height: 3px;
+		--bs-progress-border-radius: 0;
+		--bs-progress-bar-transition: none;
+		pointer-events: none;
+	}
+
+	.progress-scroll > .progress-bar {
+		inline-size: 0;
+		animation-name: vn-progress-scroll;
+		animation-timing-function: linear;
+		animation-fill-mode: both;
+		animation-timeline: --vn-progress-scroll;
+		animation-range: exit-crossing 0% entry-crossing 100%;
+
+		@media (forced-colors: active) {
+			background-color: Highlight;
+			forced-color-adjust: none;
+		}
+	}
+
+	@supports not (animation-timeline: view()) {
+		.progress-scroll {
+			display: none;
+		}
+	}
+
+	@media print {
+		.progress-scroll {
+			display: none;
 		}
 	}
 }

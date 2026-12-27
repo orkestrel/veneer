@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest'
 import {
 	BREAKPOINTS,
 	FRAGMENTS,
+	PLAYGROUND_CLASSES,
 	PLAYGROUND_GRAMMARS,
 	PRICE_CATEGORIES,
 	PRICE_MESSAGES,
@@ -79,6 +80,10 @@ import {
 	tokenizeText,
 	collectScript,
 	collectSymbols,
+	collectClasses,
+	findStrayClass,
+	findStrayStyle,
+	findStrayTag,
 	matchesMarkup,
 	nameFactory,
 	renderComment,
@@ -1992,5 +1997,300 @@ describe('clearStacks', () => {
 		expect([...toasters.values()].map(({ toasts }) => toasts.size)).toStrictEqual([0, 1])
 		for (const toaster of toasters.values()) toaster.destroy()
 		for (const stack of stacks) stack.remove()
+	})
+})
+
+describe('collectClasses', () => {
+	it('collects every class on descendants, SVG elements, and nested templates, and matches PLAYGROUND_CLASSES to CLASS_NAMES', () => {
+		const template = document.createElement('template')
+		template.innerHTML =
+			'<div class="btn btn-primary"><svg class="bi"><path class="mark"/></svg><template><span class="inner"><template><i class="deep"></i></template></span></template></div>'
+		expect([...collectClasses(template.content)].toSorted()).toStrictEqual([
+			'bi',
+			'btn',
+			'btn-primary',
+			'deep',
+			'inner',
+			'mark',
+		])
+		expect([...PLAYGROUND_CLASSES].toSorted()).toStrictEqual(
+			[...new Set(collectNames(CLASS_NAMES))].toSorted(),
+		)
+	})
+})
+
+describe('findStrayTag', () => {
+	it.each([
+		['valid table', '<table><tr><td>One</td></tr></table>', undefined],
+		[
+			'table with loose block',
+			'<table><div>One</div></table>',
+			'Line 1: div has no place in table, so the browser moves it.',
+		],
+		[
+			'row inside div',
+			'<div>\n<tr><td>One</td></tr></div>',
+			'Line 2: tr has no place in div, so the browser drops it.',
+		],
+		[
+			'top-level row',
+			'<tr><td>One</td></tr>',
+			'Line 1: tr has no place here, so the browser drops it.',
+		],
+		['list with paragraph', '<ul><li>One</li><p>Two</p></ul>', undefined],
+		[
+			'nested list items',
+			'<ul><li>One<li>Two</li></li></ul>',
+			'Line 1: li has no place in li, so the browser moves it.',
+		],
+		[
+			'nested links',
+			'<a href="#">One<a href="#">Two</a></a>',
+			'Line 1: a has no place in a, so the browser moves it.',
+		],
+		[
+			'nested buttons',
+			'<button>One<button>Two</button></button>',
+			'Line 1: button has no place in button, so the browser moves it.',
+		],
+		[
+			'nested forms',
+			'<form><form><input></form></form>',
+			'Line 1: form has no place in form, so the browser drops it.',
+		],
+		[
+			'customizable select',
+			'<select><button><selectedcontent></selectedcontent></button><option>One</option></select>',
+			undefined,
+		],
+		[
+			'SVG with self-closing path',
+			'<svg viewBox="0 0 1 1"><path d="M0 0"/></svg><p>One</p>',
+			undefined,
+		],
+		[
+			'nested template',
+			'<template><template><tr><td>One</td></tr></template></template>',
+			undefined,
+		],
+		[
+			'dropped element inside template',
+			'<template><div>\n<tr><td>One</td></tr></div></template>',
+			'Line 2: tr has no place in div, so the browser drops it.',
+		],
+		[
+			'commented fault before clean markup',
+			'<!-- <tr><td>One</td></tr> -->\n<div class="row"><p>One</p></div>',
+			undefined,
+		],
+		[
+			'commented fault preserving later line number',
+			'<!-- <div>\n<tr><td>One</td></tr>\n</div> -->\n<div>\n<tr><td>Two</td></tr>\n</div>',
+			'Line 5: tr has no place in div, so the browser drops it.',
+		],
+		[
+			'text with more than one fault',
+			'<div>\n<tr><td>One</td></tr>\n<p>One<div>Two</div></p></div>',
+			'Line 2: tr has no place in div, so the browser drops it.',
+		],
+	])('checks %s (%j) as %j', (_label, text, expected) => {
+		expect(findStrayTag(text)).toBe(expected)
+	})
+})
+
+describe('findStrayClass', () => {
+	it.each([
+		[
+			'valid table',
+			'<table class="table"><tr><td class="text-end">One</td></tr></table>',
+			[],
+			undefined,
+		],
+		[
+			'table with stray class',
+			'<table class="table"><tr><td class="cell-typo">One</td></tr></table>',
+			[],
+			'cell-typo is no class of Bootstrap or Veneer.',
+		],
+		[
+			'list with valid classes',
+			'<ul class="list-group"><li class="list-group-item">One</li><p class="mb-0">Two</p></ul>',
+			[],
+			undefined,
+		],
+		[
+			'nested links, buttons, and forms with typo',
+			'<form class="vstack"><a class="btn btn-primary" href="#">One</a><button class="btn-primry">Two</button></form>',
+			[],
+			'btn-primry is no class of Bootstrap or Veneer.',
+		],
+		[
+			'customizable select',
+			'<select class="form-select"><button class="btn"><selectedcontent class="d-inline"></selectedcontent></button><option>One</option></select>',
+			[],
+			undefined,
+		],
+		[
+			'SVG with stray class',
+			'<svg class="bi" viewBox="0 0 1 1"><path class="path-typo" d="M0 0"/></svg>',
+			['bi'],
+			'path-typo is no class of Bootstrap or Veneer.',
+		],
+		[
+			'SVG with known authored class',
+			'<svg class="bi" viewBox="0 0 1 1"><path d="M0 0"/></svg>',
+			['bi'],
+			undefined,
+		],
+		[
+			'nested template with stray class',
+			'<template><template><div class="tpl-typo">One</div></template></template>',
+			[],
+			'tpl-typo is no class of Bootstrap or Veneer.',
+		],
+		[
+			'commented stray class',
+			'<!-- <div class="comment-typo"></div> --><div class="btn btn-primary">One</div>',
+			[],
+			undefined,
+		],
+		[
+			'text with more than one fault',
+			'<p class="first-typo second-typo"><span class="third-typo">One</span></p>',
+			[],
+			'first-typo is no class of Bootstrap or Veneer.',
+		],
+	])('checks %s (%j) as %j', (_label, markup, known, expected) => {
+		const template = document.createElement('template')
+		template.innerHTML = markup
+		expect(findStrayClass(template.content, new Set(known))).toBe(expected)
+	})
+
+	it('names the authored classes outside CLASS_NAMES when every authored example runs with an empty known', () => {
+		const found = Object.entries(FRAGMENTS).flatMap(([, markup]) => {
+			const template = document.createElement('template')
+			template.innerHTML = markup
+			return [
+				...template.content.querySelectorAll(
+					'figure[aria-labelledby] > :first-child:not(figcaption)',
+				),
+			]
+				.filter((authored) => authored.querySelector('tbody:empty') === null)
+				.flatMap((authored) => {
+					const whole =
+						authored.classList.contains('card') ||
+						authored.getAttributeNames().some((attribute) => attribute !== 'class')
+					const source = readSource(authored, whole)
+					const parsed = document.createElement('template')
+					parsed.innerHTML = expandSource(source.text, source.folds)
+					const hit = findStrayClass(parsed.content, new Set())
+					return hit === undefined ? [] : [hit.slice(0, hit.indexOf(' '))]
+				})
+		})
+		expect([...new Set(found)].toSorted()).toStrictEqual([
+			'bi-arrow-left-right',
+			'bi-arrow-right',
+			'bi-arrow-up',
+			'bi-arrows-fullscreen',
+			'bi-bell',
+			'bi-box-arrow-in-right',
+			'bi-box-seam',
+			'bi-check-circle-fill',
+			'bi-check-lg',
+			'bi-chevron-down',
+			'bi-chevron-left',
+			'bi-chevron-right',
+			'bi-copy',
+			'bi-download',
+			'bi-envelope',
+			'bi-exclamation-octagon-fill',
+			'bi-exclamation-triangle-fill',
+			'bi-file-earmark-image',
+			'bi-file-earmark-plus',
+			'bi-file-earmark-text',
+			'bi-funnel',
+			'bi-gear',
+			'bi-grip-vertical',
+			'bi-house',
+			'bi-inbox',
+			'bi-info-circle',
+			'bi-info-circle-fill',
+			'bi-lightbulb',
+			'bi-lock',
+			'bi-patch-check-fill',
+			'bi-pencil',
+			'bi-person-circle',
+			'bi-plus-lg',
+			'bi-printer',
+			'bi-search',
+			'bi-share',
+			'bi-star-fill',
+			'bi-three-dots',
+			'bi-trash',
+			'bi-x-lg',
+			'hide',
+			'language-ts',
+			'modal-open',
+			'slide',
+		])
+	})
+})
+
+describe('findStrayStyle', () => {
+	it.each([
+		[
+			'table with refused color',
+			'<table style="border-collapse: collapse"><tr><td style="color: redd">One</td></tr></table>',
+			'The browser refuses the style color: redd.',
+		],
+		[
+			'list with valid styles',
+			'<ul style="list-style: none"><li style="margin: 0; padding: 0;">One</li></ul>',
+			undefined,
+		],
+		[
+			'nested links, buttons, and forms with important and typo',
+			'<form style="display: block"><a style="color: red !important" href="#">One</a><button style="colr: red">Two</button></form>',
+			'The browser refuses the style colr: red.',
+		],
+		[
+			'customizable select with custom property',
+			'<select style="--accent: not-a-color; display: inline-block"><button><selectedcontent></selectedcontent></button><option>One</option></select>',
+			undefined,
+		],
+		[
+			'SVG with refused stroke',
+			'<svg style="fill: currentColor" viewBox="0 0 1 1"><path style="stroke: badcolor" d="M0 0"/></svg>',
+			'The browser refuses the style stroke: badcolor.',
+		],
+		[
+			'nested template with refused width',
+			'<template><template><div style="width: 10pxx">One</div></template></template>',
+			'The browser refuses the style width: 10pxx.',
+		],
+		[
+			'HTML and CSS comments hiding refused styles',
+			'<!-- <div style="color: redd"></div> --><div style="/* color: redd; */ color: red">One</div>',
+			undefined,
+		],
+		[
+			'semicolons inside quotes and parentheses',
+			'<div style="content: \'a; b\'; background-image: url(&quot;data:image/svg+xml;utf8,<svg></svg>&quot;); border-image: url(data:image/svg+xml;utf8,x)">One</div>',
+			undefined,
+		],
+		[
+			'declaration without a colon',
+			'<div style="bold">One</div>',
+			'The browser refuses the style bold.',
+		],
+		[
+			'text with more than one fault',
+			'<div style="color: redd; width: 10pxx"><span style="display: bogus">One</span></div>',
+			'The browser refuses the style color: redd.',
+		],
+	])('checks %s (%j) as %j', (_label, markup, expected) => {
+		const template = document.createElement('template')
+		template.innerHTML = markup
+		expect(findStrayStyle(template.content)).toBe(expected)
 	})
 })

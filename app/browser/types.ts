@@ -63,8 +63,11 @@ export interface DispatchException {
 	readonly description: string
 }
 
-/** Names stored mail folders; flagged messages are a derived view. */
+/** Names stored mail folders; flagged messages and labels are derived views. */
 export type MailFolder = 'inbox' | 'sent' | 'archive'
+
+/** Names the matter labels a mail message can carry. */
+export type MailLabel = 'customs' | 'billing' | 'carrier'
 
 /** Describes a folder or the flagged view in the mail navigation. */
 export interface MailFolderEntry {
@@ -72,6 +75,16 @@ export interface MailFolderEntry {
 	readonly title: string
 	readonly icon: string
 }
+
+/** Describes a matter label and its status-dot tone in the mail navigation. */
+export interface MailLabelEntry {
+	readonly id: MailLabel
+	readonly title: string
+	readonly tone: 'warning' | 'info' | 'primary'
+}
+
+/** Names a folder, the flagged view, or a matter label shown in the mail list. */
+export type MailView = MailFolderEntry['id'] | MailLabel
 
 /** Carries one sample message and its session-owned filing state. */
 export interface MailMessage {
@@ -85,9 +98,21 @@ export interface MailMessage {
 	readonly minutes: number
 	readonly subject: string
 	readonly body: readonly string[]
+	readonly label?: MailLabel
 	readonly shipment?: string
 	readonly attachment?: string
 }
+
+/** Holds what the latest mail action changed so Undo reverses it. */
+export type MailUndo =
+	| {
+			readonly action: 'move'
+			readonly prior: ReadonlyArray<Pick<MailMessage, 'id' | 'folder'>>
+	  }
+	| {
+			readonly action: 'reply'
+			readonly id: string
+	  }
 
 /** Names customer pipeline stages. */
 export type AccountStage = 'Lead' | 'Proposal' | 'Contract' | 'Customer'
@@ -933,4 +958,6 @@ export interface PlaygroundEdit {
 	readonly scope: VeneerInterface
 	/** The sentence about an id that the authored example leaves unresolved. */
 	readonly absent: string | undefined
+	/** The classes that the authored example wears. */
+	readonly known: ReadonlySet<string>
 }

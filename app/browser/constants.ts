@@ -83,6 +83,7 @@ import {
 	VENEER_WAKE_EVENTS,
 	createBootstrapPlugins,
 } from '@src/browser'
+import { CLASS_NAMES } from '@src/core'
 
 /** Declares the mounted page destinations and their engine disclosures. */
 export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
@@ -734,6 +735,7 @@ export const MAIL_MESSAGES: readonly MailMessage[] = Object.freeze([
 			'The signed packing list is ready.',
 			'Confirm the customs reference before the afternoon handover.',
 		]),
+		label: 'customs',
 		shipment: 'HL-24071',
 	}),
 	Object.freeze({
@@ -750,6 +752,7 @@ export const MAIL_MESSAGES: readonly MailMessage[] = Object.freeze([
 			'The carrier expects a later berth this afternoon.',
 			'Reserve the next available unloading slot.',
 		]),
+		label: 'carrier',
 		shipment: 'HL-24072',
 	}),
 	Object.freeze({
@@ -844,6 +847,7 @@ export const MAIL_MESSAGES: readonly MailMessage[] = Object.freeze([
 			'The route review is complete.',
 			'The dispatch team can use the notes for the next planning session.',
 		]),
+		label: 'carrier',
 	}),
 ])
 
@@ -5165,6 +5169,11 @@ export const PLAYGROUND_VOID: ReadonlySet<string> = new Set([
 	'track',
 	'wbr',
 ])
+
+/** Lists every class name declared in Bootstrap and Veneer. */
+export const PLAYGROUND_CLASSES: ReadonlySet<string> = new Set(
+	JSON.stringify(CLASS_NAMES).match(/(?<=:")[^"]+(?=")/gu) ?? [],
+)
 
 /** Selects the elements that an edited example drops, because they reach past it. */
 export const PLAYGROUND_REFUSED = 'script, style, link, meta, base'

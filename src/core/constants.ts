@@ -4767,6 +4767,7 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					base: 'progress-ring' as const,
 					bar: 'progress-ring-bar' as const,
 				}),
+				scroll: 'progress-scroll' as const,
 				stacked: 'progress-stacked' as const,
 			}),
 			rating: 'rating' as const,

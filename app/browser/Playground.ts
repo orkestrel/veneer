@@ -18,12 +18,16 @@ import { createIcon } from './factories.js'
 import {
 	buildElement,
 	cleanSource,
+	collectClasses,
 	collectFigures,
 	collectScript,
 	collectSymbols,
 	expandSource,
 	findSpecimens,
+	findStrayClass,
 	findStrayId,
+	findStrayStyle,
+	findStrayTag,
 	inspectSource,
 	matchesToken,
 	readSource,
@@ -393,17 +397,40 @@ export class Playground {
 		const fill = specimen.classList.contains('card') ? '' : 'd-flex flex-column flex-fill'
 		const stage = held?.stage ?? (whole ? buildElement(document, 'div', fill) : specimen)
 		const nodes = held?.nodes ?? (whole ? [specimen] : [...specimen.childNodes])
-		// An example can name an absent id on purpose, so only an id that the edit loses counts.
+		// Findings that the authored example carries by itself stay quiet across edits.
 		const absent = held === undefined ? findStrayId(specimen) : held.absent
+		const known = held?.known ?? collectClasses(this.#parse(example, source.text))
 		if (held === undefined && whole) specimen.replaceWith(stage)
 		stage.replaceChildren(content)
 		const scope = createVeneer(stage, { plugins: this.#options.plugins })
-		this.#edits.set(example, { stage, nodes, scope, absent })
-		const stray = findStrayId(stage)
-		if (removed > 0) writeState(state, 'Scripts and inline handlers do not run here.', 'warning')
-		else if (stray !== undefined && stray !== absent) writeState(state, stray, 'warning')
+		this.#edits.set(example, { stage, nodes, scope, absent, known })
+		const warning =
+			removed > 0
+				? 'Scripts and inline handlers do not run here.'
+				: this.#warn(example, stage, absent, known)
+		if (warning !== undefined) writeState(state, warning, 'warning')
 		else if (paged) writeState(state, 'Updated. The page script is off until Reset.', 'success')
 		else writeState(state, 'Updated.', 'success')
+	}
+
+	// Reads the markup finders in state-line order and skips any finding the authored source already has.
+	#warn(
+		example: PlaygroundExample,
+		stage: HTMLElement,
+		absent: string | undefined,
+		known: ReadonlySet<string>,
+	): string | undefined {
+		const { editor, source } = example
+		const tag = findStrayTag(editor.value)
+		if (tag !== undefined && tag !== findStrayTag(source.text)) return tag
+		const id = findStrayId(stage)
+		if (id !== undefined && id !== absent) return id
+		const name = findStrayClass(stage, known)
+		if (name !== undefined) return name
+		const style = findStrayStyle(stage)
+		if (style !== undefined && style !== findStrayStyle(this.#parse(example, source.text)))
+			return style
+		return undefined
 	}
 
 	#restore(example: PlaygroundExample): void {
