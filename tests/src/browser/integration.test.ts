@@ -2238,6 +2238,19 @@ const OVERFLOW_MARKUP = `
 	</div>
 `
 
+// Buttons that stand in the row alone, so that the display class of each is the one that places it in the menu.
+const OVERFLOW_BUTTONS = `
+	<div data-frame>
+		<div class="d-flex text-nowrap" role="toolbar" aria-label="Format" data-vn-overflow>
+			${['Bold', 'Italic', 'Quote', 'Link'].map((name) => `<button type="button" id="overflow-${name}">${name}</button>`).join('')}
+			<div class="dropdown" data-vn-overflow-more hidden>
+				<button type="button" class="btn btn-body btn-sm dropdown-toggle" data-bs-toggle="dropdown" data-bs-return-focus="true" aria-expanded="false">More</button>
+				<div class="dropdown-menu"></div>
+			</div>
+		</div>
+	</div>
+`
+
 // Each change starts from a row that folds one item, but the wider one, which starts from two.
 const OVERFLOW_CHANGES: Readonly<Record<string, (host: HTMLElement) => unknown>> = {
 	narrower: (host) => host.parentElement?.style.setProperty('width', '250px'),
@@ -11956,6 +11969,57 @@ describe('browser composition', () => {
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(kept, 'overflow-2', 'folded', 2), widths),
 		).not.toStrictEqual([])
+	})
+
+	it('gives each folded item a line of the menu, and its classes back, as overflow.md rules', async () => {
+		const observed: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			wears: ['none', 'd-inline', 'd-inline-block', 'd-inline-flex'],
+		})) {
+			const root = render(OVERFLOW_BUTTONS)
+			const frame = requireValue(root.querySelector<HTMLElement>('[data-frame]'))
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-overflow]'))
+			const links = [...host.querySelectorAll<HTMLElement>(':scope > button[id]')]
+			for (const link of links) link.className = `btn btn-body btn-sm ${subject.wears} gap-2`
+			const scope = createVeneer(root, {
+				plugins: [...createBootstrapPlugins(), createVeneerOverflowPlugin()],
+			})
+			try {
+				await resizeOverflow(frame, 150)
+				requireValue(host.querySelector<HTMLElement>('.dropdown-toggle')).click()
+				await waitForFrame()
+				const folded = links.filter((link) => link.closest('.dropdown-menu'))
+				expect(folded.length).toBeGreaterThan(1)
+				const width = requireValue(folded[0]?.parentElement).clientWidth
+				const full = folded.every(
+					(link) =>
+						link.getBoundingClientRect().width === width &&
+						getComputedStyle(link).display ===
+							(subject.wears === 'd-inline-flex' ? 'flex' : 'block'),
+				)
+				scope.destroy()
+				observed.push({
+					subject,
+					observed: {
+						line: full ? 'full' : 'shared',
+						back: links.every(
+							(link) => link.className === `btn btn-body btn-sm ${subject.wears} gap-2`,
+						)
+							? 'authored'
+							: 'changed',
+					},
+				})
+			} finally {
+				scope.destroy()
+				root.remove()
+			}
+		}
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(parseMatrix('overflow', overflowMatrix), (row) => row.section === 'Line'),
+				observed,
+			),
+		).toStrictEqual([])
 	})
 
 	it('hands on the focus, marks More, and shows a selected tab as overflow.md rules', async () => {

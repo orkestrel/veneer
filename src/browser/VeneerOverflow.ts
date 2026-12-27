@@ -274,15 +274,18 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		this.#folded = new Map()
 	}
 
-	// A menu item takes the paint of the menu, so the classes that paint a row link or a button give way.
+	// A menu item takes the paint and the line of the menu, so the classes that paint a row link or a
+	// button, or set it inline, give way. An inline flex item stays a flex one: its icon keeps its place.
 	#undress(item: HTMLElement): string {
 		const { classList } = this.#link(item)
 		const classes = classList.value
+		const { d } = CLASS_NAMES.bootstrap.utilities
 		const [first, ...rest] = this.#painted(classList)
 		const entry = CLASS_NAMES.bootstrap.components.dropdown.item.base
 		if (first === undefined) classList.add(entry)
 		else classList.replace(first, entry)
 		classList.remove(...rest)
+		if (classes.split(/\s+/u).includes(d.inline.flex)) classList.add(d.flex)
 		return classes
 	}
 
@@ -291,7 +294,8 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		const { classList } = this.#link(item)
 		const authored = classes.split(/\s+/u).filter((name) => name !== '')
 		const entry = CLASS_NAMES.bootstrap.components.dropdown.item.base
-		if (!authored.includes(entry)) classList.remove(entry)
+		for (const name of [entry, CLASS_NAMES.bootstrap.utilities.d.flex])
+			if (!authored.includes(name)) classList.remove(name)
 		classList.add(...this.#painted(authored))
 		const kept = authored.filter((name) => classList.contains(name))
 		const gained = [...classList].filter((name) => !authored.includes(name))
@@ -303,8 +307,15 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 
 	#painted(names: Iterable<string>): readonly string[] {
 		const { nav, btn } = CLASS_NAMES.bootstrap.components
+		const { inline } = CLASS_NAMES.bootstrap.utilities.d
 		return [...names].filter(
-			(name) => name === nav.link || name === btn.base || name.startsWith(`${btn.base}-`),
+			(name) =>
+				name === nav.link ||
+				name === btn.base ||
+				name.startsWith(`${btn.base}-`) ||
+				name === inline.base ||
+				name === inline.block ||
+				name === inline.flex,
 		)
 	}
 

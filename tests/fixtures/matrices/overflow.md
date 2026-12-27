@@ -23,6 +23,9 @@ How many items of a row `VeneerOverflow` folds behind its More button at each wi
 | focus  | outcome   | kept, more for the button, or last for the last item of the row                                                            |
 | item   | condition | row or folded, where the item of the page that is current stands, or the tab that is asked for                             |
 | says   | condition | how the page marks the item: active for the class, page for `aria-current="page"`, or denied for `aria-current="false"`    |
+| wears  | condition | the display class of the item in the row: none, `d-inline`, `d-inline-block`, or `d-inline-flex`                           |
+| line   | outcome   | full where a folded item takes a line of the menu alone, or shared                                                         |
+| back   | outcome   | authored where the item carries its own classes again in the row, or changed                                               |
 | mark   | outcome   | the mark of the button: plain, or current where it carries `active` and `aria-current`                                     |
 | by     | condition | key for an arrow key of the Tab plugin, or press                                                                           |
 | lands  | outcome   | where the focus is after the tab is selected: tab for the tab that was asked for, or more for the button                   |
@@ -71,3 +74,9 @@ How many items of a row `VeneerOverflow` folds behind its More button at each wi
 | overflow-17 | key   | folded | tab   | open   | The menu opens around a folded tab, so the focus stays visible.  | holds |       |
 | overflow-18 | press | row    | tab   | closed | A press selects a tab where it stands.                           | holds |       |
 | overflow-19 | press | folded | more  | closed | The menu closes after the press, and the button takes the focus. | holds |       |
+
+## Line
+
+| id          | wears | line | back     | why                                                                  | state | today |
+| ----------- | ----- | ---- | -------- | -------------------------------------------------------------------- | ----- | ----- |
+| overflow-20 |       | full | authored | Each item of the menu takes a line, as a `dropdown-item` of its own. | holds |       |

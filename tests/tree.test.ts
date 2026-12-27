@@ -2960,7 +2960,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		expect(scanMatrixSilent(dropMatrixRow(menus, 'rove-29'), bars, 'opens')).toHaveLength(4)
 	})
 
-	it('proves overflow.md widths, moments, focus, marks, tabs, and planted faults', () => {
+	it('proves overflow.md widths, moments, focus, marks, tabs, lines, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'overflow')
 		const fit = filterMatrixRows(matrix, (row) => row.section === 'Fit')
 		const moment = filterMatrixRows(matrix, (row) => row.section === 'Moment')
@@ -2981,6 +2981,12 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			says: ['active', 'page', 'denied'],
 		})
 		const picks = buildMatrixSubjects({ by: ['key', 'press'], item: ['row', 'folded'] })
+		const lines = buildMatrixSubjects({
+			wears: ['none', 'd-inline', 'd-inline-block', 'd-inline-flex'],
+		})
+		const line = filterMatrixRows(matrix, (row) => row.section === 'Line')
+		for (const key of ['line', 'back']) expect(scanMatrixSilent(line, lines, key)).toStrictEqual([])
+		expect(scanMatrixSilent(dropMatrixRow(line, 'overflow-20'), lines, 'line')).toHaveLength(4)
 		for (const key of ['folded', 'more'])
 			expect(scanMatrixSilent(fit, widths, key)).toStrictEqual([])
 		expect(scanMatrixSilent(moment, moments, 'moves')).toStrictEqual([])
