@@ -55,6 +55,7 @@ await new GuideCommand({
 		readSkillSpans,
 		readSkillTables,
 		SKILL_NAME_KINDS,
+		SKILL_SECTIONS,
 	} = await import('./setup.js')
 	const {
 		createWorkspaceScratch,
@@ -881,14 +882,20 @@ await new GuideCommand({
 			])
 		})
 
-		it('routes every reference section and every screen of the showcase from the selection table, beside a planted section', async () => {
+		it('holds a task in the selection table for every reference section and every screen of the showcase, beside a planted section and a planted task', async () => {
 			const { EXAMPLE_SECTIONS, PAGE_SECTIONS, SECTIONS } =
 				await import('../app/browser/constants.js')
 			const sections = [...SECTIONS, ...EXAMPLE_SECTIONS, ...PAGE_SECTIONS].map(({ id }) => id)
-			const routed = selection.flatMap(({ Section = '' }) => readSkillSpans(Section))
-			expect(routed.length).toBeGreaterThan(sections.length)
-			expect([...sections, 'planted'].filter((id) => !routed.includes(id))).toEqual(['planted'])
-			expect([...routed, 'planted'].filter((id) => !sections.includes(id))).toEqual(['planted'])
+			const tasks = selection.map(({ Task }) => Task)
+			const shown = Object.keys(SKILL_SECTIONS)
+			expect(sections.length).toBeGreaterThan(0)
+			expect([...sections, 'planted'].filter((id) => !shown.includes(id))).toEqual(['planted'])
+			expect([...shown, 'planted'].filter((id) => !sections.includes(id))).toEqual(['planted'])
+			expect(
+				[...Object.values(SKILL_SECTIONS), 'Planted'].filter((task) => !tasks.includes(task)),
+			).toEqual(['Planted'])
+			// The index gives each task one line.
+			expect(tasks.filter((task, index) => tasks.indexOf(task) !== index)).toEqual([])
 		})
 
 		it('holds one card for each Veneer engine, in the file its selection row opens, beside a planted engine', () => {

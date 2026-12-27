@@ -26,8 +26,7 @@
 - Write the pack on `html`. To change it at a press, set or remove `data-vn-theme` there, and leave the mode as it stands.
 - Write `data-bs-theme` beside `data-vn-theme` on a part: without it, the part shows the light map on a dark page.
 - Write `bg-body text-body` on a part that carries either attribute: the attribute alone paints nothing.
-- Let the reader choose the mode by `engines-platform.md` § VeneerMode, which writes `data-bs-theme` for you.
-- Write `bg-page` on the `body` of a page of cards, and leave each `card` its own fill.
+- Let the reader choose the mode by `engines-platform.md` § VeneerMode, and the pack by `patterns.md` § Offer a theme choice.
 - Refuse a `data-vn-theme` value of your own, and a token map of your own beside a pack.
 
 ## Set a token
@@ -55,19 +54,19 @@
 
 - Write the rule in your application's own stylesheet, after its imports and outside every `@layer`.
 - Name the scope by a `data-*` attribute of your own, or by a class that the application has.
-- Point a color at another token of the palette, as in `var(--bs-tertiary-bg)`. Refuse a color literal where a token of the palette serves.
+- Point a color at another token of the palette, as in `var(--bs-tertiary-bg)`.
 - Write a second rule under `[data-bs-theme='dark'] [data-depot]` for a value that differs by mode.
 - Write a color again under `[data-depot] [data-bs-theme]` for a part of the scope with a mode of its own: the part takes the colors of its mode afresh.
-- Refuse a `style` attribute in markup, a token of your own under a `vn` name, and a write of a token that an engine's card marks `Engine`.
+- For the fill and the buttons of a role, set together `--bs-KEY`, `--bs-KEY-rgb`, `--vn-btn-KEY-hover-bg`, `--vn-btn-KEY-hover-border`, `--vn-btn-KEY-active-bg`, `--vn-btn-KEY-active-border`, `--vn-btn-KEY-focus-rgb`, `--vn-btn-outline-KEY-ink`, and `--vn-btn-outline-KEY-focus-rgb`. Pick a fill that holds the ink of `text-bg-KEY`, which stays.
+- Refuse a write of a token that an engine's card marks `Engine`.
 
-| To change                          | Set                                                                                                                                                                                                                                                                                                      | On                                                                        |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| The corners                        | `--bs-border-radius`, `--bs-border-radius-sm`, `--bs-border-radius-lg`                                                                                                                                                                                                                                   | The scope                                                                 |
-| The size of a heading level        | `--vn-heading-1-size` to `--vn-heading-6-size`                                                                                                                                                                                                                                                           | The scope                                                                 |
-| The color behind the cards         | `--vn-page-bg`                                                                                                                                                                                                                                                                                           | The element that wears `bg-page`                                          |
-| One component                      | Its own tokens, as `--bs-card-bg` and `--bs-btn-padding-x`                                                                                                                                                                                                                                               | The element that wears the class: a value on its parent does not reach it |
-| A palette color                    | The token and its `-rgb` twin, as `--bs-tertiary-bg` and `--bs-tertiary-bg-rgb`: `bg-*`, `text-*`, and links read the twin                                                                                                                                                                               | The scope                                                                 |
-| The fill and the buttons of a role | `--bs-KEY`, `--bs-KEY-rgb`, `--vn-btn-KEY-hover-bg`, `--vn-btn-KEY-hover-border`, `--vn-btn-KEY-active-bg`, `--vn-btn-KEY-active-border`, `--vn-btn-KEY-focus-rgb`, `--vn-btn-outline-KEY-ink`, `--vn-btn-outline-KEY-focus-rgb`, together; the ink of `text-bg-KEY` stays, so pick a fill that holds it | The scope                                                                 |
+| To change                   | Set                                                                                                                        | On                                                                        |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| The corners                 | `--bs-border-radius`, `--bs-border-radius-sm`, `--bs-border-radius-lg`                                                     | The scope                                                                 |
+| The size of a heading level | `--vn-heading-1-size` to `--vn-heading-6-size`                                                                             | The scope                                                                 |
+| The color behind the cards  | `--vn-page-bg`                                                                                                             | The element that wears `bg-page`                                          |
+| One component               | Its own tokens, as `--bs-card-bg` and `--bs-btn-padding-x`                                                                 | The element that wears the class: a value on its parent does not reach it |
+| A palette color             | The token and its `-rgb` twin, as `--bs-tertiary-bg` and `--bs-tertiary-bg-rgb`: `bg-*`, `text-*`, and links read the twin | The scope                                                                 |
 
 Write a token from a script only for a value that is known at run time:
 
@@ -142,7 +141,6 @@ Take the bars from `enterprise-bootstrap` § Contrast bars and pattern rules, an
 - Write a word beside each mark and `aria-hidden="true"` on the mark. Write `role="img"` and an `aria-label` on a mark that stands alone.
 - Change a state by its `status-dot-KEY` class and its word together.
 - Refuse `text-KEY-emphasis` on a mark that stands on a plain surface.
-- Refuse a write of `--vn-status-color`, `--vn-status-icon`, `--vn-status-ink`, or `--vn-status-shape`.
 
 ## Paint focus and selection
 
