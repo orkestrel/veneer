@@ -49,11 +49,13 @@ import {
 	releasePointer,
 } from '@orkestrel/test/browser'
 import { VeneerRegistry, createBootstrapModalPlugin, BOOTSTRAP_MODAL_EVENTS } from '@src/browser'
+import { CLASS_NAMES } from '@src/core'
 import { afterEach, assert, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
 	EXAMPLE_SECTIONS,
 	GROUPS,
+	OWNERSHIP,
 	PACK_STORAGE,
 	PAGE_SECTIONS,
 	SECTIONS,
@@ -61,7 +63,8 @@ import {
 	THEMES,
 	THEME_STORAGE,
 } from '../../../app/browser/constants.js'
-import { collectFigures } from '../../../app/browser/helpers.js'
+import { createScreen } from '../../../app/browser/factories.js'
+import { collectFamilies, collectFigures, collectNames } from '../../../app/browser/helpers.js'
 import {
 	CONTENTS_QUERIES,
 	CONTENTS_WIDTHS,
@@ -98,6 +101,7 @@ import {
 	openContents,
 	openGoTo,
 	clickContents,
+	fillScreens,
 	readDestinations,
 	readOpenGroups,
 	readPalette,
@@ -131,6 +135,12 @@ const RING_DESTINATIONS = [
 	{ id: 'sign-in', title: 'Sign in' },
 	{ id: 'buttons', title: 'Buttons' },
 ] as const
+
+// The families that `Reference.mount` hands to each screen.
+const SCREEN_FAMILIES = collectFamilies(
+	[...collectNames(CLASS_NAMES.bootstrap), ...collectNames(CLASS_NAMES.veneer.utilities)],
+	OWNERSHIP,
+)
 
 describe('Showcase', () => {
 	beforeEach(() => {
@@ -1408,6 +1418,7 @@ describe('Showcase', () => {
 		try {
 			showcase.start()
 			const main = requireValue(document.querySelector('main'))
+			fillScreens(main, createScreen, SECTIONS, SCREEN_FAMILIES)
 			const link = requireValue(main.querySelector('a[href="#"]'))
 			const form = requireValue(main.querySelector('#form-layout form'))
 			const events = [
@@ -1499,6 +1510,7 @@ describe('Showcase', () => {
 		try {
 			showcase.start()
 			await showcase.ready
+			fillScreens(document.body, createScreen, SECTIONS, SCREEN_FAMILIES)
 			const copy = collectVisibleCopy(document.body)
 			expect(copy.length).toBeGreaterThan(1000)
 			expect(
@@ -1676,6 +1688,7 @@ describe('shell', () => {
 	it('bounds every shell lead and help paragraph by the reading measure and by no column', async () => {
 		await page.viewport(1280, 800)
 		await buildShowcase()
+		fillScreens(document.body, createScreen, SECTIONS, SCREEN_FAMILIES)
 		const sections = GROUPS.flatMap((group) => group.sections)
 		const words = new Set([
 			...sections.map((section) => section.lead),

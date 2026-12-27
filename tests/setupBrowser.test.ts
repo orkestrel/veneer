@@ -1,4 +1,4 @@
-import { createSection } from '../app/browser/factories.js'
+import { createScreen, createSection } from '../app/browser/factories.js'
 import { collectFamilies, collectNames } from '../app/browser/helpers.js'
 import { OWNERSHIP } from '../app/browser/constants.js'
 import type { CaptureRequest, CaptureRunOptions } from '@orkestrel/capture'
@@ -425,6 +425,23 @@ describe('browser setup', () => {
 			expect(() =>
 				capture.renderCatalogSection('absent-section', createSection, SECTIONS, FAMILIES),
 			).toThrow('Value is required')
+		})
+		it('fills the empty screens of the sections alone, leaves a filled one, and refuses an absent one', () => {
+			const families = collectFamilies(collectNames(CLASS_NAMES), OWNERSHIP)
+			const sections = SECTIONS.filter(({ id }) => id === 'badge' || id === 'tree')
+			const root = document.createElement('div')
+			root.innerHTML = ['badge', 'tree', 'syntax']
+				.map((id) => `<div data-workbench-screen="${id}"></div>`)
+				.join('')
+			const filled = requireValue(root.children[1])
+			filled.textContent = 'Visited'
+			expect(capture.fillScreens(root, createScreen, sections, families)).toBe(root)
+			expect(root.querySelector('#badge-title')?.textContent).toBe('Badge')
+			expect([filled.innerHTML, root.children[2]?.innerHTML]).toStrictEqual(['Visited', ''])
+			filled.remove()
+			expect(() => capture.fillScreens(root, createScreen, sections, families)).toThrow(
+				'Value is required',
+			)
 		})
 		it('reads price feedback without asserting in setup', () => {
 			const root = render(
