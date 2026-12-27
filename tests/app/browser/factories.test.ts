@@ -110,6 +110,7 @@ const TEMPLATES: readonly Template[] = Object.freeze([
 	'image',
 	'scroll',
 	'size',
+	'floor',
 	'margin',
 	'padding',
 	'text',
@@ -791,6 +792,29 @@ describe('createSection', () => {
 		} finally {
 			engine.destroy()
 			host.remove()
+		}
+	})
+
+	it('stands each minimum width at its own length, and holds a lifted floor until its breakpoint', () => {
+		const adopted = adoptSheet(`${sheet}\n${appSheet}`)
+		const host = mount(document.createElement('div'))
+		try {
+			const floors = [12, 18, 24, 30, 36]
+			const bars = floors.map((floor) => createShape(document, 'floor', `min-w-${floor}`))
+			const bare = createShape(document, 'floor', 'min-w-0')
+			const lifts = ['sm', 'xxl'].map((breakpoint) =>
+				createShape(document, 'floor', `min-w-${breakpoint}-0`),
+			)
+			host.append(...bars, bare, ...lifts)
+			const root = Number.parseFloat(readStyle(document.documentElement, 'font-size'))
+			expect(bars.map((bar) => bar.getBoundingClientRect().width / root)).toStrictEqual(floors)
+			expect(bare.getBoundingClientRect().width / root).toBeLessThan(12)
+			expect(lifts.map((lift) => lift.getBoundingClientRect().width / root === 12)).toStrictEqual(
+				['(min-width: 576px)', '(min-width: 1400px)'].map((query) => !matchMedia(query).matches),
+			)
+		} finally {
+			host.remove()
+			adopted.release()
 		}
 	})
 

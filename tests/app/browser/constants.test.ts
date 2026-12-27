@@ -491,28 +491,29 @@ describe('OWNERSHIP', () => {
 		)
 	})
 
-	it('shows the zero minimums and the content minimum as their own Sizing matrix beside the viewport minimums', () => {
-		const zero = requireValue(OWNERSHIP.find((owner) => owner.title === 'Minimum size'))
-		const viewport = requireValue(
-			OWNERSHIP.find((owner) => owner.title === 'Minimum viewport size'),
-		)
-		expect([zero.section, viewport.section]).toStrictEqual(['sizing', 'sizing'])
-		expect(
-			['min-w-0', 'min-h-0', 'min-w-max'].map((name) => matchOwner(name, OWNERSHIP)),
-		).toStrictEqual([zero, zero, zero])
+	it('shows the minimum widths and the zero minimum height as their own Sizing matrices beside the viewport minimums', () => {
+		const [width, height, viewport] = [
+			'Minimum width',
+			'Minimum height',
+			'Minimum viewport size',
+		].map((title) => requireValue(OWNERSHIP.find((owner) => owner.title === title)))
+		expect([width, height, viewport].map((owner) => owner?.section)).toStrictEqual([
+			'sizing',
+			'sizing',
+			'sizing',
+		])
+		const names = ['min-w-0', 'min-w-max', 'min-w-24', 'min-w-xl-0']
+		expect(names.map((name) => matchOwner(name, OWNERSHIP))).toStrictEqual(names.map(() => width))
+		expect(matchOwner('min-h-0', OWNERSHIP)).toBe(height)
 		expect(['min-vw-100', 'min-vh-100'].map((name) => matchOwner(name, OWNERSHIP))).toStrictEqual([
 			viewport,
 			viewport,
 		])
 		// Control: the viewport row alone, with no row for the minimums, leaves them unrouted.
-		expect(
-			['min-w-0', 'min-h-0', 'min-w-max'].map((name) =>
-				matchOwner(
-					name,
-					OWNERSHIP.filter((owner) => owner !== zero),
-				),
-			),
-		).toStrictEqual([undefined, undefined, undefined])
+		const without = OWNERSHIP.filter((owner) => owner !== width && owner !== height)
+		expect([...names, 'min-h-0'].map((name) => matchOwner(name, without))).toStrictEqual(
+			[...names, 'min-h-0'].map(() => undefined),
+		)
 	})
 
 	it('shows the line caps as a Text matrix and the viewport caps as a Sizing matrix, and leaves the growing text area to the Resize fragment', () => {

@@ -15284,7 +15284,7 @@ breakpoint columns over value rows. Every responsive cell holds its own unclippe
 breakpoint the bar has its natural height. The responsive card fills its own grid row. The
 `shows responsive viewport heights in breakpoint columns over value rows beside the base baseline`
 case pins the arrangement. The Sizing grid aligns its cards to the top so the
-Minimum viewport size card keeps its own height, and the Minimum size matrix follows the Small
+Minimum viewport size card keeps its own height, and the Minimum width matrix follows the Small
 viewport height matrix so that card keeps its row beside the Small viewport height matrix. The
 `stands each Veneer viewport height at its own fraction of the viewport and leaves the card beside it at the height of its rows at $width × $height`
 case reads each bar's visible height against the viewport at 1280 × 800 and 390 × 844, beside a
@@ -15401,8 +15401,9 @@ offcanvas, or toast container, or any descendant whose computed `position` is `f
 
 The `OWNERSHIP` table in `app/browser/constants.ts` routes each `CLASS_NAMES.bootstrap` name and
 each `CLASS_NAMES.veneer.utilities` name to one section; the Sizing section's
-`Small viewport height` matrix shows the `svh-KEY` classes, and its `Minimum size` matrix shows
-`min-w-0`, `min-h-0`, and `min-w-max` beside the `Minimum viewport size` matrix of `min-vw-100` and
+`Small viewport height` matrix shows the `svh-KEY` classes, its `Minimum width` matrix stands each
+`min-w-N` floor at its own length with the `min-w-BREAKPOINT-0` lifts in breakpoint columns, and its
+`Minimum height` matrix shows `min-h-0` beside the `Minimum viewport size` matrix of `min-vw-100` and
 `min-vh-100` (the Text truncation section's Flex child that shrinks figure demonstrates the zero
 minimums, and the Data tables section's A select in a cell figure demonstrates `min-w-max`, because
 a matrix section carries no hand-written fragment). The Sizing section's

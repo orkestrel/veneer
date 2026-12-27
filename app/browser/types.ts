@@ -374,7 +374,7 @@ export type Breakpoint = 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'print'
  * `corner` rounds a box, `raise` casts a shadow, `display` sets a box's display, `container` and
  * `item` place the class on a flex container or its middle child, `float` floats a label beside
  * text, `link` styles an anchor, `image` fits a data-URI image, `scroll` clips a long frame, `size`
- * sizes a box inside a ratio frame, `margin` and `padding` show spacing against a subtle band,
+ * sizes a box inside a ratio frame, `floor` holds a short label at a minimum width, `margin` and `padding` show spacing against a subtle band,
  * `text` and `tone` style a label, `inline` aligns a label within a larger line, `row`,
  * `column`, `offset`, and `gutter` lay out grid columns, `stack` spaces three items in a vertical
  * flex container, `wrap` places wide items on separate lines with free cross-axis space, `align`
@@ -404,6 +404,7 @@ export type Template =
 	| 'image'
 	| 'scroll'
 	| 'size'
+	| 'floor'
 	| 'margin'
 	| 'padding'
 	| 'text'

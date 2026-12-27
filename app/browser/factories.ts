@@ -144,7 +144,8 @@ export function createSpecimen(document: Document, template: Template, name: str
  * The `scroll` shape draws a `w-50 ratio-4x3` frame around three fixed lines, which `createMatrix`
  * pads below by the room visible overflow spills into, and it hints that the frame scrolls
  * sideways only where its overflow class scrolls that axis, from the breakpoint a responsive class
- * names. The `viewport` shape draws one bare bar, which `createViewport` stands
+ * names. The `floor` shape draws a bar as wide as its label or its minimum width, whichever is larger,
+ * and a class that lifts a floor stands beside `min-w-12`, the floor it lifts. The `viewport` shape draws one bare bar, which `createViewport` stands
  * beside the other fractions of the viewport height. The `prose` shape sets one sentence with a
  * token longer than its half-width flex frame, so `text-wrap` breaks at the spaces and lets the
  * token run past the frame, `text-nowrap` keeps one line, and `text-break` splits the token.
@@ -320,6 +321,16 @@ export function createShape(document: Document, template: Template, name: string
 			)
 			frame.append(area)
 			return frame
+		}
+		case 'floor': {
+			// A lift shows only on a box that holds a floor, so a lift stands beside the smallest one.
+			const floor = /^min-w-(?:sm|md|lg|xl|xxl)-0$/u.test(name) ? 'min-w-12 ' : ''
+			return buildElement(
+				document,
+				'div',
+				`d-inline-block ${floor}${name} bg-primary bg-opacity-50 border border-primary small`,
+				name,
+			)
 		}
 		case 'viewport':
 			return buildElement(
