@@ -25,7 +25,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 	#context: ComponentContext<BootstrapCollapseInterface>
 	#options: BootstrapCollapseOptions
 	#triggers: readonly Element[]
-	#controller = new AbortController()
+	#lifetime = new AbortController()
 	#unbind: () => void
 	#hold: VeneerHoldInterface = new VeneerHold()
 
@@ -77,9 +77,9 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 		if (resolved.searchable) {
 			this.#hold.attributes.acquire(element, 'hidden')
 			element.addEventListener('beforematch', (event) => this.#match(event), {
-				signal: this.#controller.signal,
+				signal: this.#lifetime.signal,
 			})
-			this.#seal()
+			this.#writeHidden()
 		}
 		if (resolved.toggle) this.toggle()
 	}
@@ -95,7 +95,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 	}
 	/** Reports whether teardown has aborted this lifetime. */
 	get destroyed(): boolean {
-		return this.#controller.signal.aborted
+		return this.#lifetime.signal.aborted
 	}
 	/** Reports the accepted expanded state from the panel's classes and dimension. */
 	get visible(): boolean {
@@ -117,7 +117,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.components.collapse.base)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.composables.collapsing)
 		this.#element.style[dimension] = '0px'
-		this.#seal()
+		this.#writeHidden()
 		this.#writeTriggers(this.#triggers, true)
 		this.#element.style[dimension] =
 			`${dimension === 'width' ? this.#element.scrollWidth : this.#element.scrollHeight}px`
@@ -126,12 +126,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 
 	/** Collapses the panel after its hide veto, preserving Bootstrap's measured write order. */
 	hide(): void {
-		if (
-			this.destroyed ||
-			this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.collapsing) ||
-			!this.visible
-		)
-			return
+		if (this.destroyed || this.phase !== 'shown') return
 		if (emitEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.hide).defaultPrevented || this.destroyed)
 			return
 		const dimension = this.#dimension()
@@ -160,19 +155,14 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 	/** Aborts completion, releases hooks and registry ownership, and restores owned writes. */
 	destroy(): void {
 		if (this.destroyed) return
-		this.#controller.abort()
+		this.#lifetime.abort()
 		this.#unbind()
 		this.#hold.release()
 		this.#context.release(this)
 	}
 
 	#admit(): boolean {
-		if (
-			this.destroyed ||
-			this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.collapsing) ||
-			this.visible
-		)
-			return false
+		if (this.destroyed || this.phase !== 'hidden') return false
 		const siblings = this.#children(
 			`.${CLASS_NAMES.bootstrap.components.collapse.base}.${CLASS_NAMES.bootstrap.composables.show}, .${CLASS_NAMES.bootstrap.components.collapse.base}.${CLASS_NAMES.bootstrap.composables.collapsing}`,
 		)
@@ -200,11 +190,11 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 		}
 		// The browser drops the attribute after this event, and a drop before that ends its walk to the outer panels.
 		setTimeout(() => {
-			this.#seal()
+			this.#writeHidden()
 			if (admitted && !this.destroyed) emitEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.open)
 		}, 0)
 	}
-	#seal(): void {
+	#writeHidden(): void {
 		if (this.destroyed || !this.#options.searchable) return
 		if (this.phase === 'hidden') this.#element.setAttribute('hidden', 'until-found')
 		else this.#element.removeAttribute('hidden')
@@ -237,7 +227,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 		}
 	}
 	async #completeShow(dimension: 'width' | 'height'): Promise<void> {
-		await awaitTransition(this.#element, true, this.#controller.signal)
+		await awaitTransition(this.#element, true, this.#lifetime.signal)
 		if (this.destroyed) return
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.collapsing)
 		this.#element.classList.add(
@@ -248,11 +238,11 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 		emitEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.open)
 	}
 	async #completeHide(): Promise<void> {
-		await awaitTransition(this.#element, true, this.#controller.signal)
+		await awaitTransition(this.#element, true, this.#lifetime.signal)
 		if (this.destroyed) return
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.collapsing)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.components.collapse.base)
-		this.#seal()
+		this.#writeHidden()
 		emitEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.close)
 	}
 }

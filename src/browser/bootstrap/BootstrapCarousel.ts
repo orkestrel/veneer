@@ -15,6 +15,7 @@ import {
 	findNext,
 	reflow,
 	isVisible,
+	supportsTouch,
 } from '../helpers.js'
 import { CLASS_NAMES } from '@src/core'
 import {
@@ -34,7 +35,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 	#lifetime = new AbortController()
 	#unbind: () => void
 	#timer: number | undefined
-	#touch: number | undefined
+	#resumption: number | undefined
 	#interval: number
 	#epoch = 0
 	#swipe: BootstrapSwipeInterface | undefined
@@ -66,7 +67,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 		this.#options = resolved
 		this.#interval = resolved.autoplay?.interval ?? BOOTSTRAP_CAROUSEL_DEFAULTS.interval
 		context.own(this)
-		for (const slide of this.#items()) this.#acquireSlide(slide)
+		for (const item of this.#items()) this.#acquireItem(item)
 		for (const indicator of element.querySelectorAll<HTMLElement>(
 			`.${CLASS_NAMES.bootstrap.components.carousel.indicators} [data-bs-slide-to]`,
 		)) {
@@ -92,12 +93,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 			element.addEventListener('mouseenter', () => this.pause(), { signal })
 			element.addEventListener('mouseleave', () => this.resume(), { signal })
 		}
-		const realm = element.ownerDocument.defaultView ?? window
-		if (
-			(resolved.touch ?? true) &&
-			('ontouchstart' in element.ownerDocument.documentElement ||
-				realm.navigator.maxTouchPoints > 0)
-		) {
+		if ((resolved.touch ?? true) && supportsTouch(element.ownerDocument)) {
 			for (const image of element.querySelectorAll(
 				`.${CLASS_NAMES.bootstrap.components.carousel.item.base} img`,
 			))
@@ -108,9 +104,9 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 				end: () => {
 					if (!(this.#options.autoplay?.hover ?? true)) return
 					this.pause()
-					window.clearTimeout(this.#touch)
-					this.#touch = window.setTimeout(() => {
-						this.#touch = undefined
+					window.clearTimeout(this.#resumption)
+					this.#resumption = window.setTimeout(() => {
+						this.#resumption = undefined
 						this.resume()
 					}, 500 + this.#interval)
 				},
@@ -163,10 +159,11 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 	}
 	/**
 	 * Selects an item after a pending slide finishes.
-	 * @param index - Zero-based item index; out-of-range indexes do nothing.
+	 * @param index - Zero-based item index; an index that names no item does nothing.
 	 */
 	select(index: number): void {
-		if (this.destroyed || index < 0 || index > this.#items().length - 1) return
+		const selected = this.#items()[index]
+		if (this.destroyed || !selected) return
 		if (this.sliding) {
 			this.#element.addEventListener(BOOTSTRAP_CAROUSEL_EVENTS.change, () => this.select(index), {
 				once: true,
@@ -175,17 +172,13 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 			return
 		}
 		if (this.index === index) return
-		this.#slide(index > (this.index ?? -1), this.#items()[index])
+		this.#slide(index > (this.index ?? -1), selected)
 	}
 	/** Starts cycling at the incoming or active item's configured interval. */
 	start(): void {
 		if (this.destroyed) return
 		this.#clear()
-		const active =
-			this.#pending?.next ??
-			this.#items().find((element) =>
-				element.classList.contains(CLASS_NAMES.bootstrap.composables.active),
-			)
+		const active = this.#pending?.next ?? this.#active()
 		if (active)
 			this.#interval =
 				Number.parseInt(active.getAttribute('data-bs-interval') ?? '', 10) ||
@@ -197,7 +190,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 	/** Suspends cycling, lets a slide in flight finish its transition, and voids a `resume` that waits for that slide. */
 	pause(): void {
 		if (this.destroyed) return
-		if (this.sliding) this.#epoch += 1
+		this.#epoch += 1
 		this.#clear()
 	}
 	/** Resumes ride-enabled cycling after the pending slide finishes. */
@@ -221,8 +214,8 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 		if (this.destroyed) return
 		this.#lifetime.abort()
 		this.#clear()
-		window.clearTimeout(this.#touch)
-		this.#touch = undefined
+		window.clearTimeout(this.#resumption)
+		this.#resumption = undefined
 		this.#pending?.controller.abort()
 		this.#pending = undefined
 		this.#swipe?.destroy()
@@ -238,11 +231,16 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 			),
 		)
 	}
+	#active(): HTMLElement | undefined {
+		return this.#items().find((element) =>
+			element.classList.contains(CLASS_NAMES.bootstrap.composables.active),
+		)
+	}
 	#clear(): void {
 		window.clearInterval(this.#timer)
 		this.#timer = undefined
 	}
-	#acquireSlide(element: HTMLElement): void {
+	#acquireItem(element: HTMLElement): void {
 		const names = CLASS_NAMES.bootstrap.components.carousel.item
 		for (const name of [
 			CLASS_NAMES.bootstrap.composables.active,
@@ -261,9 +259,7 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 	#slide(forward: boolean, selected?: HTMLElement): void {
 		if (this.destroyed || this.sliding) return
 		const items = this.#items()
-		const active = items.find((element) =>
-			element.classList.contains(CLASS_NAMES.bootstrap.composables.active),
-		)
+		const active = this.#active()
 		const next =
 			selected ??
 			findNext<HTMLElement | undefined>(items, active, forward, this.#options.wrap ?? true)
@@ -282,8 +278,11 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 			{ relatedTarget: next },
 		)
 		if (event.defaultPrevented || this.destroyed || !active || !next) return
+		// A listener of the event can slide the carousel itself, and that slide replaces this one.
+		if (this.sliding || this.#active() !== active) return
 		const cycling = this.cycling
-		this.pause()
+		// A pause voids the resume that waits for a slide, and this slide must keep that resume.
+		this.#clear()
 		const controller = new AbortController()
 		this.#pending = { controller, active, next, forward, to }
 		const names = CLASS_NAMES.bootstrap.components.carousel
@@ -308,16 +307,17 @@ export class BootstrapCarousel implements BootstrapCarouselInterface {
 		}
 		const order = forward ? names.item.next : names.item.prev
 		const direction = forward ? names.item.start : names.item.end
-		this.#acquireSlide(next)
-		this.#acquireSlide(active)
+		this.#acquireItem(next)
+		this.#acquireItem(active)
 		next.classList.add(order)
 		reflow(next)
 		active.classList.add(direction)
 		next.classList.add(direction)
+		// An unanimated slide completes inside this call, so a listener's pause must find the cycle running.
+		if (cycling) this.start()
 		if (this.#element.classList.contains(UNDECLARED_CLASS_NAMES.slide))
 			void this.#wait(active, controller)
 		else this.#complete()
-		if (cycling) this.start()
 	}
 	async #wait(active: HTMLElement, controller: AbortController): Promise<void> {
 		await awaitTransition(active, true, controller.signal)

@@ -752,6 +752,49 @@ describe('Tab oracle', () => {
 		}
 	})
 
+	it.each([false, true])(
+		'keeps only the tab a show listener selects with fading panes=%s, where Bootstrap activates two',
+		async (fade) => {
+			const markup = `<nav class="nav">${['first', 'second', 'last'].map((name, index) => `<button id="${name}" class="nav-link${index === 0 ? ' active' : ''}" data-bs-toggle="tab" data-bs-target="#${name}-pane">Tab</button>`).join('')}</nav>${['first', 'second', 'last'].map((name, index) => `<div id="${name}-pane" class="tab-pane${fade ? ' fade' : ''}${index === 0 ? ' active show' : ''}">Pane</div>`).join('')}`
+			const oracle = await createOracle({ plugin: 'Tab', markup })
+			const root = render(markup)
+			document.body.append(root)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const readings: string[][] = []
+			try {
+				for (const surface of [oracle.root, root]) {
+					const [, second, last] = Array.from(surface.querySelectorAll('button'))
+					requireValue(second).addEventListener('show.bs.tab', () => requireValue(last).click(), {
+						once: true,
+					})
+					requireValue(second).click()
+					readings.push(Array.from(surface.querySelectorAll('.active'), (element) => element.id))
+				}
+				expect(readings).toEqual([
+					['second', 'last', 'second-pane', 'last-pane'],
+					['last', 'last-pane'],
+				])
+			} finally {
+				scope.destroy()
+				oracle.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('reads no pane for a target that is no selector', () => {
+		const root = render(
+			'<nav class="nav"><button class="nav-link" data-bs-toggle="tab" data-bs-target="[[">Tab</button></nav>',
+		)
+		const tab = createBootstrapTab(requireValue(root.querySelector('button')))
+		try {
+			expect(tab.panel).toBeUndefined()
+		} finally {
+			tab.destroy()
+			root.remove()
+		}
+	})
+
 	it('binds typed hooks, retains nullable legacy payloads, and releases a destroyed lifetime', () => {
 		const fixture = buildTabs()
 		document.body.append(fixture.element)

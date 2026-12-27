@@ -4,6 +4,7 @@ import type {
 	BootstrapSwipeOptions,
 } from '../types.js'
 import { CLASS_NAMES } from '@src/core'
+import { supportsTouch } from '../helpers.js'
 import { VeneerHold } from '../VeneerHold.js'
 
 /** Owns Bootstrap's horizontal touch and pen recognition and its release callbacks. */
@@ -11,7 +12,7 @@ export class BootstrapSwipe implements BootstrapSwipeInterface {
 	#element: HTMLElement
 	#options: BootstrapSwipeOptions
 	#lifetime = new AbortController()
-	#delta = 0
+	#origin: { readonly pointer: number; readonly x: number } | undefined
 	#hold: VeneerHoldInterface = new VeneerHold()
 
 	/**
@@ -22,27 +23,23 @@ export class BootstrapSwipe implements BootstrapSwipeInterface {
 	constructor(element: HTMLElement, options: BootstrapSwipeOptions = {}) {
 		this.#element = element
 		this.#options = options
-		const realm = element.ownerDocument.defaultView ?? window
-		if (
-			!('ontouchstart' in element.ownerDocument.documentElement) &&
-			!realm.navigator.maxTouchPoints
-		)
-			return
+		if (!supportsTouch(element.ownerDocument)) return
 		const signal = this.#lifetime.signal
 		element.addEventListener(
 			'pointerdown',
 			(event) => {
-				if (event.pointerType === 'touch' || event.pointerType === 'pen')
-					this.#delta = event.clientX
+				if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return
+				// A primary press replaces an origin whose release never reached the host.
+				if (this.#origin === undefined || event.isPrimary)
+					this.#origin = { pointer: event.pointerId, x: event.clientX }
 			},
 			{ signal },
 		)
+		element.addEventListener('pointerup', (event) => this.#finish(event), { signal })
 		element.addEventListener(
-			'pointerup',
+			'pointercancel',
 			(event) => {
-				if (event.pointerType === 'touch' || event.pointerType === 'pen')
-					this.#delta = event.clientX - this.#delta
-				this.#finish()
+				if (this.#origin?.pointer === event.pointerId) this.#origin = undefined
 			},
 			{ signal },
 		)
@@ -71,12 +68,13 @@ export class BootstrapSwipe implements BootstrapSwipeInterface {
 		this.#hold.release()
 	}
 
-	#finish(): void {
-		if (Math.abs(this.#delta) > 40) {
-			const right = this.#delta > 0
-			this.#delta = 0
-			if (right) this.#options.right?.()
-			else this.#options.left?.()
+	#finish(event: PointerEvent): void {
+		const origin = this.#origin
+		if (origin?.pointer === event.pointerId) {
+			this.#origin = undefined
+			const distance = event.clientX - origin.x
+			if (distance > 40) this.#options.right?.()
+			else if (distance < -40) this.#options.left?.()
 		}
 		if (!this.destroyed) this.#options.end?.()
 	}

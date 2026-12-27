@@ -63,6 +63,7 @@ import {
 	parseTipInput,
 	renderTip,
 	sanitizeMarkup,
+	supportsTouch,
 	resolveCarouselOptions,
 	resolveCollapseOptions,
 	resolveDropdownOptions,
@@ -300,6 +301,22 @@ const ROUTE_SHOWS = {
 }
 
 describe('touch workaround ownership', () => {
+	it.each([false, true])('reads touch support from the navigator, touch=%s', async (enabled) => {
+		await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled, maxTouchPoints: 1 })
+		try {
+			expect(supportsTouch(document)).toBe(enabled)
+			expect(supportsTouch(document.implementation.createHTMLDocument())).toBe(enabled)
+		} finally {
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+	})
+	it('reads touch support from the ontouchstart property alone', () => {
+		const other = document.implementation.createHTMLDocument()
+		Reflect.set(other.documentElement, 'ontouchstart', null)
+		expect(navigator.maxTouchPoints).toBe(0)
+		expect(supportsTouch(other)).toBe(true)
+		expect(supportsTouch(document)).toBe(false)
+	})
 	it('resolves clear targets outside an input group and refuses unavailable fields', () => {
 		const root = render(
 			'<div data-vn-autocomplete><fieldset><div class="input-group"><input id="clear-leaf" type="search"></div></fieldset><div popover="manual"></div></div><button command="--clear" commandfor="clear-leaf">Clear</button>',
