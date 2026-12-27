@@ -117,13 +117,14 @@ Rules:
 | `data-vn-armed`                    | The host                              | Engine     | Waits for the second press                                                                                                |
 | A warning glyph and the armed word | The host, in the place of its content | Engine     | The armed label; the button keeps its width, takes the focus, and takes the word as its `aria-label` where it carries one |
 
-| Option     | Attribute                           | Default     | Effect                                                                                  |
-| ---------- | ----------------------------------- | ----------- | --------------------------------------------------------------------------------------- |
-| `describe` | none                                | `'Confirm'` | Armed word, from `(button)`                                                             |
-| `duration` | none                                | `5000`      | Milliseconds that it stays armed; `0` waits for the second press, Escape, or lost focus |
-| `kept`     | `data-vn-confirm-kept`, by presence | `false`     | Keeps the button's own content and name while armed                                     |
-| `when`     | none                                | none        | Lets a press act at once on `false`, from `(button)`                                    |
-| `on`       | none                                | none        | Listeners `arm`, `disarm`                                                               |
+| Option     | Attribute                              | Default     | Effect                                                                                                                                         |
+| ---------- | -------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `describe` | none                                   | `'Confirm'` | Armed word, from `(button)`; under `kept`, the sentence for each `output` whose `for` names the button                                         |
+| `duration` | none                                   | `5000`      | Milliseconds that it stays armed; `0` waits for the second press, Escape, or lost focus                                                        |
+| `guarded`  | `data-vn-confirm-guarded`, by presence | `false`     | On a button with `data-bs-dismiss`, refuses every other close of its `modal` or `offcanvas` and arms the button, unless `when` returns `false` |
+| `kept`     | `data-vn-confirm-kept`, by presence    | `false`     | Keeps the button's own content and name while armed, and puts `btn-danger` in the place of its variant class                                   |
+| `when`     | none                                   | none        | Lets a press act at once on `false`, from `(button)`                                                                                           |
+| `on`       | none                                   | none        | Listeners `arm`, `disarm`                                                                                                                      |
 
 | Member           | Returns                            | Effect                                      |
 | ---------------- | ---------------------------------- | ------------------------------------------- |
@@ -133,7 +134,7 @@ Rules:
 
 | Event               | Cancelable | Detail | Fires                                                              |
 | ------------------- | ---------- | ------ | ------------------------------------------------------------------ |
-| `arm.vn.confirm`    | No         | `{}`   | After the first press                                              |
+| `arm.vn.confirm`    | No         | `{}`   | After the first press, or after a close that `guarded` refused     |
 | `disarm.vn.confirm` | No         | `{}`   | Before the second press acts, or after the button rests without it |
 
 | Code              | Thrown when                                                                              |
@@ -143,14 +144,15 @@ Rules:
 
 After:
 
-- `destroy()`: the resting content and name are back, with no event.
+- `destroy()`: the resting content, name, and class are back, the `output` and its tone stand as before, and the close guard is gone, with no event.
 
 Rules:
 
 - Do the work in the button's own `click`, `command`, or form submission: the first press reaches none of them.
 - Confirm by two separate presses: the engine holds back the second click of a double click.
 - Name the loss in `describe`, as in `() => 'Delete 3 files'`. Write no glyph in it.
-- Under `kept`, show the armed state by `patterns.md` § Confirm a destructive action.
+- Under `kept`, pass the sentence in `describe` and write its `output` by `patterns.md` § Confirm a destructive action: the engine shows the armed state itself.
+- For a `modal` or an `offcanvas` that holds a draft, write `data-bs-dismiss`, `data-vn-confirm`, `data-vn-confirm-kept`, and `data-vn-confirm-guarded` on its `Cancel`, and pass `when`, which returns `true` while the draft holds a change. Refuse a `hide` listener of your own: the engine refuses Escape, a press on the backdrop, every other dismiss button, and `hide()`, arms `Cancel`, and lets the second press of `Cancel` close. Before your own `hide()` after a save, make `when` return `false`.
 
 ## VeneerDrag
 

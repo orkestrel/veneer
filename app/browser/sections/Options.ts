@@ -266,7 +266,9 @@ export class Options implements VeneerComponentInterface {
 			)
 			const tags = createVeneerTagger(host, {
 				render: ({ value, label }) => {
-					const mark = host.querySelector(`[data-vn-value="${CSS.escape(value)}"] [data-vn-aside]`)
+					const mark = [...host.querySelectorAll<HTMLElement>('[data-vn-value]')]
+						.find((option) => option.dataset.vnValue === value)
+						?.querySelector('[data-vn-aside]')
 					const content = document.createDocumentFragment()
 					if (mark) {
 						content.append(mark.cloneNode(true), buildElement(document, 'span', '', label))
@@ -279,8 +281,8 @@ export class Options implements VeneerComponentInterface {
 					button.ariaLabel = `${label}, correct`
 					// Text in progress becomes a chip first, so a correction drops nothing.
 					this.#listen(button, 'click', () => {
+						if (!tags.remove(value)) return
 						if (tags.input.value.trim() !== '') tags.add(tags.input.value.trim())
-						tags.remove(value)
 						tags.input.value = label
 						tags.input.focus()
 					})

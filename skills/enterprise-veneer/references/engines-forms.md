@@ -35,15 +35,16 @@
 </div>
 ```
 
-| Part            | On             | Written by | Meaning                                                        |
-| --------------- | -------------- | ---------- | -------------------------------------------------------------- |
-| `data-vn-files` | One empty `ul` | You        | Receives a row with the name and a remove button for each file |
+| Part            | On             | Written by | Meaning                                             |
+| --------------- | -------------- | ---------- | --------------------------------------------------- |
+| `data-vn-files` | One empty `ul` | You        | Receives one row with a remove button for each file |
 
-| Option     | Attribute       | Default              | Effect                                            |
-| ---------- | --------------- | -------------------- | ------------------------------------------------- |
-| `limit`    | `data-vn-limit` | none                 | Most files in the list, a whole number from `1`   |
-| `describe` | none            | `describeAttachFile` | Returns the name of a remove button from `(file)` |
-| `on`       | none            | none                 | Listeners `change`, `refuse`                      |
+| Option     | Attribute       | Default              | Effect                                                                                                                      |
+| ---------- | --------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `limit`    | `data-vn-limit` | none                 | Most files in the list, a whole number from `1`                                                                             |
+| `render`   | none            | none                 | Returns the `Node` that a row shows before its remove button, from `(file)`; without it, the row shows the name of the file |
+| `describe` | none            | `describeAttachFile` | Returns the name of a remove button from `(file)`                                                                           |
+| `on`       | none            | none                 | Listeners `change`, `refuse`                                                                                                |
 
 | Member                    | Returns                 | Effect                                                                                                                                           |
 | ------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -65,6 +66,7 @@
 - Where your script sends the form, read `new FormData(form)`.
 - Set the types, the size, and the count of one pick by § VeneerIntake: its attributes, events, and codes hold on this host, and the engine starts that intake itself.
 - For each `refuse.vn.intake` and each `refuse.vn.attach`, write the refusal in the `output`.
+- For an action in a row, put a `button` in the `Node` that `render` returns: the engine removes on its own remove button alone and writes `disabled` on that button alone, so your `button` keeps its press, its keys, and its `disabled`. Give the returned element `flex-grow-1 text-break`, as the stock name carries, and write a later change into it yourself: the engine calls `render` one time for each row.
 - After a removal, move no focus: the engine focuses the next remove button, or the input after the last row.
 - After a form reset, expect an empty list and one `change.vn.attach`.
 - After `destroy()`, expect the rows gone, the files kept in the input, and the intake that the engine started ended.
@@ -681,11 +683,13 @@ window.addEventListener('pageshow', write)
 | `data-vn-wizard-step`    | A `fieldset` that starts with its `legend`                                | You        | One step; the engine writes `hidden` on each step but the one that shows                              |
 | `data-vn-wizard-status`  | An element with `role="status"`                                           | You        | Receives the step, or the count of refused fields                                                     |
 | `data-vn-wizard-markers` | A list with one item for each step and a `button` with `disabled` in each | You        | Receives `aria-current="step"`; the engine enables the button of a finished step, which returns to it |
-| `was-validated`          | A refused step                                                            | Engine     | Shows the `invalid-feedback` of each refused field                                                    |
+| `was-validated`          | A step with a field that the browser refuses                              | Engine     | Shows the `invalid-feedback` of each refused field                                                    |
+| `is-invalid`             | An `input`, a `select`, or a `textarea` that `refuse` returns             | Engine     | Shows the `invalid-feedback` after that field                                                         |
 
 | Option     | Attribute | Default                | Effect                                                                                                                   |
 | ---------- | --------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `describe` | none      | `describeWizardNotice` | Returns every sentence from `{ reason, label, position, total, refused }`; `reason` is `step`, `refusal`, or `completed` |
+| `refuse`   | none      | none                   | Returns the elements of `(step)` that your check refuses, beside the fields that the browser refuses                     |
 | `on`       | none      | none                   | Listeners `show`, `change`                                                                                               |
 
 | Member                                     | Returns               | Effect                                                                    |
@@ -713,5 +717,6 @@ window.addEventListener('pageshow', write)
 - To take the messages of § VeneerForm, add `data-vn-form` to the same form and leave out each `invalid-feedback`.
 - Under `md`, hide the markers and keep the status line: `screen.md` § Mark the current step.
 - After a refused step, move no focus: the engine focuses the first refused field. The check reads each field of the step, the `select` of a `VeneerCombobox` included.
+- In `refuse`, return each element inside the step that your own check refuses, a field or a part such as the host of a calendar: the engine counts it in the status line and focuses the first refused element of the step, or the first tab stop inside it. On a returned `input`, `select`, or `textarea` the engine writes `is-invalid`, so write its `invalid-feedback` after it; on any other element the engine writes no class, so show the fault yourself. Expect a call of `refuse` at each move forward, for each step at a submit, and at each `input` and `change` of a field that wears that `is-invalid`: the engine takes the class off after `refuse` leaves the field out.
 - After a form reset, call `show()` with the first `fieldset`: the step stays.
 - After `destroy()`, expect every step shown, and the status, the legends, and the markers as the page wrote them.

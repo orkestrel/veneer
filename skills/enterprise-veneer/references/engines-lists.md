@@ -524,6 +524,7 @@ host
 | ---------- | ----------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `limit`    | `data-vn-limit`               | none                   | Most values, a whole number from `0`                                                                                                                                                     |
 | `strict`   | `data-vn-strict`, by presence | `false`                | Refuses a value that no option of the listbox carries                                                                                                                                    |
+| `render`   | none                          | none                   | Returns the `Node` that a `chip` shows before its remove button, from `{ value, label }`; without it, the `chip` shows the label                                                         |
 | `describe` | none                          | `describeTaggerNotice` | Returns every sentence and remove label from `{ reason, label, query, count, limit }`; `reason` is `add`, `remove`, `duplicate`, `limit`, `unlisted`, `suggestions`, `reset`, or `label` |
 | `on`       | none                          | none                   | Listeners `change`, `state`                                                                                                                                                              |
 
@@ -553,6 +554,7 @@ host
 - Put the `id`, the `name`, `required`, and `aria-describedby` on the select, never on the input.
 - Write each suggestion as an option of the listbox, with its value in `data-vn-value`: this engine asks no source.
 - Write no status line and no `chip` of your own.
+- For an action in a chip, put a `button` in the `Node` that `render` returns: the engine removes on its own remove button alone and writes `disabled` on that button alone, so your `button` keeps its press, its keys, and its `disabled`. Keep no state in that `Node`: the engine calls `render` one time for each chip, and again, for another `Node`, after the option takes another label.
 - Leave refused text in the field for the reader to correct. Of a pasted list, the engine keeps the refused values alone there.
 - In the `select`, write an `option` for each chosen value alone: the engine adds one for a value that it takes.
 - React to a change in `change.vn.tagger` alone, never again after your own `add()` or `remove()`.
