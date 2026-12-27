@@ -51,6 +51,9 @@ Standing directives for the Veneer campaign. `.orkestrel/veneer/README.md` holds
 - **B1.** Where Bootstrap covers a task, keep its markup, classes, `data-bs-*` attributes, events, and mechanics.
   - Never replace a covered family with another element, API, or native mechanism: no native `dialog`; no top-layer tooltip, popover, or toast; no alternate `select`; no intrinsic collapse; no rewritten carousel.
   - Build Veneer behavior only where Bootstrap has none.
+  - Give an engine that replaces a Bootstrap plugin Bootstrap's own word, spelling, shape, default, and value for every option, method, getter, event, and `data-bs-*` attribute that Bootstrap 5.3.8 documents. Bootstrap's word outranks scaffold `.claude/rules/names.md` there.
+  - Shape an addition to such an engine after its nearest Bootstrap sibling.
+  - Name a `Veneer*` engine by scaffold's rules alone, and take Bootstrap's word where it does what a Bootstrap engine does.
 - **B2.** Run Bootstrap's interaction contracts on the `./browser` engine. Never load Bootstrap's JavaScript at runtime, and import the `bootstrap` package only from tests and setup.
 - **B3.** Declare runtime dependencies from `@orkestrel/*` alone. Keep `bootstrap` a pinned development dependency.
 - **B4.** Paint every addition in Bootstrap's own conventions, with no decorative effect. Refine any treatment that reads flashy, and review components Bootstrap does not ship first.

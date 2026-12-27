@@ -8,8 +8,11 @@ import type {
 import type { FormInterface } from '@orkestrel/form'
 import type { Owner, Section } from '../app/browser/types.js'
 import type { createScreen, createSection } from '../app/browser/factories.js'
-import type { VeneerCalendarRange } from '@src/browser'
+import type { VeneerCalendarRange, VeneerEditorInterface, VeneerEditorOptions } from '@src/browser'
 import {
+	VENEER_EDITOR_COMMANDS,
+	VENEER_EDITOR_EVENTS,
+	createVeneerEditor,
 	createBootstrapButton,
 	createBootstrapCarousel,
 	createBootstrapCollapse,
@@ -116,7 +119,15 @@ import sheetURL from 'bootstrap/dist/css/bootstrap.css?url'
 import selectorURL from 'bootstrap/js/src/dom/selector-engine.js?url'
 import manipulatorURL from 'bootstrap/js/src/dom/manipulator.js?url'
 import templateURL from 'bootstrap/js/src/util/template-factory.js?url'
-import { buildPlugin, resolveDropdownOptions, resolveTipOptions } from '../src/browser/helpers.js'
+import {
+	buildEditorRange,
+	buildPlugin,
+	fillEditorMarkup,
+	readEditorSeat,
+	renderEditorMarkup,
+	resolveDropdownOptions,
+	resolveTipOptions,
+} from '../src/browser/helpers.js'
 import { parseInput, parseTipInput } from '../src/browser/parsers.js'
 import { BootstrapPlacement } from '../src/browser/bootstrap/BootstrapPlacement.js'
 import {
@@ -6100,6 +6111,22 @@ window.helperOracle = {
 		oracle.destroy()
 		throw error
 	}
+}
+
+/** Reads how many times the browser laid the test page out since the page opened.
+ * @returns The browser protocol's `LayoutCount` metric.
+ * @throws Thrown when the protocol reply carries no `LayoutCount` number.
+ */
+export async function readLayoutCount(): Promise<number> {
+	await sendProtocol('Performance.enable')
+	const reply = await sendProtocol('Performance.getMetrics')
+	const metrics: readonly unknown[] =
+		isRecord(reply) && Array.isArray(reply['metrics']) ? reply['metrics'] : []
+	const count = metrics.filter(isRecord).find((metric) => metric['name'] === 'LayoutCount')?.[
+		'value'
+	]
+	if (typeof count !== 'number') throw new Error('The protocol reply carries no LayoutCount')
+	return count
 }
 
 /** Reads compensation styles and saved attributes for a body and its fixed content.
@@ -13545,6 +13572,24 @@ export function selectText(root: Element, start: number, end: number): void {
 }
 
 /**
+ * Pastes a text into an editable region, as a page hears it from the clipboard.
+ * @param region - The region that holds the focus.
+ * @param text - The plain text of the clipboard.
+ * @returns True where the page left the paste to the browser, which inserts nothing for a scripted event.
+ * @example
+ * ```ts
+ * pasteText(editor.region, 'Late load')
+ * ```
+ */
+export function pasteText(region: Element, text: string): boolean {
+	const clipboardData = new DataTransfer()
+	clipboardData.setData('text/plain', text)
+	return region.dispatchEvent(
+		new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }),
+	)
+}
+
+/**
  * Reads which characters of a text stand in a mark.
  * @param root - Holds the text.
  * @param selector - The elements that mark a text.
@@ -13563,6 +13608,497 @@ export function readMarks(root: Element, selector: string): string {
 		.join('')
 }
 
+/** Maps each `node` that the Law table of `editor.md` rules on to its markup, whose word is `Seal`. */
+export const LAW_NODES: Readonly<Record<string, string>> = Object.freeze({
+	paragraph: '<p>Seal</p>',
+	heading: '<h3>Seal</h3>',
+	list: '<ul><li>Seal</li></ul>',
+	quote: '<blockquote><p>Seal</p></blockquote>',
+	fence: '<pre>Seal</pre>',
+	wrapper: '<div>Seal</div>',
+	table: '<table><tbody><tr><td>Seal</td></tr></tbody></table>',
+	refused: '<style>Seal</style>',
+	picture: '<img alt="Seal" src="data:,">',
+	mark: '<em>Seal</em>',
+	code: '<code>Seal</code>',
+	link: '<a href="https://example.test/">Seal</a>',
+	synonym: '<i>Seal</i>',
+	unlisted: '<span>Seal</span>',
+	unsafe: '<a href="javascript:void 0">Seal</a>',
+	text: 'Seal',
+	same: '<mark>Seal</mark>',
+})
+
+/** Maps each `parent` of the Law table to its element, and to the markup whose `slot` takes the node. */
+export const LAW_PARENTS: Readonly<Record<string, readonly [string, string]>> = Object.freeze({
+	region: ['div', '<p>Tug</p><slot></slot><p>out</p>'],
+	paragraph: ['p', '<p>Tug <slot></slot> out</p>'],
+	item: ['li', '<ul><li>Tug<slot></slot></li></ul>'],
+	quote: ['blockquote', '<blockquote><p>Tug</p><slot></slot><p>out</p></blockquote>'],
+	fence: ['pre', '<pre>Tug <slot></slot> out</pre>'],
+	mark: ['strong', '<p><strong>Tug <slot></slot> out</strong></p>'],
+	code: ['code', '<p><code>Tug <slot></slot> out</code></p>'],
+	link: ['a', '<p><a href="https://example.test/">Tug <slot></slot> out</a></p>'],
+} as const)
+
+/**
+ * Sets a node of the Law table in its parent, which no parser does for a block inside a line.
+ * @param node - The `node` of a case.
+ * @param parent - The `parent` of a case. The node `same` takes the element of this parent.
+ * @returns A detached element that holds the document.
+ * @throws Thrown for a name that no table holds.
+ * @example
+ * ```ts
+ * buildLaw('heading', 'paragraph').innerHTML // '<p>Tug <h3>Seal</h3> out</p>'
+ * ```
+ */
+export function buildLaw(node: string, parent: string): HTMLElement {
+	const [name, markup] = requireValue(LAW_PARENTS[parent])
+	const root = document.createElement('div')
+	root.innerHTML = markup
+	const template = document.createElement('template')
+	template.innerHTML = requireValue(LAW_NODES[node]).replaceAll('mark>', `${name}>`)
+	const [link] = template.content.querySelectorAll('a:not([href])')
+	link?.setAttribute('href', 'https://example.test/')
+	requireValue(root.querySelector('slot')).replaceWith(template.content)
+	return root
+}
+
+/**
+ * Reads what the markup law made of a node that {@link buildLaw} set in its parent.
+ * @param root - The document after the law, in an element of its own.
+ * @param node - The `node` of the case.
+ * @param parent - The `parent` of the case.
+ * @returns The outcome in the words of the `becomes` column.
+ * @example
+ * ```ts
+ * readLaw(render('<p>Tug</p><h3>Seal</h3><p>out</p>'), 'heading', 'paragraph') // 'lift'
+ * ```
+ */
+export function readLaw(root: Element, node: string, parent: string): string {
+	const seat = collectTextNodes(root).find(
+		(text) => text instanceof Text && text.data.includes('Seal'),
+	)?.parentElement
+	if (!seat) return 'drop'
+	const [name] = requireValue(LAW_PARENTS[parent])
+	const own = node === 'text' ? undefined : buildLaw(node, 'region').children[1]
+	const tag = node === 'same' ? name : (own?.localName ?? '')
+	const line = seat.closest('p')
+	const shares =
+		parent === 'region' ||
+		[...root.querySelectorAll(name)].some(
+			(element) => element.contains(seat) && element.textContent?.includes('Tug'),
+		)
+	const renamed = { synonym: 'em', fence: 'code' }[node]
+	const kept =
+		!['text', 'unsafe'].includes(node) &&
+		[...root.querySelectorAll(tag)].some((element) => element.contains(seat))
+	if (tag === name && shares && parent !== 'region') return 'unwrap'
+	if (renamed !== undefined && seat.closest(renamed) !== null && !kept) return 'rename'
+	if (kept) return shares ? 'keep' : 'lift'
+	return line === null || line.textContent?.includes('Tug') === true ? 'unwrap' : 'wrap'
+}
+
+/** Holds an editor with one button for each command, whose Link button carries its address. */
+export const EDITOR_MARKUP = `
+	<div id="edit-host" data-vn-editor>
+		<div role="toolbar" aria-label="Formats">
+			${[
+				'bold',
+				'italic',
+				'code',
+				'link',
+				'unlink',
+				'heading',
+				'quote',
+				'fence',
+				'list',
+				'ordered',
+				'undo',
+				'redo',
+			]
+				.map(
+					(name) =>
+						`<button type="button" command="--${name}" commandfor="edit-host"${name === 'link' ? ' value="https://example.test/"' : ''}>${name}</button>`,
+				)
+				.join('')}
+		</div>
+		<div contenteditable="true" role="textbox" aria-label="Note" aria-multiline="true" data-vn-editor-region></div>
+	</div>`
+
+/** Holds a button that opens the prompt of a link beside {@link EDITOR_MARKUP}, with a field and a button for each act. */
+export const EDITOR_PROMPT = `
+	<div id="edit-prompt-body">
+		<button type="button" id="edit-prompt" command="--link" commandfor="edit-host" data-bs-toggle="popover"
+			data-bs-container="#edit-prompt-body" data-bs-auto-close="outside" data-bs-role="dialog"
+			data-bs-return-focus="true" data-vn-popover="edit-prompt">Link to</button>
+		<template data-vn-popover="edit-prompt">
+			<div class="popover">
+				<h3 class="popover-header">Link</h3>
+				<form class="popover-body" novalidate>
+					<input type="url" aria-label="Address" autofocus>
+					<button type="submit" command="--link" commandfor="edit-host">Link</button>
+					<button type="button" command="--unlink" commandfor="edit-host">Unlink</button>
+				</form>
+			</div>
+		</template>
+	</div>`
+
+/** Maps each `address` that `editor.md` rules on to the text of the field. */
+export const EDIT_ADDRESSES: Readonly<Record<string, string>> = Object.freeze({
+	web: 'https://example.test/plan?berth=4',
+	mail: 'mailto:crew@example.test',
+	phone: 'tel:+431234567',
+	place: '#berth',
+	script: 'javascript:stop()',
+	document: 'DATA:text/html,Seal',
+	split: 'java\tscript:stop()',
+	other: 'blob:https://example.test/plan',
+	blank: '  ',
+	absent: '',
+})
+
+/** Maps each `mode` that `editor.md` rules on to the step that brings an editor there. */
+export const EDIT_MODES: Readonly<Record<string, (editor: VeneerEditorInterface) => void>> =
+	Object.freeze({
+		open: () => {},
+		locked: ({ region }) => region.setAttribute('contenteditable', 'false'),
+		readonly: ({ control }) => control?.setAttribute('readonly', ''),
+		disabled: ({ control }) => control?.setAttribute('disabled', ''),
+		fieldset: ({ control }) => control?.closest('fieldset')?.setAttribute('disabled', ''),
+		composing: ({ region }) => region.dispatchEvent(new CompositionEvent('compositionstart')),
+		crossing: ({ region }) =>
+			document
+				.getSelection()
+				?.setBaseAndExtent(document.body, 0, region.firstElementChild ?? region, 1),
+		prevented: ({ element }) =>
+			element.addEventListener(VENEER_EDITOR_EVENTS.command, (event) => event.preventDefault()),
+	})
+
+/**
+ * Renders {@link EDITOR_MARKUP} with a control that belongs to a form and stands in a `fieldset`, and creates its editor.
+ * @param value - The markup that the control brings.
+ * @param options - The options of the editor.
+ * @returns The mounted root, the editor and its parts, the form, and `press`, which finds the button of a command.
+ * @example
+ * ```ts
+ * const { root, editor, press } = renderEditor('<p>Seal</p>')
+ * ```
+ */
+export function renderEditor(
+	value = '',
+	options: VeneerEditorOptions = {},
+): {
+	readonly root: HTMLElement
+	readonly editor: VeneerEditorInterface
+	readonly region: HTMLElement
+	readonly control: HTMLTextAreaElement
+	readonly form: HTMLFormElement
+	readonly press: (command: string) => HTMLButtonElement
+} {
+	const root = render(`<form id="edit-form"></form>${EDITOR_MARKUP}`)
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-editor]'))
+	const control = document.createElement('textarea')
+	control.setAttribute('data-vn-editor-control', '')
+	control.setAttribute('form', 'edit-form')
+	control.name = 'note'
+	control.hidden = true
+	control.defaultValue = value
+	const fieldset = document.createElement('fieldset')
+	fieldset.append(control)
+	host.append(fieldset)
+	const editor = createVeneerEditor(host, options)
+	return {
+		root,
+		editor,
+		region: editor.region,
+		control,
+		form: requireValue(root.querySelector<HTMLFormElement>('#edit-form')),
+		press: (command) =>
+			requireValue(host.querySelector<HTMLButtonElement>(`[command="${command}"]`)),
+	}
+}
+
+/** Maps each command that keeps the text to the elements that hold its format, and to the ones it takes the place of. */
+export const EDIT_TARGETS: Readonly<Record<string, readonly [string, string]>> = Object.freeze({
+	list: ['ul > li', 'ol > li'],
+	ordered: ['ol > li', 'ul > li'],
+	code: ['code', 'nothing'],
+	link: ['a[href="https://example.test/"]', 'a:not([href="https://example.test/"])'],
+	unlink: ['a', 'nothing'],
+} as const)
+
+/**
+ * Returns the markup before and after the text of a block for one case of the Lists or the Code and links table.
+ * @param command - The name of the command.
+ * @param context - The `context` of the case.
+ * @returns The opening and the closing markup.
+ * @throws Thrown for a context that no table holds.
+ * @example
+ * ```ts
+ * resolveEditContext('ordered', 'same') // ['<ol><li>', '</li></ol>']
+ * ```
+ */
+export function resolveEditContext(command: string, context: string): readonly [string, string] {
+	const lists = { list: 'ul', ordered: 'ol' }
+	const kind = command === 'ordered' ? lists.ordered : lists.list
+	const other = kind === 'ul' ? 'ol' : 'ul'
+	const listed: Readonly<Record<string, string>> = { same: kind, other, part: kind, mixed: other }
+	const list = Object.hasOwn(lists, command) ? listed[context] : undefined
+	if (list !== undefined) return [`<${list}><li>`, `</li></${list}>`]
+	if (context === 'coded' || (context === 'same' && command === 'code'))
+		return ['<p><code>', '</code></p>']
+	if (context === 'blocked' || context === 'split') return ['<p>', '</p>']
+	if (context === 'same') return ['<p><a href="https://example.org/">', '</a></p>']
+	return requireValue(FORMAT_CONTEXTS[context])
+}
+
+/**
+ * Returns a number that a seed fixes, so that a failing document of a walk comes back from its seed.
+ * @param seed - Any integer.
+ * @param limit - The count of the numbers, which start at 0.
+ * @returns An integer below the limit.
+ * @example
+ * ```ts
+ * computePick(7, 3) // the same number at each call
+ * ```
+ */
+export function computePick(seed: number, limit: number): number {
+	const mixed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d)
+	const spread = Math.imul(mixed ^ (mixed >>> 12), 0x297a2d39)
+	return ((spread ^ (spread >>> 15)) >>> 0) % limit
+}
+
+/** Lists the lines that {@link buildDraft} draws from: words, marks beside words, a link, a line break, and an empty line. */
+export const DRAFT_LINES: readonly string[] = Object.freeze([
+	'Seal',
+	'Check the seal',
+	'<b>Check</b> the seal',
+	'Check <strong><em>the</em> seal</strong>',
+	'Check <a href="https://example.org/">the seal</a>',
+	'<code>dock.json</code>',
+	'Open <code>dock.json</code> first',
+	'Check<br>the seal',
+	'<br>',
+])
+
+/**
+ * Parses the markup of an editor into a detached element, for a helper that reads or changes elements.
+ * @param markup - The content of a region.
+ * @returns A `div` that holds the content.
+ * @example
+ * ```ts
+ * parseDraft('<p>Seal</p>').children.length // 1
+ * ```
+ */
+export function parseDraft(markup: string): HTMLElement {
+	const root = document.createElement('div')
+	root.innerHTML = markup
+	return root
+}
+
+/**
+ * Changes the text of the first line of a parsed document between two places, and returns its markup.
+ * @param markup - The content of a region.
+ * @param start - First character in the first line.
+ * @param end - Place after the last character.
+ * @param act - Change of the range.
+ * @returns The markup after the change.
+ * @example
+ * ```ts
+ * driveRange('<p>Seal</p>', 0, 4, (range) => range.deleteContents()) // '<p></p>'
+ * ```
+ */
+export function driveRange(
+	markup: string,
+	start: number,
+	end: number,
+	act: (range: Range) => void,
+): string {
+	const root = parseDraft(markup)
+	const [from, to] = [start, end].map((offset) => ({ line: 0, offset }))
+	act(buildEditorRange(root, { start: requireValue(from), end: requireValue(to) }))
+	return root.innerHTML
+}
+
+/**
+ * Builds a document of an editor under its markup law from a seed.
+ * @param seed - Any integer.
+ * @returns One to five blocks: paragraphs, headings, quotes, fences, and lists of up to three depths.
+ * @example
+ * ```ts
+ * buildDraft(4) // '<p>Check the seal</p><ul><li>Seal</li></ul>'
+ * ```
+ */
+export function buildDraft(seed: number): string {
+	return Array.from({ length: 1 + computePick(seed, 5) }, (_, index) => {
+		const at = seed * 31 + index * 101
+		const [inner = '', first = '', second = '', deep = '', other = '', last = ''] = [
+			0, 13, 17, 19, 23, 29,
+		].map((step) => DRAFT_LINES[computePick(at + step, DRAFT_LINES.length)])
+		const tag = computePick(at + 7, 2) === 0 ? 'ul' : 'ol'
+		const nested =
+			computePick(at + 11, 3) === 0
+				? ''
+				: `<${tag}><li>${first}</li><li>${second}<ul><li>${deep}</li></ul></li></${tag}>`
+		return requireValue(
+			[
+				`<p>${inner}</p>`,
+				`<p>${inner}</p>`,
+				`<h2>${inner}</h2>`,
+				`<ul><li>${inner}</li></ul>`,
+				`<ul><li>${inner}${nested}</li><li>${other}</li></ul>`,
+				`<ol><li>${other}</li><li>${inner}${nested}</li><li>${last}</li></ol>`,
+				`<blockquote><p>${inner}</p></blockquote>`,
+				'<pre>const berth = 4</pre>',
+			][computePick(at + 3, 8)],
+		)
+	}).join('')
+}
+
+/**
+ * Sets a generated document in an editor with a generated selection, and runs a command, one Undo, and one Redo.
+ * @param editor - The live editor that {@link EDITOR_MARKUP} holds.
+ * @param seed - Fixes the document, the selection, and the command.
+ * @returns Whether the command ran, and one text for each promise that did not hold.
+ * @example
+ * ```ts
+ * driveDraft(editor, 4) // { ran: true, faults: [] }
+ * ```
+ */
+export function driveDraft(
+	editor: VeneerEditorInterface,
+	seed: number,
+): { readonly ran: boolean; readonly faults: readonly string[] } {
+	const { element, region } = editor
+	const selection = requireValue(document.getSelection())
+	const link = requireValue(element.querySelector<HTMLButtonElement>('[command="--link"]'))
+	region.innerHTML = buildDraft(seed)
+	region.focus({ preventScroll: true })
+	const text = region.textContent ?? ''
+	const start = computePick(seed + 1, text.length + 1)
+	selectText(region, start, start + computePick(seed + 2, text.length + 1 - start))
+	const seat = readEditorSeat(region, selection.getRangeAt(0))
+	const before = region.innerHTML
+	const command = requireValue(VENEER_EDITOR_COMMANDS.slice(0, 10)[computePick(seed + 3, 10)])
+	const ran = editor.apply(command, link)
+	const after = region.innerHTML
+	const held = readEditorSeat(region, selection.getRangeAt(0))
+	// The browser writes `b` and `i` and a quote without a paragraph, which the value alone renames.
+	const live = after
+		.replaceAll(/<(\/?)b>/gu, '<$1strong>')
+		.replaceAll(/<(\/?)i>/gu, '<$1em>')
+		.replaceAll(/<blockquote>(?!<p>)(.*?)<\/blockquote>/gu, '<blockquote><p>$1</p></blockquote>')
+		.replaceAll(/<pre>.*?<\/pre>/gsu, (fence) => fence.replaceAll('<br>', '\n'))
+		.replaceAll(/<(strong|em)> <\/\1>/gu, ' ')
+		.replaceAll(/(<(?:p|h2|li)>)(?:<(?:strong|em)>)+<br>(?:<\/(?:strong|em)>)+/gu, '$1<br>')
+	const lawful = fillEditorMarkup(renderEditorMarkup(region))
+	const back = after === before || (editor.apply('--undo') && region.innerHTML === before)
+	const forth = after === before || (editor.apply('--redo') && region.innerHTML === after)
+	const promises = {
+		// Code takes a space for a line break.
+		text: text.replaceAll(' ', '') === region.textContent?.replaceAll(' ', ''),
+		seat: JSON.stringify(held) === JSON.stringify(seat),
+		law: text === '' || lawful === live,
+		undo: back,
+		redo: forth,
+	}
+	return {
+		ran,
+		faults: Object.entries(promises).flatMap(([name, holds]) =>
+			holds
+				? []
+				: [`${seed} ${command} ${name} ${JSON.stringify(seat)}\n${before}\n${after}\n${lawful}`],
+		),
+	}
+}
+
+/**
+ * Reads which characters of a region an element holds, or whether one stands in a region without text.
+ * @param region - The region to read.
+ * @param selector - The elements that count.
+ * @returns One `#` for each held character and one `.` for each other one; a single sign without text.
+ * @example
+ * ```ts
+ * readHolds(region, 'ul > li') // '......####'
+ * ```
+ */
+export function readHolds(region: Element, selector: string): string {
+	if (region.textContent !== '') return readMarks(region, selector)
+	return region.querySelector(selector) === null ? '.' : '#'
+}
+
+/**
+ * Sets a block in an editor with its selection, presses the button of a command that keeps the text, presses
+ * Undo one time, and returns what each stage shows.
+ * @param host - The host that {@link EDITOR_MARKUP} writes, with its editor.
+ * @param subject - The `command`, `selection`, and `context` of one case.
+ * @returns The case, whose outcome names the markup that no rule accounts for.
+ * @example
+ * ```ts
+ * await driveEdit(host, { command: 'list', selection: 'two', context: 'plain' })
+ * ```
+ */
+export async function driveEdit(
+	host: Element,
+	subject: MatrixCase['subject'],
+): Promise<MatrixCase> {
+	const [command = '', selection = '', context = ''] = ['command', 'selection', 'context'].map(
+		(column) => String(subject[column]),
+	)
+	const region = requireValue(host.querySelector<HTMLElement>('[data-vn-editor-region]'))
+	const button = requireValue(host.querySelector<HTMLButtonElement>(`[command="--${command}"]`))
+	const [own, peer] = requireValue(EDIT_TARGETS[command])
+	const [open, close] = resolveEditContext(command, context)
+	const [empty, two, split] = [selection === 'empty', selection === 'two', context === 'split']
+	const [start, end] = split && !two ? [6, 14] : requireValue(FORMAT_PLACES[selection])
+	const block = `${open}Seal ${split ? '<code>thetrailer</code>' : 'thetrailer'}${close}`
+	const paragraph = '<p>Seal thetrailer</p>'
+	const seconds: Readonly<Record<string, string>> = {
+		part: paragraph,
+		mixed: paragraph,
+		blocked: '<pre>Seal thetrailer</pre>',
+	}
+	const second = seconds[context] ?? block
+	region.innerHTML = empty
+		? `${open}<br>${close}`
+		: `<p>Before</p>${block}${two ? second : ''}<p>After</p>`
+	document.getSelection()?.removeAllRanges()
+	await waitForFrame()
+	region.focus({ preventScroll: true })
+	selectText(region, start, end)
+	if (selection === 'triple') document.getSelection()?.extend(requireValue(region.children[2]), 0)
+	await waitForFrame()
+	const { ariaDisabled, ariaPressed } = button
+	const [before, text] = [region.innerHTML, region.textContent]
+	const [held, taken] = [readHolds(region, own), readHolds(region, peer)]
+	const whole = ['list', 'ordered'].includes(command) || ['same', 'coded'].includes(context)
+	const code = split ? ([two ? 11 : 6, two ? 25 : 21] as const) : ([start, end] as const)
+	const [from, to] = empty ? [0, 1] : whole ? [6, two ? 36 : 21] : code
+	button.click()
+	const after = region.innerHTML
+	const lawful =
+		region.textContent === text &&
+		region.querySelector(
+			'p :is(p, ul, ol), li :is(p, h4), :is(ul, ol) > :not(li), span, font, [style], code *',
+		) === null
+	const word = taken.slice(from, to).includes('.') ? 'apply' : 'replace'
+	const marks = ['#', '.'].map(
+		(state) => `${held.slice(0, from)}${state.repeat(to - from)}${held.slice(to)}`,
+	)
+	const does = [word, 'remove'][marks.indexOf(readHolds(region, own))] ?? after
+	if (after !== before) requireValue(host.querySelector<HTMLElement>('[command="--undo"]')).click()
+	return {
+		subject,
+		observed: {
+			does: after === before ? 'refuse' : lawful ? does : after,
+			undo:
+				region.innerHTML === before ? (after === before ? 'nothing' : 'exact') : region.innerHTML,
+			button: ariaDisabled === 'true' ? 'rests' : ariaPressed === 'true' ? 'on' : 'off',
+		},
+	}
+}
+
 /** Maps each inline command of the rich text toolbar to the elements that mark a text with its format. */
 export const FORMAT_MARKS: Readonly<Record<string, string>> = Object.freeze({
 	bold: 'b, strong',
@@ -13579,6 +14115,8 @@ export const FORMAT_CONTEXTS: Readonly<Record<string, readonly [string, string]>
 	quote: ['<blockquote>', '</blockquote>'],
 	fence: ['<pre>', '</pre>'],
 	loaded: ['<blockquote><p>', '</p></blockquote>'],
+	coded: ['<p><code>', '</code></p>'],
+	loud: ['<h4>', '</h4>'],
 	list: ['<ul><li>', '</li></ul>'],
 	bold: ['<p><b>', '</b></p>'],
 	italic: ['<p><i>', '</i></p>'],
@@ -13674,7 +14212,11 @@ export async function driveFormat(
 			: held.replace(empty ? /^[#.]/u : /^[#.](?= Seal)/mu, state),
 	)
 	const does = ['apply', 'remove'][targets.indexOf(readFormat(region, name))] ?? after
-	const undone = after !== before && document.execCommand('undo')
+	const back = document.querySelector<HTMLButtonElement>(
+		`button[command="--undo"][commandfor="${button.getAttribute('commandfor')}"]`,
+	)
+	const undone = after !== before
+	if (undone) press(requireValue(back))
 	return {
 		subject,
 		observed: {

@@ -295,6 +295,71 @@ describe('focus trap', () => {
 			outside.remove()
 		}
 	})
+	it('takes focus from an earlier trap and gives the document back to it on release', () => {
+		const root = render(
+			'<section><div id="lower" tabindex="-1"><button id="held">Held</button></div><div id="upper" tabindex="-1"><button id="inside">Inside</button></div><button id="outside">Outside</button></section>',
+		)
+		const outside = requireValue(root.querySelector<HTMLElement>('#outside'))
+		const lower = new BootstrapTrap(requireValue(root.querySelector<HTMLElement>('#lower')))
+		const upper = new BootstrapTrap(requireValue(root.querySelector<HTMLElement>('#upper')))
+		try {
+			lower.activate()
+			requireValue(root.querySelector<HTMLElement>('#held')).focus()
+			upper.activate()
+			expect(document.activeElement?.id).toBe('upper')
+			expect([lower.active, upper.active]).toEqual([false, true])
+			outside.focus()
+			expect(document.activeElement?.id).toBe('inside')
+			upper.deactivate()
+			expect([lower.active, upper.active]).toEqual([true, false])
+			outside.focus()
+			expect(document.activeElement?.id).toBe('held')
+			upper.activate()
+			lower.activate()
+			expect([lower.active, upper.active]).toEqual([true, false])
+			expect(document.activeElement?.id).toBe('lower')
+		} finally {
+			upper.destroy()
+			lower.destroy()
+			root.remove()
+		}
+	})
+	it('gives the document back to an earlier trap when the page removes the later host', () => {
+		const root = render(
+			'<section><div id="lower" tabindex="-1"><button id="held">Held</button></div><div id="upper" tabindex="-1"></div><button id="outside">Outside</button></section>',
+		)
+		const lower = new BootstrapTrap(requireValue(root.querySelector<HTMLElement>('#lower')))
+		const upper = new BootstrapTrap(requireValue(root.querySelector<HTMLElement>('#upper')))
+		try {
+			lower.activate()
+			upper.activate()
+			upper.element.remove()
+			expect([lower.active, upper.active]).toEqual([true, false])
+			requireValue(root.querySelector<HTMLElement>('#outside')).focus()
+			expect(document.activeElement?.id).toBe('held')
+		} finally {
+			upper.destroy()
+			lower.destroy()
+			root.remove()
+		}
+	})
+	it('holds no document after a focus listener deactivates the trap as it activates', () => {
+		const root = render(
+			'<section><div tabindex="-1"><button>Inside</button></div><button id="outside">Outside</button></section>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('div'))
+		const trap = new BootstrapTrap(host)
+		host.addEventListener('focus', () => trap.deactivate(), { once: true })
+		try {
+			trap.activate()
+			expect(trap.active).toBe(false)
+			requireValue(root.querySelector<HTMLElement>('#outside')).focus()
+			expect(document.activeElement?.id).toBe('outside')
+		} finally {
+			trap.destroy()
+			root.remove()
+		}
+	})
 	it('owns one trap per document and focuses an empty container', () => {
 		const first = build('div', { attributes: { tabindex: '-1' } })
 		const second = build('div', { attributes: { tabindex: '-1' } })

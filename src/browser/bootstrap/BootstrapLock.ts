@@ -6,6 +6,7 @@ import type {
 } from '../types.js'
 import { VeneerHold } from '../VeneerHold.js'
 import { BOOTSTRAP_LOCK_SELECTORS } from '../constants.js'
+import { readScrollbar } from '../helpers.js'
 
 /**
  * Shares Bootstrap body and fixed-content scrollbar compensation across overlapping owners.
@@ -38,13 +39,7 @@ export class BootstrapLock implements BootstrapLockInterface {
 	}
 	/** Returns the first owner's measurement while locked, or the current scrollbar width. */
 	get width(): number {
-		return (
-			BootstrapLock.#documents.get(this.#document)?.width ??
-			Math.abs(
-				(this.#document.defaultView?.innerWidth ?? this.#document.documentElement.clientWidth) -
-					this.#document.documentElement.clientWidth,
-			)
-		)
+		return BootstrapLock.#documents.get(this.#document)?.width ?? readScrollbar(this.#document)
 	}
 	/** Reports whether teardown ran. */
 	get destroyed(): boolean {
@@ -70,34 +65,23 @@ export class BootstrapLock implements BootstrapLockInterface {
 		const targets: BootstrapLockTarget[] = []
 		const body = this.#document.body
 		this.#write(body, 'overflow', 'hidden', targets)
-		const scrollbar = this.width
-		for (const element of [
+		const limit = (this.#document.defaultView?.innerWidth ?? 0) - this.width
+		this.#write(
 			body,
-			...this.#document.querySelectorAll<HTMLElement>(BOOTSTRAP_LOCK_SELECTORS.fixed),
-		]) {
-			if (
-				element !== body &&
-				(this.#document.defaultView?.innerWidth ?? 0) > element.clientWidth + scrollbar
-			)
-				continue
-			this.#write(
-				element,
-				'padding-right',
-				`${Number.parseFloat(getComputedStyle(element).paddingRight) + width}px`,
+			'padding-right',
+			`${Number.parseFloat(getComputedStyle(body).paddingRight) + width}px`,
+			targets,
+		)
+		const { fixed, sticky } = BOOTSTRAP_LOCK_SELECTORS
+		for (const [selector, property, offset] of [
+			[fixed, 'padding-right', width],
+			[sticky, 'margin-right', -width],
+		] as const)
+			this.#compensate(
+				Array.from(this.#document.querySelectorAll<HTMLElement>(selector)),
+				{ selector, property, offset, limit },
 				targets,
 			)
-		}
-		for (const element of this.#document.querySelectorAll<HTMLElement>(
-			BOOTSTRAP_LOCK_SELECTORS.sticky,
-		)) {
-			if ((this.#document.defaultView?.innerWidth ?? 0) > element.clientWidth + scrollbar) continue
-			this.#write(
-				element,
-				'margin-right',
-				`${Number.parseFloat(getComputedStyle(element).marginRight) - width}px`,
-				targets,
-			)
-		}
 		BootstrapLock.#documents.set(this.#document, { width, targets, owners: new Set([this]) })
 	}
 
@@ -119,6 +103,35 @@ export class BootstrapLock implements BootstrapLockInterface {
 	destroy(): void {
 		this.release()
 		this.#lifetime.abort()
+	}
+
+	// Reads every element before it writes one, so the group costs one layout. An element inside
+	// another one waits for the next round, because the outer write changes its width.
+	#compensate(
+		elements: readonly HTMLElement[],
+		group: {
+			readonly selector: string
+			readonly property: 'padding-right' | 'margin-right'
+			readonly offset: number
+			readonly limit: number
+		},
+		targets: BootstrapLockTarget[],
+	): void {
+		if (elements.length === 0) return
+		const { selector, property, offset, limit } = group
+		const members = new Set<Element | null | undefined>(elements)
+		const inner = elements.filter((element) =>
+			members.has(element.parentElement?.closest(selector)),
+		)
+		const nested = new Set(inner)
+		const writes = elements
+			.filter((element) => !nested.has(element) && element.clientWidth >= limit)
+			.map((element) => ({
+				element,
+				value: Number.parseFloat(getComputedStyle(element).getPropertyValue(property)) + offset,
+			}))
+		for (const { element, value } of writes) this.#write(element, property, `${value}px`, targets)
+		this.#compensate(inner, group, targets)
 	}
 
 	#write(

@@ -14,6 +14,7 @@ import {
 	awaitTransition,
 	bindEventMap,
 	emitEvent,
+	readScrollbar,
 	reflow,
 	findOpener,
 	returnFocus,
@@ -37,14 +38,14 @@ export class BootstrapModal implements BootstrapModalInterface {
 	#context: ComponentContext<BootstrapModalInterface>
 	#options: BootstrapModalOptions
 	#lifetime = new AbortController()
-	#showing: AbortController | undefined
-	#hiding: AbortController | undefined
+	readonly #pending = new Map<AbortController, 'showing' | 'hiding'>()
 	readonly #bounces = new Map<AbortController, string>()
 	#backdrop: BootstrapBackdropInterface
 	#trap: BootstrapTrapInterface
 	#lock: BootstrapLockInterface
 	#closer: BootstrapCloserInterface
 	#unbind: () => void
+	#press: AbortController | undefined
 	#role: string | undefined
 	#opener: HTMLElement | undefined
 
@@ -101,6 +102,9 @@ export class BootstrapModal implements BootstrapModalInterface {
 		element.addEventListener(
 			'mousedown',
 			(down) => {
+				// A press that sends no click, such as one of the right button, leaves its listener bound.
+				this.#press?.abort()
+				this.#press = new AbortController()
 				element.addEventListener(
 					'click',
 					(click) => {
@@ -108,7 +112,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 						if (this.#options.dismiss?.backdrop === 'static') void this.#prevent()
 						else if (this.#options.dismiss?.backdrop !== false) this.hide()
 					},
-					{ once: true, signal: this.#lifetime.signal },
+					{ once: true, signal: this.#press.signal },
 				)
 			},
 			{ signal: this.#lifetime.signal },
@@ -158,15 +162,15 @@ export class BootstrapModal implements BootstrapModalInterface {
 	get visible(): boolean {
 		return (
 			!this.destroyed &&
-			(Boolean(this.#showing) ||
+			(this.#transits('showing') ||
 				this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show))
 		)
 	}
 	/** Reports the host's transition phase. */
 	get phase(): VisibilityPhase {
 		if (this.destroyed) return 'hidden'
-		if (this.#showing) return 'showing'
-		if (this.#hiding) return 'hiding'
+		if (this.#transits('showing')) return 'showing'
+		if (this.#transits('hiding')) return 'hiding'
 		return this.visible ? 'shown' : 'hidden'
 	}
 
@@ -175,31 +179,33 @@ export class BootstrapModal implements BootstrapModalInterface {
 	 * @param related - Opener carried by the show and shown events.
 	 */
 	show(related?: Element): void {
-		if (this.destroyed || this.visible || this.#hiding) return
+		if (this.destroyed || this.visible || this.#pending.size > 0) return
 		if (
 			emitEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.show, { related }).defaultPrevented ||
 			this.destroyed
 		)
 			return
-		this.#showing = new AbortController()
+		const transition = new AbortController()
+		this.#pending.set(transition, 'showing')
 		this.#opener = findOpener(this.#element, related)
 		this.#lock.acquire()
 		this.#closer.acquire()
 		this.#element.ownerDocument.body.classList.add(UNDECLARED_CLASS_NAMES.modal.open)
 		this.update()
-		void this.#open(related, this.#showing)
+		void this.#open(related, transition)
 	}
 
 	/** Closes a shown modal unless its hide event is prevented. */
 	hide(): void {
-		if (this.destroyed || !this.visible || this.#showing || this.#hiding) return
+		if (this.destroyed || !this.visible || this.#pending.size > 0) return
 		if (emitEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.hide).defaultPrevented || this.destroyed)
 			return
-		this.#hiding = new AbortController()
+		const transition = new AbortController()
+		this.#pending.set(transition, 'hiding')
 		this.#closer.release()
 		this.#trap.deactivate()
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
-		void this.#close(this.#hiding)
+		void this.#close(transition)
 	}
 
 	/**
@@ -216,10 +222,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 		if (this.destroyed) return
 		const root = this.#element.ownerDocument
 		const overflowing = this.#element.scrollHeight > root.documentElement.clientHeight
-		const width = Math.abs(
-			(root.defaultView?.innerWidth ?? root.documentElement.clientWidth) -
-				root.documentElement.clientWidth,
-		)
+		const width = readScrollbar(root)
 		const rtl = root.documentElement.dir === 'rtl'
 		if (width > 0 && !overflowing)
 			this.#element.style[rtl ? 'paddingLeft' : 'paddingRight'] = `${width}px`
@@ -231,8 +234,9 @@ export class BootstrapModal implements BootstrapModalInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		this.#showing?.abort()
-		this.#hiding?.abort()
+		this.#press?.abort()
+		for (const transition of this.#pending.keys()) transition.abort()
+		this.#pending.clear()
 		for (const transition of this.#bounces.keys()) transition.abort()
 		this.#closer.destroy()
 		this.#trap.destroy()
@@ -266,6 +270,10 @@ export class BootstrapModal implements BootstrapModalInterface {
 		this.#context.release(this)
 	}
 
+	#transits(phase: 'showing' | 'hiding'): boolean {
+		return new Set(this.#pending.values()).has(phase)
+	}
+
 	async #open(related: Element | undefined, transition: AbortController): Promise<void> {
 		const animated = this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.fade)
 		const backdrop = this.#backdrop.show()
@@ -285,7 +293,9 @@ export class BootstrapModal implements BootstrapModalInterface {
 		if (animated) await awaitTransition(this.#dialog, true, transition.signal)
 		if (transition.signal.aborted) return
 		if (this.#options.focus !== false) this.#trap.activate()
-		this.#showing = undefined
+		// A focus listener can destroy the modal.
+		if (transition.signal.aborted) return
+		this.#pending.delete(transition)
 		emitEvent(element, BOOTSTRAP_MODAL_EVENTS.open, { related })
 	}
 
@@ -305,7 +315,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 		this.#element.style.paddingLeft = ''
 		this.#element.style.paddingRight = ''
 		this.#lock.release()
-		this.#hiding = undefined
+		this.#pending.delete(transition)
 		emitEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.close)
 		if (!this.destroyed && !this.visible && this.returning) {
 			const options = this.#options.returnFocus

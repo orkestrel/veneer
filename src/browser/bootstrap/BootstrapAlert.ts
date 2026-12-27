@@ -13,7 +13,7 @@ export class BootstrapAlert implements BootstrapAlertInterface {
 	#element: HTMLElement
 	#context: ComponentContext<BootstrapAlertInterface>
 	#lifetime = new AbortController()
-	#pending = new Set<AbortController>()
+	readonly #pending = new Set<AbortController>()
 	#unbind: () => void
 
 	/**
@@ -41,12 +41,13 @@ export class BootstrapAlert implements BootstrapAlertInterface {
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
-	/** Reports whether the alert remains connected and open. */
+	/** Reports whether the alert remains connected and open. A host without the fade class needs no show class to stand visible. */
 	get visible(): boolean {
 		return (
 			this.#element.isConnected &&
-			this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show) &&
-			this.#pending.size === 0
+			this.#pending.size === 0 &&
+			(!this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.fade) ||
+				this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show))
 		)
 	}
 	/** Derives the phase from the pending close and the host. */
@@ -73,8 +74,8 @@ export class BootstrapAlert implements BootstrapAlertInterface {
 		this.#lifetime.abort()
 		for (const pending of this.#pending) pending.abort()
 		this.#pending.clear()
-		this.#context.release(this)
 		this.#unbind()
+		this.#context.release(this)
 	}
 
 	async #complete(pending: AbortController): Promise<void> {

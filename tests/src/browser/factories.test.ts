@@ -68,6 +68,8 @@ import {
 	VENEER_WIZARD_EVENTS,
 	VENEER_OVERFLOW_EVENTS,
 	createVeneerOverflowPlugin,
+	VENEER_EDITOR_EVENTS,
+	createVeneerEditor,
 	VeneerWizard,
 	createVeneerWizard,
 	createVeneerWizardPlugin,
@@ -935,6 +937,29 @@ describe('factories', () => {
 			expect(changes.count).toBe(1)
 		} finally {
 			component.destroy()
+		}
+	})
+
+	it('returns the live editor of a host with new options and replaces a destroyed one, whose hook stays quiet', () => {
+		const host = document.createElement('div')
+		host.innerHTML = '<div contenteditable="true" data-vn-editor-region><p>Seal</p></div>'
+		document.body.append(host)
+		const changes = createRecorder<readonly [Event]>()
+		const editor = createVeneerEditor(host, { on: { change: changes.handler } })
+		try {
+			expect(createVeneerEditor(host)).toBe(editor)
+			host.dispatchEvent(new Event(VENEER_EDITOR_EVENTS.change))
+			expect(changes.count).toBe(1)
+			editor.destroy()
+			const replacement = createVeneerEditor(host, { level: 3 })
+			expect(replacement).not.toBe(editor)
+			expect(replacement.value).toBe('<p>Seal</p>')
+			host.dispatchEvent(new Event(VENEER_EDITOR_EVENTS.change))
+			expect(changes.count).toBe(1)
+			replacement.destroy()
+		} finally {
+			editor.destroy()
+			host.remove()
 		}
 	})
 

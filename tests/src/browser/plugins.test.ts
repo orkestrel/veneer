@@ -62,6 +62,7 @@ import type {
 	VeneerPopoutInterface,
 	VeneerRoveInterface,
 	VeneerOverflowInterface,
+	VeneerEditorInterface,
 	createVeneerFollowPlugin,
 	createVeneerModePlugin,
 	createVeneerStickyPlugin,
@@ -168,6 +169,7 @@ import {
 	createVeneerPopoutPlugin,
 	createVeneerRovePlugin,
 	createVeneerOverflowPlugin,
+	createVeneerEditorPlugin,
 	createVeneerAutocompletePlugin,
 	createBootstrapModalPlugin,
 	createVeneerPalettePlugin,
@@ -2794,6 +2796,27 @@ describe('plugin factories', () => {
 		}
 	})
 
+	it('boots each editor from its attribute alone, and lets the markup of a host name another heading level than the plugin', () => {
+		const region = '<div contenteditable="true" data-vn-editor-region><p>Seal</p></div>'
+		const root = render(
+			`<div data-vn-editor>${region}</div><div data-vn-editor data-vn-editor-level="5">${region}</div><div data-vn-editor data-vn-editor-level="9">${region}</div><div>${region}</div>`,
+		)
+		const plugin = createVeneerEditorPlugin({ level: 3 })
+		const scope = createVeneer(root, { plugins: [plugin] })
+		const registry = new VeneerRegistry(document)
+		try {
+			const values = [...root.querySelectorAll<HTMLElement>(':scope > div')].map((host) => {
+				const editor = registry.component(plugin, host)
+				editor?.region.focus()
+				return editor?.apply('--heading') === true ? editor.value : undefined
+			})
+			expect(values).toStrictEqual(['<h3>Seal</h3>', '<h5>Seal</h5>', '<h3>Seal</h3>', undefined])
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	it('boots each group and each row that folds from its attribute alone, and lets a group wrap from its markup or from the plugin', async () => {
 		const root = render(
 			'<div role="toolbar" data-vn-rove data-vn-rove-wrap><button>First</button><button>Last</button></div><div role="toolbar" data-vn-rove><button>First</button><button>Last</button></div><div role="toolbar"><button>First</button></div><div data-vn-overflow><div data-vn-overflow-more hidden><button data-bs-toggle="dropdown">More</button><div class="dropdown-menu"></div></div></div>',
@@ -3624,6 +3647,9 @@ describe('plugin factories', () => {
 		>()
 		expectTypeOf<ReturnType<typeof createVeneerOverflowPlugin>>().toEqualTypeOf<
 			PluginInterface<VeneerOverflowInterface>
+		>()
+		expectTypeOf<ReturnType<typeof createVeneerEditorPlugin>>().toEqualTypeOf<
+			PluginInterface<VeneerEditorInterface>
 		>()
 		expectTypeOf<ReturnType<typeof createVeneerToasterPlugin>>().toEqualTypeOf<
 			PluginInterface<VeneerToasterInterface>

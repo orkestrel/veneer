@@ -258,11 +258,13 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 			CLASS_NAMES.bootstrap.composables.hiding,
 			...(epoch === this.#epoch ? [CLASS_NAMES.bootstrap.composables.showing] : []),
 		)
-		this.#element.removeAttribute('aria-modal')
-		if (this.#role === undefined) this.#element.removeAttribute('role')
-		else this.#element.setAttribute('role', this.#role)
-		// Bootstrap restores the locked overflow saved by the superseding show.
-		if (!this.#options.scroll && !this.visible) this.#lock.release()
+		// A later show opened the panel again, so it stays a dialog and keeps its lock.
+		if (!this.visible) {
+			this.#element.removeAttribute('aria-modal')
+			if (this.#role === undefined) this.#element.removeAttribute('role')
+			else this.#element.setAttribute('role', this.#role)
+			if (!this.#options.scroll) this.#lock.release()
+		}
 		this.#settled = epoch
 		emitEvent(this.#element, BOOTSTRAP_OFFCANVAS_EVENTS.close)
 		if (!this.destroyed && !this.visible && this.returning) {

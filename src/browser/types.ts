@@ -799,7 +799,7 @@ export interface VeneerInterface {
  * ```
  */
 export interface BootstrapAlertInterface extends ComponentInterface {
-	/** If `true`, the alert is in the document and no close is in flight; if `false`, it is closing or removed. */
+	/** If `true`, the alert is in the document, no close is in flight, and no `fade` class without `show` conceals it; if `false`, it is closing, concealed, or removed. */
 	readonly visible: boolean
 	/** Reports the alert's phase: `shown` while it stays, `hiding` during its fade, and `hidden` after its removal. */
 	readonly phase: VisibilityPhase
@@ -2713,9 +2713,9 @@ export interface BootstrapTrapOptions {
 
 /** Describes the active document focus trap and its owned listeners. */
 export interface BootstrapTrapInterface extends ComponentInterface {
-	/** If true, this trap owns the document's focus wrapping; if false, it does not. */
+	/** If true, this trap owns the document's focus wrapping, as the last activated trap whose container is connected; if false, it does not. */
 	readonly active: boolean
-	/** Activates wrapping and replaces the document's previous active trap. */
+	/** Activates wrapping and suspends the document's earlier traps until this one releases. */
 	activate(): void
 	/** Removes this trap's wrapping without destroying its lifetime. */
 	deactivate(): void
@@ -5179,6 +5179,195 @@ export interface VeneerOverflowEventMap {
 export interface VeneerOverflowOptions {
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerOverflowEventMap>
+}
+
+/**
+ * Names a command of an editor, as the `command` attribute of its button writes it.
+ *
+ * @example
+ * ```ts
+ * const command: VeneerEditorCommand = '--list'
+ * ```
+ */
+export type VeneerEditorCommand =
+	| '--bold'
+	| '--italic'
+	| '--code'
+	| '--link'
+	| '--unlink'
+	| '--heading'
+	| '--quote'
+	| '--fence'
+	| '--list'
+	| '--ordered'
+	| '--undo'
+	| '--redo'
+
+/**
+ * Describes one paragraph, heading, or list item of an editor, apart from the lists inside it.
+ *
+ * @example
+ * ```ts
+ * const line: VeneerEditorLine = { tag: 'ul', depth: 1, html: 'Check the seal', selected: true }
+ * ```
+ */
+export interface VeneerEditorLine {
+	/** Names the element of the block at depth 0, or the list that holds the item. */
+	readonly tag: string
+	/** Counts the lists around the item; 0 for a block that stands in none. */
+	readonly depth: number
+	/** Holds the markup of the line without the lists inside it. */
+	readonly html: string
+	/** Reports whether the selection touches the line. */
+	readonly selected: boolean
+}
+
+/**
+ * Describes a place in an editor by its line and its character, which holds while the blocks around the line change.
+ *
+ * @example
+ * ```ts
+ * const place: VeneerEditorPlace = { line: 2, offset: 4 }
+ * ```
+ */
+export interface VeneerEditorPlace {
+	/** Counts the lines of the region before the place. */
+	readonly line: number
+	/** Counts the characters of the line before the place; a line break is one. */
+	readonly offset: number
+	/** Reports a caret in front of the first character of a mark or of the text after one. Absent for a caret that stands behind a character, and for each end of a selection. */
+	readonly opens?: true
+}
+
+/**
+ * Describes a selection in an editor by its two places, in the order of the document.
+ *
+ * @example
+ * ```ts
+ * const seat: VeneerEditorSeat = { start: { line: 1, offset: 0 }, end: { line: 1, offset: 4 } }
+ * ```
+ */
+export interface VeneerEditorSeat {
+	/** Holds the earlier end of the selection. */
+	readonly start: VeneerEditorPlace
+	/** Holds the later end, equal to the start for a caret. */
+	readonly end: VeneerEditorPlace
+}
+
+/**
+ * Describes one step that an Undo of an editor takes back: a command, a paste, or the words of one go.
+ *
+ * @example
+ * ```ts
+ * const step: VeneerEditorStep = { start: '<p>One</p>', end: '<p>Ones</p>', size: 1, limit: 1 }
+ * ```
+ */
+export interface VeneerEditorStep {
+	/** Holds the markup of the region before the step. */
+	readonly start: string
+	/** Holds the markup of the region after the step. */
+	readonly end: string
+	/** Counts the steps of the browser's history that the step took. */
+	readonly size: number
+	/** Counts the changes of the step, which the browser's own steps never pass. */
+	readonly limit: number
+	/** Holds the selection before a command. Absent for typed and pasted words, whose selection the browser returns itself. */
+	readonly seat?: VeneerEditorSeat | undefined
+}
+
+/**
+ * Describes what the commands of an editor ask of a selection.
+ *
+ * @example
+ * ```ts
+ * function takesCode({ caret, code, fenced, lines }: VeneerEditorFacts): boolean {
+ * 	return lines.length === 1 && !fenced && (code !== undefined || !caret)
+ * }
+ * ```
+ */
+export interface VeneerEditorFacts {
+	/** Holds the lines that the selection touches. */
+	readonly lines: readonly Element[]
+	/** Holds the `code` element around the whole selection; absent where none holds it all. */
+	readonly code: Element | undefined
+	/** Holds the link around the whole selection; absent where none holds it all. */
+	readonly link: Element | undefined
+	/** Reports whether the selection takes no text, or spaces alone. */
+	readonly caret: boolean
+	/** Reports whether a fence holds a touched line. */
+	readonly fenced: boolean
+	/** Reports whether either end stands in code. */
+	readonly coded: boolean
+}
+
+/**
+ * Describes a region that a person edits as a formatted document, and the buttons and the control that belong to it.
+ *
+ * @remarks
+ * The region is a native `contenteditable` element, so typing, composition, spelling, and undo stay the browser's. A `button` whose `commandfor` names the host answers each command, and one Undo returns the markup before it. The engine projects `aria-pressed`, `aria-disabled`, and the classes `active` and `disabled` onto those buttons, and `data-vn-editor-empty` onto a region without text.
+ *
+ * @example
+ * ```ts
+ * function readDraft(editor: VeneerEditorInterface): string {
+ * 	return editor.value
+ * }
+ * ```
+ */
+export interface VeneerEditorInterface extends ComponentInterface {
+	/** Returns the editable element that holds the document. */
+	readonly region: HTMLElement
+	/** Returns the `textarea` that carries the value in a form; absent on a host without one. */
+	readonly control: HTMLTextAreaElement | undefined
+	/** Returns the markup of the region under the markup law: `p`, `h1` to `h6`, `ul`, `ol`, `blockquote`, `pre`, `strong`, `em`, `code`, `br`, and `a` with its `href`; an empty string for a region without text. */
+	readonly value: string
+	/** Returns a fresh snapshot of the commands whose format holds the whole selection; empty while the selection stands outside the region. */
+	readonly active: ReadonlySet<VeneerEditorCommand>
+	/**
+	 * Runs a command on the selection after a cancelable notification.
+	 * @remarks
+	 * Without a selection in the region, the command acts at the end of the text. The `--link` command takes its address from the `value` of the trigger, or else from the first `input type="url"` of the trigger's form.
+	 * @param command - Command to run.
+	 * @param trigger - Button that asks for the command; its popover closes after a link changes.
+	 * @returns True if the command ran; false where the region takes no edit, the selection admits no such format, the address is refused, a listener prevents the command, or the editor is destroyed.
+	 */
+	apply(command: VeneerEditorCommand, trigger?: HTMLButtonElement): boolean
+	/** Writes the value of the control into the region under the markup law, which ends the undo history there; during a composition it waits for the end. A host without a control keeps its region, and the buttons follow the selection again. */
+	refresh(): void
+}
+
+/**
+ * Maps editor notifications to their payloads.
+ *
+ * @example
+ * ```ts
+ * type Change = VeneerEditorEventMap['change']
+ * ```
+ */
+export interface VeneerEditorEventMap {
+	/** Proposes a command before any write; prevention keeps the region. Undo and Redo of a key propose none. */
+	readonly command: ComponentEvent<{
+		readonly command: VeneerEditorCommand
+		readonly trigger?: HTMLButtonElement
+	}>
+	/** Not cancelable. Carries the value after a person, a command, an undo, or a refresh changed it. */
+	readonly change: ComponentEvent<{ readonly value: string }>
+}
+
+/**
+ * Configures the heading level, the cleaning of a control's markup, and the initial hooks of an editor.
+ *
+ * @example
+ * ```ts
+ * const options: VeneerEditorOptions = { level: 3 }
+ * ```
+ */
+export interface VeneerEditorOptions {
+	/** Names the level that `--heading` writes. Booted by a plugin: default 2, the plugin option, then the host's `data-vn-editor-level`. A factory call that passes options: default 2, that attribute, then this option. */
+	readonly level?: 1 | 2 | 3 | 4 | 5 | 6
+	/** Transforms the markup of the control before the markup law reads it. Default: none. */
+	readonly sanitize?: (html: string) => string
+	/** Supplies hooks for this component lifetime. Only command is cancelable. Default: none. */
+	readonly on?: ComponentHooks<VeneerEditorEventMap>
 }
 
 /**

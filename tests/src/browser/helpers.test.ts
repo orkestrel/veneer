@@ -18,6 +18,9 @@ import {
 	buildModal,
 	buildOverlay,
 	buildPopperInput,
+	driveRange,
+	collectTextNodes,
+	parseDraft,
 	buildPreviousOverlay,
 	buildThrowingOffset,
 	createOracle,
@@ -105,6 +108,7 @@ import {
 	bindEventMap,
 	bindTouch,
 	emitEvent,
+	readScrollbar,
 	reflow,
 	awaitTransition,
 	activateOverlay,
@@ -185,6 +189,29 @@ import {
 	placeNode,
 	resolveTreeMove,
 	resolveTreeStep,
+	buildEditorFence,
+	buildEditorItems,
+	buildEditorList,
+	buildEditorQuotes,
+	buildEditorRange,
+	cleanEditorLine,
+	collectEditorLines,
+	collectEditorNodes,
+	computeEditorLines,
+	fillEditorMarkup,
+	findEditorMark,
+	VENEER_EDITOR_SCHEMES,
+	isEditorAddress,
+	isEditorBlock,
+	markEditorNodes,
+	measureEditorLine,
+	readEditorLines,
+	readEditorMarkup,
+	readEditorSeat,
+	renderEditorLines,
+	renderEditorMarkup,
+	wrapEditorNodes,
+	wrapEditorRange,
 } from '@src/browser'
 import { isVeneerError } from '@src/core'
 import { describe, expect, expectTypeOf, it } from 'vitest'
@@ -1825,6 +1852,319 @@ describe('plugin binding helpers', () => {
 	})
 })
 
+describe('editor helpers', () => {
+	it('reads the level of a host from 1 to 6 and no other text', () => {
+		const host = document.createElement('div')
+		const levels = ['', '1', '6', '0', '7', '2.5', 'two'].map((level) => {
+			host.setAttribute('data-vn-editor-level', level)
+			return readEditorMarkup(host).level
+		})
+		expect(levels).toStrictEqual([undefined, 1, 6, undefined, undefined, undefined, undefined])
+	})
+
+	it('wraps the runs of inline nodes between blocks, and drops a run of white space', () => {
+		const root = parseDraft(' <p>Load</p>\n<em>Tide</em> table<ul><li>Seal</li></ul>  ')
+		const nodes = [...root.childNodes]
+		expect(nodes.map(isEditorBlock)).toStrictEqual([false, true, false, false, false, true, false])
+		expect(wrapEditorNodes(nodes, 'h2', document).map(({ outerHTML }) => outerHTML)).toStrictEqual([
+			'<p>Load</p>',
+			'<h2>\n<em>Tide</em> table</h2>',
+			'<ul><li>Seal</li></ul>',
+		])
+	})
+
+	it('builds one item for each line between the lists of an item, and joins a stray list to the item before it', () => {
+		const source = parseDraft(
+			'<p>Load</p><blockquote><p>Seal</p><p>Tide</p></blockquote><ul><li>One</li></ul><pre>a &lt; b</pre>',
+		)
+		const items = buildEditorItems([...source.childNodes], document)
+		expect(items.map(({ outerHTML }) => outerHTML)).toStrictEqual([
+			'<li>Load<br>Seal<br>Tide<ul><li>One</li></ul></li>',
+			'<li><code>a &lt; b</code></li>',
+		])
+		expect(buildEditorItems([], document).map(({ outerHTML }) => outerHTML)).toStrictEqual([
+			'<li></li>',
+		])
+		const lists = ['<li>One</li><ol><li>Two</li></ol>Three', ''].map((markup) =>
+			buildEditorList([...parseDraft(markup).childNodes], 'ul', document).map(
+				({ outerHTML }) => outerHTML,
+			),
+		)
+		expect(lists).toStrictEqual([['<ul><li>One<ol><li>Two</li></ol></li><li>Three</li></ul>'], []])
+	})
+
+	it('builds the quotes on both sides of a block, and one quote with a paragraph from nothing', () => {
+		const quotes = ['Load<h3>Seal</h3><blockquote><p>Tide</p></blockquote><p>Berth</p>', ''].map(
+			(markup) =>
+				buildEditorQuotes([...parseDraft(markup).childNodes], document)
+					.map(({ outerHTML }) => outerHTML)
+					.join(''),
+		)
+		expect(quotes).toStrictEqual([
+			'<blockquote><p>Load</p></blockquote><h3>Seal</h3><blockquote><p>Tide</p><p>Berth</p></blockquote>',
+			'<blockquote><p></p></blockquote>',
+		])
+	})
+
+	it('builds a fence with its text alone, and keeps a code element that holds all of it', () => {
+		const fences = [
+			'<pre>Load<br><b>Seal</b><script>stop()</script></pre>',
+			'<pre><code class="language-ts">Load</code></pre>',
+			'<pre>Load <code>Seal</code></pre>',
+			'<pre>\n\nLoad</pre>',
+		].map((markup) => {
+			const source = requireValue(parseDraft(markup).firstElementChild)
+			const before = source.outerHTML
+			const fence = buildEditorFence(source, document).outerHTML
+			expect(source.outerHTML).toBe(before)
+			return fence
+		})
+		expect(fences).toStrictEqual([
+			'<pre>Load\nSeal</pre>',
+			'<pre><code>Load</code></pre>',
+			'<pre>Load Seal</pre>',
+			'<pre><code>\nLoad</code></pre>',
+		])
+	})
+
+	it('marks the runs of an element under its lawful name, and leaves a link without a safe address', () => {
+		for (const [markup, source, marked] of [
+			['Load <strong>Seal</strong><p>Tide</p>', '<b></b>', '<strong>Load Seal</strong><p>Tide</p>'],
+			['Load <em>Seal</em>', '<code></code>', '<code>Load Seal</code>'],
+			['Seal', '<a href="#berth" class="btn"></a>', '<a href="#berth">Seal</a>'],
+			['Seal', '<a href="javascript:stop()"></a>', 'Seal'],
+			['Seal', '<a></a>', 'Seal'],
+			[' ', '<b></b>', ' '],
+		] as const) {
+			const root = document.createElement('div')
+			root.append(
+				...markEditorNodes(
+					[...parseDraft(markup).childNodes],
+					requireValue(parseDraft(source).firstElementChild),
+					document,
+				),
+			)
+			expect(root.innerHTML).toBe(marked)
+		}
+	})
+
+	it('renders a document that a field of a form, a comment, and an empty block stand in, and its own result again', () => {
+		const cases = [
+			[
+				'<form><input name="childNodes"><p>Load</p>Seal</form><!-- Tide -->',
+				'<p>Load</p><p>Seal</p>',
+			],
+			['<p><br></p><h2></h2>', ''],
+			['<p>Load<br></p><p></p><p>Se<br>al<br></p>', '<p>Load</p><p></p><p>Se<br>al</p>'],
+			[
+				'<ul><li>Load<br><ul><li>Seal<br></li></ul></li></ul>',
+				'<ul><li>Load<ul><li>Seal</li></ul></li></ul>',
+			],
+			[
+				'<svg><text>Load</text></svg><table><tr><td>Seal</td><td>Tide</td></tr></table>',
+				'<p>Seal</p><p>Tide</p>',
+			],
+		] as const
+		for (const [markup, value] of cases) {
+			const root = parseDraft(markup)
+			const before = root.innerHTML
+			expect(renderEditorMarkup(root)).toBe(value)
+			expect(root.innerHTML).toBe(before)
+			expect(renderEditorMarkup(parseDraft(value))).toBe(value)
+		}
+		const nodes = collectEditorNodes(
+			parseDraft('Load<b>Seal</b><hr>'),
+			document.implementation.createHTMLDocument(''),
+		)
+		expect(nodes.map(({ nodeName }) => nodeName)).toStrictEqual(['#text', 'STRONG'])
+	})
+
+	it('reads a range as lines and offsets, ends a triple click with its own line, and builds the same range again', () => {
+		const root = render(
+			'<p>Load<br>Seal</p><ul><li>One<ul><li><b>Two</b></li></ul></li></ul><blockquote>Tide</blockquote>',
+		)
+		try {
+			const lines = collectEditorLines(root)
+			expect(lines.map(({ localName }) => localName)).toStrictEqual(['p', 'li', 'li', 'blockquote'])
+			expect(lines.map((line) => measureEditorLine(line))).toStrictEqual([9, 3, 3, 4])
+			for (const line of [0, 1, 2])
+				for (const offset of [0, 1, 3]) {
+					const seat = { start: { line, offset }, end: { line: 2, offset: 3 } }
+					expect(readEditorSeat(root, buildEditorRange(root, seat))).toStrictEqual(seat)
+				}
+			const triple = document.createRange()
+			triple.setStart(requireValue(lines[1]).childNodes[0] ?? root, 0)
+			triple.setEnd(requireValue(lines[2]), 0)
+			expect(readEditorSeat(root, triple)).toStrictEqual({
+				start: { line: 1, offset: 0 },
+				end: { line: 1, offset: 3 },
+			})
+			const far = { line: Infinity, offset: Infinity }
+			expect(readEditorSeat(root, buildEditorRange(root, { start: far, end: far }))).toStrictEqual({
+				start: { line: 3, offset: 4 },
+				end: { line: 3, offset: 4 },
+			})
+			expect(readEditorSeat(document.createElement('div'), document.createRange())).toBeUndefined()
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('takes the four schemes and an address without one, and refuses each other one in every spelling', () => {
+		for (const [address, takes] of [
+			['https://example.test/plan', true],
+			['HTTP://example.test/', true],
+			['mailto:crew@example.test', true],
+			['tel:+431234567', true],
+			['/plan?berth=4:5', true],
+			['#berth', true],
+			['//example.test/plan', true],
+			['plan.html', true],
+			['', false],
+			[' \t', false],
+			['javascript:stop()', false],
+			['JaVaScRiPt:stop()', false],
+			['java\tscript:stop()', false],
+			['java\nscript:stop()', false],
+			['\u0001javascript:stop()', false],
+			[' vbscript:stop()', false],
+			['data:text/html,Seal', false],
+			['blob:https://example.test/plan', false],
+			['file:///plan', false],
+			['ftp://example.test/', false],
+		] as const)
+			expect([address, isEditorAddress(address)]).toStrictEqual([address, takes])
+		expect(VENEER_EDITOR_SCHEMES).toHaveLength(4)
+	})
+
+	it('keeps the side of a mark on which a caret stands, and a caret of an item in front of each of its lists', () => {
+		const root = parseDraft('<p>Read <a href="#berth">the <b>plan</b></a> out</p>')
+		const texts = [...collectTextNodes(root)]
+		const places = texts.flatMap((node) =>
+			[0, node.nodeValue?.length ?? 0].map((offset) => [node, offset] as const),
+		)
+		expect(places).toHaveLength(8)
+		for (const [node, offset] of places) {
+			const range = document.createRange()
+			range.setStart(node, offset)
+			const seat = requireValue(readEditorSeat(root, range))
+			const built = buildEditorRange(root, seat)
+			expect([built.startContainer, built.startOffset]).toStrictEqual([node, offset])
+			expect(seat.start.opens).toBe(offset === 0 && node !== texts[0] ? true : undefined)
+		}
+		const item = parseDraft(
+			'<ul><li>One<br><ol><li>Two</li></ol><ul><li>Three</li></ul></li><li>Four</li></ul>',
+		)
+		const caret = { line: 0, offset: 4 }
+		expect(
+			readEditorSeat(item, buildEditorRange(item, { start: caret, end: caret })),
+		).toStrictEqual({ start: caret, end: caret })
+	})
+
+	it('finds a mark around the whole text of a range, wraps a range in another, and cleans what the browser wrote', () => {
+		for (const [tag, markup, start, end, wrapped] of [
+			['code', '<p>Load <b>Seal</b><br>Tide</p>', 5, 14, '<p>Load <code>Seal Tide</code></p>'],
+			['a', '<p>Load <code>Seal</code></p>', 6, 8, '<p>Load <a><code>Seal</code></a></p>'],
+			['a', '<p>Load <code>Seal</code></p>', 0, 7, '<p><a>Load <code>Seal</code></a></p>'],
+			['a', '<p><code>Seal</code> Load</p>', 2, 7, '<p><a><code>Seal</code> Lo</a>ad</p>'],
+			['a', '<p><code>Seal</code> Load</p>', 4, 9, '<p><code>Seal</code><a> Load</a></p>'],
+			[
+				'a',
+				'<p><code>Seal</code> or <code>Tide</code></p>',
+				2,
+				10,
+				'<p><a><code>Seal</code> or <code>Tide</code></a></p>',
+			],
+			[
+				'a',
+				'<p>Load <a href="#berth">Seal</a></p>',
+				0,
+				7,
+				'<p><a>Load Se</a><a href="#berth">al</a></p>',
+			],
+		] as const)
+			expect(
+				driveRange(markup, start, end, (range) =>
+					wrapEditorRange(range, document.createElement(tag)),
+				),
+			).toBe(wrapped)
+		for (const [markup, cleaned] of [
+			['<p>Load</p>', '<p>Load</p>'],
+			['<p><code><b>Load</b></code></p>', '<p><b><code>Load</code></b></p>'],
+			[
+				'<p><code>Lo<b>ad</b></code> <span style="color: red">Seal</span></p>',
+				'<p><code>Load</code> Seal</p>',
+			],
+			['<p><em style="font-weight: bold">Load</em></p>', '<p><em><b>Load</b></em></p>'],
+		] as const)
+			expect(
+				driveRange(markup, 0, 1, ({ startContainer }) => cleanEditorLine(startContainer)),
+			).toBe(cleaned)
+		const root = parseDraft('<p>Load <a href="#berth">the <b>Seal</b></a></p>')
+		const finds = [
+			[5, 13],
+			[4, 13],
+			[7, 7],
+			[13, 13],
+			[0, 0],
+		].map(([start = 0, end = 0]) => {
+			const seat = { start: { line: 0, offset: start }, end: { line: 0, offset: end } }
+			return findEditorMark(buildEditorRange(root, seat), 'a')?.localName
+		})
+		expect(finds).toStrictEqual(['a', undefined, 'a', 'a', undefined])
+	})
+
+	it('lists lines, returns them with the depth of the lines under them, and renders the lists again', () => {
+		const nested = '<ul><li>One<ul><li>Two<ol><li>Three</li></ol></li></ul></li><li>Four</li></ul>'
+		for (const [markup, selected, tag, result] of [
+			[
+				'<p>One</p><h2>Two</h2><ol><li>Three</li></ol>',
+				[0, 1],
+				'ul',
+				'<ul><li>One</li><li>Two</li></ul><ol><li>Three</li></ol>',
+			],
+			[nested, [0], 'ul', '<p>One</p><ul><li>Two<ol><li>Three</li></ol></li><li>Four</li></ul>'],
+			[
+				nested,
+				[1],
+				'ul',
+				'<ul><li>One</li></ul><p>Two</p><ol><li>Three</li></ol><ul><li>Four</li></ul>',
+			],
+			[
+				nested,
+				[2],
+				'ul',
+				'<ul><li>One<ul><li>Two<ul><li>Three</li></ul></li></ul></li><li>Four</li></ul>',
+			],
+			[
+				nested,
+				[0, 1, 2, 3],
+				'ol',
+				'<ol><li>One<ol><li>Two<ol><li>Three</li></ol></li></ol></li><li>Four</li></ol>',
+			],
+			['<ol><li><br></li></ol>', [0], 'ol', '<p><br></p>'],
+		] as const) {
+			const root = parseDraft(markup)
+			const lines = collectEditorLines(root)
+			const picked = selected.map((index) => requireValue(lines[index]))
+			const read = readEditorLines([...root.children], picked)
+			expect(renderEditorLines(computeEditorLines(read, tag))).toBe(result)
+		}
+	})
+
+	it('fills an empty line with a break that a caret can stand at, and an empty document with a paragraph', () => {
+		expect([
+			fillEditorMarkup(''),
+			fillEditorMarkup('<p></p><ul><li><ul><li>One</li></ul></li></ul><pre></pre>'),
+			fillEditorMarkup('<p>Load</p>'),
+		]).toStrictEqual([
+			'<p><br></p>',
+			'<p><br></p><ul><li><br><ul><li>One</li></ul></li></ul><pre><br></pre>',
+			'<p>Load</p>',
+		])
+	})
+})
+
 describe('placement helpers', () => {
 	it('preserves physical sides and alignments through resolved logical areas in both directions', () => {
 		const element = document.createElement('div')
@@ -3165,6 +3505,22 @@ describe('tip template rendering', () => {
 })
 
 describe('F1 helper oracle', () => {
+	it('reads the scrollbar width Bootstrap measures, and zero in a document without a window', async () => {
+		const markup = '<style>body { min-height: 2600px }</style>'
+		const oracle = await createHelperOracle(markup)
+		const engine = await createOracle({ plugin: 'Modal', markup })
+		try {
+			const width = readScrollbar(engine.document)
+			expect(width).toBe(oracle.utility('ScrollBarHelper').call('getWidth'))
+			expect(width).toBeGreaterThan(import.meta.env.MODE === 'classic' ? 0 : -1)
+			engine.document.body.style.minHeight = '0'
+			expect(readScrollbar(engine.document)).toBe(0)
+			expect(readScrollbar(document.implementation.createHTMLDocument())).toBe(0)
+		} finally {
+			engine.destroy()
+			oracle.destroy()
+		}
+	})
 	it.each([false, true])(
 		'compares first transition completion with cancellation=%s',
 		async (cancel) => {
