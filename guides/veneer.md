@@ -6548,7 +6548,8 @@ menu, its link or button takes `dropdown-item` in the place of its `nav-link` an
 folded item carries `active` or `aria-current`, the More button takes `active` and
 `aria-current="true"`. The engine reads the row when its width, an item's width, or its items change. It
 moves nothing during a pointer press in the row or while the menu is open, and fits the row after either
-ends. The focus of an item that folds goes to More, and the focus of a More button that leaves goes to
+ends. A folded item takes a line of the menu alone, and its
+own classes again in the row. The focus of an item that folds goes to More, and the focus of a More button that leaves goes to
 the last item.
 
 A row of tabs keeps the arrow keys of the Tab plugin, which reach a folded tab too: the menu opens around
@@ -6560,6 +6561,7 @@ it. The first fit can report one while the plugin boots, so read the menu for th
 `destroy` closes the menu, returns every item to its place with its classes in the authored order, and keeps
 the focus on the item that holds it. The decisions stand in
 `tests/fixtures/matrices/overflow.md`, which the
+`gives each folded item a line of the menu, and its classes back, as overflow.md rules`,
 `folds the count of items that overflow.md rules at each width, at the moment it rules` and
 `hands on the focus, marks More, and shows a selected tab as overflow.md rules` cases read; see the
 [overflow proofs](../tests/src/browser/VeneerOverflow.test.ts).
