@@ -326,6 +326,26 @@ describe('VeneerWizard', () => {
 		}
 	})
 
+	it('moves forward by Enter in a field beside finished markers without a type, and restores them at destruction', async () => {
+		const root = render(FIXTURE)
+		const { form, pickup, terms, morning } = findBookingParts(root)
+		const markers = Array.from(form.querySelectorAll('li button'))
+		for (const marker of markers) marker.removeAttribute('type')
+		const wizard = createVeneerWizard(form)
+		try {
+			wizard.show(pickup)
+			morning.checked = true
+			morning.focus()
+			await userEvent.keyboard('{Enter}')
+			expect(wizard.step).toBe(terms)
+			wizard.destroy()
+			expect(markers.filter((marker) => marker.hasAttribute('type'))).toStrictEqual([])
+		} finally {
+			wizard.destroy()
+			root.remove()
+		}
+	})
+
 	it('shows the step whose field a submit refuses after a later answer invalidated it', async () => {
 		const root = render(FIXTURE)
 		const { form, parcel, terms, weight, morning, accepted } = findBookingParts(root)

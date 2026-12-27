@@ -97,7 +97,11 @@ export class VeneerWizard implements VeneerWizardInterface {
 			)
 			for (const step of steps) this.#hold.attributes.acquire(step, 'hidden')
 			for (const marker of markers) this.#hold.attributes.acquire(marker, 'aria-current')
-			for (const button of buttons) this.#hold.attributes.acquire(button, 'disabled')
+			for (const button of buttons) {
+				for (const name of ['disabled', 'type']) this.#hold.attributes.acquire(button, name)
+				// A button without a `type` submits, and Enter in a field presses the first one of the form.
+				button.type = 'button'
+			}
 			for (const heading of headings) {
 				this.#hold.attributes.acquire(heading, 'tabindex')
 				if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1
@@ -280,11 +284,8 @@ export class VeneerWizard implements VeneerWizardInterface {
 		const button = isRealmElement(event.target) ? event.target.closest('button, input') : null
 		if (event.defaultPrevented || button === null) return
 		const finished = this.#steps[this.#markers.findIndex((marker) => marker.contains(button))]
-		if (finished !== undefined) {
-			// A marker button without a `type` would submit the form beside its move.
-			event.preventDefault()
-			this.show(finished)
-		} else if (
+		if (finished !== undefined) this.show(finished)
+		else if (
 			(isBrowserButton(button) || isBrowserInput(button)) &&
 			button.form === this.#element &&
 			['submit', 'image'].includes(button.type) &&

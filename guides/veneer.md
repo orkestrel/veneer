@@ -4058,11 +4058,11 @@ whole form one time, from the last step. The following form asks for a parcel an
 
 The following table lists the parts of the form. Only the steps are required.
 
-| Attribute                | Part                                                                                                                                             |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `data-vn-wizard-step`    | A `fieldset` whose `legend` names the step. The engine writes `hidden` on each step but the one that shows.                                      |
-| `data-vn-wizard-markers` | A list with one item for each step and one `button` in each item. The engine writes `aria-current="step"` on the item of the step that shows.    |
-| `data-vn-wizard-status`  | The element whose text says the step, or the count of refused fields. A set of radios and a combobox count as one each. Give it `role="status"`. |
+| Attribute                | Part                                                                                                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-wizard-step`    | A `fieldset` whose `legend` names the step. The engine writes `hidden` on each step but the one that shows.                                                                       |
+| `data-vn-wizard-markers` | A list with one item for each step and one `button` in each item. The engine writes `type="button"` on each button, and `aria-current="step"` on the item of the step that shows. |
+| `data-vn-wizard-status`  | The element whose text says the step, or the count of refused fields. A set of radios and a combobox count as one each. Give it `role="status"`.                                  |
 
 A form without a step, a step that is no `fieldset` or holds no `legend`, and a list whose items or buttons
 differ in number from the steps are refused with `WIZARD_ANATOMY`. Without a script every step shows, and the
