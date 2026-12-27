@@ -2739,7 +2739,8 @@ describe('showcase journeys', () => {
 			await buildJourney(OWN, CAPTURE)
 			await buildShowcase()
 			createVeneer(requireValue(document.querySelector<HTMLElement>('[data-workbench]')))
-			expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
+			// The engine takes the second tab of the Dispatch page, which is authored without a tabindex.
+			expect(document.getElementById('dispatch-shipments-tab')?.tabIndex).toBe(-1)
 			const heading = requireValue(document.getElementById('overview-title'))
 			expect(document.activeElement).toBe(document.body)
 			const plates = page
@@ -4109,7 +4110,7 @@ describe('showcase journeys', () => {
 						),
 						async (section) => {
 							await section.arrive()
-							expect(document.getElementById('navs-tabs-disabled-tab')?.tabIndex).toBe(-1)
+							expect(document.getElementById('dispatch-shipments-tab')?.tabIndex).toBe(-1)
 							await openContents()
 							const contents = page.getByRole('region', { name: 'Contents', exact: true })
 							const contentsCensus = readCensus(contents.element())
@@ -4124,13 +4125,13 @@ describe('showcase journeys', () => {
 							expect(destination.getAttribute('tabindex')).toBe('-1')
 							// A destination group no earlier case of this mount opened starts collapsed.
 							expect(isRendered(destination)).toBe(MOUNT.opened.has(section.group))
-							const heading = requireValue(document.getElementById(`${section.id}-title`))
 							expect(
 								CAPTURE ||
 									section.id !== SECTIONS.at(-1)?.id ||
 									getComputedStyle(document.documentElement).scrollBehavior === 'smooth',
 							).toBe(true)
 							await clickContents(label)
+							const heading = requireValue(document.getElementById(`${section.id}-title`))
 							referenceVisited.add(section.id)
 							MOUNT.opened.add(section.group)
 							expect([...readOpenGroups()].sort()).toEqual([...MOUNT.opened].sort())
