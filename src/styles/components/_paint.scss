@@ -200,6 +200,12 @@
 		box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--bs-focus-ring-color);
 	}
 
+	// Bootstrap inks the placeholder of `.form-control` alone, because its `.form-select` is a native
+	// select. An input in that skin, a combobox, would keep the browser's gray in both color modes.
+	.form-select::placeholder {
+		color: var(--bs-secondary-color);
+	}
+
 	// A focused field under validation keeps its state's border and draws the ring in the state's token.
 	.was-validated .form-control:valid:focus,
 	.form-control.is-valid:focus,

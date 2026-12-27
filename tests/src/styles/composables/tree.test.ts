@@ -10,6 +10,7 @@ import {
 	readStyle,
 	readToken,
 	releaseMedia,
+	render,
 	stageMedia,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -103,6 +104,34 @@ describe('tree composables', () => {
 			'parent rtl': 'aligned',
 			'leaf rtl': 'aligned',
 		})
+	})
+
+	it('rounds the last visible row as Bootstrap rounds the first, while a closed branch hides the last child and after it opens', () => {
+		for (const sheet of [bootstrap, styles]) teardown.add(adoptSheet(sheet).release)
+		const fixture = render(
+			'<div class="list-group" role="tree" aria-label="Folders" data-vn-tree><div class="list-group-item" role="treeitem" aria-level="1">Harbor</div><div class="list-group-item" role="treeitem" aria-level="1" aria-expanded="false">Archive</div><div class="list-group-item" role="treeitem" aria-level="2" hidden>Baltic</div><div class="list-group-item" role="treeitem" aria-level="2" hidden>Nordic</div></div>',
+		)
+		teardown.add(() => fixture.remove())
+		const rows = Array.from(fixture.querySelectorAll('[role="treeitem"]'))
+		const radius = readStyle(requireValue(rows[0]), 'border-top-left-radius')
+		expect(Number.parseFloat(radius)).toBeGreaterThan(0)
+		const corners = ['border-bottom-left-radius', 'border-bottom-right-radius']
+		expect(
+			rows
+				.filter((row) => row.checkVisibility())
+				.map((row) => corners.map((corner) => readStyle(row, corner))),
+		).toStrictEqual([
+			['0px', '0px'],
+			[radius, radius],
+		])
+		requireValue(rows[1]).setAttribute('aria-expanded', 'true')
+		for (const row of rows) row.removeAttribute('hidden')
+		expect(rows.map((row) => corners.map((corner) => readStyle(row, corner)))).toStrictEqual([
+			['0px', '0px'],
+			['0px', '0px'],
+			['0px', '0px'],
+			[radius, radius],
+		])
 	})
 
 	it("draws Bootstrap's own focus ring inside a focused row, with no outline beside it", () => {

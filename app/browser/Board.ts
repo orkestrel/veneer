@@ -533,7 +533,14 @@ export class Board {
 		const menu = buildElement(document, 'ul', 'dropdown-menu dropdown-menu-end')
 		for (const group of BOARD_MOVEMENTS) {
 			const heading = buildElement(document, 'li')
-			heading.append(buildElement(document, 'h3', 'dropdown-header', group.label))
+			heading.append(
+				buildElement(
+					document,
+					'h3',
+					'small text-uppercase fw-semibold font-monospace text-body-secondary mb-0 px-3 pt-2 pb-1',
+					group.label,
+				),
+			)
 			menu.append(heading)
 			for (const [command, label] of group.commands) {
 				if (command === undefined || label === undefined) continue

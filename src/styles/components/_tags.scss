@@ -16,6 +16,17 @@
 		&:has(:disabled) {
 			background-color: var(--bs-secondary-bg);
 		}
+
+		// The gap after an empty token list would move the text in from the edge. The list stands out of
+		// the flow, because its display utility is important.
+		> [data-vn-tokens]:not(:has(*)) {
+			position: absolute;
+		}
+
+		// A sample value beside a chip reads as one more value.
+		&:has(.chip) > .tags-input::placeholder {
+			opacity: 0;
+		}
 	}
 
 	.tags-input {

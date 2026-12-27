@@ -8,6 +8,7 @@ import {
 	adoptSheet,
 	driveHold,
 	matchesColor,
+	readColorContrast,
 	readContrast,
 	readStyle,
 	readToken,
@@ -21,6 +22,7 @@ import { BOOTSTRAP_DROPDOWN_INLINE, createBootstrapPlugins, createVeneer } from 
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
+	CONTRAST_LOOKS,
 	collectOwnedElements,
 	readOwnedInks,
 	readOwnedState,
@@ -168,6 +170,7 @@ describe('paint components', () => {
 			'.form-floating > label',
 			'.blockquote-footer, .form-floating > :disabled ~ label, .form-floating > .form-control:disabled ~ label',
 			`.form-control:focus${GUARD}, .form-select:focus${GUARD}, .form-check-input:focus${GUARD}`,
+			'.form-select::placeholder',
 			'.was-validated .form-control:valid:focus, .form-control.is-valid:focus, .was-validated .form-select:valid:focus, .form-select.is-valid:focus, .was-validated .form-check-input:valid:focus, .form-check-input.is-valid:focus',
 			'.was-validated .form-control:invalid:focus, .form-control.is-invalid:focus, .was-validated .form-select:invalid:focus, .form-select.is-invalid:focus, .was-validated .form-check-input:invalid:focus, .form-check-input.is-invalid:focus',
 			`.form-check-input:checked${GUARD}, .form-check-input[type="checkbox"]:indeterminate${GUARD}`,
@@ -930,6 +933,44 @@ describe('paint components', () => {
 					(edge) => readStyle(requireValue(first), `border-${edge}-width`, '::after') === '0px',
 				),
 			).toStrictEqual([false, true])
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
+		'paints the placeholder of an input with form-select in the ink of form-control at 4.5:1 or more, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const theme = look.pack ? ' data-vn-theme="one-half"' : ''
+			const fixture = render(
+				`<div data-bs-theme="${look.mode}"${theme} class="bg-body text-body p-3">${[
+					'form-control',
+					'form-select',
+				]
+					.map(
+						(name) =>
+							`<input class="${name}" aria-label="Port" placeholder="Choose a port"><input class="${name}" aria-label="Closed port" placeholder="Choose a port" disabled>`,
+					)
+					.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const [field, closed, select, shut] = Array.from(
+				fixture.querySelectorAll('input'),
+				(input) => {
+					const color = readStyle(input, 'color', '::placeholder')
+					return {
+						color,
+						opacity: readStyle(input, 'opacity', '::placeholder'),
+						ratio: readColorContrast(input, color),
+					}
+				},
+			)
+			expect([select, shut]).toStrictEqual([field, closed])
+			expect(Math.min(requireValue(select).ratio, requireValue(shut).ratio)).toBeGreaterThanOrEqual(
+				4.5,
+			)
 		},
 	)
 
