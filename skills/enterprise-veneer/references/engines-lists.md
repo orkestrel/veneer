@@ -2,16 +2,12 @@
 
 ## Read a card
 
-- Read § VeneerListbox beside any other card: its parts, its rules, and its code hold for all four.
-- Paste the fence, then replace its ids, names, and words. Import what `Create` names from `@orkestrel/veneer/browser`.
-- Add `autocapitalize="none" autocorrect="off" spellcheck="false"` to each pasted input, with `enterkeyhint="search"` where a source answers, `go` in a palette, and `done` elsewhere.
+- Open § VeneerListbox beside each other card: its parts, its rules, and its code hold for all four.
+- Paste the fence, then replace its ids, names, and words. Draw each name of its `Symbols` line by `screen.md` § Draw an icon.
 - Write a part whose `Written by` cell reads `You`. Only read a part whose cell reads `Engine`.
-- Set an option by its `Attribute` on the host. Pass it to the factory or the plugin when that cell reads `none`.
-- Key a listener of `on` by the first word of its event, as in `on: { select: (event) => {} }`, and read `event.detail`.
-- Call `preventDefault()` only where `Cancelable` reads `Yes`.
+- Set an option by its `Attribute` on the host. Pass it in the call where that cell reads `none`.
 - Read `by` as `keyboard`, `pointer`, `api`, or `blur`.
 - Expect `element`, `destroyed`, and `destroy()` on every controller: no card lists them.
-- Read `Section` as a showcase id and `Guide` as a heading of `guides/veneer.md`. No task needs either.
 
 ## VeneerAutocomplete
 
@@ -21,16 +17,26 @@
 | Refuse    | A `fetch()` on each `input` event; a value that must be listed: take `VeneerCombobox`; many values: take `VeneerTagger` |
 | Create    | `createVeneerAutocomplete(host, options)`; `createVeneerAutocompletePlugin(options)`                                    |
 | Host      | `data-vn-autocomplete` on a `div` that wraps the field and the frame                                                    |
-| Section   | `autocomplete`, `clear-button`                                                                                          |
-| Guide     | § Autocomplete field                                                                                                    |
 
 ```html
 <label class="form-label" for="port">Destination port</label>
 <div data-vn-autocomplete>
-	<input class="form-control" id="port" name="port" type="text" autocomplete="off" />
+	<input
+		class="form-control"
+		id="port"
+		name="port"
+		type="text"
+		placeholder="Gdańsk"
+		autocomplete="off"
+		autocapitalize="none"
+		autocorrect="off"
+		spellcheck="false"
+		enterkeyhint="done"
+	/>
 	<div class="dropdown-menu" popover="manual">
 		<div role="listbox" aria-label="Ports">
 			<div role="option" class="dropdown-item">Gdańsk</div>
+			<div role="option" class="dropdown-item">Gdynia</div>
 		</div>
 	</div>
 </div>
@@ -71,15 +77,18 @@
 | `AUTOCOMPLETE_MARKER`       | The host lacks `data-vn-autocomplete`                                                |
 | `AUTOCOMPLETE_PRESENTATION` | The frame lacks `popover="manual"`, or the listbox holds options beside a `datalist` |
 
-Teardown: `destroy()` removes the options drawn from a `datalist`, returns the `list` attribute, and keeps the text.
+After:
+
+- A form reset: the list closes, and the restored text fires no `change`.
+- `destroy()`: the options of a `datalist` leave the listbox, and the text stays.
 
 Rules:
 
 - Write in `data-vn-value` the text that the field must hold after a pick, where it differs from the label.
 - Leave out the `data-vn-empty` row where no source answers.
 - Put `invalid-feedback` in the host, after the field. Wrap the field alone in an `input-group`, and keep the frame beside the group.
-- Write `autocomplete="off"` on a `textarea`, and no other input attribute of § Read a card.
-- Compose `createVeneerAutocompletePlugin()` in the scope for `--clear`, and put its button after the input, in the same parent.
+- Put the button of `--clear` after the input, in the same parent.
+- Write `autocomplete="off"` on a `textarea`, and no other typing attribute of the fence.
 
 ## VeneerCombobox
 
@@ -89,17 +98,33 @@ Rules:
 | Refuse    | `role="combobox"` of your own; `VeneerAutocomplete` where the value must be listed; a list that the reader sees at a glance: take `form-select`; many values: `VeneerTagger` |
 | Create    | `createVeneerCombobox(host, options)`; `createVeneerComboboxPlugin(options)`                                                                                                 |
 | Host      | `data-vn-combobox` on a `div` that wraps one `select`, the input, and the frame                                                                                              |
-| Section   | `combobox`                                                                                                                                                                   |
-| Guide     | § Combobox field                                                                                                                                                             |
 
 ```html
 <label class="form-label" for="terminal">Terminal</label>
 <div data-vn-combobox>
-	<select class="form-select" id="terminal" name="terminal">
+	<select
+		class="form-select"
+		id="terminal"
+		name="terminal"
+		autocomplete="off"
+		aria-describedby="terminal-refusal"
+	>
 		<option value="">Choose a terminal</option>
 		<option value="T1">North quay</option>
+		<option value="T2">South quay</option>
 	</select>
-	<input class="form-select" type="text" autocomplete="off" hidden />
+	<input
+		class="form-select"
+		type="text"
+		placeholder="North quay"
+		autocomplete="off"
+		autocapitalize="none"
+		autocorrect="off"
+		spellcheck="false"
+		enterkeyhint="done"
+		hidden
+	/>
+	<div class="invalid-feedback" id="terminal-refusal">Choose an option from the list.</div>
 	<div class="dropdown-menu" popover="manual">
 		<div role="listbox" aria-label="Terminals"></div>
 		<p class="dropdown-item-text mb-0" data-vn-empty>No matching terminals</p>
@@ -112,11 +137,11 @@ Rules:
 | `label`          | An `option` of the select | You        | The name in the field, for an `option` that holds elements |
 | `data-vn-chosen` | An option of the listbox  | Engine     | The choice of the select                                   |
 
-| Option     | Attribute | Default                             | Effect                                                   |
-| ---------- | --------- | ----------------------------------- | -------------------------------------------------------- |
-| `message`  | none      | `'Choose an option from the list.'` | Validity message of refused text                         |
-| `describe` | none      | `describeListboxCount`              | Status sentence from `(count, query, disabled, more)`    |
-| `on`       | none      | none                                | Listeners `query`, `select`, `change`, `refuse`, `state` |
+| Option     | Attribute | Default                             | Effect                                                            |
+| ---------- | --------- | ----------------------------------- | ----------------------------------------------------------------- |
+| `message`  | none      | `'Choose an option from the list.'` | Validity message of refused text; repeat it in `invalid-feedback` |
+| `describe` | none      | `describeListboxCount`              | Status sentence from `(count, query, disabled, more)`             |
+| `on`       | none      | none                                | Listeners `query`, `select`, `change`, `refuse`, `state`          |
 
 | Member                        | Returns                               | Effect                                                                                      |
 | ----------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -145,17 +170,18 @@ Rules:
 | `COMBOBOX_CONTROL`      | The host lacks one `select` without `multiple`, the frame holds the select, or another live combobox owns it |
 | `COMBOBOX_PRESENTATION` | The frame lacks `popover="manual"` or a `data-vn-empty` row, or the listbox holds options                    |
 
-Teardown: `destroy()` removes the drawn options, restores the select and the input, and keeps the value.
+After:
+
+- A form reset: the engine reads the select again by itself. Leave out `refresh()`.
+- `destroy()`: the select shows again with its value. Destroy the `VeneerForm` of the field first.
 
 Rules:
 
-- Leave `hidden` on the input: the engine shows it in the place of the select. Put the `id`, the `name`, `required`, and `aria-describedby` on the select, never on the input. Give the input an id only for `--clear`, and compose `createVeneerComboboxPlugin()` in the scope.
+- Leave `hidden` on the input: the engine shows it in the place of the select. Put the `id`, the `name`, `required`, and `aria-describedby` on the select, never on the input. Give the input an id only for `--clear`.
 - Write every option in the select, in an `optgroup` for a group. Give the option that chooses nothing an empty `value`.
 - Write `data-vn-pinned` or `data-vn-keywords` on an `option`, and `data-vn-aside` on an element in it: the engine reads no other option part there.
-- Put an `invalid-feedback` with the words of `message` after the input, and its id in the select's `aria-describedby`.
 - Answer a query in the select: replace its options with `new Option(label, value)`, and keep the chosen one.
 - Call `refresh()` after your script writes the value of the select.
-- Destroy the `VeneerForm` of the field before the combobox.
 
 ## VeneerListbox
 
@@ -165,25 +191,64 @@ Rules:
 | Refuse    | A direct construction in an application: take one of the four; a filter in your script                                                         |
 | Create    | `new VeneerListbox(readListboxAnatomy(host), options)`; no factory, no plugin                                                                  |
 | Host      | The host of the engine that shows the list                                                                                                     |
-| Section   | `suggestion-lists`                                                                                                                             |
-| Guide     | § Listbox                                                                                                                                      |
 
 ```html
-<div data-vn-autocomplete data-vn-filter="none" data-vn-debounce="150">
-	<input class="form-control" type="text" aria-label="Carrier" autocomplete="off" />
+<div id="carriers" data-vn-autocomplete data-vn-filter="none" data-vn-debounce="150">
+	<input
+		class="form-control"
+		type="text"
+		aria-label="Carrier"
+		placeholder="Nordfreight"
+		autocomplete="off"
+		autocapitalize="none"
+		autocorrect="off"
+		spellcheck="false"
+		enterkeyhint="search"
+	/>
 	<div class="dropdown-menu" popover="manual">
-		<div role="listbox" aria-label="Carriers">
-			<div role="option" class="dropdown-item" data-vn-label="Nordfreight">
-				Nordfreight <span class="small" data-vn-aside>12 routes</span>
-			</div>
-		</div>
-		<p class="dropdown-item-text mb-0" data-vn-loading>Searching carriers</p>
+		<div role="listbox" aria-label="Carriers"></div>
+		<p class="dropdown-item-text mb-0" data-vn-loading>
+			<span class="d-flex align-items-center gap-2"
+				><span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true"></span
+				>Searching carriers</span
+			>
+		</p>
 		<p class="dropdown-item-text mb-0" data-vn-empty>No matching carriers</p>
 		<div class="dropdown-item-text" data-vn-failed>
-			The search failed. <button type="button" class="btn btn-body btn-sm">Retry</button>
+			<span class="d-flex align-items-center gap-3"
+				><span class="flex-grow-1 min-w-0">The search failed.</span
+				><button type="button" class="btn btn-body btn-sm">Retry</button></span
+			>
 		</div>
 	</div>
 </div>
+```
+
+```ts
+import { createVeneerAutocomplete, isBrowserElement } from '@orkestrel/veneer/browser'
+
+const host = document.querySelector('#carriers')
+if (!isBrowserElement(host)) throw new Error('The page lacks #carriers')
+const field = createVeneerAutocomplete(host, {
+	on: {
+		query: async ({ detail: { query, signal } }) => {
+			const answer = await fetch(`/carriers?name=${encodeURIComponent(query)}`, { signal })
+			if (!answer.ok) throw new Error(`The source answered ${answer.status}`)
+			const names: readonly string[] = await answer.json()
+			field.listbox.replaceChildren(
+				...names.map((name) => {
+					const option = document.createElement('div')
+					option.className = 'dropdown-item'
+					option.setAttribute('role', 'option')
+					option.append(name)
+					return option
+				}),
+			)
+			host.setAttribute('aria-busy', 'false')
+		},
+	},
+})
+host.querySelector('[data-vn-failed] button')?.addEventListener('click', () => field.retry())
 ```
 
 | Part               | On                                         | Written by | Meaning                                                                  |
@@ -230,26 +295,26 @@ Rules:
 | `count`                     | `number`                   | The enabled matches                                  |
 | `input`, `frame`, `listbox` | elements                   | The field, the frame, and the option list            |
 
-| Event | Cancelable | Detail | Fires |
-| ----- | ---------- | ------ | ----- |
-| none  | none       | none   | none  |
-
 | Code              | Thrown when                                                                                                                                                                                                                                                                                                                               |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LISTBOX_ANATOMY` | The host lacks one text, search, email, url, or tel input with `autocomplete="off"`, or, under `data-vn-caret`, a mark and one such `textarea`; it lacks one `role="listbox"` in a frame that leaves the input out; a `popover` is not `manual`; an `input-group` holds the listbox; the `data-vn-empty` row is doubled or in the listbox |
 
-Teardown: `destroy()` removes the status output, restores each attribute it wrote, and keeps each `hidden` you wrote.
+After:
+
+- A form reset: the list closes.
+- `destroy()`: each `hidden` that you wrote stays.
 
 Rules:
 
-- Name the listbox with `aria-label` or `aria-labelledby`. Write `role="option"` on each option, and `data-vn-label` on one that holds a `data-vn-aside` element.
-- Group options in a `role="group"` whose `aria-labelledby` names a `role="presentation"` label in `small text-uppercase fw-semibold font-monospace text-body-secondary px-3 pt-2 pb-1`. Add `ps-4` to its options.
+- Write `data-vn-label` on an option that holds a `data-vn-aside` element.
+- Group options in a `role="group"` whose `aria-labelledby` names a `role="presentation"` label in `small text-uppercase fw-semibold font-monospace text-body-secondary px-3 pt-2 pb-1`. Add `ps-4` to its options that lead with no icon. Refuse `dropdown-header`: its color misses the contrast in dark.
 - Put a flex row in an option, a group, or a state row. Refuse a display utility on the part itself.
 - Write `aria-disabled="true"` on an option that cannot be chosen, and its reason in a `data-vn-aside` element.
-- Answer a query in its `query` listener: pass `signal` to the source, stop when `signal.aborted`, replace the options, then set the host's `aria-busy` to `false`, an empty answer included.
-- Return the source's promise from the `query` listener under `on`: a rejection shows the failed row. In a listener added to the host, catch the rejection and call `choices.fail()`, because the browser drops what that listener returns. Call `choices.retry()` on the click of the Retry button.
+- Set the host's `aria-busy` to `false` after each answer, an empty one included.
+- Let the promise of the `query` listener under `on` reject for a failure: the failed row shows. In a listener added to the host, catch the rejection and call `choices.fail()`.
+- Call `choices.retry()` where the controller has no `retry()`.
 - Size the popup with `listbox-sm` or `listbox-lg` on the host, or with `--vn-listbox-height`.
-- Write `interactive-widget=resizes-content` in the viewport `meta` of the page.
+- Phone: write `interactive-widget=resizes-content` in the viewport `meta` of the page.
 
 ## VeneerPalette
 
@@ -259,22 +324,85 @@ Rules:
 | Refuse    | A `keydown` handler of your own; `fade` on the modal; a second text input in the modal                       |
 | Create    | `createVeneerPalette(host, options)`; `createVeneerPalettePlugin(options)` beside `createBootstrapPlugins()` |
 | Host      | `data-vn-palette` on a `modal`                                                                               |
-| Section   | `command-palette`                                                                                            |
-| Guide     | § Command palette                                                                                            |
 
 ```html
+<button
+	class="btn btn-body d-inline-flex align-items-center gap-2"
+	type="button"
+	data-bs-toggle="modal"
+	data-bs-target="#find"
+>
+	<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+		<use href="#search" /></svg
+	>Find
+</button>
 <div class="modal" id="find" tabindex="-1" aria-label="Find" data-vn-palette data-vn-key="k">
-	<div class="modal-dialog modal-dialog-scrollable">
+	<div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
 		<div class="modal-content">
 			<div class="modal-header gap-2">
-				<input class="form-control" type="text" aria-label="Find a command" autocomplete="off" />
-				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				<svg
+					class="flex-shrink-0 text-body-secondary"
+					width="1em"
+					height="1.5em"
+					fill="currentColor"
+					aria-hidden="true"
+				>
+					<use href="#search" />
+				</svg>
+				<input
+					class="form-control form-control-lg border-0 bg-transparent shadow-none ps-1 pe-0"
+					type="text"
+					aria-label="Find a place or a command"
+					placeholder="Parcels"
+					autocomplete="off"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck="false"
+					enterkeyhint="go"
+				/>
+				<button
+					class="btn-close flex-shrink-0 p-3"
+					type="button"
+					data-bs-dismiss="modal"
+					aria-label="Close"
+					title="Close"
+				></button>
 			</div>
 			<div class="modal-body p-0">
 				<div class="dropdown-menu position-static d-block w-100 border-0 rounded-0">
-					<div role="listbox" aria-label="Commands">
-						<a role="option" class="dropdown-item" href="#board">Board</a>
-						<div role="option" class="dropdown-item" data-vn-keywords="print">Export</div>
+					<div role="listbox" aria-label="Places and commands">
+						<div role="group" aria-labelledby="find-places">
+							<div
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary px-3 pt-2 pb-1"
+								id="find-places"
+								role="presentation"
+							>
+								Places
+							</div>
+							<a role="option" class="dropdown-item" href="/parcels"
+								><span class="d-flex align-items-center gap-3"
+									><svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+										<use href="#box-seam" /></svg
+									>Parcels</span
+								></a
+							>
+						</div>
+						<div role="group" aria-labelledby="find-commands">
+							<div
+								class="small text-uppercase fw-semibold font-monospace text-body-secondary px-3 pt-2 pb-1"
+								id="find-commands"
+								role="presentation"
+							>
+								Commands
+							</div>
+							<div role="option" class="dropdown-item" id="print" data-vn-keywords="paper">
+								<span class="d-flex align-items-center gap-3"
+									><svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+										<use href="#printer" /></svg
+									>Print</span
+								>
+							</div>
+						</div>
 					</div>
 					<p class="dropdown-item-text mb-0" data-vn-empty>No command has those words</p>
 				</div>
@@ -283,6 +411,8 @@ Rules:
 	</div>
 </div>
 ```
+
+Symbols: `search`, `box-seam`, `printer`.
 
 | Part                  | On                                    | Written by | Meaning                                                               |
 | --------------------- | ------------------------------------- | ---------- | --------------------------------------------------------------------- |
@@ -328,17 +458,18 @@ Rules:
 | `PALETTE_PRESENTATION` | The frame carries `popover`                                                                                                     |
 | `PALETTE_KEY`          | The key is not one letter or digit, or another live palette holds it; a plugin reports it as a window `error` and drops the key |
 
-Teardown: `destroy()` removes the recent copies and the page label, restores the markup, and destroys only a modal that the palette built.
+After:
+
+- `destroy()`: the recent copies and the page label leave, and a modal that stood before the palette stays live.
 
 Rules:
 
-- Add `form-control-lg border-0 bg-transparent shadow-none ps-1 pe-0` to the input and `flex-shrink-0 p-3` to the close button.
-- Open the palette from a visible `button` with `data-bs-toggle="modal"` and `data-bs-target` too. Leave `n`, `t`, and `w` out of `key`: the browser keeps them.
+- Leave `n`, `t`, and `w` out of `key`: the browser keeps them.
 - Do the work in the option's own `click`: a link navigates, a `button` with `command` and `commandfor` runs its command, and any other option takes your listener.
 - Use `select.vn.palette` to refuse a choice, to read `secondary` or `query`, and to store the values of `recent`.
-- Add `modal-fullscreen-sm-down` to the dialog of a list longer than a phone screen.
 - Name a page with `aria-label` or `aria-labelledby` on its `data-vn-page` container. For typed text, give the page an option with `data-vn-pinned` that holds a `data-vn-query` element.
-- Put a glyph, then a `spinner-border spinner-border-sm flex-shrink-0` with `aria-hidden="true"`, before the input where a source answers.
+- Where a source answers, put a `spinner-border spinner-border-sm flex-shrink-0` with `aria-hidden="true"` between the glyph and the input: the engine shows one of the two.
+- Phone: keep the button of the fence, because a phone has no `key`.
 
 ## VeneerTagger
 
@@ -348,18 +479,36 @@ Rules:
 | Refuse    | A `select` with `multiple` alone; a comma list in one field; a few answers that fit on screen: take `form-check` |
 | Create    | `createVeneerTagger(host, options)`; `createVeneerTaggerPlugin(options)`                                         |
 | Host      | `data-vn-tagger` on a `div` that wraps one `select` with `multiple`, the token list, the input, and the frame    |
-| Section   | `tags-input`                                                                                                     |
-| Guide     | § Tags input                                                                                                     |
 
 ```html
 <label class="form-label" for="recipients">Recipients</label>
 <div data-vn-tagger>
-	<select class="form-select" id="recipients" name="recipients" multiple>
+	<select
+		class="form-select"
+		id="recipients"
+		name="recipients"
+		multiple
+		autocomplete="off"
+		aria-describedby="recipients-hint"
+	>
 		<option value="desk@example.test" selected>Harbor desk</option>
 	</select>
 	<div class="form-control tags">
-		<ul class="d-flex flex-wrap gap-1 list-unstyled m-0" data-vn-tokens aria-label="Chosen"></ul>
-		<input class="tags-input" type="text" autocomplete="off" />
+		<ul
+			class="d-flex flex-wrap gap-1 list-unstyled m-0"
+			data-vn-tokens
+			aria-label="Recipients"
+		></ul>
+		<input
+			class="tags-input"
+			type="text"
+			placeholder="dock@example.test"
+			autocomplete="off"
+			autocapitalize="none"
+			autocorrect="off"
+			spellcheck="false"
+			enterkeyhint="done"
+		/>
 	</div>
 	<div class="dropdown-menu" popover="manual">
 		<div role="listbox" aria-label="Contacts">
@@ -368,12 +517,13 @@ Rules:
 		<p class="dropdown-item-text mb-0" data-vn-empty>No matching contacts left</p>
 	</div>
 </div>
+<p class="form-text mb-0" id="recipients-hint">Press Enter to add an address.</p>
 ```
 
 | Part             | On                         | Written by | Meaning                                                        |
 | ---------------- | -------------------------- | ---------- | -------------------------------------------------------------- |
 | `data-vn-tokens` | An empty `ul`              | You        | Receives one `chip` with a remove button for each chosen value |
-| `data-vn-status` | An `output` after the host | Engine     | The visible status sentence                                    |
+| `data-vn-status` | An `output` after the host | Engine     | The visible status sentence, a refusal included                |
 
 | Option     | Attribute                     | Default                | Effect                                                                                                                                                                         |
 | ---------- | ----------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -393,10 +543,10 @@ Rules:
 | `input`, `control` | elements                              | The field and the select                                   |
 | `choices`          | `VeneerListboxInterface \| undefined` | The listbox controller                                     |
 
-| Event              | Cancelable | Detail                        | Fires                                                              |
-| ------------------ | ---------- | ----------------------------- | ------------------------------------------------------------------ |
-| `change.vn.tagger` | No         | `[{ value, label }]`          | After a value was added or removed, with every chosen value        |
-| `state.vn.tagger`  | No         | `{ expanded, active, count }` | After the expansion, the active option, or the match count changes |
+| Event              | Cancelable | Detail                        | Fires                                                                                                                        |
+| ------------------ | ---------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `change.vn.tagger` | No         | `[{ value, label }]`          | After the reader, `add()`, or `remove()` changed the values, with every chosen value; `refresh()` and a form reset fire none |
+| `state.vn.tagger`  | No         | `{ expanded, active, count }` | After the expansion, the active option, or the match count changes                                                           |
 
 | Code                  | Thrown when                                                                                           |
 | --------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -405,13 +555,17 @@ Rules:
 | `TAGGER_PRESENTATION` | The frame lacks `popover="manual"`, stands in an `input-group`, or holds the select or the token list |
 | `TAGGER_LIMIT`        | `maximum` is no whole number from `0`                                                                 |
 
-Teardown: `destroy()` removes the chips and the status sentence, restores the markup, and keeps the chosen values.
+After:
+
+- A form reset: the authored `selected` values return, the text empties, and the list closes. Redraw what depends on the values in a `reset` listener, one task later.
+- `destroy()`: the chips and the status sentence leave, and the select keeps the chosen values.
 
 Rules:
 
 - Put the `id`, the `name`, `required`, and `aria-describedby` on the select, never on the input.
-- Start with values by `selected` options in the select, and leave the `ul` empty.
 - Write each suggestion as an option of the listbox, with its value in `data-vn-value`: this engine asks no source.
-- Write no status line and no `chip` of your own in the field.
+- Write no status line and no `chip` of your own. Refused text stays in the field for the reader to correct; of a pasted list, the refused values alone stay.
+- Write an `option` in the `select` for each chosen value alone: the engine adds one for a value that it takes.
+- React to a change in `change.vn.tagger` alone, never again after your own `add()` or `remove()`.
 - Call `refresh()` after your script writes `selected` on an option.
 - Refuse `--clear` on this input: remove a value by `remove(value)`.

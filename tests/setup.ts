@@ -3426,6 +3426,170 @@ export const SKILL_NAME_KINDS = Object.freeze([
 	'export',
 ] as const)
 
+/** Names, for each section and each screen of the showcase, the task of the skill's selection table that it shows. */
+export const SKILL_SECTIONS: Readonly<Record<string, string>> = Object.freeze({
+	stylesheets: 'Load the look',
+	javascript: "Run Bootstrap's behaviors",
+	options: 'Set an option',
+	events: 'Act after a part changes',
+	commands: 'Act on another part from a button',
+	'state-classes': 'Show the state of a part',
+	'focus-management': 'Return focus after a part closes',
+	environments: 'Serve a right-to-left language',
+	tokens: 'Change a color, a radius, or a space',
+	'color-modes': 'Hold a part in one color mode',
+	themes: 'Change the whole palette',
+	contrast: 'Raise the contrast of controls',
+	breakpoints: 'Change the layout with the screen width',
+	containers: 'Hold the page to a readable width',
+	grid: 'Lay parts side by side',
+	columns: 'Lay parts side by side',
+	gutters: 'Set the space between columns',
+	splitter: 'Let the reader resize two panes',
+	reboot: 'Write running text',
+	typography: 'Size a heading or a lead',
+	'rich-text': 'Show or edit a whole document',
+	keycaps: 'Name a key to press',
+	syntax: 'Color the tokens of code, or draw a diff',
+	images: 'Show a picture',
+	gallery: 'Open a picture large from a set',
+	'image-compare': 'Compare two pictures in one frame',
+	'map-pins': 'Mark points on a map',
+	tables: 'Show rows and columns',
+	'data-tables': 'Sort, filter, select, or page rows',
+	charts: 'Draw a chart',
+	'log-tail': 'Show a log that grows',
+	'relative-time': 'Show the date of an event',
+	clock: 'Show the time of day',
+	'media-player': 'Play one sound or video',
+	figures: 'Give a picture a caption',
+	'writing-systems': 'Set text of another script',
+	'form-controls': 'Take a line, a number, or a date',
+	resize: 'Take text over many lines',
+	'flush-controls': 'Take a value in a table cell',
+	'file-drop': 'Take files in one pick',
+	'checks-radios': 'Pick one of a few',
+	range: 'Pick a number in a span',
+	'input-group': 'Join a unit or a button to a field',
+	'floating-labels': 'Put the label inside the field',
+	'form-layout': 'Lay out a form',
+	validation: "Check the fields by the browser's rules",
+	'password-fields': 'Take a password at a sign-in',
+	'form-state': 'Keep unsaved changes safe',
+	questionnaire: 'Ask a long set of questions',
+	'code-field': 'Take a one-time code',
+	'star-rating': 'Take or show a star rating',
+	'color-swatches': 'Pick a color from a set',
+	'form-wizard': 'Split a form into steps',
+	autocomplete: 'Suggest values as the reader types',
+	'suggestion-lists': 'Set how a suggestion list matches and looks',
+	select: 'Choose one of a short list',
+	combobox: 'Choose one of a long list',
+	'tags-input': 'Pick many values in one field',
+	'clear-button': 'Empty a field in one press',
+	'command-palette': 'Run a command or go to a record from the keyboard',
+	'search-bar': 'Search the records of a page',
+	details: 'Fold text under its heading',
+	accordion: 'Fold text in panels',
+	collapse: 'Fold a block from a button',
+	alerts: 'Answer an event in the page',
+	avatars: 'Show who or what a row is about',
+	badge: 'Show a count or a short label',
+	'status-dots': 'Show a state as a mark',
+	breadcrumb: 'Show where a page stands',
+	buttons: 'Offer an action',
+	'button-group': 'Join related buttons',
+	calendar: 'Pick one day',
+	carousel: 'Step through slides',
+	'close-button': 'Close a part',
+	dropdowns: 'Open a menu of actions',
+	'list-group': 'List records or links',
+	'steps-timeline': 'Show the steps of a process',
+	agenda: 'Show the days ahead',
+	gantt: 'Show work across months',
+	schedule: 'Show bookings by hour',
+	'sortable-list': 'Reorder items within or across lists',
+	tree: 'Show two levels of folders',
+	modal: 'Ask before the page goes on',
+	navbar: 'Head a public site with its links',
+	'navs-tabs': 'Switch between views of one thing',
+	offcanvas: 'Open a panel at an edge',
+	sidebars: 'Build the frame of an application',
+	pagination: 'Move through pages of a list',
+	placeholders: 'Hold the place of content that loads',
+	popovers: 'Explain a control in full',
+	tooltips: 'Show the name of a control under the pointer',
+	progress: 'Show how far work has come',
+	meters: 'Show how full something is',
+	scrollspy: 'Mark the part of a page in view',
+	spinners: 'Show that work runs',
+	'button-states': 'Show a button at work or unavailable',
+	toasts: 'Report a result in one notice',
+	'toast-queue': 'Report results that have no place beside a control',
+	conversation: 'Show a chat or a thread',
+	'notification-center': 'Gather notices behind a bell',
+	'todo-list': 'Tick off tasks',
+	'page-headers': 'Head a public site with its links',
+	heroes: 'Open a page with its promise',
+	'page-sections': 'Lay out the sections of a public page',
+	'bento-grid': 'Lay out unequal panels in one block',
+	testimonials: 'Quote a customer',
+	pricing: 'Compare plans or like cards',
+	card: 'Set one record or topic apart',
+	cart: 'Take an order',
+	newsletter: 'Take an email address',
+	'coming-soon': 'Say that a page opens later',
+	'error-pages': 'Say that a page failed',
+	'color-background': 'Fill a block with a role color',
+	'colored-links': 'Color a link by role',
+	'focus-ring': 'Color the focus ring',
+	'icon-link': 'Set a glyph beside a link',
+	'position-helpers': 'Pin a bar to an edge',
+	'sticky-offset': 'Keep content clear of a fixed banner',
+	ratio: 'Hold a frame to a shape',
+	stacks: 'Stack parts with even space',
+	'stretched-link': 'Make a whole card one link',
+	'text-truncation': 'Cut text to one line',
+	'vertical-rule': 'Part items in a row with a rule',
+	'visually-hidden': 'Give words to a screen reader alone',
+	background: 'Set a surface apart',
+	borders: 'Edge or round a part',
+	colors: 'Color words',
+	display: 'Show a part at some widths',
+	flex: 'Line up parts on one axis',
+	float: 'Run text around a picture',
+	clearfix: 'Run text around a picture',
+	interactions: 'Select a value in one press',
+	'link-utilities': 'Set the line under a link',
+	'object-fit': 'Fit a picture to its frame',
+	opacity: 'Fade a part',
+	overflow: 'Scroll inside a part',
+	'position-utilities': 'Place a part on the edge of another',
+	shadows: 'Lift a part over the page',
+	sizing: 'Set a width or a height by its parent',
+	spacing: 'Set the space between headings, cards, and fields',
+	text: 'Align, weigh, or wrap words',
+	'vertical-align': 'Line up inline parts and cells',
+	visibility: 'Hide a part and keep its place',
+	'z-index': 'Put a part over or under its neighbor',
+	'clipboard-copy': 'Copy a value',
+	fullscreen: 'Fill the screen with one part',
+	print: 'Print a page',
+	'wake-lock': 'Keep the screen on',
+	board: 'Move cards through stages',
+	settings: 'Change preferences',
+	records: 'Work through records',
+	prices: 'Edit rows in place',
+	files: 'Browse files beside a preview',
+	workspace: 'Write and keep documents',
+	dispatch: 'Work through records',
+	mail: 'Show a list, a reader, and folders in one window',
+	accounts: 'Open a record beside its list',
+	launch: 'Present a product',
+	'sign-in': 'Sign in or register',
+	article: 'Read a long article',
+})
+
 /** Names one kind of name a skill file holds. */
 export type SkillNameKind = (typeof SKILL_NAME_KINDS)[number]
 
@@ -3541,6 +3705,26 @@ export function readSkillLayers(markdown: string): readonly SkillLayer[] {
 }
 
 /**
+ * Reads the files that the `Load` table of a skill's main file routes a task to.
+ *
+ * @param markdown - The text of `SKILL.md`.
+ * @returns Each distinct `references/` path of a `Read` cell, in source order.
+ * @throws Thrown when no table opens with the columns `Task` and `Read`.
+ */
+export function readSkillRoutes(markdown: string): readonly string[] {
+	const rows = requireValue(
+		readSkillTables(markdown).find(([row]) => row?.Task !== undefined && row.Read !== undefined),
+	)
+	return [
+		...new Set(
+			rows
+				.flatMap(({ Read = '' }) => readSkillSpans(Read))
+				.filter((span) => span.startsWith('references/')),
+		),
+	]
+}
+
+/**
  * Reads the engine cards of one skill file: every `## Veneer<Name>` section.
  *
  * @remarks
@@ -3621,9 +3805,9 @@ export function readSkillHost(card: SkillCard): SkillHost {
  * @remarks
  * The file of a citation is, in this order: the code span before the mark, the layer title that
  * opens the cell before the mark, the file after `of`, the file of the citation that the mark
- * continues with a comma, a semicolon, `or`, or `and`, the guide in a card's `Guide` row, and the
- * citing file. A heading in a cell ends at punctuation, at the cell's edge, or at a joining word; a
- * heading in a sentence can also stand before a word in lower case.
+ * continues with a comma, a semicolon, `or`, or `and`, and the citing file. A heading in a cell ends
+ * at punctuation, at the cell's edge, or at a joining word; a heading in a sentence can also stand
+ * before a word in lower case.
  *
  * @param path - The citing file's name among `headings`.
  * @param markdown - The citing file's text.
@@ -3639,7 +3823,6 @@ export function inspectSkillCitations(
 	const cited: string[] = []
 	for (const line of markdown.replaceAll(SKILL_FENCE, '').split('\n')) {
 		const [head = '', ...rest] = line.split('§ ')
-		const origin = /^\| Guide +\|/u.test(line) ? 'guides/veneer.md' : path
 		const edge = line.startsWith('|')
 			? /^(?:\s*$|[.,;:)]| +\|| (?:or|and) $| of `)/u
 			: /^(?:\s*$|[.,;:)]| [a-z])/u
@@ -3653,7 +3836,7 @@ export function inspectSkillCitations(
 				/^[^|`]* of `([^`]+\.md)`/u.exec(text)?.[1] ??
 				(last !== undefined && /^(?:[,;]| or| and) $/u.test(before.slice(last.heading.length))
 					? last.file
-					: origin)
+					: path)
 			const [heading] = (headings[file] ?? [])
 				.filter((name) => text.startsWith(name) && edge.test(text.slice(name.length)))
 				.sort((left, right) => right.length - left.length)

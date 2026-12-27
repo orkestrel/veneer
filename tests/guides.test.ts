@@ -51,9 +51,11 @@ await new GuideCommand({
 		readSkillFences,
 		readSkillHeadings,
 		readSkillLayers,
+		readSkillRoutes,
 		readSkillSpans,
 		readSkillTables,
 		SKILL_NAME_KINDS,
+		SKILL_SECTIONS,
 	} = await import('./setup.js')
 	const {
 		createWorkspaceScratch,
@@ -67,7 +69,6 @@ await new GuideCommand({
 
 	const entries = createSourceManager({ files, modules: MODULES })
 	const skill = readSkill(WORKSPACE_ROOT)
-	const layers = readSkillLayers(requireValue(skill['SKILL.md']))
 	const cards = Object.entries(skill).flatMap(([path, text]) => readSkillCards(path, text))
 	const selection = readSkillTables(requireValue(skill['references/selection.md']))
 		.flat()
@@ -714,22 +715,21 @@ await new GuideCommand({
 	})
 
 	describe('enterprise-veneer skill', () => {
-		it('lists every file of the enterprise-veneer skill in its layer table, beside a planted file', () => {
-			const listed = layers.map(({ file }) => file)
-			expect(new Set(listed).size).toBe(listed.length)
-			expect(listed.filter((file) => skill[file] === undefined)).toEqual([])
+		it('routes a task to every reference of the enterprise-veneer skill from its Load table, beside a planted file', () => {
+			const routes = readSkillRoutes(requireValue(skill['SKILL.md']))
+			expect(routes.filter((file) => skill[file] === undefined)).toEqual([])
+			// The main file holds the table, so it is the one file that no row names.
 			expect(
-				[...Object.keys(skill), 'references/planted.md'].filter((file) => !listed.includes(file)),
-			).toEqual(['references/planted.md'])
+				[...Object.keys(skill), 'references/planted.md'].filter((file) => !routes.includes(file)),
+			).toEqual(['SKILL.md', 'references/planted.md'])
 		})
 
-		it('resolves every reference heading, guide heading, and enterprise-bootstrap title the skill routes to, beside a planted heading', () => {
+		it('resolves every reference heading and enterprise-bootstrap title the skill routes to, beside a planted heading', () => {
 			const bootstrap =
 				'node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap'
 			const companion = readInventory(WORKSPACE_ROOT, [bootstrap], { extensions: ['.md'] })
 			const operate = requireValue(companion[`${bootstrap}/SKILL.md`])
 			const headings: Readonly<Record<string, readonly string[]>> = {
-				'guides/veneer.md': readSkillHeadings(requireValue(files['guides/veneer.md'])),
 				'enterprise-bootstrap': readSkillHeadings(operate),
 				...Object.fromEntries(
 					readSkillLayers(operate).map(({ title, file }) => [
@@ -753,7 +753,8 @@ await new GuideCommand({
 			expect(opened.filter((cell) => !cell.includes('§ '))).toEqual([])
 			expect(readings.reduce((sum, { total }) => sum + total, 0)).toBeGreaterThan(opened.length)
 			expect(readings.flatMap(({ unresolved }) => unresolved)).toEqual([])
-			// Control: a reference heading, a second heading of one cell, a companion title, and a guide row.
+			// Control: a reference heading, a second heading of one cell, a companion title, and the guide,
+			// which no installed skill can open.
 			expect(
 				inspectSkillCitations(
 					'references/planted.md',
@@ -761,17 +762,17 @@ await new GuideCommand({
 						'| `scope.md` § Boot a planet |',
 						'| `classes.md` § Components, § Modifiers of the moon |',
 						'| Bootstrap deep § RTL | Bootstrap deeper § RTL |',
-						'| Guide | § Copy knob; § Clock |',
+						'| `guides/veneer.md` § Clock |',
 					].join('\n'),
 					headings,
 				),
 			).toEqual({
-				total: 7,
+				total: 6,
 				unresolved: [
 					'references/planted.md: scope.md § Boot a planet',
 					'references/planted.md: classes.md § Modifiers of the moon',
 					'references/planted.md: Bootstrap deeper § RTL',
-					'references/planted.md: guides/veneer.md § Copy knob',
+					'references/planted.md: guides/veneer.md § Clock',
 				],
 			})
 			// A bare span names a file of the skill, so a file that left it leaves no route behind.
@@ -881,20 +882,23 @@ await new GuideCommand({
 			])
 		})
 
-		it('routes every reference section and every screen of the showcase from the selection table, beside a planted section', async () => {
+		it('holds a task in the selection table for every reference section and every screen of the showcase, beside a planted section and a planted task', async () => {
 			const { EXAMPLE_SECTIONS, PAGE_SECTIONS, SECTIONS } =
 				await import('../app/browser/constants.js')
 			const sections = [...SECTIONS, ...EXAMPLE_SECTIONS, ...PAGE_SECTIONS].map(({ id }) => id)
-			const routed = selection.flatMap(({ Section = '' }) => readSkillSpans(Section))
-			expect(routed.length).toBeGreaterThan(sections.length)
-			expect([...sections, 'planted'].filter((id) => !routed.includes(id))).toEqual(['planted'])
-			const shown = cards.flatMap(({ fields }) => readSkillSpans(requireValue(fields.Section)))
-			expect([...routed, ...shown, 'planted'].filter((id) => !sections.includes(id))).toEqual([
-				'planted',
-			])
+			const tasks = selection.map(({ Task }) => Task)
+			const shown = Object.keys(SKILL_SECTIONS)
+			expect(sections.length).toBeGreaterThan(0)
+			expect([...sections, 'planted'].filter((id) => !shown.includes(id))).toEqual(['planted'])
+			expect([...shown, 'planted'].filter((id) => !sections.includes(id))).toEqual(['planted'])
+			expect(
+				[...Object.values(SKILL_SECTIONS), 'Planted'].filter((task) => !tasks.includes(task)),
+			).toEqual(['Planted'])
+			// The index gives each task one line.
+			expect(tasks.filter((task, index) => tasks.indexOf(task) !== index)).toEqual([])
 		})
 
-		it('holds one card for each Veneer engine, in the file its layer row names, beside a planted engine', () => {
+		it('holds one card for each Veneer engine, in the file its selection row opens, beside a planted engine', () => {
 			// Every engine is a class with the members that no card lists; the scope and the registry have none.
 			const engines = Object.entries(browser)
 				.filter(
@@ -907,14 +911,24 @@ await new GuideCommand({
 				)
 				.map(([name]) => name)
 			const held = cards.map(({ engine, path }) => `${path} ${engine}`).sort()
-			const named = layers.flatMap(({ file, holds }) =>
-				readSkillSpans(holds)
-					.filter((span) => /^Veneer[A-Z]/u.test(span))
-					.map((engine) => `${file} ${engine}`),
+			const named = new Set(
+				selection.flatMap(({ Open = '' }) =>
+					Array.from(
+						Open.matchAll(/`([a-z-]+\.md)` § (Veneer[A-Z]\w*)/gu),
+						([, file = '', engine = '']) => `references/${file} ${engine}`,
+					),
+				),
 			)
 			expect(engines.length).toBeGreaterThan(0)
-			expect(held).toEqual(named.sort())
+			expect(held).toEqual([...named].sort())
 			expect(cards.map(({ engine }) => engine).sort()).toEqual(engines.sort())
+			// A card names no guide section, so the guide's own heading for the engine proves that one stands.
+			const documented = readSkillHeadings(requireValue(files['guides/veneer.md']))
+			expect(
+				[...cards.map(({ engine }) => engine), 'VeneerPlanted'].filter(
+					(engine) => !documented.includes(`\`${engine}Interface\``),
+				),
+			).toEqual(['VeneerPlanted'])
 			expect(
 				[...engines, 'VeneerPlanted'].filter(
 					(engine) => cards.filter((card) => card.engine === engine).length !== 1,

@@ -2,16 +2,12 @@
 
 ## Read a card
 
-- Paste the fence, then replace its ids, names, files, and words. Import what `Create` names from `@orkestrel/veneer/browser`.
+- Paste the fence, then replace its ids, names, files, and words. Draw each name of its `Symbols` line by `screen.md` § Draw an icon.
 - Write a part whose `Written by` cell reads `You`. Only read a part whose cell reads `Engine`.
-- Set an option by its `Attribute` on the host. Pass it to the factory or the plugin when that cell reads `none`.
-- Key a listener of `on` by the first word of its event, as in `on: { change: (event) => {} }`, and read `event.detail`. Call `preventDefault()` only where `Cancelable` reads `Yes`.
+- Set an option by its `Attribute` on the host. Pass it in the call where that cell reads `none`.
 - Read `by` as `pointer`, `keyboard`, `api`, or `restore`: a drag that Escape or a lost window focus undid.
-- Write `aria-disabled="true"` on a `data-vn-separator`, or on its host, to refuse its drags, keys, and calls.
-- Run a `command` from a `button` whose `commandfor` holds the host's `id`: `scope.md` § Invoke commands.
-- Write what the reader must hear on a `role="status"` line of your own: no engine of this file adds one.
+- Write what the reader must hear on a status line of your own: no engine of this file adds one.
 - Expect `element`, `destroyed`, and `destroy()` on every controller: no card lists them.
-- Read `Section` as a showcase id and `Guide` as a heading of `guides/veneer.md`. No task needs either.
 
 ## VeneerFollow
 
@@ -21,16 +17,33 @@
 | Refuse    | A `scrollTop` write on each line; a jump to the end while the reader reads up |
 | Create    | `createVeneerFollow(host, options)`; `createVeneerFollowPlugin(options)`      |
 | Host      | `data-vn-follow` on the element that scrolls                                  |
-| Section   | `log-tail`, `conversation`                                                    |
-| Guide     | § Follow log                                                                  |
 
 ```html
-<div class="overflow-auto svh-25" id="log" role="log" aria-label="Log" tabindex="0" data-vn-follow>
+<div
+	class="overflow-auto svh-25 border rounded px-3 pt-3"
+	id="log"
+	role="log"
+	aria-label="Log"
+	tabindex="0"
+	data-vn-follow
+>
 	<p>The manifest arrived.</p>
+	<p>The seal matches.</p>
 	<div data-vn-follow-end></div>
 </div>
-<button type="button" class="btn btn-body" commandfor="log" command="--follow">Follow</button>
+<button
+	class="btn btn-body btn-sm d-inline-flex align-items-center gap-2 mt-2"
+	type="button"
+	commandfor="log"
+	command="--follow"
+>
+	<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+		<use href="#arrow-down" /></svg
+	>Follow
+</button>
 ```
+
+Symbols: `arrow-down`.
 
 | Part                 | On                             | Written by | Meaning                    |
 | -------------------- | ------------------------------ | ---------- | -------------------------- |
@@ -56,13 +69,15 @@
 | ---------------- | ----------------------------------------------------------------------------- |
 | `FOLLOW_ANATOMY` | The host lacks `data-vn-follow`, or its last child lacks `data-vn-follow-end` |
 
-Teardown: `destroy()` shows the buttons that it hid and keeps the place of the scroll.
+After:
+
+- `destroy()`: the buttons that it hid show, and the scroll keeps its place.
 
 Rules:
 
 - Insert each entry before the `data-vn-follow-end` element, the oldest first: the log follows with no call of yours.
-- Give the host `overflow-auto`, a height, `tabindex="0"`, and a name. Leave out its bottom padding: put that space in the last entry.
-- Write `role="log"` where each entry must be spoken, and `role="region"` where a `role="status"` line speaks for it.
+- Refuse a bottom padding on the host: put that space in the last entry.
+- Write `role="log"` where each entry must be spoken, and `role="region"` where a status line speaks for it.
 - After the reader sends a message, call `host.scrollTo({ top: host.scrollHeight })`: `jump()` takes the focus from the field.
 
 ## VeneerPlayer
@@ -73,20 +88,66 @@ Rules:
 | Refuse    | A `play()` or `keydown` handler of your own; a video with no captions; a file that starts by itself; one file that the browser serves: write `controls`, no engine |
 | Create    | `createVeneerPlayer(host, options)`; `createVeneerPlayerPlugin(options)`                                                                                           |
 | Host      | `data-vn-player` on an element that wraps one `audio` or `video` and its parts                                                                                     |
-| Section   | `media-player`                                                                                                                                                     |
-| Guide     | § Media player                                                                                                                                                     |
 
 ```html
-<div id="alarms" data-vn-player>
+<div class="vstack gap-3" id="alarms" data-vn-player>
 	<audio controls preload="metadata" src="door-open.mp3"></audio>
-	<ol data-vn-player-tracks>
-		<li><a href="door-open.mp3">Door open</a></li>
-		<li><a href="cargo-warm.mp3">Cargo too warm</a></li>
-	</ol>
-	<button type="button" class="btn btn-primary" commandfor="alarms" command="--play">Play</button>
-	<input class="form-range" type="range" value="0" aria-label="Time" data-vn-player-seek />
+	<div class="list-group" role="group" aria-label="Alarms" data-vn-player-tracks>
+		<a class="list-group-item list-group-item-action" href="door-open.mp3">Door open</a>
+		<a class="list-group-item list-group-item-action" href="cargo-warm.mp3">Cargo too warm</a>
+	</div>
+	<div class="d-flex align-items-center gap-2">
+		<span class="font-monospace small" data-vn-player-elapsed>0:00</span>
+		<input class="form-range" type="range" value="0" aria-label="Time" data-vn-player-seek />
+		<span class="font-monospace small" data-vn-player-duration>-:--</span>
+	</div>
+	<div class="d-flex gap-2">
+		<button
+			class="btn btn-body"
+			type="button"
+			commandfor="alarms"
+			command="--previous"
+			aria-label="Previous"
+			title="Previous"
+		>
+			<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+				<use href="#skip-start-fill" />
+			</svg>
+		</button>
+		<button
+			class="btn btn-body"
+			type="button"
+			commandfor="alarms"
+			command="--play"
+			aria-label="Play"
+			title="Play"
+		>
+			<span class="tab-content level"
+				><span class="tab-pane active"
+					><svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+						<use href="#play-fill" /></svg></span
+				><span class="tab-pane"
+					><svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+						<use href="#pause-fill" /></svg></span
+			></span>
+		</button>
+		<button
+			class="btn btn-body"
+			type="button"
+			commandfor="alarms"
+			command="--next"
+			aria-label="Next"
+			title="Next"
+		>
+			<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+				<use href="#skip-end-fill" />
+			</svg>
+		</button>
+	</div>
 </div>
 ```
+
+Symbols: `skip-start-fill`, `play-fill`, `pause-fill`, `skip-end-fill`.
 
 | Part                                                | On                             | Written by | Meaning                                                                                             |
 | --------------------------------------------------- | ------------------------------ | ---------- | --------------------------------------------------------------------------------------------------- |
@@ -124,12 +185,14 @@ Rules:
 | ---------------- | ---------------------------------------------------------- |
 | `PLAYER_ANATOMY` | The host holds no `audio` and no `video`, or more than one |
 
-Teardown: `destroy()` returns the browser's controls and the authored text, and the media plays on.
+After:
+
+- `destroy()`: the browser's controls return, and the media plays on.
 
 Rules:
 
-- Write `controls` on the media, which serves until the engine starts, and its `src` as the `href` of one track.
-- Keep one word on a button: Play stays Play, and `aria-pressed` tells the state. Swap a glyph by that attribute.
+- Keep `controls` on the media: it serves until the engine starts. Write its `src` as the `href` of one track.
+- Keep the name of a button in both states: `aria-pressed` tells the state. On `change`, move `active` to the `tab-pane` of `pause-fill` while `detail.active` reads `true`, and back.
 - Give a video `playsinline`, an `aria-label`, and `<track kind="captions" srclang="en" label="English" src="dock.vtt" default />`. Stand it and `<div class="video-caption"><p data-vn-player-captions></p></div>` in one `ratio ratio-16x9`.
 
 ## VeneerPopout
@@ -140,19 +203,31 @@ Rules:
 | Refuse    | `window.open()`                                                                                  |
 | Create    | `createVeneerPopout(host, options)`; `createVeneerPopoutPlugin(options)`                         |
 | Host      | The `video`, or any other element, whose `id` a `--popout` button names; no attribute of its own |
-| Section   | `media-player`                                                                                   |
-| Guide     | § Small window                                                                                   |
 
 ```html
-<section class="card card-body" id="steps" aria-label="Loading steps">
-	<p>Seal the doors before the truck leaves.</p>
-	<button type="button" class="btn btn-body" commandfor="steps" command="--popout">Pop out</button>
+<section class="card shadow-sm" id="steps" aria-labelledby="steps-title">
+	<div class="card-body">
+		<div class="d-flex align-items-center gap-2 mb-3">
+			<h2 class="h5 flex-grow-1 mb-0" id="steps-title">Loading</h2>
+			<button
+				class="btn btn-body btn-sm"
+				type="button"
+				commandfor="steps"
+				command="--popout"
+				aria-label="Small window"
+				title="Small window"
+			>
+				<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+					<use href="#pip" />
+				</svg>
+			</button>
+		</div>
+		<p class="mb-0">Seal the doors before the truck leaves.</p>
+	</div>
 </section>
 ```
 
-| Part | On   | Written by | Meaning |
-| ---- | ---- | ---------- | ------- |
-| none | none | none       | none    |
+Symbols: `pip`.
 
 | Option | Attribute | Default | Effect                                       |
 | ------ | --------- | ------- | -------------------------------------------- |
@@ -171,17 +246,16 @@ Rules:
 | `change.vn.popout`                  | No         | `{ active }` | After a move, a window that the reader closed included           |
 | `error.vn.popout`                   | No         | `{ error }`  | After the browser refused a move, or offers no small window      |
 
-| Code | Thrown when |
-| ---- | ----------- |
-| none | none        |
+After:
 
-Teardown: `destroy()` returns a moved element to its place, shows the hidden buttons, and leaves a video in its window.
+- `destroy()`: a moved element returns to its place, and a video stays in its window.
 
 Rules:
 
+- Write the button in the markup before `load`: the plugin starts the host of each `--popout` button at boot, and hides the button where the browser offers no small window. For a button that you insert later, call the factory.
 - Put the button in a host that moves whole, such as the whole player for sound, and beside a `video`.
 - Call `enter()` in the handler of a press: the browser refuses it anywhere else.
-- Reach a part of the host by `host.querySelector()`, never by `document`: the host leaves the page's document.
+- Reach a part of the host by `host.querySelector()`, and hear its events by `on`, never by `document`: the host leaves the page's document.
 - Leave a `data-bs-toggle` part and a `--copy` button out of the host: the scope hears no press in the small window.
 
 ## VeneerResizer
@@ -192,24 +266,30 @@ Rules:
 | Refuse    | A pointer handler of your own; a separator in the last column; `colspan` in the last header row |
 | Create    | `createVeneerResizer(table, options)`; `createVeneerResizerPlugin(options)`                     |
 | Host      | `data-vn-resizer` on a `table` with a `thead`                                                   |
-| Section   | `data-tables`                                                                                   |
-| Guide     | § Column widths                                                                                 |
 
 ```html
-<table class="table" data-vn-resizer>
-	<thead>
-		<tr>
-			<th scope="col">Load<span data-vn-separator aria-label="Load column width"></span></th>
-			<th scope="col">Destination</th>
-		</tr>
-	</thead>
-</table>
+<div class="table-responsive">
+	<table class="table text-nowrap mb-0" aria-label="Loads" data-vn-resizer>
+		<thead>
+			<tr>
+				<th scope="col">Load<span data-vn-separator aria-label="Load column width"></span></th>
+				<th scope="col">Destination</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td>NL-4108</td>
+				<td>Rotterdam</td>
+			</tr>
+		</tbody>
+	</table>
+</div>
 ```
 
-| Part                | On                                               | Written by | Meaning                                                           |
-| ------------------- | ------------------------------------------------ | ---------- | ----------------------------------------------------------------- |
-| `data-vn-separator` | An empty `span`, a direct child of a header cell | You        | The edge between this column and the next one; needs `aria-label` |
-| `data-vn-resizing`  | The table and the separator                      | Engine     | A drag runs                                                       |
+| Part                | On                                               | Written by | Meaning                                                                                                       |
+| ------------------- | ------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------- |
+| `data-vn-separator` | An empty `span`, a direct child of a header cell | You        | The edge between this column and the next one; needs `aria-label`; `aria-disabled="true"` refuses each change |
+| `data-vn-resizing`  | The table and the separator                      | Engine     | A drag runs                                                                                                   |
 
 | Option | Attribute | Default | Effect                                                         |
 | ------ | --------- | ------- | -------------------------------------------------------------- |
@@ -239,11 +319,13 @@ Rules:
 | `RESIZER_COLUMN`  | `resize()` names a column with no separator                                                                                                                                                 |
 | `RESIZER_SIZE`    | `resize()` receives no finite number                                                                                                                                                        |
 
-Teardown: `destroy()` returns the authored widths.
+After:
+
+- `destroy()`: the authored widths return.
 
 Rules:
 
-- Write one separator in each header cell but the last, after its text or its sort button and never in the button.
+- Write the separator after the text or the sort button of its cell, never in the button.
 - Write `data-vn-resizer` beside `data-vn-table` where the rows also sort, and construct both engines.
 - Store `event.detail.to` of `change.vn.resizer`. Restore it by one `resize(column, size)` for each separator, from the first column on, while the table shows.
 
@@ -255,26 +337,24 @@ Rules:
 | Refuse    | The CSS `resize` property; a pointer handler of your own; a padding utility on a pane: pad an element in it |
 | Create    | `createVeneerSplitter(host, options)`; `createVeneerSplitterPlugin(options)`                                |
 | Host      | `data-vn-splitter` on a `div` that holds a pane, the separator, and a pane, in this order                   |
-| Section   | `splitter`                                                                                                  |
-| Guide     | § Pane interaction                                                                                          |
 
 ```html
-<div class="border rounded" data-vn-splitter>
+<div class="d-flex flex-column flex-lg-row border rounded" id="panes" data-vn-splitter>
 	<div class="overflow-auto" id="shipments" data-vn-pane="primary">
 		<div class="p-3">Shipments</div>
 	</div>
-	<div data-vn-separator aria-label="Shipment list size"></div>
+	<div class="d-none d-lg-block" data-vn-separator aria-label="Shipment list size"></div>
 	<div class="overflow-auto" data-vn-pane="secondary">
 		<div class="p-3">Details</div>
 	</div>
 </div>
 ```
 
-| Part                | On                                     | Written by | Meaning                                                                           |
-| ------------------- | -------------------------------------- | ---------- | --------------------------------------------------------------------------------- |
-| `data-vn-pane`      | Two direct children of the host        | You        | `primary`, with an `id`, takes the size and collapses; `secondary` takes the rest |
-| `data-vn-separator` | An empty `div`, a direct child between | You        | The grip; needs `aria-label`                                                      |
-| `data-vn-resizing`  | The host                               | Engine     | A drag runs                                                                       |
+| Part                | On                                     | Written by | Meaning                                                                                        |
+| ------------------- | -------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
+| `data-vn-pane`      | Two direct children of the host        | You        | `primary`, with an `id`, takes the size and collapses; `secondary` takes the rest              |
+| `data-vn-separator` | An empty `div`, a direct child between | You        | The grip; needs `aria-label`; `aria-disabled="true"`, here or on the host, refuses each change |
+| `data-vn-resizing`  | The host                               | Engine     | A drag runs                                                                                    |
 
 | Option        | Attribute                          | Default    | Effect                                                     |
 | ------------- | ---------------------------------- | ---------- | ---------------------------------------------------------- |
@@ -307,12 +387,15 @@ Rules:
 | `SPLITTER_OPTIONS` | `min` is not over `0` and under `max`, `max` is not under `100`, `size` stands outside them, or `step` is not over `0` and up to `100` |
 | `SPLITTER_SIZE`    | `resize()` receives no finite number                                                                                                   |
 
-Teardown: `destroy()` removes the percent and opens a closed pane.
+After:
+
+- `destroy()`: the percent leaves, and a closed pane opens.
 
 Rules:
 
 - Give a collapsible pane a `button` outside the panes that calls `collapse()` or `expand()`: a closed pane leaves the pointer no grip.
 - Store `event.detail.to` of `change.vn.splitter`, and pass it as `size`. Restore a stored `0` by `collapse()`: `size` refuses it.
+- Phone: leave `data-vn-splitter` out of the markup, and start the engine by `screen.md` § Stack on a phone. The engine never stacks the panes by itself, and `data-vn-vertical` stacks them at every width.
 
 ## VeneerTable
 
@@ -322,40 +405,161 @@ Rules:
 | Refuse    | A sort of the rows in your script; a table that the reader only reads: take `table`                                               |
 | Create    | `createVeneerTable(table, model, options)`; `createVeneerTablePlugin(resolve, options)`, where `resolve(table)` returns the model |
 | Host      | `data-vn-table` on a `table` with one `tbody`                                                                                     |
-| Section   | `data-tables`                                                                                                                     |
-| Guide     | § Table presentation                                                                                                              |
 
 ```html
-<table class="table" data-vn-table data-table-key="load" aria-label="Loads">
-	<thead>
-		<tr>
-			<th scope="col" data-table-column="load" data-table-cell="text">
-				<button type="button" class="btn btn-link p-0" data-table-sort="load">Load</button>
-			</th>
-			<th scope="col" data-table-column="pallets" data-table-cell="number">Pallets</th>
-		</tr>
-	</thead>
-	<tbody>
-		<tr data-table-key="NL-4108">
-			<td data-table-column="load">NL-4108</td>
-			<td data-table-column="pallets">14</td>
-		</tr>
-	</tbody>
-</table>
+<div class="card shadow-sm" id="loads">
+	<div class="card-header">
+		<input
+			class="form-control"
+			type="search"
+			aria-label="Search loads"
+			placeholder="NL-4108"
+			autocomplete="off"
+		/>
+	</div>
+	<div class="table-responsive">
+		<table
+			class="table table-hover text-nowrap mb-0"
+			aria-label="Loads"
+			data-vn-table
+			data-table-key="load"
+		>
+			<thead>
+				<tr>
+					<th class="ps-3" scope="col">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							autocomplete="off"
+							aria-label="Select the page"
+							data-table-page
+						/>
+					</th>
+					<th class="w-100" scope="col" data-table-column="load" data-table-cell="text">
+						<button
+							class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none"
+							type="button"
+							data-table-sort="load"
+						>
+							Load
+						</button>
+					</th>
+					<th
+						class="text-end pe-3"
+						scope="col"
+						data-table-column="pallets"
+						data-table-cell="number"
+					>
+						<button
+							class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none"
+							type="button"
+							data-table-sort="pallets"
+						>
+							Pallets
+						</button>
+					</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr data-table-key="NL-4108">
+					<td class="ps-3">
+						<input
+							class="form-check-input"
+							type="checkbox"
+							autocomplete="off"
+							aria-label="Select NL-4108"
+							data-table-select
+						/>
+					</td>
+					<td data-table-column="load">NL-4108</td>
+					<td class="text-end pe-3" data-table-column="pallets">14</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+	<div class="card-footer d-flex align-items-center gap-2">
+		<select
+			class="form-select form-select-sm w-auto"
+			aria-label="Rows of a page"
+			autocomplete="off"
+			data-table-limit
+		>
+			<option value="20">20</option>
+			<option value="50">50</option>
+		</select>
+		<output class="flex-grow-1 text-end small" aria-label="Rows in view" data-table-range></output>
+		<button
+			class="btn btn-body btn-sm"
+			type="button"
+			aria-label="Previous"
+			title="Previous"
+			data-table-move="previous"
+		>
+			<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+				<use href="#chevron-left" />
+			</svg>
+		</button>
+		<button
+			class="btn btn-body btn-sm"
+			type="button"
+			aria-label="Next"
+			title="Next"
+			data-table-move="next"
+		>
+			<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+				<use href="#chevron-right" />
+			</svg>
+		</button>
+	</div>
+</div>
 ```
 
-| Part                                   | On                                                  | Written by | Meaning                                                                             |
-| -------------------------------------- | --------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------- |
-| `data-table-key`                       | The `table`; each `tr` of the body                  | You        | The column that names a row; the row's own value in that column                     |
-| `data-table-column`                    | A header cell; each body cell under it              | You        | The key of the column; leave it out on an empty body cell                           |
-| `data-table-cell`                      | The same header cell                                | You        | `text`, `number`, `flag` for `true` or `false`, or `choice`                         |
-| `data-table-choices`                   | A header cell of a `choice` column                  | You        | A JSON list of `{ value, label }`, in sort order                                    |
-| `data-table-sort`                      | A `button` in a header cell                         | You        | Sorts by the column that it names: ascending, descending, then the first order      |
-| `data-table-select`, `data-table-page` | A checkbox in a row; one in the header or the scope | You        | Selects the row, which takes `table-active`; selects each row of the page           |
-| `data-table-expand`                    | A `button` in a row; one in the scope               | You        | Opens the row's detail; with the value `page`, the details of the page              |
-| `data-table-move`                      | A `button` in the scope                             | You        | `previous` or `next` page; disabled at the ends                                     |
-| `data-table-limit`                     | A `select` in the scope                             | You        | Rows of a page, from the `value` of each `option`; an empty `value` shows every row |
-| `data-table-range`                     | An `output` in the scope                            | You        | Receives the rows in view, as `1 to 20 of 64`                                       |
+Symbols: `chevron-left`, `chevron-right`.
+
+```ts
+import { createGrid } from '@orkestrel/table'
+import { readTable } from '@orkestrel/table/browser'
+import {
+	createVeneerTable,
+	isBrowserElement,
+	isBrowserInput,
+	isBrowserTable,
+} from '@orkestrel/veneer/browser'
+
+const scope = document.querySelector('#loads')
+const table = scope?.querySelector('table')
+const search = scope?.querySelector('input[type="search"]')
+if (!isBrowserElement(scope) || !isBrowserTable(table) || !isBrowserInput(search))
+	throw new Error('The page lacks a part of #loads')
+const { schema, rows } = readTable(table)
+const model = createGrid(schema, {
+	rows,
+	limit: 20,
+	matchers: {
+		load: (cell, filter) =>
+			filter.operator === 'contains' &&
+			String(cell).toLowerCase().includes(filter.text.toLowerCase()),
+	},
+})
+createVeneerTable(table, model, { binding: { scope } })
+search.addEventListener('input', () => {
+	if (search.value === '') model.filter.remove('load')
+	else model.filter.set({ column: 'load', operator: 'contains', text: search.value })
+})
+```
+
+| Part                                   | On                                                  | Written by | Meaning                                                                                              |
+| -------------------------------------- | --------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
+| `data-table-key`                       | The `table`; each `tr` of the body                  | You        | The column that names a row; the row's own value in that column                                      |
+| `data-table-column`                    | A header cell; each body cell under it              | You        | The key of the column; leave it out on an empty body cell                                            |
+| `data-table-cell`                      | The same header cell                                | You        | `text`, `number`, `flag` for `true` or `false`, or `choice`                                          |
+| `data-table-choices`                   | A header cell of a `choice` column                  | You        | A JSON list of `{ value, label }`, in sort order                                                     |
+| `data-table-sort`                      | A `button` in a header cell                         | You        | Sorts by the column that it names: ascending, descending, then the first order                       |
+| `data-table-select`, `data-table-page` | A checkbox in a row; one in the header or the scope | You        | Selects the row, which takes `table-active`; selects each row of the page                            |
+| `data-table-expand`                    | A `button` in a row; one in the scope               | You        | Opens the row's detail; with the value `page`, the details of the page                               |
+| `data-table-move`                      | A `button` in the scope                             | You        | `previous` or `next` page; disabled at the ends                                                      |
+| `data-table-limit`                     | A `select` in the scope                             | You        | Rows of a page, from the `value` of each `option`; an empty `value` shows every row                  |
+| `data-table-range`                     | An `output` in the scope                            | You        | Receives the rows in view, as `1 to 20 of 64`, with no `limit` too; `0 to 0 of 0` where none matches |
 
 | Option    | Attribute | Default | Effect                                                                                           |
 | --------- | --------- | ------- | ------------------------------------------------------------------------------------------------ |
@@ -380,15 +584,18 @@ Rules:
 | `TABLE_BINDING`  | A listener reads `binding` while the factory still runs |
 | `TABLE_DOCUMENT` | The factory meets a live table that holds another model |
 
-Teardown: `destroy()` removes the details, shows every authored row in the model's first order, and keeps the model: call `model.destroy()` after it.
+After:
+
+- `destroy()`: the details leave, every authored row shows in the model's first order, and the model stays live. Call `model.destroy()` after it.
 
 Rules:
 
-- Build the model from the markup: `const { schema, rows } = readTable(table)`, then `createGrid(schema, { rows })`. Import `createGrid` from `@orkestrel/table` and `readTable` from `@orkestrel/table/browser`.
 - Take the factory while you write the markup: the plugin leaves a table that its model does not match unbound, with no report.
-- Write a formatted value as `<data value="1280">1,280</data>`, and a time as `<time datetime="2026-10-08T09:00:00Z">09:00</time>`: the model reads the attribute.
-- For a pager, pass `limit` in the options of `createGrid`, wrap the table and its controls in one element, and pass that element as `binding: { scope }`. Word the range by `binding: { describe: { range: ({ first, last, count }) => '' } }`.
-- Filter by `model.filter.set({ column, operator: 'contains', text })`, by `{ column, operator: 'equals', value }`, or by `{ column, operator: 'between', minimum, maximum }`. End the filter of one column by `model.filter.remove('load')`, and every filter by `model.filter.remove()`. For a search that ignores case, pass `matchers: { load: (cell, filter) => true }` to `createGrid`.
+- Change the model alone: the engine draws the rows again after each change of its rows, its order, its filter, its selection, or its page.
+- Write a formatted value as `<data value="1280">1,280</data>`, a choice as `<data value="held">On hold</data>`, and a time as `<time datetime="2026-10-08T09:00:00Z">09:00</time>`: the model reads the attribute, and a time in a `text` column sorts by it.
+- Filter a `text` or a `choice` column by `operator: 'contains'`, any column by `{ column, operator: 'equals', value }`, and a `text` or a `number` column by `{ column, operator: 'between', minimum, maximum }`. End every filter by `model.filter.remove()`.
+- For several values of one column, join them in the `text` of `contains`, and pass `matchers: { status: (cell, filter) => filter.operator === 'contains' && filter.text.split(' ').includes(String(cell)) }`.
+- Word the range by `binding: { describe: { range: ({ first, last, count }) => '' } }`. It runs each time the range changes: show the empty state from its `count`.
 - Read the picked keys from `model.selection.keys`, and hear them by `on: { select: (keys) => {} }` of `createGrid`.
 - For rows from a source, leave the `tbody` empty, write the schema as `{ key: 'load', columns: [{ key: 'load', cell: 'text', label: 'Load' }] }`, and fill each `tr` in `binding: { row: (element, row) => {} }`: append its cells, and a checkbox with `data-table-select` where the reader selects. The engine writes the row's `data-table-key`.
 - Expect the same `tr` for a row in every draw: where `element.cells.length` is `0`, append its controls and construct an engine for each, as `createVeneerConfirm`. In a later call, write its words alone.
@@ -400,11 +607,9 @@ Rules:
 | Field     | Value                                                                                                       |
 | --------- | ----------------------------------------------------------------------------------------------------------- |
 | Take when | The age of an event, or the time left to a date, matters more than the date; the page shows the time of day |
-| Refuse    | A timer of your own; a capital letter on the words; a count of seconds for a date weeks away                |
+| Refuse    | A timer of your own; a count of seconds for a date weeks away                                               |
 | Create    | `createVeneerTime(host, options)`; `createVeneerTimePlugin(options)`                                        |
 | Host      | `data-vn-time` on a `time`                                                                                  |
-| Section   | `relative-time`, `clock`, `coming-soon`                                                                     |
-| Guide     | § Relative time; § Clock                                                                                    |
 
 ```html
 <p>Updated <time datetime="2026-10-07T09:30:00Z" data-vn-time>2026-10-07</time></p>
@@ -437,11 +642,12 @@ Rules:
 | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `TIME_OPTIONS` | The clock is neither `minute` nor `second`, `data-vn-time-dial` names no element, or the browser does not know the zone |
 
-Teardown: `destroy()` stops the updates and keeps the last text.
+After:
+
+- `destroy()`: the updates stop, and the last text stays.
 
 Rules:
 
-- Write the date in numerals in the element, and the sentence around it, as in the fence.
 - Call `write()` after your script changes `datetime`.
 - Set `lang` on the host or a parent for the words.
 - For a clock, write `<time class="font-monospace" data-vn-time data-vn-time-clock="minute">--:--</time>`, with no `datetime`.
@@ -455,15 +661,32 @@ Rules:
 | Refuse    | A live region that speaks each second; a `setInterval()` count of your own; a deadline weeks away: take `VeneerTime` |
 | Create    | `createVeneerTimer(host, options)`; `createVeneerTimerPlugin(options)`                                               |
 | Host      | `data-vn-timer` on an element that wraps its parts                                                                   |
-| Section   | `clock`                                                                                                              |
-| Guide     | § Timer                                                                                                              |
 
 ```html
-<div data-vn-timer data-vn-timer-duration="300000" data-vn-timer-next="release">
-	<p class="fs-1 font-monospace" data-vn-timer-text>00:05:00</p>
-	<button type="button" class="btn btn-primary">Start</button>
+<div
+	class="card shadow-sm"
+	data-vn-timer
+	data-vn-timer-duration="300000"
+	data-vn-timer-marks="60000"
+	data-vn-timer-next="release"
+>
+	<div class="card-body">
+		<p class="fs-1 lh-1 font-monospace" data-vn-timer-text>00:05:00</p>
+		<div class="d-flex align-items-center gap-2">
+			<button class="btn btn-primary" type="button" data-timer-toggle>
+				<span class="tab-content level"
+					><span class="tab-pane active">Start</span><span class="tab-pane">Pause</span></span
+				>
+			</button>
+			<button class="btn btn-body" type="button" data-timer-reset>Reset</button>
+			<output
+				class="d-flex align-items-center flex-grow-1 min-w-0 min-lh-2 small"
+				aria-label="Timer status"
+			></output>
+		</div>
+		<p class="fw-semibold mt-3 mb-0" id="release" hidden>Release trailer 214.</p>
+	</div>
 </div>
-<p id="release" hidden>Release trailer 214.</p>
 ```
 
 | Part                                        | On                  | Written by | Meaning                                                                                                             |
@@ -500,11 +723,14 @@ Rules:
 | --------------- | ----------------------------------------------------------------------------------------------------------- |
 | `TIMER_OPTIONS` | `duration` or a mark is no number over `0`, `deadline` is no date, or `data-vn-timer-next` names no element |
 
-Teardown: `destroy()` stops the count, keeps the last text and the value of the bar, and restores the `hidden` of `next`.
+After:
+
+- `destroy()`: the count stops, and the last text stays.
 
 Rules:
 
-- Call the methods from the `click` of your own buttons, and set their words by `phase` in the listeners of `on`: the engine answers no `command`.
+- Call the methods from the `click` of your own buttons: the engine answers no `command`. By `phase`, call `pause()` for `running`, `resume()` for `paused`, and `start()` for the rest.
+- On `start`, `pause`, `resume`, `clear`, and `end`, move `active` to the `tab-pane` of `Pause` while `phase` reads `running`, and back.
+- Write each mark and the end in the `output`, and `font-monospace` on each part that shows digits.
 - Give a deadline no Start, Pause, or Reset: it runs from the first call, and each method leaves it as it is. Pass `duration` beside it for the whole length of a `progress`.
-- Write each mark and the end on a `role="status"` line, and `font-monospace` on each part that shows digits.
 - Put a Reset that drops laps behind § VeneerConfirm of `engines-components.md`.
