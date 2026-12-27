@@ -28,6 +28,9 @@ Which step `VeneerWizard` shows after each press and call, which events it repor
 | count   | outcome   | the number of refused fields the status line says                                                                                                                                       |
 | place   | condition | whether a marker stands before the current step, at it, or after it                                                                                                                     |
 | button  | outcome   | open, or held where the button of the marker is disabled                                                                                                                                |
+| press   | condition | from the middle step, whose field holds, a submit button in the form as inner, one outside it that names it as outer, or the button of the first marker, without a `type`               |
+| verdict | condition | allowed, or prevented by a `move` handler                                                                                                                                               |
+| answers | outcome   | the events in order after a press from the middle step: move and change of the wizard, and the native submit                                                                            |
 | holds   | outcome   | the word Completed in the button, `aria-current="step"` on the marker as current, or nothing                                                                                            |
 
 ## Moves
@@ -88,3 +91,11 @@ Which step `VeneerWizard` shows after each press and call, which events it repor
 | wizard-24 | before | open   | Completed | A finished marker says so and moves back to its step.         | holds |       |
 | wizard-25 | at     | held   | current   | The marker of the current step moves nowhere.                 | holds |       |
 | wizard-26 | after  | held   | nothing   | No marker moves forward past a step that no check has passed. | holds |       |
+
+## Presses
+
+| id        | press          | verdict   | answers     | why                                                                   | state | today |
+| --------- | -------------- | --------- | ----------- | --------------------------------------------------------------------- | ----- | ----- |
+| wizard-30 | inner \| outer | allowed   | move change | A submit button moves from inside the form and from outside it.       | holds |       |
+| wizard-31 | marker         | allowed   | move change | A marker moves alone, and a marker without a type submits nothing.    | holds |       |
+| wizard-32 |                | prevented | move        | A press whose move a handler prevents keeps the step and stops there. | holds |       |

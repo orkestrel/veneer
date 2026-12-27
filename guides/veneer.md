@@ -428,6 +428,8 @@ The stack and announcement contracts are exported from the browser entry.
 | `VeneerToasterEventMap`     | interface | `{ admit, release }`                                                                                                                                                                         | Maps stack admission and completed dismissal to host events.                                                                  |
 | `VeneerToasterEntry`        | interface | `{ toast, hold, swipe, key, arrivals, reason, cloned, active, remaining, started, timer }`                                                                                                   | Retains one adopted toast's admission, identity, remaining timer budget, and pending release reason.                          |
 | `VENEER_TOASTER_DEFAULTS`   | const     | `Required<Pick<VeneerToasterOptions, 'limit' \| 'delay' \| 'order'>>`                                                                                                                        | Supplies toast stack capacity, ordinary duration, and order defaults.                                                         |
+| `VENEER_TOASTER_FLOOR`      | const     | `2000`                                                                                                                                                                                       | Sets the shortest time in milliseconds that a toast keeps after a hold of the timers ends.                                    |
+| `VENEER_TOASTER_GAP`        | const     | `100`                                                                                                                                                                                        | Sets the time in milliseconds that a live channel of a toast stack holds one text.                                            |
 | `VENEER_TOASTER_EVENTS`     | const     | `Readonly<Record<keyof VeneerToasterEventMap, string>>`                                                                                                                                      | Maps stack hooks to their wire events.                                                                                        |
 | `createVeneerToaster`       | function  | `(element: HTMLElement, options?: VeneerToasterOptions) => VeneerToasterInterface`                                                                                                           | Creates or returns the registered toast stack.                                                                                |
 | `createVeneerToasterPlugin` | function  | `(options?: VeneerToasterOptions) => PluginInterface<VeneerToasterInterface>`                                                                                                                | Creates the toast stack plugin without registering components or listeners.                                                   |
@@ -4074,8 +4076,8 @@ The following table lists the options. Neither has an attribute.
 | `on`       | None                   | Takes a hook for each event of this section.                                                |
 
 A `button` whose `commandfor` names the form sends `--previous` and `--next`. Before the last step, a submit
-button and Enter in a field move forward too, unless the button carries `formnovalidate`. A move back checks
-nothing. A move forward checks the fields of the step that shows, through the validity that each field
+button and Enter in a field move forward too, unless the button carries `formnovalidate`. The submit button
+can stand outside the form and name it in its `form` attribute. A move back checks nothing. A move forward checks the fields of the step that shows, through the validity that each field
 reports, and a combobox takes the focus in its text field. A refusal keeps the step, focuses the first
 refused field, writes the count of refused fields, and fires the native `invalid` event on each of them. In
 the last step the engine checks every step, and shows the first one that holds a refused field.
@@ -4103,7 +4105,9 @@ authored markup, and leaves the answers in their fields.
 
 `tests/fixtures/matrices/wizard.md` rules every move, jump, refusal, count, and marker. The
 `shows the step, and reports the events, that wizard.md rules for each press, jump, and move handler` and
-`marks a refused field, counts each kind of field, and opens and names each marker, as wizard.md rules` cases prove the engine against it.
+`marks a refused field, counts each kind of field, and opens and names each marker, as wizard.md rules` cases prove the engine against it,
+and `moves, or stops at a prevented move, as wizard.md rules for a submit button in and outside the form and a marker without a type` proves
+its presses.
 The [wizard proofs](../tests/src/browser/VeneerWizard.test.ts) cover the focus, the keys, the words, a live
 form document, and teardown.
 
@@ -4898,7 +4902,7 @@ A toast that holds focus when its hide begins hands focus off at release, before
 
 The sheet lays a stack out as a column whose gap is `--bs-toast-spacing`, so a toast that sets `w-auto` narrows to its text and the waiting count changes no distance. A stack at the end edge takes `align-items-end` to line its narrow toasts up there. A toast's text shows at most `--vn-toast-lines` lines, 5 by default, and scrolls past them; a body that holds a button passes the cap to its `[data-vn-toast-text]` slot, so the button stays in view. A long word wraps, and a close button keeps its size. Chromium gives a scroller a Tab stop from version 130, so the engine writes no `tabindex`. A host with `position-fixed` is at most as tall as the view and scrolls past that, pads each edge by `1rem` or the safe area, whichever is larger, and spans the width under `sm`. It takes no padding utility, because a utility wins over the safe area. A stack does not print.
 
-A stack fixed at the foot of the view keeps clear of the page. While a toast shows, the engine writes how far the stack reaches up on the root as `--vn-toaster-size`, the larger size where two stacks stand there, and the sheet adds it to the root's end padding and `scroll-padding-bottom`. A toast that lands over the focused control scrolls that control clear one time.
+A stack fixed at the foot of the view keeps clear of the page. While a toast shows, the engine writes how far the stack reaches up on the root as `--vn-toaster-size`, the larger size where two stacks stand there, and the sheet adds it to the root's end padding and `scroll-padding-bottom`. The write follows a landing or a departure on the next frame, and the last departure at once. A toast that lands over the focused control scrolls that control clear one time.
 
 A template that holds `[data-vn-toast-time]` shows the time its toast has left. The engine writes `--vn-toast-delay` on the toast, and the sheet draws a line that shortens to nothing over that delay and stops while the host carries `data-vn-paused`. A toast that stays draws no line. Under reduced motion the line keeps its full length and the toast still leaves.
 

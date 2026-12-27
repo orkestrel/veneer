@@ -11,7 +11,7 @@ import { isFormControl } from '@orkestrel/form/browser'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VENEER_WIZARD_DEFAULTS, VENEER_WIZARD_EVENTS } from './constants.js'
 import { bindEventMap, describeWizardNotice, emitEngineEvent } from './helpers.js'
-import { isBrowserButton, isBrowserInput, isRealmElement } from './validators.js'
+import { isBrowserButton, isBrowserInput, isRealmElement, isRealmNode } from './validators.js'
 import { VeneerHold } from './VeneerHold.js'
 
 /** Shows one step of a form at a time, checks a step before a move forward, and holds the submit until the last one. */
@@ -87,6 +87,14 @@ export class VeneerWizard implements VeneerWizardInterface {
 			const settings = { signal: this.#lifetime.signal }
 			element.addEventListener('command', (event) => this.#invoke(event), settings)
 			element.addEventListener('click', (event) => this.#press(event), settings)
+			// A submit button outside the form can name it by its `form` attribute.
+			element.ownerDocument.addEventListener(
+				'click',
+				(event) => {
+					if (isRealmNode(event.target) && !element.contains(event.target)) this.#press(event)
+				},
+				settings,
+			)
 			for (const step of steps) this.#hold.attributes.acquire(step, 'hidden')
 			for (const marker of markers) this.#hold.attributes.acquire(marker, 'aria-current')
 			for (const button of buttons) this.#hold.attributes.acquire(button, 'disabled')
@@ -272,9 +280,13 @@ export class VeneerWizard implements VeneerWizardInterface {
 		const button = isRealmElement(event.target) ? event.target.closest('button, input') : null
 		if (event.defaultPrevented || button === null) return
 		const finished = this.#steps[this.#markers.findIndex((marker) => marker.contains(button))]
-		if (finished !== undefined) this.show(finished)
-		else if (
+		if (finished !== undefined) {
+			// A marker button without a `type` would submit the form beside its move.
+			event.preventDefault()
+			this.show(finished)
+		} else if (
 			(isBrowserButton(button) || isBrowserInput(button)) &&
+			button.form === this.#element &&
 			['submit', 'image'].includes(button.type) &&
 			!button.formNoValidate
 		)

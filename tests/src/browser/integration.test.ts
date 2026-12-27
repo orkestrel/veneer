@@ -6495,6 +6495,45 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
+	it('gives a place that an admission listener frees to the toast toaster.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('toaster', toasterMatrix),
+			(row) => row.section === 'Freed places',
+		)
+		const cases: MatrixCase[] = []
+		const status =
+			'<div class="toast" data-bs-animation="false" data-bs-autohide="false">Sent</div>'
+		const alert = status.replace('class', 'data-vn-severity="alert" class')
+		for (const [waits, place, queue] of [
+			['before', 0, [status, alert]],
+			['after', 1, [alert, status]],
+			['behind', 2, [status, alert, status]],
+		] as const) {
+			const root = render(`<div data-vn-toaster data-vn-limit="1">${status}</div>`)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const first = requireValue(host.querySelector<HTMLElement>('.toast'))
+			const toaster = createVeneerToaster(host)
+			try {
+				// The first toast holds the one place, so the listener hears the alert first.
+				host.addEventListener('admit.vn.toaster', () => toaster.toasts.get(first)?.hide(), {
+					once: true,
+				})
+				host.insertAdjacentHTML('beforeend', queue.join(''))
+				await waitForDelay(0)
+				const toast = host.querySelectorAll('.toast')[place + 1]
+				cases.push({
+					subject: { waits },
+					observed: { fills: toast?.classList.contains('show') ? 'shown' : 'waiting' },
+				})
+			} finally {
+				toaster.destroy()
+				root.remove()
+			}
+		}
+		expect(cases).toHaveLength(3)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
 	it('leaves a toast on the timer toaster.md rules for every severity, control, and autohide', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('toaster', toasterMatrix),
@@ -6693,7 +6732,7 @@ describe('decision matrix parity', () => {
 		).toStrictEqual([])
 	})
 
-	it('keeps room for the stack and times the line as toaster.md rules', () => {
+	it('keeps room for the stack and times the line as toaster.md rules', async () => {
 		const matrix = parseMatrix('toaster', toasterMatrix)
 		const rooms: MatrixCase[] = []
 		const lines: MatrixCase[] = []
@@ -6713,6 +6752,7 @@ describe('decision matrix parity', () => {
 				requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]')),
 			)
 			try {
+				await waitForFrame()
 				const size = document.documentElement.style.getPropertyValue('--vn-toaster-size')
 				rooms.push({ subject, observed: { room: size === '' ? 'empty' : 'held' } })
 			} finally {
@@ -10426,6 +10466,40 @@ describe('decision matrix parity', () => {
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(kept, 'wizard-4', 'to', 'middle'), moves),
 		).not.toStrictEqual([])
+	})
+
+	it('moves, or stops at a prevented move, as wizard.md rules for a submit button in and outside the form and a marker without a type', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('wizard', wizardMatrix),
+			(row) => row.section === 'Presses',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			press: ['inner', 'outer', 'marker'],
+			verdict: ['allowed', 'prevented'],
+		})) {
+			const root = render(`${WIZARD_MARKUP}<button form="wizard-form">Send</button>`)
+			const form = requireValue(root.querySelector('form'))
+			form.addEventListener('submit', (event) => event.preventDefault())
+			form.querySelector('li button')?.removeAttribute('type')
+			const wizard = createVeneerWizard(form)
+			try {
+				wizard.show(findWizardStep(form, 'middle'))
+				for (const name of subject.verdict === 'prevented' ? [VENEER_WIZARD_EVENTS.move] : [])
+					form.addEventListener(name, (event) => event.preventDefault())
+				const selector = { inner: '[data-press="submit"]', outer: '[form]', marker: 'li button' }[
+					String(subject.press)
+				]
+				const button = requireValue(root.querySelector<HTMLElement>(requireValue(selector)))
+				const { emits: answers } = observeWizard(wizard, () => button.click())
+				cases.push({ subject, observed: { answers } })
+			} finally {
+				wizard.destroy()
+				root.remove()
+			}
+		}
+		expect(cases).toHaveLength(6)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
 	it('marks a refused field, counts each kind of field, and opens and names each marker, as wizard.md rules', async () => {

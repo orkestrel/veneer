@@ -16,6 +16,8 @@ Which toasts `VeneerToaster` admits, which of them leave on a timer, what holds 
 | by          | condition | push, or adopt for a toast the page inserts                                                                                                              |
 | place       | condition | free or full, against the `limit` option, which counts status toasts                                                                                     |
 | modal       | condition | whether a visible `aria-modal` or `:modal` surface that does not contain the host is open; admission and timers read it while the `overlay` option is on |
+| waits       | condition | where a toast waits for the place that an `admit.vn.toaster` listener frees: before the asked toast, after it, or behind another waiting toast           |
+| fills       | outcome   | shown for the toast that takes the freed place, or waiting                                                                                               |
 | verdict     | condition | allowed, refused through `admit.vn.toaster`, or blocked through `show.bs.toast`                                                                          |
 | severity    | condition | status or alert                                                                                                                                          |
 | interactive | condition | control for one other than the dismiss button, negative for a `tabindex="-1"` element alone, or bare                                                     |
@@ -80,6 +82,13 @@ Which toasts `VeneerToaster` admits, which of them leave on a timer, what holds 
 | toaster-27 |       | full  | false | allowed            | alert    | shown   | yes   | An alert takes no place, so it is shown at once.                     | holds |       |
 | toaster-28 | push  | full  | false | refused \| blocked | alert    | removed | yes   | A pushed alert that is refused leaves the page.                      | holds |       |
 | toaster-29 | adopt | full  | false | refused \| blocked | alert    | hidden  | yes   | An authored alert that is refused stays in the page and hidden.      | holds |       |
+
+## Freed places
+
+| id         | waits           | fills   | why                                                                                     | state | today |
+| ---------- | --------------- | ------- | --------------------------------------------------------------------------------------- | ----- | ----- |
+| toaster-68 | before \| after | shown   | A place that a listener frees goes to a waiting toast, wherever it stands in the queue. | holds |       |
+| toaster-69 | behind          | waiting | The toast that waited first takes the place, and a later one waits.                     | holds |       |
 
 ## Pushes
 

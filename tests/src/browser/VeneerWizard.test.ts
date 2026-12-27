@@ -10,7 +10,7 @@ import {
 	createVeneerWizardPlugin,
 } from '@src/browser'
 import { createRecorder, requireValue } from '@orkestrel/test'
-import { pressKeys, readAccessibilityNode, render } from '@orkestrel/test/browser'
+import { build, pressKeys, readAccessibilityNode, render } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { createPortFormDocument, findBookingParts, readWizard } from '../../setupBrowser.js'
@@ -241,6 +241,85 @@ describe('VeneerWizard', () => {
 			weight.value = ''
 			await userEvent.click(save)
 			expect([submits.count, wizard.step]).toStrictEqual([1, parcel])
+		} finally {
+			wizard.destroy()
+			root.remove()
+		}
+	})
+
+	it('moves forward on a press of a submit button outside the form, and submits from the last step alone', async () => {
+		const root = render(`${FIXTURE}<button form="booking">Send</button><button>Search</button>`)
+		const { form, parcel, pickup, terms, weight, morning, accepted } = findBookingParts(root)
+		const [send, search] = Array.from(root.querySelectorAll<HTMLElement>(':scope > button'))
+		const submits = createRecorder<readonly [Event]>()
+		form.addEventListener('submit', (event) => {
+			event.preventDefault()
+			submits.handler(event)
+		})
+		const wizard = createVeneerWizard(form)
+		try {
+			await userEvent.click(requireValue(search))
+			expect(wizard.step).toBe(parcel)
+			weight.value = ''
+			await userEvent.click(requireValue(send))
+			expect([wizard.step, document.activeElement, submits.count]).toStrictEqual([
+				parcel,
+				weight,
+				0,
+			])
+			weight.value = '120'
+			await userEvent.click(requireValue(send))
+			expect([wizard.step, submits.count]).toStrictEqual([pickup, 0])
+			morning.checked = true
+			await userEvent.click(requireValue(send))
+			expect([wizard.step, submits.count]).toStrictEqual([terms, 0])
+			accepted.checked = true
+			await userEvent.click(requireValue(send))
+			expect(submits.count).toBe(1)
+		} finally {
+			wizard.destroy()
+			root.remove()
+		}
+	})
+
+	it('leaves a submit button in the form that names another form to that form', async () => {
+		const root = render(`${FIXTURE}<form id="search"></form>`)
+		const { form, parcel } = findBookingParts(root)
+		const search = requireValue(root.querySelector<HTMLFormElement>('#search'))
+		parcel.append(build('button', { attributes: { form: 'search' }, text: 'Search' }))
+		const submits = createRecorder<readonly [Event]>()
+		search.addEventListener('submit', (event) => {
+			event.preventDefault()
+			submits.handler(event)
+		})
+		const wizard = createVeneerWizard(form)
+		try {
+			await userEvent.click(requireValue(parcel.querySelector('[form]')))
+			expect([wizard.step, submits.count]).toStrictEqual([parcel, 1])
+		} finally {
+			wizard.destroy()
+			root.remove()
+		}
+	})
+
+	it('submits nothing on a press of a finished marker without a type whose move is prevented', async () => {
+		const root = render(FIXTURE)
+		const { form, pickup } = findBookingParts(root)
+		const [marker] = Array.from(form.querySelectorAll('li button'))
+		requireValue(marker).removeAttribute('type')
+		const events = createRecorder<readonly [string]>()
+		const wizard = createVeneerWizard(form)
+		try {
+			wizard.show(pickup)
+			// An open answer of the step would stop the browser's submit before its event.
+			form.noValidate = true
+			for (const name of [VENEER_WIZARD_EVENTS.move, 'submit'])
+				form.addEventListener(name, (event) => {
+					event.preventDefault()
+					events.handler(event.type)
+				})
+			await userEvent.click(requireValue(marker))
+			expect([wizard.step, events.calls]).toStrictEqual([pickup, [[VENEER_WIZARD_EVENTS.move]]])
 		} finally {
 			wizard.destroy()
 			root.remove()

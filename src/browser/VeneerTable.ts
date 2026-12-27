@@ -46,7 +46,8 @@ export class VeneerTable implements VeneerTableInterface {
 	readonly #render = this.#onRender.bind(this)
 	readonly #sort = this.#onSort.bind(this)
 	readonly #error = this.#onError.bind(this)
-	#projections: readonly EngineProjection[] = []
+	// Holds each element's own projections, so a write scans no other row's.
+	readonly #projections = new Map<HTMLElement, readonly EngineProjection[]>()
 	#binding: TableBindingInterface | undefined
 
 	/** Creates a presentation adapter over an explicit borrowed table document.
@@ -124,10 +125,8 @@ export class VeneerTable implements VeneerTableInterface {
 			() => this.#binding?.emitter.off('render', this.#render),
 			() => this.#binding?.emitter.off('error', this.#error),
 			() => this.#binding?.destroy(),
-			() => restoreEngineProperties(this.#projections),
-			() => {
-				this.#projections = []
-			},
+			() => restoreEngineProperties(Array.from(this.#projections.values()).flat()),
+			() => this.#projections.clear(),
 			() => this.#unbind?.(),
 			() => this.#context.release(this),
 		])
@@ -136,11 +135,12 @@ export class VeneerTable implements VeneerTableInterface {
 	#project(): void {
 		if (this.destroyed) return
 		const present = new Set<HTMLElement>()
+		const selected = this.#document.selection.keys
 		for (const body of this.#element.tBodies)
 			for (const row of body.rows) {
 				const key = row.getAttribute('data-table-key')
 				if (key === null) continue
-				this.#paint(row, 'table-active', this.#document.selection.keys.has(key), present)
+				this.#paint(row, CLASS_NAMES.bootstrap.components.table.active, selected.has(key), present)
 			}
 		const scope = this.#options.binding?.scope ?? this.#element
 		for (const input of scope.querySelectorAll<HTMLInputElement>(
@@ -149,24 +149,22 @@ export class VeneerTable implements VeneerTableInterface {
 			const table = input.closest('table')
 			if (table !== this.#element && !(table === null && input.hasAttribute('data-table-page')))
 				continue
-			this.#paint(input, 'form-check-input', true, present)
+			this.#paint(input, CLASS_NAMES.bootstrap.components.form.check.input, true, present)
 		}
-		const gone = this.#projections.filter((state) => !present.has(state.element))
-		restoreEngineProperties(gone)
-		this.#projections = this.#projections.filter((state) => present.has(state.element))
+		for (const [element, states] of this.#projections) {
+			if (present.has(element)) continue
+			restoreEngineProperties(states)
+			this.#projections.delete(element)
+		}
 		this.#reveal()
 	}
 
 	// Projects one class token onto an element and records it, so teardown restores the authored class.
 	#paint(element: HTMLElement, name: string, active: boolean, present: Set<HTMLElement>): void {
 		present.add(element)
-		this.#projections = projectEngineProperty(
-			this.#projections,
-			element,
-			name,
-			active ? '' : null,
-			'class',
-		)
+		const states = this.#projections.get(element) ?? []
+		const value = active ? '' : null
+		this.#projections.set(element, projectEngineProperty(states, element, name, value, 'class'))
 	}
 
 	// The binding places each detail row after its keyed row. A panel that arrives with a newly opened
@@ -220,7 +218,7 @@ export class VeneerTable implements VeneerTableInterface {
 	#onExpand(request: CustomEvent<readonly GridExpansion[]>): void {
 		if (this.destroyed || request.defaultPrevented) return
 		const closing = request.detail.filter((change) => !change.expanded)
-		const targets = closing.map((change) => this.#collapsesOf(change.key))
+		const targets = closing.map((change) => this.#collect(change.key))
 		if (
 			!targets.some((list) =>
 				list.some((collapse) => !collapse.destroyed && collapse.phase !== 'hidden'),
@@ -248,12 +246,10 @@ export class VeneerTable implements VeneerTableInterface {
 		}
 	}
 
-	#collapsesOf(key: string): readonly BootstrapCollapseInterface[] {
-		const found: BootstrapCollapseInterface[] = []
-		for (const { key: held, component } of this.#panels.values()) {
-			if (held === key && !component.destroyed) found.push(component)
-		}
-		return found
+	#collect(key: string): readonly BootstrapCollapseInterface[] {
+		return Array.from(this.#panels.values()).flatMap(({ key: held, component }) =>
+			held === key && !component.destroyed ? [component] : [],
+		)
 	}
 
 	#onHidden(event: Event): void {
@@ -262,7 +258,7 @@ export class VeneerTable implements VeneerTableInterface {
 		const collaborator = this.#panels.get(panel)
 		if (collaborator === undefined || collaborator.component.destroyed || this.destroyed) return
 		const { key } = collaborator
-		if (this.#collapsesOf(key).some((collapse) => collapse.phase !== 'hidden')) return
+		if (this.#collect(key).some((collapse) => collapse.phase !== 'hidden')) return
 		this.#document.expansion.clear(key)
 	}
 

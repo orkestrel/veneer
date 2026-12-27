@@ -10,7 +10,7 @@ import type {
 import { extractChanges } from '@orkestrel/form'
 import { createFormBinding, isFormControl } from '@orkestrel/form/browser'
 import { attempt } from '@orkestrel/contract'
-import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
+import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VENEER_FORM_DEFAULTS, VENEER_FORM_EVENTS } from './constants.js'
 import {
 	bindEventMap,
@@ -31,7 +31,8 @@ export class VeneerForm implements VeneerFormInterface {
 	readonly #unbind: (() => void) | undefined
 	readonly #render = this.#onRender.bind(this)
 	readonly #clear = this.#onClear.bind(this)
-	#projections: readonly EngineProjection[] = []
+	// Holds each element's own projections, so a write scans no other control's.
+	readonly #projections = new Map<HTMLElement, readonly EngineProjection[]>()
 	#binding: FormBindingInterface | undefined
 	#observed: boolean
 
@@ -108,10 +109,8 @@ export class VeneerForm implements VeneerFormInterface {
 			() => this.#binding?.emitter.off('render', this.#render),
 			() => this.#document.emitter.off('clear', this.#clear),
 			() => this.#binding?.destroy(),
-			() => restoreEngineProperties(this.#projections),
-			() => {
-				this.#projections = []
-			},
+			() => restoreEngineProperties(Array.from(this.#projections.values()).flat()),
+			() => this.#projections.clear(),
 			() => this.#unbind?.(),
 			() => this.#context.release(this),
 		])
@@ -202,6 +201,8 @@ export class VeneerForm implements VeneerFormInterface {
 	#project(): void {
 		if (this.destroyed) return
 		const present = new Set<HTMLElement>()
+		const { components, utilities } = CLASS_NAMES.bootstrap
+		const { touched } = this.#document
 		// Each render reads the changed names afresh, so a control drawn since the last render takes its
 		// mark now, and a write that changes nothing is skipped.
 		const changes = extractChanges(this.#document.values, this.#document.baseline)
@@ -210,21 +211,14 @@ export class VeneerForm implements VeneerFormInterface {
 			this.#paint(
 				[control],
 				{
-					'is-invalid':
-						this.#document.touched.has(control.name) &&
-						control.getAttribute('aria-invalid') === 'true',
+					[components.is.invalid]:
+						touched.has(control.name) && control.getAttribute('aria-invalid') === 'true',
 				},
 				present,
 			)
 			const changed = changes.has(control.name)
 			if (control.hasAttribute(ATTRIBUTE_NAMES.veneer.form.changed) !== changed)
-				this.#projections = projectEngineProperty(
-					this.#projections,
-					control,
-					ATTRIBUTE_NAMES.veneer.form.changed,
-					changed ? '' : null,
-					'attribute',
-				)
+				this.#set(control, ATTRIBUTE_NAMES.veneer.form.changed, changed, 'attribute')
 		}
 		for (const feedback of this.#options.binding?.feedback?.values() ?? []) {
 			const visible = Array.from(
@@ -234,9 +228,9 @@ export class VeneerForm implements VeneerFormInterface {
 			this.#paint(
 				[feedback],
 				{
-					'invalid-feedback': true,
-					'd-block': visible || this.#options.reserve === true,
-					'min-lh-1': this.#options.reserve === true,
+					[components.invalid.feedback]: true,
+					[utilities.d.block]: visible || this.#options.reserve === true,
+					[CLASS_NAMES.veneer.utilities.min.lh['1']]: this.#options.reserve === true,
 				},
 				present,
 			)
@@ -246,32 +240,38 @@ export class VeneerForm implements VeneerFormInterface {
 			const visible = Array.from(summary.querySelectorAll<HTMLElement>('[data-form-summary]')).some(
 				(list) => !list.hidden,
 			)
-			this.#paint([summary], { alert: visible, 'alert-danger': visible }, present)
+			this.#paint(
+				[summary],
+				{ [components.alert.base]: visible, [components.alert.danger]: visible },
+				present,
+			)
 			// The binding's summary links are ordinary anchors, whose link color reads under 4.5:1 on
 			// the danger alert, so each takes Bootstrap's alert-link treatment while the alert shows.
 			this.#paint(
 				summary.querySelectorAll<HTMLElement>('[data-form-summary] a'),
-				{ 'alert-link': visible },
+				{ [components.alert.link]: visible },
 				present,
 			)
 			// The binding's list keeps the reboot margin below it, which doubles the alert's bottom
 			// padding, so the list drops its margin while the alert shows.
 			this.#paint(
 				summary.querySelectorAll<HTMLElement>('[data-form-summary]'),
-				{ 'mb-0': visible },
+				{ [utilities.mb['0']]: visible },
 				present,
 			)
 			// A heading the markup authors as a child of the summary, hidden at rest, shows with the
 			// alert and hides again with it.
 			this.#paint(
 				summary.querySelectorAll<HTMLElement>(':scope > :is(h1, h2, h3, h4, h5, h6)'),
-				{ 'd-none': !visible },
+				{ [utilities.d.none]: !visible },
 				present,
 			)
 		}
-		const gone = this.#projections.filter((state) => !present.has(state.element))
-		restoreEngineProperties(gone)
-		this.#projections = this.#projections.filter((state) => present.has(state.element))
+		for (const [element, states] of this.#projections) {
+			if (present.has(element)) continue
+			restoreEngineProperties(states)
+			this.#projections.delete(element)
+		}
 		const dirty = this.#document.dirty
 		if (dirty !== this.#observed) {
 			this.#observed = dirty
@@ -294,13 +294,18 @@ export class VeneerForm implements VeneerFormInterface {
 		for (const element of elements) {
 			present.add(element)
 			for (const [name, active] of Object.entries(classes))
-				this.#projections = projectEngineProperty(
-					this.#projections,
-					element,
-					name,
-					active ? '' : null,
-					'class',
-				)
+				this.#set(element, name, active, 'class')
 		}
+	}
+
+	#set(
+		element: HTMLElement,
+		name: string,
+		active: boolean,
+		category: EngineProjection['category'],
+	): void {
+		const states = this.#projections.get(element) ?? []
+		const value = active ? '' : null
+		this.#projections.set(element, projectEngineProperty(states, element, name, value, category))
 	}
 }
