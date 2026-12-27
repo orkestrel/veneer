@@ -1,6 +1,6 @@
 # Tagger
 
-Which rule a `VeneerTagger` token meets first, what each key in the field does, and which calls the engine answers inside its own commit.
+Which rule a `VeneerTagger` token meets first, what each key in the field does, which calls the engine answers inside its own commit, and when its removal buttons answer a press.
 
 ## Reading
 
@@ -19,13 +19,17 @@ Which rule a `VeneerTagger` token meets first, what each key in the field does, 
 | strict    | condition | the `strict` option                                                                                            |
 | full      | condition | whether the field holds `maximum` values                                                                       |
 | key       | condition | `KeyboardEvent.key`                                                                                            |
-| guard     | condition | nothing, a modifier key, composition, or a listener that prevented the key first                               |
+| guard     | condition | nothing, a modifier key, composition, coded for key code 229 alone, or a listener that prevented the key first |
 | draft     | condition | whether the input holds text                                                                                   |
 | active    | condition | whether a suggestion is active                                                                                 |
 | tokens    | condition | whether the field holds a token                                                                                |
 | during    | condition | idle, or the event a listener calls from: input, change, or settled                                            |
 | call      | condition | `add`, `remove`, `refresh`, `show`, or `hide`                                                                  |
 | batch     | condition | a paste of tokens that earn distinct sentences, repeated ones side by side, or repeated ones parted by another |
+| block     | condition | what stops the field: its select, a fieldset around the host, a read-only input, or a composition              |
+| moment    | condition | adopted for a block in place at construction, or later                                                         |
+| phase     | condition | blocked, or released after the block ends                                                                      |
+| control   | outcome   | enabled or disabled, as the removal button of a token matches `:disabled`                                      |
 | said      | outcome   | once where the output holds each sentence of the batch one time, else repeated                                 |
 | place     | outcome   | last where the output ends in the last sentence of the batch, and no copy stands before it, else earlier       |
 | outcome   | outcome   | added, duplicate, unlisted, maximum, or ignored                                                                |
@@ -50,21 +54,21 @@ Which rule a `VeneerTagger` token meets first, what each key in the field does, 
 
 ## Field keys
 
-| id        | key       | guard                               | draft | active | tokens | act     | default   | why                                                             | state | today |
-| --------- | --------- | ----------------------------------- | ----- | ------ | ------ | ------- | --------- | --------------------------------------------------------------- | ----- | ----- |
-| tagger-9  |           | control \| meta \| alt \| composing |       |        |        | nothing | kept      | Composition and a modifier key pass every key through.          | holds |       |
-| tagger-22 |           | prevented                           |       |        |        |         | prevented | A key another listener prevented stays prevented.               | holds |       |
-| tagger-23 | not Enter | prevented                           |       |        |        | nothing |           | A key another listener prevented changes no token.              | holds |       |
-| tagger-24 | Enter     | prevented                           |       | false  |        | nothing |           | A key another listener prevented commits no typed text.         | holds |       |
-| tagger-25 | Enter     | prevented                           |       | true   |        | nothing |           | A key another listener prevented commits no suggestion.         | holds |       |
-| tagger-10 | Enter     | nothing \| shift                    |       | true   |        | picks   | prevented | Enter commits the active suggestion before the typed text.      | holds |       |
-| tagger-11 | Enter     | nothing \| shift                    | true  | false  |        | adds    | prevented | Enter with no active suggestion commits the typed text.         | holds |       |
-| tagger-12 | Enter     | nothing \| shift                    | false | false  |        | nothing | prevented | Enter with no text and no active suggestion submits no form.    | holds |       |
-| tagger-13 | Backspace | nothing \| shift                    | true  |        |        | nothing | kept      | Backspace over text edits the text.                             | holds |       |
-| tagger-14 | Backspace | nothing \| shift                    | false |        | true   | removes | kept      | Backspace with no text removes the last token.                  | holds |       |
-| tagger-15 | Backspace | nothing \| shift                    | false |        | false  | nothing | kept      | Backspace with no text and no token has nothing to remove.      | holds |       |
-| tagger-16 | ArrowLeft | nothing \| shift                    |       |        | true   | enters  | prevented | ArrowLeft at the start of the text moves focus into the tokens. | holds |       |
-| tagger-17 | ArrowLeft | nothing \| shift                    |       |        | false  | nothing | kept      | ArrowLeft with no token stays in the text.                      | holds |       |
+| id        | key       | guard                                        | draft | active | tokens | act     | default   | why                                                             | state | today |
+| --------- | --------- | -------------------------------------------- | ----- | ------ | ------ | ------- | --------- | --------------------------------------------------------------- | ----- | ----- |
+| tagger-9  |           | control \| meta \| alt \| composing \| coded |       |        |        | nothing | kept      | Composition and a modifier key pass every key through.          | holds |       |
+| tagger-22 |           | prevented                                    |       |        |        |         | prevented | A key another listener prevented stays prevented.               | holds |       |
+| tagger-23 | not Enter | prevented                                    |       |        |        | nothing |           | A key another listener prevented changes no token.              | holds |       |
+| tagger-24 | Enter     | prevented                                    |       | false  |        | nothing |           | A key another listener prevented commits no typed text.         | holds |       |
+| tagger-25 | Enter     | prevented                                    |       | true   |        | nothing |           | A key another listener prevented commits no suggestion.         | holds |       |
+| tagger-10 | Enter     | nothing \| shift                             |       | true   |        | picks   | prevented | Enter commits the active suggestion before the typed text.      | holds |       |
+| tagger-11 | Enter     | nothing \| shift                             | true  | false  |        | adds    | prevented | Enter with no active suggestion commits the typed text.         | holds |       |
+| tagger-12 | Enter     | nothing \| shift                             | false | false  |        | nothing | prevented | Enter with no text and no active suggestion submits no form.    | holds |       |
+| tagger-13 | Backspace | nothing \| shift                             | true  |        |        | nothing | kept      | Backspace over text edits the text.                             | holds |       |
+| tagger-14 | Backspace | nothing \| shift                             | false |        | true   | removes | kept      | Backspace with no text removes the last token.                  | holds |       |
+| tagger-15 | Backspace | nothing \| shift                             | false |        | false  | nothing | kept      | Backspace with no text and no token has nothing to remove.      | holds |       |
+| tagger-16 | ArrowLeft | nothing \| shift                             |       |        | true   | enters  | prevented | ArrowLeft at the start of the text moves focus into the tokens. | holds |       |
+| tagger-17 | ArrowLeft | nothing \| shift                             |       |        | false  | nothing | kept      | ArrowLeft with no token stays in the text.                      | holds |       |
 
 ## Reentrant calls
 
@@ -81,3 +85,11 @@ Which rule a `VeneerTagger` token meets first, what each key in the field does, 
 | --------- | ------------------------------ | ---- | ----- | ----------------------------------------------------- | ----- | ----- |
 | tagger-26 | distinct \| repeated \| parted | once |       | A batch says each of its sentences one time.          | holds |       |
 | tagger-27 | distinct \| repeated \| parted |      | last  | A repeated sentence keeps the place of its last copy. | holds |       |
+
+## Removal controls
+
+| id        | block                          | moment | phase    | control  | why                                                                      | state | today |
+| --------- | ------------------------------ | ------ | -------- | -------- | ------------------------------------------------------------------------ | ----- | ----- |
+| tagger-28 | select \| fieldset \| readonly |        | blocked  | disabled | A field that takes no change shows its removal buttons disabled.         | holds |       |
+| tagger-29 | composing                      |        | blocked  | enabled  | A press on a removal button ends the text in progress before it answers. | holds |       |
+| tagger-30 |                                |        | released | enabled  | A field that takes changes again answers each removal button.            | holds |       |

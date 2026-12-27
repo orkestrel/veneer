@@ -5533,7 +5533,7 @@ export interface VeneerTaggerEventMap {
 
 /** Configures the token limit, the listed-values rule, localized wording, and change hooks. */
 export interface VeneerTaggerOptions {
-	/** Limits committed tokens to a nonnegative integer. Default: no limit. */
+	/** Limits committed tokens to a nonnegative safe integer. Default: no limit. */
 	readonly maximum?: number
 	/** If true, refuses a token whose value no listed option carries, under the `unlisted` reason; if false, admits free text. A listed option is one the listbox holds that is neither `aria-disabled` nor withheld by an author's `hidden` state. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-strict`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
 	readonly strict?: boolean

@@ -400,6 +400,32 @@ describe('VeneerCalendar', () => {
 		}
 	})
 
+	it('draws the next month and reports its events after the page removes the list of marks', async () => {
+		const root = render(FIXTURE)
+		const host = requireValue(root.querySelector<HTMLElement>('#calendar-host'))
+		host.setAttribute('data-vn-calendar-marks', 'calendar-entries')
+		const events = createRecorder<readonly [string]>()
+		const calendar = createVeneerCalendar(host, {
+			on: {
+				view: ({ detail }) => events.handler(detail.month),
+				change: ({ detail }) => events.handler(detail.value?.start ?? ''),
+			},
+		})
+		try {
+			requireValue(root.querySelector('#calendar-entries')).remove()
+			await userEvent.click(requireValue(root.querySelector('[command="--next"]')))
+			expect(host.querySelector('caption')?.textContent).toBe('April 2027')
+			expect(readCalendarDays(host).at(-1)).toBe('2027-05-09')
+			expect(calendar.select('2027-05-03')).toBe(true)
+			expect(events.calls).toStrictEqual([['2027-04'], ['2027-05'], ['2027-05-03']])
+			calendar.refresh()
+			expect(readCalendarDays(host, '.calendar-day-marked')).toStrictEqual([])
+		} finally {
+			calendar.destroy()
+			root.remove()
+		}
+	})
+
 	it('takes the marks of an option over its attribute, and the words a page gives for a count', () => {
 		const root = render(FIXTURE)
 		const host = requireValue(root.querySelector<HTMLElement>('#calendar-host'))

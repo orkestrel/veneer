@@ -11,7 +11,10 @@ import {
 	bindEventMap,
 	describeCalendarCount,
 	emitEngineEvent,
+	readCalendarMarks,
 	readCalendarMarkup,
+	shiftCalendarDay,
+	shiftCalendarMonth,
 } from './helpers.js'
 import { isCalendarDay, isRealmElement } from './validators.js'
 
@@ -190,7 +193,7 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 	}
 
 	#admits({ start, end }: VeneerCalendarRange): boolean {
-		for (let day = start; ; day = this.#shift(day, 1)) {
+		for (let day = start; ; day = shiftCalendarDay(day, 1)) {
 			if (this.#refuses(day)) return false
 			if (day === end) return true
 		}
@@ -199,24 +202,6 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 	#refuses(day: string): boolean {
 		const { min = day, max = day, refuse } = this.#options
 		return day < min || day > max || refuse?.(day) === true
-	}
-
-	// Moves a day by a count of days. Past the four digits of a year, the day stands.
-	#shift(day: string, count: number): string {
-		const date = new Date(`${day}T00:00:00Z`)
-		date.setUTCDate(date.getUTCDate() + count)
-		const moved = date.toISOString().slice(0, 10)
-		return isCalendarDay(moved) ? moved : day
-	}
-
-	// Moves a day by a count of months, to the last day of a shorter month.
-	#turn(day: string, count: number): string {
-		const first = new Date(`${day.slice(0, 7)}-01T00:00:00Z`)
-		first.setUTCMonth(first.getUTCMonth() + count)
-		const month = first.toISOString().slice(0, 7)
-		if (!isCalendarDay(`${month}-01`)) return day
-		first.setUTCMonth(first.getUTCMonth() + 1, 0)
-		return `${month}-${String(Math.min(Number(day.slice(8)), first.getUTCDate())).padStart(2, '0')}`
 	}
 
 	// Counts the days from the start of the week of the closest language to a day.
@@ -280,7 +265,7 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 			row.append(cell)
 		}
 		head.replaceChildren(row)
-		const marks = this.#marks ?? readCalendarMarkup(this.#element).marks
+		const marks = this.#marks ?? readCalendarMarks(this.#element)
 		const name = new Intl.DateTimeFormat(language, { ...format, dateStyle: 'full' })
 		const numeral = new Intl.NumberFormat(language)
 		const days = new Map<string, HTMLButtonElement>()
@@ -379,14 +364,14 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		const forward = direction === 'rtl' ? -1 : 1
 		const months = event.shiftKey ? 12 : 1
 		const target = new Map([
-			['ArrowLeft', this.#shift(day, -forward)],
-			['ArrowRight', this.#shift(day, forward)],
-			['ArrowUp', this.#shift(day, -7)],
-			['ArrowDown', this.#shift(day, 7)],
-			['Home', this.#shift(day, -place)],
-			['End', this.#shift(day, 6 - place)],
-			['PageUp', this.#turn(day, -months)],
-			['PageDown', this.#turn(day, months)],
+			['ArrowLeft', shiftCalendarDay(day, -forward)],
+			['ArrowRight', shiftCalendarDay(day, forward)],
+			['ArrowUp', shiftCalendarDay(day, -7)],
+			['ArrowDown', shiftCalendarDay(day, 7)],
+			['Home', shiftCalendarDay(day, -place)],
+			['End', shiftCalendarDay(day, 6 - place)],
+			['PageUp', shiftCalendarMonth(day, -months)],
+			['PageDown', shiftCalendarMonth(day, months)],
 		]).get(event.key)
 		if (target === undefined) return
 		event.preventDefault()
@@ -398,6 +383,6 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		const command = 'command' in event && isString(event.command) ? event.command : ''
 		const months = VeneerCalendar.#commands.get(command)
 		if (months === undefined) return
-		this.#show(months === 0 ? this.#today : this.#turn(this.#active, months))
+		this.#show(months === 0 ? this.#today : shiftCalendarMonth(this.#active, months))
 	}
 }
