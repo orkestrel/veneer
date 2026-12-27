@@ -852,22 +852,28 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const landings = buildMatrixSubjects({ target: targets, slot: ['same', 'other'] })
 		const acts = ['nothing', 'veto', 'end', 'destroy', 'reorder']
 		const steps = buildMatrixSubjects({ during: ['start', 'move'], act: acts })
-		const requests = filterMatrixRows(matrix, (row) => row.section === 'Ends inside a crossing')
+		const requests = filterMatrixRows(matrix, (row) => row.section === 'Calls inside a crossing')
 		const hosts = ['source', 'peer']
 		const interrupted = [
 			...buildMatrixSubjects({
 				by: ['drag', 'touch', 'key', 'command'],
-				during: ['move', 'end'],
+				during: ['start', 'refuse', 'move', 'commit', 'describe', 'end'],
+				call: ['end', 'destroy', 'refresh'],
 				asks: hosts,
 			}),
-			...buildMatrixSubjects({ by: ['abort'], during: ['end'], asks: hosts }),
+			...buildMatrixSubjects({
+				by: ['abort'],
+				during: ['start', 'refuse', 'end'],
+				call: ['end', 'destroy', 'refresh'],
+				asks: hosts,
+			}),
 		]
-		for (const outcome of ['crosses', 'next'])
+		for (const outcome of ['crosses', 'next', 'left'])
 			expect(scanMatrixSilent(requests, interrupted, outcome)).toStrictEqual([])
 		expect(scanMatrixIdle(requests, interrupted)).toStrictEqual([])
 		expect(
 			scanMatrixSilent(dropMatrixRow(requests, 'drag-42'), interrupted, 'crosses'),
-		).toHaveLength(2)
+		).toHaveLength(4)
 		expect(scanMatrixTransitions(lifecycle, chart)).toStrictEqual([])
 		expect(scanMatrixUnlisted(lifecycle, 'from', states)).toStrictEqual([])
 		expect(scanMatrixUnlisted(lifecycle, 'event', events)).toStrictEqual([])

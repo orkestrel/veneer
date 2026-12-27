@@ -41,6 +41,7 @@ import type { PortfolioInterface, ProtocolPoint, RGBA, ScopeHandler } from '@ork
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/browser'
 import type { EngineDeparture } from './setup.js'
+import type { VeneerDragOptions, VeneerDragProposal } from '../src/browser/types.js'
 import type { VeneerDragSlotInput, VeneerDragSlotResult } from '../src/browser/types.js'
 import { createForm } from '@orkestrel/form'
 import { promisifyRequest, promisifyTransaction } from '@orkestrel/indexeddb'
@@ -875,6 +876,47 @@ export function renderDragGroup(
 					.join('')}</ul>`,
 		).join(''),
 	)
+}
+
+/**
+ * Accepts a model-owned move of the keyed items {@link renderDragGroup} renders, and places them.
+ * @param proposal - Keys, hosts, and slot of the move.
+ * @returns True, because the model accepts every move.
+ */
+export function commitDragGroup({ keys, source, target, before }: VeneerDragProposal): boolean {
+	const reference = Array.from(target.children).find(
+		(child) => child.getAttribute('data-vn-key') === before && before !== undefined,
+	)
+	const members = Array.from(source.children).filter((child) =>
+		keys.includes(child.getAttribute('data-vn-key') ?? ''),
+	)
+	for (const member of members) target.insertBefore(member, reference ?? null)
+	return true
+}
+
+/**
+ * Builds drag options that admit every move and report each handler's call as an event of its name.
+ * @param root - Element that receives the `refuse`, `commit`, and `describe` events, with `name` for the output's name.
+ * @returns The handlers, whose commit is {@link commitDragGroup}; leave it out for a DOM-owned group.
+ */
+export function buildDragHandlers(
+	root: HTMLElement,
+): Required<Pick<VeneerDragOptions, 'refuse' | 'commit' | 'describe'>> {
+	return {
+		refuse: () => {
+			root.dispatchEvent(new Event('refuse'))
+			return undefined
+		},
+		describe: (move) => {
+			root.dispatchEvent(new Event(move ? 'describe' : 'name'))
+			return 'Moved'
+		},
+		commit: (proposal) => {
+			const accepted = commitDragGroup(proposal)
+			root.dispatchEvent(new Event('commit'))
+			return accepted
+		},
+	}
 }
 
 /** Renders grouped lists whose grips admit touch input.

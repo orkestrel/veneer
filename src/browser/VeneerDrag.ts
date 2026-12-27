@@ -481,6 +481,8 @@ export class VeneerDrag implements VeneerDragInterface {
 	}
 
 	#admit(session: VeneerDragSession): boolean {
+		// The selection handler, or the wording of a peer the step constructs, can end the controller.
+		if (this.destroyed) return false
 		const revision = this.#revision
 		if (
 			emitEngineEvent(
@@ -676,14 +678,18 @@ export class VeneerDrag implements VeneerDragInterface {
 		if (!this.#session && !this.#begin(event, press)) return
 		this.#scroll(event)
 		const target = this.#under(event)
-		if (this.#hover !== target) {
-			if (this.#hover) this.#hover.#leave()
-			this.#hover = target
-		}
-		if (target) {
-			if (target !== this) target.#visitor = this
-			target.#hold(this, event)
-		}
+		this.#enter(target)
+		if (!target || !this.#session) return
+		if (target !== this) target.#visitor = this
+		target.#hold(this, event)
+	}
+
+	// Names the host the members are over while the session lasts, so its end clears that host's paint.
+	#enter(target: VeneerDrag | undefined): void {
+		const hover = this.#hover
+		if (hover === target) return
+		this.#hover = this.#session ? target : undefined
+		if (hover) hover.#leave()
 	}
 
 	// Capture waits for the slop so that a tap keeps its click target, and it sits on the host so that
@@ -754,7 +760,10 @@ export class VeneerDrag implements VeneerDragInterface {
 
 	// Refused members show no slot, because no drop would fill it.
 	#hold(owner: VeneerDrag, event: MouseEvent): void {
+		const session = owner.#session
 		const refused = this.#ask(owner) !== undefined
+		// The refusal handler can end the session or this host, which cleared the paint already.
+		if (this.destroyed || !session || owner.#session !== session) return
 		if (!this.#element.hasAttribute(ATTRIBUTE_NAMES.veneer.drag.over))
 			this.#element.setAttribute(ATTRIBUTE_NAMES.veneer.drag.over, '')
 		this.#warn(refused)
@@ -898,8 +907,9 @@ export class VeneerDrag implements VeneerDragInterface {
 		// No member crosses into or out of a structural host.
 		if (owner !== this && (owner.#tree() || this.#tree())) return
 		if (event.type === 'dragleave') {
-			if (!isRealmNode(event.relatedTarget) || !this.#element.contains(event.relatedTarget))
-				this.#clear()
+			if (isRealmNode(event.relatedTarget) && this.#element.contains(event.relatedTarget)) return
+			if (owner.#hover === this) owner.#enter(undefined)
+			else this.#clear()
 		} else if (event.type === 'drop') {
 			event.preventDefault()
 			this.#complete(owner, () => {
@@ -911,6 +921,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			// The browser sends no drop to a target whose effect is `none`, so a host that refuses the
 			// members keeps the effect and says its reason at the drop.
 			if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+			owner.#enter(this)
 			this.#hold(owner, event)
 		}
 	}
@@ -981,6 +992,8 @@ export class VeneerDrag implements VeneerDragInterface {
 		)
 			return
 		this.#clearIndicator()
+		// A Tree's `accept` handler can end the session while the slot is read.
+		if (!owner.#session) return
 		this.#indicator = adjacent
 		adjacent.setAttribute(ATTRIBUTE_NAMES.veneer.drag.insert, slot.edge)
 	}
@@ -1183,6 +1196,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		placement?: VeneerTreePlacement,
 	): boolean {
 		if (
+			this.destroyed ||
 			owner.#session !== session ||
 			!owner.#fresh(session) ||
 			owner.#phase !== 'idle' ||
@@ -1253,12 +1267,11 @@ export class VeneerDrag implements VeneerDragInterface {
 		}
 		const result = attempt(() => {
 			const reason = this.#ask(owner)
+			if (!this.#eligible(owner, session)) return false
 			if (reason !== undefined) {
-				if (this.#eligible(owner, session)) {
-					this.#seat()
-					this.#say(reason, true)
-					owner.#refuser = this
-				}
+				this.#seat()
+				this.#say(reason, true)
+				owner.#refuser = this
 				return false
 			}
 			if (
@@ -1418,25 +1431,36 @@ export class VeneerDrag implements VeneerDragInterface {
 		)
 	}
 
-	#restore(session: VeneerDragSession): void {
-		const focus = session.focus
+	// A move gives back only the focus it displaced, which stands on the page, or on the row that took
+	// the item's old place where a model writes its order into standing rows. A focus a listener put
+	// elsewhere stays there.
+	#restore(owner: VeneerDrag, session: VeneerDragSession): void {
+		const { anchor, children, focus, keys } = session
+		const member = session.members.find((entry) => entry.contains(focus ?? null))
+		if (!member || !isBrowserElement(focus)) return
+		const { activeElement, body, documentElement } = this.#element.ownerDocument
+		const place = owner.#children()[children.indexOf(member)]
 		if (
-			!isBrowserElement(focus) ||
-			!session.members.some((member) => member.contains(focus)) ||
-			focus.matches(':focus')
+			activeElement &&
+			activeElement !== body &&
+			activeElement !== documentElement &&
+			!place?.contains(activeElement)
 		)
 			return
-		if (focus.isConnected) focus.focus({ preventScroll: true })
-		else {
-			const key = session.keys?.[session.children.indexOf(session.anchor)]
-			const replacement = Array.from(this.#element.children).find(
-				(child) => key && child.getAttribute(ATTRIBUTE_NAMES.veneer.drag.key) === key,
-			)
-			if (isBrowserElement(replacement))
-				(replacement.querySelector<HTMLElement>('[draggable="true"]') ?? replacement).focus({
-					preventScroll: true,
-				})
+		const name = ATTRIBUTE_NAMES.veneer.drag.key
+		if (
+			focus.isConnected &&
+			(!keys || member.getAttribute(name) === keys[children.indexOf(member)])
+		) {
+			focus.focus({ preventScroll: true })
+			return
 		}
+		const key = keys?.[children.indexOf(anchor)]
+		const replacement = this.#children().find((child) => key && child.getAttribute(name) === key)
+		if (isBrowserElement(replacement))
+			(replacement.querySelector<HTMLElement>('[draggable="true"]') ?? replacement).focus({
+				preventScroll: true,
+			})
 	}
 
 	#clearIndicator(): void {
@@ -1467,7 +1491,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			this.#release()
 			const structural = destination?.structural === true
 			if (moved && session && !structural && !this.destroyed && !target.destroyed) {
-				target.#restore(session)
+				target.#restore(this, session)
 				if (!this.destroyed && !target.destroyed) target.#seat()
 			}
 			if (target !== this && target.#ended()) target.#finish(false, true)

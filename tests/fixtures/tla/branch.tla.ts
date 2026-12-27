@@ -1,4 +1,4 @@
-// Traces: src/browser/VeneerTree.ts:168-179, src/browser/VeneerTree.ts:309-315, src/browser/VeneerTree.ts:322-343, src/browser/VeneerTree.ts:430-454, src/browser/VeneerTree.ts:999-1011, src/browser/VeneerTree.ts:1013-1035, src/browser/VeneerTree.ts:1037-1107, src/browser/VeneerTree.ts:1109-1114
+// Traces: src/browser/VeneerTree.ts:168-179, src/browser/VeneerTree.ts:309-315, src/browser/VeneerTree.ts:322-343, src/browser/VeneerTree.ts:430-454, src/browser/VeneerTree.ts:998-1005, src/browser/VeneerTree.ts:1009-1018, src/browser/VeneerTree.ts:1020-1042, src/browser/VeneerTree.ts:1044-1114, src/browser/VeneerTree.ts:1116-1121
 interface BranchState {
 	slot: 'none' | 'first' | 'second'
 	phase: Record<'first' | 'second', 'idle' | 'pending' | 'settled'>
@@ -11,6 +11,7 @@ interface BranchState {
 	records: boolean
 	sentence: 'none' | 'current' | 'stale'
 	seat: 'beside' | 'apart'
+	queued: boolean
 	spokenAt: 'none' | 'beside' | 'apart'
 }
 
@@ -26,6 +27,7 @@ const state: BranchState = {
 	records: false,
 	sentence: 'none',
 	seat: 'beside',
+	queued: false,
 	spokenAt: 'none',
 }
 
@@ -80,6 +82,17 @@ export function move(): void {
 	state.records = false
 	state.sentence = 'current'
 	state.seat = 'beside'
+	state.queued = true
+}
+
+// The task of the sentence places the output again, and waits one task more, after the host moved.
+export function speak(): void {
+	if (!state.queued || state.destroyed) return
+	if (state.seat === 'apart') {
+		state.seat = 'beside'
+		return
+	}
+	state.queued = false
 	state.spokenAt = state.seat
 }
 
@@ -98,6 +111,7 @@ export function observe(): void {
 	if (!state.records) return
 	state.records = false
 	state.sentence = 'none'
+	state.queued = false
 }
 
 export function destroy(): void {

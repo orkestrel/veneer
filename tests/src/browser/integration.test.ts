@@ -152,6 +152,7 @@ import { page as browserPage, commands, server, userEvent } from 'vitest/browser
 import {
 	BROWSER_PROOFS,
 	buildButton,
+	buildDragHandlers,
 	buildDropdown,
 	buildModal,
 	createAdapterFormDocument,
@@ -1476,6 +1477,12 @@ const DRAG_CROSSINGS: Readonly<
 		DRAG_ROUTES.touch?.hold(grip, point)
 		grip.dispatchEvent(createPointerEvent('pointercancel', { ...DRAG_POINT, ...point }))
 	},
+}
+
+const DRAG_CALLS: Readonly<Record<string, (drag: VeneerDragInterface) => void>> = {
+	end: (drag) => drag.end(),
+	destroy: (drag) => drag.destroy(),
+	refresh: (drag) => drag.refresh(),
 }
 
 const DRAG_ACTS: Readonly<Record<string, (event: Event, drag: VeneerDragInterface) => void>> = {
@@ -7798,51 +7805,70 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
-	it('frees both hosts of a crossing as drag.md rules after a listener ends one of them', () => {
+	it('settles a crossing as drag.md rules after a handler ends, destroys, or refreshes a host', () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('drag', dragMatrix),
-			(row) => row.section === 'Ends inside a crossing',
+			(row) => row.section === 'Calls inside a crossing',
 		)
 		const cases: MatrixCase[] = []
 		for (const subject of [
 			...buildMatrixSubjects({
 				by: Object.keys(DRAG_ROUTES),
-				during: ['move', 'end'],
+				during: ['start', 'refuse', 'move', 'commit', 'describe', 'end'],
+				call: Object.keys(DRAG_CALLS),
 				asks: ['source', 'peer'],
 			}),
-			...buildMatrixSubjects({ by: ['abort'], during: ['end'], asks: ['source', 'peer'] }),
+			...buildMatrixSubjects({
+				by: ['abort'],
+				during: ['start', 'refuse', 'end'],
+				call: Object.keys(DRAG_CALLS),
+				asks: ['source', 'peer'],
+			}),
 		]) {
-			const root = renderDragGroup()
+			const root = renderDragGroup(undefined, '', true)
 			const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
 			const dock = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
 			const grip = requireValue(host.querySelector<HTMLElement>('[draggable]'))
-			const ends = createRecorder<readonly [CustomEvent<{ readonly outcome: string }>]>()
+			const during = String(subject.during)
+			const ends = createRecorder<readonly [string]>()
+			const { commit, ...handlers } = buildDragHandlers(root)
+			const options = during === 'commit' ? { ...handlers, commit } : handlers
 			const drags = {
-				source: createVeneerDrag(host, { on: { end: ends.handler } }),
-				peer: createVeneerDrag(dock, { on: { end: ends.handler } }),
+				source: createVeneerDrag(host, options),
+				peer: createVeneerDrag(dock, options),
 			}
 			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
 			const box = dock.getBoundingClientRect()
 			try {
+				root.addEventListener('end.vn.drag', (event) =>
+					ends.handler(event instanceof CustomEvent ? String(event.detail.outcome) : 'none'),
+				)
 				root.addEventListener(
-					`${String(subject.during)}.vn.drag`,
-					() => drags[subject.asks === 'peer' ? 'peer' : 'source'].end(),
+					['start', 'move', 'end'].includes(during) ? `${during}.vn.drag` : during,
+					() =>
+						DRAG_CALLS[String(subject.call)]?.(drags[subject.asks === 'peer' ? 'peer' : 'source']),
 					{ once: true },
 				)
 				DRAG_CROSSINGS[String(subject.by)]?.(grip, {
 					clientX: box.left + 20,
 					clientY: box.bottom - 5,
 				})
-				const crosses = ends.calls.map(([{ detail }]) => detail.outcome).join('|')
+				const crosses = ends.calls.join('|') || 'nothing'
+				const left = root.querySelector(
+					'[data-vn-dragging], [data-vn-insert], [data-vn-over], .drag-danger',
+				)
 				ends.clear()
 				for (const list of [dock, host])
 					list
 						.querySelector('[draggable]')
 						?.dispatchEvent(createKeyboardEvent('keydown', { key: 'ArrowDown', altKey: true }))
-				const next = new Set(ends.calls.map(([{ detail }]) => detail.outcome))
 				cases.push({
 					subject,
-					observed: { crosses, next: ends.count === 2 ? [...next].join('|') : 'nothing' },
+					observed: {
+						crosses,
+						left: left?.outerHTML ?? 'nothing',
+						next: ends.count === 2 ? [...new Set(ends.calls.flat())].join('|') : 'nothing',
+					},
 				})
 			} finally {
 				scope.destroy()
@@ -7850,6 +7876,7 @@ describe('decision matrix parity', () => {
 				root.remove()
 			}
 		}
+		expect(cases).toHaveLength(162)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 

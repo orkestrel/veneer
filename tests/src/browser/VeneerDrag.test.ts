@@ -46,6 +46,7 @@ import {
 	DRAG_TOUCH_ACTIONS,
 	DRAG_TOUCH_ITEMS,
 	DragReaction,
+	commitDragGroup,
 	moveNativeDrag,
 	moveTouchDrag,
 	readCDPField,
@@ -644,6 +645,144 @@ describe('VeneerDrag', () => {
 			scope.destroy()
 			sourceController.destroy()
 			targetController.destroy()
+			root.remove()
+		}
+	})
+
+	it('leaves no paint on a host whose refusal ends the source while a touch is over it', async () => {
+		const { root, source, target, grip } = renderTouchGroup()
+		document.body.append(root)
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const sourceController = createVeneerDrag(source, { on: { end: ends.handler } })
+		const targetController = createVeneerDrag(target, {
+			refuse: () => {
+				sourceController.end()
+				return 'The dock is closed.'
+			},
+		})
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		const { className } = target
+		try {
+			await startTouchDrag(grip)
+			await moveTouchDrag(target, { x: 10, y: 20 })
+			expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual(['unchanged'])
+			expect([target.hasAttribute('data-vn-over'), target.className]).toEqual([false, className])
+			await sendTouch('touchEnd')
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		} finally {
+			await releaseTouchDrag()
+			scope.destroy()
+			sourceController.destroy()
+			targetController.destroy()
+			root.remove()
+		}
+	})
+
+	it('clears the over state of a group host when the source ends inside a native drag', () => {
+		const root = renderDragGroup()
+		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
+		const sourceController = createVeneerDrag(source)
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		const box = target.getBoundingClientRect()
+		try {
+			source.querySelector('[draggable]')?.dispatchEvent(createDragEvent('dragstart'))
+			target.dispatchEvent(
+				createDragEvent('dragover', { clientX: box.left + 4, clientY: box.top + 4 }),
+			)
+			expect(target.hasAttribute('data-vn-over')).toBe(true)
+			sourceController.end()
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		} finally {
+			scope.destroy()
+			sourceController.destroy()
+			root.remove()
+		}
+	})
+
+	it.each(['pointer', 'key'])(
+		'sends no start from a controller its selection handler destroys inside a %s grab',
+		(by) => {
+			const root = renderDragGroup()
+			const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+			const starts = createRecorder<readonly [Event]>()
+			const controller = createVeneerDrag(host, {
+				selection: () => {
+					controller.destroy()
+					return []
+				},
+			})
+			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+			host.addEventListener('start.vn.drag', starts.handler)
+			try {
+				host
+					.querySelector('[draggable]')
+					?.dispatchEvent(
+						by === 'key'
+							? createKeyboardEvent('keydown', { key: 'ArrowDown', altKey: true })
+							: createDragEvent('dragstart'),
+					)
+				expect([controller.destroyed, starts.count]).toEqual([true, 0])
+			} finally {
+				scope.destroy()
+				controller.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it.each(['DOM', 'model'])(
+		'leaves the focus where a move listener put it after a step of a %s-owned list',
+		async (owner) => {
+			const root = renderDragGroup(undefined, '', true)
+			const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+			const grip = requireValue(host.querySelector<HTMLElement>('[draggable]'))
+			const field = document.createElement('input')
+			field.setAttribute('aria-label', 'Search parcels')
+			root.append(field)
+			const names = readDragNames(host)
+			const controller = createVeneerDrag(host, {
+				...(owner === 'model' ? { commit: commitDragGroup } : {}),
+				on: { move: () => field.focus() },
+			})
+			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+			try {
+				grip.focus()
+				await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+				expect(readDragNames(host)).toEqual([names[1], names[0], names[2]])
+				expect(document.activeElement).toBe(field)
+			} finally {
+				scope.destroy()
+				controller.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('moves the focus with the item when the model writes the new order into the rows that stand', async () => {
+		const root = renderDragGroup(undefined, '', true)
+		const host = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
+		const grips = Array.from(host.querySelectorAll<HTMLElement>('[draggable]'))
+		const rows = Array.from(host.children)
+		const names = readDragNames(host)
+		const controller = createVeneerDrag(host, {
+			commit: () => {
+				for (const [at, name] of [names[1], names[0]].entries()) {
+					rows[at]?.setAttribute('data-vn-key', String(name))
+					rows[at]?.setAttribute('aria-label', String(name))
+				}
+				return true
+			},
+		})
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			grips[0]?.focus()
+			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+			expect(readDragNames(host)).toEqual([names[1], names[0], names[2]])
+			expect(document.activeElement).toBe(grips[1])
+		} finally {
+			scope.destroy()
+			controller.destroy()
 			root.remove()
 		}
 	})

@@ -47,6 +47,7 @@ import {
 } from '../../setupBrowser.js'
 import {
 	clickAccessible,
+	createDragEvent,
 	createKeyboardEvent,
 	pressKeys,
 	readAccessibilityNode,
@@ -1887,6 +1888,31 @@ describe('Tree reorder', () => {
 		}
 	})
 
+	it('speaks a move beside a host that a change listener moves to another parent', async () => {
+		const { root, host, rows } = renderTreeOutline()
+		const aside = document.createElement('div')
+		root.after(aside)
+		const tree = new VeneerTree(
+			host,
+			new VeneerRegistry(document).context(createVeneerTreePlugin()),
+			new VeneerRegistry(document).context(createVeneerDragPlugin()),
+			{ on: { change: () => aside.append(host) } },
+		)
+		try {
+			expect(tree.move(requireValue(rows[5]), { parent: rows[3] })).toBe(true)
+			await waitForCondition(
+				'the output beside the moved host speaks',
+				() =>
+					host.nextElementSibling?.textContent === 'Moved Archive into Reference, position 2 of 2',
+			)
+			expect(document.querySelectorAll('output')).toHaveLength(1)
+		} finally {
+			tree.destroy()
+			aside.remove()
+			root.remove()
+		}
+	})
+
 	it('opens, enters, closes, and leaves a branch by the logical arrows under a right-to-left direction', async () => {
 		const { root, host, rows } = readTreeFixture(renderTreeOutline('dir="rtl"').root)
 		const tree = new VeneerTree(
@@ -2629,6 +2655,38 @@ describe('Tree pointer reorder', () => {
 			'start.vn.drag end.vn.drag | Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(1)',
 			'Guides(1), Setup(2), Install(2), Reference(1), Events(2), Archive(2)',
 		])
+	})
+
+	it('leaves no drag paint when the accept handler ends the drag while its slot is read', () => {
+		const { root, host, rows } = renderTreeGrips()
+		const accepts = createRecorder<readonly [boolean]>()
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerTreePlugin({
+					reorder: {
+						accept: () => {
+							accepts.handler(root.querySelector('[data-vn-dragging]') !== null)
+							createVeneerDrag(host).end()
+							return true
+						},
+					},
+				}),
+				createVeneerDragPlugin(),
+			],
+		})
+		const first = requireValue(rows[0])
+		const box = first.getBoundingClientRect()
+		try {
+			rows[5]?.querySelector('[draggable]')?.dispatchEvent(createDragEvent('dragstart'))
+			first.dispatchEvent(
+				createDragEvent('dragover', { clientX: box.left + 4, clientY: box.top + 2 }),
+			)
+			expect(accepts.calls).toEqual([[true]])
+			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
 	})
 
 	it('leaves the structure unchanged when Escape ends a pointer preview', async () => {

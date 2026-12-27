@@ -374,7 +374,7 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'speaksBesideHost',
 			'releasesOnDestroy',
 		]),
-		states: 1536,
+		states: 2832,
 		controls: Object.freeze([
 			Object.freeze({
 				target: 'settlesOnlyLiveRequest',
@@ -396,7 +396,11 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 				from: "		if (state.records) state.sentence = 'none'\n",
 				to: '',
 			}),
-			Object.freeze({ target: 'speaksBesideHost', from: "	state.seat = 'beside'\n", to: '' }),
+			Object.freeze({
+				target: 'speaksBesideHost',
+				from: "	if (state.seat === 'apart') {\n		state.seat = 'beside'\n		return\n	}\n",
+				to: '',
+			}),
 			Object.freeze({
 				target: 'releasesOnDestroy',
 				from: "	state.destroyed = true\n	abort('caller')\n",
@@ -440,9 +444,10 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'paintsUnderTouch',
 			'movesOnlyLiveHosts',
 			'returnsFocus',
+			'keepsDivertedFocus',
 			'releasesOnDestroy',
 		]),
-		states: 498,
+		states: 2292,
 		controls: Object.freeze([
 			Object.freeze({ target: 'freesTakenPeer', from: "	state.phase.peer = 'idle'\n", to: '' }),
 			Object.freeze({
@@ -452,8 +457,8 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 			Object.freeze({
 				target: 'paintsUnderTouch',
-				from: "	state.touch = 'none'\n	state.over = false\n",
-				to: "	state.touch = 'none'\n",
+				from: "	if (state.touch !== 'held' || state.destroyed.peer) return\n	state.painted",
+				to: '	state.painted',
 			}),
 			Object.freeze({
 				target: 'movesOnlyLiveHosts',
@@ -462,7 +467,12 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 			Object.freeze({
 				target: 'returnsFocus',
-				from: "	if (host === 'source' && !state.destroyed.source) state.focus = 'anchor'\n",
+				from: "	state.restoredFrom = state.focus\n	state.focus = 'anchor'\n",
+				to: '	state.restoredFrom = state.focus\n',
+			}),
+			Object.freeze({
+				target: 'keepsDivertedFocus',
+				from: "	if (state.focus === 'field') return\n",
 				to: '',
 			}),
 			Object.freeze({

@@ -995,18 +995,25 @@ export class VeneerTree implements VeneerTreeInterface {
 	}
 
 	// Clears the output, then writes a sentence on a later task so a repeated sentence is announced again.
-	// The sentence waits beside the host, which can mount or move after construction.
 	#announce(sentence?: string): void {
 		const output = this.#output
 		if (output === undefined) return
 		window.clearTimeout(this.#announcement)
 		this.#announcement = undefined
 		output.value = ''
-		if (sentence === undefined) return
-		if (output.parentNode !== this.#element.parentNode) this.#element.after(output)
+		if (sentence !== undefined) this.#speak(output, sentence)
+	}
+
+	// The output stands beside the host, which the application can mount or move at any time, for a
+	// task before its sentence fills it. A host that left the page has no place to give.
+	#speak(output: HTMLOutputElement, sentence: string): void {
+		const place = this.#element.parentNode
+		if (output.parentNode !== place) this.#element.after(output)
 		this.#announcement = window.setTimeout(() => {
 			this.#announcement = undefined
-			if (!this.destroyed) output.value = sentence
+			if (this.destroyed) return
+			if (this.#element.parentNode !== place) this.#speak(output, sentence)
+			else output.value = sentence
 		}, 0)
 	}
 

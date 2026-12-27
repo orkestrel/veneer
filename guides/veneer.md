@@ -4993,7 +4993,9 @@ leave. A refused step emits no `move`, leaves both orders and the focus, ends as
 shows the returned sentence under the target. The next press, key, or drag on an item of either list
 hides it, and the next change of the target's children clears it. A handler that throws leaves both orders, and the browser reports its error. The
 `availability` option doesn't ask the handler, so a command that would be refused stays enabled and
-its press says why. A key and a transfer command reach the adjacent host of the group alone, so a host
+its press says why. A handler can call `end()`, `destroy()`, or `refresh()` on either host, and no
+host keeps the paint of an ended drag, as the
+`leaves no paint on a host whose refusal ends the source while a touch is over it` case reads. A key and a transfer command reach the adjacent host of the group alone, so a host
 that refuses them isn't stepped over. A handler passed to `createVeneerDragPlugin` serves every host
 of the scope, and a peer that a crossing constructs takes the handler of the host that constructed it.
 The `paints a host that refuses the members in danger while a %s drag is over it, and says the reason after the drop`,
@@ -5366,7 +5368,12 @@ the input. Remove all proposed keys from the source and insert them together in 
 Render those complete orders synchronously, then return true. Returning false refuses acceptance.
 A true return produces `outcome: 'moved'` and an announcement only after both rendered key orders
 match exactly. Preserve keyed nodes to retain control state; the controller restores a retained
-focused descendant, or the replacement anchor's draggable descendant or focusable row.
+focused descendant, or the replacement anchor's draggable descendant or focusable row. It restores
+only the focus the move displaced, which stands on the page or on the row that took the item's old
+place, so the focus a `move` listener puts elsewhere stays there. The
+`leaves the focus where a move listener put it after a step of a %s-owned list` and
+`moves the focus with the item when the model writes the new order into the rows that stand` cases
+read both.
 The callback owns its changes, including recovery after rejection or an exception; Drag does
 not roll them back. Both controllers reject reentrant movement while the move event, commit,
 and DOM reactions run. DOM-owned movement checks each intermediate projection and the final
@@ -7192,9 +7199,10 @@ before any mutation, and a row reaction that breaks the verification gets Tree's
 with no `change` and no sentence. Tree places one polite `output` after
 the host and writes one sentence per verified move, never for a refusal, so the output stays
 `visually-hidden` and takes no room. Before each sentence Tree places the output beside the host
-again where the host mounted late or moved to another parent, as the
-`speaks a move beside its host after the host mounts late and after it moves to another parent` case
-reads. `reorder.describe`
+again where the host mounted late or moved to another parent, a move inside the `change` event
+included, as the
+`speaks a move beside its host after the host mounts late and after it moves to another parent` and
+`speaks a move beside a host that a change listener moves to another parent` cases read. `reorder.describe`
 receives the branch `label`, the destination `parent` label, empty at the top level, the one-based
 `position` and the `total` among direct siblings, and the `descendants` count; it never receives a
 flat row total. `describeTreeMove` supplies the English default, such as

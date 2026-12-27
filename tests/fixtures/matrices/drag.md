@@ -1,6 +1,6 @@
 # Drag
 
-Which gesture a `VeneerDrag` host is in after each event, which grabs it refuses, where a drop moves the item, which host refuses it, what a listener that interferes leaves behind, and what two hosts do after one of them ends inside a crossing.
+Which gesture a `VeneerDrag` host is in after each event, which grabs it refuses, where a drop moves the item, which host refuses it, what a listener that interferes leaves behind, and what two hosts do after a handler calls one of them inside a crossing.
 
 ## Reading
 
@@ -11,28 +11,30 @@ Which gesture a `VeneerDrag` host is in after each event, which grabs it refuses
 
 ## Axes
 
-| column  | part      | from                                                                                      |
-| ------- | --------- | ----------------------------------------------------------------------------------------- |
-| from    | condition | idle, armed, native, touch, or destroyed                                                  |
-| event   | condition | a drag, touch, key, or click event on the item, or a call                                 |
-| by      | condition | drag, touch, key, or command, the input that asks, or abort, a touch the browser aborts   |
-| fault   | condition | nothing, or the one reason to refuse that the grab meets                                  |
-| target  | condition | own, group, foreign, or page, where the pointer ends                                      |
-| slot    | condition | same or other, against the item's place in its own list                                   |
-| rule    | condition | the `refuse` option of the host under the item: absent, admits, or refuses                |
-| during  | condition | start or move, the event whose listener interferes                                        |
-| act     | condition | nothing, veto, end, destroy, or reorder, what the listener does                           |
-| asks    | condition | source or peer, the host whose `end` the listener calls inside a crossing                 |
-| to      | outcome   | the gesture after the event: armed is a press before it travels, and touch a held item    |
-| answer  | outcome   | starts or refused                                                                         |
-| default | outcome   | prevented or kept, on a drag start and a key                                              |
-| result  | outcome   | the end event's outcome after a drop: moved or unchanged                                  |
-| lands   | outcome   | the end event's outcome after a gesture that meets a rule: moved or unchanged             |
-| paint   | outcome   | the drag class of the host while the item is over it: danger, or kept as authored         |
-| said    | outcome   | what the host's output says after the gesture: the position, or the reason of the refusal |
-| ended   | outcome   | the end event's outcome after a step: moved, unchanged, interrupted, or nothing if unsent |
-| crosses | outcome   | the end event's outcome after a crossing one listener interrupts: moved or unchanged      |
-| next    | outcome   | the end event's outcome of the next key step on each of the two hosts                     |
+| column  | part      | from                                                                                               |
+| ------- | --------- | -------------------------------------------------------------------------------------------------- |
+| from    | condition | idle, armed, native, touch, or destroyed                                                           |
+| event   | condition | a drag, touch, key, or click event on the item, or a call                                          |
+| by      | condition | drag, touch, key, or command, the input that asks, or abort, a touch the browser aborts            |
+| fault   | condition | nothing, or the one reason to refuse that the grab meets                                           |
+| target  | condition | own, group, foreign, or page, where the pointer ends                                               |
+| slot    | condition | same or other, against the item's place in its own list                                            |
+| rule    | condition | the `refuse` option of the host under the item: absent, admits, or refuses                         |
+| during  | condition | start, move, end, refuse, commit, or describe, the event or the option whose handler interferes    |
+| act     | condition | nothing, veto, end, destroy, or reorder, what the listener does                                    |
+| asks    | condition | source or peer, the host that the handler calls inside a crossing                                  |
+| call    | condition | end, destroy, or refresh, what the handler calls inside a crossing                                 |
+| to      | outcome   | the gesture after the event: armed is a press before it travels, and touch a held item             |
+| answer  | outcome   | starts or refused                                                                                  |
+| default | outcome   | prevented or kept, on a drag start and a key                                                       |
+| result  | outcome   | the end event's outcome after a drop: moved or unchanged                                           |
+| lands   | outcome   | the end event's outcome after a gesture that meets a rule: moved or unchanged                      |
+| paint   | outcome   | the drag class of the host while the item is over it: danger, or kept as authored                  |
+| said    | outcome   | what the host's output says after the gesture: the position, or the reason of the refusal          |
+| ended   | outcome   | the end event's outcome after a step: moved, unchanged, interrupted, or nothing if unsent          |
+| crosses | outcome   | the end event's outcome after such a crossing: moved, unchanged, interrupted, or nothing if unsent |
+| left    | outcome   | nothing, or the drag paint that stays on a host or an item after the gesture                       |
+| next    | outcome   | the end event's outcome of the next key step on each of the two hosts                              |
 
 ## Lifecycle transitions
 
@@ -98,11 +100,27 @@ Which gesture a `VeneerDrag` host is in after each event, which grabs it refuses
 | drag-30 | move   | reorder     | interrupted | A listener that reorders the list in the move event keeps its own order. | holds |       |
 | drag-31 | move   | destroy     | nothing     | Teardown in the move event sends no end.                                 | holds |       |
 
-## Ends inside a crossing
+## Calls inside a crossing
 
-| id      | by        | during | asks           | crosses   | next  | why                                                                                    | state | today |
-| ------- | --------- | ------ | -------------- | --------- | ----- | -------------------------------------------------------------------------------------- | ----- | ----- |
-| drag-40 | not abort | move   |                | unchanged |       | An end that a listener of the move event asks of either host stops the crossing.       | holds |       |
-| drag-41 | not abort | end    |                | moved     |       | A crossing is complete in the end event.                                               | holds |       |
-| drag-42 | abort     | end    |                | unchanged |       | An aborted touch moves nothing.                                                        | holds |       |
-| drag-43 |           |        | source \| peer |           | moved | An end asked inside a crossing leaves both hosts free, so the next step of each moves. | holds |       |
+| id      | by             | during          | call           | asks           | crosses     | next  | left    | why                                                                                        | state | today |
+| ------- | -------------- | --------------- | -------------- | -------------- | ----------- | ----- | ------- | ------------------------------------------------------------------------------------------ | ----- | ----- |
+| drag-40 | not abort      | move            | end            |                | unchanged   |       |         | An end that a listener of the move event asks of either host stops the crossing.           | holds |       |
+| drag-41 | not abort      | end             |                |                | moved       |       |         | A crossing is complete in the end event.                                                   | holds |       |
+| drag-42 | abort          | end             |                |                | unchanged   |       |         | An aborted touch moves nothing.                                                            | holds |       |
+| drag-43 |                |                 |                | source \| peer |             | moved |         | A call inside a crossing leaves both hosts free, so the next step of each moves.           | holds |       |
+| drag-44 | not abort      |                 | refresh        |                | moved       |       |         | A refresh interrupts no crossing.                                                          | holds |       |
+| drag-45 | abort          |                 | refresh        |                | unchanged   |       |         | A refresh interrupts no abort.                                                             | holds |       |
+| drag-46 |                | not end         | destroy        | source         | nothing     |       |         | A destroyed source sends no end.                                                           | holds |       |
+| drag-47 |                | start           | end            | source         | nothing     |       |         | A source ended in the start event never held the item.                                     | holds |       |
+| drag-48 | drag \| touch  | start \| refuse | end \| destroy | peer           | moved       |       |         | A pointer finds the peer again at each move and at the drop, a fresh one after a teardown. | holds |       |
+| drag-49 | abort          | start \| refuse | end \| destroy | peer           | unchanged   |       |         | An aborted touch moves nothing, whatever became of the peer.                               | holds |       |
+| drag-50 | key \| command | start           | end            | peer           | moved       |       |         | A peer that holds nothing has nothing to end before the step reaches it.                   | holds |       |
+| drag-51 | key \| command | start           | destroy        | peer           | unchanged   |       |         | A step takes its peer before it starts, so a destroyed peer takes no item.                 | holds |       |
+| drag-52 |                | refuse          | end            | source         | unchanged   |       |         | A refusal handler that ends the source lets the item go.                                   | holds |       |
+| drag-53 | key \| command | refuse          | end \| destroy | peer           | unchanged   |       |         | A refusal handler that ends its own host stops the step it was asked about.                | holds |       |
+| drag-54 |                | commit          | end            |                | interrupted |       |         | An end asked inside the commit leaves the order the commit wrote.                          | holds |       |
+| drag-55 |                | commit          | destroy        | peer           | interrupted |       |         | A teardown inside the commit leaves the order the commit wrote.                            | holds |       |
+| drag-56 |                | describe        | end            |                | moved       |       |         | A crossing stands before its sentence is asked.                                            | holds |       |
+| drag-57 |                | describe        | destroy        | peer           | moved       |       |         | A crossing stands before its sentence is asked, whoever hears it.                          | holds |       |
+| drag-58 |                | move            | destroy        | peer           | unchanged   |       |         | A peer destroyed in the move event takes no item.                                          | holds |       |
+| drag-59 |                |                 |                | source \| peer |             |       | nothing | No call inside a crossing leaves a held item, an insertion line, or a drag paint behind.   | holds |       |
