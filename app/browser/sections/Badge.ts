@@ -1,8 +1,8 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { findExample, writeState } from '../helpers.js'
 
 /** Runs the counts on buttons from their own controls; nothing starts on load. */
-export class Badge implements ComponentInterface {
+export class Badge implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

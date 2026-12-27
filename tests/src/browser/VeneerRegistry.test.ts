@@ -1,17 +1,118 @@
 import {
+	BootstrapAlert,
 	BootstrapButton,
-	createBootstrapAlert,
-	createBootstrapButton,
-	createBootstrapPopover,
-	createBootstrapTooltipPlugin,
+	BootstrapCarousel,
+	BootstrapCollapse,
+	BootstrapDropdown,
+	BootstrapModal,
+	BootstrapOffcanvas,
+	BootstrapScrollspy,
+	BootstrapTab,
 	BootstrapToast,
 	VeneerRegistry,
 	buildPlugin,
+	createBootstrapAlert,
+	createBootstrapButton,
 	createBootstrapButtonPlugin,
+	createBootstrapCarousel,
+	createBootstrapCollapse,
+	createBootstrapDropdown,
+	createBootstrapModal,
+	createBootstrapOffcanvas,
+	createBootstrapPopover,
+	createBootstrapScrollspy,
+	createBootstrapTab,
+	createBootstrapToast,
 	createBootstrapToastPlugin,
+	createBootstrapTooltipPlugin,
 } from '@src/browser'
-import { build, sendProtocol } from '@orkestrel/test/browser'
+import { createRecorder, requireValue } from '@orkestrel/test'
+import { build, render, sendProtocol } from '@orkestrel/test/browser'
 import { describe, expect, it } from 'vitest'
+
+const INSTANCE_CASES = [
+	{ name: 'Alert', create: createBootstrapAlert, plugin: BootstrapAlert },
+	{ name: 'Button', create: createBootstrapButton, plugin: BootstrapButton },
+	{ name: 'Carousel', create: createBootstrapCarousel, plugin: BootstrapCarousel },
+	{ name: 'Collapse', create: createBootstrapCollapse, plugin: BootstrapCollapse },
+	{ name: 'Dropdown', create: createBootstrapDropdown, plugin: BootstrapDropdown },
+	{ name: 'Modal', create: createBootstrapModal, plugin: BootstrapModal },
+	{ name: 'Offcanvas', create: createBootstrapOffcanvas, plugin: BootstrapOffcanvas },
+	{ name: 'Scrollspy', create: createBootstrapScrollspy, plugin: BootstrapScrollspy },
+	{ name: 'Tab', create: createBootstrapTab, plugin: BootstrapTab },
+	{ name: 'Toast', create: createBootstrapToast, plugin: BootstrapToast },
+] as const
+
+const INSTANCE_MARKUP =
+	'<ul class="nav" role="tablist"><li><button id="berth" type="button" class="nav-link" data-bs-toggle="dropdown">Berth</button><div class="dropdown-menu"></div></li></ul>'
+
+describe('instance lookups', () => {
+	it.each(INSTANCE_CASES)('finds and creates the live $name of a host', ({ create, plugin }) => {
+		const root = render(INSTANCE_MARKUP)
+		const host = requireValue(root.querySelector('button'))
+		try {
+			expect(plugin.getInstance(host)).toBeNull()
+			expect(plugin.getInstance('#berth')).toBeNull()
+			const created = plugin.getOrCreateInstance('#berth')
+			expect(created.element).toBe(host)
+			expect(plugin.getInstance(host)).toBe(created)
+			expect(plugin.getOrCreateInstance(host, {})).toBe(created)
+			expect(create(host)).toBe(created)
+			created.dispose()
+			expect(plugin.getInstance('#berth')).toBeNull()
+			const factory = create(host)
+			expect(plugin.getInstance('#berth')).toBe(factory)
+			factory.dispose()
+		} finally {
+			root.remove()
+		}
+	})
+	it('answers null or refuses where no HTML element matches', () => {
+		const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+		for (const element of ['#absent', icon]) {
+			expect(BootstrapButton.getInstance(element)).toBeNull()
+			expect(() => BootstrapButton.getOrCreateInstance(element)).toThrow(
+				expect.objectContaining({ code: 'COMPONENT_ELEMENT' }),
+			)
+		}
+		expect(() => BootstrapButton.getInstance('#')).toThrow(DOMException)
+	})
+	it('keeps the options of a live component and marks explicit ones as configured', () => {
+		const host = build('button')
+		const toggles = createRecorder<readonly [Event]>()
+		const ignored = createRecorder<readonly [Event]>()
+		const button = BootstrapButton.getOrCreateInstance(host, { on: { toggle: toggles.handler } })
+		try {
+			expect(BootstrapButton.getOrCreateInstance(host, { on: { toggle: ignored.handler } })).toBe(
+				button,
+			)
+			expect(createBootstrapButton(host, { on: { toggle: ignored.handler } })).toBe(button)
+			button.toggle()
+			expect([toggles.count, ignored.count]).toStrictEqual([1, 0])
+		} finally {
+			button.dispose()
+		}
+	})
+	it('answers for a host that moved to another document, and refuses a second component there', () => {
+		const host = build('button')
+		const plugin = createBootstrapButtonPlugin()
+		const other = document.implementation.createHTMLDocument()
+		const button = createBootstrapButton(host)
+		try {
+			other.body.append(host)
+			expect(new VeneerRegistry(document).component(plugin, host)).toBe(button)
+			expect(new VeneerRegistry(other).component(plugin, host)).toBe(button)
+			expect(BootstrapButton.getInstance(host)).toBe(button)
+			expect(createBootstrapButton(host)).toBe(button)
+			expect(() => new BootstrapButton(host, new VeneerRegistry(other).context(plugin))).toThrow(
+				expect.objectContaining({ code: 'REGISTRY_CONFLICT' }),
+			)
+		} finally {
+			button.dispose()
+		}
+		expect(new VeneerRegistry(other).component(plugin, host)).toBeUndefined()
+	})
+})
 
 describe('document component contexts', () => {
 	it('refuses cross-document registration before changing either document registry', () => {
@@ -27,10 +128,10 @@ describe('document component contexts', () => {
 			)
 			expect(registry.component(plugin, host)).toBeUndefined()
 			expect(owner.component(plugin, host)).toBe(button)
-			expect(button.destroyed).toBe(false)
+			expect(button.isDisposed()).toBe(false)
 		} finally {
 			registry.context(plugin).release(button)
-			button.destroy()
+			button.dispose()
 		}
 	})
 	it('admits peers only from the registry document', () => {
@@ -52,12 +153,12 @@ describe('document component contexts', () => {
 				expect.objectContaining({ code: 'REGISTRY_COMPONENT' }),
 			)
 			expect(context.component(host)).toBeUndefined()
-			expect(alert.destroyed).toBe(false)
+			expect(alert.isDisposed()).toBe(false)
 			const button = createBootstrapButton(host)
 			expect(context.component(host)).toBe(button)
-			button.destroy()
+			button.dispose()
 		} finally {
-			alert.destroy()
+			alert.dispose()
 		}
 	})
 	it('refuses a popover in a tooltip context', () => {
@@ -70,7 +171,7 @@ describe('document component contexts', () => {
 			)
 			expect(context.component(host)).toBeUndefined()
 		} finally {
-			popover.destroy()
+			popover.dispose()
 		}
 	})
 	it('shares lookup by name and host and narrows it through the guard', () => {
@@ -90,7 +191,7 @@ describe('document component contexts', () => {
 			})
 			expect(new VeneerRegistry(document).component(other, host)).toBeUndefined()
 		} finally {
-			button.destroy()
+			button.dispose()
 		}
 	})
 	it('refuses another live component on a held host', () => {
@@ -103,20 +204,20 @@ describe('document component contexts', () => {
 			)
 			expect(context.component(host)).toBe(button)
 		} finally {
-			button.destroy()
+			button.dispose()
 		}
 	})
 	it('leaves a replacement entry alone when releasing the earlier component', () => {
 		const host = build('button')
 		const context = new VeneerRegistry(document).context(createBootstrapButtonPlugin())
 		const first = new BootstrapButton(host, context)
-		first.destroy()
+		first.dispose()
 		const second = new BootstrapButton(host, context)
 		try {
 			context.release(first)
 			expect(context.component(host)).toBe(second)
 		} finally {
-			second.destroy()
+			second.dispose()
 		}
 		expect(context.component(host)).toBeUndefined()
 	})
@@ -137,7 +238,7 @@ describe('document component contexts', () => {
 			expect(held.deref()).toBe(kept)
 			expect(createBootstrapButton(kept)).toBe(component)
 		} finally {
-			component.destroy()
+			component.dispose()
 		}
 	})
 	it('settles retained, configured, replaced, and destroyed lifetimes', () => {
@@ -157,14 +258,14 @@ describe('document component contexts', () => {
 				{ on: {} },
 				(context) => new BootstrapButton(host, context),
 			)
-			expect(first.destroyed).toBe(true)
+			expect(first.isDisposed()).toBe(true)
 			expect(configured).not.toBe(first)
 			expect(
 				registry.settle(plugin, host, { on: {} }, () => {
 					throw new Error('configured')
 				}),
 			).toBe(configured)
-			configured.destroy()
+			configured.dispose()
 			const replacement = registry.settle(
 				plugin,
 				host,
@@ -172,9 +273,9 @@ describe('document component contexts', () => {
 				(context) => new BootstrapButton(host, context),
 			)
 			expect(replacement).not.toBe(configured)
-			expect(replacement.destroyed).toBe(false)
+			expect(replacement.isDisposed()).toBe(false)
 		} finally {
-			registry.component(plugin, host)?.destroy()
+			registry.component(plugin, host)?.dispose()
 		}
 	})
 })

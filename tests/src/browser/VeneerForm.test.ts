@@ -102,7 +102,7 @@ describe('VeneerForm', () => {
 		const adapter = createVeneerForm(host, model, {
 			binding: { on: { render: native.handler } },
 			on: { render: renders.handler },
-			guard: false,
+			guarded: false,
 		})
 		try {
 			expect([native.count, renders.count]).toEqual([1, 1])
@@ -235,7 +235,7 @@ describe('VeneerForm', () => {
 		})
 		const adapter = createVeneerForm(host, model, {
 			binding: { feedback: new Map([['title', feedback]]), summary },
-			guard: false,
+			guarded: false,
 		})
 		try {
 			expect(input.classList.contains('is-invalid')).toBe(false)
@@ -295,7 +295,7 @@ describe('VeneerForm', () => {
 		const model = createForm({
 			fields: [{ name: 'title', control: 'text', rule: { required: true } }],
 		})
-		const adapter = createVeneerForm(host, model, { binding: { summary }, guard: false })
+		const adapter = createVeneerForm(host, model, { binding: { summary }, guarded: false })
 		try {
 			// Control: the same sheet gives a bare list its bottom margin, so a zero below is the projection.
 			expect(getComputedStyle(control).marginBottom).toBe('16px')
@@ -336,7 +336,7 @@ describe('VeneerForm', () => {
 		const model = createForm({
 			fields: [{ name: 'title', control: 'text', rule: { required: true } }],
 		})
-		const adapter = createVeneerForm(host, model, { binding: { summary }, guard: false })
+		const adapter = createVeneerForm(host, model, { binding: { summary }, guarded: false })
 		try {
 			expect(getComputedStyle(heading).display).toBe('none')
 			await userEvent.click(requireValue(host.querySelector('button')))
@@ -490,7 +490,7 @@ describe('VeneerForm', () => {
 			host.addEventListener(VENEER_FORM_EVENTS[name], (event) =>
 				seen.set(event.type, event.cancelable),
 			)
-		const adapter = createVeneerForm(host, model, { guard: false })
+		const adapter = createVeneerForm(host, model, { guarded: false })
 		try {
 			model.fill('title', 'Other')
 			model.fill('title', 'Dispatch')
@@ -776,8 +776,8 @@ describe('VeneerForm', () => {
 			})
 			const adapter = createVeneerForm(host, model, {
 				binding: { feedback: new Map([['title', feedback]]) },
-				guard: false,
-				reserve,
+				guarded: false,
+				reserved: reserve,
 			})
 			try {
 				const rest = after.getBoundingClientRect().top - host.getBoundingClientRect().top
@@ -857,7 +857,7 @@ describe('VeneerForm', () => {
 				{ name: 'price', control: 'number', default: 1.5 },
 			],
 		})
-		const adapter = createVeneerForm(host, model, { guard: false })
+		const adapter = createVeneerForm(host, model, { guarded: false })
 		try {
 			expect([title, note, price].map((control) => control?.hasAttribute(CHANGED))).toEqual([
 				false,
@@ -919,7 +919,7 @@ describe('VeneerForm', () => {
 					},
 				},
 			},
-			guard: false,
+			guarded: false,
 		})
 		try {
 			await userEvent.type(title, ' one')
@@ -975,7 +975,7 @@ describe('VeneerForm', () => {
 		const receipts = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
 		const adapter = createVeneerForm(host, model, {
 			binding: { on: { submit: receipts.handler } },
-			guard: false,
+			guarded: false,
 		})
 		try {
 			await userEvent.type(title, ' one')
@@ -1069,7 +1069,7 @@ describe('VeneerForm', () => {
 				},
 			],
 		})
-		const adapter = createVeneerForm(host, model, { guard: false })
+		const adapter = createVeneerForm(host, model, { guarded: false })
 		try {
 			await userEvent.click(requireValue(host.querySelector('input[value="Tuesday"]')))
 			await userEvent.click(requireValue(host.querySelector('input[value="sea"]')))
@@ -1111,7 +1111,7 @@ describe('VeneerForm', () => {
 				{ name: 'note', control: 'text', default: 'Ready' },
 			],
 		})
-		const adapter = createVeneerForm(host, model, { guard: false })
+		const adapter = createVeneerForm(host, model, { guarded: false })
 		try {
 			model.fill('note', 'Changed')
 			const note = document.createElement('input')
@@ -1145,7 +1145,10 @@ describe('VeneerForm', () => {
 			],
 		})
 		const renders = createRecorder<readonly [Event]>()
-		const adapter = createVeneerForm(host, model, { guard: false, on: { render: renders.handler } })
+		const adapter = createVeneerForm(host, model, {
+			guarded: false,
+			on: { render: renders.handler },
+		})
 		// Each record names the control and the attribute's value before the write.
 		const writes: string[] = []
 		const observer = new MutationObserver((records) => {
@@ -1188,7 +1191,7 @@ describe('VeneerForm', () => {
 				{ name: 'note', control: 'text', default: 'Ready' },
 			],
 		})
-		const adapter = createVeneerForm(host, model, { guard: false })
+		const adapter = createVeneerForm(host, model, { guarded: false })
 		try {
 			// The adapter owns the mark while it is bound, so an unchanged field loses an authored one.
 			expect(note.hasAttribute(CHANGED)).toBe(false)
@@ -1215,7 +1218,7 @@ describe('VeneerForm', () => {
 		const model = createForm({
 			fields: [{ name: 'title', control: 'text', default: 'Dispatch', rule: { required: true } }],
 		})
-		const adapter = createVeneerForm(host, model, { guard: false })
+		const adapter = createVeneerForm(host, model, { guarded: false })
 		try {
 			await userEvent.click(title)
 			await userEvent.keyboard('{Control>}a{/Control}{Backspace}')
@@ -1246,7 +1249,7 @@ describe('VeneerForm', () => {
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
 			const adapter = createVeneerForm(form, model, {
 				binding: { summary, on: { submit: receipts.handler } },
-				guard: false,
+				guarded: false,
 			})
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			try {
@@ -1286,7 +1289,7 @@ describe('VeneerForm', () => {
 		const failure = new Error('Write hook failed')
 		const combobox = createVeneerCombobox(fixture.host)
 		const adapter = createVeneerForm(form, model, {
-			guard: false,
+			guarded: false,
 			binding: {
 				presentations: new Map([[fixture.control, presenter]]),
 				error: errors.handler,

@@ -149,7 +149,7 @@ describe('VeneerMode', () => {
 		expect(engine.element).toBe(host)
 		expect([heard.count, hooked.count]).toStrictEqual([0, 0])
 		// Control: a later change reaches both listeners.
-		engine.choose('light')
+		engine.select('light')
 		expect([heard.count, hooked.count]).toStrictEqual([1, 1])
 	})
 
@@ -175,7 +175,7 @@ describe('VeneerMode', () => {
 		teardown.add(() => engine.destroy())
 		expect(
 			(['system', 'light', 'light', 'dark', 'dark', 'system'] as const).map((choice) =>
-				engine.choose(choice),
+				engine.select(choice),
 			),
 		).toStrictEqual([false, true, false, true, false, true])
 		// The second choice changes the choice alone: the mode stays light and the change still reports.
@@ -219,7 +219,7 @@ describe('VeneerMode', () => {
 			0,
 		])
 		// A choice taken after the change reads the preference as it stands.
-		light.choose('system')
+		light.select('system')
 		expect(fixed.getAttribute('data-bs-theme')).toBe('dark')
 		await sendProtocol('Emulation.setEmulatedMedia', {
 			features: [{ name: 'prefers-color-scheme', value: 'light' }],
@@ -282,7 +282,7 @@ describe('VeneerMode', () => {
 			'light',
 			0,
 		])
-		expect([engine.choose('dark'), engine.choice, engine.destroyed]).toStrictEqual([
+		expect([engine.select('dark'), engine.choice, engine.destroyed]).toStrictEqual([
 			false,
 			'system',
 			true,
@@ -309,7 +309,7 @@ describe('VeneerMode', () => {
 			subtree: true,
 		})
 		const engine = createVeneerMode(host)
-		for (const choice of ['dark', 'system', 'light'] as const) engine.choose(choice)
+		for (const choice of ['dark', 'system', 'light'] as const) engine.select(choice)
 		engine.destroy()
 		const records = observer.takeRecords()
 		observer.disconnect()
@@ -346,7 +346,7 @@ describe('VeneerMode', () => {
 					if (to !== 'dark') return
 					const engine = new VeneerRegistry(document).component(createVeneerModePlugin(), this)
 					if (this.id === 'destroys') engine?.destroy()
-					else engine?.choose('light')
+					else engine?.select('light')
 				}
 			},
 		)
@@ -356,7 +356,7 @@ describe('VeneerMode', () => {
 			const changes = createRecorder<readonly [VeneerModeEventMap['change']]>()
 			const engine = createVeneerMode(host, { choice: 'system', on: { change: changes.handler } })
 			teardown.add(() => engine.destroy())
-			engine.choose('dark')
+			engine.select('dark')
 			return [
 				host.getAttribute('data-bs-theme'),
 				engine.destroyed,
@@ -517,7 +517,7 @@ describe('VeneerMode', () => {
 			'change',
 			() =>
 				chosen.handler([
-					engine.choose('dark'),
+					engine.select('dark'),
 					engine.choice,
 					engine.mode,
 					host.getAttribute('data-bs-theme'),
@@ -614,7 +614,7 @@ describe('VeneerMode', () => {
 					if (to !== 'light') return
 					const engine = new VeneerRegistry(document).component(createVeneerModePlugin(), this)
 					if (this.id === 'destroys') engine?.destroy()
-					else engine?.choose('system')
+					else engine?.select('system')
 				}
 			},
 		)

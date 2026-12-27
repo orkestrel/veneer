@@ -120,16 +120,16 @@ describe('engine boot factory', () => {
 				expect(createBootstrapButton(host, {})).toBe(booted)
 				const configured = createBootstrapButton(host, { on: {} })
 				expect(configured).not.toBe(booted)
-				expect(booted.destroyed).toBe(true)
+				expect(booted.isDisposed()).toBe(true)
 				expect(createBootstrapButton(host, { on: {} })).toBe(configured)
 				scope.destroy()
-				expect(configured.destroyed).toBe(false)
+				expect(configured.isDisposed()).toBe(false)
 				expect(plain.component(plugin, host)).toBe(configured)
-				configured.destroy()
+				configured.dispose()
 			} finally {
 				scope.destroy()
-				plain.component(plugin, host)?.destroy()
-				original?.destroy()
+				plain.component(plugin, host)?.dispose()
+				original?.dispose()
 				host.remove()
 			}
 		},
@@ -217,7 +217,7 @@ describe('engine boot factory', () => {
 				new VeneerRegistry(document).component(createBootstrapTooltipPlugin(), tip),
 			).toBeUndefined()
 		} finally {
-			modal.destroy()
+			modal.dispose()
 			root.remove()
 		}
 	})
@@ -310,9 +310,9 @@ describe('engine boot factory', () => {
 				on: {
 					show: (event) => {
 						expect(event.relatedTarget).toBe(opener)
-						expect(event.detail.related).toBe(opener)
+						expect(event.relatedTarget).toBe(opener)
 					},
-					open: open.handler,
+					shown: open.handler,
 					hide: (event) => {
 						if (!lifted.signal.aborted) event.preventDefault()
 					},
@@ -324,7 +324,7 @@ describe('engine boot factory', () => {
 				component.show(opener)
 				component.show(opener)
 				await waitForCondition('overlay shown', () => component.phase === 'shown')
-				expect(component.visible).toBe(true)
+				expect(component.isShown()).toBe(true)
 				expect(open.count).toBe(1)
 				expect(document.querySelector(`.${plugin}-backdrop`)).toBeNull()
 				component.hide()
@@ -332,15 +332,15 @@ describe('engine boot factory', () => {
 				lifted.abort()
 				component.toggle()
 				await waitForCondition('overlay hidden', () => component.phase === 'hidden')
-				expect(component.visible).toBe(false)
+				expect(component.isShown()).toBe(false)
 				engine.destroy()
-				expect(component.destroyed).toBe(false)
-				component.destroy()
-				expect(component.destroyed).toBe(true)
+				expect(component.isDisposed()).toBe(false)
+				component.dispose()
+				expect(component.isDisposed()).toBe(true)
 				component.show(opener)
 				expect(open.count).toBe(1)
 			} finally {
-				component.destroy()
+				component.dispose()
 				engine.destroy()
 				element.remove()
 				opener.remove()
@@ -853,7 +853,7 @@ describe('factories', () => {
 			new VeneerRegistry(document),
 		)
 		try {
-			component.choose('dark')
+			component.select('dark')
 			expect(changes.count).toBe(1)
 		} finally {
 			component.destroy()
@@ -987,12 +987,12 @@ describe('factories', () => {
 		)
 		const host = requireValue(root.querySelector('form'))
 		const moves = createRecorder<readonly [Event]>()
-		const component = createVeneerWizardPlugin({ on: { move: moves.handler } }).create(
+		const component = createVeneerWizardPlugin({ on: { show: moves.handler } }).create(
 			host,
 			new VeneerRegistry(document),
 		)
 		try {
-			host.dispatchEvent(new Event(VENEER_WIZARD_EVENTS.move))
+			host.dispatchEvent(new Event(VENEER_WIZARD_EVENTS.show))
 			expect(moves.count).toBe(1)
 		} finally {
 			component.destroy()
@@ -1052,7 +1052,7 @@ describe('factories', () => {
 		const first = createRecorder<readonly [Event]>()
 		const second = createRecorder<readonly [Event]>()
 		const configured = createVeneerPalette(fixture.host, {
-			key: 'k',
+			shortcut: 'k',
 			on: { select: first.handler },
 		})
 		const plain = document.createElement('div')
@@ -1060,9 +1060,9 @@ describe('factories', () => {
 		document.body.append(plain)
 		try {
 			expect(automatic.destroyed).toBe(true)
-			expect(automatic.modal.destroyed).toBe(true)
+			expect(automatic.modal.isDisposed()).toBe(true)
 			expect(configured).toBeInstanceOf(VeneerPalette)
-			expect(configured.modal.destroyed).toBe(false)
+			expect(configured.modal.isDisposed()).toBe(false)
 			expect(fixture.host.querySelectorAll('output')).toHaveLength(1)
 			expect(createVeneerPalette(fixture.host)).toBe(configured)
 			expect(createVeneerPalette(fixture.host, { on: { select: second.handler } })).toBe(configured)
@@ -1081,7 +1081,7 @@ describe('factories', () => {
 		}
 		expect(fixture.host.querySelectorAll('output')).toHaveLength(0)
 		expect(fixture.input.hasAttribute('aria-keyshortcuts')).toBe(false)
-		const replacement = createVeneerPalette(fixture.host, { key: 'k' })
+		const replacement = createVeneerPalette(fixture.host, { shortcut: 'k' })
 		expect(replacement).not.toBe(configured)
 		replacement.destroy()
 		fixture.root.remove()

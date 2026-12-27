@@ -1,8 +1,8 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { findExample, writeState } from '../helpers.js'
 
 /** Runs the menu specimens from their own items and keys; nothing starts on load. */
-export class Menus implements ComponentInterface {
+export class Menus implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

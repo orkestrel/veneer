@@ -1,9 +1,9 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { delayAnswer, paintState, showPane, writeState } from '../helpers.js'
 
 /** Runs the working line and the page loader from their own controls; nothing starts on load. */
-export class Spinners implements ComponentInterface {
+export class Spinners implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	// The work in progress, by the button that runs it.

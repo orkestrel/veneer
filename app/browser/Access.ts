@@ -259,7 +259,7 @@ export class Access {
 		this.#creating?.abort()
 		this.#asking?.abort()
 		this.#lifetime.abort()
-		this.#dialog.destroy()
+		this.#dialog.dispose()
 		this.#timer.destroy()
 		for (const adapter of [...this.#forms.values(), this.#create]) {
 			adapter?.destroy()
@@ -595,8 +595,8 @@ export class Access {
 		)
 		try {
 			return createVeneerForm(element, document, {
-				guard: false,
-				reserve: true,
+				guarded: false,
+				reserved: true,
 				binding: {
 					defer: true,
 					feedback,
@@ -851,7 +851,7 @@ export class Access {
 			createBootstrapButtonPlugin(),
 			this.#reveal,
 		)
-		if (button?.active === true) button.toggle()
+		if (button?.isActive() === true) button.toggle()
 		this.#password.type = 'password'
 	}
 

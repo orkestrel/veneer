@@ -51,7 +51,7 @@ describe('Placement population', () => {
 				)
 				expect(readAnchorStylesheet(reference, follower)[1]?.value).toBe('120,220')
 				const placement = new BootstrapPlacement({ reference, element: panel })
-				teardown.add(() => placement.destroy())
+				teardown.add(() => placement.dispose())
 				handle.call('show')
 				const generated = panel.style.getPropertyValue('position-anchor')
 				expect(
@@ -73,7 +73,7 @@ describe('Placement population', () => {
 							: [],
 					),
 				).toEqual({ differences: [], unused: [] })
-				placement.destroy()
+				placement.dispose()
 				handle.call('hide')
 				expect(readAnchorStylesheet(reference, follower)).toEqual(
 					readAnchorStylesheet(expectedReference, expectedFollower),
@@ -96,7 +96,7 @@ describe('Placement population', () => {
 			document.body.append(root)
 			const first = new BootstrapPlacement({ reference, element: panel })
 			const previous = panel.style.getPropertyValue('position-anchor')
-			first.destroy()
+			first.dispose()
 			const next = `--vn-placement-${Number(previous.split('-').at(-1)) + 1}`
 			const foreign = build('div')
 			foreign.setAttribute('style', `${property}: ${next}`)
@@ -106,7 +106,7 @@ describe('Placement population', () => {
 			try {
 				expect(panel.style.getPropertyValue('position-anchor')).not.toBe(next)
 			} finally {
-				second.destroy()
+				second.dispose()
 				root.remove()
 			}
 		},
@@ -119,7 +119,7 @@ describe('Placement population', () => {
 		document.body.append(root)
 		const first = new BootstrapPlacement({ reference, element: panel })
 		const previous = panel.style.getPropertyValue('position-anchor')
-		first.destroy()
+		first.dispose()
 		const next = `--vn-placement-${Number(previous.split('-').at(-1)) + 1}`
 		const foreign = build('div')
 		foreign.setAttribute('style', `--alias: ${next}; anchor-name: var(--alias)`)
@@ -130,7 +130,7 @@ describe('Placement population', () => {
 		try {
 			expect(panel.style.getPropertyValue('position-anchor')).not.toBe(next)
 		} finally {
-			second.destroy()
+			second.dispose()
 			root.remove()
 		}
 	})
@@ -142,7 +142,7 @@ describe('Placement population', () => {
 		document.body.append(root)
 		const first = new BootstrapPlacement({ reference, element: panel })
 		const previous = panel.style.getPropertyValue('position-anchor')
-		first.destroy()
+		first.dispose()
 		const next = `--vn-placement-${Number(previous.split('-').at(-1)) + 1}`
 		const stylesheet = build('style', { text: `#foreign-sheet-anchor { anchor-name: ${next} }` })
 		const foreign = build('div', { attributes: { id: 'foreign-sheet-anchor' } })
@@ -152,7 +152,7 @@ describe('Placement population', () => {
 		try {
 			expect(panel.style.getPropertyValue('position-anchor')).toBe(next)
 		} finally {
-			second.destroy()
+			second.dispose()
 			root.remove()
 		}
 	})
@@ -174,10 +174,10 @@ describe('Placement population', () => {
 			expect(getComputedStyle(reference).getPropertyValue('anchor-name')).toBe(
 				panel.style.getPropertyValue('position-anchor'),
 			)
-			placement.destroy()
+			placement.dispose()
 			expect(getComputedStyle(reference).getPropertyValue('anchor-name')).toBe('--author-sheet')
 		} finally {
-			placement.destroy()
+			placement.dispose()
 			root.remove()
 		}
 	})
@@ -221,7 +221,7 @@ describe('Placement population', () => {
 		document.body.append(root)
 		const first = new BootstrapPlacement({ reference, element: panel })
 		const previous = panel.style.getPropertyValue('position-anchor')
-		first.destroy()
+		first.dispose()
 		const next = `--vn-placement-${Number(previous.split('-').at(-1)) + 1}`
 		const foreign = build('div')
 		foreign.style.setProperty('anchor-name', `${next}, --foreign`)
@@ -233,7 +233,7 @@ describe('Placement population', () => {
 				panel.style.getPropertyValue('position-anchor'),
 			)
 		} finally {
-			second.destroy()
+			second.dispose()
 			root.remove()
 		}
 	})
@@ -489,7 +489,7 @@ describe('Placement population', () => {
 						Math.abs(requireValue(native)[coordinate] - requireValue(oracle)[coordinate]),
 					).toBeLessThanOrEqual(1)
 		} finally {
-			placement.destroy()
+			placement.dispose()
 			fixture.destroy()
 			await page.viewport(414, 896)
 		}
@@ -547,7 +547,7 @@ describe('Placement controls', () => {
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
-			placement.destroy()
+			placement.dispose()
 			fixture.destroy()
 		}
 	})
@@ -612,7 +612,7 @@ describe('Placement controls', () => {
 							1,
 						)
 			} finally {
-				placement.destroy()
+				placement.dispose()
 				panel.remove()
 				wrapper.remove()
 				oracle.destroy()
@@ -646,7 +646,7 @@ describe('Placement controls', () => {
 			expect(Number.parseFloat(arrow.style.left)).toBeGreaterThan(0)
 			expect(arrow.style.position).toBe('absolute')
 		} finally {
-			placement.destroy()
+			placement.dispose()
 			fixture.destroy()
 		}
 		// The preceding assertions measure each declaration before teardown.
@@ -738,7 +738,7 @@ describe('Placement controls', () => {
 			await waitForFrame()
 			await waitForFrame()
 			oracle.call(toggle, 'dispose')
-			placement.destroy()
+			placement.dispose()
 			expect(menu.style.position).toBe('')
 			expect(menu.style.top).toBe('')
 			expect(menu.getAttribute('data-popper-placement')).toBeNull()
@@ -746,7 +746,7 @@ describe('Placement controls', () => {
 			expect(fixture.panel.style.top).toBe('11px')
 			expect(fixture.panel.getAttribute('data-popper-placement')).toBe('original')
 		} finally {
-			placement.destroy()
+			placement.dispose()
 			fixture.destroy()
 			oracle.destroy()
 		}
@@ -827,7 +827,7 @@ describe('Placement controls', () => {
 				).toBeLessThanOrEqual(1),
 			).toThrow('less than or equal to 1')
 		} finally {
-			placement.destroy()
+			placement.dispose()
 			fixture.destroy()
 		}
 	})
@@ -859,18 +859,18 @@ describe('Placement controls', () => {
 			expect(fixture.panel.style.getPropertyValue('position-anchor')).toBe(name)
 			expect(panel.style.getPropertyValue('position-anchor')).toBe(other)
 			expect(document.adoptedStyleSheets.length).toBe(sheets + 1)
-			first.destroy()
+			first.dispose()
 			expect(document.adoptedStyleSheets.length).toBe(sheets + 1)
 			expect(
 				document.adoptedStyleSheets
 					.flatMap((entry) => [...entry.cssRules].map((rule) => rule.cssText))
 					.join(''),
 			).toContain(other)
-			second.destroy()
+			second.dispose()
 			expect(document.adoptedStyleSheets.length).toBe(sheets)
 		} finally {
-			first.destroy()
-			second.destroy()
+			first.dispose()
+			second.dispose()
 			reference.remove()
 			panel.remove()
 			fixture.destroy()
@@ -910,8 +910,8 @@ describe('Placement controls', () => {
 			try {
 				expect(fixture.panel.getAttribute('data-popper-placement')).not.toBe(attribute)
 				placement.update()
-				placement.destroy()
-				placement.destroy()
+				placement.dispose()
+				placement.dispose()
 				await waitForFrame()
 				await waitForFrame()
 				await waitForFrame()
@@ -924,7 +924,7 @@ describe('Placement controls', () => {
 				expect(fixture.panel.getAttribute('data-popper-placement')).toBe(attribute)
 				expect(placement.placement).toBeUndefined()
 			} finally {
-				placement.destroy()
+				placement.dispose()
 				fixture.destroy()
 			}
 		},
@@ -966,7 +966,7 @@ describe('Placement controls', () => {
 			await waitForFrame()
 			expect(placement.requests.count).toBeGreaterThan(0)
 			placement.update()
-			placement.destroy()
+			placement.dispose()
 			await waitForFrame()
 			recorder.clear()
 			placement.requests.clear()
@@ -981,7 +981,7 @@ describe('Placement controls', () => {
 			expect(placement.requests.count).toBe(0)
 		} finally {
 			observer.disconnect()
-			placement.destroy()
+			placement.dispose()
 			fixture.destroy()
 		}
 	})
@@ -1014,7 +1014,7 @@ describe('Placement controls', () => {
 			// Replacing the text of a sheet gives it other rule objects.
 			expect([...adopted.cssRules].every((rule, index) => rule === rules[index])).toBe(true)
 		} finally {
-			placement.destroy()
+			placement.dispose()
 			fixture.destroy()
 		}
 	})
@@ -1052,7 +1052,7 @@ describe('Placement controls', () => {
 				expect(placement.requests.count).toBe(index + 1)
 			}
 		} finally {
-			placement.destroy()
+			placement.dispose()
 			pane.remove()
 			bounds.remove()
 			fixture.destroy()
@@ -1076,7 +1076,7 @@ describe('Placement controls', () => {
 			scroller.dispatchEvent(new Event('scroll'))
 			expect(placement.requests.count).toBe(1)
 		} finally {
-			placement.destroy()
+			placement.dispose()
 			scroller.remove()
 		}
 	})
@@ -1097,7 +1097,7 @@ describe('Placement controls', () => {
 			expect(targets.at(-1)).toBe(fixture.panel)
 		} finally {
 			observer.disconnect()
-			placement.destroy()
+			placement.dispose()
 			fixture.destroy()
 		}
 	})
@@ -1115,14 +1115,14 @@ describe('Placement controls', () => {
 			await waitForFrame()
 			placement.update()
 			await waitForFrame()
-			placement.destroy()
+			placement.dispose()
 			const style = fixture.panel.style.cssText
 			await waitForFrame()
 			await waitForFrame()
 			expect(fixture.panel.style.cssText).toBe(style)
 			expect(fixture.panel.getAttribute('data-popper-placement')).toBeNull()
 		} finally {
-			placement.destroy()
+			placement.dispose()
 			fixture.destroy()
 		}
 	})
@@ -1147,7 +1147,7 @@ describe('Placement controls', () => {
 				expect(fixture.panel.hasAttribute(name)).toBe(false)
 			}
 		} finally {
-			placement.destroy()
+			placement.dispose()
 			fixture.destroy()
 		}
 		expect(
@@ -1250,7 +1250,7 @@ describe('Placement controls', () => {
 						{ path: '$', property: 'hit', value: hit },
 					])
 			} finally {
-				dropdown.destroy()
+				dropdown.dispose()
 				native.destroy()
 				oracle.destroy()
 			}
@@ -1313,7 +1313,7 @@ describe('Placement moving geometry', () => {
 							Math.abs(requireValue(native)[coordinate] - requireValue(oracle)[coordinate]),
 						).toBeLessThanOrEqual(1)
 			} finally {
-				placement.destroy()
+				placement.dispose()
 				fixture.destroy()
 				await page.viewport(414, 896)
 			}

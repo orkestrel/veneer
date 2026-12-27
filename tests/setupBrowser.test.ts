@@ -46,6 +46,7 @@ import {
 	createVeneerWizard,
 	createVeneerPlayer,
 	VENEER_EDITOR_EVENTS,
+	destroyComponent,
 } from '@src/browser'
 import {
 	BROWSER_PROOFS,
@@ -1880,7 +1881,7 @@ describe('browser setup', () => {
 				expect(hook.count).toBe(1)
 				expect(() => buildConflict('unknown', host, hook.handler)).toThrow('Unknown family unknown')
 			} finally {
-				component.destroy()
+				destroyComponent(component)
 			}
 			expect(
 				new VeneerRegistry(document).component(createBootstrapButtonPlugin(), host),
@@ -1915,7 +1916,7 @@ describe('browser setup', () => {
 				requireValue(fixture.plugin.routes[0]).execute({ trigger: host, registry })
 				expect(fixture.dispatches.calls[0]?.[0]).toBe(component)
 				const event = new Event('mechanics-clear')
-				fixture.plugin.clear?.execute(event, registry)
+				fixture.plugin.dismiss?.execute(event, registry)
 				expect(fixture.clears.calls[0]?.[0]).toBe(event)
 				expect(fixture.clears.calls[0]?.[1].component(host)).toBe(component)
 			} finally {
@@ -4690,8 +4691,8 @@ describe('browser setup', () => {
 			} finally {
 				for (const timer of timers) clearTimeout(timer)
 				controller.abort()
-				inside.destroy()
-				outside.destroy()
+				inside.dispose()
+				outside.dispose()
 				root.remove()
 			}
 		})
@@ -4766,7 +4767,7 @@ describe('browser setup', () => {
 				lock.acquire()
 				expect(isPageLocked()).toBe(true)
 			} finally {
-				lock.destroy()
+				lock.dispose()
 			}
 			expect(isPageLocked()).toBe(false)
 		})
@@ -5902,13 +5903,13 @@ describe('browser setup', () => {
 			const name = `vn-fixture-${crypto.randomUUID()}`
 			try {
 				requireValue(fixture.options[0]).hidden = true
-				requireValue(fixture.options[1]).setAttribute('data-vn-active', '')
+				requireValue(fixture.options[1]).setAttribute('data-vn-current', '')
 				expect(readListboxOptions(fixture.listbox)).toHaveLength(LISTBOX_PORTS.length - 1)
-				expect(readListboxOptions(fixture.listbox, '[data-vn-active]')).toEqual(['Gdynia'])
+				expect(readListboxOptions(fixture.listbox, '[data-vn-current]')).toEqual(['Gdynia'])
 				expect(readListboxState(fixture)).toEqual([false, null, false])
 				fixture.frame.showPopover()
 				fixture.input.setAttribute('aria-expanded', 'true')
-				fixture.host.setAttribute('data-vn-expanded', '')
+				fixture.host.setAttribute('data-vn-shown', '')
 				expect(readListboxState(fixture)).toEqual([true, 'true', true])
 				expect(readHighlightText(name)).toEqual([])
 				const range = document.createRange()
@@ -6750,15 +6751,15 @@ describe('browser setup', () => {
 				backdrop: 'backdrop',
 				trap: 'trap',
 				lock: 'lock',
-				destroyed: false,
-				returning: false,
-				visible: false,
 				phase: 'hidden',
 			})
+			expect(overlay.isDisposed()).toBe(false)
+			expect(overlay.isReturning()).toBe(false)
+			expect(overlay.isShown()).toBe(false)
 			expect(overlay.show()).toBeUndefined()
 			expect(overlay.hide()).toBeUndefined()
-			expect(overlay.update()).toBeUndefined()
-			expect(overlay.destroy()).toBeUndefined()
+			expect(overlay.handleUpdate()).toBeUndefined()
+			expect(overlay.dispose()).toBeUndefined()
 			expect(toggles.count).toBe(0)
 			overlay.toggle(related)
 			overlay.toggle()
@@ -7529,7 +7530,7 @@ describe('tip readers', () => {
 				'Covered: {"inside":true,"clear":false,"still":true}',
 			])
 		} finally {
-			for (const tip of tips) tip.destroy()
+			for (const tip of tips) tip.dispose()
 			base.release()
 		}
 	})

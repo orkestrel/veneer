@@ -10,12 +10,12 @@ import { BOOTSTRAP_DROPDOWN_EVENTS } from './constants.js'
 import {
 	executeCleanup,
 	focusDropdownItem,
-	isDisabled,
+	matchesDisabledElement,
 	readMenuMarkup,
 	resolveCollaborator,
 	returnFocus,
 } from './helpers.js'
-import { isBrowserElement, isRealmKeyboardEvent, isRealmMouseEvent } from './validators.js'
+import { isHTMLElement, isRealmKeyboardEvent, isRealmMouseEvent } from './validators.js'
 import { BootstrapDropdown } from './bootstrap/BootstrapDropdown.js'
 
 /**
@@ -42,7 +42,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 	 * @param element - Dropdown toggle marked `data-vn-menu`.
 	 * @param context - Component registry ownership.
 	 * @param dropdowns - Dropdown registry ownership, which supplies the toggle's live Dropdown or registers the one the menu constructs.
-	 * @param options - Targets and placement; they override the host's `data-vn-context` ids and `data-vn-pointer`.
+	 * @param options - Targets and placement; they override the host's `data-vn-targets` ids and `data-vn-detached`.
 	 * @throws Thrown when the toggle has no menu: VeneerError with code DROPDOWN_MENU; partial work is rolled back.
 	 */
 	constructor(
@@ -53,7 +53,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 	) {
 		const resolved = Object.freeze({ ...readMenuMarkup(element), ...options })
 		this.#element = element
-		this.#pointer = resolved.pointer ?? false
+		this.#pointer = resolved.detached ?? false
 		this.#context = context
 		this.#dropdowns = dropdowns
 		const dropdown = resolveCollaborator(
@@ -79,14 +79,14 @@ export class VeneerMenu implements VeneerMenuInterface {
 				settings,
 			)
 			element.addEventListener(
-				BOOTSTRAP_DROPDOWN_EVENTS.close,
+				BOOTSTRAP_DROPDOWN_EVENTS.hidden,
 				(event) => this.#restore(event),
 				settings,
 			)
 			element.addEventListener('focus', () => this.#forward(), settings)
 			realm.addEventListener('keydown', (event) => this.#press(event), capture)
 			realm.addEventListener('pointerdown', () => this.#clear(), capture)
-			for (const target of new Set(resolved.context ?? []))
+			for (const target of new Set(resolved.targets ?? []))
 				target.addEventListener('contextmenu', (event) => this.#invoke(event, target), settings)
 		} catch (error) {
 			attempt(() => this.destroy())
@@ -117,7 +117,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 				this.#escape = undefined
 			},
 			() => {
-				if (this.#owned && !this.#dropdown.destroyed) this.#dropdown.destroy()
+				if (this.#owned && !this.#dropdown.isDisposed()) this.#dropdown.dispose()
 			},
 			() => this.#close(),
 			() => this.#lift(),
@@ -128,8 +128,9 @@ export class VeneerMenu implements VeneerMenuInterface {
 	// Bootstrap's dispose leaves an open menu shown, and a scope destroys the constructed Dropdown
 	// before this menu, so the close runs whoever destroyed it. A live Dropdown here is a replacement.
 	#close(): void {
-		const { menu, visible } = this.#dropdown
-		if (!this.#owned || !menu || !visible || this.#dropdowns.component(this.#element)) return
+		const { menu } = this.#dropdown
+		if (!this.#owned || !menu || !this.#dropdown.isShown()) return
+		if (this.#dropdowns.component(this.#element)) return
 		menu.classList.remove(CLASS_NAMES.bootstrap.composables.show)
 		menu.removeAttribute('data-bs-popper')
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.show)
@@ -140,15 +141,16 @@ export class VeneerMenu implements VeneerMenuInterface {
 	#invoke(event: Event, target: HTMLElement): void {
 		const dropdown = this.#dropdown
 		const menu = dropdown.menu
-		if (this.destroyed || dropdown.destroyed || !menu || isDisabled(this.#element)) return
+		if (this.destroyed || dropdown.isDisposed() || !menu || matchesDisabledElement(this.#element))
+			return
 		if (event.defaultPrevented) return
 		const focused = this.#element.ownerDocument.activeElement
 		// A target that holds the toggle or the menu reports requests from inside them; those keep the open session's origin.
 		const owned =
-			isBrowserElement(focused) && (menu.contains(focused) || this.#element.contains(focused))
+			isHTMLElement(focused) && (menu.contains(focused) || this.#element.contains(focused))
 		const origin = owned
-			? ((dropdown.visible ? this.#origin : undefined) ?? target)
-			: isBrowserElement(focused) && target.contains(focused)
+			? ((dropdown.isShown() ? this.#origin : undefined) ?? target)
+			: isHTMLElement(focused) && target.contains(focused)
 				? focused
 				: target
 		event.preventDefault()
@@ -156,12 +158,12 @@ export class VeneerMenu implements VeneerMenuInterface {
 		const click = isRealmMouseEvent(event) && event.button !== -1 ? event : undefined
 		if (this.#pointer) {
 			// A secondary click elsewhere moves the open menu; one inside it leaves it where it stands.
-			const inside = isBrowserElement(event.target) && menu.contains(event.target)
-			if (click && dropdown.visible && !inside) dropdown.hide()
-			if (!dropdown.visible) dropdown.show(click ? this.#place(click) : origin)
-			if (!dropdown.visible) this.#lift()
+			const inside = isHTMLElement(event.target) && menu.contains(event.target)
+			if (click && dropdown.isShown() && !inside) dropdown.hide()
+			if (!dropdown.isShown()) dropdown.show(click ? this.#place(click) : origin)
+			if (!dropdown.isShown()) this.#lift()
 		} else dropdown.show()
-		if (this.destroyed || dropdown.destroyed || !dropdown.visible) return
+		if (this.destroyed || dropdown.isDisposed() || !dropdown.isShown()) return
 		this.#origin = origin
 		if (isRealmMouseEvent(event) && event.button === -1)
 			focusDropdownItem(menu, this.#element, true)
@@ -188,13 +190,13 @@ export class VeneerMenu implements VeneerMenuInterface {
 
 	#forward(): void {
 		const origin = this.#origin
-		if (this.destroyed || origin === undefined || this.#dropdown.visible) return
+		if (this.destroyed || origin === undefined || this.#dropdown.isShown()) return
 		this.#origin = undefined
 		returnFocus(this.#element, origin)
 	}
 
 	#restore(event: Event): void {
-		if (event.target === this.#element && !this.#dropdown.visible) this.#lift()
+		if (event.target === this.#element && !this.#dropdown.isShown()) this.#lift()
 		const origin = this.#origin
 		const menu = this.#dropdown.menu
 		const escape = this.#escape
@@ -203,7 +205,7 @@ export class VeneerMenu implements VeneerMenuInterface {
 			this.destroyed ||
 			event.target !== this.#element ||
 			origin === undefined ||
-			this.#dropdown.visible ||
+			this.#dropdown.isShown() ||
 			!menu ||
 			focused === null
 		)
@@ -220,6 +222,6 @@ export class VeneerMenu implements VeneerMenuInterface {
 	}
 
 	#clear(): void {
-		if (!this.#dropdown.visible) this.#origin = undefined
+		if (!this.#dropdown.isShown()) this.#origin = undefined
 	}
 }

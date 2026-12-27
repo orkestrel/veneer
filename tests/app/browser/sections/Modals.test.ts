@@ -183,7 +183,7 @@ describe('Modals', () => {
 			])
 			send.click()
 			expect([
-				createBootstrapModal(dialog).visible,
+				createBootstrapModal(dialog).isShown(),
 				document.activeElement === field,
 			]).toStrictEqual([true, true])
 			await pressKeys('R')
@@ -225,7 +225,7 @@ describe('Modals', () => {
 			const scores = [...dialog.querySelectorAll<HTMLInputElement>('[type="radio"]')]
 			expect(scores.map((score) => score.value)).toStrictEqual(['1', '2', '3', '4', '5'])
 			send.click()
-			expect(createBootstrapModal(dialog).visible).toBe(true)
+			expect(createBootstrapModal(dialog).isShown()).toBe(true)
 			const [first, second] = scores
 			requireValue(first).focus()
 			await pressKeys(' {ArrowRight}{ArrowRight}{ArrowRight}')
@@ -383,7 +383,7 @@ describe('Modals', () => {
 				const calm = note.innerText
 				await pressKeys('{Escape}')
 				expect([
-					createBootstrapModal(dialog).visible,
+					createBootstrapModal(dialog).isShown(),
 					dialog.contains(document.activeElement),
 				]).toStrictEqual([true, true])
 				expect(note.innerText).not.toBe(calm)
@@ -486,7 +486,7 @@ describe('Modals', () => {
 					target.focus()
 					await pressKeys('{Enter}')
 					expect([
-						createBootstrapOffcanvas(sheet).visible,
+						createBootstrapOffcanvas(sheet).isShown(),
 						target.textContent.trim(),
 					]).toStrictEqual([true, 'Confirm'])
 					expect(sheet.querySelector<HTMLElement>('[role="status"]')?.innerText).toContain(

@@ -174,6 +174,7 @@ import {
 	createBootstrapModalPlugin,
 	createVeneerPalettePlugin,
 	createVeneerComboboxPlugin,
+	destroyComponent,
 } from '@src/browser'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -887,7 +888,10 @@ describe('plugin factories', () => {
 						: registry.component(plugin, host) !== undefined,
 				).toBe(true)
 			} finally {
-				registry.component(plugin, host)?.destroy()
+				for (const retained of [registry.component(plugin, host)].filter(
+					(value) => value !== undefined,
+				))
+					destroyComponent(retained)
 				root.remove()
 			}
 		}
@@ -923,12 +927,12 @@ describe('plugin factories', () => {
 					expect(registry.component(plugin, host)).toBe(component)
 					expect(plugin.is(alert)).toBe(plugin.name === 'alert')
 				} finally {
-					component.destroy()
+					destroyComponent(component)
 				}
 			}
 		} finally {
-			other.destroy()
-			alert.destroy()
+			other.dispose()
+			alert.dispose()
 		}
 	})
 	it('returns the collection in Bootstrap bundle order', () => {
@@ -1092,9 +1096,9 @@ describe('plugin factories', () => {
 		}
 	})
 
-	it('lays the data-vn-format of a copier host over the format of the plugin record, and keeps the record where the host names none', async () => {
+	it('lays the data-vn-copier-format of a copier host over the format of the plugin record, and keeps the record where the host names none', async () => {
 		const root = render(
-			'<p id="named" data-vn-format="image/svg+xml">Lane <svg aria-label="DSP-2048" width="12" height="8"></svg></p><p id="unknown" data-vn-format="text/rtf">Lane 7</p><p id="plain">Lane 8</p><button command="--copy" commandfor="named">Copy</button><button command="--copy" commandfor="unknown">Copy</button><button command="--copy" commandfor="plain">Copy</button>',
+			'<p id="named" data-vn-copier-format="image/svg+xml">Lane <svg aria-label="DSP-2048" width="12" height="8"></svg></p><p id="unknown" data-vn-copier-format="text/rtf">Lane 7</p><p id="plain">Lane 8</p><button command="--copy" commandfor="named">Copy</button><button command="--copy" commandfor="unknown">Copy</button><button command="--copy" commandfor="plain">Copy</button>',
 		)
 		const results = createRecorder<readonly [CustomEvent<{ readonly format?: string }>]>()
 		const scope = createVeneer(root, {
@@ -2835,8 +2839,8 @@ describe('plugin factories', () => {
 				await pressKeys('{ArrowRight}')
 			}
 			expect([
-				registry.component(rove, requireValue(wrapped))?.active?.textContent,
-				registry.component(rove, requireValue(plain))?.active?.textContent,
+				registry.component(rove, requireValue(wrapped))?.current?.textContent,
+				registry.component(rove, requireValue(plain))?.current?.textContent,
 			]).toStrictEqual(['First', 'Last'])
 		} finally {
 			scope.destroy()
@@ -2848,7 +2852,7 @@ describe('plugin factories', () => {
 		try {
 			requireValue(plain?.querySelectorAll('button')[1]).focus()
 			await pressKeys('{ArrowRight}')
-			expect(wide.active?.textContent).toBe('First')
+			expect(wide.current?.textContent).toBe('First')
 		} finally {
 			wide.destroy()
 			root.remove()
@@ -2957,7 +2961,7 @@ describe('plugin factories', () => {
 
 	it('boots players from their attribute alone, and turns exclusive on from the plugin or from the attribute', async () => {
 		const root = render(
-			`<section data-vn-player data-vn-player-exclusive><audio controls src="${buildSilence(20)}"></audio></section><section data-vn-player><audio controls src="${buildSilence(21)}"></audio></section><section><audio controls></audio></section><button>Press</button>`,
+			`<section data-vn-player data-vn-player-yielding><audio controls src="${buildSilence(20)}"></audio></section><section data-vn-player><audio controls src="${buildSilence(21)}"></audio></section><section><audio controls></audio></section><button>Press</button>`,
 		)
 		const sounds = [...root.querySelectorAll('audio')]
 		const scope = createVeneer(root, { plugins: [createVeneerPlayerPlugin()] })
@@ -2973,7 +2977,7 @@ describe('plugin factories', () => {
 			scope.destroy()
 		}
 		const shared = createVeneer(root, {
-			plugins: [createVeneerPlayerPlugin({ exclusive: true })],
+			plugins: [createVeneerPlayerPlugin({ yielding: true })],
 		})
 		try {
 			await sounds[0]?.play()
@@ -3200,7 +3204,7 @@ describe('plugin factories', () => {
 				await sendProtocol('DOM.discardSearchResults', { searchId })
 			}
 			await waitForCondition('platform release arrives', () => changes.count === 2)
-			expect(wake.pressed).toBe(true)
+			expect(wake.requested).toBe(true)
 			expect(wake.active).toBe(false)
 			expect(added.getAttribute('aria-pressed')).toBe('true')
 		} finally {
@@ -3238,7 +3242,7 @@ describe('plugin factories', () => {
 				'wake-ungranted-reading',
 				JSON.stringify({
 					active: wake.active,
-					pressed: wake.pressed,
+					pressed: wake.requested,
 					errors: errors.count,
 					changes: changes.count,
 					permission: (await navigator.permissions.query({ name: 'screen-wake-lock' })).state,
@@ -3249,7 +3253,7 @@ describe('plugin factories', () => {
 			expect(requests.count).toBe(1)
 			expect(errors.count).toBe(0)
 			expect(wake.active).toBe(true)
-			expect(wake.pressed).toBe(true)
+			expect(wake.requested).toBe(true)
 			expect(button.getAttribute('aria-pressed')).toBe('true')
 		} finally {
 			wake.destroy()
@@ -3367,7 +3371,7 @@ describe('plugin factories', () => {
 				'wake-denied-reading',
 				JSON.stringify({
 					active: wake.active,
-					pressed: wake.pressed,
+					pressed: wake.requested,
 					errors: errors.count,
 					changes: changes.count,
 					permission: (await navigator.permissions.query({ name: 'screen-wake-lock' })).state,
@@ -3395,7 +3399,7 @@ describe('plugin factories', () => {
 			expect(requests.count).toBe(1)
 			expect(changes.count).toBe(0)
 			expect(wake.active).toBe(false)
-			expect(wake.pressed).toBe(false)
+			expect(wake.requested).toBe(false)
 			expect(button.getAttribute('aria-pressed')).toBe('false')
 			const pending = wake.acquire()
 			wake.destroy()
@@ -3506,7 +3510,7 @@ describe('plugin factories', () => {
 			root.append(fixture.root)
 			document.body.append(root)
 			const model = createPortFormDocument({ default: 'gdansk' })
-			const form = createVeneerFormPlugin(() => model, { guard: false })
+			const form = createVeneerFormPlugin(() => model, { guarded: false })
 			const combobox = createVeneerComboboxPlugin()
 			const scope = createVeneer(root, {
 				plugins: order === 'form-first' ? [form, combobox] : [combobox, form],
@@ -3534,7 +3538,7 @@ describe('plugin factories', () => {
 		const errors = createRecorder<readonly [ErrorEvent]>()
 		const listener = createCodeErrorListener('PALETTE_KEY', errors.handler)
 		window.addEventListener('error', listener, { capture: true })
-		const scope = createVeneer(root, { plugins: [createVeneerPalettePlugin({ key: 'k' })] })
+		const scope = createVeneer(root, { plugins: [createVeneerPalettePlugin({ shortcut: 'k' })] })
 		try {
 			expect(errors.count).toBe(1)
 			const registry = new VeneerRegistry(document)
@@ -3560,7 +3564,7 @@ describe('plugin factories', () => {
 			expect(registry.component(createVeneerPalettePlugin(), late.host)).toBeUndefined()
 			scope.destroy()
 			expect(component?.destroyed).toBe(true)
-			expect(component?.modal.destroyed).toBe(true)
+			expect(component?.modal.isDisposed()).toBe(true)
 			expect(first.input.hasAttribute('aria-keyshortcuts')).toBe(false)
 		} finally {
 			scope.destroy()

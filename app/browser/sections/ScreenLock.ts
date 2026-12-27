@@ -1,4 +1,4 @@
-import type { ComponentInterface, VeneerWakeInterface } from '@src/browser'
+import type { VeneerComponentInterface, VeneerWakeInterface } from '@src/browser'
 import type { WakeReading } from '../types.js'
 import { createVeneerWake } from '@src/browser'
 import { isFunction, isObject } from '@orkestrel/contract'
@@ -12,7 +12,7 @@ import {
 } from '../helpers.js'
 
 /** Keeps the screen on at the switch, and states the answer of the browser. */
-export class ScreenLock implements ComponentInterface {
+export class ScreenLock implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	// Whether the page showed when the request in progress started.
@@ -63,7 +63,7 @@ export class ScreenLock implements ComponentInterface {
 						this.#visibility = undefined
 					},
 					change: ({ detail: { active } }) => {
-						toggle.checked = wake.pressed
+						toggle.checked = wake.requested
 						this.#refusal = undefined
 						if (active) writeState(line, WAKE_STATUS.active, 'success')
 						else writeState(line, WAKE_STATUS.idle, 'secondary')
@@ -72,7 +72,7 @@ export class ScreenLock implements ComponentInterface {
 						facts.replaceChildren()
 					},
 					error: ({ detail: { error } }) => {
-						toggle.checked = wake.pressed
+						toggle.checked = wake.requested
 						const reading = this.#read(error)
 						if (reading === undefined) {
 							writeState(line, WAKE_STATUS.release, 'danger')
@@ -93,7 +93,7 @@ export class ScreenLock implements ComponentInterface {
 
 	async #turn(wake: VeneerWakeInterface, toggle: HTMLInputElement): Promise<void> {
 		await wake.toggle()
-		toggle.checked = wake.pressed
+		toggle.checked = wake.requested
 	}
 
 	// Reads the facts of the page that can explain a refusal.

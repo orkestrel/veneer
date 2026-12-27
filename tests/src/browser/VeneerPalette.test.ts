@@ -77,12 +77,12 @@ describe('Palette', () => {
 			palette.modal.show()
 			await waitForCondition(
 				'the opened state reports',
-				() => hooks.calls.at(-1)?.[0].detail.expanded === true,
+				() => hooks.calls.at(-1)?.[0].detail.shown === true,
 			)
 			const event = requireValue(hooks.calls.at(-1)?.[0])
 			expect(event.detail).toEqual({
-				expanded: true,
-				active: fixture.options[0],
+				shown: true,
+				current: fixture.options[0],
 				count: fixture.options.length - 1,
 			})
 			expect([event.target, event.bubbles, event.cancelable]).toEqual([fixture.host, true, false])
@@ -123,11 +123,11 @@ describe('Palette', () => {
 				await waitForDelay(30)
 				expect(palette.modal.phase).toBe('hidden')
 				expect(states.calls.map(([event]) => event.detail.count)).toEqual([])
-				expect(palette.active).toBeUndefined()
+				expect(palette.current).toBeUndefined()
 				stop.abort()
 				palette.modal.show()
 				await waitForCondition('the palette shows again', () => palette.modal.phase === 'shown')
-				expect(palette.active).toBe(fixture.options[0])
+				expect(palette.current).toBe(fixture.options[0])
 				expect(fixture.input.value).toBe('')
 			} finally {
 				stop.abort()
@@ -153,7 +153,7 @@ describe('Palette', () => {
 			})
 			expect(fixture.recent?.hidden).toBe(true)
 			expect(palette.choices?.count).toBe(1)
-			expect(palette.active).toBe(print)
+			expect(palette.current).toBe(print)
 		} finally {
 			palette.destroy()
 			fixture.root.remove()
@@ -173,7 +173,7 @@ describe('Palette', () => {
 			expect(recent.querySelectorAll('[role="option"]')).toHaveLength(1)
 			const late = print.cloneNode(true)
 			print.replaceWith(late)
-			await waitForCondition('the replacement is active', () => palette.active === late)
+			await waitForCondition('the replacement is active', () => palette.current === late)
 			expect(recent.querySelectorAll('[role="option"]')).toHaveLength(0)
 			expect(recent.hidden).toBe(true)
 			await userEvent.keyboard('{Enter}')
@@ -236,14 +236,14 @@ describe('Palette', () => {
 			palette.modal.show()
 			const recent = requireValue(fixture.recent)
 			const copy = requireValue(recent.querySelector<HTMLElement>('[role="option"]'))
-			expect(palette.active).toBe(copy)
+			expect(palette.current).toBe(copy)
 			option.setAttribute('aria-disabled', 'true')
 			await waitForCondition(
 				'the copy reads disabled',
 				() => copy.getAttribute('aria-disabled') === 'true',
 			)
 			expect([copy.hidden, recent.hidden]).toEqual([false, false])
-			await waitForCondition('the disabled copy stops being active', () => palette.active !== copy)
+			await waitForCondition('the disabled copy stops being active', () => palette.current !== copy)
 			option.removeAttribute('aria-disabled')
 			await waitForCondition('the copy reads enabled', () => !copy.hasAttribute('aria-disabled'))
 			expect(palette.select(copy)).toBe(true)
@@ -272,11 +272,11 @@ describe('Palette', () => {
 				concealed.setAttribute('hidden', '')
 				await waitForCondition('the copy hides', () => copy?.hidden === true)
 				expect([other?.hidden, recent.hidden]).toEqual([false, false])
-				expect(palette.active).not.toBe(copy)
+				expect(palette.current).not.toBe(copy)
 				palette.modal.hide()
 				palette.modal.show()
 				expect([copy?.hidden, other?.hidden]).toEqual([true, false])
-				expect(palette.active).toBe(other)
+				expect(palette.current).toBe(other)
 				await userEvent.keyboard('board')
 				await userEvent.clear(fixture.input)
 				expect([copy?.hidden, other?.hidden]).toEqual([true, false])
@@ -320,7 +320,7 @@ describe('Palette', () => {
 
 	it('keeps a shown palette on the shortcut while another dialog is open', () => {
 		const fixture = renderPaletteFixture()
-		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
 		const dialog = lifecycle.buildModal({ id: 'dispatch-dialog' }).element
 		document.body.append(dialog)
 		const other = createBootstrapModal(dialog)
@@ -332,7 +332,7 @@ describe('Palette', () => {
 			expect(event.defaultPrevented).toBe(false)
 			expect(palette.modal.phase).toBe('shown')
 		} finally {
-			other.destroy()
+			other.dispose()
 			dialog.remove()
 			palette.destroy()
 			fixture.root.remove()
@@ -364,16 +364,16 @@ describe('Palette', () => {
 				},
 			},
 			registry.context(createBootstrapDropdownPlugin()),
-			{ key: 'k' },
+			{ shortcut: 'k' },
 		)
 		const choices = requireValue(palette.choices)
 		try {
 			expect(() => palette.destroy()).toThrow(failure)
 			expect(choices.destroyed).toBe(true)
 			expect(palette.choices).toBeUndefined()
-			expect(palette.modal.destroyed).toBe(true)
+			expect(palette.modal.isDisposed()).toBe(true)
 			expect(releases.calls).toEqual([['modal'], ['palette']])
-			const fresh = createVeneerPalette(fixture.host, { key: 'k' })
+			const fresh = createVeneerPalette(fixture.host, { shortcut: 'k' })
 			expect(fresh.destroyed).toBe(false)
 			fresh.destroy()
 		} finally {
@@ -385,19 +385,19 @@ describe('Palette', () => {
 	it('survives its owner destroying the borrowed modal without claiming the shortcut or writing to the dead modal', () => {
 		const fixture = renderPaletteFixture()
 		const modal = createBootstrapModal(fixture.host)
-		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
 		const mutations = createRecorder<readonly [readonly MutationRecord[]]>()
 		const observer = new MutationObserver(mutations.handler)
 		try {
 			expect(palette.modal).toBe(modal)
-			modal.destroy()
+			modal.dispose()
 			observer.observe(fixture.host, { attributes: true })
 			const shortcut = createKeyboardEvent('keydown', { key: 'k', ctrlKey: true })
 			fixture.opener.dispatchEvent(shortcut)
 			expect.soft(shortcut.defaultPrevented).toBe(false)
 			expect(palette.destroyed).toBe(false)
 			expect(palette.modal).toBe(modal)
-			expect(modal.visible).toBe(false)
+			expect(modal.isShown()).toBe(false)
 			expect(fixture.host.querySelector('.modal-backdrop')).toBeNull()
 			expect(() => palette.destroy()).not.toThrow()
 			expect(observer.takeRecords()).toEqual([])
@@ -405,7 +405,7 @@ describe('Palette', () => {
 		} finally {
 			observer.disconnect()
 			palette.destroy()
-			modal.destroy()
+			modal.dispose()
 			fixture.root.remove()
 		}
 	})
@@ -413,7 +413,7 @@ describe('Palette', () => {
 		const fixture = renderPaletteFixture()
 		const modal = createBootstrapModal(fixture.host)
 		const palette = createVeneerPalette(fixture.host)
-		modal.destroy()
+		modal.dispose()
 		const replacement = createBootstrapModal(fixture.host)
 		try {
 			fixture.input.value = 'retained query'
@@ -421,28 +421,28 @@ describe('Palette', () => {
 			expect(palette.modal).toBe(modal)
 			expect(palette.destroyed).toBe(false)
 			expect(fixture.input.value).toBe('retained query')
-			expect(palette.choices?.expanded).toBe(false)
+			expect(palette.choices?.shown).toBe(false)
 			palette.destroy()
-			expect(replacement.destroyed).toBe(false)
+			expect(replacement.isDisposed()).toBe(false)
 		} finally {
 			palette.destroy()
-			replacement.destroy()
+			replacement.dispose()
 			fixture.root.remove()
 		}
 	})
 	it('refuses selection when its owner destroys the borrowed modal in the select hook', () => {
 		const fixture = renderPaletteFixture()
 		const modal = createBootstrapModal(fixture.host)
-		const palette = createVeneerPalette(fixture.host, { on: { select: () => modal.destroy() } })
+		const palette = createVeneerPalette(fixture.host, { on: { select: () => modal.dispose() } })
 		try {
 			modal.show()
 			expect(modal.phase).toBe('shown')
 			expect(palette.select(requireValue(fixture.options[0]))).toBe(false)
-			expect(modal.destroyed).toBe(true)
+			expect(modal.isDisposed()).toBe(true)
 			expect(palette.destroyed).toBe(false)
 		} finally {
 			palette.destroy()
-			modal.destroy()
+			modal.dispose()
 			fixture.root.remove()
 		}
 	})
@@ -453,14 +453,14 @@ describe('Palette', () => {
 			const choices = requireValue(palette.choices)
 			expect(choices.listbox).toBe(palette.listbox)
 			palette.modal.show()
-			expect(choices.expanded).toBe(true)
+			expect(choices.shown).toBe(true)
 			const option = requireValue(
 				fixture.options.find((candidate) => candidate.getAttribute('aria-disabled') !== 'true'),
 			)
 			choices.activate(undefined)
-			expect(palette.active).toBeUndefined()
+			expect(palette.current).toBeUndefined()
 			choices.activate(option)
-			expect(palette.active).toBe(option)
+			expect(palette.current).toBe(option)
 			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(option.id)
 			palette.destroy()
 			expect(palette.choices).toBeUndefined()
@@ -477,7 +477,7 @@ describe('Palette', () => {
 		const errors = createRecorder<readonly [unknown]>()
 		const stop = recordWindowErrors(window, (event) => errors.handler(event.error))
 		const plugin = createVeneerPalettePlugin({
-			key: 'k',
+			shortcut: 'k',
 			get describe(): never {
 				throw failure
 			},
@@ -490,10 +490,10 @@ describe('Palette', () => {
 			expect(registry.component(createBootstrapModalPlugin(), fixture.host)).toBeUndefined()
 			expect(fixture.host.querySelector('output')).toBeNull()
 			expect(fixture.input.hasAttribute('role')).toBe(false)
-			const replacement = createVeneerPalette(fixture.host, { key: 'k' })
+			const replacement = createVeneerPalette(fixture.host, { shortcut: 'k' })
 			scope.destroy()
 			expect(replacement.destroyed).toBe(false)
-			expect(replacement.modal.destroyed).toBe(false)
+			expect(replacement.modal.isDisposed()).toBe(false)
 			replacement.destroy()
 		} finally {
 			scope.destroy()
@@ -528,24 +528,24 @@ describe('Palette', () => {
 				registry.context(plugin).release(palette)
 				scope.destroy()
 				expect(palette.destroyed).toBe(false)
-				expect(palette.modal.destroyed).toBe(!borrowed)
+				expect(palette.modal.isDisposed()).toBe(!borrowed)
 				palette.destroy()
 				expect(fixture.input.hasAttribute('role')).toBe(false)
-				expect(incumbent?.destroyed).toBe(borrowed ? false : undefined)
+				expect(incumbent?.isDisposed()).toBe(borrowed ? false : undefined)
 				expect(() => plugin.create(fixture.host, registry)).toThrow(
 					expect.objectContaining({ code: 'VENEER_DESTROYED' }),
 				)
 			} finally {
 				scope.destroy()
 				palette.destroy()
-				incumbent?.destroy()
+				incumbent?.dispose()
 				fixture.root.remove()
 			}
 		},
 	)
 	it('falls back to the physical letter code on a non-Latin keyboard layout', () => {
 		const fixture = renderPaletteFixture()
-		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
 		try {
 			const shifted = createKeyboardEvent('keydown', {
 				key: 'л',
@@ -555,11 +555,11 @@ describe('Palette', () => {
 			})
 			fixture.opener.dispatchEvent(shifted)
 			expect(shifted.defaultPrevented).toBe(false)
-			expect(palette.modal.visible).toBe(false)
+			expect(palette.modal.isShown()).toBe(false)
 			const event = createKeyboardEvent('keydown', { key: 'л', code: 'KeyK', ctrlKey: true })
 			fixture.opener.dispatchEvent(event)
 			expect(event.defaultPrevented).toBe(true)
-			expect(palette.modal.visible).toBe(true)
+			expect(palette.modal.isShown()).toBe(true)
 		} finally {
 			palette.destroy()
 			fixture.root.remove()
@@ -574,11 +574,11 @@ describe('Palette', () => {
 		'leaves a chord of another Latin key at the physical place of its letter to the page: $layout',
 		({ key, code, shortcut }) => {
 			const fixture = renderPaletteFixture()
-			const palette = createVeneerPalette(fixture.host, { key: shortcut })
+			const palette = createVeneerPalette(fixture.host, { shortcut: shortcut })
 			try {
 				const event = createKeyboardEvent('keydown', { key, code, ctrlKey: true })
 				fixture.opener.dispatchEvent(event)
-				expect([event.defaultPrevented, palette.modal.visible]).toEqual([false, false])
+				expect([event.defaultPrevented, palette.modal.isShown()]).toEqual([false, false])
 			} finally {
 				palette.destroy()
 				fixture.root.remove()
@@ -588,12 +588,12 @@ describe('Palette', () => {
 
 	it('opens on the shortcut beside a hidden dialog that keeps aria-modal in its markup', () => {
 		const fixture = renderPaletteFixture()
-		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
 		const panel = render('<div role="dialog" aria-modal="true" aria-label="Dispatch" hidden></div>')
 		try {
 			const event = createKeyboardEvent('keydown', { key: 'k', ctrlKey: true })
 			fixture.opener.dispatchEvent(event)
-			expect([event.defaultPrevented, palette.modal.visible]).toEqual([true, true])
+			expect([event.defaultPrevented, palette.modal.isShown()]).toEqual([true, true])
 		} finally {
 			palette.destroy()
 			fixture.root.remove()
@@ -603,17 +603,17 @@ describe('Palette', () => {
 
 	it('leaves the shortcut to the page while a native dialog holds it, and opens after the dialog closes', () => {
 		const fixture = renderPaletteFixture()
-		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
 		const root = render('<dialog aria-label="Terms"><button type="button">Agree</button></dialog>')
 		const dialog = requireValue(root.querySelector('dialog'))
 		try {
 			dialog.showModal()
 			const held = createKeyboardEvent('keydown', { key: 'k', ctrlKey: true })
 			dialog.dispatchEvent(held)
-			expect([held.defaultPrevented, palette.modal.visible]).toEqual([false, false])
+			expect([held.defaultPrevented, palette.modal.isShown()]).toEqual([false, false])
 			dialog.close()
 			fixture.opener.dispatchEvent(createKeyboardEvent('keydown', { key: 'k', ctrlKey: true }))
-			expect(palette.modal.visible).toBe(true)
+			expect(palette.modal.isShown()).toBe(true)
 		} finally {
 			dialog.close()
 			palette.destroy()
@@ -625,7 +625,7 @@ describe('Palette', () => {
 	it('opens on Control+K and Meta+K, suppresses the default, and closes on the second press', async () => {
 		const fixture = renderPaletteFixture()
 		const bare = renderPaletteFixture()
-		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
 		const control = createVeneerPalette(bare.host)
 		const defaults = createRecorder<readonly [boolean]>()
 		const listeners = new AbortController()
@@ -663,7 +663,7 @@ describe('Palette', () => {
 
 	it('ignores the shortcut with Alt or Shift, while repeating or composing, and after another listener prevents it', async () => {
 		const fixture = renderPaletteFixture()
-		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
 		const blocker = new AbortController()
 		try {
 			fixture.opener.focus()
@@ -702,7 +702,7 @@ describe('Palette', () => {
 
 	it('refuses to open over an open modal or offcanvas panel and opens once they close', async () => {
 		const fixture = renderPaletteFixture()
-		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
 		const defaults = createRecorder<readonly [boolean]>()
 		const listeners = new AbortController()
 		document.addEventListener(
@@ -762,7 +762,7 @@ describe('Palette', () => {
 					await userEvent.keyboard('{Escape}')
 					expect(palette.modal.phase).toBe('hidden')
 				} finally {
-					overlay.destroy()
+					overlay.dispose()
 					panel.remove()
 				}
 			}
@@ -776,9 +776,9 @@ describe('Palette', () => {
 	it('gives the key of a palette that left the document to one inside it', async () => {
 		const first = renderPaletteFixture()
 		const second = renderPaletteFixture()
-		const absent = createVeneerPalette(first.host, { key: 'k' })
+		const absent = createVeneerPalette(first.host, { shortcut: 'k' })
 		first.root.remove()
-		const palette = createVeneerPalette(second.host, { key: 'k' })
+		const palette = createVeneerPalette(second.host, { shortcut: 'k' })
 		try {
 			await userEvent.keyboard('{Control>}k{/Control}')
 			expect([absent.modal.phase, palette.modal.phase]).toEqual(['hidden', 'shown'])
@@ -792,14 +792,14 @@ describe('Palette', () => {
 	it('refuses a second live palette claiming the same key in one document', () => {
 		const first = renderPaletteFixture()
 		const second = renderPaletteFixture()
-		const palette = createVeneerPalette(first.host, { key: 'k' })
+		const palette = createVeneerPalette(first.host, { shortcut: 'k' })
 		try {
 			for (const key of ['k', 'K'])
-				expect(() => createVeneerPalette(second.host, { key })).toThrow(
+				expect(() => createVeneerPalette(second.host, { shortcut: key })).toThrow(
 					expect.objectContaining({ code: 'PALETTE_KEY' }),
 				)
 			for (const key of ['', 'kk', '+', ' '])
-				expect(() => createVeneerPalette(second.host, { key })).toThrow(
+				expect(() => createVeneerPalette(second.host, { shortcut: key })).toThrow(
 					expect.objectContaining({ code: 'PALETTE_KEY' }),
 				)
 			expect(second.input.hasAttribute('role')).toBe(false)
@@ -807,11 +807,11 @@ describe('Palette', () => {
 			expect(
 				new VeneerRegistry(document).component(createBootstrapModalPlugin(), second.host),
 			).toBeUndefined()
-			const other = createVeneerPalette(second.host, { key: 'j' })
+			const other = createVeneerPalette(second.host, { shortcut: 'j' })
 			expect(other.input.getAttribute('aria-keyshortcuts')).toBe('Control+J Meta+J')
 			other.destroy()
 			palette.destroy()
-			const successor = createVeneerPalette(second.host, { key: 'k' })
+			const successor = createVeneerPalette(second.host, { shortcut: 'k' })
 			expect(successor.input.getAttribute('aria-keyshortcuts')).toBe('Control+K Meta+K')
 			successor.destroy()
 		} finally {
@@ -833,21 +833,21 @@ describe('Palette', () => {
 			expect(readListboxOptions(fixture.listbox)).toEqual(
 				fixture.options.map(({ textContent }) => textContent),
 			)
-			expect(palette.active).toBe(fixture.options[0])
+			expect(palette.current).toBe(fixture.options[0])
 			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(fixture.options[0]?.id)
 			expect(fixture.recent?.hidden).toBe(true)
 			expect(fixture.empty?.hidden).toBe(true)
 			await userEvent.keyboard('rec{ArrowDown}')
-			expect(palette.active).toBe(fixture.options[2])
+			expect(palette.current).toBe(fixture.options[2])
 			await userEvent.keyboard('{Escape}{Escape}')
 			expect(palette.modal.phase).toBe('hidden')
 			expect(document.activeElement).toBe(fixture.opener)
-			expect(palette.active).toBeUndefined()
+			expect(palette.current).toBeUndefined()
 			expect(fixture.input.hasAttribute('aria-activedescendant')).toBe(false)
 			await userEvent.click(fixture.opener)
 			expect(fixture.input.value).toBe('')
 			expect(readListboxOptions(fixture.listbox)).toHaveLength(fixture.options.length)
-			expect(palette.active).toBe(fixture.options[0])
+			expect(palette.current).toBe(fixture.options[0])
 			// The data API returns focus to its trigger on hidden; a listener option that moves focus
 			// runs after that return and keeps the focus it chose.
 			const destination = fixture.section('records')
@@ -878,7 +878,7 @@ describe('Palette', () => {
 			expect(readListboxOptions(fixture.listbox)).toEqual(['Records'])
 			expect(groups.map(({ hidden }) => hidden)).toEqual([false, true])
 			expect(fixture.empty?.hidden).toBe(true)
-			expect(palette.active).toBe(fixture.options[2])
+			expect(palette.current).toBe(fixture.options[2])
 			await waitForCondition(
 				'the status sentence settles',
 				() => output.textContent === '1 for rec',
@@ -887,7 +887,7 @@ describe('Palette', () => {
 			expect(readListboxOptions(fixture.listbox)).toEqual([])
 			expect(groups.map(({ hidden }) => hidden)).toEqual([true, true])
 			expect(fixture.empty?.hidden).toBe(false)
-			expect(palette.active).toBeUndefined()
+			expect(palette.current).toBeUndefined()
 			await userEvent.keyboard('{Enter}')
 			expect(palette.modal.phase).toBe('shown')
 			await waitForCondition(
@@ -905,7 +905,10 @@ describe('Palette', () => {
 		const original = location.href
 		const order: string[] = []
 		const selects = createRecorder<readonly [VeneerPaletteEventMap['select']]>()
-		const palette = createVeneerPalette(fixture.host, { key: 'k', on: { select: selects.handler } })
+		const palette = createVeneerPalette(fixture.host, {
+			shortcut: 'k',
+			on: { select: selects.handler },
+		})
 		const listeners = new AbortController()
 		for (const option of fixture.options.slice(0, 2))
 			option.addEventListener('click', () => order.push(`click:${palette.modal.phase}`))
@@ -966,7 +969,7 @@ describe('Palette', () => {
 		outside.setAttribute('command', '--copy')
 		outside.setAttribute('commandfor', fixture.reference.id)
 		fixture.root.append(outside)
-		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
 		const scope = createVeneer(fixture.root, { plugins: [createVeneerCopierPlugin()] })
 		const copies: Array<readonly [string, Element | null]> = []
 		const commands = createRecorder<readonly [Event]>()
@@ -1000,7 +1003,7 @@ describe('Palette', () => {
 
 	it('activates a listener option once after the modal hides on Enter, a click, and a touch tap', async () => {
 		const fixture = renderPaletteFixture()
-		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
 		const option = requireValue(fixture.options[4])
 		const clicks: Array<readonly [string, Element | null]> = []
 		option.addEventListener('click', () =>
@@ -1103,13 +1106,13 @@ describe('Palette', () => {
 			const copies = Array.from(recent.querySelectorAll<HTMLElement>('[role="option"]'))
 			expect(copies.map(({ textContent }) => textContent)).toEqual(['Board', 'Print the manifest'])
 			expect(recent.hidden).toBe(false)
-			expect(palette.active).toBe(copies[0])
+			expect(palette.current).toBe(copies[0])
 			expect(palette.choices?.count).toBe(fixture.options.length - 1 + 2)
 			await userEvent.keyboard('print')
 			expect(recent.hidden).toBe(true)
 			expect(Array.from(recent.querySelectorAll('[role="option"]'))).toEqual(copies)
 			expect(palette.choices?.count).toBe(1)
-			expect(palette.active).toBe(print)
+			expect(palette.current).toBe(print)
 			expect(fixture.listbox.innerText).not.toMatch(/recent/iu)
 			expect(fixture.listbox.innerText.match(/Print the manifest/gu)).toHaveLength(1)
 			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toEqual(['Print'])
@@ -1118,12 +1121,12 @@ describe('Palette', () => {
 				() => output.textContent === describeListboxCount(1, 'print'),
 			)
 			await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}')
-			expect(palette.active).toBe(print)
+			expect(palette.current).toBe(print)
 			expect(palette.select(requireValue(copies[1]))).toBe(false)
 			expect(selects.count).toBe(2)
 			await userEvent.keyboard('{Control>}a{/Control}{Backspace}')
 			expect(recent.hidden).toBe(false)
-			expect(palette.active).toBe(copies[0])
+			expect(palette.current).toBe(copies[0])
 			expect(Array.from(recent.querySelectorAll('[role="option"]'))).toEqual(copies)
 			await userEvent.keyboard('print{Enter}')
 			expect(selects.count).toBe(3)
@@ -1192,7 +1195,7 @@ describe('Palette', () => {
 						query,
 						text: fixture.listbox.innerText,
 						count: palette.choices?.count,
-						active: palette.active?.textContent,
+						active: palette.current?.textContent,
 						height: fixture.frame.getBoundingClientRect().height,
 						empty: fixture.empty?.hidden === true,
 					})
@@ -1220,11 +1223,11 @@ describe('Palette', () => {
 			expect(palette.select(requireValue(fixture.options[5]))).toBe(true)
 			palette.modal.show()
 			expect(recent.querySelectorAll('[role="option"]')).toHaveLength(1)
-			expect(palette.choices?.expanded).toBe(true)
+			expect(palette.choices?.shown).toBe(true)
 			await userEvent.keyboard('zzz')
 			expect(recent.hidden).toBe(true)
 			expect(recent.querySelectorAll('[role="option"]')).toHaveLength(1)
-			expect(palette.choices?.expanded).toBe(false)
+			expect(palette.choices?.shown).toBe(false)
 		} finally {
 			palette.destroy()
 			fixture.root.remove()
@@ -1258,7 +1261,7 @@ describe('Palette', () => {
 				[0, 2, 1, 6, 5].map((index) => `${fixture.options[index]?.id}-recent`),
 			)
 			expect(recent.hidden).toBe(false)
-			expect(palette.active).toBe(copies[0])
+			expect(palette.current).toBe(copies[0])
 			expect(readListboxOptions(fixture.listbox)).toHaveLength(fixture.options.length + 5)
 			await userEvent.keyboard('print')
 			expect(recent.hidden).toBe(true)
@@ -1289,7 +1292,7 @@ describe('Palette', () => {
 		const owned = renderPaletteFixture()
 		const borrowed = renderPaletteFixture()
 		const modal = createBootstrapModal(borrowed.host)
-		const first = createVeneerPalette(owned.host, { key: 'k' })
+		const first = createVeneerPalette(owned.host, { shortcut: 'k' })
 		const second = createVeneerPalette(borrowed.host)
 		try {
 			expect(new VeneerRegistry(document).component(createBootstrapModalPlugin(), owned.host)).toBe(
@@ -1301,7 +1304,7 @@ describe('Palette', () => {
 			first.modal.show()
 			expect(owned.recent?.querySelectorAll('[role="option"]')).toHaveLength(1)
 			first.destroy()
-			expect(first.modal.destroyed).toBe(true)
+			expect(first.modal.isDisposed()).toBe(true)
 			expect(
 				new VeneerRegistry(document).component(createBootstrapModalPlugin(), owned.host),
 			).toBeUndefined()
@@ -1314,7 +1317,7 @@ describe('Palette', () => {
 			expect(owned.host.classList.contains('show')).toBe(false)
 			second.modal.show()
 			second.destroy()
-			expect(modal.destroyed).toBe(false)
+			expect(modal.isDisposed()).toBe(false)
 			expect(modal.phase).toBe('shown')
 			expect(borrowed.input.hasAttribute('role')).toBe(false)
 			modal.hide()
@@ -1322,7 +1325,7 @@ describe('Palette', () => {
 		} finally {
 			first.destroy()
 			second.destroy()
-			modal.destroy()
+			modal.dispose()
 			owned.root.remove()
 			borrowed.root.remove()
 		}
@@ -1330,7 +1333,9 @@ describe('Palette', () => {
 
 	it('boots and recreates through the actual scope, factory, and shared registry', () => {
 		const fixture = renderPaletteFixture()
-		const scope = createVeneer(fixture.root, { plugins: [createVeneerPalettePlugin({ key: 'k' })] })
+		const scope = createVeneer(fixture.root, {
+			plugins: [createVeneerPalettePlugin({ shortcut: 'k' })],
+		})
 		try {
 			const first = requireValue(
 				new VeneerRegistry(document).component(createVeneerPalettePlugin(), fixture.host),
@@ -1341,9 +1346,9 @@ describe('Palette', () => {
 			expect(createVeneerPalette(fixture.host)).toBe(first)
 			scope.destroy()
 			expect(first.destroyed).toBe(true)
-			expect(first.modal.destroyed).toBe(true)
+			expect(first.modal.isDisposed()).toBe(true)
 			expect(fixture.input.hasAttribute('role')).toBe(false)
-			const replacement = createVeneerPalette(fixture.host, { key: 'k' })
+			const replacement = createVeneerPalette(fixture.host, { shortcut: 'k' })
 			expect(replacement).not.toBe(first)
 			replacement.destroy()
 		} finally {
@@ -1401,13 +1406,13 @@ describe('Palette', () => {
 			const context = registry.context(createVeneerPalettePlugin())
 			const modals = registry.context(createBootstrapModalPlugin())
 			const dropdowns = registry.context(createBootstrapDropdownPlugin())
-			const first = new VeneerPalette(fixture.host, context, modals, dropdowns, { key: 'k' })
+			const first = new VeneerPalette(fixture.host, context, modals, dropdowns, { shortcut: 'k' })
 			expect(() => new VeneerPalette(fixture.host, context, modals, dropdowns)).toThrow(
 				expect.objectContaining({ code: 'REGISTRY_CONFLICT' }),
 			)
 			expect(context.component(fixture.host)).toBe(first)
 			expect(modals.component(fixture.host)).toBe(first.modal)
-			expect(first.modal.destroyed).toBe(false)
+			expect(first.modal.isDisposed()).toBe(false)
 			expect(fixture.host.querySelectorAll('output')).toHaveLength(1)
 			first.destroy()
 			expect(fixture.host.querySelectorAll('output')).toHaveLength(0)
@@ -1430,14 +1435,14 @@ describe('Palette', () => {
 		const clicks = createRecorder<readonly [Event]>()
 		option.addEventListener('click', clicks.handler)
 		const palette: VeneerPaletteInterface = createVeneerPalette(fixture.host, {
-			key: 'k',
+			shortcut: 'k',
 			on: { select: () => palette.destroy() },
 		})
 		try {
 			fixture.opener.focus()
 			await userEvent.keyboard('{Control>}k{/Control}notify{Enter}')
 			expect(palette.destroyed).toBe(true)
-			expect(palette.modal.destroyed).toBe(true)
+			expect(palette.modal.isDisposed()).toBe(true)
 			expect(clicks.count).toBe(0)
 			expect(fixture.recent?.querySelectorAll('[role="option"]')).toHaveLength(0)
 			expect(fixture.input.hasAttribute('aria-expanded')).toBe(false)
@@ -1469,7 +1474,7 @@ describe('Palette', () => {
 				() => fixture.host.querySelector('output')?.textContent === 'Press again to run',
 			)
 			palette.choices?.filter('zebra')
-			expect([option.hidden, palette.active, option.hasAttribute('data-vn-armed')]).toEqual([
+			expect([option.hidden, palette.current, option.hasAttribute('data-vn-armed')]).toEqual([
 				false,
 				option,
 				true,
@@ -1546,7 +1551,7 @@ describe('Palette', () => {
 				expect(palette.modal.phase).toBe('shown')
 			}
 			await userEvent.keyboard('{Enter}')
-			expect(palette.active).toBe(option)
+			expect(palette.current).toBe(option)
 			expect(option.hasAttribute('data-vn-armed')).toBe(true)
 			palette.modal.hide()
 			expect(option.hasAttribute('data-vn-armed')).toBe(false)
@@ -1671,7 +1676,7 @@ describe('Palette', () => {
 			await userEvent.keyboard('print{Enter}')
 			expect([palette.modal.phase, fixture.input.value, clicks.count]).toEqual(['shown', '', 0])
 			expect(readListboxOptions(fixture.listbox, SHOWN)).toEqual(['Booked', 'Loaded', 'Delivered'])
-			expect(palette.active?.textContent).toBe('Booked')
+			expect(palette.current?.textContent).toBe('Booked')
 			const chip = requireValue(fixture.host.querySelector<HTMLElement>('.chip'))
 			expect([chip.textContent, chip.nextElementSibling]).toEqual([
 				'Choose a status',
@@ -1685,7 +1690,7 @@ describe('Palette', () => {
 			expect(fixture.host.querySelector('.chip')).not.toBeNull()
 			await userEvent.keyboard('{Backspace}')
 			expect([fixture.host.querySelector('.chip'), fixture.input.value]).toEqual([null, 'print'])
-			expect(palette.active).toBe(door)
+			expect(palette.current).toBe(door)
 			await userEvent.keyboard('{Enter}')
 			const back = requireValue(fixture.host.querySelector<HTMLElement>('.chip button'))
 			expect(back.getAttribute('aria-label')).toBe('Go back')
@@ -1726,7 +1731,7 @@ describe('Palette', () => {
 			expect(fixture.host.querySelector('.chip')?.textContent).toBe('DSP-2051')
 			await userEvent.keyboard('{Backspace}')
 			expect(fixture.host.querySelector('.chip')).toBeNull()
-			expect(palette.active).toBe(fixture.options[0])
+			expect(palette.current).toBe(fixture.options[0])
 			expect(palette.open({ page: 'status' })).toBe(true)
 			palette.modal.hide()
 			palette.modal.show()
@@ -1882,7 +1887,7 @@ describe('Palette', () => {
 		const fill = requireValue(outside.querySelector('button'))
 		fill.addEventListener('click', () => void outside.requestFullscreen())
 		fixture.opener.addEventListener('click', () => void fixture.root.requestFullscreen())
-		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
 		try {
 			await userEvent.click(fill)
 			await waitForCondition(
@@ -1917,7 +1922,7 @@ describe('Palette', () => {
 		document.body.append(menu)
 		const toggle = requireValue(menu.querySelector<HTMLElement>('[data-bs-toggle]'))
 		const dropdown = createBootstrapDropdown(toggle)
-		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
 		const order = createRecorder<readonly [string]>()
 		toggle.addEventListener('hidden.bs.dropdown', () => order.handler('menu'))
 		fixture.host.addEventListener('show.bs.modal', () => order.handler('palette'))
@@ -1926,13 +1931,13 @@ describe('Palette', () => {
 			requireValue(menu.querySelector<HTMLElement>('.dropdown-item')).focus()
 			await userEvent.keyboard('{Control>}k{/Control}')
 			expect(order.calls).toEqual([['menu'], ['palette']])
-			expect([dropdown.visible, toggle.getAttribute('aria-expanded')]).toEqual([false, 'false'])
+			expect([dropdown.isShown(), toggle.getAttribute('aria-expanded')]).toEqual([false, 'false'])
 			expect(palette.modal.phase).toBe('shown')
 			await userEvent.keyboard('{Escape}')
 			expect([palette.modal.phase, document.activeElement]).toEqual(['hidden', toggle])
 		} finally {
 			palette.destroy()
-			dropdown.destroy()
+			dropdown.dispose()
 			menu.remove()
 			fixture.root.remove()
 		}
@@ -2096,7 +2101,7 @@ describe('Palette', () => {
 				expect(readListboxOptions(fixture.listbox, SHOWN)).toEqual(labels)
 				expect(fixture.host.hasAttribute('data-vn-loading')).toBe(false)
 				await waitForCondition('the palette opens again', () => palette.modal.phase === 'shown')
-				expect([palette.active, queries.calls]).toEqual([fixture.options[0], [['z'], ['']]])
+				expect([palette.current, queries.calls]).toEqual([fixture.options[0], [['z'], ['']]])
 				await userEvent.keyboard('q')
 				// Absence window: typed text waits for the debounce, which outlasts this case.
 				await waitForDelay(30)
@@ -2127,18 +2132,18 @@ describe('Palette', () => {
 			await waitForCondition('the text that comes back asks again', () => queries.count === 2)
 			expect(queries.calls[1]?.[0].detail.query).toBe('z')
 			// Rows of the text before never stand under it as its answer.
-			expect(palette.active).toBeUndefined()
+			expect(palette.current).toBeUndefined()
 			palette.modal.hide()
 			expect(queries.calls[1]?.[0].detail.signal.aborted).toBe(true)
 			palette.modal.show()
 			await waitForCondition('the next opening asks for its blank text', () => queries.count === 3)
 			expect(queries.calls[2]?.[0].detail.query).toBe('')
 			fixture.host.setAttribute('aria-busy', 'false')
-			await waitForCondition('the answer lists', () => palette.active === fixture.options[0])
+			await waitForCondition('the answer lists', () => palette.current === fixture.options[0])
 			// The rows answer the blank text, so a visit to a page asks nothing.
 			expect(palette.open({ page: 'status' })).toBe(true)
 			await userEvent.keyboard('{Escape}')
-			expect(palette.active).toBe(fixture.options[0])
+			expect(palette.current).toBe(fixture.options[0])
 			// Absence window: a query leaves after its debounce, one task here.
 			await waitForDelay(30)
 			expect(queries.count).toBe(3)
@@ -2175,11 +2180,11 @@ describe('Palette', () => {
 			expect(failed.hidden).toBe(true)
 			await waitForCondition('the page asks for its own text', () => queries.count === 2)
 			fixture.host.setAttribute('aria-busy', 'false')
-			await waitForCondition('the page lists', () => palette.active?.textContent === 'Booked')
+			await waitForCondition('the page lists', () => palette.current?.textContent === 'Booked')
 			await userEvent.keyboard('{Backspace}')
 			await waitForCondition('the failed text asks again', () => queries.count === 3)
 			// The rows before the failure never stand under its text as an answer.
-			expect(palette.active).toBeUndefined()
+			expect(palette.current).toBeUndefined()
 			await userEvent.keyboard('{Escape}')
 			await waitForCondition('the blank text is asked', () => queries.count === 4)
 			expect(palette.choices?.fail()).toBe(true)
@@ -2204,7 +2209,7 @@ describe('Palette', () => {
 			await userEvent.keyboard('DSP-2051 ')
 			expect(readListboxOptions(fixture.listbox, SHOWN)).toEqual(['Find DSP-2051'])
 			expect(fixture.empty?.hidden).toBe(true)
-			expect(palette.active?.textContent).toBe('Find DSP-2051')
+			expect(palette.current?.textContent).toBe('Find DSP-2051')
 			await userEvent.keyboard('{Enter}')
 			expect(selects.calls[0]?.[0].detail).toMatchObject({
 				label: 'Find DSP-2051',
@@ -2276,7 +2281,7 @@ describe('Palette', () => {
 				() =>
 					copy.textContent === 'Unmute the desk' && copy.getAttribute('aria-checked') === 'false',
 			)
-			expect(palette.active).toBe(copy)
+			expect(palette.current).toBe(copy)
 		} finally {
 			palette.destroy()
 			fixture.root.remove()
@@ -2294,7 +2299,7 @@ describe('Palette', () => {
 				'Refresh the rates',
 				'Notify the desk',
 			])
-			expect(palette.active?.textContent).toBe('Refresh the rates')
+			expect(palette.current?.textContent).toBe('Refresh the rates')
 			expect(palette.select(requireValue(fixture.options[5]))).toBe(true)
 			palette.modal.show()
 			expect(readListboxOptions(requireValue(fixture.recent))).toEqual([
@@ -2353,38 +2358,39 @@ describe('Palette', () => {
 			// A press with no pointer move before it stands in for a tap.
 			for (const option of [second, first, second]) {
 				option?.click()
-				expect([palette.active, fixture.input.getAttribute('aria-activedescendant')]).toStrictEqual(
-					[option, option?.id],
-				)
+				expect([
+					palette.current,
+					fixture.input.getAttribute('aria-activedescendant'),
+				]).toStrictEqual([option, option?.id])
 			}
 			expect(palette.select(requireValue(first))).toBe(true)
-			expect(palette.active).toBe(first)
+			expect(palette.current).toBe(first)
 			fixture.host.addEventListener('select.vn.palette', (event) => event.preventDefault(), {
 				once: true,
 			})
 			second?.click()
-			expect(palette.active).toBe(first)
+			expect(palette.current).toBe(first)
 		} finally {
 			palette.destroy()
 			fixture.root.remove()
 		}
 	})
 
-	it('reads its shortcut from data-vn-key between the plugin option and the instance option', () => {
+	it('reads its shortcut from data-vn-shortcut between the plugin option and the instance option', () => {
 		const fixture = renderPaletteFixture()
-		fixture.host.setAttribute('data-vn-key', 'j')
+		fixture.host.setAttribute('data-vn-shortcut', 'j')
 		const palette = createVeneerPalette(fixture.host)
 		try {
 			expect(fixture.input.getAttribute('aria-keyshortcuts')).toBe('Control+J Meta+J')
 			palette.destroy()
-			const own = createVeneerPalette(fixture.host, { key: 'i' })
+			const own = createVeneerPalette(fixture.host, { shortcut: 'i' })
 			expect(fixture.input.getAttribute('aria-keyshortcuts')).toBe('Control+I Meta+I')
 			own.destroy()
-			const none = createVeneerPalette(fixture.host, { key: undefined })
+			const none = createVeneerPalette(fixture.host, { shortcut: undefined })
 			expect(fixture.input.hasAttribute('aria-keyshortcuts')).toBe(false)
 			none.destroy()
 			const scope = createVeneer(fixture.root, {
-				plugins: [createVeneerPalettePlugin({ key: 'k' })],
+				plugins: [createVeneerPalettePlugin({ shortcut: 'k' })],
 			})
 			expect(fixture.input.getAttribute('aria-keyshortcuts')).toBe('Control+J Meta+J')
 			scope.destroy()
@@ -2401,9 +2407,9 @@ describe('Palette', () => {
 			palette.modal.show()
 			await userEvent.hover(requireValue(fixture.options[2]))
 			await userEvent.hover(requireValue(fixture.options[4]))
-			expect(palette.active).toBe(fixture.options[4])
+			expect(palette.current).toBe(fixture.options[4])
 			await userEvent.keyboard('{ArrowDown}')
-			expect(palette.active).toBe(fixture.options[5])
+			expect(palette.current).toBe(fixture.options[5])
 			for (const init of [
 				{ pointerType: 'mouse' },
 				{ pointerType: 'touch', movementY: 4 },
@@ -2412,9 +2418,9 @@ describe('Palette', () => {
 				requireValue(fixture.options[4]).dispatchEvent(
 					new PointerEvent('pointermove', { bubbles: true, ...init }),
 				)
-			expect(palette.active).toBe(fixture.options[5])
+			expect(palette.current).toBe(fixture.options[5])
 			await userEvent.hover(requireValue(fixture.options[7]))
-			expect(palette.active).toBe(fixture.options[5])
+			expect(palette.current).toBe(fixture.options[5])
 		} finally {
 			palette.destroy()
 			fixture.root.remove()

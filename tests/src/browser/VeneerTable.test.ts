@@ -101,7 +101,7 @@ describe('VeneerTable', () => {
 			const result = attempt(() => adapter.destroy())
 			expect(result.success).toBe(false)
 			expect(result.success ? undefined : result.error).toBe(first)
-			expect(children.map((component) => component.destroyed)).toEqual([true, true])
+			expect(children.map((component) => component.isDisposed())).toEqual([true, true])
 			expect(binding.destroyed).toBe(true)
 			expect(selected.classList.contains('table-active')).toBe(false)
 			expect(adapter.collapses.size).toBe(0)
@@ -113,7 +113,7 @@ describe('VeneerTable', () => {
 			expect(model.destroyed).toBe(false)
 		} finally {
 			attempt(() => adapter.destroy())
-			for (const child of children) attempt(() => child.destroy())
+			for (const child of children) attempt(() => child.dispose())
 			model.destroy()
 			root.remove()
 		}
@@ -142,7 +142,7 @@ describe('VeneerTable', () => {
 				model.expansion.expand(key)
 				await waitForCondition('the borrowed collapse opens', () => borrowed.phase === 'shown')
 				expect(adapter.collapses.get(panel)).toBe(borrowed)
-				borrowed.destroy()
+				borrowed.dispose()
 				expect(adapter.destroyed).toBe(false)
 				expect(adapter.collapses.has(panel)).toBe(false)
 				const replacement = createBootstrapCollapse(panel, { toggle: false })
@@ -165,14 +165,14 @@ describe('VeneerTable', () => {
 				}
 				expect(adapter.destroyed).toBe(false)
 				expect(() => adapter.destroy()).not.toThrow()
-				expect(replacement.destroyed).toBe(false)
+				expect(replacement.isDisposed()).toBe(false)
 				expect(registry.component(plugin, panel)).toBe(replacement)
 				expect(panel.outerHTML).toBe(markup)
 				expect(model.destroyed).toBe(false)
 			} finally {
 				adapter.destroy()
-				registry.component(plugin, panel)?.destroy()
-				borrowed.destroy()
+				registry.component(plugin, panel)?.dispose()
+				borrowed.dispose()
 				model.destroy()
 				root.remove()
 			}
@@ -220,7 +220,7 @@ describe('VeneerTable', () => {
 				expect(adapter.collapses.get(panel)).toBe(borrowed)
 				expect(lookups.count).toBe(1)
 				expect(lookups.calls[0]?.[0]).toBe(panel)
-				borrowed.destroy()
+				borrowed.dispose()
 				const replacement = replace ? createBootstrapCollapse(panel, { toggle: false }) : undefined
 				const markup = panel.outerHTML
 				const before = renders.count
@@ -238,8 +238,8 @@ describe('VeneerTable', () => {
 				expect.soft(panel.outerHTML).toBe(markup)
 			} finally {
 				adapter.destroy()
-				registry.component(plugin, panel)?.destroy()
-				borrowed.destroy()
+				registry.component(plugin, panel)?.dispose()
+				borrowed.dispose()
 				model.destroy()
 				root.remove()
 			}
@@ -280,7 +280,7 @@ describe('VeneerTable', () => {
 			expect(host.tBodies[1]?.rows[1]?.getAttribute('data-table-key')).toBe('row-1')
 			const panels = Array.from(host.querySelectorAll<HTMLElement>('td > div'))
 			expect(panels).toHaveLength(2)
-			for (const panel of panels) expect(adapter.collapses.get(panel)?.visible).toBe(true)
+			for (const panel of panels) expect(adapter.collapses.get(panel)?.isShown()).toBe(true)
 		} finally {
 			adapter.destroy()
 			model.destroy()
@@ -328,7 +328,7 @@ describe('VeneerTable', () => {
 			cleared.clear()
 			expect(adapter.collapses.get(createdPanel)).toBe(created)
 			expect(adapter.collapses.get(borrowedPanel)).toBe(borrowed)
-			created.destroy()
+			created.dispose()
 			expect(registry.component(plugin, createdPanel)).toBeUndefined()
 			const withoutCreated = adapter.collapses
 			expect(withoutCreated.has(createdPanel)).toBe(false)
@@ -339,8 +339,8 @@ describe('VeneerTable', () => {
 				'exported detail membership clears',
 				() => adapter.collapses.size === 0,
 			)
-			expect(created.destroyed).toBe(true)
-			expect(borrowed.destroyed).toBe(false)
+			expect(created.isDisposed()).toBe(true)
+			expect(borrowed.isDisposed()).toBe(false)
 			expect(retained.get(createdPanel)).toBe(created)
 			expect(retained.get(borrowedPanel)).toBe(borrowed)
 			model.expansion.expand(key)
@@ -355,13 +355,13 @@ describe('VeneerTable', () => {
 			snapshot.clear()
 			adapter.destroy()
 			expect(adapter.collapses.size).toBe(0)
-			expect(replacement.destroyed).toBe(true)
-			expect(borrowed.destroyed).toBe(false)
+			expect(replacement.isDisposed()).toBe(true)
+			expect(borrowed.isDisposed()).toBe(false)
 			expect(model.destroyed).toBe(false)
 			expect(registry.component(plugin, borrowedPanel)).toBe(borrowed)
 		} finally {
 			adapter.destroy()
-			borrowed.destroy()
+			borrowed.dispose()
 			model.destroy()
 			root.remove()
 		}
@@ -393,17 +393,17 @@ describe('VeneerTable', () => {
 			)
 			const collapse = requireValue(registry.component(collapses, panel))
 			model.expansion.clear(key)
-			await waitForCondition('the panel releases early', () => collapse.destroyed)
+			await waitForCondition('the panel releases early', () => collapse.isDisposed())
 			expect(registry.component(collapses, panel)).toBeUndefined()
 			const replacement = createBootstrapCollapse(panel, { toggle: false })
 			scope.destroy()
-			expect(replacement.destroyed).toBe(false)
+			expect(replacement.isDisposed()).toBe(false)
 			expect(registry.component(collapses, panel)).toBe(replacement)
 			expect(model.destroyed).toBe(false)
-			replacement.destroy()
+			replacement.dispose()
 		} finally {
 			scope.destroy()
-			registry.component(collapses, panel)?.destroy()
+			registry.component(collapses, panel)?.dispose()
 			model.destroy()
 			root.remove()
 		}
@@ -462,19 +462,19 @@ describe('VeneerTable', () => {
 				requireValue(registries.calls[0]?.[0]).context(plugin).release(adapter)
 				scope.destroy()
 				expect(adapter.destroyed).toBe(false)
-				expect(collapse.destroyed).toBe(!borrowed)
+				expect(collapse.isDisposed()).toBe(!borrowed)
 				adapter.destroy()
 				expect(adapter.binding.destroyed).toBe(true)
-				expect(collapse.destroyed).toBe(!borrowed)
+				expect(collapse.isDisposed()).toBe(!borrowed)
 				expect(model.destroyed).toBe(false)
 				model.expansion.clear(key)
 				expect(model.expansion.keys.size).toBe(0)
-				collapse.destroy()
+				collapse.dispose()
 			} finally {
 				scope.destroy()
 				adapter.destroy()
 				for (const panel of root.querySelectorAll<HTMLElement>('td > div'))
-					plain.component(collapses, panel)?.destroy()
+					plain.component(collapses, panel)?.dispose()
 				model.destroy()
 				root.remove()
 			}
@@ -846,7 +846,7 @@ describe('VeneerTable', () => {
 			const key = requireValue(button.closest('tr')?.getAttribute('data-table-key'))
 			button.click()
 			expect(borrowed.phase).toBe('hiding')
-			borrowed.destroy()
+			borrowed.dispose()
 			const replacement = createBootstrapCollapse(panel, { toggle: false })
 			try {
 				replacement.show()
@@ -862,7 +862,7 @@ describe('VeneerTable', () => {
 				button.click()
 				expect(model.expansion.keys.has(key)).toBe(false)
 			} finally {
-				replacement.destroy()
+				replacement.dispose()
 			}
 		} finally {
 			adapter.destroy()

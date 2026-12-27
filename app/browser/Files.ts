@@ -120,7 +120,7 @@ export class Files {
 		if (this.#media.matches) this.#compose()
 		const warning = 'Press Reset again to remove every held file.'
 		this.#confirm = createVeneerConfirm(reset, {
-			keep: true,
+			kept: true,
 			when: () => this.#entries.length > 0,
 			on: {
 				arm: () => {

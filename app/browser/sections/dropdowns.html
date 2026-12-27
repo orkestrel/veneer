@@ -685,7 +685,7 @@
 						data-bs-toggle="dropdown"
 						aria-expanded="false"
 						data-vn-menu
-						data-vn-context="dropdowns-context-file"
+						data-vn-targets="dropdowns-context-file"
 					>
 						Actions
 					</button>
@@ -708,7 +708,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-context-title" class="d-block fw-semibold">Context menu</span>
 				<span class="badge text-bg-secondary">Veneer</span>
-				<code class="text-body-secondary">data-vn-menu data-vn-context</code>
+				<code class="text-body-secondary">data-vn-menu data-vn-targets</code>
 				<span class="d-block text-body-secondary"
 					>A secondary click, the Menu key, or Shift+F10 on the manifest card opens the Actions menu
 					below its toggle. Escape or an action returns focus to the card.</span
@@ -743,8 +743,8 @@
 							aria-label="More"
 							title="More"
 							data-vn-menu
-							data-vn-context="dropdowns-pointer-parcel"
-							data-vn-pointer
+							data-vn-targets="dropdowns-pointer-parcel"
+							data-vn-detached
 						>
 							<svg
 								xmlns="http://www.w3.org/2000/svg"
@@ -808,7 +808,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-pointer-title" class="d-block fw-semibold">Menu at the pointer</span>
 				<span class="badge text-bg-secondary">Veneer</span>
-				<code class="text-body-secondary">data-vn-menu data-vn-context data-vn-pointer</code>
+				<code class="text-body-secondary">data-vn-menu data-vn-targets data-vn-detached</code>
 				<span class="d-block text-body-secondary"
 					>A secondary click on the parcel opens its menu at the pointer, and the Menu key opens it
 					at the parcel. The button opens the same menu for a finger.</span
@@ -1729,13 +1729,13 @@
 						Marks a toggle whose menu can also open from another element.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">
-						data-vn-context <span class="badge text-bg-secondary">Veneer</span>
+						data-vn-targets <span class="badge text-bg-secondary">Veneer</span>
 					</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						The ids of those elements, separated by spaces.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">
-						data-vn-pointer <span class="badge text-bg-secondary">Veneer</span>
+						data-vn-detached <span class="badge text-bg-secondary">Veneer</span>
 					</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Opens the menu at the pointer of a secondary click, and at the element for the Menu key.

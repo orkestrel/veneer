@@ -20,26 +20,26 @@ import {
 	BOOTSTRAP_TIP_SLOTS,
 	BOOTSTRAP_TIP_CLASSES,
 	BOOTSTRAP_TIP_ARROWS,
-	BOOTSTRAP_TIP_HOVER_DELAY,
+	BOOTSTRAP_TIP_HIDE_DELAY,
 } from '../constants.js'
 import {
 	awaitTransition,
 	bindEventMap,
 	bindTouch,
 	cloneTipTemplate,
-	emitEvent,
-	findFocusable,
+	emitBootstrapEvent,
+	collectFocusable,
 	generateId,
-	isDisabled,
+	matchesDisabledElement,
 	renderTip,
 	renderTipSlot,
 	resolveTipOptions,
 	resolveTipDelegate,
-	resolveTipLabel,
-	resolveTipPlacement,
+	readTipLabel,
+	computeTipPlacement,
 	returnFocus,
 } from '../helpers.js'
-import { isBrowserElement, isRealmElement } from '../validators.js'
+import { isHTMLElement, isRealmElement } from '../validators.js'
 import { VeneerHold } from '../VeneerHold.js'
 import { BootstrapPlacement } from './BootstrapPlacement.js'
 import { parseTipInput } from '../parsers.js'
@@ -115,7 +115,7 @@ export class BootstrapTip<
 						(event.defaultPrevented && !BootstrapTip.#dismissals.has(event)) ||
 						event.isComposing ||
 						event.key !== 'Escape' ||
-						!this.visible
+						!this.isShown()
 					)
 						return
 					BootstrapTip.#dismissals.add(event)
@@ -145,10 +145,9 @@ export class BootstrapTip<
 				settings,
 			)
 			element.ownerDocument.addEventListener(
-				BOOTSTRAP_TIP_EVENTS[profile].insert,
+				BOOTSTRAP_TIP_EVENTS[profile].inserted,
 				({ target }) => {
-					if (isBrowserElement(target) && !this.#covers(target) && context.admits(target))
-						this.hide()
+					if (isHTMLElement(target) && !this.#covers(target) && context.admits(target)) this.hide()
 				},
 				settings,
 			)
@@ -204,11 +203,11 @@ export class BootstrapTip<
 		return this.#element
 	}
 	/** Reports whether the lifetime has been released. */
-	get destroyed(): boolean {
+	isDisposed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
 	/** Reads the generated tip's show class. */
-	get visible(): boolean {
+	isShown(): boolean {
 		return this.#panel?.classList.contains(CLASS_NAMES.bootstrap.composables.show) ?? false
 	}
 	/** Reads the pending completion or the generated tip's visibility. */
@@ -218,16 +217,16 @@ export class BootstrapTip<
 			? showing
 				? 'showing'
 				: 'hiding'
-			: this.visible
+			: this.isShown()
 				? 'shown'
 				: 'hidden'
 	}
 	/** Reports whether showing is enabled. */
-	get enabled(): boolean {
+	isEnabled(): boolean {
 		return this.#enabled
 	}
 	/** Returns the generated panel while it exists. */
-	get panel(): HTMLElement | undefined {
+	get tip(): HTMLElement | undefined {
 		return this.#panel
 	}
 	/** Reads the panel's resolved physical placement. */
@@ -240,7 +239,7 @@ export class BootstrapTip<
 	 * @throws Thrown when no template of the document gives the popover's `data-vn-popover` name an element: VeneerError with code TIP_OPTIONS.
 	 */
 	show(): void {
-		if (this.destroyed) return
+		if (this.isDisposed()) return
 		if (this.#element.style.display === 'none')
 			throw new VeneerError('Use show on visible elements', { code: 'TIP_HIDDEN' })
 		const title =
@@ -260,8 +259,9 @@ export class BootstrapTip<
 			return
 		const content = this.#content ?? (clone ? {} : configured)
 		if (
-			emitEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].show).defaultPrevented ||
-			this.destroyed ||
+			emitBootstrapEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].show)
+				.defaultPrevented ||
+			this.isDisposed() ||
 			!this.#element.isConnected
 		)
 			return
@@ -300,8 +300,8 @@ export class BootstrapTip<
 		if (descriptions.size)
 			this.#element.setAttribute('aria-describedby', [...descriptions].join(' '))
 		;(this.#options.container ?? this.#element.ownerDocument.body).append(panel)
-		emitEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].insert)
-		if (this.destroyed) return
+		emitBootstrapEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].inserted)
+		if (this.isDisposed()) return
 		const position = this.#options.position
 		const rtl = this.#element.ownerDocument.documentElement.dir === 'rtl'
 		const arrow = panel.querySelector<HTMLElement>(BOOTSTRAP_TIP_ARROWS[this.#profile])
@@ -310,7 +310,7 @@ export class BootstrapTip<
 			reference: this.#element,
 			element: panel,
 			...(arrow ? { arrow } : {}),
-			placement: resolveTipPlacement(position?.side ?? 'top', rtl),
+			placement: computeTipPlacement(position?.side ?? 'top', rtl),
 		})
 		panel.classList.add(CLASS_NAMES.bootstrap.composables.show)
 		this.#watch()
@@ -320,20 +320,21 @@ export class BootstrapTip<
 			bindTouch(this.#element.ownerDocument, this.#touch.signal)
 		}
 		if (this.#dialog) {
-			const first = findFocusable(panel).find((control) => control.matches('[autofocus]'))
+			const first = collectFocusable(panel).find((control) => control.matches('[autofocus]'))
 			;(first ?? panel).focus({ preventScroll: true })
 			// A page's focus listener can close or replace the panel.
-			if (this.destroyed || !this.visible || this.#panel !== panel) return
+			if (this.isDisposed() || !this.isShown() || this.#panel !== panel) return
 		}
 		this.#complete(true, panel)
 	}
 
 	/** Removes the show class after the hide veto and releases the panel after completion. */
 	hide(): void {
-		if (this.destroyed || !this.visible || !this.#panel) return
+		if (this.isDisposed() || !this.isShown() || !this.#panel) return
 		if (
-			emitEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].hide).defaultPrevented ||
-			this.destroyed
+			emitBootstrapEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].hide)
+				.defaultPrevented ||
+			this.isDisposed()
 		)
 			return
 		const panel = this.#panel
@@ -348,7 +349,7 @@ export class BootstrapTip<
 				isBoolean(this.#options.returnFocus) ? {} : this.#options.returnFocus,
 			)
 			this.#returning = false
-			if (this.destroyed || this.#panel !== panel) return
+			if (this.isDisposed() || this.#panel !== panel) return
 		}
 		if (this.#options.persistent) this.#element.ownerDocument.defaultView?.clearTimeout(this.#timer)
 		this.#active = { click: false, focus: false, hover: false, panel: false, within: false }
@@ -358,31 +359,31 @@ export class BootstrapTip<
 	}
 	/** Applies the configured trigger delay when toggling an enabled tip. */
 	toggle(): void {
-		if (this.destroyed || !this.#enabled) return
-		if (this.visible) this.#leave()
+		if (this.isDisposed() || !this.#enabled) return
+		if (this.isShown()) this.#leave()
 		else this.#enter()
 	}
 	/** Enables showing for this live tip. */
 	enable(): void {
-		if (!this.destroyed) this.#enabled = true
+		if (!this.isDisposed()) this.#enabled = true
 	}
 	/** Disables showing without dismissing an open tip. */
 	disable(): void {
-		if (!this.destroyed) this.#enabled = false
+		if (!this.isDisposed()) this.#enabled = false
 	}
 	/** Requests placement correction while a panel exists. */
 	update(): void {
-		if (!this.destroyed && this.#panel) this.#position?.update()
+		if (!this.isDisposed() && this.#panel) this.#position?.update()
 	}
 	/** Fills the written slots of a shown panel in place, and stores the map used by subsequent renders.
 	 * @param content - Title and optional body slots supplied from this call onward.
 	 */
 	write(content: BootstrapTipProfileMap[P]['content']): void {
-		if (this.destroyed) return
+		if (this.isDisposed()) return
 		const written: BootstrapPopoverContent = { ...content }
 		this.#content = written
 		const panel = this.#panel
-		if (!panel || !this.visible) return
+		if (!panel || !this.isShown()) return
 		this.#rendered = { ...this.#rendered, ...written }
 		for (const { selector, key } of BOOTSTRAP_TIP_SLOTS[this.#profile]) {
 			if (!Object.hasOwn(written, key)) continue
@@ -394,8 +395,8 @@ export class BootstrapTip<
 		this.update()
 	}
 	/** Releases timers, placement, listeners, hooks, and registration; the last tip on a host restores a nonempty live data-bs-original-title value to title and retains the saved attribute. */
-	destroy(): void {
-		if (this.destroyed) return
+	dispose(): void {
+		if (this.isDisposed()) return
 		this.#lifetime.abort()
 		this.#element.ownerDocument.defaultView?.clearTimeout(this.#timer)
 		this.#touch?.abort()
@@ -527,7 +528,7 @@ export class BootstrapTip<
 		const nearest = control.closest(`.${CLASS_NAMES.bootstrap.components.popover.base}`)
 		if (nearest && nearest !== panel) return
 		if (control.matches('a, area')) event.preventDefault()
-		if (!isDisabled(control, true)) this.hide()
+		if (!matchesDisabledElement(control, true)) this.hide()
 	}
 	#covers(target: EventTarget | null): boolean {
 		if (!isRealmElement(target)) return false
@@ -546,7 +547,7 @@ export class BootstrapTip<
 	}
 	#name(): void {
 		if (this.#options.selector || this.#options.content?.html) return
-		const label = resolveTipLabel(this.#element)
+		const label = readTipLabel(this.#element)
 		if (!label) return
 		this.#hold.attributes.acquire(this.#element, 'aria-label')
 		this.#element.setAttribute('aria-label', label)
@@ -590,7 +591,7 @@ export class BootstrapTip<
 		this.#control()
 		for (const controller of this.#pending.keys()) controller.abort()
 		this.#pending.clear()
-		this.#position?.destroy()
+		this.#position?.dispose()
 		this.#position = undefined
 		this.#withheld = false
 		this.#panel?.remove()
@@ -611,15 +612,15 @@ export class BootstrapTip<
 		this.#pending.set(controller, showing)
 		if (this.#options.animation || panel.classList.contains(CLASS_NAMES.bootstrap.composables.fade))
 			void awaitTransition(panel, true, controller.signal).then(() => {
-				if (!controller.signal.aborted && !this.destroyed) this.#finish(showing, controller)
+				if (!controller.signal.aborted && !this.isDisposed()) this.#finish(showing, controller)
 			})
 		else this.#finish(showing, controller)
 	}
 	#finish(showing: boolean, controller: AbortController): void {
 		this.#pending.delete(controller)
 		if (showing) {
-			emitEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].open)
-			if (!this.visible) return
+			emitBootstrapEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].shown)
+			if (!this.isShown()) return
 			if (this.#hovered === false) this.#leave()
 			this.#hovered = false
 		} else {
@@ -630,21 +631,21 @@ export class BootstrapTip<
 			}
 			if (!this.#hovered) this.#destroyPanel()
 			this.#removeDescription(this.#panel?.id)
-			emitEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].close)
+			emitBootstrapEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].hidden)
 		}
 	}
 	#enter(): void {
 		const realm = this.#element.ownerDocument.defaultView ?? window
 		// The completed show resets the hover record, so a hide delay left armed would hide the tip.
-		if (this.visible) realm.clearTimeout(this.#timer)
-		if (this.visible || this.#hovered) {
+		if (this.isShown()) realm.clearTimeout(this.#timer)
+		if (this.isShown() || this.#hovered) {
 			this.#hovered = true
 			return
 		}
 		this.#hovered = true
 		realm.clearTimeout(this.#timer)
 		this.#timer = realm.setTimeout(() => {
-			if (!this.destroyed && this.#hovered) this.show()
+			if (!this.isDisposed() && this.#hovered) this.show()
 		}, this.#options.delay?.show ?? 0)
 	}
 	#leave(): void {
@@ -654,19 +655,19 @@ export class BootstrapTip<
 		realm.clearTimeout(this.#timer)
 		this.#timer = realm.setTimeout(
 			() => {
-				if (this.destroyed || this.#hovered) return
-				if (this.visible) {
+				if (this.isDisposed() || this.#hovered) return
+				if (this.isShown()) {
 					this.hide()
 					return
 				}
 				if (this.#pending.size > 0) return
 				const withheld = this.#withheld
 				this.#destroyPanel()
-				if (withheld) emitEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].close)
+				if (withheld) emitBootstrapEvent(this.#element, BOOTSTRAP_TIP_EVENTS[this.#profile].hidden)
 			},
 			Math.max(
 				this.#options.delay?.hide ?? 0,
-				this.#options.persistent ? BOOTSTRAP_TIP_HOVER_DELAY : 0,
+				this.#options.persistent ? BOOTSTRAP_TIP_HIDE_DELAY : 0,
 			),
 		)
 	}
@@ -674,11 +675,7 @@ export class BootstrapTip<
 		const selector = this.#options.selector
 		if (selector) {
 			const element = isRealmElement(event.target) ? event.target.closest(selector) : undefined
-			if (
-				!isBrowserElement(element) ||
-				element === this.#element ||
-				!this.#element.contains(element)
-			)
+			if (!isHTMLElement(element) || element === this.#element || !this.#element.contains(element))
 				return
 			const existing = this.#context.component(element)
 			return existing !== undefined
@@ -696,7 +693,7 @@ export class BootstrapTip<
 		const tip = this.#resolveTip(event)
 		if (!isInstance(tip, BootstrapTip)) return
 		if (event.type === 'click') {
-			tip.#active.click = !(tip.visible && tip.#active.click)
+			tip.#active.click = !(tip.isShown() && tip.#active.click)
 			tip.toggle()
 			return
 		}

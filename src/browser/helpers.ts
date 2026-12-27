@@ -1,7 +1,7 @@
 import type {
 	ComponentContext,
 	VeneerCollaborator,
-	VeneerDragAnnouncement,
+	VeneerDragNotice,
 	ComponentHooks,
 	VeneerInteraction,
 	VeneerRegistryInterface,
@@ -12,18 +12,17 @@ import type {
 	BootstrapTipProfile,
 	BootstrapCarouselOptions,
 	BootstrapCollapseOptions,
-	ComponentEvent,
-	ComponentInterface,
+	ComponentContract,
 	BootstrapDropdownOptions,
 	FloatingOffset,
 	BootstrapModalInterface,
 	FloatingPlacement,
 	FloatingSide,
 	BootstrapPlacementFallback,
-	BootstrapPlacementInsets,
+	BootstrapPlacementInset,
 	BootstrapPlacementOptions,
 	BootstrapPlacementOverflowOptions,
-	BootstrapPlacementSettings,
+	BootstrapPlacementResolvedOptions,
 	BootstrapModalOptions,
 	BootstrapOffcanvasInterface,
 	BootstrapOffcanvasOptions,
@@ -37,7 +36,7 @@ import type {
 	VeneerDragScrollResult,
 	VeneerDragSlotInput,
 	VeneerDragSlotResult,
-	VeneerDragGridInput,
+	VeneerDragGridSlotInput,
 	VeneerDragStepInput,
 	VeneerDragOptions,
 	EngineProjection,
@@ -56,7 +55,7 @@ import type {
 	VeneerListboxFolding,
 	VeneerListboxOption,
 	VeneerListboxRange,
-	VeneerListboxWords,
+	VeneerListboxEntry,
 	VeneerAutocompleteOptions,
 	VeneerMenuOptions,
 	VeneerRoveOptions,
@@ -72,14 +71,14 @@ import type {
 	VeneerCalendarOptions,
 	VeneerWizardNotice,
 	VeneerPlayerOptions,
-	VeneerTreeAnnouncement,
+	VeneerTreeNotice,
 	VeneerTreeCommand,
 	VeneerTreeEntry,
 	VeneerTreePlacement,
 	VeneerTreeRefusal,
-	VeneerTreeResolution,
+	VeneerTreeMoveResult,
 	VeneerTreeRow,
-	VeneerTreeSlot,
+	VeneerTreeSlotResult,
 	VeneerTreeSlotInput,
 	VeneerCopierOptions,
 	VeneerCopierPaint,
@@ -119,21 +118,21 @@ import {
 } from './constants.js'
 import { parseIntakeAccept, parseMarkupNumber, parsePopper } from './parsers.js'
 import {
-	isBrowserElement,
-	isBrowserButton,
-	isBrowserForm,
-	isBrowserInput,
+	isHTMLElement,
+	isHTMLButtonElement,
+	isHTMLFormElement,
+	isHTMLInputElement,
 	isRealmElement,
 	isRealmCSSTransition,
 	isRealmKeyframeEffect,
 	isRealmDOMException,
-	isBrowserRecord,
-	isBrowserTemplate,
+	isInputRecord,
+	isHTMLTemplateElement,
 	isCalendarDay,
 	isFloatingPlacement,
 	isInputAllowlist,
 } from './validators.js'
-import { BootstrapPolicy } from './bootstrap/BootstrapPolicy.js'
+import { VeneerMarkupPolicy } from './VeneerMarkupPolicy.js'
 import type { Result } from '@orkestrel/contract'
 import { attempt, isArray, isBoolean, isNumber, isString, isFunction } from '@orkestrel/contract'
 
@@ -151,6 +150,28 @@ export function executeCleanup(steps: ReadonlyArray<() => void>): void {
 }
 
 /**
+ * Tears a component down through the method of its lifetime.
+ * @param component - Component of either lifetime.
+ * @example
+ * destroyComponent(createBootstrapAlert(element))
+ */
+export function destroyComponent(component: ComponentContract): void {
+	if ('dispose' in component) component.dispose()
+	else component.destroy()
+}
+
+/**
+ * Tests whether a component has ended, through the state of its lifetime.
+ * @param component - Component of either lifetime.
+ * @returns True after the teardown of the component; false while it lives.
+ * @example
+ * matchesDestroyedComponent(createBootstrapAlert(element)) // false
+ */
+export function matchesDestroyedComponent(component: ComponentContract): boolean {
+	return 'isDisposed' in component ? component.isDisposed() : component.destroyed
+}
+
+/**
  * Resolves a live collaborator or constructs one through its context and records ownership.
  * @param element - Collaborator host.
  * @param context - Base-kind context from the originating registry.
@@ -159,13 +180,13 @@ export function executeCleanup(steps: ReadonlyArray<() => void>): void {
  * @example
  * const modal = resolveCollaborator(host, modals, (context) => new BootstrapModal(host, context))
  */
-export function resolveCollaborator<T extends ComponentInterface>(
+export function resolveCollaborator<T extends ComponentContract>(
 	element: HTMLElement,
 	context: ComponentContext<T>,
 	build: (context: ComponentContext<T>) => NoInfer<T>,
 ): VeneerCollaborator<T> {
 	const component = context.component(element)
-	return component !== undefined && !component.destroyed
+	return component !== undefined && !matchesDestroyedComponent(component)
 		? Object.freeze({ component, owned: false })
 		: Object.freeze({ component: build(context), owned: true })
 }
@@ -182,7 +203,7 @@ export function resolveCollaborator<T extends ComponentInterface>(
  * @example
  * adoptHosts(plugin, [host], { trigger: host, registry }, (component) => component.toggle())
  */
-export function adoptHosts<T extends ComponentInterface>(
+export function adoptHosts<T extends ComponentContract>(
 	plugin: PluginInterface<T>,
 	hosts: readonly HTMLElement[],
 	interaction: VeneerInteraction,
@@ -200,14 +221,14 @@ export function adoptHosts<T extends ComponentInterface>(
 			const retained = registry.component(plugin, host)
 			if (defer?.(created.error) !== true) throw created.error
 			if (retained !== undefined) {
-				const cleanup = attempt(() => retained.destroy())
-				if (!cleanup.success && retained.destroyed !== true) throw cleanup.error
+				const cleanup = attempt(() => destroyComponent(retained))
+				if (!cleanup.success && !matchesDestroyedComponent(retained)) throw cleanup.error
 			}
 			continue
 		}
 		if (signal?.aborted) return
 		const component = created?.value ?? existing
-		if (component?.destroyed === false)
+		if (component !== undefined && !matchesDestroyedComponent(component))
 			execute?.(component, {
 				trigger,
 				...(event ? { event } : {}),
@@ -240,14 +261,14 @@ export function buildStatusOutput(document: Document, label?: string): HTMLOutpu
  * @example
  * const plugin = buildPlugin({ name: 'notice', is: isNotice, create: createNotice })
  */
-export function buildPlugin<T extends ComponentInterface>(
+export function buildPlugin<T extends ComponentContract>(
 	input: PluginInput<T>,
 ): PluginInterface<T> {
-	const { create, defer, boot, clear } = input
+	const { create, defer, boot, dismiss } = input
 	const bootSelector = boot?.selector
 	const bootExecute = boot?.execute
-	const clearEvents = clear?.events
-	const clearExecute = clear?.execute
+	const dismissEvents = dismiss?.events
+	const dismissExecute = dismiss?.execute
 	const plugin: PluginInterface<T> = Object.freeze({
 		name: input.name,
 		is: input.is,
@@ -262,7 +283,7 @@ export function buildPlugin<T extends ComponentInterface>(
 						execute: (interaction: VeneerInteraction) => {
 							const { trigger, event, signal } = interaction
 							if (signal?.aborted) return
-							const hosts = (resolve ? resolve(trigger) : [trigger]).filter(isBrowserElement)
+							const hosts = (resolve ? resolve(trigger) : [trigger]).filter(isHTMLElement)
 							if (signal?.aborted) return
 							if (gate !== undefined && !hosts.some((host) => host.matches(gate))) return
 							if (event?.type === 'click') {
@@ -272,7 +293,7 @@ export function buildPlugin<T extends ComponentInterface>(
 								if (signal?.aborted) return
 								if (prevented) event.preventDefault()
 							}
-							if (restricted === true && isDisabled(trigger, true)) return
+							if (restricted === true && matchesDisabledElement(trigger, true)) return
 							adoptHosts(plugin, hosts, interaction, execute, defer)
 						},
 					}),
@@ -284,18 +305,18 @@ export function buildPlugin<T extends ComponentInterface>(
 						selector: bootSelector,
 						execute: (interaction: VeneerInteraction) => {
 							const { trigger } = interaction
-							if (isBrowserElement(trigger))
+							if (isHTMLElement(trigger))
 								adoptHosts(plugin, [trigger], interaction, bootExecute, defer)
 						},
 					}),
 				}
 			: {}),
-		...(clearEvents && clearExecute
+		...(dismissEvents && dismissExecute
 			? {
-					clear: Object.freeze({
-						events: Object.freeze([...clearEvents]),
+					dismiss: Object.freeze({
+						events: Object.freeze([...dismissEvents]),
 						execute: (event: Event, registry: VeneerRegistryInterface) =>
-							clearExecute(event, registry.context(plugin)),
+							dismissExecute(event, registry.context(plugin)),
 					}),
 				}
 			: {}),
@@ -334,10 +355,10 @@ export function bindTouch(document: Document, signal: AbortSignal): void {
  * @param selector - Ancestor selector used without an explicit target.
  * @returns The resolved host, or an empty collection.
  * @example
- * resolveDismiss(trigger, '.alert')
+ * resolveDismissTarget(trigger, '.alert')
  */
-export function resolveDismiss(trigger: Element, selector: string): readonly HTMLElement[] {
-	const targets = resolveTargets(trigger)
+export function resolveDismissTarget(trigger: Element, selector: string): readonly HTMLElement[] {
+	const targets = collectTargets(trigger)
 	if (targets.length) return targets.slice(0, 1)
 	const target = resolveSelector(trigger)
 	// An unmatched selector permits ancestor dismissal; a parse failure refuses it.
@@ -349,7 +370,7 @@ export function resolveDismiss(trigger: Element, selector: string): readonly HTM
 		}
 	}
 	const ancestor = trigger.closest(selector)
-	return isBrowserElement(ancestor) ? [ancestor] : []
+	return isHTMLElement(ancestor) ? [ancestor] : []
 }
 
 /**
@@ -360,17 +381,17 @@ export function resolveDismiss(trigger: Element, selector: string): readonly HTM
  * resolveDropdownToggle(menu)
  */
 export function resolveDropdownToggle(trigger: Element): readonly HTMLElement[] {
-	if (trigger.matches(BOOTSTRAP_DROPDOWN_TOGGLE)) return isBrowserElement(trigger) ? [trigger] : []
+	if (trigger.matches(BOOTSTRAP_DROPDOWN_TOGGLE)) return isHTMLElement(trigger) ? [trigger] : []
 	for (const direction of ['previousElementSibling', 'nextElementSibling'] as const) {
 		const sibling = findSibling(
 			trigger[direction],
 			direction,
-			(candidate) => isBrowserElement(candidate) && candidate.matches(BOOTSTRAP_DROPDOWN_TOGGLE),
+			(candidate) => isHTMLElement(candidate) && candidate.matches(BOOTSTRAP_DROPDOWN_TOGGLE),
 		)
-		if (isBrowserElement(sibling)) return [sibling]
+		if (isHTMLElement(sibling)) return [sibling]
 	}
 	const toggle = trigger.parentElement?.querySelector(BOOTSTRAP_DROPDOWN_TOGGLE)
-	return isBrowserElement(toggle) ? [toggle] : []
+	return isHTMLElement(toggle) ? [toggle] : []
 }
 
 /**
@@ -420,7 +441,7 @@ export function collectCommandButtons(
 		.flatMap((document) => [
 			...document.querySelectorAll(`button[command="${CSS.escape(command)}"][commandfor]`),
 		])
-		.filter(isBrowserButton)
+		.filter(isHTMLButtonElement)
 		.filter(
 			(button) =>
 				button.commandForElement === element &&
@@ -497,8 +518,11 @@ export function focusDropdownItem(menu: HTMLElement, target: HTMLElement, forwar
 		menu.querySelectorAll<HTMLElement>(
 			`.${classes.dropdown.item.base}:not(.${classes.disabled}):not(:disabled)`,
 		),
-	).filter((entry) => entry.closest(`.${classes.dropdown.menu.base}`) === menu && isVisible(entry))
-	findNext(entries, target, forward, !entries.includes(target))?.focus()
+	).filter(
+		(entry) =>
+			entry.closest(`.${classes.dropdown.menu.base}`) === menu && matchesVisibleElement(entry),
+	)
+	findNeighbor(entries, target, forward, !entries.includes(target))?.focus()
 }
 
 /**
@@ -511,7 +535,7 @@ export function focusDropdownItem(menu: HTMLElement, target: HTMLElement, forwar
 export function findParentMenu(toggle: Element): HTMLElement | undefined {
 	if (!toggle.matches(BOOTSTRAP_DROPDOWN_SUBMENU)) return undefined
 	const menu = toggle.closest(`.${CLASS_NAMES.bootstrap.components.dropdown.menu.base}`)
-	return isBrowserElement(menu) ? menu : undefined
+	return isHTMLElement(menu) ? menu : undefined
 }
 
 /**
@@ -533,9 +557,9 @@ export function collectSubmenus(menu: HTMLElement): readonly HTMLElement[] {
  * @param menu - Displayed submenu, whose width decides.
  * @returns The physical placement, or undefined when each side runs past the viewport or covers a menu behind the parent.
  * @example
- * resolveSubmenuPlacement(item, submenu) // 'right-start'
+ * findSubmenuPlacement(item, submenu) // 'right-start'
  */
-export function resolveSubmenuPlacement(
+export function findSubmenuPlacement(
 	toggle: HTMLElement,
 	menu: HTMLElement,
 ): 'left-start' | 'right-start' | undefined {
@@ -571,7 +595,7 @@ export function renderTip(
 	options: BootstrapTipRenderOptions,
 ): HTMLElement | undefined {
 	const wrapper = document.createElement('div')
-	wrapper.innerHTML = new BootstrapPolicy(document.defaultView ?? window).trust(
+	wrapper.innerHTML = new VeneerMarkupPolicy(document.defaultView ?? window).trust(
 		sanitizeMarkup(options.template, options.sanitize),
 	)
 	for (const [selector, content] of Object.entries(options.content)) {
@@ -579,7 +603,7 @@ export function renderTip(
 		if (slot) renderTipSlot(slot, content, options)
 	}
 	const root = wrapper.firstElementChild
-	if (!isBrowserElement(root)) return undefined
+	if (!isHTMLElement(root)) return undefined
 	const classes = options.class ? options.class.split(' ') : []
 	if (classes.length) root.classList.add(...classes)
 	return root
@@ -602,11 +626,11 @@ export function renderTipSlot(
 		slot.remove()
 		return
 	}
-	if (isBrowserElement(content)) {
+	if (isHTMLElement(content)) {
 		if (options.html) slot.replaceChildren(content)
 		else slot.textContent = content.textContent
 	} else if (options.html)
-		slot.innerHTML = new BootstrapPolicy(slot.ownerDocument.defaultView ?? window).trust(
+		slot.innerHTML = new VeneerMarkupPolicy(slot.ownerDocument.defaultView ?? window).trust(
 			sanitizeMarkup(content, options.sanitize),
 		)
 	else slot.textContent = content
@@ -624,10 +648,10 @@ export function cloneTipTemplate(document: Document, name: string): HTMLElement 
 	const template = Array.from(
 		document.querySelectorAll(`template[${ATTRIBUTE_NAMES.veneer.popover.template}]`),
 	)
-		.filter(isBrowserTemplate)
+		.filter(isHTMLTemplateElement)
 		.find((entry) => entry.getAttribute(ATTRIBUTE_NAMES.veneer.popover.template) === name)
 	const root = template ? document.importNode(template.content, true).firstElementChild : undefined
-	return isBrowserElement(root) ? root : undefined
+	return isHTMLElement(root) ? root : undefined
 }
 
 /**
@@ -636,9 +660,9 @@ export function cloneTipTemplate(document: Document, name: string): HTMLElement 
  * @returns The trigger's trimmed `data-bs-title`, or undefined for a trigger with text, a label, or a labelled child, for a form field, and for a trigger with no such title.
  * @remarks A form field takes its name from its label, which a written name would hide.
  * @example
- * resolveTipLabel(document.body)
+ * readTipLabel(document.body)
  */
-export function resolveTipLabel(element: HTMLElement): string | undefined {
+export function readTipLabel(element: HTMLElement): string | undefined {
 	if (
 		element.textContent?.trim() ||
 		element.getAttribute('aria-label') ||
@@ -656,9 +680,9 @@ export function resolveTipLabel(element: HTMLElement): string | undefined {
  * @param rtl - If true, mirrors the placement; if false, returns it as given.
  * @returns The physical placement: `left` and `right` trade places, and so do the edges a tip on the `top` or `bottom` aligns with.
  * @example
- * resolveTipPlacement('bottom-start', true) // 'bottom-end'
+ * computeTipPlacement('bottom-start', true) // 'bottom-end'
  */
-export function resolveTipPlacement(placement: FloatingPlacement, rtl: boolean): FloatingPlacement {
+export function computeTipPlacement(placement: FloatingPlacement, rtl: boolean): FloatingPlacement {
 	if (!rtl) return placement
 	const mirrored = /^(?:left|right)/u.test(placement)
 		? placement.replace(/left|right/u, (side) => (side === 'left' ? 'right' : 'left'))
@@ -708,11 +732,11 @@ export function escapeSelector(selector: string): string {
  * resolveElement('body')
  */
 export function resolveElement(value: unknown, root: Document = document): HTMLElement | undefined {
-	if (isBrowserElement(value)) return value
+	if (isHTMLElement(value)) return value
 	if (!isString(value) || value.length === 0) return undefined
 	try {
 		const element = root.querySelector(escapeSelector(value))
-		return isBrowserElement(element) ? element : undefined
+		return isHTMLElement(element) ? element : undefined
 	} catch {
 		return undefined
 	}
@@ -730,7 +754,7 @@ export function resolveCarouselOptions(
 	input: unknown,
 	options: BootstrapCarouselOptions = {},
 ): BootstrapCarouselOptions {
-	const record = isBrowserRecord(input) ? input : {}
+	const record = isInputRecord(input) ? input : {}
 	const defaults = BOOTSTRAP_CAROUSEL_DEFAULTS
 	const ride = isString(record.ride) || isBoolean(record.ride) ? record.ride : false
 	return {
@@ -767,7 +791,7 @@ export function resolveCollapseOptions(
 	options: BootstrapCollapseOptions = {},
 	root: Document = document,
 ): BootstrapCollapseOptions {
-	const record = isBrowserRecord(input) ? input : {}
+	const record = isInputRecord(input) ? input : {}
 	const parent = options.parent ?? resolveElement(record.parent, root)
 	return {
 		...options,
@@ -795,12 +819,12 @@ export function resolveModalOptions(
 	options: BootstrapModalOptions = {},
 	root: Document = document,
 ): BootstrapModalOptions {
-	const record = isBrowserRecord(input) ? input : {}
+	const record = isInputRecord(input) ? input : {}
 	const defaults = BOOTSTRAP_MODAL_DEFAULTS
 	return {
 		...options,
 		focus: options.focus ?? resolveScalar(record.focus, defaults.focus),
-		returnFocus: options.returnFocus ?? resolveFocusOptions(record.returnFocus, root),
+		returnFocus: options.returnFocus ?? resolveFocusReturn(record.returnFocus, root),
 		dismiss: {
 			backdrop:
 				options.dismiss?.backdrop ??
@@ -828,12 +852,12 @@ export function resolveOffcanvasOptions(
 	options: BootstrapOffcanvasOptions = {},
 	root: Document = document,
 ): BootstrapOffcanvasOptions {
-	const record = isBrowserRecord(input) ? input : {}
+	const record = isInputRecord(input) ? input : {}
 	const defaults = BOOTSTRAP_OFFCANVAS_DEFAULTS
 	return {
 		...options,
 		scroll: options.scroll ?? resolveScalar(record.scroll, defaults.scroll),
-		returnFocus: options.returnFocus ?? resolveFocusOptions(record.returnFocus, root),
+		returnFocus: options.returnFocus ?? resolveFocusReturn(record.returnFocus, root),
 		dismiss: {
 			backdrop:
 				options.dismiss?.backdrop ??
@@ -859,7 +883,7 @@ export function resolveToastOptions(
 	input: unknown,
 	options: BootstrapToastOptions = {},
 ): BootstrapToastOptions {
-	const record = isBrowserRecord(input) ? input : {}
+	const record = isInputRecord(input) ? input : {}
 	const defaults = BOOTSTRAP_TOAST_DEFAULTS
 	return {
 		...options,
@@ -878,7 +902,7 @@ export function resolveToastOptions(
  * @example
  * describeDragMove() // 'Sort status'
  */
-export function describeDragMove(move?: VeneerDragAnnouncement): string {
+export function describeDragMove(move?: VeneerDragNotice): string {
 	if (!move) return 'Sort status'
 	const position =
 		move.count === 1
@@ -893,7 +917,7 @@ export function describeDragMove(move?: VeneerDragAnnouncement): string {
  * @example
  * describeTreeMove({ label: 'Archive', parent: 'Reference', position: 2, total: 2, descendants: 0 }) // 'Moved Archive into Reference, position 2 of 2'
  */
-export function describeTreeMove(move?: VeneerTreeAnnouncement): string {
+export function describeTreeMove(move?: VeneerTreeNotice): string {
 	if (!move) return 'Move status'
 	const place = move.parent ? `into ${move.parent}` : 'to the top level'
 	const inside =
@@ -940,23 +964,21 @@ export function resolveOffset(value: unknown, distance: number): FloatingOffset 
  * @param ancestors - Ancestors used to refuse cycles. Default: empty.
  * @returns An owned serializable value, or undefined for a refused leaf.
  * @example
- * valueToSerializable({ offset: [0, 8] })
+ * parseSerializable({ offset: [0, 8] })
  */
-export function valueToSerializable(value: unknown, ancestors: readonly unknown[] = []): unknown {
+export function parseSerializable(value: unknown, ancestors: readonly unknown[] = []): unknown {
 	if (value === null || isString(value) || isBoolean(value)) return value
 	if (isNumber(value)) return Number.isFinite(value) ? value : undefined
 	if (ancestors.length >= 32 || ancestors.includes(value)) return undefined
 	try {
 		if (isArray(value)) {
-			const entries = value.map((entry: unknown) =>
-				valueToSerializable(entry, [...ancestors, value]),
-			)
+			const entries = value.map((entry: unknown) => parseSerializable(entry, [...ancestors, value]))
 			return entries.includes(undefined) ? undefined : entries
 		}
-		if (!isBrowserRecord(value)) return undefined
+		if (!isInputRecord(value)) return undefined
 		return Object.fromEntries(
 			Object.entries(value)
-				.map(([key, entry]) => [key, valueToSerializable(entry, [...ancestors, value])])
+				.map(([key, entry]) => [key, parseSerializable(entry, [...ancestors, value])])
 				.filter(([, entry]) => entry !== undefined),
 		)
 	} catch {
@@ -978,10 +1000,10 @@ export function resolveDropdownOptions(
 	options: BootstrapDropdownOptions = {},
 	_root: Document = document,
 ): BootstrapDropdownOptions {
-	const record = isBrowserRecord(input) ? input : {}
+	const record = isInputRecord(input) ? input : {}
 	const close = record.autoClose
 	const boundary =
-		options.position?.boundary ?? (isBrowserElement(record.boundary) ? record.boundary : undefined)
+		options.position?.boundary ?? (isHTMLElement(record.boundary) ? record.boundary : undefined)
 	const supplied = parsePopper(options.position?.config ?? record.popperConfig)
 	const offset = {
 		...resolveOffset(record.offset, BOOTSTRAP_DROPDOWN_DEFAULTS.distance),
@@ -1002,7 +1024,7 @@ export function resolveDropdownOptions(
 			: supplied
 	return {
 		...options,
-		returnFocus: options.returnFocus ?? resolveFocusOptions(record.returnFocus, _root),
+		returnFocus: options.returnFocus ?? resolveFocusReturn(record.returnFocus, _root),
 		dismiss: {
 			inside: options.dismiss?.inside ?? (close !== false && close !== 'outside'),
 			outside: options.dismiss?.outside ?? (close !== false && close !== 'inside'),
@@ -1032,7 +1054,7 @@ export function resolveScrollspyOptions(
 	options: BootstrapScrollspyOptions = {},
 	root: Document = document,
 ): BootstrapScrollspyOptions {
-	const record = isBrowserRecord(input) ? input : {}
+	const record = isInputRecord(input) ? input : {}
 	const defaults = BOOTSTRAP_SCROLLSPY_DEFAULTS
 	const threshold: readonly unknown[] = isString(record.threshold)
 		? record.threshold.split(',').map((part) => Number.parseFloat(part))
@@ -1076,7 +1098,7 @@ export function resolveTipOptions(
 	profile: BootstrapTipProfile,
 	root: Document = document,
 ): BootstrapPopoverOptions {
-	const record = isBrowserRecord(input) ? input : {}
+	const record = isInputRecord(input) ? input : {}
 	const typed: BootstrapPopoverOptions = options
 	for (const [option, values] of [
 		['placement', [record.placement, typed.position?.side]],
@@ -1093,7 +1115,7 @@ export function resolveTipOptions(
 	const trigger = resolveScalar(record.trigger, defaults.trigger).split(' ')
 	const delay = isNumber(record.delay)
 		? { show: record.delay, hide: record.delay }
-		: isBrowserRecord(record.delay)
+		: isInputRecord(record.delay)
 			? record.delay
 			: {}
 	const boundary = options.position?.boundary ?? resolveElement(record.boundary, root)
@@ -1117,7 +1139,7 @@ export function resolveTipOptions(
 			? {
 					returnFocus:
 						('returnFocus' in options ? options.returnFocus : undefined) ??
-						resolveFocusOptions(record.returnFocus, root),
+						resolveFocusReturn(record.returnFocus, root),
 					role:
 						('role' in options ? options.role : undefined) ??
 						(record.role === 'dialog' ? 'dialog' : 'tooltip'),
@@ -1237,13 +1259,13 @@ export function resolveTipDelegate(
  * @param element - Trigger whose attributes select targets.
  * @returns Matching elements in document order; an invalid or unmatched selector returns an empty list.
  * @example
- * resolveTargets(document.querySelector('a') ?? document.body)
+ * collectTargets(document.querySelector('a') ?? document.body)
  */
-export function resolveTargets(element: Element): readonly HTMLElement[] {
+export function collectTargets(element: Element): readonly HTMLElement[] {
 	try {
 		const selector = resolveSelector(element)
 		return selector
-			? Array.from(element.ownerDocument.querySelectorAll(selector)).filter(isBrowserElement)
+			? Array.from(element.ownerDocument.querySelectorAll(selector)).filter(isHTMLElement)
 			: []
 	} catch {
 		return []
@@ -1283,9 +1305,9 @@ export function resolveSelector(element: Element): string | undefined {
  * @param cycle - If true, wraps at an end; if false, stops at that end.
  * @returns The selected member, or undefined for an empty list.
  * @example
- * findNext([1, 2], 2, true, true) // 1
+ * findNeighbor([1, 2], 2, true, true) // 1
  */
-export function findNext<T>(
+export function findNeighbor<T>(
 	list: readonly T[],
 	current: T,
 	forward: boolean,
@@ -1303,9 +1325,9 @@ export function findNext<T>(
  * @param element - Container to search.
  * @returns Descendants in document order, excluding negative tabindex values.
  * @example
- * findFocusable(document.body)
+ * collectFocusable(document.body)
  */
-export function findFocusable(element: HTMLElement): readonly HTMLElement[] {
+export function collectFocusable(element: HTMLElement): readonly HTMLElement[] {
 	const selector = [
 		'a',
 		'button',
@@ -1319,9 +1341,9 @@ export function findFocusable(element: HTMLElement): readonly HTMLElement[] {
 		.map((part) => `${part}:not([tabindex^="-"])`)
 		.join(',')
 	return Array.from(element.querySelectorAll(selector))
-		.filter(isBrowserElement)
-		.filter(isVisible)
-		.filter((candidate) => !isDisabled(candidate))
+		.filter(isHTMLElement)
+		.filter(matchesVisibleElement)
+		.filter((candidate) => !matchesDisabledElement(candidate))
 }
 
 /** Resolves the opt-in focus policy and its markup fallback selectors.
@@ -1329,14 +1351,14 @@ export function findFocusable(element: HTMLElement): readonly HTMLElement[] {
  * @param root - Document containing fallback targets.
  * @returns Disabled policy or resolved fallback targets.
  * @example
- * resolveFocusOptions(true, document)
+ * resolveFocusReturn(true, document)
  */
-export function resolveFocusOptions(input: unknown, root: Document): boolean | FocusReturnOptions {
+export function resolveFocusReturn(input: unknown, root: Document): boolean | FocusReturnOptions {
 	if (isBoolean(input)) return input
-	if (!isBrowserRecord(input)) return false
+	if (!isInputRecord(input)) return false
 	return {
 		fallback: isArray(input.fallback)
-			? input.fallback.map((target) => resolveElement(target, root)).filter(isBrowserElement)
+			? input.fallback.map((target) => resolveElement(target, root)).filter(isHTMLElement)
 			: [],
 	}
 }
@@ -1350,11 +1372,11 @@ export function resolveFocusOptions(input: unknown, root: Document): boolean | F
  */
 export function findOpener(element: HTMLElement, related?: Element): HTMLElement | undefined {
 	const focused = element.ownerDocument.activeElement
-	return isBrowserElement(focused) &&
+	return isHTMLElement(focused) &&
 		focused !== element.ownerDocument.body &&
 		!element.contains(focused)
 		? focused
-		: isBrowserElement(related)
+		: isHTMLElement(related)
 			? related
 			: undefined
 }
@@ -1379,8 +1401,8 @@ export function returnFocus(
 			!target?.isConnected ||
 			target.ownerDocument !== root ||
 			element.contains(target) ||
-			!isVisible(target) ||
-			isDisabled(target) ||
+			!matchesVisibleElement(target) ||
+			matchesDisabledElement(target) ||
 			target.matches(':disabled') ||
 			target.closest('[inert]')
 		)
@@ -1391,36 +1413,22 @@ export function returnFocus(
 }
 
 /**
- * Dispatches a cancelable bubbling event in the realm of the element's window, or in the caller's realm when the element's document has no window.
- * @remarks
- * Carries typed detail and legacy own properties.
- * @typeParam T - Detail payload type.
+ * Dispatches a Bootstrap event whose own properties carry its data, as Bootstrap's `EventHandler.trigger` does.
  * @param element - Event host.
- * @param name - Full wire name.
- * @param detail - Detail record; related and click also hydrate relatedTarget and clickEvent.
- * @param legacy - Own properties written as given after the derived ones, for a value Bootstrap's wire shape carries that the typed detail cannot, such as a `null` relatedTarget.
- * @returns The dispatched event, including its final defaultPrevented value.
+ * @param name - Wire name.
+ * @param properties - Properties written on the event. Default: none.
+ * @returns The bubbling, cancelable event after its dispatch.
  * @example
- * emitEvent(document.body, 'show.bs.modal', { related: document.body })
+ * emitBootstrapEvent(document.body, 'show.bs.modal', { relatedTarget: document.body })
  */
-export function emitEvent(element: Element, name: string): ComponentEvent
-export function emitEvent<T>(
+export function emitBootstrapEvent(
 	element: Element,
 	name: string,
-	detail: T,
-	legacy?: Readonly<Record<string, unknown>>,
-): ComponentEvent<T>
-export function emitEvent(
-	element: Element,
-	name: string,
-	detail: unknown = null,
-	legacy: Readonly<Record<string, unknown>> = {},
-): ComponentEvent<unknown> {
+	properties: Readonly<Record<string, unknown>> = {},
+): Event {
 	const realm = element.ownerDocument.defaultView ?? window
-	const event = new realm.CustomEvent(name, { bubbles: true, cancelable: true, detail })
-	const derived = typeof detail === 'object' && detail !== null ? Object.entries(detail) : []
-	for (const [key, value] of [...derived, ...Object.entries(legacy)]) {
-		const property = key === 'related' ? 'relatedTarget' : key === 'click' ? 'clickEvent' : key
+	const event = new realm.Event(name, { bubbles: true, cancelable: true })
+	for (const [property, value] of Object.entries(properties)) {
 		try {
 			if (!Reflect.set(event, property, value)) throw new TypeError('Readonly event property')
 		} catch {
@@ -1439,12 +1447,12 @@ export function emitEvent(
  * @param previous - Open overlay of the same plugin to hide first, when one exists.
  * @param deferred - If `true`, arms the focus restoration only after a show event nobody prevented, as Bootstrap's modal does; if `false`, arms it at once, as Bootstrap's offcanvas does.
  * @example
- * activateOverlay(modal, trigger, BOOTSTRAP_MODAL_EVENTS, undefined, true)
+ * toggleOverlay(modal, trigger, BOOTSTRAP_MODAL_EVENTS, undefined, true)
  */
-export function activateOverlay(
+export function toggleOverlay(
 	component: BootstrapModalInterface | BootstrapOffcanvasInterface,
 	trigger: Element,
-	names: { readonly show: string; readonly close: string },
+	names: { readonly show: string; readonly hidden: string },
 	previous: BootstrapModalInterface | BootstrapOffcanvasInterface | undefined,
 	deferred: boolean,
 ): void {
@@ -1452,29 +1460,34 @@ export function activateOverlay(
 		component.element.addEventListener(
 			names.show,
 			(event) => {
-				if (!event.defaultPrevented) restoreFocus(component, names.close, trigger)
+				if (!event.defaultPrevented) bindFocusReturn(component, names.hidden, trigger)
 			},
 			{ once: true },
 		)
-	else restoreFocus(component, names.close, trigger)
+	else bindFocusReturn(component, names.hidden, trigger)
 	previous?.hide()
 	component.toggle(trigger)
 }
 
 /**
  * Focuses a visible HTML trigger after a live component's next named completion; a stale listener is consumed by the next completion and does nothing.
- * @param component - Lifetime whose host emits the overlay's close.
+ * @param component - Overlay whose host emits the completion.
  * @param name - Wire name of the completion event.
  * @param trigger - Control that regains focus.
  * @example
- * restoreFocus(modal, 'hidden.bs.modal', opener)
+ * bindFocusReturn(modal, 'hidden.bs.modal', opener)
  */
-export function restoreFocus(component: ComponentInterface, name: string, trigger: Element): void {
-	if ('returning' in component && component.returning === true) return
+export function bindFocusReturn(
+	component: BootstrapModalInterface | BootstrapOffcanvasInterface,
+	name: string,
+	trigger: Element,
+): void {
+	if (component.isReturning()) return
 	component.element.addEventListener(
 		name,
 		() => {
-			if (!component.destroyed && isBrowserElement(trigger) && isVisible(trigger)) trigger.focus()
+			if (!component.isDisposed() && isHTMLElement(trigger) && matchesVisibleElement(trigger))
+				trigger.focus()
 		},
 		{ once: true },
 	)
@@ -1604,7 +1617,7 @@ export function sanitizeMarkup(html: string, options: BootstrapTipSanitizeOption
 	const allowlist = options.allowlist ?? HTML_ALLOWLIST
 	// The parser is a markup sink too, though its document runs nothing.
 	const parsed = new DOMParser().parseFromString(
-		new BootstrapPolicy(window).trust(html),
+		new VeneerMarkupPolicy(window).trust(html),
 		'text/html',
 	)
 	for (const element of parsed.body.querySelectorAll('*')) {
@@ -1703,9 +1716,9 @@ export function readPlacement(element: HTMLElement): FloatingPlacement | undefin
  * @param name - Unique CSS identifier prefix for the lifetime.
  * @returns The fallback declaration and rules needed to avoid flip-start dimension swapping.
  * @example
- * resolvePlacementFallbacks('bottom', ['top'], { skid: 0, distance: 6 }, false, '--tip')
+ * buildPlacementFallback('bottom', ['top'], { skid: 0, distance: 6 }, false, '--tip')
  */
-export function resolvePlacementFallbacks(
+export function buildPlacementFallback(
 	placement: FloatingPlacement,
 	fallback: readonly FloatingPlacement[],
 	offset: FloatingOffset,
@@ -1748,7 +1761,7 @@ export function resolvePlacementFallbacks(
 export function computePlacementMargin(
 	placement: FloatingPlacement,
 	offset: FloatingOffset,
-): BootstrapPlacementInsets {
+): BootstrapPlacementInset {
 	const side = placement.split('-')[0]
 	const vertical = side !== 'left' && side !== 'right'
 	return {
@@ -1764,10 +1777,10 @@ export function computePlacementMargin(
  * @param value - Serializable padding input.
  * @returns Finite inset values with absent leaves defaulted to zero.
  * @example
- * resolvePlacementInsets(4) // { top: 4, right: 4, bottom: 4, left: 4 }
+ * resolvePlacementInset(4) // { top: 4, right: 4, bottom: 4, left: 4 }
  */
-export function resolvePlacementInsets(value: unknown): BootstrapPlacementInsets {
-	const record = isBrowserRecord(value)
+export function resolvePlacementInset(value: unknown): BootstrapPlacementInset {
+	const record = isInputRecord(value)
 		? value
 		: { top: value, right: value, bottom: value, left: value }
 	return {
@@ -1800,7 +1813,7 @@ export function resolvePlacementOverflow(
 		enabled: modifier?.enabled !== false,
 		main: options.mainAxis !== false,
 		alternate: isBoolean(options.altAxis) ? options.altAxis : alternate,
-		boundary: isBrowserElement(candidate)
+		boundary: isHTMLElement(candidate)
 			? candidate
 			: candidate === 'viewport'
 				? 'viewport'
@@ -1809,7 +1822,7 @@ export function resolvePlacementOverflow(
 					: (boundary ?? 'clippingParents'),
 		root: options.rootBoundary === 'document' ? 'document' : 'viewport',
 		reference: options.altBoundary === true,
-		padding: resolvePlacementInsets(options.padding ?? padding),
+		padding: resolvePlacementInset(options.padding ?? padding),
 	}
 }
 
@@ -1822,7 +1835,7 @@ export function resolvePlacementOverflow(
  */
 export function resolvePlacementOptions(
 	options: BootstrapPlacementOptions,
-): BootstrapPlacementSettings {
+): BootstrapPlacementResolvedOptions {
 	const modifiers = new Map<string, PopperModifierInput>()
 	for (const modifier of options.config?.modifiers ?? []) {
 		const previous = modifiers.get(modifier.name)
@@ -1888,11 +1901,11 @@ export function resolvePlacementOptions(
 			? { main: tetherOffset, alternate: tetherOffset }
 			: {
 					main:
-						isBrowserRecord(tetherOffset) && isNumber(tetherOffset.mainAxis)
+						isInputRecord(tetherOffset) && isNumber(tetherOffset.mainAxis)
 							? tetherOffset.mainAxis
 							: 0,
 					alternate:
-						isBrowserRecord(tetherOffset) && isNumber(tetherOffset.altAxis)
+						isInputRecord(tetherOffset) && isNumber(tetherOffset.altAxis)
 							? tetherOffset.altAxis
 							: 0,
 				},
@@ -1954,9 +1967,9 @@ export function computePlacementBox(
  * @param arrow - Arrow length on the cross axis.
  * @returns The inline coordinate before device-pixel rounding.
  * @example
- * computeArrow({ start: 100, length: 40 }, { start: 80, length: 80, client: 80 }, 8) // 36
+ * computeArrowCoordinate({ start: 100, length: 40 }, { start: 80, length: 80, client: 80 }, 8) // 36
  */
-export function computeArrow(
+export function computeArrowCoordinate(
 	reference: { readonly start: number; readonly length: number },
 	floating: { readonly start: number; readonly length: number; readonly client: number },
 	arrow: number,
@@ -1975,11 +1988,11 @@ export function computeArrow(
  * @param value - Candidate DOM value.
  * @returns True if Bootstrap considers the element visible; false otherwise.
  * @example
- * isVisible(document.body)
+ * matchesVisibleElement(document.body)
  */
-export function isVisible(value: HTMLElement): boolean {
+export function matchesVisibleElement(value: HTMLElement): boolean {
 	try {
-		if (!isBrowserElement(value) || value.getClientRects().length === 0) return false
+		if (!isHTMLElement(value) || value.getClientRects().length === 0) return false
 		if (getComputedStyle(value).visibility !== 'visible') return false
 		const closed = value.closest('details:not([open])')
 		if (!closed) return true
@@ -2009,9 +2022,9 @@ export function supportsTouch(document: Document): boolean {
  * @param aria - If true, includes aria-disabled for engine routes; if false, keeps Bootstrap's reading.
  * @returns True if missing, not an element, or disabled; false otherwise.
  * @example
- * isDisabled(document.body) // false
+ * matchesDisabledElement(document.body) // false
  */
-export function isDisabled(value: Element, aria = false): boolean {
+export function matchesDisabledElement(value: Element, aria = false): boolean {
 	try {
 		if (!isRealmElement(value)) return true
 		if (aria && value.getAttribute('aria-disabled') === 'true') return true
@@ -2032,7 +2045,8 @@ export function isDisabled(value: Element, aria = false): boolean {
  */
 export function hasModalOutside(element: HTMLElement): boolean {
 	return Array.from(element.ownerDocument.querySelectorAll('[aria-modal="true"], :modal')).some(
-		(surface) => isBrowserElement(surface) && !surface.contains(element) && isVisible(surface),
+		(surface) =>
+			isHTMLElement(surface) && !surface.contains(element) && matchesVisibleElement(surface),
 	)
 }
 
@@ -2084,9 +2098,9 @@ export function generateId(document: Document, prefix: string): string {
  * @param error - Platform failure, absent for success.
  * @returns The result sentence.
  * @example
- * describeCopyResult(undefined) // 'Copied'
+ * describeCopierResult(undefined) // 'Copied'
  */
-export function describeCopyResult(error: DOMException | undefined): string {
+export function describeCopierResult(error: DOMException | undefined): string {
 	if (!error) return 'Copied'
 	if (error.name === 'NotAllowedError')
 		return 'Clipboard access was denied. Select and copy the text instead.'
@@ -2258,14 +2272,14 @@ export function buildCopierIcon(icon: Element, state: 'wait' | 'copied' | 'faile
  * @example
  * const button = document.createElement('button')
  * button.className = 'btn btn-outline-primary'
- * inferCopierPaint(button) // { rest: 'btn-outline-primary', wait: 'btn-outline-secondary', success: 'btn-outline-success', failure: 'btn-outline-danger' }
+ * inferCopierPaint(button) // { rest: 'btn-outline-primary', wait: 'btn-outline-secondary', copied: 'btn-outline-success', failed: 'btn-outline-danger' }
  */
 export function inferCopierPaint(button: Element): VeneerCopierPaint | undefined {
 	const btn = CLASS_NAMES.bootstrap.components.btn
 	const edge = {
 		wait: btn.outline.secondary,
-		success: btn.outline.success,
-		failure: btn.outline.danger,
+		copied: btn.outline.success,
+		failed: btn.outline.danger,
 	}
 	const body = CLASS_NAMES.veneer.components.btn.body
 	if (button.classList.contains(body)) return { rest: body, ...edge }
@@ -2273,7 +2287,7 @@ export function inferCopierPaint(button: Element): VeneerCopierPaint | undefined
 		if (button.classList.contains(outline)) return { rest: outline, ...edge }
 		const fill = `${btn.base}-${key}`
 		if (button.classList.contains(fill))
-			return { rest: fill, wait: btn.secondary, success: btn.success, failure: btn.danger }
+			return { rest: fill, wait: btn.secondary, copied: btn.success, failed: btn.danger }
 	}
 	return undefined
 }
@@ -2281,7 +2295,7 @@ export function inferCopierPaint(button: Element): VeneerCopierPaint | undefined
 /**
  * Reads the copier format a host declares, for the layer between the plugin record and the instance record.
  * @param element - Copier host.
- * @returns The `data-vn-format` value as the format leaf, or an empty record for an absent or unknown value.
+ * @returns The `data-vn-copier-format` value as the format leaf, or an empty record for an absent or unknown value.
  * @example
  * readCopierMarkup(host) // { format: 'text/html' }
  */
@@ -2297,21 +2311,21 @@ export function readCopierMarkup(element: HTMLElement): VeneerCopierOptions {
  * @param trigger - Invoking button carrying a native command target.
  * @returns The marked host, or an empty collection for a readonly, disabled, or unrelated target.
  * @example
- * resolveClearTargets(button)
+ * resolveClearTarget(button)
  */
-export function resolveClearTargets(trigger: Element): readonly HTMLElement[] {
-	const input = isBrowserButton(trigger) ? trigger.commandForElement : null
+export function resolveClearTarget(trigger: Element): readonly HTMLElement[] {
+	const input = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
 	if (
-		!isBrowserInput(input) ||
+		!isHTMLInputElement(input) ||
 		input.readOnly ||
 		input.matches(':disabled') ||
-		isDisabled(input, true)
+		matchesDisabledElement(input, true)
 	)
 		return []
 	const host = input.closest(
 		`[${ATTRIBUTE_NAMES.veneer.autocomplete.host}], [${ATTRIBUTE_NAMES.veneer.combobox.host}]`,
 	)
-	return isBrowserElement(host) ? [host] : []
+	return isHTMLElement(host) ? [host] : []
 }
 
 /**
@@ -2334,14 +2348,14 @@ export function matchesDragSources(sources: readonly number[], count: number): b
  * @param input - Ordered rectangles, pointer coordinates, resolved axis, and source indexes.
  * @returns The slot among unselected rectangles, or undefined for duplicate, fractional, or out-of-range source indexes. An empty collection counts every slot, and an empty list resolves to index 0.
  * @example
- * findSlot({
+ * computeDragSlot({
  *   boxes: [{ top: 0, left: 0, width: 80, height: 40 }, { top: 60, left: 0, width: 80, height: 40 }],
  *   point: { x: 10, y: 110 },
  *   axis: { horizontal: false, reversed: false },
  *   sources: [0],
  * }) // { index: 1, edge: 'bottom' }
  */
-export function findSlot(input: VeneerDragSlotInput): VeneerDragSlotResult | undefined {
+export function computeDragSlot(input: VeneerDragSlotInput): VeneerDragSlotResult | undefined {
 	const { sources } = input
 	if (!matchesDragSources(sources, input.boxes.length)) return undefined
 	const { horizontal, reversed } = input.axis
@@ -2361,13 +2375,13 @@ export function findSlot(input: VeneerDragSlotInput): VeneerDragSlotResult | und
  * @param boxes - Item rectangles in DOM order.
  * @returns The frozen rows, each a frozen list of rectangle indexes in DOM order. A rectangle joins the row before it when its vertical extent overlaps the union of that row's extents, and starts a row otherwise; touching edges do not overlap.
  * @example
- * collectGridRows([
+ * collectDragGridRows([
  *   { top: 0, left: 0, width: 80, height: 40 },
  *   { top: 10, left: 90, width: 80, height: 80 },
  *   { top: 100, left: 0, width: 80, height: 40 },
  * ]) // [[0, 1], [2]]
  */
-export function collectGridRows(
+export function collectDragGridRows(
 	boxes: VeneerDragSlotInput['boxes'],
 ): ReadonlyArray<readonly number[]> {
 	const records: Array<{
@@ -2401,7 +2415,7 @@ export function collectGridRows(
  * @param input - Ordered rectangles, pointer coordinates, the inline direction, and source indexes.
  * @returns The slot among unselected rectangles, or undefined for duplicate, fractional, or out-of-range source indexes. It takes the rendered row whose vertical center is nearest the pointer, the earlier row on a tie, and inserts before the first unselected rectangle in that row whose center lies at or past the pointer along the inline direction, so a pointer on a center takes the earlier DOM position. With none, it inserts after the row's last unselected rectangle. The edge is the next rectangle's leading inline edge, or the trailing inline edge of the rectangle before the slot when the slot ends its row. An empty collection counts every slot, and an empty list resolves to index 0.
  * @example
- * findGridSlot({
+ * computeDragGridSlot({
  *   boxes: [
  *     { top: 0, left: 0, width: 80, height: 40 },
  *     { top: 0, left: 90, width: 80, height: 40 },
@@ -2412,12 +2426,14 @@ export function collectGridRows(
  *   sources: [0],
  * }) // { index: 1, edge: 'right' }
  */
-export function findGridSlot(input: VeneerDragGridInput): VeneerDragSlotResult | undefined {
+export function computeDragGridSlot(
+	input: VeneerDragGridSlotInput,
+): VeneerDragSlotResult | undefined {
 	const { boxes, point, reversed, sources } = input
 	if (!matchesDragSources(sources, boxes.length)) return undefined
 	const leading = reversed ? 'right' : 'left'
 	const trailing = reversed ? 'left' : 'right'
-	const nearest = collectGridRows(boxes).reduce<
+	const nearest = collectDragGridRows(boxes).reduce<
 		{ readonly row: readonly number[]; readonly distance: number } | undefined
 	>((best, row) => {
 		const top = Math.min(...row.map((index) => boxes[index]?.top ?? Infinity))
@@ -2444,7 +2460,7 @@ export function findGridSlot(input: VeneerDragGridInput): VeneerDragSlotResult |
  * @param input - Ordered rectangles, the anchor's index, the direction, and source indexes.
  * @returns The insertion index among unselected rectangles that puts the members in the place of the target, or undefined at the first or last row, for an out-of-range anchor, or for duplicate, fractional, or out-of-range source indexes. The target is the unselected rectangle whose horizontal center is nearest the anchor's in the nearest rendered row after or before the anchor's row that holds one, the earlier DOM position on a tie. A forward step inserts after the target and a backward step before it.
  * @example
- * findGridStep({
+ * computeDragStep({
  *   boxes: [
  *     { top: 0, left: 0, width: 80, height: 40 },
  *     { top: 0, left: 90, width: 80, height: 40 },
@@ -2456,11 +2472,11 @@ export function findGridSlot(input: VeneerDragGridInput): VeneerDragSlotResult |
  *   sources: [1],
  * }) // 3
  */
-export function findGridStep(input: VeneerDragStepInput): number | undefined {
+export function computeDragStep(input: VeneerDragStepInput): number | undefined {
 	const { boxes, anchor, forward, sources } = input
 	const origin = boxes[anchor]
 	if (!origin || !matchesDragSources(sources, boxes.length)) return undefined
-	const rows = collectGridRows(boxes)
+	const rows = collectDragGridRows(boxes)
 	const current = rows.findIndex((row) => row.includes(anchor))
 	const candidates = (forward ? rows.slice(current + 1) : rows.slice(0, current).toReversed())
 		.map((row) => row.filter((index) => !sources.includes(index)))
@@ -2484,12 +2500,12 @@ export function findGridStep(input: VeneerDragStepInput): number | undefined {
  * @param input - The container's visible rectangle and the pointer.
  * @returns The step along each axis. It grows with the depth into an edge zone up to `VENEER_DRAG_SCROLL.step` and is 0 outside both zones of that axis. A pointer beyond an edge takes the full step, and an axis shorter than two zones splits its extent between them.
  * @example
- * computeScroll({
+ * computeDragScroll({
  *   box: { top: 0, left: 0, width: 300, height: 400 },
  *   point: { x: 150, y: 388 },
  * }) // { x: 0, y: 18 }
  */
-export function computeScroll(input: VeneerDragScrollInput): VeneerDragScrollResult {
+export function computeDragScroll(input: VeneerDragScrollInput): VeneerDragScrollResult {
 	const { box, point } = input
 	const [x = 0, y = 0] = [
 		{ coordinate: point.x, start: box.left, size: box.width },
@@ -2528,7 +2544,7 @@ export function readDragKeys(element: HTMLElement): readonly string[] | undefine
 /**
  * Reads the sortable-list leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Sortable-list host.
- * @returns Only the declared leaves. The `data-vn-availability` presence only turns availability on, and `data-vn-layout` sets the layout only for the value `linear` or `grid`.
+ * @returns Only the declared leaves. The `data-vn-disabling` presence only turns availability on, and `data-vn-layout` sets the layout only for the value `linear` or `grid`.
  * @example
  * readDragMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.drag.host}]`))
  */
@@ -2536,7 +2552,7 @@ export function readDragMarkup(element: HTMLElement): VeneerDragOptions {
 	const names = ATTRIBUTE_NAMES.veneer.drag
 	const layout = element.getAttribute(names.layout)
 	return {
-		...(element.hasAttribute(names.availability) ? { availability: true } : {}),
+		...(element.hasAttribute(names.disabling) ? { disabling: true } : {}),
 		...(layout === 'linear' || layout === 'grid' ? { layout } : {}),
 	}
 }
@@ -2549,14 +2565,14 @@ export function readDragMarkup(element: HTMLElement): VeneerDragOptions {
  * @param cancelable - Whether prevention vetoes a proposal.
  * @returns The dispatched event.
  * @example
- * emitEngineEvent(document.body, 'change.vn.splitter', { from: 50, to: 60, by: 'api' }, false)
+ * emitVeneerEvent(document.body, 'change.vn.splitter', { from: 50, to: 60, by: 'api' }, false)
  */
-export function emitEngineEvent<T>(
+export function emitVeneerEvent<T>(
 	element: HTMLElement,
 	name: string,
 	detail: T,
 	cancelable: boolean,
-): ComponentEvent<T> {
+): CustomEvent<T> {
 	const realm = element.ownerDocument.defaultView ?? window
 	const event = new realm.CustomEvent<T>(name, {
 		bubbles: true,
@@ -2726,7 +2742,7 @@ export function readIntakeInput(element: HTMLElement): HTMLInputElement | undefi
 	const id = element.getAttribute(ATTRIBUTE_NAMES.veneer.intake.host)
 	if (id === null || id === '') return undefined
 	const input = element.ownerDocument.getElementById(id)
-	return isBrowserInput(input) ? input : undefined
+	return isHTMLInputElement(input) ? input : undefined
 }
 
 /**
@@ -2743,7 +2759,7 @@ export function writeAttachFiles(input: HTMLInputElement, files: readonly File[]
 	const transfer = new realm.DataTransfer()
 	for (const file of files) transfer.items.add(file)
 	input.files = transfer.files
-	return hasAttachFiles(input, files)
+	return matchesAttachFiles(input, files)
 }
 
 /**
@@ -2752,9 +2768,9 @@ export function writeAttachFiles(input: HTMLInputElement, files: readonly File[]
  * @param files - Ordered File references to compare.
  * @returns True when the input holds a file list of the same references in the same order; false for a different list or an input that holds no file list.
  * @example
- * hasAttachFiles(document.createElement('input'), []) // false, because a text input holds no file list
+ * matchesAttachFiles(document.createElement('input'), []) // false, because a text input holds no file list
  */
-export function hasAttachFiles(input: HTMLInputElement, files: readonly File[]): boolean {
+export function matchesAttachFiles(input: HTMLInputElement, files: readonly File[]): boolean {
 	const held = input.files
 	return (
 		held !== null &&
@@ -2917,9 +2933,9 @@ export function readSplitterAnatomy(element: HTMLElement): VeneerSplitterAnatomy
 		primary.length !== 1 ||
 		secondary.length !== 1 ||
 		separators.length !== 1 ||
-		!isBrowserElement(first) ||
-		!isBrowserElement(second) ||
-		!isBrowserElement(separator) ||
+		!isHTMLElement(first) ||
+		!isHTMLElement(second) ||
+		!isHTMLElement(separator) ||
 		first === separator ||
 		second === separator ||
 		!first.id
@@ -2992,7 +3008,7 @@ export function readSplitterGeometry(
 	return Object.freeze({
 		start: vertical ? host.top : host.left,
 		end: vertical ? host.bottom : host.right,
-		available,
+		span: available,
 		sign,
 	})
 }
@@ -3052,7 +3068,7 @@ export function readToasterMarkup(element: HTMLElement): VeneerToasterOptions {
 			? { delay: parseMarkupNumber(element.getAttribute(names.delay)) ?? NaN }
 			: {}),
 		...(order === null ? {} : { order }),
-		...(element.hasAttribute(names.swipe) ? { swipe: true } : {}),
+		...(element.hasAttribute(names.swipeable) ? { swipeable: true } : {}),
 		...(element.hasAttribute(names.shortcut)
 			? { shortcut: element.getAttribute(names.shortcut) ?? '' }
 			: {}),
@@ -3229,7 +3245,7 @@ export function readPasswordMarkup(element: HTMLElement): VeneerPasswordOptions 
 export function readPasswordLabel(element: HTMLElement): string {
 	const names = ATTRIBUTE_NAMES.veneer.password
 	const copy = element.cloneNode(true)
-	if (isBrowserElement(copy))
+	if (isHTMLElement(copy))
 		for (const word of copy.querySelectorAll(`[${names.word}]`)) word.remove()
 	const text = (copy.textContent ?? '').replaceAll(/\s+/gu, ' ').trim()
 	return text === '' ? (element.getAttribute(names.rule) ?? 'rule') : text
@@ -3249,7 +3265,7 @@ export function describePasswordNotice(notice: VeneerPasswordNotice): string {
 		case 'unmet':
 			return 'Not met'
 		case 'level':
-			return `${notice.count} of ${notice.total} ${notice.total === 1 ? 'rule' : 'rules'} met`
+			return `${notice.level} of ${notice.total} ${notice.total === 1 ? 'rule' : 'rules'} met`
 	}
 }
 
@@ -3312,7 +3328,7 @@ export function shiftCalendarMonth(day: string, count: number): string {
 /**
  * Reads the calendar leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Calendar host.
- * @returns Only the declared leaves; the `data-vn-calendar-range` presence only turns the range on.
+ * @returns Only the declared leaves; the `data-vn-calendar-ranged` presence only turns the range on.
  * @throws Thrown when the id of the marks names no element, or a refused day is no date: VeneerError with code CALENDAR_OPTIONS.
  * @remarks
  * The marks read through {@link readCalendarMarks}.
@@ -3337,7 +3353,7 @@ export function readCalendarMarkup(element: HTMLElement): VeneerCalendarOptions 
 		...(month === null ? {} : { month }),
 		...(min === null ? {} : { min }),
 		...(max === null ? {} : { max }),
-		...(element.hasAttribute(names.range) ? { range: true } : {}),
+		...(element.hasAttribute(names.ranged) ? { ranged: true } : {}),
 		...(refuse === null ? {} : { refuse: refused.has.bind(refused) }),
 		...(marks === undefined ? {} : { marks }),
 	}
@@ -3366,9 +3382,9 @@ export function describeWizardNotice(notice: VeneerWizardNotice): string {
 		case 'step':
 			return `Step ${notice.position} of ${notice.total}: ${notice.label}`
 		case 'refusal':
-			return notice.count === 1
+			return notice.refused === 1
 				? `${notice.label}: 1 field needs attention.`
-				: `${notice.label}: ${notice.count} fields need attention.`
+				: `${notice.label}: ${notice.refused} fields need attention.`
 		case 'completed':
 			return 'Completed'
 	}
@@ -3377,12 +3393,12 @@ export function describeWizardNotice(notice: VeneerWizardNotice): string {
 /**
  * Reads the player leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Player host.
- * @returns Only the declared leaves: `exclusive` when the host carries `data-vn-player-exclusive`, whose presence only turns it on.
+ * @returns Only the declared leaves: `exclusive` when the host carries `data-vn-player-yielding`, whose presence only turns it on.
  * @example
  * readPlayerMarkup(host) // { exclusive: true }
  */
 export function readPlayerMarkup(element: HTMLElement): VeneerPlayerOptions {
-	return element.hasAttribute(ATTRIBUTE_NAMES.veneer.player.exclusive) ? { exclusive: true } : {}
+	return element.hasAttribute(ATTRIBUTE_NAMES.veneer.player.yielding) ? { yielding: true } : {}
 }
 
 /**
@@ -3433,7 +3449,7 @@ export function readTaggerMarkup(element: HTMLElement): VeneerTaggerOptions {
 /**
  * Reads the autocomplete leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Autocomplete host.
- * @returns Only the declared leaves: `press` when the host carries `data-vn-press`, whose presence only turns the press on, and `min` when `data-vn-min` holds a valid number.
+ * @returns Only the declared leaves: `press` when the host carries `data-vn-pressable`, whose presence only turns the press on, and `min` when `data-vn-min` holds a valid number.
  * @example
  * readAutocompleteMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.autocomplete.host}]`))
  */
@@ -3441,7 +3457,7 @@ export function readAutocompleteMarkup(element: HTMLElement): VeneerAutocomplete
 	const names = ATTRIBUTE_NAMES.veneer.autocomplete
 	const min = parseMarkupNumber(element.getAttribute(names.min))
 	return {
-		...(element.hasAttribute(names.press) ? { press: true } : {}),
+		...(element.hasAttribute(names.pressable) ? { pressable: true } : {}),
 		...(min === undefined ? {} : { min }),
 	}
 }
@@ -3449,24 +3465,24 @@ export function readAutocompleteMarkup(element: HTMLElement): VeneerAutocomplete
 /**
  * Reads the menu leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Menu host.
- * @returns Only the declared leaves: `context` from the ids `data-vn-context` lists, and `pointer` when `data-vn-pointer` is present.
+ * @returns Only the declared leaves: `context` from the ids `data-vn-targets` lists, and `pointer` when `data-vn-detached` is present.
  * @example
  * readMenuMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.menu.host}]`)) // { context: [card], pointer: true }
  */
 export function readMenuMarkup(element: HTMLElement): VeneerMenuOptions {
 	const names = ATTRIBUTE_NAMES.veneer.menu
-	const ids = element.getAttribute(names.context)
+	const ids = element.getAttribute(names.targets)
 	return {
 		...(ids === null
 			? {}
 			: {
-					context: ids
+					targets: ids
 						.split(/[\t\n\f\r ]+/u)
 						.filter((id) => id !== '')
 						.map((id) => element.ownerDocument.getElementById(id))
-						.filter(isBrowserElement),
+						.filter(isHTMLElement),
 				}),
-		...(element.hasAttribute(names.pointer) ? { pointer: true } : {}),
+		...(element.hasAttribute(names.detached) ? { detached: true } : {}),
 	}
 }
 
@@ -3484,16 +3500,16 @@ export function readRoveMarkup(element: HTMLElement): VeneerRoveOptions {
 /**
  * Reads the palette leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Palette host.
- * @returns Only the declared leaves: `key` from a nonblank `data-vn-key`, and `limit` when `data-vn-limit` holds a valid number.
+ * @returns Only the declared leaves: `key` from a nonblank `data-vn-shortcut`, and `limit` when `data-vn-limit` holds a valid number.
  * @example
  * readPaletteMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.palette.host}]`)) // { key: 'k' }
  */
 export function readPaletteMarkup(element: HTMLElement): VeneerPaletteOptions {
 	const names = ATTRIBUTE_NAMES.veneer.palette
-	const key = element.getAttribute(names.key)?.trim() ?? ''
+	const key = element.getAttribute(names.shortcut)?.trim() ?? ''
 	const limit = parseMarkupNumber(element.getAttribute(names.limit))
 	return {
-		...(key === '' ? {} : { key }),
+		...(key === '' ? {} : { shortcut: key }),
 		...(limit === undefined ? {} : { limit }),
 	}
 }
@@ -3523,7 +3539,7 @@ export function readResizerAnatomy(element: HTMLTableElement): VeneerResizerAnat
 			if (!child.hasAttribute(ATTRIBUTE_NAMES.veneer.resizer.separator)) continue
 			const next = cells[index + 1]
 			if (
-				!isBrowserElement(child) ||
+				!isHTMLElement(child) ||
 				next === undefined ||
 				cell.colSpan !== 1 ||
 				next.colSpan !== 1 ||
@@ -3722,13 +3738,13 @@ export function computeMatch(
  * @param keywords - The option's `data-vn-keywords`, or an empty string.
  * @returns The frozen words and their folded forms.
  * @example
- * computeListboxWords('Copy the note', 'Copy the note', 'clipboard').name // 'copy the note'
+ * computeListboxEntry('Copy the note', 'Copy the note', 'clipboard').name // 'copy the note'
  */
-export function computeListboxWords(
+export function computeListboxEntry(
 	text: string,
 	label: string,
 	keywords: string,
-): VeneerListboxWords {
+): VeneerListboxEntry {
 	return Object.freeze({
 		text,
 		label,
@@ -3745,10 +3761,10 @@ export function computeListboxWords(
  * @param query - Typed query, or the folding `computeFolding` returned for it.
  * @returns The ranges the text holds, sorted and merged, which leave out a token that the keywords alone hold; undefined when a token is in neither.
  * @example
- * computeListboxMatch(computeListboxWords('Copy the note', 'Copy the note', 'clipboard'), 'clip copy') // [{ start: 0, end: 4 }]
+ * computeListboxMatch(computeListboxEntry('Copy the note', 'Copy the note', 'clipboard'), 'clip copy') // [{ start: 0, end: 4 }]
  */
 export function computeListboxMatch(
-	words: VeneerListboxWords,
+	words: VeneerListboxEntry,
 	query: string | VeneerListboxFolding,
 ): readonly VeneerListboxRange[] | undefined {
 	const typed = isString(query) ? computeFolding(query) : query
@@ -3767,10 +3783,10 @@ export function computeListboxMatch(
  * @param query - Typed query, or the folding `computeFolding` returned for it.
  * @returns 0 for the whole label and for a blank query, 1 for the start of the label, 2 for query tokens that each start a word of the label, 3 for any other match in the text, and 4 for a match in the keywords alone or none.
  * @example
- * computeListboxRank(computeListboxWords('New Port', 'New Port', ''), 'port') // 2
+ * computeListboxRank(computeListboxEntry('New Port', 'New Port', ''), 'port') // 2
  */
 export function computeListboxRank(
-	words: VeneerListboxWords,
+	words: VeneerListboxEntry,
 	query: string | VeneerListboxFolding,
 ): number {
 	const typed = isString(query) ? computeFolding(query) : query
@@ -3828,7 +3844,7 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
 		['text', 'search', 'email', 'url', 'tel'].includes(input.type),
 	)
 	const input = inputs[0]
-	if (inputs.length !== 1 || !isBrowserInput(input))
+	if (inputs.length !== 1 || !isHTMLInputElement(input))
 		throw new VeneerError(
 			'The listbox host requires exactly one text, search, email, url, or tel input',
 			{ code: 'LISTBOX_ANATOMY' },
@@ -3839,7 +3855,7 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
 		})
 	const lists = Array.from(element.querySelectorAll('[role="listbox"]'))
 	const listbox = lists[0]
-	if (lists.length !== 1 || !isBrowserElement(listbox))
+	if (lists.length !== 1 || !isHTMLElement(listbox))
 		throw new VeneerError('The listbox host requires exactly one [role="listbox"] element', {
 			code: 'LISTBOX_ANATOMY',
 		})
@@ -3856,7 +3872,7 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
 		})
 	const frame = popup ? popover : listbox.parentElement
 	if (
-		!isBrowserElement(frame) ||
+		!isHTMLElement(frame) ||
 		frame === element ||
 		!element.contains(frame) ||
 		frame.contains(input)
@@ -3869,7 +3885,7 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
 	const empty = rows[0]
 	if (
 		rows.length > 1 ||
-		(empty !== undefined && (listbox.contains(empty) || !isBrowserElement(empty)))
+		(empty !== undefined && (listbox.contains(empty) || !isHTMLElement(empty)))
 	)
 		throw new VeneerError('The listbox frame holds at most one empty row, beside the listbox', {
 			code: 'LISTBOX_ANATOMY',
@@ -3879,7 +3895,7 @@ export function readListboxAnatomy(element: HTMLElement): VeneerListboxAnatomy {
 		input,
 		frame,
 		listbox,
-		empty: isBrowserElement(empty) ? empty : undefined,
+		empty: isHTMLElement(empty) ? empty : undefined,
 	})
 }
 
@@ -3972,7 +3988,7 @@ export function readTreeEntries(host: HTMLElement): readonly VeneerTreeEntry[] {
 	const entries: VeneerTreeEntry[] = []
 	const parents: HTMLElement[] = []
 	for (const node of host.querySelectorAll('[role="treeitem"]')) {
-		if (!isBrowserElement(node) || node.parentElement !== host)
+		if (!isHTMLElement(node) || node.parentElement !== host)
 			throw new VeneerError('Tree rows must be direct HTML children', { code: 'TREE_ANATOMY' })
 		const level = Number(node.getAttribute('aria-level') ?? '1')
 		if (!Number.isSafeInteger(level) || level < 1 || level > parents.length + 1)
@@ -3992,9 +4008,9 @@ export function readTreeEntries(host: HTMLElement): readonly VeneerTreeEntry[] {
  * @param index - Index of the branch root.
  * @returns The exclusive end index: the first later row whose level is not greater than the root's, or the row count.
  * @example
- * computeTreeBranch([{ level: 1 }, { level: 2 }, { level: 1 }], 0) // 2
+ * computeTreeBranchEnd([{ level: 1 }, { level: 2 }, { level: 1 }], 0) // 2
  */
-export function computeTreeBranch(
+export function computeTreeBranchEnd(
 	rows: ReadonlyArray<{ readonly level: number }>,
 	index: number,
 ): number {
@@ -4010,9 +4026,9 @@ export function computeTreeBranch(
  * @param command - `up` and `down` exchange the branch with its neighboring sibling branch, `indent` appends it to its preceding sibling, and `outdent` places it after its parent's branch.
  * @returns The placement, `missing` for an absent node, or `boundary` when no sibling or parent lies in the step's direction.
  * @example
- * resolveTreeStep([{ node: 'a', level: 1 }, { node: 'b', level: 1 }], 'b', 'up') // { success: true, value: { parent: undefined, before: 'a' } }
+ * computeTreeStep([{ node: 'a', level: 1 }, { node: 'b', level: 1 }], 'b', 'up') // { success: true, value: { parent: undefined, before: 'a' } }
  */
-export function resolveTreeStep<T>(
+export function computeTreeStep<T>(
 	rows: ReadonlyArray<VeneerTreeRow<T>>,
 	node: T,
 	command: VeneerTreeCommand,
@@ -4024,7 +4040,7 @@ export function resolveTreeStep<T>(
 	const parent = rows[origin]
 	const above = rows.findLastIndex((row, at) => at < index && row.level <= root.level)
 	const previous = rows[above]?.level === root.level ? rows[above]?.node : undefined
-	const end = computeTreeBranch(rows, index)
+	const end = computeTreeBranchEnd(rows, index)
 	switch (command) {
 		case 'up':
 			return previous === undefined
@@ -4036,7 +4052,7 @@ export function resolveTreeStep<T>(
 				: { success: true, value: { parent: previous } }
 		case 'down': {
 			if (rows[end]?.level !== root.level) return { success: false, error: 'boundary' }
-			const beyond = rows[computeTreeBranch(rows, end)]
+			const beyond = rows[computeTreeBranchEnd(rows, end)]
 			return {
 				success: true,
 				value: {
@@ -4048,7 +4064,7 @@ export function resolveTreeStep<T>(
 		case 'outdent': {
 			if (parent === undefined) return { success: false, error: 'boundary' }
 			const grand = rows.findLastIndex((row, at) => at < origin && row.level < parent.level)
-			const after = rows[computeTreeBranch(rows, origin)]
+			const after = rows[computeTreeBranchEnd(rows, origin)]
 			return {
 				success: true,
 				value: {
@@ -4064,18 +4080,18 @@ export function resolveTreeStep<T>(
  * Resolves one structural branch move over a flat preorder: one contiguous block move plus one level shift.
  * @param rows - Flat preorder; a row's branch is the row and every following row with a greater level.
  * @param node - Root row of the branch, collapsed descendants included.
- * @param target - Destination placement, or the step {@link resolveTreeStep} resolves to one.
+ * @param target - Destination placement, or the step {@link computeTreeStep} resolves to one.
  * @param depth - Highest level any moved row may reach; absent for no cap.
  * @returns The resolved move, or the first refusal the rows, the placement, or the cap imply.
  * @example
- * resolveTreeMove([{ node: 'a', level: 1 }, { node: 'b', level: 1 }], 'b', 'indent').success // false: 'a' takes no children
+ * computeTreeMove([{ node: 'a', level: 1 }, { node: 'b', level: 1 }], 'b', 'indent').success // false: 'a' takes no children
  */
-export function resolveTreeMove<T>(
+export function computeTreeMove<T>(
 	rows: ReadonlyArray<VeneerTreeRow<T>>,
 	node: T,
 	target: VeneerTreePlacement<T> | VeneerTreeCommand,
 	depth?: number,
-): Result<VeneerTreeResolution<T>, VeneerTreeRefusal> {
+): Result<VeneerTreeMoveResult<T>, VeneerTreeRefusal> {
 	if (new Set(rows.map((row) => row.node)).size !== rows.length)
 		return { success: false, error: 'duplicate' }
 	if (
@@ -4091,11 +4107,11 @@ export function resolveTreeMove<T>(
 	const root = rows[index]
 	if (root === undefined) return { success: false, error: 'missing' }
 	const step: Result<VeneerTreePlacement<T>, VeneerTreeRefusal> = isString(target)
-		? resolveTreeStep(rows, node, target)
+		? computeTreeStep(rows, node, target)
 		: { success: true, value: target }
 	if (!step.success) return step
 	const placement = step.value
-	const end = computeTreeBranch(rows, index)
+	const end = computeTreeBranchEnd(rows, index)
 	const members = rows.slice(index, end)
 	if (members.some((member) => member.disabled === true))
 		return { success: false, error: 'disabled' }
@@ -4130,7 +4146,7 @@ export function resolveTreeMove<T>(
 		(ahead === -1 || remaining[ahead]?.level !== level || owner !== holder)
 	)
 		return { success: false, error: 'before' }
-	const close = holder === -1 ? remaining.length : computeTreeBranch(remaining, holder)
+	const close = holder === -1 ? remaining.length : computeTreeBranchEnd(remaining, holder)
 	const to = placement.before === undefined ? close : ahead
 	const delta = level - root.level
 	if (to === index && delta === 0) return { success: false, error: 'unchanged' }
@@ -4141,7 +4157,7 @@ export function resolveTreeMove<T>(
 	]
 	// The siblings the branch joins: the rows at its level inside its new parent's branch.
 	const first = holder + 1
-	const last = holder === -1 ? next.length : computeTreeBranch(next, holder)
+	const last = holder === -1 ? next.length : computeTreeBranchEnd(next, holder)
 	const joined = next
 		.slice(first, last)
 		.flatMap((row, offset) => (row.level === level ? [offset + first] : []))
@@ -4180,7 +4196,7 @@ export function resolveTreeMove<T>(
  * after it, and the middle inside it as its last child; on any other row, the top half drops before
  * and the bottom half after. The horizontal position never changes the level.
  * @example
- * findTreeSlot({
+ * computeTreeSlot({
  *   rows: [
  *     { level: 1, branch: false, box: { top: 0, left: 0, width: 200, height: 40 } },
  *     { level: 1, branch: false, box: { top: 40, left: 0, width: 200, height: 40 } },
@@ -4189,10 +4205,10 @@ export function resolveTreeMove<T>(
  *   point: { x: 10, y: 75 },
  * }) // { index: 1, parent: undefined, before: undefined, cue: 1, edge: 'bottom' }
  */
-export function findTreeSlot(input: VeneerTreeSlotInput): VeneerTreeSlot | undefined {
+export function computeTreeSlot(input: VeneerTreeSlotInput): VeneerTreeSlotResult | undefined {
 	const { rows, source, point } = input
 	if (!Number.isInteger(source) || source < 0 || source >= rows.length) return undefined
-	const end = computeTreeBranch(rows, source)
+	const end = computeTreeBranchEnd(rows, source)
 	if (
 		rows
 			.slice(source, end)
@@ -4225,7 +4241,7 @@ export function findTreeSlot(input: VeneerTreeSlotInput): VeneerTreeSlot | undef
 			cue: target.at,
 			edge: 'top',
 		})
-	const index = computeTreeBranch(remaining, position)
+	const index = computeTreeBranchEnd(remaining, position)
 	const following = remaining[index]
 	return Object.freeze({
 		index,
@@ -4447,7 +4463,7 @@ export function collectEditorNodes(parent: Node, page: Document): readonly Node[
 		if (child.nodeType === child.TEXT_NODE) return [page.createTextNode(child.nodeValue ?? '')]
 		if (!isRealmElement(child)) return []
 		// A field named `childNodes` or `matches` hides that member of its form, which a range and the prototype read past.
-		if (Reflect.apply(Element.prototype.matches, child, ['form']) && isBrowserForm(child)) {
+		if (Reflect.apply(Element.prototype.matches, child, ['form']) && isHTMLFormElement(child)) {
 			const range = child.ownerDocument.createRange()
 			range.selectNodeContents(child)
 			return wrapEditorNodes(collectEditorNodes(range.cloneContents(), page), 'p', page)

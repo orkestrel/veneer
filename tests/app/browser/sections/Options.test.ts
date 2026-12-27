@@ -218,7 +218,7 @@ describe('Options', () => {
 					).size,
 				).toBe(1)
 			for (const option of options) expect(option.scrollWidth).toBe(option.clientWidth)
-			const active = requireValue(figure.querySelector('[data-vn-active]'))
+			const active = requireValue(figure.querySelector('[data-vn-current]'))
 			for (const node of active.querySelectorAll('.small'))
 				expect(readPaintedContrast(node)).toBeGreaterThan(4.5)
 			await pressKeys('rail')
@@ -255,7 +255,7 @@ describe('Options', () => {
 			expect(select.querySelectorAll('[role="option"]:not([hidden])')).toHaveLength(0)
 			field.select()
 			await pressKeys('tern')
-			expect(tern.hasAttribute('data-vn-active')).toBe(true)
+			expect(tern.hasAttribute('data-vn-current')).toBe(true)
 			for (const node of tern.querySelectorAll('.small:not(.avatar)'))
 				expect(readPaintedContrast(node)).toBeGreaterThan(4.5)
 			await waitForCondition(

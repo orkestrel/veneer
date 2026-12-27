@@ -38,7 +38,7 @@ import {
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import {
-	VENEER_LISTBOX_SETTLE,
+	VENEER_LISTBOX_STATUS_DELAY,
 	createVeneer,
 	createVeneerAutocomplete,
 	createVeneerCombobox,
@@ -160,7 +160,7 @@ const STATUS_ENGINES: Readonly<
 			block:
 				'<div style="flex:0 0 7rem" data-vn-tagger><select aria-label="Dock" multiple autocomplete="off"><option value="Lamps" selected>Lamps</option></select><div class="form-control tags"><ul class="d-flex flex-wrap gap-1 list-unstyled m-0" data-vn-tokens aria-label="Dock"></ul><input class="tags-input" aria-label="Dock" autocomplete="off" type="text" data-step></div><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Crates"><div role="option" class="dropdown-item" data-vn-value="Crew">Crew</div></div></div></div>',
 		},
-		settle: VENEER_LISTBOX_SETTLE + 60,
+		settle: VENEER_LISTBOX_STATUS_DELAY + 60,
 		steps: {
 			empty: [],
 			seen: [
@@ -251,7 +251,7 @@ describe('design library integration', () => {
 								refuse: () =>
 									'The dock is full until the crane leaves, so it takes no crate today.',
 							}),
-							createVeneerTreePlugin({ reorder: { accept: ({ level }) => level === 1 } }),
+							createVeneerTreePlugin({ reorder: { refuse: ({ level }) => level === 1 } }),
 							createVeneerTaggerPlugin(),
 						],
 					})

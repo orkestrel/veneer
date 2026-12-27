@@ -9,30 +9,30 @@ import type {
 	VeneerTreeMove,
 	VeneerTreeOptions,
 	VeneerTreePlacement,
-	VeneerTreeReorder,
+	VeneerTreeReorderOptions,
 	VeneerTreeRequest,
-	VeneerTreeResolution,
+	VeneerTreeMoveResult,
 	VeneerTreeRow,
 } from './types.js'
 import { attempt, isString } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
-import { VENEER_TREE_EVENTS, VENEER_TREE_SETTLE } from './constants.js'
+import { VENEER_TREE_EVENTS, VENEER_TREE_PREFIX_DURATION } from './constants.js'
 import {
 	bindEventMap,
 	buildStatusOutput,
 	computeFolding,
 	computeMatch,
 	describeTreeMove,
-	emitEngineEvent,
-	isVisible,
+	emitVeneerEvent,
+	matchesVisibleElement,
 	placeNode,
 	projectEngineProperty,
 	readDragMarkup,
 	readTreeEntries,
-	resolveTreeMove,
+	computeTreeMove,
 	restoreEngineProperties,
 } from './helpers.js'
-import { isBrowserElement, isBrowserInput, isRealmElement } from './validators.js'
+import { isHTMLElement, isHTMLInputElement, isRealmElement } from './validators.js'
 
 /** Owns flat tree disclosure, roving focus, typeahead, filters, lazy children, structural reorder, and checkboxes. */
 export class VeneerTree implements VeneerTreeInterface {
@@ -73,10 +73,10 @@ export class VeneerTree implements VeneerTreeInterface {
 	// The row that held the tab stop when the filter began.
 	#origin: HTMLElement | undefined
 	// Absent for a navigation-only tree.
-	#reorder: VeneerTreeReorder | undefined
+	#reorder: VeneerTreeReorderOptions | undefined
 	#describe: VeneerTreeDescribeHandler
 	// Keeps the rows' native checkboxes in step; absent or false leaves every checkbox alone.
-	#check: VeneerTreeOptions['check']
+	#check: VeneerTreeOptions['checkable']
 	// Tallies the checkboxes after a form reset.
 	#timer: number | undefined
 	// The one polite output a reorder-mode tree places after its host.
@@ -103,7 +103,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		readTreeEntries(element)
 		const resolved = Object.freeze({
 			...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.reorder) ? { reorder: {} } : {}),
-			...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.check) ? { check: true } : {}),
+			...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.checkable) ? { checkable: true } : {}),
 			...options,
 		})
 		const depth = resolved.reorder?.depth
@@ -126,7 +126,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		this.#match = resolved.match
 		this.#reorder = resolved.reorder
 		this.#describe = resolved.reorder?.describe ?? describeTreeMove
-		this.#check = resolved.check
+		this.#check = resolved.checkable
 		try {
 			context.own(this)
 			this.#unbind = bindEventMap(element, VENEER_TREE_EVENTS, resolved.on)
@@ -170,7 +170,7 @@ export class VeneerTree implements VeneerTreeInterface {
 				this.#announce()
 				const result = attempt(() => this.refresh())
 				if (!result.success && !this.destroyed)
-					emitEngineEvent(
+					emitVeneerEvent(
 						element,
 						VENEER_TREE_EVENTS.error,
 						{ node: element, error: result.error },
@@ -193,7 +193,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		return this.#lifetime.signal.aborted
 	}
 	/** Returns the tree's tab stop independently of selected or current state. */
-	get active(): HTMLElement | undefined {
+	get current(): HTMLElement | undefined {
 		return this.#active
 	}
 
@@ -277,7 +277,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		this.#mark(next)
 		if (focus && focused && next && this.#element.ownerDocument.activeElement !== next) next.focus()
 		if (captured !== undefined && !this.destroyed)
-			emitEngineEvent(
+			emitVeneerEvent(
 				this.#element,
 				VENEER_TREE_EVENTS.filter,
 				{
@@ -372,7 +372,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		this.#reconcile(false, false)
 		if (origin !== undefined && this.#visible().includes(origin)) this.#mark(origin)
 		if (!this.destroyed)
-			emitEngineEvent(
+			emitVeneerEvent(
 				this.#element,
 				VENEER_TREE_EVENTS.filter,
 				{ query, count: 0, partial: false },
@@ -407,7 +407,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	 * @param placement - Destination parent and following sibling.
 	 * @returns True when `move` would reach its `move` event; false otherwise.
 	 */
-	can(node: HTMLElement, placement: VeneerTreePlacement): boolean {
+	admits(node: HTMLElement, placement: VeneerTreePlacement): boolean {
 		return this.#resolve(node, placement) !== undefined
 	}
 
@@ -483,9 +483,9 @@ export class VeneerTree implements VeneerTreeInterface {
 	}
 
 	#visible(): readonly HTMLElement[] {
-		const rendered = isVisible(this.#element)
+		const rendered = matchesVisibleElement(this.#element)
 		return this.#entries
-			.filter(({ node }) => !node.hidden && (!rendered || isVisible(node)))
+			.filter(({ node }) => !node.hidden && (!rendered || matchesVisibleElement(node)))
 			.map(({ node }) => node)
 	}
 
@@ -497,7 +497,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			this.#element.getAttribute('aria-disabled') !== 'true' &&
 			!node.hidden &&
 			this.#entries.some((entry) => entry.node === node) &&
-			isVisible(node)
+			matchesVisibleElement(node)
 		)
 	}
 
@@ -521,7 +521,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		this.#active = node
 		for (const entry of this.#entries) {
 			this.#set(entry.node, 'tabindex', entry.node === node ? '0' : '-1')
-			this.#set(entry.node, ATTRIBUTE_NAMES.veneer.tree.active, entry.node === node ? '' : null)
+			this.#set(entry.node, ATTRIBUTE_NAMES.veneer.tree.current, entry.node === node ? '' : null)
 		}
 		// A filter that shows no row leaves the tree without a tab stop.
 		this.#set(
@@ -533,7 +533,7 @@ export class VeneerTree implements VeneerTreeInterface {
 
 	#target(event: Event): HTMLElement | undefined {
 		const target = event.target
-		return isBrowserElement(target) &&
+		return isHTMLElement(target) &&
 			target.parentElement === this.#element &&
 			this.#entries.some(({ node }) => node === target)
 			? target
@@ -542,12 +542,12 @@ export class VeneerTree implements VeneerTreeInterface {
 
 	#box(node: HTMLElement): HTMLInputElement | undefined {
 		const box = this.#check === true ? node.querySelector('input[type="checkbox"]') : null
-		return isBrowserInput(box) ? box : undefined
+		return isHTMLInputElement(box) ? box : undefined
 	}
 
 	// Finds the row whose checkbox the event reached.
 	#owner(event: Event): HTMLElement | undefined {
-		return isBrowserInput(event.target)
+		return isHTMLInputElement(event.target)
 			? this.#entries.find(({ node }) => this.#box(node) === event.target)?.node
 			: undefined
 	}
@@ -600,7 +600,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			this.#tally()
 			if (boxes.length === 0) return
 		} else this.#tally()
-		emitEngineEvent(
+		emitVeneerEvent(
 			this.#element,
 			VENEER_TREE_EVENTS.change,
 			Object.freeze({
@@ -725,7 +725,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	#type(key: string, node: HTMLElement): void {
 		const time = performance.now()
 		const letter = computeFolding(key).text
-		this.#prefix = time - this.#typed > VENEER_TREE_SETTLE ? letter : this.#prefix + letter
+		this.#prefix = time - this.#typed > VENEER_TREE_PREFIX_DURATION ? letter : this.#prefix + letter
 		this.#typed = time
 		const repeated = [...this.#prefix].every((character) => character === letter)
 		const prefix = repeated ? letter : this.#prefix
@@ -749,14 +749,14 @@ export class VeneerTree implements VeneerTreeInterface {
 		const step =
 			this.#reorder !== undefined &&
 			this.#element.id !== '' &&
-			isBrowserElement(node) &&
+			isHTMLElement(node) &&
 			node.parentElement === this.#element &&
-			isBrowserElement(command) &&
+			isHTMLElement(command) &&
 			node.contains(command) &&
 			command.getAttribute('commandfor') === this.#element.id
 				? VeneerTree.#commands.get(command.getAttribute('command') ?? '')
 				: undefined
-		if (step !== undefined && isBrowserElement(node) && isBrowserElement(command)) {
+		if (step !== undefined && isHTMLElement(node) && isHTMLElement(command)) {
 			event.preventDefault()
 			this.#commit(node, step, 'command', command)
 			return
@@ -765,7 +765,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		const grip = isRealmElement(target) ? target.closest('[draggable="true"]') : null
 		if (
 			this.#reorder !== undefined &&
-			isBrowserElement(node) &&
+			isHTMLElement(node) &&
 			node.parentElement === this.#element &&
 			grip !== null &&
 			grip !== node &&
@@ -776,10 +776,10 @@ export class VeneerTree implements VeneerTreeInterface {
 		}
 		// A press on a row's checkbox, or on the label that presses it, neither toggles the branch nor
 		// stands where the row refuses it.
-		const box = isBrowserElement(node) ? this.#box(node) : undefined
+		const box = isHTMLElement(node) ? this.#box(node) : undefined
 		const label = isRealmElement(target) ? target.closest('label') : null
 		if (
-			isBrowserElement(node) &&
+			isHTMLElement(node) &&
 			node.parentElement === this.#element &&
 			box !== undefined &&
 			(target === box || label?.control === box)
@@ -789,7 +789,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			else this.activate(node)
 			return
 		}
-		if (!isBrowserElement(node) || !this.#available(node)) return
+		if (!isHTMLElement(node) || !this.#available(node)) return
 		if (node.getAttribute('aria-disabled') === 'true') {
 			event.preventDefault()
 			return
@@ -818,7 +818,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		const command = 'command' in event && isString(event.command) ? event.command : ''
 		const step = VeneerTree.#commands.get(command)
 		if (step === undefined || this.#reorder === undefined) return
-		const source = 'source' in event && isBrowserElement(event.source) ? event.source : undefined
+		const source = 'source' in event && isHTMLElement(event.source) ? event.source : undefined
 		if (source?.closest('[role="treeitem"]')?.parentElement === this.#element) return
 		if (this.#active) this.#commit(this.#active, step, 'command', source)
 	}
@@ -853,7 +853,7 @@ export class VeneerTree implements VeneerTreeInterface {
 	):
 		| {
 				readonly rows: readonly VeneerTreeRow[]
-				readonly resolution: VeneerTreeResolution
+				readonly resolution: VeneerTreeMoveResult
 				readonly detail: VeneerTreeMove
 		  }
 		| undefined {
@@ -861,7 +861,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		if (reorder === undefined || !this.#movable()) return undefined
 		const rows = this.#rows()
 		if (rows === undefined) return undefined
-		const result = resolveTreeMove(rows, node, target, reorder.depth)
+		const result = computeTreeMove(rows, node, target, reorder.depth)
 		if (!result.success) return undefined
 		const resolution = result.value
 		const detail: VeneerTreeMove = Object.freeze({
@@ -873,7 +873,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			position: resolution.position,
 			total: resolution.total,
 		})
-		if (reorder.accept && !reorder.accept(detail)) return undefined
+		if (reorder.refuse && !reorder.refuse(detail)) return undefined
 		return { rows, resolution, detail }
 	}
 
@@ -888,7 +888,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		const proposal = this.#resolve(node, target)
 		if (proposal === undefined) return false
 		const { rows, resolution, detail } = proposal
-		const event = emitEngineEvent(this.#element, VENEER_TREE_EVENTS.move, detail, true)
+		const event = emitVeneerEvent(this.#element, VENEER_TREE_EVENTS.move, detail, true)
 		if (event.defaultPrevented || !this.#movable()) return false
 		// A listener that changed the rows leaves the proposal stale.
 		const current = this.#rows()
@@ -960,7 +960,7 @@ export class VeneerTree implements VeneerTreeInterface {
 		// One focus decision for every input: the move gives back focus it displaced from inside the
 		// tree or from the command's button, and never takes back focus that left the tree.
 		if (
-			isBrowserElement(prior) &&
+			isHTMLElement(prior) &&
 			prior.isConnected &&
 			document.activeElement !== prior &&
 			(prior === source || this.#element.contains(prior))
@@ -977,7 +977,7 @@ export class VeneerTree implements VeneerTreeInterface {
 				descendants: members.length - 1,
 			}),
 		)
-		emitEngineEvent(this.#element, VENEER_TREE_EVENTS.change, detail, false)
+		emitVeneerEvent(this.#element, VENEER_TREE_EVENTS.change, detail, false)
 		return true
 	}
 
@@ -1031,7 +1031,7 @@ export class VeneerTree implements VeneerTreeInterface {
 				void this.#load(node, controller, children)
 			},
 		})
-		const event = emitEngineEvent(this.#element, VENEER_TREE_EVENTS.request, request, true)
+		const event = emitVeneerEvent(this.#element, VENEER_TREE_EVENTS.request, request, true)
 		const supplied = response.signal.aborted
 		response.abort()
 		if (event.defaultPrevented || !supplied || this.destroyed || !this.#available(node)) {
@@ -1053,7 +1053,7 @@ export class VeneerTree implements VeneerTreeInterface {
 				new Set(children).size !== children.length ||
 				children.some(
 					(child) =>
-						!isBrowserElement(child) ||
+						!isHTMLElement(child) ||
 						child.parentNode !== null ||
 						child.ownerDocument !== node.ownerDocument ||
 						child.getAttribute('role') !== 'treeitem' ||
@@ -1096,7 +1096,7 @@ export class VeneerTree implements VeneerTreeInterface {
 				}
 			this.refresh()
 			if (!this.destroyed)
-				emitEngineEvent(
+				emitVeneerEvent(
 					this.#element,
 					VENEER_TREE_EVENTS.load,
 					{ node, children: Object.freeze([...children]) },
@@ -1106,7 +1106,7 @@ export class VeneerTree implements VeneerTreeInterface {
 			if (!controller.signal.aborted && !this.destroyed) {
 				this.#requests.delete(node)
 				this.#set(node, 'aria-busy', null)
-				emitEngineEvent(this.#element, VENEER_TREE_EVENTS.error, { node, error }, false)
+				emitVeneerEvent(this.#element, VENEER_TREE_EVENTS.error, { node, error }, false)
 			}
 		} finally {
 			if (this.#requests.get(node) === controller) this.#abort(node)

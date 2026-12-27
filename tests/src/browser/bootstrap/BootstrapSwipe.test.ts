@@ -30,12 +30,12 @@ describe('Swipe', () => {
 			host.dispatchEvent(createPointerEvent('pointerup', { pointerType: 'touch', clientX: 80 }))
 			expect(end.count).toBe(supported ? 1 : 0)
 			expect(host.classList.contains('pointer-event')).toBe(supported)
-			swipe.destroy()
+			swipe.dispose()
 			expect(swipe.hold).toBe(hold)
 			expect(host.hasAttribute('data-export-proof')).toBe(false)
 			expect(host.classList.contains('pointer-event')).toBe(false)
 		} finally {
-			swipe.destroy()
+			swipe.dispose()
 			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
@@ -76,7 +76,7 @@ describe('Swipe', () => {
 									oracle.helper('swipe', [element, { endCallback: calls.handler }])
 								else {
 									const swipe = new BootstrapSwipe(element, { end: calls.handler })
-									teardown.add(() => swipe.destroy())
+									teardown.add(() => swipe.dispose())
 								}
 								checkpoint('swipe-support')
 								element.dispatchEvent(
@@ -116,16 +116,16 @@ describe('Swipe', () => {
 			const second = new BootstrapSwipe(host, { end: end.handler })
 			try {
 				expect(host.classList.contains('pointer-event')).toBe(true)
-				first.destroy()
-				expect(second.destroyed).toBe(false)
+				first.dispose()
+				expect(second.isDisposed()).toBe(false)
 				expect(host.classList.contains('pointer-event')).toBe(true)
 				host.dispatchEvent(createPointerEvent('pointerup', { pointerType: 'touch', clientX: 80 }))
 				expect(end.count).toBe(1)
-				second.destroy()
+				second.dispose()
 				expect(host.classList.contains('pointer-event')).toBe(author)
 			} finally {
-				first.destroy()
-				second.destroy()
+				first.dispose()
+				second.dispose()
 				await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 			}
 		},
@@ -154,15 +154,15 @@ describe('Swipe', () => {
 				expect(calls.calls).toEqual(
 					accepted ? [[distance > 0 ? 'right' : 'left'], ['end']] : [['end']],
 				)
-				swipe.destroy()
-				swipe.destroy()
-				expect(swipe.destroyed).toBe(true)
+				swipe.dispose()
+				swipe.dispose()
+				expect(swipe.isDisposed()).toBe(true)
 				expect(swipe.element).toBe(host)
 				expect(host.classList.contains('pointer-event')).toBe(false)
 				host.dispatchEvent(createPointerEvent('pointerup', { pointerType: 'touch', clientX: 300 }))
 				expect(calls.count).toBe(accepted ? 2 : 1)
 			} finally {
-				swipe.destroy()
+				swipe.dispose()
 				await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 			}
 		},
@@ -203,7 +203,7 @@ describe('Swipe', () => {
 										right: () => calls.handler('right'),
 										end: () => calls.handler('end'),
 									})
-									teardown.add(() => swipe.destroy())
+									teardown.add(() => swipe.dispose())
 								}
 								element.dispatchEvent(
 									createPointerEvent('pointerdown', { pointerType, clientX: 100 }),
@@ -296,7 +296,7 @@ describe('Swipe', () => {
 					unused: [],
 				})
 			} finally {
-				swipe.destroy()
+				swipe.dispose()
 				oracle.destroy()
 				host.remove()
 				await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
@@ -323,7 +323,7 @@ describe('Swipe', () => {
 			)
 			expect(calls.calls).toEqual([['right']])
 		} finally {
-			swipe.destroy()
+			swipe.dispose()
 			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
@@ -340,10 +340,10 @@ describe('Swipe', () => {
 			expect('ontouchstart' in document.documentElement || navigator.maxTouchPoints > 0).toBe(false)
 			host.dispatchEvent(createPointerEvent('pointerup', { pointerType: 'touch', clientX: 80 }))
 			expect(end.count).toBe(0)
-			swipe.destroy()
+			swipe.dispose()
 			expect(host.className).toBe('pointer-event')
 		} finally {
-			swipe.destroy()
+			swipe.dispose()
 		}
 	})
 })

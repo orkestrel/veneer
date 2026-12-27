@@ -42,19 +42,19 @@
 </div>
 ```
 
-| Part                               | On                        | Written by | Meaning                                                  |
-| ---------------------------------- | ------------------------- | ---------- | -------------------------------------------------------- |
-| `for`                              | An empty `output` you add | You        | The `id` of the button; receives the words of the result |
-| `data-vn-copied`, `data-vn-failed` | The button                | Engine     | The result that the button shows                         |
-| `aria-busy`                        | The button                | Engine     | A write runs longer than 200 ms                          |
+| Part                                             | On                        | Written by | Meaning                                                  |
+| ------------------------------------------------ | ------------------------- | ---------- | -------------------------------------------------------- |
+| `for`                                            | An empty `output` you add | You        | The `id` of the button; receives the words of the result |
+| `data-vn-copier-copied`, `data-vn-copier-failed` | The button                | Engine     | The result that the button shows                         |
+| `aria-busy`                                      | The button                | Engine     | A write runs longer than 200 ms                          |
 
-| Option     | Attribute        | Default              | Effect                                                                                         |
-| ---------- | ---------------- | -------------------- | ---------------------------------------------------------------------------------------------- |
-| `format`   | `data-vn-format` | none                 | One more type beside the plain text: `text/html`, `image/png`, or `image/svg+xml`              |
-| `describe` | none             | `describeCopyResult` | Words from `(error)`: for the output, and with `undefined` for the success label of the button |
-| `failure`  | none             | `'Failed'`           | Label of the button after a failure                                                            |
-| `duration` | none             | `2000`               | Milliseconds that the button shows the result; `0` keeps its label                             |
-| `on`       | none             | none                 | Listeners `copy`, `result`                                                                     |
+| Option     | Attribute               | Default                | Effect                                                                                         |
+| ---------- | ----------------------- | ---------------------- | ---------------------------------------------------------------------------------------------- |
+| `format`   | `data-vn-copier-format` | none                   | One more type beside the plain text: `text/html`, `image/png`, or `image/svg+xml`              |
+| `describe` | none                    | `describeCopierResult` | Words from `(error)`: for the output, and with `undefined` for the success label of the button |
+| `failure`  | none                    | `'Failed'`             | Label of the button after a failure                                                            |
+| `duration` | none                    | `2000`                 | Milliseconds that the button shows the result; `0` keeps its label                             |
+| `on`       | none                    | none                   | Listeners `copy`, `result`                                                                     |
 
 | Member              | Returns                           | Effect                                                                                    |
 | ------------------- | --------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -78,7 +78,7 @@ Rules:
 - Give the button `btn-body` or a `btn-KEY` or `btn-outline-KEY` class. Refuse `btn-link`: it takes no result color.
 - Give a button of another `role`, such as a palette `option`, an `output`: its label and its paint tell no result.
 - Keep the button and the `output` out of the host. Put the `output` after an `input-group`, not in it.
-- Write `data-vn-format="text/html"` on a `table`, `image/png` on an `img` with an `alt`, and `image/svg+xml` on the parent of an `svg` with an `aria-label`: the `alt` or the `aria-label` is the plain text.
+- Write `data-vn-copier-format="text/html"` on a `table`, `image/png` on an `img` with an `alt`, and `image/svg+xml` on the parent of an `svg` with an `aria-label`: the `alt` or the `aria-label` is the plain text.
 - Give an `img` of another origin `crossorigin="anonymous"`.
 
 ## VeneerFullscreen

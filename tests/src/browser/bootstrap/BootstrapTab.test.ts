@@ -45,14 +45,14 @@ describe('Tab oracle', () => {
 			tab.show()
 			expect(host.getAttribute('aria-selected')).toBe('true')
 			expect(host.classList.contains('active')).toBe(true)
-			tab.destroy()
+			tab.dispose()
 			expect(tab.hold).toBe(hold)
 			expect(host.hasAttribute('role')).toBe(false)
 			expect(host.hasAttribute('aria-selected')).toBe(false)
 			expect(host.className).toBe('nav-link')
 			expect(host.hasAttribute('data-export-proof')).toBe(false)
 		} finally {
-			tab.destroy()
+			tab.dispose()
 			root.remove()
 		}
 	})
@@ -205,7 +205,7 @@ describe('Tab oracle', () => {
 				expect(root.querySelector('#references')).toBeNull()
 			}
 		} finally {
-			tab.destroy()
+			tab.dispose()
 			engine.destroy()
 			oracle.destroy()
 			fixture.element.remove()
@@ -296,17 +296,17 @@ describe('Tab oracle', () => {
 			try {
 				last.show()
 				const owners = reverse ? [last, first] : [first, last]
-				owners[0]?.destroy()
+				owners[0]?.dispose()
 				expect(fixture.element.querySelector('ul')?.getAttribute('role')).toBe('tablist')
 				expect(fixture.element.querySelector('#last')?.getAttribute('aria-selected')).toBe('true')
 				expect(fixture.element.querySelector('#last-pane')?.classList.contains('show')).toBe(true)
-				owners[1]?.destroy()
+				owners[1]?.dispose()
 				expect(fixture.element.querySelector('ul')?.hasAttribute('role')).toBe(false)
 				expect(fixture.element.querySelector('#last')?.hasAttribute('aria-selected')).toBe(false)
 				expect(fixture.element.querySelector('#last-pane')?.classList.contains('show')).toBe(false)
 			} finally {
-				first.destroy()
-				last.destroy()
+				first.dispose()
+				last.dispose()
 				fixture.element.remove()
 			}
 		},
@@ -326,14 +326,14 @@ describe('Tab oracle', () => {
 				tab.show()
 				panel.classList.add('author')
 				const owners = collapseFirst ? [collapse, tab] : [tab, collapse]
-				owners[0]?.destroy()
+				owners[0]?.dispose()
 				expect(panel.classList.contains('show')).toBe(true)
-				owners[1]?.destroy()
+				owners[1]?.dispose()
 				expect(panel.classList.contains('show')).toBe(false)
 				expect(panel.classList.contains('author')).toBe(true)
 			} finally {
-				tab.destroy()
-				collapse.destroy()
+				tab.dispose()
+				collapse.dispose()
 				fixture.element.remove()
 			}
 		},
@@ -350,7 +350,7 @@ describe('Tab oracle', () => {
 			oracle.call(host, 'show')
 			tab.show()
 			oracle.call(host, 'dispose')
-			tab.destroy()
+			tab.dispose()
 			for (const selector of ['.dropdown', '.dropdown-toggle', '.dropdown-menu']) {
 				const actual = requireValue(fixture.element.querySelector(selector))
 				const expected = requireValue(oracle.root.querySelector(selector))
@@ -358,7 +358,7 @@ describe('Tab oracle', () => {
 				expect(actual.getAttribute('aria-expanded')).toBe(expected.getAttribute('aria-expanded'))
 			}
 		} finally {
-			tab.destroy()
+			tab.dispose()
 			oracle.destroy()
 			fixture.element.remove()
 		}
@@ -422,10 +422,10 @@ describe('Tab oracle', () => {
 			})
 			const actual = await recordTranscript(fixture.element, async (checkpoint) => {
 				const tab = createBootstrapTab(host)
-				teardown.add(() => tab.destroy())
+				teardown.add(() => tab.dispose())
 				tab.show()
 				checkpoint('tab-destroy-pending')
-				tab.destroy()
+				tab.dispose()
 				checkpoint('tab-destroy')
 				await waitForDelay(200)
 				checkpoint('tab-destroyed')
@@ -716,8 +716,8 @@ describe('Tab oracle', () => {
 			])
 		} finally {
 			observer.disconnect()
-			first.destroy()
-			last.destroy()
+			first.dispose()
+			last.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -736,18 +736,18 @@ describe('Tab oracle', () => {
 		)
 		try {
 			last.show()
-			last.destroy()
+			last.dispose()
 			// The destroyed tab's 150 ms waits would end within this window.
 			await waitForDelay(200)
 			expect(panes.map((pane) => pane.className)).toEqual([
 				'tab-pane fade',
 				'tab-pane fade active show',
 			])
-			first.destroy()
+			first.dispose()
 			expect(fixture.element.outerHTML).toBe(fixture.markup)
 		} finally {
-			first.destroy()
-			last.destroy()
+			first.dispose()
+			last.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -788,9 +788,9 @@ describe('Tab oracle', () => {
 		)
 		const tab = createBootstrapTab(requireValue(root.querySelector('button')))
 		try {
-			expect(tab.panel).toBeUndefined()
+			expect(tab.pane).toBeUndefined()
 		} finally {
-			tab.destroy()
+			tab.dispose()
 			root.remove()
 		}
 	})
@@ -800,35 +800,34 @@ describe('Tab oracle', () => {
 		document.body.append(fixture.element)
 		const host = requireValue(fixture.element.querySelector<HTMLElement>('#first'))
 		const hooks = createRecorder<readonly [Event]>()
-		const tab = createBootstrapTab(host, { on: { show: hooks.handler, open: hooks.handler } })
+		const tab = createBootstrapTab(host, { on: { show: hooks.handler, shown: hooks.handler } })
 		try {
 			expect(createBootstrapTab(host)).toBe(tab)
-			expect(tab.panel?.id).toBe('first-pane')
+			expect(tab.pane?.id).toBe('first-pane')
 			tab.show()
-			expect(tab.active).toBe(true)
+			expect(tab.isActive()).toBe(true)
 			expect(hooks.count).toBe(2)
 			for (const [event] of hooks.calls) {
 				expect(Object.hasOwn(event, 'relatedTarget')).toBe(true)
 				expect(Reflect.get(event, 'relatedTarget')).toBeNull()
-				expect(Reflect.get(event, 'detail')).toEqual({})
 			}
-			tab.destroy()
-			expect(tab.destroyed).toBe(true)
+			tab.dispose()
+			expect(tab.isDisposed()).toBe(true)
 			expect(tab.element).toBe(host)
-			expect(tab.active).toBe(false)
+			expect(tab.isActive()).toBe(false)
 			host.dispatchEvent(new Event('show.bs.tab'))
 			const key = createKeyboardEvent('keydown', { key: 'ArrowRight' })
 			host.dispatchEvent(key)
 			expect(key.defaultPrevented).toBe(false)
 			tab.show()
-			tab.destroy()
+			tab.dispose()
 			expect(hooks.count).toBe(2)
 			expect(fixture.element.outerHTML).toBe(fixture.markup)
 			const replacement = createBootstrapTab(host)
 			expect(replacement).not.toBe(tab)
-			replacement.destroy()
+			replacement.dispose()
 		} finally {
-			tab.destroy()
+			tab.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -845,15 +844,15 @@ describe('Tab oracle', () => {
 		const second = createRecorder<readonly [Event]>()
 		try {
 			const automatic = createBootstrapTab(host)
-			const configured = createBootstrapTab(host, { on: { open: first.handler } })
-			expect(automatic.destroyed).toBe(true)
+			const configured = createBootstrapTab(host, { on: { shown: first.handler } })
+			expect(automatic.isDisposed()).toBe(true)
 			expect(configured).not.toBe(automatic)
-			expect(createBootstrapTab(host, { on: { open: second.handler } })).toBe(configured)
+			expect(createBootstrapTab(host, { on: { shown: second.handler } })).toBe(configured)
 			host.dispatchEvent(new Event('shown.bs.tab'))
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			new VeneerRegistry(document).component(createBootstrapTabPlugin(), host)?.destroy()
+			new VeneerRegistry(document).component(createBootstrapTabPlugin(), host)?.dispose()
 			scope.destroy()
 			root.remove()
 		}

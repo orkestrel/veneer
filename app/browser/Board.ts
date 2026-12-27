@@ -88,7 +88,7 @@ export class Board {
 		this.#warning = warning
 		this.#state = state
 		this.#confirm = createVeneerConfirm(cancel, {
-			keep: true,
+			kept: true,
 			when: () => this.#dirty(),
 			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
 		})
@@ -214,7 +214,7 @@ export class Board {
 			.querySelector('form')
 			?.addEventListener('submit', (event) => this.#save(event), { signal: this.#lifetime.signal })
 		dialog.addEventListener(
-			BOOTSTRAP_MODAL_EVENTS.open,
+			BOOTSTRAP_MODAL_EVENTS.shown,
 			() => dialog.querySelector<HTMLInputElement>('#board-card-title')?.focus(),
 			{ signal: this.#lifetime.signal },
 		)
@@ -222,7 +222,7 @@ export class Board {
 			signal: this.#lifetime.signal,
 		})
 		dialog.addEventListener(
-			BOOTSTRAP_MODAL_EVENTS.close,
+			BOOTSTRAP_MODAL_EVENTS.hidden,
 			() => {
 				this.#baseline = undefined
 				this.#opener?.focus()
@@ -238,8 +238,8 @@ export class Board {
 		this.#warn()
 		this.#baseline = undefined
 		for (const controller of this.#controllers) controller.destroy()
-		for (const menu of this.#menus) menu.destroy()
-		this.#dialog.destroy()
+		for (const menu of this.#menus) menu.dispose()
+		this.#dialog.dispose()
 		this.#selected = []
 		this.#nodes.clear()
 		this.#lists.clear()
@@ -566,8 +566,8 @@ export class Board {
 		this.#menus.push(
 			createBootstrapDropdown(toggle, {
 				on: {
-					close: (event) => {
-						const target = event.detail.click?.target
+					hidden: (event) => {
+						const target = event.clickEvent?.target
 						if (
 							target instanceof Element &&
 							menu.contains(target) &&

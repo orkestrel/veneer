@@ -1,14 +1,14 @@
-import type { ComponentInterface, VeneerPlayerInterface } from '@src/browser'
+import type { VeneerComponentInterface, VeneerPlayerInterface } from '@src/browser'
 import {
 	createVeneerPlayer,
 	createVeneerPopout,
-	isBrowserElement,
+	isHTMLElement,
 	renderTimerDuration,
 } from '@src/browser'
 import { findExample, showPane, writeState } from '../helpers.js'
 
 /** Writes the sample sounds and the sample clip into their players, and says what each player does; nothing plays on load. */
-export class Player implements ComponentInterface {
+export class Player implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 
@@ -202,7 +202,7 @@ export class Player implements ComponentInterface {
 		return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''))
 	}
 
-	#hold(component: ComponentInterface): void {
+	#hold(component: VeneerComponentInterface): void {
 		this.#lifetime.signal.addEventListener('abort', () => component.destroy(), { once: true })
 	}
 
@@ -228,7 +228,7 @@ export class Player implements ComponentInterface {
 		for (const button of host.querySelectorAll('button')) {
 			this.#paint(button)
 			const target = button.command === '--popout' ? button.commandForElement : null
-			if (isBrowserElement(target)) this.#float(target, line)
+			if (isHTMLElement(target)) this.#float(target, line)
 		}
 	}
 
@@ -250,7 +250,7 @@ export class Player implements ComponentInterface {
 
 	// Shows the second glyph of a pressed button that has two; the engine paints the button itself.
 	#paint(button: Node): void {
-		if (!isBrowserElement(button)) return
+		if (!isHTMLElement(button)) return
 		const level = button.querySelector('.level')
 		if (level) showPane(level, button.ariaPressed === 'true' ? 1 : 0)
 	}

@@ -1,9 +1,9 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { createBootstrapScrollspy } from '@src/browser'
 import { findExample } from '../helpers.js'
 
 /** Reports the mark of the voyage log, which is current at each edge of its text. */
-export class Scrollspy implements ComponentInterface {
+export class Scrollspy implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 
@@ -37,11 +37,11 @@ export class Scrollspy implements ComponentInterface {
 				edges: true,
 				on: {
 					activate: (event) => {
-						if (output) output.value = event.detail.related?.textContent.trim() ?? ''
+						if (output) output.value = event.relatedTarget?.textContent.trim() ?? ''
 					},
 				},
 			})
-			this.#lifetime.signal.addEventListener('abort', () => spy.destroy(), { once: true })
+			this.#lifetime.signal.addEventListener('abort', () => spy.dispose(), { once: true })
 		}
 	}
 }

@@ -857,7 +857,7 @@ describe('VeneerEditor', () => {
 			selectText(region, 0, 3)
 			expect(document.queryCommandValue('defaultParagraphSeparator')).toBe('p')
 			bold.click()
-			expect([bold.ariaPressed, bold.className, [...editor.active]]).toStrictEqual([
+			expect([bold.ariaPressed, bold.className, [...editor.formats]]).toStrictEqual([
 				'true',
 				'active',
 				['--bold'],
@@ -880,7 +880,7 @@ describe('VeneerEditor', () => {
 				null,
 				false,
 			])
-			expect([editor.apply('--list'), editor.active.size]).toStrictEqual([false, 0])
+			expect([editor.apply('--list'), editor.formats.size]).toStrictEqual([false, 0])
 			bold.click()
 			expect(region.innerHTML).toBe(markup)
 		} finally {

@@ -7,9 +7,9 @@ import type {
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
 import { VENEER_FOLLOW_EVENTS } from './constants.js'
-import { bindEventMap, emitEngineEvent } from './helpers.js'
+import { bindEventMap, emitVeneerEvent } from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'
-import { isBrowserElement } from './validators.js'
+import { isHTMLElement } from './validators.js'
 
 /** Owns settled following state and the focus handoff from a Jump control. */
 export class VeneerFollow implements VeneerFollowInterface {
@@ -41,7 +41,7 @@ export class VeneerFollow implements VeneerFollowInterface {
 		const end = element.lastElementChild
 		if (
 			!element.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.host) ||
-			!isBrowserElement(end) ||
+			!isHTMLElement(end) ||
 			!end.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.end)
 		)
 			throw new VeneerError('The follow host requires a final end sentinel', {
@@ -162,7 +162,7 @@ export class VeneerFollow implements VeneerFollowInterface {
 			button.hidden = following
 		}
 		if (notify && changed)
-			emitEngineEvent(
+			emitVeneerEvent(
 				host,
 				following ? VENEER_FOLLOW_EVENTS.follow : VENEER_FOLLOW_EVENTS.leave,
 				{},

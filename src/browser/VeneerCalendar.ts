@@ -10,7 +10,7 @@ import { VENEER_CALENDAR_DEFAULTS, VENEER_CALENDAR_EVENTS } from './constants.js
 import {
 	bindEventMap,
 	describeCalendarCount,
-	emitEngineEvent,
+	emitVeneerEvent,
 	readCalendarMarks,
 	readCalendarMarkup,
 	readLanguage,
@@ -92,7 +92,7 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 			this.#table.addEventListener('keydown', (event) => this.#key(event), settings)
 			this.#table.className = CLASS_NAMES.veneer.components.calendar.base
 			this.#table.setAttribute('role', 'grid')
-			if (resolved.range) this.#table.setAttribute('aria-multiselectable', 'true')
+			if (resolved.ranged) this.#table.setAttribute('aria-multiselectable', 'true')
 			this.#table.createCaption().setAttribute('aria-live', 'polite')
 			this.#table.append(
 				element.ownerDocument.createElement('thead'),
@@ -142,7 +142,7 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		)
 		if (!this.#admits(value)) return false
 		const clears = this.#clears
-		const proposal = emitEngineEvent(this.#element, VENEER_CALENDAR_EVENTS.select, { value }, true)
+		const proposal = emitVeneerEvent(this.#element, VENEER_CALENDAR_EVENTS.select, { value }, true)
 		// A handler that chose, cleared, or destroyed settled the choice itself.
 		if (
 			proposal.defaultPrevented ||
@@ -152,7 +152,7 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		)
 			return this.#value !== former && this.#holds(value)
 		this.#value = value
-		this.#open = this.#options.range === true && start === undefined
+		this.#open = this.#options.ranged === true && start === undefined
 		this.#show(day)
 		// A view handler can clear, choose, or destroy too, and that choice stands and is told one time.
 		this.#tell()
@@ -225,7 +225,7 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 			return
 		}
 		this.#draw()
-		emitEngineEvent(this.#element, VENEER_CALENDAR_EVENTS.view, { month: this.month }, false)
+		emitVeneerEvent(this.#element, VENEER_CALENDAR_EVENTS.view, { month: this.month }, false)
 	}
 
 	// Draws six weeks whatever the month needs, so the grid keeps its height.
@@ -323,7 +323,7 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		const told = this.#told
 		if (this.destroyed || (value?.start === told?.start && value?.end === told?.end)) return
 		this.#told = value
-		emitEngineEvent(this.#element, VENEER_CALENDAR_EVENTS.change, { value }, false)
+		emitVeneerEvent(this.#element, VENEER_CALENDAR_EVENTS.change, { value }, false)
 	}
 
 	#find(event: Event): string | undefined {

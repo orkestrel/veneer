@@ -1,10 +1,10 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { createVeneerForm } from '@src/browser'
 import { createForm } from '@orkestrel/form'
 import { BERTH_SCHEMA } from '../constants.js'
 
 /** Accepts the berth booking at Enter, so the mark of each changed field clears. */
-export class FlushControls implements ComponentInterface {
+export class FlushControls implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 
@@ -34,7 +34,7 @@ export class FlushControls implements ComponentInterface {
 	#book(): void {
 		for (const host of this.#element.querySelectorAll<HTMLFormElement>('form[data-vn-form]')) {
 			const model = createForm(BERTH_SCHEMA)
-			const form = createVeneerForm(host, model, { guard: false })
+			const form = createVeneerForm(host, model, { guarded: false })
 			form.binding.emitter.on('submit', (submission) => model.accept(submission))
 			this.#lifetime.signal.addEventListener(
 				'abort',

@@ -1,8 +1,8 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { VENEER_TIME_EVENTS } from '@src/browser'
 
 /** Counts how often the relative times change their words. */
-export class RelativeTimes implements ComponentInterface {
+export class RelativeTimes implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	#count = 0

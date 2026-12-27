@@ -1,9 +1,9 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { delayAnswer, findExample, writeState } from '../helpers.js'
 
 /** Runs the choice controls and the form blocks from their own controls; nothing starts on load. */
-export class Choices implements ComponentInterface {
+export class Choices implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

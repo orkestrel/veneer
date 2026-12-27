@@ -1,8 +1,8 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import type { FieldTone } from '../types.js'
 
 /** Runs the field and range specimens from their own controls; nothing starts on load. */
-export class Fields implements ComponentInterface {
+export class Fields implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

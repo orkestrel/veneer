@@ -1,5 +1,5 @@
 import type {
-	ComponentInterface,
+	VeneerComponentInterface,
 	VeneerConfirmInterface,
 	VeneerToasterInput,
 	VeneerToasterInterface,
@@ -9,7 +9,7 @@ import { createVeneerConfirm, createVeneerToaster } from '@src/browser'
 import { clearStacks, findExample, writeState } from '../helpers.js'
 
 /** Runs the toast queue specimens from their own controls, each in the stack of its example; nothing starts on load. */
-export class ToastQueue implements ComponentInterface {
+export class ToastQueue implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #toasters = new Map<HTMLElement, VeneerToasterInterface>()

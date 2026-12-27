@@ -144,7 +144,7 @@ describe('toaster composables', () => {
 		const toast =
 			'<div class="toast show"><div class="toast-body"><span data-vn-toast-text>Saved</span></div></div>'
 		const fixture = render(
-			`<div data-vn-toaster data-vn-swipe>${toast}</div><div data-vn-toaster>${toast}</div>`,
+			`<div data-vn-toaster data-vn-swipeable>${toast}</div><div data-vn-toaster>${toast}</div>`,
 		)
 		teardown.add(() => fixture.remove())
 		expect(

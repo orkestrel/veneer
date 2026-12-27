@@ -441,10 +441,10 @@ describe('Reference', () => {
 			const host = requireValue(root.querySelector<HTMLElement>('#fullscreen-preview'))
 			const fullscreen = createVeneerFullscreen(host)
 			// Control: the unacquired engines hold no platform resource.
-			expect(wake.pressed).toBe(false)
+			expect(wake.requested).toBe(false)
 			expect(fullscreen.active).toBe(false)
 			await wake.acquire()
-			expect(wake.pressed).toBe(true)
+			expect(wake.requested).toBe(true)
 			await page
 				.getByRole('region', { name: 'Dispatch preview', exact: true })
 				.getByRole('button', { name: 'Fullscreen', exact: true })
@@ -468,7 +468,7 @@ describe('Reference', () => {
 				() => document.fullscreenElement === null,
 				COMPONENT_WAIT,
 			)
-			expect(wake.pressed).toBe(false)
+			expect(wake.requested).toBe(false)
 			expect(wake.active).toBe(false)
 			expect(scope.destroyed).toBe(true)
 			expect(fullscreen.destroyed).toBe(true)
@@ -983,12 +983,12 @@ describe('mount.md', () => {
 			const carousel = requireValue(
 				new VeneerRegistry(document).component(createBootstrapCarouselPlugin(), host),
 			)
-			const cycles = [carousel.cycling]
+			const cycles = [carousel.isCycling()]
 			screen.hidden = false
 			reference.reveal(screen)
-			cycles.push(carousel.cycling)
+			cycles.push(carousel.isCycling())
 			await reference.depart(screen, new AbortController().signal)
-			cycles.push(carousel.cycling)
+			cycles.push(carousel.isCycling())
 			expect(
 				scanMatrixCases(
 					table,

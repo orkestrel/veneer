@@ -1,9 +1,9 @@
-import type { BootstrapTooltipInterface, ComponentInterface } from '@src/browser'
+import type { BootstrapTooltipInterface, VeneerComponentInterface } from '@src/browser'
 import { createBootstrapTooltip } from '@src/browser'
 import { writeState } from '../helpers.js'
 
 /** Runs the toolbar of icons from its own buttons, and lets each file name show its tooltip only while its column cuts it. */
-export class Tooltips implements ComponentInterface {
+export class Tooltips implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	// The tooltips of the file names, which the width of their column enables.
@@ -37,7 +37,7 @@ export class Tooltips implements ComponentInterface {
 		this.#lifetime.abort()
 		this.#observer?.disconnect()
 		for (const [name, tooltip] of this.#names) {
-			tooltip.destroy()
+			tooltip.dispose()
 			name.removeAttribute('tabindex')
 		}
 		this.#names.clear()

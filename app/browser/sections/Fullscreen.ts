@@ -1,10 +1,10 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { createVeneerFullscreen } from '@src/browser'
 import { FULLSCREEN_STATUS } from '../constants.js'
 import { writeState } from '../helpers.js'
 
 /** Names in words whether the dispatch preview fills the screen. */
-export class Fullscreen implements ComponentInterface {
+export class Fullscreen implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

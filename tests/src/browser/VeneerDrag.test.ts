@@ -504,8 +504,8 @@ describe('VeneerDrag', () => {
 					else if (reaction === 'original orders') {
 						source.replaceChildren(first, middle, last)
 						target.replaceChildren(...original)
-					} else if (reaction === 'end source') sourceController.end()
-					else if (reaction === 'end target') targetController.end()
+					} else if (reaction === 'end source') sourceController.abort()
+					else if (reaction === 'end target') targetController.abort()
 					else if (reaction === 'destroy source') sourceController.destroy()
 					else if (reaction === 'destroy target') targetController.destroy()
 					if (!sourceController.destroyed && !targetController.destroyed) {
@@ -572,12 +572,12 @@ describe('VeneerDrag', () => {
 				const rearmed = available ? requireValue(middle.querySelector('[draggable]')) : undefined
 				rearmed?.dispatchEvent(createDragEvent('dragstart'))
 				expect(starts.count).toBe(available ? 2 : 1)
-				sourceController.end()
+				sourceController.abort()
 				expect(ends.count).toBe(available ? 2 : reaction === 'destroy source' ? 0 : 1)
 				const peer = available ? requireValue(original[0]?.querySelector('[draggable]')) : undefined
 				peer?.dispatchEvent(createDragEvent('dragstart'))
 				expect(starts.count).toBe(available ? 3 : 1)
-				targetController.end()
+				targetController.abort()
 			} finally {
 				scope.destroy()
 				sourceController.destroy()
@@ -609,7 +609,7 @@ describe('VeneerDrag', () => {
 		target.addEventListener(
 			'cleanup',
 			() => {
-				targetController.end()
+				targetController.abort()
 				reactions.handler(ends.count)
 			},
 			{ once: true },
@@ -678,7 +678,7 @@ describe('VeneerDrag', () => {
 		const sourceController = createVeneerDrag(source, { on: { end: ends.handler } })
 		const targetController = createVeneerDrag(target, {
 			refuse: () => {
-				sourceController.end()
+				sourceController.abort()
 				return 'The dock is closed.'
 			},
 		})
@@ -713,7 +713,7 @@ describe('VeneerDrag', () => {
 				createDragEvent('dragover', { clientX: box.left + 4, clientY: box.top + 4 }),
 			)
 			expect(target.hasAttribute('data-vn-over')).toBe(true)
-			sourceController.end()
+			sourceController.abort()
 			expect(root.querySelector('[data-vn-dragging], [data-vn-insert], [data-vn-over]')).toBeNull()
 		} finally {
 			scope.destroy()
@@ -815,7 +815,9 @@ describe('VeneerDrag', () => {
 		const first = requireValue(target.firstElementChild)
 		const order = readDragNames(target)
 		const targetController = createVeneerDrag(target)
-		const sourceController = createVeneerDrag(source, { on: { end: () => targetController.end() } })
+		const sourceController = createVeneerDrag(source, {
+			on: { end: () => targetController.abort() },
+		})
 		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
 		try {
 			await startTouchDrag(grip)
@@ -1046,7 +1048,7 @@ describe('VeneerDrag', () => {
 					for (const member of [first, last]) proposal.target.insertBefore(member, reference)
 					if (behavior === 'misrender') target.append(middle)
 					if (behavior === 'reentrant') {
-						for (const controller of controllers) controller.end()
+						for (const controller of controllers) controller.abort()
 						reentrancy.handler(ends.count)
 					}
 					return true
@@ -1113,8 +1115,8 @@ describe('VeneerDrag', () => {
 			reaction.addEventListener('reaction', () => {
 				if (behavior === 'mutate') source.append(middle)
 				else if (behavior === 'end') {
-					firstController.end()
-					secondController.end()
+					firstController.abort()
+					secondController.abort()
 				} else if (behavior === 'destroy source') firstController.destroy()
 				else secondController.destroy()
 				reactions.handler(ends.count)
@@ -4028,7 +4030,7 @@ describe('VeneerDrag', () => {
 		const commits = createRecorder<readonly [VeneerDragProposal]>()
 		const events = createRecorder<readonly [string]>()
 		const plugin = createVeneerDragPlugin({
-			availability: true,
+			disabling: true,
 			commit: (proposal) => {
 				commits.handler(proposal)
 				const before =
@@ -4105,7 +4107,7 @@ describe('VeneerDrag', () => {
 		const root = renderDragGroup(['', ''])
 		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
 		const selected: HTMLElement[] = []
-		const drag = createVeneerDrag(source, { availability: true, selection: () => selected })
+		const drag = createVeneerDrag(source, { disabling: true, selection: () => selected })
 		try {
 			expect(
 				Array.from(
@@ -4163,7 +4165,7 @@ describe('VeneerDrag', () => {
 	it('hands focus to the row grip before it disables the focused command and moves no other focus', async () => {
 		const root = renderDragGroup(['', ''])
 		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
-		const plugin = createVeneerDragPlugin({ availability: true })
+		const plugin = createVeneerDragPlugin({ disabling: true })
 		const scope = createVeneer(root, { plugins: [plugin] })
 		const grip = requireValue(source.querySelector<HTMLElement>('[aria-label="Move Trail boots"]'))
 		const up = requireValue(
@@ -4205,7 +4207,7 @@ describe('VeneerDrag', () => {
 		const root = renderDragGroup()
 		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
 		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
-		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin({ availability: true })] })
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin({ disabling: true })] })
 		const backward = requireValue(
 			root.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --backward"]'),
 		)
@@ -4248,7 +4250,7 @@ describe('VeneerDrag', () => {
 			source.querySelector<HTMLButtonElement>('[aria-label="Trail boots --next"]'),
 		)
 		authored.disabled = true
-		const plugin = createVeneerDragPlugin({ availability: true })
+		const plugin = createVeneerDragPlugin({ disabling: true })
 		const scope = createVeneer(root, { plugins: [plugin] })
 		try {
 			const drag = requireValue(new VeneerRegistry(document).component(plugin, source))
@@ -4328,9 +4330,9 @@ describe('VeneerDrag', () => {
 		const root = renderDragGroup(['', ''])
 		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
 		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
-		source.setAttribute('data-vn-availability', '')
+		source.setAttribute('data-vn-disabling', '')
 		const scope = createVeneer(root, {
-			plugins: [createVeneerDragPlugin({ availability: false })],
+			plugins: [createVeneerDragPlugin({ disabling: false })],
 		})
 		const lamp = requireValue(
 			source.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --previous"]'),
@@ -4341,9 +4343,9 @@ describe('VeneerDrag', () => {
 		const built: VeneerDragInterface[] = []
 		try {
 			expect([lamp.disabled, hose.disabled]).toEqual([true, false])
-			built.push(createVeneerDrag(source, { availability: false }))
+			built.push(createVeneerDrag(source, { disabling: false }))
 			expect(lamp.disabled).toBe(false)
-			built.push(createVeneerDrag(target, { availability: true }))
+			built.push(createVeneerDrag(target, { disabling: true }))
 			expect(hose.disabled).toBe(true)
 			for (const drag of built) drag.refresh()
 			expect([lamp.disabled, hose.disabled]).toEqual([false, true])
@@ -4361,7 +4363,7 @@ describe('VeneerDrag', () => {
 		const scope = createVeneer(root, {
 			plugins: [
 				createVeneerDragPlugin({
-					availability: true,
+					disabling: true,
 					commit: (proposal) => {
 						commits.handler(proposal)
 						proposal.target.insertBefore(
@@ -4407,7 +4409,7 @@ describe('VeneerDrag', () => {
 		)
 		const plugin = createVeneerDragPlugin()
 		const registry = new VeneerRegistry(document)
-		const drag = createVeneerDrag(source, { availability: true })
+		const drag = createVeneerDrag(source, { disabling: true })
 		// The plain context routes nothing, so the consumer hands the command click to the controller.
 		source.addEventListener('click', (event) => drag.receive(event, item))
 		try {
@@ -4431,8 +4433,8 @@ describe('VeneerDrag', () => {
 		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
 		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
 		target.remove()
-		const second = createVeneerDrag(target, { availability: true })
-		const first = createVeneerDrag(source, { availability: true })
+		const second = createVeneerDrag(target, { disabling: true })
+		const first = createVeneerDrag(source, { disabling: true })
 		const lamp = requireValue(
 			source.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --forward"]'),
 		)
@@ -4471,8 +4473,8 @@ describe('VeneerDrag', () => {
 		const other = requireValue(frame.contentDocument)
 		other.body.innerHTML = root.innerHTML
 		for (const host of other.querySelectorAll('[data-vn-drag]'))
-			host.setAttribute('data-vn-availability', '')
-		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin({ availability: true })] })
+			host.setAttribute('data-vn-disabling', '')
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin({ disabling: true })] })
 		const nested = createVeneer(other, { plugins: [createVeneerDragPlugin()] })
 		const forward = requireValue(
 			other.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --forward"]'),
@@ -4520,7 +4522,7 @@ describe('VeneerDrag', () => {
 		const root = renderDragGroup(['', ''])
 		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
 		const selected: HTMLElement[] = []
-		const drag = createVeneerDrag(source, { availability: true, selection: () => selected })
+		const drag = createVeneerDrag(source, { disabling: true, selection: () => selected })
 		const grip = requireValue(source.querySelector<HTMLElement>('[aria-label="Move Trail boots"]'))
 		const next = requireValue(
 			source.querySelector<HTMLButtonElement>('[aria-label="Trail boots --next"]'),
@@ -4530,7 +4532,7 @@ describe('VeneerDrag', () => {
 			next.focus()
 			selected.push(
 				...Array.from(source.children).filter((child): child is HTMLElement =>
-					engines.isBrowserElement(child),
+					engines.isHTMLElement(child),
 				),
 			)
 			drag.refresh()
@@ -4546,7 +4548,7 @@ describe('VeneerDrag', () => {
 	it('returns a row to its authored state when it crosses into a host without availability, so destroying the source leaves no engine write', async () => {
 		const root = renderDragGroup()
 		const source = requireValue(root.querySelector<HTMLElement>('#packing-queue'))
-		source.setAttribute('data-vn-availability', '')
+		source.setAttribute('data-vn-disabling', '')
 		requireValue(
 			source.querySelector<HTMLButtonElement>('[aria-label="Desk lamp --last"]'),
 		).disabled = true
@@ -4594,7 +4596,7 @@ describe('VeneerDrag', () => {
 		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
 		const reads = createRecorder<readonly [HTMLElement]>()
 		const peer = createVeneerDrag(source, {
-			availability: true,
+			disabling: true,
 			selection: (host) => {
 				reads.handler(host)
 				return []
@@ -4610,7 +4612,7 @@ describe('VeneerDrag', () => {
 			// Control: a host with availability that constructs, then mounts, recomputes its peer each time.
 			for (const drag of built) drag.destroy()
 			target.remove()
-			built.push(createVeneerDrag(target, { availability: true }))
+			built.push(createVeneerDrag(target, { disabling: true }))
 			expect(reads.count).toBe(baseline + 3)
 			root.append(target)
 			await waitForDelay(0)
@@ -4628,13 +4630,13 @@ describe('VeneerDrag', () => {
 		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
 		const reads = createRecorder<readonly [HTMLElement]>()
 		const peer = createVeneerDrag(source, {
-			availability: true,
+			disabling: true,
 			selection: (host) => {
 				reads.handler(host)
 				return []
 			},
 		})
-		const drag = createVeneerDrag(target, { availability: true })
+		const drag = createVeneerDrag(target, { disabling: true })
 		const baseline = reads.count
 		try {
 			drag.destroy()
@@ -4658,13 +4660,13 @@ describe('VeneerDrag', () => {
 		const target = requireValue(root.querySelector<HTMLElement>('#loading-dock'))
 		const reads = createRecorder<readonly [HTMLElement]>()
 		const peer = createVeneerDrag(source, {
-			availability: true,
+			disabling: true,
 			selection: (host) => {
 				reads.handler(host)
 				return []
 			},
 		})
-		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin({ availability: true })] })
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin({ disabling: true })] })
 		const baseline = reads.count
 		try {
 			expect(
@@ -5178,7 +5180,7 @@ describe('VeneerDrag', () => {
 		const scope = createVeneer(root, {
 			plugins: [
 				createVeneerDragPlugin({
-					availability: true,
+					disabling: true,
 					refuse: (crossing) => {
 						asks.handler(crossing)
 						return 'The dock is full.'

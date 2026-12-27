@@ -18,7 +18,11 @@ import {
 	stageMedia,
 	waitForAnimations,
 } from '@orkestrel/test/browser'
-import { BOOTSTRAP_DROPDOWN_INLINE, createBootstrapPlugins, createVeneer } from '@src/browser'
+import {
+	BOOTSTRAP_DROPDOWN_INLINE_CLASSES,
+	createBootstrapPlugins,
+	createVeneer,
+} from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
@@ -40,7 +44,7 @@ import {
 
 const teardown = createTeardown()
 const ROWS = buildPaintRows()
-const CARET = `[class~="dropend"] > [class~="dropdown-item"][class~="dropdown-toggle"]:has(+ [class~="show"]${BOOTSTRAP_DROPDOWN_INLINE.map((name) => `[class~="${name}"]`).join('')})::after`
+const CARET = `[class~="dropend"] > [class~="dropdown-item"][class~="dropdown-toggle"]:has(+ [class~="show"]${BOOTSTRAP_DROPDOWN_INLINE_CLASSES.map((name) => `[class~="${name}"]`).join('')})::after`
 const GUARD = ':not(.is-valid, .is-invalid, .was-validated :valid, .was-validated :invalid)'
 const SUBJECTS = ROWS.map(
 	({ subject }, index) => `<div class="${subject}" data-row="${index}"></div>`,

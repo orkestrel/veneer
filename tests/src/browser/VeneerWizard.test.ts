@@ -72,7 +72,7 @@ describe('VeneerWizard', () => {
 		const { form, parcel, pickup, terms, morning } = findBookingParts(root)
 		const moves = createRecorder<readonly [VeneerWizardEventMap['change']]>()
 		const wizard = createVeneerWizard(form, {
-			on: { move: moves.handler, change: moves.handler },
+			on: { show: moves.handler, change: moves.handler },
 		})
 		try {
 			await userEvent.click(requireValue(parcel.querySelector('button')))
@@ -139,7 +139,7 @@ describe('VeneerWizard', () => {
 		const events = createRecorder<readonly [Event]>()
 		const refusals = createRecorder<readonly [Event]>()
 		const wizard = createVeneerWizard(form, {
-			on: { move: events.handler, change: events.handler },
+			on: { show: events.handler, change: events.handler },
 		})
 		form.addEventListener('invalid', refusals.handler, true)
 		try {
@@ -313,13 +313,13 @@ describe('VeneerWizard', () => {
 			wizard.show(pickup)
 			// An open answer of the step would stop the browser's submit before its event.
 			form.noValidate = true
-			for (const name of [VENEER_WIZARD_EVENTS.move, 'submit'])
+			for (const name of [VENEER_WIZARD_EVENTS.show, 'submit'])
 				form.addEventListener(name, (event) => {
 					event.preventDefault()
 					events.handler(event.type)
 				})
 			await userEvent.click(requireValue(marker))
-			expect([wizard.step, events.calls]).toStrictEqual([pickup, [[VENEER_WIZARD_EVENTS.move]]])
+			expect([wizard.step, events.calls]).toStrictEqual([pickup, [[VENEER_WIZARD_EVENTS.show]]])
 		} finally {
 			wizard.destroy()
 			root.remove()
@@ -407,13 +407,13 @@ describe('VeneerWizard', () => {
 		const changes = createRecorder<readonly [Event]>()
 		const wizard = createVeneerWizard(form, { on: { change: changes.handler } })
 		try {
-			form.addEventListener(VENEER_WIZARD_EVENTS.move, (event) => event.preventDefault(), {
+			form.addEventListener(VENEER_WIZARD_EVENTS.show, (event) => event.preventDefault(), {
 				once: true,
 			})
 			expect([wizard.show(pickup), wizard.step, changes.count]).toStrictEqual([false, parcel, 0])
-			form.addEventListener(VENEER_WIZARD_EVENTS.move, () => wizard.show(terms), { once: true })
+			form.addEventListener(VENEER_WIZARD_EVENTS.show, () => wizard.show(terms), { once: true })
 			expect([wizard.show(pickup), wizard.step, changes.count]).toStrictEqual([false, terms, 1])
-			form.addEventListener(VENEER_WIZARD_EVENTS.move, () => wizard.destroy(), { once: true })
+			form.addEventListener(VENEER_WIZARD_EVENTS.show, () => wizard.destroy(), { once: true })
 			expect([wizard.show(parcel), wizard.step, changes.count]).toStrictEqual([false, terms, 1])
 		} finally {
 			wizard.destroy()
@@ -445,7 +445,7 @@ describe('VeneerWizard', () => {
 		})
 		const wizard = createVeneerWizard(form)
 		// The form document can join after the wizard, because each move looks it up.
-		const adapter = createVeneerForm(form, model, { guard: false })
+		const adapter = createVeneerForm(form, model, { guarded: false })
 		const next = requireValue(load?.querySelector('button'))
 		try {
 			model.fill('weight', 1200)
@@ -574,7 +574,7 @@ describe('VeneerWizard', () => {
 			wizard.show(terms)
 			expect(form.querySelector('[role="status"]')?.textContent).toBe('refusal Pickup')
 			expect(notices.calls.at(-1)).toStrictEqual([
-				{ reason: 'refusal', label: 'Pickup', position: 2, total: 3, count: 1 },
+				{ reason: 'refusal', label: 'Pickup', position: 2, total: 3, refused: 1 },
 			])
 		} finally {
 			wizard.destroy()

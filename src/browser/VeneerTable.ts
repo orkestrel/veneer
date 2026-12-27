@@ -18,13 +18,13 @@ import {
 } from './constants.js'
 import {
 	bindEventMap,
-	emitEngineEvent,
+	emitVeneerEvent,
 	executeCleanup,
 	projectEngineProperty,
 	resolveCollaborator,
 	restoreEngineProperties,
 } from './helpers.js'
-import { isBrowserElement } from './validators.js'
+import { isHTMLElement } from './validators.js'
 import { BootstrapCollapse } from './bootstrap/BootstrapCollapse.js'
 
 /** Presents a native table binding with Bootstrap selection, opening detail panels, and cancelable sort notifications. */
@@ -93,7 +93,7 @@ export class VeneerTable implements VeneerTableInterface {
 	get collapses(): ReadonlyMap<HTMLElement, BootstrapCollapseInterface> {
 		return new Map(
 			[...this.#panels].flatMap(([panel, { component }]) =>
-				component.destroyed ? [] : [[panel, component] as const],
+				component.isDisposed() ? [] : [[panel, component] as const],
 			),
 		)
 	}
@@ -182,7 +182,7 @@ export class VeneerTable implements VeneerTableInterface {
 				for (const cell of row.cells)
 					for (const panel of cell.children)
 						if (
-							isBrowserElement(panel) &&
+							isHTMLElement(panel) &&
 							panel.classList.contains(CLASS_NAMES.bootstrap.components.collapse.base)
 						)
 							present.set(panel, key)
@@ -198,7 +198,7 @@ export class VeneerTable implements VeneerTableInterface {
 				(context) => new BootstrapCollapse(panel, context, { toggle: false }),
 			)
 			this.#panels.set(panel, { ...collaborator, key: held })
-			if (!collaborator.component.destroyed) collaborator.component.show()
+			if (!collaborator.component.isDisposed()) collaborator.component.show()
 		}
 	}
 
@@ -206,7 +206,8 @@ export class VeneerTable implements VeneerTableInterface {
 		const collaborator = this.#panels.get(panel)
 		this.#panels.delete(panel)
 		this.#closing.delete(panel)
-		if (collaborator?.owned && !collaborator.component.destroyed) collaborator.component.destroy()
+		if (collaborator?.owned && !collaborator.component.isDisposed())
+			collaborator.component.dispose()
 	}
 
 	// A request that closes a row whose panel is shown stays with Collapse: the request is prevented,
@@ -221,7 +222,7 @@ export class VeneerTable implements VeneerTableInterface {
 		const targets = closing.map((change) => this.#collect(change.key))
 		if (
 			!targets.some((list) =>
-				list.some((collapse) => !collapse.destroyed && collapse.phase !== 'hidden'),
+				list.some((collapse) => !collapse.isDisposed() && collapse.phase !== 'hidden'),
 			)
 		)
 			return
@@ -230,16 +231,16 @@ export class VeneerTable implements VeneerTableInterface {
 			if (change.expanded) this.#document.expansion.expand(change.key)
 		for (const [index, change] of closing.entries()) {
 			const list = targets[index] ?? []
-			if (list.every((collapse) => collapse.destroyed || collapse.phase === 'hidden')) {
+			if (list.every((collapse) => collapse.isDisposed() || collapse.phase === 'hidden')) {
 				this.#document.expansion.clear(change.key)
 				continue
 			}
-			if (!list.some((collapse) => !collapse.destroyed && collapse.phase === 'shown')) continue
+			if (!list.some((collapse) => !collapse.isDisposed() && collapse.phase === 'shown')) continue
 			for (const collapse of list) {
-				if (!collapse.destroyed && collapse.phase === 'shown') collapse.hide()
-				if (collapse.destroyed || collapse.phase !== 'hiding') continue
+				if (!collapse.isDisposed() && collapse.phase === 'shown') collapse.hide()
+				if (collapse.isDisposed() || collapse.phase !== 'hiding') continue
 				this.#closing.add(collapse.element)
-				collapse.element.addEventListener(BOOTSTRAP_COLLAPSE_EVENTS.close, this.#hidden, {
+				collapse.element.addEventListener(BOOTSTRAP_COLLAPSE_EVENTS.hidden, this.#hidden, {
 					signal: this.#lifetime.signal,
 				})
 			}
@@ -248,15 +249,15 @@ export class VeneerTable implements VeneerTableInterface {
 
 	#collect(key: string): readonly BootstrapCollapseInterface[] {
 		return Array.from(this.#panels.values()).flatMap(({ key: held, component }) =>
-			held === key && !component.destroyed ? [component] : [],
+			held === key && !component.isDisposed() ? [component] : [],
 		)
 	}
 
 	#onHidden(event: Event): void {
 		const panel = event.target
-		if (!isBrowserElement(panel) || !this.#closing.delete(panel)) return
+		if (!isHTMLElement(panel) || !this.#closing.delete(panel)) return
 		const collaborator = this.#panels.get(panel)
-		if (collaborator === undefined || collaborator.component.destroyed || this.destroyed) return
+		if (collaborator === undefined || collaborator.component.isDisposed() || this.destroyed) return
 		const { key } = collaborator
 		if (this.#collect(key).some((collapse) => collapse.phase !== 'hidden')) return
 		this.#document.expansion.clear(key)
@@ -265,13 +266,13 @@ export class VeneerTable implements VeneerTableInterface {
 	#onRender(): void {
 		if (this.destroyed) return
 		this.#project()
-		if (!this.destroyed) emitEngineEvent(this.#element, VENEER_TABLE_EVENTS.render, null, false)
+		if (!this.destroyed) emitVeneerEvent(this.#element, VENEER_TABLE_EVENTS.render, null, false)
 	}
 
 	#onSort(request: CustomEvent<readonly GridOrder[]>): void {
 		if (this.destroyed || request.defaultPrevented) return
 		if (
-			emitEngineEvent(this.#element, VENEER_TABLE_EVENTS.sort, [...request.detail], true)
+			emitVeneerEvent(this.#element, VENEER_TABLE_EVENTS.sort, [...request.detail], true)
 				.defaultPrevented ||
 			this.destroyed
 		)
@@ -279,6 +280,6 @@ export class VeneerTable implements VeneerTableInterface {
 	}
 
 	#onError(error: unknown): void {
-		if (!this.destroyed) emitEngineEvent(this.#element, VENEER_TABLE_EVENTS.error, { error }, false)
+		if (!this.destroyed) emitVeneerEvent(this.#element, VENEER_TABLE_EVENTS.error, { error }, false)
 	}
 }

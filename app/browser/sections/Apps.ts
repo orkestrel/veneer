@@ -1,4 +1,4 @@
-import type { ComponentInterface, VeneerTimeInterface } from '@src/browser'
+import type { VeneerComponentInterface, VeneerTimeInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import {
 	BOOTSTRAP_COLLAPSE_EVENTS,
@@ -9,7 +9,7 @@ import {
 import { showPane, writeState } from '../helpers.js'
 
 /** Runs the notification center and the task list from their own controls; loading writes the sample times alone. */
-export class Apps implements ComponentInterface {
+export class Apps implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #clocks: readonly VeneerTimeInterface[]
@@ -72,7 +72,7 @@ export class Apps implements ComponentInterface {
 			(time) => {
 				time.dateTime = new Date(Date.now() - Number(time.dataset.appsAge) * 60_000).toISOString()
 				const clock = createVeneerTime(time)
-				clock.write()
+				clock.refresh()
 				return clock
 			},
 		)

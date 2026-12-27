@@ -1132,7 +1132,7 @@ describe('sheet placement readers', () => {
 	it('reads rules that name Bootstrap classes alone with their layer and condition, once each, beside opt-in, scoped, attribute, and bare controls', () => {
 		const sheet = new CSSStyleSheet()
 		sheet.replaceSync(
-			'.btn { color: red } @layer components { .btn-primary, .btn-link:hover { color: red } .btn.chip { color: red } .btn:not(.chip) { color: red } .btn[data-vn-copied] { color: red } @scope (.chip) { .btn { color: red } } @scope (.card) { .btn { color: red } } button { color: red } :root { color: red } } @layer utilities { @media print { .btn { color: red } .btn { opacity: 0 } } }',
+			'.btn { color: red } @layer components { .btn-primary, .btn-link:hover { color: red } .btn.chip { color: red } .btn:not(.chip) { color: red } .btn[data-vn-copier-copied] { color: red } @scope (.chip) { .btn { color: red } } @scope (.card) { .btn { color: red } } button { color: red } :root { color: red } } @layer utilities { @media print { .btn { color: red } .btn { opacity: 0 } } }',
 		)
 		const stock = new CSSStyleSheet()
 		stock.replaceSync('.btn, .btn-primary, .btn-link, .card { color: var(--bs-body-color) }')

@@ -135,11 +135,11 @@ export class Prices {
 			schema.fields.map((field) => [field.name, host.ownerDocument.createElement('div')]),
 		)
 		this.#discarding = createVeneerConfirm(discard, {
-			keep: true,
+			kept: true,
 			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
 		})
 		this.#resetting = createVeneerConfirm(reset, {
-			keep: true,
+			kept: true,
 			when: () => this.#changed(),
 			on: { arm: () => this.#paint(), disarm: () => this.#paint() },
 		})

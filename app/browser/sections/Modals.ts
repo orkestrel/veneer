@@ -1,4 +1,4 @@
-import type { ComponentInterface, VeneerConfirmInterface } from '@src/browser'
+import type { VeneerComponentInterface, VeneerConfirmInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import {
 	BOOTSTRAP_MODAL_EVENTS,
@@ -10,7 +10,7 @@ import {
 import { findExample, showPane, writeState } from '../helpers.js'
 
 /** Runs the dialog and action sheet specimens from their own controls; nothing starts on load. */
-export class Modals implements ComponentInterface {
+export class Modals implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #confirms = new Set<VeneerConfirmInterface>()
@@ -78,7 +78,7 @@ export class Modals implements ComponentInterface {
 			answers.push(answer)
 			createBootstrapModal(dialog).hide()
 		})
-		this.#listen(dialog, BOOTSTRAP_MODAL_EVENTS.close, () => {
+		this.#listen(dialog, BOOTSTRAP_MODAL_EVENTS.hidden, () => {
 			const answer = answers.pop()
 			if (answer !== undefined) this.#write(dialog, answer, 'success')
 			form.reset()
@@ -189,7 +189,7 @@ export class Modals implements ComponentInterface {
 			this.#asked = true
 			writeState(notice, 'Close again to lose it.', 'warning')
 		})
-		this.#listen(dialog, BOOTSTRAP_MODAL_EVENTS.close, () => {
+		this.#listen(dialog, BOOTSTRAP_MODAL_EVENTS.hidden, () => {
 			secret.textContent = ''
 			writeState(notice, rest, 'secondary')
 			if (this.#done) this.#write(dialog, 'Password issued to Mara Lind.', 'success')
@@ -217,7 +217,7 @@ export class Modals implements ComponentInterface {
 				answers.push(action.dataset.modalsSaid ?? '')
 				createBootstrapOffcanvas(sheet).hide()
 			})
-		this.#listen(sheet, BOOTSTRAP_OFFCANVAS_EVENTS.close, () => {
+		this.#listen(sheet, BOOTSTRAP_OFFCANVAS_EVENTS.hidden, () => {
 			const answer = answers.pop()
 			if (answer !== undefined) this.#write(sheet, answer, 'success')
 		})

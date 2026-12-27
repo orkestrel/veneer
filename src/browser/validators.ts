@@ -2,7 +2,7 @@
  * Provides browser guards across realms.
  * @remarks
  * `isBrowser*` brand-checks an HTML element kind; `isRealm*` brand-checks any other DOM or event
- * interface. `isBrowserRecord` is a plain-record guard for Bootstrap input, not a DOM brand check.
+ * interface. `isInputRecord` is a plain-record guard for Bootstrap input, not a DOM brand check.
  * @module
  */
 import type {
@@ -36,9 +36,9 @@ export function isRealmElement(value: unknown): value is Element {
  * @param value - Untrusted DOM candidate.
  * @returns True if the native HTMLElement getter accepts the value; false otherwise.
  * @example
- * isBrowserElement(document.body) // true
+ * isHTMLElement(document.body) // true
  */
-export function isBrowserElement(value: unknown): value is HTMLElement {
+export function isHTMLElement(value: unknown): value is HTMLElement {
 	try {
 		Reflect.get(HTMLElement.prototype, 'title', value)
 		return true
@@ -52,9 +52,9 @@ export function isBrowserElement(value: unknown): value is HTMLElement {
  * @param value - Untrusted DOM candidate.
  * @returns True if the native HTMLButtonElement getter accepts the value; false otherwise.
  * @example
- * isBrowserButton(document.createElement('button')) // true
+ * isHTMLButtonElement(document.createElement('button')) // true
  */
-export function isBrowserButton(value: unknown): value is HTMLButtonElement {
+export function isHTMLButtonElement(value: unknown): value is HTMLButtonElement {
 	try {
 		Reflect.get(HTMLButtonElement.prototype, 'form', value)
 		return true
@@ -68,9 +68,9 @@ export function isBrowserButton(value: unknown): value is HTMLButtonElement {
  * @param value - Untrusted DOM candidate.
  * @returns True if the native HTMLFormElement getter accepts the value; false otherwise.
  * @example
- * isBrowserForm(document.createElement('form')) // true
+ * isHTMLFormElement(document.createElement('form')) // true
  */
-export function isBrowserForm(value: unknown): value is HTMLFormElement {
+export function isHTMLFormElement(value: unknown): value is HTMLFormElement {
 	try {
 		Reflect.get(HTMLFormElement.prototype, 'elements', value)
 		return true
@@ -84,9 +84,9 @@ export function isBrowserForm(value: unknown): value is HTMLFormElement {
  * @param value - Untrusted DOM candidate.
  * @returns True if the native HTMLTableElement getter accepts the value; false otherwise.
  * @example
- * isBrowserTable(document.createElement('table')) // true
+ * isHTMLTableElement(document.createElement('table')) // true
  */
-export function isBrowserTable(value: unknown): value is HTMLTableElement {
+export function isHTMLTableElement(value: unknown): value is HTMLTableElement {
 	try {
 		Reflect.get(HTMLTableElement.prototype, 'rows', value)
 		return true
@@ -100,9 +100,9 @@ export function isBrowserTable(value: unknown): value is HTMLTableElement {
  * @param value - Untrusted DOM candidate.
  * @returns True if the native HTMLInputElement getter accepts the value; false otherwise.
  * @example
- * isBrowserInput(document.createElement('input')) // true
+ * isHTMLInputElement(document.createElement('input')) // true
  */
-export function isBrowserInput(value: unknown): value is HTMLInputElement {
+export function isHTMLInputElement(value: unknown): value is HTMLInputElement {
 	try {
 		Reflect.get(HTMLInputElement.prototype, 'value', value)
 		return true
@@ -164,9 +164,9 @@ export function isRealmNode(value: unknown): value is Node {
  * @param value - Untrusted browser candidate.
  * @returns True if the native HTMLTextAreaElement getter accepts the value; false otherwise.
  * @example
- * isBrowserTextArea(document.createElement('textarea')) // true
+ * isHTMLTextAreaElement(document.createElement('textarea')) // true
  */
-export function isBrowserTextArea(value: unknown): value is HTMLTextAreaElement {
+export function isHTMLTextAreaElement(value: unknown): value is HTMLTextAreaElement {
 	try {
 		Reflect.get(HTMLTextAreaElement.prototype, 'value', value)
 		return true
@@ -180,9 +180,9 @@ export function isBrowserTextArea(value: unknown): value is HTMLTextAreaElement 
  * @param value - Untrusted browser candidate.
  * @returns True if the native HTMLSelectElement getter accepts the value; false otherwise.
  * @example
- * isBrowserSelect(document.createElement('select')) // true
+ * isHTMLSelectElement(document.createElement('select')) // true
  */
-export function isBrowserSelect(value: unknown): value is HTMLSelectElement {
+export function isHTMLSelectElement(value: unknown): value is HTMLSelectElement {
 	try {
 		Reflect.get(HTMLSelectElement.prototype, 'options', value)
 		return true
@@ -196,9 +196,9 @@ export function isBrowserSelect(value: unknown): value is HTMLSelectElement {
  * @param value - Untrusted browser candidate.
  * @returns True if the native HTMLOptionElement getter accepts the value; false otherwise.
  * @example
- * isBrowserOption(document.createElement('option')) // true
+ * isHTMLOptionElement(document.createElement('option')) // true
  */
-export function isBrowserOption(value: unknown): value is HTMLOptionElement {
+export function isHTMLOptionElement(value: unknown): value is HTMLOptionElement {
 	try {
 		Reflect.get(HTMLOptionElement.prototype, 'selected', value)
 		return true
@@ -212,9 +212,9 @@ export function isBrowserOption(value: unknown): value is HTMLOptionElement {
  * @param value - Untrusted browser candidate.
  * @returns True if the native HTMLOptGroupElement getter accepts the value; false otherwise.
  * @example
- * isBrowserOptGroup(document.createElement('optgroup')) // true
+ * isHTMLOptGroupElement(document.createElement('optgroup')) // true
  */
-export function isBrowserOptGroup(value: unknown): value is HTMLOptGroupElement {
+export function isHTMLOptGroupElement(value: unknown): value is HTMLOptGroupElement {
 	try {
 		Reflect.get(HTMLOptGroupElement.prototype, 'label', value)
 		return true
@@ -228,9 +228,9 @@ export function isBrowserOptGroup(value: unknown): value is HTMLOptGroupElement 
  * @param value - Untrusted browser candidate.
  * @returns True if the native HTMLUListElement getter accepts the value; false otherwise.
  * @example
- * isBrowserUList(document.createElement('ul')) // true
+ * isHTMLUListElement(document.createElement('ul')) // true
  */
-export function isBrowserUList(value: unknown): value is HTMLUListElement {
+export function isHTMLUListElement(value: unknown): value is HTMLUListElement {
 	try {
 		Reflect.get(HTMLUListElement.prototype, 'compact', value)
 		return true
@@ -244,9 +244,9 @@ export function isBrowserUList(value: unknown): value is HTMLUListElement {
  * @param value - Untrusted browser candidate.
  * @returns True if the native HTMLVideoElement getter accepts the value; false otherwise.
  * @example
- * isBrowserVideo(document.createElement('video')) // true
+ * isHTMLVideoElement(document.createElement('video')) // true
  */
-export function isBrowserVideo(value: unknown): value is HTMLVideoElement {
+export function isHTMLVideoElement(value: unknown): value is HTMLVideoElement {
 	try {
 		Reflect.get(HTMLVideoElement.prototype, 'videoWidth', value)
 		return true
@@ -260,9 +260,9 @@ export function isBrowserVideo(value: unknown): value is HTMLVideoElement {
  * @param value - Untrusted browser candidate.
  * @returns True if the native VTTCue getter accepts the value; false otherwise.
  * @example
- * isBrowserCue(new VTTCue(0, 2, 'Dock 4 is free.')) // true
+ * isRealmVTTCue(new VTTCue(0, 2, 'Dock 4 is free.')) // true
  */
-export function isBrowserCue(value: unknown): value is VTTCue {
+export function isRealmVTTCue(value: unknown): value is VTTCue {
 	try {
 		Reflect.get(VTTCue.prototype, 'text', value)
 		return true
@@ -276,9 +276,9 @@ export function isBrowserCue(value: unknown): value is VTTCue {
  * @param value - Untrusted browser candidate.
  * @returns True if the native HTMLTemplateElement getter accepts the value; false otherwise.
  * @example
- * isBrowserTemplate(document.createElement('template')) // true
+ * isHTMLTemplateElement(document.createElement('template')) // true
  */
-export function isBrowserTemplate(value: unknown): value is HTMLTemplateElement {
+export function isHTMLTemplateElement(value: unknown): value is HTMLTemplateElement {
 	try {
 		Reflect.get(HTMLTemplateElement.prototype, 'content', value)
 		return true
@@ -292,9 +292,9 @@ export function isBrowserTemplate(value: unknown): value is HTMLTemplateElement 
  * @param value - Untrusted browser candidate.
  * @returns True if the native HTMLAnchorElement getter accepts the value; false otherwise.
  * @example
- * isBrowserAnchor(document.createElement('a')) // true
+ * isHTMLAnchorElement(document.createElement('a')) // true
  */
-export function isBrowserAnchor(value: unknown): value is HTMLAnchorElement {
+export function isHTMLAnchorElement(value: unknown): value is HTMLAnchorElement {
 	try {
 		Reflect.get(HTMLAnchorElement.prototype, 'download', value)
 		return true
@@ -308,9 +308,9 @@ export function isBrowserAnchor(value: unknown): value is HTMLAnchorElement {
  * @param value - Untrusted browser candidate.
  * @returns True if the native HTMLAreaElement getter accepts the value; false otherwise.
  * @example
- * isBrowserArea(document.createElement('area')) // true
+ * isHTMLAreaElement(document.createElement('area')) // true
  */
-export function isBrowserArea(value: unknown): value is HTMLAreaElement {
+export function isHTMLAreaElement(value: unknown): value is HTMLAreaElement {
 	try {
 		Reflect.get(HTMLAreaElement.prototype, 'alt', value)
 		return true
@@ -469,9 +469,9 @@ export function isRealmCSSTransition(value: unknown): value is CSSTransition {
  * @returns True if the value is a plain record without accessors, including a plain record from
  * another realm; false otherwise.
  * @example
- * isBrowserRecord({ keyboard: true }) // true
+ * isInputRecord({ keyboard: true }) // true
  */
-export function isBrowserRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+export function isInputRecord(value: unknown): value is Readonly<Record<string, unknown>> {
 	try {
 		return (
 			isRecord(value) &&
@@ -494,7 +494,7 @@ export function isInputAllowlist(
 ): value is Readonly<Record<string, readonly string[]>> {
 	try {
 		return (
-			isBrowserRecord(value) &&
+			isInputRecord(value) &&
 			Object.values(value).every(
 				(attributes) =>
 					isArray(attributes) && attributes.every((attribute: unknown) => isString(attribute)),

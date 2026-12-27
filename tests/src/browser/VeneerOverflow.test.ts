@@ -518,11 +518,11 @@ describe('VeneerOverflow', () => {
 			])
 			expect(share.className).toBe('btn btn-secondary active btn-sm probe-gained')
 			share.classList.remove('probe-gained')
-			dropdown.destroy()
+			dropdown.dispose()
 			expect(host.innerHTML.split('<div class="dropdown"')[0]).toBe(authored)
 		} finally {
 			overflow.destroy()
-			dropdown.destroy()
+			dropdown.dispose()
 			root.remove()
 		}
 	})

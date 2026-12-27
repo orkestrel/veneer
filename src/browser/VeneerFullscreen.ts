@@ -1,7 +1,7 @@
 import type { ComponentContext } from './types.js'
 import type { VeneerFullscreenInterface, VeneerFullscreenOptions } from './types.js'
 import { attempt } from '@orkestrel/contract'
-import { bindEventMap, collectCommandButtons, emitEngineEvent, projectPressed } from './helpers.js'
+import { bindEventMap, collectCommandButtons, emitVeneerEvent, projectPressed } from './helpers.js'
 import { VENEER_FULLSCREEN_DEFAULTS, VENEER_FULLSCREEN_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
 
@@ -116,7 +116,7 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		this.#moves.set(promise, direction)
 		try {
 			const name = VENEER_FULLSCREEN_EVENTS[direction]
-			const proposal = emitEngineEvent(this.#element, name, null, true)
+			const proposal = emitVeneerEvent(this.#element, name, null, true)
 			if (proposal.defaultPrevented || this.destroyed) return
 			await execute()
 			this.#change()
@@ -124,7 +124,7 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 			// A refused move leaves before its event, so a listener can ask again.
 			this.#moves.delete(promise)
 			if (!this.destroyed)
-				emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error }, false)
+				emitVeneerEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error }, false)
 		} finally {
 			this.#moves.delete(promise)
 			resolve()
@@ -147,7 +147,7 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		this.#observed = active
 		this.#project(active)
 		if (this.destroyed) return
-		emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.change, { active }, false)
+		emitVeneerEvent(this.#element, VENEER_FULLSCREEN_EVENTS.change, { active }, false)
 		this.#project(this.active)
 	}
 
@@ -172,6 +172,6 @@ export class VeneerFullscreen implements VeneerFullscreenInterface {
 		)
 			return
 		if (this.#refusals > 0) this.#refusals -= 1
-		else emitEngineEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error: undefined }, false)
+		else emitVeneerEvent(this.#element, VENEER_FULLSCREEN_EVENTS.error, { error: undefined }, false)
 	}
 }

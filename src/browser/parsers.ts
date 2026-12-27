@@ -1,7 +1,7 @@
 import type { PopperInput, PopperModifierInput } from './types.js'
 import { attempt, isString, isArray, isBoolean, parseJSON } from '@orkestrel/contract'
-import { isBrowserRecord, isFloatingPlacement } from './validators.js'
-import { valueToSerializable } from './helpers.js'
+import { isInputRecord, isFloatingPlacement } from './validators.js'
+import { parseSerializable } from './helpers.js'
 import { VENEER_INTAKE_MIME } from './constants.js'
 
 /**
@@ -9,9 +9,9 @@ import { VENEER_INTAKE_MIME } from './constants.js'
  * @param value - Attribute text or an already decoded value.
  * @returns The decoded value, or the original string when JSON decoding fails.
  * @example
- * parseDatum('true') // true
+ * parseBootstrapAttribute('true') // true
  */
-export function parseDatum(value: unknown): unknown {
+export function parseBootstrapAttribute(value: unknown): unknown {
 	if (!isString(value)) return value
 	if (value === 'true') return true
 	if (value === 'false') return false
@@ -45,9 +45,9 @@ export function parseMarkupNumber(value: string | null): number | undefined {
  * @param element - Host carrying Bootstrap attributes.
  * @returns The decoded attribute record.
  * @example
- * parseAttributes(document.body)
+ * parseBootstrapAttributes(document.body)
  */
-export function parseAttributes(element: HTMLElement): Readonly<Record<string, unknown>> {
+export function parseBootstrapAttributes(element: HTMLElement): Readonly<Record<string, unknown>> {
 	return Object.fromEntries(
 		Object.keys(element.dataset)
 			.filter((key) => key.startsWith('bs') && !key.startsWith('bsConfig'))
@@ -55,7 +55,7 @@ export function parseAttributes(element: HTMLElement): Readonly<Record<string, u
 				const stripped = key.slice(2)
 				return [
 					stripped.charAt(0).toLowerCase() + stripped.slice(1),
-					parseDatum(element.dataset[key]),
+					parseBootstrapAttribute(element.dataset[key]),
 				]
 			}),
 	)
@@ -66,11 +66,11 @@ export function parseAttributes(element: HTMLElement): Readonly<Record<string, u
  * @param element - Host carrying Bootstrap attributes.
  * @returns The merged untrusted input record.
  * @example
- * parseInput(document.body)
+ * parseBootstrapInput(document.body)
  */
-export function parseInput(element: HTMLElement): Readonly<Record<string, unknown>> {
-	const config = parseDatum(element.getAttribute('data-bs-config'))
-	return { ...(isBrowserRecord(config) ? config : {}), ...parseAttributes(element) }
+export function parseBootstrapInput(element: HTMLElement): Readonly<Record<string, unknown>> {
+	const config = parseBootstrapAttribute(element.getAttribute('data-bs-config'))
+	return { ...(isInputRecord(config) ? config : {}), ...parseBootstrapAttributes(element) }
 }
 
 /**
@@ -82,7 +82,7 @@ export function parseInput(element: HTMLElement): Readonly<Record<string, unknow
  */
 export function parseTipInput(element: HTMLElement): Readonly<Record<string, unknown>> {
 	return Object.fromEntries(
-		Object.entries(parseAttributes(element)).filter(
+		Object.entries(parseBootstrapAttributes(element)).filter(
 			([name]) => !['allowList', 'sanitize', 'sanitizeFn'].includes(name),
 		),
 	)
@@ -95,16 +95,16 @@ export function parseTipInput(element: HTMLElement): Readonly<Record<string, unk
  * parsePopper({ placement: 'bottom-end' })
  */
 export function parsePopper(value: unknown): PopperInput | undefined {
-	if (!isBrowserRecord(value)) return undefined
+	if (!isInputRecord(value)) return undefined
 	const modifiers: PopperModifierInput[] = []
 	if (isArray(value.modifiers)) {
 		for (const modifier of value.modifiers) {
-			if (!isBrowserRecord(modifier) || !isString(modifier.name)) continue
-			const options = valueToSerializable(modifier.options)
+			if (!isInputRecord(modifier) || !isString(modifier.name)) continue
+			const options = parseSerializable(modifier.options)
 			modifiers.push({
 				name: modifier.name,
 				...(isBoolean(modifier.enabled) ? { enabled: modifier.enabled } : {}),
-				...(isBrowserRecord(options) ? { options } : {}),
+				...(isInputRecord(options) ? { options } : {}),
 			})
 		}
 	}

@@ -1,4 +1,4 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import type { StatusTone } from '../types.js'
 import {
 	computeFolding,
@@ -13,7 +13,7 @@ import {
 import { describeMatches, fillReset, findExample, writeState } from '../helpers.js'
 
 /** Runs the suggestion field, checkbox menu, chip field, and filter specimens from their own controls; nothing starts on load. */
-export class Options implements ComponentInterface {
+export class Options implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	// Holds what Undo restores in each figure, until the next change there.
@@ -464,7 +464,7 @@ export class Options implements ComponentInterface {
 		for (const host of this.#element.querySelectorAll<HTMLElement>('[data-tags-maximum]')) {
 			const maximum = Number.parseInt(host.dataset.tagsMaximum ?? '', 10)
 			const tags = createVeneerTagger(host, {
-				maximum,
+				limit: maximum,
 				describe: (notice) =>
 					notice.reason === 'maximum'
 						? `Only ${maximum} reviewers fit here.`
@@ -484,7 +484,7 @@ export class Options implements ComponentInterface {
 			const authored = new Set(select.options)
 			const rest = line.children[1]?.textContent ?? ''
 			const confirm = createVeneerConfirm(reset, {
-				keep: true,
+				kept: true,
 				when: () =>
 					[...select.options].some(
 						(option) => !authored.has(option) || option.selected !== option.defaultSelected,
@@ -512,7 +512,7 @@ export class Options implements ComponentInterface {
 	#source(): void {
 		for (const toggle of this.#element.querySelectorAll<HTMLElement>('#options-script')) {
 			const dropdown = createBootstrapDropdown(toggle, { dismiss: { inside: false } })
-			this.#lifetime.signal.addEventListener('abort', () => dropdown.destroy(), { once: true })
+			this.#lifetime.signal.addEventListener('abort', () => dropdown.dispose(), { once: true })
 		}
 	}
 }

@@ -1,6 +1,6 @@
 import type {
 	VeneerHoldInterface,
-	BootstrapLockContext,
+	BootstrapLockEntry,
 	BootstrapLockInterface,
 	BootstrapLockTarget,
 } from '../types.js'
@@ -16,7 +16,7 @@ import { readScrollbar } from '../helpers.js'
  * lock.release()
  */
 export class BootstrapLock implements BootstrapLockInterface {
-	static #documents = new WeakMap<Document, BootstrapLockContext>()
+	static #documents = new WeakMap<Document, BootstrapLockEntry>()
 	#document: Document
 	#lifetime = new AbortController()
 	#hold: VeneerHoldInterface = new VeneerHold()
@@ -34,7 +34,7 @@ export class BootstrapLock implements BootstrapLockInterface {
 	}
 
 	/** Reports whether this lifetime holds the shared lock. */
-	get active(): boolean {
+	isActive(): boolean {
 		return BootstrapLock.#documents.get(this.#document)?.owners.has(this) ?? false
 	}
 	/** Returns the first owner's measurement while locked, or the current scrollbar width. */
@@ -42,13 +42,13 @@ export class BootstrapLock implements BootstrapLockInterface {
 		return BootstrapLock.#documents.get(this.#document)?.width ?? readScrollbar(this.#document)
 	}
 	/** Reports whether teardown ran. */
-	get destroyed(): boolean {
+	isDisposed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
 
 	/** Acquires compensation without remeasuring or double-padding an already locked document. */
 	acquire(): void {
-		if (this.destroyed || this.active) return
+		if (this.isDisposed() || this.isActive()) return
 		const existing = BootstrapLock.#documents.get(this.#document)
 		if (existing) {
 			for (const { element, property } of existing.targets) {
@@ -100,7 +100,7 @@ export class BootstrapLock implements BootstrapLockInterface {
 	}
 
 	/** Releases the acquisition and permanently ends the lifetime. */
-	destroy(): void {
+	dispose(): void {
 		this.release()
 		this.#lifetime.abort()
 	}

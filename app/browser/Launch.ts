@@ -69,14 +69,14 @@ export class Launch implements PageInterface {
 		this.#modal = createBootstrapModal(host)
 		const signal = this.#lifetime.signal
 		host.addEventListener(
-			BOOTSTRAP_MODAL_EVENTS.open,
+			BOOTSTRAP_MODAL_EVENTS.shown,
 			() => {
 				if (!this.#thanked) host.querySelector<HTMLElement>('input')?.focus()
 			},
 			{ signal },
 		)
 		host.addEventListener(
-			BOOTSTRAP_MODAL_EVENTS.close,
+			BOOTSTRAP_MODAL_EVENTS.hidden,
 			() => {
 				if (this.#thanked) this.#show(false)
 				if (this.#opener?.isConnected && this.#opener.checkVisibility()) this.#opener.focus()
@@ -107,7 +107,7 @@ export class Launch implements PageInterface {
 		this.#contact?.destroy()
 		this.#adapter = undefined
 		this.#contact = undefined
-		this.#modal.destroy()
+		this.#modal.dispose()
 		this.#opener = undefined
 	}
 
@@ -134,7 +134,7 @@ export class Launch implements PageInterface {
 		if (collapse.phase === 'shown') collapse.hide()
 		else if (collapse.phase === 'showing')
 			menu.addEventListener(
-				BOOTSTRAP_COLLAPSE_EVENTS.open,
+				BOOTSTRAP_COLLAPSE_EVENTS.shown,
 				() => {
 					if (collapse.phase === 'shown') collapse.hide()
 				},

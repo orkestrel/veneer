@@ -1,10 +1,10 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { BOOTSTRAP_OFFCANVAS_EVENTS, createBootstrapOffcanvas } from '@src/browser'
 import { showPane, writeState } from '../helpers.js'
 
 /** Computes each cart and its summary in cents, and runs the checkout that takes an order over; nothing starts on load and nothing is sent. */
-export class Cart implements ComponentInterface {
+export class Cart implements VeneerComponentInterface {
 	readonly #money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' })
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
@@ -211,7 +211,7 @@ export class Cart implements ComponentInterface {
 			return
 		}
 		// The closed drawer returns the focus to its button first, so the heading takes it after that.
-		panel.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.close, () => heading?.focus(), {
+		panel.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.hidden, () => heading?.focus(), {
 			once: true,
 			signal: this.#lifetime.signal,
 		})

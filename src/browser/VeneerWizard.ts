@@ -10,8 +10,13 @@ import { attempt, isString } from '@orkestrel/contract'
 import { isFormControl } from '@orkestrel/form/browser'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VENEER_WIZARD_DEFAULTS, VENEER_WIZARD_EVENTS } from './constants.js'
-import { bindEventMap, describeWizardNotice, emitEngineEvent, writeText } from './helpers.js'
-import { isBrowserButton, isBrowserInput, isRealmElement, isRealmNode } from './validators.js'
+import { bindEventMap, describeWizardNotice, emitVeneerEvent, writeText } from './helpers.js'
+import {
+	isHTMLButtonElement,
+	isHTMLInputElement,
+	isRealmElement,
+	isRealmNode,
+} from './validators.js'
 import { VeneerHold } from './VeneerHold.js'
 
 /** Shows one step of a form at a time, checks a step before a move forward, and holds the submit until the last one. */
@@ -172,7 +177,7 @@ export class VeneerWizard implements VeneerWizardInterface {
 			label: this.#heading(step)?.textContent.trim() ?? '',
 			position: this.#steps.indexOf(step) + 1,
 			total: this.#steps.length,
-			count,
+			refused: count,
 		})
 	}
 
@@ -228,7 +233,7 @@ export class VeneerWizard implements VeneerWizardInterface {
 		const from = this.#step
 		const moves = this.#moves
 		const detail = Object.freeze({ from, to: step })
-		const proposal = emitEngineEvent(this.#element, VENEER_WIZARD_EVENTS.move, detail, true)
+		const proposal = emitVeneerEvent(this.#element, VENEER_WIZARD_EVENTS.show, detail, true)
 		// A handler that moved, even away and back, or destroyed settled the step itself.
 		if (proposal.defaultPrevented || this.destroyed || this.#moves !== moves)
 			return this.#shows(step)
@@ -240,7 +245,7 @@ export class VeneerWizard implements VeneerWizardInterface {
 		this.#heading(step)?.focus()
 		// A focus handler can move or destroy too, and its own report stands.
 		if (this.destroyed || this.#moves !== moves + 1) return this.#shows(step)
-		emitEngineEvent(this.#element, VENEER_WIZARD_EVENTS.change, detail, false)
+		emitVeneerEvent(this.#element, VENEER_WIZARD_EVENTS.change, detail, false)
 		return this.#shows(step)
 	}
 
@@ -285,7 +290,7 @@ export class VeneerWizard implements VeneerWizardInterface {
 		const finished = this.#steps[this.#markers.findIndex((marker) => marker.contains(button))]
 		if (finished !== undefined) this.show(finished)
 		else if (
-			(isBrowserButton(button) || isBrowserInput(button)) &&
+			(isHTMLButtonElement(button) || isHTMLInputElement(button)) &&
 			button.form === this.#element &&
 			['submit', 'image'].includes(button.type) &&
 			!button.formNoValidate

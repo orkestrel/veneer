@@ -68,7 +68,7 @@ describe('tabs components', () => {
 		const tabs = Array.from(fixture.querySelectorAll<HTMLElement>('.nav-link'), (toggle) =>
 			createBootstrapTab(toggle),
 		)
-		for (const tab of tabs) teardown.add(() => tab.destroy())
+		for (const tab of tabs) teardown.add(() => tab.dispose())
 		const readings = [true, false].map((level) => {
 			content.classList.toggle(LEVEL, level)
 			return [1, 2, 0].map((index) => {
@@ -118,7 +118,7 @@ describe('tabs components', () => {
 		const tabs = Array.from(fixture.querySelectorAll<HTMLElement>('.nav-link'), (toggle) =>
 			createBootstrapTab(toggle),
 		)
-		for (const tab of tabs) teardown.add(() => tab.destroy())
+		for (const tab of tabs) teardown.add(() => tab.dispose())
 		requireValue(tabs[1]).show()
 		const before = requireValue(fixture.querySelector('button'))
 		const readings: unknown[] = []
@@ -171,7 +171,7 @@ describe('tabs components', () => {
 		const tabs = Array.from(fixture.querySelectorAll<HTMLElement>('.nav-link'), (toggle) =>
 			createBootstrapTab(toggle),
 		)
-		for (const tab of tabs) teardown.add(() => tab.destroy())
+		for (const tab of tabs) teardown.add(() => tab.dispose())
 		requireValue(tabs[1]).show()
 		const outside = render('<button type="button">Outside</button>')
 		teardown.add(() => outside.remove())
@@ -225,7 +225,7 @@ describe('tabs components', () => {
 		const tabs = Array.from(fixture.querySelectorAll<HTMLElement>('.nav-link'), (toggle) =>
 			createBootstrapTab(toggle),
 		)
-		for (const tab of tabs) teardown.add(() => tab.destroy())
+		for (const tab of tabs) teardown.add(() => tab.dispose())
 		const incoming = requireValue(fixture.querySelector<HTMLElement>('#level-tall'))
 		const run = waitForEvent<[TransitionEvent]>(
 			(listener) => {
@@ -270,7 +270,7 @@ describe('tabs components', () => {
 		const tabs = Array.from(fixture.querySelectorAll<HTMLElement>('.nav-link'), (toggle) =>
 			createBootstrapTab(toggle),
 		)
-		for (const tab of tabs) teardown.add(() => tab.destroy())
+		for (const tab of tabs) teardown.add(() => tab.dispose())
 		const widths = [true, false].map((level) => {
 			content.classList.toggle(LEVEL, level)
 			return [0, 1].map((index) => {

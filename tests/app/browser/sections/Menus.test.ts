@@ -258,7 +258,7 @@ describe('Menus', () => {
 		it('opens the parcel menu at the pointer, at the parcel for the Menu key, and under its button on a press', async () => {
 			const figure = resolveSpecimen('Menu at the pointer')
 			const line = requireValue(figure.querySelector<HTMLElement>('[role="status"]'))
-			const toggle = requireValue(figure.querySelector<HTMLElement>('[data-vn-pointer]'))
+			const toggle = requireValue(figure.querySelector<HTMLElement>('[data-vn-detached]'))
 			const parcel = requireValue(figure.querySelector<HTMLElement>('[tabindex="0"]'))
 			const menu = requireValue(figure.querySelector<HTMLElement>('.dropdown-menu'))
 			parcel.scrollIntoView({ behavior: 'instant', block: 'center' })

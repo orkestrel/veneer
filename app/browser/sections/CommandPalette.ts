@@ -1,9 +1,13 @@
-import type { ComponentInterface, VeneerListboxQuery, VeneerPaletteInterface } from '@src/browser'
+import type {
+	VeneerComponentInterface,
+	VeneerListboxQuery,
+	VeneerPaletteInterface,
+} from '@src/browser'
 import {
 	BOOTSTRAP_MODAL_EVENTS,
 	VENEER_COPIER_EVENTS,
 	computeListboxMatch,
-	computeListboxWords,
+	computeListboxEntry,
 	createVeneerFullscreen,
 	createVeneerPalette,
 	readListboxOption,
@@ -19,7 +23,7 @@ import {
 } from '../helpers.js'
 
 /** Runs the command palette specimens from their own controls; nothing opens on load, and the sample source fetches nothing. */
-export class CommandPalette implements ComponentInterface {
+export class CommandPalette implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #palettes = new Map<HTMLElement, VeneerPaletteInterface>()
@@ -128,7 +132,7 @@ export class CommandPalette implements ComponentInterface {
 					for (const chord of host.querySelectorAll('[data-palette-chord]'))
 						chord.classList.toggle(
 							'invisible',
-							chord.closest('[role="option"]') !== event.detail.active,
+							chord.closest('[role="option"]') !== event.detail.current,
 						)
 				},
 			},
@@ -304,7 +308,7 @@ export class CommandPalette implements ComponentInterface {
 
 	#matches(option: HTMLElement, query: string): boolean {
 		const { label } = readListboxOption(option)
-		const words = computeListboxWords(label, label, option.dataset.vnKeywords ?? '')
+		const words = computeListboxEntry(label, label, option.dataset.vnKeywords ?? '')
 		return computeListboxMatch(words, query) !== undefined
 	}
 }

@@ -1,8 +1,8 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { delayAnswer, findExample, showPane, writeState } from '../helpers.js'
 
 /** Runs the loading block and the loading layouts from their own controls; nothing starts on load. */
-export class Placeholders implements ComponentInterface {
+export class Placeholders implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

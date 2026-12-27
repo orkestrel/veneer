@@ -1,4 +1,4 @@
-import type { ComponentInterface, VeneerConfirmInterface } from '@src/browser'
+import type { VeneerComponentInterface, VeneerConfirmInterface } from '@src/browser'
 import type { AnswerState } from '../types.js'
 import {
 	BOOTSTRAP_COLLAPSE_EVENTS,
@@ -9,7 +9,7 @@ import {
 import { writeState } from '../helpers.js'
 
 /** Runs the questionnaire specimens from their own controls; nothing starts on load. */
-export class Questionnaire implements ComponentInterface {
+export class Questionnaire implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #confirms = new Map<Element, VeneerConfirmInterface>()
@@ -156,7 +156,7 @@ export class Questionnaire implements ComponentInterface {
 			if (panel)
 				new VeneerRegistry(panel.ownerDocument)
 					.component(createBootstrapCollapsePlugin(), panel)
-					?.destroy()
+					?.dispose()
 			card.remove()
 			this.#number(list, line)
 			;(before ?? add).focus()
@@ -171,7 +171,7 @@ export class Questionnaire implements ComponentInterface {
 		this.#confirms.set(
 			card,
 			createVeneerConfirm(remove, {
-				keep: true,
+				kept: true,
 				on: {
 					arm: () => {
 						remove.classList.replace('btn-body', 'btn-danger')

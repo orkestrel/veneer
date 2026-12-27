@@ -235,10 +235,10 @@ export class Dispatch {
 		this.#times.clear()
 		for (const confirm of this.#confirms.values()) confirm.destroy()
 		this.#confirms.clear()
-		for (const tab of this.#tabs) tab.destroy()
+		for (const tab of this.#tabs) tab.dispose()
 		this.#tabs.clear()
 		this.#toaster?.destroy()
-		this.#drawer?.destroy()
+		this.#drawer?.dispose()
 		this.#resizer.destroy()
 		this.#binding.destroy()
 		this.#document.destroy()
@@ -268,9 +268,9 @@ export class Dispatch {
 	// Below lg the sidebar is a drawer; a choice inside it closes it and returns focus to Views.
 	#collapse(): void {
 		const drawer = this.#drawer
-		if (drawer === undefined || !drawer.visible) return
+		if (drawer === undefined || !drawer.isShown()) return
 		drawer.element.addEventListener(
-			BOOTSTRAP_OFFCANVAS_EVENTS.close,
+			BOOTSTRAP_OFFCANVAS_EVENTS.hidden,
 			() => this.#stage.querySelector<HTMLElement>('[data-dispatch-menu]')?.focus(),
 			{ once: true, signal: this.#lifetime.signal },
 		)
@@ -520,7 +520,7 @@ export class Dispatch {
 		this.#confirms.set(
 			resolve,
 			createVeneerConfirm(resolve, {
-				keep: true,
+				kept: true,
 				on: {
 					arm: () => {
 						resolve.classList.replace('btn-body', 'btn-danger')

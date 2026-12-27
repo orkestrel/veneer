@@ -21,6 +21,7 @@ import {
 	createVeneerTablePlugin,
 	createVeneerTime,
 	VENEER_TIME_EVENTS,
+	matchesDestroyedComponent,
 } from '@src/browser'
 import { TOKEN_NAMES } from '@src/core'
 import { describe, expect, it } from 'vitest'
@@ -94,24 +95,24 @@ describe('application browser entry', () => {
 			await page.getByRole('button', { name: 'Toggle', exact: true }).click()
 			const button = createBootstrapButton(requireValue(document.getElementById('example-button')))
 			await wake.acquire()
-			expect(wake.pressed).toBe(true)
+			expect(wake.requested).toBe(true)
 			const components = [wake, fullscreen, sentinel, sorter, time, button, launch, article]
 			window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
-			for (const component of components) expect(component.destroyed).toBe(false)
-			expect(wake.pressed).toBe(true)
-			expect(button.active).toBe(true)
+			for (const component of components) expect(matchesDestroyedComponent(component)).toBe(false)
+			expect(wake.requested).toBe(true)
+			expect(button.isActive()).toBe(true)
 			window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
 			expect(createVeneerWake(wake.element)).toBe(wake)
 			expect(registry.component(plugin, table)).toBe(sorter)
 			const count = Number.parseInt(output.value, 10)
 			time.element.setAttribute('datetime', '2000-01-01T00:00:00Z')
-			time.write()
+			time.refresh()
 			expect(output.value).toBe(`${count + 1} changes`)
 			await page.getByRole('button', { name: 'Toggle', exact: true }).click()
-			expect(button.active).toBe(false)
+			expect(button.isActive()).toBe(false)
 			window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }))
-			for (const component of components) expect(component.destroyed).toBe(true)
-			expect(wake.pressed).toBe(false)
+			for (const component of components) expect(matchesDestroyedComponent(component)).toBe(true)
+			expect(wake.requested).toBe(false)
 			expect(section.isConnected).toBe(false)
 			section.dispatchEvent(new CustomEvent(VENEER_TIME_EVENTS.change))
 			expect(output.value).toBe(`${count + 1} changes`)
@@ -162,12 +163,12 @@ describe('application browser entry', () => {
 			expect(document.activeElement).toBe(root.querySelector('#javascript-feedback'))
 			await page.getByRole('button', { name: 'Toggle', exact: true }).click()
 			const button = createBootstrapButton(requireValue(document.getElementById('example-button')))
-			expect(button.active).toBe(true)
+			expect(button.isActive()).toBe(true)
 			await page.getByRole('button', { name: 'Notify', exact: true }).click()
 			const toast = createBootstrapToast(requireValue(document.getElementById('example-toast')))
-			expect(toast.visible).toBe(true)
+			expect(toast.isShown()).toBe(true)
 			await page.getByRole('button', { name: 'Dismiss notification', exact: true }).click()
-			expect(toast.visible).toBe(false)
+			expect(toast.isShown()).toBe(false)
 			await page.getByRole('button', { name: 'Expand', exact: true }).click()
 			const collapse = createBootstrapCollapse(
 				requireValue(document.getElementById('example-collapse')),
@@ -175,7 +176,7 @@ describe('application browser entry', () => {
 			await waitForCondition('details expanded', () => collapse.phase === 'shown')
 			await page.getByRole('tab', { name: 'Notes', exact: true }).click()
 			const tab = createBootstrapTab(requireValue(document.getElementById('notes-tab')))
-			expect(tab.active).toBe(true)
+			expect(tab.isActive()).toBe(true)
 			await page.getByRole('button', { name: 'Dialog', exact: true }).click()
 			const modal = createBootstrapModal(requireValue(document.getElementById('example-modal')))
 			await waitForCondition(
@@ -186,20 +187,20 @@ describe('application browser entry', () => {
 			const dropdown = createBootstrapDropdown(
 				requireValue(document.getElementById('example-dropdown')),
 			)
-			expect(dropdown.visible).toBe(true)
+			expect(dropdown.isShown()).toBe(true)
 			await page.getByRole('button', { name: 'Close', exact: true }).click()
-			expect(dropdown.visible).toBe(false)
+			expect(dropdown.isShown()).toBe(false)
 			await page.getByRole('button', { name: 'Hint', exact: true }).hover()
 			const tooltip = createBootstrapTooltip(
 				requireValue(document.getElementById('example-tooltip')),
 			)
-			await waitForCondition('hint shown', () => tooltip.visible)
+			await waitForCondition('hint shown', () => tooltip.isShown())
 			await page.getByRole('button', { name: 'Done', exact: true }).click()
 			await waitForCondition(
 				'dialog status reports the closed dialog',
 				() => document.getElementById('dialog-status')?.textContent === DIALOG_STATUS.close,
 			)
-			expect(tooltip.visible).toBe(false)
+			expect(tooltip.isShown()).toBe(false)
 			await page.getByRole('button', { name: 'Panel', exact: true }).click()
 			const offcanvas = createBootstrapOffcanvas(
 				requireValue(document.getElementById('example-offcanvas')),
@@ -211,9 +212,9 @@ describe('application browser entry', () => {
 			const popover = createBootstrapPopover(
 				requireValue(document.getElementById('example-popover')),
 			)
-			await waitForCondition('context shown', () => popover.visible)
+			await waitForCondition('context shown', () => popover.isShown())
 			await page.getByRole('button', { name: 'Context', exact: true }).click()
-			await waitForCondition('context closed', () => !popover.visible)
+			await waitForCondition('context closed', () => !popover.isShown())
 			await page.getByRole('button', { name: 'Next', exact: true }).click()
 			const carousel = createBootstrapCarousel(
 				requireValue(document.getElementById('example-carousel')),
@@ -232,7 +233,7 @@ describe('application browser entry', () => {
 				popover,
 				carousel,
 			])
-				expect(component.destroyed).toBe(true)
+				expect(component.isDisposed()).toBe(true)
 			expect(root.isConnected).toBe(false)
 			expect(document.getElementById('veneer-bootstrap')).toBeNull()
 			// The departed showcase removes its page, so the controls are mounted again to prove that
@@ -242,9 +243,9 @@ describe('application browser entry', () => {
 			await page.getByRole('link', { name: 'Open the export', exact: true }).click()
 			expect(guarded.calls).toEqual([[true], [false]])
 			await page.getByRole('button', { name: 'Toggle', exact: true }).click()
-			expect(button.active).toBe(true)
+			expect(button.isActive()).toBe(true)
 			await page.getByRole('button', { name: 'Notify', exact: true }).click()
-			expect(toast.visible).toBe(false)
+			expect(toast.isShown()).toBe(false)
 		} finally {
 			listening.abort()
 			await parkPointer()

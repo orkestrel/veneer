@@ -1,4 +1,4 @@
-import type { VeneerAttachChange, VeneerAttachIssue } from '@src/browser'
+import type { VeneerAttachChange, VeneerAttachRefusal } from '@src/browser'
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
@@ -164,8 +164,8 @@ describe('Attach', () => {
 
 	it('replaces the retained file of an input without multiple and never writes two files to it', () => {
 		const { form, host, input } = renderAttachFixture(false)
-		const errors = createRecorder<readonly [CustomEvent<VeneerAttachIssue>]>()
-		const attach = createVeneerAttach(host, { on: { error: errors.handler } })
+		const errors = createRecorder<readonly [CustomEvent<VeneerAttachRefusal>]>()
+		const attach = createVeneerAttach(host, { on: { refuse: errors.handler } })
 		const alpha = new File(['alpha'], 'alpha.txt')
 		const beta = new File(['beta'], 'beta.txt')
 		const gamma = new File(['gamma'], 'gamma.txt')
@@ -202,8 +202,8 @@ describe('Attach', () => {
 		input.webkitdirectory = true
 		for (const name of ['north.txt', 'south.txt', 'west.txt'])
 			await commands.writeFile(`tmp/drag/attach/lane/${name}`, 'four')
-		const errors = createRecorder<readonly [CustomEvent<VeneerAttachIssue>]>()
-		const attach = createVeneerAttach(host, { limit: 3, on: { error: errors.handler } })
+		const errors = createRecorder<readonly [CustomEvent<VeneerAttachRefusal>]>()
+		const attach = createVeneerAttach(host, { limit: 3, on: { refuse: errors.handler } })
 		const chosen = ['alpha.txt', 'beta.txt'].map((name) => new File([name], name))
 		try {
 			dispatchIntakeSelection(input, chosen)
@@ -244,8 +244,8 @@ describe('Attach', () => {
 
 	it('removes one file at a time from an input that has lost multiple', () => {
 		const { form, host, input, list } = renderAttachFixture()
-		const errors = createRecorder<readonly [CustomEvent<VeneerAttachIssue>]>()
-		const attach = createVeneerAttach(host, { on: { error: errors.handler } })
+		const errors = createRecorder<readonly [CustomEvent<VeneerAttachRefusal>]>()
+		const attach = createVeneerAttach(host, { on: { refuse: errors.handler } })
 		const alpha = new File(['alpha'], 'alpha.txt')
 		const beta = new File(['beta'], 'beta.txt')
 		const gamma = new File(['gamma'], 'gamma.txt')
@@ -286,8 +286,8 @@ describe('Attach', () => {
 				},
 			},
 		})
-		const errors = createRecorder<readonly [CustomEvent<VeneerAttachIssue>]>()
-		const attach = createVeneerAttach(host, { on: { error: errors.handler } })
+		const errors = createRecorder<readonly [CustomEvent<VeneerAttachRefusal>]>()
+		const attach = createVeneerAttach(host, { on: { refuse: errors.handler } })
 		const alpha = new File(['alpha'], 'alpha.txt')
 		const beta = new File(['beta'], 'beta.txt')
 		const gamma = new File(['gamma'], 'gamma.txt')
@@ -321,8 +321,8 @@ describe('Attach', () => {
 		const delta = new File(['delta'], 'delta.txt')
 		const epsilon = new File(['epsilon'], 'epsilon.txt')
 		dispatchIntakeSelection(input, [delta, alpha, beta, gamma])
-		const errors = createRecorder<readonly [CustomEvent<VeneerAttachIssue>]>()
-		const attach = createVeneerAttach(host, { limit: 2, on: { error: errors.handler } })
+		const errors = createRecorder<readonly [CustomEvent<VeneerAttachRefusal>]>()
+		const attach = createVeneerAttach(host, { limit: 2, on: { refuse: errors.handler } })
 		try {
 			expect(attach.files).toHaveLength(4)
 			expect(attach.remove(delta)).toBe(true)
@@ -349,10 +349,10 @@ describe('Attach', () => {
 
 	it('reports a refused rewrite after a picker change as a write error and displays what the input submits', () => {
 		const { form, host, input, list } = renderAttachFixture()
-		const errors = createRecorder<readonly [CustomEvent<VeneerAttachIssue>]>()
+		const errors = createRecorder<readonly [CustomEvent<VeneerAttachRefusal>]>()
 		const changes = createRecorder<readonly [CustomEvent<VeneerAttachChange>]>()
 		const attach = createVeneerAttach(host, {
-			on: { error: errors.handler, change: changes.handler },
+			on: { refuse: errors.handler, change: changes.handler },
 		})
 		const alpha = new File(['alpha'], 'alpha.txt')
 		try {
@@ -377,10 +377,10 @@ describe('Attach', () => {
 
 	it('changes and reports nothing after destroy: a pending reset, a later reset, and a list click leave a native pick alone', async () => {
 		const { form, host, input, list } = renderAttachFixture()
-		const errors = createRecorder<readonly [CustomEvent<VeneerAttachIssue>]>()
+		const errors = createRecorder<readonly [CustomEvent<VeneerAttachRefusal>]>()
 		const changes = createRecorder<readonly [CustomEvent<VeneerAttachChange>]>()
 		const attach = createVeneerAttach(host, {
-			on: { error: errors.handler, change: changes.handler },
+			on: { refuse: errors.handler, change: changes.handler },
 		})
 		const alpha = new File(['alpha'], 'alpha.txt')
 		const gamma = new File(['gamma'], 'gamma.txt')
@@ -497,11 +497,11 @@ describe('Attach', () => {
 	it('never displays a refused write: an input that reads back no files empties the display, and the retained limit refuses a batch whole', () => {
 		const limited = renderAttachFixture()
 		const shown: string[][] = []
-		const errors = createRecorder<readonly [CustomEvent<VeneerAttachIssue>]>()
+		const errors = createRecorder<readonly [CustomEvent<VeneerAttachRefusal>]>()
 		const attach = createVeneerAttach(limited.host, {
 			limit: 2,
 			on: {
-				error: errors.handler,
+				refuse: errors.handler,
 				change: () => shown.push(Array.from(limited.list.children, (row) => row.textContent)),
 			},
 		})

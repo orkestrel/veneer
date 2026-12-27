@@ -1,8 +1,7 @@
 import type {
 	ComponentContext,
-	ComponentEvent,
 	VeneerAttachInterface,
-	VeneerAttachIssue,
+	VeneerAttachRefusal,
 	VeneerAttachOptions,
 	VeneerIntakeBatch,
 	VeneerIntakeEventMap,
@@ -14,9 +13,9 @@ import { VENEER_ATTACH_EVENTS, VENEER_INTAKE_EVENTS } from './constants.js'
 import {
 	bindEventMap,
 	describeAttachFile,
-	emitEngineEvent,
+	emitVeneerEvent,
 	executeCleanup,
-	hasAttachFiles,
+	matchesAttachFiles,
 	placeNode,
 	readAttachMarkup,
 	readIntakeInput,
@@ -25,7 +24,7 @@ import {
 	writeAttachFiles,
 } from './helpers.js'
 import {
-	isBrowserUList,
+	isHTMLUListElement,
 	isRealmDocument,
 	isRealmDocumentFragment,
 	isRealmElement,
@@ -74,7 +73,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 			!element.hasAttribute(names.host) ||
 			!element.hasAttribute(ATTRIBUTE_NAMES.veneer.intake.host) ||
 			lists.length !== 1 ||
-			!isBrowserUList(list) ||
+			!isHTMLUListElement(list) ||
 			list.children.length !== 0 ||
 			list.textContent.trim() !== ''
 		)
@@ -215,7 +214,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 		return !this.destroyed && !this.#intake.input.matches(':disabled')
 	}
 
-	#accept(event: ComponentEvent<VeneerIntakeBatch>): void {
+	#accept(event: CustomEvent<VeneerIntakeBatch>): void {
 		if (this.destroyed || event.target !== this.#element) return
 		this.#flush()
 		const { files } = event.detail
@@ -228,7 +227,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 		this.#flush()
 		const issue = this.#settle()
 		if (issue !== undefined && !this.destroyed)
-			emitEngineEvent(this.#element, VENEER_ATTACH_EVENTS.error, issue, false)
+			emitVeneerEvent(this.#element, VENEER_ATTACH_EVENTS.refuse, issue, false)
 	}
 
 	#click(event: Event): void {
@@ -251,7 +250,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 
 	#compare(): void {
 		const { input } = this.#intake
-		if (this.#pending.length > 0 && !hasAttachFiles(input, this.#files))
+		if (this.#pending.length > 0 && !matchesAttachFiles(input, this.#files))
 			this.#returned = Object.freeze(Array.from(input.files ?? []))
 	}
 
@@ -318,16 +317,16 @@ export class VeneerAttach implements VeneerAttachInterface {
 		return !this.destroyed
 	}
 
-	#refuse(issue: VeneerAttachIssue): void {
+	#refuse(issue: VeneerAttachRefusal): void {
 		this.#settle()
-		if (!this.destroyed) emitEngineEvent(this.#element, VENEER_ATTACH_EVENTS.error, issue, false)
+		if (!this.destroyed) emitVeneerEvent(this.#element, VENEER_ATTACH_EVENTS.refuse, issue, false)
 	}
 
-	#settle(): VeneerAttachIssue | undefined {
+	#settle(): VeneerAttachRefusal | undefined {
 		if (this.destroyed) return undefined
 		const input = this.#intake.input
 		const files = this.#files
-		if (hasAttachFiles(input, files)) return undefined
+		if (matchesAttachFiles(input, files)) return undefined
 		if (this.#intake.destroyed) {
 			this.#store(Object.freeze(Array.from(input.files ?? [])))
 			return undefined
@@ -349,7 +348,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 		this.#files = files
 		this.#render()
 		if (changed && !this.destroyed)
-			emitEngineEvent(this.#element, VENEER_ATTACH_EVENTS.change, { files }, false)
+			emitVeneerEvent(this.#element, VENEER_ATTACH_EVENTS.change, { files }, false)
 	}
 
 	#render(): void {

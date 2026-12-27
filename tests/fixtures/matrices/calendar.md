@@ -13,7 +13,7 @@ What `VeneerCalendar` holds as chosen after each press and call, which events it
 
 | column  | part      | from                                                                                                                                          |
 | ------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| takes   | condition | day, or range where the host holds `data-vn-calendar-range`                                                                                   |
+| takes   | condition | day, or range where the host holds `data-vn-calendar-ranged`                                                                                  |
 | from    | condition | empty without a choice, open after the first day of a range, chosen after a day or both days of a range, or destroyed                         |
 | event   | condition | a press on the same day as the choice, an earlier or a later one, one across a refused day, or the refused day; or a call of clear or destroy |
 | to      | outcome   | empty, open, chosen, or destroyed, where open is a choice whose next press closes the range                                                   |

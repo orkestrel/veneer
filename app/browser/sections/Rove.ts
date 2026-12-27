@@ -1,9 +1,9 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { VENEER_OVERFLOW_EVENTS } from '@src/browser'
 import { showPane, writeState } from '../helpers.js'
 
 /** Runs the rows that fold behind More from their own controls; on load it reads the count behind More alone. */
-export class Rove implements ComponentInterface {
+export class Rove implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

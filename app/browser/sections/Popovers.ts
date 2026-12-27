@@ -1,10 +1,10 @@
-import type { BootstrapPopoverInterface, ComponentInterface } from '@src/browser'
+import type { BootstrapPopoverInterface, VeneerComponentInterface } from '@src/browser'
 import { BOOTSTRAP_TIP_EVENTS, createBootstrapPopover } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { delayAnswer, findExample, showPane, writeState } from '../helpers.js'
 
 /** Runs the popover specimens from their own controls: the confirmation, the form, the late quote, and the tour. Nothing opens on load. */
-export class Popovers implements ComponentInterface {
+export class Popovers implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	// The popovers a specimen drives by script; the shared scope owns every other one.
@@ -42,7 +42,7 @@ export class Popovers implements ComponentInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		for (const popover of this.#popovers.values()) popover.destroy()
+		for (const popover of this.#popovers.values()) popover.dispose()
 		for (const reset of this.#resets) reset()
 		this.#popovers.clear()
 	}
@@ -88,12 +88,12 @@ export class Popovers implements ComponentInterface {
 			showPane(trigger.firstElementChild, 1)
 			this.#say(trigger, 'INV-2048 is deleted.')
 		})
-		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.close, () => {
-			if (this.#popover(trigger).enabled) this.#say(trigger, 'INV-2048 is kept as a draft.')
+		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.hidden, () => {
+			if (this.#popover(trigger).isEnabled()) this.#say(trigger, 'INV-2048 is kept as a draft.')
 		})
 		this.#listen(trigger, 'click', () => {
 			const popover = this.#popovers.get(trigger)
-			if (!popover || popover.enabled) return
+			if (!popover || popover.isEnabled()) return
 			popover.enable()
 			trigger.setAttribute('aria-haspopup', 'dialog')
 			showPane(trigger.firstElementChild, 0)
@@ -105,8 +105,8 @@ export class Popovers implements ComponentInterface {
 	#rename(): void {
 		const trigger = this.#trigger('rename')
 		if (!trigger) return
-		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.insert, () => {
-			const field = this.#popover(trigger).panel?.querySelector('input')
+		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.inserted, () => {
+			const field = this.#popover(trigger).tip?.querySelector('input')
 			if (field && this.#name !== undefined) field.value = this.#name
 		})
 		this.#listen(this.#element, 'submit', (event) => {
@@ -137,14 +137,14 @@ export class Popovers implements ComponentInterface {
 			.querySelector<HTMLTemplateElement>(`template[data-vn-popover="${name}"]`)
 			?.content.querySelector('.popover-body')?.innerHTML
 		if (!trigger || waiting === undefined) return
-		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.insert, () => {
+		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.inserted, () => {
 			this.#work = new AbortController()
 			delayAnswer(AbortSignal.any([this.#lifetime.signal, this.#work.signal]), () =>
 				this.#popover(trigger).write({ body: trigger.dataset.popoversAnswer ?? '' }),
 			)
 		})
 		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.hide, () => this.#work?.abort())
-		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.close, () =>
+		this.#listen(trigger, BOOTSTRAP_TIP_EVENTS.popover.hidden, () =>
 			this.#popover(trigger).write({ body: waiting }),
 		)
 	}
@@ -158,13 +158,13 @@ export class Popovers implements ComponentInterface {
 		this.#listen(start, 'click', () => this.#popover(first).show())
 		for (const [index, step] of steps.entries()) {
 			this.#listen(step, 'click', () => this.#say(step, step.dataset.popoversSay ?? ''))
-			this.#listen(step, BOOTSTRAP_TIP_EVENTS.popover.insert, () => {
+			this.#listen(step, BOOTSTRAP_TIP_EVENTS.popover.inserted, () => {
 				const next = steps[index + 1]
-				const button = this.#popover(step).panel?.querySelector('[data-popovers-next]')
+				const button = this.#popover(step).tip?.querySelector('[data-popovers-next]')
 				if (next && button) this.#listen(button, 'click', () => this.#popover(next).show())
 			})
-			this.#listen(step, BOOTSTRAP_TIP_EVENTS.popover.close, () => {
-				this.#popovers.get(step)?.destroy()
+			this.#listen(step, BOOTSTRAP_TIP_EVENTS.popover.hidden, () => {
+				this.#popovers.get(step)?.dispose()
 				this.#popovers.delete(step)
 			})
 		}

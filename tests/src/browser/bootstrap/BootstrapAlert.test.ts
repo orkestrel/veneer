@@ -125,7 +125,7 @@ describe('Alert', () => {
 				() => fixture.instance.call('dispose'),
 				{ once: true },
 			)
-			fixture.host.addEventListener('close.bs.alert', () => fixture.alert.destroy(), { once: true })
+			fixture.host.addEventListener('close.bs.alert', () => fixture.alert.dispose(), { once: true })
 			const expected = await recordTranscript(fixture.expectedRoot, (checkpoint) => {
 				const result = attempt(() => fixture.instance.call('close'))
 				if (!result.success) fixture.errors.handler(String(result.error))
@@ -400,22 +400,22 @@ describe('Alert', () => {
 		fixture.element.setAttribute('data-bs-config', '{"animation":true}')
 		document.body.append(fixture.element)
 		const closed = createRecorder<readonly [Event]>()
-		const alert = createBootstrapAlert(fixture.element, { on: { remove: closed.handler } })
+		const alert = createBootstrapAlert(fixture.element, { on: { closed: closed.handler } })
 		try {
-			expect(alert.visible).toBe(true)
+			expect(alert.isShown()).toBe(true)
 			expect(alert.phase).toBe('shown')
 			expect(createBootstrapAlert(fixture.element)).toBe(alert)
 			alert.close()
 			expect(fixture.element.isConnected).toBe(false)
 			expect(alert.phase).toBe('hidden')
-			expect(alert.destroyed).toBe(true)
+			expect(alert.isDisposed()).toBe(true)
 			expect(closed.count).toBe(1)
 			fixture.element.dispatchEvent(new Event('closed.bs.alert'))
 			expect(closed.count).toBe(1)
 			expect(createBootstrapAlert(fixture.element)).not.toBe(alert)
 			new VeneerRegistry(document)
 				.component(createBootstrapAlertPlugin(), fixture.element)
-				?.destroy()
+				?.dispose()
 		} finally {
 			fixture.element.remove()
 		}
@@ -431,12 +431,12 @@ describe('Alert', () => {
 		const alert = createBootstrapAlert(host)
 		try {
 			expect(Number.parseFloat(getComputedStyle(host).opacity)).toBe(Number(visible))
-			expect(alert.visible).toBe(visible)
+			expect(alert.isShown()).toBe(visible)
 			expect(alert.phase).toBe(visible ? 'shown' : 'hidden')
 			alert.close()
-			expect(alert.visible).toBe(false)
+			expect(alert.isShown()).toBe(false)
 		} finally {
-			alert.destroy()
+			alert.dispose()
 			host.remove()
 		}
 	})
@@ -446,17 +446,17 @@ describe('Alert', () => {
 		document.body.append(fixture.element)
 		fixture.element.getBoundingClientRect()
 		const removed = createRecorder<readonly [Event]>()
-		const alert = createBootstrapAlert(fixture.element, { on: { remove: removed.handler } })
+		const alert = createBootstrapAlert(fixture.element, { on: { closed: removed.handler } })
 		try {
 			const transcript = await recordTranscript(fixture.element, async (checkpoint) => {
 				alert.close()
 				expect(alert.phase).toBe('hiding')
-				expect(alert.visible).toBe(false)
-				alert.destroy()
+				expect(alert.isShown()).toBe(false)
+				alert.dispose()
 				await waitForDelay(60)
 				checkpoint('destroy')
 			})
-			expect(alert.destroyed).toBe(true)
+			expect(alert.isDisposed()).toBe(true)
 			expect(fixture.element.isConnected).toBe(true)
 			expect(fixture.element.classList.contains('show')).toBe(false)
 			expect(removed.count).toBe(0)
@@ -467,7 +467,7 @@ describe('Alert', () => {
 			).toEqual(['close.bs.alert'])
 			alert.close()
 		} finally {
-			alert.destroy()
+			alert.dispose()
 
 			fixture.element.remove()
 		}
@@ -497,7 +497,7 @@ describe('Alert', () => {
 			})
 			const actual = await recordTranscript(root, async (checkpoint) => {
 				alert.close()
-				alert.destroy()
+				alert.dispose()
 				await waitForDelay(60)
 				checkpoint('alert-destroy')
 			})
@@ -525,7 +525,7 @@ describe('Alert', () => {
 		} finally {
 			stopEngine()
 			stopOracle()
-			alert.destroy()
+			alert.dispose()
 
 			root.remove()
 			oracle.destroy()
@@ -573,7 +573,7 @@ describe('Alert', () => {
 			expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
 			expect(ledger.compare(actual, actual, rows).unused).toHaveLength(1)
 		} finally {
-			alert.destroy()
+			alert.dispose()
 
 			fixture.element.remove()
 			oracle.destroy()
@@ -593,14 +593,14 @@ describe('Alert', () => {
 			requireValue(root.querySelector<HTMLElement>('button')).click()
 			const automatic = createBootstrapAlert(host)
 			const configured = createBootstrapAlert(host, { on: { close: first.handler } })
-			expect(automatic.destroyed).toBe(true)
+			expect(automatic.isDisposed()).toBe(true)
 			expect(configured).not.toBe(automatic)
 			expect(createBootstrapAlert(host, { on: { close: second.handler } })).toBe(configured)
 			host.dispatchEvent(new Event('close.bs.alert'))
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			new VeneerRegistry(document).component(createBootstrapAlertPlugin(), host)?.destroy()
+			new VeneerRegistry(document).component(createBootstrapAlertPlugin(), host)?.dispose()
 			scope.destroy()
 			root.remove()
 		}

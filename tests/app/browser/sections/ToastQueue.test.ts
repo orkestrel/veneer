@@ -79,7 +79,7 @@ describe('ToastQueue', () => {
 				'the alert fades in to a readable text',
 				() => readPaintedContrast(words) > 4.5,
 			)
-			expect(stack.getAttribute('data-vn-hidden-count')).toBe('1')
+			expect(stack.getAttribute('data-vn-toaster-waiting')).toBe('1')
 
 			expect(stack.hasAttribute('data-vn-paused')).toBe(false)
 			await userEvent.hover(alert)
@@ -156,7 +156,7 @@ describe('ToastQueue', () => {
 			await clickAccessible('button', 'Repeat')
 			await waitForCondition('the toast shows', () => collectShownToasts(stack).length === 1)
 			const toast = requireValue(collectShownToasts(stack)[0])
-			const count = requireValue(toast.querySelector<HTMLElement>('[data-vn-toast-count]'))
+			const count = requireValue(toast.querySelector<HTMLElement>('[data-vn-toast-arrivals]'))
 			expect(count.innerText).toBe('5')
 			await clickAccessible('button', 'Repeat')
 			expect(count.innerText).toBe('10')

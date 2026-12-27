@@ -478,7 +478,7 @@ describe('Showcase', () => {
 				() => document.activeElement?.id === 'settings-title',
 			)
 			expect(document.querySelectorAll('main#content')).toHaveLength(1)
-			expect(modal.destroyed).toBe(true)
+			expect(modal.isDisposed()).toBe(true)
 		} finally {
 			lifetime.abort()
 			refusal.abort()

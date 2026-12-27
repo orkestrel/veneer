@@ -1,6 +1,6 @@
 import { build, createKeyboardEvent, render } from '@orkestrel/test/browser'
 import { requireValue } from '@orkestrel/test'
-import { BootstrapTrap, isBrowserElement } from '@src/browser'
+import { BootstrapTrap, isHTMLElement } from '@src/browser'
 import {
 	buildModal,
 	createOracle,
@@ -49,9 +49,9 @@ describe('focus trap', () => {
 				),
 			).toEqual({ differences: [], unused: [] })
 			expect(actualFocus).toBe('outside')
-			expect(trap.active).toBe(true)
+			expect(trap.isActive()).toBe(true)
 		} finally {
-			trap.destroy()
+			trap.dispose()
 			expected.call('deactivate')
 			engine.destroy()
 			oracle.destroy()
@@ -66,18 +66,18 @@ describe('focus trap', () => {
 		host.addEventListener(
 			'focus',
 			() => {
-				if (destroyed) trap.destroy()
+				if (destroyed) trap.dispose()
 			},
 			{ once: true },
 		)
 		try {
 			trap.activate()
-			expect(trap.destroyed).toBe(destroyed)
-			expect(trap.active).toBe(!destroyed)
+			expect(trap.isDisposed()).toBe(destroyed)
+			expect(trap.isActive()).toBe(!destroyed)
 			outside.focus()
 			expect(document.activeElement === outside).toBe(destroyed)
 		} finally {
-			trap.destroy()
+			trap.dispose()
 			root.remove()
 		}
 	})
@@ -141,7 +141,7 @@ describe('focus trap', () => {
 			expect(focus[2]).not.toBe(focus[0])
 			expect(document.activeElement).toBe(last)
 		} finally {
-			trap.destroy()
+			trap.dispose()
 			oracle.destroy()
 			root.remove()
 		}
@@ -222,7 +222,7 @@ describe('focus trap', () => {
 				expect(
 					Array.isArray(listed)
 						? listed.map((candidate: unknown) =>
-								isBrowserElement(candidate) ? candidate.id : undefined,
+								isHTMLElement(candidate) ? candidate.id : undefined,
 							)
 						: listed,
 				).toEqual(
@@ -237,7 +237,7 @@ describe('focus trap', () => {
 						root: oracle.root,
 						call(element, method) {
 							if (method === 'activate') expected.call('activate')
-							else if (method === 'blur' && isBrowserElement(element)) element.blur()
+							else if (method === 'blur' && isHTMLElement(element)) element.blur()
 							else if (method === 'remove') element.remove()
 							else throw new Error(`Unknown trap step ${method}`)
 						},
@@ -249,7 +249,7 @@ describe('focus trap', () => {
 						root: engine.root,
 						call(element, method) {
 							if (method === 'activate') trap.activate()
-							else if (method === 'blur' && isBrowserElement(element)) element.blur()
+							else if (method === 'blur' && isHTMLElement(element)) element.blur()
 							else if (method === 'remove') element.remove()
 							else throw new Error(`Unknown trap step ${method}`)
 						},
@@ -260,9 +260,9 @@ describe('focus trap', () => {
 				expect(engine.document.activeElement?.id).toBe(
 					scenario === 'second activation' ? 'inside' : 'trap',
 				)
-				expect(trap.active).toBe(true)
+				expect(trap.isActive()).toBe(true)
 			} finally {
-				trap.destroy()
+				trap.dispose()
 				expected.call('deactivate')
 				engine.destroy()
 				oracle.destroy()
@@ -290,7 +290,7 @@ describe('focus trap', () => {
 			outside.focus()
 			expect(document.activeElement).toBe(outside)
 		} finally {
-			trap.destroy()
+			trap.dispose()
 			element.remove()
 			outside.remove()
 		}
@@ -307,20 +307,20 @@ describe('focus trap', () => {
 			requireValue(root.querySelector<HTMLElement>('#held')).focus()
 			upper.activate()
 			expect(document.activeElement?.id).toBe('upper')
-			expect([lower.active, upper.active]).toEqual([false, true])
+			expect([lower.isActive(), upper.isActive()]).toEqual([false, true])
 			outside.focus()
 			expect(document.activeElement?.id).toBe('inside')
 			upper.deactivate()
-			expect([lower.active, upper.active]).toEqual([true, false])
+			expect([lower.isActive(), upper.isActive()]).toEqual([true, false])
 			outside.focus()
 			expect(document.activeElement?.id).toBe('held')
 			upper.activate()
 			lower.activate()
-			expect([lower.active, upper.active]).toEqual([true, false])
+			expect([lower.isActive(), upper.isActive()]).toEqual([true, false])
 			expect(document.activeElement?.id).toBe('lower')
 		} finally {
-			upper.destroy()
-			lower.destroy()
+			upper.dispose()
+			lower.dispose()
 			root.remove()
 		}
 	})
@@ -334,12 +334,12 @@ describe('focus trap', () => {
 			lower.activate()
 			upper.activate()
 			upper.element.remove()
-			expect([lower.active, upper.active]).toEqual([true, false])
+			expect([lower.isActive(), upper.isActive()]).toEqual([true, false])
 			requireValue(root.querySelector<HTMLElement>('#outside')).focus()
 			expect(document.activeElement?.id).toBe('held')
 		} finally {
-			upper.destroy()
-			lower.destroy()
+			upper.dispose()
+			lower.dispose()
 			root.remove()
 		}
 	})
@@ -352,11 +352,11 @@ describe('focus trap', () => {
 		host.addEventListener('focus', () => trap.deactivate(), { once: true })
 		try {
 			trap.activate()
-			expect(trap.active).toBe(false)
+			expect(trap.isActive()).toBe(false)
 			requireValue(root.querySelector<HTMLElement>('#outside')).focus()
 			expect(document.activeElement?.id).toBe('outside')
 		} finally {
-			trap.destroy()
+			trap.dispose()
 			root.remove()
 		}
 	})
@@ -370,17 +370,17 @@ describe('focus trap', () => {
 		try {
 			initial.activate()
 			replacement.activate()
-			expect(initial.active).toBe(false)
-			expect(replacement.active).toBe(true)
-			initial.destroy()
+			expect(initial.isActive()).toBe(false)
+			expect(replacement.isActive()).toBe(true)
+			initial.dispose()
 			outside.focus()
 			expect(document.activeElement).toBe(second)
-			replacement.destroy()
+			replacement.dispose()
 			replacement.activate()
-			expect(replacement.active).toBe(false)
+			expect(replacement.isActive()).toBe(false)
 		} finally {
-			initial.destroy()
-			replacement.destroy()
+			initial.dispose()
+			replacement.dispose()
 			first.remove()
 			second.remove()
 			outside.remove()

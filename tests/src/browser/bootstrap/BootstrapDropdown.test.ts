@@ -75,12 +75,12 @@ describe('Dropdown oracle', () => {
 			const second = requireValue(dropdown.position)
 			expect(second).not.toBe(first)
 			expect(second.placement).toBe('bottom-start')
-			dropdown.destroy()
+			dropdown.dispose()
 			expect(dropdown.position).toBeUndefined()
 			expect(second.placement).toBeUndefined()
 			expect(menu.style.getPropertyValue('position-anchor')).toBe('')
 		} finally {
-			dropdown.destroy()
+			dropdown.dispose()
 			root.remove()
 		}
 		for (const navbar of [false, true]) {
@@ -98,10 +98,10 @@ describe('Dropdown oracle', () => {
 				bypass.show()
 				expect(bypass.menu?.getAttribute('data-bs-popper')).toBe('static')
 				expect(bypass.position).toBeUndefined()
-				bypass.destroy()
+				bypass.dispose()
 				expect(bypass.position).toBeUndefined()
 			} finally {
-				bypass.destroy()
+				bypass.dispose()
 				bypassRoot.remove()
 			}
 		}
@@ -214,7 +214,7 @@ describe('Dropdown oracle', () => {
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			expect(ledger.compare(expected, actual, []).differences.length).toBeGreaterThan(0)
 		} finally {
-			dropdown.destroy()
+			dropdown.dispose()
 			scope.destroy()
 			oracle.destroy()
 			root.remove()
@@ -271,10 +271,10 @@ describe('Dropdown oracle', () => {
 			const item = requireValue(fixture.menu.querySelector<HTMLElement>('.dropdown-item'))
 			item.focus()
 			item.click()
-			expect(dropdown.visible).toBe(false)
+			expect(dropdown.isShown()).toBe(false)
 			expect(document.activeElement).toBe(fixture.toggle)
 		} finally {
-			dropdown.destroy()
+			dropdown.dispose()
 			scope.destroy()
 			fixture.element.remove()
 		}
@@ -410,7 +410,7 @@ describe('Dropdown oracle', () => {
 				stopOracle()
 				new VeneerRegistry(document)
 					.component(createBootstrapDropdownPlugin(), fixture.toggle)
-					?.destroy()
+					?.dispose()
 				engine.destroy()
 				fixture.element.remove()
 				oracle.destroy()
@@ -483,7 +483,7 @@ describe('Dropdown oracle', () => {
 			expect(actual.placement).toBe(expected.placement)
 			expect(scenario !== 'update' || actual.box.y !== original.box.y).toBe(true)
 		} finally {
-			component.destroy()
+			component.dispose()
 			root.remove()
 			oracle.destroy()
 			await page.viewport(414, 896)
@@ -513,7 +513,7 @@ describe('Dropdown oracle', () => {
 			}
 			expect(readings).toEqual([0, 0])
 		} finally {
-			component.destroy()
+			component.dispose()
 			native.destroy()
 			oracle.destroy()
 			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
@@ -568,9 +568,9 @@ describe('Dropdown oracle', () => {
 					/^(events|writes)\[/u.test(reading.property),
 				),
 			).toEqual([])
-			expect(component.visible).toBe(method === 'hide')
+			expect(component.isShown()).toBe(method === 'hide')
 		} finally {
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 			oracle.destroy()
 		}
@@ -602,9 +602,9 @@ describe('Dropdown oracle', () => {
 				differences: [],
 				unused: [],
 			})
-			expect(component.visible).toBe(true)
+			expect(component.isShown()).toBe(true)
 		} finally {
-			component.destroy()
+			component.dispose()
 			root.remove()
 			oracle.destroy()
 		}
@@ -674,7 +674,7 @@ describe('Dropdown oracle', () => {
 				menu.getAttribute('data-popper-placement'),
 			)
 		} finally {
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 			oracle.destroy()
 		}
@@ -715,7 +715,7 @@ describe('Dropdown oracle', () => {
 				component.hide()
 			}
 		} finally {
-			component.destroy()
+			component.dispose()
 			fixture.element.parentElement?.remove()
 			oracle.destroy()
 		}
@@ -745,9 +745,9 @@ describe('Dropdown oracle', () => {
 				const expected = await runSteps({ ...oracle, root: expectedRoot }, steps)
 				const actual = await runSteps({ root, call() {} }, steps)
 				expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
-				expect(component.visible).toBe(host === 'fieldset')
+				expect(component.isShown()).toBe(host === 'fieldset')
 			} finally {
-				component.destroy()
+				component.dispose()
 				engine.destroy()
 				root.remove()
 				oracle.destroy()
@@ -793,7 +793,7 @@ describe('Dropdown oracle', () => {
 				[1, 0],
 			])
 		} finally {
-			component.destroy()
+			component.dispose()
 			native.destroy()
 			oracle.destroy()
 			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
@@ -826,7 +826,7 @@ describe('Dropdown oracle', () => {
 			])
 			expect(toggle.getAttribute('aria-expanded')).toBe('true')
 		} finally {
-			dropdown.destroy()
+			dropdown.dispose()
 			oracle.destroy()
 			native.destroy()
 			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
@@ -842,20 +842,20 @@ describe('Dropdown oracle', () => {
 		try {
 			dropdown.show()
 			tooltip.show()
-			const tooltipAnchor = requireValue(tooltip.panel).style.getPropertyValue('position-anchor')
+			const tooltipAnchor = requireValue(tooltip.tip).style.getPropertyValue('position-anchor')
 			const menuAnchor = fixture.menu.style.getPropertyValue('position-anchor')
 			expect(fixture.toggle.style.getPropertyValue('anchor-name').split(/,\s*/u)).toEqual([
 				menuAnchor,
 				tooltipAnchor,
 			])
-			dropdown.destroy()
+			dropdown.dispose()
 			expect(fixture.toggle.style.getPropertyValue('anchor-name')).toBe(tooltipAnchor)
-			expect(tooltip.visible).toBe(true)
-			tooltip.destroy()
+			expect(tooltip.isShown()).toBe(true)
+			tooltip.dispose()
 			expect(fixture.toggle.style.getPropertyValue('anchor-name')).toBe('')
 		} finally {
-			dropdown.destroy()
-			tooltip.destroy()
+			dropdown.dispose()
+			tooltip.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -911,7 +911,7 @@ describe('Dropdown oracle', () => {
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
-			dropdown.destroy()
+			dropdown.dispose()
 			oracle.destroy()
 			fixture.element.remove()
 			document.documentElement.setAttribute('dir', direction ?? '')
@@ -935,11 +935,11 @@ describe('Dropdown oracle', () => {
 			component.show()
 			const event = createPointerEvent('click')
 			document.body.dispatchEvent(event)
-			expect(component.visible).toBe(false)
+			expect(component.isShown()).toBe(false)
 			expect(events.calls[0]?.[0]).toHaveProperty('clickEvent', event)
 		} finally {
 			controller.abort()
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -957,10 +957,10 @@ describe('Dropdown oracle', () => {
 		try {
 			component.show()
 			fixture.menu.click()
-			expect(component.visible).toBe(true)
+			expect(component.isShown()).toBe(true)
 		} finally {
 			controller.abort()
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -970,16 +970,16 @@ describe('Dropdown oracle', () => {
 		const component = createBootstrapDropdown(fixture.toggle, { position: { display: 'static' } })
 		try {
 			component.dismiss(new KeyboardEvent('keyup', { key: 'Tab' }))
-			expect(component.visible).toBe(false)
+			expect(component.isShown()).toBe(false)
 			component.show()
 			fixture.toggle.classList.add('disabled')
 			component.dismiss(new KeyboardEvent('keyup', { key: 'Tab' }))
-			expect(component.visible).toBe(false)
+			expect(component.isShown()).toBe(false)
 			fixture.toggle.classList.remove('disabled')
 			component.dismiss(new KeyboardEvent('keyup', { key: 'Tab' }))
-			expect(component.visible).toBe(false)
+			expect(component.isShown()).toBe(false)
 		} finally {
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -1060,7 +1060,7 @@ describe('Dropdown oracle', () => {
 			toggle.addEventListener('shown.bs.dropdown', oracleShown.handler)
 			fixture.toggle.addEventListener('shown.bs.dropdown', engineShown.handler)
 			toggle.addEventListener('focus', () => oracle.call(toggle, 'dispose'), { once: true })
-			fixture.toggle.addEventListener('focus', () => component.destroy(), { once: true })
+			fixture.toggle.addEventListener('focus', () => component.dispose(), { once: true })
 			toggle.click()
 			component.show()
 			const readings = {
@@ -1072,7 +1072,7 @@ describe('Dropdown oracle', () => {
 				},
 				engine: {
 					errors: engineErrors.count,
-					destroyed: component.destroyed,
+					destroyed: component.isDisposed(),
 					shown: engineShown.count,
 					expanded: fixture.toggle.getAttribute('aria-expanded'),
 					visible: fixture.menu.classList.contains('show'),
@@ -1117,7 +1117,7 @@ describe('Dropdown oracle', () => {
 		} finally {
 			stopOracle()
 			stopEngine()
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 			oracle.destroy()
 		}
@@ -1143,13 +1143,13 @@ describe('Dropdown oracle', () => {
 			try {
 				fixture.toggle.click()
 				const component = createBootstrapDropdown(fixture.toggle)
-				expect(component.visible).toBe(true)
+				expect(component.isShown()).toBe(true)
 				detach?.(fixture.menu)
 				requireValue(root.querySelector<HTMLElement>('[data-bs-toggle="collapse"]')).click()
 				expect(errors.calls).toEqual([])
 				expect(shows.count).toBe(1)
 				expect(component.menu).toBe(fixture.menu)
-				expect(component.visible).toBe(false)
+				expect(component.isShown()).toBe(false)
 			} finally {
 				stop()
 				scope.destroy()
@@ -1183,15 +1183,15 @@ describe('Dropdown oracle', () => {
 		fixture.toggle.addEventListener('hide.bs.dropdown', hidden.handler)
 		try {
 			component.show()
-			expect(component.visible).toBe(true)
+			expect(component.isShown()).toBe(true)
 			document.body.click()
-			expect(component.visible).toBe(false)
+			expect(component.isShown()).toBe(false)
 			expect(hidden.count).toBe(1)
 			inner.destroy()
 			outer.destroy()
-			expect(component.destroyed).toBe(false)
+			expect(component.isDisposed()).toBe(false)
 		} finally {
-			component.destroy()
+			component.dispose()
 			inner.destroy()
 			outer.destroy()
 			fixture.element.remove()
@@ -1212,13 +1212,13 @@ describe('Dropdown oracle', () => {
 			oracle.call(toggle, 'show')
 			component.show()
 			expect(menu.classList.contains('show')).toBe(true)
-			expect(component.visible).toBe(true)
+			expect(component.isShown()).toBe(true)
 			oracle.document.body.click()
 			document.body.click()
 			expect(menu.classList.contains('show')).toBe(false)
-			expect(component.visible).toBe(menu.classList.contains('show'))
+			expect(component.isShown()).toBe(menu.classList.contains('show'))
 		} finally {
-			component.destroy()
+			component.dispose()
 			engine.destroy()
 			fixture.element.remove()
 			oracle.destroy()
@@ -1233,7 +1233,7 @@ describe('Dropdown oracle', () => {
 			expect(failure).toMatchObject({ name: 'VeneerError', code: 'DROPDOWN_MENU' })
 			expect(isVeneerError(failure) && failure.code).toBe('DROPDOWN_MENU')
 		} finally {
-			component.destroy()
+			component.dispose()
 		}
 	})
 	it('projects typed options over markup after data API creation and keeps the configured lifetime', () => {
@@ -1250,25 +1250,25 @@ describe('Dropdown oracle', () => {
 				position: { display: 'static' },
 				dismiss: { outside: true },
 			})
-			expect(previous.destroyed).toBe(true)
+			expect(previous.isDisposed()).toBe(true)
 			expect(createBootstrapDropdown(fixture.toggle, { dismiss: { inside: true } })).toBe(component)
 			component.show()
 			expect(fixture.menu.getAttribute('data-bs-popper')).toBe('static')
 			requireValue(fixture.menu.querySelector('.dropdown-item')).dispatchEvent(
 				createPointerEvent('click'),
 			)
-			expect(component.visible).toBe(true)
+			expect(component.isShown()).toBe(true)
 			document.body.dispatchEvent(createPointerEvent('click'))
-			expect(component.visible).toBe(false)
+			expect(component.isShown()).toBe(false)
 		} finally {
 			new VeneerRegistry(document)
 				.component(createBootstrapDropdownPlugin(), fixture.toggle)
-				?.destroy()
+				?.dispose()
 			engine.destroy()
 			fixture.element.remove()
 		}
 	})
-	it('proves placement and typed detail departures in both directions', async () => {
+	it('proves placement departures in both directions', async () => {
 		const fixture = buildDropdown()
 		fixture.element.style.cssText = 'position:fixed;left:100px;top:100px'
 		fixture.menu.style.cssText = 'position:relative;top:11px'
@@ -1294,13 +1294,13 @@ describe('Dropdown oracle', () => {
 						: oracle.call.bind(oracle, toggle, 'show')
 				const destroy =
 					root === fixture.element
-						? component.destroy.bind(component)
+						? component.dispose.bind(component)
 						: oracle.call.bind(oracle, toggle, 'dispose')
 				show()
 				await waitForFrame()
 				await waitForFrame()
 				await waitForFrame()
-				const event = requireValue(events.calls[0]?.[0])
+				expect(events.count).toBe(1)
 				const opened: TranscriptCheckpoint[] = [
 					{
 						label: 'dropdown:placement',
@@ -1323,16 +1323,6 @@ describe('Dropdown oracle', () => {
 							},
 						],
 					},
-					{
-						label: 'dropdown:detail',
-						readings: [
-							{
-								path: '$',
-								property: 'typed-detail',
-								value: String('detail' in event && event.detail !== null),
-							},
-						],
-					},
 				]
 				destroy()
 				opened.push({
@@ -1352,9 +1342,9 @@ describe('Dropdown oracle', () => {
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
 			const rows = ledger.rows.filter((row) =>
-				['dropdown:placement', 'dropdown:detail', 'dropdown:restore'].includes(row.scenario),
+				['dropdown:placement', 'dropdown:restore'].includes(row.scenario),
 			)
-			expect(rows).toHaveLength(8)
+			expect(rows).toHaveLength(7)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
 				expect(
@@ -1393,9 +1383,9 @@ describe('Dropdown oracle', () => {
 					})),
 					rows,
 				).differences,
-			).toHaveLength(3)
+			).toHaveLength(2)
 		} finally {
-			component.destroy()
+			component.dispose()
 			createVeneer(document, { plugins: createBootstrapPlugins() }).destroy()
 			fixture.element.remove()
 			oracle.destroy()
@@ -1497,7 +1487,7 @@ describe('Dropdown oracle', () => {
 			} finally {
 				new VeneerRegistry(document)
 					.component(createBootstrapDropdownPlugin(), fixture.toggle)
-					?.destroy()
+					?.dispose()
 				engine.destroy()
 				fixture.element.remove()
 				oracle.destroy()
@@ -1640,7 +1630,7 @@ describe('Dropdown oracle', () => {
 					root: fixture.element,
 					call(element, method) {
 						if (element instanceof HTMLElement && method === 'dispose')
-							createBootstrapDropdown(element).destroy()
+							createBootstrapDropdown(element).dispose()
 					},
 				},
 				steps,
@@ -1682,7 +1672,7 @@ describe('Dropdown oracle', () => {
 		} finally {
 			new VeneerRegistry(document)
 				.component(createBootstrapDropdownPlugin(), fixture.toggle)
-				?.destroy()
+				?.dispose()
 			engine.destroy()
 			root.remove()
 			oracle.destroy()
@@ -1733,7 +1723,7 @@ describe('Dropdown oracle', () => {
 			} finally {
 				new VeneerRegistry(document)
 					.component(createBootstrapDropdownPlugin(), fixture.toggle)
-					?.destroy()
+					?.dispose()
 				engine.destroy()
 				fixture.element.remove()
 				oracle.destroy()
@@ -1748,28 +1738,28 @@ describe('Dropdown oracle', () => {
 		const hook = createRecorder<readonly [Event]>()
 		const component = createBootstrapDropdown(fixture.toggle, {
 			position: { display: 'static' },
-			on: { open: hook.handler },
+			on: { shown: hook.handler },
 		})
 		try {
 			expect(createBootstrapDropdown(fixture.toggle)).toBe(component)
 			component.show()
-			expect(component.visible).toBe(true)
+			expect(component.isShown()).toBe(true)
 			expect(component.menu).toBe(fixture.menu)
 			expect(component.placement).toBeUndefined()
 			expect(hook.count).toBe(1)
 			component.hide()
-			component.destroy()
-			component.destroy()
+			component.dispose()
+			component.dispose()
 			component.show()
-			expect(component.destroyed).toBe(true)
-			expect(component.visible).toBe(false)
+			expect(component.isDisposed()).toBe(true)
+			expect(component.isShown()).toBe(false)
 			fixture.toggle.dispatchEvent(new Event('shown.bs.dropdown'))
 			expect(hook.count).toBe(1)
 			expect(createBootstrapDropdown(fixture.toggle)).not.toBe(component)
 		} finally {
 			new VeneerRegistry(document)
 				.component(createBootstrapDropdownPlugin(), fixture.toggle)
-				?.destroy()
+				?.dispose()
 			engine.destroy()
 			fixture.element.remove()
 		}
@@ -1801,7 +1791,7 @@ describe('Dropdown oracle', () => {
 		} finally {
 			new VeneerRegistry(document)
 				.component(createBootstrapDropdownPlugin(), fixture.toggle)
-				?.destroy()
+				?.dispose()
 			engine.destroy()
 			fixture.element.remove()
 			oracle.destroy()
@@ -1896,7 +1886,7 @@ describe('Dropdown oracle', () => {
 			} finally {
 				new VeneerRegistry(document)
 					.component(createBootstrapDropdownPlugin(), fixture.toggle)
-					?.destroy()
+					?.dispose()
 				engine.destroy()
 				fixture.element.remove()
 				oracle.destroy()
@@ -1918,14 +1908,14 @@ describe('Dropdown oracle', () => {
 			requireValue(root.querySelector<HTMLElement>('button')).click()
 			const automatic = createBootstrapDropdown(host)
 			const configured = createBootstrapDropdown(host, { on: { show: first.handler } })
-			expect(automatic.destroyed).toBe(true)
+			expect(automatic.isDisposed()).toBe(true)
 			expect(configured).not.toBe(automatic)
 			expect(createBootstrapDropdown(host, { on: { show: second.handler } })).toBe(configured)
 			host.dispatchEvent(new Event('show.bs.dropdown'))
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			new VeneerRegistry(document).component(createBootstrapDropdownPlugin(), host)?.destroy()
+			new VeneerRegistry(document).component(createBootstrapDropdownPlugin(), host)?.dispose()
 			scope.destroy()
 			root.remove()
 		}
@@ -2090,7 +2080,7 @@ describe('Dropdown oracle', () => {
 			createBootstrapDropdown(requireValue(root.querySelector<HTMLElement>('#root'))).show()
 			opener.focus()
 			await pressKeys('{ArrowRight}')
-			expect(createBootstrapDropdown(opener).visible).toBe(false)
+			expect(createBootstrapDropdown(opener).isShown()).toBe(false)
 			await pressKeys('{ArrowLeft}')
 			await waitForFrame()
 			expect(document.activeElement?.id).toBe('north')
@@ -2164,18 +2154,18 @@ describe('Dropdown oracle', () => {
 			for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
 				const event = createKeyboardEvent('keydown', { key: 'ArrowRight', [modifier]: true })
 				opener.dispatchEvent(event)
-				expect([dropdown.visible, event.defaultPrevented]).toStrictEqual([false, false])
+				expect([dropdown.isShown(), event.defaultPrevented]).toStrictEqual([false, false])
 			}
 			opener.setAttribute('aria-disabled', 'true')
 			await pressKeys('{ArrowRight}')
 			opener.click()
-			expect([dropdown.visible, document.activeElement]).toStrictEqual([false, opener])
+			expect([dropdown.isShown(), document.activeElement]).toStrictEqual([false, opener])
 			opener.removeAttribute('aria-disabled')
 			await pressKeys('{ArrowRight}')
-			expect(dropdown.visible).toBe(true)
+			expect(dropdown.isShown()).toBe(true)
 			await pressKeys('{Tab}{Tab}')
 			expect(document.activeElement?.id).toBe('papers')
-			expect(dropdown.visible).toBe(false)
+			expect(dropdown.isShown()).toBe(false)
 			expect(root.querySelector('#first')?.classList.contains('show')).toBe(true)
 		} finally {
 			scope.destroy()
@@ -2201,7 +2191,7 @@ describe('Dropdown oracle', () => {
 			expect(menu.getAttribute('data-bs-popper')).toBe('static')
 			dropdown.hide()
 		} finally {
-			dropdown.destroy()
+			dropdown.dispose()
 			root.remove()
 		}
 	})
@@ -2226,7 +2216,7 @@ describe('Dropdown oracle', () => {
 			opener.dispatchEvent(
 				createPointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }),
 			)
-			dropdown.destroy()
+			dropdown.dispose()
 			readings.push(await readEventListeners(menu, types))
 			await waitForDelay(200)
 			expect(opener.getAttribute('aria-expanded')).not.toBe('true')
@@ -2379,7 +2369,7 @@ describe('Dropdown oracle', () => {
 			})
 			modal.hide()
 			await waitForCondition('the modal is hidden', () => modal.phase === 'hidden')
-			expect([dropdown.visible, dropdown.closer.active]).toStrictEqual([true, true])
+			expect([dropdown.isShown(), dropdown.closer.isActive()]).toStrictEqual([true, true])
 			refused.abort()
 			sent.length = 0
 			modal.show()
@@ -2392,10 +2382,10 @@ describe('Dropdown oracle', () => {
 				'hide.bs.dropdown',
 				'hidden.bs.dropdown',
 			])
-			expect([dropdown.visible, dropdown.closer.active]).toStrictEqual([false, false])
+			expect([dropdown.isShown(), dropdown.closer.isActive()]).toStrictEqual([false, false])
 		} finally {
-			dropdown.destroy()
-			modal.destroy()
+			dropdown.dispose()
+			modal.dispose()
 			root.remove()
 		}
 	})
@@ -2407,24 +2397,24 @@ describe('Dropdown oracle', () => {
 		const outer = createBootstrapDropdown(requireValue(root.querySelector<HTMLElement>('#root')))
 		const inner = createBootstrapDropdown(carrier)
 		try {
-			expect(outer.closer.active).toBe(false)
+			expect(outer.closer.isActive()).toBe(false)
 			outer.show()
 			inner.show()
 			requireValue(root.querySelector<HTMLElement>('#north')).focus()
 			requireValue(outer.closer.watcher).requestClose()
-			expect([outer.visible, inner.visible]).toStrictEqual([true, false])
+			expect([outer.isShown(), inner.isShown()]).toStrictEqual([true, false])
 			expect(document.activeElement).toBe(carrier)
 			link.focus()
 			requireValue(outer.closer.watcher).requestClose()
-			expect([outer.visible, outer.closer.active]).toStrictEqual([false, false])
+			expect([outer.isShown(), outer.closer.isActive()]).toStrictEqual([false, false])
 			// Focus outside the menu stays where the person left it.
 			expect(document.activeElement).toBe(link)
 			outer.show()
-			outer.destroy()
-			expect([outer.closer.active, outer.closer.destroyed]).toStrictEqual([false, true])
+			outer.dispose()
+			expect([outer.closer.isActive(), outer.closer.isDisposed()]).toStrictEqual([false, true])
 		} finally {
-			inner.destroy()
-			outer.destroy()
+			inner.dispose()
+			outer.dispose()
 			root.remove()
 		}
 	})

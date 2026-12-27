@@ -1,10 +1,10 @@
-import type { ComponentInterface, VeneerTreeEventMap, VeneerTreeRequest } from '@src/browser'
+import type { VeneerComponentInterface, VeneerTreeEventMap, VeneerTreeRequest } from '@src/browser'
 import { VENEER_TREE_EVENTS } from '@src/browser'
 import { TREE_FOLDERS } from '../constants.js'
 import { createTreeRows, writeTreeStatus } from '../helpers.js'
 
 /** Answers the lazy folders of the archive and says the count of the checked lanes. */
-export class Tree implements ComponentInterface {
+export class Tree implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 
@@ -73,7 +73,7 @@ export class Tree implements ComponentInterface {
 	}
 
 	#lanes(): void {
-		for (const host of this.#element.querySelectorAll('[data-vn-tree][data-vn-check]'))
+		for (const host of this.#element.querySelectorAll('[data-vn-tree][data-vn-checkable]'))
 			host.addEventListener(
 				VENEER_TREE_EVENTS.change,
 				(event) => {

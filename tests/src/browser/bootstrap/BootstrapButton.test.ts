@@ -1,5 +1,5 @@
 import { compareButton } from '../../../setupBrowser.js'
-import type { ComponentEvent, ToggleDetail } from '@src/browser'
+import type { BootstrapButtonDetail } from '@src/browser'
 import {
 	createBootstrapPlugins,
 	createBootstrapButtonPlugin,
@@ -172,7 +172,7 @@ describe('Button', () => {
 		const fixture = buildButton()
 		fixture.element.setAttribute('data-bs-config', '{"active":true}')
 		fixture.element.setAttribute('data-bs-active', 'true')
-		const events = createRecorder<readonly [ComponentEvent<ToggleDetail>]>()
+		const events = createRecorder<readonly [CustomEvent<BootstrapButtonDetail>]>()
 		const button = createBootstrapButton(fixture.element, {
 			on: {
 				toggle: (event) => {
@@ -184,22 +184,22 @@ describe('Button', () => {
 			},
 		})
 		try {
-			expect(button.active).toBe(false)
+			expect(button.isActive()).toBe(false)
 			expect(createBootstrapButton(fixture.element)).toBe(button)
 			button.toggle()
-			expect(button.active).toBe(true)
+			expect(button.isActive()).toBe(true)
 			expect(events.calls[0]?.[0].detail).toEqual({ active: true })
 			button.toggle()
 			expect(events.calls[1]?.[0].detail).toEqual({ active: false })
 			fixture.element.classList.add('active')
-			expect(button.active).toBe(true)
-			button.destroy()
-			button.destroy()
+			expect(button.isActive()).toBe(true)
+			button.dispose()
+			button.dispose()
 			button.toggle()
 			fixture.element.dispatchEvent(new Event('toggle.vn.button'))
 			expect(events.count).toBe(2)
-			expect(button.destroyed).toBe(true)
-			expect(button.active).toBe(true)
+			expect(button.isDisposed()).toBe(true)
+			expect(button.isActive()).toBe(true)
 			expect(createBootstrapButton(fixture.element)).not.toBe(button)
 		} finally {
 			createVeneer().destroy()
@@ -221,7 +221,7 @@ describe('Button', () => {
 			} catch (error) {
 				bootstrapErrors.push(String(error))
 			}
-			button.destroy()
+			button.dispose()
 			try {
 				button.toggle()
 			} catch (error) {
@@ -251,7 +251,7 @@ describe('Button', () => {
 			expect(ledger.compare(bootstrap, engine, []).differences).toHaveLength(1)
 			expect(ledger.compare(engine, engine, rows).unused).toHaveLength(1)
 		} finally {
-			button.destroy()
+			button.dispose()
 			createVeneer().destroy()
 			fixture.element.remove()
 			oracle.destroy()
@@ -295,14 +295,14 @@ describe('Button', () => {
 			requireValue(root.querySelector<HTMLElement>('button')).click()
 			const automatic = createBootstrapButton(host)
 			const configured = createBootstrapButton(host, { on: { toggle: first.handler } })
-			expect(automatic.destroyed).toBe(true)
+			expect(automatic.isDisposed()).toBe(true)
 			expect(configured).not.toBe(automatic)
 			expect(createBootstrapButton(host, { on: { toggle: second.handler } })).toBe(configured)
 			host.dispatchEvent(new Event('toggle.vn.button'))
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			new VeneerRegistry(document).component(createBootstrapButtonPlugin(), host)?.destroy()
+			new VeneerRegistry(document).component(createBootstrapButtonPlugin(), host)?.dispose()
 			scope.destroy()
 			root.remove()
 		}

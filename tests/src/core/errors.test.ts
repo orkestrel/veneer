@@ -31,6 +31,7 @@ describe('VeneerError', () => {
 	})
 	it('declares every code in one frozen list that the code type derives from', () => {
 		expect(VENEER_ERROR_CODES).toStrictEqual([
+			'COMPONENT_ELEMENT',
 			'VENEER_DESTROY',
 			'VENEER_DESTROYED',
 			'VENEER_ROOT',

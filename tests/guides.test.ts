@@ -33,7 +33,7 @@ await new GuideCommand({
 	const { requireValue } = await import('@orkestrel/test')
 	const { ATTRIBUTE_NAMES, CLASS_NAMES, TOKEN_NAMES, VENEER_ERROR_CODES } =
 		await import('@src/core')
-	const { findSlot } = await import('@src/browser')
+	const { computeDragSlot } = await import('@src/browser')
 	const { default: maps } = await import('./fixtures/bootstrap/maps.json')
 	const { default: modules } = await import('./fixtures/styles/modules.json')
 	const { default: consumer } = await import('./fixtures/browser/consumer.json')
@@ -368,7 +368,7 @@ await new GuideCommand({
 
 		it('resolves the grouped slot fence after excluding every source member', () => {
 			expect(
-				findSlot({
+				computeDragSlot({
 					boxes: [
 						{ top: 0, left: 0, width: 80, height: 40 },
 						{ top: 60, left: 0, width: 80, height: 40 },
@@ -389,7 +389,7 @@ await new GuideCommand({
 			]
 			for (const sources of [[0, 0], [0.5], [-1], [2]]) {
 				expect(
-					findSlot({
+					computeDragSlot({
 						boxes,
 						point: { x: 10, y: 0 },
 						axis: { horizontal: false, reversed: false },
@@ -398,7 +398,7 @@ await new GuideCommand({
 				).toBeUndefined()
 			}
 			expect(
-				findSlot({
+				computeDragSlot({
 					boxes,
 					point: { x: 10, y: 0 },
 					axis: { horizontal: false, reversed: false },
@@ -406,7 +406,7 @@ await new GuideCommand({
 				}),
 			).toEqual({ index: 0, edge: 'top' })
 			expect(
-				findSlot({
+				computeDragSlot({
 					boxes,
 					point: { x: 10, y: 110 },
 					axis: { horizontal: false, reversed: false },

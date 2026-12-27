@@ -2,7 +2,7 @@ import type {
 	VeneerHoldEntry,
 	VeneerHoldInterface,
 	VeneerHoldRecord,
-	VeneerHoldSlotInterface,
+	VeneerHoldShapeInterface,
 	VeneerHoldGroup,
 } from './types.js'
 
@@ -17,9 +17,9 @@ import type {
 export class VeneerHold implements VeneerHoldInterface {
 	static #groups = new WeakMap<HTMLElement, VeneerHoldGroup>()
 	#records: VeneerHoldRecord[] = []
-	#attributes: VeneerHoldSlotInterface
-	#classes: VeneerHoldSlotInterface
-	#styles: VeneerHoldSlotInterface
+	#attributes: VeneerHoldShapeInterface
+	#classes: VeneerHoldShapeInterface
+	#styles: VeneerHoldShapeInterface
 
 	/** Creates one owner sharing the element-keyed restoration store. */
 	constructor() {
@@ -73,15 +73,15 @@ export class VeneerHold implements VeneerHoldInterface {
 	}
 
 	/** Returns this owner's attribute acquisitions. */
-	get attributes(): VeneerHoldSlotInterface {
+	get attributes(): VeneerHoldShapeInterface {
 		return this.#attributes
 	}
 	/** Returns this owner's class-token acquisitions. */
-	get classes(): VeneerHoldSlotInterface {
+	get classes(): VeneerHoldShapeInterface {
 		return this.#classes
 	}
 	/** Returns this owner's inline-property acquisitions. */
-	get styles(): VeneerHoldSlotInterface {
+	get styles(): VeneerHoldShapeInterface {
 		return this.#styles
 	}
 

@@ -1,10 +1,10 @@
-import type { ComponentInterface, VeneerTimeInterface } from '@src/browser'
+import type { VeneerComponentInterface, VeneerTimeInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { createVeneerAttach, createVeneerIntake, createVeneerTime } from '@src/browser'
 import { describeFileRefusal } from '../helpers.js'
 
 /** Runs the conversation specimens from their own controls; nothing starts on load. */
-export class Conversation implements ComponentInterface {
+export class Conversation implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #timers = new Map<HTMLElement, number>()
@@ -256,7 +256,7 @@ export class Conversation implements ComponentInterface {
 		const time = this.#part<HTMLTimeElement>(card, '[data-conversation-dated] time')
 		time.dateTime = new Date().toISOString()
 		this.#dated = createVeneerTime(time)
-		this.#dated.write()
+		this.#dated.refresh()
 	}
 
 	#change(): void {
@@ -420,7 +420,7 @@ export class Conversation implements ComponentInterface {
 					// The last row leaves with its button, and the file input behind Attach takes no focus.
 					if (document.activeElement === document.body) browse.focus()
 				},
-				error: () =>
+				refuse: () =>
 					this.#state(
 						line,
 						`Not attached. A message holds up to ${host.dataset.vnLimit} files.`,

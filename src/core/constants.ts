@@ -5297,22 +5297,22 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-sticky' as const,
 		}),
 		copier: /* @__PURE__ */ Object.freeze({
-			format: 'data-vn-format' as const,
-			copied: 'data-vn-copied' as const,
-			failed: 'data-vn-failed' as const,
+			format: 'data-vn-copier-format' as const,
+			copied: 'data-vn-copier-copied' as const,
+			failed: 'data-vn-copier-failed' as const,
 		}),
 		confirm: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-confirm' as const,
 			armed: 'data-vn-armed' as const,
-			keep: 'data-vn-confirm-keep' as const,
+			kept: 'data-vn-confirm-kept' as const,
 		}),
 		listbox: /* @__PURE__ */ Object.freeze({
 			filter: 'data-vn-filter' as const,
 			debounce: 'data-vn-debounce' as const,
 			loading: 'data-vn-loading' as const,
-			expanded: 'data-vn-expanded' as const,
+			shown: 'data-vn-shown' as const,
 			empty: 'data-vn-empty' as const,
-			active: 'data-vn-active' as const,
+			current: 'data-vn-current' as const,
 			label: 'data-vn-label' as const,
 			value: 'data-vn-value' as const,
 			pinned: 'data-vn-pinned' as const,
@@ -5328,15 +5328,15 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			template: 'data-vn-toast' as const,
 			title: 'data-vn-toast-title' as const,
 			text: 'data-vn-toast-text' as const,
-			arrivals: 'data-vn-toast-count' as const,
+			arrivals: 'data-vn-toast-arrivals' as const,
 			time: 'data-vn-toast-time' as const,
 			more: 'data-vn-toaster-more' as const,
-			count: 'data-vn-hidden-count' as const,
+			waiting: 'data-vn-toaster-waiting' as const,
 			severity: 'data-vn-severity' as const,
 			silent: 'data-vn-silent' as const,
 			delay: 'data-vn-delay' as const,
 			order: 'data-vn-order' as const,
-			swipe: 'data-vn-swipe' as const,
+			swipeable: 'data-vn-swipeable' as const,
 			shortcut: 'data-vn-shortcut' as const,
 			overlay: 'data-vn-overlay' as const,
 			paused: 'data-vn-paused' as const,
@@ -5350,14 +5350,14 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		tree: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-tree' as const,
 			lazy: 'data-vn-lazy' as const,
-			active: 'data-vn-active' as const,
+			current: 'data-vn-current' as const,
 			reorder: 'data-vn-reorder' as const,
 			container: 'data-vn-container' as const,
-			check: 'data-vn-check' as const,
+			checkable: 'data-vn-checkable' as const,
 		}),
 		drag: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-drag' as const,
-			availability: 'data-vn-availability' as const,
+			disabling: 'data-vn-disabling' as const,
 			layout: 'data-vn-layout' as const,
 			key: 'data-vn-key' as const,
 			dragging: 'data-vn-dragging' as const,
@@ -5427,7 +5427,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			month: 'data-vn-calendar-month' as const,
 			min: 'data-vn-calendar-min' as const,
 			max: 'data-vn-calendar-max' as const,
-			range: 'data-vn-calendar-range' as const,
+			ranged: 'data-vn-calendar-ranged' as const,
 			refuse: 'data-vn-calendar-refuse' as const,
 			marks: 'data-vn-calendar-marks' as const,
 		}),
@@ -5445,7 +5445,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			duration: 'data-vn-player-duration' as const,
 			tracks: 'data-vn-player-tracks' as const,
 			captions: 'data-vn-player-captions' as const,
-			exclusive: 'data-vn-player-exclusive' as const,
+			yielding: 'data-vn-player-yielding' as const,
 		}),
 		form: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-form' as const,
@@ -5456,7 +5456,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		autocomplete: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-autocomplete' as const,
-			press: 'data-vn-press' as const,
+			pressable: 'data-vn-pressable' as const,
 			min: 'data-vn-min' as const,
 		}),
 		combobox: /* @__PURE__ */ Object.freeze({
@@ -5466,7 +5466,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		palette: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-palette' as const,
 			recent: 'data-vn-recent' as const,
-			key: 'data-vn-key' as const,
+			shortcut: 'data-vn-shortcut' as const,
 			limit: 'data-vn-limit' as const,
 			page: 'data-vn-page' as const,
 			placeholder: 'data-vn-placeholder' as const,
@@ -5477,8 +5477,8 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 		}),
 		menu: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-menu' as const,
-			context: 'data-vn-context' as const,
-			pointer: 'data-vn-pointer' as const,
+			targets: 'data-vn-targets' as const,
+			detached: 'data-vn-detached' as const,
 		}),
 		rove: /* @__PURE__ */ Object.freeze({
 			host: 'data-vn-rove' as const,
@@ -5520,7 +5520,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
 			role: 'data-bs-role' as const,
 		}),
 		overlay: /* @__PURE__ */ Object.freeze({
-			return: 'data-bs-return-focus' as const,
+			returnFocus: 'data-bs-return-focus' as const,
 		}),
 		collapse: /* @__PURE__ */ Object.freeze({
 			searchable: 'data-bs-searchable' as const,
@@ -5540,6 +5540,7 @@ export const ATTRIBUTE_NAMES = /* @__PURE__ */ Object.freeze({
  * ```
  */
 export const VENEER_ERROR_CODES = /* @__PURE__ */ Object.freeze([
+	'COMPONENT_ELEMENT',
 	'VENEER_DESTROY',
 	'VENEER_DESTROYED',
 	'VENEER_ROOT',

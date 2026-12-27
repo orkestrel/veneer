@@ -27,7 +27,7 @@ import { countCDPListeners, readCDPField, readEventListeners } from '../../setup
 const MARKUP = `<div class="p-4">
 	<button type="button" id="menu-outside" class="btn btn-link">Outside</button>
 	<div class="dropdown d-inline-block">
-		<button type="button" id="menu-toggle" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-vn-menu data-vn-context="menu-file menu-folder">Actions for report.pdf</button>
+		<button type="button" id="menu-toggle" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-vn-menu data-vn-targets="menu-file menu-folder">Actions for report.pdf</button>
 		<ul class="dropdown-menu">
 			<li><button type="button" id="menu-restore" class="dropdown-item" disabled>Restore</button></li>
 			<li><button type="button" id="menu-open" class="dropdown-item">Open</button></li>
@@ -80,7 +80,7 @@ describe('Menu', () => {
 					await pressKeys(sequence)
 				}
 				await waitForFrame()
-				const visible = menu.dropdown.visible
+				const visible = menu.dropdown.isShown()
 				const box = list.getBoundingClientRect()
 				const anchor = toggle.getBoundingClientRect()
 				// Adding zero reads a sub-pixel offset that rounds to -0 as 0.
@@ -112,7 +112,7 @@ describe('Menu', () => {
 		const file = requireValue(root.querySelector<HTMLElement>('#menu-file'))
 		const share = requireValue(root.querySelector<HTMLElement>('#menu-share'))
 		const folder = requireValue(root.querySelector<HTMLElement>('#menu-folder'))
-		toggle.setAttribute('data-vn-pointer', '')
+		toggle.setAttribute('data-vn-detached', '')
 		const scope = createVeneer(root, {
 			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
 		})
@@ -188,11 +188,11 @@ describe('Menu', () => {
 				[true, false],
 				[false, true],
 			] as const) {
-				toggle.toggleAttribute('data-vn-pointer', markup)
+				toggle.toggleAttribute('data-vn-detached', markup)
 				const scope = createVeneer(root, {
 					plugins: [
 						...createBootstrapPlugins(),
-						createVeneerMenuPlugin(option === undefined ? {} : { pointer: option }),
+						createVeneerMenuPlugin(option === undefined ? {} : { detached: option }),
 					],
 				})
 				const menu = requireValue(
@@ -279,7 +279,7 @@ describe('Menu', () => {
 			expect(document.activeElement?.id).toBe('menu-open')
 			log.clear()
 			await pressKeys('{Escape}')
-			expect(menu.dropdown.visible).toBe(false)
+			expect(menu.dropdown.isShown()).toBe(false)
 			expect(log.calls).toEqual([['focus menu-share'], ['microtask']])
 			expect(document.activeElement).toBe(share)
 		} finally {
@@ -305,11 +305,11 @@ describe('Menu', () => {
 			share.focus()
 			await pressKeys('{ContextMenu}')
 			await pressKeys('{Enter}')
-			readings.handler('Enter', menu.dropdown.visible, document.activeElement?.id ?? '')
+			readings.handler('Enter', menu.dropdown.isShown(), document.activeElement?.id ?? '')
 			share.focus()
 			await pressKeys('{ContextMenu}')
 			await userEvent.click(rename)
-			readings.handler('click', menu.dropdown.visible, document.activeElement?.id ?? '')
+			readings.handler('click', menu.dropdown.isShown(), document.activeElement?.id ?? '')
 			expect(readings.calls).toEqual([
 				['Enter', false, 'menu-share'],
 				['click', false, 'menu-share'],
@@ -334,9 +334,9 @@ describe('Menu', () => {
 			)
 			share.focus()
 			await pressKeys('{ContextMenu}')
-			expect(menu.dropdown.visible).toBe(true)
+			expect(menu.dropdown.isShown()).toBe(true)
 			await userEvent.click(outside)
-			expect(menu.dropdown.visible).toBe(false)
+			expect(menu.dropdown.isShown()).toBe(false)
 			expect(document.activeElement).toBe(outside)
 			await pressKeys('{Tab}')
 			expect(document.activeElement).toBe(toggle)
@@ -363,11 +363,11 @@ describe('Menu', () => {
 				signal: stop.signal,
 			})
 			await userEvent.click(folder, { button: 'right' })
-			expect(menu.dropdown.visible).toBe(false)
+			expect(menu.dropdown.isShown()).toBe(false)
 			stop.abort()
 			// Control: the same request with no earlier prevention opens the menu.
 			await userEvent.click(folder, { button: 'right' })
-			expect(menu.dropdown.visible).toBe(true)
+			expect(menu.dropdown.isShown()).toBe(true)
 		} finally {
 			stop.abort()
 			scope.destroy()
@@ -390,7 +390,7 @@ describe('Menu', () => {
 			)
 			window.addEventListener(
 				'contextmenu',
-				(event) => prevented.handler(event.defaultPrevented, menu.dropdown.visible),
+				(event) => prevented.handler(event.defaultPrevented, menu.dropdown.isShown()),
 				{ signal: controller.signal },
 			)
 			// Control: the enabled toggle takes the request.
@@ -427,7 +427,7 @@ describe('Menu', () => {
 			})
 			share.focus()
 			await pressKeys('{ContextMenu}')
-			expect(menu.dropdown.visible).toBe(false)
+			expect(menu.dropdown.isShown()).toBe(false)
 			expect(document.activeElement).toBe(share)
 			// A script that focuses the toggle meets no forward, because no session started.
 			toggle.focus()
@@ -534,7 +534,7 @@ describe('Menu', () => {
 			expect(live).toEqual(base.map((count) => count + 1))
 			expect(destroyed).toEqual(base)
 			expect(menu.destroyed).toBe(true)
-			expect(menu.dropdown.destroyed).toBe(true)
+			expect(menu.dropdown.isDisposed()).toBe(true)
 			expect(prevented.calls).toEqual([[false]])
 		} finally {
 			controller.abort()
@@ -613,21 +613,21 @@ describe('Menu', () => {
 			first.destroy()
 			readings.handler(
 				'borrowed',
-				borrowed.destroyed,
-				borrowed.visible,
+				borrowed.isDisposed(),
+				borrowed.isShown(),
 				toggle.getAttribute('aria-expanded'),
 			)
 			borrowed.hide()
-			borrowed.destroy()
+			borrowed.dispose()
 			const second = new VeneerMenu(toggle, menus, dropdowns)
 			second.dropdown.show()
 			const replacement = createBootstrapDropdown(toggle, { returnFocus: true })
-			expect(second.dropdown.destroyed).toBe(true)
+			expect(second.dropdown.isDisposed()).toBe(true)
 			second.destroy()
 			readings.handler(
 				'replacement',
-				replacement.destroyed,
-				replacement.visible,
+				replacement.isDisposed(),
+				replacement.isShown(),
 				toggle.getAttribute('aria-expanded'),
 			)
 			expect(readings.calls).toEqual([
@@ -636,7 +636,7 @@ describe('Menu', () => {
 			])
 		} finally {
 			registry.component(createVeneerMenuPlugin(), toggle)?.destroy()
-			registry.component(createBootstrapDropdownPlugin(), toggle)?.destroy()
+			registry.component(createBootstrapDropdownPlugin(), toggle)?.dispose()
 			root.remove()
 		}
 	})
@@ -646,7 +646,7 @@ describe('Menu', () => {
 		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
 		const file = requireValue(root.querySelector<HTMLElement>('#menu-file'))
 		const folder = requireValue(root.querySelector<HTMLElement>('#menu-folder'))
-		const name = ATTRIBUTE_NAMES.veneer.menu.context
+		const name = ATTRIBUTE_NAMES.veneer.menu.targets
 		const readings = createRecorder<[string, boolean, boolean]>()
 		const registry = new VeneerRegistry(document)
 		try {
@@ -658,7 +658,7 @@ describe('Menu', () => {
 				toggle.removeAttribute(name)
 				for (const value of markup ? ['menu-file'] : []) toggle.setAttribute(name, value)
 				const scope = createVeneer(root, {
-					plugins: [createVeneerMenuPlugin(plugin ? { context: [folder] } : {})],
+					plugins: [createVeneerMenuPlugin(plugin ? { targets: [folder] } : {})],
 				})
 				const menu = requireValue(registry.component(createVeneerMenuPlugin(), toggle))
 				const opened = [file, folder].map(
@@ -676,7 +676,7 @@ describe('Menu', () => {
 				toggle,
 				registry.context(createVeneerMenuPlugin()),
 				registry.context(createBootstrapDropdownPlugin()),
-				{ context: [folder] },
+				{ targets: [folder] },
 			)
 			const opened = [file, folder].map(
 				(target) =>
@@ -722,7 +722,7 @@ describe('Menu', () => {
 			folder.focus()
 			await pressKeys('{ContextMenu}')
 			expect(shows.count).toBe(1)
-			expect(menu.dropdown.visible).toBe(true)
+			expect(menu.dropdown.isShown()).toBe(true)
 			expect(document.activeElement?.id).toBe('menu-open')
 			await pressKeys('{Escape}')
 			expect(document.activeElement).toBe(folder)
@@ -817,10 +817,10 @@ describe('Menu', () => {
 			share.focus()
 			await pressKeys('{ContextMenu}')
 			await userEvent.click(toggle)
-			readings.handler('Menu key', menu.dropdown.visible, document.activeElement?.id ?? '')
+			readings.handler('Menu key', menu.dropdown.isShown(), document.activeElement?.id ?? '')
 			await userEvent.click(folder, { button: 'right' })
 			await userEvent.click(toggle)
-			readings.handler('secondary click', menu.dropdown.visible, document.activeElement?.id ?? '')
+			readings.handler('secondary click', menu.dropdown.isShown(), document.activeElement?.id ?? '')
 			expect(readings.calls).toEqual([
 				['Menu key', false, 'menu-toggle'],
 				['secondary click', false, 'menu-toggle'],
@@ -855,7 +855,7 @@ describe('Menu', () => {
 			)
 			await userEvent.click(toggle)
 			expect(focused.calls).toEqual([['menu-toggle']])
-			expect(menu.dropdown.visible).toBe(true)
+			expect(menu.dropdown.isShown()).toBe(true)
 			expect(document.activeElement).toBe(toggle)
 		} finally {
 			controller.abort()
@@ -880,7 +880,7 @@ describe('Menu', () => {
 			await pressKeys('{Enter}')
 			expect(document.activeElement).toBe(share)
 			menu.dropdown.show()
-			expect(menu.dropdown.visible).toBe(true)
+			expect(menu.dropdown.isShown()).toBe(true)
 			expect(document.activeElement).toBe(toggle)
 		} finally {
 			scope.destroy()
@@ -893,9 +893,9 @@ describe('Menu', () => {
 		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
 		const share = requireValue(root.querySelector<HTMLElement>('#menu-share'))
 		const rename = requireValue(root.querySelector<HTMLElement>('#menu-rename'))
-		toggle.removeAttribute(ATTRIBUTE_NAMES.veneer.menu.context)
+		toggle.removeAttribute(ATTRIBUTE_NAMES.veneer.menu.targets)
 		const scope = createVeneer(root, {
-			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin({ context: [root] })],
+			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin({ targets: [root] })],
 		})
 		const shows = createRecorder<[Event]>()
 		const readings = createRecorder<[string, number, string]>()
@@ -951,10 +951,10 @@ describe('Menu', () => {
 				['Escape', 'menu-share'],
 				['Copy link', 'menu-share'],
 			])
-			expect(dropdown.visible).toBe(false)
+			expect(dropdown.isShown()).toBe(false)
 		} finally {
 			scope.destroy()
-			dropdown.destroy()
+			dropdown.dispose()
 			root.remove()
 		}
 	})
@@ -993,10 +993,10 @@ describe('Menu', () => {
 			expect(booted).toBeInstanceOf(VeneerMenu)
 			expect(registry.component(createBootstrapDropdownPlugin(), toggle)).toBe(booted.dropdown)
 			await userEvent.click(toggle)
-			expect(booted.dropdown.visible).toBe(true)
+			expect(booted.dropdown.isShown()).toBe(true)
 			booted.dropdown.hide()
 			booted.destroy()
-			expect(booted.dropdown.destroyed).toBe(true)
+			expect(booted.dropdown.isDisposed()).toBe(true)
 			expect(registry.component(createBootstrapDropdownPlugin(), toggle)).toBeUndefined()
 			const borrowed = createBootstrapDropdown(toggle)
 			const menu = new VeneerMenu(
@@ -1006,8 +1006,8 @@ describe('Menu', () => {
 			)
 			expect(menu.dropdown).toBe(borrowed)
 			menu.destroy()
-			expect(borrowed.destroyed).toBe(false)
-			borrowed.destroy()
+			expect(borrowed.isDisposed()).toBe(false)
+			borrowed.dispose()
 		} finally {
 			scope.destroy()
 			root.remove()

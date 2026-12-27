@@ -1,10 +1,15 @@
 import type {
 	ComponentContext,
-	ComponentInterface,
+	ComponentKey,
+	ComponentContract,
 	PluginInterface,
+	VeneerRegistryEntry,
 	VeneerRegistryInterface,
 } from './types.js'
+import { isString } from '@orkestrel/contract'
 import { VeneerError } from '@src/core'
+import { isHTMLElement } from './validators.js'
+import { destroyComponent, matchesDestroyedComponent } from './helpers.js'
 
 /**
  * Shares component identity and factory configuration across views of one document.
@@ -13,12 +18,8 @@ import { VeneerError } from '@src/core'
  * registry.component(createBootstrapModalPlugin(), element)
  */
 export class VeneerRegistry implements VeneerRegistryInterface {
-	static #registries = new WeakMap<
-		Document,
-		WeakMap<HTMLElement, Map<string, ComponentInterface>>
-	>()
-	static #configured = new WeakSet<ComponentInterface>()
-	#entries: WeakMap<HTMLElement, Map<string, ComponentInterface>>
+	static #entries = new WeakMap<HTMLElement, Map<string, VeneerRegistryEntry>>()
+	static #configured = new WeakSet<ComponentContract>()
 	#document: Document
 
 	/**
@@ -27,67 +28,116 @@ export class VeneerRegistry implements VeneerRegistryInterface {
 	 */
 	constructor(document: Document) {
 		this.#document = document
-		this.#entries = VeneerRegistry.#registries.get(document) ?? new WeakMap()
-		VeneerRegistry.#registries.set(document, this.#entries)
+	}
+
+	/**
+	 * Returns the live component of a host in any document, as Bootstrap's `getInstance` does.
+	 * @param key - Plugin key and implementation guard.
+	 * @param element - Host, or a selector of the global document.
+	 * @returns The accepted live component, or undefined.
+	 */
+	static find<T extends ComponentContract>(
+		key: ComponentKey<T>,
+		element: string | Element,
+	): T | undefined {
+		const host = VeneerRegistry.#host(element)
+		return host && new VeneerRegistry(host.ownerDocument).component(key, host)
+	}
+
+	/**
+	 * Returns the live component of a host, or builds one, as Bootstrap's `getOrCreateInstance` does.
+	 * @param key - Plugin key and implementation guard.
+	 * @param element - Host, or a selector of the global document.
+	 * @param config - Options of a constructed component; a live component keeps its own.
+	 * @param build - Constructs and registers a component when the host has none.
+	 * @returns The live or constructed component.
+	 * @throws Thrown when no HTML element matches: VeneerError with code COMPONENT_ELEMENT.
+	 */
+	static resolve<T extends ComponentContract>(
+		key: ComponentKey<T>,
+		element: string | Element,
+		config: object,
+		build: (host: HTMLElement, context: ComponentContext<T>) => NoInfer<T>,
+	): T {
+		const host = VeneerRegistry.#host(element)
+		if (host === undefined)
+			throw new VeneerError('No HTML element matches', {
+				code: 'COMPONENT_ELEMENT',
+				context: { element },
+			})
+		const registry = new VeneerRegistry(host.ownerDocument)
+		const existing = registry.component(key, host)
+		if (existing) return existing
+		const component = build(host, registry.context(key))
+		if (Object.keys(config).length > 0) VeneerRegistry.#configured.add(component)
+		return component
 	}
 
 	/**
 	 * Returns a live component accepted by the plugin's guard, or undefined.
-	 * @param plugin - Plugin key and implementation guard.
+	 * @param key - Plugin key and implementation guard.
 	 * @param element - Component host.
 	 * @returns The accepted live component, or undefined.
 	 */
-	component<T extends ComponentInterface>(
-		plugin: PluginInterface<T>,
+	component<T extends ComponentContract>(
+		key: ComponentKey<T>,
 		element: HTMLElement,
 	): T | undefined {
-		const component = this.#entries.get(element)?.get(plugin.name)
-		if (component?.destroyed) {
-			const entries = this.#entries.get(element)
-			entries?.delete(plugin.name)
-			if (!entries?.size) this.#entries.delete(element)
+		const entry = VeneerRegistry.#entries.get(element)?.get(key.name)
+		if (entry === undefined) return undefined
+		if (matchesDestroyedComponent(entry.component)) {
+			VeneerRegistry.#delete(element, key.name)
 			return undefined
 		}
-		return plugin.is(component) ? component : undefined
+		// A component that moved its host to another document answers in both.
+		if (entry.document !== this.#document && element.ownerDocument !== this.#document)
+			return undefined
+		return key.is(entry.component) ? entry.component : undefined
 	}
 
 	/**
 	 * Returns a frozen context for the plugin's component kind.
-	 * @param plugin - Plugin key and implementation guard.
+	 * @param key - Plugin key and implementation guard.
 	 * @returns The context for lookup, ownership, and release.
 	 */
-	context<T extends ComponentInterface>(plugin: PluginInterface<T>): ComponentContext<T> {
+	context<T extends ComponentContract>(key: ComponentKey<T>): ComponentContext<T> {
 		return Object.freeze<ComponentContext<T>>({
 			admits: (element) => element.ownerDocument === this.#document,
-			component: (element) => this.component(plugin, element),
+			component: (element) => this.component(key, element),
 			own: (component) => {
-				if (!plugin.is(component))
+				if (!key.is(component))
 					throw new VeneerError('The plugin rejects this component', {
 						code: 'REGISTRY_COMPONENT',
-						context: { plugin: plugin.name },
+						context: { plugin: key.name },
 					})
 				if (component.element.ownerDocument !== this.#document)
 					throw new VeneerError('The component belongs to another document', {
 						code: 'REGISTRY_COMPONENT',
-						context: { plugin: plugin.name, element: component.element },
+						context: { plugin: key.name, element: component.element },
 					})
-				if (component.destroyed) return
+				if (matchesDestroyedComponent(component)) return
 				const entries =
-					this.#entries.get(component.element) ?? new Map<string, ComponentInterface>()
-				const existing = entries.get(plugin.name)
-				if (existing && !existing.destroyed && existing !== component)
+					VeneerRegistry.#entries.get(component.element) ?? new Map<string, VeneerRegistryEntry>()
+				const existing = entries.get(key.name)
+				if (
+					existing &&
+					!matchesDestroyedComponent(existing.component) &&
+					existing.component !== component
+				)
 					throw new VeneerError('A live component holds this plugin and host', {
 						code: 'REGISTRY_CONFLICT',
-						context: { plugin: plugin.name, element: component.element },
+						context: { plugin: key.name, element: component.element },
 					})
-				entries.set(plugin.name, component)
-				this.#entries.set(component.element, entries)
+				entries.set(key.name, {
+					component,
+					document: this.#document,
+				})
+				VeneerRegistry.#entries.set(component.element, entries)
 			},
 			release: (component) => {
-				const entries = this.#entries.get(component.element)
-				if (entries?.get(plugin.name) !== component) return
-				entries.delete(plugin.name)
-				if (!entries.size) this.#entries.delete(component.element)
+				const entries = VeneerRegistry.#entries.get(component.element)
+				if (entries?.get(key.name)?.component === component)
+					VeneerRegistry.#delete(component.element, key.name)
 			},
 		})
 	}
@@ -100,7 +150,7 @@ export class VeneerRegistry implements VeneerRegistryInterface {
 	 * @param build - Constructs and registers a component when no configured component is retained.
 	 * @returns The retained or constructed component.
 	 */
-	settle<T extends ComponentInterface>(
+	settle<T extends ComponentContract>(
 		plugin: PluginInterface<T>,
 		element: HTMLElement,
 		options: object,
@@ -109,9 +159,23 @@ export class VeneerRegistry implements VeneerRegistryInterface {
 		const existing = this.component(plugin, element)
 		const explicit = Object.keys(options).length > 0
 		if (existing && (VeneerRegistry.#configured.has(existing) || !explicit)) return existing
-		existing?.destroy()
-		const component = build(this.context(plugin))
+		if (existing) destroyComponent(existing)
+		// The teardown can return the host to the document it left.
+		const registry =
+			element.ownerDocument === this.#document ? this : new VeneerRegistry(element.ownerDocument)
+		const component = build(registry.context(plugin))
 		if (explicit) VeneerRegistry.#configured.add(component)
 		return component
+	}
+
+	static #host(element: string | Element): HTMLElement | undefined {
+		const host = isString(element) ? document.querySelector(element) : element
+		return isHTMLElement(host) ? host : undefined
+	}
+
+	static #delete(element: HTMLElement, name: string): void {
+		const entries = VeneerRegistry.#entries.get(element)
+		entries?.delete(name)
+		if (!entries?.size) VeneerRegistry.#entries.delete(element)
 	}
 }

@@ -1,4 +1,8 @@
-import type { ComponentInterface, VeneerConfirmInterface, VeneerIntakeBatch } from '@src/browser'
+import type {
+	VeneerComponentInterface,
+	VeneerConfirmInterface,
+	VeneerIntakeBatch,
+} from '@src/browser'
 import type { SpecimenTone, SpecimenUpload, SpecimenUploadWord } from '../types.js'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import {
@@ -22,7 +26,7 @@ import {
 
 /** Runs the page-wide drop, the upload queue, the picture frames, the folder field, and the drop
  * overlay from their own controls; nothing starts on load. */
-export class FileDrop implements ComponentInterface {
+export class FileDrop implements VeneerComponentInterface {
 	// The name, the type, and the size in KiB of each sample, then the one whose first connection closes.
 	static readonly #samples = Object.freeze([
 		['rate-sheet.txt', 'text/plain', 36],
@@ -193,7 +197,7 @@ export class FileDrop implements ComponentInterface {
 		this.#confirms.set(
 			row,
 			createVeneerConfirm(button, {
-				keep: true,
+				kept: true,
 				when: () => this.#uploads.get(row)?.word === 'Uploaded',
 				on: {
 					arm: () => {
@@ -363,7 +367,7 @@ export class FileDrop implements ComponentInterface {
 			)
 			this.#own(
 				createVeneerConfirm(remove, {
-					keep: true,
+					kept: true,
 					on: {
 						arm: () => {
 							remove.classList.replace('btn-body', 'btn-danger')
@@ -538,7 +542,7 @@ export class FileDrop implements ComponentInterface {
 	}
 
 	// Ends an engine with the specimens.
-	#own(engine: ComponentInterface): void {
+	#own(engine: VeneerComponentInterface): void {
 		this.#lifetime.signal.addEventListener('abort', () => engine.destroy(), { once: true })
 	}
 
@@ -696,7 +700,7 @@ export class FileDrop implements ComponentInterface {
 				createVeneerAttach(host, {
 					on: {
 						change: ({ detail }) => this.#attached(line, detail.files.length),
-						error: ({ detail }) =>
+						refuse: ({ detail }) =>
 							writeState(
 								line,
 								detail.reason === 'limit'
@@ -713,7 +717,7 @@ export class FileDrop implements ComponentInterface {
 			const warning = 'Press Reset again to remove every attached file.'
 			this.#own(
 				createVeneerConfirm(reset, {
-					keep: true,
+					kept: true,
 					when: () => (input.files?.length ?? 0) > 0,
 					on: {
 						arm: () => {

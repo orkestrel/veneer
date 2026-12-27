@@ -99,7 +99,7 @@ describe('Offcanvas authored focus', () => {
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			expect(ledger.compare(expected, actual, []).differences.length).toBeGreaterThan(0)
 		} finally {
-			component.destroy()
+			component.dispose()
 			oracle.destroy()
 			root.remove()
 		}
@@ -134,7 +134,7 @@ describe('Offcanvas authored focus', () => {
 			await waitForCondition('hidden again', () => component.phase === 'hidden')
 			expect(document.activeElement).toBe(outside)
 		} finally {
-			component.destroy()
+			component.dispose()
 			root.remove()
 		}
 	})
@@ -153,10 +153,10 @@ describe('Offcanvas authored focus', () => {
 			component.hide()
 			await waitForCondition('hidden', () => component.phase === 'hidden')
 			expect(host.getAttribute('role')).toBe('alertdialog')
-			component.destroy()
+			component.dispose()
 			expect(host.getAttribute('role')).toBe('alertdialog')
 		} finally {
-			component.destroy()
+			component.dispose()
 			root.remove()
 		}
 	})
@@ -178,22 +178,22 @@ describe('drawer mode', () => {
 				await page.viewport(width, 800)
 				await waitForCondition(`viewport at ${width}`, () => innerWidth === width)
 				await waitForFrame()
-				readings.push(`${width} ${panel.phase} ${panel.modal}`)
+				readings.push(`${width} ${panel.phase} ${panel.isFixed()}`)
 				panel.show()
-				readings.push(`${width} ${panel.phase} ${panel.modal}`)
+				readings.push(`${width} ${panel.phase} ${panel.isFixed()}`)
 				await waitForCondition(`shown at ${width}`, () => panel.phase === 'shown')
-				readings.push(`${width} ${panel.phase} ${panel.modal}`)
+				readings.push(`${width} ${panel.phase} ${panel.isFixed()}`)
 				panel.hide()
-				readings.push(`${width} ${panel.phase} ${panel.modal}`)
+				readings.push(`${width} ${panel.phase} ${panel.isFixed()}`)
 				await waitForCondition(`hidden at ${width}`, () => panel.phase === 'hidden')
-				readings.push(`${width} ${panel.phase} ${panel.modal}`)
+				readings.push(`${width} ${panel.phase} ${panel.isFixed()}`)
 			}
 			await page.viewport(390, 800)
 			await waitForCondition('viewport at 390', () => innerWidth === 390)
-			panel.destroy()
-			readings.push(`390 destroyed ${panel.modal}`)
+			panel.dispose()
+			readings.push(`390 destroyed ${panel.isFixed()}`)
 		} finally {
-			panel.destroy()
+			panel.dispose()
 			root.remove()
 			document.body.setAttribute('style', original ?? '')
 			document.body.toggleAttribute('style', original !== null)
@@ -225,14 +225,14 @@ describe('drawer mode', () => {
 			for (const width of [390, 1280]) {
 				await page.viewport(width, 800)
 				await waitForCondition(`viewport at ${width}`, () => innerWidth === width)
-				readings.push(`${width} hidden ancestor ${panel.modal}`)
+				readings.push(`${width} hidden ancestor ${panel.isFixed()}`)
 			}
 			await page.viewport(390, 800)
 			await waitForCondition('viewport at 390', () => innerWidth === 390)
 			host.remove()
-			readings.push(`390 detached ${panel.modal}`)
+			readings.push(`390 detached ${panel.isFixed()}`)
 		} finally {
-			panel.destroy()
+			panel.dispose()
 			root.remove()
 			await page.viewport(viewport.width, viewport.height)
 		}
@@ -270,7 +270,7 @@ describe('drawer mode', () => {
 		const phases: string[] = []
 		owner.addEventListener('resize', () => phases.push(`${owner.innerWidth} ${panel.phase}`))
 		try {
-			const narrow = panel.modal
+			const narrow = panel.isFixed()
 			panel.show()
 			await waitForCondition('framed drawer shown', () => panel.phase === 'shown')
 			const resized = waitForEvent<readonly [Event]>((listener) => {
@@ -282,9 +282,12 @@ describe('drawer mode', () => {
 			// The engine's listener precedes the recorder, so the recorder reads the hide it started.
 			expect({ narrow, phases }).toEqual({ narrow: true, phases: ['1280 hiding'] })
 			await waitForCondition('framed panel hidden', () => panel.phase === 'hidden')
-			expect({ wide: panel.modal, visible: panel.visible }).toEqual({ wide: false, visible: false })
+			expect({ wide: panel.isFixed(), visible: panel.isShown() }).toEqual({
+				wide: false,
+				visible: false,
+			})
 		} finally {
-			panel.destroy()
+			panel.dispose()
 			frame.remove()
 			await page.viewport(viewport.width, viewport.height)
 		}
@@ -334,7 +337,7 @@ describe('drawer mode', () => {
 					},
 				})
 			}
-			const modal = panel.modal
+			const modal = panel.isFixed()
 			expect({
 				modal,
 				owner: owned.calls.map(([element]) => element === host),
@@ -348,7 +351,7 @@ describe('drawer mode', () => {
 					descriptor === undefined ? {} : { getComputedStyle: descriptor },
 				)
 			}
-			panel.destroy()
+			panel.dispose()
 			frame.remove()
 		}
 		// Control: each realm's own getComputedStyle is back in place.
@@ -372,32 +375,32 @@ describe('offcanvas', () => {
 				const trap = requireValue(panel.trap)
 				const lock = requireValue(panel.lock)
 				expect(backdrop.element).toBeUndefined()
-				expect(trap.active).toBe(false)
-				expect(lock.active).toBe(false)
+				expect(trap.isActive()).toBe(false)
+				expect(lock.isActive()).toBe(false)
 				panel.show()
 				await waitForCondition('offcanvas collaborators activate', () => panel.phase === 'shown')
-				expect(lock.active).toBe(true)
+				expect(lock.isActive()).toBe(true)
 				expect(document.body.style.overflow).toBe('hidden')
-				expect(trap.active).toBe(true)
+				expect(trap.isActive()).toBe(true)
 				outside.focus()
 				expect(host.contains(document.activeElement)).toBe(true)
 				expect(backdrop.element?.classList.contains('offcanvas-backdrop')).toBe(
 					enabled ? true : undefined,
 				)
 				expect(backdrop.element).toBe(root.querySelector('.offcanvas-backdrop') ?? undefined)
-				panel.destroy()
+				panel.dispose()
 				expect(panel.backdrop).toBe(backdrop)
 				expect(panel.trap).toBe(trap)
 				expect(panel.lock).toBe(lock)
-				expect(backdrop.destroyed).toBe(true)
+				expect(backdrop.isDisposed()).toBe(true)
 				expect(backdrop.element?.isConnected ?? false).toBe(false)
-				expect(trap.destroyed).toBe(true)
-				expect(lock.destroyed).toBe(true)
-				expect(lock.active).toBe(false)
+				expect(trap.isDisposed()).toBe(true)
+				expect(lock.isDisposed()).toBe(true)
+				expect(lock.isActive()).toBe(false)
 				outside.focus()
 				expect(document.activeElement).toBe(outside)
 			} finally {
-				panel.destroy()
+				panel.dispose()
 				root.remove()
 			}
 		},
@@ -703,8 +706,8 @@ describe('offcanvas', () => {
 					'hold-outside',
 				)
 			} finally {
-				modal.destroy()
-				offcanvas.destroy()
+				modal.dispose()
+				offcanvas.dispose()
 				oracle.destroy()
 				fixture.element.remove()
 				document.body.setAttribute('style', original ?? '')
@@ -729,7 +732,7 @@ describe('offcanvas', () => {
 			opener.click()
 			const component = createBootstrapOffcanvas(host)
 			await waitForCondition('offcanvas open', () => component.phase === 'shown')
-			component.destroy()
+			component.dispose()
 			outside.focus()
 			host.dispatchEvent(new Event('unrelated.bs.offcanvas'))
 			expect(document.activeElement).toBe(outside)
@@ -941,7 +944,7 @@ describe('offcanvas', () => {
 							if (method === 'open' || method === 'overlap') {
 								panel.show(opener)
 								if (method === 'overlap') panel.hide()
-							} else if (method === 'dispose') panel.destroy()
+							} else if (method === 'dispose') panel.dispose()
 							else panel.hide()
 						},
 					},
@@ -1024,7 +1027,7 @@ describe('offcanvas', () => {
 				)
 			} finally {
 				for (const host of parent.querySelectorAll<HTMLElement>('.offcanvas'))
-					new VeneerRegistry(document).component(createBootstrapOffcanvasPlugin(), host)?.destroy()
+					new VeneerRegistry(document).component(createBootstrapOffcanvasPlugin(), host)?.dispose()
 				createVeneer(document, { plugins: createBootstrapPlugins() }).destroy()
 				opener.remove()
 				parent.remove()
@@ -1050,7 +1053,7 @@ describe('offcanvas', () => {
 			const close = createRecorder<readonly [Event]>()
 			element.addEventListener('hidden.bs.offcanvas', close.handler)
 			const engine = createVeneer(document, { plugins: createBootstrapPlugins() })
-			const panel = createBootstrapOffcanvas(element, { on: { close: close.handler } })
+			const panel = createBootstrapOffcanvas(element, { on: { hidden: close.handler } })
 			try {
 				await sendProtocol('Emulation.setEmulatedMedia', {
 					features: [
@@ -1064,24 +1067,24 @@ describe('offcanvas', () => {
 				panel.show()
 				await opened
 				panel.hide()
-				expect(panel.visible).toBe(false)
+				expect(panel.isShown()).toBe(false)
 				expect(panel.phase).toBe('hiding')
-				panel.destroy()
+				panel.dispose()
 				await waitForCondition('panel animations settled', () =>
 					element.getAnimations().every((animation) => animation.playState === 'finished'),
 				)
 				await waitForDelay(400)
 				expect(close.count).toBe(0)
-				expect(panel.destroyed).toBe(true)
+				expect(panel.isDisposed()).toBe(true)
 				expect(panel.phase).toBe('hidden')
 				expect(document.querySelector('.offcanvas-backdrop')).toBeNull()
 				expect(document.body.style.overflow).not.toBe('hidden')
 				expect(createBootstrapOffcanvas(element)).not.toBe(panel)
-				new VeneerRegistry(document).component(createBootstrapOffcanvasPlugin(), element)?.destroy()
+				new VeneerRegistry(document).component(createBootstrapOffcanvasPlugin(), element)?.dispose()
 				panel.show()
 				panel.hide()
 				panel.toggle()
-				panel.destroy()
+				panel.dispose()
 				expect(element.hasAttribute('aria-modal')).toBe(false)
 			} finally {
 				engine.destroy()
@@ -1108,12 +1111,12 @@ describe('offcanvas', () => {
 			modal.show()
 			await waitForCondition('modal shown', () => modal.phase === 'shown')
 			await waitForCondition('panel hidden', () => panel.phase === 'hidden')
-			expect(panel.trap.active).toBe(false)
-			expect(modal.trap.active).toBe(true)
+			expect(panel.trap.isActive()).toBe(false)
+			expect(modal.trap.isActive()).toBe(true)
 			expect(modal.element.contains(document.activeElement)).toBe(true)
 		} finally {
-			modal.destroy()
-			panel.destroy()
+			modal.dispose()
+			panel.dispose()
 			fixture.element.remove()
 			document.body.setAttribute('style', original ?? '')
 			document.body.toggleAttribute('style', original !== null)
@@ -1132,14 +1135,14 @@ describe('offcanvas', () => {
 		const panel = createBootstrapOffcanvas(host)
 		const opens = createRecorder<readonly [Event]>()
 		host.addEventListener('shown.bs.offcanvas', opens.handler)
-		host.addEventListener('focusin', () => panel.destroy(), { once: true })
+		host.addEventListener('focusin', () => panel.dispose(), { once: true })
 		try {
 			panel.show()
-			await waitForCondition('the listener destroys the panel', () => panel.destroyed)
+			await waitForCondition('the listener destroys the panel', () => panel.isDisposed())
 			expect.soft(host.className).toBe('offcanvas offcanvas-start')
 			expect.soft(opens.count).toBe(0)
 		} finally {
-			panel.destroy()
+			panel.dispose()
 			host.remove()
 			document.body.setAttribute('style', original ?? '')
 			document.body.toggleAttribute('style', original !== null)
@@ -1174,15 +1177,15 @@ describe('offcanvas', () => {
 				transcripts.push(events.calls.map(([name]) => name))
 			}
 			expect(transcripts[1]).toEqual(transcripts[0])
-			expect(panel.trap.active).toBe(false)
+			expect(panel.trap.isActive()).toBe(false)
 			outside.focus()
 			expect(document.activeElement).toBe(outside)
 			panel.show()
 			await waitForCondition('panel shown again', () => panel.phase === 'shown')
 			expect(document.activeElement).toBe(host)
-			expect(panel.trap.active).toBe(true)
+			expect(panel.trap.isActive()).toBe(true)
 		} finally {
-			panel.destroy()
+			panel.dispose()
 			oracle.destroy()
 			root.remove()
 			document.body.setAttribute('style', original ?? '')
@@ -1216,11 +1219,11 @@ describe('offcanvas', () => {
 			expect(host.getAttribute('role')).toBe('dialog')
 			await page.viewport(1280, 800)
 			await waitForCondition('widened panel hides', () => panel.phase === 'hidden')
-			expect(panel.lock.active).toBe(false)
+			expect(panel.lock.isActive()).toBe(false)
 			expect(host.hasAttribute('aria-modal')).toBe(false)
 			expect(host.hasAttribute('role')).toBe(false)
 		} finally {
-			panel.destroy()
+			panel.dispose()
 			host.remove()
 			document.body.setAttribute('style', original ?? '')
 			document.body.toggleAttribute('style', original !== null)
@@ -1240,12 +1243,12 @@ describe('offcanvas', () => {
 			panel.show()
 			await waitForCondition('panel shown', () => panel.phase === 'shown')
 			expect(document.activeElement).toBe(host)
-			host.addEventListener('focusout', () => panel.destroy(), { once: true })
+			host.addEventListener('focusout', () => panel.dispose(), { once: true })
 			panel.hide()
-			expect(panel.destroyed).toBe(true)
+			expect(panel.isDisposed()).toBe(true)
 			expect(host.className).toBe('offcanvas offcanvas-start')
 		} finally {
-			panel.destroy()
+			panel.dispose()
 			host.remove()
 			document.body.setAttribute('style', original ?? '')
 			document.body.toggleAttribute('style', original !== null)
@@ -1270,10 +1273,10 @@ describe('offcanvas', () => {
 			panel.hide()
 			await waitForCondition('both hides complete', () => phases.count === 2)
 			expect(phases.calls).toEqual([['hiding'], ['hidden']])
-			expect(panel.lock.active).toBe(false)
+			expect(panel.lock.isActive()).toBe(false)
 			expect(host.className).toBe('offcanvas offcanvas-start')
 		} finally {
-			panel.destroy()
+			panel.dispose()
 			host.remove()
 			document.body.setAttribute('style', original ?? '')
 			document.body.toggleAttribute('style', original !== null)
@@ -1311,7 +1314,7 @@ describe('offcanvas', () => {
 			await waitForCondition('viewport at 390 again', () => innerWidth === 390)
 			expect(getComputedStyle(host).visibility).toBe('hidden')
 		} finally {
-			panel.destroy()
+			panel.dispose()
 			host.remove()
 			document.body.setAttribute('style', original ?? '')
 			document.body.toggleAttribute('style', original !== null)
@@ -1342,7 +1345,7 @@ describe('offcanvas', () => {
 			expect(host.getAttribute('aria-modal')).toBe('true')
 			expect(getComputedStyle(host).visibility).toBe('visible')
 		} finally {
-			panel.destroy()
+			panel.dispose()
 			root.remove()
 			document.body.setAttribute('style', original ?? '')
 			document.body.toggleAttribute('style', original !== null)
@@ -1375,15 +1378,15 @@ describe('offcanvas', () => {
 				'panel handoff',
 				() => earlier.phase === 'hidden' && later.phase === 'shown',
 			)
-			expect(earlier.visible).toBe(false)
-			expect(later.visible).toBe(true)
+			expect(earlier.isShown()).toBe(false)
+			expect(later.isShown()).toBe(true)
 			expect(document.body.style.overflow).toBe('hidden')
 			later.hide()
 			await waitForCondition('final panel hidden', () => later.phase === 'hidden')
 			expect(document.body.style.overflow).not.toBe('hidden')
 		} finally {
-			earlier.destroy()
-			later.destroy()
+			earlier.dispose()
+			later.dispose()
 			engine.destroy()
 			first.remove()
 			second.remove()
@@ -1402,15 +1405,15 @@ describe('offcanvas', () => {
 		try {
 			requireValue(root.querySelector<HTMLElement>('button')).click()
 			const automatic = createBootstrapOffcanvas(host)
-			const configured = createBootstrapOffcanvas(host, { on: { open: first.handler } })
-			expect(automatic.destroyed).toBe(true)
+			const configured = createBootstrapOffcanvas(host, { on: { shown: first.handler } })
+			expect(automatic.isDisposed()).toBe(true)
 			expect(configured).not.toBe(automatic)
-			expect(createBootstrapOffcanvas(host, { on: { open: second.handler } })).toBe(configured)
+			expect(createBootstrapOffcanvas(host, { on: { shown: second.handler } })).toBe(configured)
 			host.dispatchEvent(new Event('shown.bs.offcanvas'))
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			new VeneerRegistry(document).component(createBootstrapOffcanvasPlugin(), host)?.destroy()
+			new VeneerRegistry(document).component(createBootstrapOffcanvasPlugin(), host)?.dispose()
 			scope.destroy()
 			root.remove()
 		}
@@ -1428,17 +1431,17 @@ describe('offcanvas', () => {
 				[{ escape: true }, true],
 			] as const) {
 				const panel = createBootstrapOffcanvas(host, { dismiss })
-				expect([panel.closer.active, panel.closer.watcher]).toStrictEqual([false, undefined])
+				expect([panel.closer.isActive(), panel.closer.watcher]).toStrictEqual([false, undefined])
 				panel.show()
-				expect(panel.closer.active).toBe(true)
+				expect(panel.closer.isActive()).toBe(true)
 				requireValue(panel.closer.watcher).requestClose()
-				expect([panel.visible, panel.closer.active]).toStrictEqual([!closed, !closed])
-				panel.destroy()
-				expect([panel.closer.active, panel.closer.destroyed]).toStrictEqual([false, true])
+				expect([panel.isShown(), panel.closer.isActive()]).toStrictEqual([!closed, !closed])
+				panel.dispose()
+				expect([panel.closer.isActive(), panel.closer.isDisposed()]).toStrictEqual([false, true])
 			}
 			expect(refusals.count).toBe(2)
 		} finally {
-			createBootstrapOffcanvas(host).destroy()
+			createBootstrapOffcanvas(host).dispose()
 			root.remove()
 		}
 	})

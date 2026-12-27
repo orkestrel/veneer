@@ -1,9 +1,9 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import { writeState } from '../helpers.js'
 
 /** Sends the sheet of a specimen to paper alone from the button beside it, and does nothing on load. */
-export class Print implements ComponentInterface {
+export class Print implements VeneerComponentInterface {
 	readonly #mark = CLASS_NAMES.veneer.components.paper.alone
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()

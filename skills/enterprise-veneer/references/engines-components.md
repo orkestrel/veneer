@@ -59,16 +59,16 @@
 
 Symbols: `chevron-left`, `chevron-right`.
 
-| Option     | Attribute                             | Default                 | Effect                                                                                                                   |
-| ---------- | ------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `month`    | `data-vn-calendar-month`              | the present month       | Month in view at first, as `YYYY-MM`                                                                                     |
-| `min`      | `data-vn-calendar-min`                | none                    | Earliest day, as `YYYY-MM-DD`                                                                                            |
-| `max`      | `data-vn-calendar-max`                | none                    | Latest day, as `YYYY-MM-DD`                                                                                              |
-| `range`    | `data-vn-calendar-range`, by presence | `false`                 | Two presses choose a range                                                                                               |
-| `refuse`   | `data-vn-calendar-refuse`             | none                    | Refused days, which no range crosses: the attribute lists them, separated by spaces; the option takes `(day) => boolean` |
-| `marks`    | `data-vn-calendar-marks`              | none                    | Marked days: the attribute holds the id of a list with `time[datetime]` entries; the option takes a map of day to count  |
-| `describe` | none                                  | `describeCalendarCount` | Words for the count of a marked day, from `(count)`                                                                      |
-| `on`       | none                                  | none                    | Listeners `select`, `change`, `view`                                                                                     |
+| Option     | Attribute                              | Default                 | Effect                                                                                                                   |
+| ---------- | -------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `month`    | `data-vn-calendar-month`               | the present month       | Month in view at first, as `YYYY-MM`                                                                                     |
+| `min`      | `data-vn-calendar-min`                 | none                    | Earliest day, as `YYYY-MM-DD`                                                                                            |
+| `max`      | `data-vn-calendar-max`                 | none                    | Latest day, as `YYYY-MM-DD`                                                                                              |
+| `range`    | `data-vn-calendar-ranged`, by presence | `false`                 | Two presses choose a range                                                                                               |
+| `refuse`   | `data-vn-calendar-refuse`              | none                    | Refused days, which no range crosses: the attribute lists them, separated by spaces; the option takes `(day) => boolean` |
+| `marks`    | `data-vn-calendar-marks`               | none                    | Marked days: the attribute holds the id of a list with `time[datetime]` entries; the option takes a map of day to count  |
+| `describe` | none                                   | `describeCalendarCount` | Words for the count of a marked day, from `(count)`                                                                      |
+| `on`       | none                                   | none                    | Listeners `select`, `change`, `view`                                                                                     |
 
 | Member                                                          | Returns                       | Effect                                                                   |
 | --------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------ |
@@ -122,7 +122,7 @@ Rules:
 | ---------- | ----------------------------------- | ----------- | --------------------------------------------------------------------------------------- |
 | `describe` | none                                | `'Confirm'` | Armed label, from `(button)`                                                            |
 | `duration` | none                                | `5000`      | Milliseconds that it stays armed; `0` waits for the second press, Escape, or lost focus |
-| `keep`     | `data-vn-confirm-keep`, by presence | `false`     | Keeps the button's own content while armed                                              |
+| `keep`     | `data-vn-confirm-kept`, by presence | `false`     | Keeps the button's own content while armed                                              |
 | `when`     | none                                | none        | Lets a press act at once on `false`, from `(button)`                                    |
 | `on`       | none                                | none        | Listeners `arm`, `disarm`                                                               |
 
@@ -163,7 +163,7 @@ Rules:
 
 ```html
 <div class="vstack gap-2">
-	<ul class="list-group" id="tasks" aria-label="Tasks" data-vn-drag data-vn-availability>
+	<ul class="list-group" id="tasks" aria-label="Tasks" data-vn-drag data-vn-disabling>
 		<li class="list-group-item d-flex align-items-center gap-2" aria-label="Labels">
 			<span class="flex-grow-1 min-w-0">Labels</span>
 			<button
@@ -216,15 +216,15 @@ Symbols: `arrow-up`, `arrow-down`, `grip-vertical`.
 | `data-vn-dragging`, `data-vn-insert` | An item                           | Engine     | Moves with the drag; the edge of the drop: `top`, `right`, `bottom`, `left` |
 | `data-vn-over`                       | The host                          | Engine     | A drag is over the list                                                     |
 
-| Option         | Attribute                           | Default            | Effect                                                                                                        |
-| -------------- | ----------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `availability` | `data-vn-availability`, by presence | `false`            | Disables each command button that would move nothing                                                          |
-| `layout`       | `data-vn-layout`                    | `'linear'`         | `'grid'` for items that wrap into rows                                                                        |
-| `selection`    | none                                | none               | Returns the selected direct children of `(source)`, which move together                                       |
-| `refuse`       | none                                | none               | Returns the sentence that refuses `{ anchor, members, source, target }` from another list, or `undefined`     |
-| `commit`       | none                                | none               | Moves `{ anchor, keys, source, target, before, from, to, by }` in your data; returns `true` after it rendered |
-| `describe`     | none                                | `describeDragMove` | Status sentence from `{ count, position, total, label }`; the name of the status output from no argument      |
-| `on`           | none                                | none               | Listeners `start`, `move`, `end`                                                                              |
+| Option         | Attribute                        | Default            | Effect                                                                                                        |
+| -------------- | -------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `availability` | `data-vn-disabling`, by presence | `false`            | Disables each command button that would move nothing                                                          |
+| `layout`       | `data-vn-layout`                 | `'linear'`         | `'grid'` for items that wrap into rows                                                                        |
+| `selection`    | none                             | none               | Returns the selected direct children of `(source)`, which move together                                       |
+| `refuse`       | none                             | none               | Returns the sentence that refuses `{ anchor, members, source, target }` from another list, or `undefined`     |
+| `commit`       | none                             | none               | Moves `{ anchor, keys, source, target, before, from, to, by }` in your data; returns `true` after it rendered |
+| `describe`     | none                             | `describeDragMove` | Status sentence from `{ count, position, total, label }`; the name of the status output from no argument      |
+| `on`           | none                             | none               | Listeners `start`, `move`, `end`                                                                              |
 
 | Member                                                                              | Returns              | Effect                                                         |
 | ----------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------- |
@@ -282,7 +282,7 @@ Rules:
 				aria-label="More"
 				title="More"
 				data-vn-menu
-				data-vn-context="manifest"
+				data-vn-targets="manifest"
 			>
 				<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
 					<use href="#three-dots" />
@@ -300,12 +300,12 @@ Symbols: `three-dots`.
 
 | Part | On                            | Written by | Meaning                               |
 | ---- | ----------------------------- | ---------- | ------------------------------------- |
-| `id` | Each part that opens the menu | You        | The name that `data-vn-context` lists |
+| `id` | Each part that opens the menu | You        | The name that `data-vn-targets` lists |
 
-| Option    | Attribute                      | Default | Effect                                                                                            |
-| --------- | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------- |
-| `context` | `data-vn-context`              | none    | Parts that open the menu: the attribute lists ids, separated by spaces; the option takes elements |
-| `pointer` | `data-vn-pointer`, by presence | `false` | Opens the menu at the pointer in place of the button                                              |
+| Option    | Attribute                       | Default | Effect                                                                                            |
+| --------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `context` | `data-vn-targets`               | none    | Parts that open the menu: the attribute lists ids, separated by spaces; the option takes elements |
+| `pointer` | `data-vn-detached`, by presence | `false` | Opens the menu at the pointer in place of the button                                              |
 
 | Member     | Returns                      | Effect                                                     |
 | ---------- | ---------------------------- | ---------------------------------------------------------- |
@@ -462,22 +462,22 @@ Rules:
 | ------------------------------------------- | ------------------------------- | ---------- | ---------------------------------------------------------------------------------------- |
 | `data-vn-toast`                             | A direct `template` of the host | You        | One look that holds one `toast`; its value is the `template` of a push                   |
 | `data-vn-toast-text`, `data-vn-toast-title` | An element of the template      | You        | Receives `text`, required; receives `title`                                              |
-| `data-vn-toast-count`                       | An element of the template      | You        | Receives the arrivals of a `key`, from the second push                                   |
+| `data-vn-toast-arrivals`                    | An element of the template      | You        | Receives the arrivals of a `key`, from the second push                                   |
 | `data-vn-toast-time`                        | An element of the template      | You        | Draws the time left                                                                      |
 | `data-vn-toaster-more`                      | An element after the templates  | You        | Receives the words for the waiting toasts                                                |
 | `data-vn-severity`, `data-vn-silent`        | A `toast` that you author       | You        | `alert` speaks at once and counts outside `limit`; speaks nothing                        |
-| `data-vn-hidden-count`, `data-vn-paused`    | The host                        | Engine     | How many toasts wait; every timer rests, as while the pointer or the focus is on a toast |
+| `data-vn-toaster-waiting`, `data-vn-paused` | The host                        | Engine     | How many toasts wait; every timer rests, as while the pointer or the focus is on a toast |
 
-| Option     | Attribute                      | Default                | Effect                                                                                     |
-| ---------- | ------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------ |
-| `limit`    | `data-vn-limit`                | `3`                    | Most status toasts that show together                                                      |
-| `delay`    | `data-vn-delay`                | `5000`                 | Milliseconds for a toast that carries no delay                                             |
-| `order`    | `data-vn-order`                | `'ascending'`          | `'descending'` puts an arrival first                                                       |
-| `swipe`    | `data-vn-swipe`, by presence   | `false`                | A sideways swipe by touch dismisses                                                        |
-| `shortcut` | `data-vn-shortcut`             | none                   | One letter or digit; Control or Meta with it moves the focus into the stack and back       |
-| `overlay`  | `data-vn-overlay`, by presence | `false`                | Holds arrivals and timers while a dialog, a drawer, or a full-screen part covers the stack |
-| `describe` | none                           | `describeToasterCount` | Words for the waiting toasts, from `(count)`                                               |
-| `on`       | none                           | none                   | Listeners `admit`, `release`                                                               |
+| Option     | Attribute                        | Default                | Effect                                                                                     |
+| ---------- | -------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
+| `limit`    | `data-vn-limit`                  | `3`                    | Most status toasts that show together                                                      |
+| `delay`    | `data-vn-delay`                  | `5000`                 | Milliseconds for a toast that carries no delay                                             |
+| `order`    | `data-vn-order`                  | `'ascending'`          | `'descending'` puts an arrival first                                                       |
+| `swipe`    | `data-vn-swipeable`, by presence | `false`                | A sideways swipe by touch dismisses                                                        |
+| `shortcut` | `data-vn-shortcut`               | none                   | One letter or digit; Control or Meta with it moves the focus into the stack and back       |
+| `overlay`  | `data-vn-overlay`, by presence   | `false`                | Holds arrivals and timers while a dialog, a drawer, or a full-screen part covers the stack |
+| `describe` | none                             | `describeToasterCount` | Words for the waiting toasts, from `(count)`                                               |
+| `on`       | none                             | none                   | Listeners `admit`, `release`                                                               |
 
 | Member          | Returns                                             | Effect                                                                                                                                                                           |
 | --------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -546,14 +546,14 @@ Rules:
 | `aria-expanded="true"` | A parent row                       | You        | Starts open; a parent without it starts closed         |
 | `data-vn-lazy`         | A row with no children in the page | You        | Asks for its children by `request.vn.tree` as it opens |
 | `data-vn-container`    | An empty row                       | You        | Takes children in a move                               |
-| `data-vn-active`       | A row                              | Engine     | Holds the Tab stop                                     |
+| `data-vn-current`      | A row                              | Engine     | Holds the Tab stop                                     |
 
-| Option    | Attribute                      | Default        | Effect                                                                                                                                                                    |
-| --------- | ------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reorder` | `data-vn-reorder`, by presence | none           | Moves branches; the option takes `depth`, the deepest level, `accept(move)`, which refuses on `false`, and `describe`, the status sentence, `describeTreeMove` by default |
-| `check`   | `data-vn-check`, by presence   | `false`        | Keeps the checkbox of each parent in step with the rows under it                                                                                                          |
-| `match`   | none                           | `computeMatch` | Decides which rows a filter shows, from `(node, query)`                                                                                                                   |
-| `on`      | none                           | none           | Listeners `request`, `load`, `error`, `filter`, `move`, `change`                                                                                                          |
+| Option    | Attribute                        | Default        | Effect                                                                                                                                                                    |
+| --------- | -------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reorder` | `data-vn-reorder`, by presence   | none           | Moves branches; the option takes `depth`, the deepest level, `accept(move)`, which refuses on `false`, and `describe`, the status sentence, `describeTreeMove` by default |
+| `check`   | `data-vn-checkable`, by presence | `false`        | Keeps the checkbox of each parent in step with the rows under it                                                                                                          |
+| `match`   | none                             | `computeMatch` | Decides which rows a filter shows, from `(node, query)`                                                                                                                   |
+| `on`      | none                             | none           | Listeners `request`, `load`, `error`, `filter`, `move`, `change`                                                                                                          |
 
 | Member                                                                                  | Returns                    | Effect                                                                                                |
 | --------------------------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -583,7 +583,7 @@ Rules:
 
 After:
 
-- `reset` of the form, under `data-vn-check`: the boxes and their parents are back, with no `change.vn.tree`. Write your count again in a task after the `reset` event.
+- `reset` of the form, under `data-vn-checkable`: the boxes and their parents are back, with no `change.vn.tree`. Write your count again in a task after the `reset` event.
 - `destroy()`: the loaded rows and the status output are gone, the attributes are back, and the moved order and the checks stay.
 
 Rules:
@@ -593,5 +593,5 @@ Rules:
 - Call `respond(children)` inside the `request.vn.tree` listener, with detached `role="treeitem"` rows or a promise of them, and pass `signal` to the source. Write the wait and the fault in a `role="status"` line of your own.
 - Offer the four commands as buttons with `data-vn-reorder`, and put them and the host in a `vstack gap-2`. Alt with an arrow key on the row does the same.
 - For a drag under `data-vn-reorder`, add `data-vn-drag` to the host, `createVeneerDragPlugin()` to the scope, and to each row `d-flex align-items-center` and a last `span class="btn btn-body btn-sm ms-auto"` with `draggable="true"`, `aria-hidden="true"`, and the `grip-vertical` icon.
-- Put one `form-check-input` in each row under `data-vn-check`, with a `name` and a `value` on the end rows alone. Call `refresh()` after your script writes one, and tell a check from a move by `'leaves' in event.detail`.
+- Put one `form-check-input` in each row under `data-vn-checkable`, with a `name` and a `value` on the end rows alone. Call `refresh()` after your script writes one, and tell a check from a move by `'leaves' in event.detail`.
 - Add `tree-lines` to the host for lines between the levels.

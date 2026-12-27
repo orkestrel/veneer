@@ -228,7 +228,7 @@ export class Mail implements PageInterface {
 		this.#clear = clear
 		this.#warning = warning
 		this.#confirm = createVeneerConfirm(cancel, {
-			keep: true,
+			kept: true,
 			when: () => this.#draft?.dirty === true,
 			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
 		})
@@ -288,9 +288,9 @@ export class Mail implements PageInterface {
 		stage
 			.querySelector('[data-mail-searchbar]')
 			?.addEventListener('submit', (event) => event.preventDefault(), settings)
-		reader.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.close, () => this.#return(), settings)
+		reader.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.hidden, () => this.#return(), settings)
 		dialog.addEventListener(BOOTSTRAP_MODAL_EVENTS.hide, (event) => this.#guard(event), settings)
-		dialog.addEventListener(BOOTSTRAP_MODAL_EVENTS.close, () => this.#release(), settings)
+		dialog.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidden, () => this.#release(), settings)
 		// The stage hears a submit after the form's own binding has refused or prepared it.
 		stage.addEventListener(
 			'submit',
@@ -310,8 +310,8 @@ export class Mail implements PageInterface {
 	/** Rewrites every relative message time so a returning reader sees current text. */
 	reveal(): void {
 		if (this.#lifetime.signal.aborted) return
-		for (const clock of this.#clocks.values()) clock.write()
-		this.#clock?.write()
+		for (const clock of this.#clocks.values()) clock.refresh()
+		this.#clock?.refresh()
 	}
 
 	/** Releases the two drawers, the dialog, the Cancel confirmation, the toast, the compose binding, timers, and listeners. */
@@ -325,10 +325,10 @@ export class Mail implements PageInterface {
 		this.#clocks.clear()
 		this.#clock?.destroy()
 		this.#clock = undefined
-		this.#folders.destroy()
-		this.#drawer.destroy()
+		this.#folders.dispose()
+		this.#drawer.dispose()
 		this.#recipient.destroy()
-		this.#modal.destroy()
+		this.#modal.dispose()
 		this.#toaster.destroy()
 		this.#filed = undefined
 		this.#notification = undefined

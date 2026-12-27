@@ -56,8 +56,8 @@ export class Article implements PageInterface {
 	/** Releases the contents spy and the contents drawer. */
 	destroy(): void {
 		this.#lifetime.abort()
-		this.#spy.destroy()
-		this.#contents.destroy()
+		this.#spy.dispose()
+		this.#contents.dispose()
 	}
 
 	// A link to the section that the address already names changes no address, and an open drawer takes
@@ -69,7 +69,7 @@ export class Article implements PageInterface {
 	// Back and a typed address reach an open drawer with no press. The section takes the focus here,
 	// because focus on the button that opened the drawer would scroll the page back to the bar.
 	#leave(document: Document): void {
-		if (!this.#contents.visible) return
+		if (!this.#contents.isShown()) return
 		this.#contents.hide()
 		document
 			.querySelector<HTMLElement>('[data-article-body] :target')

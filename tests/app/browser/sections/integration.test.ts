@@ -431,7 +431,7 @@ describe('section specimens', () => {
 				y: place.top - box.top + place.height / 2,
 			},
 		})
-		expect(row.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.active)).toBe(true)
+		expect(row.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.current)).toBe(true)
 		expect(document.activeElement).toBe(row)
 	})
 

@@ -1,8 +1,8 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { VENEER_SPLITTER_EVENTS } from '@src/browser'
 
 /** Names each event of the side-by-side panes with its values. */
-export class Splitter implements ComponentInterface {
+export class Splitter implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

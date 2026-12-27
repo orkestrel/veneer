@@ -69,8 +69,8 @@ describe('Combobox', () => {
 				() => hooks.calls.at(-1)?.[0].detail.count === 1,
 			)
 			const event = requireValue(hooks.calls.at(-1)?.[0])
-			expect(event.detail).toEqual({ expanded: true, active: combobox.active, count: 1 })
-			expect(event.detail.active?.textContent).toBe('Gdynia')
+			expect(event.detail).toEqual({ shown: true, current: combobox.current, count: 1 })
+			expect(event.detail.current?.textContent).toBe('Gdynia')
 			expect([event.target, event.bubbles, event.cancelable]).toEqual([fixture.host, true, false])
 			expect(events.calls.at(-1)?.[0]).toBe(event)
 			const reported = hooks.count
@@ -99,7 +99,7 @@ describe('Combobox', () => {
 			expect(combobox.choices?.count).toBe(0)
 			fixture.input.select()
 			await userEvent.keyboard('tern h')
-			expect(combobox.active).toBe(option)
+			expect(combobox.current).toBe(option)
 			await userEvent.keyboard('{Enter}')
 			expect([combobox.value, fixture.input.value]).toStrictEqual(['TERN', 'Tern Haulage'])
 			expect(combobox.option).toBe(option)
@@ -134,7 +134,7 @@ describe('Combobox', () => {
 			expect(readListboxOptions(fixture.listbox)).toEqual(['Another port'])
 			expect(fixture.empty.hidden).toBe(false)
 			expect(combobox.choices?.count).toBe(0)
-			expect(combobox.active?.textContent).toBe('Another port')
+			expect(combobox.current?.textContent).toBe('Another port')
 			await userEvent.keyboard('{Enter}')
 			expect([combobox.value, fixture.input.value]).toEqual(['other', 'Another port'])
 			other.removeAttribute('data-vn-pinned')
@@ -155,7 +155,7 @@ describe('Combobox', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
-			const active = requireValue(combobox.active)
+			const active = requireValue(combobox.current)
 			expect(active.textContent).toBe('Gdynia')
 			fixture.control.replaceChildren(
 				new Option('Gdańsk', 'gdansk'),
@@ -163,10 +163,10 @@ describe('Combobox', () => {
 			)
 			await waitForCondition(
 				'the replacement is active',
-				() => combobox.active !== undefined && combobox.active !== active,
+				() => combobox.current !== undefined && combobox.current !== active,
 			)
-			expect(combobox.active?.textContent).toBe('Gdynia')
-			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(combobox.active?.id)
+			expect(combobox.current?.textContent).toBe('Gdynia')
+			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(combobox.current?.id)
 			await userEvent.keyboard('{Enter}')
 			expect(combobox.value).toBe('gdynia')
 		} finally {
@@ -208,9 +208,9 @@ describe('Combobox', () => {
 			fixture.input.focus()
 			await userEvent.keyboard('zz{ArrowDown}')
 			expect(fixture.host.getAttribute('aria-busy')).toBe('true')
-			expect(combobox.active?.textContent).toBe('Another port')
+			expect(combobox.current?.textContent).toBe('Another port')
 			await userEvent.keyboard('{Enter}')
-			expect([combobox.value, combobox.visible]).toEqual(['', false])
+			expect([combobox.value, combobox.shown]).toEqual(['', false])
 			expect(fixture.input.validity.customError).toBe(true)
 		} finally {
 			combobox.destroy()
@@ -228,7 +228,7 @@ describe('Combobox', () => {
 				[' ', undefined],
 			] as const) {
 				await sendProtocol('Input.imeSetComposition', { text, selectionStart: 1, selectionEnd: 1 })
-				expect([combobox.visible, combobox.active?.textContent]).toEqual([true, active])
+				expect([combobox.shown, combobox.current?.textContent]).toEqual([true, active])
 			}
 		} finally {
 			combobox.destroy()
@@ -313,13 +313,13 @@ describe('Combobox', () => {
 			const choices = requireValue(combobox.choices)
 			expect(choices.listbox).toBe(combobox.listbox)
 			expect(combobox.show()).toBe(true)
-			expect(choices.expanded).toBe(true)
+			expect(choices.shown).toBe(true)
 			const option = requireValue(fixture.listbox.querySelector<HTMLElement>('[role="option"]'))
 			choices.activate(option)
-			expect(combobox.active).toBe(option)
+			expect(combobox.current).toBe(option)
 			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(option.id)
-			choices.collapse()
-			expect(combobox.visible).toBe(false)
+			choices.hide()
+			expect(combobox.shown).toBe(false)
 			fixture.control.add(new Option('Additional port', 'additional'))
 			combobox.refresh()
 			expect(combobox.choices).toBe(choices)
@@ -357,8 +357,8 @@ describe('Combobox', () => {
 				() => combobox.listbox.textContent?.includes('Remote recommendation') === true,
 			)
 			expect(fixture.input.value).toBe('gd')
-			expect(combobox.visible).toBe(true)
-			expect(combobox.active).toBeUndefined()
+			expect(combobox.shown).toBe(true)
+			expect(combobox.current).toBeUndefined()
 			expect((await readAccessibilityNode(fixture.input)).properties).not.toHaveProperty(
 				'activedescendant',
 			)
@@ -398,7 +398,7 @@ describe('Combobox', () => {
 				() => fixture.listbox.textContent?.includes('Additional port') === true,
 			)
 			await waitForDelay()
-			expect(combobox.visible).toBe(false)
+			expect(combobox.shown).toBe(false)
 		} finally {
 			combobox.destroy()
 			fixture.root.remove()
@@ -514,36 +514,36 @@ describe('Combobox', () => {
 		try {
 			await userEvent.click(fixture.input)
 			expect(document.activeElement).toBe(fixture.input)
-			expect(combobox.visible).toBe(true)
+			expect(combobox.shown).toBe(true)
 			expect(fixture.frame.matches(':popover-open')).toBe(true)
 			expect(readListboxOptions(fixture.listbox)).toHaveLength(LISTBOX_PORTS.length + 1)
-			expect(combobox.active?.textContent).toBe('Kiel')
+			expect(combobox.current?.textContent).toBe('Kiel')
 			expect(fixture.input.value).toBe('Kiel')
 			await userEvent.click(fixture.input)
-			expect(combobox.visible).toBe(false)
+			expect(combobox.shown).toBe(false)
 			await userEvent.keyboard('{ArrowDown}')
 			expect(readListboxOptions(fixture.listbox)).toHaveLength(LISTBOX_PORTS.length + 1)
-			expect(combobox.active?.textContent).toBe('Kiel')
+			expect(combobox.current?.textContent).toBe('Kiel')
 			await userEvent.keyboard('{ArrowDown}')
-			expect(combobox.active?.textContent).toBe('Göteborg')
+			expect(combobox.current?.textContent).toBe('Göteborg')
 			await userEvent.keyboard('{Escape}{ArrowUp}')
-			expect(combobox.active?.textContent).toBe('Kiel')
+			expect(combobox.current?.textContent).toBe('Kiel')
 			await userEvent.keyboard('{Escape}{Control>}a{/Control}gd')
 			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
-			expect(combobox.active?.textContent).toBe('Gdańsk')
+			expect(combobox.current?.textContent).toBe('Gdańsk')
 			await userEvent.keyboard('{Escape}{ArrowDown}')
-			expect(combobox.visible).toBe(true)
+			expect(combobox.shown).toBe(true)
 			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
-			expect(combobox.active?.textContent).toBe('Gdańsk')
+			expect(combobox.current?.textContent).toBe('Gdańsk')
 			await userEvent.keyboard('zz')
-			expect(combobox.visible).toBe(true)
+			expect(combobox.shown).toBe(true)
 			expect(readListboxOptions(fixture.listbox)).toEqual([])
 			expect(fixture.empty.hidden).toBe(false)
 			expect(combobox.hide()).toBe(true)
 			expect(combobox.hide()).toBe(false)
 			expect(combobox.show()).toBe(true)
 			expect(readListboxOptions(fixture.listbox)).toHaveLength(LISTBOX_PORTS.length + 1)
-			expect(combobox.active?.textContent).toBe('Kiel')
+			expect(combobox.current?.textContent).toBe('Kiel')
 			expect(fixture.input.value).toBe('gdzz')
 			expect(combobox.show()).toBe(false)
 		} finally {
@@ -556,7 +556,7 @@ describe('Combobox', () => {
 		const fixture = renderComboboxFixture({ form: true })
 		const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
 		const model = createPortFormDocument()
-		const adapter = createVeneerForm(form, model, { guard: false })
+		const adapter = createVeneerForm(form, model, { guarded: false })
 		const order: string[] = []
 		for (const name of ['input', 'change'])
 			fixture.control.addEventListener(name, () => order.push(name))
@@ -585,7 +585,7 @@ describe('Combobox', () => {
 				by: 'keyboard',
 			})
 			expect(changes.calls[0]?.[0].cancelable).toBe(false)
-			expect(combobox.visible).toBe(false)
+			expect(combobox.shown).toBe(false)
 			expect(document.activeElement).toBe(fixture.input)
 			expect(model.touched.has('port')).toBe(false)
 			await userEvent.click(fixture.input)
@@ -614,7 +614,7 @@ describe('Combobox', () => {
 			expect(document.activeElement).toBe(fixture.input)
 			await releaseTouch()
 			await userEvent.keyboard('{ArrowDown}')
-			expect(combobox.active?.textContent).toBe('Kiel')
+			expect(combobox.current?.textContent).toBe('Kiel')
 			order.length = 0
 			await userEvent.keyboard('{Enter}')
 			expect(order).toEqual([VENEER_COMBOBOX_EVENTS.select])
@@ -676,8 +676,8 @@ describe('Combobox', () => {
 			expect(fixture.input.validity.customError).toBe(true)
 			fixture.input.focus()
 			await userEvent.keyboard('{Control>}a{/Control}{Backspace}')
-			expect(combobox.visible).toBe(true)
-			expect(combobox.active).toBeUndefined()
+			expect(combobox.shown).toBe(true)
+			expect(combobox.current).toBeUndefined()
 			expect(fixture.frame.scrollHeight).toBeGreaterThan(fixture.frame.clientHeight)
 			await userEvent.keyboard('{Tab}')
 			expect(document.activeElement).toBe(fixture.next)
@@ -700,7 +700,7 @@ describe('Combobox', () => {
 				by: 'blur',
 			})
 			expect(other.show()).toBe(true)
-			expect(other.active).toBeUndefined()
+			expect(other.current).toBeUndefined()
 			expect(other.hide()).toBe(true)
 			bare.input.focus()
 			await userEvent.keyboard('Rig{Escape}{Tab}')
@@ -729,8 +729,8 @@ describe('Combobox', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('{Control>}a{/Control}unlisted port')
-			expect(combobox.visible).toBe(true)
-			expect(combobox.active).toBeUndefined()
+			expect(combobox.shown).toBe(true)
+			expect(combobox.current).toBeUndefined()
 			expect(fixture.input.validity.customError).toBe(false)
 			await userEvent.keyboard('{Enter}')
 			expect(document.activeElement).toBe(fixture.input)
@@ -740,7 +740,7 @@ describe('Combobox', () => {
 					true,
 					'Choose an option from the list.',
 				])
-			expect(combobox.visible).toBe(false)
+			expect(combobox.shown).toBe(false)
 			expect(events.count).toBe(0)
 		} finally {
 			combobox.destroy()
@@ -810,8 +810,8 @@ describe('Combobox', () => {
 				[true, 'kiel', 'pointer'],
 			])
 			expect([fixture.control.value, fixture.input.value]).toEqual(['riga', 'kie'])
-			expect(combobox.visible).toBe(true)
-			expect(combobox.active).toBe(kiel)
+			expect(combobox.shown).toBe(true)
+			expect(combobox.current).toBe(kiel)
 			expect(document.activeElement).toBe(fixture.input)
 			expect([inputs.count, changes.count]).toEqual([0, 0])
 			lifted.abort()
@@ -839,7 +839,7 @@ describe('Combobox', () => {
 				'Kiel',
 				1,
 			])
-			expect(combobox.visible).toBe(false)
+			expect(combobox.shown).toBe(false)
 			expect(changes.calls[0]?.[0].detail).toEqual({
 				from: { value: 'riga', label: 'Rīga' },
 				to: { value: 'kiel', label: 'Kiel' },
@@ -867,7 +867,7 @@ describe('Combobox', () => {
 		const model = createPortFormDocument({ default: 'riga' })
 		const adapter = createVeneerForm(boundForm, model, {
 			binding: { on: { submit: receipts.handler } },
-			guard: false,
+			guarded: false,
 		})
 		const first = createVeneerCombobox(native.host)
 		const second = createVeneerCombobox(bound.host)
@@ -910,7 +910,7 @@ describe('Combobox', () => {
 			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
 			const model = createPortFormDocument({ default: 'gdansk' })
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
-			const adapter = createVeneerForm(form, model, { guard: false })
+			const adapter = createVeneerForm(form, model, { guarded: false })
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			try {
 				expect([fixture.control.value, fixture.input.value]).toEqual(['gdansk', 'Gdańsk'])
@@ -941,7 +941,7 @@ describe('Combobox', () => {
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
 			const adapter = createVeneerForm(form, model, {
 				binding: { on: { submit: receipts.handler } },
-				guard: false,
+				guarded: false,
 			})
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			try {
@@ -987,7 +987,7 @@ describe('Combobox', () => {
 				signal: listening.signal,
 			})
 			const early = row === 'form-first' ? undefined : createVeneerCombobox(fixture.host)
-			const adapter = createVeneerForm(form, model, { guard: false })
+			const adapter = createVeneerForm(form, model, { guarded: false })
 			const combobox =
 				row === 'rebuilt'
 					? createVeneerCombobox(fixture.host, { message: 'Choose a port.' })
@@ -1023,7 +1023,7 @@ describe('Combobox', () => {
 			const touches = createRecorder<readonly [string]>()
 			model.emitter.on('touch', touches.handler)
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
-			const adapter = createVeneerForm(form, model, { guard: false })
+			const adapter = createVeneerForm(form, model, { guarded: false })
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			try {
 				await userEvent.click(fixture.label)
@@ -1048,7 +1048,7 @@ describe('Combobox', () => {
 			fixture.root.after(summary)
 			const model = createPortFormDocument({ required: true })
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
-			const adapter = createVeneerForm(form, model, { binding: { summary }, guard: false })
+			const adapter = createVeneerForm(form, model, { binding: { summary }, guarded: false })
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			try {
 				fixture.next.focus()
@@ -1086,7 +1086,7 @@ describe('Combobox', () => {
 			const model = createPortFormDocument({ default: 'gdansk' })
 			const clears = model.emitter.count('clear')
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
-			const adapter = createVeneerForm(form, model, { guard: false })
+			const adapter = createVeneerForm(form, model, { guarded: false })
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			const binding = adapter.binding
 			try {
@@ -1112,7 +1112,7 @@ describe('Combobox', () => {
 		const authored = names.map((name) => fixture.input.getAttribute(name))
 		const model = createPortFormDocument({ required: true })
 		const combobox = createVeneerCombobox(fixture.host)
-		const adapter = createVeneerForm(form, model, { guard: false })
+		const adapter = createVeneerForm(form, model, { guarded: false })
 		try {
 			fixture.next.focus()
 			form.requestSubmit()
@@ -1141,7 +1141,7 @@ describe('Combobox', () => {
 		const authored = names.map((name) => fixture.input.getAttribute(name))
 		const model = createPortFormDocument({ required: true })
 		const combobox = createVeneerCombobox(fixture.host)
-		const adapter = createVeneerForm(form, model, { guard: false })
+		const adapter = createVeneerForm(form, model, { guarded: false })
 		try {
 			fixture.next.focus()
 			form.requestSubmit()
@@ -1164,19 +1164,21 @@ describe('Combobox', () => {
 			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
 			const model = createPortFormDocument({ default: 'gdansk' })
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
-			const adapter = createVeneerForm(form, model, { guard: false })
+			const adapter = createVeneerForm(form, model, { guarded: false })
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			try {
 				fixture.input.focus()
 				await userEvent.keyboard('{Control>}a{/Control}Ri{Escape}{Tab}')
 				fixture.input.focus()
 				expect(combobox.show()).toBe(true)
-				expect([combobox.visible, fixture.input.value, fixture.input.validity.customError]).toEqual(
-					[true, 'Ri', true],
-				)
+				expect([combobox.shown, fixture.input.value, fixture.input.validity.customError]).toEqual([
+					true,
+					'Ri',
+					true,
+				])
 				model.fill('port', 'riga')
 				expect([
-					combobox.visible,
+					combobox.shown,
 					fixture.input.value,
 					fixture.input.validity.valid,
 					fixture.control.validity.valid,
@@ -1564,13 +1566,13 @@ describe('Combobox', () => {
 		const { input } = fixture
 		try {
 			await userEvent.click(input)
-			expect([combobox.visible, input.selectionStart, input.selectionEnd]).toEqual([true, 0, 6])
+			expect([combobox.shown, input.selectionStart, input.selectionEnd]).toEqual([true, 0, 6])
 			await userEvent.keyboard('riga')
-			expect([input.value, combobox.active?.textContent]).toEqual(['riga', 'Rīga'])
+			expect([input.value, combobox.current?.textContent]).toEqual(['riga', 'Rīga'])
 			await userEvent.keyboard('{Enter}')
 			await userEvent.click(input)
 			await userEvent.click(input)
-			expect(combobox.visible).toBe(false)
+			expect(combobox.shown).toBe(false)
 			expect(input.selectionStart).toBe(input.selectionEnd)
 		} finally {
 			combobox.destroy()
@@ -1589,14 +1591,14 @@ describe('Combobox', () => {
 			fixture.input.focus()
 			fixture.input.select()
 			await userEvent.keyboard('r')
-			expect([blank.hidden, combobox.active?.textContent]).toEqual([true, 'Rīga'])
+			expect([blank.hidden, combobox.current?.textContent]).toEqual([true, 'Rīga'])
 			await userEvent.keyboard('{Enter}')
 			expect([combobox.value, fixture.input.value]).toEqual(['riga', 'Rīga'])
 			fixture.input.select()
 			await userEvent.keyboard('port')
 			expect([readListboxOptions(fixture.listbox), fixture.empty.hidden]).toEqual([[], false])
 			await userEvent.keyboard('{Control>}a{/Control}{Backspace}')
-			expect([blank.hidden, combobox.active]).toEqual([false, undefined])
+			expect([blank.hidden, combobox.current]).toEqual([false, undefined])
 			await userEvent.keyboard('{ArrowDown}{Enter}')
 			expect([combobox.value, fixture.input.value]).toEqual(['', ''])
 		} finally {
@@ -1663,7 +1665,7 @@ describe('Combobox', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('{ArrowDown}')
-			expect(combobox.visible).toBe(true)
+			expect(combobox.shown).toBe(true)
 			fixture.control.addEventListener('change', changes.handler)
 			fieldset.disabled = true
 			requireValue(fixture.listbox.querySelectorAll<HTMLElement>('[role="option"]')[5]).click()
@@ -1706,7 +1708,7 @@ describe('Combobox', () => {
 			const form = requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined)
 			const model = createPortFormDocument({ default: 'gdansk' })
 			const early = order === 'combobox-first' ? createVeneerCombobox(fixture.host) : undefined
-			const adapter = createVeneerForm(form, model, { guard: false })
+			const adapter = createVeneerForm(form, model, { guarded: false })
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			const { input } = fixture
 			try {
@@ -1808,9 +1810,9 @@ describe('Combobox', () => {
 			input.focus()
 			input.select()
 			await userEvent.keyboard('Paris{Enter}')
-			expect([combobox.visible, input.validity.customError]).toEqual([false, true])
+			expect([combobox.shown, input.validity.customError]).toEqual([false, true])
 			await userEvent.keyboard('x{Escape}')
-			expect([combobox.visible, input.value]).toEqual([false, 'Parisx'])
+			expect([combobox.shown, input.value]).toEqual([false, 'Parisx'])
 			await userEvent.keyboard('{Escape}')
 			expect([combobox.value, input.value, input.validity.valid]).toEqual([
 				'gdansk',
@@ -1836,9 +1838,9 @@ describe('Combobox', () => {
 			input.focus()
 			input.value = 'gd'
 			input.dispatchEvent(new InputEvent('input', { bubbles: true }))
-			expect(combobox.visible).toBe(true)
+			expect(combobox.shown).toBe(true)
 			input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
-			expect([combobox.visible, input.value]).toEqual([false, 'gd'])
+			expect([combobox.shown, input.value]).toEqual([false, 'gd'])
 			const held = createKeyboardEvent('keydown', { key: 'Escape', repeat: true })
 			input.dispatchEvent(held)
 			expect([input.value, held.defaultPrevented, passed.count]).toEqual(['gd', true, 0])
@@ -1882,18 +1884,18 @@ describe('Combobox', () => {
 			input.select()
 			await userEvent.keyboard('gd{ArrowDown}')
 			await userEvent.click(input)
-			expect([combobox.visible, combobox.active?.textContent]).toEqual([true, 'Gdynia'])
+			expect([combobox.shown, combobox.current?.textContent]).toEqual([true, 'Gdynia'])
 			await userEvent.keyboard('{Escape}')
 			await userEvent.click(input)
 			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
-			expect([combobox.active?.textContent, input.value]).toEqual(['Gdańsk', 'gd'])
+			expect([combobox.current?.textContent, input.value]).toEqual(['Gdańsk', 'gd'])
 			expect(input.selectionStart).toBe(input.selectionEnd)
 			await userEvent.keyboard('{Control>}a{/Control}{Backspace}{Escape}')
 			await userEvent.click(input)
 			expect(readListboxOptions(fixture.listbox)).toHaveLength(LISTBOX_PORTS.length + 1)
-			expect([combobox.visible, combobox.active]).toEqual([true, undefined])
+			expect([combobox.shown, combobox.current]).toEqual([true, undefined])
 			await userEvent.click(input)
-			expect(combobox.visible).toBe(true)
+			expect(combobox.shown).toBe(true)
 		} finally {
 			combobox.destroy()
 			fixture.root.remove()
@@ -1916,7 +1918,7 @@ describe('Combobox', () => {
 				await open(combobox)
 				// Absence window: the select wrote the chosen label and its rows, so nothing asks.
 				await waitForDelay(30)
-				expect([combobox.visible, combobox.active?.textContent]).toEqual([true, 'Gdynia'])
+				expect([combobox.shown, combobox.current?.textContent]).toEqual([true, 'Gdynia'])
 				expect(readListboxOptions(listbox)).toHaveLength(options.length)
 				expect(queries.count).toBe(0)
 
@@ -1931,7 +1933,7 @@ describe('Combobox', () => {
 				)
 				const asked = queries.count
 				await userEvent.keyboard('{Escape}{Escape}')
-				expect([input.value, combobox.visible]).toEqual(['Gdynia', false])
+				expect([input.value, combobox.shown]).toEqual(['Gdynia', false])
 
 				await open(combobox)
 				expect(readListboxOptions(listbox)).toEqual([])
@@ -1939,9 +1941,9 @@ describe('Combobox', () => {
 				expect(queries.calls.at(-1)).toEqual(['Gdynia'])
 				for (const option of options) option.hidden = false
 				host.setAttribute('aria-busy', 'false')
-				await waitForCondition('the answer shows', () => combobox.visible)
+				await waitForCondition('the answer shows', () => combobox.shown)
 				expect(readListboxOptions(listbox)).toHaveLength(options.length)
-				expect(combobox.active?.textContent).toBe('Gdynia')
+				expect(combobox.current?.textContent).toBe('Gdynia')
 
 				// The rows answer the chosen label, so the next opening asks nothing.
 				combobox.hide()
@@ -1980,8 +1982,8 @@ describe('Combobox', () => {
 			combobox.show()
 			await waitForCondition('the opening asks', () => queries.count === asked + 1)
 			host.setAttribute('aria-busy', 'false')
-			await waitForCondition('the answer shows', () => combobox.visible)
-			expect([readListboxOptions(listbox), combobox.active]).toEqual([['Rotterdam'], undefined])
+			await waitForCondition('the answer shows', () => combobox.shown)
+			expect([readListboxOptions(listbox), combobox.current]).toEqual([['Rotterdam'], undefined])
 
 			expect(combobox.choices?.retry()).toBe(true)
 			expect(combobox.choices?.fail()).toBe(true)
@@ -2015,7 +2017,7 @@ describe('Combobox', () => {
 			fixture.input.select()
 			await userEvent.keyboard('r')
 			await waitForCondition('the failed row shows', () => !failed.hidden)
-			expect([combobox.visible, combobox.choices?.failed]).toEqual([true, true])
+			expect([combobox.shown, combobox.choices?.failed]).toEqual([true, true])
 			expect([fixture.host.getAttribute('aria-busy'), fixture.input.value]).toEqual(['false', 'r'])
 			expect(readListboxOptions(fixture.listbox)).toEqual([])
 			expect(combobox.choices?.retry()).toBe(true)
@@ -2036,7 +2038,7 @@ describe('Combobox', () => {
 		try {
 			await userEvent.click(fixture.input)
 			await waitForDelay()
-			expect([combobox.visible, queries.count]).toEqual([true, 0])
+			expect([combobox.shown, queries.count]).toEqual([true, 0])
 			await userEvent.keyboard('r')
 			await waitForCondition('the first query', () => queries.count === 1)
 			await userEvent.keyboard('{Escape}')
@@ -2046,7 +2048,7 @@ describe('Combobox', () => {
 			expect(queries.calls.map(([{ detail }]) => detail.query)).toEqual(['r', 'r'])
 			expect([fixture.host.getAttribute('aria-busy'), fixture.input.value]).toEqual(['true', 'r'])
 			combobox.refresh()
-			expect([fixture.input.value, combobox.visible]).toEqual(['Gdańsk', false])
+			expect([fixture.input.value, combobox.shown]).toEqual(['Gdańsk', false])
 			await userEvent.click(fixture.input)
 			expect(readListboxOptions(fixture.listbox)).toEqual([])
 			await waitForCondition('the third query', () => queries.count === 3)
@@ -2097,17 +2099,17 @@ describe('Combobox', () => {
 				host.setAttribute('data-vn-debounce', '60000')
 				await userEvent.keyboard('{Backspace}{Backspace}')
 				combobox.hide()
-				expect([input.value, queries.count, combobox.visible]).toEqual(['', asked, false])
+				expect([input.value, queries.count, combobox.shown]).toEqual(['', asked, false])
 
 				host.setAttribute('data-vn-debounce', '0')
 				await open(combobox)
-				expect([combobox.visible, readListboxOptions(listbox)]).toEqual([loading, []])
+				expect([combobox.shown, readListboxOptions(listbox)]).toEqual([loading, []])
 				await waitForCondition('the opening asks', () => queries.count === asked + 1)
 				expect(queries.calls.at(-1)).toEqual([''])
 				for (const option of options) option.hidden = false
 				host.setAttribute('aria-busy', 'false')
 				await Promise.resolve()
-				expect([combobox.visible, combobox.active]).toEqual([true, undefined])
+				expect([combobox.shown, combobox.current]).toEqual([true, undefined])
 				expect(readListboxOptions(listbox)).toHaveLength(options.length)
 
 				// The rows answer the blank text again, so the next opening asks nothing.
@@ -2141,7 +2143,7 @@ describe('Combobox', () => {
 				input.select()
 				await userEvent.keyboard('ri')
 				target.dispatchEvent(new Event(name, { bubbles: true }))
-				expect([input.value, combobox.visible]).toEqual(['ri', true])
+				expect([input.value, combobox.shown]).toEqual(['ri', true])
 				combobox.destroy()
 				control.value = 'riga'
 				target.dispatchEvent(new Event(name, { bubbles: true }))
@@ -2164,7 +2166,7 @@ describe('Combobox', () => {
 			await userEvent.keyboard('{ArrowDown}')
 			expect([
 				combobox.option?.hasAttribute('aria-selected'),
-				combobox.active?.hasAttribute('data-vn-chosen'),
+				combobox.current?.hasAttribute('data-vn-chosen'),
 				readListboxOptions(listbox, chosen),
 			]).toEqual([false, false, ['Kiel']])
 			await userEvent.keyboard('{Enter}')

@@ -20,12 +20,15 @@ import {
 	createBootstrapToast,
 	createVeneerTable,
 	VENEER_TIME_EVENTS,
+	destroyComponent,
+	matchesDestroyedComponent,
 } from '@src/browser'
 import type { GridInterface } from '@orkestrel/table'
 
 import type {
 	BootstrapCarouselInterface,
-	ComponentInterface,
+	ComponentContract,
+	VeneerComponentInterface,
 	PluginInput,
 	PluginInterface,
 	PluginInteraction,
@@ -129,7 +132,7 @@ import {
 	resolveDropdownOptions,
 	resolveTipOptions,
 } from '../src/browser/helpers.js'
-import { parseInput, parseTipInput } from '../src/browser/parsers.js'
+import { parseBootstrapInput, parseTipInput } from '../src/browser/parsers.js'
 import { BootstrapPlacement } from '../src/browser/bootstrap/BootstrapPlacement.js'
 import {
 	BootstrapAlert,
@@ -652,7 +655,7 @@ export const CONSTRUCTION_CLEANUP_CASES = Object.freeze([false, true])
  * @param throwing - If true, throws from release after unregistering; if false, releases normally.
  * @returns Observable failure, release, restoration, and recovery results.
  */
-export function exerciseConstructionRollback<T extends ComponentInterface>(
+export function exerciseConstructionRollback<T extends ComponentContract>(
 	element: HTMLElement,
 	plugin: PluginInterface<T>,
 	construct: (context: ComponentContext<T>, failure?: Error) => T,
@@ -676,7 +679,7 @@ export function exerciseConstructionRollback<T extends ComponentInterface>(
 					},
 					release: (component) => {
 						context.release(component)
-						released.handler(component.destroyed)
+						released.handler(matchesDestroyedComponent(component))
 						if (throwing) throw cleanup
 					},
 				},
@@ -686,10 +689,12 @@ export function exerciseConstructionRollback<T extends ComponentInterface>(
 		const retained = registry.component(plugin, element)
 		const restored = element.outerHTML === markup
 		const recovered = attempt(() => construct(context))
-		if (recovered.success) recovered.value.destroy()
+		if (recovered.success) destroyComponent(recovered.value)
 		return Object.freeze({
 			original: !result.success && result.error === failure,
-			destroyed: Object.freeze(owned.calls.map(([component]) => component.destroyed)),
+			destroyed: Object.freeze(
+				owned.calls.map(([component]) => matchesDestroyedComponent(component)),
+			),
 			released: released.calls,
 			retained,
 			restored,
@@ -697,7 +702,7 @@ export function exerciseConstructionRollback<T extends ComponentInterface>(
 		})
 	} finally {
 		for (const [component] of owned.calls) {
-			attempt(() => component.destroy())
+			attempt(() => destroyComponent(component))
 			context.release(component)
 		}
 	}
@@ -2805,7 +2810,7 @@ export function readPalette(host: Element): {
 		.map((option) => ({
 			label:
 				option.getAttribute('data-vn-label') ?? option.textContent.replace(/\s+/gu, ' ').trim(),
-			active: option.hasAttribute('data-vn-active'),
+			active: option.hasAttribute('data-vn-current'),
 			box: option.getBoundingClientRect(),
 		}))
 	const [dialog = [], list = []] = [
@@ -2865,7 +2870,7 @@ export async function openPalette(id: string): Promise<{
 	await page.elementLocator(button).click()
 	await waitForCondition(
 		`the palette ${id} opens`,
-		() => document.activeElement === input && host.hasAttribute('data-vn-expanded'),
+		() => document.activeElement === input && host.hasAttribute('data-vn-shown'),
 		COMPONENT_WAIT,
 	)
 	return Object.freeze({
@@ -6478,7 +6483,7 @@ export async function buildAlertErrors(fade = false, orphan = false) {
 		destroy() {
 			stopOracle()
 			stopEngine()
-			alert.destroy()
+			alert.dispose()
 			scope.destroy()
 			root.remove()
 			oracle.destroy()
@@ -7022,7 +7027,7 @@ export async function createPlacementFixture(scenario: PlacementScenario) {
 				dropdown ? '.dropdown-menu' : `.${scenario.plugin.toLowerCase()}`,
 			),
 		)
-		const input = dropdown ? parseInput(toggle) : parseTipInput(toggle)
+		const input = dropdown ? parseBootstrapInput(toggle) : parseTipInput(toggle)
 		const position = dropdown
 			? resolveDropdownOptions(input).position
 			: resolveTipOptions(input, {}, scenario.plugin === 'Tooltip' ? 'tooltip' : 'popover').position
@@ -7937,7 +7942,7 @@ export function dropTipPlacement(
  * @param element - Host whose listeners the lifetime owns.
  * @returns A component contract that releases its native event listener on destroy.
  */
-export function buildComponentLifetime(element: HTMLElement): ComponentInterface {
+export function buildComponentLifetime(element: HTMLElement): VeneerComponentInterface {
 	const controller = new AbortController()
 	element.addEventListener('mechanics-lifetime', (event) => event.preventDefault(), {
 		signal: controller.signal,
@@ -7957,15 +7962,18 @@ export function buildComponentLifetime(element: HTMLElement): ComponentInterface
  * @param input - Consumer plugin construction and routing overrides.
  * @returns The plugin and records of creation, dispatch, and clearing.
  */
-export function buildEnginePlugin(input: Partial<PluginInput<ComponentInterface>> = {}) {
-	const creations = createRecorder<readonly [HTMLElement, ComponentContext<ComponentInterface>]>()
+export function buildEnginePlugin(input: Partial<PluginInput<VeneerComponentInterface>> = {}) {
+	const creations =
+		createRecorder<readonly [HTMLElement, ComponentContext<VeneerComponentInterface>]>()
 	const dispatches =
-		createRecorder<readonly [ComponentInterface, PluginInteraction<ComponentInterface>]>()
-	const clears = createRecorder<readonly [Event, ComponentContext<ComponentInterface>]>()
+		createRecorder<
+			readonly [VeneerComponentInterface, PluginInteraction<VeneerComponentInterface>]
+		>()
+	const clears = createRecorder<readonly [Event, ComponentContext<VeneerComponentInterface>]>()
 	const lifetimes = new WeakSet<object>()
-	const plugin = buildPlugin<ComponentInterface>({
+	const plugin = buildPlugin<VeneerComponentInterface>({
 		name: input.name ?? 'notice',
-		is: (value): value is ComponentInterface => isObject(value) && lifetimes.has(value),
+		is: (value): value is VeneerComponentInterface => isObject(value) && lifetimes.has(value),
 		create(element, registry, originating) {
 			creations.handler(element, registry)
 			const component =
@@ -7978,7 +7986,7 @@ export function buildEnginePlugin(input: Partial<PluginInput<ComponentInterface>
 			{ event: 'mechanics-route', selector: '[data-notice]', execute: dispatches.handler },
 		],
 		...(input.boot ? { boot: input.boot } : {}),
-		clear: input.clear ?? { events: ['mechanics-clear'], execute: clears.handler },
+		dismiss: input.dismiss ?? { events: ['mechanics-clear'], execute: clears.handler },
 	})
 	return { plugin, creations, dispatches, clears }
 }
@@ -8038,9 +8046,17 @@ export function buildConflict(
 	name: string,
 	element: HTMLElement,
 	hook: (event: Event) => void,
-): ComponentInterface {
+): ComponentContract {
 	const registry = new VeneerRegistry(element.ownerDocument)
-	const on = { show: hook, hide: hook, close: hook, toggle: hook, slide: hook, activate: hook }
+	const on = {
+		show: hook,
+		hide: hook,
+		hidden: hook,
+		close: hook,
+		toggle: hook,
+		slide: hook,
+		activate: hook,
+	}
 	switch (name) {
 		case 'alert':
 			return new BootstrapAlert(element, registry.context(createBootstrapAlertPlugin()), { on })
@@ -8946,13 +8962,13 @@ export function readListboxOptions(
 /**
  * Reads a listbox fixture's open state from each place the engine writes it.
  * @param fixture - Rendered listbox fixture.
- * @returns Whether the frame is an open popover, the input's `aria-expanded`, and whether the host carries `data-vn-expanded`.
+ * @returns Whether the frame is an open popover, the input's `aria-expanded`, and whether the host carries `data-vn-shown`.
  */
 export function readListboxState(fixture: ListboxFixture): readonly unknown[] {
 	return [
 		fixture.frame.matches(':popover-open'),
 		fixture.input.getAttribute('aria-expanded'),
-		fixture.host.hasAttribute('data-vn-expanded'),
+		fixture.host.hasAttribute('data-vn-shown'),
 	]
 }
 
@@ -10126,10 +10142,10 @@ export function createCarouselTargets(
 			realm: window,
 			call(method, args = []) {
 				if (method === 'next') carousel.next()
-				else if (method === 'cycle') carousel.start()
+				else if (method === 'cycle') carousel.cycle()
 				else if (method === 'pause') carousel.pause()
-				else if (method === 'to' && typeof args[0] === 'number') carousel.select(args[0])
-				else if (method === 'dispose') carousel.destroy()
+				else if (method === 'to' && typeof args[0] === 'number') carousel.to(args[0])
+				else if (method === 'dispose') carousel.dispose()
 			},
 		},
 	]
@@ -10189,13 +10205,13 @@ export async function reopenPopover(
 			COMPONENT_WAIT,
 		)
 		return {
-			visible: actual.visible,
+			visible: actual.isShown(),
 			panels: oracle.root.querySelectorAll('.popover.show').length,
 		}
 	} finally {
 		expectedHost.removeEventListener('shown.bs.popover', shown.handler)
 		expected.call('dispose')
-		actual.destroy()
+		actual.dispose()
 	}
 }
 
@@ -10296,7 +10312,7 @@ export const RESIZER_REFUSALS: ReadonlyArray<
  */
 export function buildCaptureRoutes(captured: {
 	readonly handler: (
-		registry: Parameters<NonNullable<PluginInterface['clear']>['execute']>[1],
+		registry: Parameters<NonNullable<PluginInterface['dismiss']>['execute']>[1],
 	) => void
 }): PluginInterface['routes'] {
 	return [
@@ -10315,7 +10331,7 @@ export function buildFailingComponent(
 	element: HTMLElement,
 	releases: { readonly handler: () => void },
 	failure: Error,
-): ComponentInterface {
+): VeneerComponentInterface {
 	return {
 		element,
 		destroyed: false,
@@ -10350,7 +10366,7 @@ export function buildPopperInput() {
  * @param element - The overlay host.
  * @param parts - The backdrop, focus trap, and scroll lock the overlay holds.
  * @param toggles - The recorder that receives each toggle's related element.
- * @returns A hidden overlay in the shape `activateOverlay` reads.
+ * @returns A hidden overlay in the shape `toggleOverlay` reads.
  */
 export function buildOverlay<TBackdrop, TTrap, TLock>(
 	element: HTMLElement,
@@ -10362,15 +10378,15 @@ export function buildOverlay<TBackdrop, TTrap, TLock>(
 		backdrop: parts.backdrop,
 		trap: parts.trap,
 		lock: parts.lock,
-		destroyed: false,
-		returning: false,
-		visible: false,
+		isDisposed: () => false,
+		isReturning: () => false,
+		isShown: () => false,
 		phase: 'hidden' as const,
 		show: () => undefined,
 		hide: () => undefined,
 		toggle: (related?: Element) => toggles.handler(related),
-		update: () => undefined,
-		destroy: () => undefined,
+		handleUpdate: () => undefined,
+		dispose: () => undefined,
 	}
 }
 
@@ -10886,7 +10902,7 @@ export async function compareAlert(
 		)
 		return { expected, actual, comparison: ledger.compare(expected, actual, []) }
 	} finally {
-		alert.destroy()
+		alert.dispose()
 		engine.destroy()
 
 		root.remove()
@@ -10974,7 +10990,7 @@ export async function compareButton(
 			),
 		}
 	} finally {
-		button.destroy()
+		button.dispose()
 		engine.destroy()
 		createVeneer().destroy()
 		root.remove()
@@ -11072,7 +11088,7 @@ export async function compareToast(
 							call(_element, operation) {
 								if (operation === 'show') toast.show()
 								else if (operation === 'hide') toast.hide()
-								else if (operation === 'dispose') toast.destroy()
+								else if (operation === 'dispose') toast.dispose()
 								else throw new Error(`Unknown toast method ${operation}`)
 							},
 						},
@@ -11089,7 +11105,7 @@ export async function compareToast(
 			comparison: ledger.compare(expected, actual, []),
 		}
 	} finally {
-		toast.destroy()
+		toast.dispose()
 		engine.destroy()
 
 		root.remove()
@@ -11148,10 +11164,10 @@ export async function compareCarousel(
 				root: fixture.element,
 				call(_element, method, args) {
 					if (method === 'next') carousel.next()
-					else if (method === 'prev') carousel.previous()
-					else if (method === 'to' && typeof args[0] === 'number') carousel.select(args[0])
+					else if (method === 'prev') carousel.prev()
+					else if (method === 'to' && typeof args[0] === 'number') carousel.to(args[0])
 					else if (method === 'pause') carousel.pause()
-					else if (method === 'cycle') carousel.start()
+					else if (method === 'cycle') carousel.cycle()
 					else throw new Error(`Unknown carousel operation ${method}`)
 				},
 			},
@@ -11165,7 +11181,7 @@ export async function compareCarousel(
 			comparison: ledger.compare(expected, actual, []),
 		}
 	} finally {
-		carousel.destroy()
+		carousel.dispose()
 		engine.destroy()
 		oracle.destroy()
 		fixture.element.remove()

@@ -1,9 +1,9 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { createVeneerConfirm } from '@src/browser'
 import { delayAnswer, readClock, showPane, writeState } from '../helpers.js'
 
 /** Runs the button to receipt and the questions in place from their own controls; nothing starts on load. */
-export class ButtonStates implements ComponentInterface {
+export class ButtonStates implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

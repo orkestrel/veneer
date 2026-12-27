@@ -1,8 +1,8 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { writeState } from '../helpers.js'
 
 /** Runs the input group specimens from their own controls; nothing starts on load. */
-export class InputGroup implements ComponentInterface {
+export class InputGroup implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

@@ -40,7 +40,7 @@
 | A list, a cost, or a second choice stands in the answer | `modal` with `role="alertdialog"`, `aria-describedby`, and the focus on `Cancel` |
 
 - Refuse a dialog where two presses or an `Undo` serve.
-- Write `data-vn-confirm-keep` where a button stands beside the gated one. On `arm.vn.confirm`, put `btn-danger` in the place of `btn-body` and write the `status` line: `Press Discard again to drop your changes.` On `disarm.vn.confirm`, undo both.
+- Write `data-vn-confirm-kept` where a button stands beside the gated one. On `arm.vn.confirm`, put `btn-danger` in the place of `btn-body` and write the `status` line: `Press Discard again to drop your changes.` On `disarm.vn.confirm`, undo both.
 - Pass `when` where the action can have nothing to lose: `when: () => model.dirty`.
 - For a question, put the button and the question in the two `tab-pane` of one `tab-content level`. Write `role="alertdialog"` and `aria-labelledby` on the question, with the verb and `Cancel` as its buttons. Move `active` to it, focus `Cancel`, take Escape as `Cancel`, and return the focus to the button.
 - After a removal, focus the next row, then the row before it, then the button that adds one.
@@ -252,7 +252,7 @@ export function choosePack(button: HTMLButtonElement, on: boolean): boolean {
 
 ## Offer Go to
 
-- Take `engines-lists.md` § VeneerPalette, with `data-vn-key="k"`.
+- Take `engines-lists.md` § VeneerPalette, with `data-vn-shortcut="k"`.
 - Build its options from the list that draws the visible navigation. Refuse a place that Go to alone reaches.
 - Open it from a search icon alone in the header, named `Go to`, at every width.
 - Write the `Recent` group first, then one group for each group of the navigation, in the same order. Label a group by `engines-lists.md` § VeneerListbox.

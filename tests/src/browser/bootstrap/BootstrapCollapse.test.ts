@@ -44,12 +44,12 @@ describe('Collapse oracle', () => {
 			collapse.show()
 			await waitForCondition('exported hold panel opens', () => collapse.phase === 'shown')
 			expect(host.classList.contains('show')).toBe(true)
-			collapse.destroy()
+			collapse.dispose()
 			expect(collapse.hold).toBe(hold)
 			expect(host.className).toBe('collapse')
 			expect(host.hasAttribute('data-export-proof')).toBe(false)
 		} finally {
-			collapse.destroy()
+			collapse.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -151,7 +151,7 @@ describe('Collapse oracle', () => {
 				expect(requireValue(container.querySelector('#collapse2')).className).toBe('collapse show')
 			}
 		} finally {
-			for (const owner of owners) owner.destroy()
+			for (const owner of owners) owner.dispose()
 			oracle.destroy()
 			root.remove()
 		}
@@ -196,7 +196,7 @@ describe('Collapse oracle', () => {
 						),
 					).toEqual([])
 		} finally {
-			collapse.destroy()
+			collapse.dispose()
 			oracle.destroy()
 			fixture.element.remove()
 		}
@@ -239,7 +239,7 @@ describe('Collapse oracle', () => {
 					'collapse2',
 				])
 		} finally {
-			collapse.destroy()
+			collapse.dispose()
 			oracle.destroy()
 			root.remove()
 		}
@@ -289,7 +289,7 @@ describe('Collapse oracle', () => {
 			expect(expected.style.width).toBe('240px')
 			expect(host.style.width).toBe(expected.style.width)
 			oracle.call(expected, 'dispose')
-			collapse.destroy()
+			collapse.dispose()
 			expect(host.style.width).toBe('')
 			expect(expected.style.width).toBe('240px')
 			expect(
@@ -316,7 +316,7 @@ describe('Collapse oracle', () => {
 			expect(expected.style.width).toBe('240px')
 			expect(errors.count).toBe(1)
 		} finally {
-			collapse.destroy()
+			collapse.dispose()
 			oracle.destroy()
 			fixture.element.remove()
 		}
@@ -340,15 +340,15 @@ describe('Collapse oracle', () => {
 			)
 			try {
 				const owners = reverse ? [second, first] : [first, second]
-				owners[0]?.destroy()
+				owners[0]?.dispose()
 				expect(trigger.getAttribute('aria-expanded')).toBe('false')
 				expect(trigger.classList.contains('collapsed')).toBe(true)
-				owners[1]?.destroy()
+				owners[1]?.dispose()
 				expect(trigger.hasAttribute('aria-expanded')).toBe(false)
 				expect(trigger.classList.contains('collapsed')).toBe(false)
 			} finally {
-				first.destroy()
-				second.destroy()
+				first.dispose()
+				second.dispose()
 				root.remove()
 			}
 		},
@@ -419,7 +419,7 @@ describe('Collapse oracle', () => {
 					requireValue(owners[2]).phase === 'shown' &&
 					requireValue(oracle.root.querySelector('#third')).classList.contains('show'),
 			)
-			owners[1]?.destroy()
+			owners[1]?.dispose()
 			oracle.call(requireValue(oracle.root.querySelector('#second')), 'dispose')
 			expect(
 				Array.from(fixture.element.querySelectorAll('button'), (element) => [
@@ -433,7 +433,7 @@ describe('Collapse oracle', () => {
 				]),
 			)
 		} finally {
-			for (const owner of owners) owner.destroy()
+			for (const owner of owners) owner.dispose()
 			oracle.destroy()
 			fixture.element.remove()
 		}
@@ -450,13 +450,13 @@ describe('Collapse oracle', () => {
 			const observer = new MutationObserver(() => undefined)
 			observer.observe(second, { attributes: true })
 			first.addEventListener('hide.bs.collapse', () => {
-				if (siblingOnly) sibling.destroy()
-				else opener.destroy()
+				if (siblingOnly) sibling.dispose()
+				else opener.dispose()
 				observer.takeRecords()
 			})
 			try {
 				opener.show()
-				expect(opener.destroyed).toBe(!siblingOnly)
+				expect(opener.isDisposed()).toBe(!siblingOnly)
 				expect(observer.takeRecords().length > 0).toBe(siblingOnly)
 				expect(second.className).toBe(siblingOnly ? 'collapsing' : 'collapse')
 				expect(second.style.height).toBe(siblingOnly ? `${second.scrollHeight}px` : '')
@@ -467,8 +467,8 @@ describe('Collapse oracle', () => {
 				).toBe(String(siblingOnly))
 			} finally {
 				observer.disconnect()
-				opener.destroy()
-				sibling.destroy()
+				opener.dispose()
+				sibling.dispose()
 				fixture.element.remove()
 			}
 		},
@@ -491,7 +491,7 @@ describe('Collapse oracle', () => {
 			expect(ledger.compare(expected, actual, [])).toEqual({ differences: [], unused: [] })
 			expect(host.className).toBe('collapse')
 		} finally {
-			createBootstrapCollapse(host, { toggle: false }).destroy()
+			createBootstrapCollapse(host, { toggle: false }).dispose()
 			oracle.destroy()
 			fixture.element.remove()
 		}
@@ -515,7 +515,7 @@ describe('Collapse oracle', () => {
 				})
 				const actual = await recordTranscript(fixture.element, async (checkpoint) => {
 					const collapse = createBootstrapCollapse(host)
-					teardown.add(() => collapse.destroy())
+					teardown.add(() => collapse.dispose())
 					checkpoint(`collapse-toggle:${value}:created`)
 					await waitForDelay(400)
 					checkpoint(`collapse-toggle:${value}:settled`)
@@ -559,7 +559,7 @@ describe('Collapse oracle', () => {
 			const actual = await recordTranscript(fixture.element, async (checkpoint) => {
 				collapse.show()
 				checkpoint('collapse-pending')
-				collapse.destroy()
+				collapse.dispose()
 				checkpoint('collapse-destroy')
 				await waitForDelay(400)
 				checkpoint('collapse-destroyed')
@@ -591,7 +591,7 @@ describe('Collapse oracle', () => {
 			).toHaveLength(1)
 			expect(errors.count).toBe(1)
 		} finally {
-			collapse.destroy()
+			collapse.dispose()
 			oracle.destroy()
 			fixture.element.remove()
 		}
@@ -649,8 +649,8 @@ describe('Collapse oracle', () => {
 				await waitForCondition('sibling opened', () => sibling?.phase === 'shown')
 				expect(nested.className).toBe('collapse show')
 			} finally {
-				container?.destroy()
-				sibling?.destroy()
+				container?.dispose()
+				sibling?.dispose()
 				fixture.element.remove()
 			}
 		},
@@ -847,7 +847,7 @@ describe('Collapse oracle', () => {
 		const hooks = createRecorder<readonly [Event]>()
 		const collapse = createBootstrapCollapse(host, { toggle: false, on: { show: hooks.handler } })
 		try {
-			expect(collapse.visible).toBe(false)
+			expect(collapse.isShown()).toBe(false)
 			expect(collapse.phase).toBe('hidden')
 			expect(createBootstrapCollapse(host)).toBe(collapse)
 			const complete = waitForEvent<readonly [Event]>((listener) => {
@@ -856,24 +856,24 @@ describe('Collapse oracle', () => {
 			}, 'expanded panel')
 			collapse.show()
 			expect(collapse.phase).toBe('showing')
-			expect(collapse.visible).toBe(true)
+			expect(collapse.isShown()).toBe(true)
 			await complete
 			expect(collapse.phase).toBe('shown')
 			expect(hooks.count).toBe(1)
-			collapse.destroy()
-			expect(collapse.destroyed).toBe(true)
+			collapse.dispose()
+			expect(collapse.isDisposed()).toBe(true)
 			host.dispatchEvent(new Event('show.bs.collapse'))
 			expect(hooks.count).toBe(1)
 			collapse.show()
 			collapse.hide()
 			collapse.toggle()
-			collapse.destroy()
+			collapse.dispose()
 			expect(host.className).toBe('collapse')
 			const replacement = createBootstrapCollapse(host, { toggle: false })
 			expect(replacement).not.toBe(collapse)
-			replacement.destroy()
+			replacement.dispose()
 		} finally {
-			collapse.destroy()
+			collapse.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -898,14 +898,14 @@ describe('Collapse oracle', () => {
 			collapse.toggle()
 			expect(events.count).toBe(1)
 			expect(collapse.phase).toBe('showing')
-			collapse.destroy()
+			collapse.dispose()
 			expect(host.style.height).toBe('')
 			await waitForDelay(400)
 			expect(host.className).toBe('collapse')
 			expect(host.style.height).toBe('')
 		} finally {
 			veto.abort()
-			collapse.destroy()
+			collapse.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -951,12 +951,12 @@ describe('Collapse oracle', () => {
 			collapse.show()
 			expect(host.style.height).toBe('48px')
 			await waitForCondition('the panel opens', () => heard.count === 6)
-			collapse.destroy()
+			collapse.dispose()
 			expect(host.hasAttribute('hidden')).toBe(false)
 			host.dispatchEvent(new Event('beforematch', { bubbles: true }))
 			expect([host.className, heard.count]).toEqual(['collapse', 6])
 		} finally {
-			collapse.destroy()
+			collapse.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -971,7 +971,7 @@ describe('Collapse oracle', () => {
 			host.dispatchEvent(new Event('beforematch', { bubbles: true }))
 			expect(collapse.phase).toBe('hidden')
 		} finally {
-			collapse.destroy()
+			collapse.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -1004,14 +1004,14 @@ describe('Collapse oracle', () => {
 				toggle: false,
 				on: { show: first.handler },
 			})
-			expect(automatic.destroyed).toBe(true)
+			expect(automatic.isDisposed()).toBe(true)
 			expect(configured).not.toBe(automatic)
 			expect(createBootstrapCollapse(host, { on: { show: second.handler } })).toBe(configured)
 			host.dispatchEvent(new Event('show.bs.collapse'))
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			new VeneerRegistry(document).component(createBootstrapCollapsePlugin(), host)?.destroy()
+			new VeneerRegistry(document).component(createBootstrapCollapsePlugin(), host)?.dispose()
 			scope.destroy()
 			root.remove()
 		}

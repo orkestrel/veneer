@@ -6,8 +6,8 @@ import {
 	bindEventMap,
 	buildButtonLabel,
 	buildCopierIcon,
-	describeCopyResult,
-	emitEngineEvent,
+	describeCopierResult,
+	emitVeneerEvent,
 	holdWidth,
 	inferCopierPaint,
 	readCopierMarkup,
@@ -22,9 +22,9 @@ import {
 import { VeneerHold } from './VeneerHold.js'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import {
-	isBrowserElement,
-	isBrowserInput,
-	isBrowserTextArea,
+	isHTMLElement,
+	isHTMLInputElement,
+	isHTMLTextAreaElement,
 	isRealmDOMException,
 } from './validators.js'
 
@@ -65,7 +65,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 	 * Registers a text host and binds its initial hooks.
 	 * @param element - Host whose value or trimmed text is copied. Any host element is admitted, because the copy route resolves its host from `commandfor`.
 	 * @param context - Registry ownership for this component kind.
-	 * @param options - Clipboard format, result wording, the failure word, feedback duration, and initial lifecycle hooks. The format resolves the host's `data-vn-format`, then this record, the last winning.
+	 * @param options - Clipboard format, result wording, the failure word, feedback duration, and initial lifecycle hooks. The format resolves the host's `data-vn-copier-format`, then this record, the last winning.
 	 */
 	constructor(
 		element: HTMLElement,
@@ -134,7 +134,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 		const realm = element.ownerDocument.defaultView ?? window
 		const text = this.#text()
 		if (
-			emitEngineEvent(element, VENEER_COPIER_EVENTS.copy, { text }, true).defaultPrevented ||
+			emitVeneerEvent(element, VENEER_COPIER_EVENTS.copy, { text }, true).defaultPrevented ||
 			this.destroyed
 		)
 			return
@@ -224,7 +224,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 
 	#text(): string {
 		const element = this.#element
-		if (isBrowserInput(element) || isBrowserTextArea(element)) return element.value
+		if (isHTMLInputElement(element) || isHTMLTextAreaElement(element)) return element.value
 		const format = this.#options.format
 		// Rendered text parts the cells of a table with tabs and its rows with line breaks.
 		if (format === 'text/html') return element.innerText.trim()
@@ -267,7 +267,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 		const markup =
 			format === 'image/svg+xml'
 				? vector && new realm.XMLSerializer().serializeToString(vector)
-				: isBrowserInput(element) || isBrowserTextArea(element)
+				: isHTMLInputElement(element) || isHTMLTextAreaElement(element)
 					? undefined
 					: sanitizeMarkup(element.outerHTML, { allowlist: VeneerCopier.#allowlist })
 		return markup ? new realm.Blob([markup], { type: format }) : undefined
@@ -334,7 +334,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 			}
 			if (outputs.length) await new Promise<void>((resolve) => setTimeout(resolve, 0))
 			if (this.destroyed || revision !== this.#revision) return
-			const describe = this.#options.describe ?? describeCopyResult
+			const describe = this.#options.describe ?? describeCopierResult
 			for (const output of outputs) {
 				const word = describe(error)
 				// A `describe` callback can destroy the copier, here and at the button's own word.
@@ -349,7 +349,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 					? (this.#options.failure ?? VENEER_COPIER_DEFAULTS.failure)
 					: describe(undefined)
 				if (this.destroyed) return
-				const hold = this.#hold(button, error ? 'failure' : 'success')
+				const hold = this.#hold(button, error ? 'failed' : 'copied')
 				hold.attributes.acquire(
 					button,
 					error ? ATTRIBUTE_NAMES.veneer.copier.failed : ATTRIBUTE_NAMES.veneer.copier.copied,
@@ -373,7 +373,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 			// A painted result ends the wait of its button, so an overtaken write alone rests one here.
 			for (const [button, wait] of [...this.#waits]) if (wait === revision) this.#rest(button)
 			if (!this.destroyed)
-				emitEngineEvent(
+				emitVeneerEvent(
 					this.#element,
 					VENEER_COPIER_EVENTS.result,
 					{ text, ...(format ? { format } : {}), ...(error ? { error } : {}) },
@@ -404,7 +404,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 
 	// Takes a button over from any copier that holds it, keeps its width, and trades its paint. A button
 	// that already rests in the class it takes keeps it: the trade replaces the class with itself.
-	#hold(button: HTMLButtonElement, state: 'wait' | 'success' | 'failure'): VeneerHold {
+	#hold(button: HTMLButtonElement, state: 'wait' | 'copied' | 'failed'): VeneerHold {
 		const holder = VeneerCopier.#holders.get(button)
 		if (holder) holder.#rest(button)
 		const hold = new VeneerHold()
@@ -469,7 +469,7 @@ export class VeneerCopier implements VeneerCopierInterface {
 		} finally {
 			listener.abort()
 			textarea.remove()
-			if (isBrowserElement(active)) active.focus({ preventScroll: true })
+			if (isHTMLElement(active)) active.focus({ preventScroll: true })
 			selection?.removeAllRanges()
 			for (const range of ranges) if (range) selection?.addRange(range)
 			if (ranges.length === 1 && anchor && focus)

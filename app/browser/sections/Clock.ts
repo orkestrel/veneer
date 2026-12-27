@@ -1,4 +1,4 @@
-import type { ComponentInterface, VeneerTimerInterface, VeneerTimerLap } from '@src/browser'
+import type { VeneerComponentInterface, VeneerTimerInterface, VeneerTimerLap } from '@src/browser'
 import {
 	VENEER_TIMER_UNITS,
 	createVeneerConfirm,
@@ -9,7 +9,7 @@ import {
 import { buildElement, showPane, writeState } from '../helpers.js'
 
 /** Says how far each city stands from the reader, and drives the stopwatch, the timer, and the weekly deadline. */
-export class Clock implements ComponentInterface {
+export class Clock implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 
@@ -40,7 +40,7 @@ export class Clock implements ComponentInterface {
 		this.#lifetime.abort()
 	}
 
-	#hold(component: ComponentInterface): void {
+	#hold(component: VeneerComponentInterface): void {
 		this.#lifetime.signal.addEventListener('abort', () => component.destroy(), { once: true })
 	}
 
@@ -106,7 +106,7 @@ export class Clock implements ComponentInterface {
 		this.#hold(
 			// The label stays, so the armed button keeps its width and the controls keep their places.
 			createVeneerConfirm(reset, {
-				keep: true,
+				kept: true,
 				when: () => timer.laps.length > 0,
 				on: {
 					arm: () => {

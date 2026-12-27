@@ -1,10 +1,10 @@
 import { captureError, requireValue, waitForCondition } from '@orkestrel/test'
 import { render } from '@orkestrel/test/browser'
-import { BootstrapPolicy, TRUSTED_MARKUP_POLICY, createBootstrapTooltip } from '@src/browser'
+import { VeneerMarkupPolicy, TRUSTED_MARKUP_POLICY, createBootstrapTooltip } from '@src/browser'
 import { isVeneerError } from '@src/core'
 import { describe, expect, it } from 'vitest'
 
-describe('BootstrapPolicy', () => {
+describe('VeneerMarkupPolicy', () => {
 	it('creates one policy for a window and reuses it for every write', async () => {
 		const root = render(
 			`<iframe title="Tracking" srcdoc="<meta http-equiv='Content-Security-Policy' content=&quot;require-trusted-types-for 'script'; trusted-types ${TRUSTED_MARKUP_POLICY}&quot;><main></main>"></iframe>`,
@@ -21,10 +21,10 @@ describe('BootstrapPolicy', () => {
 				host.innerHTML = '<b>Track</b>'
 			})
 			expect(String(refused)).toContain('TrustedHTML')
-			const policy = new BootstrapPolicy(view)
+			const policy = new VeneerMarkupPolicy(view)
 			expect(policy.name).toBe('veneer')
 			// The directive has no 'allow-duplicates', so a second policy of the name would throw.
-			for (const writer of [policy, policy, new BootstrapPolicy(view)])
+			for (const writer of [policy, policy, new VeneerMarkupPolicy(view)])
 				host.innerHTML = writer.trust('<b>Track</b>')
 			expect(host.innerHTML).toBe('<b>Track</b>')
 		} finally {
@@ -41,7 +41,7 @@ describe('BootstrapPolicy', () => {
 			await waitForCondition('the strict page loads', () =>
 				Boolean(frame.contentDocument?.querySelector('button')),
 			)
-			const policy = new BootstrapPolicy(requireValue(frame.contentWindow))
+			const policy = new VeneerMarkupPolicy(requireValue(frame.contentWindow))
 			const tooltip = createBootstrapTooltip(
 				requireValue(frame.contentDocument?.querySelector('button')),
 			)
@@ -55,7 +55,7 @@ describe('BootstrapPolicy', () => {
 				])
 				expect(String(error)).toContain('refuses the policy veneer')
 			}
-			tooltip.destroy()
+			tooltip.dispose()
 		} finally {
 			root.remove()
 		}
@@ -70,7 +70,7 @@ describe('BootstrapPolicy', () => {
 			)
 			const view = requireValue(frame.contentWindow)
 			Reflect.defineProperty(view, 'trustedTypes', { configurable: true, value: undefined })
-			expect(new BootstrapPolicy(view).trust('<b>Track</b>')).toBe('<b>Track</b>')
+			expect(new VeneerMarkupPolicy(view).trust('<b>Track</b>')).toBe('<b>Track</b>')
 		} finally {
 			root.remove()
 		}

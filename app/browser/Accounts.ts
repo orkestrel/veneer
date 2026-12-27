@@ -141,7 +141,7 @@ export class Accounts {
 		this.#cancel = cancel
 		this.#warning = warning
 		this.#confirm = createVeneerConfirm(cancel, {
-			keep: true,
+			kept: true,
 			when: () => this.#document?.dirty === true,
 			on: { arm: () => this.#warn(), disarm: () => this.#warn() },
 		})
@@ -265,9 +265,9 @@ export class Accounts {
 		)
 		search.addEventListener('compositionend', () => this.#filter(), { signal })
 		owner.addEventListener('change', () => this.#filter(), { signal })
-		detail.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.close, () => this.#close(), { signal })
+		detail.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.hidden, () => this.#close(), { signal })
 		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.hide, (event) => this.#guard(event), { signal })
-		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.close, () => this.#dismiss(), { signal })
+		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidden, () => this.#dismiss(), { signal })
 		this.#render()
 		this.#announce(this.#describe())
 	}
@@ -275,7 +275,7 @@ export class Accounts {
 	/** Rewrites the relative activity times after the page becomes visible again. */
 	reveal(): void {
 		if (this.#lifetime.signal.aborted) return
-		for (const time of this.#times) time.write()
+		for (const time of this.#times) time.refresh()
 	}
 
 	/** Aborts a pending save and releases the table, its column resizer, form, Cancel confirmation, overlays, and relative times. */
@@ -290,11 +290,11 @@ export class Accounts {
 		this.#resizer.destroy()
 		this.#binding.destroy()
 		this.#table.destroy()
-		this.#drawer.destroy()
-		this.#filters.destroy()
-		this.#dialog.destroy()
+		this.#drawer.dispose()
+		this.#filters.dispose()
+		this.#dialog.dispose()
 		this.#toaster.destroy()
-		this.#tab.destroy()
+		this.#tab.dispose()
 		this.#contacts.clear()
 		this.#activity.clear()
 		this.#undo = undefined
@@ -319,9 +319,9 @@ export class Accounts {
 			this.#owner.value = ''
 			this.#segment = ''
 			this.#filter()
-			if (this.#filters.visible) {
+			if (this.#filters.isShown()) {
 				this.#filters.element.addEventListener(
-					BOOTSTRAP_OFFCANVAS_EVENTS.close,
+					BOOTSTRAP_OFFCANVAS_EVENTS.hidden,
 					() => this.#search.focus(),
 					{
 						once: true,

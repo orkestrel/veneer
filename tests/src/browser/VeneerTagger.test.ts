@@ -39,7 +39,7 @@ describe('Tagger', () => {
 						? 'TAGGER_PARENT'
 						: 'TAGGER_PRESENTATION'
 			try {
-				expect(() => entry.createVeneerTagger(fixture.host, { maximum: -1 })).toThrow(
+				expect(() => entry.createVeneerTagger(fixture.host, { limit: -1 })).toThrow(
 					expect.objectContaining({ code }),
 				)
 				expect(() =>
@@ -48,7 +48,7 @@ describe('Tagger', () => {
 							reads.handler()
 							throw failure
 						},
-						get maximum(): never {
+						get limit(): never {
 							reads.handler()
 							throw failure
 						},
@@ -74,7 +74,7 @@ describe('Tagger', () => {
 				{ once: true },
 			)
 			expect(tagger.add('transit')).toBe(true)
-			expect(tagger.values.map(({ value }) => value)).toStrictEqual(['transit'])
+			expect(tagger.tokens.map(({ value }) => value)).toStrictEqual(['transit'])
 			expect(fixture.host.querySelectorAll('li').length).toBe(1)
 		} finally {
 			tagger.destroy()
@@ -131,15 +131,15 @@ describe('Tagger', () => {
 			expect(choices.input).toBe(tagger.input)
 			fixture.input.value = 'Operations'
 			expect(tagger.show()).toBe(true)
-			expect(choices.expanded).toBe(true)
+			expect(choices.shown).toBe(true)
 			expect(choices.filter('Operations')).toBe(1)
 			const option = requireValue(
 				fixture.frame.querySelector<HTMLElement>('[role="option"]:not([hidden])'),
 			)
 			choices.activate(option)
 			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(option.id)
-			choices.collapse()
-			expect(tagger.visible).toBe(false)
+			choices.hide()
+			expect(tagger.shown).toBe(false)
 			expect(tagger.show()).toBe(true)
 			expect(fixture.frame.matches(':popover-open')).toBe(true)
 			tagger.destroy()
@@ -264,13 +264,13 @@ describe('Tagger', () => {
 			fixture.input.focus()
 			fixture.input.addEventListener('keydown', (event) => event.preventDefault(), { once: true })
 			await userEvent.keyboard('{Backspace}')
-			expect(tags.values).toHaveLength(1)
+			expect(tags.tokens).toHaveLength(1)
 			fixture.input.dispatchEvent(
 				new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }),
 			)
 			await waitForCondition(
 				'the fallback removes without beforeinput',
-				() => tags.values.length === 0,
+				() => tags.tokens.length === 0,
 			)
 		} finally {
 			tags.destroy()
@@ -284,7 +284,7 @@ describe('Tagger', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('{Backspace}')
-			expect(tags.values.map(({ value }) => value)).toEqual(['desk@example.test'])
+			expect(tags.tokens.map(({ value }) => value)).toEqual(['desk@example.test'])
 		} finally {
 			tags.destroy()
 			fixture.root.remove()
@@ -307,7 +307,7 @@ describe('Tagger', () => {
 			}
 			fixture.input.focus()
 			await userEvent.keyboard('{Backspace}')
-			expect(tags.values.map(({ value }) => value)).toEqual(['earlier'])
+			expect(tags.tokens.map(({ value }) => value)).toEqual(['earlier'])
 		} finally {
 			tags.destroy()
 			fixture.root.remove()
@@ -342,13 +342,13 @@ describe('Tagger', () => {
 			const composed = createKeyboardEvent('keydown', { key: 'Enter', keyCode: 229 })
 			expect([composed.isComposing, composed.keyCode]).toEqual([false, 229])
 			fixture.input.dispatchEvent(composed)
-			expect([composed.defaultPrevented, tags.values.length, fixture.input.value]).toEqual([
+			expect([composed.defaultPrevented, tags.tokens.length, fixture.input.value]).toEqual([
 				false,
 				1,
 				'crew',
 			])
 			fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter', keyCode: 13 }))
-			expect(tags.values).toHaveLength(2)
+			expect(tags.tokens).toHaveLength(2)
 		} finally {
 			tags.destroy()
 			fixture.root.remove()
@@ -366,7 +366,7 @@ describe('Tagger', () => {
 			expect(button.matches(':disabled')).toBe(true)
 			fieldset.disabled = false
 			await userEvent.click(button, { timeout: 1000 })
-			expect(tags.values).toEqual([])
+			expect(tags.tokens).toEqual([])
 		} finally {
 			tags.destroy()
 			fixture.root.remove()
@@ -396,7 +396,7 @@ describe('Tagger', () => {
 		const tags = entry.createVeneerTagger(fixture.host)
 		try {
 			expect(tags.control).toBe(fixture.control)
-			expect(tags.values).toEqual([{ value: 'desk@example.test', label: 'Harbor desk' }])
+			expect(tags.tokens).toEqual([{ value: 'desk@example.test', label: 'Harbor desk' }])
 			expect(fixture.control.hidden).toBe(false)
 			expect(fixture.control.classList.contains('visually-hidden')).toBe(true)
 			expect(fixture.control.tabIndex).toBe(-1)
@@ -428,27 +428,27 @@ describe('Tagger', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('pilot@example.test{Enter}')
-			expect(tags.values.map(({ value }) => value)).toEqual([
+			expect(tags.tokens.map(({ value }) => value)).toEqual([
 				'desk@example.test',
 				'pilot@example.test',
 			])
 			expect(submits.count).toBe(0)
 			await userEvent.keyboard('Oper{ArrowDown}{Enter}')
-			expect(tags.values.at(-1)).toEqual({ value: 'ops@example.test', label: 'Operations' })
-			expect(tags.visible).toBe(true)
+			expect(tags.tokens.at(-1)).toEqual({ value: 'ops@example.test', label: 'Operations' })
+			expect(tags.shown).toBe(true)
 			expect(fixture.input.value).toBe('')
 			await userEvent.keyboard('{Escape}{ArrowLeft}')
 			expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove Operations')
 			await userEvent.keyboard('{ArrowLeft}{ArrowRight}{Delete}')
-			expect(tags.values).toHaveLength(2)
+			expect(tags.tokens).toHaveLength(2)
 			expect(document.activeElement).toBe(fixture.input)
 			await userEvent.keyboard('{Backspace}')
-			expect(tags.values.map(({ value }) => value)).toEqual(['desk@example.test'])
+			expect(tags.tokens.map(({ value }) => value)).toEqual(['desk@example.test'])
 			await userEvent.keyboard('x{Backspace}')
-			expect(tags.values).toHaveLength(1)
+			expect(tags.tokens).toHaveLength(1)
 			// Delete on a chip that has a later chip hands focus to that chip's Remove button.
 			await userEvent.keyboard('pilot@example.test{Enter}{Escape}{ArrowLeft}{ArrowLeft}{Delete}')
-			expect(tags.values.map(({ value }) => value)).toEqual(['pilot@example.test'])
+			expect(tags.tokens.map(({ value }) => value)).toEqual(['pilot@example.test'])
 			expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove pilot@example.test')
 			// A programmatic removal while focus sits outside every chip leaves focus where it is.
 			fixture.input.focus()
@@ -476,11 +476,11 @@ describe('Tagger', () => {
 			fixture.root.addEventListener('reset', (event) => event.preventDefault(), { once: true })
 			fixture.root.reset()
 			await Promise.resolve()
-			expect(tags.values.map(({ value }) => value)).toEqual(['ops@example.test'])
+			expect(tags.tokens.map(({ value }) => value)).toEqual(['ops@example.test'])
 			fixture.root.reset()
 			await waitForCondition(
 				'authored tokens return',
-				() => tags.values.length === 1 && tags.values[0]?.value === 'desk@example.test',
+				() => tags.tokens.length === 1 && tags.tokens[0]?.value === 'desk@example.test',
 			)
 			expect(new FormData(fixture.root).getAll('recipients')).toEqual(['desk@example.test'])
 			await waitForCondition(
@@ -509,7 +509,7 @@ describe('Tagger', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('{Backspace}')
-			expect(tags.values).toHaveLength(0)
+			expect(tags.tokens).toHaveLength(0)
 			expect(fixture.host.querySelector('.chip-remove')).toBeNull()
 			await userEvent.click(button)
 			await waitForCondition(
@@ -518,7 +518,7 @@ describe('Tagger', () => {
 					fixture.host.querySelector('.chip-remove')?.getAttribute('aria-label') ===
 					'Remove Harbor desk',
 			)
-			expect(tags.values.map(({ value }) => value)).toEqual(['desk@example.test'])
+			expect(tags.tokens.map(({ value }) => value)).toEqual(['desk@example.test'])
 		} finally {
 			tags.destroy()
 			fixture.root.remove()
@@ -527,7 +527,7 @@ describe('Tagger', () => {
 
 	it('splits paste and announces ordered additions, duplicate refusals, and maximum refusals', async () => {
 		const fixture = renderTagsFixture()
-		const tags = entry.createVeneerTagger(fixture.host, { maximum: 3 })
+		const tags = entry.createVeneerTagger(fixture.host, { limit: 3 })
 		try {
 			fixture.input.focus()
 			const clipboard = new DataTransfer()
@@ -538,7 +538,7 @@ describe('Tagger', () => {
 			fixture.input.dispatchEvent(
 				new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: clipboard }),
 			)
-			expect(tags.values.map(({ value }) => value)).toEqual([
+			expect(tags.tokens.map(({ value }) => value)).toEqual([
 				'desk@example.test',
 				'crew@example.test',
 				'pilot@example.test',
@@ -574,7 +574,7 @@ describe('Tagger', () => {
 		try {
 			tags.add('crew@example.test')
 			await userEvent.keyboard('{Backspace}')
-			expect(tags.values.map(({ value }) => value)).toEqual(['desk@example.test'])
+			expect(tags.tokens.map(({ value }) => value)).toEqual(['desk@example.test'])
 			fixture.input.dispatchEvent(
 				new InputEvent('beforeinput', {
 					inputType: 'deleteContentBackward',
@@ -582,7 +582,7 @@ describe('Tagger', () => {
 					cancelable: true,
 				}),
 			)
-			expect(tags.values).toHaveLength(0)
+			expect(tags.tokens).toHaveLength(0)
 		} finally {
 			tags.destroy()
 			fixture.root.remove()
@@ -607,7 +607,7 @@ describe('Tagger', () => {
 			fixture.input.dispatchEvent(
 				new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }),
 			)
-			expect(tags.values).toHaveLength(1)
+			expect(tags.tokens).toHaveLength(1)
 			fixture.control.addEventListener('input', () => expect(tags.add('reentrant')).toBe(false))
 			expect(tags.add('crew@example.test')).toBe(true)
 			tags.remove('crew@example.test')
@@ -626,7 +626,7 @@ describe('Tagger', () => {
 		const fixture = renderTagsFixture()
 		try {
 			for (const maximum of [-1, NaN, Infinity, 1.5, Number.MAX_SAFE_INTEGER + 1])
-				expect(() => entry.createVeneerTagger(fixture.host, { maximum })).toThrow(
+				expect(() => entry.createVeneerTagger(fixture.host, { limit: maximum })).toThrow(
 					expect.objectContaining({ code: 'TAGGER_LIMIT' }),
 				)
 			fixture.control.multiple = false
@@ -695,21 +695,21 @@ describe('Tagger listed values and chosen options', () => {
 		'refuses $token with its first failing rule, keeps the sentence clear of the popup, and reopens on the next input',
 		async ({ token, sentence }) => {
 			const fixture = lifecycle.renderStatusFixture({ strict: true, held: ['desk'] })
-			const tags = entry.createVeneerTagger(fixture.host, { maximum: 1 })
+			const tags = entry.createVeneerTagger(fixture.host, { limit: 1 })
 			const status = requireValue(fixture.root.querySelector<HTMLOutputElement>('[data-vn-status]'))
 			try {
 				fixture.input.focus()
 				await userEvent.keyboard(token)
-				expect(tags.visible).toBe(true)
+				expect(tags.shown).toBe(true)
 				await userEvent.keyboard('{Enter}')
-				expect(tags.visible).toBe(false)
+				expect(tags.shown).toBe(false)
 				expect(fixture.frame.matches(':popover-open')).toBe(false)
 				await waitForCondition('the refusal is announced', () => status.textContent === sentence)
 				expect(status.checkVisibility()).toBe(true)
 				expect(fixture.input.value).toBe(token)
-				expect(tags.values.map(({ value }) => value)).toEqual(['desk'])
+				expect(tags.tokens.map(({ value }) => value)).toEqual(['desk'])
 				await userEvent.keyboard('s')
-				expect(tags.visible).toBe(true)
+				expect(tags.shown).toBe(true)
 				expect(fixture.frame.matches(':popover-open')).toBe(true)
 			} finally {
 				tags.destroy()
@@ -750,7 +750,7 @@ describe('Tagger listed values and chosen options', () => {
 			expect(tags.add('transit')).toBe(true)
 			expect(tags.add(' CUSTOMS ')).toBe(true)
 			expect(tags.add({ value: 'booked', label: 'Booked today' })).toBe(true)
-			expect(tags.values).toEqual([
+			expect(tags.tokens).toEqual([
 				{ value: 'transit', label: 'transit' },
 				{ value: 'customs', label: 'Customs' },
 				{ value: 'booked', label: 'Booked today' },
@@ -781,7 +781,7 @@ describe('Tagger listed values and chosen options', () => {
 			await userEvent.keyboard('zzz')
 			expect(fixture.option('delayed').hidden).toBe(true)
 			expect(tags.add('Delayed')).toBe(true)
-			expect(tags.values.map(({ value }) => value)).toEqual([
+			expect(tags.tokens.map(({ value }) => value)).toEqual([
 				'transit',
 				'customs',
 				'booked',
@@ -809,7 +809,7 @@ describe('Tagger listed values and chosen options', () => {
 			expect(tags.add('Delivered')).toBe(true)
 			expect(tags.add('Customs')).toBe(true)
 			expect(tags.add('Docked')).toBe(true)
-			expect(tags.values).toEqual([
+			expect(tags.tokens).toEqual([
 				{ value: 'booked', label: 'Booked' },
 				{ value: 'Delivered', label: 'Delivered' },
 				{ value: 'Customs', label: 'Customs' },
@@ -817,7 +817,7 @@ describe('Tagger listed values and chosen options', () => {
 			])
 			recipients.input.focus()
 			await userEvent.keyboard('operations{Enter}')
-			expect(contacts.values.at(-1)).toEqual({ value: 'ops@example.test', label: 'Operations' })
+			expect(contacts.tokens.at(-1)).toEqual({ value: 'ops@example.test', label: 'Operations' })
 			expect(new FormData(recipients.root).getAll('recipients')).toEqual([
 				'desk@example.test',
 				'ops@example.test',
@@ -841,7 +841,7 @@ describe('Tagger listed values and chosen options', () => {
 			fixture.input.dispatchEvent(
 				new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: clipboard }),
 			)
-			expect(tags.values.map(({ value }) => value)).toEqual(['booked', 'transit'])
+			expect(tags.tokens.map(({ value }) => value)).toEqual(['booked', 'transit'])
 			expect(fixture.input.value).toBe('docked')
 		} finally {
 			tags.destroy()
@@ -855,8 +855,8 @@ describe('Tagger listed values and chosen options', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('{ArrowDown}{Enter}')
-			expect(tags.values.map(({ value }) => value)).toEqual(['booked'])
-			expect(tags.visible).toBe(true)
+			expect(tags.tokens.map(({ value }) => value)).toEqual(['booked'])
+			expect(tags.shown).toBe(true)
 			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual([
 				'In transit',
 				'Customs',
@@ -866,9 +866,9 @@ describe('Tagger listed values and chosen options', () => {
 			expect(tags.choices?.count).toBe(3)
 			expect(tags.choices?.activate(fixture.option('booked'))).toBe(false)
 			await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}')
-			expect(tags.choices?.active).toBe(fixture.option('transit'))
+			expect(tags.choices?.current).toBe(fixture.option('transit'))
 			await userEvent.keyboard('{Escape}{ArrowLeft}{Delete}{ArrowDown}')
-			expect(tags.values).toEqual([])
+			expect(tags.tokens).toEqual([])
 			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual([
 				'Booked',
 				'In transit',
@@ -892,7 +892,7 @@ describe('Tagger listed values and chosen options', () => {
 			await userEvent.keyboard('de')
 			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual(['Delayed'])
 			expect(tags.remove('booked')).toBe(true)
-			expect(tags.visible).toBe(true)
+			expect(tags.shown).toBe(true)
 			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual(['Delayed'])
 			expect(tags.choices?.count).toBe(1)
 			await userEvent.fill(fixture.input, 'oo')
@@ -955,7 +955,7 @@ describe('Tagger listed values and chosen options', () => {
 			fixture.root.reset()
 			await waitForCondition('the reset task clears the text', () => fixture.input.value === '')
 			await userEvent.keyboard('{ArrowDown}')
-			expect(tags.choices?.active).toBe(fixture.option('transit'))
+			expect(tags.choices?.current).toBe(fixture.option('transit'))
 			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual([
 				'In transit',
 				'Customs',
@@ -985,7 +985,7 @@ describe('Tagger listed values and chosen options', () => {
 			expect(tags.add('Booked')).toBe(true)
 			fixture.input.focus()
 			await userEvent.keyboard('e{ArrowDown}')
-			expect(tags.choices?.active).toBe(fixture.option('delayed'))
+			expect(tags.choices?.current).toBe(fixture.option('delayed'))
 			watch.observe(fixture.listbox, {
 				attributes: true,
 				attributeFilter: ['hidden'],
@@ -994,15 +994,15 @@ describe('Tagger listed values and chosen options', () => {
 			// Every held option is the engine's own, so the refresh exposes nothing.
 			tags.refresh()
 			expect(watch.takeRecords()).toHaveLength(0)
-			expect(tags.choices?.active).toBe(fixture.option('delayed'))
+			expect(tags.choices?.current).toBe(fixture.option('delayed'))
 			// An author-hidden held value makes the refresh expose; the active option survives it.
 			expect(tags.add({ value: 'delivered', label: 'Delivered' })).toBe(true)
 			await userEvent.keyboard('e{ArrowDown}')
-			const active = requireValue(tags.choices?.active)
+			const active = requireValue(tags.choices?.current)
 			const descendant = fixture.input.getAttribute('aria-activedescendant')
 			expect(active).toBe(fixture.option('delayed'))
 			tags.refresh()
-			expect(tags.choices?.active).toBe(active)
+			expect(tags.choices?.current).toBe(active)
 			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(descendant)
 			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual(['Delayed', 'Held'])
 			expect(fixture.option('delivered').getAttribute('hidden')).toBe('')
@@ -1052,7 +1052,7 @@ describe('Tagger listed values and chosen options', () => {
 			expect(fixture.option('customs').hidden).toBe(true)
 			fixture.input.focus()
 			fixture.root.reset()
-			await waitForCondition('the reset clears the chips', () => tags.values.length === 0)
+			await waitForCondition('the reset clears the chips', () => tags.tokens.length === 0)
 			expect(fixture.host.querySelector('.chip-remove')).toBeNull()
 			await userEvent.keyboard('{ArrowDown}')
 			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual([
@@ -1134,18 +1134,18 @@ describe('Tagger listed values and chosen options', () => {
 			fixture.input.focus()
 			await userEvent.keyboard('{ArrowDown}{Enter}{ArrowDown}{Enter}{ArrowDown}{Enter}')
 			// Control: a pick that leaves a candidate keeps the suggestions open.
-			expect(tags.visible).toBe(true)
+			expect(tags.shown).toBe(true)
 			await userEvent.keyboard('{ArrowDown}{Enter}')
-			expect(tags.values.map(({ value }) => value)).toEqual([
+			expect(tags.tokens.map(({ value }) => value)).toEqual([
 				'booked',
 				'transit',
 				'customs',
 				'delayed',
 			])
-			expect(tags.visible).toBe(false)
+			expect(tags.shown).toBe(false)
 			expect(fixture.frame.matches(':popover-open')).toBe(false)
 			await userEvent.keyboard('{ArrowDown}')
-			expect(tags.visible).toBe(true)
+			expect(tags.shown).toBe(true)
 			expect(lifecycle.readPaintedOptions(fixture.listbox)).toEqual([])
 			expect(fixture.empty.checkVisibility()).toBe(true)
 			expect(fixture.empty.textContent).toBe('No matching statuses left')
@@ -1170,8 +1170,8 @@ describe('Tagger listed values and chosen options', () => {
 			await waitForCondition('the opened state reports', () => hooks.count === 1)
 			const event = requireValue(hooks.calls[0]?.[0])
 			expect(event.detail).toEqual({
-				expanded: true,
-				active: fixture.option('transit'),
+				shown: true,
+				current: fixture.option('transit'),
 				count: 3,
 			})
 			expect([event.target, event.bubbles, event.cancelable]).toEqual([fixture.host, true, false])
@@ -1208,7 +1208,7 @@ describe('Tagger listed values and chosen options', () => {
 			expect(notices.calls).toEqual([['suggestions', 'del', 1]])
 			await sendProtocol('Input.insertText', { text: 'del' })
 			// Absence window: the status sentence settles after 500 ms.
-			await waitForDelay(entry.VENEER_LISTBOX_SETTLE + 100)
+			await waitForDelay(entry.VENEER_LISTBOX_STATUS_DELAY + 100)
 			expect(notices.count).toBe(1)
 			await sendProtocol('Input.imeSetComposition', {
 				text: 'a',
@@ -1217,7 +1217,7 @@ describe('Tagger listed values and chosen options', () => {
 			})
 			expect(readListboxOptions(fixture.listbox)).toEqual(['Delayed'])
 			await userEvent.click(fixture.option('delayed'))
-			expect(tags.values.map(({ value }) => value)).toEqual(['delayed'])
+			expect(tags.tokens.map(({ value }) => value)).toEqual(['delayed'])
 			expect(fixture.input.value).toBe('')
 			expect(tags.add('customs')).toBe(true)
 		} finally {
@@ -1238,16 +1238,16 @@ describe('Tagger listed values and chosen options', () => {
 			fixture.input.focus()
 			expect(tags.show()).toBe(true)
 			expect(tags.add('booked')).toBe(true)
-			expect(tags.visible).toBe(true)
+			expect(tags.shown).toBe(true)
 			expect(readListboxOptions(fixture.listbox)).toEqual(['Held', 'Any status'])
 			expect(tags.remove('booked')).toBe(true)
 			await userEvent.keyboard('{ArrowDown}{Enter}')
-			expect(tags.values.map(({ value }) => value)).toContain('booked')
-			expect(tags.visible).toBe(true)
+			expect(tags.tokens.map(({ value }) => value)).toContain('booked')
+			expect(tags.shown).toBe(true)
 			// The control: a commit that leaves no candidate closes the popup.
 			await userEvent.keyboard('{ArrowDown}{Enter}')
-			expect(tags.values.map(({ value }) => value)).toContain('Any status')
-			expect(tags.visible).toBe(false)
+			expect(tags.tokens.map(({ value }) => value)).toContain('Any status')
+			expect(tags.shown).toBe(false)
 		} finally {
 			tags.destroy()
 			fixture.root.remove()
@@ -1256,13 +1256,13 @@ describe('Tagger listed values and chosen options', () => {
 
 	it('keeps its validated maximum after the caller changes the options object', () => {
 		const fixture = renderTagsFixture()
-		const options = { maximum: 2 }
+		const options = { limit: 2 }
 		const tags = entry.createVeneerTagger(fixture.host, options)
 		try {
-			Object.assign(options, { maximum: NaN })
+			Object.assign(options, { limit: NaN })
 			expect(tags.add('crew@example.test')).toBe(true)
 			expect(tags.add('pilot@example.test')).toBe(false)
-			expect(tags.values.map(({ value }) => value)).toEqual([
+			expect(tags.tokens.map(({ value }) => value)).toEqual([
 				'desk@example.test',
 				'crew@example.test',
 			])

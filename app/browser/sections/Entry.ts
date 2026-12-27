@@ -1,8 +1,8 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { writeState } from '../helpers.js'
 
 /** Sends a code again after a wait and names the color a set of swatches picks; nothing starts on load. */
-export class Entry implements ComponentInterface {
+export class Entry implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #timers = new Map<HTMLElement, number>()

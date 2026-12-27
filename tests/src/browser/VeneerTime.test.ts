@@ -65,7 +65,7 @@ describe('VeneerTime', () => {
 				expect(changes.count).toBe(1)
 				expect(changes.calls[0]?.[0].detail).toEqual({ value, unit })
 				expect(time.active).toBe(true)
-				time.write()
+				time.refresh()
 				expect(changes.count).toBe(1)
 				expect([...host.attributes].map((attribute) => [attribute.name, attribute.value])).toEqual(
 					attributes,
@@ -160,12 +160,12 @@ describe('VeneerTime', () => {
 				}),
 			)
 			host.dateTime = new Date(Date.now() - 119200).toISOString()
-			time.write()
+			time.refresh()
 			const count = changes.count
 			const text = host.textContent
 			time.destroy()
 			time.destroy()
-			time.write()
+			time.refresh()
 			await waitForDelay(1000)
 			expect(time.active).toBe(false)
 			expect(time.destroyed).toBe(true)
@@ -199,7 +199,7 @@ describe('VeneerTime', () => {
 				expect(errors.calls[0]?.[0].detail.error.message).toContain('datetime')
 				expect(changes.count).toBe(0)
 				host.dateTime = new Date().toISOString()
-				time.write()
+				time.refresh()
 				expect(host.textContent).toBe(
 					new Intl.RelativeTimeFormat(navigator.language, {
 						numeric: 'auto',
@@ -234,7 +234,7 @@ describe('VeneerTime', () => {
 			document.dispatchEvent(new Event('visibilitychange'))
 			expect(document.visibilityState).toBe(before)
 			expect(time.active).toBe(before === 'visible')
-			time.write()
+			time.refresh()
 			expect(time.active).toBe(before === 'visible')
 			time.destroy()
 			expect(time.active).toBe(false)
@@ -410,7 +410,7 @@ describe('VeneerTime', () => {
 		const time = createVeneerTime(host)
 		host.addEventListener(VENEER_TIME_EVENTS.change, () => time.destroy(), { once: true })
 		host.dateTime = new Date(Date.now() - 210000).toISOString()
-		time.write()
+		time.refresh()
 		expect(time.destroyed).toBe(true)
 		expect(time.active).toBe(false)
 	})

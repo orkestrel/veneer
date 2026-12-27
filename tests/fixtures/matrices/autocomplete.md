@@ -13,7 +13,7 @@ Which door opens a `VeneerAutocomplete` popup over which text, what a remote res
 
 | column   | part      | from                                                                                                                                              |
 | -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| door     | condition | typing, `show`, ArrowDown, ArrowUp, Alt and ArrowDown, a press under `data-vn-press`, or a plain press without it                                 |
+| door     | condition | typing, `show`, ArrowDown, ArrowUp, Alt and ArrowDown, a press under `data-vn-pressable`, or a plain press without it                             |
 | text     | condition | blank, match, or miss, against the listed options, or short for a text under `data-vn-min`                                                        |
 | interim  | condition | what happens between the query and its response: nothing, `hide`, a focus move, Escape, `fail`, or `retry`                                        |
 | source   | condition | whether the input names a `datalist`                                                                                                              |
@@ -42,17 +42,17 @@ Which door opens a `VeneerAutocomplete` popup over which text, what a remote res
 
 ## Opening
 
-| id              | door                | text                    | popup  | active  | why                                                                                | state | today |
-| --------------- | ------------------- | ----------------------- | ------ | ------- | ---------------------------------------------------------------------------------- | ----- | ----- |
-| autocomplete-1  |                     | miss                    | closed | nothing | Text that matches nothing shows no popup without an empty row.                     | holds |       |
-| autocomplete-2  | type                | blank                   | closed | nothing | Typing blank text opens nothing.                                                   | holds |       |
-| autocomplete-3  | type                | match                   | open   | nothing | Typing opens the matches and chooses none for free text.                           | holds |       |
-| autocomplete-4  | show \| lower       | blank \| match          | open   | nothing | A request opens over blank text too, and chooses none.                             | holds |       |
-| autocomplete-5  | down                | blank \| match          | open   | first   | ArrowDown opens the matches on the first option.                                   | holds |       |
-| autocomplete-6  | up                  | blank \| match          | open   | last    | ArrowUp opens the matches on the last option.                                      | holds |       |
-| autocomplete-17 | plain               |                         | closed | nothing | A press moves the caret alone without `data-vn-press`.                             | holds |       |
-| autocomplete-18 | press               | blank \| match \| short | open   | nothing | A press opens the matches, or every option over blank text, under `data-vn-press`. | holds |       |
-| autocomplete-19 | none plain \| press | short                   | open   | nothing | A text under the least shows the short row alone.                                  | holds |       |
+| id              | door                | text                    | popup  | active  | why                                                                                    | state | today |
+| --------------- | ------------------- | ----------------------- | ------ | ------- | -------------------------------------------------------------------------------------- | ----- | ----- |
+| autocomplete-1  |                     | miss                    | closed | nothing | Text that matches nothing shows no popup without an empty row.                         | holds |       |
+| autocomplete-2  | type                | blank                   | closed | nothing | Typing blank text opens nothing.                                                       | holds |       |
+| autocomplete-3  | type                | match                   | open   | nothing | Typing opens the matches and chooses none for free text.                               | holds |       |
+| autocomplete-4  | show \| lower       | blank \| match          | open   | nothing | A request opens over blank text too, and chooses none.                                 | holds |       |
+| autocomplete-5  | down                | blank \| match          | open   | first   | ArrowDown opens the matches on the first option.                                       | holds |       |
+| autocomplete-6  | up                  | blank \| match          | open   | last    | ArrowUp opens the matches on the last option.                                          | holds |       |
+| autocomplete-17 | plain               |                         | closed | nothing | A press moves the caret alone without `data-vn-pressable`.                             | holds |       |
+| autocomplete-18 | press               | blank \| match \| short | open   | nothing | A press opens the matches, or every option over blank text, under `data-vn-pressable`. | holds |       |
+| autocomplete-19 | none plain \| press | short                   | open   | nothing | A text under the least shows the short row alone.                                      | holds |       |
 
 ## Remote openings
 

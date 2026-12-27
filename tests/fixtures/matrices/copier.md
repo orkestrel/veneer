@@ -13,7 +13,7 @@ Which clipboard type `VeneerCopier` writes beside the plain text, which plain te
 
 | column  | part      | from                                                                                                                                     |
 | ------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| markup  | condition | the host's `data-vn-format`: absent, known, or unknown                                                                                   |
+| markup  | condition | the host's `data-vn-copier-format`: absent, known, or unknown                                                                            |
 | option  | condition | whether the instance passes a `format` option: absent or given                                                                           |
 | format  | condition | the format the copier resolves: plain without one, html, png, or svg                                                                     |
 | host    | condition | what is copied: a table, a field, a section, which the sanitizer removes, an image, a blank image that did not load, or a vector drawing |

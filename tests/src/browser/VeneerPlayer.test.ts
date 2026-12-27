@@ -25,7 +25,7 @@ const [FIRST, MIDDLE, LAST] = [20, 21, 22].map(buildSilence)
 const CUES = `data:text/vtt,${encodeURIComponent('WEBVTT\n\n00:00.000 --> 00:05.000\nThe truck <b>reverses</b>.\n\n00:05.000 --> 00:10.000\nThe driver opens the doors.\n\n00:06.000 --> 00:10.000\nThe clerk waits.')}`
 const DUTCH_CUES = `data:text/vtt,${encodeURIComponent('WEBVTT\n\n00:00.000 --> 00:05.000\nDe truck rijdt.')}`
 const FIXTURE = `
-	<section id="tones" lang="en" data-vn-player data-vn-player-exclusive>
+	<section id="tones" lang="en" data-vn-player data-vn-player-yielding>
 		<audio controls src="${FIRST}"></audio>
 		<div data-vn-player-tracks>
 			<a href="${FIRST}" data-name="first">Dock call</a>
@@ -382,13 +382,13 @@ describe('VeneerPlayer', () => {
 
 	it('pauses for another player where its option or its attribute says so, and the option wins', async () => {
 		const root = render(
-			`<section data-vn-player-exclusive><audio src="${FIRST}"></audio></section><section data-vn-player-exclusive><audio src="${MIDDLE}"></audio></section><audio src="${LAST}"></audio><button>Start</button>`,
+			`<section data-vn-player-yielding><audio src="${FIRST}"></audio></section><section data-vn-player-yielding><audio src="${MIDDLE}"></audio></section><audio src="${LAST}"></audio><button>Start</button>`,
 		)
 		teardown.add(() => root.remove())
 		const [first, second] = root.querySelectorAll('section')
 		const other = requireValue(root.querySelector<HTMLAudioElement>(':scope > audio'))
 		const exclusive = createVeneerPlayer(requireValue(first))
-		const free = createVeneerPlayer(requireValue(second), { exclusive: false })
+		const free = createVeneerPlayer(requireValue(second), { yielding: false })
 		teardown.add(() => exclusive.destroy())
 		teardown.add(() => free.destroy())
 		teardown.add(() => other.pause())

@@ -1,4 +1,4 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import {
 	BOOTSTRAP_DROPDOWN_EVENTS,
 	BOOTSTRAP_MODAL_EVENTS,
@@ -9,7 +9,7 @@ import { EVENT_ROWS } from '../constants.js'
 import { buildElement } from '../helpers.js'
 
 /** Logs each event of the section, cancels a show event at the switch, and names a refused close. */
-export class Events implements ComponentInterface {
+export class Events implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 
@@ -90,15 +90,15 @@ export class Events implements ComponentInterface {
 		if (!dialog || !status) return
 		const modal = createBootstrapModal(dialog, {
 			on: {
-				prevent: () => {
+				hidePrevented: () => {
 					status.value = 'The dialog stayed open.'
 				},
-				close: () => {
+				hidden: () => {
 					status.value = 'Released.'
 				},
 			},
 		})
-		this.#lifetime.signal.addEventListener('abort', () => modal.destroy(), { once: true })
+		this.#lifetime.signal.addEventListener('abort', () => modal.dispose(), { once: true })
 	}
 
 	#list(): void {

@@ -268,7 +268,7 @@
 								<div class="toast-body me-auto" data-vn-toast-text></div>
 								<span
 									class="badge rounded-pill text-bg-secondary flex-shrink-0"
-									data-vn-toast-count
+									data-vn-toast-arrivals
 								></span>
 								<button
 									type="button"
@@ -315,7 +315,7 @@
 					data-vn-limit="2"
 					data-vn-overlay
 					data-vn-shortcut="j"
-					data-vn-swipe
+					data-vn-swipeable
 				>
 					<template data-vn-toast="receipt">
 						<div class="toast bg-body" aria-atomic="true">
@@ -338,7 +338,8 @@
 				<span class="d-block text-body-secondary"
 					>The host names the letter in
 					<code class="text-body-secondary">data-vn-shortcut</code> and takes the swipe from
-					<code class="text-body-secondary">data-vn-swipe</code>. Neither stands by default.</span
+					<code class="text-body-secondary">data-vn-swipeable</code>. Neither stands by
+					default.</span
 				>
 			</figcaption>
 		</figure>
@@ -465,7 +466,7 @@
 						The value ascending puts a pushed toast last, and descending puts it first. The default
 						is ascending.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-swipe, swipe</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-swipeable, swipe</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Dismisses a toast on a sideways swipe by touch.
 					</dd>
@@ -498,7 +499,7 @@
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-toast-title, title</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">The slot that takes the title.</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-toast-count</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-toast-arrivals</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						The slot that takes the arrivals of a key, from the second push on.
 					</dd>
@@ -537,7 +538,7 @@
 						Names a toast in a push. A push with the same key rewrites the toast that shows or
 						waits.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-hidden-count</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-toaster-waiting</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						The number of waiting toasts, which the engine writes on the host.
 					</dd>

@@ -1,4 +1,4 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import {
 	BOOTSTRAP_CAROUSEL_EVENTS,
 	BOOTSTRAP_MODAL_EVENTS,
@@ -8,7 +8,7 @@ import { isNumber, isObject } from '@orkestrel/contract'
 import { findExample, showPane, writeState } from '../helpers.js'
 
 /** Opens each picture of a gallery large, moves the divider between two versions of a picture, and matches the pins of a map to its list; nothing moves on load. */
-export class Pictures implements ComponentInterface {
+export class Pictures implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	// Holds the value each comparison's range had at its last press.
@@ -63,20 +63,20 @@ export class Pictures implements ComponentInterface {
 			if (event.defaultPrevented || !isObject(detail)) return
 			if ('to' in detail && isNumber(detail.to)) this.#pick(dialog, detail.to)
 		})
-		this.#listen(host, BOOTSTRAP_CAROUSEL_EVENTS.change, () => this.#count(dialog, host))
+		this.#listen(host, BOOTSTRAP_CAROUSEL_EVENTS.slid, () => this.#count(dialog, host))
 		// The carousel answers the arrow keys while it holds the focus, and the dialog does the rest.
 		this.#listen(dialog, 'keydown', (event) => {
 			if (!(event instanceof KeyboardEvent) || event.defaultPrevented) return
 			if (event.key === 'ArrowRight') createBootstrapCarousel(host).next()
-			if (event.key === 'ArrowLeft') createBootstrapCarousel(host).previous()
+			if (event.key === 'ArrowLeft') createBootstrapCarousel(host).prev()
 		})
 	}
 
 	// Stands the pressed picture in the dialog before it opens, so no slide moves as it does.
 	#stand(dialog: HTMLElement, host: HTMLElement, index: number): void {
 		const carousel = createBootstrapCarousel(host)
-		if (carousel.sliding) {
-			carousel.select(index)
+		if (carousel.isSliding()) {
+			carousel.to(index)
 			return
 		}
 		showPane(host.querySelector('.carousel-inner'), index)

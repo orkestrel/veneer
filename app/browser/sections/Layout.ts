@@ -1,9 +1,9 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { createIcon } from '../factories.js'
 import { findExample } from '../helpers.js'
 
 /** Runs the capped text and the saved file of the layout specimens; no state changes on load. */
-export class Layout implements ComponentInterface {
+export class Layout implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	#address: string | undefined

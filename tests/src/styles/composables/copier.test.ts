@@ -36,13 +36,13 @@ describe('copier composables', () => {
 			rules.every(
 				({ layer, selector }) =>
 					layer === 'composables' &&
-					(selector.includes('.btn-outline-success[data-vn-copied]') ||
-						selector.includes('.btn-outline-danger[data-vn-failed]')),
+					(selector.includes('.btn-outline-success[data-vn-copier-copied]') ||
+						selector.includes('.btn-outline-danger[data-vn-copier-failed]')),
 			),
 		).toBe(true)
 		// Each result keys its own surface: neither attribute pairs with the other result's class.
-		expect(rules.some(({ selector }) => selector.includes('[data-vn-failed]'))).toBe(true)
-		expect(rules.some(({ selector }) => selector.includes('[data-vn-copied]'))).toBe(true)
+		expect(rules.some(({ selector }) => selector.includes('[data-vn-copier-failed]'))).toBe(true)
+		expect(rules.some(({ selector }) => selector.includes('[data-vn-copier-copied]'))).toBe(true)
 	})
 
 	it.each(CONTRAST_LOOKS)(
@@ -57,7 +57,7 @@ describe('copier composables', () => {
 			teardown.add(() => releaseMedia())
 			for (const surface of ['bg-body', 'bg-body-tertiary contrast-outline']) {
 				const fixture = render(
-					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span>Park pointer</span><div class="${surface} p-3"><button type="button" class="btn btn-outline-success" data-vn-copied>Copied</button><button type="button" class="btn btn-outline-success">Resting</button></div></section>`,
+					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span>Park pointer</span><div class="${surface} p-3"><button type="button" class="btn btn-outline-success" data-vn-copier-copied>Copied</button><button type="button" class="btn btn-outline-success">Resting</button></div></section>`,
 				)
 				try {
 					const [copied, resting] = Array.from(fixture.querySelectorAll('button'))
@@ -109,7 +109,7 @@ describe('copier composables', () => {
 			teardown.add(() => releaseMedia())
 			for (const surface of ['bg-body', 'bg-body-tertiary contrast-outline']) {
 				const fixture = render(
-					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span>Park pointer</span><div class="${surface} p-3"><button type="button" class="btn btn-outline-danger" data-vn-failed>Failed</button><button type="button" class="btn btn-outline-danger">Resting</button></div></section>`,
+					`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body"><span>Park pointer</span><div class="${surface} p-3"><button type="button" class="btn btn-outline-danger" data-vn-copier-failed>Failed</button><button type="button" class="btn btn-outline-danger">Resting</button></div></section>`,
 				)
 				try {
 					const [failed, resting] = Array.from(fixture.querySelectorAll('button'))
@@ -159,12 +159,14 @@ describe('copier composables', () => {
 		for (const look of CONTRAST_LOOKS) {
 			// The fixture carries no copier engine and no host attribute: the attribute is set by hand.
 			const fixture = render(
-				`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body p-3"><button type="button" class="btn btn-outline-primary" data-vn-failed>Failed outline</button><button type="button" class="btn btn-outline-primary">Stock outline</button><button type="button" class="btn btn-outline-success" data-vn-failed>Failed success</button><button type="button" class="btn btn-outline-success">Stock success</button><button type="button" class="btn btn-danger" data-vn-failed>Failed fill</button><button type="button" class="btn btn-danger">Stock fill</button></section>`,
+				`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body p-3"><button type="button" class="btn btn-outline-primary" data-vn-copier-failed>Failed outline</button><button type="button" class="btn btn-outline-primary">Stock outline</button><button type="button" class="btn btn-outline-success" data-vn-copier-failed>Failed success</button><button type="button" class="btn btn-outline-success">Stock success</button><button type="button" class="btn btn-danger" data-vn-copier-failed>Failed fill</button><button type="button" class="btn btn-danger">Stock fill</button></section>`,
 			)
 			try {
 				for (const variant of ['btn-outline-primary', 'btn-outline-success', 'btn-danger']) {
-					const failed = requireValue(fixture.querySelector(`.${variant}[data-vn-failed]`))
-					const stock = requireValue(fixture.querySelector(`.${variant}:not([data-vn-failed])`))
+					const failed = requireValue(fixture.querySelector(`.${variant}[data-vn-copier-failed]`))
+					const stock = requireValue(
+						fixture.querySelector(`.${variant}:not([data-vn-copier-failed])`),
+					)
 					for (const property of ['color', 'background-color', 'border-top-color'])
 						expect(readStyle(failed, property), `${look.name} ${variant} ${property}`).toBe(
 							readStyle(stock, property),
@@ -186,12 +188,14 @@ describe('copier composables', () => {
 		for (const look of CONTRAST_LOOKS) {
 			// The fixture carries no copier engine and no host attribute: the attribute is set by hand.
 			const fixture = render(
-				`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body p-3"><button type="button" class="btn btn-outline-primary" data-vn-copied>Copied outline</button><button type="button" class="btn btn-outline-primary">Stock outline</button><button type="button" class="btn btn-primary" data-vn-copied>Copied fill</button><button type="button" class="btn btn-primary">Stock fill</button></section>`,
+				`<section data-bs-theme="${look.mode}" data-vn-theme="${look.pack ? 'one-half' : 'default'}" class="bg-body text-body p-3"><button type="button" class="btn btn-outline-primary" data-vn-copier-copied>Copied outline</button><button type="button" class="btn btn-outline-primary">Stock outline</button><button type="button" class="btn btn-primary" data-vn-copier-copied>Copied fill</button><button type="button" class="btn btn-primary">Stock fill</button></section>`,
 			)
 			try {
 				for (const variant of ['btn-outline-primary', 'btn-primary']) {
-					const copied = requireValue(fixture.querySelector(`.${variant}[data-vn-copied]`))
-					const stock = requireValue(fixture.querySelector(`.${variant}:not([data-vn-copied])`))
+					const copied = requireValue(fixture.querySelector(`.${variant}[data-vn-copier-copied]`))
+					const stock = requireValue(
+						fixture.querySelector(`.${variant}:not([data-vn-copier-copied])`),
+					)
 					for (const property of ['color', 'background-color', 'border-top-color'])
 						expect(readStyle(copied, property), `${look.name} ${variant} ${property}`).toBe(
 							readStyle(stock, property),

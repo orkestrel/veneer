@@ -4,21 +4,24 @@ import type {
 	BootstrapTrapInterface,
 	BootstrapLockInterface,
 	ComponentContext,
+	ComponentKey,
 	BootstrapModalInterface,
 	BootstrapModalOptions,
 	VisibilityPhase,
 } from '../types.js'
-import { parseInput } from '../parsers.js'
+import { isInstance } from '@orkestrel/contract'
+import { parseBootstrapInput } from '../parsers.js'
 import {
 	resolveModalOptions,
 	awaitTransition,
 	bindEventMap,
-	emitEvent,
+	emitBootstrapEvent,
 	readScrollbar,
 	reflow,
 	findOpener,
 	returnFocus,
 } from '../helpers.js'
+import { VeneerRegistry } from '../VeneerRegistry.js'
 import { CLASS_NAMES } from '@src/core'
 import { BootstrapBackdrop } from './BootstrapBackdrop.js'
 import { UNDECLARED_CLASS_NAMES, BOOTSTRAP_MODAL_EVENTS } from '../constants.js'
@@ -33,6 +36,10 @@ import { BootstrapTrap } from './BootstrapTrap.js'
  * modal.show()
  */
 export class BootstrapModal implements BootstrapModalInterface {
+	static #key: ComponentKey<BootstrapModalInterface> = Object.freeze({
+		name: 'modal',
+		is: (value: unknown): value is BootstrapModal => isInstance(value, BootstrapModal),
+	})
 	#element: HTMLElement
 	#dialog: HTMLElement
 	#context: ComponentContext<BootstrapModalInterface>
@@ -67,7 +74,11 @@ export class BootstrapModal implements BootstrapModalInterface {
 				`.${CLASS_NAMES.bootstrap.components.modal.dialog.base}`,
 			) ?? element
 		this.#context = context
-		const resolved = resolveModalOptions(parseInput(element), options, element.ownerDocument)
+		const resolved = resolveModalOptions(
+			parseBootstrapInput(element),
+			options,
+			element.ownerDocument,
+		)
 		this.#options = resolved
 		this.#backdrop = new BootstrapBackdrop({
 			root: element.ownerDocument.body,
@@ -91,7 +102,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 				if (event.key !== 'Escape') return
 				const refused = this.#options.dismiss?.escape === false
 				// A modal that already closes leaves the key to the layer under it.
-				if (!refused && !this.visible) return
+				if (!refused && !this.isShown()) return
 				this.#closer.claim(event, () => {
 					if (refused) void this.#prevent()
 					else this.hide()
@@ -120,9 +131,37 @@ export class BootstrapModal implements BootstrapModalInterface {
 		element.ownerDocument.defaultView?.addEventListener(
 			'resize',
 			() => {
-				if (this.phase === 'shown') this.update()
+				if (this.phase === 'shown') this.handleUpdate()
 			},
 			{ signal: this.#lifetime.signal },
+		)
+	}
+
+	/**
+	 * Returns the live component of a host.
+	 * @param element - Host, or a selector of the global document.
+	 * @returns The live component, or null when the host has none.
+	 */
+	static getInstance(element: string | Element): BootstrapModalInterface | null {
+		return VeneerRegistry.find(BootstrapModal.#key, element) ?? null
+	}
+
+	/**
+	 * Returns the live component of a host, and creates it when the host has none.
+	 * @param element - Host, or a selector of the global document.
+	 * @param config - Options of a created component; a live component keeps its own.
+	 * @returns The live component.
+	 * @throws Thrown when no HTML element matches: VeneerError with code COMPONENT_ELEMENT.
+	 */
+	static getOrCreateInstance(
+		element: string | Element,
+		config: BootstrapModalOptions = {},
+	): BootstrapModalInterface {
+		return VeneerRegistry.resolve(
+			BootstrapModal.#key,
+			element,
+			config,
+			(host, context) => new BootstrapModal(host, context, config),
 		)
 	}
 
@@ -151,27 +190,27 @@ export class BootstrapModal implements BootstrapModalInterface {
 		return this.#element
 	}
 	/** Reports whether this overlay owns conditional focus return. */
-	get returning(): boolean {
+	isReturning(): boolean {
 		return Boolean(this.#options.returnFocus)
 	}
 	/** Reports whether teardown ran. */
-	get destroyed(): boolean {
+	isDisposed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
 	/** Reports the accepted open state from the host and pending show. */
-	get visible(): boolean {
+	isShown(): boolean {
 		return (
-			!this.destroyed &&
+			!this.isDisposed() &&
 			(this.#transits('showing') ||
 				this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show))
 		)
 	}
 	/** Reports the host's transition phase. */
 	get phase(): VisibilityPhase {
-		if (this.destroyed) return 'hidden'
+		if (this.isDisposed()) return 'hidden'
 		if (this.#transits('showing')) return 'showing'
 		if (this.#transits('hiding')) return 'hiding'
-		return this.visible ? 'shown' : 'hidden'
+		return this.isShown() ? 'shown' : 'hidden'
 	}
 
 	/**
@@ -179,10 +218,11 @@ export class BootstrapModal implements BootstrapModalInterface {
 	 * @param related - Opener carried by the show and shown events.
 	 */
 	show(related?: Element): void {
-		if (this.destroyed || this.visible || this.#pending.size > 0) return
+		if (this.isDisposed() || this.isShown() || this.#pending.size > 0) return
 		if (
-			emitEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.show, { related }).defaultPrevented ||
-			this.destroyed
+			emitBootstrapEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.show, { relatedTarget: related })
+				.defaultPrevented ||
+			this.isDisposed()
 		)
 			return
 		const transition = new AbortController()
@@ -191,14 +231,17 @@ export class BootstrapModal implements BootstrapModalInterface {
 		this.#lock.acquire()
 		this.#closer.acquire()
 		this.#element.ownerDocument.body.classList.add(UNDECLARED_CLASS_NAMES.modal.open)
-		this.update()
+		this.handleUpdate()
 		void this.#open(related, transition)
 	}
 
 	/** Closes a shown modal unless its hide event is prevented. */
 	hide(): void {
-		if (this.destroyed || !this.visible || this.#pending.size > 0) return
-		if (emitEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.hide).defaultPrevented || this.destroyed)
+		if (this.isDisposed() || !this.isShown() || this.#pending.size > 0) return
+		if (
+			emitBootstrapEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.hide).defaultPrevented ||
+			this.isDisposed()
+		)
 			return
 		const transition = new AbortController()
 		this.#pending.set(transition, 'hiding')
@@ -213,13 +256,13 @@ export class BootstrapModal implements BootstrapModalInterface {
 	 * @param related - Opener carried when opening.
 	 */
 	toggle(related?: Element): void {
-		if (this.visible) this.hide()
+		if (this.isShown()) this.hide()
 		else this.show(related)
 	}
 
 	/** Recomputes the modal's overflow compensation using its document width. */
-	update(): void {
-		if (this.destroyed) return
+	handleUpdate(): void {
+		if (this.isDisposed()) return
 		const root = this.#element.ownerDocument
 		const overflowing = this.#element.scrollHeight > root.documentElement.clientHeight
 		const width = readScrollbar(root)
@@ -231,17 +274,17 @@ export class BootstrapModal implements BootstrapModalInterface {
 	}
 
 	/** Aborts completion work and releases the backdrop, focus, lock, hooks, and registry. */
-	destroy(): void {
-		if (this.destroyed) return
+	dispose(): void {
+		if (this.isDisposed()) return
 		this.#lifetime.abort()
 		this.#press?.abort()
 		for (const transition of this.#pending.keys()) transition.abort()
 		this.#pending.clear()
 		for (const transition of this.#bounces.keys()) transition.abort()
-		this.#closer.destroy()
-		this.#trap.destroy()
-		this.#backdrop.destroy()
-		this.#lock.destroy()
+		this.#closer.dispose()
+		this.#trap.dispose()
+		this.#backdrop.dispose()
+		this.#lock.dispose()
 		this.#element.classList.remove(
 			CLASS_NAMES.bootstrap.composables.show,
 			CLASS_NAMES.bootstrap.components.modal.static,
@@ -263,7 +306,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 			),
 		).some((element) => {
 			const other = this.#context.component(element)
-			return other !== undefined && other !== this && !other.destroyed && other.visible
+			return other !== undefined && other !== this && !other.isDisposed() && other.isShown()
 		})
 		if (!shown) this.#element.ownerDocument.body.classList.remove(UNDECLARED_CLASS_NAMES.modal.open)
 		this.#unbind()
@@ -296,7 +339,7 @@ export class BootstrapModal implements BootstrapModalInterface {
 		// A focus listener can destroy the modal.
 		if (transition.signal.aborted) return
 		this.#pending.delete(transition)
-		emitEvent(element, BOOTSTRAP_MODAL_EVENTS.open, { related })
+		emitBootstrapEvent(element, BOOTSTRAP_MODAL_EVENTS.shown, { relatedTarget: related })
 	}
 
 	async #close(transition: AbortController): Promise<void> {
@@ -316,17 +359,20 @@ export class BootstrapModal implements BootstrapModalInterface {
 		this.#element.style.paddingRight = ''
 		this.#lock.release()
 		this.#pending.delete(transition)
-		emitEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.close)
-		if (!this.destroyed && !this.visible && this.returning) {
+		emitBootstrapEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.hidden)
+		if (!this.isDisposed() && !this.isShown() && this.isReturning()) {
 			const options = this.#options.returnFocus
 			returnFocus(this.#element, this.#opener, typeof options === 'object' ? options : {})
 		}
 	}
 
 	async #prevent(): Promise<void> {
-		if (this.destroyed || emitEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.prevent).defaultPrevented)
+		if (
+			this.isDisposed() ||
+			emitBootstrapEvent(this.#element, BOOTSTRAP_MODAL_EVENTS.hidePrevented).defaultPrevented
+		)
 			return
-		if (this.destroyed) return
+		if (this.isDisposed()) return
 		const element = this.#element
 		if (
 			element.style.overflowY === 'hidden' ||

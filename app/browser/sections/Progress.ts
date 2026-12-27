@@ -1,9 +1,9 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { writeState } from '../helpers.js'
 
 /** Moves the progress bars and the ring from their own controls; nothing starts on load. */
-export class Progress implements ComponentInterface {
+export class Progress implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

@@ -14,7 +14,7 @@ import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VENEER_FORM_DEFAULTS, VENEER_FORM_EVENTS } from './constants.js'
 import {
 	bindEventMap,
-	emitEngineEvent,
+	emitVeneerEvent,
 	executeCleanup,
 	projectEngineProperty,
 	restoreEngineProperties,
@@ -69,7 +69,7 @@ export class VeneerForm implements VeneerFormInterface {
 			// A clear that leaves a select's answer as it was writes nothing, yet a reset still
 			// discards a refusal the person typed; this runs after the binding's own projection.
 			document.emitter.on('clear', this.#clear)
-			if (this.#options.guard !== false)
+			if (this.#options.guarded !== false)
 				element.ownerDocument.defaultView?.addEventListener(
 					'beforeunload',
 					(event) => {
@@ -195,7 +195,7 @@ export class VeneerForm implements VeneerFormInterface {
 	#onRender(): void {
 		if (this.destroyed) return
 		this.#project()
-		if (!this.destroyed) emitEngineEvent(this.#element, VENEER_FORM_EVENTS.render, null, false)
+		if (!this.destroyed) emitVeneerEvent(this.#element, VENEER_FORM_EVENTS.render, null, false)
 	}
 
 	#project(): void {
@@ -229,8 +229,8 @@ export class VeneerForm implements VeneerFormInterface {
 				[feedback],
 				{
 					[components.invalid.feedback]: true,
-					[utilities.d.block]: visible || this.#options.reserve === true,
-					[CLASS_NAMES.veneer.utilities.min.lh['1']]: this.#options.reserve === true,
+					[utilities.d.block]: visible || this.#options.reserved === true,
+					[CLASS_NAMES.veneer.utilities.min.lh['1']]: this.#options.reserved === true,
 				},
 				present,
 			)
@@ -275,7 +275,7 @@ export class VeneerForm implements VeneerFormInterface {
 		const dirty = this.#document.dirty
 		if (dirty !== this.#observed) {
 			this.#observed = dirty
-			emitEngineEvent(
+			emitVeneerEvent(
 				this.#element,
 				dirty ? VENEER_FORM_EVENTS.dirty : VENEER_FORM_EVENTS.clean,
 				null,

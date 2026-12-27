@@ -42,34 +42,34 @@ describe('modal', () => {
 			const trap = requireValue(modal.trap)
 			const lock = requireValue(modal.lock)
 			expect(backdrop.element).toBeUndefined()
-			expect(trap.active).toBe(false)
-			expect(lock.active).toBe(false)
+			expect(trap.isActive()).toBe(false)
+			expect(lock.isActive()).toBe(false)
 			const padding = Number.parseFloat(getComputedStyle(document.body).paddingRight)
 			const width = lock.width
 			modal.show()
-			expect(lock.active).toBe(true)
+			expect(lock.isActive()).toBe(true)
 			expect(document.body.style.overflow).toBe('hidden')
 			expect(document.body.style.paddingRight).toBe(`${padding + width}px`)
-			expect(trap.active).toBe(true)
+			expect(trap.isActive()).toBe(true)
 			outside.focus()
 			expect(host.contains(document.activeElement)).toBe(true)
 			expect(backdrop.element?.classList.contains('modal-backdrop')).toBe(
 				enabled ? true : undefined,
 			)
 			expect(backdrop.element).toBe(document.querySelector('.modal-backdrop') ?? undefined)
-			modal.destroy()
+			modal.dispose()
 			expect(modal.backdrop).toBe(backdrop)
 			expect(modal.trap).toBe(trap)
 			expect(modal.lock).toBe(lock)
-			expect(backdrop.destroyed).toBe(true)
+			expect(backdrop.isDisposed()).toBe(true)
 			expect(backdrop.element?.isConnected ?? false).toBe(false)
-			expect(trap.destroyed).toBe(true)
-			expect(lock.destroyed).toBe(true)
-			expect(lock.active).toBe(false)
+			expect(trap.isDisposed()).toBe(true)
+			expect(lock.isDisposed()).toBe(true)
+			expect(lock.isActive()).toBe(false)
 			outside.focus()
 			expect(document.activeElement).toBe(outside)
 		} finally {
-			modal.destroy()
+			modal.dispose()
 			root.remove()
 			body.release()
 		}
@@ -137,7 +137,7 @@ describe('modal', () => {
 				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 				expect(ledger.compare(expected, actual, []).differences.length).toBeGreaterThan(0)
 			} finally {
-				component.destroy()
+				component.dispose()
 				oracle.destroy()
 				root.remove()
 				hold.release()
@@ -176,7 +176,7 @@ describe('modal', () => {
 				await waitForCondition('hidden again', () => component.phase === 'hidden')
 				expect(document.activeElement).toBe(outside)
 			} finally {
-				component.destroy()
+				component.dispose()
 				root.remove()
 				hold.release()
 			}
@@ -199,10 +199,10 @@ describe('modal', () => {
 				component.hide()
 				await waitForCondition('hidden', () => component.phase === 'hidden')
 				expect(host.getAttribute('role')).toBe('alertdialog')
-				component.destroy()
+				component.dispose()
 				expect(host.getAttribute('role')).toBe('alertdialog')
 			} finally {
-				component.destroy()
+				component.dispose()
 				root.remove()
 				hold.release()
 			}
@@ -235,7 +235,7 @@ describe('modal', () => {
 			expect(expected.calls).toEqual([[true]])
 			expect(actual.calls).toEqual(expected.calls)
 		} finally {
-			modal.destroy()
+			modal.dispose()
 			oracle.destroy()
 			fixture.element.remove()
 			hold.release()
@@ -302,7 +302,7 @@ describe('modal', () => {
 						},
 					])
 				} finally {
-					modal?.destroy()
+					modal?.dispose()
 					oracle.destroy()
 					for (const element of installed) element.remove()
 				}
@@ -569,7 +569,7 @@ describe('modal', () => {
 									}
 									if (modal) {
 										if (method === 'show') modal.show()
-										else if (method === 'update') modal.update()
+										else if (method === 'update') modal.handleUpdate()
 										else modal.hide()
 									} else
 										oracle.call(
@@ -603,7 +603,7 @@ describe('modal', () => {
 					expect(overflowing).toEqual(scenario.startsWith('compensation') ? [true] : [])
 					expect(compensated).toEqual(scenario.startsWith('compensation') ? [0] : [])
 				} finally {
-					modal?.destroy()
+					modal?.dispose()
 					scope?.destroy()
 					oracle.destroy()
 					for (const element of installed) element.remove()
@@ -657,7 +657,7 @@ describe('modal', () => {
 			element.addEventListener(
 				'focus',
 				() => {
-					if (during) modal.destroy()
+					if (during) modal.dispose()
 				},
 				{ once: true },
 			)
@@ -665,16 +665,16 @@ describe('modal', () => {
 				modal.show()
 				await waitForCondition(
 					'modal autofocus completes',
-					() => modal.destroyed || modal.phase === 'shown',
+					() => modal.isDisposed() || modal.phase === 'shown',
 				)
-				expect(modal.destroyed).toBe(during)
-				modal.destroy()
-				expect(modal.destroyed).toBe(true)
+				expect(modal.isDisposed()).toBe(during)
+				modal.dispose()
+				expect(modal.isDisposed()).toBe(true)
 				element.style.display = 'block'
 				outside.focus()
 				expect(document.activeElement).toBe(outside)
 			} finally {
-				modal.destroy()
+				modal.dispose()
 				root.remove()
 				hold.release()
 			}
@@ -690,13 +690,13 @@ describe('modal', () => {
 		try {
 			modal.show()
 			await waitForCondition('modal shown', () => modal.phase === 'shown')
-			fixture.element.addEventListener('hidePrevented.bs.modal', () => modal.destroy())
+			fixture.element.addEventListener('hidePrevented.bs.modal', () => modal.dispose())
 			fixture.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-			expect(modal.destroyed).toBe(true)
+			expect(modal.isDisposed()).toBe(true)
 			expect(fixture.element.classList.contains('modal-static')).toBe(false)
 			expect(fixture.element.style.overflowY).toBe('')
 		} finally {
-			modal.destroy()
+			modal.dispose()
 			fixture.element.remove()
 			document.body.setAttribute('class', originalClass ?? '')
 			document.body.toggleAttribute('class', originalClass !== null)
@@ -719,7 +719,7 @@ describe('modal', () => {
 			opener.click()
 			const component = createBootstrapModal(host)
 			await waitForCondition('modal open', () => component.phase === 'shown')
-			component.destroy()
+			component.dispose()
 			outside.focus()
 			host.dispatchEvent(new Event('unrelated.bs.modal'))
 			expect(document.activeElement).toBe(outside)
@@ -775,7 +775,7 @@ describe('modal', () => {
 							actual.calls.some(([name]) => name === 'shown'),
 					)
 					expect(actual.calls).toEqual(expected.calls)
-					expect(component.visible).toBe(host.classList.contains('show'))
+					expect(component.isShown()).toBe(host.classList.contains('show'))
 					expect(expected.calls).toEqual(
 						(fade ? ['show', 'shown'] : ['show', 'shown', 'hide', 'hidden']).map((name) => [name]),
 					)
@@ -789,7 +789,7 @@ describe('modal', () => {
 					)
 				}
 			} finally {
-				component.destroy()
+				component.dispose()
 				oracle.destroy()
 				fixture.element.remove()
 				style.remove()
@@ -832,7 +832,7 @@ describe('modal', () => {
 						)
 						if (method === 'show') modal.show()
 						else if (method === 'hide') modal.hide()
-						else if (method === 'dispose') modal.destroy()
+						else if (method === 'dispose') modal.dispose()
 					},
 				},
 				steps,
@@ -864,7 +864,7 @@ describe('modal', () => {
 		} finally {
 			new VeneerRegistry(document)
 				.component(createBootstrapModalPlugin(), fixture.element)
-				?.destroy()
+				?.dispose()
 			engine.destroy()
 			opener.remove()
 			fixture.element.remove()
@@ -1049,11 +1049,11 @@ describe('modal', () => {
 							)
 							if (method === 'open') modal.show(opener)
 							else if (method === 'hide') modal.hide()
-							else if (method === 'dispose') modal.destroy()
+							else if (method === 'dispose') modal.dispose()
 							else if (method === 'update') {
 								if (element.scrollHeight <= document.documentElement.clientHeight)
 									throw new Error('Engine fixture must overflow')
-								modal.update()
+								modal.handleUpdate()
 							} else if (method === 'settle')
 								await waitForCondition('Engine static transition', () => isModalSettled(element))
 							else if (method === 'drag') {
@@ -1107,7 +1107,7 @@ describe('modal', () => {
 			} finally {
 				new VeneerRegistry(document)
 					.component(createBootstrapModalPlugin(), fixture.element)
-					?.destroy()
+					?.dispose()
 				engine.destroy()
 				opener.remove()
 				fixture.element.remove()
@@ -1135,9 +1135,9 @@ describe('modal', () => {
 		try {
 			modal.show()
 			expect(modal.phase).toBe('showing')
-			modal.destroy()
+			modal.dispose()
 			await waitForDelay(550)
-			expect(modal.destroyed).toBe(true)
+			expect(modal.isDisposed()).toBe(true)
 			expect(modal.phase).toBe('hidden')
 			expect(document.body.style.overflow).not.toBe('hidden')
 			expect(document.querySelector('.modal-backdrop')).toBeNull()
@@ -1146,7 +1146,7 @@ describe('modal', () => {
 		} finally {
 			new VeneerRegistry(document)
 				.component(createBootstrapModalPlugin(), fixture.element)
-				?.destroy()
+				?.dispose()
 			engine.destroy()
 			fixture.element.remove()
 		}
@@ -1161,14 +1161,14 @@ describe('modal', () => {
 		const modal = createBootstrapModal(fixture.element)
 		const opens = createRecorder<readonly [Event]>()
 		fixture.element.addEventListener('shown.bs.modal', opens.handler)
-		fixture.element.addEventListener('focus', () => modal.destroy(), { once: true })
+		fixture.element.addEventListener('focus', () => modal.dispose(), { once: true })
 		try {
 			modal.show()
-			await waitForCondition('the listener destroys the modal', () => modal.destroyed)
+			await waitForCondition('the listener destroys the modal', () => modal.isDisposed())
 			expect(opens.count).toBe(0)
 			expect(modal.phase).toBe('hidden')
 		} finally {
-			modal.destroy()
+			modal.dispose()
 			fixture.element.remove()
 			hold.release()
 		}
@@ -1231,7 +1231,7 @@ describe('modal', () => {
 					ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), rows),
 				).toEqual({ differences: [], unused: [] })
 			} finally {
-				modal.destroy()
+				modal.dispose()
 				oracle.destroy()
 				fixture.element.remove()
 				hold.release()
@@ -1258,9 +1258,9 @@ describe('modal', () => {
 			expect(document.body.classList.contains('modal-open')).toBe(true)
 			modal.hide()
 			expect(modal.phase).toBe('hiding')
-			modal.destroy()
+			modal.dispose()
 			await waitForDelay(550)
-			expect(modal.destroyed).toBe(true)
+			expect(modal.isDisposed()).toBe(true)
 			expect(document.body.classList.contains('modal-open')).toBe(false)
 			expect(document.body.style.overflow).not.toBe('hidden')
 			// Control: another engine-owned modal that is shown keeps the body's lock through the
@@ -1271,7 +1271,7 @@ describe('modal', () => {
 			next.show()
 			await waitForCondition('next modal shown', () => next.phase === 'shown')
 			expect(document.body.classList.contains('modal-open')).toBe(true)
-			next.destroy()
+			next.dispose()
 			await waitForDelay(50)
 			expect(document.body.classList.contains('modal-open')).toBe(true)
 			other.hide()
@@ -1280,8 +1280,8 @@ describe('modal', () => {
 		} finally {
 			new VeneerRegistry(document)
 				.component(createBootstrapModalPlugin(), fixture.element)
-				?.destroy()
-			other.destroy()
+				?.dispose()
+			other.dispose()
 			engine.destroy()
 			fixture.element.remove()
 			second.element.remove()
@@ -1302,15 +1302,15 @@ describe('modal', () => {
 			modal.show()
 			expect(modal.phase).toBe('showing')
 			expect(fixture.element.classList.contains('show')).toBe(false)
-			other.destroy()
+			other.dispose()
 			expect(document.body.classList.contains('modal-open')).toBe(true)
 			await waitForCondition('opening modal shown', () => modal.phase === 'shown')
 			expect(document.body.classList.contains('modal-open')).toBe(true)
-			modal.destroy()
+			modal.dispose()
 			expect(document.body.classList.contains('modal-open')).toBe(false)
 		} finally {
-			modal.destroy()
-			other.destroy()
+			modal.dispose()
+			other.dispose()
 			fixture.element.remove()
 			second.element.remove()
 			hold.release()
@@ -1347,7 +1347,7 @@ describe('modal', () => {
 			await waitForFrame()
 			expect(fixture.element.style.overflowY).toBe('scroll')
 		} finally {
-			modal.destroy()
+			modal.dispose()
 			fixture.element.remove()
 			hold.release()
 		}
@@ -1376,12 +1376,12 @@ describe('modal', () => {
 					() => !fixture.element.classList.contains('modal-static'),
 				)
 			}
-			modal.destroy()
+			modal.dispose()
 			fixture.element.style.overflowY = 'scroll'
 			await waitForDelay(400)
 			expect(fixture.element.style.overflowY).toBe('scroll')
 		} finally {
-			modal.destroy()
+			modal.dispose()
 			fixture.element.remove()
 			hold.release()
 		}
@@ -1400,15 +1400,15 @@ describe('modal', () => {
 		try {
 			requireValue(root.querySelector<HTMLElement>('button')).click()
 			const automatic = createBootstrapModal(host)
-			const configured = createBootstrapModal(host, { on: { open: first.handler } })
-			expect(automatic.destroyed).toBe(true)
+			const configured = createBootstrapModal(host, { on: { shown: first.handler } })
+			expect(automatic.isDisposed()).toBe(true)
 			expect(configured).not.toBe(automatic)
-			expect(createBootstrapModal(host, { on: { open: second.handler } })).toBe(configured)
+			expect(createBootstrapModal(host, { on: { shown: second.handler } })).toBe(configured)
 			host.dispatchEvent(new Event('shown.bs.modal'))
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			new VeneerRegistry(document).component(createBootstrapModalPlugin(), host)?.destroy()
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), host)?.dispose()
 			scope.destroy()
 			root.remove()
 		}
@@ -1426,18 +1426,18 @@ describe('modal', () => {
 				[{ escape: true }, true],
 			] as const) {
 				const modal = createBootstrapModal(fixture.element, { dismiss })
-				expect([modal.closer.active, modal.closer.watcher]).toStrictEqual([false, undefined])
+				expect([modal.closer.isActive(), modal.closer.watcher]).toStrictEqual([false, undefined])
 				modal.show()
-				expect(modal.closer.active).toBe(true)
+				expect(modal.closer.isActive()).toBe(true)
 				await waitForCondition('modal shown', () => modal.phase === 'shown')
 				requireValue(modal.closer.watcher).requestClose()
-				expect([modal.visible, modal.closer.active]).toStrictEqual([!closed, !closed])
-				modal.destroy()
-				expect([modal.closer.active, modal.closer.destroyed]).toStrictEqual([false, true])
+				expect([modal.isShown(), modal.closer.isActive()]).toStrictEqual([!closed, !closed])
+				modal.dispose()
+				expect([modal.closer.isActive(), modal.closer.isDisposed()]).toStrictEqual([false, true])
 			}
 			expect(refusals.count).toBe(2)
 		} finally {
-			createBootstrapModal(fixture.element).destroy()
+			createBootstrapModal(fixture.element).dispose()
 			fixture.element.remove()
 		}
 	})

@@ -1,6 +1,7 @@
 import type {
 	ComponentContext,
-	ComponentInterface,
+	ComponentKey,
+	ComponentContract,
 	VeneerInterface,
 	PluginInterface,
 	VeneerRegistryInterface,
@@ -8,8 +9,13 @@ import type {
 import { attempt } from '@orkestrel/contract'
 import { VeneerError } from '@src/core'
 import { VeneerRegistry } from './VeneerRegistry.js'
-import { collectAncestors, resolvePlugins } from './helpers.js'
-import { isBrowserElement, isRealmDocument, isRealmElement, isRealmNode } from './validators.js'
+import {
+	collectAncestors,
+	destroyComponent,
+	matchesDestroyedComponent,
+	resolvePlugins,
+} from './helpers.js'
+import { isHTMLElement, isRealmDocument, isRealmElement, isRealmNode } from './validators.js'
 
 /**
  * Owns a boot scope, its components, and capture-phase plugin routing.
@@ -24,7 +30,7 @@ export class Veneer implements VeneerInterface {
 	#document: Document
 	#plugins: readonly PluginInterface[]
 	#lifetime = new AbortController()
-	#owned = new Map<ComponentInterface, PluginInterface>()
+	#owned = new Map<ComponentContract, ComponentKey<ComponentContract>>()
 	#registry: VeneerRegistryInterface
 	#scoped: VeneerRegistryInterface
 
@@ -43,8 +49,8 @@ export class Veneer implements VeneerInterface {
 		this.#plugins = resolvePlugins(plugins)
 		const store = new VeneerRegistry(this.#document)
 		this.#registry = Object.freeze<VeneerRegistryInterface>({
-			component: (plugin, element) => store.component(plugin, element),
-			context: (plugin) => this.#componentContext(store, plugin),
+			component: (key, element) => store.component(key, element),
+			context: (key) => this.#componentContext(store, key),
 			settle: (plugin, element, options, build) => {
 				this.#requireLive()
 				return store.settle(plugin, element, options, () =>
@@ -54,12 +60,12 @@ export class Veneer implements VeneerInterface {
 		})
 		this.#scoped = Object.freeze<VeneerRegistryInterface>({
 			...this.#registry,
-			component: (plugin, element) =>
-				this.#nearest(element) === this ? store.component(plugin, element) : undefined,
-			context: (plugin) =>
+			component: (key, element) =>
+				this.#nearest(element) === this ? store.component(key, element) : undefined,
+			context: (key) =>
 				Object.freeze({
-					...this.#registry.context(plugin),
-					component: (element: HTMLElement) => this.#scoped.component(plugin, element),
+					...this.#registry.context(key),
+					component: (element: HTMLElement) => this.#scoped.component(key, element),
 				}),
 		})
 		Veneer.#scopes.set(root, this)
@@ -76,8 +82,8 @@ export class Veneer implements VeneerInterface {
 			}
 			Veneer.#listeners.set(this.#document, listeners)
 		}
-		for (const name of new Set(this.#plugins.flatMap((plugin) => plugin.clear?.events ?? [])))
-			this.#document.addEventListener(name, (event) => this.#clear(event), {
+		for (const name of new Set(this.#plugins.flatMap((plugin) => plugin.dismiss?.events ?? [])))
+			this.#document.addEventListener(name, (event) => this.#dismiss(event), {
 				signal: this.#lifetime.signal,
 			})
 		if (this.#plugins.some((plugin) => plugin.boot)) {
@@ -134,12 +140,12 @@ export class Veneer implements VeneerInterface {
 		const errors: unknown[] = []
 		const owned = [...this.#owned]
 		this.#owned.clear()
-		for (const [component, plugin] of owned) {
-			if (!component.destroyed) {
-				const result = attempt(() => component.destroy())
+		for (const [component, key] of owned) {
+			if (!matchesDestroyedComponent(component)) {
+				const result = attempt(() => destroyComponent(component))
 				if (!result.success) errors.push(result.error)
 			}
-			this.#registry.context(plugin).release(component)
+			this.#registry.context(key).release(component)
 		}
 		if (Veneer.#scopes.get(this.#root) === this) Veneer.#scopes.delete(this.#root)
 		if (errors.length)
@@ -149,11 +155,11 @@ export class Veneer implements VeneerInterface {
 			})
 	}
 
-	#componentContext<T extends ComponentInterface>(
+	#componentContext<T extends ComponentContract>(
 		registry: VeneerRegistryInterface,
-		plugin: PluginInterface<T>,
+		key: ComponentKey<T>,
 	): ComponentContext<T> {
-		const context = registry.context(plugin)
+		const context = registry.context(key)
 		return Object.freeze<ComponentContext<T>>({
 			admits: (element) => !this.destroyed && this.#nearest(element) === this,
 			component: (element) => context.component(element),
@@ -162,8 +168,8 @@ export class Veneer implements VeneerInterface {
 				context.own(component)
 				if (this.destroyed) context.release(component)
 				this.#requireLive()
-				if (component.destroyed) return
-				this.#owned.set(component, plugin)
+				if (matchesDestroyedComponent(component)) return
+				this.#owned.set(component, key)
 			},
 			release: (component) => {
 				context.release(component)
@@ -186,7 +192,7 @@ export class Veneer implements VeneerInterface {
 
 	#nearest(element: Element): Veneer | undefined {
 		for (const ancestor of collectAncestors(element)) {
-			const scope = isBrowserElement(ancestor) ? Veneer.#serving(ancestor) : undefined
+			const scope = isHTMLElement(ancestor) ? Veneer.#serving(ancestor) : undefined
 			if (scope) return scope
 		}
 		return Veneer.#serving(element.ownerDocument)
@@ -214,7 +220,7 @@ export class Veneer implements VeneerInterface {
 		const path = event.composedPath().filter(isRealmElement)
 		const owners = new Map<Element, Veneer | undefined>()
 		path.reduceRight<Veneer | undefined>((outer, element) => {
-			const scope = (isBrowserElement(element) ? Veneer.#serving(element) : undefined) ?? outer
+			const scope = (isHTMLElement(element) ? Veneer.#serving(element) : undefined) ?? outer
 			owners.set(element, scope)
 			return scope
 		}, Veneer.#serving(event.currentTarget))
@@ -258,12 +264,12 @@ export class Veneer implements VeneerInterface {
 		}
 	}
 
-	#clear(event: Event): void {
+	#dismiss(event: Event): void {
 		for (const plugin of this.#plugins) {
 			if (Veneer.#serving(this.#root) !== this) return
-			const clear = plugin.clear
-			if (!clear?.events.includes(event.type)) continue
-			const result = attempt(() => clear.execute(event, this.#scoped))
+			const dismiss = plugin.dismiss
+			if (!dismiss?.events.includes(event.type)) continue
+			const result = attempt(() => dismiss.execute(event, this.#scoped))
 			if (!result.success) this.#report(result.error)
 		}
 	}
@@ -275,7 +281,7 @@ export class Veneer implements VeneerInterface {
 			if (!boot) continue
 			const matches = attempt(() => {
 				const hosts = Array.from(this.#root.querySelectorAll(boot.selector))
-				if (isBrowserElement(this.#root) && this.#root.matches(boot.selector))
+				if (isHTMLElement(this.#root) && this.#root.matches(boot.selector))
 					hosts.unshift(this.#root)
 				return hosts
 			})
@@ -285,7 +291,7 @@ export class Veneer implements VeneerInterface {
 			}
 			for (const host of matches.value) {
 				if (this.destroyed) return
-				if (isBrowserElement(host) && this.#nearest(host) === this) {
+				if (isHTMLElement(host) && this.#nearest(host) === this) {
 					const result = attempt(() =>
 						boot.execute({
 							trigger: host,

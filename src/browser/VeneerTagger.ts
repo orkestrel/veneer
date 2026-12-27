@@ -10,11 +10,15 @@ import type {
 } from './types.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
-import { VENEER_FORM_EVENTS, VENEER_LISTBOX_SETTLE, VENEER_TAGGER_EVENTS } from './constants.js'
+import {
+	VENEER_FORM_EVENTS,
+	VENEER_LISTBOX_STATUS_DELAY,
+	VENEER_TAGGER_EVENTS,
+} from './constants.js'
 import {
 	bindEventMap,
 	describeTaggerNotice,
-	emitEngineEvent,
+	emitVeneerEvent,
 	executeCleanup,
 	generateId,
 	hasHiddenAncestor,
@@ -28,7 +32,12 @@ import {
 	returnFocus,
 	hasListboxPopover,
 } from './helpers.js'
-import { isBrowserElement, isBrowserSelect, isBrowserUList, isRealmElement } from './validators.js'
+import {
+	isHTMLElement,
+	isHTMLSelectElement,
+	isHTMLUListElement,
+	isRealmElement,
+} from './validators.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
 /** Owns token entry, chip removal, and suggestions over a borrowed native multiple select, and keeps chosen options out of the suggestions. */
@@ -85,9 +94,9 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		if (
 			!element.hasAttribute(ATTRIBUTE_NAMES.veneer.tagger.host) ||
 			controls.length !== 1 ||
-			!isBrowserSelect(control) ||
+			!isHTMLSelectElement(control) ||
 			!control.multiple ||
-			!isBrowserUList(tokens) ||
+			!isHTMLUListElement(tokens) ||
 			tokens.children.length !== 0 ||
 			tokens.textContent.trim() !== ''
 		)
@@ -112,8 +121,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			)
 		const resolved = Object.freeze({ ...readTaggerMarkup(element), ...options })
 		if (
-			resolved.maximum !== undefined &&
-			(!Number.isSafeInteger(resolved.maximum) || resolved.maximum < 0)
+			resolved.limit !== undefined &&
+			(!Number.isSafeInteger(resolved.limit) || resolved.limit < 0)
 		)
 			throw new VeneerError('The tag maximum must be a nonnegative safe integer', {
 				code: 'TAGGER_LIMIT',
@@ -205,12 +214,12 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#listbox = new VeneerListbox(anatomy, {
 				describe: () => '',
 				state: (state) => {
-					emitEngineEvent(element, VENEER_TAGGER_EVENTS.state, state, false)
+					emitVeneerEvent(element, VENEER_TAGGER_EVENTS.state, state, false)
 				},
 				select: (option) => {
 					// The commit writes the field, which ends a composition with no `compositionend`.
 					this.#composing = false
-					if (this.add(readListboxOption(option)) && this.#offered()) this.#listbox?.expand()
+					if (this.add(readListboxOption(option)) && this.#offered()) this.#listbox?.show()
 				},
 			})
 			// An author's `hidden` write takes an option over; a child change rereads every option.
@@ -310,7 +319,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		return this.#control
 	}
 	/** Returns the selected native values and labels in form order. */
-	get values(): readonly VeneerListboxOption[] {
+	get tokens(): readonly VeneerListboxOption[] {
 		return Object.freeze(
 			Array.from(this.#control.selectedOptions, ({ value, label }) =>
 				Object.freeze({ value, label }),
@@ -318,8 +327,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		)
 	}
 	/** Reports whether the suggestion popup shows. */
-	get visible(): boolean {
-		return this.#listbox?.expanded ?? false
+	get shown(): boolean {
+		return this.#listbox?.shown ?? false
 	}
 
 	/** Adds a token and dispatches native input and change events.
@@ -332,11 +341,11 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		const value = chosen.value.trim()
 		const label = chosen.label.trim()
 		if (!value || !label) return false
-		if (this.values.some((selected) => selected.value === value))
+		if (this.tokens.some((selected) => selected.value === value))
 			return this.#refuse('duplicate', label)
 		if (this.#options.strict === true && !this.#carried(value))
 			return this.#refuse('unlisted', label)
-		if (this.#options.maximum !== undefined && this.values.length >= this.#options.maximum)
+		if (this.#options.limit !== undefined && this.tokens.length >= this.#options.limit)
 			return this.#refuse('maximum', label)
 		this.#busy = true
 		try {
@@ -356,7 +365,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			this.#listbox?.filter('')
 			this.#listbox?.activate(undefined)
 			this.#render()
-			if (!this.#offered()) this.#listbox?.collapse()
+			if (!this.#offered()) this.#listbox?.hide()
 			this.#announce('add', label)
 			this.#dispatch()
 			return !this.destroyed
@@ -401,7 +410,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		this.#set(input, 'aria-required', this.#control.required ? 'true' : null)
 		this.#set(input, 'aria-invalid', this.#control.getAttribute('aria-invalid'))
 		this.#set(input, 'aria-describedby', this.#control.getAttribute('aria-describedby'))
-		if (!this.#available()) this.#listbox?.collapse()
+		if (!this.#available()) this.#listbox?.hide()
 		this.#render()
 	}
 
@@ -409,13 +418,13 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	 * @returns True if opened; false otherwise.
 	 */
 	show(): boolean {
-		return this.#available() && !this.#busy ? (this.#listbox?.expand() ?? false) : false
+		return this.#available() && !this.#busy ? (this.#listbox?.show() ?? false) : false
 	}
 	/** Closes suggestions without changing tokens.
 	 * @returns True if closed; false otherwise.
 	 */
 	hide(): boolean {
-		return !this.destroyed && !this.#busy ? (this.#listbox?.collapse() ?? false) : false
+		return !this.destroyed && !this.#busy ? (this.#listbox?.hide() ?? false) : false
 	}
 
 	/** Releases listeners, generated chips, status, and projections while retaining committed values. */
@@ -528,7 +537,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 
 	#collect(): readonly HTMLElement[] {
 		return Array.from(this.#anatomy.listbox.querySelectorAll('[role="option"]')).filter(
-			isBrowserElement,
+			isHTMLElement,
 		)
 	}
 
@@ -585,7 +594,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 
 	#refuse(reason: VeneerTaggerNotice['reason'], label: string): false {
 		this.#announce(reason, label)
-		this.#listbox?.collapse()
+		this.#listbox?.hide()
 		return false
 	}
 
@@ -595,7 +604,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			[...delivered, ...(this.#authors?.takeRecords() ?? [])]
 				.filter(({ type }) => type === 'attributes')
 				.map(({ target }) => target)
-				.filter(isBrowserElement),
+				.filter(isHTMLElement),
 		)
 		if (taken.size === 0) return
 		this.#concealed = this.#concealed.filter(({ element }) => !taken.has(element))
@@ -625,7 +634,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		)
 		// These writes are this engine's own; drain them so only a later write reads as an author's.
 		this.#authors?.takeRecords()
-		if ((exposed || released.length > 0 || hidden.length > 0) && this.#listbox?.expanded)
+		if ((exposed || released.length > 0 || hidden.length > 0) && this.#listbox?.shown)
 			this.#listbox.filter(this.input.value)
 	}
 
@@ -643,7 +652,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			return
 		// The listbox commits no active option while the host is busy, so the typed text enters.
 		const pending = this.#element.getAttribute('aria-busy') === 'true'
-		if (event.key === 'Enter' && (pending || !this.#listbox?.active)) {
+		if (event.key === 'Enter' && (pending || !this.#listbox?.current)) {
 			event.preventDefault()
 			event.stopImmediatePropagation()
 			this.add(this.input.value)
@@ -665,7 +674,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			const button = this.#tokens.lastElementChild?.querySelector('button')
 			if (button) {
 				event.preventDefault()
-				this.#listbox?.collapse()
+				this.#listbox?.hide()
 				button.focus()
 			}
 		}
@@ -703,7 +712,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	}
 
 	#removeLast(): void {
-		const last = this.values.at(-1)
+		const last = this.tokens.at(-1)
 		if (last) this.remove(last.value)
 	}
 
@@ -724,7 +733,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			.filter(Boolean)) {
 			if (!this.add(token)) {
 				const { value: resolved } = this.#resolve(token)
-				if (!this.values.some(({ value }) => value === resolved)) refused.push(token)
+				if (!this.tokens.some(({ value }) => value === resolved)) refused.push(token)
 			}
 			if (this.destroyed) return
 		}
@@ -738,7 +747,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		this.#control.dispatchEvent(new realm.Event('change', { bubbles: true }))
 		if (this.destroyed) return
 		this.#busy = false
-		emitEngineEvent(this.#element, VENEER_TAGGER_EVENTS.change, this.values, false)
+		emitVeneerEvent(this.#element, VENEER_TAGGER_EVENTS.change, this.tokens, false)
 	}
 
 	#reset(event: Event): void {
@@ -754,7 +763,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 					this.#created.delete(option)
 				}
 			this.input.value = this.input.defaultValue
-			this.#listbox?.collapse()
+			this.#listbox?.hide()
 			this.#silence()
 			this.refresh()
 			this.#announce('reset', '')
@@ -773,7 +782,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		)
 	}
 
-	#announce(reason: VeneerTaggerNotice['reason'], label: string, count = this.values.length): void {
+	#announce(reason: VeneerTaggerNotice['reason'], label: string, count = this.tokens.length): void {
 		if (this.destroyed || !this.#output) return
 		if (this.#timer !== undefined) clearTimeout(this.#timer)
 		if (reason !== 'suggestions')
@@ -782,7 +791,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			reason,
 			label,
 			count,
-			...(this.#options.maximum === undefined ? {} : { maximum: this.#options.maximum }),
+			...(this.#options.limit === undefined ? {} : { maximum: this.#options.limit }),
 		})
 		this.#output.textContent = ''
 		this.#hideStatus()
@@ -802,7 +811,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 					this.#output.classList.remove(CLASS_NAMES.bootstrap.components.visually.hidden.base)
 			}
 			this.#messages = []
-		}, VENEER_LISTBOX_SETTLE)
+		}, VENEER_LISTBOX_STATUS_DELAY)
 	}
 
 	#hideStatus(): void {

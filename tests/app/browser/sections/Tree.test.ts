@@ -32,7 +32,7 @@ describe('Tree', () => {
 		const host = render(markup)
 		const scope = createVeneer(host, { plugins: [createVeneerTreePlugin()] })
 		const tree = new Tree(host)
-		const lanes = requireValue(host.querySelector('[data-vn-tree][data-vn-check]'))
+		const lanes = requireValue(host.querySelector('[data-vn-tree][data-vn-checkable]'))
 		const line = requireValue(lanes.closest('figure')?.querySelector('output'))
 		requireValue(
 			lanes.querySelector<HTMLElement>('[data-vn-tree-check], input, [role="treeitem"]'),

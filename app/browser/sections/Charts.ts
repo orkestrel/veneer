@@ -1,8 +1,8 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { findExample, writeState } from '../helpers.js'
 
 /** Draws each chart from the table under it, and marks the month a person picks. */
-export class Charts implements ComponentInterface {
+export class Charts implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #observer = new ResizeObserver((entries) => {

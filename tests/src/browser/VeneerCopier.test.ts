@@ -45,7 +45,7 @@ describe('Copier', () => {
 			const retained = copier.buttons
 			const hold = requireValue(retained.get(button))
 			expect(button.textContent).toBe('Copied')
-			expect(button.hasAttribute('data-vn-copied')).toBe(true)
+			expect(button.hasAttribute('data-vn-copier-copied')).toBe(true)
 			hold.attributes.acquire(button, 'data-export-proof')
 			button.setAttribute('data-export-proof', 'held')
 			const cleared = copier.buttons
@@ -100,7 +100,7 @@ describe('Copier', () => {
 			expect(output.getAttribute('role')).toBe('alert')
 			// The failure holds its button too, beside the alert.
 			expect(copier.buttons.size).toBe(1)
-			expect(button.hasAttribute('data-vn-failed')).toBe(true)
+			expect(button.hasAttribute('data-vn-copier-failed')).toBe(true)
 			hold.attributes.acquire(output, 'data-export-proof')
 			output.setAttribute('data-export-proof', 'held')
 			const cleared = copier.alerts
@@ -110,7 +110,7 @@ describe('Copier', () => {
 			copier.destroy()
 			expect(copier.alerts.size).toBe(0)
 			expect(copier.buttons.size).toBe(0)
-			expect(button.hasAttribute('data-vn-failed')).toBe(false)
+			expect(button.hasAttribute('data-vn-copier-failed')).toBe(false)
 			expect(retained.get(output)).toBe(hold)
 			expect(output.getAttribute('role')).toBe('status')
 			expect(output.hasAttribute('data-export-proof')).toBe(false)
@@ -158,7 +158,7 @@ describe('Copier', () => {
 			await userEvent.click(button)
 			await copier.copy(button)
 			expect(output.value).toBe('Note copied')
-			expect(button.hasAttribute('data-vn-copied')).toBe(true)
+			expect(button.hasAttribute('data-vn-copier-copied')).toBe(true)
 			await copier.copy(button)
 			expect(output.value).toBe('Note copied')
 			const records = [...mutations.calls.flatMap(([batch]) => batch), ...observer.takeRecords()]
@@ -166,7 +166,10 @@ describe('Copier', () => {
 				records.some((record) => record.removedNodes.length > 0 && record.addedNodes.length === 0),
 			).toBe(true)
 			expect(root.querySelector('output[for="another-copy"]')?.textContent).toBe('Keep this')
-			await waitForCondition('copied hook expires', () => !button.hasAttribute('data-vn-copied'))
+			await waitForCondition(
+				'copied hook expires',
+				() => !button.hasAttribute('data-vn-copier-copied'),
+			)
 		} finally {
 			observer.disconnect()
 			copier.destroy()
@@ -198,7 +201,7 @@ describe('Copier', () => {
 			// An option names its action, so it keeps its label and paint; its output reports the copy.
 			expect(option.textContent).toBe('Copy the note')
 			expect(option.className).toBe('btn btn-outline-secondary')
-			expect(option.hasAttribute('data-vn-copied')).toBe(false)
+			expect(option.hasAttribute('data-vn-copier-copied')).toBe(false)
 			expect(outline.textContent).toBe(' Copied')
 			expect(outline.firstElementChild?.tagName.toLowerCase()).toBe('svg')
 			expect(outline.className).toBe('btn btn-sm btn-outline-success')
@@ -210,13 +213,15 @@ describe('Copier', () => {
 			expect(item.textContent).toBe('Copied')
 			expect(item.className).toBe('dropdown-item')
 			for (const button of [outline, fill, icon, item]) {
-				expect(button.hasAttribute('data-vn-copied')).toBe(true)
+				expect(button.hasAttribute('data-vn-copier-copied')).toBe(true)
 				expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(
 					requireValue(widths.get(button)) - 0.5,
 				)
 			}
 			await waitForCondition('every button rests again', () =>
-				[outline, fill, icon, item].every((button) => !button.hasAttribute('data-vn-copied')),
+				[outline, fill, icon, item].every(
+					(button) => !button.hasAttribute('data-vn-copier-copied'),
+				),
 			)
 			for (const [button, rest] of resting) {
 				expect(Array.from(button.childNodes)).toEqual(rest.nodes)
@@ -360,7 +365,7 @@ describe('Copier', () => {
 			await userEvent.click(host)
 			await quiet.copy(button)
 			expect(button.textContent).toBe('Copy')
-			expect(button.hasAttribute('data-vn-copied')).toBe(false)
+			expect(button.hasAttribute('data-vn-copier-copied')).toBe(false)
 		} finally {
 			quiet.destroy()
 		}
@@ -372,7 +377,7 @@ describe('Copier', () => {
 			lasting.destroy()
 			expect(button.textContent).toBe('Copy')
 			expect(button.className).toBe('btn btn-outline-secondary')
-			expect(button.hasAttribute('data-vn-copied')).toBe(false)
+			expect(button.hasAttribute('data-vn-copier-copied')).toBe(false)
 		} finally {
 			lasting.destroy()
 			root.remove()
@@ -425,7 +430,7 @@ describe('Copier', () => {
 			// An option names its action, so it keeps its label and paint; its output reports the failure.
 			expect(option.textContent).toBe('Copy the note')
 			expect(option.className).toBe('btn btn-outline-secondary')
-			expect(option.hasAttribute('data-vn-failed')).toBe(false)
+			expect(option.hasAttribute('data-vn-copier-failed')).toBe(false)
 			expect(VENEER_COPIER_DEFAULTS.failure).toBe('Failed')
 			expect(outline.textContent).toBe(' Failed')
 			expect(outline.firstElementChild?.tagName.toLowerCase()).toBe('svg')
@@ -446,14 +451,14 @@ describe('Copier', () => {
 			expect(worded.textContent).toBe('Not copied')
 			expect(worded.className).toBe('btn btn-outline-danger')
 			for (const button of shown) {
-				expect(button.hasAttribute('data-vn-failed')).toBe(true)
-				expect(button.hasAttribute('data-vn-copied')).toBe(false)
+				expect(button.hasAttribute('data-vn-copier-failed')).toBe(true)
+				expect(button.hasAttribute('data-vn-copier-copied')).toBe(false)
 				expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(
 					requireValue(widths.get(button)) - 0.5,
 				)
 			}
 			await waitForCondition('every failed button rests again', () =>
-				shown.every((button) => !button.hasAttribute('data-vn-failed')),
+				shown.every((button) => !button.hasAttribute('data-vn-copier-failed')),
 			)
 			for (const [button, rest] of resting) {
 				expect(Array.from(button.childNodes)).toEqual(rest.nodes)
@@ -488,7 +493,7 @@ describe('Copier', () => {
 					await quiet.copy(button)
 					expect(button.textContent, `${duration}`).toBe('Copy')
 					expect(button.className, `${duration}`).toBe('btn btn-outline-secondary')
-					expect(button.hasAttribute('data-vn-failed'), `${duration}`).toBe(false)
+					expect(button.hasAttribute('data-vn-copier-failed'), `${duration}`).toBe(false)
 					expect(quiet.buttons.size, `${duration}`).toBe(0)
 				} finally {
 					quiet.destroy()
@@ -499,11 +504,11 @@ describe('Copier', () => {
 				await lasting.copy(button)
 				expect(button.textContent).toBe('Failed')
 				expect(button.className).toBe('btn btn-outline-danger')
-				expect(button.hasAttribute('data-vn-failed')).toBe(true)
+				expect(button.hasAttribute('data-vn-copier-failed')).toBe(true)
 				lasting.destroy()
 				expect(button.textContent).toBe('Copy')
 				expect(button.className).toBe('btn btn-outline-secondary')
-				expect(button.hasAttribute('data-vn-failed')).toBe(false)
+				expect(button.hasAttribute('data-vn-copier-failed')).toBe(false)
 				expect(button.hasAttribute('style')).toBe(false)
 			} finally {
 				lasting.destroy()
@@ -546,12 +551,12 @@ describe('Copier', () => {
 			expect(lastOutput.textContent).toBe('Copied')
 			expect(first.textContent).toBe('First copy')
 			expect(first.className).toBe('btn btn-outline-secondary')
-			expect(first.hasAttribute('data-vn-failed')).toBe(false)
+			expect(first.hasAttribute('data-vn-copier-failed')).toBe(false)
 			expect(last.textContent).toBe('Copied')
 			expect(last.className).toBe('btn btn-outline-success')
 			await waitForCondition(
 				'the success feedback ends',
-				() => !last.hasAttribute('data-vn-copied'),
+				() => !last.hasAttribute('data-vn-copier-copied'),
 			)
 			const succeeding = copier.copy(first)
 			Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
@@ -568,10 +573,10 @@ describe('Copier', () => {
 			)
 			expect(first.textContent).toBe('First copy')
 			expect(first.className).toBe('btn btn-outline-secondary')
-			expect(first.hasAttribute('data-vn-copied')).toBe(false)
+			expect(first.hasAttribute('data-vn-copier-copied')).toBe(false)
 			expect(last.textContent).toBe('Failed')
 			expect(last.className).toBe('btn btn-outline-danger')
-			expect(last.hasAttribute('data-vn-failed')).toBe(true)
+			expect(last.hasAttribute('data-vn-copier-failed')).toBe(true)
 		} finally {
 			Reflect.deleteProperty(navigator, 'clipboard')
 			listeners.abort()
@@ -605,10 +610,12 @@ describe('Copier', () => {
 			Reflect.deleteProperty(navigator, 'clipboard')
 			expect(button.textContent).toBe('Failed')
 			expect(button.className).toBe('btn btn-outline-danger')
-			expect(button.hasAttribute('data-vn-failed')).toBe(true)
+			expect(button.hasAttribute('data-vn-copier-failed')).toBe(true)
 			await waitForCondition(
 				'both feedback windows end',
-				() => !button.hasAttribute('data-vn-copied') && !button.hasAttribute('data-vn-failed'),
+				() =>
+					!button.hasAttribute('data-vn-copier-copied') &&
+					!button.hasAttribute('data-vn-copier-failed'),
 			)
 			expect(button.textContent).toBe('Copy')
 			expect(button.className).toBe('btn btn-outline-secondary')
@@ -648,15 +655,18 @@ describe('Copier', () => {
 			Reflect.deleteProperty(navigator, 'clipboard')
 			expect(button.className).toBe('btn btn-outline-danger')
 			expect(button.textContent).toBe('Failed')
-			expect(button.hasAttribute('data-vn-failed')).toBe(true)
-			expect(button.hasAttribute('data-vn-copied')).toBe(false)
+			expect(button.hasAttribute('data-vn-copier-failed')).toBe(true)
+			expect(button.hasAttribute('data-vn-copier-copied')).toBe(false)
 			// A scheduled-time reading: a timer of the first duration, armed later, fires after the first window.
 			await waitForDelay(150)
 			expect(button.className).toBe('btn btn-outline-danger')
 			expect(button.textContent).toBe('Failed')
-			expect(button.hasAttribute('data-vn-failed')).toBe(true)
-			expect(button.hasAttribute('data-vn-copied')).toBe(false)
-			await waitForCondition('the second window ends', () => !button.hasAttribute('data-vn-failed'))
+			expect(button.hasAttribute('data-vn-copier-failed')).toBe(true)
+			expect(button.hasAttribute('data-vn-copier-copied')).toBe(false)
+			await waitForCondition(
+				'the second window ends',
+				() => !button.hasAttribute('data-vn-copier-failed'),
+			)
 			expect(Array.from(button.childNodes)).toEqual(nodes)
 			expect(button.className).toBe('btn btn-outline-secondary')
 			expect(Array.from(button.attributes, ({ name, value }) => [name, value])).toEqual(attributes)
@@ -693,7 +703,9 @@ describe('Copier', () => {
 			expect((await readAccessibilityNode(linked)).name).toBe('Failed')
 			await waitForCondition(
 				'failure windows end',
-				() => !labeled.hasAttribute('data-vn-failed') && !linked.hasAttribute('data-vn-failed'),
+				() =>
+					!labeled.hasAttribute('data-vn-copier-failed') &&
+					!linked.hasAttribute('data-vn-copier-failed'),
 			)
 			expect(labeled.getAttribute('aria-label')).toBe('Copy tracking number')
 			expect(linked.getAttribute('aria-labelledby')).toBe('failure-name-by')
@@ -725,7 +737,7 @@ describe('Copier', () => {
 			await two.copy(button)
 			await waitForCondition(
 				'both success windows end',
-				() => !button.hasAttribute('data-vn-copied'),
+				() => !button.hasAttribute('data-vn-copier-copied'),
 			)
 			expect(button.textContent).toBe('Copy')
 			expect(button.className).toBe('btn btn-outline-secondary')
@@ -757,7 +769,9 @@ describe('Copier', () => {
 			expect((await readAccessibilityNode(linked)).name).toBe('Copied')
 			await waitForCondition(
 				'success windows end',
-				() => !labeled.hasAttribute('data-vn-copied') && !linked.hasAttribute('data-vn-copied'),
+				() =>
+					!labeled.hasAttribute('data-vn-copier-copied') &&
+					!linked.hasAttribute('data-vn-copier-copied'),
 			)
 			expect(labeled.getAttribute('aria-label')).toBe('Copy tracking number')
 			expect(linked.getAttribute('aria-labelledby')).toBe('name-by')
@@ -786,7 +800,7 @@ describe('Copier', () => {
 			expect(requireValue(button.querySelector('span')).checkVisibility()).toBe(false)
 			await userEvent.click(frame)
 			await copier.copy(button)
-			expect(button.hasAttribute('data-vn-copied')).toBe(true)
+			expect(button.hasAttribute('data-vn-copier-copied')).toBe(true)
 			expect(button.querySelector('svg')).not.toBeNull()
 			const word = requireValue(button.querySelector('.visually-hidden'))
 			expect(word.textContent).toBe('Copied')
@@ -824,12 +838,12 @@ describe('Copier', () => {
 			expect(output.getAttribute('role')).toBe('alert')
 			// The button shows the failure word beside the alert, never the success state.
 			expect(button.textContent).toBe('Failed')
-			expect(button.hasAttribute('data-vn-failed')).toBe(true)
-			expect(button.hasAttribute('data-vn-copied')).toBe(false)
+			expect(button.hasAttribute('data-vn-copier-failed')).toBe(true)
+			expect(button.hasAttribute('data-vn-copier-copied')).toBe(false)
 			copier.destroy()
 			expect(output.getAttribute('role')).toBe('status')
 			expect(button.textContent).toBe('Copy')
-			expect(button.hasAttribute('data-vn-failed')).toBe(false)
+			expect(button.hasAttribute('data-vn-copier-failed')).toBe(false)
 		} finally {
 			copier.destroy()
 			frame.remove()
@@ -884,7 +898,7 @@ describe('Copier', () => {
 			await userEvent.keyboard('{Control>}v{/Control}')
 			expect(paste.value).toBe('Trapped copy')
 		} finally {
-			trap.destroy()
+			trap.dispose()
 			copier.destroy()
 			paste.remove()
 			frame.remove()
@@ -1498,7 +1512,7 @@ describe('Copier', () => {
 
 	it('pastes a table as a sanitized table and as tab-separated text', async () => {
 		const root = render(
-			`<table class="table" id="lanes" style="color: red" data-vn-format="text/html" onclick="return false">
+			`<table class="table" id="lanes" style="color: red" data-vn-copier-format="text/html" onclick="return false">
 				<thead><tr><th scope="col">Lane</th><th scope="col">Parcels</th></tr></thead>
 				<tbody><tr><td colspan="2">Gdynia<script>globalThis.planted = true</script></td></tr></tbody>
 			</table><button type="button">Copy</button><div contenteditable="true" role="textbox" aria-label="Pasted table"></div><textarea aria-label="Pasted text"></textarea>`,

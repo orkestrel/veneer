@@ -307,7 +307,7 @@ export class Reference {
 			registry.component(createBootstrapScrollspyPlugin(), element)?.refresh()
 		for (const element of root.querySelectorAll<HTMLElement>('.carousel')) {
 			const carousel = registry.component(createBootstrapCarouselPlugin(), element)
-			if (carousel !== undefined && this.#cycling.delete(carousel)) carousel.start()
+			if (carousel !== undefined && this.#cycling.delete(carousel)) carousel.cycle()
 		}
 	}
 
@@ -321,11 +321,11 @@ export class Reference {
 		for (const element of [root, ...root.querySelectorAll<HTMLElement>('*')]) {
 			if (this.#lifetime.signal.aborted || signal.aborted) return false
 			const wake = registry.component(createVeneerWakePlugin(), element)
-			if (wake !== undefined && (wake.active || wake.pressed)) {
+			if (wake !== undefined && (wake.active || wake.requested)) {
 				await wake.release()
 				const toggle = element.querySelector<HTMLInputElement>('#dispatch-screen-lock')
-				if (toggle !== null) toggle.checked = wake.pressed
-				if (wake.active || wake.pressed) return false
+				if (toggle !== null) toggle.checked = wake.requested
+				if (wake.active || wake.requested) return false
 			}
 			const fullscreen = registry.component(createVeneerFullscreenPlugin(), element)
 			if (fullscreen?.active) {
@@ -336,7 +336,7 @@ export class Reference {
 		if (this.#lifetime.signal.aborted || signal.aborted) return false
 		for (const element of root.querySelectorAll<HTMLElement>('.carousel')) {
 			const carousel = registry.component(createBootstrapCarouselPlugin(), element)
-			if (carousel?.cycling) {
+			if (carousel?.isCycling()) {
 				this.#cycling.add(carousel)
 				carousel.pause()
 			}
@@ -351,7 +351,7 @@ export class Reference {
 			const fullscreen = registry.component(createVeneerFullscreenPlugin(), element)
 			if (fullscreen?.active) void fullscreen.exit()
 			const wake = registry.component(createVeneerWakePlugin(), element)
-			if (wake !== undefined && (wake.active || wake.pressed)) void wake.release()
+			if (wake !== undefined && (wake.active || wake.requested)) void wake.release()
 		}
 		this.#playground.destroy()
 		this.#lifetime.abort()
@@ -379,7 +379,7 @@ export class Reference {
 		const registry = new VeneerRegistry(root.ownerDocument)
 		for (const element of root.querySelectorAll<HTMLElement>('.carousel')) {
 			const carousel = registry.component(createBootstrapCarouselPlugin(), element)
-			if (carousel?.cycling && element.closest('[hidden]') !== null) {
+			if (carousel?.isCycling() && element.closest('[hidden]') !== null) {
 				this.#cycling.add(carousel)
 				carousel.pause()
 			}

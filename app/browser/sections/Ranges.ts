@@ -1,7 +1,7 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 
 /** Shows the value of each range beside it. */
-export class Ranges implements ComponentInterface {
+export class Ranges implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

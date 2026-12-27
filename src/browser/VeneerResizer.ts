@@ -15,8 +15,8 @@ import {
 	bindEventMap,
 	computeResizerRange,
 	computeResizerSizes,
-	emitEngineEvent,
-	isVisible,
+	emitVeneerEvent,
+	matchesVisibleElement,
 	projectEngineProperty,
 	readResizerAnatomy,
 	readResizerGeometry,
@@ -223,11 +223,11 @@ export class VeneerResizer implements VeneerResizerInterface {
 		return (
 			!this.destroyed &&
 			this.#element.isConnected &&
-			isVisible(this.#element) &&
+			matchesVisibleElement(this.#element) &&
 			this.#element.getAttribute('aria-disabled') !== 'true' &&
 			(separator === undefined ||
 				(separator.isConnected &&
-					isVisible(separator) &&
+					matchesVisibleElement(separator) &&
 					separator.getAttribute('aria-disabled') !== 'true'))
 		)
 	}
@@ -271,7 +271,7 @@ export class VeneerResizer implements VeneerResizerInterface {
 			const gesture = this.#gesture
 			const change: VeneerResizerChange = Object.freeze({ from: this.#sizes, to, by })
 			if (
-				emitEngineEvent(this.#element, VENEER_RESIZER_EVENTS.resize, change, true)
+				emitVeneerEvent(this.#element, VENEER_RESIZER_EVENTS.resize, change, true)
 					.defaultPrevented ||
 				!this.#available() ||
 				(by === 'pointer' && this.#gesture !== gesture)
@@ -279,7 +279,7 @@ export class VeneerResizer implements VeneerResizerInterface {
 				return false
 			this.#commit(to)
 			if (!this.destroyed)
-				emitEngineEvent(this.#element, VENEER_RESIZER_EVENTS.change, change, false)
+				emitVeneerEvent(this.#element, VENEER_RESIZER_EVENTS.change, change, false)
 			return !this.destroyed
 		} finally {
 			this.#busy = false
@@ -391,7 +391,7 @@ export class VeneerResizer implements VeneerResizerInterface {
 		this.#busy = true
 		try {
 			if (
-				emitEngineEvent(this.#element, VENEER_RESIZER_EVENTS.start, { column }, true)
+				emitVeneerEvent(this.#element, VENEER_RESIZER_EVENTS.start, { column }, true)
 					.defaultPrevented ||
 				!this.#available(separator)
 			)
@@ -451,10 +451,10 @@ export class VeneerResizer implements VeneerResizerInterface {
 				})
 				this.#commit(gesture.sizes)
 				if (!this.destroyed)
-					emitEngineEvent(this.#element, VENEER_RESIZER_EVENTS.change, change, false)
+					emitVeneerEvent(this.#element, VENEER_RESIZER_EVENTS.change, change, false)
 			}
 			if (!this.destroyed)
-				emitEngineEvent(
+				emitVeneerEvent(
 					this.#element,
 					VENEER_RESIZER_EVENTS.end,
 					{ column: gesture.column, canceled },

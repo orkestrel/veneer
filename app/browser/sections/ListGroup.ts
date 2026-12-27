@@ -1,8 +1,8 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { delayAnswer, showPane, writeState } from '../helpers.js'
 
 /** Runs the list group specimens from their own controls; nothing starts on load. */
-export class ListGroup implements ComponentInterface {
+export class ListGroup implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

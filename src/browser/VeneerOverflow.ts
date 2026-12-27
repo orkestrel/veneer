@@ -7,8 +7,8 @@ import {
 	VENEER_OVERFLOW_DEFAULTS,
 	VENEER_OVERFLOW_EVENTS,
 } from './constants.js'
-import { bindEventMap, emitEngineEvent } from './helpers.js'
-import { isBrowserElement } from './validators.js'
+import { bindEventMap, emitVeneerEvent } from './helpers.js'
+import { isHTMLElement } from './validators.js'
 import { VeneerHold } from './VeneerHold.js'
 
 /**
@@ -94,7 +94,7 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 			)
 			for (const name of ['pointerup', 'pointercancel'])
 				this.#realm.addEventListener(name, () => this.#lift(), capture)
-			element.addEventListener(BOOTSTRAP_DROPDOWN_EVENTS.close, () => this.#resume(), settings)
+			element.addEventListener(BOOTSTRAP_DROPDOWN_EVENTS.hidden, () => this.#resume(), settings)
 			element.addEventListener(
 				BOOTSTRAP_TAB_EVENTS.show,
 				() => {
@@ -103,7 +103,7 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 				},
 				settings,
 			)
-			element.addEventListener(BOOTSTRAP_TAB_EVENTS.open, (event) => this.#follow(event), settings)
+			element.addEventListener(BOOTSTRAP_TAB_EVENTS.shown, (event) => this.#follow(event), settings)
 			this.#sizes = new this.#realm.ResizeObserver(() => this.#check())
 			this.#mutations = new this.#realm.MutationObserver((records) => this.#check(records))
 			this.#mutations.observe(element, {
@@ -157,7 +157,7 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 
 	#focused(): HTMLElement | undefined {
 		const focused = this.#element.ownerDocument.activeElement
-		return isBrowserElement(focused) && this.#element.contains(focused) ? focused : undefined
+		return isHTMLElement(focused) && this.#element.contains(focused) ? focused : undefined
 	}
 
 	#open(): boolean {
@@ -167,12 +167,12 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 	// Lists the children of the row that take room, in document order.
 	#shown(): readonly HTMLElement[] {
 		return [...this.#element.children]
-			.filter(isBrowserElement)
+			.filter(isHTMLElement)
 			.filter((child) => child.getClientRects().length > 0)
 	}
 
 	#items(): readonly HTMLElement[] {
-		const children = [...this.#element.children].filter(isBrowserElement)
+		const children = [...this.#element.children].filter(isHTMLElement)
 		return children.slice(0, children.indexOf(this.#more))
 	}
 
@@ -253,7 +253,7 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		if (focused !== undefined) this.#keep(focused)
 		const count = this.#folded.size
 		if (count !== size)
-			emitEngineEvent(this.#element, VENEER_OVERFLOW_EVENTS.change, { count }, false)
+			emitVeneerEvent(this.#element, VENEER_OVERFLOW_EVENTS.change, { count }, false)
 	}
 
 	#narrow(): void {
@@ -388,7 +388,7 @@ export class VeneerOverflow implements VeneerOverflowInterface {
 		const seat = this.#seat
 		this.#seat = undefined
 		const tab = event.target
-		if (!isBrowserElement(tab) || seat === undefined) return
+		if (!isHTMLElement(tab) || seat === undefined) return
 		const folded = this.#menu.contains(tab)
 		if (folded !== this.#open()) this.#toggle.click()
 		if (!folded) return

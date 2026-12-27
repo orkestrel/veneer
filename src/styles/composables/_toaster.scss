@@ -61,8 +61,8 @@ $body: "[class~='toast-body']";
 	}
 
 	// A scroller takes its own touch action, so the capped text names the pan as its toast does.
-	[data-vn-toaster][data-vn-swipe] > [class~='toast'],
-	[data-vn-toaster][data-vn-swipe] > [class~='toast'] :is(#{$body}, [data-vn-toast-text]) {
+	[data-vn-toaster][data-vn-swipeable] > [class~='toast'],
+	[data-vn-toaster][data-vn-swipeable] > [class~='toast'] :is(#{$body}, [data-vn-toast-text]) {
 		touch-action: pan-y;
 	}
 

@@ -1,5 +1,4 @@
 import { compareToast } from '../../../setupBrowser.js'
-import type { ComponentEvent } from '@src/browser'
 import type { OracleStep } from '../../../setupBrowser.js'
 import {
 	createBootstrapPlugins,
@@ -526,7 +525,7 @@ describe('Toast', () => {
 						value: classes,
 					})
 		} finally {
-			toast.destroy()
+			toast.dispose()
 			oracle.destroy()
 			root.remove()
 			await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
@@ -567,15 +566,15 @@ describe('Toast', () => {
 		)
 		fixture.element.setAttribute('data-bs-delay', '10')
 		document.body.append(fixture.element)
-		const events = createRecorder<readonly [ComponentEvent]>()
+		const events = createRecorder<readonly [Event]>()
 		const toast = createBootstrapToast(fixture.element, {
 			animation: false,
 			dismiss: { automatic: true, delay: 30 },
 			on: {
 				show: events.handler,
-				open: events.handler,
+				shown: events.handler,
 				hide: events.handler,
-				close: events.handler,
+				hidden: events.handler,
 			},
 		})
 		try {
@@ -588,7 +587,7 @@ describe('Toast', () => {
 			const start = performance.now()
 			toast.show()
 			expect(toast.phase).toBe('shown')
-			expect(toast.visible).toBe(true)
+			expect(toast.isShown()).toBe(true)
 			expect(fixture.element.classList.contains('fade')).toBe(false)
 			await closed
 			expect(performance.now() - start).toBeGreaterThanOrEqual(25)
@@ -599,19 +598,19 @@ describe('Toast', () => {
 				'hidden.bs.toast',
 			])
 			expect(toast.phase).toBe('hidden')
-			toast.destroy()
+			toast.dispose()
 			for (const name of ['show.bs.toast', 'shown.bs.toast', 'hide.bs.toast', 'hidden.bs.toast'])
 				fixture.element.dispatchEvent(new Event(name))
 			toast.show()
 			toast.hide()
 			expect(events.count).toBe(4)
-			expect(toast.destroyed).toBe(true)
+			expect(toast.isDisposed()).toBe(true)
 			expect(createBootstrapToast(fixture.element)).not.toBe(toast)
 			new VeneerRegistry(document)
 				.component(createBootstrapToastPlugin(), fixture.element)
-				?.destroy()
+				?.dispose()
 		} finally {
-			toast.destroy()
+			toast.dispose()
 
 			fixture.element.remove()
 		}
@@ -626,32 +625,32 @@ describe('Toast', () => {
 				toast.show()
 				checkpoint('veto')
 			})
-			expect(toast.visible).toBe(false)
+			expect(toast.isShown()).toBe(false)
 			expect(
 				transcript[0]?.readings.filter((reading) => reading.property.startsWith('writes')),
 			).toEqual([])
 		} finally {
-			toast.destroy()
+			toast.dispose()
 		}
 	})
 	it('derives pending phases and observes a bounded no-completion-event window after destroy', async () => {
 		const fixture = buildToast({ fade: true }, true)
 		document.body.append(fixture.element)
-		const opened = createRecorder<readonly [ComponentEvent]>()
-		const toast = createBootstrapToast(fixture.element, { on: { open: opened.handler } })
+		const opened = createRecorder<readonly [Event]>()
+		const toast = createBootstrapToast(fixture.element, { on: { shown: opened.handler } })
 		try {
 			toast.show()
 			expect(toast.phase).toBe('showing')
-			expect(toast.visible).toBe(true)
-			toast.destroy()
+			expect(toast.isShown()).toBe(true)
+			toast.dispose()
 			await waitForDelay(60)
 			expect(opened.count).toBe(0)
 			expect(toast.phase).toBe('hidden')
-			expect(toast.destroyed).toBe(true)
+			expect(toast.isDisposed()).toBe(true)
 			expect(fixture.element.classList.contains('showing')).toBe(true)
 			expect(fixture.element.classList.contains('show')).toBe(false)
 		} finally {
-			toast.destroy()
+			toast.dispose()
 
 			fixture.element.remove()
 		}
@@ -674,12 +673,12 @@ describe('Toast', () => {
 			expect(toast.phase).toBe('shown')
 			toast.hide()
 			expect(toast.phase).toBe('hiding')
-			expect(toast.visible).toBe(false)
-			toast.destroy()
+			expect(toast.isShown()).toBe(false)
+			toast.dispose()
 			await waitForDelay(60)
 			expect(fixture.element.classList.contains('hide')).toBe(false)
 		} finally {
-			toast.destroy()
+			toast.dispose()
 
 			fixture.element.remove()
 		}
@@ -703,7 +702,7 @@ describe('Toast', () => {
 			expect(fixture.element.className).toBe('toast fade show')
 			expect(events.calls).toEqual([['hide'], ['show'], ['shown']])
 		} finally {
-			toast.destroy()
+			toast.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -729,7 +728,7 @@ describe('Toast', () => {
 			expect(events.calls).toEqual([['show'], ['hide'], ['hidden']])
 		} finally {
 			observer.disconnect()
-			toast.destroy()
+			toast.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -752,7 +751,7 @@ describe('Toast', () => {
 			expect(events.calls).toEqual([['shown'], ['shown']])
 			expect(toast.phase).toBe('shown')
 		} finally {
-			toast.destroy()
+			toast.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -786,7 +785,7 @@ describe('Toast', () => {
 				await waitForDelay(100)
 				expect(events.calls).toEqual([['hide'], ['hidden']])
 			} finally {
-				toast.destroy()
+				toast.dispose()
 				fixture.element.remove()
 			}
 		},
@@ -804,15 +803,15 @@ describe('Toast', () => {
 		try {
 			requireValue(root.querySelector<HTMLElement>('button')).click()
 			const automatic = createBootstrapToast(host)
-			const configured = createBootstrapToast(host, { on: { open: first.handler } })
-			expect(automatic.destroyed).toBe(true)
+			const configured = createBootstrapToast(host, { on: { shown: first.handler } })
+			expect(automatic.isDisposed()).toBe(true)
 			expect(configured).not.toBe(automatic)
-			expect(createBootstrapToast(host, { on: { open: second.handler } })).toBe(configured)
+			expect(createBootstrapToast(host, { on: { shown: second.handler } })).toBe(configured)
 			host.dispatchEvent(new Event('shown.bs.toast'))
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			new VeneerRegistry(document).component(createBootstrapToastPlugin(), host)?.destroy()
+			new VeneerRegistry(document).component(createBootstrapToastPlugin(), host)?.dispose()
 			scope.destroy()
 			root.remove()
 		}
@@ -842,8 +841,8 @@ describe('Toast', () => {
 				opted.show()
 				ordinary.show()
 				requireValue(root.querySelector('.modal')).dispatchEvent(new Event(name, { bubbles: true }))
-				expect(opted.visible).toBe(false)
-				expect(ordinary.visible).toBe(true)
+				expect(opted.isShown()).toBe(false)
+				expect(ordinary.isShown()).toBe(true)
 				const bootstrap = [
 					{
 						label: 'toast:overlay-dismiss',
@@ -859,20 +858,20 @@ describe('Toast', () => {
 				const engine = [
 					{
 						label: 'toast:overlay-dismiss',
-						readings: [{ path: '$', property: 'visible', value: String(opted.visible) }],
+						readings: [{ path: '$', property: 'visible', value: String(opted.isShown()) }],
 					},
 				]
 				const rows = ledger.rows.filter((row) => row.scenario === 'toast:overlay-dismiss')
 				expect(ledger.compare(bootstrap, engine, rows)).toEqual({ differences: [], unused: [] })
 				expect(ledger.compare(bootstrap, engine, []).differences).toHaveLength(1)
 			}
-			opted.destroy()
+			opted.dispose()
 			opted.element.classList.add('show')
 			document.dispatchEvent(new Event('show.bs.modal'))
 			expect(opted.element.classList.contains('show')).toBe(true)
 		} finally {
-			opted.destroy()
-			ordinary.destroy()
+			opted.dispose()
+			ordinary.dispose()
 			oracle.destroy()
 			root.remove()
 		}
@@ -907,7 +906,7 @@ describe('Toast', () => {
 				unused: [],
 			})
 		} finally {
-			toast.destroy()
+			toast.dispose()
 			oracle.destroy()
 			root.remove()
 		}
@@ -940,7 +939,7 @@ describe('Toast', () => {
 			main.blur()
 			expect(main.hasAttribute('tabindex')).toBe(false)
 		} finally {
-			toast.destroy()
+			toast.dispose()
 			root.remove()
 		}
 	})

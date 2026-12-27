@@ -1,5 +1,5 @@
 import type {
-	ComponentInterface,
+	VeneerComponentInterface,
 	VeneerCalendarInterface,
 	VeneerCalendarOptions,
 } from '@src/browser'
@@ -7,7 +7,7 @@ import { createVeneerCalendar, isCalendarDay } from '@src/browser'
 import { showPane, writeState } from '../helpers.js'
 
 /** Says the day, the range, and the loads a person picks in a month, and the free and the taken times of a day; nothing starts on load. */
-export class Calendar implements ComponentInterface {
+export class Calendar implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

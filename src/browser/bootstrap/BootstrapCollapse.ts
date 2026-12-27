@@ -3,24 +3,31 @@ import type {
 	BootstrapCollapseInterface,
 	BootstrapCollapseOptions,
 	ComponentContext,
+	ComponentKey,
 	VisibilityPhase,
 } from '../types.js'
-import { parseInput } from '../parsers.js'
+import { isInstance } from '@orkestrel/contract'
+import { parseBootstrapInput } from '../parsers.js'
 import { CLASS_NAMES } from '@src/core'
 import { BOOTSTRAP_COLLAPSE_EVENTS } from '../constants.js'
 import {
 	awaitTransition,
 	bindEventMap,
-	emitEvent,
+	emitBootstrapEvent,
 	reflow,
 	resolveCollapseOptions,
-	resolveTargets,
+	collectTargets,
 } from '../helpers.js'
-import { isBrowserElement, isRealmElement } from '../validators.js'
+import { VeneerRegistry } from '../VeneerRegistry.js'
+import { isHTMLElement, isRealmElement } from '../validators.js'
 import { VeneerHold } from '../VeneerHold.js'
 
 /** Owns a measured disclosure and its accordion interactions within an engine scope. */
 export class BootstrapCollapse implements BootstrapCollapseInterface {
+	static #key: ComponentKey<BootstrapCollapseInterface> = Object.freeze({
+		name: 'collapse',
+		is: (value: unknown): value is BootstrapCollapse => isInstance(value, BootstrapCollapse),
+	})
 	#element: HTMLElement
 	#context: ComponentContext<BootstrapCollapseInterface>
 	#options: BootstrapCollapseOptions
@@ -41,7 +48,11 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 	) {
 		this.#element = element
 		this.#context = context
-		const resolved = resolveCollapseOptions(parseInput(element), options, element.ownerDocument)
+		const resolved = resolveCollapseOptions(
+			parseBootstrapInput(element),
+			options,
+			element.ownerDocument,
+		)
 		this.#options = resolved
 		context.own(this)
 		this.#unbind = bindEventMap(element, BOOTSTRAP_COLLAPSE_EVENTS, resolved.on)
@@ -57,23 +68,23 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 			element.ownerDocument.querySelectorAll('[data-bs-toggle="collapse"]'),
 		)
 			.filter(isRealmElement)
-			.filter((trigger) => resolveTargets(trigger).includes(element))
+			.filter((trigger) => collectTargets(trigger).includes(element))
 		for (const trigger of [...this.#triggers, ...this.#children('[data-bs-toggle="collapse"]')]) {
-			if (isBrowserElement(trigger)) {
+			if (isHTMLElement(trigger)) {
 				this.#hold.classes.acquire(trigger, CLASS_NAMES.bootstrap.composables.collapsed)
 				this.#hold.attributes.acquire(trigger, 'aria-expanded')
 			}
 		}
 		if (resolved.parent) {
 			for (const trigger of this.#children('[data-bs-toggle="collapse"]')) {
-				const target = resolveTargets(trigger)[0]
+				const target = collectTargets(trigger)[0]
 				if (target)
 					this.#writeTriggers(
 						[trigger],
 						target.classList.contains(CLASS_NAMES.bootstrap.composables.show),
 					)
 			}
-		} else this.#writeTriggers(this.#triggers, this.visible)
+		} else this.#writeTriggers(this.#triggers, this.isShown())
 		if (resolved.searchable) {
 			this.#hold.attributes.acquire(element, 'hidden')
 			element.addEventListener('beforematch', (event) => this.#match(event), {
@@ -82,6 +93,34 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 			this.#writeHidden()
 		}
 		if (resolved.toggle) this.toggle()
+	}
+
+	/**
+	 * Returns the live component of a host.
+	 * @param element - Host, or a selector of the global document.
+	 * @returns The live component, or null when the host has none.
+	 */
+	static getInstance(element: string | Element): BootstrapCollapseInterface | null {
+		return VeneerRegistry.find(BootstrapCollapse.#key, element) ?? null
+	}
+
+	/**
+	 * Returns the live component of a host, and creates it when the host has none.
+	 * @param element - Host, or a selector of the global document.
+	 * @param config - Options of a created component; a live component keeps its own.
+	 * @returns The live component.
+	 * @throws Thrown when no HTML element matches: VeneerError with code COMPONENT_ELEMENT.
+	 */
+	static getOrCreateInstance(
+		element: string | Element,
+		config: BootstrapCollapseOptions = {},
+	): BootstrapCollapseInterface {
+		return VeneerRegistry.resolve(
+			BootstrapCollapse.#key,
+			element,
+			config,
+			(host, context) => new BootstrapCollapse(host, context, config),
+		)
 	}
 
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
@@ -94,11 +133,11 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 		return this.#element
 	}
 	/** Reports whether teardown has aborted this lifetime. */
-	get destroyed(): boolean {
+	isDisposed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
 	/** Reports the accepted expanded state from the panel's classes and dimension. */
-	get visible(): boolean {
+	isShown(): boolean {
 		return this.phase === 'shown' || this.phase === 'showing'
 	}
 	/** Derives the transition phase from Bootstrap's authoritative DOM writes. */
@@ -126,8 +165,11 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 
 	/** Collapses the panel after its hide veto, preserving Bootstrap's measured write order. */
 	hide(): void {
-		if (this.destroyed || this.phase !== 'shown') return
-		if (emitEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.hide).defaultPrevented || this.destroyed)
+		if (this.isDisposed() || this.phase !== 'shown') return
+		if (
+			emitBootstrapEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.hide).defaultPrevented ||
+			this.isDisposed()
+		)
 			return
 		const dimension = this.#dimension()
 		this.#element.style[dimension] = `${this.#element.getBoundingClientRect()[dimension]}px`
@@ -138,7 +180,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 			CLASS_NAMES.bootstrap.composables.show,
 		)
 		for (const trigger of this.#triggers) {
-			const target = resolveTargets(trigger)[0]
+			const target = collectTargets(trigger)[0]
 			if (target && !target.classList.contains(CLASS_NAMES.bootstrap.composables.show))
 				this.#writeTriggers([trigger], false)
 		}
@@ -148,13 +190,13 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 
 	/** Selects the opposite settled state and leaves a transition in flight alone. */
 	toggle(): void {
-		if (this.visible) this.hide()
+		if (this.isShown()) this.hide()
 		else this.show()
 	}
 
 	/** Aborts completion, releases hooks and registry ownership, and restores owned writes. */
-	destroy(): void {
-		if (this.destroyed) return
+	dispose(): void {
+		if (this.isDisposed()) return
 		this.#lifetime.abort()
 		this.#unbind()
 		this.#hold.release()
@@ -162,11 +204,11 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 	}
 
 	#admit(): boolean {
-		if (this.destroyed || this.phase !== 'hidden') return false
+		if (this.isDisposed() || this.phase !== 'hidden') return false
 		const siblings = this.#children(
 			`.${CLASS_NAMES.bootstrap.components.collapse.base}.${CLASS_NAMES.bootstrap.composables.show}, .${CLASS_NAMES.bootstrap.components.collapse.base}.${CLASS_NAMES.bootstrap.composables.collapsing}`,
 		)
-			.filter(isBrowserElement)
+			.filter(isHTMLElement)
 			.filter((element) => element !== this.#element)
 			.map((element) => {
 				const existing = this.#context.component(element)
@@ -176,10 +218,13 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 			})
 		if (siblings[0]?.element.classList.contains(CLASS_NAMES.bootstrap.composables.collapsing))
 			return false
-		if (emitEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.show).defaultPrevented || this.destroyed)
+		if (
+			emitBootstrapEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.show).defaultPrevented ||
+			this.isDisposed()
+		)
 			return false
 		for (const sibling of siblings) sibling.hide()
-		return !this.destroyed
+		return !this.isDisposed()
 	}
 	#match(event: Event): void {
 		if (event.target !== this.#element) return
@@ -191,11 +236,12 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 		// The browser drops the attribute after this event, and a drop before that ends its walk to the outer panels.
 		setTimeout(() => {
 			this.#writeHidden()
-			if (admitted && !this.destroyed) emitEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.open)
+			if (admitted && !this.isDisposed())
+				emitBootstrapEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.shown)
 		}, 0)
 	}
 	#writeHidden(): void {
-		if (this.destroyed || !this.#options.searchable) return
+		if (this.isDisposed() || !this.#options.searchable) return
 		if (this.phase === 'hidden') this.#element.setAttribute('hidden', 'until-found')
 		else this.#element.removeAttribute('hidden')
 	}
@@ -218,7 +264,7 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 	}
 	#writeTriggers(triggers: readonly Element[], expanded: boolean): void {
 		for (const trigger of triggers) {
-			if (isBrowserElement(trigger)) {
+			if (isHTMLElement(trigger)) {
 				this.#hold.classes.acquire(trigger, CLASS_NAMES.bootstrap.composables.collapsed)
 				this.#hold.attributes.acquire(trigger, 'aria-expanded')
 			}
@@ -228,21 +274,21 @@ export class BootstrapCollapse implements BootstrapCollapseInterface {
 	}
 	async #completeShow(dimension: 'width' | 'height'): Promise<void> {
 		await awaitTransition(this.#element, true, this.#lifetime.signal)
-		if (this.destroyed) return
+		if (this.isDisposed()) return
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.collapsing)
 		this.#element.classList.add(
 			CLASS_NAMES.bootstrap.components.collapse.base,
 			CLASS_NAMES.bootstrap.composables.show,
 		)
 		this.#element.style[dimension] = ''
-		emitEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.open)
+		emitBootstrapEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.shown)
 	}
 	async #completeHide(): Promise<void> {
 		await awaitTransition(this.#element, true, this.#lifetime.signal)
-		if (this.destroyed) return
+		if (this.isDisposed()) return
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.collapsing)
 		this.#element.classList.add(CLASS_NAMES.bootstrap.components.collapse.base)
 		this.#writeHidden()
-		emitEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.close)
+		emitBootstrapEvent(this.#element, BOOTSTRAP_COLLAPSE_EVENTS.hidden)
 	}
 }

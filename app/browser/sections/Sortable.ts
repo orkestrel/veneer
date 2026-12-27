@@ -1,10 +1,10 @@
-import type { ComponentInterface, VeneerDragCrossing } from '@src/browser'
+import type { VeneerComponentInterface, VeneerDragCrossing } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { createVeneerDrag } from '@src/browser'
 import { writeTreeStatus } from '../helpers.js'
 
 /** Runs the list specimens that hold rules, times, and links: lanes that refuse a load, a route whose rows move, and a shelf that takes a dropped link; nothing starts on load. */
-export class Sortable implements ComponentInterface {
+export class Sortable implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

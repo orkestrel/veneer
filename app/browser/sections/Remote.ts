@@ -1,14 +1,14 @@
 import type {
 	VeneerAutocompleteInterface,
 	ComponentContext,
-	ComponentInterface,
+	VeneerComponentInterface,
 	VeneerListboxQuery,
 } from '@src/browser'
 import { createVeneerAutocomplete, computeMatch } from '@src/browser'
 import { delayAnswer, describeMatches } from '../helpers.js'
 
 /** Answers the searches of one suggestion field from a sample source inside its host; it fetches nothing. */
-export class Remote implements ComponentInterface {
+export class Remote implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #context: ComponentContext<Remote>
 	readonly #lifetime = new AbortController()

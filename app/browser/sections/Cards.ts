@@ -1,8 +1,8 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { findExample, writeState } from '../helpers.js'
 
 /** Runs the card specimens from their own controls; nothing starts on load. */
-export class Cards implements ComponentInterface {
+export class Cards implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

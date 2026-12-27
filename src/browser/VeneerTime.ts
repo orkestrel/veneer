@@ -6,7 +6,7 @@ import {
 	bindEventMap,
 	computeMonthCount,
 	computeTimeReading,
-	emitEngineEvent,
+	emitVeneerEvent,
 	readLanguage,
 	readTimeMarkup,
 } from './helpers.js'
@@ -58,11 +58,11 @@ export class VeneerTime implements VeneerTimeInterface {
 				'visibilitychange',
 				() => {
 					if (element.ownerDocument.visibilityState === 'hidden') this.#release()
-					else this.write()
+					else this.refresh()
 				},
 				{ signal: this.#lifetime.signal },
 			)
-			this.write()
+			this.refresh()
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error
@@ -85,7 +85,7 @@ export class VeneerTime implements VeneerTimeInterface {
 	}
 
 	/** Re-reads the instant, writes the text, and re-arms its timeout. */
-	write(): void {
+	refresh(): void {
 		if (this.destroyed) return
 		this.#release()
 		const revision = ++this.#revision
@@ -98,7 +98,7 @@ export class VeneerTime implements VeneerTimeInterface {
 		if (Number.isNaN(instant.getTime())) {
 			if (this.#invalid !== attribute) {
 				this.#invalid = attribute
-				emitEngineEvent(
+				emitVeneerEvent(
 					this.#element,
 					VENEER_TIME_EVENTS.error,
 					{
@@ -127,7 +127,7 @@ export class VeneerTime implements VeneerTimeInterface {
 		}).format(value, unit)
 		if (revision === 1 || this.#element.textContent !== text) {
 			this.#element.textContent = text
-			emitEngineEvent(this.#element, VENEER_TIME_EVENTS.change, { value, unit }, false)
+			emitVeneerEvent(this.#element, VENEER_TIME_EVENTS.change, { value, unit }, false)
 		}
 		if (
 			this.destroyed ||
@@ -176,7 +176,7 @@ export class VeneerTime implements VeneerTimeInterface {
 					`[${ATTRIBUTE_NAMES.veneer.time.hand}="${hand}"]`,
 				) ?? [])
 					part.setAttribute('transform', `rotate(${turn} 50 50)`)
-			emitEngineEvent(
+			emitVeneerEvent(
 				this.#element,
 				VENEER_TIME_EVENTS.tick,
 				{ instant, offset: offset - computeTimeReading(instant).offset },
@@ -264,7 +264,7 @@ export class VeneerTime implements VeneerTimeInterface {
 			() => {
 				this.#timeout = undefined
 				if (Date.now() < deadline) this.#arm(deadline)
-				else this.write()
+				else this.refresh()
 			},
 			Math.min(2147483647, Math.max(1, deadline - Date.now())),
 		)

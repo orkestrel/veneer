@@ -5,8 +5,8 @@ import { VENEER_PLAYER_DEFAULTS, VENEER_PLAYER_EVENTS } from './constants.js'
 import {
 	bindEventMap,
 	collectCommandButtons,
-	emitEngineEvent,
-	isDisabled,
+	emitVeneerEvent,
+	matchesDisabledElement,
 	projectPressed,
 	readLanguage,
 	readPlayerMarkup,
@@ -14,9 +14,9 @@ import {
 	writeText,
 } from './helpers.js'
 import {
-	isBrowserCue,
-	isBrowserElement,
-	isBrowserInput,
+	isRealmVTTCue,
+	isHTMLElement,
+	isHTMLInputElement,
 	isRealmDOMException,
 	isRealmElement,
 } from './validators.js'
@@ -98,7 +98,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 			element.addEventListener('keydown', (event) => this.#key(event), settings)
 			element.addEventListener('input', (event) => this.#drag(event), settings)
 			// A media event does not bubble, so the document hears it on the way down.
-			if (resolved.exclusive === true)
+			if (resolved.yielding === true)
 				element.ownerDocument.addEventListener(
 					'play',
 					(event) => {
@@ -152,7 +152,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	async play(): Promise<void> {
 		if (this.destroyed || this.active) return
 		if (
-			emitEngineEvent(this.#element, VENEER_PLAYER_EVENTS.play, null, true).defaultPrevented ||
+			emitVeneerEvent(this.#element, VENEER_PLAYER_EVENTS.play, null, true).defaultPrevented ||
 			this.destroyed
 		)
 			return
@@ -216,7 +216,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	}
 
 	#emit<T>(name: keyof typeof VENEER_PLAYER_EVENTS, detail: T): void {
-		if (!this.destroyed) emitEngineEvent(this.#element, VENEER_PLAYER_EVENTS[name], detail, false)
+		if (!this.destroyed) emitVeneerEvent(this.#element, VENEER_PLAYER_EVENTS[name], detail, false)
 	}
 
 	// Reports the media that failed, or its sources one time for a load, which leaves the play without an end.
@@ -374,7 +374,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	#cue(): void {
 		if (this.destroyed) return
 		const cues =
-			this.#text?.mode === 'hidden' ? [...(this.#text.activeCues ?? [])].filter(isBrowserCue) : []
+			this.#text?.mode === 'hidden' ? [...(this.#text.activeCues ?? [])].filter(isRealmVTTCue) : []
 		for (const part of this.#parts(ATTRIBUTE_NAMES.veneer.player.captions)) {
 			if (this.destroyed) return
 			this.#hold.attributes.acquire(part, 'hidden')
@@ -391,7 +391,12 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 	}
 
 	#command(event: Event): void {
-		if ('source' in event && isRealmElement(event.source) && isDisabled(event.source, true)) return
+		if (
+			'source' in event &&
+			isRealmElement(event.source) &&
+			matchesDisabledElement(event.source, true)
+		)
+			return
 		switch ('command' in event && isString(event.command) ? event.command : '') {
 			case '--play':
 				if (this.active) this.pause()
@@ -427,7 +432,7 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 
 	#drag(event: Event): void {
 		const input = event.target
-		if (!isBrowserInput(input) || input.type !== 'range') return
+		if (!isHTMLInputElement(input) || input.type !== 'range') return
 		const names = ATTRIBUTE_NAMES.veneer.player
 		if (input.hasAttribute(names.seek)) this.#seek(input.valueAsNumber)
 		if (input.hasAttribute(names.volume))
@@ -438,12 +443,12 @@ export class VeneerPlayer implements VeneerPlayerInterface {
 		const target = event.target
 		if (event.defaultPrevented || event.isComposing || !isRealmElement(target)) return
 		if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
-		const range = isBrowserInput(target) && target.type === 'range'
+		const range = isHTMLInputElement(target) && target.type === 'range'
 		// A field keeps every key, and a range keeps its arrows.
 		if (
 			!range &&
 			(target.matches('input, select, textarea') ||
-				(isBrowserElement(target) && target.isContentEditable))
+				(isHTMLElement(target) && target.isContentEditable))
 		)
 			return
 		const { currentTime, duration, muted, volume } = this.#media

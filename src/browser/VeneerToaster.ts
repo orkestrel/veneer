@@ -23,21 +23,21 @@ import {
 } from './constants.js'
 import {
 	bindEventMap,
-	emitEngineEvent,
+	emitVeneerEvent,
 	describeToasterCount,
 	executeCleanup,
-	findFocusable,
+	collectFocusable,
 	hasModalOutside,
 	matchesShortcut,
 	readToasterMarkup,
 	resolveToastOptions,
 	returnFocus,
 } from './helpers.js'
-import { parseInput } from './parsers.js'
+import { parseBootstrapInput } from './parsers.js'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, TOKEN_NAMES, VeneerError } from '@src/core'
 import {
-	isBrowserElement,
-	isBrowserTemplate,
+	isHTMLElement,
+	isHTMLTemplateElement,
 	isRealmDocumentFragment,
 	isRealmElement,
 	isRealmKeyboardEvent,
@@ -145,9 +145,9 @@ export class VeneerToaster implements VeneerToasterInterface {
 				region.classList.add(CLASS_NAMES.bootstrap.components.visually.hidden.base)
 				region.setAttribute('aria-atomic', 'true')
 			}
-			for (const name of [names.count, names.paused, names.swipe])
+			for (const name of [names.waiting, names.paused, names.swipeable])
 				this.#hold.attributes.acquire(element, name)
-			if (resolved.swipe) element.setAttribute(ATTRIBUTE_NAMES.veneer.toaster.swipe, '')
+			if (resolved.swipeable) element.setAttribute(ATTRIBUTE_NAMES.veneer.toaster.swipeable, '')
 			element.append(this.#output, this.#alert)
 			this.#listen()
 			if (shortcut !== undefined)
@@ -159,7 +159,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			this.#observer = new realm.MutationObserver((records) => {
 				for (const record of records)
 					for (const node of record.removedNodes)
-						if (isBrowserElement(node) && !this.#entries.has(node)) this.#seen.delete(node)
+						if (isHTMLElement(node) && !this.#entries.has(node)) this.#seen.delete(node)
 				this.#reconcile()
 				// A class or a style of the host can move the stack without a change of its size.
 				if (records.some(({ type }) => type === 'attributes')) this.#request()
@@ -225,7 +225,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			key === undefined
 				? undefined
 				: Array.from(this.#entries).find(
-						([, entry]) => entry.key === key && (!entry.active || entry.toast.visible),
+						([, entry]) => entry.key === key && (!entry.active || entry.toast.isShown()),
 					)
 		if (live) {
 			this.#rewrite(live[0], toast)
@@ -292,12 +292,12 @@ export class VeneerToaster implements VeneerToasterInterface {
 		element.addEventListener('focusin', (event) => this.#enter(event), settings)
 		element.addEventListener('focusout', (event) => this.#exit(event), settings)
 		element.addEventListener('keydown', (event) => this.#escape(event), settings)
-		element.addEventListener(BOOTSTRAP_TOAST_EVENTS.open, (event) => this.#shown(event), settings)
+		element.addEventListener(BOOTSTRAP_TOAST_EVENTS.shown, (event) => this.#shown(event), settings)
 		element.addEventListener(BOOTSTRAP_TOAST_EVENTS.hide, (event) => this.#hide(event), settings)
 		element.addEventListener(
-			BOOTSTRAP_TOAST_EVENTS.close,
+			BOOTSTRAP_TOAST_EVENTS.hidden,
 			(event) => {
-				if (isBrowserElement(event.target)) this.#release(event.target)
+				if (isHTMLElement(event.target)) this.#release(event.target)
 			},
 			settings,
 		)
@@ -334,7 +334,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 				context: { severity },
 			})
 		const template = Array.from(this.#element.children)
-			.filter(isBrowserTemplate)
+			.filter(isHTMLTemplateElement)
 			.find((child) => {
 				const name = child.getAttribute(names.template)
 				return name !== null && (input.template === undefined || name === input.template)
@@ -345,7 +345,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 				? fragment.firstElementChild
 				: undefined
 		const text = toast?.querySelector(`[${names.text}]`)
-		if (!template || !isBrowserElement(toast) || !this.#matches(toast) || !text)
+		if (!template || !isHTMLElement(toast) || !this.#matches(toast) || !text)
 			throw new VeneerError(
 				'A push requires a template that holds one .toast element with a text slot',
 				{ code: 'TOASTER_ANATOMY', context: { template: input.template } },
@@ -427,7 +427,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		})
 		this.#draw(node, 0)
 		if (focused && !node.contains(node.ownerDocument.activeElement)) {
-			const control = findFocusable(node)[0]
+			const control = collectFocusable(node)[0]
 			if (control) control.focus()
 			else this.#handoff(node)
 		}
@@ -446,7 +446,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			this.#seen.delete(node)
 		}
 		for (const node of Array.from(this.#element.children)) {
-			if (!isBrowserElement(node) || !this.#matches(node) || this.#seen.has(node)) continue
+			if (!isHTMLElement(node) || !this.#matches(node) || this.#seen.has(node)) continue
 			this.#seen.add(node)
 			if (this.#toasts.component(node)) continue
 			const toast = new BootstrapToast(node, this.#toasts, { dismiss: { automatic: false } })
@@ -459,7 +459,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			this.#entries.set(node, {
 				toast,
 				hold,
-				swipe: this.#options.swipe
+				swipe: this.#options.swipeable
 					? new BootstrapSwipe(node, {
 							left: () => this.#leave(node, 'swipe'),
 							right: () => this.#leave(node, 'swipe'),
@@ -481,7 +481,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	// Bootstrap documents a live role on the toast itself; the stack's channels speak in its place.
 	#mute(node: HTMLElement, hold: VeneerHoldInterface): void {
 		for (const part of [node, ...node.querySelectorAll('[aria-live], [role]')]) {
-			if (!isBrowserElement(part)) continue
+			if (!isHTMLElement(part)) continue
 			const live = part.matches('[role="status"], [role="alert"]')
 			for (const name of [...(live ? ['role'] : []), 'aria-live']) {
 				if (!part.hasAttribute(name)) continue
@@ -500,7 +500,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 				'button, a[href], input, select, textarea, [contenteditable="true"], [tabindex]',
 			),
 		).some((control) => !control.matches(dismiss))
-		const input = parseInput(node)
+		const input = parseBootstrapInput(node)
 		const fallback = 'delay' in input ? undefined : this.#options.delay
 		const policy = resolveToastOptions(
 			input,
@@ -525,8 +525,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#discard(entry: VeneerToasterEntry): void {
 		executeCleanup([
 			() => window.clearTimeout(entry.timer),
-			() => entry.swipe?.destroy(),
-			() => entry.toast.destroy(),
+			() => entry.swipe?.dispose(),
+			() => entry.toast.dispose(),
 			() => entry.hold.release(),
 		])
 	}
@@ -576,7 +576,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		while (!this.destroyed) {
 			const node = this.#candidate()
 			if (node === undefined) return
-			const refused = emitEngineEvent(
+			const refused = emitVeneerEvent(
 				this.#element,
 				VENEER_TOASTER_EVENTS.admit,
 				{ toast: node },
@@ -592,7 +592,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			if (this.#obstructed) return
 			this.#entries.set(node, { ...entry, active: true })
 			entry.toast.show()
-			if (!this.destroyed && !entry.toast.visible) this.#refuse(node)
+			if (!this.destroyed && !entry.toast.isShown()) this.#refuse(node)
 		}
 	}
 
@@ -667,8 +667,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#count(): void {
 		const count = Array.from(this.#entries.values()).filter((entry) => !entry.active).length
 		const value = String(count)
-		if (this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.count) !== value)
-			this.#element.setAttribute(ATTRIBUTE_NAMES.veneer.toaster.count, value)
+		if (this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.toaster.waiting) !== value)
+			this.#element.setAttribute(ATTRIBUTE_NAMES.veneer.toaster.waiting, value)
 		const more = this.#element.querySelector(`[${ATTRIBUTE_NAMES.veneer.toaster.more}]`)
 		const sentence = (this.#options.describe ?? describeToasterCount)(count)
 		if (more && more.textContent !== sentence) more.textContent = sentence
@@ -742,7 +742,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		const { ownerDocument } = this.#element
 		const size = VeneerToaster.#sizes.get(ownerDocument)?.get(this) ?? 0
 		const active = ownerDocument.activeElement
-		if (size === 0 || !isBrowserElement(active) || active === ownerDocument.body) return
+		if (size === 0 || !isHTMLElement(active) || active === ownerDocument.body) return
 		if (active.contains(this.#element) || this.#element.contains(active)) return
 		const box = active.getBoundingClientRect()
 		if (box.height > ownerDocument.documentElement.clientHeight - size) return
@@ -755,8 +755,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 
 	#shown(event: Event): void {
 		const node = event.target
-		const entry = isBrowserElement(node) ? this.#entries.get(node) : undefined
-		if (!isBrowserElement(node) || !entry?.active) return
+		const entry = isHTMLElement(node) ? this.#entries.get(node) : undefined
+		if (!isHTMLElement(node) || !entry?.active) return
 		window.clearTimeout(entry.timer)
 		this.#entries.set(node, {
 			...entry,
@@ -823,7 +823,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 
 	#hide(event: Event): void {
 		const node = event.target
-		if (!isBrowserElement(node) || !this.#entries.has(node)) return
+		if (!isHTMLElement(node) || !this.#entries.has(node)) return
 		// Focus is read when the hide begins, because it can leave for the body during the fade; the
 		// release reads focus that entered since.
 		if (node.contains(node.ownerDocument.activeElement)) this.#handoffs.add(node)
@@ -841,7 +841,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		const { target } = event
 		if (!isRealmNode(target)) return
 		for (const [node, entry] of this.#entries) {
-			if (!entry.active || !entry.toast.visible || !node.contains(target)) continue
+			if (!entry.active || !entry.toast.isShown() || !node.contains(target)) continue
 			event.preventDefault()
 			event.stopPropagation()
 			this.#leave(node, 'escape')
@@ -851,11 +851,11 @@ export class VeneerToaster implements VeneerToasterInterface {
 
 	#leave(node: HTMLElement, reason: VeneerToasterReason): void {
 		const entry = this.#entries.get(node)
-		if (!entry?.toast.visible) return
+		if (!entry?.toast.isShown()) return
 		this.#entries.set(node, { ...entry, reason })
 		entry.toast.hide()
 		const current = this.#entries.get(node)
-		if (current?.toast.visible) this.#entries.set(node, { ...current, reason: undefined })
+		if (current?.toast.isShown()) this.#entries.set(node, { ...current, reason: undefined })
 	}
 
 	#release(node: HTMLElement, reason?: VeneerToasterReason): void {
@@ -867,7 +867,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		this.#conceal(node)
 		if (focused) this.#handoff(node)
 		if (entry.cloned) node.remove()
-		emitEngineEvent(
+		emitVeneerEvent(
 			this.#element,
 			VENEER_TOASTER_EVENTS.release,
 			{ toast: node, reason: reason ?? entry.reason ?? 'dismiss' },
@@ -879,13 +879,13 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#handoff(node: HTMLElement): void {
 		const shown = Array.from(this.#element.children).filter((child) => {
 			if (child === node) return true
-			const entry = isBrowserElement(child) ? this.#entries.get(child) : undefined
-			return entry !== undefined && entry.active && entry.toast.visible
+			const entry = isHTMLElement(child) ? this.#entries.get(child) : undefined
+			return entry !== undefined && entry.active && entry.toast.isShown()
 		})
 		const index = shown.indexOf(node)
 		const controls = [shown[index + 1], shown[index - 1]]
-			.filter(isBrowserElement)
-			.map((toast) => findFocusable(toast)[0])
+			.filter(isHTMLElement)
+			.map((toast) => collectFocusable(toast)[0])
 		const document = node.ownerDocument
 		const draining = this.#draining
 		// The focus move's own stack refresh waits for this release's, so the release event still
@@ -893,7 +893,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		this.#draining = true
 		try {
 			returnFocus(node, undefined, {
-				fallback: [...controls, this.#origin].filter(isBrowserElement),
+				fallback: [...controls, this.#origin].filter(isHTMLElement),
 			})
 			const focused = document.activeElement
 			if (focused !== null && focused !== document.body && !node.contains(focused)) return
@@ -917,18 +917,18 @@ export class VeneerToaster implements VeneerToasterInterface {
 			event.preventDefault()
 			returnFocus(element, this.#origin)
 			const { activeElement } = document
-			if (isBrowserElement(activeElement) && element.contains(activeElement)) activeElement.blur()
+			if (isHTMLElement(activeElement) && element.contains(activeElement)) activeElement.blur()
 			return
 		}
 		const node = Array.from(element.children)
-			.filter(isBrowserElement)
+			.filter(isHTMLElement)
 			.find((child) => {
 				const entry = this.#entries.get(child)
-				return entry?.active === true && entry.toast.visible
+				return entry?.active === true && entry.toast.isShown()
 			})
 		if (!node || hasModalOutside(this.#element)) return
 		event.preventDefault()
-		const control = findFocusable(node)[0]
+		const control = collectFocusable(node)[0]
 		if (!control && !node.hasAttribute('tabindex')) {
 			this.#entries.get(node)?.hold.attributes.acquire(node, 'tabindex')
 			node.setAttribute('tabindex', '-1')
@@ -945,7 +945,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#enter(event: FocusEvent): void {
 		const related = event.relatedTarget
 		if (!isRealmNode(related) || !this.#element.contains(related))
-			this.#origin = isBrowserElement(related) ? related : undefined
+			this.#origin = isHTMLElement(related) ? related : undefined
 		this.#focus = this.#focused()
 		this.#refresh()
 	}

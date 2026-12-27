@@ -1,9 +1,9 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { VENEER_PASSWORD_EVENTS } from '@src/browser'
 import { writeState } from '../helpers.js'
 
 /** Answers the forms, the passkey button, and the eye glyphs of the password specimens; it sends nothing. */
-export class Passwords implements ComponentInterface {
+export class Passwords implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 

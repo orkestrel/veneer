@@ -103,20 +103,20 @@ export class Settings {
 		// armed button takes the danger fill. Each keeps its resting word, because a wider label moves
 		// its neighbor from under a press.
 		this.#discard = createVeneerConfirm(discard, {
-			keep: true,
+			kept: true,
 			on: { arm: () => this.#render(), disarm: () => this.#render() },
 		})
 		this.#reloads = Array.from(
 			content.querySelectorAll<HTMLButtonElement>('button[data-settings-reload]'),
 			(button) =>
 				createVeneerConfirm(button, {
-					keep: true,
+					kept: true,
 					when: () => this.#document?.dirty === true,
 					on: { arm: () => this.#render(), disarm: () => this.#render() },
 				}),
 		)
 		this.#reset = createVeneerConfirm(recover, {
-			keep: true,
+			kept: true,
 			on: { arm: () => this.#render(), disarm: () => this.#render() },
 		})
 		this.#preferences = new Preferences(options.database)
@@ -268,7 +268,7 @@ export class Settings {
 		const summary = this.#content.querySelector<HTMLElement>('[data-settings-summary]')
 		try {
 			this.#adapter = createVeneerForm(this.#form, document, {
-				reserve: true,
+				reserved: true,
 				binding: {
 					defer: true,
 					feedback,

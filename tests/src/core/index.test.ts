@@ -704,7 +704,7 @@ describe('src core entry', () => {
 		])
 		expect(ATTRIBUTE_NAMES.bootstrap.collapse.searchable).toBe('data-bs-searchable')
 		expect(ATTRIBUTE_NAMES.bootstrap.tip.persistent).toBe('data-bs-persistent')
-		expect(ATTRIBUTE_NAMES.bootstrap.overlay.return).toBe('data-bs-return-focus')
+		expect(ATTRIBUTE_NAMES.bootstrap.overlay.returnFocus).toBe('data-bs-return-focus')
 		expect(Object.keys(ATTRIBUTE_NAMES.veneer)).toStrictEqual([
 			'follow',
 			'sticky',
@@ -751,7 +751,7 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.confirm).toStrictEqual({
 			host: 'data-vn-confirm',
 			armed: 'data-vn-armed',
-			keep: 'data-vn-confirm-keep',
+			kept: 'data-vn-confirm-kept',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.mode).toStrictEqual({
 			host: 'data-vn-mode',
@@ -759,8 +759,8 @@ describe('src core entry', () => {
 		})
 		expect(ATTRIBUTE_NAMES.veneer.menu).toStrictEqual({
 			host: 'data-vn-menu',
-			context: 'data-vn-context',
-			pointer: 'data-vn-pointer',
+			context: 'data-vn-targets',
+			pointer: 'data-vn-detached',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.rove).toStrictEqual({
 			host: 'data-vn-rove',
@@ -772,7 +772,7 @@ describe('src core entry', () => {
 		})
 		expect(ATTRIBUTE_NAMES.veneer.drag).toStrictEqual({
 			host: 'data-vn-drag',
-			availability: 'data-vn-availability',
+			availability: 'data-vn-disabling',
 			layout: 'data-vn-layout',
 			key: 'data-vn-key',
 			dragging: 'data-vn-dragging',
@@ -812,15 +812,15 @@ describe('src core entry', () => {
 			template: 'data-vn-toast',
 			title: 'data-vn-toast-title',
 			text: 'data-vn-toast-text',
-			arrivals: 'data-vn-toast-count',
+			arrivals: 'data-vn-toast-arrivals',
 			time: 'data-vn-toast-time',
 			more: 'data-vn-toaster-more',
-			count: 'data-vn-hidden-count',
+			count: 'data-vn-toaster-waiting',
 			severity: 'data-vn-severity',
 			silent: 'data-vn-silent',
 			delay: 'data-vn-delay',
 			order: 'data-vn-order',
-			swipe: 'data-vn-swipe',
+			swipe: 'data-vn-swipeable',
 			shortcut: 'data-vn-shortcut',
 			overlay: 'data-vn-overlay',
 			paused: 'data-vn-paused',
@@ -834,7 +834,7 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.drag.layout).toBe('data-vn-layout')
 		expect(ATTRIBUTE_NAMES.veneer.tree.reorder).toBe('data-vn-reorder')
 		expect(ATTRIBUTE_NAMES.veneer.tree.container).toBe('data-vn-container')
-		expect(ATTRIBUTE_NAMES.veneer.tree.check).toBe('data-vn-check')
+		expect(ATTRIBUTE_NAMES.veneer.tree.checkable).toBe('data-vn-checkable')
 		const leaves = collectLeaves(ATTRIBUTE_NAMES)
 		expect(ATTRIBUTE_NAMES.veneer.combobox).toStrictEqual({
 			host: 'data-vn-combobox',
@@ -846,13 +846,13 @@ describe('src core entry', () => {
 		expect(ATTRIBUTE_NAMES.veneer.listbox.short).toBe('data-vn-short')
 		expect(ATTRIBUTE_NAMES.veneer.autocomplete).toStrictEqual({
 			host: 'data-vn-autocomplete',
-			press: 'data-vn-press',
+			press: 'data-vn-pressable',
 			min: 'data-vn-min',
 		})
 		expect(ATTRIBUTE_NAMES.veneer.palette).toStrictEqual({
 			host: 'data-vn-palette',
 			recent: 'data-vn-recent',
-			key: 'data-vn-key',
+			key: 'data-vn-shortcut',
 			limit: 'data-vn-limit',
 			page: 'data-vn-page',
 			placeholder: 'data-vn-placeholder',
@@ -896,7 +896,7 @@ describe('src core entry', () => {
 			month: 'data-vn-calendar-month',
 			min: 'data-vn-calendar-min',
 			max: 'data-vn-calendar-max',
-			range: 'data-vn-calendar-range',
+			range: 'data-vn-calendar-ranged',
 			refuse: 'data-vn-calendar-refuse',
 			marks: 'data-vn-calendar-marks',
 		})
@@ -914,7 +914,7 @@ describe('src core entry', () => {
 			duration: 'data-vn-player-duration',
 			tracks: 'data-vn-player-tracks',
 			captions: 'data-vn-player-captions',
-			exclusive: 'data-vn-player-exclusive',
+			exclusive: 'data-vn-player-yielding',
 		})
 		expect(ATTRIBUTE_NAMES.bootstrap.tip).toStrictEqual({
 			persistent: 'data-bs-persistent',
@@ -924,9 +924,9 @@ describe('src core entry', () => {
 		})
 		expect(leaves).toHaveLength(165)
 		expect(ATTRIBUTE_NAMES.veneer.copier).toStrictEqual({
-			format: 'data-vn-format',
-			copied: 'data-vn-copied',
-			failed: 'data-vn-failed',
+			format: 'data-vn-copier-format',
+			copied: 'data-vn-copier-copied',
+			failed: 'data-vn-copier-failed',
 		})
 		// The pack belongs to no engine, so its leaf stands on the face itself.
 		expect(leaves.filter(([path]) => path.length !== 3)).toStrictEqual([

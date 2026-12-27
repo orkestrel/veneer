@@ -104,7 +104,7 @@ describe('CommandPalette', () => {
 			await pressKeys('{Control>}i{/Control}')
 			await waitForCondition(
 				'the shortcut opens the bar',
-				() => document.activeElement === input && host.hasAttribute('data-vn-expanded'),
+				() => document.activeElement === input && host.hasAttribute('data-vn-shown'),
 				COMPONENT_WAIT,
 			)
 			await pressKeys('{Control>}i{/Control}')
@@ -396,7 +396,7 @@ describe('CommandPalette', () => {
 			await page.elementLocator(figure).getByRole('button', { name: 'Status', exact: true }).click()
 			await waitForCondition(
 				'the page opens from script',
-				() => document.activeElement === input && host.hasAttribute('data-vn-expanded'),
+				() => document.activeElement === input && host.hasAttribute('data-vn-shown'),
 				COMPONENT_WAIT,
 			)
 			expect(requireValue(host.querySelector('.chip')).textContent).toContain('DSP-2051')

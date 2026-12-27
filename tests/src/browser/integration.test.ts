@@ -7,7 +7,7 @@ import type {
 	BootstrapOffcanvasInterface,
 	BootstrapPopoverInterface,
 	BootstrapTooltipInterface,
-	ComponentInterface,
+	VeneerComponentInterface,
 	VeneerAttachEventMap,
 	VeneerAttachInterface,
 	VeneerAutocompleteInterface,
@@ -77,7 +77,7 @@ import {
 	VENEER_CONFIRM_EVENTS,
 	VENEER_FORM_EVENTS,
 	VENEER_INTAKE_EVENTS,
-	VENEER_LISTBOX_SETTLE,
+	VENEER_LISTBOX_STATUS_DELAY,
 	VENEER_PALETTE_EVENTS,
 	VENEER_PASSWORD_EVENTS,
 	VENEER_PASSWORD_RULES,
@@ -88,7 +88,7 @@ import {
 	VENEER_TIME_EVENTS,
 	VENEER_TIMER_EVENTS,
 	VENEER_TREE_EVENTS,
-	VENEER_TREE_SETTLE,
+	VENEER_TREE_PREFIX_DURATION,
 	VENEER_WIZARD_EVENTS,
 	VENEER_PLAYER_EVENTS,
 	VeneerListbox,
@@ -264,11 +264,11 @@ const LISTBOX_STATES: Readonly<
 		listbox.activate(option)
 	},
 	open: (listbox) => {
-		listbox.expand()
+		listbox.show()
 		listbox.activate(undefined)
 	},
 	active: (listbox, option) => {
-		listbox.expand()
+		listbox.show()
 		listbox.activate(option)
 	},
 	destroyed: (listbox) => listbox.destroy(),
@@ -306,10 +306,10 @@ const LISTBOX_EVENTS: Readonly<
 	>
 > = {
 	expand: (listbox) => {
-		listbox.expand()
+		listbox.show()
 	},
 	collapse: (listbox) => {
-		listbox.collapse()
+		listbox.hide()
 	},
 	activate: (listbox, option) => {
 		listbox.activate(option)
@@ -596,7 +596,7 @@ const TAGGER_CALLS: Readonly<Record<string, (field: VeneerTaggerInterface) => ()
 	refresh: (field) => {
 		requireValue(field.control.options[0]).selected = false
 		field.refresh()
-		return () => field.element.querySelectorAll('li').length === field.values.length
+		return () => field.element.querySelectorAll('li').length === field.tokens.length
 	},
 	show: (field) => {
 		const accepted = field.show()
@@ -616,7 +616,7 @@ const COLLAPSE_CALLS: Readonly<Record<string, (collapse: BootstrapCollapseInterf
 	show: (collapse) => collapse.show(),
 	hide: (collapse) => collapse.hide(),
 	toggle: (collapse) => collapse.toggle(),
-	destroy: (collapse) => collapse.destroy(),
+	destroy: (collapse) => collapse.dispose(),
 	match: (collapse) =>
 		void collapse.element.dispatchEvent(new Event('beforematch', { bubbles: true })),
 }
@@ -720,7 +720,7 @@ const PALETTE_ENDS: Readonly<Record<string, (palette: VeneerPaletteInterface) =>
 	turn: (palette) => palette.open({ page: 'status' }),
 	close: (palette) => palette.modal.hide(),
 	filter: (palette) => palette.choices?.filter('zebra'),
-	run: ({ active }) =>
+	run: ({ current: active }) =>
 		active?.dispatchEvent(
 			new PointerEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 2 }),
 		),
@@ -772,11 +772,11 @@ const PALETTE_BOOTS: Readonly<
 	Record<string, (root: HTMLElement, host: HTMLElement) => () => void>
 > = {
 	plugin: (root) => {
-		const scope = createVeneer(root, { plugins: [createVeneerPalettePlugin({ key: 'k' })] })
+		const scope = createVeneer(root, { plugins: [createVeneerPalettePlugin({ shortcut: 'k' })] })
 		return () => scope.destroy()
 	},
 	factory: (_root, host) => {
-		captureError(() => createVeneerPalette(host, { key: 'k' }))
+		captureError(() => createVeneerPalette(host, { shortcut: 'k' }))
 		return () =>
 			new VeneerRegistry(document).component(createVeneerPalettePlugin(), host)?.destroy()
 	},
@@ -904,7 +904,7 @@ const DROPDOWN_CALLS: Readonly<Record<string, (dropdown: BootstrapDropdownInterf
 	show: (dropdown) => dropdown.show(),
 	hide: (dropdown) => dropdown.hide(),
 	toggle: (dropdown) => dropdown.toggle(),
-	destroy: (dropdown) => dropdown.destroy(),
+	destroy: (dropdown) => dropdown.dispose(),
 }
 
 const DROPDOWN_REQUESTS: Readonly<
@@ -1198,7 +1198,7 @@ const TIP_EVENTS: Readonly<
 	show: (tip) => tip.show(),
 	hide: (tip) => tip.hide(),
 	toggle: (tip) => tip.toggle(),
-	destroy: (tip) => tip.destroy(),
+	destroy: (tip) => tip.dispose(),
 }
 
 const TIP_STATES: Readonly<Record<string, readonly string[]>> = {
@@ -1227,7 +1227,7 @@ const TIP_FAULTS: Readonly<
 	vetoed: (_tip, trigger) =>
 		trigger.addEventListener('show.bs.tooltip', (event) => event.preventDefault()),
 	detached: (_tip, trigger) => trigger.remove(),
-	destroyed: (tip) => tip.destroy(),
+	destroyed: (tip) => tip.dispose(),
 }
 
 const TIP_MANUAL = { hover: false, focus: false, click: false }
@@ -1241,7 +1241,7 @@ const TIP_CHANGES: Readonly<
 			readonly component?: (home: HTMLElement) => {
 				readonly show: () => void
 				readonly hide: () => void
-				readonly destroy: () => void
+				readonly dispose: () => void
 			}
 			readonly change?: (trigger: HTMLElement, home: HTMLElement) => unknown
 		}
@@ -1304,13 +1304,13 @@ const TIP_ACTS: Readonly<
 	>
 > = {
 	trigger: (_root, tip) => userEvent.click(tip.element),
-	panel: (_root, tip) => userEvent.click(requireValue(tip.panel?.querySelector('h3'))),
+	panel: (_root, tip) => userEvent.click(requireValue(tip.tip?.querySelector('h3'))),
 	nested: async (_root, _tip, nested) => {
 		nested.show()
-		await userEvent.click(requireValue(nested.panel))
+		await userEvent.click(requireValue(nested.tip))
 	},
 	control: (_root, tip) =>
-		userEvent.click(requireValue(tip.panel?.querySelector('[data-bs-dismiss]'))),
+		userEvent.click(requireValue(tip.tip?.querySelector('[data-bs-dismiss]'))),
 	elsewhere: (root) => userEvent.click(requireValue(root.querySelectorAll('button')[2])),
 	tip: (root) =>
 		createBootstrapPopover(
@@ -1321,7 +1321,7 @@ const TIP_ACTS: Readonly<
 			requireValue(root.querySelector<HTMLElement>('[data-bs-title="Crane 7"]')),
 		).show(),
 	abandoned: async (root, tip) => {
-		requireValue(tip.panel).dispatchEvent(createPointerEvent('pointerdown'))
+		requireValue(tip.tip).dispatchEvent(createPointerEvent('pointerdown'))
 		requireValue(root.querySelectorAll('button')[2]).focus()
 		await userEvent.keyboard('{Enter}')
 	},
@@ -1408,7 +1408,7 @@ const DRAG_EVENTS: Readonly<
 		return undefined
 	},
 	end: (drag) => {
-		drag.end()
+		drag.abort()
 		return undefined
 	},
 	destroy: (drag) => {
@@ -1526,7 +1526,7 @@ const DRAG_CROSSINGS: Readonly<
 }
 
 const DRAG_CALLS: Readonly<Record<string, (drag: VeneerDragInterface) => void>> = {
-	end: (drag) => drag.end(),
+	end: (drag) => drag.abort(),
 	destroy: (drag) => drag.destroy(),
 	refresh: (drag) => drag.refresh(),
 }
@@ -1534,7 +1534,7 @@ const DRAG_CALLS: Readonly<Record<string, (drag: VeneerDragInterface) => void>> 
 const DRAG_ACTS: Readonly<Record<string, (event: Event, drag: VeneerDragInterface) => void>> = {
 	nothing: () => undefined,
 	veto: (event) => event.preventDefault(),
-	end: (_event, drag) => drag.end(),
+	end: (_event, drag) => drag.abort(),
 	destroy: (_event, drag) => drag.destroy(),
 	reorder: (_event, { element }) => element.prepend(...Array.from(element.children).slice(-1)),
 }
@@ -2444,7 +2444,9 @@ const PRESSED_ENGINES: Readonly<
 		readonly [
 			command: string,
 			markup: string,
-			create: (host: HTMLElement) => readonly [engine: ComponentInterface, turn: () => unknown],
+			create: (
+				host: HTMLElement,
+			) => readonly [engine: VeneerComponentInterface, turn: () => unknown],
 		]
 	>
 > = {
@@ -2512,7 +2514,7 @@ const RESET_ENGINES: Readonly<
 			drags: ConstructorParameters<typeof VeneerTree>[2],
 		) => {
 			readonly root: HTMLElement
-			readonly component: ComponentInterface
+			readonly component: VeneerComponentInterface
 			readonly field?: HTMLInputElement
 			readonly status?: Element
 			readonly changes: Readonly<Record<string, () => string>>
@@ -2553,7 +2555,7 @@ const RESET_ENGINES: Readonly<
 				Array.from(host.querySelectorAll('[data-vn-tokens] > li'), (chip) => chip.textContent).join(
 					',',
 				),
-			held: () => tags.values.map(({ label }) => label).join(','),
+			held: () => tags.tokens.map(({ label }) => label).join(','),
 		}
 	},
 	tree: (trees, drags) => {
@@ -2601,7 +2603,7 @@ const RESET_ENGINES: Readonly<
 }
 
 const MENU_MARKUP =
-	'<div data-within tabindex="-1"><button type="button" data-early>Early</button><div class="dropdown"><button type="button" class="dropdown-toggle" data-bs-toggle="dropdown" data-vn-menu data-vn-context="menu-card">Actions</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Open</button></div></div><div id="menu-card" tabindex="0">Card <button type="button" data-share>Share</button></div></div><button type="button" data-page>Page</button>'
+	'<div data-within tabindex="-1"><button type="button" data-early>Early</button><div class="dropdown"><button type="button" class="dropdown-toggle" data-bs-toggle="dropdown" data-vn-menu data-vn-targets="menu-card">Actions</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Open</button></div></div><div id="menu-card" tabindex="0">Card <button type="button" data-share>Share</button></div></div><button type="button" data-page>Page</button>'
 
 const MENU_STEPS: Readonly<
 	Record<string, (menu: VeneerMenuInterface, target: HTMLElement) => unknown>
@@ -2878,7 +2880,7 @@ const TREE_CALLS: Readonly<
 }
 
 // A branch of two items and a third that a case disables or removes, then a branch that loads.
-const TREE_CHECKS = `<form><div role="tree" aria-label="Lanes" data-vn-check>${[
+const TREE_CHECKS = `<form><div role="tree" aria-label="Lanes" data-vn-checkable>${[
 	['Northeast', 1, 'aria-expanded="true"'],
 	['Newark to Boston', 2],
 	['Albany to Buffalo', 2],
@@ -2964,7 +2966,7 @@ describe('decision matrix parity', () => {
 				await Promise.resolve()
 				const expanded = fixture.input.getAttribute('aria-expanded') === 'true'
 				const descendant = fixture.input.getAttribute('aria-activedescendant')
-				expect([listbox.expanded, listbox.active?.id ?? null]).toEqual([expanded, descendant])
+				expect([listbox.shown, listbox.current?.id ?? null]).toEqual([expanded, descendant])
 				cases.push({
 					subject,
 					observed: {
@@ -3061,14 +3063,14 @@ describe('decision matrix parity', () => {
 				})
 				try {
 					requireValue(LISTBOX_STATES[String(subject.from)])(listbox, option)
-					const { expanded, active } = listbox
+					const { shown: expanded, current: active } = listbox
 					fixture.input.dispatchEvent(
 						createKeyboardEvent('keydown', LISTBOX_KEYS[String(subject.key)]),
 					)
 					return {
 						subject,
 						observed: {
-							list: listbox.expanded === expanded && listbox.active === active ? 'kept' : 'changed',
+							list: listbox.shown === expanded && listbox.current === active ? 'kept' : 'changed',
 						},
 					}
 				} finally {
@@ -3116,7 +3118,7 @@ describe('decision matrix parity', () => {
 				select: () => undefined,
 			})
 			try {
-				for (const shown of subject.source === 'kept' ? [listbox] : []) shown.expand()
+				for (const shown of subject.source === 'kept' ? [listbox] : []) shown.show()
 				fixture.host.setAttribute(...requireValue(sources[String(subject.source)]))
 				const count = listbox.filter('kiel')
 				return {
@@ -3168,7 +3170,7 @@ describe('decision matrix parity', () => {
 								{ name: 'nothing', option: undefined },
 								{ name: 'match', option: match },
 								{ name: 'pinned', option: pinned },
-							].find(({ option }) => option === listbox.active)?.name ?? 'another',
+							].find(({ option }) => option === listbox.current)?.name ?? 'another',
 					},
 				}
 			} finally {
@@ -3216,7 +3218,7 @@ describe('decision matrix parity', () => {
 							[
 								{ name: 'earlier', option: earlier },
 								{ name: 'later', option: later },
-							].find(({ option }) => option === listbox.active)?.name ?? 'another',
+							].find(({ option }) => option === listbox.current)?.name ?? 'another',
 					},
 				}
 			} finally {
@@ -3240,7 +3242,7 @@ describe('decision matrix parity', () => {
 			})
 			const label = requireValue(fixture.listbox.querySelectorAll('[role="presentation"]')[1])
 			try {
-				listbox.expand()
+				listbox.show()
 				listbox.activate(fixture.options.at(-1))
 				listbox.activate(fixture.options[place === 'first' ? 8 : 9])
 				const top = label.getBoundingClientRect().top
@@ -3303,7 +3305,7 @@ describe('decision matrix parity', () => {
 							['loading', 'failed', 'short'].find(
 								(name) => fixture.frame.querySelector(`[data-vn-${name}]:not([hidden])`) !== null,
 							) ?? 'nothing'
-						await waitForDelay(VENEER_LISTBOX_SETTLE + 60)
+						await waitForDelay(VENEER_LISTBOX_STATUS_DELAY + 60)
 						const output = requireValue(fixture.host.querySelector('output'))
 						const status = sentences[output.textContent] ?? output.textContent
 						option.click()
@@ -3344,7 +3346,7 @@ describe('decision matrix parity', () => {
 				}
 				fixture.host.setAttribute('data-vn-filter', 'none')
 				const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
-					press: true,
+					pressable: true,
 					query: ({ query }) => queries.handler(query),
 					select: () => undefined,
 				})
@@ -3360,13 +3362,13 @@ describe('decision matrix parity', () => {
 						if (index === 0) fixture.host.setAttribute('aria-busy', 'false')
 						await Promise.resolve()
 					}
-					listbox.collapse()
+					listbox.hide()
 					fixture.host.setAttribute('data-vn-debounce', '0')
 					fixture.input.value = text
 					const count = queries.count
 					fixture.input.click()
 					const opens = option.hidden ? 'loading' : 'rows'
-					expect(listbox.expanded).toBe(true)
+					expect(listbox.shown).toBe(true)
 					expect(fixture.frame.querySelector('[data-vn-loading]:not([hidden])') !== null).toBe(
 						option.hidden,
 					)
@@ -3428,13 +3430,13 @@ describe('decision matrix parity', () => {
 					fixture.host.setAttribute('aria-busy', index === 0 ? 'false' : 'true')
 					await Promise.resolve()
 				}
-				listbox.collapse()
+				listbox.hide()
 				fixture.host.setAttribute('data-vn-debounce', '0')
 				fixture.input.value = text
 				const count = queries.count
 				await requireValue(LISTBOX_EVENTS[String(subject.event)])(listbox, option, fixture.root)
 				const opens = option.hidden ? 'loading' : 'rows'
-				expect(listbox.expanded).toBe(true)
+				expect(listbox.shown).toBe(true)
 				expect(fixture.frame.querySelector('[data-vn-loading]:not([hidden])') !== null).toBe(
 					option.hidden,
 				)
@@ -3504,7 +3506,7 @@ describe('decision matrix parity', () => {
 				select: () => undefined,
 			})
 			try {
-				listbox.expand()
+				listbox.show()
 				listbox.activate(active)
 				active.replaceWith(replacement)
 				await Promise.resolve()
@@ -3515,7 +3517,7 @@ describe('decision matrix parity', () => {
 							[
 								{ name: 'clears', option: undefined },
 								{ name: 'follows', option: replacement },
-							].find(({ option }) => option === listbox.active)?.name ?? 'another',
+							].find(({ option }) => option === listbox.current)?.name ?? 'another',
 					},
 				})
 			} finally {
@@ -3561,7 +3563,7 @@ describe('decision matrix parity', () => {
 				// Absence window: a query with no delay leaves in the task after its text.
 				await waitForDelay(10)
 				expect(queries.count).toBe(subject.wait === 'request' ? 1 : 0)
-				listbox.expand()
+				listbox.show()
 				expect(listbox.activate(pinned)).toBe(true)
 				fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: String(subject.key) }))
 				cases.push({ subject, observed: { taken: commits.calls[0]?.[1] ?? 'nothing' } })
@@ -3587,7 +3589,7 @@ describe('decision matrix parity', () => {
 			fixture.host.setAttribute('data-vn-filter', query === 'sent' ? 'none' : 'text')
 			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
 				query: (request) => queries.handler(request.query),
-				show: (_count, text) => {
+				when: (_count, text) => {
 					filters.handler(text)
 					return true
 				},
@@ -3625,9 +3627,9 @@ describe('decision matrix parity', () => {
 		{
 			change: 'expansion',
 			act: (listbox: VeneerListboxInterface) => {
-				listbox.collapse()
-				listbox.expand()
-				listbox.collapse()
+				listbox.hide()
+				listbox.show()
+				listbox.hide()
 			},
 		},
 		{
@@ -3670,7 +3672,7 @@ describe('decision matrix parity', () => {
 				select: () => undefined,
 			})
 			try {
-				listbox.expand()
+				listbox.show()
 				listbox.next()
 				await waitForCondition('the opened state reports', () => reports.count === 1)
 				act(listbox)
@@ -3699,7 +3701,7 @@ describe('decision matrix parity', () => {
 			text: Object.keys(texts),
 		}).map((subject): MatrixCase => {
 			const fixture = renderListboxFixture({ rows: ['short'] })
-			fixture.host.toggleAttribute('data-vn-press', subject.door === 'press')
+			fixture.host.toggleAttribute('data-vn-pressable', subject.door === 'press')
 			fixture.host.setAttribute('data-vn-min', subject.text === 'short' ? '2' : '0')
 			const field = createVeneerAutocomplete(fixture.host)
 			try {
@@ -3715,7 +3717,7 @@ describe('decision matrix parity', () => {
 								{ name: 'nothing', option: undefined },
 								{ name: 'first', option: listed[0] },
 								{ name: 'last', option: listed.at(-1) },
-							].find(({ option }) => option === field.active)?.name ?? 'another',
+							].find(({ option }) => option === field.current)?.name ?? 'another',
 					},
 				}
 			} finally {
@@ -3749,7 +3751,7 @@ describe('decision matrix parity', () => {
 			const queries = createRecorder<readonly [string]>()
 			const option = requireValue(fixture.options[0])
 			fixture.host.setAttribute('data-vn-filter', 'none')
-			fixture.host.toggleAttribute('data-vn-press', subject.door === 'press')
+			fixture.host.toggleAttribute('data-vn-pressable', subject.door === 'press')
 			const field = createVeneerAutocomplete(fixture.host, {
 				on: { query: ({ detail }) => queries.handler(detail.query) },
 			})
@@ -3771,7 +3773,7 @@ describe('decision matrix parity', () => {
 				const count = queries.count
 				requireValue(FIELD_DOORS[String(subject.door)])(field)
 				const opens = option.hidden ? 'loading' : 'options'
-				expect(field.visible).toBe(true)
+				expect(field.shown).toBe(true)
 				expect(fixture.frame.querySelector('[data-vn-loading]:not([hidden])') !== null).toBe(
 					option.hidden,
 				)
@@ -3945,10 +3947,10 @@ describe('decision matrix parity', () => {
 			})
 			try {
 				close(fixture.input, fixture.input)
-				listbox.expand()
+				listbox.show()
 				return {
 					subject: { gate },
-					observed: { expansion: listbox.expanded ? 'shown' : 'refused' },
+					observed: { expansion: listbox.shown ? 'shown' : 'refused' },
 				}
 			} finally {
 				listbox.destroy()
@@ -4176,7 +4178,7 @@ describe('decision matrix parity', () => {
 						fixture.listbox.querySelectorAll<HTMLElement>('[role="option"]'),
 					)
 					const listed = options.filter((option) => !option.hidden)
-					expect(field.visible).toBe(true)
+					expect(field.shown).toBe(true)
 					return {
 						subject,
 						observed: {
@@ -4187,7 +4189,7 @@ describe('decision matrix parity', () => {
 									{ name: 'chosen', option: field.option },
 									{ name: 'first', option: listed[0] },
 									{ name: 'last', option: listed.at(-1) },
-								].find(({ option }) => option === field.active)?.name ?? 'another',
+								].find(({ option }) => option === field.current)?.name ?? 'another',
 							mark:
 								[
 									{ name: 'nothing', marked: [] },
@@ -4260,7 +4262,7 @@ describe('decision matrix parity', () => {
 				const count = queries.count
 				requireValue(FIELD_DOORS[String(subject.door)])(field)
 				const rows = readListboxOptions(fixture.listbox).length
-				expect([field.visible, rows > 0]).toStrictEqual([true, loading.hidden])
+				expect([field.shown, rows > 0]).toStrictEqual([true, loading.hidden])
 				await waitForDelay(10)
 				const asked = queries.calls.slice(count).map(([query]) => query)
 				cases.push({
@@ -4305,7 +4307,7 @@ describe('decision matrix parity', () => {
 				await waitForCondition('the text is asked', () => queries.count === 1)
 				for (const door of subject.moved === true ? [FIELD_DOORS.down] : [])
 					requireValue(door)(field)
-				expect(field.active?.textContent).toBe(subject.moved === true ? 'Add a port' : undefined)
+				expect(field.current?.textContent).toBe(subject.moved === true ? 'Add a port' : undefined)
 				chosen.hidden = subject.offered === false
 				fixture.host.setAttribute('aria-busy', 'false')
 				// The select's own rows render in a later microtask than the answer.
@@ -4319,7 +4321,7 @@ describe('decision matrix parity', () => {
 								{ name: 'nothing', text: undefined },
 								{ name: 'pinned', text: 'Add a port' },
 								{ name: 'chosen', text: 'Kiel' },
-							].find(({ text }) => text === field.active?.textContent)?.name ?? 'another',
+							].find(({ text }) => text === field.current?.textContent)?.name ?? 'another',
 					},
 				})
 			} finally {
@@ -4352,7 +4354,7 @@ describe('decision matrix parity', () => {
 				return {
 					subject,
 					observed: {
-						result: field.visible ? 'open' : 'closed',
+						result: field.shown ? 'open' : 'closed',
 						selection:
 							[
 								{ name: 'nothing', span: [input.value.length, input.value.length].join() },
@@ -4397,7 +4399,7 @@ describe('decision matrix parity', () => {
 					const before = passed.count
 					const event = createKeyboardEvent('keydown', { key: 'Escape' })
 					input.dispatchEvent(event)
-					expect(field.visible).toBe(false)
+					expect(field.shown).toBe(false)
 					expect(event.defaultPrevented).toBe(passed.count === before)
 					return {
 						subject,
@@ -4446,7 +4448,7 @@ describe('decision matrix parity', () => {
 				fixture.input.click()
 				await waitForCondition(
 					'the list shows its rows or its empty row',
-					() => field.visible && fixture.host.getAttribute('aria-busy') !== 'true',
+					() => field.shown && fixture.host.getAttribute('aria-busy') !== 'true',
 				)
 				const option = requireValue(
 					fixture.listbox.querySelector<HTMLElement>(
@@ -4602,7 +4604,7 @@ describe('decision matrix parity', () => {
 					subject,
 					observed: {
 						response:
-							field.visible ||
+							field.shown ||
 							field.value !== 'gdansk' ||
 							fixture.input.value !== COMBOBOX_TEXT.label ||
 							fixture.input.validity.customError
@@ -4650,7 +4652,7 @@ describe('decision matrix parity', () => {
 				phase: ['hidden', 'shown'],
 			}).map((subject): MatrixCase => {
 				const fixture = renderPaletteFixture()
-				const palette = createVeneerPalette(fixture.host, { key: 'k' })
+				const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
 				const dialog = buildModal({ id: 'other-dialog' }).element
 				document.body.append(dialog)
 				const other = createBootstrapModal(dialog)
@@ -4679,7 +4681,7 @@ describe('decision matrix parity', () => {
 							act:
 								palette.modal.phase === subject.phase
 									? 'nothing'
-									: palette.modal.visible
+									: palette.modal.isShown()
 										? 'opens'
 										: 'closes',
 							default: event.defaultPrevented ? 'prevented' : 'kept',
@@ -4688,7 +4690,7 @@ describe('decision matrix parity', () => {
 				} finally {
 					stop.abort()
 					palette.destroy()
-					other.destroy()
+					other.dispose()
 					dialog.remove()
 					fixture.root.remove()
 				}
@@ -4773,7 +4775,7 @@ describe('decision matrix parity', () => {
 						observed: {
 							goes: requireValue(
 								[
-									{ name: 'closes', held: !palette.modal.visible },
+									{ name: 'closes', held: !palette.modal.isShown() },
 									{ name: 'back', held: opened && fixture.host.querySelector('.chip') === null },
 									{ name: 'clears', held: fixture.input.value !== typed },
 									{
@@ -4933,7 +4935,7 @@ describe('decision matrix parity', () => {
 				palette.modal.show()
 				fixture.input.value = requireValue(queries[String(subject.matches)])
 				fixture.input.dispatchEvent(new InputEvent('input', { bubbles: true }))
-				await waitForDelay(VENEER_LISTBOX_SETTLE + 50)
+				await waitForDelay(VENEER_LISTBOX_STATUS_DELAY + 50)
 				const status = requireValue(fixture.host.querySelector('output')).textContent
 				expect(status).toMatch(/result/u)
 				limits.push({
@@ -5055,7 +5057,7 @@ describe('decision matrix parity', () => {
 			fixture.listbox.insertAdjacentHTML('beforeend', PALETTE_PAGE)
 			const queries = createRecorder<readonly [string]>()
 			const palette = createVeneerPalette(fixture.host, {
-				key: 'k',
+				shortcut: 'k',
 				on: { query: ({ detail }) => queries.handler(detail.query) },
 			})
 			try {
@@ -5135,7 +5137,7 @@ describe('decision matrix parity', () => {
 							[
 								{ name: 'match', option: match },
 								{ name: 'pinned', option: pinned },
-							].find(({ option }) => option === palette.active)?.name ?? 'another',
+							].find(({ option }) => option === palette.current)?.name ?? 'another',
 					},
 				})
 			} finally {
@@ -5165,7 +5167,7 @@ describe('decision matrix parity', () => {
 						movementY: subject.moved === true ? 4 : 0,
 					}),
 				)
-				return { subject, observed: { marks: palette.active === option ? 'yes' : 'no' } }
+				return { subject, observed: { marks: palette.current === option ? 'yes' : 'no' } }
 			})
 			fixture.input.focus()
 			const stops: Array<Element | null> = [document.activeElement]
@@ -5213,7 +5215,7 @@ describe('decision matrix parity', () => {
 				const fixture = renderPaletteFixture()
 				const first = createVeneerPalette(
 					holder.host,
-					subject.claim === 'taken' ? { key: 'k' } : {},
+					subject.claim === 'taken' ? { shortcut: 'k' } : {},
 				)
 				const release = requireValue(PALETTE_BOOTS[String(subject.door)])(
 					fixture.root,
@@ -5228,7 +5230,7 @@ describe('decision matrix parity', () => {
 						subject,
 						observed: {
 							boots: palette ? 'yes' : 'no',
-							chord: palette?.modal.visible === true ? 'yes' : 'no',
+							chord: palette?.modal.isShown() === true ? 'yes' : 'no',
 						},
 					}
 				} finally {
@@ -5253,10 +5255,10 @@ describe('decision matrix parity', () => {
 			'<div class="dropdown"><button type="button" data-bs-toggle="dropdown">Ports</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Kiel</button></div></div>',
 		)
 		const dropdown = createBootstrapDropdown(requireValue(menu.querySelector('button')))
-		const palette = createVeneerPalette(fixture.host, { key: 'k' })
+		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
 		try {
 			dropdown.show()
-			expect(dropdown.visible).toBe(true)
+			expect(dropdown.isShown()).toBe(true)
 			document.body.dispatchEvent(
 				createKeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true }),
 			)
@@ -5266,14 +5268,14 @@ describe('decision matrix parity', () => {
 					[
 						{
 							subject: { phase: 'hidden' },
-							observed: { menu: dropdown.visible ? 'stays' : 'closes' },
+							observed: { menu: dropdown.isShown() ? 'stays' : 'closes' },
 						},
 					],
 				),
 			).toStrictEqual([])
 		} finally {
 			palette.destroy()
-			dropdown.destroy()
+			dropdown.dispose()
 			menu.remove()
 			fixture.root.remove()
 		}
@@ -5498,8 +5500,8 @@ describe('decision matrix parity', () => {
 					observed: {
 						active: requireValue(
 							[
-								{ name: 'nothing', held: palette.active === undefined },
-								{ name: 'first', held: palette.active === fixture.options[0] },
+								{ name: 'nothing', held: palette.current === undefined },
+								{ name: 'first', held: palette.current === fixture.options[0] },
 								{ name: 'another', held: true },
 							].find(({ held }) => held),
 						).name,
@@ -5536,15 +5538,15 @@ describe('decision matrix parity', () => {
 					for (const step of requireValue(TIP_STATES[String(subject.from)]))
 						await requireValue(TIP_EVENTS[step])(tip, trigger)
 					await requireValue(TIP_EVENTS[String(subject.event)])(tip, trigger)
-					readings.push(tip.visible ? 'open' : 'closed')
+					readings.push(tip.isShown() ? 'open' : 'closed')
 					await waitForDelay(300)
-					readings.push(tip.visible ? 'open' : 'closed')
-					tip[tip.visible ? 'toggle' : 'show']()
+					readings.push(tip.isShown() ? 'open' : 'closed')
+					tip[tip.isShown() ? 'toggle' : 'show']()
 					await waitForDelay(300)
-					readings.push(tip.visible ? 'open' : 'closed')
+					readings.push(tip.isShown() ? 'open' : 'closed')
 					const states: Readonly<Record<string, string>> = {
 						'closed closed open': 'hidden',
-						'closed closed closed': tip.destroyed ? 'destroyed' : 'crossed',
+						'closed closed closed': tip.isDisposed() ? 'destroyed' : 'crossed',
 						'closed open open': 'waiting',
 						'closed open closed': 'waiting',
 						'open open open': 'held',
@@ -5554,7 +5556,7 @@ describe('decision matrix parity', () => {
 					}
 					return { subject, observed: { to: requireValue(states[readings.join(' ')]) } }
 				} finally {
-					tip.destroy()
+					tip.dispose()
 					root.remove()
 				}
 			}),
@@ -5583,12 +5585,12 @@ describe('decision matrix parity', () => {
 			try {
 				for (const name of ['hover', 'focus', 'click'].filter((each) => subject[each] === true))
 					trigger.dispatchEvent(requireValue(TIP_TRIGGERS[name])())
-				await waitForCondition('the tip shows', () => tip.visible)
+				await waitForCondition('the tip shows', () => tip.isShown())
 				trigger.dispatchEvent(requireValue(TIP_TRIGGERS[String(subject.exit)])())
 				await waitForDelay(20)
-				cases.push({ subject, observed: { tip: tip.visible ? 'stays' : 'hides' } })
+				cases.push({ subject, observed: { tip: tip.isShown() ? 'stays' : 'hides' } })
 			} finally {
-				tip.destroy()
+				tip.dispose()
 				root.remove()
 			}
 		}
@@ -5627,7 +5629,7 @@ describe('decision matrix parity', () => {
 						answer: requireValue(
 							[
 								{ name: 'throws', held: isVeneerError(thrown ?? errors.calls[0]?.[0]) },
-								{ name: 'opens', held: tip.visible },
+								{ name: 'opens', held: tip.isShown() },
 								{ name: 'refused', held: true },
 							].find(({ held }) => held),
 						).name,
@@ -5635,7 +5637,7 @@ describe('decision matrix parity', () => {
 				})
 			} finally {
 				stop()
-				tip.destroy()
+				tip.dispose()
 				root.remove()
 			}
 		}
@@ -5683,9 +5685,9 @@ describe('decision matrix parity', () => {
 				cases.push({
 					subject,
 					observed: {
-						escape: tips.every(({ visible }) => visible === subject.visible)
+						escape: tips.every((tip) => tip.isShown() === subject.visible)
 							? 'stays'
-							: tips.some(({ visible }) => visible)
+							: tips.some((tip) => tip.isShown())
 								? 'split'
 								: 'hides',
 						default: event.defaultPrevented ? 'prevented' : 'kept',
@@ -5693,7 +5695,7 @@ describe('decision matrix parity', () => {
 				})
 			} finally {
 				stop.abort()
-				for (const each of tips) each.destroy()
+				for (const each of tips) each.dispose()
 				root.remove()
 			}
 		}
@@ -5717,18 +5719,18 @@ describe('decision matrix parity', () => {
 				await waitForDelay(500)
 				tip.show()
 				await waitForDelay(60)
-				expect(tip.visible).toBe(true)
+				expect(tip.isShown()).toBe(true)
 				await change?.(trigger, host)
 				owner?.hide()
 				await waitForDelay(600)
 				expect(
 					scanMatrixCases(matrix, [
-						{ subject: { change: name }, observed: { fate: tip.visible ? 'stays' : 'hides' } },
+						{ subject: { change: name }, observed: { fate: tip.isShown() ? 'stays' : 'hides' } },
 					]),
 				).toStrictEqual([])
 			} finally {
-				tip.destroy()
-				owner?.destroy()
+				tip.dispose()
+				owner?.dispose()
 				root.remove()
 			}
 		},
@@ -5754,7 +5756,7 @@ describe('decision matrix parity', () => {
 				)
 				const tip = createBootstrapPopover(requireValue(root.querySelector('button')))
 				tip.show()
-				const nested = createBootstrapPopover(requireValue(tip.panel?.querySelector('button')), {
+				const nested = createBootstrapPopover(requireValue(tip.tip?.querySelector('button')), {
 					animation: false,
 					content: { body: 'The pier is full.' },
 					trigger: TIP_MANUAL,
@@ -5765,10 +5767,10 @@ describe('decision matrix parity', () => {
 					await waitForDelay(50)
 					cases.push({
 						subject: { outside, act: name },
-						observed: { verdict: tip.visible ? 'stays' : 'hides' },
+						observed: { verdict: tip.isShown() ? 'stays' : 'hides' },
 					})
 				} finally {
-					nested.destroy()
+					nested.dispose()
 					for (const scope of scopes) scope.destroy()
 					root.remove()
 				}
@@ -5805,18 +5807,18 @@ describe('decision matrix parity', () => {
 				try {
 					trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
 					trigger.focus()
-					await waitForCondition('the popover shows', () => tip.visible)
-					const panel = requireValue(tip.panel)
+					await waitForCondition('the popover shows', () => tip.isShown())
+					const panel = requireValue(tip.tip)
 					requireValue(TIP_ENTRIES[String(subject.hold)])(trigger, panel)
 					await waitForDelay(20)
 					requireValue(TIP_VISITS[`${String(subject.hold)} ${String(subject.at)}`])(trigger, panel)
 					await waitForDelay(160)
 					cases.push({
 						subject: { ...subject, opens },
-						observed: { keeps: tip.visible ? 'stays' : 'hides' },
+						observed: { keeps: tip.isShown() ? 'stays' : 'hides' },
 					})
 				} finally {
-					tip.destroy()
+					tip.dispose()
 					root.remove()
 				}
 			}
@@ -5850,7 +5852,7 @@ describe('decision matrix parity', () => {
 				})
 				try {
 					tip.show()
-					const panel = requireValue(tip.panel)
+					const panel = requireValue(tip.tip)
 					const starts = panel.contains(document.activeElement) ? 'panel' : 'nowhere'
 					const wiring =
 						trigger?.getAttribute('aria-describedby') === panel.id
@@ -5869,7 +5871,7 @@ describe('decision matrix parity', () => {
 						},
 					}
 				} finally {
-					tip.destroy()
+					tip.dispose()
 					root.remove()
 				}
 			}),
@@ -5893,14 +5895,14 @@ describe('decision matrix parity', () => {
 				})
 				try {
 					for (const target of subject.visible === true ? [tip] : []) target.show()
-					const before = tip.panel
+					const before = tip.tip
 					for (const name of ['show', 'inserted', 'shown', 'hide', 'hidden'])
 						root.addEventListener(`${name}.bs.popover`, events.handler)
 					tip.write({ body: subject.value === 'text' ? 'Ready' : '' })
 					const announces = events.count === 0 ? 'nothing' : 'events'
-					const panel = tip.panel ? (tip.panel === before ? 'kept' : 'replaced') : 'absent'
+					const panel = tip.tip ? (tip.tip === before ? 'kept' : 'replaced') : 'absent'
 					for (const target of subject.visible === true ? [] : [tip]) target.show()
-					const body = tip.panel?.querySelector('.popover-body')?.textContent
+					const body = tip.tip?.querySelector('.popover-body')?.textContent
 					const reached = body === (subject.value === 'text' ? 'Ready' : undefined)
 					return {
 						subject,
@@ -5917,7 +5919,7 @@ describe('decision matrix parity', () => {
 						},
 					}
 				} finally {
-					tip.destroy()
+					tip.dispose()
 					root.remove()
 				}
 			},
@@ -5946,7 +5948,7 @@ describe('decision matrix parity', () => {
 				try {
 					tip.show()
 					// The panel stands 8 px from its trigger.
-					const height = requireValue(tip.panel).offsetHeight + 8
+					const height = requireValue(tip.tip).offsetHeight + 8
 					tip.hide()
 					const start = subject.room === 'short' ? 10 : height + (subject.room === 'tight' ? 4 : 40)
 					trigger.style.insetBlockStart = `${start}px`
@@ -5960,7 +5962,7 @@ describe('decision matrix parity', () => {
 						},
 					})
 				} finally {
-					tip.destroy()
+					tip.dispose()
 					root.remove()
 				}
 			}
@@ -5985,9 +5987,7 @@ describe('decision matrix parity', () => {
 				expect(trigger.getClientRects()).toHaveLength(lines === 'two' ? 2 : 1)
 				tip.show()
 				await waitForDelay(20)
-				const arrow = requireValue(
-					tip.panel?.querySelector('.popover-arrow'),
-				).getBoundingClientRect()
+				const arrow = requireValue(tip.tip?.querySelector('.popover-arrow')).getBoundingClientRect()
 				const center = arrow.left + arrow.width / 2
 				cases.push({
 					subject: { lines },
@@ -6000,7 +6000,7 @@ describe('decision matrix parity', () => {
 					},
 				})
 			} finally {
-				tip.destroy()
+				tip.dispose()
 				root.remove()
 			}
 		}
@@ -6033,7 +6033,7 @@ describe('decision matrix parity', () => {
 				return { subject, observed: { faces: requireValue(faces), edge } }
 			} finally {
 				document.documentElement.dir = dir
-				tip.destroy()
+				tip.dispose()
 				root.remove()
 			}
 		})
@@ -6056,10 +6056,10 @@ describe('decision matrix parity', () => {
 					}
 					cases.push({
 						subject: { opens, tap },
-						observed: { shows: tip.visible ? 'open' : 'closed' },
+						observed: { shows: tip.isShown() ? 'open' : 'closed' },
 					})
 				} finally {
-					tip.destroy()
+					tip.dispose()
 					root.remove()
 				}
 			}
@@ -6089,7 +6089,7 @@ describe('decision matrix parity', () => {
 			})
 			try {
 				const thrown = captureError(() => tip.show())
-				const text = tip.panel?.textContent ?? ''
+				const text = tip.tip?.textContent ?? ''
 				return {
 					subject: { template },
 					observed: {
@@ -6105,7 +6105,7 @@ describe('decision matrix parity', () => {
 					},
 				}
 			} finally {
-				tip.destroy()
+				tip.dispose()
 				root.remove()
 			}
 		})
@@ -6169,7 +6169,7 @@ describe('decision matrix parity', () => {
 			const trigger = requireValue(root.querySelector('button'))
 			const tip = createBootstrapTooltip(trigger)
 			try {
-				for (const ended of subject.ended === true ? [tip] : []) ended.destroy()
+				for (const ended of subject.ended === true ? [tip] : []) ended.dispose()
 				const label = trigger.getAttribute('aria-label')
 				return {
 					subject,
@@ -6183,7 +6183,7 @@ describe('decision matrix parity', () => {
 					},
 				}
 			} finally {
-				tip.destroy()
+				tip.dispose()
 				root.remove()
 			}
 		})
@@ -6221,11 +6221,11 @@ describe('decision matrix parity', () => {
 					cases.push({
 						subject,
 						observed: {
-							to: collapse.destroyed ? 'destroyed' : COLLAPSE_PHASES[collapse.phase],
+							to: collapse.isDisposed() ? 'destroyed' : COLLAPSE_PHASES[collapse.phase],
 						},
 					})
 				} finally {
-					collapse.destroy()
+					collapse.dispose()
 					root.remove()
 				}
 			}
@@ -6267,7 +6267,7 @@ describe('decision matrix parity', () => {
 						},
 					})
 				} finally {
-					collapse.destroy()
+					collapse.dispose()
 					root.remove()
 				}
 			}
@@ -6306,7 +6306,7 @@ describe('decision matrix parity', () => {
 					const hidden = requireValue(COLLAPSE_SEALS[String(panel.getAttribute('hidden'))])
 					cases.push({ subject, observed: { hidden } })
 				} finally {
-					collapse.destroy()
+					collapse.dispose()
 					root.remove()
 				}
 			}
@@ -6359,10 +6359,10 @@ describe('decision matrix parity', () => {
 					})
 				} finally {
 					history.replaceState(null, '', location.pathname + location.search)
-					collapse.destroy()
+					collapse.dispose()
 					new VeneerRegistry(document)
 						.component(createBootstrapCollapsePlugin(), sibling)
-						?.destroy()
+						?.dispose()
 					root.remove()
 				}
 			}
@@ -6397,8 +6397,8 @@ describe('decision matrix parity', () => {
 					})
 				} finally {
 					history.replaceState(null, '', location.pathname + location.search)
-					inner?.destroy()
-					outer?.destroy()
+					inner?.dispose()
+					outer?.dispose()
 					root.remove()
 				}
 			}
@@ -6918,7 +6918,7 @@ describe('decision matrix parity', () => {
 			const reasons = createRecorder<readonly [string]>()
 			const field = createVeneerTagger(fixture.host, {
 				strict: subject.strict === true,
-				maximum: subject.full === true ? held.length : held.length + 1,
+				limit: subject.full === true ? held.length : held.length + 1,
 				describe: ({ reason }) => {
 					reasons.handler(reason)
 					return reason
@@ -6936,7 +6936,7 @@ describe('decision matrix parity', () => {
 				field,
 				reasons,
 				accepted,
-				popup: field.visible ? 'open' : 'closed',
+				popup: field.shown ? 'open' : 'closed',
 				text: fixture.input.value === '' ? 'cleared' : 'kept',
 			}
 		})
@@ -7006,7 +7006,7 @@ describe('decision matrix parity', () => {
 				fixture.input.dispatchEvent(event)
 				const entered = document.activeElement?.closest('[data-vn-tokens]') ?? null
 				await waitForDelay(0)
-				const values = field.values.map(({ value }) => value)
+				const values = field.tokens.map(({ value }) => value)
 				cases.push({
 					subject,
 					observed: {
@@ -7117,7 +7117,7 @@ describe('decision matrix parity', () => {
 			const fixture = renderStatusFixture({ held: ['booked'] })
 			const said: string[] = []
 			const field = createVeneerTagger(fixture.host, {
-				maximum: 2,
+				limit: 2,
 				describe: (notice) => {
 					const sentence = describeTaggerNotice(notice)
 					said.push(...(notice.reason === 'label' ? [] : [sentence]))
@@ -7184,15 +7184,15 @@ describe('decision matrix parity', () => {
 					observed: {
 						to: requireValue(
 							[
-								{ name: 'destroyed', held: dropdown.destroyed },
-								{ name: 'open', held: dropdown.visible },
+								{ name: 'destroyed', held: dropdown.isDisposed() },
+								{ name: 'open', held: dropdown.isShown() },
 								{ name: 'closed', held: true },
 							].find(({ held }) => held),
 						).name,
 					},
 				})
 			} finally {
-				dropdown.destroy()
+				dropdown.dispose()
 				root.remove()
 			}
 		}
@@ -7224,10 +7224,10 @@ describe('decision matrix parity', () => {
 				requireValue(DROPDOWN_RELEASES[String(subject.release)])(requireValue(target))
 				cases.push({
 					subject,
-					observed: { menu: dropdown.visible ? 'open' : 'closed' },
+					observed: { menu: dropdown.isShown() ? 'open' : 'closed' },
 				})
 			} finally {
-				dropdown.destroy()
+				dropdown.dispose()
 				root.remove()
 			}
 		}
@@ -7264,7 +7264,7 @@ describe('decision matrix parity', () => {
 				root.addEventListener('click', (release) => dropdown.dismiss(release))
 				for (const element of target ? [target] : []) DROPDOWN_RELEASES.click?.(element)
 				dropdown.hide()
-				expect(dropdown.visible).toBe(false)
+				expect(dropdown.isShown()).toBe(false)
 				cases.push({
 					subject,
 					observed: {
@@ -7276,7 +7276,7 @@ describe('decision matrix parity', () => {
 					},
 				})
 			} finally {
-				dropdown.destroy()
+				dropdown.dispose()
 				root.remove()
 			}
 		}
@@ -7307,12 +7307,12 @@ describe('decision matrix parity', () => {
 				cases.push({
 					subject,
 					observed: {
-						leaves: dropdown.visible ? 'open' : 'closed',
+						leaves: dropdown.isShown() ? 'open' : 'closed',
 						completes: ['never', 'once', 'twice'][ends.count] ?? 'again',
 					},
 				})
 			} finally {
-				dropdown.destroy()
+				dropdown.dispose()
 				root.remove()
 			}
 		}
@@ -7470,7 +7470,7 @@ describe('decision matrix parity', () => {
 					for (const vetoed of subject.vetoed === true ? [opener] : [])
 						vetoed.addEventListener('hide.bs.dropdown', (request) => request.preventDefault())
 					outer.hide()
-					expect(outer.visible).toBe(false)
+					expect(outer.isShown()).toBe(false)
 					return {
 						subject,
 						observed: { inner: menus[1]?.classList.contains('show') === true ? 'open' : 'closed' },
@@ -7643,10 +7643,10 @@ describe('decision matrix parity', () => {
 				cases.push({
 					subject,
 					observed: beside
-						? { apart: menu.visible ? 'open' : 'closed' }
+						? { apart: menu.isShown() ? 'open' : 'closed' }
 						: {
-								ends: panel.visible ? 'open' : 'closed',
-								held: menu.visible ? 'open' : 'closed',
+								ends: panel.isShown() ? 'open' : 'closed',
+								held: menu.isShown() ? 'open' : 'closed',
 								tells: ['never', 'once'][tells.count] ?? 'again',
 								rests:
 									seat === host
@@ -7657,8 +7657,8 @@ describe('decision matrix parity', () => {
 				})
 			} finally {
 				scope.destroy()
-				menu.destroy()
-				panel.destroy()
+				menu.dispose()
+				panel.dispose()
 				root.remove()
 				await releaseMedia()
 				await browserPage.viewport(414, 896)
@@ -7693,7 +7693,7 @@ describe('decision matrix parity', () => {
 				toggle.addEventListener(wire, (event) => event.preventDefault())
 			try {
 				menu.show()
-				expect(menu.visible).toBe(true)
+				expect(menu.isShown()).toBe(true)
 				requireValue(root.querySelector<HTMLElement>('.dropdown-item')).focus()
 				await resizeWindow(subject.resize === 'narrow' ? PANEL_WIDTHS.narrow : PANEL_WIDTHS.near)
 				// The browser takes focus from an element that lost its box in the frame after it.
@@ -7703,13 +7703,13 @@ describe('decision matrix parity', () => {
 					subject,
 					observed: {
 						falls: document.activeElement === document.body ? 'page' : 'item',
-						stays: menu.visible ? 'open' : 'closed',
+						stays: menu.isShown() ? 'open' : 'closed',
 						sends: ['never', 'once'][tells.count] ?? 'again',
 					},
 				})
 			} finally {
 				scope.destroy()
-				menu.destroy()
+				menu.dispose()
 				root.remove()
 				await releaseMedia()
 				await browserPage.viewport(414, 896)
@@ -7745,19 +7745,19 @@ describe('decision matrix parity', () => {
 				toggle.addEventListener(wire, (event) => event.preventDefault())
 			try {
 				menu.show()
-				expect(menu.visible).toBe(true)
+				expect(menu.isShown()).toBe(true)
 				hide(root)
 				await waitForCondition('the holder of the menu is hidden', () => hidden.count === 1)
 				cases.push({
 					subject,
 					observed: {
-						kept: menu.visible ? 'open' : 'closed',
+						kept: menu.isShown() ? 'open' : 'closed',
 						told: ['never', 'once'][told.count] ?? 'again',
 					},
 				})
 			} finally {
 				scope.destroy()
-				menu.destroy()
+				menu.dispose()
 				root.remove()
 				await releaseMedia()
 			}
@@ -7793,7 +7793,7 @@ describe('decision matrix parity', () => {
 					for (const each of event ? [event] : []) grip.dispatchEvent(each)
 				}
 				const held = item.hasAttribute('data-vn-dragging')
-				for (const each of held ? [drag] : []) each.end(true)
+				for (const each of held ? [drag] : []) each.abort(true)
 				for (const event of held ? [] : [DRAG_EVENTS.slide?.(drag, grip)])
 					grip.dispatchEvent(requireValue(event))
 				states.push(held ? 'held' : 'free', String(item.hasAttribute('data-vn-dragging')))
@@ -8709,13 +8709,13 @@ describe('decision matrix parity', () => {
 					cases.push({
 						subject,
 						observed: {
-							to: layer.visible ? 'open' : 'closed',
+							to: layer.isShown() ? 'open' : 'closed',
 							told: told.count > 0 ? 'yes' : 'no',
 							watch: layer.closer.watcher === undefined ? 'ended' : 'held',
 						},
 					})
 				} finally {
-					layer.destroy()
+					layer.dispose()
 					root.remove()
 				}
 			}
@@ -8756,13 +8756,13 @@ describe('decision matrix parity', () => {
 						cases.push({
 							subject,
 							observed: {
-								first: first.visible ? 'open' : 'closed',
-								second: second.visible ? 'open' : 'closed',
+								first: first.isShown() ? 'open' : 'closed',
+								second: second.isShown() ? 'open' : 'closed',
 							},
 						})
 					} finally {
-						second.destroy()
-						first.destroy()
+						second.dispose()
+						first.dispose()
 						root.remove()
 					}
 				}
@@ -8815,14 +8815,14 @@ describe('decision matrix parity', () => {
 						cases.push({
 							subject,
 							observed: {
-								first: first.visible ? 'open' : 'closed',
-								second: second.visible ? 'open' : 'closed',
+								first: first.isShown() ? 'open' : 'closed',
+								second: second.isShown() ? 'open' : 'closed',
 							},
 						})
 					} finally {
 						scope.destroy()
-						second.destroy()
-						first.destroy()
+						second.dispose()
+						first.dispose()
 						root.remove()
 					}
 				}
@@ -8877,7 +8877,7 @@ describe('decision matrix parity', () => {
 				)
 				const host = requireValue(root.querySelector<HTMLElement>('div'))
 				for (const value of [named[String(subject.markup)] ?? []].flat())
-					host.setAttribute('data-vn-format', value)
+					host.setAttribute('data-vn-copier-format', value)
 				const copier = createVeneerCopier(
 					host,
 					subject.option === 'given' ? { format: 'image/svg+xml' } : {},
@@ -9022,7 +9022,7 @@ describe('decision matrix parity', () => {
 					subject.multiple === 'kept' || subject.multiple === 'lost',
 				)
 				input.webkitdirectory = subject.multiple === 'folder'
-				const errors = createRecorder<readonly [VeneerAttachEventMap['error']]>()
+				const errors = createRecorder<readonly [VeneerAttachEventMap['refuse']]>()
 				const held = ['a.txt', 'b.txt']
 					.slice(0, subject.multiple === 'absent' ? 1 : 2)
 					.map((name) => new File([name], name))
@@ -9031,7 +9031,7 @@ describe('decision matrix parity', () => {
 					.map((name) => new File([name], name))
 				const attach = createVeneerAttach(host, {
 					limit: subject.room === 'passed' ? held.length : 9,
-					on: { error: errors.handler },
+					on: { refuse: errors.handler },
 				})
 				const stop = new AbortController()
 				try {
@@ -9247,7 +9247,7 @@ describe('decision matrix parity', () => {
 							await waitForDelay(0)
 							form.addEventListener('reset', (event) => FORM_RESETS[reset]?.(event, form))
 							form.reset()
-							await waitForDelay(status ? VENEER_LISTBOX_SETTLE + 60 : 5)
+							await waitForDelay(status ? VENEER_LISTBOX_STATUS_DELAY + 60 : 5)
 							cases.push({
 								subject: { engine, reset, change },
 								observed: {
@@ -9357,7 +9357,7 @@ describe('decision matrix parity', () => {
 			const receipt = Object.freeze({ values: {}, signal: new AbortController().signal })
 			const form = createVeneerForm(host, model, {
 				binding: { feedback: new Map([['title', feedback]]), summary },
-				guard: false,
+				guarded: false,
 			})
 			try {
 				for (const name of subject.disabled === true ? ['title'] : []) model.disable(name)
@@ -9400,8 +9400,8 @@ describe('decision matrix parity', () => {
 				})
 				const form = createVeneerForm(host, model, {
 					binding: { feedback: new Map([['title', feedback]]) },
-					guard: false,
-					reserve: subject.reserve === true,
+					guarded: false,
+					reserved: subject.reserve === true,
 				})
 				try {
 					input.dispatchEvent(
@@ -9445,7 +9445,7 @@ describe('decision matrix parity', () => {
 			const prepared = model.prepare()
 			const receipt = requireValue(prepared.success ? prepared.value : undefined)
 			model.abort(receipt)
-			const form = createVeneerForm(host, model, { guard: false })
+			const form = createVeneerForm(host, model, { guarded: false })
 			const notes = createRecorder<readonly [Event]>()
 			const stop = new AbortController()
 			window.addEventListener('submit', (event) => event.preventDefault(), { signal: stop.signal })
@@ -9490,7 +9490,7 @@ describe('decision matrix parity', () => {
 			const input = requireValue(host.querySelector('input'))
 			const model = createAdapterFormDocument()
 			const receipt = Object.freeze({ values: {}, signal: new AbortController().signal })
-			const form = createVeneerForm(host, model, { guard: subject.guard === true })
+			const form = createVeneerForm(host, model, { guarded: subject.guard === true })
 			try {
 				for (const step of requireValue(FORM_STATES[String(subject.from)]))
 					requireValue(FORM_STEPS[step])(form, input, receipt)
@@ -10152,7 +10152,7 @@ describe('decision matrix parity', () => {
 				host.addEventListener(name, events.handler)
 			const calendar = createVeneerCalendar(host, {
 				month: '2027-03',
-				range: subject.takes === 'range',
+				ranged: subject.takes === 'range',
 				refuse: (day) => day === CALENDAR_DAYS.refused,
 			})
 			try {
@@ -10199,7 +10199,7 @@ describe('decision matrix parity', () => {
 		)
 		const host = document.createElement('div')
 		document.body.append(host)
-		const calendar = createVeneerCalendar(host, { month: '2027-03', range: true })
+		const calendar = createVeneerCalendar(host, { month: '2027-03', ranged: true })
 		try {
 			calendar.select('2027-03-08')
 			calendar.select('2027-03-12')
@@ -10444,7 +10444,7 @@ describe('decision matrix parity', () => {
 				const { to: shows, emits: reports } = observeWizard(wizard, () => {
 					// The handler joins after the recorder, and hears the first proposal alone.
 					form.addEventListener(
-						VENEER_WIZARD_EVENTS.move,
+						VENEER_WIZARD_EVENTS.show,
 						(event) => WIZARD_HANDLERS[String(subject.handler)]?.(wizard, event),
 						{ once: true },
 					)
@@ -10491,7 +10491,7 @@ describe('decision matrix parity', () => {
 			const wizard = createVeneerWizard(form)
 			try {
 				wizard.show(findWizardStep(form, 'middle'))
-				for (const name of subject.verdict === 'prevented' ? [VENEER_WIZARD_EVENTS.move] : [])
+				for (const name of subject.verdict === 'prevented' ? [VENEER_WIZARD_EVENTS.show] : [])
 					form.addEventListener(name, (event) => event.preventDefault())
 				const selector = { inner: '[data-press="submit"]', outer: '[form]', marker: 'li button' }[
 					String(subject.press)
@@ -10524,7 +10524,7 @@ describe('decision matrix parity', () => {
 						},
 					],
 				})
-				const adapter = createVeneerForm(form, model, { guard: false })
+				const adapter = createVeneerForm(form, model, { guarded: false })
 				const wizard = createVeneerWizard(form)
 				try {
 					field.value = ''
@@ -10561,7 +10561,7 @@ describe('decision matrix parity', () => {
 				await userEvent.keyboard('Ri{Escape}{Tab}')
 			}
 			const wizard = createVeneerWizard(form, {
-				describe: ({ count }) => (count === 1 ? 'one' : String(count)),
+				describe: ({ refused: count }) => (count === 1 ? 'one' : String(count)),
 			})
 			try {
 				wizard.show(requireValue(form.querySelectorAll('fieldset')[1]))
@@ -10735,7 +10735,7 @@ describe('decision matrix parity', () => {
 			starts: ['another player', 'an audio element'],
 		})) {
 			const root = render(
-				`<section ${subject.exclusive === 'yes' ? 'data-vn-player-exclusive' : ''}><audio src="${buildSilence(20)}"></audio></section><section><audio src="${buildSilence(21)}"></audio></section><button>Press</button>`,
+				`<section ${subject.exclusive === 'yes' ? 'data-vn-player-yielding' : ''}><audio src="${buildSilence(20)}"></audio></section><section><audio src="${buildSilence(21)}"></audio></section><button>Press</button>`,
 			)
 			const [host, other] = root.querySelectorAll('section')
 			const player = createVeneerPlayer(requireValue(host))
@@ -10917,7 +10917,7 @@ describe('decision matrix parity', () => {
 				for (const vetoed of subject.verdict === 'vetoed' ? [toggle] : [])
 					vetoed.addEventListener('show.bs.dropdown', (event) => event.preventDefault())
 				requireValue(MENU_STEPS[String(subject.event)])(menu, card)
-				const { visible } = menu.dropdown
+				const visible = menu.dropdown.isShown()
 				// An open menu shows its origin by where a close returns focus; a closed one, by where a
 				// focus on the toggle lands.
 				for (const probe of visible ? [item] : [page, toggle]) probe.focus()
@@ -11016,9 +11016,9 @@ describe('decision matrix parity', () => {
 			const within = requireValue(root.querySelector<HTMLElement>('[data-within]'))
 			const early = requireValue(root.querySelector<HTMLElement>('[data-early]'))
 			const share = requireValue(root.querySelector<HTMLElement>('[data-share]'))
-			toggle.removeAttribute('data-vn-context')
+			toggle.removeAttribute('data-vn-targets')
 			const scope = createVeneer(root, {
-				plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin({ context: [within] })],
+				plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin({ targets: [within] })],
 			})
 			const menu = requireValue(
 				new VeneerRegistry(document).component(createVeneerMenuPlugin(), toggle),
@@ -11030,7 +11030,7 @@ describe('decision matrix parity', () => {
 				}
 				const seat = {
 					control: share,
-					owned: menu.dropdown.visible ? item : toggle,
+					owned: menu.dropdown.isShown() ? item : toggle,
 					elsewhere: root.querySelector<HTMLElement>('[data-page]'),
 				}[String(subject.focused)]
 				seat?.focus()
@@ -11103,7 +11103,10 @@ describe('decision matrix parity', () => {
 						observed: {
 							lands:
 								[
-									{ name: 'kept', element: menu.dropdown.visible ? document.activeElement : null },
+									{
+										name: 'kept',
+										element: menu.dropdown.isShown() ? document.activeElement : null,
+									},
 									{ name: 'origin', element: share },
 									{ name: 'toggle', element: toggle },
 									{ name: 'page', element: page },
@@ -11139,7 +11142,7 @@ describe('decision matrix parity', () => {
 				const scope = createVeneer(root, {
 					plugins: [
 						...createBootstrapPlugins(),
-						createVeneerMenuPlugin({ pointer: subject.pointer === true }),
+						createVeneerMenuPlugin({ detached: subject.pointer === true }),
 					],
 				})
 				const menu = requireValue(
@@ -11203,7 +11206,7 @@ describe('decision matrix parity', () => {
 				menu.dropdown.show()
 				for (const target of subject.dropdown === 'replacement' ? [toggle] : [])
 					createBootstrapDropdown(target, { returnFocus: true })
-				expect(menu.dropdown.destroyed).toBe(subject.dropdown === 'replacement')
+				expect(menu.dropdown.isDisposed()).toBe(subject.dropdown === 'replacement')
 				expect(list.classList.contains('show')).toBe(true)
 				requireValue(MENU_STEPS.destroy)(menu, toggle)
 				const shown = list.classList.contains('show')
@@ -11221,7 +11224,7 @@ describe('decision matrix parity', () => {
 					},
 				}
 			} finally {
-				registry.component(createBootstrapDropdownPlugin(), toggle)?.destroy()
+				registry.component(createBootstrapDropdownPlugin(), toggle)?.dispose()
 				scope.destroy()
 				root.remove()
 			}
@@ -11579,7 +11582,7 @@ describe('decision matrix parity', () => {
 					([, text]) =>
 						document.activeElement !== node && document.activeElement?.textContent === text,
 				)
-				expect(tree.active).toBe(document.activeElement)
+				expect(tree.current).toBe(document.activeElement)
 				return {
 					subject,
 					observed: {
@@ -11763,10 +11766,10 @@ describe('decision matrix parity', () => {
 					requireValue(document.activeElement).dispatchEvent(
 						createKeyboardEvent('keydown', { key }),
 					)
-				for (const delay of subject.gap === 'settled' ? [VENEER_TREE_SETTLE + 20] : [])
+				for (const delay of subject.gap === 'settled' ? [VENEER_TREE_PREFIX_DURATION + 20] : [])
 					await waitForDelay(delay)
 				const visible = rows.filter((row) => !row.hidden)
-				const before = requireValue(tree.active)
+				const before = requireValue(tree.current)
 				const at = visible.indexOf(before) + 1
 				before.dispatchEvent(createKeyboardEvent('keydown', { key: letter }))
 				cases.push({
@@ -11854,7 +11857,7 @@ describe('decision matrix parity', () => {
 				tree.expand(branch)
 				expect(tree.activate(origin)).toBe(true)
 				tree.filter(query)
-				const under = tree.active
+				const under = tree.current
 				for (const folded of subject.origin === 'folded' ? [branch] : [])
 					expect(tree.collapse(folded)).toBe(true)
 				for (const removed of subject.origin === 'removed' ? [origin] : []) removed.remove()
@@ -11875,7 +11878,7 @@ describe('decision matrix parity', () => {
 							[
 								{ name: 'origin', element: origin },
 								{ name: 'ancestor', element: branch },
-							].find(({ element }) => element === tree.active),
+							].find(({ element }) => element === tree.current),
 						).name,
 					},
 				})
@@ -11931,7 +11934,7 @@ describe('decision matrix parity', () => {
 				{
 					on: { change: changes.handler },
 					reorder: {
-						accept: () => fault !== 'declined',
+						refuse: () => fault !== 'declined',
 						...(fault === 'capped' ? { depth: 1 } : {}),
 					},
 				},
@@ -12261,8 +12264,8 @@ describe('browser composition', () => {
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
-			tip.destroy()
-			dropdown.destroy()
+			tip.dispose()
+			dropdown.dispose()
 			native.destroy()
 			oracle.destroy()
 			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
@@ -12283,7 +12286,7 @@ describe('browser composition', () => {
 		})
 		const replacement = createBootstrapTooltip(host, { animation: false })
 		try {
-			expect(initial.destroyed).toBe(true)
+			expect(initial.isDisposed()).toBe(true)
 			expect(recorder.takeRecords().map((record) => record.oldValue)).toEqual([
 				null,
 				'Helpful title',
@@ -12298,8 +12301,8 @@ describe('browser composition', () => {
 			rebuilt.call('dispose')
 		} finally {
 			recorder.disconnect()
-			replacement.destroy()
-			initial.destroy()
+			replacement.dispose()
+			initial.dispose()
 			oracle.destroy()
 			host.remove()
 		}
@@ -12326,9 +12329,9 @@ describe('browser composition', () => {
 					for (const toggle of openFirst ? [] : [fixture.toggle]) toggle.click()
 					await waitForCondition(
 						'tooltip and dropdown open',
-						() => tooltip.phase === 'shown' && dropdown.visible,
+						() => tooltip.phase === 'shown' && dropdown.isShown(),
 					)
-					const panel = requireValue(tooltip.panel)
+					const panel = requireValue(tooltip.tip)
 					const tipAnchor = panel.style.getPropertyValue('position-anchor')
 					const menuAnchor = fixture.menu.style.getPropertyValue('position-anchor')
 					expect(
@@ -12343,8 +12346,8 @@ describe('browser composition', () => {
 						? [DISMISSALS.outside, DISMISSALS.leave]
 						: [DISMISSALS.leave, DISMISSALS.outside]
 					first(fixture.toggle, outside)
-					expect(tooltip.visible).toBe(true)
-					expect(dropdown.visible).toBe(!closeFirst)
+					expect(tooltip.isShown()).toBe(true)
+					expect(dropdown.isShown()).toBe(!closeFirst)
 					expect(
 						fixture.toggle.style.getPropertyValue('anchor-name').split(/,\s*/u).sort(),
 					).toEqual(
@@ -12356,14 +12359,14 @@ describe('browser composition', () => {
 					second(fixture.toggle, outside)
 					await waitForCondition(
 						'tooltip and dropdown closed',
-						() => tooltip.phase === 'hidden' && !dropdown.visible,
+						() => tooltip.phase === 'hidden' && !dropdown.isShown(),
 					)
 					expect(fixture.toggle.style.getPropertyValue('anchor-name')).toBe('--author-menu')
 					expect(fixture.toggle.getAttribute('aria-describedby')).toBe('author-help')
 					expect(document.activeElement).toBe(outside)
 				} finally {
-					tooltip.destroy()
-					dropdown.destroy()
+					tooltip.dispose()
+					dropdown.dispose()
 					scope.destroy()
 					fixture.element.remove()
 				}
@@ -12423,12 +12426,12 @@ describe('browser composition', () => {
 			const popover = createBootstrapPopover(requireValue(root.querySelector<HTMLElement>('#help')))
 			const spy = createBootstrapScrollspy(requireValue(root.querySelector<HTMLElement>('#reader')))
 			requireValue(root.querySelector<HTMLElement>('[data-bs-dismiss="alert"]')).click()
-			expect(alert.destroyed).toBe(true)
+			expect(alert.isDisposed()).toBe(true)
 			requireValue(root.querySelector<HTMLElement>('#pressed')).click()
 			const button = createBootstrapButton(
 				requireValue(root.querySelector<HTMLElement>('#pressed')),
 			)
-			expect(button.active).toBe(true)
+			expect(button.isActive()).toBe(true)
 			requireValue(root.querySelector<HTMLElement>('#open-modal')).click()
 			const modal = createBootstrapModal(requireValue(root.querySelector<HTMLElement>('#dialog')))
 			await waitForCondition('modal opened', () => modal.phase === 'shown')
@@ -12436,15 +12439,15 @@ describe('browser composition', () => {
 			const dropdown = createBootstrapDropdown(
 				requireValue(root.querySelector<HTMLElement>('#menu')),
 			)
-			expect(dropdown.visible).toBe(true)
+			expect(dropdown.isShown()).toBe(true)
 			requireValue(root.querySelector<HTMLElement>('#hint')).click()
-			await waitForCondition('tooltip opened', () => tooltip.visible)
-			expect(tooltip.visible).toBe(true)
-			expect(dropdown.visible).toBe(false)
+			await waitForCondition('tooltip opened', () => tooltip.isShown())
+			expect(tooltip.isShown()).toBe(true)
+			expect(dropdown.isShown()).toBe(false)
 			requireValue(root.querySelector<HTMLElement>('[data-bs-dismiss="modal"]')).click()
 			await waitForCondition(
 				'modal and tooltip closed',
-				() => modal.phase === 'hidden' && !tooltip.visible,
+				() => modal.phase === 'hidden' && !tooltip.isShown(),
 			)
 			requireValue(root.querySelector<HTMLElement>('#expand')).click()
 			const collapse = createBootstrapCollapse(
@@ -12453,11 +12456,11 @@ describe('browser composition', () => {
 			await waitForCondition('collapse opened', () => collapse.phase === 'shown')
 			requireValue(root.querySelector<HTMLElement>('#message-tab')).click()
 			const tab = createBootstrapTab(requireValue(root.querySelector<HTMLElement>('#message-tab')))
-			expect(tab.active).toBe(true)
-			expect(tab.panel?.id).toBe('message-pane')
+			expect(tab.isActive()).toBe(true)
+			expect(tab.pane?.id).toBe('message-pane')
 			requireValue(root.querySelector<HTMLElement>('[data-bs-dismiss="toast"]')).click()
 			const toast = createBootstrapToast(requireValue(root.querySelector<HTMLElement>('#message')))
-			expect(toast.visible).toBe(false)
+			expect(toast.isShown()).toBe(false)
 			requireValue(root.querySelector<HTMLElement>('#next')).click()
 			const carousel = createBootstrapCarousel(
 				requireValue(root.querySelector<HTMLElement>('#slides')),
@@ -12471,8 +12474,8 @@ describe('browser composition', () => {
 			requireValue(root.querySelector<HTMLElement>('[data-bs-dismiss="offcanvas"]')).click()
 			await waitForCondition('offcanvas closed', () => offcanvas.phase === 'hidden')
 			requireValue(root.querySelector<HTMLElement>('#help')).click()
-			await waitForCondition('popover opened', () => popover.visible)
-			expect(popover.visible).toBe(true)
+			await waitForCondition('popover opened', () => popover.isShown())
+			expect(popover.isShown()).toBe(true)
 			requireValue(root.querySelector<HTMLElement>('#chapter-link')).click()
 			await waitForCondition(
 				'scrollspy selected second chapter',
@@ -12493,7 +12496,7 @@ describe('browser composition', () => {
 				toast,
 				tooltip,
 			])
-				expect(component.destroyed).toBe(true)
+				expect(component.isDisposed()).toBe(true)
 			expect(
 				document.querySelector('.tooltip, .popover, .modal-backdrop, .offcanvas-backdrop'),
 			).toBeNull()
@@ -12527,29 +12530,29 @@ describe('browser composition', () => {
 			nestedButton.element.click()
 			expect(notifications.count).toBe(1)
 			const inner = createBootstrapButton(nestedButton.element)
-			expect(inner.active).toBe(true)
+			expect(inner.isActive()).toBe(true)
 			dropdown.toggle.click()
 			const menu = createBootstrapDropdown(dropdown.toggle)
-			expect(menu.visible).toBe(true)
+			expect(menu.isShown()).toBe(true)
 			outerButton.element.click()
-			expect(menu.visible).toBe(false)
+			expect(menu.isShown()).toBe(false)
 			const outer = createBootstrapButton(outerButton.element)
-			expect(outer.active).toBe(true)
+			expect(outer.isActive()).toBe(true)
 			nestedScope.destroy()
-			expect(inner.destroyed).toBe(true)
-			expect(menu.destroyed).toBe(true)
-			expect(outer.destroyed).toBe(false)
+			expect(inner.isDisposed()).toBe(true)
+			expect(menu.isDisposed()).toBe(true)
+			expect(outer.isDisposed()).toBe(false)
 			outerButton.element.click()
-			expect(outer.active).toBe(false)
+			expect(outer.isActive()).toBe(false)
 			nestedButton.element.click()
 			expect(notifications.count).toBe(2)
 			const replacement = createBootstrapButton(nestedButton.element)
 			expect(replacement).not.toBe(inner)
 			documentScope.destroy()
-			expect(outer.destroyed).toBe(true)
-			expect(replacement.destroyed).toBe(true)
+			expect(outer.isDisposed()).toBe(true)
+			expect(replacement.isDisposed()).toBe(true)
 		} finally {
-			createBootstrapModal(modal.element).destroy()
+			createBootstrapModal(modal.element).dispose()
 			nestedScope.destroy()
 			documentScope.destroy()
 			root.remove()
@@ -12705,7 +12708,7 @@ describe('browser composition', () => {
 								}),
 					)
 					const open = [
-						...(dropdown.visible ? ['kept'] : []),
+						...(dropdown.isShown() ? ['kept'] : []),
 						...(next.classList.contains('show') ? ['next'] : []),
 					]
 					expect([seat, next]).toContain(document.activeElement)

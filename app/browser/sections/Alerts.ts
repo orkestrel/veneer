@@ -1,9 +1,9 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { findExample, writeState } from '../helpers.js'
 
 /** Runs the alert, checklist, and banner specimens from their own controls; nothing starts on load. */
-export class Alerts implements ComponentInterface {
+export class Alerts implements VeneerComponentInterface {
 	static readonly #shares: readonly string[] = Object.freeze(['w-25', 'w-50', 'w-75', 'w-100'])
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()

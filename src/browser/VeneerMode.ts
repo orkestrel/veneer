@@ -8,7 +8,7 @@ import type {
 import { ATTRIBUTE_NAMES } from '@src/core'
 import { attempt } from '@orkestrel/contract'
 import { VENEER_MODE_CHOICES, VENEER_MODE_DEFAULTS, VENEER_MODE_EVENTS } from './constants.js'
-import { bindEventMap, emitEngineEvent } from './helpers.js'
+import { bindEventMap, emitVeneerEvent } from './helpers.js'
 
 /**
  * Resolves a host's color mode from a choice and the system's preference and paints it as `data-bs-theme`.
@@ -103,7 +103,7 @@ export class VeneerMode implements VeneerModeInterface {
 	 * @param choice - A Bootstrap mode, or `system` to follow the system's preference.
 	 * @returns True if the choice changed; false when the choice is already in force or teardown ran.
 	 */
-	choose(choice: VeneerModeChoice): boolean {
+	select(choice: VeneerModeChoice): boolean {
 		if (this.destroyed || choice === this.#choice) return false
 		this.#change(choice)
 		return true
@@ -142,6 +142,6 @@ export class VeneerMode implements VeneerModeInterface {
 		if (this.#held === undefined) this.#element.setAttribute('data-bs-theme', mode)
 		// An attribute reaction can destroy the engine or take another choice, which reports itself.
 		if (this.destroyed || this.#choice !== choice || this.#mode !== mode) return
-		emitEngineEvent(this.#element, VENEER_MODE_EVENTS.change, { choice, mode }, false)
+		emitVeneerEvent(this.#element, VENEER_MODE_EVENTS.change, { choice, mode }, false)
 	}
 }

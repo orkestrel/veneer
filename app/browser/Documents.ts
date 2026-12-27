@@ -94,7 +94,7 @@ export class Documents {
 		// Remove and Discard keep their resting content while armed, because a wider label moves the
 		// neighbor from under a press.
 		this.#confirm = createVeneerConfirm(remove, {
-			keep: true,
+			kept: true,
 			on: {
 				arm: () => {
 					remove.classList.replace('btn-outline-danger', 'btn-danger')
@@ -111,7 +111,7 @@ export class Documents {
 		})
 		// Discard is disabled while the draft is clean, so every press that reaches it would lose work.
 		this.#discard = createVeneerConfirm(discard, {
-			keep: true,
+			kept: true,
 			on: {
 				arm: () => {
 					discard.classList.replace('btn-body', 'btn-danger')
@@ -131,7 +131,7 @@ export class Documents {
 			if (dialog === null) throw new Error('Workspace dialog is incomplete')
 			this.#dialogs.set(name, createBootstrapModal(dialog))
 			dialog.addEventListener(
-				BOOTSTRAP_MODAL_EVENTS.close,
+				BOOTSTRAP_MODAL_EVENTS.hidden,
 				() => {
 					this.#source = undefined
 					returnFocus(dialog, this.#opener, {
@@ -224,7 +224,7 @@ export class Documents {
 		this.#document?.destroy()
 		this.#adapter = undefined
 		this.#document = undefined
-		for (const dialog of this.#dialogs.values()) dialog.destroy()
+		for (const dialog of this.#dialogs.values()) dialog.dispose()
 		this.#dialogs.clear()
 		if (this.#workspace !== this.#handed) {
 			this.#workspace?.clear()

@@ -1,26 +1,26 @@
 import * as browser from '@src/browser'
 import { isFunction } from '@orkestrel/contract'
 import {
-	isBrowserButton,
-	isBrowserElement,
-	isBrowserForm,
-	isBrowserInput,
-	isBrowserTable,
+	isHTMLButtonElement,
+	isHTMLElement,
+	isHTMLFormElement,
+	isHTMLInputElement,
+	isHTMLTableElement,
 	isRealmDocument,
 	isRealmElement,
 	isRealmKeyboardEvent,
-	isBrowserRecord,
+	isInputRecord,
 	isCalendarDay,
-	isBrowserCue,
-	isBrowserVideo,
+	isRealmVTTCue,
+	isHTMLVideoElement,
 	isPopoutOpener,
 	isFloatingPlacement,
 	isCloseRequestWatcher,
 	isFloatingSide,
 	isTrustedMarkupFactory,
 	isInputAllowlist,
-	isVisible,
-	isDisabled,
+	matchesVisibleElement,
+	matchesDisabledElement,
 	createVeneer,
 	createBootstrapToastPlugin,
 } from '@src/browser'
@@ -70,10 +70,10 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('`isBrowserTextArea` accepts native values across realms and refuses forged or hostile values', () => {
-		const guard: unknown = Reflect.get(browser, 'isBrowserTextArea')
+	it('`isHTMLTextAreaElement` accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isHTMLTextAreaElement')
 		expect(guard).toBeTypeOf('function')
-		if (!isFunction(guard)) throw new Error('Missing isBrowserTextArea')
+		if (!isFunction(guard)) throw new Error('Missing isHTMLTextAreaElement')
 		const frame = build('iframe')
 		document.body.append(frame)
 		try {
@@ -102,10 +102,10 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('`isBrowserSelect` accepts native values across realms and refuses forged or hostile values', () => {
-		const guard: unknown = Reflect.get(browser, 'isBrowserSelect')
+	it('`isHTMLSelectElement` accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isHTMLSelectElement')
 		expect(guard).toBeTypeOf('function')
-		if (!isFunction(guard)) throw new Error('Missing isBrowserSelect')
+		if (!isFunction(guard)) throw new Error('Missing isHTMLSelectElement')
 		const frame = build('iframe')
 		document.body.append(frame)
 		try {
@@ -134,10 +134,10 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('`isBrowserOption` accepts native values across realms and refuses forged or hostile values', () => {
-		const guard: unknown = Reflect.get(browser, 'isBrowserOption')
+	it('`isHTMLOptionElement` accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isHTMLOptionElement')
 		expect(guard).toBeTypeOf('function')
-		if (!isFunction(guard)) throw new Error('Missing isBrowserOption')
+		if (!isFunction(guard)) throw new Error('Missing isHTMLOptionElement')
 		const frame = build('iframe')
 		document.body.append(frame)
 		try {
@@ -166,10 +166,10 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('`isBrowserOptGroup` accepts native values across realms and refuses forged or hostile values', () => {
-		const guard: unknown = Reflect.get(browser, 'isBrowserOptGroup')
+	it('`isHTMLOptGroupElement` accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isHTMLOptGroupElement')
 		expect(guard).toBeTypeOf('function')
-		if (!isFunction(guard)) throw new Error('Missing isBrowserOptGroup')
+		if (!isFunction(guard)) throw new Error('Missing isHTMLOptGroupElement')
 		const frame = build('iframe')
 		document.body.append(frame)
 		try {
@@ -198,10 +198,10 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('`isBrowserUList` accepts native values across realms and refuses forged or hostile values', () => {
-		const guard: unknown = Reflect.get(browser, 'isBrowserUList')
+	it('`isHTMLUListElement` accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isHTMLUListElement')
 		expect(guard).toBeTypeOf('function')
-		if (!isFunction(guard)) throw new Error('Missing isBrowserUList')
+		if (!isFunction(guard)) throw new Error('Missing isHTMLUListElement')
 		const frame = build('iframe')
 		document.body.append(frame)
 		try {
@@ -230,10 +230,10 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('`isBrowserTemplate` accepts native values across realms and refuses forged or hostile values', () => {
-		const guard: unknown = Reflect.get(browser, 'isBrowserTemplate')
+	it('`isHTMLTemplateElement` accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isHTMLTemplateElement')
 		expect(guard).toBeTypeOf('function')
-		if (!isFunction(guard)) throw new Error('Missing isBrowserTemplate')
+		if (!isFunction(guard)) throw new Error('Missing isHTMLTemplateElement')
 		const frame = build('iframe')
 		document.body.append(frame)
 		try {
@@ -262,10 +262,10 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('`isBrowserAnchor` accepts native values across realms and refuses forged or hostile values', () => {
-		const guard: unknown = Reflect.get(browser, 'isBrowserAnchor')
+	it('`isHTMLAnchorElement` accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isHTMLAnchorElement')
 		expect(guard).toBeTypeOf('function')
-		if (!isFunction(guard)) throw new Error('Missing isBrowserAnchor')
+		if (!isFunction(guard)) throw new Error('Missing isHTMLAnchorElement')
 		const frame = build('iframe')
 		document.body.append(frame)
 		try {
@@ -294,10 +294,10 @@ describe('browser input guards', () => {
 			frame.remove()
 		}
 	})
-	it('`isBrowserArea` accepts native values across realms and refuses forged or hostile values', () => {
-		const guard: unknown = Reflect.get(browser, 'isBrowserArea')
+	it('`isHTMLAreaElement` accepts native values across realms and refuses forged or hostile values', () => {
+		const guard: unknown = Reflect.get(browser, 'isHTMLAreaElement')
 		expect(guard).toBeTypeOf('function')
-		if (!isFunction(guard)) throw new Error('Missing isBrowserArea')
+		if (!isFunction(guard)) throw new Error('Missing isHTMLAreaElement')
 		const frame = build('iframe')
 		document.body.append(frame)
 		try {
@@ -672,23 +672,23 @@ describe('browser input guards', () => {
 	})
 	it('refuses a fabricated HTMLElement realm', () => {
 		const candidate = { ownerDocument: { defaultView: { HTMLElement: Object } } }
-		expect(isBrowserElement(candidate)).toBe(false)
+		expect(isHTMLElement(candidate)).toBe(false)
 	})
 	it('refuses a fabricated HTMLButtonElement realm', () => {
 		const candidate = { ownerDocument: { defaultView: { HTMLButtonElement: Object } } }
-		expect(isBrowserButton(candidate)).toBe(false)
+		expect(isHTMLButtonElement(candidate)).toBe(false)
 	})
 	it('refuses a fabricated HTMLFormElement realm', () => {
 		const candidate = { ownerDocument: { defaultView: { HTMLFormElement: Object } } }
-		expect(isBrowserForm(candidate)).toBe(false)
+		expect(isHTMLFormElement(candidate)).toBe(false)
 	})
 	it('refuses a fabricated HTMLTableElement realm', () => {
 		const candidate = { ownerDocument: { defaultView: { HTMLTableElement: Object } } }
-		expect(isBrowserTable(candidate)).toBe(false)
+		expect(isHTMLTableElement(candidate)).toBe(false)
 	})
 	it('refuses a fabricated HTMLInputElement realm', () => {
 		const candidate = { ownerDocument: { defaultView: { HTMLInputElement: Object } } }
-		expect(isBrowserInput(candidate)).toBe(false)
+		expect(isHTMLInputElement(candidate)).toBe(false)
 	})
 	it('refuses a fabricated Document realm', () => {
 		expect(isRealmDocument({ defaultView: { Document: Object } })).toBe(false)
@@ -733,9 +733,9 @@ describe('browser input guards', () => {
 				expect(isRealmElement(html)).toBe(true)
 				expect(isRealmElement(svg)).toBe(true)
 				expect(isRealmElement(math)).toBe(true)
-				expect(isBrowserElement(html)).toBe(true)
-				expect(isBrowserElement(svg)).toBe(false)
-				expect(isBrowserElement(math)).toBe(false)
+				expect(isHTMLElement(html)).toBe(true)
+				expect(isHTMLElement(svg)).toBe(false)
+				expect(isHTMLElement(math)).toBe(false)
 				expect(isRealmElement(realm)).toBe(false)
 				expect(isRealmElement(realm.createTextNode('Text'))).toBe(false)
 			}
@@ -772,9 +772,9 @@ describe('browser input guards', () => {
 				const expected = oracle.document.activeElement?.id === 'candidate'
 				const candidate = requireValue(root.querySelector<HTMLElement>('#candidate'))
 				expect(expected).toBe(visible)
-				expect(isVisible(candidate)).toBe(expected)
+				expect(matchesVisibleElement(candidate)).toBe(expected)
 				candidate.style.display = 'none'
-				expect(isVisible(candidate)).toBe(false)
+				expect(matchesVisibleElement(candidate)).toBe(false)
 			} finally {
 				oracle.destroy()
 				root.remove()
@@ -797,11 +797,11 @@ describe('browser input guards', () => {
 				const oracleHost = requireValue(oracle.root.querySelector('.toast'))
 				const host = requireValue(root.querySelector('.toast'))
 				expect(oracleHost.classList.contains('show')).toBe(true)
-				expect(isDisabled(candidate)).toBe(oracleHost.classList.contains('show'))
+				expect(matchesDisabledElement(candidate)).toBe(oracleHost.classList.contains('show'))
 				expect(host.className).toBe(oracleHost.className)
 				candidate.removeAttribute('disabled')
 				expected.removeAttribute('disabled')
-				expect(isDisabled(candidate)).toBe(false)
+				expect(matchesDisabledElement(candidate)).toBe(false)
 				expected.click()
 				candidate.click()
 				expect(oracleHost.classList.contains('show')).toBe(false)
@@ -814,18 +814,18 @@ describe('browser input guards', () => {
 		},
 	)
 	it('accepts data records and refuses off-shape and hostile inputs without throwing', () => {
-		expect(isBrowserRecord({ keyboard: true })).toBe(true)
-		expect(isBrowserRecord(null)).toBe(false)
-		expect(isBrowserRecord([])).toBe(false)
+		expect(isInputRecord({ keyboard: true })).toBe(true)
+		expect(isInputRecord(null)).toBe(false)
+		expect(isInputRecord([])).toBe(false)
 		expect(
-			isBrowserRecord({
+			isInputRecord({
 				get keyboard() {
 					throw new Error('accessor')
 				},
 			}),
 		).toBe(false)
 		expect(
-			isBrowserRecord(
+			isInputRecord(
 				new Proxy(
 					{},
 					{
@@ -838,10 +838,10 @@ describe('browser input guards', () => {
 		).toBe(false)
 		const revoked = Proxy.revocable({}, {})
 		revoked.revoke()
-		expect(isBrowserRecord(revoked.proxy)).toBe(false)
-		expect(isBrowserElement(revoked.proxy)).toBe(false)
-		expect(isBrowserElement({})).toBe(false)
-		expect(isBrowserElement(document.body)).toBe(true)
+		expect(isInputRecord(revoked.proxy)).toBe(false)
+		expect(isHTMLElement(revoked.proxy)).toBe(false)
+		expect(isHTMLElement({})).toBe(false)
+		expect(isHTMLElement(document.body)).toBe(true)
 	})
 	it('accepts buttons, documents, and keyboard events of their own realm and refuses look-alikes', () => {
 		const frame = build('iframe')
@@ -854,23 +854,23 @@ describe('browser input guards', () => {
 			const keydown = new realm.KeyboardEvent('keydown', { key: 'Escape', view: realm })
 			const keyup = new realm.KeyboardEvent('keyup', { key: 'Tab' })
 			button.dispatchEvent(keyup)
-			expect(isBrowserButton(button)).toBe(true)
-			expect(isBrowserButton(outside)).toBe(true)
+			expect(isHTMLButtonElement(button)).toBe(true)
+			expect(isHTMLButtonElement(outside)).toBe(true)
 			expect(isRealmDocument(root)).toBe(true)
 			expect(isRealmDocument(document)).toBe(true)
 			expect(isRealmKeyboardEvent(keydown)).toBe(true)
 			expect(isRealmKeyboardEvent(keyup)).toBe(true)
 			expect(isRealmKeyboardEvent(new KeyboardEvent('keydown'))).toBe(true)
-			expect(isBrowserButton({ tagName: 'BUTTON', ownerDocument: root })).toBe(false)
-			expect(isBrowserButton(root.createElement('div'))).toBe(false)
-			expect(isBrowserButton(root.createElement('a'))).toBe(false)
+			expect(isHTMLButtonElement({ tagName: 'BUTTON', ownerDocument: root })).toBe(false)
+			expect(isHTMLButtonElement(root.createElement('div'))).toBe(false)
+			expect(isHTMLButtonElement(root.createElement('a'))).toBe(false)
 			expect(isRealmDocument({ nodeType: 9, defaultView: realm })).toBe(false)
 			expect(isRealmDocument(root.body)).toBe(false)
 			expect(isRealmDocument(window)).toBe(false)
 			expect(isRealmKeyboardEvent({ key: 'Escape', view: realm, target: button })).toBe(false)
 			expect(isRealmKeyboardEvent(new realm.MouseEvent('click', { view: realm }))).toBe(false)
 			expect(isRealmKeyboardEvent(new realm.Event('keydown'))).toBe(false)
-			for (const guard of [isBrowserButton, isRealmDocument, isRealmKeyboardEvent]) {
+			for (const guard of [isHTMLButtonElement, isRealmDocument, isRealmKeyboardEvent]) {
 				expect(guard({})).toBe(false)
 				expect(guard(null)).toBe(false)
 				expect(guard(undefined)).toBe(false)
@@ -902,9 +902,9 @@ describe('browser input guards', () => {
 		try {
 			const root = requireValue(frame.contentDocument)
 			const cases = [
-				{ guard: isBrowserForm, tag: 'form', other: 'div' },
-				{ guard: isBrowserTable, tag: 'table', other: 'div' },
-				{ guard: isBrowserInput, tag: 'input', other: 'textarea' },
+				{ guard: isHTMLFormElement, tag: 'form', other: 'div' },
+				{ guard: isHTMLTableElement, tag: 'table', other: 'div' },
+				{ guard: isHTMLInputElement, tag: 'input', other: 'textarea' },
 			] as const
 			for (const { guard, tag, other } of cases) {
 				expect(guard(document.createElement(tag))).toBe(true)
@@ -967,15 +967,15 @@ describe('browser input guards', () => {
 			const root = requireValue(frame.contentDocument)
 			const { VTTCue: ForeignCue } = requireValue(root.defaultView)
 			expect(
-				[document, root].map((owner) => isBrowserVideo(owner.createElement('video'))),
+				[document, root].map((owner) => isHTMLVideoElement(owner.createElement('video'))),
 			).toStrictEqual([true, true])
-			expect([new VTTCue(0, 1, 'Dock'), new ForeignCue(0, 1, 'Dock')].map(isBrowserCue)).toEqual([
+			expect([new VTTCue(0, 1, 'Dock'), new ForeignCue(0, 1, 'Dock')].map(isRealmVTTCue)).toEqual([
 				true,
 				true,
 			])
 			const others = [root.createElement('audio'), { videoWidth: 1, text: 'Dock' }, null, 'x']
-			expect(others.map(isBrowserVideo)).toStrictEqual([false, false, false, false])
-			expect(others.map(isBrowserCue)).toStrictEqual([false, false, false, false])
+			expect(others.map(isHTMLVideoElement)).toStrictEqual([false, false, false, false])
+			expect(others.map(isRealmVTTCue)).toStrictEqual([false, false, false, false])
 		} finally {
 			frame.remove()
 		}
@@ -1017,19 +1017,19 @@ describe('browser input guards', () => {
 		details.append(summary, button)
 		document.body.append(details)
 		try {
-			expect(isVisible(summary)).toBe(true)
-			expect(isVisible(button)).toBe(false)
+			expect(matchesVisibleElement(summary)).toBe(true)
+			expect(matchesVisibleElement(button)).toBe(false)
 			details.open = true
-			expect(isVisible(button)).toBe(true)
+			expect(matchesVisibleElement(button)).toBe(true)
 			button.style.visibility = 'hidden'
-			expect(isVisible(button)).toBe(false)
+			expect(matchesVisibleElement(button)).toBe(false)
 			button.disabled = true
-			expect(isDisabled(button)).toBe(true)
-			expect(isDisabled(summary)).toBe(false)
+			expect(matchesDisabledElement(button)).toBe(true)
+			expect(matchesDisabledElement(summary)).toBe(false)
 			summary.setAttribute('disabled', 'false')
-			expect(isDisabled(summary)).toBe(false)
+			expect(matchesDisabledElement(summary)).toBe(false)
 			summary.classList.add('disabled')
-			expect(isDisabled(summary)).toBe(true)
+			expect(matchesDisabledElement(summary)).toBe(true)
 		} finally {
 			details.remove()
 		}

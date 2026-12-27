@@ -57,13 +57,13 @@ export class BootstrapSwipe implements BootstrapSwipeInterface {
 		return this.#element
 	}
 	/** Reports whether teardown has released the listeners. */
-	get destroyed(): boolean {
+	isDisposed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
 
 	/** Removes listeners and restores the pointer class this lifetime added. */
-	destroy(): void {
-		if (this.destroyed) return
+	dispose(): void {
+		if (this.isDisposed()) return
 		this.#lifetime.abort()
 		this.#hold.release()
 	}
@@ -76,6 +76,6 @@ export class BootstrapSwipe implements BootstrapSwipeInterface {
 			if (distance > 40) this.#options.right?.()
 			else if (distance < -40) this.#options.left?.()
 		}
-		if (!this.destroyed) this.#options.end?.()
+		if (!this.isDisposed()) this.#options.end?.()
 	}
 }

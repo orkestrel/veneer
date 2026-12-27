@@ -1,8 +1,8 @@
-import type { ComponentInterface, VeneerModeChange } from '@src/browser'
+import type { VeneerComponentInterface, VeneerModeChange } from '@src/browser'
 import { VENEER_MODE_CHOICES, createVeneerMode } from '@src/browser'
 
 /** Paints the chosen mode on its own frame, so the page keeps the mode of its header. */
-export class ColorModes implements ComponentInterface {
+export class ColorModes implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 
@@ -38,7 +38,7 @@ export class ColorModes implements ComponentInterface {
 			for (const button of host.querySelectorAll<HTMLButtonElement>('button[value]')) {
 				const choice = VENEER_MODE_CHOICES.find((candidate) => candidate === button.value)
 				if (choice !== undefined)
-					button.addEventListener('click', () => mode.choose(choice), {
+					button.addEventListener('click', () => mode.select(choice), {
 						signal: this.#lifetime.signal,
 					})
 			}

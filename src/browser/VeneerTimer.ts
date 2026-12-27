@@ -10,7 +10,7 @@ import { attempt, isFiniteNumber } from '@orkestrel/contract'
 import { VENEER_TIMER_DEFAULTS, VENEER_TIMER_EVENTS, VENEER_TIMER_UNITS } from './constants.js'
 import {
 	bindEventMap,
-	emitEngineEvent,
+	emitVeneerEvent,
 	readLanguage,
 	readTimerMarkup,
 	renderTimerDuration,
@@ -132,7 +132,7 @@ export class VeneerTimer implements VeneerTimerInterface {
 		}
 		this.#leaveRunning('paused')
 		this.#write()
-		emitEngineEvent(this.#element, VENEER_TIMER_EVENTS.pause, null, false)
+		emitVeneerEvent(this.#element, VENEER_TIMER_EVENTS.pause, null, false)
 	}
 
 	/** Runs a paused timer on from its reading. */
@@ -147,7 +147,7 @@ export class VeneerTimer implements VeneerTimerInterface {
 		const total = Math.floor(this.reading / 100) * 100
 		const lap = Object.freeze({ time: total - (this.#laps.at(-1)?.total ?? 0), total })
 		this.#laps = Object.freeze([...this.#laps, lap])
-		emitEngineEvent(this.#element, VENEER_TIMER_EVENTS.lap, lap, false)
+		emitVeneerEvent(this.#element, VENEER_TIMER_EVENTS.lap, lap, false)
 	}
 
 	/** Returns the timer to rest at the top, drops its laps, and hides what follows. */
@@ -155,7 +155,7 @@ export class VeneerTimer implements VeneerTimerInterface {
 		if (this.destroyed || this.#phase === 'resting' || this.#options.deadline !== undefined) return
 		this.#rest()
 		this.#write()
-		emitEngineEvent(this.#element, VENEER_TIMER_EVENTS.clear, null, false)
+		emitVeneerEvent(this.#element, VENEER_TIMER_EVENTS.clear, null, false)
 	}
 
 	/** Removes the timeout and listeners, restores what follows, and releases registry ownership last. */
@@ -173,7 +173,7 @@ export class VeneerTimer implements VeneerTimerInterface {
 		this.#phase = 'running'
 		this.#left = this.reading
 		this.#write()
-		emitEngineEvent(this.#element, VENEER_TIMER_EVENTS[event], null, false)
+		emitVeneerEvent(this.#element, VENEER_TIMER_EVENTS[event], null, false)
 		this.#tick()
 	}
 
@@ -193,7 +193,7 @@ export class VeneerTimer implements VeneerTimerInterface {
 	#end(): void {
 		this.#leaveRunning('ended')
 		this.#write()
-		emitEngineEvent(this.#element, VENEER_TIMER_EVENTS.end, null, false)
+		emitVeneerEvent(this.#element, VENEER_TIMER_EVENTS.end, null, false)
 	}
 
 	// Reads the clock, writes the parts of a visible page, arms the next change, and reports what was crossed.
@@ -231,7 +231,7 @@ export class VeneerTimer implements VeneerTimerInterface {
 				Math.min(2147483647, Math.max(1, next)),
 			)
 		}
-		if (mark !== Infinity) emitEngineEvent(this.#element, VENEER_TIMER_EVENTS.mark, { mark }, false)
+		if (mark !== Infinity) emitVeneerEvent(this.#element, VENEER_TIMER_EVENTS.mark, { mark }, false)
 	}
 
 	// Writes the reading into every part, and shows what follows at the end alone.

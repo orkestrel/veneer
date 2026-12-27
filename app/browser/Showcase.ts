@@ -178,7 +178,7 @@ export class Showcase {
 		main?.addEventListener('click', (event) => this.#guard(event), { signal })
 		main?.addEventListener('click', (event) => this.#notify(event.target), { signal })
 		main?.addEventListener('submit', (event) => event.preventDefault(), { signal })
-		for (const name of [BOOTSTRAP_MODAL_EVENTS.open, BOOTSTRAP_MODAL_EVENTS.close])
+		for (const name of [BOOTSTRAP_MODAL_EVENTS.shown, BOOTSTRAP_MODAL_EVENTS.hidden])
 			page.addEventListener(name, (event) => this.#report(event), { signal })
 		const panel = page.querySelector<HTMLElement>('#contents-panel')
 		const search = page.querySelector<HTMLInputElement>('#contents-search')
@@ -244,22 +244,22 @@ export class Showcase {
 		if (this.#banner !== undefined) this.#sticky = createVeneerSticky(this.#banner)
 		if (panel !== null) {
 			this.#navigation = createBootstrapOffcanvas(panel)
-			for (const name of [BOOTSTRAP_OFFCANVAS_EVENTS.open, BOOTSTRAP_OFFCANVAS_EVENTS.close])
+			for (const name of [BOOTSTRAP_OFFCANVAS_EVENTS.shown, BOOTSTRAP_OFFCANVAS_EVENTS.hidden])
 				panel.addEventListener(
 					name,
 					() => {
 						const trigger = page.querySelector(
 							'[data-bs-toggle="offcanvas"][data-bs-target="#contents-panel"]',
 						)
-						trigger?.setAttribute('aria-expanded', String(this.#navigation?.visible ?? false))
-						trigger?.classList.toggle('active', this.#navigation?.visible ?? false)
+						trigger?.setAttribute('aria-expanded', String(this.#navigation?.isShown() ?? false))
+						trigger?.classList.toggle('active', this.#navigation?.isShown() ?? false)
 					},
 					{ signal },
 				)
 			// A change of width to lg closes the drawer and hides the button that would take focus back,
 			// while the same panel stays beside the page, so the panel keeps the focus it held.
 			panel.addEventListener(
-				BOOTSTRAP_OFFCANVAS_EVENTS.close,
+				BOOTSTRAP_OFFCANVAS_EVENTS.hidden,
 				() => {
 					if (
 						document.activeElement === document.body &&
@@ -273,7 +273,7 @@ export class Showcase {
 		// The palette exists before the reference scope boots, so the scope keeps it and its key.
 		const jump = page.querySelector<HTMLElement>('#go-to')
 		if (jump !== null)
-			this.#palette = createVeneerPalette(jump, { key: 'k', describe: describeSections })
+			this.#palette = createVeneerPalette(jump, { shortcut: 'k', describe: describeSections })
 		// The Contents tree also exists before the scope boots, so the scope keeps it. Its search counts
 		// destinations, so only a row whose link matches is a match, and a group row shows only as the
 		// holder of one. Go to filters through the same `computeMatch`, so both find the same
@@ -365,14 +365,14 @@ export class Showcase {
 		this.#documents = undefined
 		this.#settings?.destroy()
 		this.#settings = undefined
-		this.#navigation?.destroy()
+		this.#navigation?.dispose()
 		this.#navigation = undefined
 		this.#palette?.destroy()
 		this.#palette = undefined
 		this.#sticky?.destroy()
 		this.#sticky = undefined
 		// Factory-created components belong to their creator rather than the boot scope.
-		for (const toast of this.#toasts) toast.destroy()
+		for (const toast of this.#toasts) toast.dispose()
 		this.#toasts.clear()
 		page.remove()
 		this.#page = undefined
@@ -601,8 +601,8 @@ export class Showcase {
 			this.#navigation.phase !== 'hidden' &&
 			!(await this.#dismiss(
 				this.#navigation,
-				BOOTSTRAP_OFFCANVAS_EVENTS.open,
-				BOOTSTRAP_OFFCANVAS_EVENTS.close,
+				BOOTSTRAP_OFFCANVAS_EVENTS.shown,
+				BOOTSTRAP_OFFCANVAS_EVENTS.hidden,
 				signal,
 			))
 		) {
@@ -732,8 +732,8 @@ export class Showcase {
 			this.#palette !== undefined &&
 			!(await this.#dismiss(
 				this.#palette.modal,
-				BOOTSTRAP_MODAL_EVENTS.open,
-				BOOTSTRAP_MODAL_EVENTS.close,
+				BOOTSTRAP_MODAL_EVENTS.shown,
+				BOOTSTRAP_MODAL_EVENTS.hidden,
 				signal,
 			))
 		)
@@ -741,9 +741,9 @@ export class Showcase {
 		const registry = new VeneerRegistry(this.#document)
 		for (const element of screen.querySelectorAll<HTMLElement>('*')) {
 			const dropdown = registry.component(createBootstrapDropdownPlugin(), element)
-			if (dropdown?.visible) {
+			if (dropdown?.isShown()) {
 				dropdown.hide()
-				if (dropdown.visible) return false
+				if (dropdown.isShown()) return false
 			}
 			for (const entry of [
 				{
@@ -771,7 +771,7 @@ export class Showcase {
 				if (
 					entry.component !== undefined &&
 					entry.component.phase !== 'hidden' &&
-					!(await this.#dismiss(entry.component, entry.events.open, entry.events.close, signal))
+					!(await this.#dismiss(entry.component, entry.events.shown, entry.events.hidden, signal))
 				)
 					return false
 			}
@@ -795,7 +795,7 @@ export class Showcase {
 		if (component.phase === 'shown') component.hide()
 		if (component.phase === 'hidden') return true
 		if (component.phase !== 'hiding') return false
-		return (await this.#wait(component.element, close, signal)) && !component.visible
+		return (await this.#wait(component.element, close, signal)) && !component.isShown()
 	}
 
 	#wait(element: HTMLElement, name: string, signal: AbortSignal): Promise<boolean> {
@@ -858,7 +858,7 @@ export class Showcase {
 		const status = this.#page?.querySelector('#dialog-status')
 		if (status)
 			status.textContent =
-				event.type === BOOTSTRAP_MODAL_EVENTS.open ? DIALOG_STATUS.open : DIALOG_STATUS.close
+				event.type === BOOTSTRAP_MODAL_EVENTS.shown ? DIALOG_STATUS.open : DIALOG_STATUS.close
 	}
 
 	// A Color mode button hands its choice to the engine and keeps the pack, and the pack button
@@ -870,7 +870,7 @@ export class Showcase {
 		if (button === null) return
 		const choice = VENEER_MODE_CHOICES.find((candidate) => candidate === button.value)
 		if (choice !== undefined) {
-			this.#mode?.choose(choice)
+			this.#mode?.select(choice)
 			return
 		}
 		const pressed = resolvePack(button.value)

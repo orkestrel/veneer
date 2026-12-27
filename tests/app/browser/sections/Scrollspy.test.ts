@@ -20,9 +20,9 @@ describe('Scrollspy', () => {
 			}),
 		)
 		expect(output.textContent).toBe('Berthed')
-		expect(spy.destroyed).toBe(false)
+		expect(spy.isDisposed()).toBe(false)
 		scrollspy.destroy()
-		expect([spy.destroyed, scrollspy.destroyed, scrollspy.element]).toStrictEqual([
+		expect([spy.isDisposed(), scrollspy.destroyed, scrollspy.element]).toStrictEqual([
 			true,
 			true,
 			host,

@@ -1,25 +1,36 @@
 import type {
 	ComponentContext,
+	ComponentKey,
 	BootstrapScrollspyInterface,
 	BootstrapScrollspyOptions,
 } from '../types.js'
-import { attempt } from '@orkestrel/contract'
-import { parseInput } from '../parsers.js'
+import { attempt, isInstance } from '@orkestrel/contract'
+import { parseBootstrapInput } from '../parsers.js'
 import { CLASS_NAMES } from '@src/core'
 import { BOOTSTRAP_SCROLLSPY_DEFAULTS, BOOTSTRAP_SCROLLSPY_EVENTS } from '../constants.js'
 import {
 	bindEventMap,
-	emitEvent,
+	emitBootstrapEvent,
 	resolveScrollspyOptions,
-	isDisabled,
-	isVisible,
+	matchesDisabledElement,
+	matchesVisibleElement,
 	findSibling,
 	collectAncestors,
 } from '../helpers.js'
-import { isBrowserElement, isBrowserAnchor, isBrowserArea, isRealmElement } from '../validators.js'
+import { VeneerRegistry } from '../VeneerRegistry.js'
+import {
+	isHTMLElement,
+	isHTMLAnchorElement,
+	isHTMLAreaElement,
+	isRealmElement,
+} from '../validators.js'
 
 /** Owns section observation, navigation activation, and smooth scrolling within an engine scope. */
 export class BootstrapScrollspy implements BootstrapScrollspyInterface {
+	static #key: ComponentKey<BootstrapScrollspyInterface> = Object.freeze({
+		name: 'scrollspy',
+		is: (value: unknown): value is BootstrapScrollspy => isInstance(value, BootstrapScrollspy),
+	})
 	#element: HTMLElement
 	#context: ComponentContext<BootstrapScrollspyInterface>
 	#target: HTMLElement
@@ -51,7 +62,11 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 	) {
 		this.#element = element
 		this.#context = context
-		const resolved = resolveScrollspyOptions(parseInput(element), options, element.ownerDocument)
+		const resolved = resolveScrollspyOptions(
+			parseBootstrapInput(element),
+			options,
+			element.ownerDocument,
+		)
 		this.#target = resolved.target ?? element.ownerDocument.body
 		this.#root = getComputedStyle(element).overflowY === 'visible' ? undefined : element
 		this.#options = resolved
@@ -81,12 +96,40 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 		this.refresh()
 	}
 
+	/**
+	 * Returns the live component of a host.
+	 * @param element - Host, or a selector of the global document.
+	 * @returns The live component, or null when the host has none.
+	 */
+	static getInstance(element: string | Element): BootstrapScrollspyInterface | null {
+		return VeneerRegistry.find(BootstrapScrollspy.#key, element) ?? null
+	}
+
+	/**
+	 * Returns the live component of a host, and creates it when the host has none.
+	 * @param element - Host, or a selector of the global document.
+	 * @param config - Options of a created component; a live component keeps its own.
+	 * @returns The live component.
+	 * @throws Thrown when no HTML element matches: VeneerError with code COMPONENT_ELEMENT.
+	 */
+	static getOrCreateInstance(
+		element: string | Element,
+		config: BootstrapScrollspyOptions = {},
+	): BootstrapScrollspyInterface {
+		return VeneerRegistry.resolve(
+			BootstrapScrollspy.#key,
+			element,
+			config,
+			(host, context) => new BootstrapScrollspy(host, context, config),
+		)
+	}
+
 	/** Returns the observed section container. */
 	get element(): HTMLElement {
 		return this.#element
 	}
 	/** Reports whether teardown has aborted this lifetime. */
-	get destroyed(): boolean {
+	isDisposed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
 	/** Returns the active section link, after any active ancestor links. */
@@ -98,16 +141,20 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 
 	/** Rereads eligible links and visible sections and reconnects the observer. */
 	refresh(): void {
-		if (this.destroyed) return
+		if (this.isDisposed()) return
 		this.#links = new Map()
 		this.#sections.clear()
 		for (const anchor of this.#target.querySelectorAll('[href]')) {
-			if (!(isBrowserAnchor(anchor) || isBrowserArea(anchor)) || !anchor.hash || isDisabled(anchor))
+			if (
+				!(isHTMLAnchorElement(anchor) || isHTMLAreaElement(anchor)) ||
+				!anchor.hash ||
+				matchesDisabledElement(anchor)
+			)
 				continue
 			const id = attempt(() => decodeURI(anchor.hash.slice(1)))
 			if (!id.success) continue
 			const section = this.#element.querySelector(`#${CSS.escape(id.value)}`)
-			if (!isBrowserElement(section) || !isVisible(section)) continue
+			if (!isHTMLElement(section) || !matchesVisibleElement(section)) continue
 			this.#links.set(`#${id.value}`, anchor)
 			this.#sections.set(anchor.hash, section)
 		}
@@ -119,8 +166,8 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 	}
 
 	/** Disconnects observation, removes listeners, and releases the registry entry. */
-	destroy(): void {
-		if (this.destroyed) return
+	dispose(): void {
+		if (this.isDisposed()) return
 		this.#lifetime.abort()
 		this.#observer.disconnect()
 		this.#unbind()
@@ -128,14 +175,14 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 	}
 
 	#observe(entries: readonly IntersectionObserverEntry[]): void {
-		if (this.destroyed) return
+		if (this.isDisposed()) return
 		// Every position is read before the first class write, because a read after one forces a layout.
 		const scroll = (this.#root ?? this.#element.ownerDocument.documentElement).scrollTop
 		const tops = new Map(
 			entries
 				.filter((entry) => entry.isIntersecting)
 				.map(({ target }) => target)
-				.filter(isBrowserElement)
+				.filter(isHTMLElement)
 				.map((section) => [section, section.offsetTop]),
 		)
 		const edge = this.#measure()
@@ -168,7 +215,7 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 				this.#base = link
 				// An edge link holds the mark until the position leaves its edge.
 				if (this.#pinned === undefined || this.#pinned === link) this.#activate(link)
-				if (this.destroyed || (down && !scroll)) return
+				if (this.isDisposed() || (down && !scroll)) return
 			}
 		}
 	}
@@ -189,7 +236,7 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 	// Shows the edge link while the position sits at an edge and hands the mark back to the band's link
 	// when it leaves.
 	#settle(edge: HTMLAnchorElement | HTMLAreaElement | undefined): void {
-		if (!this.#options.edges || this.destroyed) return
+		if (!this.#options.edges || this.isDisposed()) return
 		const previous = this.#pinned
 		this.#pinned = edge
 		if (edge !== undefined) {
@@ -236,7 +283,7 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 			const links = `.${classes.nav.link}, .${classes.nav.item} > .${classes.nav.link}, .${classes.list.group.item.base}`
 			this.#activateAncestors(link, lists, links)
 		}
-		emitEvent(this.#element, BOOTSTRAP_SCROLLSPY_EVENTS.activate, { related: link })
+		emitBootstrapEvent(this.#element, BOOTSTRAP_SCROLLSPY_EVENTS.activate, { relatedTarget: link })
 	}
 
 	#activateAncestors(element: Element, lists: string, links: string): void {
@@ -262,7 +309,7 @@ export class BootstrapScrollspy implements BootstrapScrollspyInterface {
 
 	#scroll(event: MouseEvent): void {
 		const realm = this.#element.ownerDocument.defaultView ?? window
-		if (!(isBrowserAnchor(event.target) || isBrowserArea(event.target))) return
+		if (!(isHTMLAnchorElement(event.target) || isHTMLAreaElement(event.target))) return
 		const section = this.#sections.get(event.target.hash)
 		if (!section) return
 		event.preventDefault()

@@ -39,10 +39,10 @@ createVeneer(document, {
 ## Construct one engine
 
 ```ts
-import { createVeneerSplitter, isBrowserElement } from '@orkestrel/veneer/browser'
+import { createVeneerSplitter, isHTMLElement } from '@orkestrel/veneer/browser'
 
 const host = document.querySelector('#panes')
-if (!isBrowserElement(host)) throw new Error('The page lacks #panes')
+if (!isHTMLElement(host)) throw new Error('The page lacks #panes')
 const splitter = createVeneerSplitter(host, {
 	min: 20,
 	on: { change: (event) => localStorage.setItem('panes', String(event.detail.to)) },
@@ -52,7 +52,7 @@ splitter.resize(40)
 
 - Take the factory for one host, for a host you insert after `load`, and for a controller to call. Take the plugin for every marked host of the page at boot. Copy the call from the `Create` cell of the card.
 - Pass the factory the element that carries the `Host` attribute. Refuse a selector, a list, and `document`.
-- Narrow the element with `isBrowserElement`, `isBrowserButton`, `isBrowserForm`, `isBrowserTable`, or `isBrowserInput`.
+- Narrow the element with `isHTMLElement`, `isHTMLButtonElement`, `isHTMLFormElement`, `isHTMLTableElement`, or `isHTMLInputElement`.
 - Call the factory again without options, from any module, to reach the live engine of a host. Wait for `load` where the scope starts that engine.
 
 ## Resolve options

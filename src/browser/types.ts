@@ -5,9 +5,9 @@ import type { GridInterface, GridOrder } from '@orkestrel/table'
 import type { TableBindingInterface, TableBindingOptions } from '@orkestrel/table/browser'
 
 /** Describes a flat navigation tree and its owned focus and disclosure state. */
-export interface VeneerTreeInterface extends ComponentInterface {
+export interface VeneerTreeInterface extends VeneerComponentInterface {
 	/** Returns the row holding the tree's tab stop, independently of selection. */
-	readonly active: HTMLElement | undefined
+	readonly current: HTMLElement | undefined
 	/** Reconciles authored direct rows, hierarchy metadata, and the visible tab stop. */
 	refresh(): void
 	/** Focuses a visible row without selecting it.
@@ -39,7 +39,7 @@ export interface VeneerTreeInterface extends ComponentInterface {
 	 * @param placement - Destination parent and following sibling.
 	 * @returns True in reorder mode when the move would be accepted; false otherwise.
 	 */
-	can(node: HTMLElement, placement: VeneerTreePlacement): boolean
+	admits(node: HTMLElement, placement: VeneerTreePlacement): boolean
 	/** Moves a branch with its descendants to a placement and announces the verified result.
 	 * @param node - Root row of the branch.
 	 * @param placement - Destination parent and following sibling.
@@ -67,25 +67,25 @@ export interface VeneerTreeOptions {
 	 * reorder mode: each accepted move is one contiguous block move plus one level shift, and the
 	 * committed order and levels are document state that teardown keeps.
 	 */
-	readonly reorder?: VeneerTreeReorder
+	readonly reorder?: VeneerTreeReorderOptions
 	/**
 	 * Keeps the checkbox of each row in step with the rows under it. Default: off.
 	 *
 	 * @remarks
-	 * The host's `data-vn-check` attribute turns it on. Each row holds one native checkbox. Space or a
+	 * The host's `data-vn-checkable` attribute turns it on. Each row holds one native checkbox. Space or a
 	 * press on the checkbox toggles it, a press on a parent sets every row under it that is not
 	 * disabled, and each `aria-checked` reads `true`, `false`, or `mixed`. The native checkboxes stay
 	 * the state: a form posts them, a reset restores them, and teardown keeps them.
 	 */
-	readonly check?: boolean
+	readonly checkable?: boolean
 }
 
 /** Configures a tree's structural reorder. */
-export interface VeneerTreeReorder {
+export interface VeneerTreeReorderOptions {
 	/** Caps the level any moved row may reach; the whole branch must fit. Default: no cap. */
 	readonly depth?: number
 	/** Admits a structurally valid move; a false return refuses it before the `move` event. Default: every move. */
-	readonly accept?: (move: VeneerTreeMove) => boolean
+	readonly refuse?: (move: VeneerTreeMove) => boolean
 	/** Words the live output's name, called with no argument, and each verified move's sentence. Default: `describeTreeMove`. */
 	readonly describe?: VeneerTreeDescribeHandler
 }
@@ -146,7 +146,7 @@ export interface VeneerTreeRow<T = HTMLElement> {
 }
 
 /** Carries an accepted structural move over a flat preorder. */
-export interface VeneerTreeResolution<T = HTMLElement> {
+export interface VeneerTreeMoveResult<T = HTMLElement> {
 	/** Holds the whole preorder after the move. */
 	readonly rows: ReadonlyArray<VeneerTreeRow<T>>
 	/** Lists the branch root and its descendants in preorder. */
@@ -188,7 +188,7 @@ export interface VeneerTreeSlotInput {
  * `parent`, `before`, and `cue` index the input rows. `index` counts among the rows outside the
  * branch, as a sortable list's slot does.
  */
-export interface VeneerTreeSlot {
+export interface VeneerTreeSlotResult {
 	/** Gives the insertion index among the rows outside the branch. */
 	readonly index: number
 	/** Indexes the destination parent, or is absent at the root level. */
@@ -228,10 +228,10 @@ export interface VeneerTreeCheck {
 }
 
 /** Words a structural tree output's name, with no argument, or one verified move. */
-export type VeneerTreeDescribeHandler = (move?: VeneerTreeAnnouncement) => string
+export type VeneerTreeDescribeHandler = (move?: VeneerTreeNotice) => string
 
 /** Carries the values a verified structural move announces. */
-export interface VeneerTreeAnnouncement {
+export interface VeneerTreeNotice {
 	/** Names the moved branch. */
 	readonly label: string
 	/** Names the destination parent, or carries empty text at the root level. */
@@ -255,14 +255,14 @@ export interface VeneerTreeRequest {
 /** Maps lazy requests and outcomes, filter projections, branch moves, and toggled checkboxes to DOM notifications. */
 export interface VeneerTreeEventMap {
 	/** Cancelable. Requests detached children; prevention refuses the request. */
-	readonly request: ComponentEvent<VeneerTreeRequest>
+	readonly request: CustomEvent<VeneerTreeRequest>
 	/** Not cancelable. Reports children after adoption. */
-	readonly load: ComponentEvent<{
+	readonly load: CustomEvent<{
 		readonly node: HTMLElement
 		readonly children: readonly HTMLElement[]
 	}>
 	/** Not cancelable. Reports a hierarchy or lazy child failure. */
-	readonly error: ComponentEvent<{ readonly node: HTMLElement; readonly error: unknown }>
+	readonly error: CustomEvent<{ readonly node: HTMLElement; readonly error: unknown }>
 	/**
 	 * Not cancelable. Reports one filter projection.
 	 *
@@ -270,13 +270,13 @@ export interface VeneerTreeEventMap {
 	 * `count` is the number of matched rows shown. `partial` is true when a lazy branch is unloaded,
 	 * pending, or failed. A blank query reports a zero `count` and a false `partial`.
 	 */
-	readonly filter: ComponentEvent<{
+	readonly filter: CustomEvent<{
 		readonly query: string
 		readonly count: number
 		readonly partial: boolean
 	}>
 	/** Cancelable. Proposes a structurally valid move before any mutation; prevention refuses it. */
-	readonly move: ComponentEvent<VeneerTreeMove>
+	readonly move: CustomEvent<VeneerTreeMove>
 	/**
 	 * Not cancelable. Reports a move after Tree verified the resulting order and levels, or a toggled
 	 * checkbox after every row reads its state.
@@ -284,7 +284,7 @@ export interface VeneerTreeEventMap {
 	 * @remarks
 	 * The detail of a toggled checkbox alone holds `leaves`, so `'leaves' in event.detail` tells the two apart.
 	 */
-	readonly change: ComponentEvent<VeneerTreeMove | VeneerTreeCheck>
+	readonly change: CustomEvent<VeneerTreeMove | VeneerTreeCheck>
 }
 
 /** Carries a validated flat row and its structural parent. */
@@ -315,10 +315,10 @@ export type VisibilityPhase = 'hidden' | 'showing' | 'shown' | 'hiding'
  *
  * @example
  * ```ts
- * const direction: SlideDirection = 'left'
+ * const direction: BootstrapCarouselDirection = 'left'
  * ```
  */
-export type SlideDirection = 'left' | 'right'
+export type BootstrapCarouselDirection = 'left' | 'right'
 
 /**
  * Selects when a carousel starts cycling on its own.
@@ -415,55 +415,55 @@ export interface FloatingOffset {
 }
 
 /**
- * Carries the Element a modal, offcanvas, tab, or scrollspy event relates to its host.
+ * Describes a modal, offcanvas, tab, or scrollspy event that names the element it relates to its host.
  *
  * @remarks
- * A modal and an offcanvas panel relate the element passed to `show` or `toggle`, which the data API sets to the clicked toggle. A tab's `show` and `open` events relate the tab that was active, and its `hide` and `close` events relate the tab becoming active. A scrollspy relates the link it activated. The legacy `relatedTarget` own property carries the same element.
+ * A modal and an offcanvas panel relate the element passed to `show` or `toggle`, which the data API sets to the clicked toggle. A tab's `show` and `shown` events relate the tab that was active, and its `hide` and `hidden` events relate the tab becoming active. A scrollspy relates the link it activated.
  *
  * @example
  * ```ts
- * const detail: RelatedDetail = { related: document.body }
+ * createBootstrapModal(element, { on: { show: (event) => event.relatedTarget?.textContent } })
  * ```
  */
-export interface RelatedDetail {
-	/** Names the related element; absent where the caller named none or no element was active. */
-	readonly related?: Element
+export interface BootstrapRelatedEvent extends Event {
+	/** Names the related element; undefined where the caller named none, and `null` where no tab was active. */
+	readonly relatedTarget?: Element | null
 }
 
 /**
- * Carries the toggle and the closing click of a dropdown event.
+ * Describes a dropdown event.
  *
  * @remarks
  * Bootstrap dispatches every dropdown event on the toggle with the toggle as `relatedTarget`, and adds `clickEvent` to a hide that a document click caused (`node_modules/bootstrap/js/src/dropdown.js:129-133`, `node_modules/bootstrap/js/src/dropdown.js:384-390`).
  *
  * @example
  * ```ts
- * const detail: MenuDetail = { related: document.body }
+ * createBootstrapDropdown(element, { on: { hide: (event) => event.clickEvent?.target } })
  * ```
  */
-export interface MenuDetail {
+export interface BootstrapDropdownEvent extends Event {
 	/** Names the dropdown toggle. */
-	readonly related: HTMLElement
+	readonly relatedTarget: HTMLElement
 	/** Names the click that closed the menu; present only on a hide that a document click caused. */
-	readonly click?: MouseEvent
+	readonly clickEvent?: MouseEvent
 }
 
 /**
- * Carries the item, direction, and indexes of a carousel slide.
+ * Describes a carousel event.
  *
  * @remarks
  * Bootstrap passes the same four properties on `slide.bs.carousel` and `slid.bs.carousel` (`node_modules/bootstrap/js/src/carousel.js:315-322`); on a carousel with no items it dispatches `slide.bs.carousel` with no related item and `-1` for both indexes before it returns (`node_modules/bootstrap/js/src/carousel.js:324-333`).
  *
  * @example
  * ```ts
- * const detail: SlideDetail = { related: document.body, direction: 'left', from: 0, to: 1 }
+ * createBootstrapCarousel(element, { on: { slid: (event) => event.to } })
  * ```
  */
-export interface SlideDetail {
-	/** Names the item becoming active; absent on the slide attempt of a carousel with no items. */
-	readonly related?: HTMLElement
+export interface BootstrapCarouselEvent extends Event {
+	/** Names the item becoming active; undefined on the slide attempt of a carousel with no items. */
+	readonly relatedTarget?: HTMLElement
 	/** Names the direction the items move. */
-	readonly direction: SlideDirection
+	readonly direction: BootstrapCarouselDirection
 	/** Reports the index of the item that was active. */
 	readonly from: number
 	/** Reports the index of the item becoming active. */
@@ -475,39 +475,12 @@ export interface SlideDetail {
  *
  * @example
  * ```ts
- * const detail: ToggleDetail = { active: true }
+ * const detail: BootstrapButtonDetail = { active: true }
  * ```
  */
-export interface ToggleDetail {
+export interface BootstrapButtonDetail {
 	/** If `true`, the toggle wrote class `active` and `aria-pressed="true"`; if `false`, it removed the class and wrote `aria-pressed="false"`. */
 	readonly active: boolean
-}
-
-/**
- * Describes a lifecycle event the engine dispatches under its wire name, with a typed `detail` beside Bootstrap's legacy own properties.
- *
- * @remarks
- * Each event bubbles from the element Bootstrap dispatches it from. Every `.bs.` name is cancelable, as Bootstrap's `EventHandler.trigger` makes it (`node_modules/bootstrap/js/src/dom/event-handler.js:282`); `preventDefault` stops work only on the events Bootstrap gates on. `detail` is `null` on an event Bootstrap dispatches with no properties, the DOM's `CustomEvent` default. The legacy members keep the wording Bootstrap's `hydrateObj` copies onto the event (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`), so a listener written for Bootstrap reads them unchanged; each is present only where Bootstrap passes it.
- *
- * @typeParam TDetail - The record `detail` carries. Default: `null`.
- * @example
- * ```ts
- * function readFrom(event: ComponentEvent<SlideDetail>): number {
- * 	return event.detail.from
- * }
- * ```
- */
-export interface ComponentEvent<TDetail = null> extends CustomEvent<TDetail> {
-	/** Mirrors the `relatedTarget` property Bootstrap's `hydrateObj` copies onto the event (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`); `null` where Bootstrap passes a missing active element. */
-	readonly relatedTarget?: Element | null
-	/** Mirrors the `clickEvent` property Bootstrap's `hydrateObj` copies onto a dropdown hide a document click caused (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`). */
-	readonly clickEvent?: MouseEvent
-	/** Mirrors the `direction` property Bootstrap's `hydrateObj` copies onto a carousel event (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`). */
-	readonly direction?: SlideDirection
-	/** Mirrors the `from` property Bootstrap's `hydrateObj` copies onto a carousel event (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`). */
-	readonly from?: number
-	/** Mirrors the `to` property Bootstrap's `hydrateObj` copies onto a carousel event (`node_modules/bootstrap/js/src/dom/event-handler.js:300-314`). */
-	readonly to?: number
 }
 
 /**
@@ -533,9 +506,9 @@ export type ComponentHooks<TMap> = {
  */
 export interface BootstrapAlertEventMap {
 	/** Carries `close.bs.alert`, dispatched on the alert before any class change; `preventDefault` keeps the alert. */
-	readonly close: ComponentEvent
+	readonly close: Event
 	/** Carries `closed.bs.alert`, dispatched on the detached alert after its removal. */
-	readonly remove: ComponentEvent
+	readonly closed: Event
 }
 
 /**
@@ -551,7 +524,7 @@ export interface BootstrapAlertEventMap {
  */
 export interface BootstrapButtonEventMap {
 	/** Carries `toggle.vn.button`, dispatched on the button after its synchronous `active` and `aria-pressed` write; `preventDefault` changes nothing. */
-	readonly toggle: ComponentEvent<ToggleDetail>
+	readonly toggle: CustomEvent<BootstrapButtonDetail>
 }
 
 /**
@@ -564,9 +537,9 @@ export interface BootstrapButtonEventMap {
  */
 export interface BootstrapCarouselEventMap {
 	/** Carries `slide.bs.carousel`, dispatched on the carousel before the class writes; `preventDefault` keeps the active item. */
-	readonly slide: ComponentEvent<SlideDetail>
+	readonly slide: BootstrapCarouselEvent
 	/** Carries `slid.bs.carousel`, dispatched on the carousel after the slide transition completes. */
-	readonly change: ComponentEvent<SlideDetail>
+	readonly slid: BootstrapCarouselEvent
 }
 
 /**
@@ -579,13 +552,13 @@ export interface BootstrapCarouselEventMap {
  */
 export interface BootstrapCollapseEventMap {
 	/** Carries `show.bs.collapse`, dispatched on the panel before it expands; `preventDefault` keeps it collapsed. */
-	readonly show: ComponentEvent
+	readonly show: Event
 	/** Carries `shown.bs.collapse`, dispatched on the panel after it expands. */
-	readonly open: ComponentEvent
+	readonly shown: Event
 	/** Carries `hide.bs.collapse`, dispatched on the panel before it collapses; `preventDefault` keeps it expanded. */
-	readonly hide: ComponentEvent
+	readonly hide: Event
 	/** Carries `hidden.bs.collapse`, dispatched on the panel after it collapses. */
-	readonly close: ComponentEvent
+	readonly hidden: Event
 }
 
 /**
@@ -598,13 +571,13 @@ export interface BootstrapCollapseEventMap {
  */
 export interface BootstrapDropdownEventMap {
 	/** Carries `show.bs.dropdown`, dispatched on the toggle before the menu opens; `preventDefault` keeps it closed. */
-	readonly show: ComponentEvent<MenuDetail>
+	readonly show: BootstrapDropdownEvent
 	/** Carries `shown.bs.dropdown`, dispatched on the toggle after the menu opens. */
-	readonly open: ComponentEvent<MenuDetail>
+	readonly shown: BootstrapDropdownEvent
 	/** Carries `hide.bs.dropdown`, dispatched on the toggle before the menu closes; `preventDefault` keeps it open. */
-	readonly hide: ComponentEvent<MenuDetail>
+	readonly hide: BootstrapDropdownEvent
 	/** Carries `hidden.bs.dropdown`, dispatched on the toggle after the menu closes. */
-	readonly close: ComponentEvent<MenuDetail>
+	readonly hidden: BootstrapDropdownEvent
 }
 
 /**
@@ -617,15 +590,15 @@ export interface BootstrapDropdownEventMap {
  */
 export interface BootstrapModalEventMap {
 	/** Carries `show.bs.modal`, dispatched on the modal before it opens; `preventDefault` keeps it closed. */
-	readonly show: ComponentEvent<RelatedDetail>
+	readonly show: BootstrapRelatedEvent
 	/** Carries `shown.bs.modal`, dispatched on the modal after its dialog transition completes. */
-	readonly open: ComponentEvent<RelatedDetail>
+	readonly shown: BootstrapRelatedEvent
 	/** Carries `hide.bs.modal`, dispatched on the modal before it closes; `preventDefault` keeps it open. */
-	readonly hide: ComponentEvent
+	readonly hide: Event
 	/** Carries `hidden.bs.modal`, dispatched on the modal after its backdrop leaves. */
-	readonly close: ComponentEvent
+	readonly hidden: Event
 	/** Carries `hidePrevented.bs.modal`, dispatched on the modal when a static backdrop click or a refused Escape keeps it open; `preventDefault` skips the `modal-static` bounce. */
-	readonly prevent: ComponentEvent
+	readonly hidePrevented: Event
 }
 
 /**
@@ -638,15 +611,15 @@ export interface BootstrapModalEventMap {
  */
 export interface BootstrapOffcanvasEventMap {
 	/** Carries `show.bs.offcanvas`, dispatched on the panel before it opens; `preventDefault` keeps it closed. */
-	readonly show: ComponentEvent<RelatedDetail>
+	readonly show: BootstrapRelatedEvent
 	/** Carries `shown.bs.offcanvas`, dispatched on the panel after its transition completes. */
-	readonly open: ComponentEvent<RelatedDetail>
+	readonly shown: BootstrapRelatedEvent
 	/** Carries `hide.bs.offcanvas`, dispatched on the panel before it closes; `preventDefault` keeps it open. */
-	readonly hide: ComponentEvent
+	readonly hide: Event
 	/** Carries `hidden.bs.offcanvas`, dispatched on the panel after its transition completes. */
-	readonly close: ComponentEvent
+	readonly hidden: Event
 	/** Carries `hidePrevented.bs.offcanvas`, dispatched on the panel when a static backdrop click or a refused Escape keeps it open. */
-	readonly prevent: ComponentEvent
+	readonly hidePrevented: Event
 }
 
 /**
@@ -659,15 +632,15 @@ export interface BootstrapOffcanvasEventMap {
  */
 export interface BootstrapPopoverEventMap {
 	/** Carries `show.bs.popover`, dispatched on the trigger before the tip renders; `preventDefault` keeps it hidden. */
-	readonly show: ComponentEvent
+	readonly show: Event
 	/** Carries `inserted.bs.popover`, dispatched on the trigger after the tip enters its container and before placement. */
-	readonly insert: ComponentEvent
+	readonly inserted: Event
 	/** Carries `shown.bs.popover`, dispatched on the trigger after the tip's transition completes. */
-	readonly open: ComponentEvent
+	readonly shown: Event
 	/** Carries `hide.bs.popover`, dispatched on the trigger before the tip hides; `preventDefault` keeps it shown. */
-	readonly hide: ComponentEvent
+	readonly hide: Event
 	/** Carries `hidden.bs.popover`, dispatched on the trigger after the tip's transition completes. */
-	readonly close: ComponentEvent
+	readonly hidden: Event
 }
 
 /**
@@ -680,7 +653,7 @@ export interface BootstrapPopoverEventMap {
  */
 export interface BootstrapScrollspyEventMap {
 	/** Carries `activate.bs.scrollspy`, dispatched on the spied element after a link gains class `active`; `preventDefault` changes nothing. */
-	readonly activate: ComponentEvent<RelatedDetail>
+	readonly activate: BootstrapRelatedEvent
 }
 
 /**
@@ -693,13 +666,13 @@ export interface BootstrapScrollspyEventMap {
  */
 export interface BootstrapTabEventMap {
 	/** Carries `show.bs.tab`, dispatched on the tab becoming active; `preventDefault` keeps the selection. */
-	readonly show: ComponentEvent<RelatedDetail>
+	readonly show: BootstrapRelatedEvent
 	/** Carries `shown.bs.tab`, dispatched on the tab that became active after its transition completes. */
-	readonly open: ComponentEvent<RelatedDetail>
+	readonly shown: BootstrapRelatedEvent
 	/** Carries `hide.bs.tab`, dispatched on the active tab before the selection moves; `preventDefault` keeps the selection. */
-	readonly hide: ComponentEvent<RelatedDetail>
+	readonly hide: BootstrapRelatedEvent
 	/** Carries `hidden.bs.tab`, dispatched on the tab that left the selection after its transition completes. */
-	readonly close: ComponentEvent<RelatedDetail>
+	readonly hidden: BootstrapRelatedEvent
 }
 
 /**
@@ -712,13 +685,13 @@ export interface BootstrapTabEventMap {
  */
 export interface BootstrapToastEventMap {
 	/** Carries `show.bs.toast`, dispatched on the toast before the class writes; `preventDefault` keeps it hidden. */
-	readonly show: ComponentEvent
+	readonly show: Event
 	/** Carries `shown.bs.toast`, dispatched on the toast after its transition completes. */
-	readonly open: ComponentEvent
+	readonly shown: Event
 	/** Carries `hide.bs.toast`, dispatched on the toast before it hides; `preventDefault` keeps it shown. */
-	readonly hide: ComponentEvent
+	readonly hide: Event
 	/** Carries `hidden.bs.toast`, dispatched on the toast after its transition completes. */
-	readonly close: ComponentEvent
+	readonly hidden: Event
 }
 
 /**
@@ -731,15 +704,15 @@ export interface BootstrapToastEventMap {
  */
 export interface BootstrapTooltipEventMap {
 	/** Carries `show.bs.tooltip`, dispatched on the trigger before the tip renders; `preventDefault` keeps it hidden. */
-	readonly show: ComponentEvent
+	readonly show: Event
 	/** Carries `inserted.bs.tooltip`, dispatched on the trigger after the tip enters its container and before placement. */
-	readonly insert: ComponentEvent
+	readonly inserted: Event
 	/** Carries `shown.bs.tooltip`, dispatched on the trigger after the tip's transition completes. */
-	readonly open: ComponentEvent
+	readonly shown: Event
 	/** Carries `hide.bs.tooltip`, dispatched on the trigger before the tip hides; `preventDefault` keeps it shown. */
-	readonly hide: ComponentEvent
+	readonly hide: Event
 	/** Carries `hidden.bs.tooltip`, dispatched on the trigger after the tip's transition completes. */
-	readonly close: ComponentEvent
+	readonly hidden: Event
 }
 
 /**
@@ -758,13 +731,43 @@ export interface BootstrapTooltipEventMap {
  * ```
  */
 export interface ComponentInterface {
-	/** Names the Bootstrap host element the component drives. */
+	/** Names the host the component holds. */
 	readonly element: HTMLElement
-	/** If `true`, `destroy` ran and mutating methods do nothing; if `false`, the component is live. */
+}
+
+/**
+ * Describes the lifetime of a component that replaces a Bootstrap plugin, in Bootstrap's own words.
+ * @example
+ * function release(component: BootstrapComponentInterface): void {
+ * 	if (!component.isDisposed()) component.dispose()
+ * }
+ */
+export interface BootstrapComponentInterface extends ComponentInterface {
+	/**
+	 * Reports whether the component has ended.
+	 * @returns True after `dispose`; false while the component lives.
+	 */
+	isDisposed(): boolean
+	/** Releases listeners and state, and registry ownership last. */
+	dispose(): void
+}
+
+/**
+ * Describes the lifetime of a component that Veneer adds.
+ * @example
+ * function release(component: VeneerComponentInterface): void {
+ * 	if (!component.destroyed) component.destroy()
+ * }
+ */
+export interface VeneerComponentInterface extends ComponentInterface {
+	/** Reports whether the component has ended. */
 	readonly destroyed: boolean
-	/** Tears the component down and releases every resource it owns. */
+	/** Releases listeners and state, and registry ownership last. */
 	destroy(): void
 }
+
+/** Selects the lifetime of a component: Bootstrap's words on a replaced plugin, Veneer's on an engine it adds. */
+export type ComponentContract = BootstrapComponentInterface | VeneerComponentInterface
 
 /**
  * Describes the boot scope that serves its listed plugins' data API over a document or a subtree and owns the components it creates.
@@ -798,9 +801,9 @@ export interface VeneerInterface {
  * }
  * ```
  */
-export interface BootstrapAlertInterface extends ComponentInterface {
+export interface BootstrapAlertInterface extends BootstrapComponentInterface {
 	/** If `true`, the alert is in the document, no close is in flight, and no `fade` class without `show` conceals it; if `false`, it is closing, concealed, or removed. */
-	readonly visible: boolean
+	isShown(): boolean
 	/** Reports the alert's phase: `shown` while it stays, `hiding` during its fade, and `hidden` after its removal. */
 	readonly phase: VisibilityPhase
 	/** Dispatches `close.bs.alert` and, unless a listener prevents it, removes class `show`, waits for the fade, removes the alert, and dispatches `closed.bs.alert`. */
@@ -817,9 +820,9 @@ export interface BootstrapAlertInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface BootstrapButtonInterface extends ComponentInterface {
+export interface BootstrapButtonInterface extends BootstrapComponentInterface {
 	/** If `true`, the button has class `active`; if `false`, it lacks the class. */
-	readonly active: boolean
+	isActive(): boolean
 	/** Toggles class `active`, writes `aria-pressed` to match, and dispatches `toggle.vn.button`. */
 	toggle(): void
 }
@@ -834,7 +837,7 @@ export interface BootstrapButtonInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface BootstrapCarouselInterface extends ComponentInterface {
+export interface BootstrapCarouselInterface extends BootstrapComponentInterface {
 	/** Returns the gesture controller, absent when touch is disabled or unsupported. The parent owns its lifetime and retains the destroyed controller after teardown. */
 	readonly swipe: BootstrapSwipeInterface | undefined
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
@@ -842,21 +845,21 @@ export interface BootstrapCarouselInterface extends ComponentInterface {
 	/** Reports the index of the active item among the carousel's items; `undefined` when no item is active. */
 	readonly index: number | undefined
 	/** If `true`, an interval is cycling the items; if `false`, none is running. */
-	readonly cycling: boolean
+	isCycling(): boolean
 	/** If `true`, a slide transition is in flight; if `false`, the items are settled. */
-	readonly sliding: boolean
+	isSliding(): boolean
 	/** Slides to the following item, wrapping to the first when `wrap` allows. */
 	next(): void
 	/** Slides to the preceding item, wrapping to the last when `wrap` allows. */
-	previous(): void
+	prev(): void
 	/**
 	 * Slides to the item at an index, after any slide in flight completes.
 	 *
 	 * @param index - The zero-based item index; an index outside the items, or the active index, does nothing.
 	 */
-	select(index: number): void
+	to(index: number): void
 	/** Begins or restarts cycling at the incoming or active item's interval; a zero interval still starts a timer. */
-	start(): void
+	cycle(): void
 	/** Suspends cycling, lets a slide in flight finish its transition, and voids a `resume` that waits for that slide. */
 	pause(): void
 	/** Continues cycling after a pause when the ride mode is not `false`, after any slide in flight completes. */
@@ -873,11 +876,11 @@ export interface BootstrapCarouselInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface BootstrapCollapseInterface extends ComponentInterface {
+export interface BootstrapCollapseInterface extends BootstrapComponentInterface {
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
 	readonly hold: VeneerHoldInterface
 	/** If `true`, the panel is expanded or expanding; if `false`, it is collapsed or collapsing. */
-	readonly visible: boolean
+	isShown(): boolean
 	/** Reports the panel's transition phase. */
 	readonly phase: VisibilityPhase
 	/** Expands the panel and collapses its open siblings under the configured parent. */
@@ -898,7 +901,7 @@ export interface BootstrapCollapseInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface BootstrapDropdownInterface extends ComponentInterface {
+export interface BootstrapDropdownInterface extends BootstrapComponentInterface {
 	/** Returns the dynamic placement controller, absent before creation, while placement is skipped, and after hide or destruction clears it. The parent owns its lifetime; a later dynamic show creates a replacement. */
 	readonly position: BootstrapPlacementInterface | undefined
 	/** Returns the watch on the platform's close requests, present from construction and active while the menu is open. The parent owns its lifetime and retains the destroyed controller after teardown. */
@@ -909,7 +912,7 @@ export interface BootstrapDropdownInterface extends ComponentInterface {
 	 */
 	dismiss(event: Event): void
 	/** If `true`, the menu has class `show`; if `false`, it lacks the class. */
-	readonly visible: boolean
+	isShown(): boolean
 	/** Names the `.dropdown-menu` retained at construction; absent when construction found none. */
 	readonly menu: HTMLElement | undefined
 	/** Reports the dynamic placement controller's resolved side while the menu is open; `undefined` while closed, on the static path, or before the controller is created after the open event. */
@@ -937,7 +940,7 @@ export interface BootstrapDropdownInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface BootstrapModalInterface extends ComponentInterface {
+export interface BootstrapModalInterface extends BootstrapComponentInterface {
 	/** Returns the composed backdrop, present from construction even when disabled. Its element can be absent; the parent owns its lifetime and retains the destroyed controller after teardown. */
 	readonly backdrop: BootstrapBackdropInterface
 	/** Returns the focus trap, present from construction. The parent owns its lifetime and retains the destroyed controller after teardown. */
@@ -947,9 +950,9 @@ export interface BootstrapModalInterface extends ComponentInterface {
 	/** Returns the watch on the platform's close requests, present from construction and active while the modal is visible. The parent owns its lifetime and retains the destroyed controller after teardown. */
 	readonly closer: BootstrapCloserInterface
 	/** Reports whether the component owns conditional focus return. */
-	readonly returning: boolean
+	isReturning(): boolean
 	/** If `true`, the modal is shown or showing; if `false`, it is hidden or hiding. */
-	readonly visible: boolean
+	isShown(): boolean
 	/** Reports the modal's transition phase. */
 	readonly phase: VisibilityPhase
 	/**
@@ -967,7 +970,7 @@ export interface BootstrapModalInterface extends ComponentInterface {
 	 */
 	toggle(related?: Element): void
 	/** Recomputes the dialog's overflow compensation after its content changes height. */
-	update(): void
+	handleUpdate(): void
 }
 
 /**
@@ -980,7 +983,7 @@ export interface BootstrapModalInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface BootstrapOffcanvasInterface extends ComponentInterface {
+export interface BootstrapOffcanvasInterface extends BootstrapComponentInterface {
 	/** Returns the composed backdrop, present from construction even when disabled. Its element can be absent; the parent owns its lifetime and retains the destroyed controller after teardown. */
 	readonly backdrop: BootstrapBackdropInterface
 	/** Returns the focus trap, present from construction even when trapping is skipped. The parent owns its lifetime and retains the destroyed controller after teardown. */
@@ -990,13 +993,13 @@ export interface BootstrapOffcanvasInterface extends ComponentInterface {
 	/** Returns the watch on the platform's close requests, present from construction and active while the panel is visible. The parent owns its lifetime and retains the destroyed controller after teardown. */
 	readonly closer: BootstrapCloserInterface
 	/** Reports whether the component owns conditional focus return. */
-	readonly returning: boolean
+	isReturning(): boolean
 	/** If `true`, the panel is shown or showing; if `false`, it is hidden or hiding. */
-	readonly visible: boolean
+	isShown(): boolean
 	/** Reports the panel's transition phase. */
 	readonly phase: VisibilityPhase
 	/** If `true`, the panel presents as a drawer: its computed `position`, read from the owning window, is `fixed`. It reports neither visibility, `aria-modal`, the backdrop, nor the focus trap, and a detached panel or one in a document without a window reports `false`. */
-	readonly modal: boolean
+	isFixed(): boolean
 	/**
 	 * Opens the panel with an optional Element related target.
 	 *
@@ -1029,19 +1032,19 @@ export interface BootstrapOffcanvasInterface extends ComponentInterface {
  */
 export interface BootstrapTipInterface<
 	P extends BootstrapTipProfile = BootstrapTipProfile,
-> extends ComponentInterface {
+> extends BootstrapComponentInterface {
 	/** Returns the placement controller, absent before creation and after panel cleanup. The parent owns its lifetime and replaces it when rendering another panel; destruction clears it. */
 	readonly position: BootstrapPlacementInterface | undefined
 	/** Names the Bootstrap profile supplying this tip's content and behavior. */
 	readonly profile: P
 	/** If `true`, the tip is shown or showing; if `false`, it is hidden or hiding. */
-	readonly visible: boolean
+	isShown(): boolean
 	/** Reports the tip's transition phase. */
 	readonly phase: VisibilityPhase
 	/** If `true`, `show` and `toggle` are enabled; if `false`, their enabled gate refuses them. Before that gate, `show` still throws `TIP_HIDDEN` for inline `display: none` and `TIP_OPTIONS` for a template name with no element. The `hide` method and trigger leave handling remain active. */
-	readonly enabled: boolean
+	isEnabled(): boolean
 	/** Names the generated tip element; `undefined` while no tip exists. */
-	readonly panel: HTMLElement | undefined
+	readonly tip: HTMLElement | undefined
 	/** Reports the side the shown tip resolved to, read from `data-popper-placement`; `undefined` while no tip exists. */
 	readonly placement: FloatingPlacement | undefined
 	/** Shows the tip. Thrown when the trigger has inline `display: none`: `VeneerError` with code `TIP_HIDDEN`. Thrown when no template of the document gives a popover's `data-vn-popover` name an element: `VeneerError` with code `TIP_OPTIONS`. */
@@ -1156,7 +1159,7 @@ export interface BootstrapPopoverInterface extends BootstrapTipInterface<'popove
  * }
  * ```
  */
-export interface BootstrapScrollspyInterface extends ComponentInterface {
+export interface BootstrapScrollspyInterface extends BootstrapComponentInterface {
 	/** Names the link the spy marked active; `undefined` while none is active. */
 	readonly current: HTMLAnchorElement | HTMLAreaElement | undefined
 	/** Rereads the target's links and sections and observes them again. */
@@ -1173,13 +1176,13 @@ export interface BootstrapScrollspyInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface BootstrapTabInterface extends ComponentInterface {
+export interface BootstrapTabInterface extends BootstrapComponentInterface {
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
 	readonly hold: VeneerHoldInterface
 	/** If `true`, the tab has class `active`; if `false`, it lacks the class. */
-	readonly active: boolean
+	isActive(): boolean
 	/** Names the pane `data-bs-target` or `href` resolves to; `undefined` when neither matches an element. */
-	readonly panel: HTMLElement | undefined
+	readonly pane: HTMLElement | undefined
 	/** Activates the tab and its pane and deactivates the active sibling and its pane. */
 	show(): void
 }
@@ -1194,9 +1197,9 @@ export interface BootstrapTabInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface BootstrapToastInterface extends ComponentInterface {
+export interface BootstrapToastInterface extends BootstrapComponentInterface {
 	/** If `true`, the toast is shown or showing; if `false`, it is hidden or hiding. */
-	readonly visible: boolean
+	isShown(): boolean
 	/** Reports the toast's transition phase. */
 	readonly phase: VisibilityPhase
 	/** Shows the toast after a cancelable event, ends a pending hide without its completion event, and, when `dismiss.automatic` allows, schedules its hide after it shows. */
@@ -2439,7 +2442,7 @@ export interface VeneerInteraction {
 }
 
 /** Records a resolved component and whether its composite created it. */
-export interface VeneerCollaborator<T extends ComponentInterface> {
+export interface VeneerCollaborator<T extends ComponentContract> {
 	/** Returns the borrowed or created component; check destroyed before use. */
 	readonly component: T
 	/** Reports whether the composite created the component and owns its cleanup. */
@@ -2447,7 +2450,7 @@ export interface VeneerCollaborator<T extends ComponentInterface> {
 }
 
 /** Carries a component's view of its own kind in the document registry. */
-export interface ComponentContext<T extends ComponentInterface> {
+export interface ComponentContext<T extends ComponentContract> {
 	/**
 	 * Reports whether a peer host belongs to this context: a plain registry context admits a host of its document, and a scope context admits a host whose nearest live scope is the context's scope.
 	 * @param element - Proposed peer host.
@@ -2476,7 +2479,7 @@ export interface ComponentContext<T extends ComponentInterface> {
 }
 
 /** Carries an Element trigger, its native event, and the plugin's context to a typed handler. */
-export interface PluginInteraction<T extends ComponentInterface> {
+export interface PluginInteraction<T extends ComponentContract> {
 	/** Names the originating trigger or boot host. */
 	readonly trigger: Element
 	/** Carries native input; absent for boot initialization. */
@@ -2486,7 +2489,7 @@ export interface PluginInteraction<T extends ComponentInterface> {
 }
 
 /** Describes document-wide closing through a plugin's component context. */
-export interface PluginClearInput<T extends ComponentInterface> {
+export interface PluginDismissInput<T extends ComponentContract> {
 	/** Lists native events that request clearing. */
 	readonly events: readonly string[]
 	/** Clears components through lookup filtered to the nearest live scope; runs with no receiver. */
@@ -2494,7 +2497,7 @@ export interface PluginClearInput<T extends ComponentInterface> {
 }
 
 /** Describes a typed data API route from an Element trigger to HTMLElement hosts. */
-export interface PluginRouteInput<T extends ComponentInterface> {
+export interface PluginRouteInput<T extends ComponentContract> {
 	/** Names the native event to route. */
 	readonly event: string
 	/** Selects the closest matching trigger. */
@@ -2504,7 +2507,7 @@ export interface PluginRouteInput<T extends ComponentInterface> {
 	/**
 	 * If `true`, skips a disabled trigger after prevention; if `false`, serves it. Default: false.
 	 * @remarks
-	 * A route bound through `buildPlugin` with `restricted: true` refuses a disabled trigger. The Autocomplete plugin's appended clear route applies the same gate through `isDisabled(trigger, true)`. The Modal and Offcanvas toggles keep Bootstrap's self-exclusion: the Modal toggle hides an open modal even when that modal is its target, and the Offcanvas toggle hides only another open panel.
+	 * A route bound through `buildPlugin` with `restricted: true` refuses a disabled trigger. The Autocomplete plugin's appended clear route applies the same gate through `matchesDisabledElement(trigger, true)`. The Modal and Offcanvas toggles keep Bootstrap's self-exclusion: the Modal toggle hides an open modal even when that modal is its target, and the Offcanvas toggle hides only another open panel.
 	 */
 	readonly restricted?: boolean
 	/**
@@ -2529,7 +2532,7 @@ export interface PluginRouteInput<T extends ComponentInterface> {
 }
 
 /** Describes the hosts a plugin initializes when its scope boots. */
-export interface PluginBootInput<T extends ComponentInterface> {
+export interface PluginBootInput<T extends ComponentContract> {
 	/** Selects boot hosts under the root, including the root itself. */
 	readonly selector: string
 	/** Performs work after creating or finding the component with no receiver. Default: creation only. */
@@ -2537,7 +2540,7 @@ export interface PluginBootInput<T extends ComponentInterface> {
 }
 
 /** Describes document-wide closing a plugin runs in every live scope on its events. */
-export interface PluginClearInterface {
+export interface PluginDismissInterface {
 	/** Lists the native events that request clearing. */
 	readonly events: readonly string[]
 	/** Clears components through a registry filtered to the nearest live scope; the engine reports failures and continues. */
@@ -2545,7 +2548,7 @@ export interface PluginClearInterface {
 }
 
 /** Describes a plugin's name, guard, construction, routing, boot, and clearing. */
-export interface PluginInput<T extends ComponentInterface> {
+export interface PluginInput<T extends ComponentContract> {
 	/** Names the document-wide family key: the registry holds one live component per host under it, whichever plugin record or scope created that component. */
 	readonly name: string
 	/**
@@ -2573,7 +2576,7 @@ export interface PluginInput<T extends ComponentInterface> {
 	/** Describes initialization after document load. Default: absent. */
 	readonly boot?: PluginBootInput<T>
 	/** Describes bubble-phase clearing after capture routes. Default: absent. */
-	readonly clear?: PluginClearInput<T>
+	readonly dismiss?: PluginDismissInput<T>
 }
 
 /** Describes a bound route the engine dispatches. */
@@ -2594,8 +2597,8 @@ export interface PluginBootInterface {
 	readonly execute: (interaction: VeneerInteraction) => void
 }
 
-/** Describes a built plugin that a scope routes and a registry keys. */
-export interface PluginInterface<T extends ComponentInterface = ComponentInterface> {
+/** Identifies one kind of component in a registry. */
+export interface ComponentKey<T extends ComponentContract> {
 	/** Names the document-wide family key: the registry holds one live component per host under it, whichever plugin record or scope created that component. */
 	readonly name: string
 	/**
@@ -2604,6 +2607,11 @@ export interface PluginInterface<T extends ComponentInterface = ComponentInterfa
 	 * The guard must be total and accept initialized identity when the constructor calls own, before listeners or DOM writes.
 	 */
 	readonly is: Guard<T>
+}
+/** Describes a built plugin that a scope routes and a registry keys. */
+export interface PluginInterface<
+	T extends ComponentContract = ComponentContract,
+> extends ComponentKey<T> {
 	/** Creates a component that registers with the supplied registry. */
 	readonly create: (element: HTMLElement, registry: VeneerRegistryInterface) => T
 	/** Lists bound routes in dispatch order. */
@@ -2611,27 +2619,32 @@ export interface PluginInterface<T extends ComponentInterface = ComponentInterfa
 	/** Describes initialization after document load. Default: absent. */
 	readonly boot?: PluginBootInterface
 	/** Describes bubble-phase clearing after capture routes. Default: absent. */
-	readonly clear?: PluginClearInterface
+	readonly dismiss?: PluginDismissInterface
+}
+
+/** Describes one component that a registry holds on a host. */
+export interface VeneerRegistryEntry {
+	/** Holds the registered component. */
+	readonly component: ComponentContract
+	/** Names the document of the registry that took the component in. */
+	readonly document: Document
 }
 
 /** Describes document-wide lookup, component contexts, and factory settlement by plugin and host. */
 export interface VeneerRegistryInterface {
 	/**
 	 * Returns a live component accepted by the plugin's guard, or undefined.
-	 * @param plugin - Plugin key and implementation guard.
+	 * @param key - Plugin key and implementation guard.
 	 * @param element - Component host.
 	 * @returns The accepted live component, or undefined.
 	 */
-	component<T extends ComponentInterface>(
-		plugin: PluginInterface<T>,
-		element: HTMLElement,
-	): T | undefined
+	component<T extends ComponentContract>(key: ComponentKey<T>, element: HTMLElement): T | undefined
 	/**
 	 * Returns a context for components of the plugin's kind.
-	 * @param plugin - Plugin key and implementation guard.
+	 * @param key - Plugin key and implementation guard.
 	 * @returns A context for lookup, ownership, and release.
 	 */
-	context<T extends ComponentInterface>(plugin: PluginInterface<T>): ComponentContext<T>
+	context<T extends ComponentContract>(key: ComponentKey<T>): ComponentContext<T>
 	/**
 	 * Retains a live component or replaces markup configuration when explicit options first arrive.
 	 * @remarks
@@ -2642,7 +2655,7 @@ export interface VeneerRegistryInterface {
 	 * @param build - Constructs and registers a component when no configured component is retained.
 	 * @returns The retained or constructed component.
 	 */
-	settle<T extends ComponentInterface>(
+	settle<T extends ComponentContract>(
 		plugin: PluginInterface<T>,
 		element: HTMLElement,
 		options: object,
@@ -2696,13 +2709,13 @@ export interface BootstrapBackdropInterface {
 	/** Names the created backdrop node; absent before the first show. */
 	readonly element: HTMLElement | undefined
 	/** If true, teardown ran and future operations do nothing; if false, the lifetime is live. */
-	readonly destroyed: boolean
+	isDisposed(): boolean
 	/** Appends and shows the backdrop, resolving after its transition or an abort. */
 	show(): Promise<void>
 	/** Hides and removes the backdrop, resolving after its transition or an abort. */
 	hide(): Promise<void>
 	/** Aborts pending work and removes the backdrop and its listener. */
-	destroy(): void
+	dispose(): void
 }
 
 /** Configures the initial focus of a Bootstrap focus trap. */
@@ -2712,9 +2725,9 @@ export interface BootstrapTrapOptions {
 }
 
 /** Describes the active document focus trap and its owned listeners. */
-export interface BootstrapTrapInterface extends ComponentInterface {
+export interface BootstrapTrapInterface extends BootstrapComponentInterface {
 	/** If true, this trap owns the document's focus wrapping, as the last activated trap whose container is connected; if false, it does not. */
-	readonly active: boolean
+	isActive(): boolean
 	/** Activates wrapping and suspends the document's earlier traps until this one releases. */
 	activate(): void
 	/** Removes this trap's wrapping without destroying its lifetime. */
@@ -2726,17 +2739,17 @@ export interface BootstrapLockInterface {
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
 	readonly hold: VeneerHoldInterface
 	/** If true, this lifetime holds a document lock; if false, it holds none. */
-	readonly active: boolean
+	isActive(): boolean
 	/** Reports the shared measured scrollbar width while locked, or the current width while unlocked. */
 	readonly width: number
 	/** If true, teardown ran and future acquisitions do nothing; if false, the lifetime is live. */
-	readonly destroyed: boolean
+	isDisposed(): boolean
 	/** Acquires the shared lock, measuring and compensating only on the first acquisition. */
 	acquire(): void
 	/** Releases this acquisition's holds, restoring each slot after its last hold owner releases it; removes the shared lock record after the last lock owner releases. */
 	release(): void
 	/** Releases this acquisition and ends the lifetime. */
-	destroy(): void
+	dispose(): void
 }
 
 /** Configures how an open layer answers a close request of the platform. */
@@ -2757,9 +2770,9 @@ export interface CloseRequestWatcher extends EventTarget {
 }
 
 /** Describes the watch an open layer keeps on the close requests of the platform. */
-export interface BootstrapCloserInterface extends ComponentInterface {
+export interface BootstrapCloserInterface extends BootstrapComponentInterface {
 	/** If `true`, the layer counts among its document's open layers; if `false`, it does not. */
-	readonly active: boolean
+	isActive(): boolean
 	/** Returns the browser's `CloseWatcher` while the layer is open; absent while it is closed, and in a browser that has none. Its `requestClose()` sends the request that the Back gesture of a phone sends. */
 	readonly watcher: CloseRequestWatcher | undefined
 	/** Counts the layer as the last opened of its document and starts its watch. */
@@ -2797,7 +2810,7 @@ export interface TrustedMarkupFactory {
 }
 
 /** Describes the Trusted Types policy that Veneer's markup writes share in one window. */
-export interface BootstrapPolicyInterface {
+export interface VeneerMarkupPolicyInterface {
 	/** Names the policy, as the `trusted-types` directive of a page lists it. */
 	readonly name: string
 	/**
@@ -2809,7 +2822,7 @@ export interface BootstrapPolicyInterface {
 }
 
 /** Acquires counted holds on one shape of single-valued DOM slot. */
-export interface VeneerHoldSlotInterface {
+export interface VeneerHoldShapeInterface {
 	/**
 	 * Retains a slot without changing its live value.
 	 * @param element - Element carrying the slot.
@@ -2826,11 +2839,11 @@ export interface VeneerHoldSlotInterface {
 /** Retains single-valued DOM slots until their last owner releases them. */
 export interface VeneerHoldInterface {
 	/** Retains attribute values, distinguishing an absent attribute from an empty one. */
-	readonly attributes: VeneerHoldSlotInterface
+	readonly attributes: VeneerHoldShapeInterface
 	/** Retains individual class tokens without retaining the whole class attribute. */
-	readonly classes: VeneerHoldSlotInterface
+	readonly classes: VeneerHoldShapeInterface
 	/** Retains inline properties together with their priorities. */
-	readonly styles: VeneerHoldSlotInterface
+	readonly styles: VeneerHoldShapeInterface
 	/**
 	 * Releases this owner's holds in acquisition order, restoring only slots with no remaining owner.
 	 * @remarks
@@ -2885,7 +2898,7 @@ export interface BootstrapLockTarget {
 }
 
 /** Carries the shared document compensation and the lifetimes holding it. */
-export interface BootstrapLockContext {
+export interface BootstrapLockEntry {
 	/** Reports the scrollbar width measured by the first owner. */
 	readonly width: number
 	/** Lists the lifetimes holding the lock. */
@@ -2920,7 +2933,7 @@ export interface BootstrapPlacementInterface {
 	/** Requests one coalesced correction after the next frame resolves anchor scroll snapshots. */
 	update(): void
 	/** Restores owned styles and attributes and releases pending frames, tasks, listeners, and observers. */
-	destroy(): void
+	dispose(): void
 }
 
 /**
@@ -2956,7 +2969,7 @@ export interface BootstrapPlacementOptions {
 }
 
 /** Describes physical inset values in CSS pixels. */
-export interface BootstrapPlacementInsets {
+export interface BootstrapPlacementInset {
 	/** Sets the top inset in CSS pixels. */
 	readonly top: number
 	/** Sets the right inset in CSS pixels. */
@@ -2982,11 +2995,11 @@ export interface BootstrapPlacementOverflowOptions {
 	/** If true, checks reference clipping; if false, checks floating clipping. */
 	readonly reference: boolean
 	/** Sets the inset from each boundary edge. */
-	readonly padding: BootstrapPlacementInsets
+	readonly padding: BootstrapPlacementInset
 }
 
 /** Carries the narrowed serializable Popper subset consumed by the anchor mechanism. */
-export interface BootstrapPlacementSettings {
+export interface BootstrapPlacementResolvedOptions {
 	/** Requests the floating side and alignment. */
 	readonly placement: FloatingPlacement
 	/** Lists fallbacks in preference order. */
@@ -3060,11 +3073,11 @@ export interface BootstrapSwipeOptions {
  * @example
  * function releaseSwipe(swipe: BootstrapSwipeInterface): void { swipe.destroy() }
  */
-export interface BootstrapSwipeInterface extends ComponentInterface {
+export interface BootstrapSwipeInterface extends BootstrapComponentInterface {
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
 	readonly hold: VeneerHoldInterface
 	/** Removes the owned gesture listeners and the pointer-event class this lifetime added. */
-	destroy(): void
+	dispose(): void
 }
 
 /**
@@ -3075,7 +3088,7 @@ export interface BootstrapSwipeInterface extends ComponentInterface {
 export type VeneerCopierFormat = 'text/html' | 'image/png' | 'image/svg+xml'
 
 /** Describes a host whose text can be copied to the clipboard. */
-export interface VeneerCopierInterface extends ComponentInterface {
+export interface VeneerCopierInterface extends VeneerComponentInterface {
 	/** Returns the format that the newest settled copy wrote beside the plain text, and undefined before a copy, after a failure, and after a copy that wrote the plain text alone. It settles before the result event. */
 	readonly format: VeneerCopierFormat | undefined
 	/** Returns a fresh snapshot of error feedback outputs and their restoration owners. Empty before error feedback and after cleanup; the parent owns the live values and releases them when feedback clears or the parent is destroyed. */
@@ -3089,9 +3102,9 @@ export interface VeneerCopierInterface extends ComponentInterface {
 /** Maps copy notifications to their payloads. */
 export interface VeneerCopierEventMap {
 	/** Carries the text before the write; cancelable, and preventing the event cancels the operation. */
-	readonly copy: ComponentEvent<{ readonly text: string }>
+	readonly copy: CustomEvent<{ readonly text: string }>
 	/** Not cancelable. Carries the attempted text, the `format` only where it was written beside that text, and, only on failure, the platform rejection or the controller's `NotAllowedError`, `NotSupportedError`, or `UnknownError` DOMException. */
-	readonly result: ComponentEvent<{
+	readonly result: CustomEvent<{
 		readonly text: string
 		readonly format?: VeneerCopierFormat
 		readonly error?: DOMException
@@ -3102,21 +3115,21 @@ export interface VeneerCopierEventMap {
  * Configures the initial copy and result hooks.
  * @remarks
  * After a successful write, each copy button shows the success wording as its label, trades its
- * theme variant class for the success class of the same fill, and carries `data-vn-copied` for
+ * theme variant class for the success class of the same fill, and carries `data-vn-copier-copied` for
  * `duration` milliseconds before its resting label and paint return. After a failed write, the
  * same buttons show the `failure` word as their label, trade the theme variant class for the danger
- * class of the same fill, and carry `data-vn-failed` for the same `duration`, beside the alert the
+ * class of the same fill, and carry `data-vn-copier-failed` for the same `duration`, beside the alert the
  * output writes. A button that wears a role other than `button`, such as a palette option, keeps
  * its label and paint.
  */
 export interface VeneerCopierOptions {
-	/** Describes success or a platform failure in the output; the success wording also labels the button. Default: `describeCopyResult`. */
+	/** Describes success or a platform failure in the output; the success wording also labels the button. Default: `describeCopierResult`. */
 	readonly describe?: (error: DOMException | undefined) => string
 	/** Keeps the result label, its paint, and its state attribute on the button for this duration in milliseconds. Default: 2000; zero or a value that is not finite turns the success and failure feedback off. */
 	readonly duration?: number
 	/** Labels the button while it reports a failed write. Default: `'Failed'`. */
 	readonly failure?: string
-	/** Names the clipboard type written beside the plain text: `text/html` writes the sanitized markup of the host, `image/png` draws its `img`, and `image/svg+xml` writes its inline `svg`. A type the browser refuses, or one the host holds nothing for, leaves the plain text alone. The host's `data-vn-format` sets it, and this option overrides the attribute. Default: none, which writes plain text. */
+	/** Names the clipboard type written beside the plain text: `text/html` writes the sanitized markup of the host, `image/png` draws its `img`, and `image/svg+xml` writes its inline `svg`. A type the browser refuses, or one the host holds nothing for, leaves the plain text alone. The host's `data-vn-copier-format` sets it, and this option overrides the attribute. Default: none, which writes plain text. */
 	readonly format?: VeneerCopierFormat
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerCopierEventMap>
@@ -3125,7 +3138,7 @@ export interface VeneerCopierOptions {
 /**
  * Maps a button's resting variant class to the classes of the same fill it wears while a write runs, succeeds, or fails.
  * @example
- * const paint: VeneerCopierPaint = { rest: 'btn-outline-primary', wait: 'btn-outline-secondary', success: 'btn-outline-success', failure: 'btn-outline-danger' }
+ * const paint: VeneerCopierPaint = { rest: 'btn-outline-primary', wait: 'btn-outline-secondary', copied: 'btn-outline-success', failed: 'btn-outline-danger' }
  */
 export interface VeneerCopierPaint {
 	/** Names the resting variant class. */
@@ -3133,9 +3146,9 @@ export interface VeneerCopierPaint {
 	/** Names the secondary class the button wears while a slow write runs. */
 	readonly wait: string
 	/** Names the success class the button wears while it reports success. */
-	readonly success: string
+	readonly copied: string
 	/** Names the danger class the button wears while it reports a failed write. */
-	readonly failure: string
+	readonly failed: string
 }
 
 /**
@@ -3156,7 +3169,7 @@ export interface VeneerCopierPaint {
  * @example
  * function readConfirmation(confirm: VeneerConfirmInterface): boolean { return confirm.armed }
  */
-export interface VeneerConfirmInterface extends ComponentInterface {
+export interface VeneerConfirmInterface extends VeneerComponentInterface {
 	/** Returns the armed restoration owner, absent while unarmed and after disarm or destruction. The parent owns its lifetime; each arming creates a replacement without reading this property allocating one. */
 	readonly hold: VeneerHoldInterface | undefined
 	/** Returns the gated button. */
@@ -3170,9 +3183,9 @@ export interface VeneerConfirmInterface extends ComponentInterface {
 /** Maps confirmation transitions to their notifications. */
 export interface VeneerConfirmEventMap {
 	/** Not cancelable. Reports that the button is armed and waits for the second press. */
-	readonly arm: ComponentEvent<Record<string, never>>
+	readonly arm: CustomEvent<Record<string, never>>
 	/** Not cancelable. Reports that the button rests again, before a confirming press acts or without one. */
-	readonly disarm: ComponentEvent<Record<string, never>>
+	readonly disarm: CustomEvent<Record<string, never>>
 }
 
 /** Configures the confirmation label, its window, the initial hooks, and which presses arm. */
@@ -3182,7 +3195,7 @@ export interface VeneerConfirmOptions {
 	/** Keeps the button armed for this duration in milliseconds. Default: 5000; zero or a value that is not finite keeps it armed until Escape, focus leaving, or the second press. */
 	readonly duration?: number
 	/** Keeps the button's resting content and accessible name while armed. Default: `false`, which shows the warning glyph and the armed word. */
-	readonly keep?: boolean
+	readonly kept?: boolean
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerConfirmEventMap>
 	/** Reports whether a press of the resting button arms it. Default: every press arms. */
@@ -3204,7 +3217,7 @@ export interface VeneerConfirmGate {
 }
 
 /** Describes a scroller whose end sentinel anchors appended and streaming content. */
-export interface VeneerFollowInterface extends ComponentInterface {
+export interface VeneerFollowInterface extends VeneerComponentInterface {
 	/** Returns the DOM restoration owner. Present from construction and retained after release or destruction; the parent owns its lifetime. */
 	readonly hold: VeneerHoldInterface
 	/** Reports the committed following state, settled on the first animation frame, on `scrollend`, when the end sentinel enters or leaves the view of a rendered host, and by `jump()` on a settled scroller. Before the first frame it reads the authored `data-vn-following` presence; external marker writes do not change the committed state. */
@@ -3216,9 +3229,9 @@ export interface VeneerFollowInterface extends ComponentInterface {
 /** Maps settled scroll transitions to their notifications. */
 export interface VeneerFollowEventMap {
 	/** Not cancelable. Reports arrival at the end. */
-	readonly follow: ComponentEvent<Record<string, never>>
+	readonly follow: CustomEvent<Record<string, never>>
 	/** Not cancelable. Reports departure from the end. */
-	readonly leave: ComponentEvent<Record<string, never>>
+	readonly leave: CustomEvent<Record<string, never>>
 }
 
 /** Configures hooks for a following scroller. */
@@ -3228,7 +3241,7 @@ export interface VeneerFollowOptions {
 }
 
 /** Describes a part fixed over the page whose rendered height the root's sticky size carries. */
-export interface VeneerStickyInterface extends ComponentInterface {
+export interface VeneerStickyInterface extends VeneerComponentInterface {
 	/** Returns the DOM restoration owner. Present from construction and retained after destruction; it restores the root's sticky size. */
 	readonly hold: VeneerHoldInterface
 	/** Reports the rendered height in CSS pixels last written as the root's sticky size, measured at construction and on each size change; destruction keeps the last reading. */
@@ -3264,7 +3277,7 @@ export interface VeneerDragSlotResult {
 export type VeneerDragLayout = 'linear' | 'grid'
 
 /** Supplies ordered item geometry, a pointer, and the inline direction for wrapped-grid slot resolution. */
-export interface VeneerDragGridInput {
+export interface VeneerDragGridSlotInput {
 	/** Supplies item rectangles in DOM order, including every source member. */
 	readonly boxes: VeneerDragSlotInput['boxes']
 	/** Supplies viewport coordinates in the rectangles' coordinate space. */
@@ -3304,7 +3317,7 @@ export interface VeneerDragScrollResult {
 }
 
 /** Describes a list controller that receives native pointer and keyboard input. */
-export interface VeneerDragInterface extends ComponentInterface {
+export interface VeneerDragInterface extends VeneerComponentInterface {
 	/**
 	 * Reports the slot geometry the controller resolved at construction.
 	 * @remarks
@@ -3317,7 +3330,7 @@ export interface VeneerDragInterface extends ComponentInterface {
 	 * Ends an outstanding drag without requesting another member move.
 	 * @param native - If `true`, leaves a touch or pen session active, including the over state and insertion edge that another host's touch or pen session holds on this host; if `false`, ends either session and clears that state. Default: `false`.
 	 */
-	end(native?: boolean): void
+	abort(native?: boolean): void
 	/**
 	 * Recomputes each served command button's availability from the current population and selection.
 	 * @remarks
@@ -3335,12 +3348,12 @@ export interface VeneerDragInterface extends ComponentInterface {
  */
 export interface VeneerDragEventMap {
 	/** Carries the anchor and ordered members before a grab or a keyboard or command step; cancelable, and prevention refuses that grab or step. */
-	readonly start: ComponentEvent<{
+	readonly start: CustomEvent<{
 		readonly anchor: HTMLElement
 		readonly members: readonly HTMLElement[]
 	}>
 	/** Carries the source host, original member indexes, and target slot before a move; cancelable, and prevention withholds controller movement and commit. */
-	readonly move: ComponentEvent<{
+	readonly move: CustomEvent<{
 		readonly anchor: HTMLElement
 		readonly members: readonly HTMLElement[]
 		readonly source: HTMLElement
@@ -3349,7 +3362,7 @@ export interface VeneerDragEventMap {
 		readonly by: 'pointer' | 'keyboard' | 'command'
 	}>
 	/** Not cancelable. Carries frozen membership and the verified terminal result. */
-	readonly end: ComponentEvent<{
+	readonly end: CustomEvent<{
 		readonly anchor: HTMLElement
 		readonly members: readonly HTMLElement[]
 		readonly outcome: VeneerDragOutcome
@@ -3445,9 +3458,9 @@ export interface VeneerDragOptions {
 	/**
 	 * If `true`, disables each served command button whose step would move nothing and enables the rest; if `false`, writes no button. Default: `false`.
 	 * @remarks
-	 * The host's `data-vn-availability` attribute turns it on. A served button is a `button[command][commandfor]` with one of the six sortable commands in a row the host holds. Availability recomputes at construction, when the host mounts, after each verified move on every participating host that has it on, and on `refresh()`. A button keeps the `disabled` state it had when a host first served it, once per document, and teardown restores that state, as does a host without availability that receives the row by a verified move.
+	 * The host's `data-vn-disabling` attribute turns it on. A served button is a `button[command][commandfor]` with one of the six sortable commands in a row the host holds. Availability recomputes at construction, when the host mounts, after each verified move on every participating host that has it on, and on `refresh()`. A button keeps the `disabled` state it had when a host first served it, once per document, and teardown restores that state, as does a host without availability that receives the row by a verified move.
 	 */
-	readonly availability?: boolean
+	readonly disabling?: boolean
 	/**
 	 * Selects the slot geometry: `'linear'` resolves one axis, and `'grid'` resolves rendered rows that wrap. Default: `'linear'`.
 	 * @remarks
@@ -3459,10 +3472,10 @@ export interface VeneerDragOptions {
 }
 
 /** Describes the accepted move, or the output's name when absent. */
-export type VeneerDragDescribeHandler = (move?: VeneerDragAnnouncement) => string
+export type VeneerDragDescribeHandler = (move?: VeneerDragNotice) => string
 
 /** Carries the position and destination of an accepted move. */
-export interface VeneerDragAnnouncement {
+export interface VeneerDragNotice {
 	/** Counts moved members. */
 	readonly count: number
 	/** Names the first member's one-based destination position. */
@@ -3505,9 +3518,9 @@ export interface VeneerToasterInput {
 /** Maps stack admission and completed dismissal to host events. */
 export interface VeneerToasterEventMap {
 	/** Cancelable. Proposes toast admission before showing; prevention refuses admission. */
-	readonly admit: ComponentEvent<{ readonly toast: HTMLElement }>
+	readonly admit: CustomEvent<{ readonly toast: HTMLElement }>
 	/** Not cancelable. Reports a completed dismissal, or a waiting toast that `clear` dropped, and what caused it, after the controller is released. */
-	readonly release: ComponentEvent<{
+	readonly release: CustomEvent<{
 		readonly toast: HTMLElement
 		readonly reason: VeneerToasterReason
 	}>
@@ -3521,8 +3534,8 @@ export interface VeneerToasterOptions {
 	readonly delay?: number
 	/** Sets where a pushed toast stands, laid over by the host's `data-vn-order` as `limit` is. Default: ascending. */
 	readonly order?: VeneerToasterOrder
-	/** If true, a sideways swipe by a finger or a pen dismisses a toast; if false, a swipe does nothing. Laid over by the presence of the host's `data-vn-swipe`, as `overlay` is. Default: false. */
-	readonly swipe?: boolean
+	/** If true, a sideways swipe by a finger or a pen dismisses a toast; if false, a swipe does nothing. Laid over by the presence of the host's `data-vn-swipeable`, as `overlay` is. Default: false. */
+	readonly swipeable?: boolean
 	/** Names the one letter or digit that, with Control or Meta, moves focus to the first shown toast and, pressed again, returns it. Laid over by the host's `data-vn-shortcut`, as `limit` is. Default: no shortcut. */
 	readonly shortcut?: string
 	/** If true, holds admission and timers under a visible `aria-modal` surface or a `:modal` element that does not contain the host; if false, leaves the queue running. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-overlay`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
@@ -3534,7 +3547,7 @@ export interface VeneerToasterOptions {
 }
 
 /** Describes a stack that adopts page toasts and clones its template. */
-export interface VeneerToasterInterface extends ComponentInterface {
+export interface VeneerToasterInterface extends VeneerComponentInterface {
 	/** Returns the stack restoration owner, distinct from each toast entry owner. Present from construction and retained after release; the parent owns its lifetime. */
 	readonly hold: VeneerHoldInterface
 	/** Returns a fresh snapshot of queued and admitted toast controllers, excluding unrelated registry incumbents. Empty when no entries are managed and after destruction; the parent owns each controller lifetime. */
@@ -3574,7 +3587,7 @@ export interface VeneerToasterEntry {
  * role is absent or `button`, on every change notification. The role guard governs projection; destroy returns every
  * projected button to its authored value whatever its role at teardown.
  */
-export interface VeneerFullscreenInterface extends ComponentInterface {
+export interface VeneerFullscreenInterface extends VeneerComponentInterface {
 	/** Reports whether this host is the document's fullscreen element. */
 	readonly active: boolean
 	/** Requests fullscreen after a cancelable notification and reports any rejection. */
@@ -3588,13 +3601,13 @@ export interface VeneerFullscreenInterface extends ComponentInterface {
 /** Maps fullscreen notifications to their payloads. */
 export interface VeneerFullscreenEventMap {
 	/** Announces an entry request; cancelable, and prevention cancels it. */
-	readonly enter: ComponentEvent
+	readonly enter: CustomEvent<null>
 	/** Announces an exit request; cancelable, and prevention cancels it. */
-	readonly exit: ComponentEvent
+	readonly exit: CustomEvent<null>
 	/** Not cancelable. Carries the host's active state after a platform change. */
-	readonly change: ComponentEvent<{ readonly active: boolean }>
+	readonly change: CustomEvent<{ readonly active: boolean }>
 	/** Not cancelable. Carries the unchanged rejection value, or undefined for an external native error event. */
-	readonly error: ComponentEvent<{ readonly error: unknown }>
+	readonly error: CustomEvent<{ readonly error: unknown }>
 }
 
 /** Configures the initial fullscreen hooks. */
@@ -3616,19 +3629,19 @@ export interface VeneerModeChange {
 }
 
 /** Describes a host whose color mode follows a choice. */
-export interface VeneerModeInterface extends ComponentInterface {
+export interface VeneerModeInterface extends VeneerComponentInterface {
 	/** Returns the choice in force. */
 	readonly choice: VeneerModeChoice
 	/** Returns the mode the choice resolves to, which the host carries in `data-bs-theme` outside a print. */
 	readonly mode: BootstrapMode
 	/** Takes a choice and paints the mode it resolves to; returns true if the choice changed. */
-	choose(choice: VeneerModeChoice): boolean
+	select(choice: VeneerModeChoice): boolean
 }
 
 /** Maps color mode notifications to their payloads. */
 export interface VeneerModeEventMap {
 	/** Not cancelable. Reports the choice and the mode after either changes. */
-	readonly change: ComponentEvent<VeneerModeChange>
+	readonly change: CustomEvent<VeneerModeChange>
 }
 
 /** Configures the first choice, the print mode, and the initial hooks. */
@@ -3642,7 +3655,7 @@ export interface VeneerModeOptions {
 }
 
 /** Presents a borrowed form document through its native binding, Bootstrap feedback, and changed-control marks. */
-export interface VeneerFormInterface extends ComponentInterface {
+export interface VeneerFormInterface extends VeneerComponentInterface {
 	readonly element: HTMLFormElement
 	readonly document: FormInterface
 	readonly binding: FormBindingInterface
@@ -3653,26 +3666,26 @@ export interface VeneerFormInterface extends ComponentInterface {
 /** Maps form dirtiness transitions and binding renders to their notifications. */
 export interface VeneerFormEventMap {
 	/** Not cancelable. Announces that the form document differs from its baseline. */
-	readonly dirty: ComponentEvent
+	readonly dirty: CustomEvent<null>
 	/** Not cancelable. Announces that the form document matches its baseline. */
-	readonly clean: ComponentEvent
+	readonly clean: CustomEvent<null>
 	/** Not cancelable. Announces that the native binding wrote the document into the form's controls and the adapter projected its presentation, once after construction and after each binding render. */
-	readonly render: ComponentEvent
+	readonly render: CustomEvent<null>
 }
 
 /** Configures native form binding, departure protection, and dirtiness notifications. */
 export interface VeneerFormOptions {
 	readonly binding?: FormBindingOptions
 	/** Enables unsaved departure protection. Default: true. */
-	readonly guard?: boolean
+	readonly guarded?: boolean
 	/** Reserves one line of height for each field's feedback at rest, so the content after a field keeps its place when feedback shows. A message longer than one line grows past the reservation. Needs the `./styles` sheet for its `min-lh-1` class. Default: false. */
-	readonly reserve?: boolean
+	readonly reserved?: boolean
 	/** Supplies hooks for this component lifetime. Default: none. */
 	readonly on?: ComponentHooks<VeneerFormEventMap>
 }
 
 /** Presents a borrowed table document through its native binding and Bootstrap selection. */
-export interface VeneerTableInterface extends ComponentInterface {
+export interface VeneerTableInterface extends VeneerComponentInterface {
 	/** Returns a fresh snapshot of live controllers for tracked detail panels without constructing any. Includes borrowed and created controllers; empty before tracking and after teardown. The parent destroys only controllers it created; borrowed controllers remain caller-owned. */
 	readonly collapses: ReadonlyMap<HTMLElement, BootstrapCollapseInterface>
 	readonly element: HTMLTableElement
@@ -3685,11 +3698,11 @@ export interface VeneerTableInterface extends ComponentInterface {
 /** Maps native sort requests, rendered selection, and failures to DOM notifications. */
 export interface VeneerTableEventMap {
 	/** Cancelable. Carries the requested sort orders; prevention keeps the document's order. */
-	readonly sort: ComponentEvent<readonly GridOrder[]>
+	readonly sort: CustomEvent<readonly GridOrder[]>
 	/** Not cancelable. Announces that the native binding rendered and the adapter projected its presentation, once after construction and after each binding render. */
-	readonly render: ComponentEvent
+	readonly render: CustomEvent<null>
 	/** Not cancelable. Carries a failure the native binding reported. */
-	readonly error: ComponentEvent<{ readonly error: unknown }>
+	readonly error: CustomEvent<{ readonly error: unknown }>
 }
 
 /** Configures native table binding and presentation notifications. */
@@ -3712,24 +3725,24 @@ export type VeneerFormDocumentHandler = (element: HTMLFormElement) => FormInterf
 export type VeneerTableDocumentHandler = (element: HTMLTableElement) => GridInterface
 
 /** Describes a host whose text follows its datetime attribute, or the clock under the `clock` option. */
-export interface VeneerTimeInterface extends ComponentInterface {
+export interface VeneerTimeInterface extends VeneerComponentInterface {
 	/** Reports whether a timeout is armed. */
 	readonly active: boolean
 	/** Re-reads the instant, writes the text, and re-arms its timeout. */
-	write(): void
+	refresh(): void
 }
 
 /** Maps relative-time and time-of-day notifications to their payloads. */
 export interface VeneerTimeEventMap {
 	/** Not cancelable. Carries the signed value and unit written to the host. */
-	readonly change: ComponentEvent<{
+	readonly change: CustomEvent<{
 		readonly value: number
 		readonly unit: Intl.RelativeTimeFormatUnit
 	}>
 	/** Not cancelable. Carries the epoch milliseconds a clock wrote, and the minutes its zone is ahead of the reader's zone, negative when it is behind. */
-	readonly tick: ComponentEvent<{ readonly instant: number; readonly offset: number }>
+	readonly tick: CustomEvent<{ readonly instant: number; readonly offset: number }>
 	/** Not cancelable. Carries a refusal naming the datetime attribute. */
-	readonly error: ComponentEvent<{ readonly error: RangeError }>
+	readonly error: CustomEvent<{ readonly error: RangeError }>
 }
 
 /** Names the smallest unit that a time of day shows. */
@@ -3792,7 +3805,7 @@ export interface VeneerTimerLap {
  * @example
  * function readTimer(timer: VeneerTimerInterface): boolean { return timer.phase === 'running' }
  */
-export interface VeneerTimerInterface extends ComponentInterface {
+export interface VeneerTimerInterface extends VeneerComponentInterface {
 	/** Returns the phase the last transition reached; teardown pauses a running timer. */
 	readonly phase: VeneerTimerPhase
 	/** Returns the milliseconds the timer shows: the time it ran when it counts up, and the time left when it counts down. */
@@ -3814,19 +3827,19 @@ export interface VeneerTimerInterface extends ComponentInterface {
 /** Maps timer notifications to their payloads. */
 export interface VeneerTimerEventMap {
 	/** Not cancelable. Announces that the timer runs from the top. */
-	readonly start: ComponentEvent
+	readonly start: CustomEvent<null>
 	/** Not cancelable. Announces that the timer holds its reading. */
-	readonly pause: ComponentEvent
+	readonly pause: CustomEvent<null>
 	/** Not cancelable. Announces that the timer runs on. */
-	readonly resume: ComponentEvent
+	readonly resume: CustomEvent<null>
 	/** Not cancelable. Carries the lap the stopwatch recorded. */
-	readonly lap: ComponentEvent<VeneerTimerLap>
+	readonly lap: CustomEvent<VeneerTimerLap>
 	/** Not cancelable. Carries the mark, in milliseconds left, that the timer reached. A page that slept past several marks hears the last one alone. */
-	readonly mark: ComponentEvent<{ readonly mark: number }>
+	readonly mark: CustomEvent<{ readonly mark: number }>
 	/** Not cancelable. Announces zero, one time for each run. */
-	readonly end: ComponentEvent
+	readonly end: CustomEvent<null>
 	/** Not cancelable. Announces that the timer rests at the top. */
-	readonly clear: ComponentEvent
+	readonly clear: CustomEvent<null>
 }
 
 /**
@@ -3885,7 +3898,7 @@ export interface VeneerPasswordState {
  * @example
  * function readLevel(password: VeneerPasswordInterface): number { return password.state.level }
  */
-export interface VeneerPasswordInterface extends ComponentInterface {
+export interface VeneerPasswordInterface extends VeneerComponentInterface {
 	/** Returns the password field the host holds. */
 	readonly input: HTMLInputElement
 	/** Returns what the last event, call, or field change left. */
@@ -3905,7 +3918,7 @@ export interface VeneerPasswordInterface extends ComponentInterface {
 /** Maps password notifications to their payloads. */
 export interface VeneerPasswordEventMap {
 	/** Not cancelable. Carries the state after a member of it changed. */
-	readonly state: ComponentEvent<VeneerPasswordState>
+	readonly state: CustomEvent<VeneerPasswordState>
 }
 
 /** Carries what a word of a password field states: a met rule, an unmet rule, or the level. */
@@ -3913,7 +3926,7 @@ export interface VeneerPasswordNotice {
 	/** Names the word: `met` or `unmet` for the state of one rule, or `level` for the count. */
 	readonly reason: 'met' | 'unmet' | 'level'
 	/** Counts the met rules. */
-	readonly count: number
+	readonly level: number
 	/** Counts the rules the host holds. */
 	readonly total: number
 }
@@ -3956,7 +3969,7 @@ export interface VeneerCalendarRange {
  * @example
  * function readStart(calendar: VeneerCalendarInterface): string { return calendar.value?.start ?? '' }
  */
-export interface VeneerCalendarInterface extends ComponentInterface {
+export interface VeneerCalendarInterface extends VeneerComponentInterface {
 	/** Returns the chosen days, absent when none is chosen. The first press of a range is a range of one day. */
 	readonly value: VeneerCalendarRange | undefined
 	/** Returns the month in view as `YYYY-MM`. */
@@ -3976,18 +3989,18 @@ export interface VeneerCalendarInterface extends ComponentInterface {
 /** Maps calendar notifications to their payloads. */
 export interface VeneerCalendarEventMap {
 	/** Proposes a choice before any write; prevention keeps the choice as it is. */
-	readonly select: ComponentEvent<{ readonly value: VeneerCalendarRange }>
+	readonly select: CustomEvent<{ readonly value: VeneerCalendarRange }>
 	/** Not cancelable. Carries the changed choice, absent after a clear. */
-	readonly change: ComponentEvent<{ readonly value: VeneerCalendarRange | undefined }>
+	readonly change: CustomEvent<{ readonly value: VeneerCalendarRange | undefined }>
 	/** Not cancelable. Carries the month that came into view. */
-	readonly view: ComponentEvent<{ readonly month: string }>
+	readonly view: CustomEvent<{ readonly month: string }>
 }
 
 /**
  * Configures the month a calendar opens on, the days it takes, and the days it marks.
  * @remarks
  * The host's `data-vn-calendar-month`, `data-vn-calendar-min`, `data-vn-calendar-max`,
- * `data-vn-calendar-range`, `data-vn-calendar-refuse`, and `data-vn-calendar-marks` attributes set the
+ * `data-vn-calendar-ranged`, `data-vn-calendar-refuse`, and `data-vn-calendar-marks` attributes set the
  * first six options, and an option overrides its attribute.
  */
 export interface VeneerCalendarOptions {
@@ -3998,7 +4011,7 @@ export interface VeneerCalendarOptions {
 	/** Names the latest day the calendar takes. Default: none. */
 	readonly max?: string
 	/** If `true`, two presses choose a range; if `false`, one press chooses a day. Default: `false`. */
-	readonly range?: boolean
+	readonly ranged?: boolean
 	/** Decides whether the calendar refuses a day. The attribute lists the refused days, separated by spaces. Default: none is refused. */
 	readonly refuse?: (day: string) => boolean
 	/** Counts the entries of each day that holds any. The attribute holds the id of an element whose `time[datetime]` descendants the engine counts by day. Default: none. */
@@ -4012,9 +4025,9 @@ export interface VeneerCalendarOptions {
 /**
  * Carries the two steps of one move of a wizard.
  * @example
- * function readName(move: VeneerWizardMove): string { return move.to.name }
+ * function readName(move: VeneerWizardChange): string { return move.to.name }
  */
-export interface VeneerWizardMove {
+export interface VeneerWizardChange {
 	/** Carries the step the move leaves. */
 	readonly from: HTMLFieldSetElement
 	/** Carries the step the move enters. */
@@ -4031,7 +4044,7 @@ export interface VeneerWizardMove {
  * @example
  * function readStep(wizard: VeneerWizardInterface): string { return wizard.step.name }
  */
-export interface VeneerWizardInterface extends ComponentInterface {
+export interface VeneerWizardInterface extends VeneerComponentInterface {
 	readonly element: HTMLFormElement
 	/** Returns the step that shows. */
 	readonly step: HTMLFieldSetElement
@@ -4047,9 +4060,9 @@ export interface VeneerWizardInterface extends ComponentInterface {
 /** Maps wizard notifications to their payloads. */
 export interface VeneerWizardEventMap {
 	/** Proposes a move before any write; prevention keeps the step. A refused check proposes none for the step it refuses; a refused submit can propose the move to the first step that holds an invalid field. */
-	readonly move: ComponentEvent<VeneerWizardMove>
+	readonly show: CustomEvent<VeneerWizardChange>
 	/** Not cancelable. Reports a move after the step shows and its heading takes the focus. */
-	readonly change: ComponentEvent<VeneerWizardMove>
+	readonly change: CustomEvent<VeneerWizardChange>
 }
 
 /** Carries what a wizard says for localized wording. */
@@ -4063,7 +4076,7 @@ export interface VeneerWizardNotice {
 	/** Counts the steps of the form. */
 	readonly total: number
 	/** Counts the refused fields, a set of radios as one; 0 where no move was refused. */
-	readonly count: number
+	readonly refused: number
 }
 
 /** Words a wizard's status line and the spoken word of a finished marker. */
@@ -4085,7 +4098,7 @@ export interface VeneerWizardOptions {
  * @example
  * function readTime(player: VeneerPlayerInterface): number { return player.media.currentTime }
  */
-export interface VeneerPlayerInterface extends ComponentInterface {
+export interface VeneerPlayerInterface extends VeneerComponentInterface {
 	/** Returns the one `audio` or `video` element of the host. */
 	readonly media: HTMLMediaElement
 	/** Reports whether the media plays. */
@@ -4099,21 +4112,21 @@ export interface VeneerPlayerInterface extends ComponentInterface {
 /** Maps player notifications to their payloads. */
 export interface VeneerPlayerEventMap {
 	/** Announces a play the engine is asked for; cancelable, and prevention keeps the media paused. */
-	readonly play: ComponentEvent
+	readonly play: CustomEvent<null>
 	/** Not cancelable. Reports that the media plays or stands, whatever caused it. */
-	readonly change: ComponentEvent<{ readonly active: boolean }>
+	readonly change: CustomEvent<{ readonly active: boolean }>
 	/** Not cancelable. Reports that the media reached its end. */
-	readonly end: ComponentEvent
+	readonly end: CustomEvent<null>
 	/** Not cancelable. Reports the link whose media the element loads. */
-	readonly track: ComponentEvent<{ readonly track: HTMLAnchorElement }>
+	readonly track: CustomEvent<{ readonly track: HTMLAnchorElement }>
 	/** Not cancelable. Carries the unchanged rejection of a refused play, or the `MediaError` of media that does not load. */
-	readonly error: ComponentEvent<{ readonly error: unknown }>
+	readonly error: CustomEvent<{ readonly error: unknown }>
 }
 
 /** Configures what a player pauses for and its initial hooks. */
 export interface VeneerPlayerOptions {
-	/** If true, the media pauses when another media element of the document starts; if false, both play. A plugin option is laid over by the presence of the host's `data-vn-player-exclusive`; the option of a factory call that passes options lays over it. Default: false. */
-	readonly exclusive?: boolean
+	/** If true, the media pauses when another media element of the document starts; if false, both play. A plugin option is laid over by the presence of the host's `data-vn-player-yielding`; the option of a factory call that passes options lays over it. Default: false. */
+	readonly yielding?: boolean
 	/** Supplies hooks for this component lifetime. Only play is cancelable. Default: none. */
 	readonly on?: ComponentHooks<VeneerPlayerEventMap>
 }
@@ -4128,7 +4141,7 @@ export interface VeneerPlayerOptions {
  * @example
  * function readPlace(popout: VeneerPopoutInterface): string { return popout.active ? 'on top' : 'in the page' }
  */
-export interface VeneerPopoutInterface extends ComponentInterface {
+export interface VeneerPopoutInterface extends VeneerComponentInterface {
 	/** Reports whether this host stands in the small window. */
 	readonly active: boolean
 	/** Requests the small window after a cancelable notification and reports any rejection. */
@@ -4142,13 +4155,13 @@ export interface VeneerPopoutInterface extends ComponentInterface {
 /** Maps small window notifications to their payloads. */
 export interface VeneerPopoutEventMap {
 	/** Announces an entry request; cancelable, and prevention cancels it. */
-	readonly enter: ComponentEvent
+	readonly enter: CustomEvent<null>
 	/** Announces an exit request; cancelable, and prevention cancels it. A window that a person closes announces none. */
-	readonly exit: ComponentEvent
+	readonly exit: CustomEvent<null>
 	/** Not cancelable. Carries the host's active state after a move. */
-	readonly change: ComponentEvent<{ readonly active: boolean }>
+	readonly change: CustomEvent<{ readonly active: boolean }>
 	/** Not cancelable. Carries the unchanged rejection value. */
-	readonly error: ComponentEvent<{ readonly error: unknown }>
+	readonly error: CustomEvent<{ readonly error: unknown }>
 }
 
 /** Configures the initial small window hooks. */
@@ -4181,11 +4194,11 @@ export interface VeneerPopoutStay {
  * is absent or `button`, whenever the intent or the sentinel changes. The role guard governs projection; destroy
  * returns every projected button to its authored value whatever its role at teardown.
  */
-export interface VeneerWakeInterface extends ComponentInterface {
+export interface VeneerWakeInterface extends VeneerComponentInterface {
 	/** Reports whether a live sentinel is held. */
 	readonly active: boolean
 	/** Reports whether the screen lock remains requested after a platform release. */
-	readonly pressed: boolean
+	readonly requested: boolean
 	/** Requests a screen wake lock after a cancelable notification. */
 	acquire(): Promise<void>
 	/** Clears the intent and releases a held sentinel after a cancelable notification. */
@@ -4197,13 +4210,13 @@ export interface VeneerWakeInterface extends ComponentInterface {
 /** Maps screen wake lock notifications to their payloads. */
 export interface VeneerWakeEventMap {
 	/** Announces an acquisition request; cancelable, and prevention cancels it. */
-	readonly acquire: ComponentEvent
+	readonly acquire: CustomEvent<null>
 	/** Announces a held sentinel's release request; cancelable, and prevention keeps it. */
-	readonly release: ComponentEvent
+	readonly release: CustomEvent<null>
 	/** Not cancelable. Carries the sentinel's active state after a platform change. */
-	readonly change: ComponentEvent<{ readonly active: boolean }>
+	readonly change: CustomEvent<{ readonly active: boolean }>
 	/** Not cancelable. Carries the unchanged platform rejection value, a `NotAllowedError` DOMException in an insecure context, or a `NotSupportedError` DOMException when a secure context has no wake lock API. */
-	readonly error: ComponentEvent<{ readonly error: unknown }>
+	readonly error: CustomEvent<{ readonly error: unknown }>
 }
 
 /** Configures the initial screen wake lock hooks. */
@@ -4218,7 +4231,7 @@ export interface VeneerWakeOptions {
  * every depth, in name order, and delivered in one batch after the last of them is read. A folder
  * dropped on any other input refuses its batch with a `payload` issue.
  */
-export interface VeneerIntakeInterface extends ComponentInterface {
+export interface VeneerIntakeInterface extends VeneerComponentInterface {
 	/** Returns the borrowed native file input. */
 	readonly input: HTMLInputElement
 	/** Reports an owned file drag over the host. */
@@ -4252,11 +4265,11 @@ export interface VeneerIntakeOptions {
 /** Maps file admission proposals, deliveries, and atomic refusals. */
 export interface VeneerIntakeEventMap {
 	/** Cancelable. Proposes a valid batch before delivery; prevention vetoes it. */
-	readonly intake: ComponentEvent<VeneerIntakeBatch>
+	readonly intake: CustomEvent<VeneerIntakeBatch>
 	/** Not cancelable. Reports delivery without uploading or retaining files. */
-	readonly accept: ComponentEvent<VeneerIntakeBatch>
+	readonly accept: CustomEvent<VeneerIntakeBatch>
 	/** Not cancelable. Reports a refused batch and its ordered issues. */
-	readonly refuse: ComponentEvent<
+	readonly refuse: CustomEvent<
 		VeneerIntakeBatch & { readonly issues: readonly VeneerIntakeIssue[] }
 	>
 }
@@ -4296,7 +4309,7 @@ export interface VeneerIntakePayload {
  * }
  * ```
  */
-export interface VeneerAttachInterface extends ComponentInterface {
+export interface VeneerAttachInterface extends VeneerComponentInterface {
 	/** Returns the borrowed or owned intake whose accepted batches the selection retains. */
 	readonly intake: VeneerIntakeInterface
 	/** Returns the retained files in submission order, equal to the native input's files. */
@@ -4322,7 +4335,7 @@ export interface VeneerAttachChange {
 }
 
 /** Describes a refused selection update, which leaves the retained files as the input submits them. */
-export interface VeneerAttachIssue {
+export interface VeneerAttachRefusal {
 	/** Names the refusal: `limit` is an accepted batch that would pass the retained limit, `multiple` is an accepted batch of more than one file for an input with neither `multiple` nor `webkitdirectory`, and `write` is an assignment the input did not read back. Neither `limit` nor `multiple` refuses a removal. */
 	readonly reason: 'limit' | 'multiple' | 'write'
 	/** Carries the proposed files the selection refused. */
@@ -4347,13 +4360,13 @@ export interface VeneerAttachOptions {
 /** Maps retained selection writes and refusals to their payloads. */
 export interface VeneerAttachEventMap {
 	/** Not cancelable. Reports the retained files after the input read back a changed list. */
-	readonly change: ComponentEvent<VeneerAttachChange>
+	readonly change: CustomEvent<VeneerAttachChange>
 	/** Not cancelable. Reports a refused update; the displayed and submitted files stay equal. */
-	readonly error: ComponentEvent<VeneerAttachIssue>
+	readonly refuse: CustomEvent<VeneerAttachRefusal>
 }
 
 /** Describes an explicit paired-pane separator and its lifetime. */
-export interface VeneerSplitterInterface extends ComponentInterface {
+export interface VeneerSplitterInterface extends VeneerComponentInterface {
 	/** Returns the committed primary percentage. The host's splitter size property takes it whole, and `aria-valuenow` takes it rounded; external projection writes do not change this state. */
 	readonly size: number
 	/** Reports whether the primary is collapsed to zero. */
@@ -4406,13 +4419,13 @@ export interface VeneerSplitterChange {
 /** Maps captured gesture and pane transition notifications. */
 export interface VeneerSplitterEventMap {
 	/** Cancelable. Proposes a captured pointer gesture before it begins; prevention refuses the gesture. */
-	readonly start: ComponentEvent<{ readonly size: number }>
+	readonly start: CustomEvent<{ readonly size: number }>
 	/** Cancelable. Proposes a pane percentage transition before projection; prevention refuses the change. */
-	readonly resize: ComponentEvent<VeneerSplitterChange>
+	readonly resize: CustomEvent<VeneerSplitterChange>
 	/** Not cancelable. Reports a committed pane percentage transition, including rollback. */
-	readonly change: ComponentEvent<VeneerSplitterChange>
+	readonly change: CustomEvent<VeneerSplitterChange>
 	/** Not cancelable. Reports a captured pointer gesture's completion after cleanup, including cancellation. */
-	readonly end: ComponentEvent<{
+	readonly end: CustomEvent<{
 		readonly from: number
 		readonly to: number
 		readonly canceled: boolean
@@ -4430,7 +4443,7 @@ export interface VeneerSplitterAnatomy {
 export interface VeneerSplitterGeometry {
 	readonly start: number
 	readonly end: number
-	readonly available: number
+	readonly span: number
 	readonly sign: number
 }
 
@@ -4439,14 +4452,14 @@ export interface VeneerSplitterGesture {
 	readonly pointer: number
 	readonly coordinate: number
 	readonly size: number
-	readonly expanded: number
+	readonly expansion: number
 	readonly geometry: VeneerSplitterGeometry
 	/** Watches the host's box and the disabled state until the gesture ends. */
 	readonly observers: ReadonlyArray<ResizeObserver | MutationObserver>
 }
 
 /** Describes the resizable columns of a native table and the widths the user chose for them. */
-export interface VeneerResizerInterface extends ComponentInterface {
+export interface VeneerResizerInterface extends VeneerComponentInterface {
 	/** Returns each header cell's percentage of the header row, absent while the table keeps its authored layout. */
 	readonly sizes: readonly number[] | undefined
 	/** Reports an active captured pointer gesture. */
@@ -4490,13 +4503,13 @@ export interface VeneerResizerChange {
 /** Maps captured gesture and column-width transition notifications. */
 export interface VeneerResizerEventMap {
 	/** Cancelable. Announces a captured pointer gesture before it begins; preventing the event refuses the gesture. Keyboard, double click, and API changes emit no start. */
-	readonly start: ComponentEvent<{ readonly column: number }>
+	readonly start: CustomEvent<{ readonly column: number }>
 	/** Cancelable. Proposes a transition before any width is written; every change trades width with the next column too. Preventing the event refuses the change. */
-	readonly resize: ComponentEvent<VeneerResizerChange>
+	readonly resize: CustomEvent<VeneerResizerChange>
 	/** Not cancelable. Reports a committed transition after the widths are written; every change also moves the next column. */
-	readonly change: ComponentEvent<VeneerResizerChange>
+	readonly change: CustomEvent<VeneerResizerChange>
 	/** Not cancelable. Closes a captured pointer gesture after its capture is released, and reports whether the widths were rolled back. Keyboard, double click, and API changes emit no end. */
-	readonly end: ComponentEvent<{ readonly column: number; readonly canceled: boolean }>
+	readonly end: CustomEvent<{ readonly column: number; readonly canceled: boolean }>
 }
 
 /** Carries a table's validated header row and the column each separator resizes. */
@@ -4618,10 +4631,10 @@ export interface VeneerListboxFolding {
  *
  * @example
  * ```ts
- * const words: VeneerListboxWords = computeListboxWords('Copy the note', 'Copy the note', 'clipboard')
+ * const words: VeneerListboxEntry = computeListboxEntry('Copy the note', 'Copy the note', 'clipboard')
  * ```
  */
-export interface VeneerListboxWords {
+export interface VeneerListboxEntry {
 	/** Carries the option's text outside its asides, as it stands in the option. */
 	readonly text: string
 	/** Carries the option's label, by which the best match is chosen. */
@@ -4709,10 +4722,10 @@ export type VeneerListboxAdmitHandler = (option: HTMLElement) => boolean | undef
  *
  * @example
  * ```ts
- * const show: VeneerListboxShowHandler = (count, query) => query.trim() !== ''
+ * const show: VeneerListboxWhenHandler = (count, query) => query.trim() !== ''
  * ```
  */
-export type VeneerListboxShowHandler = (count: number, query: string) => boolean
+export type VeneerListboxWhenHandler = (count: number, query: string) => boolean
 
 /**
  * Carries a listbox's expansion, active option, and match count as one reading.
@@ -4726,9 +4739,9 @@ export type VeneerListboxShowHandler = (count: number, query: string) => boolean
  */
 export interface VeneerListboxState {
 	/** If `true`, the list shows; if `false`, it is collapsed. */
-	readonly expanded: boolean
+	readonly shown: boolean
 	/** Returns the active option, absent when none is active. */
-	readonly active: HTMLElement | undefined
+	readonly current: HTMLElement | undefined
 	/** Returns the number of enabled visible options that are not pinned. */
 	readonly count: number
 }
@@ -4765,7 +4778,7 @@ export interface VeneerListboxOptions {
 	/** Names the least count of characters, spaces at the ends left out, that sends a query or lists a match. Default: 0. */
 	readonly min?: number
 	/** If `true`, a press on the closed field opens the matches of its text, or every option over an empty field, and a remote host asks for a text its rows do not answer; if `false`, a press moves the caret alone. Default: false. */
-	readonly press?: boolean
+	readonly pressable?: boolean
 	/** Admits or hides an option before the query reads it. Default: the query decides for every option. */
 	readonly admit?: VeneerListboxAdmitHandler
 	/** Names the most matching options that show, the best matches first and in the author's order; a pinned option that carries `data-vn-more` shows only while more match. Default: every match shows, and `data-vn-more` has no effect. */
@@ -4775,7 +4788,7 @@ export interface VeneerListboxOptions {
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
 	readonly describe?: VeneerListboxDescribeHandler
 	/** Gates typed text and its remote response; explicit opening requests ignore this gate. Default: typed text always shows it. */
-	readonly show?: VeneerListboxShowHandler
+	readonly when?: VeneerListboxWhenHandler
 	/** Receives the state after each change of the expansion, the active option, or the match count. Default: no report. */
 	readonly state?: VeneerListboxStateHandler
 	/** Receives every commit request. */
@@ -4799,7 +4812,7 @@ export interface VeneerListboxQuery {
  * Describes the input-driven listbox every listbox kind composes.
  *
  * @remarks
- * DOM focus stays on the input. The engine projects the input's combobox contract, the active option, the filter's `hidden` writes, and the host's `data-vn-expanded`, and restores each projection on `destroy` while it still equals the engine's last write.
+ * DOM focus stays on the input. The engine projects the input's combobox contract, the active option, the filter's `hidden` writes, and the host's `data-vn-shown`, and restores each projection on `destroy` while it still equals the engine's last write.
  *
  * A `textarea` whose host names a mark in `data-vn-caret` is queried by the word at the caret that opens with the mark, without the mark. The list opens at that word, closes while the caret stands in no such word, and a write replaces that word alone. The text area keeps its own role.
  *
@@ -4810,7 +4823,7 @@ export interface VeneerListboxQuery {
  * }
  * ```
  */
-export interface VeneerListboxInterface extends ComponentInterface {
+export interface VeneerListboxInterface extends VeneerComponentInterface {
 	/** Returns the borrowed text-like field. */
 	readonly input: HTMLInputElement | HTMLTextAreaElement
 	/** Returns the manual popover or in-flow parent that holds the listbox. */
@@ -4818,9 +4831,9 @@ export interface VeneerListboxInterface extends ComponentInterface {
 	/** Returns the `[role="listbox"]` element. */
 	readonly listbox: HTMLElement
 	/** Reports the engine's admitted expansion, projected onto the input's `aria-expanded` and the host's expanded marker. External projection writes do not change this state. */
-	readonly expanded: boolean
+	readonly shown: boolean
 	/** Returns the active option, absent when none is active. */
-	readonly active: HTMLElement | undefined
+	readonly current: HTMLElement | undefined
 	/** Returns the number of enabled visible options that are not pinned, from the live options' `hidden`, the `hidden` attribute of their ancestors inside the listbox, and their disabled state, or zero while the host reads `aria-busy="true"`. */
 	readonly count: number
 	/** Reports whether the last query failed and no later one was sent. */
@@ -4837,12 +4850,12 @@ export interface VeneerListboxInterface extends ComponentInterface {
 	 * @remarks
 	 * Opens on request, independently of the typed-text show gate.
 	 */
-	expand(): boolean
+	show(): boolean
 	/**
 	 * Hides the list, clears the active option, the painted matches, and a pending status sentence.
 	 * @returns True if the list was shown; false otherwise.
 	 */
-	collapse(): boolean
+	hide(): boolean
 	/**
 	 * Makes a visible enabled option active, or clears the active option with undefined.
 	 * @param option - Option to activate, or undefined to clear.
@@ -4854,7 +4867,7 @@ export interface VeneerListboxInterface extends ComponentInterface {
 	 * @param option - Option of this listbox.
 	 * @returns True if the option or an ancestor inside the listbox carries a `hidden` attribute the engine did not write; false otherwise.
 	 */
-	excluded(option: HTMLElement): boolean
+	excludes(option: HTMLElement): boolean
 	/**
 	 * Moves the active option to the next visible enabled option, wrapping.
 	 * @returns True if the active option moved; false when the list is collapsed or holds no candidate.
@@ -4899,7 +4912,7 @@ export interface VeneerListboxInterface extends ComponentInterface {
  * }
  * ```
  */
-export interface VeneerAutocompleteInterface extends ComponentInterface {
+export interface VeneerAutocompleteInterface extends VeneerComponentInterface {
 	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value. */
 	readonly choices: VeneerListboxInterface | undefined
 	/** Returns the borrowed text-like input, or the text area of a host that carries `data-vn-caret`. */
@@ -4907,9 +4920,9 @@ export interface VeneerAutocompleteInterface extends ComponentInterface {
 	/** Returns the `[role="listbox"]` element. */
 	readonly listbox: HTMLElement
 	/** If `true`, the popup shows; if `false`, it is closed. */
-	readonly visible: boolean
+	readonly shown: boolean
 	/** Returns the active option, absent when none is active. */
-	readonly active: HTMLElement | undefined
+	readonly current: HTMLElement | undefined
 	/**
 	 * Opens the popup over the matches of the input's text.
 	 * @returns True if the popup opened; false when it already shows or nothing would show.
@@ -4950,20 +4963,20 @@ export interface VeneerAutocompleteInterface extends ComponentInterface {
  */
 export interface VeneerAutocompleteEventMap {
 	/** Requests suggestions after the host's debounce; the next input or teardown aborts the signal. A hook that returns a promise fails the query when the promise rejects. */
-	readonly query: ComponentEvent<VeneerListboxQuery>
+	readonly query: CustomEvent<VeneerListboxQuery>
 	/** Proposes a commit before any write; prevention keeps the text and the popup. */
-	readonly select: ComponentEvent<VeneerListboxSelection>
+	readonly select: CustomEvent<VeneerListboxSelection>
 	/** Reports the written value after the input and change events and the popup's closing. */
-	readonly change: ComponentEvent<VeneerListboxSelection>
+	readonly change: CustomEvent<VeneerListboxSelection>
 	/** Reports the listbox's state after its expansion, active option, or match count changes. */
-	readonly state: ComponentEvent<VeneerListboxState>
+	readonly state: CustomEvent<VeneerListboxState>
 }
 
 /**
  * Configures the autocomplete's press, least text, status sentence, and initial hooks.
  *
  * @remarks
- * A host a plugin boots resolves `press` and `min` as default, then the plugin option, then the host's `data-vn-press` and `data-vn-min`. A factory call that passes options resolves them as default, then that markup, then its own options; the plugin's options do not carry over.
+ * A host a plugin boots resolves `press` and `min` as default, then the plugin option, then the host's `data-vn-pressable` and `data-vn-min`. A factory call that passes options resolves them as default, then that markup, then its own options; the plugin's options do not carry over.
  *
  * @example
  * ```ts
@@ -4971,8 +4984,8 @@ export interface VeneerAutocompleteEventMap {
  * ```
  */
 export interface VeneerAutocompleteOptions {
-	/** If `true`, a press on the field opens the matches of its text, or every option over an empty field; if `false`, a press moves the caret alone. Default: false, or true while the host carries `data-vn-press`. */
-	readonly press?: boolean
+	/** If `true`, a press on the field opens the matches of its text, or every option over an empty field; if `false`, a press moves the caret alone. Default: false, or true while the host carries `data-vn-pressable`. */
+	readonly pressable?: boolean
 	/** Names the least count of characters, spaces at the ends left out, that sends a query or lists a match. Default: 0, or the host's `data-vn-min` where it holds a valid number. */
 	readonly min?: number
 	/** Supplies the status sentence. Default: `describeListboxCount`. */
@@ -4996,7 +5009,7 @@ export interface VeneerAutocompleteOptions {
  * }
  * ```
  */
-export interface VeneerPaletteInterface extends ComponentInterface {
+export interface VeneerPaletteInterface extends VeneerComponentInterface {
 	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value. */
 	readonly choices: VeneerListboxInterface | undefined
 	/** Returns the borrowed or owned modal that shows the palette. */
@@ -5006,7 +5019,7 @@ export interface VeneerPaletteInterface extends ComponentInterface {
 	/** Returns the `[role="listbox"]` element. */
 	readonly listbox: HTMLElement
 	/** Returns the active option, absent when none is active. */
-	readonly active: HTMLElement | undefined
+	readonly current: HTMLElement | undefined
 	/**
 	 * Activates an option through the cancelable select event: after the modal hides, in place for an option that carries `data-vn-stay`, or by opening the page `data-vn-opens` names.
 	 * @param option - Enabled option of this palette's open page, or a recent copy of one.
@@ -5115,18 +5128,18 @@ export interface VeneerPaletteSelection extends VeneerListboxSelection {
  */
 export interface VeneerPaletteEventMap {
 	/** Requests options for the text of a host that carries `data-vn-filter="none"`, after the host's debounce for typed text and at once for the text a page opens on; the next input, a page change, a close, or teardown aborts the signal. A hook that returns a promise fails the query when the promise rejects. */
-	readonly query: ComponentEvent<VeneerListboxQuery>
+	readonly query: CustomEvent<VeneerListboxQuery>
 	/** Proposes an activation before the modal hides, the option runs in place, or its page opens; prevention keeps the palette as it stands. The detail names the source option, never a recent copy. */
-	readonly select: ComponentEvent<VeneerPaletteSelection>
+	readonly select: CustomEvent<VeneerPaletteSelection>
 	/** Reports the listbox's state after its expansion, active option, or match count changes. */
-	readonly state: ComponentEvent<VeneerListboxState>
+	readonly state: CustomEvent<VeneerListboxState>
 }
 
 /**
  * Configures the palette's shortcut, list length, source, recent rows, status sentence, and initial hooks.
  *
  * @remarks
- * A host a plugin boots resolves `key` and `limit` as default, then the plugin option, then the host's `data-vn-key` and `data-vn-limit`. A factory call that passes options resolves them as default, then that markup, then its own options; the plugin's options do not carry over.
+ * A host a plugin boots resolves `key` and `limit` as default, then the plugin option, then the host's `data-vn-shortcut` and `data-vn-limit`. A factory call that passes options resolves them as default, then that markup, then its own options; the plugin's options do not carry over.
  *
  * @example
  * ```ts
@@ -5134,8 +5147,8 @@ export interface VeneerPaletteEventMap {
  * ```
  */
 export interface VeneerPaletteOptions {
-	/** Names the one letter or digit that, with Control or Meta, opens and closes the palette from anywhere in its document; an explicit `undefined` turns off the one the markup names. Default: no shortcut, or the host's `data-vn-key`. */
-	readonly key?: string | undefined
+	/** Names the one letter or digit that, with Control or Meta, opens and closes the palette from anywhere in its document; an explicit `undefined` turns off the one the markup names. Default: no shortcut, or the host's `data-vn-shortcut`. */
+	readonly shortcut?: string | undefined
 	/** Names the most matching options that show, recent copies left out of the count. Default: every match, or the host's `data-vn-limit` where it holds a valid number. */
 	readonly limit?: number
 	/** Names the milliseconds a source works before the `data-vn-loading` row shows and the host carries `data-vn-loading`. Default: 150. */
@@ -5161,7 +5174,7 @@ export interface VeneerPaletteOptions {
  * }
  * ```
  */
-export interface VeneerMenuInterface extends ComponentInterface {
+export interface VeneerMenuInterface extends VeneerComponentInterface {
 	/** Returns the borrowed or owned Dropdown that shows the menu. */
 	readonly dropdown: BootstrapDropdownInterface
 }
@@ -5175,10 +5188,10 @@ export interface VeneerMenuInterface extends ComponentInterface {
  * ```
  */
 export interface VeneerMenuOptions {
-	/** Lists the elements whose secondary click, Menu key, and Shift+F10 open the menu. Booted by a plugin: default none, the plugin option, then the host's `data-vn-context` ids. A constructor call: default none, the host's `data-vn-context` ids, then this option. */
-	readonly context?: readonly HTMLElement[]
-	/** If `true`, a secondary click opens the menu at the pointer and a key request opens it at its origin; if `false`, both open it at the toggle. A press on the toggle opens it at the toggle either way. Booted by a plugin: default `false`, the plugin option, then the host's `data-vn-pointer`. A constructor call: default `false`, the host's `data-vn-pointer`, then this option. */
-	readonly pointer?: boolean
+	/** Lists the elements whose secondary click, Menu key, and Shift+F10 open the menu. Booted by a plugin: default none, the plugin option, then the host's `data-vn-targets` ids. A constructor call: default none, the host's `data-vn-targets` ids, then this option. */
+	readonly targets?: readonly HTMLElement[]
+	/** If `true`, a secondary click opens the menu at the pointer and a key request opens it at its origin; if `false`, both open it at the toggle. A press on the toggle opens it at the toggle either way. Booted by a plugin: default `false`, the plugin option, then the host's `data-vn-detached`. A constructor call: default `false`, the host's `data-vn-detached`, then this option. */
+	readonly detached?: boolean
 }
 
 /**
@@ -5196,9 +5209,9 @@ export interface VeneerMenuOptions {
  * }
  * ```
  */
-export interface VeneerRoveInterface extends ComponentInterface {
+export interface VeneerRoveInterface extends VeneerComponentInterface {
 	/** Returns the item that holds the Tab stop: the last focused item; before any focus, the item the page gives `tabindex="0"`, or else the first visible one; absent on a host with no item. */
-	readonly active: HTMLElement | undefined
+	readonly current: HTMLElement | undefined
 }
 
 /**
@@ -5227,12 +5240,12 @@ export interface VeneerRoveOptions {
  * }
  * ```
  */
-export interface VeneerOverflowInterface extends ComponentInterface {}
+export interface VeneerOverflowInterface extends VeneerComponentInterface {}
 
 /** Maps overflow notifications to their payloads. */
 export interface VeneerOverflowEventMap {
 	/** Not cancelable. Carries the count of items behind the More button after it changed. */
-	readonly change: ComponentEvent<{ readonly count: number }>
+	readonly change: CustomEvent<{ readonly count: number }>
 }
 
 /**
@@ -5380,7 +5393,7 @@ export interface VeneerEditorFacts {
  * }
  * ```
  */
-export interface VeneerEditorInterface extends ComponentInterface {
+export interface VeneerEditorInterface extends VeneerComponentInterface {
 	/** Returns the editable element that holds the document. */
 	readonly region: HTMLElement
 	/** Returns the `textarea` that carries the value in a form; absent on a host without one. */
@@ -5388,7 +5401,7 @@ export interface VeneerEditorInterface extends ComponentInterface {
 	/** Returns the markup of the region under the markup law: `p`, `h1` to `h6`, `ul`, `ol`, `blockquote`, `pre`, `strong`, `em`, `code`, `br`, and `a` with its `href`; an empty string for a region without text. */
 	readonly value: string
 	/** Returns a fresh snapshot of the commands whose format holds the whole selection; empty while the selection stands outside the region. */
-	readonly active: ReadonlySet<VeneerEditorCommand>
+	readonly formats: ReadonlySet<VeneerEditorCommand>
 	/**
 	 * Runs a command on the selection after a cancelable notification.
 	 * @remarks
@@ -5412,12 +5425,12 @@ export interface VeneerEditorInterface extends ComponentInterface {
  */
 export interface VeneerEditorEventMap {
 	/** Proposes a command before any write; prevention keeps the region. Undo and Redo of a key propose none. */
-	readonly command: ComponentEvent<{
+	readonly command: CustomEvent<{
 		readonly command: VeneerEditorCommand
 		readonly trigger?: HTMLButtonElement
 	}>
 	/** Not cancelable. Carries the value after a person, a command, an undo, or a refresh changed it. */
-	readonly change: ComponentEvent<{ readonly value: string }>
+	readonly change: CustomEvent<{ readonly value: string }>
 }
 
 /**
@@ -5453,7 +5466,7 @@ export interface VeneerEditorOptions {
  * }
  * ```
  */
-export interface VeneerComboboxInterface extends ComponentInterface {
+export interface VeneerComboboxInterface extends VeneerComponentInterface {
 	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox remains a separate value. */
 	readonly choices: VeneerListboxInterface | undefined
 	/** Returns the text-like input the person types into. */
@@ -5463,9 +5476,9 @@ export interface VeneerComboboxInterface extends ComponentInterface {
 	/** Returns the `[role="listbox"]` element the engine renders the select's options into. */
 	readonly listbox: HTMLElement
 	/** If `true`, the popup shows; if `false`, it is closed. */
-	readonly visible: boolean
+	readonly shown: boolean
 	/** Returns the active option, absent when none is active. */
-	readonly active: HTMLElement | undefined
+	readonly current: HTMLElement | undefined
 	/** Returns the select's value, an empty string when no option with a value is chosen. */
 	readonly value: string
 	/** Returns the rendered option of the select's chosen option, absent when the chosen option has an empty value or none is chosen. */
@@ -5541,15 +5554,15 @@ export interface VeneerComboboxRefusal {
  */
 export interface VeneerComboboxEventMap {
 	/** Requests options for the borrowed select; complete through native Option nodes and clear the host's aria-busy. A hook that returns a promise fails the query when the promise rejects. */
-	readonly query: ComponentEvent<VeneerListboxQuery>
+	readonly query: CustomEvent<VeneerListboxQuery>
 	/** Proposes a commit before any write; prevention keeps the text, the select, and the popup. */
-	readonly select: ComponentEvent<VeneerListboxSelection>
+	readonly select: CustomEvent<VeneerListboxSelection>
 	/** Reports a changed value after the select's input and change events and the popup's closing. */
-	readonly change: ComponentEvent<VeneerComboboxChange>
+	readonly change: CustomEvent<VeneerComboboxChange>
 	/** Reports text the field refused, after its custom validity and its invalid mark; the text and the select's value stay. */
-	readonly refuse: ComponentEvent<VeneerComboboxRefusal>
+	readonly refuse: CustomEvent<VeneerComboboxRefusal>
 	/** Reports the listbox's state after its expansion, active option, or match count changes. */
-	readonly state: ComponentEvent<VeneerListboxState>
+	readonly state: CustomEvent<VeneerListboxState>
 }
 
 /**
@@ -5591,15 +5604,15 @@ export type VeneerTaggerDescribeHandler = (notice: VeneerTaggerNotice) => string
 
 /** Maps token changes to the committed values the native select holds. */
 export interface VeneerTaggerEventMap {
-	readonly change: ComponentEvent<readonly VeneerListboxOption[]>
+	readonly change: CustomEvent<readonly VeneerListboxOption[]>
 	/** Reports the listbox's state after its expansion, active option, or match count changes. */
-	readonly state: ComponentEvent<VeneerListboxState>
+	readonly state: CustomEvent<VeneerListboxState>
 }
 
 /** Configures the token limit, the listed-values rule, localized wording, and change hooks. */
 export interface VeneerTaggerOptions {
 	/** Limits committed tokens to a nonnegative safe integer. Default: no limit. */
-	readonly maximum?: number
+	readonly limit?: number
 	/** If true, refuses a token whose value no listed option carries, under the `unlisted` reason; if false, admits free text. A listed option is one the listbox holds that is neither `aria-disabled` nor withheld by an author's `hidden` state. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-strict`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
 	readonly strict?: boolean
 	/** Supplies every engine-written sentence and remove label. Default: `describeTaggerNotice`. */
@@ -5608,13 +5621,13 @@ export interface VeneerTaggerOptions {
 }
 
 /** Describes a token field backed by a borrowed native multiple select. */
-export interface VeneerTaggerInterface extends ComponentInterface {
+export interface VeneerTaggerInterface extends VeneerComponentInterface {
 	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox is reachable through the controller's listbox property. */
 	readonly choices: VeneerListboxInterface | undefined
 	readonly input: HTMLInputElement
 	readonly control: HTMLSelectElement
-	readonly values: readonly VeneerListboxOption[]
-	readonly visible: boolean
+	readonly tokens: readonly VeneerListboxOption[]
+	readonly shown: boolean
 	/** Adds a trimmed token, refusing an empty value, duplicate, unlisted value under `strict`, or exceeded limit.
 	 * @param token - Free text, or a value and displayed label. Text that equals the label of exactly one listed option, folded as the listbox folds a query, commits as that option's value and label.
 	 * @returns True if the token was committed; false otherwise.

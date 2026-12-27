@@ -1,4 +1,8 @@
-import type { ComponentInterface, VeneerToasterInput, VeneerToasterInterface } from '@src/browser'
+import type {
+	VeneerComponentInterface,
+	VeneerToasterInput,
+	VeneerToasterInterface,
+} from '@src/browser'
 import { BOOTSTRAP_TOAST_EVENTS, createBootstrapToast, createVeneerToaster } from '@src/browser'
 import {
 	clearStacks,
@@ -11,7 +15,7 @@ import {
 } from '../helpers.js'
 
 /** Runs the toast specimens from their own controls, each in the stack of its example; nothing starts on load. */
-export class Toasts implements ComponentInterface {
+export class Toasts implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #toasters = new Map<HTMLElement, VeneerToasterInterface>()
@@ -61,7 +65,7 @@ export class Toasts implements ComponentInterface {
 		const { signal } = this.#lifetime
 		for (const button of this.#element.querySelectorAll<HTMLButtonElement>('[data-toasts-reset]')) {
 			const card = findExample(button)
-			card?.addEventListener(BOOTSTRAP_TOAST_EVENTS.close, () => holdButton(button, false), {
+			card?.addEventListener(BOOTSTRAP_TOAST_EVENTS.hidden, () => holdButton(button, false), {
 				signal,
 			})
 			button.addEventListener(

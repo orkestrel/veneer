@@ -3,28 +3,28 @@ import type {
 	BootstrapPlacementInterface,
 	BootstrapPlacementOptions,
 	BootstrapPlacementOverflowOptions,
-	BootstrapPlacementSettings,
+	BootstrapPlacementResolvedOptions,
 	BootstrapPlacementSnapshot,
 } from '../types.js'
 import { BOOTSTRAP_PLACEMENT_NAMES, BOOTSTRAP_PLACEMENT_PROPERTIES } from '../constants.js'
 import {
-	computeArrow,
+	computeArrowCoordinate,
 	computePlacementArea,
 	computePlacementBox,
 	computePlacementMargin,
 	readPlacement,
-	resolvePlacementFallbacks,
+	buildPlacementFallback,
 	resolvePlacementOptions,
 	collectAncestors,
 } from '../helpers.js'
-import { isBrowserElement, isRealmElement } from '../validators.js'
+import { isHTMLElement, isRealmElement } from '../validators.js'
 
 /**
  * Positions an ordinary-layer floating element through anchors and bounded overflow correction.
  * @example
  * const placement = new BootstrapPlacement({ reference: trigger, element: menu, placement: 'bottom-start' })
  * placement.update()
- * placement.destroy()
+ * placement.dispose()
  */
 export class BootstrapPlacement implements BootstrapPlacementInterface {
 	static #sequence = 0
@@ -33,7 +33,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		{ readonly sheet: CSSStyleSheet; readonly owners: Map<BootstrapPlacement, readonly string[]> }
 	>()
 	#options: BootstrapPlacementOptions
-	#settings: BootstrapPlacementSettings
+	#settings: BootstrapPlacementResolvedOptions
 	#window: Window
 	#lifetime = new AbortController()
 	#observer: ResizeObserver
@@ -154,7 +154,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 	}
 
 	/** Restores original declarations and attributes and releases the frame, task, observers, and listeners. */
-	destroy(): void {
+	dispose(): void {
 		if (this.#lifetime.signal.aborted) return
 		this.#lifetime.abort()
 		this.#observer.disconnect()
@@ -246,7 +246,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		const candidates = settings.fallback.flatMap((candidate) =>
 			candidate === 'auto' ? this.#automatic() : [candidate],
 		)
-		const fallback = resolvePlacementFallbacks(
+		const fallback = buildPlacementFallback(
 			requested,
 			settings.flip.enabled ? candidates : [],
 			settings.offset,
@@ -284,13 +284,11 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		)
 		const ratio = this.#window.devicePixelRatio || 1
 		const parent = element.offsetParent
-		const bounds = isBrowserElement(parent) ? parent.getBoundingClientRect() : undefined
+		const bounds = isHTMLElement(parent) ? parent.getBoundingClientRect() : undefined
 		const horizontal =
-			isBrowserElement(parent) && parent.offsetWidth && bounds
-				? bounds.width / parent.offsetWidth
-				: 1
+			isHTMLElement(parent) && parent.offsetWidth && bounds ? bounds.width / parent.offsetWidth : 1
 		const vertical =
-			isBrowserElement(parent) && parent.offsetHeight && bounds
+			isHTMLElement(parent) && parent.offsetHeight && bounds
 				? bounds.height / parent.offsetHeight
 				: 1
 		// The arrow reads layout, so it precedes the write that invalidates it.
@@ -344,7 +342,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 				? Math.max(html.scrollHeight, root.body.scrollHeight, html.clientHeight)
 				: html.clientHeight)
 		const clippers = [
-			...(isBrowserElement(options.boundary)
+			...(isHTMLElement(options.boundary)
 				? [options.boundary]
 				: options.boundary === 'clippingParents'
 					? this.#clippers
@@ -538,7 +536,7 @@ export class BootstrapPlacement implements BootstrapPlacementInterface {
 		const element = this.#options.element
 		const reference = this.#options.reference.getBoundingClientRect()
 		const vertical = placement.startsWith('top') || placement.startsWith('bottom')
-		const coordinate = computeArrow(
+		const coordinate = computeArrowCoordinate(
 			{
 				start: vertical ? reference.x : reference.y,
 				length: vertical ? reference.width : reference.height,

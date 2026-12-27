@@ -47,12 +47,12 @@
 | `data-vn-caret` | The host  | You        | The mark, such as `@`, that opens the list at a word of a `textarea` in place of the `input` |
 | `list`          | The input | You        | The id of a `datalist` whose options fill a listbox that you leave empty                     |
 
-| Option     | Attribute                    | Default                | Effect                                                                                         |
-| ---------- | ---------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------- |
-| `press`    | `data-vn-press`, by presence | `false`                | A press on the closed field opens the matches of its text, or every option over an empty field |
-| `min`      | `data-vn-min`                | `0`                    | Fewest characters that list a match or send a query                                            |
-| `describe` | none                         | `describeListboxCount` | Status sentence from `(count, query, disabled, more)`                                          |
-| `on`       | none                         | none                   | Listeners `query`, `select`, `change`, `state`                                                 |
+| Option     | Attribute                        | Default                | Effect                                                                                         |
+| ---------- | -------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------- |
+| `press`    | `data-vn-pressable`, by presence | `false`                | A press on the closed field opens the matches of its text, or every option over an empty field |
+| `min`      | `data-vn-min`                    | `0`                    | Fewest characters that list a match or send a query                                            |
+| `describe` | none                             | `describeListboxCount` | Status sentence from `(count, query, disabled, more)`                                          |
+| `on`       | none                             | none                   | Listeners `query`, `select`, `change`, `state`                                                 |
 
 | Member              | Returns                               | Effect                                                                                  |
 | ------------------- | ------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -225,10 +225,10 @@ Rules:
 ```
 
 ```ts
-import { createVeneerAutocomplete, isBrowserElement } from '@orkestrel/veneer/browser'
+import { createVeneerAutocomplete, isHTMLElement } from '@orkestrel/veneer/browser'
 
 const host = document.querySelector('#carriers')
-if (!isBrowserElement(host)) throw new Error('The page lacks #carriers')
+if (!isHTMLElement(host)) throw new Error('The page lacks #carriers')
 const field = createVeneerAutocomplete(host, {
 	on: {
 		query: async ({ detail: { query, signal } }) => {
@@ -264,8 +264,8 @@ host.querySelector('[data-vn-failed] button')?.addEventListener('click', () => f
 | `data-vn-loading`  | A row beside it                            | You        | Shows while a query runs                                                 |
 | `data-vn-failed`   | A row beside it                            | You        | Shows after a failed query                                               |
 | `data-vn-short`    | A row beside it                            | You        | Shows while the text is shorter than `min`                               |
-| `data-vn-expanded` | The host                                   | Engine     | The list shows                                                           |
-| `data-vn-active`   | An option                                  | Engine     | The active option, beside `aria-selected="true"`                         |
+| `data-vn-shown`    | The host                                   | Engine     | The list shows                                                           |
+| `data-vn-current`  | An option                                  | Engine     | The active option, beside `aria-selected="true"`                         |
 
 | Option      | Attribute | Default                | Effect                                                |
 | ----------- | --------- | ---------------------- | ----------------------------------------------------- |
@@ -336,7 +336,7 @@ Rules:
 		<use href="#search" /></svg
 	>Find
 </button>
-<div class="modal" id="find" tabindex="-1" aria-label="Find" data-vn-palette data-vn-key="k">
+<div class="modal" id="find" tabindex="-1" aria-label="Find" data-vn-palette data-vn-shortcut="k">
 	<div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down">
 		<div class="modal-content">
 			<div class="modal-header gap-2">
@@ -427,14 +427,14 @@ Symbols: `search`, `box-seam`, `printer`.
 | `data-vn-armed`       | An option                             | Engine     | Waits for its second press                                            |
 | `data-vn-loading`     | The host                              | Engine     | A query passed `delay`                                                |
 
-| Option     | Attribute       | Default                    | Effect                                                                                     |
-| ---------- | --------------- | -------------------------- | ------------------------------------------------------------------------------------------ |
-| `key`      | `data-vn-key`   | none                       | One letter or digit; Control or Meta with it opens and closes the palette                  |
-| `limit`    | `data-vn-limit` | none                       | Most matches that show                                                                     |
-| `delay`    | none            | `150`                      | Milliseconds before a running query shows                                                  |
-| `recent`   | none            | `{ limit: 5, values: [] }` | Most recent rows, and the `data-vn-value` of each row to start with, the last choice first |
-| `describe` | none            | `describeListboxCount`     | Status sentence from `(count, query, disabled, more)`                                      |
-| `on`       | none            | none                       | Listeners `query`, `select`, `state`                                                       |
+| Option     | Attribute          | Default                    | Effect                                                                                     |
+| ---------- | ------------------ | -------------------------- | ------------------------------------------------------------------------------------------ |
+| `key`      | `data-vn-shortcut` | none                       | One letter or digit; Control or Meta with it opens and closes the palette                  |
+| `limit`    | `data-vn-limit`    | none                       | Most matches that show                                                                     |
+| `delay`    | none               | `150`                      | Milliseconds before a running query shows                                                  |
+| `recent`   | none               | `{ limit: 5, values: [] }` | Most recent rows, and the `data-vn-value` of each row to start with, the last choice first |
+| `describe` | none               | `describeListboxCount`     | Status sentence from `(count, query, disabled, more)`                                      |
+| `on`       | none               | none                       | Listeners `query`, `select`, `state`                                                       |
 
 | Member                               | Returns                               | Effect                                                           |
 | ------------------------------------ | ------------------------------------- | ---------------------------------------------------------------- |

@@ -62,13 +62,13 @@ describe('Autocomplete', () => {
 				() => hooks.calls.at(-1)?.[0].detail.count === 2,
 			)
 			const event = requireValue(hooks.calls.at(-1)?.[0])
-			expect(event.detail).toEqual({ expanded: true, active: undefined, count: 2 })
+			expect(event.detail).toEqual({ shown: true, current: undefined, count: 2 })
 			expect([event.target, event.bubbles, event.cancelable]).toEqual([fixture.host, true, false])
 			expect(events.calls.at(-1)?.[0]).toBe(event)
 			await userEvent.keyboard('{ArrowDown}')
 			await waitForCondition(
 				'the active option reports',
-				() => hooks.calls.at(-1)?.[0].detail.active === fixture.options[0],
+				() => hooks.calls.at(-1)?.[0].detail.current === fixture.options[0],
 			)
 			const reported = hooks.count
 			autocomplete.hide()
@@ -91,12 +91,12 @@ describe('Autocomplete', () => {
 				selectionStart: 2,
 				selectionEnd: 2,
 			})
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			await userEvent.click(requireValue(fixture.options[1]))
 			expect(fixture.input.value).toBe('gdynia')
 			// Absence window: a late composition event would reopen the popup within a few tasks.
 			await waitForDelay(30)
-			expect([fixture.input.value, autocomplete.visible]).toEqual(['gdynia', false])
+			expect([fixture.input.value, autocomplete.shown]).toEqual(['gdynia', false])
 		} finally {
 			autocomplete.destroy()
 			fixture.root.remove()
@@ -121,9 +121,9 @@ describe('Autocomplete', () => {
 			).toStrictEqual([null, null, 'list', 'listbox'])
 			field.focus()
 			await userEvent.keyboard('Offer to ')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			await userEvent.keyboard('@')
-			expect([autocomplete.visible, autocomplete.choices?.count]).toStrictEqual([true, 3])
+			expect([autocomplete.shown, autocomplete.choices?.count]).toStrictEqual([true, 3])
 			const line = Number.parseFloat(getComputedStyle(field).lineHeight)
 			const first = frame.getBoundingClientRect()
 			const box = field.getBoundingClientRect()
@@ -138,14 +138,14 @@ describe('Autocomplete', () => {
 			expect(frame.getBoundingClientRect().left).toBeCloseTo(first.left, 1)
 			await userEvent.keyboard('{ArrowDown}{Enter}')
 			expect(field.value).toBe('Offer to Tern Haulage ')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 
 			await userEvent.keyboard('{Enter}{Enter}Then @har')
 			expect(field.value).toBe('Offer to Tern Haulage \n\nThen @har')
 			const third = frame.getBoundingClientRect()
 			expect(third.top - first.top).toBeCloseTo(line * 2, 0)
 			await userEvent.keyboard(' first')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			field.setSelectionRange(31, 31)
 			expect(autocomplete.show()).toBe(true)
 			expect(autocomplete.select(requireValue(autocomplete.listbox.querySelector('div')))).toBe(
@@ -171,20 +171,20 @@ describe('Autocomplete', () => {
 		try {
 			field.focus()
 			await userEvent.keyboard('desk@tern{Enter}Ask @ha{Enter}{ArrowUp}{ArrowUp}')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			expect(field.selectionStart).toBe(0)
 			await userEvent.keyboard('{ArrowDown}{End}')
-			expect([field.selectionStart, autocomplete.visible]).toStrictEqual([17, false])
+			expect([field.selectionStart, autocomplete.shown]).toStrictEqual([17, false])
 			expect(autocomplete.show()).toBe(true)
 			await userEvent.keyboard('{Escape}')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			await userEvent.keyboard('{ArrowLeft}')
 			await waitForDelay(30)
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			await userEvent.keyboard('{Home}')
-			await waitForCondition('the list closes', () => !autocomplete.visible)
+			await waitForCondition('the list closes', () => !autocomplete.shown)
 			await userEvent.keyboard('{End}{Alt>}{ArrowDown}{/Alt}{ArrowDown}{Tab}')
 			expect(field.value).toBe('desk@tern\nAsk Harborline \n')
 			expect(document.activeElement).toBe(field)
@@ -233,7 +233,7 @@ describe('Autocomplete', () => {
 			try {
 				fixture.input.focus()
 				await userEvent.keyboard('gd')
-				expect(autocomplete.visible).toBe(true)
+				expect(autocomplete.shown).toBe(true)
 				block(fixture.input)
 				fixture.input.addEventListener('input', inputs.handler)
 				fixture.input.addEventListener('change', inputs.handler)
@@ -256,7 +256,7 @@ describe('Autocomplete', () => {
 		try {
 			field.focus()
 			await userEvent.keyboard('@')
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			expect(frame.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 				field.getBoundingClientRect().bottom,
 			)
@@ -300,7 +300,7 @@ describe('Autocomplete', () => {
 			)
 			expect(field.select(requireValue(fixture.options[1]))).toBe(true)
 			expect(answers.calls).toStrictEqual([[true]])
-			expect(field.visible).toBe(true)
+			expect(field.shown).toBe(true)
 		} finally {
 			field.destroy()
 			fixture.root.remove()
@@ -315,15 +315,15 @@ describe('Autocomplete', () => {
 			expect(choices.listbox).toBe(autocomplete.listbox)
 			fixture.input.value = 'Gda'
 			expect(autocomplete.show()).toBe(true)
-			expect(choices.expanded).toBe(true)
+			expect(choices.shown).toBe(true)
 			const option = requireValue(
 				fixture.listbox.querySelector<HTMLElement>('[role="option"]:not([hidden])'),
 			)
 			choices.activate(option)
-			expect(autocomplete.active).toBe(option)
+			expect(autocomplete.current).toBe(option)
 			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(option.id)
-			expect(choices.collapse()).toBe(true)
-			expect(autocomplete.visible).toBe(false)
+			expect(choices.hide()).toBe(true)
+			expect(autocomplete.shown).toBe(false)
 			autocomplete.show()
 			expect(autocomplete.choices).toBe(choices)
 			autocomplete.destroy()
@@ -395,7 +395,7 @@ describe('Autocomplete', () => {
 			expect(queries.calls[1]?.[0].detail.signal.aborted).toBe(true)
 			expect(active.host.getAttribute('aria-busy')).toBe('false')
 			await waitForDelay(20)
-			expect(field.visible).toBe(false)
+			expect(field.shown).toBe(false)
 		} finally {
 			field.destroy()
 			active.root.remove()
@@ -417,7 +417,7 @@ describe('Autocomplete', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('g')
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			expect(loading.hidden).toBe(false)
 			await waitForCondition('first remote query', () => queries.count === 1)
 			const first = requireValue(queries.calls[0]?.[0])
@@ -448,7 +448,7 @@ describe('Autocomplete', () => {
 			fixture.host.setAttribute('aria-busy', 'false')
 			await waitForCondition(
 				'empty remote popup closes without an empty row',
-				() => !autocomplete.visible,
+				() => !autocomplete.shown,
 			)
 			autocomplete.destroy()
 			expect(queries.calls[2]?.[0].detail.signal.aborted).toBe(true)
@@ -467,19 +467,19 @@ describe('Autocomplete', () => {
 			expect(autocomplete.listbox).toBe(fixture.listbox)
 			fixture.input.focus()
 			await userEvent.keyboard('{Space}')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			await userEvent.keyboard('{Backspace}gd')
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			expect(fixture.frame.matches(':popover-open')).toBe(true)
 			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
-			expect(autocomplete.active).toBeUndefined()
+			expect(autocomplete.current).toBeUndefined()
 			await userEvent.keyboard('x')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			expect(fixture.input.value).toBe('gdx')
 			await userEvent.keyboard('{Backspace}')
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			await userEvent.keyboard('{Backspace}{Backspace}')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			expect(autocomplete.show()).toBe(true)
 			expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
 			expect(autocomplete.show()).toBe(false)
@@ -499,14 +499,14 @@ describe('Autocomplete', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('{Space}')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			expect(autocomplete.show()).toBe(true)
 			expect(fixture.frame.matches(':popover-open')).toBe(true)
 			expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
-			expect(autocomplete.active).toBeUndefined()
+			expect(autocomplete.current).toBeUndefined()
 			expect(fixture.input.value).toBe(' ')
 			await userEvent.keyboard('{Backspace}')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			expect(autocomplete.show()).toBe(true)
 			expect(fixture.input.value).toBe('')
 		} finally {
@@ -521,16 +521,16 @@ describe('Autocomplete', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('{ArrowDown}')
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
-			expect(autocomplete.active?.textContent).toBe('Gdańsk')
+			expect(autocomplete.current?.textContent).toBe('Gdańsk')
 			await userEvent.keyboard('{Escape}')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
-			expect(autocomplete.visible).toBe(true)
-			expect(autocomplete.active).toBeUndefined()
+			expect(autocomplete.shown).toBe(true)
+			expect(autocomplete.current).toBeUndefined()
 			await userEvent.keyboard('{Escape}{ArrowUp}')
-			expect(autocomplete.active?.textContent).toBe('Felixstowe')
+			expect(autocomplete.current?.textContent).toBe('Felixstowe')
 		} finally {
 			autocomplete.destroy()
 			fixture.root.remove()
@@ -563,7 +563,7 @@ describe('Autocomplete', () => {
 			await userEvent.keyboard('{Enter}')
 			expect(submits.count).toBe(0)
 			expect(fixture.input.value).toBe('klaipeda')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			expect(order).toEqual([
 				VENEER_AUTOCOMPLETE_EVENTS.select,
 				'input:insertReplacementText',
@@ -582,9 +582,9 @@ describe('Autocomplete', () => {
 			await userEvent.keyboard('{Enter}')
 			expect(submits.count).toBe(1)
 			await userEvent.keyboard('{Backspace}{ArrowDown}{Alt>}{ArrowUp}{/Alt}{Alt>}{ArrowDown}{/Alt}')
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			await userEvent.keyboard('{Enter}')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			expect(submits.count).toBe(2)
 		} finally {
 			autocomplete.destroy()
@@ -605,7 +605,7 @@ describe('Autocomplete', () => {
 				{ name: 'note', control: 'text' },
 			],
 		})
-		const adapter = createVeneerForm(form, model, { guard: false })
+		const adapter = createVeneerForm(form, model, { guarded: false })
 		const autocomplete = createVeneerAutocomplete(fixture.host)
 		try {
 			fixture.input.focus()
@@ -638,29 +638,29 @@ describe('Autocomplete', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('hel{ArrowDown}')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			await userEvent.keyboard('{Backspace}{Backspace}{Backspace}ham{ArrowDown}{Tab}')
 			expect(fixture.input.value).toBe('hamburg')
 			expect(document.activeElement).toBe(next)
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			fixture.input.focus()
 			await userEvent.keyboard('{Control>}a{/Control}{Backspace}ki')
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			await userEvent.keyboard('{Escape}')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			expect(fixture.input.value).toBe('ki')
 			await userEvent.keyboard('{Escape}')
 			expect(fixture.input.value).toBe('ki')
 			await userEvent.keyboard('e')
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			await userEvent.keyboard('{Tab}')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			expect(fixture.input.value).toBe('kie')
 			fixture.input.focus()
 			await userEvent.keyboard('{ArrowDown}')
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined).reset()
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 		} finally {
 			autocomplete.destroy()
 			fixture.root.remove()
@@ -687,8 +687,8 @@ describe('Autocomplete', () => {
 			expect(proposals.count).toBe(1)
 			expect(proposals.calls[0]?.[0].cancelable).toBe(true)
 			expect(fixture.input.value).toBe('tal')
-			expect(autocomplete.visible).toBe(true)
-			expect(autocomplete.active?.textContent).toBe('Tallinn')
+			expect(autocomplete.shown).toBe(true)
+			expect(autocomplete.current?.textContent).toBe('Tallinn')
 			expect(changes.count).toBe(0)
 			expect(autocomplete.select(requireValue(fixture.options[0]))).toBe(false)
 			lifted.abort()
@@ -745,7 +745,7 @@ describe('Autocomplete', () => {
 			await sendTouch('touchEnd')
 			await waitForCondition('the touch drag scrolls the frame', () => fixture.frame.scrollTop > 0)
 			expect(changes.count).toBe(0)
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			expect(document.activeElement).toBe(fixture.input)
 			const target = requireValue(fixture.options[4])
 			await tapTouch(target, COMPONENT_WAIT)
@@ -754,7 +754,7 @@ describe('Autocomplete', () => {
 			expect(fixture.input.value).toBe('klaipeda')
 			expect(document.activeElement).toBe(fixture.input)
 			expect(blurs.count).toBe(0)
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 		} finally {
 			await releaseTouch()
 			autocomplete.destroy()
@@ -784,20 +784,20 @@ describe('Autocomplete', () => {
 				await waitForCondition(`the ${family} shows`, () => overlay.phase === 'shown')
 				fixture.input.focus()
 				await userEvent.keyboard('{ArrowDown}')
-				expect(autocomplete.visible).toBe(true)
+				expect(autocomplete.shown).toBe(true)
 				const option = requireValue(fixture.options[0]).getBoundingClientRect()
 				expect(
 					document.elementFromPoint(option.x + option.width / 2, option.y + option.height / 2),
 				).toBe(fixture.options[0])
 				await userEvent.keyboard('{Escape}')
-				expect(autocomplete.visible).toBe(false)
+				expect(autocomplete.shown).toBe(false)
 				expect(overlay.phase).toBe('shown')
 				expect(document.activeElement).toBe(fixture.input)
 				await userEvent.keyboard('{Escape}')
 				await waitForCondition(`the ${family} hides`, () => overlay.phase === 'hidden')
 			} finally {
 				autocomplete.destroy()
-				overlay.destroy()
+				overlay.dispose()
 				panel.remove()
 			}
 		}
@@ -885,22 +885,22 @@ describe('Autocomplete', () => {
 
 	it('opens the matches of the text on a press where the host asks for it, and every option over an empty field', async () => {
 		const fixture = renderListboxFixture()
-		fixture.host.setAttribute('data-vn-press', '')
+		fixture.host.setAttribute('data-vn-pressable', '')
 		const plain = renderListboxFixture()
 		const autocomplete = createVeneerAutocomplete(fixture.host)
 		const control = createVeneerAutocomplete(plain.host)
 		try {
 			await userEvent.click(plain.input)
-			expect(control.visible).toBe(false)
+			expect(control.shown).toBe(false)
 			await userEvent.click(fixture.input)
-			expect([autocomplete.visible, autocomplete.active]).toEqual([true, undefined])
+			expect([autocomplete.shown, autocomplete.current]).toEqual([true, undefined])
 			expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
 			await userEvent.click(fixture.input)
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			await userEvent.keyboard('gd{Escape}')
-			expect(autocomplete.visible).toBe(false)
+			expect(autocomplete.shown).toBe(false)
 			await userEvent.click(fixture.input)
-			expect(autocomplete.visible).toBe(true)
+			expect(autocomplete.shown).toBe(true)
 			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
 		} finally {
 			autocomplete.destroy()
@@ -917,14 +917,14 @@ describe('Autocomplete', () => {
 		fixture.input.value = 'gd'
 		const queries = createRecorder<readonly [VeneerAutocompleteEventMap['query']]>()
 		const autocomplete = createVeneerAutocomplete(fixture.host, {
-			press: true,
+			pressable: true,
 			on: { query: queries.handler },
 		})
 		try {
 			await userEvent.click(fixture.input)
 			await waitForCondition('the press asks', () => queries.count === 1)
 			expect(queries.calls[0]?.[0].detail.query).toBe('gd')
-			expect([autocomplete.visible, fixture.empty?.hidden]).toEqual([true, true])
+			expect([autocomplete.shown, fixture.empty?.hidden]).toEqual([true, true])
 			fixture.listbox.replaceChildren(...fixture.options.slice(0, 2))
 			fixture.host.setAttribute('aria-busy', 'false')
 			await Promise.resolve()
@@ -968,17 +968,17 @@ describe('Autocomplete', () => {
 				await userEvent.keyboard('{Backspace}{Backspace}')
 				input.blur()
 				input.focus()
-				expect([queries.count, field.visible]).toEqual([asked, false])
+				expect([queries.count, field.shown]).toEqual([asked, false])
 
 				host.setAttribute('data-vn-debounce', '0')
 				await open(field)
-				expect([field.visible, readListboxOptions(listbox)]).toEqual([rows.length > 0, []])
+				expect([field.shown, readListboxOptions(listbox)]).toEqual([rows.length > 0, []])
 				await waitForCondition('the opening asks', () => queries.count === asked + 1)
 				expect(queries.calls.at(-1)).toEqual([''])
 				listbox.replaceChildren(...fixture.options)
 				host.setAttribute('aria-busy', 'false')
 				await Promise.resolve()
-				expect([field.visible, field.active]).toEqual([true, undefined])
+				expect([field.shown, field.current]).toEqual([true, undefined])
 				expect(readListboxOptions(listbox)).toHaveLength(16)
 			} finally {
 				field.destroy()
@@ -1009,17 +1009,17 @@ describe('Autocomplete', () => {
 				host.setAttribute('data-vn-debounce', '60000')
 				input.select()
 				await userEvent.keyboard('ro{Escape}')
-				expect([input.value, queries.count, field.visible]).toEqual(['ro', asked, false])
+				expect([input.value, queries.count, field.shown]).toEqual(['ro', asked, false])
 
 				host.setAttribute('data-vn-debounce', '0')
 				await open(field)
-				expect([field.visible, readListboxOptions(listbox)]).toEqual([true, []])
+				expect([field.shown, readListboxOptions(listbox)]).toEqual([true, []])
 				await waitForCondition('the opening asks', () => queries.count === asked + 1)
 				expect(queries.calls.at(-1)).toEqual(['ro'])
 				listbox.replaceChildren(...fixture.options.slice(5, 8))
 				host.setAttribute('aria-busy', 'false')
 				await Promise.resolve()
-				expect([field.visible, field.active]).toEqual([true, undefined])
+				expect([field.shown, field.current]).toEqual([true, undefined])
 				expect(readListboxOptions(listbox)).toHaveLength(3)
 			} finally {
 				field.destroy()
@@ -1032,14 +1032,14 @@ describe('Autocomplete', () => {
 		{ name: 'the default', plugin: undefined, markup: false, factory: undefined, set: false },
 		{
 			name: 'the plugin option',
-			plugin: { press: true, min: 2 },
+			plugin: { pressable: true, min: 2 },
 			markup: false,
 			factory: undefined,
 			set: true,
 		},
 		{
 			name: 'the markup over the plugin option',
-			plugin: { press: false, min: 9 },
+			plugin: { pressable: false, min: 9 },
 			markup: true,
 			factory: undefined,
 			set: true,
@@ -1048,12 +1048,12 @@ describe('Autocomplete', () => {
 			name: 'the instance option over the markup',
 			plugin: undefined,
 			markup: true,
-			factory: { press: false, min: 0 },
+			factory: { pressable: false, min: 0 },
 			set: false,
 		},
-	])('resolves press and min from $name', async ({ plugin: options, markup, factory, set }) => {
+	])('resolves pressable and min from $name', async ({ plugin: options, markup, factory, set }) => {
 		const fixture = renderListboxFixture({ rows: ['short'] })
-		fixture.host.toggleAttribute('data-vn-press', markup)
+		fixture.host.toggleAttribute('data-vn-pressable', markup)
 		fixture.host.setAttribute('data-vn-min', markup ? '2' : 'two')
 		const plugin = createVeneerAutocompletePlugin(options ?? {})
 		const booted = createVeneer(fixture.root, { plugins: [plugin] })
@@ -1062,7 +1062,7 @@ describe('Autocomplete', () => {
 			: requireValue(new VeneerRegistry(document).component(plugin, fixture.host))
 		try {
 			await userEvent.click(fixture.input)
-			expect(autocomplete.visible).toBe(set)
+			expect(autocomplete.shown).toBe(set)
 			await userEvent.keyboard('g')
 			expect(readListboxOptions(fixture.listbox)).toHaveLength(set ? 0 : 6)
 			await userEvent.keyboard('d')
@@ -1093,7 +1093,7 @@ describe('Autocomplete', () => {
 			fixture.input.focus()
 			await userEvent.keyboard('g')
 			await waitForCondition('the failed row shows', () => !failed.hidden)
-			expect([autocomplete.visible, fixture.empty?.hidden]).toEqual([true, true])
+			expect([autocomplete.shown, fixture.empty?.hidden]).toEqual([true, true])
 			expect(autocomplete.fail()).toBe(false)
 			expect(autocomplete.retry()).toBe(true)
 			expect([failed.hidden, asked.calls]).toEqual([true, [['g'], ['g']]])
@@ -1159,7 +1159,7 @@ describe('Autocomplete', () => {
 			await Promise.resolve()
 			input.select()
 			await userEvent.keyboard('got')
-			expect([autocomplete.visible, readListboxOptions(autocomplete.listbox)]).toEqual([
+			expect([autocomplete.shown, readListboxOptions(autocomplete.listbox)]).toEqual([
 				true,
 				['Gotland'],
 			])

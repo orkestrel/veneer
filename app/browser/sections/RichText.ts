@@ -1,4 +1,4 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { parseDocument } from '@orkestrel/html'
 import { htmlToMarkdown, renderMarkdown } from '@orkestrel/markdown'
 import { VENEER_EDITOR_EVENTS, renderEditorMarkup } from '@src/browser'
@@ -6,7 +6,7 @@ import { MARKDOWN_GRAMMAR } from '../constants.js'
 import { buildElement, tokenizeText } from '../helpers.js'
 
 /** Writes the Markdown of an edited region beside it, at each change that the editor reports. */
-export class RichText implements ComponentInterface {
+export class RichText implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #region: HTMLElement
 	readonly #source: HTMLElement

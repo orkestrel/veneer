@@ -17,7 +17,7 @@ import { VENEER_COMBOBOX_DEFAULTS, VENEER_COMBOBOX_EVENTS } from './constants.js
 import {
 	bindEventMap,
 	computeFolding,
-	emitEngineEvent,
+	emitVeneerEvent,
 	executeCleanup,
 	generateId,
 	matchesListboxLabel,
@@ -28,10 +28,10 @@ import {
 	hasListboxPopover,
 } from './helpers.js'
 import {
-	isBrowserElement,
-	isBrowserSelect,
-	isBrowserOption,
-	isBrowserOptGroup,
+	isHTMLElement,
+	isHTMLSelectElement,
+	isHTMLOptionElement,
+	isHTMLOptGroupElement,
 	isRealmFocusEvent,
 	isRealmNode,
 } from './validators.js'
@@ -92,7 +92,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		const realm = element.ownerDocument.defaultView ?? window
 		const selects = element.querySelectorAll('select')
 		const control = selects[0]
-		if (selects.length !== 1 || !isBrowserSelect(control) || control.multiple)
+		if (selects.length !== 1 || !isHTMLSelectElement(control) || control.multiple)
 			throw new VeneerError(
 				'The combobox host requires exactly one native select without multiple',
 				{
@@ -174,14 +174,14 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			this.#listbox = new VeneerListbox(anatomy, {
 				query: async (query) => {
 					this.#answer = undefined
-					emitEngineEvent(element, VENEER_COMBOBOX_EVENTS.query, query, false)
+					emitVeneerEvent(element, VENEER_COMBOBOX_EVENTS.query, query, false)
 					await this.#answer
 				},
 				automatic: true,
-				press: true,
+				pressable: true,
 				...(resolved.describe ? { describe: resolved.describe } : {}),
 				state: (state) => {
-					emitEngineEvent(element, VENEER_COMBOBOX_EVENTS.state, state, false)
+					emitVeneerEvent(element, VENEER_COMBOBOX_EVENTS.state, state, false)
 				},
 				select: (option, by) => {
 					this.#commit(option, by)
@@ -201,7 +201,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			// Created after the listbox's own observers, so it runs after the answer's first row leads.
 			this.#answers = new realm.MutationObserver(() => {
 				// A pinned row stays active, because a person can move to it before the answer.
-				if (this.active?.hasAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned)) return
+				if (this.current?.hasAttribute(ATTRIBUTE_NAMES.veneer.listbox.pinned)) return
 				if (input.value.trim() === '') this.#blank()
 				else if (input.value === this.#text) this.#choose()
 			})
@@ -269,12 +269,12 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		return this.#anatomy.listbox
 	}
 	/** Reports whether the popup shows. */
-	get visible(): boolean {
-		return this.#listbox?.expanded ?? false
+	get shown(): boolean {
+		return this.#listbox?.shown ?? false
 	}
 	/** Returns the active option, absent when none is active. */
-	get active(): HTMLElement | undefined {
-		return this.#listbox?.active
+	get current(): HTMLElement | undefined {
+		return this.#listbox?.current
 	}
 	/** Returns the select's value, an empty string when no option with a value is chosen. */
 	get value(): string {
@@ -290,7 +290,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	 * @returns True if the popup opened; false when it already shows or the field is unavailable.
 	 */
 	show(): boolean {
-		if (this.destroyed || this.#busy || !this.#listbox || this.#listbox.expanded) return false
+		if (this.destroyed || this.#busy || !this.#listbox || this.#listbox.shown) return false
 		return this.#open()
 	}
 
@@ -300,7 +300,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	 */
 	hide(): boolean {
 		if (this.destroyed || this.#busy || !this.#listbox) return false
-		return this.#listbox.collapse()
+		return this.#listbox.hide()
 	}
 
 	/**
@@ -393,20 +393,20 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#render(): void {
 		// A remote list stays open, and its active option follows its value into the rendered rows.
 		if (this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.filter) !== 'none')
-			this.#listbox?.collapse()
+			this.#listbox?.hide()
 		for (const node of this.#nodes) node.remove()
 		const document = this.#element.ownerDocument
 		const nodes: HTMLElement[] = []
 		const options: HTMLElement[] = []
 		for (const child of this.#control.children) {
-			if (isBrowserOption(child)) {
+			if (isHTMLOptionElement(child)) {
 				if (child.hidden) continue
 				const option = this.#build(child, false)
 				options.push(option)
 				nodes.push(option)
-			} else if (isBrowserOptGroup(child)) {
+			} else if (isHTMLOptGroupElement(child)) {
 				const members = Array.from(child.children).filter(
-					(member): member is HTMLOptionElement => isBrowserOption(member) && !member.hidden,
+					(member): member is HTMLOptionElement => isHTMLOptionElement(member) && !member.hidden,
 				)
 				if (members.length === 0) continue
 				const group = document.createElement('div')
@@ -476,7 +476,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	// describe it. An option that holds no element has no aside.
 	#name(source: HTMLOptionElement): string {
 		const copy = source.cloneNode(true)
-		if (source.childElementCount === 0 || source.getAttribute('label') || !isBrowserElement(copy))
+		if (source.childElementCount === 0 || source.getAttribute('label') || !isHTMLElement(copy))
 			return source.label
 		for (const aside of copy.querySelectorAll(`[${ATTRIBUTE_NAMES.veneer.listbox.aside}]`))
 			aside.remove()
@@ -492,7 +492,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		this.#set(input, 'aria-required', control.required ? 'true' : null)
 		this.#set(input, 'required', control.required ? '' : null)
 		this.#set(input, 'disabled', control.disabled ? '' : null)
-		if (control.disabled) this.#listbox?.collapse()
+		if (control.disabled) this.#listbox?.hide()
 		this.#mark(input, invalid, this.#refused || control.classList.contains(invalid))
 	}
 
@@ -553,7 +553,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		if (force || value !== this.#value) {
 			this.#value = value
 			// Collapsing ends a remote query for typed text the reread discards.
-			if (this.#anatomy.input.value !== text) this.#listbox?.collapse()
+			if (this.#anatomy.input.value !== text) this.#listbox?.hide()
 			this.#write(text)
 			this.#release()
 		} else if (text !== this.#text && this.#anatomy.input.value === this.#text) this.#write(text)
@@ -588,7 +588,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		this.#refused = true
 		this.#mirror()
 		const refusal: VeneerComboboxRefusal = { text: input.value, by }
-		emitEngineEvent(this.#element, VENEER_COMBOBOX_EVENTS.refuse, refusal, false)
+		emitVeneerEvent(this.#element, VENEER_COMBOBOX_EVENTS.refuse, refusal, false)
 	}
 
 	#release(): void {
@@ -622,14 +622,14 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 
 	#open(): boolean {
 		const listbox = this.#listbox
-		if (!listbox || (!listbox.expanded && !listbox.expand())) return false
+		if (!listbox || (!listbox.shown && !listbox.show())) return false
 		this.#present()
 		return true
 	}
 
 	#present(): void {
 		const listbox = this.#listbox
-		if (!listbox?.expanded) return
+		if (!listbox?.shown) return
 		// A failure stands for the field's own text, and a blank filter would show the rows it hides.
 		if (!listbox.failed) listbox.filter('')
 		this.#check()
@@ -638,9 +638,9 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 
 	#choose(): void {
 		const listbox = this.#listbox
-		if (this.destroyed || !listbox?.expanded) return
+		if (this.destroyed || !listbox?.shown) return
 		const chosen = this.#chosen()
-		if (!(chosen && listbox.activate(chosen)) && listbox.active !== chosen)
+		if (!(chosen && listbox.activate(chosen)) && listbox.current !== chosen)
 			listbox.activate(undefined)
 	}
 
@@ -651,16 +651,16 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		const { input } = this.#anatomy
 		if (this.#busy || !listbox) return
 		const kept = input.value === this.#text
-		this.#closing = kept && listbox.expanded
+		this.#closing = kept && listbox.shown
 		if (kept) {
 			if (!this.#closing && this.#open()) input.select()
-		} else if (input.value.trim() === '' && listbox.expand()) listbox.activate(undefined)
+		} else if (input.value.trim() === '' && listbox.show()) listbox.activate(undefined)
 	}
 
 	#close(): void {
 		if (!this.#closing) return
 		this.#closing = false
-		this.#listbox?.collapse()
+		this.#listbox?.hide()
 	}
 
 	#prepare(event: KeyboardEvent): void {
@@ -680,21 +680,21 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			// The listbox commits no active option while a request is pending, so the text settles. A held
 			// Enter settles it one time.
 			const pending = this.#element.getAttribute('aria-busy') === 'true'
-			if (!event.altKey && !event.repeat && !(listbox.expanded && listbox.active && !pending))
+			if (!event.altKey && !event.repeat && !(listbox.shown && listbox.current && !pending))
 				this.#settle('keyboard')
 		} else if (event.key === 'Escape') {
 			// The listbox answers Escape on an open list; changed text answers the next press of the key.
-			if (listbox.expanded || this.#anatomy.input.value === this.#text) return
+			if (listbox.shown || this.#anatomy.input.value === this.#text) return
 			event.preventDefault()
 			event.stopPropagation()
 			if (!event.repeat) this.#reflect(true)
 		} else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !event.shiftKey)
-			this.#reopening = !listbox.expanded && this.#anatomy.input.value === this.#text
+			this.#reopening = !listbox.shown && this.#anatomy.input.value === this.#text
 	}
 
 	#blank(): void {
 		const listbox = this.#listbox
-		if (!this.destroyed && listbox?.expanded && this.#anatomy.input.value.trim() === '')
+		if (!this.destroyed && listbox?.shown && this.#anatomy.input.value.trim() === '')
 			listbox.activate(undefined)
 	}
 
@@ -753,10 +753,10 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			if (changed && !this.#dispatch()) return
 			this.#write('')
 			this.#release()
-			listbox.collapse()
+			listbox.hide()
 			this.#busy = false
 			if (changed)
-				emitEngineEvent(this.#element, VENEER_COMBOBOX_EVENTS.change, this.#change(from, by), false)
+				emitVeneerEvent(this.#element, VENEER_COMBOBOX_EVENTS.change, this.#change(from, by), false)
 		} finally {
 			this.#busy = false
 		}
@@ -784,7 +784,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			const { value, label } = readListboxOption(option)
 			const selection: VeneerListboxSelection = Object.freeze({ option, value, label, by })
 			if (
-				emitEngineEvent(this.#element, VENEER_COMBOBOX_EVENTS.select, selection, true)
+				emitVeneerEvent(this.#element, VENEER_COMBOBOX_EVENTS.select, selection, true)
 					.defaultPrevented ||
 				this.destroyed
 			)
@@ -797,10 +797,10 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			if (changed && !this.#dispatch()) return false
 			this.#write(this.#current()?.label ?? '')
 			this.#release()
-			listbox.collapse()
+			listbox.hide()
 			this.#busy = false
 			if (changed)
-				emitEngineEvent(this.#element, VENEER_COMBOBOX_EVENTS.change, this.#change(from, by), false)
+				emitVeneerEvent(this.#element, VENEER_COMBOBOX_EVENTS.change, this.#change(from, by), false)
 			return !this.destroyed
 		} finally {
 			this.#busy = false

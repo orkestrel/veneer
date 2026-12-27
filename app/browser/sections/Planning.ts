@@ -1,8 +1,8 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { readClock, writeState } from '../helpers.js'
 
 /** Scrolls an agenda to a day, shows one column of a schedule on a phone, and moves its line to the present time; nothing starts on load. */
-export class Planning implements ComponentInterface {
+export class Planning implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #clock: () => string
 	readonly #lifetime = new AbortController()

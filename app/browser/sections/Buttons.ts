@@ -1,10 +1,10 @@
-import type { ComponentInterface, VeneerHoldInterface } from '@src/browser'
+import type { VeneerComponentInterface, VeneerHoldInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { createVeneerCopier, VeneerHold } from '@src/browser'
 import { delayAnswer, findExample, showPane, writeState } from '../helpers.js'
 
 /** Runs the button, toolbar, and close button specimens from their own controls; nothing starts on load. */
-export class Buttons implements ComponentInterface {
+export class Buttons implements VeneerComponentInterface {
 	static readonly #quarters: readonly string[] = Object.freeze([
 		'col-3',
 		'col-6',

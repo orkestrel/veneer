@@ -17,15 +17,26 @@ import type {
 } from './types.js'
 import { attempt, isInstance } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
-import { bindEventMap, emitEngineEvent, describeDragMove, executeCleanup } from './helpers.js'
+import { bindEventMap, emitVeneerEvent, describeDragMove, executeCleanup } from './helpers.js'
 import { buildStatusOutput } from './helpers.js'
 import { VENEER_DRAG_DEFAULTS, VENEER_DRAG_EVENTS, VENEER_DRAG_SLOP } from './constants.js'
-import { computeScroll, findSlot, readDragKeys, isDisabled, placeNode } from './helpers.js'
-import { findGridSlot, findGridStep, readDragMarkup } from './helpers.js'
-import { computeTreeBranch, findTreeSlot, isVisible, readTreeEntries } from './helpers.js'
 import {
-	isBrowserButton,
-	isBrowserElement,
+	computeDragScroll,
+	computeDragSlot,
+	readDragKeys,
+	matchesDisabledElement,
+	placeNode,
+} from './helpers.js'
+import { computeDragGridSlot, computeDragStep, readDragMarkup } from './helpers.js'
+import {
+	computeTreeBranchEnd,
+	computeTreeSlot,
+	matchesVisibleElement,
+	readTreeEntries,
+} from './helpers.js'
+import {
+	isHTMLButtonElement,
+	isHTMLElement,
 	isRealmDOMException,
 	isRealmDragEvent,
 	isRealmElement,
@@ -122,7 +133,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#selection = resolved.selection
 		this.#refuse = resolved.refuse
 		this.#describe = resolved.describe ?? describeDragMove
-		this.#availability = resolved.availability ?? false
+		this.#availability = resolved.disabling ?? false
 		this.#layout = resolved.layout === 'grid' ? 'grid' : 'linear'
 		this.#connected = element.isConnected
 		if (this.#layout === 'grid' && this.#tree())
@@ -198,7 +209,7 @@ export class VeneerDrag implements VeneerDragInterface {
 				this.#keyboard(event, item)
 			} else if (isRealmDragEvent(event)) {
 				if (event.type === 'dragstart') this.#start(event, item)
-				else if (event.type === 'dragend') this.end(true)
+				else if (event.type === 'dragend') this.abort(true)
 				else this.#target(event)
 			}
 		} finally {
@@ -210,7 +221,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	 * Ends an outstanding drag without requesting another member move.
 	 * @param native - If `true`, leaves a touch or pen session active, including the over state and insertion edge that another host's touch or pen session holds on this host; if `false`, ends either session and clears that state. Default: `false`.
 	 */
-	end(native = false): void {
+	abort(native = false): void {
 		if (native && (this.#touch || (this.#visitor && !this.#session))) return
 		this.#revision++
 		this.#pressed = undefined
@@ -229,7 +240,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		const record = VeneerDrag.#authored.get(document) ?? new WeakMap<HTMLButtonElement, boolean>()
 		VeneerDrag.#authored.set(document, record)
 		for (const row of this.#children()) {
-			if (!isBrowserElement(row)) continue
+			if (!isHTMLElement(row)) continue
 			const session = this.#resolve(row)
 			for (const button of this.#served(row)) {
 				// The selection handler can end the controller; its teardown restored every button already.
@@ -269,7 +280,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			() => this.#observer?.disconnect(),
 			() => this.#connection?.disconnect(),
 			() => window.clearTimeout(this.#announcement),
-			() => this.end(),
+			() => this.abort(),
 			() => this.#revert(),
 			() => this.#output.remove(),
 			() => this.#unbind?.(),
@@ -350,7 +361,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	#served(row: Element): readonly HTMLButtonElement[] {
 		return Array.from(row.querySelectorAll('button[command][commandfor]')).filter(
 			(button): button is HTMLButtonElement =>
-				isBrowserButton(button) &&
+				isHTMLButtonElement(button) &&
 				button.closest(`[${ATTRIBUTE_NAMES.veneer.drag.host}]`) === this.#element &&
 				VeneerDrag.#commands.includes(button.getAttribute('command') ?? ''),
 		)
@@ -402,16 +413,16 @@ export class VeneerDrag implements VeneerDragInterface {
 			new Set(selected).size !== selected.length ||
 			selected.some(
 				(member) =>
-					!isBrowserElement(member) ||
+					!isHTMLElement(member) ||
 					member.parentElement !== this.#element ||
 					member.getAttribute('aria-disabled') === 'true' ||
-					isDisabled(member),
+					matchesDisabledElement(member),
 			)
 		)
 			return undefined
 		const members = children.filter(
 			(child): child is HTMLElement =>
-				isBrowserElement(child) &&
+				isHTMLElement(child) &&
 				(selected.includes(anchor) ? selected.includes(child) : child === anchor),
 		)
 		const keys = this.#commit ? readDragKeys(this.#element) : undefined
@@ -440,7 +451,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		const rows = readTreeEntries(this.#element)
 		const index = rows.findIndex((row) => row.node === anchor)
 		if (index === -1 || rows.length !== this.#element.children.length) return []
-		return rows.slice(index, computeTreeBranch(rows, index)).map((row) => row.node)
+		return rows.slice(index, computeTreeBranchEnd(rows, index)).map((row) => row.node)
 	}
 
 	// The structural slot: the drop the pointer names among the shown rows outside the branch, kept
@@ -458,14 +469,14 @@ export class VeneerDrag implements VeneerDragInterface {
 		const entries = attempt(() => readTreeEntries(this.#element))
 		if (!entries.success) return undefined
 		const rows = entries.value
-		const slot = findTreeSlot({
+		const slot = computeTreeSlot({
 			rows: rows.map(({ node, level }, at) => ({
 				level,
 				branch:
 					(rows[at + 1]?.level ?? 0) > level ||
 					node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.container) ||
 					node.hasAttribute(ATTRIBUTE_NAMES.veneer.tree.lazy),
-				box: node.hidden || !isVisible(node) ? undefined : node.getBoundingClientRect(),
+				box: node.hidden || !matchesVisibleElement(node) ? undefined : node.getBoundingClientRect(),
 			})),
 			source: rows.findIndex((row) => row.node === session.anchor),
 			point,
@@ -475,7 +486,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			parent: slot.parent === undefined ? undefined : rows[slot.parent]?.node,
 			before: slot.before === undefined ? undefined : rows[slot.before]?.node,
 		})
-		return tree.can(session.anchor, placement)
+		return tree.admits(session.anchor, placement)
 			? { index: slot.index, edge: slot.edge, placement, cue: rows[slot.cue]?.node }
 			: undefined
 	}
@@ -498,7 +509,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		if (this.destroyed) return false
 		const revision = this.#revision
 		if (
-			emitEngineEvent(
+			emitVeneerEvent(
 				this.#element,
 				VENEER_DRAG_EVENTS.start,
 				{ anchor: session.anchor, members: session.members },
@@ -526,7 +537,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			this.#element.ownerDocument.querySelectorAll(`[${ATTRIBUTE_NAMES.veneer.drag.host}]`),
 		).filter(
 			(host): host is HTMLElement =>
-				isBrowserElement(host) && host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) === group,
+				isHTMLElement(host) && host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) === group,
 		)
 	}
 
@@ -566,7 +577,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		const peer = new VeneerDrag(host, this.#context, this.#trees, {
 			...(this.#selection ? { selection: this.#selection } : {}),
 			...(this.#refuse ? { refuse: this.#refuse } : {}),
-			...(this.#availability ? { availability: true } : {}),
+			...(this.#availability ? { disabling: true } : {}),
 			describe: this.#describe,
 		})
 		if (this.destroyed) {
@@ -587,7 +598,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		)) {
 			const host = member.parentElement
 			if (
-				!isBrowserElement(host) ||
+				!isHTMLElement(host) ||
 				host === this.#element ||
 				host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) !== group
 			)
@@ -684,7 +695,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			event.type === 'pointercancel' ||
 			(event.type === 'lostpointercapture' && event.target === this.#element)
 		)
-			this.end()
+			this.abort()
 	}
 
 	#drag(event: PointerEvent, press: PointerEvent): void {
@@ -718,7 +729,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			? attempt(() => this.#element.setPointerCapture(press.pointerId))
 			: undefined
 		if (capture && !capture.success && !isRealmDOMException(capture.error)) throw capture.error
-		const session = isBrowserElement(child) ? this.#resolve(child) : undefined
+		const session = isHTMLElement(child) ? this.#resolve(child) : undefined
 		if (
 			!capture?.success ||
 			!session ||
@@ -749,7 +760,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		const host = document
 			.elementFromPoint(event.clientX, event.clientY)
 			?.closest(`[${ATTRIBUTE_NAMES.veneer.drag.host}]`)
-		if (!isBrowserElement(host) || this.#session?.members.some((member) => member.contains(host)))
+		if (!isHTMLElement(host) || this.#session?.members.some((member) => member.contains(host)))
 			return undefined
 		if (host === this.#element) return this
 		// A structural host's branches stay in their tree.
@@ -865,7 +876,7 @@ export class VeneerDrag implements VeneerDragInterface {
 				const top = Math.max(0, origin.y)
 				const right = Math.max(left, Math.min(realm.innerWidth, origin.x + target.clientWidth))
 				const bottom = Math.max(top, Math.min(realm.innerHeight, origin.y + target.clientHeight))
-				const step = computeScroll({
+				const step = computeDragScroll({
 					box: { left, top, width: right - left, height: bottom - top },
 					point: { x: event.clientX, y: event.clientY },
 				})
@@ -965,8 +976,8 @@ export class VeneerDrag implements VeneerDragInterface {
 		}
 		const slot =
 			this.#layout === 'grid'
-				? findGridSlot({ ...geometry, reversed: this.#rtl() })
-				: findSlot({ ...geometry, axis: this.#axis() })
+				? computeDragGridSlot({ ...geometry, reversed: this.#rtl() })
+				: computeDragSlot({ ...geometry, axis: this.#axis() })
 		if (!slot) return undefined
 		const remaining = children.filter(
 			(child) => !session.members.some((member) => member === child),
@@ -1033,7 +1044,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	#keyboard(event: KeyboardEvent, anchor: HTMLElement): void {
 		if (event.defaultPrevented || event.isComposing) return
 		if (event.key === 'Escape') {
-			this.end()
+			this.abort()
 			return
 		}
 		// The host's Tree serves every Alt chord of a structural host, so one chord never moves twice.
@@ -1050,7 +1061,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			return
 		const target = event.target
 		if (
-			!isBrowserElement(target) ||
+			!isHTMLElement(target) ||
 			(target !== anchor && target.getAttribute('draggable') !== 'true')
 		)
 			return
@@ -1075,7 +1086,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		if (grid && (event.key === backward || event.key === forward)) {
 			this.#move(
 				session,
-				findGridStep({
+				computeDragStep({
 					boxes: session.children.map((child) => child.getBoundingClientRect()),
 					anchor: session.children.indexOf(session.anchor),
 					forward: event.key === forward,
@@ -1288,7 +1299,7 @@ export class VeneerDrag implements VeneerDragInterface {
 				return false
 			}
 			if (
-				emitEngineEvent(
+				emitVeneerEvent(
 					this.#element,
 					VENEER_DRAG_EVENTS.move,
 					{
@@ -1450,7 +1461,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	#restore(owner: VeneerDrag, session: VeneerDragSession): void {
 		const { anchor, children, focus, keys } = session
 		const member = session.members.find((entry) => entry.contains(focus ?? null))
-		if (!member || !isBrowserElement(focus)) return
+		if (!member || !isHTMLElement(focus)) return
 		const { activeElement, body, documentElement } = this.#element.ownerDocument
 		const place = owner.#children()[children.indexOf(member)]
 		if (
@@ -1470,7 +1481,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		}
 		const key = keys?.[children.indexOf(anchor)]
 		const replacement = this.#children().find((child) => key && child.getAttribute(name) === key)
-		if (isBrowserElement(replacement))
+		if (isHTMLElement(replacement))
 			(replacement.querySelector<HTMLElement>('[draggable="true"]') ?? replacement).focus({
 				preventScroll: true,
 			})
@@ -1560,7 +1571,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			this.#session = undefined
 			this.#destination = undefined
 			if (session && !this.destroyed)
-				emitEngineEvent(
+				emitVeneerEvent(
 					this.#element,
 					VENEER_DRAG_EVENTS.end,
 					{ anchor: session.anchor, members: session.members, outcome },

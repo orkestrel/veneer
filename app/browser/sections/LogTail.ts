@@ -1,8 +1,8 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { buildElement, holdButton } from '../helpers.js'
 
 /** Streams one entry into the activity log, word by word, at a press of Stream. */
-export class LogTail implements ComponentInterface {
+export class LogTail implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	// The stream in progress, which a second press leaves alone.

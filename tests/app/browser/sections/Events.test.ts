@@ -21,8 +21,8 @@ describe('Events', () => {
 		const empty = requireValue(host.querySelector<HTMLElement>('[data-events-empty]'))
 		const box = requireValue(host.querySelector<HTMLInputElement>('#events-cancel'))
 		const events = new Events(host)
-		entries.dispatchEvent(new CustomEvent(BOOTSTRAP_TAB_EVENTS.open, { bubbles: true }))
-		expect([entries.textContent, empty.hidden]).toStrictEqual([BOOTSTRAP_TAB_EVENTS.open, true])
+		entries.dispatchEvent(new CustomEvent(BOOTSTRAP_TAB_EVENTS.shown, { bubbles: true }))
+		expect([entries.textContent, empty.hidden]).toStrictEqual([BOOTSTRAP_TAB_EVENTS.shown, true])
 		requireValue(host.querySelector<HTMLElement>('[data-events-clear]')).click()
 		expect([entries.textContent, empty.hidden]).toStrictEqual(['', false])
 		box.checked = true
@@ -33,7 +33,7 @@ describe('Events', () => {
 			`${BOOTSTRAP_MODAL_EVENTS.show} canceled`,
 		])
 		events.destroy()
-		entries.dispatchEvent(new CustomEvent(BOOTSTRAP_TAB_EVENTS.open, { bubbles: true }))
+		entries.dispatchEvent(new CustomEvent(BOOTSTRAP_TAB_EVENTS.shown, { bubbles: true }))
 		expect([entries.children.length, events.destroyed, events.element]).toStrictEqual([
 			1,
 			true,

@@ -9,9 +9,9 @@ import type {
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import { HIGHLIGHT_NAMES } from '@src/core'
 import {
-	VENEER_LISTBOX_SETTLE,
+	VENEER_LISTBOX_STATUS_DELAY,
 	VeneerListbox,
-	isBrowserElement,
+	isHTMLElement,
 	readListboxAnatomy,
 	readListboxOption,
 } from '@src/browser'
@@ -37,7 +37,7 @@ const DOORS = [
 	{ door: 'ArrowDown', open: () => userEvent.keyboard('{ArrowDown}') },
 	{ door: 'ArrowUp', open: () => userEvent.keyboard('{ArrowUp}') },
 	{ door: 'Alt+ArrowDown', open: () => userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}') },
-	{ door: 'expand', open: (listbox: VeneerListbox) => listbox.expand() },
+	{ door: 'expand', open: (listbox: VeneerListbox) => listbox.show() },
 ]
 
 // Each row writes hidden on an option as an author does.
@@ -63,7 +63,7 @@ describe('Listbox', () => {
 	})
 
 	it.each([
-		{ event: 'collapse', act: (listbox: VeneerListboxInterface) => void listbox.collapse() },
+		{ event: 'collapse', act: (listbox: VeneerListboxInterface) => void listbox.hide() },
 		{ event: 'blur', act: ({ input }: VeneerListboxInterface) => input.blur() },
 	])('clears an option made active before the list opens on $event', ({ act }) => {
 		const fixture = renderListboxFixture()
@@ -76,7 +76,7 @@ describe('Listbox', () => {
 			expect(listbox.activate(requireValue(fixture.options[1]))).toBe(true)
 			expect(readHighlightText(HIGHLIGHT_NAMES.match)).not.toStrictEqual([])
 			act(listbox)
-			expect(listbox.active).toBeUndefined()
+			expect(listbox.current).toBeUndefined()
 			expect(fixture.input.hasAttribute('aria-activedescendant')).toBe(false)
 			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toStrictEqual([])
 		} finally {
@@ -96,7 +96,7 @@ describe('Listbox', () => {
 			const stop = new AbortController()
 			const option = requireValue(fixture.options[1])
 			try {
-				listbox.expand()
+				listbox.show()
 				listbox.activate(option)
 				window.addEventListener('keydown', (event) => event.preventDefault(), {
 					capture: true,
@@ -104,8 +104,8 @@ describe('Listbox', () => {
 				})
 				fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter' }))
 				expect(commits.count).toBe(0)
-				expect(listbox.expanded).toBe(true)
-				expect(listbox.active).toBe(option)
+				expect(listbox.shown).toBe(true)
+				expect(listbox.current).toBe(option)
 				stop.abort()
 				fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter' }))
 				expect(commits.calls).toStrictEqual([[option, 'keyboard']])
@@ -134,17 +134,17 @@ describe('Listbox', () => {
 		const stop = new AbortController()
 		const option = requireValue(fixture.options[1])
 		try {
-			listbox.expand()
+			listbox.show()
 			listbox.activate(option)
 			window.addEventListener('keydown', (event) => event.preventDefault(), {
 				capture: true,
 				signal: stop.signal,
 			})
 			fixture.input.dispatchEvent(createKeyboardEvent('keydown', press))
-			expect([listbox.expanded, listbox.active === option, commits.count]).toEqual([true, true, 0])
+			expect([listbox.shown, listbox.current === option, commits.count]).toEqual([true, true, 0])
 			stop.abort()
 			fixture.input.dispatchEvent(createKeyboardEvent('keydown', press))
-			expect([listbox.expanded, listbox.active === option, commits.count]).not.toEqual([
+			expect([listbox.shown, listbox.current === option, commits.count]).not.toEqual([
 				true,
 				true,
 				0,
@@ -165,8 +165,8 @@ describe('Listbox', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
-			expect(listbox.expanded).toBe(true)
-			expect(listbox.active).toBeUndefined()
+			expect(listbox.shown).toBe(true)
+			expect(listbox.current).toBeUndefined()
 		} finally {
 			listbox.destroy()
 			fixture.root.remove()
@@ -178,10 +178,10 @@ describe('Listbox', () => {
 		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
 		try {
 			fixture.input.focus()
-			expect(listbox.expand()).toBe(true)
+			expect(listbox.show()).toBe(true)
 			fixture.listbox.replaceChildren()
 			await Promise.resolve()
-			expect(listbox.expanded).toBe(false)
+			expect(listbox.shown).toBe(false)
 			expect(fixture.frame.matches(':popover-open')).toBe(false)
 		} finally {
 			listbox.destroy()
@@ -199,12 +199,12 @@ describe('Listbox', () => {
 			const option = requireValue(fixture.options[1])
 			try {
 				fixture.input.focus()
-				listbox.expand()
+				listbox.show()
 				expect(listbox.activate(option)).toBe(true)
 				option.setAttribute(name, 'true')
 				await Promise.resolve()
-				expect(listbox.active).toBeUndefined()
-				expect(listbox.expanded).toBe(true)
+				expect(listbox.current).toBeUndefined()
+				expect(listbox.shown).toBe(true)
 				listbox.destroy()
 				expect(option.getAttribute(name)).toBe('true')
 			} finally {
@@ -219,17 +219,17 @@ describe('Listbox', () => {
 		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
 		try {
 			fixture.input.focus()
-			listbox.expand()
+			listbox.show()
 			listbox.next()
-			expect(fixture.host.hasAttribute('data-vn-expanded')).toBe(true)
-			expect(listbox.active).toBeDefined()
+			expect(fixture.host.hasAttribute('data-vn-shown')).toBe(true)
+			expect(listbox.current).toBeDefined()
 			fixture.listbox.replaceChildren()
-			await waitForCondition('removed active option cleared', () => listbox.active === undefined)
+			await waitForCondition('removed active option cleared', () => listbox.current === undefined)
 			expect(fixture.input.hasAttribute('aria-activedescendant')).toBe(false)
 			const reading = await readAccessibilityNode(fixture.input)
 			expect(reading.properties.activedescendant).toBeUndefined()
-			listbox.collapse()
-			expect(fixture.host.hasAttribute('data-vn-expanded')).toBe(false)
+			listbox.hide()
+			expect(fixture.host.hasAttribute('data-vn-shown')).toBe(false)
 		} finally {
 			listbox.destroy()
 			fixture.root.remove()
@@ -359,7 +359,7 @@ describe('Listbox', () => {
 				expect(option.textContent).toBe('Port terminal berth')
 				expect(listbox.filter(query)).toBe(1)
 				expect(listbox.count).toBe(1)
-				expect(listbox.active).toBe(option)
+				expect(listbox.current).toBe(option)
 				expect(option.getAttribute('aria-selected')).toBe('true')
 				expect(fixture.input.getAttribute('aria-activedescendant')).toBe(option.id)
 				expect(readHighlightText(HIGHLIGHT_NAMES.match)).toEqual(query === '' ? [] : ['Port'])
@@ -422,9 +422,9 @@ describe('Listbox', () => {
 			expect(option.hasAttribute('hidden')).toBe(false)
 			expect(option.hidden).toBe(true)
 			expect(listbox.count).toBe(0)
-			expect(listbox.active).toBeUndefined()
+			expect(listbox.current).toBeUndefined()
 			expect(empty.hidden).toBe(true)
-			expect(listbox.expand()).toBe(false)
+			expect(listbox.show()).toBe(false)
 			expect(fixture.frame.matches(':popover-open')).toBe(false)
 		} finally {
 			listbox.destroy()
@@ -446,11 +446,11 @@ describe('Listbox', () => {
 			expect(listbox.count).toBe(1)
 			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toEqual(['Gd'])
 			await userEvent.keyboard('{ArrowDown}')
-			expect(listbox.active).toBe(gdansk)
+			expect(listbox.current).toBe(gdansk)
 			await userEvent.keyboard('{ArrowDown}')
-			expect(listbox.active).toBe(gdansk)
+			expect(listbox.current).toBe(gdansk)
 			await userEvent.keyboard('{ArrowUp}')
-			expect(listbox.active).toBe(gdansk)
+			expect(listbox.current).toBe(gdansk)
 			expect(listbox.activate(gdynia)).toBe(false)
 			await userEvent.keyboard('{Backspace}{Backspace}gdy')
 			expect(listbox.count).toBe(0)
@@ -595,12 +595,12 @@ describe('Listbox', () => {
 		try {
 			fixture.input.focus()
 			fixture.input.value = 'hamb'
-			expect(listbox.expand()).toBe(false)
-			expect(listbox.expanded).toBe(false)
+			expect(listbox.show()).toBe(false)
+			expect(listbox.shown).toBe(false)
 			expect(fixture.frame.matches(':popover-open')).toBe(false)
 			// The control: a match outside the hidden group opens the list.
 			fixture.input.value = 'kiel'
-			expect(listbox.expand()).toBe(true)
+			expect(listbox.show()).toBe(true)
 		} finally {
 			listbox.destroy()
 			fixture.root.remove()
@@ -637,24 +637,24 @@ describe('Listbox', () => {
 				fixture.input.value = 'gd'
 				expect(listbox.filter('gd')).toBe(2)
 				expect(listbox.activate(active)).toBe(true)
-				expect(listbox.expanded).toBe(false)
+				expect(listbox.shown).toBe(false)
 				expect(active.getAttribute('aria-selected')).toBe('true')
 				expect(fixture.input.getAttribute('aria-activedescendant')).toBe(active.id)
 				active.setAttribute('aria-disabled', 'true')
 				active.textContent = 'Lisbon'
 				await waitForCondition(
 					'the collapsed refresh clears the invalid active option',
-					() => listbox.active === undefined,
+					() => listbox.current === undefined,
 				)
 				expect(active.hidden).toBe(true)
 				expect(active.hasAttribute('aria-selected')).toBe(false)
-				expect(active.hasAttribute('data-vn-active')).toBe(false)
+				expect(active.hasAttribute('data-vn-current')).toBe(false)
 				expect(fixture.input.hasAttribute('aria-activedescendant')).toBe(false)
 				expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk'])
-				expect(readListboxOptions(fixture.listbox, '[data-vn-active]')).toEqual([])
+				expect(readListboxOptions(fixture.listbox, '[data-vn-current]')).toEqual([])
 				expect(fixture.options.some((option) => option.hasAttribute('aria-selected'))).toBe(false)
 				expect(listbox.count).toBe(1)
-				expect([listbox.expanded, ...readListboxState(fixture)]).toEqual([
+				expect([listbox.shown, ...readListboxState(fixture)]).toEqual([
 					false,
 					false,
 					'false',
@@ -679,12 +679,12 @@ describe('Listbox', () => {
 			try {
 				fixture.input.focus()
 				await userEvent.keyboard('g')
-				expect(listbox.expanded).toBe(true)
-				expect(listbox.active?.textContent).toBe(automatic ? 'Gdańsk' : undefined)
+				expect(listbox.shown).toBe(true)
+				expect(listbox.current?.textContent).toBe(automatic ? 'Gdańsk' : undefined)
 				await userEvent.keyboard('o')
-				expect(listbox.active?.textContent).toBe(automatic ? 'Göteborg' : undefined)
+				expect(listbox.current?.textContent).toBe(automatic ? 'Göteborg' : undefined)
 				expect(fixture.input.getAttribute('aria-activedescendant')).toBe(
-					automatic ? requireValue(listbox.active).id : null,
+					automatic ? requireValue(listbox.current).id : null,
 				)
 				expect(
 					fixture.options
@@ -719,17 +719,17 @@ describe('Listbox', () => {
 					'the mutation refresh filters the added option',
 					() => unmatched.hidden === true,
 				)
-				expect(listbox.active).toBe(active)
+				expect(listbox.current).toBe(active)
 				expect(active.getAttribute('aria-selected')).toBe('true')
 				expect(fixture.input.getAttribute('aria-activedescendant')).toBe(active.id)
-				expect(readListboxOptions(fixture.listbox, '[data-vn-active]')).toEqual(['Gdynia'])
+				expect(readListboxOptions(fixture.listbox, '[data-vn-current]')).toEqual(['Gdynia'])
 				expect(fixture.input.value).toBe('gd')
-				expect(listbox.expanded).toBe(true)
+				expect(listbox.shown).toBe(true)
 				expect(selections.count).toBe(0)
 				active.remove()
 				await waitForCondition(
 					'the mutation refresh clears a removed active option',
-					() => listbox.active === undefined,
+					() => listbox.current === undefined,
 				)
 				expect(fixture.input.hasAttribute('aria-activedescendant')).toBe(false)
 				expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk'])
@@ -748,57 +748,57 @@ describe('Listbox', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('{ArrowUp}')
-			expect(listbox.expanded).toBe(true)
-			expect(listbox.active?.textContent).toBe('Felixstowe')
+			expect(listbox.shown).toBe(true)
+			expect(listbox.current?.textContent).toBe('Felixstowe')
 			expect(fixture.frame.scrollTop).toBeGreaterThan(0)
-			const last = requireValue(listbox.active).getBoundingClientRect()
+			const last = requireValue(listbox.current).getBoundingClientRect()
 			const frame = fixture.frame.getBoundingClientRect()
 			expect(last.bottom).toBeLessThanOrEqual(frame.bottom)
 			await userEvent.keyboard('{ArrowDown}')
-			expect(listbox.active?.textContent).toBe('Gdańsk')
-			expect(requireValue(listbox.active).getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			expect(listbox.current?.textContent).toBe('Gdańsk')
+			expect(requireValue(listbox.current).getBoundingClientRect().top).toBeGreaterThanOrEqual(
 				fixture.frame.getBoundingClientRect().top,
 			)
 			await userEvent.keyboard('{Escape}g')
-			expect(listbox.active?.textContent).toBeUndefined()
+			expect(listbox.current?.textContent).toBeUndefined()
 			const seen: unknown[] = []
 			for (const _ of [0, 1, 2, 3, 4, 5]) {
 				await userEvent.keyboard('{ArrowDown}')
-				seen.push(listbox.active?.textContent)
+				seen.push(listbox.current?.textContent)
 			}
 			expect(seen).toEqual(['Gdańsk', 'Gdynia', 'Göteborg', 'Aalborg', 'Hamburg', 'Gdańsk'])
-			expect(readListboxOptions(fixture.listbox, '[data-vn-active]')).toEqual(['Gdańsk'])
+			expect(readListboxOptions(fixture.listbox, '[data-vn-current]')).toEqual(['Gdańsk'])
 			await userEvent.keyboard('{ArrowUp}{ArrowUp}')
-			expect(listbox.active?.textContent).toBe('Aalborg')
+			expect(listbox.current?.textContent).toBe('Aalborg')
 			expect(
 				fixture.options.filter((option) => option.getAttribute('aria-selected') === 'true'),
-			).toEqual([listbox.active])
+			).toEqual([listbox.current])
 			await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}')
-			expect(listbox.active?.textContent).toBe('Aalborg')
+			expect(listbox.current?.textContent).toBe('Aalborg')
 			await userEvent.keyboard('{Home}')
-			expect(listbox.active?.textContent).toBeUndefined()
-			expect(readListboxOptions(fixture.listbox, '[data-vn-active]')).toEqual([])
+			expect(listbox.current?.textContent).toBeUndefined()
+			expect(readListboxOptions(fixture.listbox, '[data-vn-current]')).toEqual([])
 			expect(fixture.input.hasAttribute('aria-activedescendant')).toBe(false)
 			expect(fixture.input.selectionStart).toBe(0)
 			await userEvent.keyboard('{ArrowDown}{End}')
-			expect(listbox.active?.textContent).toBeUndefined()
+			expect(listbox.current?.textContent).toBeUndefined()
 			expect(fixture.input.selectionStart).toBe(1)
-			expect(listbox.expanded).toBe(true)
+			expect(listbox.shown).toBe(true)
 			await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
-			expect(listbox.expanded).toBe(false)
+			expect(listbox.shown).toBe(false)
 			await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
-			expect(listbox.expanded).toBe(true)
-			expect(listbox.active?.textContent).toBeUndefined()
+			expect(listbox.shown).toBe(true)
+			expect(listbox.current?.textContent).toBeUndefined()
 			expect(listbox.next()).toBe(true)
-			expect(listbox.active?.textContent).toBe('Gdańsk')
+			expect(listbox.current?.textContent).toBe('Gdańsk')
 			expect(listbox.previous()).toBe(true)
-			expect(listbox.active?.textContent).toBe('Hamburg')
+			expect(listbox.current?.textContent).toBe('Hamburg')
 			expect(listbox.activate(fixture.options[5])).toBe(false)
 			expect(listbox.activate(fixture.options[2])).toBe(false)
 			expect(listbox.activate(fixture.options[1])).toBe(true)
 			expect(listbox.activate(fixture.options[1])).toBe(false)
 			expect(listbox.activate(undefined)).toBe(true)
-			listbox.collapse()
+			listbox.hide()
 			expect(listbox.next()).toBe(false)
 		} finally {
 			listbox.destroy()
@@ -856,7 +856,7 @@ describe('Listbox', () => {
 			await userEvent.click(option)
 			expect(selections.calls).toEqual([[option, 'pointer']])
 			expect(document.activeElement).toBe(fixture.input)
-			expect(listbox.expanded).toBe(true)
+			expect(listbox.shown).toBe(true)
 			const padding = readProtocolPoint(fixture.frame, { x: 4, y: 2 })
 			try {
 				for (const type of ['mousePressed', 'mouseReleased'])
@@ -874,7 +874,7 @@ describe('Listbox', () => {
 			expect(document.activeElement).toBe(fixture.input)
 			await userEvent.click(outside)
 			expect(document.activeElement).not.toBe(fixture.input)
-			expect(listbox.expanded).toBe(false)
+			expect(listbox.shown).toBe(false)
 		} finally {
 			listbox.destroy()
 			fixture.root.remove()
@@ -897,7 +897,7 @@ describe('Listbox', () => {
 			})
 			expect(fixture.input.value).toBe('gd')
 			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
-			expect(listbox.expanded).toBe(true)
+			expect(listbox.shown).toBe(true)
 			await sendProtocol('Input.insertText', { text: 'gd' })
 			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
 			expect(listbox.next()).toBe(true)
@@ -960,59 +960,44 @@ describe('Listbox', () => {
 		const list = new VeneerListbox(readListboxAnatomy(inflow.host), { select: () => undefined })
 
 		try {
-			expect([listbox.expanded, ...readListboxState(fixture)]).toEqual([
-				false,
-				false,
-				'false',
-				false,
-			])
-			expect(listbox.expand()).toBe(true)
-			expect([listbox.expanded, ...readListboxState(fixture)]).toEqual([true, true, 'true', true])
-			expect(listbox.expand()).toBe(false)
-			expect(listbox.collapse()).toBe(true)
-			expect([listbox.expanded, ...readListboxState(fixture)]).toEqual([
-				false,
-				false,
-				'false',
-				false,
-			])
-			expect(listbox.collapse()).toBe(false)
+			expect([listbox.shown, ...readListboxState(fixture)]).toEqual([false, false, 'false', false])
+			expect(listbox.show()).toBe(true)
+			expect([listbox.shown, ...readListboxState(fixture)]).toEqual([true, true, 'true', true])
+			expect(listbox.show()).toBe(false)
+			expect(listbox.hide()).toBe(true)
+			expect([listbox.shown, ...readListboxState(fixture)]).toEqual([false, false, 'false', false])
+			expect(listbox.hide()).toBe(false)
 			fixture.input.value = 'zz'
-			expect(listbox.expand()).toBe(false)
+			expect(listbox.show()).toBe(false)
 			fixture.input.value = ''
-			expect(list.expand()).toBe(true)
+			expect(list.show()).toBe(true)
 			expect(inflow.frame.hasAttribute('popover')).toBe(false)
 			expect(inflow.input.getAttribute('aria-expanded')).toBe('true')
-			listbox.expand()
+			listbox.show()
 			window.dispatchEvent(new Event('blur'))
-			expect(listbox.expanded).toBe(false)
-			expect(list.expanded).toBe(true)
-			listbox.expand()
+			expect(listbox.shown).toBe(false)
+			expect(list.shown).toBe(true)
+			listbox.show()
 			requireValue(fixture.root instanceof HTMLFormElement ? fixture.root : undefined).reset()
-			expect(listbox.expanded).toBe(false)
+			expect(listbox.shown).toBe(false)
 			fixture.input.focus()
 			await userEvent.keyboard('{ArrowDown}')
-			expect(listbox.expanded).toBe(true)
+			expect(listbox.shown).toBe(true)
 			button.focus()
-			expect(listbox.expanded).toBe(false)
+			expect(listbox.shown).toBe(false)
 			fixture.input.focus()
 			await userEvent.keyboard('{ArrowDown}')
 			fixture.input.style.display = 'none'
-			await waitForCondition('a hidden input closes the popup', () => !listbox.expanded)
-			expect([listbox.expanded, ...readListboxState(fixture)]).toEqual([
-				false,
-				false,
-				'false',
-				false,
-			])
-			expect(listbox.expand()).toBe(false)
+			await waitForCondition('a hidden input closes the popup', () => !listbox.shown)
+			expect([listbox.shown, ...readListboxState(fixture)]).toEqual([false, false, 'false', false])
+			expect(listbox.show()).toBe(false)
 			fixture.input.style.display = ''
 			fixture.input.disabled = true
-			expect(listbox.expand()).toBe(false)
+			expect(listbox.show()).toBe(false)
 			fixture.input.disabled = false
-			expect(listbox.expand()).toBe(true)
+			expect(listbox.show()).toBe(true)
 			fixture.root.remove()
-			await waitForCondition('a removed host closes the popup', () => !listbox.expanded)
+			await waitForCondition('a removed host closes the popup', () => !listbox.shown)
 		} finally {
 			listbox.destroy()
 			list.destroy()
@@ -1038,13 +1023,13 @@ describe('Listbox', () => {
 			await userEvent.keyboard('gda')
 			expect(output.textContent).toBe('')
 			await waitForCondition('the status sentence settles', () => output.textContent !== '')
-			expect(performance.now() - started).toBeGreaterThanOrEqual(VENEER_LISTBOX_SETTLE)
+			expect(performance.now() - started).toBeGreaterThanOrEqual(VENEER_LISTBOX_STATUS_DELAY)
 			expect(output.textContent).toBe('1 ports for gda')
-			await waitForDelay(VENEER_LISTBOX_SETTLE)
+			await waitForDelay(VENEER_LISTBOX_STATUS_DELAY)
 			expect(writes.calls.filter(([text]) => text !== '')).toEqual([['1 ports for gda']])
 			await userEvent.keyboard('{Backspace}')
 			listbox.destroy()
-			await waitForDelay(VENEER_LISTBOX_SETTLE + 100)
+			await waitForDelay(VENEER_LISTBOX_STATUS_DELAY + 100)
 			expect(output.isConnected).toBe(false)
 			expect(writes.calls.filter(([text]) => text !== '')).toEqual([['1 ports for gda']])
 		} finally {
@@ -1079,7 +1064,7 @@ describe('Listbox', () => {
 			expect(selections.count).toBe(0)
 			expect(document.activeElement).not.toBe(fixture.input)
 			expect(fixture.input.attributes).toHaveLength(5)
-			expect(listbox.expand()).toBe(false)
+			expect(listbox.show()).toBe(false)
 			expect(listbox.write('Kiel')).toBe(false)
 			expect(listbox.activate(fixture.options[0])).toBe(false)
 		} finally {
@@ -1122,7 +1107,7 @@ describe('Listbox', () => {
 			const fixture = renderListboxFixture()
 			requireValue(fixture.options[3]).setAttribute('data-vn-pinned', '')
 			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
-				show: (count, query) => {
+				when: (count, query) => {
 					gate.handler(count, query)
 					return shown
 				},
@@ -1132,7 +1117,7 @@ describe('Listbox', () => {
 				fixture.input.focus()
 				await userEvent.keyboard('q')
 				expect(gate.calls.at(-1)).toEqual([0, 'q'])
-				expect(listbox.expanded).toBe(shown)
+				expect(listbox.shown).toBe(shown)
 			} finally {
 				listbox.destroy()
 				fixture.root.remove()
@@ -1151,7 +1136,7 @@ describe('Listbox', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('zz{ArrowDown}')
-			expect(listbox.active).toBe(pinned)
+			expect(listbox.current).toBe(pinned)
 			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(pinned.id)
 			await userEvent.keyboard('{Enter}')
 			await userEvent.click(pinned)
@@ -1163,7 +1148,7 @@ describe('Listbox', () => {
 			expect(listbox.activate(pinned)).toBe(true)
 			pinned.setAttribute('aria-disabled', 'true')
 			await Promise.resolve()
-			expect(listbox.active).toBeUndefined()
+			expect(listbox.current).toBeUndefined()
 			expect(listbox.next()).toBe(false)
 			expect(listbox.activate(pinned)).toBe(false)
 			expect(pinned.hidden).toBe(false)
@@ -1184,15 +1169,15 @@ describe('Listbox', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('g')
-			expect(listbox.active?.textContent).toBe('Gdynia')
+			expect(listbox.current?.textContent).toBe('Gdynia')
 			await userEvent.keyboard('zz')
-			expect(listbox.active).toBe(pinned)
+			expect(listbox.current).toBe(pinned)
 			await userEvent.keyboard('{Backspace}{Backspace}')
-			expect(listbox.active?.textContent).toBe('Gdynia')
+			expect(listbox.current?.textContent).toBe('Gdynia')
 			await userEvent.keyboard('{ArrowUp}')
-			expect(listbox.active).toBe(pinned)
+			expect(listbox.current).toBe(pinned)
 			await userEvent.keyboard('{Escape}{ArrowDown}')
-			expect(listbox.active?.textContent).toBe('Gdynia')
+			expect(listbox.current?.textContent).toBe('Gdynia')
 		} finally {
 			listbox.destroy()
 			fixture.root.remove()
@@ -1235,16 +1220,16 @@ describe('Listbox', () => {
 				await userEvent.keyboard('r')
 				expect(fixture.host.getAttribute('aria-busy')).toBe('true')
 				expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk'])
-				expect(listbox.expanded).toBe(true)
+				expect(listbox.shown).toBe(true)
 				expect(listbox.count).toBe(0)
-				expect(listbox.active).toBeUndefined()
+				expect(listbox.current).toBeUndefined()
 				await waitForCondition('the query is asked', () => queries.count === 1)
 				fixture.listbox.replaceChildren(pinned)
 				fixture.host.setAttribute('aria-busy', 'false')
 				await Promise.resolve()
 				expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk'])
 				expect(fixture.empty?.hidden).toBe(false)
-				expect([listbox.expanded, listbox.count]).toEqual([true, 0])
+				expect([listbox.shown, listbox.count]).toEqual([true, 0])
 			} finally {
 				listbox.destroy()
 				fixture.root.remove()
@@ -1283,23 +1268,23 @@ describe('Listbox', () => {
 			fixture.input.focus()
 			await userEvent.keyboard('gd')
 			expect(listbox.activate(active)).toBe(true)
-			const rows = fixture.options.map((option) => option.cloneNode(true)).filter(isBrowserElement)
+			const rows = fixture.options.map((option) => option.cloneNode(true)).filter(isHTMLElement)
 			for (const row of rows)
-				for (const name of ['id', 'aria-selected', 'data-vn-active', 'hidden'])
+				for (const name of ['id', 'aria-selected', 'data-vn-current', 'hidden'])
 					row.removeAttribute(name)
 			const successor = requireValue(rows[1])
 			fixture.listbox.replaceChildren(...rows)
 			await Promise.resolve()
-			expect(listbox.active).toBe(successor)
+			expect(listbox.current).toBe(successor)
 			expect(successor.id).not.toBe('')
 			expect(fixture.input.getAttribute('aria-activedescendant')).toBe(successor.id)
-			expect(readListboxOptions(fixture.listbox, '[data-vn-active][aria-selected="true"]')).toEqual(
-				['Gdynia'],
-			)
+			expect(
+				readListboxOptions(fixture.listbox, '[data-vn-current][aria-selected="true"]'),
+			).toEqual(['Gdynia'])
 			// The control: a removal that leaves no row with the value clears the active option.
 			successor.remove()
 			await Promise.resolve()
-			expect(listbox.active).toBeUndefined()
+			expect(listbox.current).toBeUndefined()
 			expect(fixture.input.hasAttribute('aria-activedescendant')).toBe(false)
 		} finally {
 			listbox.destroy()
@@ -1327,7 +1312,7 @@ describe('Listbox', () => {
 				await userEvent.keyboard('d')
 				fixture.host.setAttribute('aria-busy', 'false')
 				await Promise.resolve()
-				listbox.expand()
+				listbox.show()
 				listbox.activate(option)
 				fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key }))
 				expect(selections.count).toBe(0)
@@ -1360,9 +1345,9 @@ describe('Listbox', () => {
 				const press = createKeyboardEvent('keydown', { key })
 				fixture.input.dispatchEvent(press)
 				expect([press.defaultPrevented, selections.count]).toEqual([false, 0])
-				expect(listbox.expanded).toBe(key === 'Tab')
+				expect(listbox.shown).toBe(key === 'Tab')
 				// Enter closed the list and ended the query, so the opening asks for the same text again.
-				listbox.expand()
+				listbox.show()
 				await waitForCondition(
 					'the query stands',
 					() => queries.count === (key === 'Enter' ? 2 : 1),
@@ -1386,7 +1371,7 @@ describe('Listbox', () => {
 		const selections = createRecorder<readonly [HTMLElement, VeneerListboxSelection['by']]>()
 		const ends = createRecorder<readonly [Event]>()
 		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
-			show: (count, query) => {
+			when: (count, query) => {
 				gate.handler(count, query)
 				return true
 			},
@@ -1435,16 +1420,16 @@ describe('Listbox', () => {
 			// Absence windows: a report waits one task, and these cover several.
 			await waitForDelay(30)
 			expect(reports.count).toBe(0)
-			listbox.expand()
-			listbox.collapse()
+			listbox.show()
+			listbox.hide()
 			await waitForDelay(30)
 			expect(reports.count).toBe(0)
 			fixture.input.value = 'gd'
-			listbox.expand()
+			listbox.show()
 			expect(reports.count).toBe(0)
 			listbox.next()
 			await waitForCondition('the first report arrives', () => reports.count === 1)
-			expect(reports.calls[0]).toEqual([{ expanded: true, active: second, count: 2 }])
+			expect(reports.calls[0]).toEqual([{ shown: true, current: second, count: 2 }])
 			expect(Object.isFrozen(reports.calls[0]?.[0])).toBe(true)
 			listbox.filter('gd')
 			listbox.next()
@@ -1452,17 +1437,17 @@ describe('Listbox', () => {
 			expect(reports.count).toBe(1)
 			second?.setAttribute('aria-disabled', 'true')
 			await waitForCondition('the author change reports', () => reports.count === 2)
-			expect(reports.calls[1]).toEqual([{ expanded: true, active: undefined, count: 1 }])
+			expect(reports.calls[1]).toEqual([{ shown: true, current: undefined, count: 1 }])
 			listbox.activate(first)
 			await waitForCondition('the activation reports', () => reports.count === 3)
-			listbox.collapse()
+			listbox.hide()
 			await waitForCondition('the collapse reports', () => reports.count === 4)
-			expect(reports.calls[3]).toEqual([{ expanded: false, active: undefined, count: 1 }])
+			expect(reports.calls[3]).toEqual([{ shown: false, current: undefined, count: 1 }])
 			first?.remove()
 			await waitForCondition('a count change while collapsed reports', () => reports.count === 5)
-			expect(reports.calls[4]).toEqual([{ expanded: false, active: undefined, count: 0 }])
+			expect(reports.calls[4]).toEqual([{ shown: false, current: undefined, count: 0 }])
 			fixture.input.value = ''
-			listbox.expand()
+			listbox.show()
 			listbox.destroy()
 			await waitForDelay(30)
 			expect(reports.count).toBe(5)
@@ -1479,10 +1464,10 @@ describe('Listbox', () => {
 		})
 		try {
 			fixture.frame.addEventListener('beforetoggle', () => listbox.destroy(), { once: true })
-			expect.soft(listbox.expand()).toBe(false)
+			expect.soft(listbox.show()).toBe(false)
 			expect(listbox.destroyed).toBe(true)
 			expect.soft(fixture.frame.matches(':popover-open')).toBe(false)
-			expect.soft(listbox.expanded).toBe(false)
+			expect.soft(listbox.shown).toBe(false)
 			expect(fixture.input.hasAttribute('aria-expanded')).toBe(false)
 		} finally {
 			listbox.destroy()
@@ -1507,7 +1492,7 @@ describe('Listbox', () => {
 		})
 		try {
 			expect(listbox.filter('gd')).toBe(1)
-			expect(listbox.active).toBe(fixture.options[0])
+			expect(listbox.current).toBe(fixture.options[0])
 			expect(readings.count).toBe(1)
 		} finally {
 			listbox.destroy()
@@ -1526,16 +1511,16 @@ describe('Listbox', () => {
 				once: true,
 			})
 			fixture.input.value = 'gd'
-			expect(listbox.expand()).toBe(false)
+			expect(listbox.show()).toBe(false)
 			expect(fixture.frame.matches(':popover-open')).toBe(false)
-			expect([listbox.expanded, listbox.active]).toStrictEqual([false, undefined])
+			expect([listbox.shown, listbox.current]).toStrictEqual([false, undefined])
 			expect(
 				['aria-expanded', 'aria-activedescendant'].map((name) => fixture.input.getAttribute(name)),
 			).toStrictEqual(['false', null])
 			expect(readHighlightText(HIGHLIGHT_NAMES.match)).toStrictEqual([])
 			fixture.input.focus()
 			await userEvent.keyboard('{ArrowDown}')
-			expect(listbox.expanded).toBe(true)
+			expect(listbox.shown).toBe(true)
 		} finally {
 			listbox.destroy()
 			fixture.root.remove()
@@ -1550,9 +1535,9 @@ describe('Listbox', () => {
 		fieldset.disabled = true
 		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
 		try {
-			expect([listbox.expand(), listbox.expanded]).toStrictEqual([false, false])
+			expect([listbox.show(), listbox.shown]).toStrictEqual([false, false])
 			fieldset.disabled = false
-			expect([listbox.expand(), listbox.expanded]).toStrictEqual([true, true])
+			expect([listbox.show(), listbox.shown]).toStrictEqual([true, true])
 		} finally {
 			listbox.destroy()
 			fixture.root.remove()
@@ -1573,13 +1558,13 @@ describe('Listbox', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('a')
-			expect(listbox.active).toBe(best)
+			expect(listbox.current).toBe(best)
 			const frame = fixture.frame.getBoundingClientRect()
 			expect(best.getBoundingClientRect().bottom).toBeLessThanOrEqual(frame.bottom)
 			await userEvent.keyboard('rh')
 			expect(readListboxOptions(fixture.listbox)).toStrictEqual(['Århus'])
 			await userEvent.keyboard('{Backspace}{Backspace}')
-			expect(listbox.active).toBe(best)
+			expect(listbox.current).toBe(best)
 			expect(best.getBoundingClientRect().bottom).toBeLessThanOrEqual(
 				fixture.frame.getBoundingClientRect().bottom,
 			)
@@ -1631,7 +1616,7 @@ describe('Listbox', () => {
 			await waitForCondition('the query is asked', () => queries.count === 1)
 			expect(listbox.fail()).toBe(true)
 			expect([failed.hidden, fixture.empty?.hidden]).toEqual([false, true])
-			expect([listbox.expanded, listbox.count]).toEqual([true, 0])
+			expect([listbox.shown, listbox.count]).toEqual([true, 0])
 			expect(readListboxOptions(fixture.listbox)).toEqual([])
 			expect(fixture.host.getAttribute('aria-busy')).toBe('false')
 			expect(listbox.fail()).toBe(false)
@@ -1640,7 +1625,7 @@ describe('Listbox', () => {
 				() => output.textContent === 'The port search failed.',
 			)
 			await userEvent.keyboard('{Escape}')
-			expect(listbox.expand()).toBe(true)
+			expect(listbox.show()).toBe(true)
 			expect(failed.hidden).toBe(false)
 			await userEvent.keyboard('d')
 			expect(failed.hidden).toBe(true)
@@ -1676,11 +1661,11 @@ describe('Listbox', () => {
 			await userEvent.keyboard('{Enter}')
 			expect(queries.calls).toEqual([['ga'], ['ga']])
 			expect(document.activeElement).toBe(fixture.input)
-			expect([listbox.expanded, loading.hidden]).toEqual([true, false])
+			expect([listbox.shown, loading.hidden]).toEqual([true, false])
 			expect(fixture.host.getAttribute('aria-busy')).toBe('true')
 			fixture.host.setAttribute('aria-busy', 'false')
 			await Promise.resolve()
-			expect([listbox.expanded, listbox.count]).toEqual([true, 16])
+			expect([listbox.shown, listbox.count]).toEqual([true, 16])
 			listbox.destroy()
 			expect(listbox.retry()).toBe(false)
 		} finally {
@@ -1720,14 +1705,14 @@ describe('Listbox', () => {
 					await userEvent.keyboard('g')
 					await waitForCondition('the query is asked', () => queries.count === 1)
 					expect(listbox.fail()).toBe(true)
-					expect(listbox.active).toBe(pinned)
+					expect(listbox.current).toBe(pinned)
 					expect(listbox.retry()).toBe(true)
 					await waitForCondition('the wait reads as it stands', () => loading.hidden !== late)
 					for (const key of keys) await userEvent.keyboard(key)
 					fixture.listbox.replaceChildren(...rows)
 					fixture.host.setAttribute('aria-busy', 'false')
 					await Promise.resolve()
-					expect(listbox.active).toBe(lead)
+					expect(listbox.current).toBe(lead)
 				}
 			} finally {
 				listbox.destroy()
@@ -1793,13 +1778,13 @@ describe('Listbox', () => {
 			try {
 				fixture.input.focus()
 				await userEvent.keyboard('hamb')
-				expect([listbox.expanded, listbox.count, listbox.active]).toEqual([true, 0, undefined])
+				expect([listbox.shown, listbox.count, listbox.current]).toEqual([true, 0, undefined])
 				expect([option.hidden, fixture.empty?.hidden]).toEqual([false, true])
 				expect(listbox.activate(option)).toBe(false)
 				option.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 				await userEvent.keyboard('{ArrowDown}{Enter}')
 				expect(selections.count).toBe(0)
-				listbox.expand()
+				listbox.show()
 				await waitForCondition(
 					'the status names the disabled match',
 					() => output.textContent === '1 result, not available',
@@ -1823,15 +1808,15 @@ describe('Listbox', () => {
 			await userEvent.keyboard('gd')
 			const held = createKeyboardEvent('keydown', { key: 'Enter', repeat: true })
 			fixture.input.dispatchEvent(held)
-			expect([held.defaultPrevented, selections.count, listbox.expanded]).toEqual([true, 0, true])
+			expect([held.defaultPrevented, selections.count, listbox.shown]).toEqual([true, 0, true])
 			const arrow = createKeyboardEvent('keydown', { key: 'ArrowDown', repeat: true })
 			fixture.input.dispatchEvent(arrow)
-			expect([arrow.defaultPrevented, listbox.active]).toEqual([true, fixture.options[1]])
-			listbox.collapse()
+			expect([arrow.defaultPrevented, listbox.current]).toEqual([true, fixture.options[1]])
+			listbox.hide()
 			const closed = createKeyboardEvent('keydown', { key: 'Enter', repeat: true })
 			fixture.input.dispatchEvent(closed)
 			expect(closed.defaultPrevented).toBe(true)
-			listbox.expand()
+			listbox.show()
 			fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter' }))
 			expect(selections.count).toBe(1)
 		} finally {
@@ -1853,11 +1838,7 @@ describe('Listbox', () => {
 			const composed = createKeyboardEvent('keydown', { key: 'Enter', keyCode: 229 })
 			expect([composed.isComposing, composed.keyCode]).toEqual([false, 229])
 			fixture.input.dispatchEvent(composed)
-			expect([composed.defaultPrevented, selections.count, listbox.expanded]).toEqual([
-				false,
-				0,
-				true,
-			])
+			expect([composed.defaultPrevented, selections.count, listbox.shown]).toEqual([false, 0, true])
 			fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter', keyCode: 13 }))
 			expect(selections.count).toBe(1)
 		} finally {
@@ -1874,7 +1855,7 @@ describe('Listbox', () => {
 			const closed = createKeyboardEvent('keydown', { key: 'PageDown' })
 			fixture.input.dispatchEvent(closed)
 			expect(closed.defaultPrevented).toBe(false)
-			expect(listbox.expand()).toBe(true)
+			expect(listbox.show()).toBe(true)
 			expect(listbox.next()).toBe(true)
 			const frame = fixture.frame.getBoundingClientRect()
 			const rows = fixture.options.filter(
@@ -1883,16 +1864,16 @@ describe('Listbox', () => {
 			expect(rows).toBeGreaterThan(2)
 			const down = createKeyboardEvent('keydown', { key: 'PageDown' })
 			fixture.input.dispatchEvent(down)
-			expect([down.defaultPrevented, listbox.active]).toEqual([true, fixture.options[rows]])
+			expect([down.defaultPrevented, listbox.current]).toEqual([true, fixture.options[rows]])
 			await userEvent.keyboard('{PageDown}{PageDown}{PageDown}')
-			expect(listbox.active).toBe(fixture.options[15])
+			expect(listbox.current).toBe(fixture.options[15])
 			const end = createKeyboardEvent('keydown', { key: 'PageDown' })
 			fixture.input.dispatchEvent(end)
-			expect([end.defaultPrevented, listbox.active]).toEqual([true, fixture.options[15]])
+			expect([end.defaultPrevented, listbox.current]).toEqual([true, fixture.options[15]])
 			await userEvent.keyboard('{PageUp}')
-			expect(listbox.active).toBe(fixture.options[15 - rows])
+			expect(listbox.current).toBe(fixture.options[15 - rows])
 			await userEvent.keyboard('{PageUp}{PageUp}{PageUp}')
-			expect(listbox.active).toBe(fixture.options[0])
+			expect(listbox.current).toBe(fixture.options[0])
 		} finally {
 			listbox.destroy()
 			fixture.root.remove()
@@ -1908,9 +1889,9 @@ describe('Listbox', () => {
 		try {
 			fixture.input.focus()
 			await userEvent.keyboard('gd{Home}')
-			expect([listbox.active, fixture.input.selectionStart]).toEqual([fixture.options[0], 0])
+			expect([listbox.current, fixture.input.selectionStart]).toEqual([fixture.options[0], 0])
 			await userEvent.keyboard('{ArrowDown}{End}')
-			expect([listbox.active, fixture.input.selectionStart]).toEqual([fixture.options[1], 2])
+			expect([listbox.current, fixture.input.selectionStart]).toEqual([fixture.options[1], 2])
 		} finally {
 			listbox.destroy()
 			fixture.root.remove()
@@ -1976,11 +1957,11 @@ describe('Listbox', () => {
 			})
 			try {
 				expect(listbox.filter(query)).toBe(3)
-				expect(listbox.active?.textContent).toBe(best)
+				expect(listbox.current?.textContent).toBe(best)
 				expect(readListboxOptions(fixture.listbox)).toEqual(labels)
 				// Control: a blank query ranks no option over the first.
 				listbox.filter('')
-				expect(listbox.active?.textContent).toBe(labels[0])
+				expect(listbox.current?.textContent).toBe(labels[0])
 			} finally {
 				listbox.destroy()
 				fixture.root.remove()
@@ -2010,10 +1991,10 @@ describe('Listbox', () => {
 			await userEvent.keyboard('{ArrowDown}d')
 			expect(readListboxOptions(fixture.listbox)).toEqual(['Gdańsk', 'Gdynia'])
 			expect([loading.hidden, fixture.empty?.hidden]).toEqual([false, true])
-			expect([listbox.count, listbox.active]).toEqual([0, undefined])
+			expect([listbox.count, listbox.current]).toEqual([0, undefined])
 			fixture.input.dispatchEvent(createKeyboardEvent('keydown', { key: 'Tab' }))
 			await userEvent.keyboard('{ArrowDown}')
-			expect([listbox.active, selections.count]).toEqual([undefined, 0])
+			expect([listbox.current, selections.count]).toEqual([undefined, 0])
 			await userEvent.click(requireValue(fixture.options[1]))
 			expect(selections.calls).toEqual([[fixture.options[1], 'pointer']])
 		} finally {
@@ -2044,7 +2025,7 @@ describe('Listbox', () => {
 		const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), { select: () => undefined })
 		try {
 			fixture.input.focus()
-			expect(listbox.expand()).toBe(true)
+			expect(listbox.show()).toBe(true)
 			const box = fixture.input.getBoundingClientRect()
 			scrollBy(0, box.bottom - 8)
 			await waitForDelay(100)
@@ -2052,7 +2033,7 @@ describe('Listbox', () => {
 			scrollBy(0, 40)
 			await waitForCondition(
 				'the list follows its field out of view',
-				() => !listbox.expanded,
+				() => !listbox.shown,
 				COMPONENT_WAIT,
 			)
 			expect(readListboxState(fixture)).toEqual([false, 'false', false])
@@ -2078,7 +2059,7 @@ describe('Listbox', () => {
 			fixture.input.focus()
 			await userEvent.keyboard(' g')
 			expect([short.hidden, fixture.empty?.hidden]).toEqual([false, true])
-			expect([listbox.expanded, readListboxOptions(fixture.listbox)]).toEqual([true, []])
+			expect([listbox.shown, readListboxOptions(fixture.listbox)]).toEqual([true, []])
 			await waitForCondition(
 				'the least text is announced',
 				() => output.textContent === 'Type two or more letters.',
@@ -2102,16 +2083,16 @@ describe('Listbox', () => {
 			fixture.host.setAttribute('data-vn-filter', 'none')
 			const queries = createRecorder<readonly [string]>()
 			const listbox = new VeneerListbox(readListboxAnatomy(fixture.host), {
-				press: true,
+				pressable: true,
 				query: ({ query }) => queries.handler(query),
 				// An Autocomplete keeps typed blank text closed, and a press opens past that gate.
-				show: (_count, query) => query.trim() !== '',
+				when: (_count, query) => query.trim() !== '',
 				select: () => undefined,
 			})
 			try {
 				// Control: rows that no source wrote answer the blank text, so the press asks nothing.
 				await userEvent.click(fixture.input)
-				expect([listbox.expanded, queries.count]).toEqual([true, 0])
+				expect([listbox.shown, queries.count]).toEqual([true, 0])
 				expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
 
 				await userEvent.keyboard('gd')
@@ -2125,18 +2106,18 @@ describe('Listbox', () => {
 				fixture.host.setAttribute('data-vn-debounce', '60000')
 				await userEvent.keyboard('{Backspace}{Backspace}')
 				fixture.input.blur()
-				expect([queries.count, listbox.expanded]).toEqual([asked, false])
+				expect([queries.count, listbox.shown]).toEqual([asked, false])
 
 				fixture.host.setAttribute('data-vn-debounce', '0')
 				await userEvent.click(fixture.input)
 				expect(readListboxOptions(fixture.listbox)).toEqual([])
-				expect(listbox.expanded).toBe(rows.length > 0)
+				expect(listbox.shown).toBe(rows.length > 0)
 				await waitForCondition('the press asks', () => queries.count === asked + 1)
 				expect(queries.calls.at(-1)).toEqual([''])
 				fixture.listbox.replaceChildren(...fixture.options)
 				fixture.host.setAttribute('aria-busy', 'false')
 				await Promise.resolve()
-				expect(listbox.expanded).toBe(true)
+				expect(listbox.shown).toBe(true)
 				expect(readListboxOptions(fixture.listbox)).toHaveLength(16)
 
 				// The rows answer the blank text again, so the next press asks nothing.
@@ -2156,7 +2137,7 @@ describe('Listbox', () => {
 	it.each([
 		{ door: 'ArrowDown', open: () => userEvent.keyboard('{ArrowDown}') },
 		{ door: 'ArrowUp', open: () => userEvent.keyboard('{ArrowUp}') },
-		{ door: 'expand', open: (listbox: VeneerListbox) => listbox.expand() },
+		{ door: 'expand', open: (listbox: VeneerListbox) => listbox.show() },
 	])(
 		'asks for the blank text on $door after the text before it was cleared, and never shows the rows of that text',
 		async ({ open }) => {
@@ -2181,11 +2162,11 @@ describe('Listbox', () => {
 				const asked = queries.count
 				fixture.host.setAttribute('data-vn-debounce', '60000')
 				await userEvent.keyboard('{Backspace}{Backspace}{Escape}')
-				expect([queries.count, listbox.expanded]).toEqual([asked, false])
+				expect([queries.count, listbox.shown]).toEqual([asked, false])
 
 				fixture.host.setAttribute('data-vn-debounce', '0')
 				await open(listbox)
-				expect([listbox.expanded, readListboxOptions(fixture.listbox)]).toEqual([true, []])
+				expect([listbox.shown, readListboxOptions(fixture.listbox)]).toEqual([true, []])
 				await waitForCondition('the opening asks', () => queries.count === asked + 1)
 				expect(queries.calls.at(-1)).toEqual([''])
 				fixture.listbox.replaceChildren(...fixture.options)
@@ -2235,27 +2216,24 @@ describe('Listbox', () => {
 				host.setAttribute('data-vn-debounce', '60000')
 				input.select()
 				await userEvent.keyboard('ro')
-				listbox.collapse()
-				expect([input.value, queries.count, listbox.expanded]).toEqual(['ro', asked, false])
+				listbox.hide()
+				expect([input.value, queries.count, listbox.shown]).toEqual(['ro', asked, false])
 
 				host.setAttribute('data-vn-debounce', '0')
 				input.setSelectionRange(1, 1)
 				await open(listbox)
-				expect([listbox.expanded, readListboxOptions(fixture.listbox)]).toEqual([
-					rows.length > 0,
-					[],
-				])
+				expect([listbox.shown, readListboxOptions(fixture.listbox)]).toEqual([rows.length > 0, []])
 				expect([input.selectionStart, input.selectionEnd]).toEqual([1, 1])
 				await waitForCondition('the opening asks', () => queries.count === asked + 1)
 				expect(queries.calls.at(-1)).toEqual(['ro'])
 				fixture.listbox.replaceChildren(...fixture.options.slice(5, 8))
 				host.setAttribute('aria-busy', 'false')
 				await Promise.resolve()
-				expect([listbox.expanded, listbox.active]).toEqual([true, undefined])
+				expect([listbox.shown, listbox.current]).toEqual([true, undefined])
 				expect(readListboxOptions(fixture.listbox)).toHaveLength(3)
 
 				// The rows answer the typed text again, so the next opening asks nothing.
-				listbox.collapse()
+				listbox.hide()
 				await open(listbox)
 				expect(readListboxOptions(fixture.listbox)).toHaveLength(3)
 				// Absence window: a query with no delay leaves in the task after its opening.
@@ -2281,9 +2259,9 @@ describe('Listbox', () => {
 			await userEvent.keyboard('g')
 			await waitForCondition('the typed text is asked', () => queries.count === 1)
 			fixture.host.setAttribute('aria-busy', 'false')
-			listbox.collapse()
+			listbox.hide()
 			fixture.input.value = ''
-			expect(listbox.expand()).toBe(true)
+			expect(listbox.show()).toBe(true)
 			// Absence window: a query with no delay leaves in the task after its opening.
 			await waitForDelay(30)
 			expect(queries.count).toBe(1)
@@ -2302,7 +2280,7 @@ describe('Listbox', () => {
 			await userEvent.keyboard('{ArrowUp}')
 			expect(fixture.frame.scrollTop).toBeGreaterThan(0)
 			await userEvent.keyboard('{ArrowDown}')
-			expect(listbox.active).toBe(fixture.options[0])
+			expect(listbox.current).toBe(fixture.options[0])
 			expect(label.getBoundingClientRect().top).toBeGreaterThanOrEqual(
 				fixture.frame.getBoundingClientRect().top,
 			)
@@ -2358,7 +2336,7 @@ describe('Listbox', () => {
 			})
 			expect(Math.round(fixture.input.getBoundingClientRect().bottom)).toBe(innerHeight)
 			const foot = scrollY
-			expect(listbox.expand()).toBe(true)
+			expect(listbox.show()).toBe(true)
 			const field = fixture.input.getBoundingClientRect()
 			const frame = fixture.frame.getBoundingClientRect()
 			// Ten rem and the spacer of 2 px stand under the field after the scroll.
@@ -2367,26 +2345,26 @@ describe('Listbox', () => {
 				2,
 				innerHeight,
 			])
-			listbox.collapse()
+			listbox.hide()
 			scrollTo({
 				top: scrollY + fixture.input.getBoundingClientRect().top - 100,
 				behavior: 'instant',
 			})
 			const held = scrollY
-			expect(listbox.expand()).toBe(true)
+			expect(listbox.show()).toBe(true)
 			expect(scrollY).toBe(held)
 			expect(fixture.frame.getBoundingClientRect().top).toBeGreaterThan(
 				fixture.input.getBoundingClientRect().bottom,
 			)
 			// A virtual keyboard shrinks the view after the press that opened the list.
-			listbox.collapse()
+			listbox.hide()
 			await page.viewport(390, 844)
 			scrollTo({
 				top: scrollY + fixture.input.getBoundingClientRect().bottom - 420,
 				behavior: 'instant',
 			})
 			fixture.input.focus()
-			expect(listbox.expand()).toBe(true)
+			expect(listbox.show()).toBe(true)
 			const tall = scrollY
 			await page.viewport(390, 420)
 			await waitForCondition(

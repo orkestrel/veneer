@@ -12,8 +12,8 @@ import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
 import { VENEER_SPLITTER_DEFAULTS, VENEER_SPLITTER_EVENTS } from './constants.js'
 import {
 	bindEventMap,
-	emitEngineEvent,
-	isVisible,
+	emitVeneerEvent,
+	matchesVisibleElement,
 	projectEngineProperty,
 	readSplitterAnatomy,
 	readSplitterGeometry,
@@ -210,8 +210,8 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			!this.destroyed &&
 			this.#element.isConnected &&
 			this.#anatomy.separator.isConnected &&
-			isVisible(this.#element) &&
-			isVisible(this.#anatomy.separator) &&
+			matchesVisibleElement(this.#element) &&
+			matchesVisibleElement(this.#anatomy.separator) &&
 			this.#element.getAttribute('aria-disabled') !== 'true' &&
 			this.#anatomy.separator.getAttribute('aria-disabled') !== 'true'
 		)
@@ -224,7 +224,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			const gesture = this.#gesture
 			const change: VeneerSplitterChange = Object.freeze({ from: this.#size, to, by })
 			if (
-				emitEngineEvent(this.#element, VENEER_SPLITTER_EVENTS.resize, change, true)
+				emitVeneerEvent(this.#element, VENEER_SPLITTER_EVENTS.resize, change, true)
 					.defaultPrevented ||
 				!this.#available() ||
 				(by === 'pointer' && this.#gesture !== gesture)
@@ -237,7 +237,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			if (to > 0) this.#expanded = to
 			this.#project()
 			if (!this.destroyed)
-				emitEngineEvent(this.#element, VENEER_SPLITTER_EVENTS.change, change, false)
+				emitVeneerEvent(this.#element, VENEER_SPLITTER_EVENTS.change, change, false)
 			return !this.destroyed
 		} finally {
 			this.#busy = false
@@ -324,11 +324,11 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		if (this.#busy || this.resizing || !this.#available() || !event.isPrimary || event.button !== 0)
 			return
 		const geometry = readSplitterGeometry(this.#element, this.#anatomy, this.#options.vertical)
-		if (geometry.available <= 0) return
+		if (geometry.span <= 0) return
 		this.#busy = true
 		try {
 			if (
-				emitEngineEvent(this.#element, VENEER_SPLITTER_EVENTS.start, { size: this.#size }, true)
+				emitVeneerEvent(this.#element, VENEER_SPLITTER_EVENTS.start, { size: this.#size }, true)
 					.defaultPrevented ||
 				!this.#available()
 			)
@@ -348,7 +348,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 				pointer: event.pointerId,
 				coordinate: this.#options.vertical ? event.clientY : event.clientX,
 				size: this.#size,
-				expanded: this.#expanded,
+				expansion: this.#expanded,
 				geometry,
 				observers: Object.freeze([size, state]),
 			})
@@ -369,7 +369,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		const coordinate = this.#options.vertical ? event.clientY : event.clientX
 		const size =
 			gesture.size +
-			((coordinate - gesture.coordinate) * gesture.geometry.sign * 100) / gesture.geometry.available
+			((coordinate - gesture.coordinate) * gesture.geometry.sign * 100) / gesture.geometry.span
 		event.preventDefault()
 		if (this.collapsed && size <= 0) return
 		this.#change(Math.max(this.#options.min, Math.min(this.#options.max, size)), 'pointer')
@@ -417,12 +417,12 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 					this.#anatomy.separator.focus({ preventScroll: true })
 				if (this.destroyed) return
 				this.#size = gesture.size
-				this.#expanded = gesture.expanded
+				this.#expanded = gesture.expansion
 				this.#project()
-				emitEngineEvent(this.#element, VENEER_SPLITTER_EVENTS.change, change, false)
+				emitVeneerEvent(this.#element, VENEER_SPLITTER_EVENTS.change, change, false)
 			}
 			if (!this.destroyed)
-				emitEngineEvent(
+				emitVeneerEvent(
 					this.#element,
 					VENEER_SPLITTER_EVENTS.end,
 					{ from: gesture.size, to: this.#size, canceled },

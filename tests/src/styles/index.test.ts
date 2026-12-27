@@ -425,16 +425,16 @@ describe('styles entry', () => {
 		const written = [
 			'data-vn-changed',
 			'data-vn-chosen',
-			'data-vn-copied',
+			'data-vn-copier-copied',
+			'data-vn-copier-failed',
 			'data-vn-dragging',
 			'data-vn-editor-empty',
-			'data-vn-failed',
 			'data-vn-insert',
 			'data-vn-over',
 			'data-vn-paused',
 			'data-vn-resizing',
 			'data-vn-severity',
-			'data-vn-swipe',
+			'data-vn-swipeable',
 			'data-vn-vertical',
 		]
 		const names = [...leaves.values()]
@@ -449,7 +449,11 @@ describe('styles entry', () => {
 		])
 		expect(names).not.toContain('data-vn-planted')
 		expect(readings[3]).toEqual(readings[0]?.filter((entry) => entry !== 'data-vn-insert:constant'))
-		const stack = ['data-vn-paused:constant', 'data-vn-severity:constant', 'data-vn-swipe:constant']
+		const stack = [
+			'data-vn-paused:constant',
+			'data-vn-severity:constant',
+			'data-vn-swipeable:constant',
+		]
 		expect(readings[4]).toEqual(readings[0]?.filter((entry) => !stack.includes(entry)))
 	})
 

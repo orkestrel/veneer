@@ -11,12 +11,12 @@ import { VENEER_CONFIRM_DEFAULTS, VENEER_CONFIRM_EVENTS } from './constants.js'
 import {
 	bindEventMap,
 	buildConfirmIcon,
-	emitEngineEvent,
+	emitVeneerEvent,
 	holdWidth,
-	isDisabled,
+	matchesDisabledElement,
 } from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'
-import { isBrowserButton, isRealmKeyboardEvent, isRealmMouseEvent } from './validators.js'
+import { isHTMLButtonElement, isRealmKeyboardEvent, isRealmMouseEvent } from './validators.js'
 
 /** Owns a button's two-press confirmation, its armed label, and the window that ends it. */
 export class VeneerConfirm implements VeneerConfirmInterface {
@@ -32,7 +32,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	 * Gates a native button and listens ahead of every page listener for its presses.
 	 * @param element - Native button whose action waits for a second press.
 	 * @param context - Registry ownership for this component kind.
-	 * @param options - Armed label wording, window, kept resting content, initial hooks, and which presses arm; the `keep` option overrides the button's `data-vn-confirm-keep`.
+	 * @param options - Armed label wording, window, kept resting content, initial hooks, and which presses arm; the `keep` option overrides the button's `data-vn-confirm-kept`.
 	 * @throws Thrown when the host is not a native button: VeneerError with code CONFIRM_BUTTON.
 	 */
 	constructor(
@@ -41,7 +41,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		options: VeneerConfirmOptions = {},
 	) {
 		const realm = element.ownerDocument.defaultView ?? window
-		if (!isBrowserButton(element))
+		if (!isHTMLButtonElement(element))
 			throw new VeneerError('The confirmation host must be a native button', {
 				code: 'CONFIRM_BUTTON',
 			})
@@ -49,7 +49,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		this.#context = context
 		this.#options = Object.freeze({
 			...VENEER_CONFIRM_DEFAULTS,
-			...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.keep) ? { keep: true } : {}),
+			...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.kept) ? { kept: true } : {}),
 			...options,
 		})
 		context.own(this)
@@ -103,7 +103,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		if (this.destroyed || this.#read.has(event) || !event.composedPath().includes(element)) return
 		this.#read.add(event)
 		if (event.type === 'keydown') {
-			if (!isRealmKeyboardEvent(event) || isDisabled(element, true)) return
+			if (!isRealmKeyboardEvent(event) || matchesDisabledElement(element, true)) return
 			// Chromium clicks a button for each repeat of a held Enter, which would confirm its own arming.
 			if (event.key === 'Enter' && event.repeat) event.preventDefault()
 			if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || !this.armed)
@@ -113,7 +113,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 			this.#disarm()
 			return
 		}
-		if (event.type !== 'click' || isDisabled(element, true)) return
+		if (event.type !== 'click' || matchesDisabledElement(element, true)) return
 		if (this.armed && !(isRealmMouseEvent(event) && event.detail > 1)) {
 			this.#disarm()
 			return
@@ -143,7 +143,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 
 	#arm(): void {
 		const element = this.#element
-		const word = this.#options.keep ? undefined : (this.#options.describe?.(element) ?? 'Confirm')
+		const word = this.#options.kept ? undefined : (this.#options.describe?.(element) ?? 'Confirm')
 		if (this.destroyed) return
 		const hold = new VeneerHold()
 		if (word !== undefined) holdWidth(element, hold)
@@ -156,7 +156,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 				? setTimeout(() => this.#disarm(), Math.min(duration, 2147483647))
 				: undefined
 		this.#gate = { hold, rest, timer }
-		emitEngineEvent(element, VENEER_CONFIRM_EVENTS.arm, {}, false)
+		emitVeneerEvent(element, VENEER_CONFIRM_EVENTS.arm, {}, false)
 		if (this.armed && element.ownerDocument.activeElement !== element)
 			element.focus({ preventScroll: true })
 	}
@@ -179,7 +179,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 
 	#disarm(): void {
 		if (this.destroyed || !this.#restore()) return
-		emitEngineEvent(this.#element, VENEER_CONFIRM_EVENTS.disarm, {}, false)
+		emitVeneerEvent(this.#element, VENEER_CONFIRM_EVENTS.disarm, {}, false)
 	}
 
 	// Returns whether an armed button was restored.
@@ -188,7 +188,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		if (gate === undefined) return false
 		this.#gate = undefined
 		clearTimeout(gate.timer)
-		if (!this.#options.keep) this.#element.replaceChildren(...gate.rest)
+		if (!this.#options.kept) this.#element.replaceChildren(...gate.rest)
 		gate.hold.release()
 		return true
 	}

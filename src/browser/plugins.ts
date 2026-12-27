@@ -106,15 +106,15 @@ import { VeneerFullscreen } from './VeneerFullscreen.js'
 import { VeneerMode } from './VeneerMode.js'
 import {
 	buildPlugin,
-	resolveTargets,
+	collectTargets,
 	resolveSelector,
-	resolveDismiss,
+	resolveDismissTarget,
 	resolveDropdownToggle,
-	activateOverlay,
-	resolveClearTargets,
+	toggleOverlay,
+	resolveClearTarget,
 	findParentMenu,
 	focusDropdownItem,
-	isDisabled,
+	matchesDisabledElement,
 	readCopierMarkup,
 	readIntakeMarkup,
 	readIntakeInput,
@@ -134,7 +134,7 @@ import {
 	readEditorMarkup,
 	readDragMarkup,
 } from './helpers.js'
-import { parseDatum } from './parsers.js'
+import { parseBootstrapAttribute } from './parsers.js'
 import { VeneerForm } from './VeneerForm.js'
 import { VeneerTable } from './VeneerTable.js'
 import { VeneerTime } from './VeneerTime.js'
@@ -145,11 +145,11 @@ import { VeneerWizard } from './VeneerWizard.js'
 import { VeneerPlayer } from './VeneerPlayer.js'
 import { VeneerPopout } from './VeneerPopout.js'
 import {
-	isBrowserButton,
-	isBrowserElement,
-	isBrowserForm,
-	isBrowserInput,
-	isBrowserTable,
+	isHTMLButtonElement,
+	isHTMLElement,
+	isHTMLFormElement,
+	isHTMLInputElement,
+	isHTMLTableElement,
 	isRealmDocument,
 	isRealmElement,
 	isRealmKeyboardEvent,
@@ -179,7 +179,7 @@ import { VeneerEditor } from './VeneerEditor.js'
 /**
  * Creates the toast stack plugin without registering components or listeners.
  * @remarks
- * A host this plugin boots resolves each leaf as default, then these options, then the host's `data-vn-limit`, `data-vn-delay`, `data-vn-order`, `data-vn-swipe`, `data-vn-shortcut`, and `data-vn-overlay`. A factory call that passes options on that host rebuilds the stack from the defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * A host this plugin boots resolves each leaf as default, then these options, then the host's `data-vn-limit`, `data-vn-delay`, `data-vn-order`, `data-vn-swipeable`, `data-vn-shortcut`, and `data-vn-overlay`. A factory call that passes options on that host rebuilds the stack from the defaults, the host's markup, and its own options alone, so these options do not carry over.
  * @param options - Capacity, timing, wording, and hooks; the host's markup overrides them on the boot path.
  * @returns The frozen stack plugin.
  * @example
@@ -237,7 +237,7 @@ export function createBootstrapAlertPlugin(): PluginInterface<BootstrapAlertInte
 				event: 'click',
 				selector: '[data-bs-dismiss="alert"]',
 				restricted: true,
-				hosts: (trigger) => resolveDismiss(trigger, '.alert'),
+				hosts: (trigger) => resolveDismissTarget(trigger, '.alert'),
 				execute: (component) => component.close(),
 			},
 		],
@@ -283,13 +283,15 @@ export function createBootstrapCarouselPlugin(): PluginInterface<BootstrapCarous
 				selector: '[data-bs-slide], [data-bs-slide-to]',
 				gate: '.carousel',
 				prevent: () => true,
-				hosts: (trigger) => resolveTargets(trigger).slice(0, 1),
+				hosts: (trigger) => collectTargets(trigger).slice(0, 1),
 				execute: (component, interaction) => {
 					const index = interaction.trigger.getAttribute('data-bs-slide-to')
-					if (index) component.select(Number(index))
-					else if (parseDatum(interaction.trigger.getAttribute('data-bs-slide')) === 'next')
+					if (index) component.to(Number(index))
+					else if (
+						parseBootstrapAttribute(interaction.trigger.getAttribute('data-bs-slide')) === 'next'
+					)
 						component.next()
-					else component.previous()
+					else component.prev()
 					component.resume()
 				},
 			},
@@ -314,9 +316,8 @@ export function createBootstrapCollapsePlugin(): PluginInterface<BootstrapCollap
 				event: 'click',
 				selector: '[data-bs-toggle="collapse"]',
 				prevent: (trigger, event) =>
-					trigger.tagName === 'A' ||
-					(isBrowserElement(event.target) && event.target.tagName === 'A'),
-				hosts: resolveTargets,
+					trigger.tagName === 'A' || (isHTMLElement(event.target) && event.target.tagName === 'A'),
+				hosts: collectTargets,
 				execute: (component) => component.toggle(),
 			},
 		],
@@ -345,7 +346,7 @@ export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdo
 				execute: (component, interaction) => {
 					const event = interaction.event
 					const menu = component.menu
-					if (!isRealmKeyboardEvent(event) || !menu || component.destroyed) return
+					if (!isRealmKeyboardEvent(event) || !menu || component.isDisposed()) return
 					if (event.defaultPrevented || event.isComposing) return
 					const key = event.key
 					const parent = findParentMenu(component.element)
@@ -357,7 +358,7 @@ export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdo
 						seated && plain && [rtl ? 'ArrowLeft' : 'ArrowRight', 'Enter', ' '].includes(key)
 					if (!ahead && !back && !['ArrowUp', 'ArrowDown', 'Escape'].includes(key)) return
 					if (
-						isBrowserElement(event.target) &&
+						isHTMLElement(event.target) &&
 						/input|textarea/i.test(event.target.tagName) &&
 						key !== 'Escape'
 					)
@@ -365,13 +366,13 @@ export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdo
 					if (back || key === 'Escape') {
 						// A closed submenu passes the key to the menu its item stands in.
 						const [owner] =
-							parent === undefined || component.visible
+							parent === undefined || component.isShown()
 								? [component.element]
 								: resolveDropdownToggle(parent)
 						if (back && (owner === undefined || findParentMenu(owner) === undefined)) return
 						event.preventDefault()
 						const closing = owner === undefined ? undefined : interaction.context.component(owner)
-						if (closing?.visible === true) {
+						if (closing?.isShown() === true) {
 							event.stopPropagation()
 							closing.hide()
 							closing.element.focus()
@@ -388,7 +389,7 @@ export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdo
 					component.show()
 					focusDropdownItem(
 						menu,
-						isBrowserElement(event.target) ? event.target : component.element,
+						isHTMLElement(event.target) ? event.target : component.element,
 						ahead || key === 'ArrowDown',
 					)
 				},
@@ -400,7 +401,7 @@ export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdo
 				execute: (component, { event }) => {
 					// The rest of a mouse opened the submenu, so its click never closes it.
 					if (
-						component.visible &&
+						component.isShown() &&
 						findParentMenu(component.element) !== undefined &&
 						isRealmPointerEvent(event) &&
 						event.pointerType === 'mouse'
@@ -410,7 +411,7 @@ export function createBootstrapDropdownPlugin(): PluginInterface<BootstrapDropdo
 				},
 			},
 		],
-		clear: {
+		dismiss: {
 			events: ['click', 'keyup'],
 			execute: (event, context) => {
 				const root = event.currentTarget
@@ -442,7 +443,7 @@ export function createBootstrapModalPlugin(): PluginInterface<BootstrapModalInte
 				hosts: (trigger) => {
 					const selector = resolveSelector(trigger)
 					const host = selector ? trigger.ownerDocument.querySelector(selector) : undefined
-					return isBrowserElement(host) ? [host] : []
+					return isHTMLElement(host) ? [host] : []
 				},
 				execute: (component, interaction) => {
 					// Bootstrap hides any open modal, this one included, before it toggles (modal.js:339-368).
@@ -450,14 +451,14 @@ export function createBootstrapModalPlugin(): PluginInterface<BootstrapModalInte
 						`.${CLASS_NAMES.bootstrap.components.modal.base}.${CLASS_NAMES.bootstrap.composables.show}`,
 					)
 					const previous = opened ? interaction.context.component(opened) : undefined
-					activateOverlay(component, interaction.trigger, BOOTSTRAP_MODAL_EVENTS, previous, true)
+					toggleOverlay(component, interaction.trigger, BOOTSTRAP_MODAL_EVENTS, previous, true)
 				},
 			},
 			{
 				event: 'click',
 				selector: '[data-bs-dismiss="modal"]',
 				restricted: true,
-				hosts: (trigger) => resolveDismiss(trigger, '.modal'),
+				hosts: (trigger) => resolveDismissTarget(trigger, '.modal'),
 				execute: (component) => component.hide(),
 			},
 		],
@@ -480,7 +481,7 @@ export function createBootstrapOffcanvasPlugin(): PluginInterface<BootstrapOffca
 				event: 'click',
 				selector: '[data-bs-toggle="offcanvas"]',
 				restricted: true,
-				hosts: (trigger) => resolveTargets(trigger).slice(0, 1),
+				hosts: (trigger) => collectTargets(trigger).slice(0, 1),
 				execute: (component, interaction) => {
 					// Bootstrap hides another open panel, never the panel itself, before it toggles (offcanvas.js:232-258).
 					const opened = component.element.ownerDocument.querySelector<HTMLElement>(
@@ -490,20 +491,14 @@ export function createBootstrapOffcanvasPlugin(): PluginInterface<BootstrapOffca
 						opened && opened !== component.element
 							? interaction.context.component(opened)
 							: undefined
-					activateOverlay(
-						component,
-						interaction.trigger,
-						BOOTSTRAP_OFFCANVAS_EVENTS,
-						previous,
-						false,
-					)
+					toggleOverlay(component, interaction.trigger, BOOTSTRAP_OFFCANVAS_EVENTS, previous, false)
 				},
 			},
 			{
 				event: 'click',
 				selector: '[data-bs-dismiss="offcanvas"]',
 				restricted: true,
-				hosts: (trigger) => resolveDismiss(trigger, '.offcanvas'),
+				hosts: (trigger) => resolveDismissTarget(trigger, '.offcanvas'),
 				execute: (component) => component.hide(),
 			},
 		],
@@ -588,7 +583,7 @@ export function createBootstrapToastPlugin(): PluginInterface<BootstrapToastInte
 				event: 'click',
 				selector: '[data-bs-dismiss="toast"]',
 				restricted: true,
-				hosts: (trigger) => resolveDismiss(trigger, '.toast'),
+				hosts: (trigger) => resolveDismissTarget(trigger, '.toast'),
 				execute: (component) => component.hide(),
 			},
 		],
@@ -662,11 +657,11 @@ export function createVeneerCopierPlugin(
 				selector: 'button[command="--copy"][commandfor]',
 				restricted: true,
 				hosts: (trigger) => {
-					const host = isBrowserButton(trigger) ? trigger.commandForElement : null
-					return isBrowserElement(host) ? [host] : []
+					const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
+					return isHTMLElement(host) ? [host] : []
 				},
 				execute: (component, { trigger }) => {
-					if (isBrowserButton(trigger)) void component.copy(trigger)
+					if (isHTMLButtonElement(trigger)) void component.copy(trigger)
 				},
 			},
 		],
@@ -680,7 +675,7 @@ export function createVeneerCopierPlugin(
  * on its first pointer press, focus, or key press, so its gate already listens when the click
  * arrives; a click that reaches a button with no earlier contact arms it through the click route.
  * A button this plugin adopts resolves `keep` as default, then these options, then the presence of
- * the button's `data-vn-confirm-keep`. A factory call that passes options on that button rebuilds the
+ * the button's `data-vn-confirm-kept`. A factory call that passes options on that button rebuilds the
  * confirmation from the defaults, the button's markup, and its own options alone, so these options do
  * not carry over.
  * @param options - Armed label wording, window, kept resting content, initial hooks, and which presses arm, shared by adopted buttons; the button's markup overrides `keep` on the boot path.
@@ -699,7 +694,7 @@ export function createVeneerConfirmPlugin(
 		create: (element, context) =>
 			new VeneerConfirm(element, context, {
 				...options,
-				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.keep) ? { keep: true } : {}),
+				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.kept) ? { kept: true } : {}),
 			}),
 		boot: { selector },
 		routes: ['pointerdown', 'focusin', 'keydown', 'click'].map<
@@ -739,8 +734,8 @@ export function createVeneerFollowPlugin(
 				selector: 'button[command="--follow"][commandfor]',
 				restricted: true,
 				hosts: (trigger) => {
-					const host = isBrowserButton(trigger) ? trigger.commandForElement : null
-					return isBrowserElement(host) && host.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.host)
+					const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
+					return isHTMLElement(host) && host.hasAttribute(ATTRIBUTE_NAMES.veneer.follow.host)
 						? [host]
 						: []
 				},
@@ -771,7 +766,7 @@ export function createVeneerStickyPlugin(): PluginInterface<VeneerStickyInterfac
 /**
  * Creates the sortable-list plugin without registering components or listeners.
  * @remarks
- * A host this plugin boots resolves `availability` and `layout` as default, then these options, then the host's `data-vn-availability` and `data-vn-layout`. A factory call that passes options on that host rebuilds the list from the defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * A host this plugin boots resolves `availability` and `layout` as default, then these options, then the host's `data-vn-disabling` and `data-vn-layout`. A factory call that passes options on that host rebuilds the list from the defaults, the host's markup, and its own options alone, so these options do not carry over.
  * @param options - Shared ownership and hooks for lists booted by this plugin. Default: DOM ownership.
  * @returns The frozen sortable-list plugin.
  * @example
@@ -796,17 +791,17 @@ export function createVeneerDragPlugin(
 				selector: 'button[command][commandfor]',
 				restricted: true,
 				hosts: (trigger) => {
-					if (!isBrowserButton(trigger)) return []
+					if (!isHTMLButtonElement(trigger)) return []
 					const host = Reflect.has(trigger, 'commandForElement')
 						? trigger.commandForElement
 						: trigger.ownerDocument.getElementById(trigger.getAttribute('commandfor') ?? '')
-					if (!isBrowserElement(host) || !host.matches(marker)) return []
+					if (!isHTMLElement(host) || !host.matches(marker)) return []
 					// A transfer leaves the button naming the host the item left, so any host of the
 					// named group that holds the button's item serves the command.
 					const group = host.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host)
 					const holder = trigger.parentElement?.closest(`${marker} > *`)?.parentElement
 					return group &&
-						isBrowserElement(holder) &&
+						isHTMLElement(holder) &&
 						holder.getAttribute(ATTRIBUTE_NAMES.veneer.drag.host) === group
 						? [holder]
 						: [host]
@@ -815,8 +810,7 @@ export function createVeneerDragPlugin(
 					const child = Array.from(component.element.children).find(
 						(entry) => entry !== interaction.trigger && entry.contains(interaction.trigger),
 					)
-					if (interaction.event && isBrowserElement(child))
-						component.receive(interaction.event, child)
+					if (interaction.event && isHTMLElement(child)) component.receive(interaction.event, child)
 				},
 			},
 			...[
@@ -835,18 +829,18 @@ export function createVeneerDragPlugin(
 					: `${marker} > *`,
 				hosts: (trigger) => {
 					const host = trigger.matches(marker) ? trigger : trigger.parentElement
-					return isBrowserElement(host) ? [host] : []
+					return isHTMLElement(host) ? [host] : []
 				},
 				execute: (component, interaction) => {
 					if (interaction.event)
 						component.receive(
 							interaction.event,
-							isBrowserElement(interaction.trigger) ? interaction.trigger : component.element,
+							isHTMLElement(interaction.trigger) ? interaction.trigger : component.element,
 						)
 				},
 			})),
 		],
-		clear: {
+		dismiss: {
 			events: ['drop', 'dragend', 'keydown'],
 			execute: (event, context) => {
 				if (
@@ -864,7 +858,7 @@ export function createVeneerDragPlugin(
 						? target
 						: undefined
 				for (const host of document?.querySelectorAll<HTMLElement>(marker) ?? [])
-					context.component(host)?.end(event.type !== 'keydown')
+					context.component(host)?.abort(event.type !== 'keydown')
 			},
 		},
 	})
@@ -892,8 +886,8 @@ export function createVeneerFullscreenPlugin(
 				selector: 'button[command="--fullscreen"][commandfor]',
 				restricted: true,
 				hosts: (trigger) => {
-					const host = isBrowserButton(trigger) ? trigger.commandForElement : null
-					return isBrowserElement(host) ? [host] : []
+					const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
+					return isHTMLElement(host) ? [host] : []
 				},
 				execute: (component) => {
 					void component.toggle()
@@ -956,7 +950,7 @@ export function createVeneerFormPlugin(
 		name: 'form',
 		is: (value): value is VeneerForm => isInstance(value, VeneerForm),
 		create: (element, context, registry) => {
-			if (!isBrowserForm(element))
+			if (!isHTMLFormElement(element))
 				throw new VeneerError('The form host must be a native form', { code: 'FORM_HOST' })
 			return new VeneerForm(
 				element,
@@ -994,7 +988,7 @@ export function createVeneerTablePlugin(
 		name: 'table',
 		is: (value): value is VeneerTable => isInstance(value, VeneerTable),
 		create: (element, context, registry) => {
-			if (!isBrowserTable(element))
+			if (!isHTMLTableElement(element))
 				throw new VeneerError('The table host must be a native table', { code: 'TABLE_HOST' })
 			return new VeneerTable(
 				element,
@@ -1112,7 +1106,7 @@ export function createVeneerWizardPlugin(
 		name: 'wizard',
 		is: (value): value is VeneerWizard => isInstance(value, VeneerWizard),
 		create: (element, context, registry) => {
-			if (!isBrowserForm(element))
+			if (!isHTMLFormElement(element))
 				throw new VeneerError('The wizard host must be a native form', { code: 'WIZARD_ANATOMY' })
 			return new VeneerWizard(element, context, registry.context(forms), options)
 		},
@@ -1163,8 +1157,8 @@ export function createVeneerPopoutPlugin(
 				selector,
 				restricted: true,
 				hosts: (trigger) => {
-					const host = isBrowserButton(trigger) ? trigger.commandForElement : null
-					return isBrowserElement(host) ? [host] : []
+					const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
+					return isHTMLElement(host) ? [host] : []
 				},
 			},
 		],
@@ -1175,8 +1169,8 @@ export function createVeneerPopoutPlugin(
 		boot: Object.freeze({
 			selector,
 			execute: ({ trigger, registry, signal }: VeneerInteraction) => {
-				const host = isBrowserButton(trigger) ? trigger.commandForElement : null
-				if (signal?.aborted || !isBrowserElement(host)) return
+				const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
+				if (signal?.aborted || !isHTMLElement(host)) return
 				if (registry.component(plugin, host) === undefined) plugin.create(host, registry)
 			},
 		}),
@@ -1205,8 +1199,8 @@ export function createVeneerWakePlugin(
 				selector: 'button[command="--wake"][commandfor]',
 				restricted: true,
 				hosts: (trigger) => {
-					const host = isBrowserButton(trigger) ? trigger.commandForElement : null
-					return isBrowserElement(host) ? [host] : []
+					const host = isHTMLButtonElement(trigger) ? trigger.commandForElement : null
+					return isHTMLElement(host) ? [host] : []
 				},
 				execute: (component) => {
 					void component.toggle()
@@ -1318,7 +1312,7 @@ export function createVeneerResizerPlugin(
 		name: 'resizer',
 		is: (value): value is VeneerResizer => isInstance(value, VeneerResizer),
 		create: (element, context) => {
-			if (!isBrowserTable(element))
+			if (!isHTMLTableElement(element))
 				throw new VeneerError('The resizer host must be a native table', {
 					code: 'RESIZER_ANATOMY',
 				})
@@ -1331,7 +1325,7 @@ export function createVeneerResizerPlugin(
 /**
  * Creates the autocomplete plugin without registering components or listeners.
  * @remarks
- * A host this plugin boots resolves `press` and `min` as default, then these options, then the host's `data-vn-press` and `data-vn-min`. A factory call that passes options on that host rebuilds the field from the defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * A host this plugin boots resolves `press` and `min` as default, then these options, then the host's `data-vn-pressable` and `data-vn-min`. A factory call that passes options on that host rebuilds the field from the defaults, the host's markup, and its own options alone, so these options do not carry over.
  * @param options - Press, least text, status wording, and hooks shared by booted hosts; the host's markup overrides them on the boot path.
  * @returns The frozen autocomplete plugin.
  * @example
@@ -1355,11 +1349,11 @@ export function createVeneerAutocompletePlugin(
 				selector: 'button[command="--clear"][commandfor]',
 				restricted: true,
 				gate: `[${ATTRIBUTE_NAMES.veneer.autocomplete.host}]`,
-				hosts: resolveClearTargets,
+				hosts: resolveClearTarget,
 				execute: (component, { trigger }) => {
 					const input = component.input
 					const realm = input.ownerDocument.defaultView ?? window
-					if (!isBrowserButton(trigger) || trigger.commandForElement !== input) return
+					if (!isHTMLButtonElement(trigger) || trigger.commandForElement !== input) return
 					input.value = ''
 					input.dispatchEvent(
 						new realm.InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
@@ -1380,17 +1374,22 @@ export function createVeneerAutocompletePlugin(
 				selector: 'button[command="--clear"][commandfor]',
 				execute: ({ trigger, registry, signal }: VeneerInteraction) => {
 					const realm = trigger.ownerDocument.defaultView ?? window
-					if (signal?.aborted || !isBrowserButton(trigger) || isDisabled(trigger, true)) return
+					if (
+						signal?.aborted ||
+						!isHTMLButtonElement(trigger) ||
+						matchesDisabledElement(trigger, true)
+					)
+						return
 					const input = trigger.commandForElement
 					if (
-						!isBrowserInput(input) ||
+						!isHTMLInputElement(input) ||
 						(input.type !== 'text' && input.type !== 'search') ||
 						input.closest(
 							`[${ATTRIBUTE_NAMES.veneer.autocomplete.host}], [${ATTRIBUTE_NAMES.veneer.combobox.host}], [${ATTRIBUTE_NAMES.veneer.tagger.host}]`,
 						) ||
 						input.readOnly ||
 						input.matches(':disabled') ||
-						isDisabled(input, true) ||
+						matchesDisabledElement(input, true) ||
 						!registry.context(plugin).admits(input)
 					)
 						return
@@ -1413,7 +1412,7 @@ export function createVeneerAutocompletePlugin(
  * @remarks
  * Each booted palette borrows the live modal on its host through the originating registry, or
  * constructs one owned by both its creator scope and the palette's early cleanup. The host's
- * `data-vn-key` and `data-vn-limit` override the plugin's `key` and `limit`. A host whose key another
+ * `data-vn-shortcut` and `data-vn-limit` override the plugin's `key` and `limit`. A host whose key another
  * live palette claims, or whose key is not one letter or digit, reports `PALETTE_KEY` through the
  * window's error event and comes to life without the shortcut.
  * @param options - Shortcut key, list length, source, recent rows, status wording, and activation hooks.
@@ -1438,7 +1437,7 @@ export function createVeneerPalettePlugin(
 				if (!isVeneerError(error) || error.code !== 'PALETTE_KEY') throw error
 				const realm = element.ownerDocument.defaultView ?? window
 				realm.reportError(error)
-				return new VeneerPalette(element, context, ...peers, { ...settings, key: undefined })
+				return new VeneerPalette(element, context, ...peers, { ...settings, shortcut: undefined })
 			}
 		},
 		boot: { selector: `.modal[${ATTRIBUTE_NAMES.veneer.palette.host}]` },
@@ -1451,10 +1450,10 @@ export function createVeneerPalettePlugin(
  * Boots each Dropdown toggle that carries `data-vn-menu`. Each booted menu borrows the live Dropdown
  * on its toggle through the originating registry, or constructs one owned by both its creator scope
  * and the menu's early cleanup. A host this plugin boots resolves each option as default, then these
- * options, then the host's `data-vn-context` ids and `data-vn-pointer`, so hosts under one scope can
+ * options, then the host's `data-vn-targets` ids and `data-vn-detached`, so hosts under one scope can
  * differ. A constructor call that passes options on that host resolves the defaults, the host's
  * markup, and its own options alone, so these options do not carry over.
- * @param options - Targets and placement for every booted host; the host's `data-vn-context` and `data-vn-pointer` override them on the boot path.
+ * @param options - Targets and placement for every booted host; the host's `data-vn-targets` and `data-vn-detached` override them on the boot path.
  * @returns The frozen menu plugin.
  * @example
  * createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()] })
@@ -1564,11 +1563,11 @@ export function createVeneerComboboxPlugin(
 				selector: 'button[command="--clear"][commandfor]',
 				restricted: true,
 				gate: `[${ATTRIBUTE_NAMES.veneer.combobox.host}]`,
-				hosts: resolveClearTargets,
+				hosts: resolveClearTarget,
 				execute: (component, { trigger }) => {
 					const input = component.input
 					if (
-						!isBrowserButton(trigger) ||
+						!isHTMLButtonElement(trigger) ||
 						trigger.commandForElement !== input ||
 						component.control.matches(':disabled')
 					)

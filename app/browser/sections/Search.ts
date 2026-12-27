@@ -1,5 +1,5 @@
 import type {
-	ComponentInterface,
+	VeneerComponentInterface,
 	VeneerAutocompleteInterface,
 	VeneerPaletteInterface,
 } from '@src/browser'
@@ -8,7 +8,7 @@ import { computeMatch, createVeneerAutocomplete, createVeneerPalette } from '@sr
 import { describeFound, writeState } from '../helpers.js'
 
 /** Runs the search specimens from their own controls; nothing starts on load. */
-export class Search implements ComponentInterface {
+export class Search implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #fields = new Set<VeneerAutocompleteInterface>()

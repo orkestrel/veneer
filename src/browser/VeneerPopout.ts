@@ -10,14 +10,14 @@ import { VENEER_POPOUT_DEFAULTS, VENEER_POPOUT_EVENTS } from './constants.js'
 import {
 	bindEventMap,
 	collectCommandButtons,
-	emitEngineEvent,
-	isDisabled,
+	emitVeneerEvent,
+	matchesDisabledElement,
 	projectPressed,
 } from './helpers.js'
 import {
-	isBrowserButton,
-	isBrowserElement,
-	isBrowserVideo,
+	isHTMLButtonElement,
+	isHTMLElement,
+	isHTMLVideoElement,
 	isPopoutOpener,
 	isRealmElement,
 } from './validators.js'
@@ -41,9 +41,9 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		const button = event.currentTarget
 		if (
 			event.defaultPrevented ||
-			!isBrowserButton(button) ||
+			!isHTMLButtonElement(button) ||
 			button.commandForElement !== null ||
-			isDisabled(button, true)
+			matchesDisabledElement(button, true)
 		)
 			return
 		// The host returns before the browser activates the button, which would then send the command.
@@ -99,7 +99,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 
 	/** Reports whether this host stands in the small window. */
 	get active(): boolean {
-		return isBrowserVideo(this.#element)
+		return isHTMLVideoElement(this.#element)
 			? this.#home.pictureInPictureElement === this.#element
 			: this.#element.ownerDocument !== this.#home
 	}
@@ -159,7 +159,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		this.#moves.set(promise, direction)
 		try {
 			const name = VENEER_POPOUT_EVENTS[direction]
-			const proposal = emitEngineEvent(this.#element, name, null, true)
+			const proposal = emitVeneerEvent(this.#element, name, null, true)
 			if (proposal.defaultPrevented || this.destroyed) return
 			await execute()
 			this.#change()
@@ -167,7 +167,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 			// A refused move leaves before its event, so a listener can ask again.
 			this.#moves.delete(promise)
 			if (!this.destroyed)
-				emitEngineEvent(this.#element, VENEER_POPOUT_EVENTS.error, { error }, false)
+				emitVeneerEvent(this.#element, VENEER_POPOUT_EVENTS.error, { error }, false)
 		} finally {
 			this.#moves.delete(promise)
 			resolve()
@@ -175,7 +175,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 	}
 
 	#supports(): boolean {
-		return isBrowserVideo(this.#element)
+		return isHTMLVideoElement(this.#element)
 			? this.#home.pictureInPictureEnabled && !this.#element.disablePictureInPicture
 			: this.#opener() !== undefined
 	}
@@ -191,12 +191,12 @@ export class VeneerPopout implements VeneerPopoutInterface {
 
 	async #open(): Promise<void> {
 		const element = this.#element
-		if (isBrowserVideo(element) && this.#supports()) {
+		if (isHTMLVideoElement(element) && this.#supports()) {
 			await element.requestPictureInPicture()
 			return
 		}
 		const opener = this.#opener()
-		if (isBrowserVideo(element) || opener === undefined)
+		if (isHTMLVideoElement(element) || opener === undefined)
 			throw new (this.#home.defaultView ?? window).DOMException(
 				'This page has no small window for the host',
 				'NotSupportedError',
@@ -211,7 +211,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 	}
 
 	async #leave(): Promise<void> {
-		if (isBrowserVideo(this.#element)) await this.#home.exitPictureInPicture()
+		if (isHTMLVideoElement(this.#element)) await this.#home.exitPictureInPicture()
 		else this.#land()
 	}
 
@@ -243,7 +243,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		frame.style.blockSize = `${element.offsetHeight}px`
 		const focus = this.#focused(this.#home)
 		const buttons = [...this.#home.querySelectorAll('button[command="--popout"][commandfor]')]
-			.filter(isBrowserButton)
+			.filter(isHTMLButtonElement)
 			.filter((button) => button.commandForElement === element && !element.contains(button))
 		for (const button of buttons) button.addEventListener('click', this.#press)
 		this.#stay = Object.freeze({ window: small, frame, observer, buttons })
@@ -278,7 +278,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 
 	#focused(document: Document): HTMLElement | undefined {
 		const focus = document.activeElement
-		return isBrowserElement(focus) && this.#element.contains(focus) ? focus : undefined
+		return isHTMLElement(focus) && this.#element.contains(focus) ? focus : undefined
 	}
 
 	// Copies the language, the direction, the color mode, and the pack, which the page can change while the window stands open.
@@ -307,7 +307,12 @@ export class VeneerPopout implements VeneerPopoutInterface {
 	}
 
 	#command(event: Event): void {
-		if ('source' in event && isRealmElement(event.source) && isDisabled(event.source, true)) return
+		if (
+			'source' in event &&
+			isRealmElement(event.source) &&
+			matchesDisabledElement(event.source, true)
+		)
+			return
 		if ('command' in event && isString(event.command) && event.command === '--popout')
 			void this.toggle()
 	}
@@ -318,7 +323,7 @@ export class VeneerPopout implements VeneerPopoutInterface {
 		this.#observed = active
 		this.#project(active)
 		if (this.destroyed) return
-		emitEngineEvent(this.#element, VENEER_POPOUT_EVENTS.change, { active }, false)
+		emitVeneerEvent(this.#element, VENEER_POPOUT_EVENTS.change, { active }, false)
 		this.#project(this.active)
 	}
 

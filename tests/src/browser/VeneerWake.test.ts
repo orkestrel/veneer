@@ -102,7 +102,7 @@ describe('VeneerWake', () => {
 			})
 			await wake.acquire()
 			expect(errors.count).toBe(1)
-			expect(wake.pressed).toBe(false)
+			expect(wake.requested).toBe(false)
 			expect(button.getAttribute('aria-pressed')).toBe('false')
 		} finally {
 			wake.destroy()
@@ -169,7 +169,7 @@ describe('VeneerWake', () => {
 				if (!(error instanceof realm.DOMException)) throw new Error('Missing wake DOMException')
 				expect(error.name).toBe('NotAllowedError')
 				expect(error.message).toBe('The screen wake lock needs a secure context')
-				expect(wake.pressed).toBe(false)
+				expect(wake.requested).toBe(false)
 				expect(wake.active).toBe(false)
 				expect(button.getAttribute('aria-pressed')).toBe('false')
 			} finally {
@@ -207,7 +207,7 @@ describe('VeneerWake', () => {
 				if (!(error instanceof realm.DOMException)) throw new Error('Missing wake DOMException')
 				expect(error.name).toBe('NotSupportedError')
 				expect(error.message).toBe('This browser does not support the screen wake lock')
-				expect(wake.pressed).toBe(false)
+				expect(wake.requested).toBe(false)
 				expect(wake.active).toBe(false)
 				expect(button.getAttribute('aria-pressed')).toBe('false')
 			} finally {
@@ -231,7 +231,7 @@ describe('VeneerWake', () => {
 			})
 			await wake.acquire()
 			expect(wake.active).toBe(false)
-			expect(wake.pressed).toBe(false)
+			expect(wake.requested).toBe(false)
 			expect(changes.count).toBe(0)
 			await wake.acquire()
 			await second.acquire()
@@ -242,7 +242,7 @@ describe('VeneerWake', () => {
 			})
 			await wake.release()
 			expect(wake.active).toBe(true)
-			expect(wake.pressed).toBe(true)
+			expect(wake.requested).toBe(true)
 			expect(changes.count).toBe(1)
 			await wake.release()
 			expect(wake.active).toBe(false)
@@ -319,7 +319,7 @@ describe('VeneerWake', () => {
 				await sendProtocol('DOM.discardSearchResults', { searchId })
 			}
 			await waitForCondition('platform release arrives', () => changes.count === 2)
-			expect(wake.pressed).toBe(true)
+			expect(wake.requested).toBe(true)
 			expect(wake.active).toBe(false)
 			expect(requests.count).toBe(1)
 			expect(document.visibilityState).toBe('visible')
@@ -329,7 +329,7 @@ describe('VeneerWake', () => {
 				() => requests.count === 2 && wake.active,
 			)
 			await wake.toggle()
-			expect(wake.pressed).toBe(false)
+			expect(wake.requested).toBe(false)
 			expect(wake.active).toBe(false)
 			document.dispatchEvent(new Event('visibilitychange'))
 			await waitForFrame()
@@ -404,7 +404,7 @@ describe('VeneerWake', () => {
 			expect(readCDPField(released, ['result', 'value'])).toBe(1)
 			await waitForCondition('platform release arrives', () => changes.count === 2)
 			expect(wake.active).toBe(false)
-			expect(wake.pressed).toBe(true)
+			expect(wake.requested).toBe(true)
 			expect(button.getAttribute('aria-pressed')).toBe('true')
 			expect(changes.calls.map(([event]) => event.detail.active)).toEqual([true, false])
 			await sendProtocol('Emulation.setFocusEmulationEnabled', { enabled: false })
@@ -419,7 +419,7 @@ describe('VeneerWake', () => {
 				JSON.stringify({
 					browser: navigator.userAgent,
 					active: wake.active,
-					pressed: wake.pressed,
+					pressed: wake.requested,
 					visibility: visibility.calls,
 					state: document.visibilityState,
 					requests: requests.count,
@@ -433,7 +433,7 @@ describe('VeneerWake', () => {
 			expect(visibility.calls).toEqual([])
 			expect(requests.count).toBe(1)
 			await wake.toggle()
-			expect(wake.pressed).toBe(false)
+			expect(wake.requested).toBe(false)
 			expect(button.getAttribute('aria-pressed')).toBe('false')
 			expect(requests.count).toBe(1)
 			expect(changes.count).toBe(2)
@@ -512,7 +512,7 @@ describe('VeneerWake', () => {
 			wake.destroy()
 			await waitForFrame()
 			expect(wake.active).toBe(false)
-			expect(wake.pressed).toBe(false)
+			expect(wake.requested).toBe(false)
 			expect(changes.count).toBe(1)
 			expect(new VeneerRegistry(document).component(createVeneerWakePlugin(), host)).toBeUndefined()
 			const replacement = createVeneerWake(host)
@@ -631,7 +631,7 @@ describe('VeneerWake', () => {
 			await wake.release()
 			await pending
 			expect(wake.active).toBe(false)
-			expect(wake.pressed).toBe(false)
+			expect(wake.requested).toBe(false)
 			expect(changes.count).toBe(0)
 			host.addEventListener(VENEER_WAKE_EVENTS.acquire, () => wake.destroy(), { once: true })
 			await wake.acquire()

@@ -1,7 +1,7 @@
 import type { ComponentContext } from './types.js'
 import type { VeneerWakeInterface, VeneerWakeOptions } from './types.js'
 import { attempt } from '@orkestrel/contract'
-import { bindEventMap, collectCommandButtons, emitEngineEvent, projectPressed } from './helpers.js'
+import { bindEventMap, collectCommandButtons, emitVeneerEvent, projectPressed } from './helpers.js'
 import { VENEER_WAKE_DEFAULTS, VENEER_WAKE_EVENTS } from './constants.js'
 import { VeneerHold } from './VeneerHold.js'
 
@@ -64,7 +64,7 @@ export class VeneerWake implements VeneerWakeInterface {
 	}
 
 	/** Reports whether the screen lock remains requested after a platform release. */
-	get pressed(): boolean {
+	get requested(): boolean {
 		return this.#pressed
 	}
 
@@ -84,7 +84,7 @@ export class VeneerWake implements VeneerWakeInterface {
 		const { signal } = request
 		this.#requests.add(request)
 		try {
-			const proposal = emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.acquire, null, true)
+			const proposal = emitVeneerEvent(this.#element, VENEER_WAKE_EVENTS.acquire, null, true)
 			if (proposal.defaultPrevented || signal.aborted) return
 			this.#press(true)
 			if (signal.aborted) return
@@ -114,21 +114,21 @@ export class VeneerWake implements VeneerWakeInterface {
 					this.#sentinel = undefined
 					this.#project()
 					if (this.destroyed) return
-					emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.change, { active: false }, false)
+					emitVeneerEvent(this.#element, VENEER_WAKE_EVENTS.change, { active: false }, false)
 					this.#project()
 				},
 				{ once: true, signal: this.#lifetime.signal },
 			)
 			this.#project()
 			if (this.destroyed) return
-			emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.change, { active: this.active }, false)
+			emitVeneerEvent(this.#element, VENEER_WAKE_EVENTS.change, { active: this.active }, false)
 			this.#project()
 		} catch (error) {
 			if (signal.aborted) return
 			this.#requests.delete(request)
 			this.#press(false)
 			if (this.destroyed) return
-			emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.error, { error }, false)
+			emitVeneerEvent(this.#element, VENEER_WAKE_EVENTS.error, { error }, false)
 			this.#project()
 		} finally {
 			this.#requests.delete(request)
@@ -144,7 +144,7 @@ export class VeneerWake implements VeneerWakeInterface {
 		const sentinel = this.#sentinel
 		if (
 			this.active &&
-			(emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.release, null, true).defaultPrevented ||
+			(emitVeneerEvent(this.#element, VENEER_WAKE_EVENTS.release, null, true).defaultPrevented ||
 				this.destroyed)
 		)
 			return
@@ -154,7 +154,7 @@ export class VeneerWake implements VeneerWakeInterface {
 			await sentinel?.release()
 		} catch (error) {
 			if (!this.destroyed) {
-				emitEngineEvent(this.#element, VENEER_WAKE_EVENTS.error, { error }, false)
+				emitVeneerEvent(this.#element, VENEER_WAKE_EVENTS.error, { error }, false)
 				this.#project()
 			}
 		}

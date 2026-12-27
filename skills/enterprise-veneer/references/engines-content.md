@@ -157,10 +157,10 @@ Symbols: `skip-start-fill`, `play-fill`, `pause-fill`, `skip-end-fill`.
 | `data-vn-player-elapsed`, `data-vn-player-duration` | An element for each            | You        | Receives the present time, as `1:05`; receives the length, or `-:--` while it is unknown            |
 | `data-vn-player-captions`                           | An element                     | You        | Receives the lines of the first `captions` or `subtitles` track; without it, the browser draws them |
 
-| Option      | Attribute                               | Default | Effect                                                                                                 |
-| ----------- | --------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
-| `exclusive` | `data-vn-player-exclusive`, by presence | `false` | Pauses this player when another sound or video of the page starts; write it on each player of the page |
-| `on`        | none                                    | none    | Listeners `play`, `change`, `end`, `track`, `error`                                                    |
+| Option      | Attribute                              | Default | Effect                                                                                                 |
+| ----------- | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `exclusive` | `data-vn-player-yielding`, by presence | `false` | Pauses this player when another sound or video of the page starts; write it on each player of the page |
+| `on`        | none                                   | none    | Listeners `play`, `change`, `end`, `track`, `error`                                                    |
 
 | Member                                     | Returns            | Effect                                                                                 |
 | ------------------------------------------ | ------------------ | -------------------------------------------------------------------------------------- |
@@ -521,15 +521,15 @@ import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
 import {
 	createVeneerTable,
-	isBrowserElement,
-	isBrowserInput,
-	isBrowserTable,
+	isHTMLElement,
+	isHTMLInputElement,
+	isHTMLTableElement,
 } from '@orkestrel/veneer/browser'
 
 const scope = document.querySelector('#loads')
 const table = scope?.querySelector('table')
 const search = scope?.querySelector('input[type="search"]')
-if (!isBrowserElement(scope) || !isBrowserTable(table) || !isBrowserInput(search))
+if (!isHTMLElement(scope) || !isHTMLTableElement(table) || !isHTMLInputElement(search))
 	throw new Error('The page lacks a part of #loads')
 const { schema, rows } = readTable(table)
 const model = createGrid(schema, {

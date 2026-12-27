@@ -271,7 +271,7 @@ describe('VeneerCalendar', () => {
 	it('chooses a range in two presses in either order, paints the days between, and starts again at the third', async () => {
 		const root = render(FIXTURE)
 		const host = requireValue(root.querySelector<HTMLElement>('#calendar-host'))
-		host.setAttribute('data-vn-calendar-range', '')
+		host.setAttribute('data-vn-calendar-ranged', '')
 		const calendar = createVeneerCalendar(host)
 		try {
 			expect(host.querySelector('table')?.getAttribute('aria-multiselectable')).toBe('true')
@@ -309,7 +309,7 @@ describe('VeneerCalendar', () => {
 		const root = render(FIXTURE)
 		const host = requireValue(root.querySelector<HTMLElement>('#calendar-host'))
 		for (const [name, value] of [
-			['range', ''],
+			['ranged', ''],
 			['min', '2027-03-03'],
 			['max', '2027-03-20'],
 			['refuse', '2027-03-10  2027-03-11'],

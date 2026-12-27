@@ -28,7 +28,7 @@ import {
 	collectAncestors,
 	describeListboxCount,
 	executeCleanup,
-	emitEngineEvent,
+	emitVeneerEvent,
 	findOpener,
 	hasHiddenAncestor,
 	hasModalOutside,
@@ -44,7 +44,7 @@ import {
 	hasListboxPopover,
 	writeText,
 } from './helpers.js'
-import { isBrowserElement, isRealmElement, isRealmMouseEvent, isRealmNode } from './validators.js'
+import { isHTMLElement, isRealmElement, isRealmMouseEvent, isRealmNode } from './validators.js'
 import { BootstrapModal } from './bootstrap/BootstrapModal.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
@@ -138,7 +138,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			...options,
 			recent: Object.freeze({ ...VENEER_PALETTE_DEFAULTS.recent, ...options.recent }),
 		})
-		const key = resolved.key?.toLowerCase()
+		const key = resolved.shortcut?.toLowerCase()
 		if (key !== undefined && !/^[\p{L}\p{N}]$/u.test(key))
 			throw new VeneerError('The palette key must be one letter or digit', {
 				code: 'PALETTE_KEY',
@@ -162,7 +162,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		const group = anatomy.listbox.querySelector(
 			`[role="group"][${ATTRIBUTE_NAMES.veneer.palette.recent}]`,
 		)
-		this.#group = isBrowserElement(group) ? group : undefined
+		this.#group = isHTMLElement(group) ? group : undefined
 		this.#hidden = this.#group?.getAttribute('hidden') ?? null
 		const modal = resolveCollaborator(
 			element,
@@ -194,7 +194,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				settings,
 			)
 			element.addEventListener(
-				BOOTSTRAP_MODAL_EVENTS.open,
+				BOOTSTRAP_MODAL_EVENTS.shown,
 				(event) => {
 					if (event.target === element) this.#reveal()
 				},
@@ -203,7 +203,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			// The data API returns focus to its trigger from a host listener, so the activation waits
 			// for the document and clicks the option after every host listener has run.
 			document.addEventListener(
-				BOOTSTRAP_MODAL_EVENTS.close,
+				BOOTSTRAP_MODAL_EVENTS.hidden,
 				(event) => {
 					if (event.target === element) this.#finish()
 				},
@@ -257,12 +257,12 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				},
 				query: async (query) => {
 					this.#answer = undefined
-					emitEngineEvent(element, VENEER_PALETTE_EVENTS.query, query, false)
+					emitVeneerEvent(element, VENEER_PALETTE_EVENTS.query, query, false)
 					await this.#answer
 				},
 				state: (state) => {
-					if (this.#gate && state.active !== this.#gate.option) this.#disarm()
-					emitEngineEvent(element, VENEER_PALETTE_EVENTS.state, state, false)
+					if (this.#gate && state.current !== this.#gate.option) this.#disarm()
+					emitVeneerEvent(element, VENEER_PALETTE_EVENTS.state, state, false)
 				},
 				// Every press reaches the palette's own window listener first, so the listbox commits keys alone.
 				select: (option, by) => {
@@ -320,8 +320,8 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		return this.#anatomy.listbox
 	}
 	/** Returns the active option, absent when none is active. */
-	get active(): HTMLElement | undefined {
-		return this.#listbox?.active
+	get current(): HTMLElement | undefined {
+		return this.#listbox?.current
 	}
 
 	/**
@@ -340,14 +340,14 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	 */
 	open(target: VeneerPaletteTarget): boolean {
 		const modal = this.#modal
-		if (this.destroyed || modal.destroyed || this.#containers(target.page).length === 0)
+		if (this.destroyed || modal.isDisposed() || this.#containers(target.page).length === 0)
 			return false
 		if (modal.phase === 'shown')
 			return this.#enter(target.page, target.label ?? this.#name(target.page), target.placeholder)
 		if (modal.phase !== 'hidden') return false
 		this.#target = target
 		modal.show()
-		if (modal.visible) return true
+		if (modal.isShown()) return true
 		this.#target = undefined
 		return false
 	}
@@ -407,7 +407,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 				if (this.#key !== undefined && claims?.get(this.#key) === this) claims.delete(this.#key)
 			},
 			() => {
-				if (this.#owned && !this.#modal.destroyed) this.#modal.destroy()
+				if (this.#owned && !this.#modal.isDisposed()) this.#modal.dispose()
 			},
 			() => this.#unbind?.(),
 			() => this.#context.release(this),
@@ -416,9 +416,9 @@ export class VeneerPalette implements VeneerPaletteInterface {
 
 	#prepare(event: Event): void {
 		const element = this.#element
-		if (this.destroyed || this.#modal.destroyed || event.target !== element) return
+		if (this.destroyed || this.#modal.isDisposed() || event.target !== element) return
 		const related: unknown = Reflect.get(event, 'relatedTarget')
-		this.#opener = findOpener(element, isBrowserElement(related) ? related : undefined)
+		this.#opener = findOpener(element, isHTMLElement(related) ? related : undefined)
 		this.#pending = undefined
 		this.#anatomy.input.value = ''
 		this.#opening = event
@@ -431,7 +431,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		const opening = this.#opening
 		const target = this.#target
 		this.#opening = undefined
-		if (!opening || opening.defaultPrevented || this.destroyed || this.#modal.destroyed) return
+		if (!opening || opening.defaultPrevented || this.destroyed || this.#modal.isDisposed()) return
 		this.#target = undefined
 		this.#measure()
 		this.#trail = []
@@ -447,17 +447,17 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	}
 
 	#reveal(): void {
-		if (this.destroyed || this.#modal.destroyed || this.#modal.phase !== 'shown') return
+		if (this.destroyed || this.#modal.isDisposed() || this.#modal.phase !== 'shown') return
 		this.#fill()
 		this.#anatomy.input.focus()
-		this.#listbox?.expand()
+		this.#listbox?.show()
 	}
 
 	#finish(): void {
-		if (this.destroyed || this.#modal.destroyed) return
+		if (this.destroyed || this.#modal.isDisposed()) return
 		this.#disarm()
 		this.#interrupt()
-		this.#listbox?.collapse()
+		this.#listbox?.hide()
 		restoreEngineProperties([...this.#room, ...this.#prompt])
 		this.#room = []
 		this.#prompt = []
@@ -487,7 +487,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	// scale is taken out.
 	#measure(): void {
 		const viewport = (this.#element.ownerDocument.defaultView ?? window).visualViewport
-		if (this.destroyed || this.#modal.destroyed || !this.#modal.visible || !viewport) return
+		if (this.destroyed || this.#modal.isDisposed() || !this.#modal.isShown() || !viewport) return
 		this.#room = projectEngineProperty(
 			this.#room,
 			this.#element,
@@ -500,7 +500,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#containers(page?: string): readonly HTMLElement[] {
 		const name = ATTRIBUTE_NAMES.veneer.palette.page
 		return Array.from(this.#anatomy.listbox.querySelectorAll(`[${name}]`))
-			.filter(isBrowserElement)
+			.filter(isHTMLElement)
 			.filter((element) => page === undefined || element.getAttribute(name) === page)
 	}
 
@@ -582,7 +582,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		this.#disarm()
 		this.#interrupt()
 		if (failed) this.#asked.set(this.#view.page, undefined)
-		listbox?.collapse()
+		listbox?.hide()
 		this.#view = view
 		this.#cover()
 		this.#tag()
@@ -594,7 +594,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		const resumed = this.#resume(failed)
 		if (resumed) listbox?.retry()
 		// Showing the list filters it, so a separate filter serves a list that did not show alone.
-		const expanded = this.#modal.phase === 'shown' && listbox?.expand() === true
+		const expanded = this.#modal.phase === 'shown' && listbox?.show() === true
 		if (!expanded && !resumed) listbox?.filter(text)
 		if (this.destroyed || this.#modal.phase !== 'shown') return
 		input.focus()
@@ -645,7 +645,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	// Asks a source for the field's text while its rows answer another one, as the typed text itself does.
 	#resume(failed = false): boolean {
 		const { input } = this.#anatomy
-		if (this.destroyed || !this.#remote() || !this.#modal.visible) return false
+		if (this.destroyed || !this.#remote() || !this.#modal.isShown()) return false
 		const { page } = this.#view
 		const last = this.#asked.has(page) ? this.#asked.get(page) : ''
 		if (last === input.value && !failed) return false
@@ -716,7 +716,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#seed(): void {
 		if (this.#seeds.length === 0) return
 		const options = Array.from(this.#anatomy.listbox.querySelectorAll('[role="option"]')).filter(
-			isBrowserElement,
+			isHTMLElement,
 		)
 		const found = this.#seeds.map((value) => ({
 			value,
@@ -747,7 +747,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 
 	#mirror(): void {
 		for (const [source, copy] of this.#recent) {
-			const hidden = this.#listbox?.excluded(source) === true
+			const hidden = this.#listbox?.excludes(source) === true
 			if (copy.hidden !== hidden) copy.hidden = hidden
 			if (this.#gate?.option !== source && this.#gate?.option !== copy) this.#renew(source, copy)
 		}
@@ -757,7 +757,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#renew(source: HTMLElement, copy: HTMLElement): void {
 		const next = this.#copy(source)
 		if (!next) return
-		const own = ['id', 'aria-selected', ATTRIBUTE_NAMES.veneer.listbox.active, 'hidden']
+		const own = ['id', 'aria-selected', ATTRIBUTE_NAMES.veneer.listbox.current, 'hidden']
 		for (const name of new Set([...next.getAttributeNames(), ...copy.getAttributeNames()])) {
 			const value = next.getAttribute(name)
 			if (own.includes(name) || copy.getAttribute(name) === value) continue
@@ -775,7 +775,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			this.#stops.delete(option)
 		}
 		for (const option of this.#anatomy.listbox.querySelectorAll('[role="option"]'))
-			if (isBrowserElement(option) && option.getAttribute('tabindex') !== '-1')
+			if (isHTMLElement(option) && option.getAttribute('tabindex') !== '-1')
 				this.#stops.set(option, projectEngineProperty([], option, 'tabindex', '-1', 'attribute'))
 	}
 
@@ -811,9 +811,9 @@ export class VeneerPalette implements VeneerPaletteInterface {
 
 	#copy(source: HTMLElement): HTMLElement | undefined {
 		const copy = source.cloneNode(true)
-		if (!isBrowserElement(copy)) return undefined
+		if (!isHTMLElement(copy)) return undefined
 		for (const node of copy.querySelectorAll('[id]')) node.removeAttribute('id')
-		for (const name of ['id', 'aria-selected', ATTRIBUTE_NAMES.veneer.listbox.active, 'hidden'])
+		for (const name of ['id', 'aria-selected', ATTRIBUTE_NAMES.veneer.listbox.current, 'hidden'])
 			copy.removeAttribute(name)
 		if (source.id) copy.id = `${source.id}-recent`
 		return copy
@@ -825,7 +825,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			this.#busy ||
 			this.destroyed ||
 			!listbox ||
-			this.#modal.destroyed ||
+			this.#modal.isDisposed() ||
 			this.#modal.phase !== 'shown' ||
 			option.getAttribute('role') !== 'option'
 		)
@@ -838,7 +838,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 					!this.#anatomy.listbox.contains(element) ||
 					element.getAttribute('aria-disabled') === 'true' ||
 					element.matches(':disabled') ||
-					listbox.excluded(element),
+					listbox.excludes(element),
 			) ||
 			option.hidden ||
 			hasHiddenAncestor(option, this.#anatomy.listbox)
@@ -865,10 +865,10 @@ export class VeneerPalette implements VeneerPaletteInterface {
 						: this.#anatomy.input.value.trim(),
 			})
 			if (
-				emitEngineEvent(this.#element, VENEER_PALETTE_EVENTS.select, selection, true)
+				emitVeneerEvent(this.#element, VENEER_PALETTE_EVENTS.select, selection, true)
 					.defaultPrevented ||
 				this.destroyed ||
-				this.#modal.destroyed
+				this.#modal.isDisposed()
 			)
 				return false
 			const page = source.getAttribute(names.opens)
@@ -881,7 +881,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			if (source.hasAttribute(names.stay)) return this.#stay(option, source)
 			this.#pending = source
 			this.#modal.hide()
-			if (this.destroyed || this.#modal.destroyed || this.#modal.phase === 'shown') {
+			if (this.destroyed || this.#modal.isDisposed() || this.#modal.phase === 'shown') {
 				this.#pending = undefined
 				return false
 			}
@@ -897,7 +897,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		this.#listbox?.activate(option)
 		this.#record(source)
 		this.#dispatch(source)
-		if (this.destroyed || this.#modal.destroyed || this.#modal.phase !== 'shown') return true
+		if (this.destroyed || this.#modal.isDisposed() || this.#modal.phase !== 'shown') return true
 		input.focus()
 		input.select()
 		return true
@@ -912,7 +912,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		)
 			return
 		const modal = this.#modal
-		if (modal.destroyed) return
+		if (modal.isDisposed()) return
 		const document = this.#element.ownerDocument
 		// Nothing outside the full-screen element paints, so an opening there would take the page's
 		// focus out of sight.
@@ -920,12 +920,12 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		if (screen && !screen.contains(this.#element)) return
 		if (hasModalOutside(this.#element)) return
 		event.preventDefault()
-		if (modal.visible) {
+		if (modal.isShown()) {
 			modal.hide()
 			return
 		}
 		this.#dismiss()
-		if (!this.destroyed && !modal.destroyed) modal.show()
+		if (!this.destroyed && !modal.isDisposed()) modal.show()
 	}
 
 	// Hides every open Dropdown, and stands focus on the toggle of a menu that held it.
@@ -937,10 +937,10 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		)) {
 			const [toggle] = resolveDropdownToggle(element)
 			const dropdown = toggle && this.#dropdowns.component(toggle)
-			if (!toggle || !dropdown?.visible) continue
+			if (!toggle || !dropdown?.isShown()) continue
 			const inside = element.contains(document.activeElement)
 			dropdown.hide()
-			if (inside && !dropdown.visible) toggle.focus()
+			if (inside && !dropdown.isShown()) toggle.focus()
 		}
 	}
 
@@ -949,7 +949,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			this.destroyed ||
 			event.key !== 'Escape' ||
 			event.defaultPrevented ||
-			this.#modal.destroyed ||
+			this.#modal.isDisposed() ||
 			this.#modal.phase !== 'shown'
 		)
 			return
@@ -988,7 +988,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			event.preventDefault()
 		} else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
 			event.preventDefault()
-			const active = this.active
+			const active = this.current
 			// Rows that wait for the field's text commit nothing.
 			if (event.repeat || !active || this.#element.getAttribute('aria-busy') === 'true') return
 			this.#commit(active, 'keyboard', true)
@@ -1006,7 +1006,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		)
 			return
 		const option = event.target.closest('[role="option"]')
-		if (!isBrowserElement(option) || option === this.active) return
+		if (!isHTMLElement(option) || option === this.current) return
 		// Activation scrolls a row into view, which would move the rows away from under the mouse.
 		const places = collectAncestors(option).map((node) => [node, node.scrollTop] as const)
 		this.#listbox?.activate(option)
@@ -1017,14 +1017,14 @@ export class VeneerPalette implements VeneerPaletteInterface {
 		if (
 			this.destroyed ||
 			this.#dispatching ||
-			this.#modal.destroyed ||
+			this.#modal.isDisposed() ||
 			this.#modal.phase === 'hidden'
 		)
 			return
 		const target = event.target
 		if (!isRealmElement(target)) return
 		const option = target.closest('[role="option"]')
-		if (!isBrowserElement(option) || !this.#anatomy.listbox.contains(option)) return
+		if (!isHTMLElement(option) || !this.#anatomy.listbox.contains(option)) return
 		const pressed = isRealmMouseEvent(event) ? event : undefined
 		const secondary = pressed?.ctrlKey === true || pressed?.metaKey === true
 		// The browser opens a link of its own for a held modifier, in a tab or a window. A link that asks

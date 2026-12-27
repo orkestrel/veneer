@@ -18,13 +18,13 @@ import {
 	bindEventMap,
 	collectCommandButtons,
 	describePasswordNotice,
-	emitEngineEvent,
+	emitVeneerEvent,
 	generateId,
 	projectPressed,
 	readPasswordLabel,
 	readPasswordMarkup,
 } from './helpers.js'
-import { isBrowserElement, isBrowserInput, isRealmKeyboardEvent } from './validators.js'
+import { isHTMLElement, isHTMLInputElement, isRealmKeyboardEvent } from './validators.js'
 import { VeneerHold } from './VeneerHold.js'
 
 /** Owns a host's password field: its text in view, its rules, its level, and its Caps Lock hint. */
@@ -72,12 +72,12 @@ export class VeneerPassword implements VeneerPasswordInterface {
 	) {
 		const names = ATTRIBUTE_NAMES.veneer.password
 		const [input, extra] = element.querySelectorAll('input[type="password" i]')
-		if (!isBrowserInput(input) || extra !== undefined)
+		if (!isHTMLInputElement(input) || extra !== undefined)
 			throw new VeneerError('The password host must hold one password input', {
 				code: 'PASSWORD_ANATOMY',
 			})
 		const rules = [...element.querySelectorAll(`[${names.rule}]`)]
-			.filter(isBrowserElement)
+			.filter(isHTMLElement)
 			.map((part) => {
 				const name = part.getAttribute(names.rule)
 				const rule = VENEER_PASSWORD_RULES.find((entry) => entry === name)
@@ -87,7 +87,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 				if (
 					rule === undefined ||
 					(rule === 'length' && input.minLength < 1) ||
-					(compares && !isBrowserInput(field))
+					(compares && !isHTMLInputElement(field))
 				)
 					throw new VeneerError(
 						'A password rule must be a known one, a comparison must name an input by its id, and a length needs minlength on the password input',
@@ -96,7 +96,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 				return Object.freeze({
 					element: part,
 					rule,
-					field: compares && isBrowserInput(field) ? field : undefined,
+					field: compares && isHTMLInputElement(field) ? field : undefined,
 				})
 			})
 		this.#element = element
@@ -308,15 +308,15 @@ export class VeneerPassword implements VeneerPasswordInterface {
 			this.#hold.classes.acquire(element, valid)
 			element.classList.toggle(valid, met)
 			for (const word of element.querySelectorAll(`[${names.word}]`))
-				this.#print(word, { reason: met ? 'met' : 'unmet', count, total }, describe)
+				this.#print(word, { reason: met ? 'met' : 'unmet', level: count, total }, describe)
 		}
 		for (const part of this.#parts(names.level))
-			this.#print(part, { reason: 'level', count, total }, describe)
+			this.#print(part, { reason: 'level', level: count, total }, describe)
 		for (const part of this.#parts(names.meter)) {
 			for (const [name, value] of [
 				['max', String(total)],
 				['value', String(count)],
-				['aria-valuetext', describe({ reason: 'level', count, total })],
+				['aria-valuetext', describe({ reason: 'level', level: count, total })],
 			] as const) {
 				this.#hold.attributes.acquire(part, name)
 				part.setAttribute(name, value)
@@ -353,7 +353,7 @@ export class VeneerPassword implements VeneerPasswordInterface {
 	}
 
 	#parts(name: string): readonly HTMLElement[] {
-		return [...this.#element.querySelectorAll(`[${name}]`)].filter(isBrowserElement)
+		return [...this.#element.querySelectorAll(`[${name}]`)].filter(isHTMLElement)
 	}
 
 	#project(revealed: boolean): void {
@@ -376,6 +376,6 @@ export class VeneerPassword implements VeneerPasswordInterface {
 			next.level !== level ||
 			next.valid !== valid
 		)
-			emitEngineEvent(this.#element, VENEER_PASSWORD_EVENTS.state, next, false)
+			emitVeneerEvent(this.#element, VENEER_PASSWORD_EVENTS.state, next, false)
 	}
 }

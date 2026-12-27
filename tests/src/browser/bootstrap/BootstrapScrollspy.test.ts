@@ -65,7 +65,7 @@ describe('Scrollspy lifetime', () => {
 			expect(component.current).toBe(selected)
 			expect(links.every((link) => link.classList.contains('active'))).toBe(true)
 		} finally {
-			registry.component(plugin, scroller)?.destroy()
+			registry.component(plugin, scroller)?.dispose()
 			root.remove()
 		}
 	})
@@ -89,7 +89,7 @@ describe('Scrollspy lifetime', () => {
 			expect(component.current).toBe(selected)
 			expect(preceding.classList.contains('active')).toBe(true)
 		} finally {
-			new VeneerRegistry(document).component(createBootstrapScrollspyPlugin(), scroller)?.destroy()
+			new VeneerRegistry(document).component(createBootstrapScrollspyPlugin(), scroller)?.dispose()
 			root.remove()
 		}
 	})
@@ -104,9 +104,9 @@ describe('Scrollspy lifetime', () => {
 			on: {
 				activate: (event) => {
 					hooks.handler(
-						event.detail.related?.id,
-						event.detail.related?.classList.contains('active') ?? false,
-						Reflect.get(event, 'relatedTarget') === event.detail.related,
+						event.relatedTarget?.id,
+						event.relatedTarget?.classList.contains('active') ?? false,
+						event.relatedTarget instanceof Element,
 					)
 					event.preventDefault()
 				},
@@ -126,19 +126,19 @@ describe('Scrollspy lifetime', () => {
 			await settleScrollspy(fixture.spy)
 			expect(component.current?.id).toBe('second-link')
 			expect(hooks.calls.at(-1)).toEqual(['second-link', true, true])
-			component.destroy()
-			component.destroy()
+			component.dispose()
+			component.dispose()
 			component.refresh()
-			expect(component.destroyed).toBe(true)
+			expect(component.isDisposed()).toBe(true)
 			expect(
 				new VeneerRegistry(document).component(createBootstrapScrollspyPlugin(), fixture.spy),
 			).toBeUndefined()
 			const replacement = createBootstrapScrollspy(fixture.spy)
 			expect(replacement).not.toBe(component)
-			expect(replacement.destroyed).toBe(false)
-			replacement.destroy()
+			expect(replacement.isDisposed()).toBe(false)
+			replacement.dispose()
 		} finally {
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -173,7 +173,7 @@ describe('Scrollspy lifetime', () => {
 			)
 			expect(cancellations.calls).toEqual([[false]])
 		} finally {
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -195,11 +195,11 @@ describe('Scrollspy lifetime', () => {
 			component.refresh()
 			span.dispatchEvent(createPointerEvent('click'))
 			link.dispatchEvent(createPointerEvent('click'))
-			component.destroy()
+			component.dispose()
 			link.dispatchEvent(createPointerEvent('click'))
 			expect(cancellations.calls).toEqual([[false], [true], [false]])
 		} finally {
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -216,14 +216,14 @@ describe('Scrollspy lifetime', () => {
 			await settleScrollspy(fixture.spy)
 			expect(component.current).toBeUndefined()
 			expect(activations.count).toBe(0)
-			component.destroy()
+			component.dispose()
 			const pending = createBootstrapScrollspy(fixture.spy)
-			pending.destroy()
+			pending.dispose()
 			// A disconnected spy must remain silent through the next real delivery opportunity.
 			await settleScrollspy(fixture.spy)
 			expect(activations.count).toBe(0)
 		} finally {
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -247,7 +247,7 @@ describe('Scrollspy edges', () => {
 			// Without edges only the band marks a link, so the end leaves the section above the last marked.
 			expect(plain.current?.id).toBe('edge-second-link')
 		} finally {
-			plain.destroy()
+			plain.dispose()
 			control.element.remove()
 		}
 		const fixture = buildEdgeSpy()
@@ -255,7 +255,7 @@ describe('Scrollspy edges', () => {
 		const activations = createRecorder<readonly [string | undefined]>()
 		const component = createBootstrapScrollspy(fixture.spy, {
 			edges: true,
-			on: { activate: (event) => activations.handler(event.detail.related?.id) },
+			on: { activate: (event) => activations.handler(event.relatedTarget?.id) },
 		})
 		try {
 			await waitForCondition(
@@ -284,7 +284,7 @@ describe('Scrollspy edges', () => {
 			expect(activations.calls.flat()).toContain('edge-first-link')
 			expect(activations.calls.flat()).toContain('edge-last-link')
 		} finally {
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -298,7 +298,7 @@ describe('Scrollspy edges', () => {
 			// The first section starts 400 px down a 200 px scroller, so the start edge marks nothing.
 			expect(component.current).toBeUndefined()
 		} finally {
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 		}
 		const near = buildEdgeSpy()
@@ -306,20 +306,20 @@ describe('Scrollspy edges', () => {
 		const activations = createRecorder<readonly [string | undefined]>()
 		const watcher = createBootstrapScrollspy(near.spy, {
 			edges: true,
-			on: { activate: (event) => activations.handler(event.detail.related?.id) },
+			on: { activate: (event) => activations.handler(event.relatedTarget?.id) },
 		})
 		try {
 			await waitForCondition(
 				'the start edge marks the first link',
 				() => watcher.current?.id === 'edge-first-link',
 			)
-			watcher.destroy()
+			watcher.dispose()
 			const count = activations.count
 			near.spy.scrollTo({ top: 620, behavior: 'instant' })
 			await settleScrollspy(near.spy, SECTIONS, BAND)
 			expect(activations.count).toBe(count)
 		} finally {
-			watcher.destroy()
+			watcher.dispose()
 			near.element.remove()
 		}
 	})
@@ -355,7 +355,7 @@ describe('Scrollspy edges', () => {
 				() => component.current?.id === 'edge-second-link',
 			)
 		} finally {
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -368,8 +368,8 @@ describe('Scrollspy edges', () => {
 			edges: true,
 			on: {
 				activate: (event) => {
-					activations.handler(event.detail.related?.id)
-					event.detail.related?.remove()
+					activations.handler(event.relatedTarget?.id)
+					event.relatedTarget?.remove()
 					component.refresh()
 				},
 			},
@@ -384,7 +384,7 @@ describe('Scrollspy edges', () => {
 			expect(activations.calls).toEqual([['edge-first-link']])
 			expect(component.current).toBeUndefined()
 		} finally {
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -418,7 +418,7 @@ describe('Scrollspy edges', () => {
 			expect(readings.calls.map(([id]) => id)).toContain('edge-second')
 			expect(readings.calls.filter(([, current]) => current !== undefined)).toEqual([])
 		} finally {
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -452,7 +452,7 @@ describe('Scrollspy smooth scroll', () => {
 			await ended
 			expect(section.getBoundingClientRect().top).toBeCloseTo(80, 0)
 		} finally {
-			component.destroy()
+			component.dispose()
 			root.remove()
 		}
 	})
@@ -484,7 +484,7 @@ describe('Scrollspy smooth scroll', () => {
 				expect(readings[0]).toBeGreaterThan(800)
 				expect(readings[1]).toBeCloseTo(0, 0)
 			} finally {
-				component.destroy()
+				component.dispose()
 				root.remove()
 			}
 		},
@@ -561,7 +561,7 @@ describe('Scrollspy oracle', () => {
 					ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), []),
 				).toEqual({ differences: [], unused: [] })
 			} finally {
-				component.destroy()
+				component.dispose()
 				oracle.destroy()
 				fixture.element.remove()
 				await pressure
@@ -620,7 +620,7 @@ describe('Scrollspy oracle', () => {
 			).toEqual({ differences: [], unused: [] })
 			expect(component.current?.id).toBe('first-link')
 		} finally {
-			component.destroy()
+			component.dispose()
 			oracle.destroy()
 			fixture.element.remove()
 		}
@@ -687,7 +687,7 @@ describe('Scrollspy oracle', () => {
 						const spy = requireValue(root.querySelector<HTMLElement>('#spy'))
 						spy.scrollTo({ top: 400, behavior: 'instant' })
 						if (root === expectedRoot) oracle.call(spy, 'dispose')
-						else component.destroy()
+						else component.dispose()
 						await settleScrollspy(spy)
 						checkpoint('scrollspy:destroy')
 						spy.scrollTo({ top: 800, behavior: 'instant' })
@@ -739,76 +739,13 @@ describe('Scrollspy oracle', () => {
 					entry.readings.filter((reading) => reading.property.includes('events[')),
 				),
 			).toEqual([])
-			expect(component.destroyed).toBe(true)
+			expect(component.isDisposed()).toBe(true)
 			expect(
 				new VeneerRegistry(document).component(createBootstrapScrollspyPlugin(), fixture.spy),
 			).toBeUndefined()
 		} finally {
 			for (const stop of stops) stop()
-			component.destroy()
-			oracle.destroy()
-			fixture.element.remove()
-		}
-	})
-
-	it('proves typed detail departures in both directions', async () => {
-		const fixture = buildScrollspy()
-		const oracle = await createOracle({ plugin: 'ScrollSpy', markup: fixture.markup })
-		oracle.frame.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;border:0'
-		document.body.append(fixture.element)
-		const expectedRoot = requireValue(oracle.root.querySelector<HTMLElement>('#fixture'))
-		const component = createBootstrapScrollspy(fixture.spy)
-		oracle.call(requireValue(expectedRoot.querySelector('#spy')), 'refresh')
-		const transcripts: Array<readonly TranscriptCheckpoint[]> = []
-		try {
-			for (const root of [expectedRoot, fixture.element])
-				await settleScrollspy(requireValue(root.querySelector<HTMLElement>('#spy')))
-			for (const root of [expectedRoot, fixture.element]) {
-				const spy = requireValue(root.querySelector<HTMLElement>('#spy'))
-				const events = createRecorder<readonly [Event]>()
-				spy.addEventListener('activate.bs.scrollspy', events.handler, { once: true })
-				transcripts.push(
-					await recordTranscript(root, async (checkpoint) => {
-						spy.scrollTo({ top: 400, behavior: 'instant' })
-						await settleScrollspy(spy)
-						const event = requireValue(events.calls[0]?.[0])
-						const detail: unknown = Reflect.get(event, 'detail')
-						const related: unknown = isObject(detail) ? Reflect.get(detail, 'related') : undefined
-						checkpoint('scrollspy:detail', [
-							{
-								path: '$',
-								property: 'detail.related',
-								value: isObject(related) ? String(Reflect.get(related, 'id')) : undefined,
-							},
-						])
-					}),
-				)
-			}
-			const expected = requireValue(transcripts[0])
-			const actual = requireValue(transcripts[1])
-			const rows = ledger.rows.filter((row) => row.scenario === 'scrollspy:detail')
-			expect(rows).toHaveLength(1)
-			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
-			expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
-			for (const row of rows)
-				for (const changed of [
-					{ ...row, bootstrap: 'wrong' },
-					{ ...row, engine: 'wrong' },
-				])
-					expect(ledger.compare(expected, actual, [changed]).differences.length).toBeGreaterThan(0)
-			expect(
-				ledger.compare(expected, actual, [
-					...rows,
-					{ ...requireValue(rows[0]), scenario: 'planted' },
-				]).unused,
-			).toHaveLength(1)
-			const extra = actual.map((entry) => ({
-				...entry,
-				readings: [...entry.readings, { path: '$', property: 'undeclared', value: 'write' }],
-			}))
-			expect(ledger.compare(expected, extra, rows).differences).toHaveLength(1)
-		} finally {
-			component.destroy()
+			component.dispose()
 			oracle.destroy()
 			fixture.element.remove()
 		}
@@ -916,7 +853,7 @@ describe('Scrollspy oracle', () => {
 						if (root === expectedRoot) oracle.call(spy, 'refresh')
 						else {
 							const component = createBootstrapScrollspy(spy)
-							teardown.add(() => component.destroy())
+							teardown.add(() => component.dispose())
 						}
 						await settleScrollspy(spy, undefined, intersection)
 						checkpoint('scrollspy:initial')
@@ -1136,7 +1073,7 @@ describe('Scrollspy oracle', () => {
 					expect(ledger.compare(expected, corrupted, []).differences.length).toBeGreaterThan(0)
 				}
 			} finally {
-				component.destroy()
+				component.dispose()
 				oracle.destroy()
 				fixture.element.remove()
 			}
@@ -1195,7 +1132,7 @@ describe('Scrollspy oracle', () => {
 				).toEqual({ differences: [], unused: [] })
 			} finally {
 				for (const stop of stops) stop()
-				component.destroy()
+				component.dispose()
 				oracle.destroy()
 				fixture.element.remove()
 			}
@@ -1231,7 +1168,7 @@ describe('Scrollspy oracle', () => {
 				await settleScrollspy(fixture.spy)
 				expect(components[0]?.current?.id).toBe('first-link')
 			} finally {
-				for (const component of components) component.destroy()
+				for (const component of components) component.dispose()
 				oracle.destroy()
 				fixture.element.remove()
 			}
@@ -1248,7 +1185,7 @@ describe('Scrollspy oracle', () => {
 			await settleScrollspy(fixture.spy, ['2026', 'second', 'café'])
 			expect(component.current?.id).toBe('first-link')
 		} finally {
-			component.destroy()
+			component.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -1370,7 +1307,7 @@ describe('Scrollspy oracle', () => {
 			}
 		} finally {
 			for (const stop of stops) stop()
-			for (const component of components) component.destroy()
+			for (const component of components) component.dispose()
 			oracle.destroy()
 			fixture.element.remove()
 		}
@@ -1389,14 +1326,14 @@ describe('Scrollspy oracle', () => {
 		try {
 			const automatic = createBootstrapScrollspy(host)
 			const configured = createBootstrapScrollspy(host, { on: { activate: first.handler } })
-			expect(automatic.destroyed).toBe(true)
+			expect(automatic.isDisposed()).toBe(true)
 			expect(configured).not.toBe(automatic)
 			expect(createBootstrapScrollspy(host, { on: { activate: second.handler } })).toBe(configured)
 			host.dispatchEvent(new Event('activate.bs.scrollspy'))
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			new VeneerRegistry(document).component(createBootstrapScrollspyPlugin(), host)?.destroy()
+			new VeneerRegistry(document).component(createBootstrapScrollspyPlugin(), host)?.dispose()
 			scope.destroy()
 			root.remove()
 		}

@@ -653,8 +653,8 @@ export interface EngineRow {
  * ```ts
  * const row: EventRow = {
  * 	component: 'Alert',
- * 	events: { close: 'close.bs.alert', remove: 'closed.bs.alert' },
- * 	payload: { close: 'None', remove: 'None' },
+ * 	events: { close: 'close.bs.alert', closed: 'closed.bs.alert' },
+ * 	payload: { close: 'None', closed: 'None' },
  * 	cancelable: ['close'],
  * }
  * ```

@@ -1,10 +1,10 @@
-import type { ComponentInterface, VeneerWizardInterface } from '@src/browser'
+import type { VeneerComponentInterface, VeneerWizardInterface } from '@src/browser'
 import { isFormControl } from '@orkestrel/form/browser'
 import { VENEER_WIZARD_EVENTS, createVeneerWizard } from '@src/browser'
 import { paintState, showPane } from '../helpers.js'
 
 /** Words the refusals of each form in steps, fills its review, and shows its result; nothing moves on load. */
-export class Wizard implements ComponentInterface {
+export class Wizard implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #wizards: readonly VeneerWizardInterface[]

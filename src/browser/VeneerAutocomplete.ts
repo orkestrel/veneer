@@ -13,7 +13,7 @@ import { attempt } from '@orkestrel/contract'
 import { VENEER_AUTOCOMPLETE_DEFAULTS, VENEER_AUTOCOMPLETE_EVENTS } from './constants.js'
 import {
 	bindEventMap,
-	emitEngineEvent,
+	emitVeneerEvent,
 	executeCleanup,
 	projectEngineProperty,
 	readAutocompleteMarkup,
@@ -22,7 +22,7 @@ import {
 	restoreEngineProperties,
 	hasListboxPopover,
 } from './helpers.js'
-import { isBrowserElement, isBrowserTextArea } from './validators.js'
+import { isHTMLElement, isHTMLTextAreaElement } from './validators.js'
 import { VeneerListbox } from './VeneerListbox.js'
 
 /** Owns a free-text field's suggestion popup, its cancelable commit, and the value write a form binding reads. */
@@ -60,7 +60,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 		const anatomy = element.hasAttribute(ATTRIBUTE_NAMES.veneer.listbox.caret)
 			? this.#read(element)
 			: this.#present(readListboxAnatomy(element))
-		const source = isBrowserTextArea(anatomy.input) ? null : anatomy.input.list
+		const source = isHTMLTextAreaElement(anatomy.input) ? null : anatomy.input.list
 		if (source !== null && anatomy.listbox.querySelector('[role="option"]') !== null)
 			throw new VeneerError(
 				'The autocomplete listbox must hold no options beside a datalist; the engine renders the datalist options',
@@ -87,16 +87,16 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 			this.#listbox = new VeneerListbox(anatomy, {
 				query: async (query) => {
 					this.#answer = undefined
-					emitEngineEvent(element, VENEER_AUTOCOMPLETE_EVENTS.query, query, false)
+					emitVeneerEvent(element, VENEER_AUTOCOMPLETE_EVENTS.query, query, false)
 					await this.#answer
 				},
-				...(resolved.press === undefined ? {} : { press: resolved.press }),
+				...(resolved.pressable === undefined ? {} : { pressable: resolved.pressable }),
 				...(resolved.min === undefined ? {} : { min: resolved.min }),
 				...(resolved.describe ? { describe: resolved.describe } : {}),
 				// Free text needs no empty popup, and the listbox already refuses to show no option.
-				show: (_count, query) => query.trim() !== '' || isBrowserTextArea(anatomy.input),
+				when: (_count, query) => query.trim() !== '' || isHTMLTextAreaElement(anatomy.input),
 				state: (state) => {
-					emitEngineEvent(element, VENEER_AUTOCOMPLETE_EVENTS.state, state, false)
+					emitVeneerEvent(element, VENEER_AUTOCOMPLETE_EVENTS.state, state, false)
 				},
 				select: (option, by) => {
 					this.#commit(option, by)
@@ -130,12 +130,12 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 		return this.#anatomy.listbox
 	}
 	/** Reports whether the popup shows. */
-	get visible(): boolean {
-		return this.#listbox?.expanded ?? false
+	get shown(): boolean {
+		return this.#listbox?.shown ?? false
 	}
 	/** Returns the active option, absent when none is active. */
-	get active(): HTMLElement | undefined {
-		return this.#listbox?.active
+	get current(): HTMLElement | undefined {
+		return this.#listbox?.current
 	}
 
 	/**
@@ -146,7 +146,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	 */
 	show(): boolean {
 		if (this.destroyed || this.#busy || !this.#listbox) return false
-		return this.#listbox.expand()
+		return this.#listbox.show()
 	}
 
 	/**
@@ -155,7 +155,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	 */
 	hide(): boolean {
 		if (this.destroyed || this.#busy || !this.#listbox) return false
-		return this.#listbox.collapse()
+		return this.#listbox.hide()
 	}
 
 	/**
@@ -277,12 +277,12 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 		if (
 			host.getAttribute(caret)?.trim() === '' ||
 			fields.length !== 1 ||
-			!isBrowserTextArea(input) ||
+			!isHTMLTextAreaElement(input) ||
 			input.getAttribute('autocomplete')?.trim().toLowerCase() !== 'off' ||
 			lists.length !== 1 ||
-			!isBrowserElement(listbox) ||
+			!isHTMLElement(listbox) ||
 			listbox.closest(`.${CLASS_NAMES.bootstrap.components.input.group.base}`) !== null ||
-			!isBrowserElement(frame) ||
+			!isHTMLElement(frame) ||
 			frame === host ||
 			!host.contains(frame) ||
 			frame.contains(input)
@@ -296,7 +296,7 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 			input,
 			frame,
 			listbox,
-			empty: isBrowserElement(row) ? row : undefined,
+			empty: isHTMLElement(row) ? row : undefined,
 		})
 	}
 
@@ -320,16 +320,16 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 			const { value, label } = readListboxOption(option)
 			const selection: VeneerListboxSelection = Object.freeze({ option, value, label, by })
 			if (
-				emitEngineEvent(this.#element, VENEER_AUTOCOMPLETE_EVENTS.select, selection, true)
+				emitVeneerEvent(this.#element, VENEER_AUTOCOMPLETE_EVENTS.select, selection, true)
 					.defaultPrevented ||
 				this.destroyed
 			)
 				return false
 			listbox.write(value)
 			if (this.destroyed) return false
-			listbox.collapse()
+			listbox.hide()
 			this.#busy = false
-			emitEngineEvent(this.#element, VENEER_AUTOCOMPLETE_EVENTS.change, selection, false)
+			emitVeneerEvent(this.#element, VENEER_AUTOCOMPLETE_EVENTS.change, selection, false)
 			return !this.destroyed
 		} finally {
 			this.#busy = false

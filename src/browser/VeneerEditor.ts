@@ -9,7 +9,7 @@ import type {
 } from './types.js'
 import { attempt } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
-import { BootstrapPolicy } from './bootstrap/BootstrapPolicy.js'
+import { VeneerMarkupPolicy } from './VeneerMarkupPolicy.js'
 import {
 	BOOTSTRAP_TIP_EVENTS,
 	VENEER_EDITOR_COMMANDS,
@@ -23,10 +23,10 @@ import {
 	cleanEditorLine,
 	collectEditorLines,
 	computeEditorLines,
-	emitEngineEvent,
+	emitVeneerEvent,
 	fillEditorMarkup,
 	findEditorMark,
-	isDisabled,
+	matchesDisabledElement,
 	isEditorAddress,
 	isEditorBlock,
 	readEditorLines,
@@ -37,10 +37,10 @@ import {
 	wrapEditorRange,
 } from './helpers.js'
 import {
-	isBrowserButton,
-	isBrowserElement,
-	isBrowserInput,
-	isBrowserTextArea,
+	isHTMLButtonElement,
+	isHTMLElement,
+	isHTMLInputElement,
+	isHTMLTextAreaElement,
 	isRealmElement,
 } from './validators.js'
 import { VeneerHold } from './VeneerHold.js'
@@ -66,7 +66,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 	#control: HTMLTextAreaElement | undefined
 	#context: ComponentContext<VeneerEditorInterface>
 	#options: VeneerEditorOptions & typeof VENEER_EDITOR_DEFAULTS
-	#policy: BootstrapPolicy
+	#policy: VeneerMarkupPolicy
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
 	#hold = new VeneerHold()
@@ -119,7 +119,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		const names = ATTRIBUTE_NAMES.veneer.editor
 		const region = element.querySelector(`[${names.region}]`)
 		const control = element.querySelector(`[${names.control}]`)
-		if (!isBrowserElement(region) || (control !== null && !isBrowserTextArea(control)))
+		if (!isHTMLElement(region) || (control !== null && !isHTMLTextAreaElement(control)))
 			throw new VeneerError(
 				'An editor requires a region part, and a control part must be a textarea',
 				{ code: 'EDITOR_ANATOMY' },
@@ -133,7 +133,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 			...readEditorMarkup(element),
 			...options,
 		})
-		this.#policy = new BootstrapPolicy(this.#realm)
+		this.#policy = new VeneerMarkupPolicy(this.#realm)
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_EDITOR_EVENTS, this.#options.on)
@@ -177,7 +177,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 	}
 
 	/** Returns the commands whose format holds the whole selection in the region. */
-	get active(): ReadonlySet<VeneerEditorCommand> {
+	get formats(): ReadonlySet<VeneerEditorCommand> {
 		const range = this.destroyed ? undefined : this.#held()
 		return new Set(
 			range === undefined
@@ -198,7 +198,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		if (address === undefined) return false
 		const detail = trigger === undefined ? { command } : { command, trigger }
 		if (
-			emitEngineEvent(this.#element, VENEER_EDITOR_EVENTS.command, detail, true).defaultPrevented ||
+			emitVeneerEvent(this.#element, VENEER_EDITOR_EVENTS.command, detail, true).defaultPrevented ||
 			this.destroyed
 		)
 			return false
@@ -317,7 +317,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		// Overflow writes back the classes that a button wore before it moved.
 		this.#page.addEventListener(VENEER_OVERFLOW_EVENTS.change, () => this.#project(), settings)
 		this.#page.addEventListener(
-			BOOTSTRAP_TIP_EVENTS.popover.insert,
+			BOOTSTRAP_TIP_EVENTS.popover.inserted,
 			(event) => this.#prompt(event),
 			settings,
 		)
@@ -418,7 +418,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		this.#sync()
 		// A listener of the control can write the document again or destroy the editor.
 		if (this.#value === value && !this.destroyed)
-			emitEngineEvent(this.#element, VENEER_EDITOR_EVENTS.change, { value }, false)
+			emitVeneerEvent(this.#element, VENEER_EDITOR_EVENTS.change, { value }, false)
 	}
 
 	// Writes the value into the control, except where the page wrote it last.
@@ -433,7 +433,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 
 	#submit(event: SubmitEvent): void {
 		const button = event.submitter
-		if (!isBrowserButton(button) || !this.#buttons().includes(button)) return
+		if (!isHTMLButtonElement(button) || !this.#buttons().includes(button)) return
 		event.preventDefault()
 		this.#ask(button.getAttribute('command'), button)
 	}
@@ -451,9 +451,9 @@ export class VeneerEditor implements VeneerEditorInterface {
 
 	#command(event: Event): void {
 		const source = 'source' in event ? event.source : undefined
-		if (isRealmElement(source) && isDisabled(source, true)) return
+		if (isRealmElement(source) && matchesDisabledElement(source, true)) return
 		if ('command' in event && event.target === this.#element)
-			this.#ask(event.command, isBrowserButton(source) ? source : undefined)
+			this.#ask(event.command, isHTMLButtonElement(source) ? source : undefined)
 	}
 
 	#name(value: unknown): VeneerEditorCommand | undefined {
@@ -485,7 +485,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		if (command === '--link' && prompt === undefined) return
 		event.preventDefault()
 		if (command !== '--link') this.apply(command)
-		else if (prompt !== undefined && !isDisabled(prompt, true)) prompt.click()
+		else if (prompt !== undefined && !matchesDisabledElement(prompt, true)) prompt.click()
 	}
 
 	#paste(event: ClipboardEvent): void {
@@ -751,9 +751,9 @@ export class VeneerEditor implements VeneerEditorInterface {
 	// Reads the address that a button carries, or the field of its form; a script and an empty address name none.
 	#address(trigger: HTMLButtonElement | undefined): string | undefined {
 		const field = [...(trigger?.form?.elements ?? [])].find(
-			(entry) => isBrowserInput(entry) && entry.type === 'url',
+			(entry) => isHTMLInputElement(entry) && entry.type === 'url',
 		)
-		const address = trigger?.value.trim() || (isBrowserInput(field) ? field.value.trim() : '')
+		const address = trigger?.value.trim() || (isHTMLInputElement(field) ? field.value.trim() : '')
 		return isEditorAddress(address) ? address : undefined
 	}
 
@@ -960,7 +960,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 	#buttons(command?: VeneerEditorCommand): readonly HTMLButtonElement[] {
 		const name = command === undefined ? '[command]' : `[command="${command}"]`
 		return [...this.#page.querySelectorAll(`button${name}[commandfor]`)].flatMap((button) =>
-			isBrowserButton(button) &&
+			isHTMLButtonElement(button) &&
 			button.commandForElement === this.#element &&
 			['button', null].includes(button.getAttribute('role'))
 				? [button]
@@ -1010,7 +1010,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 	#prompt(event: Event): void {
 		const [, panel] = this.#panels().find(([button]) => button === event.target) ?? []
 		const field = panel?.querySelector('input[type="url"]')
-		if (!isBrowserInput(field)) return
+		if (!isHTMLInputElement(field)) return
 		field.value = findEditorMark(this.#range(), 'a[href]')?.getAttribute('href') ?? ''
 		this.#project()
 	}

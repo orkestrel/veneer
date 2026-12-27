@@ -1,9 +1,9 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { BOOTSTRAP_TAB_EVENTS, createBootstrapTab } from '@src/browser'
 import { buildElement, delayAnswer, findExample, showPane, writeState } from '../helpers.js'
 
 /** Runs the tab, pagination, and breadcrumb specimens from their own controls; on load it reads the `tab` parameter of the address alone. */
-export class Navs implements ComponentInterface {
+export class Navs implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #closed = new WeakMap<HTMLElement, readonly [HTMLElement, HTMLElement, number]>()
@@ -45,7 +45,7 @@ export class Navs implements ComponentInterface {
 	#scroll(): void {
 		for (const list of this.#find('[data-navs-scroll]'))
 			list.addEventListener(
-				BOOTSTRAP_TAB_EVENTS.open,
+				BOOTSTRAP_TAB_EVENTS.shown,
 				(event) => {
 					if (event.target instanceof HTMLElement) this.#reveal(list, event.target)
 				},
@@ -71,7 +71,7 @@ export class Navs implements ComponentInterface {
 			)
 			if (chosen) createBootstrapTab(chosen).show()
 			list.addEventListener(
-				BOOTSTRAP_TAB_EVENTS.open,
+				BOOTSTRAP_TAB_EVENTS.shown,
 				(event) => {
 					if (!(event.target instanceof HTMLElement)) return
 					const address = new URL(realm.location.href)

@@ -1,4 +1,4 @@
-import type { BootstrapTooltipInterface, ComponentInterface } from '@src/browser'
+import type { BootstrapTooltipInterface, VeneerComponentInterface } from '@src/browser'
 import {
 	BOOTSTRAP_COLLAPSE_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
@@ -8,7 +8,7 @@ import {
 import { findExample } from '../helpers.js'
 
 /** Runs the navbar, page header, and sidebar specimens from their own controls; nothing starts on load. */
-export class Navbar implements ComponentInterface {
+export class Navbar implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	// Holds the tooltip of each link and of the toggle in a folded rail.
@@ -42,7 +42,7 @@ export class Navbar implements ComponentInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		for (const tooltip of this.#tooltips.values()) tooltip.destroy()
+		for (const tooltip of this.#tooltips.values()) tooltip.dispose()
 		this.#tooltips.clear()
 	}
 
@@ -75,7 +75,7 @@ export class Navbar implements ComponentInterface {
 			line.textContent = text
 			return
 		}
-		panel.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.close, () => (line.textContent = text), {
+		panel.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.hidden, () => (line.textContent = text), {
 			once: true,
 			signal: this.#lifetime.signal,
 		})
@@ -195,7 +195,7 @@ export class Navbar implements ComponentInterface {
 							}),
 						)
 					else {
-						this.#tooltips.get(link)?.destroy()
+						this.#tooltips.get(link)?.dispose()
 						this.#tooltips.delete(link)
 					}
 				}

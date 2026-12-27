@@ -12,8 +12,14 @@ import {
 	BOOTSTRAP_DROPDOWN_TOGGLE,
 	VENEER_ROVE_DEFAULTS,
 } from './constants.js'
-import { findNext, isDisabled, isVisible, readRoveMarkup, resolveCollaborator } from './helpers.js'
-import { isBrowserElement, isRealmElement } from './validators.js'
+import {
+	findNeighbor,
+	matchesDisabledElement,
+	matchesVisibleElement,
+	readRoveMarkup,
+	resolveCollaborator,
+} from './helpers.js'
+import { isHTMLElement, isRealmElement } from './validators.js'
 import { BootstrapDropdown } from './bootstrap/BootstrapDropdown.js'
 import { VeneerHold } from './VeneerHold.js'
 
@@ -100,7 +106,7 @@ export class VeneerRove implements VeneerRoveInterface {
 	}
 
 	/** Returns the item that holds the Tab stop. */
-	get active(): HTMLElement | undefined {
+	get current(): HTMLElement | undefined {
 		return this.#active
 	}
 
@@ -123,7 +129,7 @@ export class VeneerRove implements VeneerRoveInterface {
 				const menu = item.closest(VeneerRove.#menu)
 				return (
 					(menu === null || !this.#element.contains(menu)) &&
-					!isDisabled(item) &&
+					!matchesDisabledElement(item) &&
 					!item.matches(':disabled, [type="hidden"]')
 				)
 			},
@@ -131,7 +137,7 @@ export class VeneerRove implements VeneerRoveInterface {
 	}
 
 	#items(): readonly HTMLElement[] {
-		return this.#pool().filter(isVisible)
+		return this.#pool().filter(matchesVisibleElement)
 	}
 
 	// Finds the item an event stands in, the innermost one first.
@@ -143,7 +149,7 @@ export class VeneerRove implements VeneerRoveInterface {
 	#settle(): void {
 		if (this.destroyed) return
 		const items = this.#pool().filter((item) => !item.matches(VeneerRove.#fields))
-		const shown = items.filter(isVisible)
+		const shown = items.filter(matchesVisibleElement)
 		const held = this.#active !== undefined && items.includes(this.#active)
 		if (!held || (shown.length > 0 && !shown.some((item) => item === this.#active)))
 			this.#active = shown[0] ?? items[0]
@@ -196,8 +202,8 @@ export class VeneerRove implements VeneerRoveInterface {
 		const current = inside ? opened?.element : this.#find(items, target)
 		if (current === undefined) return
 		const next = new Map([
-			[back, findNext(items, current, false, this.#wrap)],
-			[ahead, findNext(items, current, true, this.#wrap)],
+			[back, findNeighbor(items, current, false, this.#wrap)],
+			[ahead, findNeighbor(items, current, true, this.#wrap)],
 			['Home', items[0]],
 			['End', items.at(-1)],
 		]).get(event.key)
@@ -225,13 +231,13 @@ export class VeneerRove implements VeneerRoveInterface {
 		if (this.#element.getAttribute('role') !== 'menubar') return undefined
 		return items
 			.map((item) => this.#dropdowns.component(item))
-			.find((dropdown) => dropdown?.visible === true)
+			.find((dropdown) => dropdown?.isShown() === true)
 	}
 
 	#opens(item: HTMLElement): boolean {
 		return (
 			item.matches(BOOTSTRAP_DROPDOWN_TOGGLE) &&
-			!isDisabled(item, true) &&
+			!matchesDisabledElement(item, true) &&
 			this.#dropdowns.admits(item)
 		)
 	}
@@ -239,7 +245,7 @@ export class VeneerRove implements VeneerRoveInterface {
 	// Closes the open menu and opens the next one. A page that prevents the close keeps the menu and the focus.
 	#turn(opened: BootstrapDropdownInterface, next: HTMLElement): void {
 		opened.hide()
-		if (opened.visible || this.destroyed) return
+		if (opened.isShown() || this.destroyed) return
 		if (this.#opens(next))
 			resolveCollaborator(
 				next,
@@ -247,6 +253,6 @@ export class VeneerRove implements VeneerRoveInterface {
 				(context) => new BootstrapDropdown(next, context),
 			).component.show()
 		const focused = next.ownerDocument.activeElement
-		if (!this.destroyed && !(isBrowserElement(focused) && focused === next)) next.focus()
+		if (!this.destroyed && !(isHTMLElement(focused) && focused === next)) next.focus()
 	}
 }

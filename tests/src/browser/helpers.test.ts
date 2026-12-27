@@ -1,10 +1,9 @@
 import type {
 	BootstrapButtonInterface,
 	ComponentContext,
-	ComponentEvent,
-	ComponentInterface,
+	VeneerComponentInterface,
 	BootstrapModalEventMap,
-	RelatedDetail,
+	BootstrapRelatedEvent,
 	VeneerRegistryInterface,
 	VeneerToasterEventMap,
 	VeneerTreeCommand,
@@ -52,12 +51,12 @@ import {
 	readDragKeys,
 	readDragMarkup,
 	matchesDragSources,
-	collectGridRows,
-	findGridSlot,
-	findGridStep,
+	collectDragGridRows,
+	computeDragGridSlot,
+	computeDragStep,
 	describeTaggerNotice,
-	parseInput,
-	parseAttributes,
+	parseBootstrapInput,
+	parseBootstrapAttributes,
 	createVeneer,
 	createBootstrapPlugins,
 	createBootstrapCollapse,
@@ -79,21 +78,21 @@ import {
 	parsePopper,
 	resolveScalar,
 	resolveScrollspyOptions,
-	valueToSerializable,
+	parseSerializable,
 	resolveTipOptions,
 	resolveTipDelegate,
-	resolveTipLabel,
-	resolveTipPlacement,
+	readTipLabel,
+	computeTipPlacement,
 	renderTipSlot,
 	cloneTipTemplate,
 	resolveToastOptions,
-	resolveTargets,
+	collectTargets,
 	resolveSelector,
 	generateId,
 	hasModalOutside,
-	isDisabled,
+	matchesDisabledElement,
 	matchesShortcut,
-	describeCopyResult,
+	describeCopierResult,
 	buildButtonLabel,
 	buildConfirmIcon,
 	buildIcon,
@@ -106,28 +105,28 @@ import {
 	VeneerHold,
 	VENEER_CONFIRM_ICON,
 	VENEER_COPIER_ICONS,
-	resolveClearTargets,
-	isBrowserElement,
-	findNext,
-	findFocusable,
+	resolveClearTarget,
+	isHTMLElement,
+	findNeighbor,
+	collectFocusable,
 	findOpener,
 	returnFocus,
-	resolveFocusOptions,
+	resolveFocusReturn,
 	bindEventMap,
 	bindTouch,
-	emitEvent,
+	emitBootstrapEvent,
 	readScrollbar,
 	reflow,
 	awaitTransition,
-	activateOverlay,
-	restoreFocus,
-	computeArrow,
+	toggleOverlay,
+	bindFocusReturn,
+	computeArrowCoordinate,
 	computePlacementArea,
 	computePlacementBox,
 	computePlacementMargin,
 	readPlacement,
-	resolvePlacementFallbacks,
-	resolvePlacementInsets,
+	buildPlacementFallback,
+	resolvePlacementInset,
 	resolvePlacementOptions,
 	resolvePlacementOverflow,
 	BOOTSTRAP_ALERT_EVENTS,
@@ -144,19 +143,19 @@ import {
 	buildPlugin,
 	createBootstrapButtonPlugin,
 	resolvePlugins,
-	resolveDismiss,
+	resolveDismissTarget,
 	resolveDropdownToggle,
 	collectSubmenus,
 	findParentMenu,
 	readMenuMarkup,
 	readRoveMarkup,
-	resolveSubmenuPlacement,
+	findSubmenuPlacement,
 	focusDropdownItem,
 	VENEER_DRAG_SCROLL,
-	computeScroll,
-	findSlot,
+	computeDragScroll,
+	computeDragSlot,
 	auditIntakeFiles,
-	emitEngineEvent,
+	emitVeneerEvent,
 	hasIntakeFiles,
 	projectEngineProperty,
 	readIntakePayload,
@@ -196,11 +195,11 @@ import {
 	describeListboxCount,
 	describeTreeMove,
 	buildStatusOutput,
-	computeTreeBranch,
-	findTreeSlot,
+	computeTreeBranchEnd,
+	computeTreeSlot,
 	placeNode,
-	resolveTreeMove,
-	resolveTreeStep,
+	computeTreeMove,
+	computeTreeStep,
 	buildEditorFence,
 	buildEditorItems,
 	buildEditorList,
@@ -224,6 +223,7 @@ import {
 	renderEditorMarkup,
 	wrapEditorNodes,
 	wrapEditorRange,
+	destroyComponent,
 } from '@src/browser'
 import { isVeneerError } from '@src/core'
 import { describe, expect, expectTypeOf, it } from 'vitest'
@@ -281,7 +281,7 @@ describe('resolveCollaborator', () => {
 			expect(Object.isFrozen(resolved)).toBe(true)
 			expect(builds.count).toBe(0)
 		} finally {
-			incumbent.destroy()
+			incumbent.dispose()
 		}
 	})
 	it('creates a missing base through the passed context and records ownership', () => {
@@ -301,7 +301,7 @@ describe('resolveCollaborator', () => {
 			expect(builds.calls[0]?.[0]).toBe(context)
 			expect(registry.component(plugin, element)).toBe(resolved.component)
 		} finally {
-			context.component(element)?.destroy()
+			context.component(element)?.dispose()
 		}
 	})
 	it('creates an owned replacement when the incumbent is destroyed', () => {
@@ -310,7 +310,7 @@ describe('resolveCollaborator', () => {
 		const plugin = createBootstrapButtonPlugin()
 		const context = registry.context(plugin)
 		const incumbent = new BootstrapButton(element, context)
-		incumbent.destroy()
+		incumbent.dispose()
 		const stale = Object.freeze<ComponentContext<BootstrapButtonInterface>>({
 			...context,
 			component: () => incumbent,
@@ -318,20 +318,20 @@ describe('resolveCollaborator', () => {
 		const builds = createRecorder<readonly [ComponentContext<BootstrapButtonInterface>]>()
 		try {
 			expect(stale.component(element)).toBe(incumbent)
-			expect(incumbent.destroyed).toBe(true)
+			expect(incumbent.isDisposed()).toBe(true)
 			const resolved = browser.resolveCollaborator(element, stale, (supplied) => {
 				builds.handler(supplied)
 				return new BootstrapButton(element, supplied)
 			})
 			expect(resolved.owned).toBe(true)
 			expect(resolved.component).not.toBe(incumbent)
-			expect(resolved.component.destroyed).toBe(false)
+			expect(resolved.component.isDisposed()).toBe(false)
 			expect(Object.isFrozen(resolved)).toBe(true)
 			expect(builds.count).toBe(1)
 			expect(builds.calls[0]?.[0]).toBe(stale)
 			expect(registry.component(plugin, element)).toBe(resolved.component)
 		} finally {
-			context.component(element)?.destroy()
+			context.component(element)?.dispose()
 		}
 	})
 })
@@ -366,18 +366,18 @@ describe('touch workaround ownership', () => {
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-autocomplete]'))
 		const button = requireValue(root.querySelector('button'))
 		try {
-			expect(resolveClearTargets(button)).toEqual([host])
+			expect(resolveClearTarget(button)).toEqual([host])
 			input.readOnly = true
-			expect(resolveClearTargets(button)).toEqual([])
+			expect(resolveClearTarget(button)).toEqual([])
 			input.readOnly = false
 			requireValue(root.querySelector('fieldset')).disabled = true
-			expect(resolveClearTargets(button)).toEqual([])
+			expect(resolveClearTarget(button)).toEqual([])
 			requireValue(root.querySelector('fieldset')).disabled = false
 			input.setAttribute('aria-disabled', 'true')
-			expect(resolveClearTargets(button)).toEqual([])
+			expect(resolveClearTarget(button)).toEqual([])
 			input.removeAttribute('aria-disabled')
 			host.removeAttribute('data-vn-autocomplete')
-			expect(resolveClearTargets(button)).toEqual([])
+			expect(resolveClearTarget(button)).toEqual([])
 		} finally {
 			root.remove()
 		}
@@ -524,22 +524,22 @@ describe('touch workaround ownership', () => {
 		}
 	})
 	it('describes copy results by exception name and keeps aria-disabled opt-in', () => {
-		expect(describeCopyResult(undefined)).toBe('Copied')
-		expect(describeCopyResult(new DOMException('Untrusted wording', 'NotAllowedError'))).toBe(
+		expect(describeCopierResult(undefined)).toBe('Copied')
+		expect(describeCopierResult(new DOMException('Untrusted wording', 'NotAllowedError'))).toBe(
 			'Clipboard access was denied. Select and copy the text instead.',
 		)
-		expect(describeCopyResult(new DOMException('Untrusted wording', 'NotSupportedError'))).toBe(
+		expect(describeCopierResult(new DOMException('Untrusted wording', 'NotSupportedError'))).toBe(
 			'Clipboard copying is unavailable. Select and copy the text instead.',
 		)
-		expect(describeCopyResult(new DOMException('Untrusted wording', 'UnknownError'))).toBe(
+		expect(describeCopierResult(new DOMException('Untrusted wording', 'UnknownError'))).toBe(
 			'The text could not be copied. Select and copy the text instead.',
 		)
 		const button = document.createElement('button')
 		button.setAttribute('aria-disabled', 'true')
-		expect(isDisabled(button)).toBe(false)
-		expect(isDisabled(button, true)).toBe(true)
+		expect(matchesDisabledElement(button)).toBe(false)
+		expect(matchesDisabledElement(button, true)).toBe(true)
 		button.setAttribute('aria-disabled', 'false')
-		expect(isDisabled(button, true)).toBe(false)
+		expect(matchesDisabledElement(button, true)).toBe(false)
 	})
 	it('finds a visible modal surface outside an element and passes one that is hidden or holds it', () => {
 		const root = render(
@@ -667,8 +667,8 @@ describe('touch workaround ownership', () => {
 				{
 					rest: 'btn-outline-secondary',
 					wait: 'btn-outline-secondary',
-					success: 'btn-outline-success',
-					failure: 'btn-outline-danger',
+					copied: 'btn-outline-success',
+					failed: 'btn-outline-danger',
 				},
 			],
 			[
@@ -676,8 +676,8 @@ describe('touch workaround ownership', () => {
 				{
 					rest: 'btn-primary',
 					wait: 'btn-secondary',
-					success: 'btn-success',
-					failure: 'btn-danger',
+					copied: 'btn-success',
+					failed: 'btn-danger',
 				},
 			],
 			[
@@ -685,8 +685,8 @@ describe('touch workaround ownership', () => {
 				{
 					rest: 'btn-danger',
 					wait: 'btn-secondary',
-					success: 'btn-success',
-					failure: 'btn-danger',
+					copied: 'btn-success',
+					failed: 'btn-danger',
 				},
 			],
 			[
@@ -694,8 +694,8 @@ describe('touch workaround ownership', () => {
 				{
 					rest: 'btn-outline-danger',
 					wait: 'btn-outline-secondary',
-					success: 'btn-outline-success',
-					failure: 'btn-outline-danger',
+					copied: 'btn-outline-success',
+					failed: 'btn-outline-danger',
 				},
 			],
 			[
@@ -703,8 +703,8 @@ describe('touch workaround ownership', () => {
 				{
 					rest: 'btn-outline-success',
 					wait: 'btn-outline-secondary',
-					success: 'btn-outline-success',
-					failure: 'btn-outline-danger',
+					copied: 'btn-outline-success',
+					failed: 'btn-outline-danger',
 				},
 			],
 			[
@@ -712,8 +712,8 @@ describe('touch workaround ownership', () => {
 				{
 					rest: 'btn-success',
 					wait: 'btn-secondary',
-					success: 'btn-success',
-					failure: 'btn-danger',
+					copied: 'btn-success',
+					failed: 'btn-danger',
 				},
 			],
 			[
@@ -721,8 +721,8 @@ describe('touch workaround ownership', () => {
 				{
 					rest: 'btn-body',
 					wait: 'btn-outline-secondary',
-					success: 'btn-outline-success',
-					failure: 'btn-outline-danger',
+					copied: 'btn-outline-success',
+					failed: 'btn-outline-danger',
 				},
 			],
 			['btn btn-link', undefined],
@@ -762,11 +762,11 @@ describe('touch workaround ownership', () => {
 		const host = document.createElement('table')
 		expect(readCopierMarkup(host)).toEqual({})
 		for (const format of ['text/html', 'image/png', 'image/svg+xml']) {
-			host.setAttribute('data-vn-format', format)
+			host.setAttribute('data-vn-copier-format', format)
 			expect(readCopierMarkup(host)).toEqual({ format })
 		}
 		for (const format of ['', 'text/rtf', 'TEXT/HTML', ' text/html']) {
-			host.setAttribute('data-vn-format', format)
+			host.setAttribute('data-vn-copier-format', format)
 			expect(readCopierMarkup(host)).toEqual({})
 		}
 	})
@@ -834,11 +834,11 @@ describe('touch workaround ownership', () => {
 			root.prepend(opener)
 			returnFocus(surface, opener)
 			expect(document.activeElement).toBe(fallback)
-			expect(resolveFocusOptions({ fallback: ['#missing', '#fallback'] }, document)).toEqual({
+			expect(resolveFocusReturn({ fallback: ['#missing', '#fallback'] }, document)).toEqual({
 				fallback: [fallback],
 			})
-			expect(resolveFocusOptions(true, document)).toBe(true)
-			expect(resolveFocusOptions('true', document)).toBe(false)
+			expect(resolveFocusReturn(true, document)).toBe(true)
+			expect(resolveFocusReturn('true', document)).toBe(false)
 		} finally {
 			root.remove()
 		}
@@ -890,7 +890,7 @@ describe('plugin binding helpers', () => {
 			adoptHosts(plugin, [], { trigger, registry }, () => adopted.handler(created, false, event))
 			expect(adopted.count).toBe(2)
 		} finally {
-			for (const host of hosts) registry.component(plugin, host)?.destroy()
+			for (const host of hosts) registry.component(plugin, host)?.dispose()
 		}
 	})
 	it('adopts no further host after a handler aborts the signal', () => {
@@ -903,10 +903,10 @@ describe('plugin binding helpers', () => {
 		const { signal } = controller
 		try {
 			adoptHosts(plugin, hosts, { trigger, registry, signal }, () => controller.abort())
-			expect(registry.component(plugin, trigger)?.destroyed).toBe(false)
+			expect(registry.component(plugin, trigger)?.isDisposed()).toBe(false)
 			expect(registry.component(plugin, requireValue(second))).toBeUndefined()
 		} finally {
-			registry.component(plugin, trigger)?.destroy()
+			registry.component(plugin, trigger)?.dispose()
 		}
 	})
 	it('adopts the hosts after a deferred failure and rethrows a failure no `defer` accepts', () => {
@@ -927,11 +927,11 @@ describe('plugin binding helpers', () => {
 		try {
 			adoptHosts(plugin, hosts, interaction, undefined, (error) => error === failure)
 			expect(registry.component(plugin, requireValue(refused))).toBeUndefined()
-			expect(registry.component(plugin, requireValue(accepted))?.destroyed).toBe(false)
+			expect(registry.component(plugin, requireValue(accepted))?.isDisposed()).toBe(false)
 			expect(() => adoptHosts(plugin, hosts, interaction)).toThrow(failure)
-			expect(registry.component(plugin, requireValue(refused))?.destroyed).toBe(false)
+			expect(registry.component(plugin, requireValue(refused))?.isDisposed()).toBe(false)
 		} finally {
-			for (const host of hosts) registry.component(plugin, host)?.destroy()
+			for (const host of hosts) registry.component(plugin, host)?.dispose()
 		}
 	})
 	it('keeps SVG triggers out of default hosts and boot construction', () => {
@@ -957,7 +957,7 @@ describe('plugin binding helpers', () => {
 			requireValue(plugin.routes[0]).execute({ trigger: html, registry })
 			expect(created.calls).toEqual([[html]])
 		} finally {
-			registry.component(plugin, html)?.destroy()
+			registry.component(plugin, html)?.dispose()
 			root.remove()
 		}
 	})
@@ -968,9 +968,9 @@ describe('plugin binding helpers', () => {
 		try {
 			const dismiss = requireValue(root.querySelector('[data-bs-dismiss]'))
 			const alert = requireValue(root.querySelector('.alert'))
-			expect(resolveDismiss(dismiss, '.alert')).toEqual([alert])
+			expect(resolveDismissTarget(dismiss, '.alert')).toEqual([alert])
 			dismiss.setAttribute('data-bs-target', '#svg-alert')
-			expect(resolveDismiss(dismiss, '.absent')).toEqual([alert])
+			expect(resolveDismissTarget(dismiss, '.absent')).toEqual([alert])
 			const menu = requireValue(root.querySelector('svg.dropdown-menu'))
 			expect(resolveDropdownToggle(menu)).toEqual([root.querySelector('button')])
 			menu.setAttribute('data-bs-toggle', 'dropdown')
@@ -985,19 +985,19 @@ describe('plugin binding helpers', () => {
 		try {
 			const element = requireValue(root.querySelector('svg'))
 			const expected = requireValue(oracle.root.querySelector('svg'))
-			expect(isDisabled(element)).toBe(false)
+			expect(matchesDisabledElement(element)).toBe(false)
 			for (const value of ['', 'false', 'true']) {
 				element.setAttribute('disabled', value)
 				expected.setAttribute('disabled', value)
-				expect(isDisabled(element)).toBe(oracle.helper('disabled', [expected]))
+				expect(matchesDisabledElement(element)).toBe(oracle.helper('disabled', [expected]))
 			}
 			element.removeAttribute('disabled')
 			expected.removeAttribute('disabled')
 			element.classList.add('disabled')
 			expected.classList.add('disabled')
-			expect(isDisabled(element)).toBe(oracle.helper('disabled', [expected]))
-			expect(isDisabled(expected)).toBe(true)
-			expect(isDisabled(requireValue(oracle.root.querySelector('rect')))).toBe(false)
+			expect(matchesDisabledElement(element)).toBe(oracle.helper('disabled', [expected]))
+			expect(matchesDisabledElement(expected)).toBe(true)
+			expect(matchesDisabledElement(requireValue(oracle.root.querySelector('rect')))).toBe(false)
 		} finally {
 			oracle.destroy()
 			root.remove()
@@ -1051,15 +1051,15 @@ describe('plugin binding helpers', () => {
 			const component = plugin.create(host, registry)
 			expectTypeOf(component).toEqualTypeOf<BootstrapButtonInterface>()
 			expectTypeOf<VeneerToasterEventMap['admit']>().toEqualTypeOf<
-				ComponentEvent<{ readonly toast: HTMLElement }>
+				CustomEvent<{ readonly toast: HTMLElement }>
 			>()
 			expectTypeOf<VeneerTreeOptions>().toHaveProperty('on')
 			expect(component).toBeInstanceOf(BootstrapButton)
 			expect(registry.component(toastPlugin, host)).toBeInstanceOf(BootstrapToast)
 			expect(calls.calls).toEqual([[registry]])
 		} finally {
-			registry.component(plugin, host)?.destroy()
-			registry.component(toastPlugin, host)?.destroy()
+			registry.component(plugin, host)?.dispose()
+			registry.component(toastPlugin, host)?.dispose()
 		}
 	})
 	it('calls plugin construction and route, boot, and clear callbacks with no receiver', () => {
@@ -1079,7 +1079,7 @@ describe('plugin binding helpers', () => {
 					selector: 'button',
 					hosts(this: unknown, trigger) {
 						calls.handler('hosts', this)
-						return isBrowserElement(trigger) ? [trigger] : []
+						return isHTMLElement(trigger) ? [trigger] : []
 					},
 					prevent(this: unknown) {
 						calls.handler('prevent', this)
@@ -1096,7 +1096,7 @@ describe('plugin binding helpers', () => {
 					calls.handler('boot', this)
 				},
 			},
-			clear: {
+			dismiss: {
 				events: ['click'],
 				execute(this: unknown) {
 					calls.handler('clear', this)
@@ -1107,7 +1107,7 @@ describe('plugin binding helpers', () => {
 			const event = new MouseEvent('click')
 			requireValue(plugin.routes[0]).execute({ trigger: host, event, registry })
 			plugin.boot?.execute({ trigger: host, registry })
-			plugin.clear?.execute(event, registry)
+			plugin.dismiss?.execute(event, registry)
 			expect(calls.calls).toEqual([
 				['hosts', undefined],
 				['prevent', undefined],
@@ -1117,7 +1117,7 @@ describe('plugin binding helpers', () => {
 				['clear', undefined],
 			])
 		} finally {
-			registry.component(plugin, host)?.destroy()
+			registry.component(plugin, host)?.dispose()
 		}
 	})
 	it('pins an explicit false predicate over the anchor fallback and invokes it only for clicks', () => {
@@ -1148,7 +1148,7 @@ describe('plugin binding helpers', () => {
 			route.execute({ trigger: host, event: new Event('keydown'), registry })
 			expect(calls.count).toBe(1)
 		} finally {
-			registry.component(plugin, host)?.destroy()
+			registry.component(plugin, host)?.dispose()
 		}
 	})
 	it.each([false, undefined])(
@@ -1173,7 +1173,7 @@ describe('plugin binding helpers', () => {
 				requireValue(plugin.routes[0]).execute({ trigger: host, registry })
 				expect(host.classList.contains('active')).toBe(true)
 			} finally {
-				registry.component(plugin, host)?.destroy()
+				registry.component(plugin, host)?.dispose()
 			}
 		},
 	)
@@ -1198,7 +1198,7 @@ describe('plugin binding helpers', () => {
 				},
 			],
 			boot: { selector: 'button', execute: () => calls.handler('boot') },
-			clear: { events: ['click'], execute: () => calls.handler('clear') },
+			dismiss: { events: ['click'], execute: () => calls.handler('dismiss') },
 		})
 		const plugin = buildPlugin(input)
 		Object.assign(requireValue(input.routes[0]), {
@@ -1216,23 +1216,26 @@ describe('plugin binding helpers', () => {
 			},
 		})
 		Object.assign(input.boot, { selector: '.changed', execute: () => calls.handler('mutated') })
-		Object.assign(input.clear, { execute: () => calls.handler('mutated') })
-		input.clear.events.push('changed')
+		Object.assign(input.dismiss, { execute: () => calls.handler('mutated') })
+		input.dismiss.events.push('changed')
 		try {
 			expect(plugin.routes[0]).toMatchObject({ event: 'click', selector: 'button' })
 			expect(plugin.boot?.selector).toBe('button')
-			expect(plugin.clear?.events).toEqual(['click'])
+			expect(plugin.dismiss?.events).toEqual(['click'])
 			const event = new MouseEvent('click', { cancelable: true })
 			requireValue(plugin.routes[0]).execute({ trigger: host, event, registry })
 			plugin.boot?.execute({ trigger: host, registry })
-			plugin.clear?.execute(event, registry)
-			expect(calls.calls).toEqual([['route'], ['boot'], ['clear']])
+			plugin.dismiss?.execute(event, registry)
+			expect(calls.calls).toEqual([['route'], ['boot'], ['dismiss']])
 			expect(event.defaultPrevented).toBe(false)
 			expect(Object.isFrozen(input)).toBe(false)
-			for (const value of [plugin, plugin.routes, ...plugin.routes, plugin.boot, plugin.clear])
+			for (const value of [plugin, plugin.routes, ...plugin.routes, plugin.boot, plugin.dismiss])
 				expect(Object.isFrozen(value)).toBe(true)
 		} finally {
-			registry.component(plugin, host)?.destroy()
+			for (const retained of [registry.component(plugin, host)].filter(
+				(value) => value !== undefined,
+			))
+				destroyComponent(retained)
 		}
 	})
 	it.each(['tooltip', 'popover'] as const)(
@@ -1329,13 +1332,13 @@ describe('plugin binding helpers', () => {
 				'execute',
 			])
 		} finally {
-			registry.component(plugin, host)?.destroy()
+			registry.component(plugin, host)?.dispose()
 			root.remove()
 		}
 	})
 	it('defers a failed two-child Toaster after complete rollback and adopts both on retry', () => {
 		const root = render(
-			'<div data-deferred data-vn-toaster data-vn-hidden-count="authored"><div class="toast" data-bs-animation="false" data-bs-autohide="false">First receipt</div><div class="toast" data-bs-animation="false" data-bs-autohide="false">Second receipt</div></div>',
+			'<div data-deferred data-vn-toaster data-vn-toaster-waiting="authored"><div class="toast" data-bs-animation="false" data-bs-autohide="false">First receipt</div><div class="toast" data-bs-animation="false" data-bs-autohide="false">Second receipt</div></div>',
 		)
 		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
 		const registry = new VeneerRegistry(document)
@@ -1382,18 +1385,18 @@ describe('plugin binding helpers', () => {
 			expect(children.count).toBe(2)
 			expect(registry.component(plugin, host)).toBeUndefined()
 			for (const [child] of children.calls) {
-				expect(child.destroyed).toBe(true)
+				expect(child.isDisposed()).toBe(true)
 				expect(toasts.component(child.element)).toBeUndefined()
 			}
 			expect(host.querySelector('output, [role="alert"]')).toBeNull()
-			expect(host.getAttribute('data-vn-hidden-count')).toBe('authored')
+			expect(host.getAttribute('data-vn-toaster-waiting')).toBe('authored')
 			requireValue(plugin.routes[0]).execute({ trigger: host, registry })
 			expect(attempts.count).toBe(2)
 			expect(registry.component(plugin, host)?.toasts.size).toBe(2)
 		} finally {
 			attempt(() => registry.component(plugin, host)?.destroy())
 			for (const [child] of children.calls) {
-				attempt(() => child.destroy())
+				attempt(() => child.dispose())
 				toasts.release(child)
 			}
 			root.remove()
@@ -1441,12 +1444,12 @@ describe('plugin binding helpers', () => {
 				expect(() => first.execute({ trigger: host, registry })).not.toThrow()
 				expect(attempts.count).toBe(1)
 				expect(registry.component(plugin, host)).toBeUndefined()
-				expect(owned.calls.map(([component]) => component.destroyed)).toEqual([true])
+				expect(owned.calls.map(([component]) => component.isDisposed())).toEqual([true])
 				requireValue(plugin.routes[0]).execute({ trigger: host, registry })
 				expect(attempts.count).toBe(2)
-				expect(registry.component(plugin, host)?.destroyed).toBe(false)
+				expect(registry.component(plugin, host)?.isDisposed()).toBe(false)
 			} finally {
-				for (const [component] of owned.calls) attempt(() => component.destroy())
+				for (const [component] of owned.calls) attempt(() => component.dispose())
 				root.remove()
 			}
 		},
@@ -1483,13 +1486,13 @@ describe('plugin binding helpers', () => {
 					phase === 'boot' ? requireValue(plugin.boot) : requireValue(plugin.routes[0])
 				descriptor.execute({ trigger: host, registry })
 				const component = requireValue(installed.calls[0]?.[0])
-				expect(component.destroyed).toBe(false)
+				expect(component.isDisposed()).toBe(false)
 				expect(registry.component(plugin, host)).toBe(component)
 				requireValue(plugin.routes[0]).execute({ trigger: host, registry })
 				expect(executions.calls).toEqual([[component]])
 				expect(installed.count).toBe(1)
 			} finally {
-				for (const [component] of installed.calls) component.destroy()
+				for (const [component] of installed.calls) component.dispose()
 			}
 		},
 	)
@@ -1508,7 +1511,7 @@ describe('plugin binding helpers', () => {
 					throw failure
 				},
 				defer: (error) => {
-					requireValue(installed.calls[0]?.[0]).destroy()
+					requireValue(installed.calls[0]?.[0]).dispose()
 					installed.handler(new BootstrapButton(host, registry.context(plugin)))
 					return error === failure
 				},
@@ -1521,11 +1524,11 @@ describe('plugin binding helpers', () => {
 				descriptor.execute({ trigger: host, registry })
 				const original = requireValue(installed.calls[0]?.[0])
 				const replacement = requireValue(installed.calls[1]?.[0])
-				expect(original.destroyed).toBe(true)
-				expect(replacement.destroyed).toBe(false)
+				expect(original.isDisposed()).toBe(true)
+				expect(replacement.isDisposed()).toBe(false)
 				expect(registry.component(plugin, host)).toBe(replacement)
 			} finally {
-				for (const [component] of installed.calls) component.destroy()
+				for (const [component] of installed.calls) component.dispose()
 			}
 		},
 	)
@@ -1539,11 +1542,11 @@ describe('plugin binding helpers', () => {
 			const cleanup = new Error('Live component cleanup failed')
 			const releases = createRecorder<readonly []>()
 			const errors = createRecorder<readonly [unknown]>()
-			const executions = createRecorder<readonly [ComponentInterface]>()
+			const executions = createRecorder<readonly [VeneerComponentInterface]>()
 			const component = buildFailingComponent(host, releases, cleanup)
 			const plugin = buildPlugin({
 				name: 'cleanup-boundary',
-				is: (value): value is ComponentInterface => value === component,
+				is: (value): value is VeneerComponentInterface => value === component,
 				create: (_element, context) => {
 					context.own(component)
 					throw original
@@ -1611,12 +1614,12 @@ describe('plugin binding helpers', () => {
 			for (const descriptor of [requireValue(plugin.boot), requireValue(plugin.routes[0])]) {
 				expect(() => descriptor.execute({ trigger: host, registry })).toThrow(failure)
 				expect(registry.component(plugin, host)).toBe(incumbent)
-				expect(incumbent.destroyed).toBe(false)
+				expect(incumbent.isDisposed()).toBe(false)
 			}
 			expect(creates.count).toBe(0)
 			expect(decisions.count).toBe(0)
 		} finally {
-			incumbent.destroy()
+			incumbent.dispose()
 		}
 	})
 	it('defers a real engine failure after ownership and reconstructs on the next route', () => {
@@ -1868,9 +1871,9 @@ describe('plugin binding helpers', () => {
 		try {
 			const dismiss = requireValue(root.querySelector<HTMLElement>('[data-bs-dismiss]'))
 			const target = requireValue(root.querySelector<HTMLElement>('.alert'))
-			expect(resolveDismiss(dismiss, '.alert')).toEqual([target])
+			expect(resolveDismissTarget(dismiss, '.alert')).toEqual([target])
 			dismiss.setAttribute('data-bs-target', '#target')
-			expect(resolveDismiss(dismiss, '.missing')).toEqual([target])
+			expect(resolveDismissTarget(dismiss, '.missing')).toEqual([target])
 			const menu = requireValue(root.querySelector<HTMLElement>('.dropdown-menu'))
 			const toggle = requireValue(root.querySelectorAll<HTMLElement>('[data-bs-toggle]')[1])
 			expect(resolveDropdownToggle(menu)).toEqual([toggle])
@@ -1911,18 +1914,18 @@ describe('plugin binding helpers', () => {
 			expect(document.activeElement).toBe(last)
 			const placements = [0, innerWidth - 100, innerWidth / 2 - 50].map((left) => {
 				requireValue(host).style.left = `${left}px`
-				return resolveSubmenuPlacement(requireValue(near), requireValue(two))
+				return findSubmenuPlacement(requireValue(near), requireValue(two))
 			})
 			expect(placements).toStrictEqual(['right-start', 'left-start', 'right-start'])
 			document.documentElement.dir = 'rtl'
-			expect(resolveSubmenuPlacement(requireValue(near), requireValue(two))).toBe('left-start')
+			expect(findSubmenuPlacement(requireValue(near), requireValue(two))).toBe('left-start')
 			document.documentElement.dir = 'ltr'
 			// The menu behind the parent takes the left, and the viewport edge takes the right.
 			requireValue(two).style.cssText = 'position:fixed;top:0;min-width:0;width:80px;left:101px'
 			requireValue(host).style.left = '0'
 			requireValue(two).style.left = `${innerWidth - 80}px`
 			requireValue(one).style.width = `${innerWidth - 90}px`
-			expect(resolveSubmenuPlacement(requireValue(far), requireValue(two))).toBeUndefined()
+			expect(findSubmenuPlacement(requireValue(far), requireValue(two))).toBeUndefined()
 		} finally {
 			document.documentElement.dir = 'ltr'
 			root.remove()
@@ -1930,13 +1933,13 @@ describe('plugin binding helpers', () => {
 	})
 	it('reads only the menu leaves a host declares', () => {
 		const root = render(
-			'<div id="menu-card">Card</div><button data-vn-context="menu-card  missing" data-vn-pointer></button><button></button>',
+			'<div id="menu-card">Card</div><button data-vn-targets="menu-card  missing" data-vn-detached></button><button></button>',
 		)
 		try {
 			const [host, bare] = root.querySelectorAll('button')
 			expect(readMenuMarkup(requireValue(host))).toStrictEqual({
-				context: [root.querySelector('#menu-card')],
-				pointer: true,
+				targets: [root.querySelector('#menu-card')],
+				detached: true,
 			})
 			expect(readMenuMarkup(requireValue(bare))).toStrictEqual({})
 		} finally {
@@ -2292,7 +2295,7 @@ describe('placement helpers', () => {
 	it('keeps same-axis keyword order and emits dimension-preserving perpendicular rules', () => {
 		const offset = { skid: 2, distance: 6 }
 		expect(
-			resolvePlacementFallbacks(
+			buildPlacementFallback(
 				'bottom-start',
 				['bottom-start', 'auto', 'bottom-end', 'top-start', 'top-end'],
 				offset,
@@ -2300,15 +2303,16 @@ describe('placement helpers', () => {
 				'--case',
 			),
 		).toEqual({ value: 'flip-inline, flip-block, flip-block flip-inline', rules: [] })
-		expect(resolvePlacementFallbacks('left-start', ['right-end'], offset, false, '--case')).toEqual(
-			{ value: 'flip-inline flip-block', rules: [] },
-		)
-		expect(resolvePlacementFallbacks('top', [], offset, false, '--case')).toEqual({
+		expect(buildPlacementFallback('left-start', ['right-end'], offset, false, '--case')).toEqual({
+			value: 'flip-inline flip-block',
+			rules: [],
+		})
+		expect(buildPlacementFallback('top', [], offset, false, '--case')).toEqual({
 			value: 'none',
 			rules: [],
 		})
 		expect(
-			resolvePlacementFallbacks('top', ['left', 'bottom-start', 'right'], offset, true, '--case'),
+			buildPlacementFallback('top', ['left', 'bottom-start', 'right'], offset, true, '--case'),
 		).toEqual({
 			value: '--case-0, --case-1, --case-2',
 			rules: [
@@ -2368,14 +2372,14 @@ describe('placement helpers', () => {
 		})
 	})
 	it('narrows padding and overflow leaves without mutating input', () => {
-		expect(resolvePlacementInsets(4)).toEqual({ top: 4, right: 4, bottom: 4, left: 4 })
-		expect(resolvePlacementInsets({ top: 3, right: Infinity, bottom: -2, left: '4' })).toEqual({
+		expect(resolvePlacementInset(4)).toEqual({ top: 4, right: 4, bottom: 4, left: 4 })
+		expect(resolvePlacementInset({ top: 3, right: Infinity, bottom: -2, left: '4' })).toEqual({
 			top: 3,
 			right: 0,
 			bottom: -2,
 			left: 0,
 		})
-		expect(resolvePlacementInsets(undefined)).toEqual({ top: 0, right: 0, bottom: 0, left: 0 })
+		expect(resolvePlacementInset(undefined)).toEqual({ top: 0, right: 0, bottom: 0, left: 0 })
 		const boundary = document.createElement('div')
 		expect(resolvePlacementOverflow(undefined, true, boundary)).toMatchObject({
 			enabled: true,
@@ -2495,16 +2499,18 @@ describe('placement helpers', () => {
 		})
 	})
 	it('clamps the arrow at both edges and accounts for floating borders', () => {
-		expect(computeArrow({ start: 100, length: 40 }, { start: 80, length: 80, client: 80 }, 8)).toBe(
-			36,
-		)
-		expect(computeArrow({ start: 0, length: 10 }, { start: 80, length: 80, client: 78 }, 8)).toBe(0)
-		expect(computeArrow({ start: 200, length: 10 }, { start: 80, length: 80, client: 78 }, 8)).toBe(
-			70,
-		)
-		expect(computeArrow({ start: 100, length: 40 }, { start: 80, length: 80, client: 78 }, 8)).toBe(
-			35,
-		)
+		expect(
+			computeArrowCoordinate({ start: 100, length: 40 }, { start: 80, length: 80, client: 80 }, 8),
+		).toBe(36)
+		expect(
+			computeArrowCoordinate({ start: 0, length: 10 }, { start: 80, length: 80, client: 78 }, 8),
+		).toBe(0)
+		expect(
+			computeArrowCoordinate({ start: 200, length: 10 }, { start: 80, length: 80, client: 78 }, 8),
+		).toBe(70)
+		expect(
+			computeArrowCoordinate({ start: 100, length: 40 }, { start: 80, length: 80, client: 78 }, 8),
+		).toBe(35)
 	})
 })
 
@@ -2520,7 +2526,7 @@ describe('Bootstrap input projection', () => {
 			if (!host) throw new Error('Missing oracle modal')
 			const bootstrap = oracle.call(host, '_getConfig', [{}])
 			expect(bootstrap).toMatchObject({ backdrop: 'static', keyboard: true, focus: false })
-			expect(resolveModalOptions(parseInput(fixture.element))).toMatchObject({
+			expect(resolveModalOptions(parseBootstrapInput(fixture.element))).toMatchObject({
 				dismiss: { backdrop: 'static', escape: true },
 				focus: false,
 			})
@@ -2539,11 +2545,11 @@ describe('Bootstrap input projection', () => {
 				'data-bs-config-extra': 'ignored',
 			},
 		})
-		expect(parseInput(host)).toMatchObject({ keyboard: true, backdrop: 'static' })
+		expect(parseBootstrapInput(host)).toMatchObject({ keyboard: true, backdrop: 'static' })
 		expect(parseTipInput(host)).toEqual({ keyboard: true })
 		expect(parseTipInput(host)).toEqual({ keyboard: true })
 		host.dataset.bsConfig = 'false'
-		expect(parseInput(host)).not.toHaveProperty('delay')
+		expect(parseBootstrapInput(host)).not.toHaveProperty('delay')
 	})
 	it('projects defaults and explicit leaves independently', async () => {
 		expect(resolveScalar('false', true)).toBe(true)
@@ -2811,9 +2817,9 @@ describe('Bootstrap input projection', () => {
 		expect(parsePopper(() => input)).toBeUndefined()
 		const cyclic: Record<string, unknown> = {}
 		cyclic.self = cyclic
-		expect(valueToSerializable(cyclic)).toEqual({})
+		expect(parseSerializable(cyclic)).toEqual({})
 		expect(
-			valueToSerializable({
+			parseSerializable({
 				get offset() {
 					throw new Error('accessor')
 				},
@@ -2879,17 +2885,17 @@ describe('targets and focusable selection', () => {
 		const anchor = build('a', { attributes: { 'data-bs-target': '#42:panel, .target-panel' } })
 		document.body.append(first, second, anchor)
 		try {
-			expect(resolveTargets(anchor)).toEqual([first, second])
+			expect(collectTargets(anchor)).toEqual([first, second])
 			anchor.dataset.bsTarget = '#'
 			anchor.href = 'https://example.test/page#42:panel'
-			expect(resolveTargets(anchor)).toEqual([first])
+			expect(collectTargets(anchor)).toEqual([first])
 			anchor.dataset.bsTarget = '#missing-panel'
-			expect(resolveTargets(anchor)).toEqual([])
+			expect(collectTargets(anchor)).toEqual([])
 			anchor.dataset.bsTarget = '['
-			expect(resolveTargets(anchor)).toEqual([])
+			expect(collectTargets(anchor)).toEqual([])
 			anchor.removeAttribute('data-bs-target')
 			anchor.setAttribute('href', ' # ')
-			expect(resolveTargets(anchor)).toEqual([])
+			expect(collectTargets(anchor)).toEqual([])
 		} finally {
 			first.remove()
 			second.remove()
@@ -2897,12 +2903,12 @@ describe('targets and focusable selection', () => {
 		}
 	})
 	it('selects direction, absent members, ends, and an empty list', () => {
-		expect(findNext([1, 2], 2, true, true)).toBe(1)
-		expect(findNext([1, 2], 2, true, false)).toBe(2)
-		expect(findNext([1, 2], 1, false, true)).toBe(2)
-		expect(findNext([1, 2], 9, false, true)).toBe(2)
-		expect(findNext([1, 2], 9, false, false)).toBe(1)
-		expect(findNext([], 1, true, true)).toBeUndefined()
+		expect(findNeighbor([1, 2], 2, true, true)).toBe(1)
+		expect(findNeighbor([1, 2], 2, true, false)).toBe(2)
+		expect(findNeighbor([1, 2], 1, false, true)).toBe(2)
+		expect(findNeighbor([1, 2], 9, false, true)).toBe(2)
+		expect(findNeighbor([1, 2], 9, false, false)).toBe(1)
+		expect(findNeighbor([], 1, true, true)).toBeUndefined()
 	})
 	it('excludes hidden, disabled, and negative-tabindex descendants', () => {
 		const host = build('div')
@@ -2915,7 +2921,7 @@ describe('targets and focusable selection', () => {
 		)
 		document.body.append(host)
 		try {
-			expect(findFocusable(host)).toEqual([enabled])
+			expect(collectFocusable(host)).toEqual([enabled])
 		} finally {
 			host.remove()
 		}
@@ -2957,17 +2963,17 @@ describe('component events', () => {
 			const element = root.createElement('div')
 			const observed = createRecorder<readonly [Event]>()
 			element.addEventListener('open.vn.test', observed.handler)
-			const event = emitEvent(element, 'open.vn.test', { from: 0 })
-			expect(event.constructor).toBe(realm.CustomEvent)
-			expect(event.constructor).not.toBe(CustomEvent)
-			expect(event instanceof realm.CustomEvent).toBe(true)
+			const event = emitBootstrapEvent(element, 'open.vn.test', { from: 0 })
+			expect(event.constructor).toBe(realm.Event)
+			expect(event.constructor).not.toBe(Event)
+			expect(event instanceof realm.Event).toBe(true)
 			expect(observed.calls).toEqual([[event]])
-			expect(event.detail).toEqual({ from: 0 })
+			expect(event).toHaveProperty('from', 0)
 		} finally {
 			frame.remove()
 		}
 	})
-	it('hydrates legacy properties, bubbles, and carries cancellation', async () => {
+	it('writes own properties, bubbles, and carries cancellation', async () => {
 		const { element } = buildAlert()
 		const root = build('div')
 		root.append(element)
@@ -2977,11 +2983,14 @@ describe('component events', () => {
 			close: (event: Event) => event.preventDefault(),
 		})
 		const transcript = await recordTranscript(root, (checkpoint) => {
-			const event = emitEvent(element, 'close.bs.alert', { related: root, from: 0, to: 1 })
+			const event = emitBootstrapEvent(element, 'close.bs.alert', {
+				relatedTarget: root,
+				from: 0,
+				to: 1,
+			})
 			expect(event.defaultPrevented).toBe(true)
-			expect(event.relatedTarget).toBe(root)
-			expect(Object.hasOwn(event, 'relatedTarget')).toBe(true)
-			expect(event.detail).toEqual({ related: root, from: 0, to: 1 })
+			expect({ ...event }).toMatchObject({ relatedTarget: root, from: 0, to: 1 })
+			expect('detail' in event).toBe(false)
 			checkpoint('event')
 		})
 		expect(observed.count).toBe(1)
@@ -2992,54 +3001,7 @@ describe('component events', () => {
 		})
 		unbind()
 		unbind()
-		expect(emitEvent(element, 'close.bs.alert').defaultPrevented).toBe(false)
-		const oracle = await createOracle({
-			plugin: 'Alert',
-			markup: '<div class="alert show">Alert</div>',
-		})
-		const bootstrap = createRecorder<readonly [Event]>()
-		try {
-			const host = requireValue(oracle.root.querySelector('.alert'))
-			host.addEventListener('close.bs.alert', bootstrap.handler)
-			oracle.call(host, 'close')
-
-			expect(
-				ledger.compare(
-					[
-						{
-							label: 'event-detail',
-							readings: [
-								{
-									path: 'event',
-									property: 'detail',
-									value:
-										Reflect.get(requireValue(bootstrap.calls[0]?.[0]), 'detail') === undefined
-											? 'Absent'
-											: 'Present',
-								},
-							],
-						},
-					],
-					[
-						{
-							label: 'event-detail',
-							readings: [
-								{
-									path: 'event',
-									property: 'detail',
-									value: isObject(Reflect.get(requireValue(observed.calls[0]?.[0]), 'detail'))
-										? 'Typed payload'
-										: 'Absent',
-								},
-							],
-						},
-					],
-					ledger.rows.filter((row) => row.scenario === 'event-detail'),
-				),
-			).toEqual({ differences: [], unused: [] })
-		} finally {
-			oracle.destroy()
-		}
+		expect(emitBootstrapEvent(element, 'close.bs.alert').defaultPrevented).toBe(false)
 	})
 	it('uses a getter for readonly hydration and ignores hooks outside the wire map', () => {
 		const host = build('div')
@@ -3048,12 +3010,16 @@ describe('component events', () => {
 		const hooks = { show: show.handler, unknown: unknown.handler }
 		const unbind = bindEventMap<BootstrapModalEventMap>(host, BOOTSTRAP_MODAL_EVENTS, hooks)
 		try {
-			expect(emitEvent(host, 'show.bs.modal', { target: 'legacy', from: 2 }).target).toBe('legacy')
-			const absent = emitEvent(host, 'show.bs.tab', {}, { relatedTarget: null })
-			expect(absent.relatedTarget).toBeNull()
+			expect(emitBootstrapEvent(host, 'show.bs.modal', { target: 'legacy', from: 2 }).target).toBe(
+				'legacy',
+			)
+			const absent = emitBootstrapEvent(host, 'show.bs.tab', { relatedTarget: null })
+			expect(absent).toHaveProperty('relatedTarget', null)
 			expect(Object.hasOwn(absent, 'relatedTarget')).toBe(true)
-			expect(Object.hasOwn(emitEvent(host, 'show.bs.tab', {}), 'relatedTarget')).toBe(false)
-			emitEvent(host, 'unknown')
+			expect(Object.hasOwn(emitBootstrapEvent(host, 'show.bs.tab', {}), 'relatedTarget')).toBe(
+				false,
+			)
+			emitBootstrapEvent(host, 'unknown')
 			expect(show.count).toBe(1)
 			expect(unknown.count).toBe(0)
 		} finally {
@@ -3319,10 +3285,10 @@ describe('overlay activation', () => {
 			)
 			const trigger = requireValue(root.querySelector('svg'))
 			const host = requireValue(root.querySelector<HTMLElement>(`.${family}`))
-			const events = createRecorder<readonly [ComponentEvent<RelatedDetail>]>()
+			const events = createRecorder<readonly [BootstrapRelatedEvent]>()
 			const options = {
 				dismiss: { backdrop: false },
-				on: { show: events.handler, open: events.handler },
+				on: { show: events.handler, shown: events.handler },
 			} as const
 			const component =
 				family === 'modal'
@@ -3339,16 +3305,16 @@ describe('overlay activation', () => {
 				await waitForCondition('SVG related hide completes', () => component.phase === 'hidden')
 				component.toggle(trigger)
 				await waitForCondition('SVG related toggle completes', () => component.phase === 'shown')
-				expect(events.calls.map(([event]) => [event.detail.related, event.relatedTarget])).toEqual([
-					[trigger, trigger],
-					[trigger, trigger],
-					[trigger, trigger],
-					[trigger, trigger],
+				expect(events.calls.map(([event]) => event.relatedTarget)).toEqual([
+					trigger,
+					trigger,
+					trigger,
+					trigger,
 				])
 				component.toggle(trigger)
 				await waitForCondition('SVG related toggle closes', () => component.phase === 'hidden')
 			} finally {
-				component.destroy()
+				component.dispose()
 				root.remove()
 			}
 		},
@@ -3367,7 +3333,7 @@ describe('overlay activation', () => {
 		const overlay = { ...buildOverlay(host, { backdrop, trap, lock }, toggles), closer }
 		const previous = buildPreviousOverlay(overlay, other, hides)
 		try {
-			activateOverlay(overlay, trigger, BOOTSTRAP_MODAL_EVENTS, previous, true)
+			toggleOverlay(overlay, trigger, BOOTSTRAP_MODAL_EVENTS, previous, true)
 			expect(hides.count).toBe(1)
 			expect(toggles.calls[0]?.[0]).toBe(trigger)
 			host.dispatchEvent(new Event('hidden.bs.modal'))
@@ -3376,23 +3342,23 @@ describe('overlay activation', () => {
 			host.dispatchEvent(new Event('hidden.bs.modal'))
 			expect(document.activeElement).toBe(trigger)
 			trigger.blur()
-			activateOverlay(overlay, trigger, BOOTSTRAP_OFFCANVAS_EVENTS, undefined, false)
+			toggleOverlay(overlay, trigger, BOOTSTRAP_OFFCANVAS_EVENTS, undefined, false)
 			expect(hides.count).toBe(1)
 			host.dispatchEvent(new Event('hidden.bs.offcanvas'))
 			expect(document.activeElement).toBe(trigger)
 			trigger.blur()
-			restoreFocus(previous, 'closed.vn.test', trigger)
+			bindFocusReturn(previous, 'closed.vn.test', trigger)
 			other.dispatchEvent(new Event('closed.vn.test'))
 			expect(document.activeElement).toBe(trigger)
 			trigger.blur()
 			trigger.hidden = true
-			activateOverlay(overlay, trigger, BOOTSTRAP_OFFCANVAS_EVENTS, undefined, false)
+			toggleOverlay(overlay, trigger, BOOTSTRAP_OFFCANVAS_EVENTS, undefined, false)
 			host.dispatchEvent(new Event('hidden.bs.offcanvas'))
 			expect(document.activeElement).not.toBe(trigger)
 		} finally {
-			backdrop.destroy()
-			trap.destroy()
-			lock.destroy()
+			backdrop.dispose()
+			trap.dispose()
+			lock.dispose()
 			trigger.remove()
 			host.remove()
 			other.remove()
@@ -3557,7 +3523,7 @@ describe('tip template rendering', () => {
 	])('resolves the name $label for the trigger $markup', ({ markup, label }) => {
 		const root = render(markup)
 		try {
-			expect(resolveTipLabel(requireValue(root.querySelector<HTMLElement>('button, input')))).toBe(
+			expect(readTipLabel(requireValue(root.querySelector<HTMLElement>('button, input')))).toBe(
 				label,
 			)
 		} finally {
@@ -3574,9 +3540,9 @@ describe('tip template rendering', () => {
 	] as const)(
 		'mirrors the placement %s to %s in a right-to-left document alone',
 		(placement, mirrored) => {
-			expect(resolveTipPlacement(placement, true)).toBe(mirrored)
-			expect(resolveTipPlacement(mirrored, true)).toBe(placement)
-			expect(resolveTipPlacement(placement, false)).toBe(placement)
+			expect(computeTipPlacement(placement, true)).toBe(mirrored)
+			expect(computeTipPlacement(mirrored, true)).toBe(placement)
+			expect(computeTipPlacement(placement, false)).toBe(placement)
 		},
 	)
 	it('honors an explicit replacement sanitizer and never runs it when disabled', () => {
@@ -3841,7 +3807,7 @@ describe('F1 helper oracle', () => {
 					label,
 					readings: [
 						{ path: '$', property: 'errors', value: '0' },
-						{ path: '$', property: 'constructed', value: String(!component.destroyed) },
+						{ path: '$', property: 'constructed', value: String(!component.isDisposed()) },
 						{ path: 'panel', property: 'shown', value: String(host.classList.contains('show')) },
 					],
 				},
@@ -3858,7 +3824,7 @@ describe('F1 helper oracle', () => {
 				).differences,
 			).toHaveLength(6)
 		} finally {
-			component.destroy()
+			component.dispose()
 			root.remove()
 			oracle.destroy()
 		}
@@ -3878,9 +3844,9 @@ describe('F1 helper oracle', () => {
 				oracle.construct(expectedHost, 'Collapse')
 				await waitForDelay(40)
 				expect(host.classList.contains('show')).toBe(expectedHost.classList.contains('show'))
-				expect(resolveCollapseOptions(parseInput(host)).toggle).toBe(value === 'true')
+				expect(resolveCollapseOptions(parseBootstrapInput(host)).toggle).toBe(value === 'true')
 			} finally {
-				component.destroy()
+				component.dispose()
 				root.remove()
 				oracle.destroy()
 			}
@@ -3931,14 +3897,14 @@ describe('F1 helper oracle', () => {
 		try {
 			const link = requireValue(root.querySelector<HTMLElement>('#link'))
 			const expectedLink = requireValue(oracle.root.querySelector('#link'))
-			expect(parseAttributes(link)).toEqual(oracle.helper('attributes', [expectedLink]))
-			expect(parseAttributes(link)).toEqual({ keyboard: true })
+			expect(parseBootstrapAttributes(link)).toEqual(oracle.helper('attributes', [expectedLink]))
+			expect(parseBootstrapAttributes(link)).toEqual({ keyboard: true })
 			const expected = oracle.helper('focusable', [oracle.root])
 			if (!Array.isArray(expected)) throw new Error('Missing focusable list')
-			expect(findFocusable(root).map((element) => element.id)).toEqual(
+			expect(collectFocusable(root).map((element) => element.id)).toEqual(
 				expected.map((element: Element) => element.id),
 			)
-			expect(findFocusable(root).map((element) => element.id)).toEqual([
+			expect(collectFocusable(root).map((element) => element.id)).toEqual([
 				'link',
 				'button',
 				'input',
@@ -3955,11 +3921,11 @@ describe('F1 helper oracle', () => {
 				expectedLink.setAttribute('href', href)
 				const targets = oracle.helper('targets', [expectedLink])
 				if (!Array.isArray(targets)) throw new Error('Missing targets')
-				expect(resolveTargets(link).map((element) => element.id)).toEqual(
+				expect(collectTargets(link).map((element) => element.id)).toEqual(
 					targets.map((element: Element) => element.id),
 				)
 				const target = oracle.helper('target', [expectedLink])
-				expect(resolveTargets(link)[0]?.id).toBe(
+				expect(collectTargets(link)[0]?.id).toBe(
 					target && isObject(target) ? Reflect.get(target, 'id') : undefined,
 				)
 			}
@@ -3972,10 +3938,10 @@ describe('F1 helper oracle', () => {
 			}
 			const targets = oracle.helper('targets', [expectedLink])
 			if (!Array.isArray(targets)) throw new Error('Missing targets')
-			expect(resolveTargets(link).map((element) => element.id)).toEqual(
+			expect(collectTargets(link).map((element) => element.id)).toEqual(
 				targets.map((element: Element) => element.id),
 			)
-			expect(resolveTargets(link).map((element) => element.id)).toEqual(['first', 'second'])
+			expect(collectTargets(link).map((element) => element.id)).toEqual(['first', 'second'])
 		} finally {
 			root.remove()
 			oracle.destroy()
@@ -4056,7 +4022,7 @@ describe('helpers', () => {
 				axis: Object.freeze({ horizontal, reversed }),
 				sources,
 			})
-			expect(findSlot(input)).toEqual(expected)
+			expect(computeDragSlot(input)).toEqual(expected)
 			expect(input.boxes).toEqual(reversed ? [...DRAG_SLOT_BOXES].reverse() : DRAG_SLOT_BOXES)
 		},
 	)
@@ -4068,9 +4034,9 @@ describe('helpers', () => {
 			axis: { horizontal: false, reversed: false },
 			sources: [0, 2],
 		}
-		expect(findSlot(input)).toEqual({ index: 1, edge: 'bottom' })
+		expect(computeDragSlot(input)).toEqual({ index: 1, edge: 'bottom' })
 		for (const sources of [[0, 0], [-1], [3], [0.5], [Number.NaN], [Number.POSITIVE_INFINITY]])
-			expect(findSlot({ ...input, sources })).toBeUndefined()
+			expect(computeDragSlot({ ...input, sources })).toBeUndefined()
 	})
 
 	it('holds drag sources that are distinct integers from 0 below the count and refuses a repeat, a fraction, or an index out of range', () => {
@@ -4113,7 +4079,7 @@ describe('helpers', () => {
 
 	it('refuses an invalid source and resolves the slot when all items are selected', () => {
 		expect(
-			findSlot({
+			computeDragSlot({
 				boxes: [],
 				point: { x: 0, y: 0 },
 				axis: { horizontal: false, reversed: false },
@@ -4121,7 +4087,7 @@ describe('helpers', () => {
 			}),
 		).toBeUndefined()
 		expect(
-			findSlot({
+			computeDragSlot({
 				boxes: DRAG_SLOT_BOXES.slice(0, 1),
 				point: { x: 100, y: 100 },
 				axis: { horizontal: false, reversed: false },
@@ -4132,7 +4098,7 @@ describe('helpers', () => {
 
 	it('counts every slot for a source from another list, including an empty list', () => {
 		expect(
-			findSlot({
+			computeDragSlot({
 				boxes: [],
 				point: { x: 0, y: 0 },
 				axis: { horizontal: false, reversed: false },
@@ -4140,7 +4106,7 @@ describe('helpers', () => {
 			}),
 		).toEqual({ index: 0, edge: 'bottom' })
 		expect(
-			findSlot({
+			computeDragSlot({
 				boxes: DRAG_SLOT_BOXES.slice(0, 1),
 				point: { x: 100, y: 100 },
 				axis: { horizontal: false, reversed: false },
@@ -4159,13 +4125,13 @@ describe('helpers', () => {
 			{ top: 100, left: 90, width: 80, height: 60 },
 			{ top: 160, left: 0, width: 80, height: 20 },
 		])
-		const rows = collectGridRows(boxes)
+		const rows = collectDragGridRows(boxes)
 		expect(rows).toEqual([[0, 1, 2], [3, 4], [5]])
 		expect(Object.isFrozen(rows) && rows.every((row) => Object.isFrozen(row))).toBe(true)
-		expect(collectGridRows([])).toEqual([])
+		expect(collectDragGridRows([])).toEqual([])
 		// A row keeps the extent of its tallest member, and a return to an earlier height starts a row.
 		expect(
-			collectGridRows([
+			collectDragGridRows([
 				{ top: 0, left: 0, width: 80, height: 100 },
 				{ top: 0, left: 90, width: 80, height: 10 },
 				{ top: 50, left: 180, width: 80, height: 10 },
@@ -4188,28 +4154,30 @@ describe('helpers', () => {
 			),
 		)
 		const input = Object.freeze({ boxes, point: { x: 100, y: 100 }, reversed: false, sources: [0] })
-		expect(findGridSlot(input)).toEqual({ index: 4, edge: 'left' })
+		expect(computeDragGridSlot(input)).toEqual({ index: 4, edge: 'left' })
 		// The empty cell after the uneven last row ends that row on its last tile.
-		expect(findGridSlot({ ...input, point: { x: 300, y: 100 } })).toEqual({
+		expect(computeDragGridSlot({ ...input, point: { x: 300, y: 100 } })).toEqual({
 			index: 6,
 			edge: 'right',
 		})
-		expect(findGridSlot({ ...input, point: { x: 10, y: 30 }, sources: [6] })).toEqual({
+		expect(computeDragGridSlot({ ...input, point: { x: 10, y: 30 }, sources: [6] })).toEqual({
 			index: 0,
 			edge: 'left',
 		})
 		// A pointer past every center of the first row ends it, before the second row's first tile.
-		expect(findGridSlot({ ...input, point: { x: 340, y: 30 }, sources: [6] })).toEqual({
+		expect(computeDragGridSlot({ ...input, point: { x: 340, y: 30 }, sources: [6] })).toEqual({
 			index: 4,
 			edge: 'right',
 		})
 		// An empty source collection counts every tile, as a crossing does.
-		expect(findGridSlot({ ...input, point: { x: 300, y: 100 }, sources: [] })).toEqual({
+		expect(computeDragGridSlot({ ...input, point: { x: 300, y: 100 }, sources: [] })).toEqual({
 			index: 7,
 			edge: 'right',
 		})
 		// A row that holds only source tiles resolves to its own place.
-		expect(findGridSlot({ ...input, point: { x: 300, y: 100 }, sources: [4, 5, 6] })).toEqual({
+		expect(
+			computeDragGridSlot({ ...input, point: { x: 300, y: 100 }, sources: [4, 5, 6] }),
+		).toEqual({
 			index: 4,
 			edge: 'right',
 		})
@@ -4229,24 +4197,39 @@ describe('helpers', () => {
 		const mirrored = boxes.map((box) => ({ ...box, left: 270 - box.left }))
 		// On an RTL host, DOM order runs from the right, so the leading edge is the right one.
 		expect(
-			findGridSlot({ boxes: mirrored, point: { x: 200, y: 30 }, reversed: true, sources: [6] }),
+			computeDragGridSlot({
+				boxes: mirrored,
+				point: { x: 200, y: 30 },
+				reversed: true,
+				sources: [6],
+			}),
 		).toEqual({ index: 2, edge: 'right' })
 		expect(
-			findGridSlot({ boxes: mirrored, point: { x: 60, y: 100 }, reversed: true, sources: [0] }),
+			computeDragGridSlot({
+				boxes: mirrored,
+				point: { x: 60, y: 100 },
+				reversed: true,
+				sources: [0],
+			}),
 		).toEqual({ index: 6, edge: 'left' })
 		// A pointer on a tile's center inserts before that tile.
 		expect(
-			findGridSlot({ boxes, point: { x: 130, y: 30 }, reversed: false, sources: [6] }),
+			computeDragGridSlot({ boxes, point: { x: 130, y: 30 }, reversed: false, sources: [6] }),
 		).toEqual({
 			index: 1,
 			edge: 'left',
 		})
 		expect(
-			findGridSlot({ boxes: mirrored, point: { x: 220, y: 30 }, reversed: true, sources: [6] }),
+			computeDragGridSlot({
+				boxes: mirrored,
+				point: { x: 220, y: 30 },
+				reversed: true,
+				sources: [6],
+			}),
 		).toEqual({ index: 1, edge: 'right' })
 		// A pointer midway between two row centers takes the earlier row.
 		expect(
-			findGridSlot({ boxes, point: { x: 300, y: 65 }, reversed: false, sources: [6] }),
+			computeDragGridSlot({ boxes, point: { x: 300, y: 65 }, reversed: false, sources: [6] }),
 		).toEqual({
 			index: 3,
 			edge: 'left',
@@ -4262,7 +4245,7 @@ describe('helpers', () => {
 			{ top: 110, left: 0, width: 80, height: 40 },
 		])
 		expect(
-			findGridSlot({ boxes, point: { x: 200, y: 85 }, reversed: false, sources: [3] }),
+			computeDragGridSlot({ boxes, point: { x: 200, y: 85 }, reversed: false, sources: [3] }),
 		).toEqual({
 			index: 2,
 			edge: 'left',
@@ -4271,24 +4254,24 @@ describe('helpers', () => {
 
 	it('resolves an empty grid to index 0 and refuses duplicate, fractional, and out-of-range sources', () => {
 		expect(
-			findGridSlot({ boxes: [], point: { x: 0, y: 0 }, reversed: false, sources: [] }),
+			computeDragGridSlot({ boxes: [], point: { x: 0, y: 0 }, reversed: false, sources: [] }),
 		).toEqual({
 			index: 0,
 			edge: 'left',
 		})
-		expect(findGridSlot({ boxes: [], point: { x: 0, y: 0 }, reversed: true, sources: [] })).toEqual(
-			{
-				index: 0,
-				edge: 'right',
-			},
-		)
+		expect(
+			computeDragGridSlot({ boxes: [], point: { x: 0, y: 0 }, reversed: true, sources: [] }),
+		).toEqual({
+			index: 0,
+			edge: 'right',
+		})
 		const boxes = [
 			{ top: 0, left: 0, width: 80, height: 40 },
 			{ top: 0, left: 90, width: 80, height: 40 },
 		]
 		for (const sources of [[0, 0], [-1], [2], [0.5], [Number.NaN], [Number.POSITIVE_INFINITY]])
 			expect(
-				findGridSlot({ boxes, point: { x: 10, y: 10 }, reversed: false, sources }),
+				computeDragGridSlot({ boxes, point: { x: 10, y: 10 }, reversed: false, sources }),
 			).toBeUndefined()
 	})
 
@@ -4304,22 +4287,22 @@ describe('helpers', () => {
 			),
 		)
 		// The second tile takes the second place of the next row, and back.
-		expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [1] })).toBe(5)
-		expect(findGridStep({ boxes, anchor: 5, forward: false, sources: [5] })).toBe(1)
+		expect(computeDragStep({ boxes, anchor: 1, forward: true, sources: [1] })).toBe(5)
+		expect(computeDragStep({ boxes, anchor: 5, forward: false, sources: [5] })).toBe(1)
 		// The last tile of the full row lands on the nearest center of the uneven row below it.
-		expect(findGridStep({ boxes, anchor: 3, forward: true, sources: [3] })).toBe(6)
-		expect(findGridStep({ boxes, anchor: 4, forward: true, sources: [4] })).toBeUndefined()
-		expect(findGridStep({ boxes, anchor: 2, forward: false, sources: [2] })).toBeUndefined()
+		expect(computeDragStep({ boxes, anchor: 3, forward: true, sources: [3] })).toBe(6)
+		expect(computeDragStep({ boxes, anchor: 4, forward: true, sources: [4] })).toBeUndefined()
+		expect(computeDragStep({ boxes, anchor: 2, forward: false, sources: [2] })).toBeUndefined()
 		// A selection moves together, and a step never lands on a member.
-		expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [1, 5] })).toBe(4)
+		expect(computeDragStep({ boxes, anchor: 1, forward: true, sources: [1, 5] })).toBe(4)
 		// A row that holds only members is passed over.
 		const column = [0, 1, 2].map((index) => ({ top: index * 50, left: 0, width: 80, height: 40 }))
-		expect(findGridStep({ boxes: column, anchor: 0, forward: true, sources: [0, 1] })).toBe(1)
-		expect(findGridStep({ boxes: column, anchor: 2, forward: false, sources: [1, 2] })).toBe(0)
+		expect(computeDragStep({ boxes: column, anchor: 0, forward: true, sources: [0, 1] })).toBe(1)
+		expect(computeDragStep({ boxes: column, anchor: 2, forward: false, sources: [1, 2] })).toBe(0)
 		for (const anchor of [-1, 7, 0.5, Number.NaN])
-			expect(findGridStep({ boxes, anchor, forward: true, sources: [] })).toBeUndefined()
-		expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [1, 1] })).toBeUndefined()
-		expect(findGridStep({ boxes, anchor: 1, forward: true, sources: [7] })).toBeUndefined()
+			expect(computeDragStep({ boxes, anchor, forward: true, sources: [] })).toBeUndefined()
+		expect(computeDragStep({ boxes, anchor: 1, forward: true, sources: [1, 1] })).toBeUndefined()
+		expect(computeDragStep({ boxes, anchor: 1, forward: true, sources: [7] })).toBeUndefined()
 	})
 
 	it('gives a row step between two equally near centers the earlier DOM position', () => {
@@ -4329,23 +4312,23 @@ describe('helpers', () => {
 			{ top: 50, left: 0, width: 80, height: 40 },
 			{ top: 50, left: 90, width: 80, height: 40 },
 		]
-		expect(findGridStep({ boxes: below, anchor: 0, forward: true, sources: [0] })).toBe(1)
+		expect(computeDragStep({ boxes: below, anchor: 0, forward: true, sources: [0] })).toBe(1)
 		const above = [
 			{ top: 0, left: 0, width: 80, height: 40 },
 			{ top: 0, left: 90, width: 80, height: 40 },
 			{ top: 50, left: 45, width: 80, height: 40 },
 		]
-		expect(findGridStep({ boxes: above, anchor: 2, forward: false, sources: [2] })).toBe(0)
+		expect(computeDragStep({ boxes: above, anchor: 2, forward: false, sources: [2] })).toBe(0)
 	})
 
 	it('reads only the declared sortable-list markup leaves', () => {
 		const host = document.createElement('ul')
 		expect(readDragMarkup(host)).toStrictEqual({})
-		host.setAttribute('data-vn-availability', '')
-		expect(readDragMarkup(host)).toStrictEqual({ availability: true })
-		host.setAttribute('data-vn-availability', 'false')
-		expect(readDragMarkup(host)).toStrictEqual({ availability: true })
-		host.removeAttribute('data-vn-availability')
+		host.setAttribute('data-vn-disabling', '')
+		expect(readDragMarkup(host)).toStrictEqual({ disabling: true })
+		host.setAttribute('data-vn-disabling', 'false')
+		expect(readDragMarkup(host)).toStrictEqual({ disabling: true })
+		host.removeAttribute('data-vn-disabling')
 		for (const layout of ['grid', 'linear'] as const) {
 			host.setAttribute('data-vn-layout', layout)
 			expect(readDragMarkup(host)).toStrictEqual({ layout })
@@ -4355,8 +4338,8 @@ describe('helpers', () => {
 			expect(readDragMarkup(host)).toStrictEqual({})
 		}
 		host.setAttribute('data-vn-layout', 'grid')
-		host.setAttribute('data-vn-availability', '')
-		expect(readDragMarkup(host)).toStrictEqual({ availability: true, layout: 'grid' })
+		host.setAttribute('data-vn-disabling', '')
+		expect(readDragMarkup(host)).toStrictEqual({ disabling: true, layout: 'grid' })
 	})
 
 	it('steps by the depth into each edge zone and holds still between the zones', () => {
@@ -4364,42 +4347,48 @@ describe('helpers', () => {
 		const box = Object.freeze({ top: 100, left: 50, width: 300, height: 400 })
 		const point = Object.freeze({ x: 200, y: 300 })
 		const input = Object.freeze({ box, point })
-		expect(computeScroll(input)).toEqual({ x: 0, y: 0 })
+		expect(computeDragScroll(input)).toEqual({ x: 0, y: 0 })
 		expect(input).toEqual({
 			box: { top: 100, left: 50, width: 300, height: 400 },
 			point: { x: 200, y: 300 },
 		})
-		expect(computeScroll({ box, point: { x: 200, y: 100 + zone } })).toEqual({ x: 0, y: 0 })
-		expect(computeScroll({ box, point: { x: 200, y: 500 - zone } })).toEqual({ x: 0, y: 0 })
-		expect(computeScroll({ box, point: { x: 200, y: 100 + zone - 1 } })).toEqual({ x: 0, y: -1 })
-		expect(computeScroll({ box, point: { x: 350 - zone / 2, y: 300 } })).toEqual({
+		expect(computeDragScroll({ box, point: { x: 200, y: 100 + zone } })).toEqual({ x: 0, y: 0 })
+		expect(computeDragScroll({ box, point: { x: 200, y: 500 - zone } })).toEqual({ x: 0, y: 0 })
+		expect(computeDragScroll({ box, point: { x: 200, y: 100 + zone - 1 } })).toEqual({
+			x: 0,
+			y: -1,
+		})
+		expect(computeDragScroll({ box, point: { x: 350 - zone / 2, y: 300 } })).toEqual({
 			x: step / 2,
 			y: 0,
 		})
-		expect(computeScroll({ box, point: { x: 50, y: 100 } })).toEqual({ x: -step, y: -step })
-		expect(computeScroll({ box, point: { x: 350, y: 500 } })).toEqual({ x: step, y: step })
+		expect(computeDragScroll({ box, point: { x: 50, y: 100 } })).toEqual({ x: -step, y: -step })
+		expect(computeDragScroll({ box, point: { x: 350, y: 500 } })).toEqual({ x: step, y: step })
 	})
 
 	it('takes the full step beyond an edge and splits an axis shorter than two zones', () => {
 		const { zone, step } = VENEER_DRAG_SCROLL
 		const box = { top: 0, left: 0, width: 300, height: zone }
-		expect(computeScroll({ box, point: { x: -40, y: zone / 2 } })).toEqual({ x: -step, y: 0 })
-		expect(computeScroll({ box, point: { x: 900, y: zone * 3 } })).toEqual({ x: step, y: step })
-		expect(computeScroll({ box, point: { x: 150, y: 0 } })).toEqual({ x: 0, y: -step })
-		expect(computeScroll({ box, point: { x: 150, y: zone / 4 } })).toEqual({ x: 0, y: -step / 2 })
-		expect(computeScroll({ box, point: { x: 150, y: (zone * 3) / 4 } })).toEqual({
+		expect(computeDragScroll({ box, point: { x: -40, y: zone / 2 } })).toEqual({ x: -step, y: 0 })
+		expect(computeDragScroll({ box, point: { x: 900, y: zone * 3 } })).toEqual({ x: step, y: step })
+		expect(computeDragScroll({ box, point: { x: 150, y: 0 } })).toEqual({ x: 0, y: -step })
+		expect(computeDragScroll({ box, point: { x: 150, y: zone / 4 } })).toEqual({
+			x: 0,
+			y: -step / 2,
+		})
+		expect(computeDragScroll({ box, point: { x: 150, y: (zone * 3) / 4 } })).toEqual({
 			x: 0,
 			y: step / 2,
 		})
 	})
 
 	it('returns no step for an empty box or a coordinate that is not a number', () => {
-		const result = computeScroll({
+		const result = computeDragScroll({
 			box: { top: 0, left: 0, width: 0, height: Number.NaN },
 			point: { x: 0, y: 0 },
 		})
 		expect(Object.is(result.x, 0) && Object.is(result.y, 0)).toBe(true)
-		const unknown = computeScroll({
+		const unknown = computeDragScroll({
 			box: { top: 0, left: 0, width: 300, height: 300 },
 			point: { x: Number.NaN, y: -0 },
 		})
@@ -4629,18 +4618,18 @@ describe('file and pane engine leaves', () => {
 		input.multiple = true
 		const alpha = new File(['same'], 'same.txt')
 		const twin = new File(['same'], 'same.txt')
-		expect(browser.hasAttachFiles(input, [])).toBe(true)
+		expect(browser.matchesAttachFiles(input, [])).toBe(true)
 		expect(browser.writeAttachFiles(input, [alpha, twin])).toBe(true)
 		expect(input.files?.[0]).toBe(alpha)
 		expect(input.files?.[1]).toBe(twin)
-		expect(browser.hasAttachFiles(input, [alpha, twin])).toBe(true)
-		expect(browser.hasAttachFiles(input, [twin, alpha])).toBe(false)
-		expect(browser.hasAttachFiles(input, [alpha, alpha])).toBe(false)
-		expect(browser.hasAttachFiles(input, [alpha])).toBe(false)
+		expect(browser.matchesAttachFiles(input, [alpha, twin])).toBe(true)
+		expect(browser.matchesAttachFiles(input, [twin, alpha])).toBe(false)
+		expect(browser.matchesAttachFiles(input, [alpha, alpha])).toBe(false)
+		expect(browser.matchesAttachFiles(input, [alpha])).toBe(false)
 		expect(browser.writeAttachFiles(input, [])).toBe(true)
 		expect(input.files).toHaveLength(0)
 		const text = document.createElement('input')
-		expect(browser.hasAttachFiles(text, [])).toBe(false)
+		expect(browser.matchesAttachFiles(text, [])).toBe(false)
 		expect(browser.writeAttachFiles(text, [alpha])).toBe(false)
 		expect(text.files).toBeNull()
 		expect(browser.describeAttachFile(alpha)).toBe('Remove same.txt')
@@ -4683,9 +4672,9 @@ describe('file and pane engine leaves', () => {
 		expect(host.style.getPropertyValue('--owned')).toBe('10')
 		expect(host.style.getPropertyPriority('--owned')).toBe('important')
 		host.addEventListener('proposal', (event) => event.preventDefault())
-		expect(emitEngineEvent(host, 'proposal', { size: 50 }, true).defaultPrevented).toBe(true)
+		expect(emitVeneerEvent(host, 'proposal', { size: 50 }, true).defaultPrevented).toBe(true)
 		host.addEventListener('completion', (event) => event.preventDefault())
-		const completed = emitEngineEvent(host, 'completion', { size: 50 }, false)
+		const completed = emitVeneerEvent(host, 'completion', { size: 50 }, false)
 		expect(completed.defaultPrevented).toBe(false)
 		expect(Object.isFrozen(completed.detail)).toBe(true)
 	})
@@ -4847,7 +4836,7 @@ describe('file and pane engine leaves', () => {
 			const anatomy = readSplitterAnatomy(host)
 			expect(anatomy).toEqual({ primary, separator, secondary })
 			expect(Object.isFrozen(anatomy)).toBe(true)
-			expect(readSplitterGeometry(host, anatomy, false).available).toBeCloseTo(552, 1)
+			expect(readSplitterGeometry(host, anatomy, false).span).toBeCloseTo(552, 1)
 			expect(readSplitterGeometry(host, anatomy, false).sign).toBe(1)
 			host.dir = 'rtl'
 			expect(readSplitterGeometry(host, anatomy, false).sign).toBe(-1)
@@ -4855,7 +4844,7 @@ describe('file and pane engine leaves', () => {
 			host.style.flexDirection = 'row-reverse'
 			expect(readSplitterGeometry(host, anatomy, false).sign).toBe(-1)
 			host.style.flexDirection = 'column'
-			expect(readSplitterGeometry(host, anatomy, true).available).toBeCloseTo(252, 1)
+			expect(readSplitterGeometry(host, anatomy, true).span).toBeCloseTo(252, 1)
 			host.style.flexDirection = 'column-reverse'
 			expect(readSplitterGeometry(host, anatomy, true).sign).toBe(-1)
 			const name = document.createElement('span')
@@ -5065,15 +5054,15 @@ describe('listbox leaves', () => {
 	it('reads the exclusive leaf of a player from the presence of its attribute', () => {
 		const host = document.createElement('section')
 		expect(readPlayerMarkup(host)).toStrictEqual({})
-		host.setAttribute('data-vn-player-exclusive', 'false')
-		expect(readPlayerMarkup(host)).toStrictEqual({ exclusive: true })
+		host.setAttribute('data-vn-player-yielding', 'false')
+		expect(readPlayerMarkup(host)).toStrictEqual({ yielding: true })
 	})
 
 	it('words a met rule, an unmet rule, and the count of the met rules', () => {
-		expect(describePasswordNotice({ reason: 'met', count: 2, total: 6 })).toBe('Met')
-		expect(describePasswordNotice({ reason: 'unmet', count: 2, total: 6 })).toBe('Not met')
-		expect(describePasswordNotice({ reason: 'level', count: 2, total: 6 })).toBe('2 of 6 rules met')
-		expect(describePasswordNotice({ reason: 'level', count: 0, total: 1 })).toBe('0 of 1 rule met')
+		expect(describePasswordNotice({ reason: 'met', level: 2, total: 6 })).toBe('Met')
+		expect(describePasswordNotice({ reason: 'unmet', level: 2, total: 6 })).toBe('Not met')
+		expect(describePasswordNotice({ reason: 'level', level: 2, total: 6 })).toBe('2 of 6 rules met')
+		expect(describePasswordNotice({ reason: 'level', level: 0, total: 1 })).toBe('0 of 1 rule met')
 	})
 
 	it('reads the calendar markup leaves, counts the marked days of a list, and refuses a day or an id that names nothing with CALENDAR_OPTIONS', () => {
@@ -5087,7 +5076,7 @@ describe('listbox leaves', () => {
 				month: '2027-03',
 				min: '2027-03-02',
 				max: 'Friday',
-				range: 'false',
+				ranged: 'false',
 				refuse: ' 2027-03-10  2027-03-11 ',
 				marks: 'calendar-loads',
 			}))
@@ -5097,7 +5086,7 @@ describe('listbox leaves', () => {
 				month: '2027-03',
 				min: '2027-03-02',
 				max: 'Friday',
-				range: true,
+				ranged: true,
 				marks: new Map([['2027-03-03', 2]]),
 			})
 			expect(
@@ -5171,11 +5160,11 @@ describe('listbox leaves', () => {
 	})
 
 	it('describes a step with its place, a refusal with its count, and a finished step by one word', () => {
-		const notice = { label: 'Pickup', position: 2, total: 4, count: 0 }
+		const notice = { label: 'Pickup', position: 2, total: 4, refused: 0 }
 		expect([
 			describeWizardNotice({ ...notice, reason: 'step' }),
-			describeWizardNotice({ ...notice, reason: 'refusal', count: 1 }),
-			describeWizardNotice({ ...notice, reason: 'refusal', count: 3 }),
+			describeWizardNotice({ ...notice, reason: 'refusal', refused: 1 }),
+			describeWizardNotice({ ...notice, reason: 'refusal', refused: 3 }),
 			describeWizardNotice({ ...notice, reason: 'completed' }),
 		]).toStrictEqual([
 			'Step 2 of 4: Pickup',
@@ -5708,7 +5697,7 @@ describe('immutable DOM walks', () => {
 			expect(nested.parentElement).toBe(root)
 			expect(events.count).toBe(1)
 		} finally {
-			registry.component(plugin, scroller)?.destroy()
+			registry.component(plugin, scroller)?.dispose()
 			root.remove()
 		}
 	})
@@ -5891,14 +5880,14 @@ describe('structural tree pointer slots', () => {
 			const rows = TREE_SLOT_ROWS.map((row, at) =>
 				shut.has(at) ? { ...row, box: undefined } : row,
 			)
-			expect(findTreeSlot({ rows, source, point })).toStrictEqual(slot)
+			expect(computeTreeSlot({ rows, source, point })).toStrictEqual(slot)
 		},
 	)
 
 	it('drops a leaf with no children before or after the whole branch and never inside it', () => {
 		// Archive grabbed; every pointer over the Install leaf drops beside it, under Guides.
 		const parents = Array.from({ length: 40 }, (_, y) =>
-			findTreeSlot({ rows: TREE_SLOT_ROWS, source: 5, point: { x: 10, y: 80 + y } }),
+			computeTreeSlot({ rows: TREE_SLOT_ROWS, source: 5, point: { x: 10, y: 80 + y } }),
 		).map((slot) => slot?.parent)
 		expect(new Set(parents)).toStrictEqual(new Set([0]))
 	})
@@ -5909,7 +5898,7 @@ describe('structural tree resolver', () => {
 	it.each(TREE_MOVE_CASES)(
 		'resolves the tree move for the case: $name',
 		({ rows, node, target, depth, expected }) => {
-			const result = resolveTreeMove(rows, node, target, depth)
+			const result = computeTreeMove(rows, node, target, depth)
 			expect(
 				result.success
 					? result.value.rows.map((row) => `${row.node}(${row.level})`).join(', ')
@@ -5927,11 +5916,11 @@ describe('structural tree resolver', () => {
 			{ node: 'E', level: 1 },
 		]
 		expect({
-			leaf: outline.slice(2, computeTreeBranch(outline, 2)).map((row) => row.node),
-			branch: outline.slice(0, computeTreeBranch(outline, 0)).map((row) => row.node),
-			last: outline.slice(5, computeTreeBranch(outline, 5)).map((row) => row.node),
-			deep: levels.slice(0, computeTreeBranch(levels, 0)).map((row) => row.node),
-			absent: computeTreeBranch(outline, 9),
+			leaf: outline.slice(2, computeTreeBranchEnd(outline, 2)).map((row) => row.node),
+			branch: outline.slice(0, computeTreeBranchEnd(outline, 0)).map((row) => row.node),
+			last: outline.slice(5, computeTreeBranchEnd(outline, 5)).map((row) => row.node),
+			deep: levels.slice(0, computeTreeBranchEnd(levels, 0)).map((row) => row.node),
+			absent: computeTreeBranchEnd(outline, 9),
 		}).toStrictEqual({
 			leaf: ['Install'],
 			branch: ['Guides', 'Setup', 'Install'],
@@ -5948,7 +5937,7 @@ describe('structural tree resolver', () => {
 			['Events', 'outdent'],
 		]
 		const read = worked.map(([node, command]) => {
-			const result = resolveTreeMove(outline, node, command)
+			const result = computeTreeMove(outline, node, command)
 			return result.success ? { ...result.value, rows: undefined } : result.error
 		})
 		expect(read).toEqual([
@@ -5991,7 +5980,7 @@ describe('structural tree resolver', () => {
 	it('resolves each step to the placement the rows imply', () => {
 		expect(
 			TREE_STEP_CASES.map(([node, command]) => {
-				const result = resolveTreeStep(outline, node, command)
+				const result = computeTreeStep(outline, node, command)
 				return result.success ? result.value : result.error
 			}),
 		).toEqual(TREE_STEP_CASES.map(([, , expected]) => expected))

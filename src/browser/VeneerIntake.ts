@@ -13,7 +13,7 @@ import { VENEER_INTAKE_EVENTS } from './constants.js'
 import {
 	auditIntakeFiles,
 	bindEventMap,
-	emitEngineEvent,
+	emitVeneerEvent,
 	hasIntakeFiles,
 	projectEngineProperty,
 	readIntakeMarkup,
@@ -21,7 +21,7 @@ import {
 	readIntakeSnapshot,
 	restoreEngineProperties,
 } from './helpers.js'
-import { isBrowserInput, isRealmDragEvent, isRealmNode } from './validators.js'
+import { isHTMLInputElement, isRealmDragEvent, isRealmNode } from './validators.js'
 
 /** Owns atomic file admission from a contained native input and external file and folder drops. */
 export class VeneerIntake implements VeneerIntakeInterface {
@@ -55,7 +55,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 		const realm = element.ownerDocument.defaultView ?? window
 		if (
 			!element.hasAttribute(ATTRIBUTE_NAMES.veneer.intake.host) ||
-			!isBrowserInput(input) ||
+			!isHTMLInputElement(input) ||
 			input.type !== 'file' ||
 			input.ownerDocument !== element.ownerDocument ||
 			!element.contains(input)
@@ -350,15 +350,15 @@ export class VeneerIntake implements VeneerIntakeInterface {
 					.sort((left, right) => (left.index ?? 0) - (right.index ?? 0)),
 			])
 			if (issues.length > 0) {
-				emitEngineEvent(this.#element, VENEER_INTAKE_EVENTS.refuse, { ...batch, issues }, false)
+				emitVeneerEvent(this.#element, VENEER_INTAKE_EVENTS.refuse, { ...batch, issues }, false)
 				return
 			}
 			if (
-				emitEngineEvent(this.#element, VENEER_INTAKE_EVENTS.intake, batch, true).defaultPrevented ||
+				emitVeneerEvent(this.#element, VENEER_INTAKE_EVENTS.intake, batch, true).defaultPrevented ||
 				!this.#available(batch.by === 'drop')
 			)
 				return
-			emitEngineEvent(this.#element, VENEER_INTAKE_EVENTS.accept, batch, false)
+			emitVeneerEvent(this.#element, VENEER_INTAKE_EVENTS.accept, batch, false)
 		} finally {
 			this.#busy = false
 		}

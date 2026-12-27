@@ -453,7 +453,7 @@ describe('VeneerPassword', () => {
 		input.value = SECRET
 		const password = createVeneerPassword(
 			requireValue(root.querySelector<HTMLElement>('#password-host')),
-			{ describe: ({ reason, count, total }) => `${reason} ${count}/${total}` },
+			{ describe: ({ reason, level: count, total }) => `${reason} ${count}/${total}` },
 		)
 		try {
 			expect(root.querySelector('[data-vn-password-level]')?.textContent).toBe('level 6/6')

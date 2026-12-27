@@ -7,7 +7,7 @@ import { awaitTransition, reflow } from '../helpers.js'
  * @example
  * const backdrop = new BootstrapBackdrop({ animation: true })
  * await backdrop.show()
- * backdrop.destroy()
+ * backdrop.dispose()
  */
 export class BootstrapBackdrop implements BootstrapBackdropInterface {
 	#options: BootstrapBackdropOptions
@@ -28,13 +28,13 @@ export class BootstrapBackdrop implements BootstrapBackdropInterface {
 		return this.#element
 	}
 	/** Reports whether teardown ran. */
-	get destroyed(): boolean {
+	isDisposed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
 
 	/** Appends and shows the backdrop, resolving after its transition. */
 	async show(): Promise<void> {
-		if (this.destroyed || this.#options.enabled === false) return
+		if (this.isDisposed() || this.#options.enabled === false) return
 		this.#discard()
 		const transition = new AbortController()
 		this.#pending.add(transition)
@@ -62,7 +62,7 @@ export class BootstrapBackdrop implements BootstrapBackdropInterface {
 
 	/** Hides and removes the backdrop after its transition. */
 	async hide(): Promise<void> {
-		if (this.destroyed || !this.#element) return
+		if (this.isDisposed() || !this.#element) return
 		this.#discard()
 		const transition = new AbortController()
 		this.#pending.add(transition)
@@ -75,8 +75,8 @@ export class BootstrapBackdrop implements BootstrapBackdropInterface {
 	}
 
 	/** Aborts pending work and removes the node and all owned listeners. */
-	destroy(): void {
-		if (this.destroyed) return
+	dispose(): void {
+		if (this.isDisposed()) return
 		this.#discard()
 		this.#lifetime.abort()
 		this.#listeners?.abort()

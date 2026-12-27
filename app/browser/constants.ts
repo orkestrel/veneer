@@ -4578,7 +4578,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	Object.freeze({
 		component: 'Alert',
 		events: BOOTSTRAP_ALERT_EVENTS,
-		payload: Object.freeze({ close: 'None', remove: 'None' }),
+		payload: Object.freeze({ close: 'None', closed: 'None' }),
 		cancelable: Object.freeze(['close']),
 	}),
 	Object.freeze({

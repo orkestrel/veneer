@@ -59,10 +59,10 @@ describe('Carousel oracle', () => {
 				expect(carousel.index).toBe(touch ? 1 : 0)
 				for (const method of methods) carousel[method]()
 				expect(carousel.index).toBe(1)
-				carousel.destroy()
+				carousel.dispose()
 				expect(carousel.hold).toBe(hold)
 				expect(carousel.swipe).toBe(swipe)
-				expect(swipe?.destroyed).toBe(touch ? true : undefined)
+				expect(swipe?.isDisposed()).toBe(touch ? true : undefined)
 				expect(fixture.host.hasAttribute('data-export-proof')).toBe(false)
 				expect(fixture.host.classList.contains('pointer-event')).toBe(false)
 				expect(carousel.index).toBe(0)
@@ -71,7 +71,7 @@ describe('Carousel oracle', () => {
 				)
 				expect(carousel.index).toBe(0)
 			} finally {
-				carousel.destroy()
+				carousel.dispose()
 				fixture.element.remove()
 				await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 			}
@@ -91,11 +91,11 @@ describe('Carousel oracle', () => {
 			expect(carousel.index).toBe(1)
 			hold.release()
 			expect(carousel.index).toBe(0)
-			carousel.destroy()
+			carousel.dispose()
 			expect(carousel.hold).toBe(hold)
 			expect(carousel.swipe).toBeUndefined()
 		} finally {
-			carousel.destroy()
+			carousel.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -108,11 +108,11 @@ describe('Carousel oracle', () => {
 			carousel.next()
 			const slide = requireValue(fixture.host.querySelector('.carousel-item'))
 			slide.classList.add('author')
-			carousel.destroy()
+			carousel.dispose()
 			expect(slide.classList.contains('active')).toBe(true)
 			expect(slide.classList.contains('author')).toBe(true)
 		} finally {
-			carousel.destroy()
+			carousel.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -157,14 +157,16 @@ describe('Carousel oracle', () => {
 			fixture.element.remove()
 		}
 	})
-	it('derives state, binds typed detail, lets a paused slide finish, and observes bounded no-event windows', async () => {
+	it('derives state, binds typed hooks, lets a paused slide finish, and observes bounded no-event windows', async () => {
 		const fixture = buildCarousel()
 		document.body.append(fixture.element)
 		const details: unknown[] = []
 		const carousel = createBootstrapCarousel(fixture.host, {
 			on: {
-				slide: (event) => details.push(event.detail),
-				change: (event) => details.push(event.detail),
+				slide: ({ relatedTarget, direction, from, to }) =>
+					details.push({ relatedTarget, direction, from, to }),
+				slid: ({ relatedTarget, direction, from, to }) =>
+					details.push({ relatedTarget, direction, from, to }),
 			},
 		})
 		try {
@@ -172,26 +174,26 @@ describe('Carousel oracle', () => {
 			expect(carousel.element).toBe(fixture.host)
 			expect(carousel.index).toBe(0)
 			carousel.next()
-			expect(carousel.sliding).toBe(true)
+			expect(carousel.isSliding()).toBe(true)
 			expect(carousel.index).toBe(0)
 			await waitForDelay(20)
-			expect(carousel.sliding).toBe(true)
+			expect(carousel.isSliding()).toBe(true)
 			expect(carousel.index).toBe(0)
 			carousel.pause()
-			expect(carousel.sliding).toBe(true)
+			expect(carousel.isSliding()).toBe(true)
 			expect(carousel.index).toBe(0)
 			expect(details).toHaveLength(1)
-			await waitForCondition('paused slide finished', () => !carousel.sliding)
+			await waitForCondition('paused slide finished', () => !carousel.isSliding())
 			expect(carousel.index).toBe(1)
 			expect(details).toEqual([
 				{
-					related: fixture.host.querySelectorAll('.carousel-item')[1],
+					relatedTarget: fixture.host.querySelectorAll('.carousel-item')[1],
 					direction: 'left',
 					from: 0,
 					to: 1,
 				},
 				{
-					related: fixture.host.querySelectorAll('.carousel-item')[1],
+					relatedTarget: fixture.host.querySelectorAll('.carousel-item')[1],
 					direction: 'left',
 					from: 0,
 					to: 1,
@@ -200,19 +202,19 @@ describe('Carousel oracle', () => {
 			await waitForDelay(20)
 			expect(details).toHaveLength(2)
 			carousel.resume()
-			expect(carousel.cycling).toBe(false)
-			carousel.start()
-			expect(carousel.cycling).toBe(true)
+			expect(carousel.isCycling()).toBe(false)
+			carousel.cycle()
+			expect(carousel.isCycling()).toBe(true)
 			carousel.pause()
-			expect(carousel.cycling).toBe(false)
-			carousel.destroy()
-			expect(carousel.destroyed).toBe(true)
+			expect(carousel.isCycling()).toBe(false)
+			carousel.dispose()
+			expect(carousel.isDisposed()).toBe(true)
 			expect(carousel.index).toBe(0)
 			const replacement = createBootstrapCarousel(fixture.host)
 			expect(replacement).not.toBe(carousel)
-			replacement.destroy()
+			replacement.dispose()
 		} finally {
-			carousel.destroy()
+			carousel.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -225,11 +227,11 @@ describe('Carousel oracle', () => {
 		const hooks = createRecorder<readonly [Event]>()
 		const carousel = createBootstrapCarousel(fixture.host, {
 			autoplay: { interval: 20, ride: 'interaction' },
-			on: { change: hooks.handler },
+			on: { slid: hooks.handler },
 		})
 		try {
 			expect(image.dispatchEvent(new Event('dragstart', { cancelable: true }))).toBe(false)
-			carousel.start()
+			carousel.cycle()
 			fixture.host.dispatchEvent(
 				createPointerEvent('pointerdown', { pointerType: 'touch', clientX: 100 }),
 			)
@@ -237,32 +239,32 @@ describe('Carousel oracle', () => {
 				createPointerEvent('pointerup', { pointerType: 'touch', clientX: 100 }),
 			)
 			carousel.next()
-			carousel.select(2)
+			carousel.to(2)
 			carousel.resume()
-			expect(carousel.sliding).toBe(true)
-			carousel.destroy()
-			carousel.destroy()
+			expect(carousel.isSliding()).toBe(true)
+			carousel.dispose()
+			carousel.dispose()
 			carousel.next()
-			carousel.previous()
-			carousel.select(1)
-			carousel.start()
+			carousel.prev()
+			carousel.to(1)
+			carousel.cycle()
 			carousel.pause()
 			carousel.resume()
 			fixture.host.dispatchEvent(new Event('slid.bs.carousel'))
 			await waitForDelay(650)
 			expect(hooks.count).toBe(0)
 			expect(carousel.index).toBe(0)
-			expect(carousel.sliding).toBe(false)
-			expect(carousel.cycling).toBe(false)
+			expect(carousel.isSliding()).toBe(false)
+			expect(carousel.isCycling()).toBe(false)
 			expect(fixture.host.classList.contains('pointer-event')).toBe(false)
 			expect(image.dispatchEvent(new Event('dragstart', { cancelable: true }))).toBe(true)
 		} finally {
-			carousel.destroy()
+			carousel.dispose()
 			fixture.element.remove()
 			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
 		}
 	})
-	it('records pause, typed detail, and destruction departures with a bounded no-event window', async () => {
+	it('records pause and destruction departures with a bounded no-event window', async () => {
 		const fixture = buildCarousel()
 		fixture.element.append(
 			build('style', { text: '.carousel-item{transition-duration:.2s!important}' }),
@@ -289,12 +291,10 @@ describe('Carousel oracle', () => {
 			)) {
 				const synthetic = createRecorder<readonly [Event]>()
 				const changes = createRecorder<readonly [Event]>()
-				const slides = createRecorder<readonly [Event]>()
 				target.host.addEventListener('transitionend', (event) => {
 					if (!event.isTrusted && event.target === target.host) synthetic.handler(event)
 				})
 				target.host.addEventListener('slid.bs.carousel', changes.handler)
-				target.host.addEventListener('slide.bs.carousel', slides.handler)
 				transcripts.push(
 					await recordTranscript(target.root, async (checkpoint) => {
 						target.call('next')
@@ -302,10 +302,8 @@ describe('Carousel oracle', () => {
 						target.call('pause')
 						checkpoint('carousel-paused')
 						await waitForCondition('paused slide finished', () => changes.count === 1)
-						const slide = requireValue(slides.calls[0]?.[0])
 						checkpoint('carousel-pause', [
 							{ path: '$', property: 'synthetic-transitionend', value: String(synthetic.count) },
-							{ path: '$', property: 'typed-detail', value: String('detail' in slide) },
 						])
 						target.call('next')
 						checkpoint('carousel-destroy-pending')
@@ -328,7 +326,7 @@ describe('Carousel oracle', () => {
 			const rows = ledger.rows.filter(
 				(row) => row.scenario.startsWith('carousel-') && row.scenario !== 'carousel-destroy-touch',
 			)
-			expect(rows).toHaveLength(44)
+			expect(rows).toHaveLength(43)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
 			for (const row of rows) {
 				expect(
@@ -357,10 +355,10 @@ describe('Carousel oracle', () => {
 			).toHaveLength(1)
 			expect(errors.count).toBe(1)
 			expect(engineErrors.count).toBe(0)
-			expect(carousel.sliding).toBe(false)
+			expect(carousel.isSliding()).toBe(false)
 		} finally {
 			stop()
-			carousel.destroy()
+			carousel.dispose()
 			oracle.destroy()
 			fixture.element.remove()
 		}
@@ -445,7 +443,7 @@ describe('Carousel oracle', () => {
 			expect(ledger.compare(actual, actual, rows).unused).toHaveLength(rows.length)
 		} finally {
 			for (const stop of stops) stop()
-			carousel.destroy()
+			carousel.dispose()
 			oracle.destroy()
 			fixture.element.remove()
 			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
@@ -498,7 +496,7 @@ describe('Carousel oracle', () => {
 			).toEqual({ differences: [], unused: [] })
 			expect(carousel.index).toBe(2)
 		} finally {
-			carousel.destroy()
+			carousel.dispose()
 			oracle.destroy()
 			fixture.element.remove()
 			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
@@ -858,7 +856,7 @@ describe('Carousel oracle', () => {
 						: [],
 			)
 		} finally {
-			carousel.destroy()
+			carousel.dispose()
 			engine.destroy()
 			oracle.destroy()
 			fixture.element.remove()
@@ -883,16 +881,16 @@ describe('Carousel oracle', () => {
 			carousel.next()
 			for (const name of ['mouseenter', 'mouseleave', 'mouseenter'])
 				fixture.host.dispatchEvent(createPointerEvent(name, { bubbles: false }))
-			await waitForCondition('slide finished', () => !carousel.sliding)
-			expect(carousel.cycling).toBe(false)
+			await waitForCondition('slide finished', () => !carousel.isSliding())
+			expect(carousel.isCycling()).toBe(false)
 			// A resumed cycle's 50 ms interval fires within this window.
 			await waitForDelay(120)
 			expect(slides.count).toBe(1)
 			for (const name of ['mouseleave', 'mouseenter', 'mouseleave'])
 				fixture.host.dispatchEvent(createPointerEvent(name, { bubbles: false }))
-			expect(carousel.cycling).toBe(true)
+			expect(carousel.isCycling()).toBe(true)
 		} finally {
-			carousel.destroy()
+			carousel.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -912,9 +910,9 @@ describe('Carousel oracle', () => {
 			carousel.next()
 			fixture.host.dispatchEvent(createPointerEvent('mouseleave', { bubbles: false }))
 			await waitForCondition('slide finished', () => changes.count === 1)
-			expect(carousel.cycling).toBe(false)
+			expect(carousel.isCycling()).toBe(false)
 		} finally {
-			carousel.destroy()
+			carousel.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -931,13 +929,13 @@ describe('Carousel oracle', () => {
 		try {
 			fixture.host.addEventListener('slid.bs.carousel', changes.handler)
 			carousel.next()
-			carousel.select(2)
+			carousel.to(2)
 			carousel.resume()
 			await waitForCondition('queued slide finished', () => changes.count === 2)
 			expect(carousel.index).toBe(2)
-			expect(carousel.cycling).toBe(true)
+			expect(carousel.isCycling()).toBe(true)
 		} finally {
-			carousel.destroy()
+			carousel.dispose()
 			fixture.element.remove()
 		}
 	})
@@ -971,9 +969,9 @@ describe('Carousel oracle', () => {
 			}
 			expect(counts[0]).toBeGreaterThan(1)
 			expect(counts[1]).toBe(1)
-			expect(carousel.cycling).toBe(false)
+			expect(carousel.isCycling()).toBe(false)
 		} finally {
-			carousel.destroy()
+			carousel.dispose()
 			oracle.destroy()
 			fixture.element.remove()
 		}
@@ -1017,9 +1015,9 @@ describe('Carousel oracle', () => {
 					['carousel-item', 'carousel-item', 'carousel-item', 'carousel-item active'],
 				])
 				expect(counts).toEqual([2, 1])
-				expect(carousel.sliding).toBe(false)
+				expect(carousel.isSliding()).toBe(false)
 			} finally {
-				carousel.destroy()
+				carousel.dispose()
 				oracle.destroy()
 				fixture.element.remove()
 			}
@@ -1052,10 +1050,10 @@ describe('Carousel oracle', () => {
 			expect(
 				ledger.compare(requireValue(transcripts[0]), requireValue(transcripts[1]), rows),
 			).toEqual({ differences: [], unused: [] })
-			for (const index of [Number.NaN, 1.5, -1, 3]) carousel.select(index)
+			for (const index of [Number.NaN, 1.5, -1, 3]) carousel.to(index)
 			expect(carousel.index).toBe(0)
 		} finally {
-			carousel.destroy()
+			carousel.dispose()
 			engine.destroy()
 			oracle.destroy()
 			fixture.element.remove()
@@ -1074,14 +1072,14 @@ describe('Carousel oracle', () => {
 		try {
 			const automatic = createBootstrapCarousel(host)
 			const configured = createBootstrapCarousel(host, { on: { slide: first.handler } })
-			expect(automatic.destroyed).toBe(true)
+			expect(automatic.isDisposed()).toBe(true)
 			expect(configured).not.toBe(automatic)
 			expect(createBootstrapCarousel(host, { on: { slide: second.handler } })).toBe(configured)
 			host.dispatchEvent(new Event('slide.bs.carousel'))
 			expect(first.count).toBe(1)
 			expect(second.count).toBe(0)
 		} finally {
-			new VeneerRegistry(document).component(createBootstrapCarouselPlugin(), host)?.destroy()
+			new VeneerRegistry(document).component(createBootstrapCarouselPlugin(), host)?.dispose()
 			scope.destroy()
 			root.remove()
 		}

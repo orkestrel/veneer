@@ -1,4 +1,4 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { createVeneerConfirm, createVeneerForm } from '@src/browser'
 import { createForm } from '@orkestrel/form'
 import { CONTACT_MESSAGES, CONTACT_SCHEMA, DISPATCH_SCHEMA } from '../constants.js'
@@ -13,7 +13,7 @@ import {
 } from '../helpers.js'
 
 /** Runs the guarded preferences, the field with feedback, the save state in words, and the settled clash from their own controls. */
-export class FormState implements ComponentInterface {
+export class FormState implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	// The field that a person edited last in each form.
@@ -73,7 +73,7 @@ export class FormState implements ComponentInterface {
 			const warning =
 				'Press Reset again to return the dispatch preferences to their last saved values.'
 			const confirm = createVeneerConfirm(reset, {
-				keep: true,
+				kept: true,
 				on: {
 					arm: () => {
 						fillReset(reset, true)
@@ -124,7 +124,7 @@ export class FormState implements ComponentInterface {
 				binding: {
 					feedback: new Map([...lines].map((line) => [line.dataset.formFeedback ?? '', line])),
 				},
-				reserve: true,
+				reserved: true,
 				on: {
 					render: () => {
 						this.#renders += 1

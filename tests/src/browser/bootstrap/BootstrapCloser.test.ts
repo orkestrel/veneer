@@ -9,7 +9,7 @@ describe('BootstrapCloser', () => {
 		const request = createRecorder<readonly []>()
 		const closer = new BootstrapCloser(host, { request: request.handler })
 		try {
-			expect([closer.element, closer.active, closer.watcher]).toStrictEqual([
+			expect([closer.element, closer.isActive(), closer.watcher]).toStrictEqual([
 				host,
 				false,
 				undefined,
@@ -18,24 +18,28 @@ describe('BootstrapCloser', () => {
 			const watcher = requireValue(closer.watcher)
 			expect(String(watcher)).toBe('[object CloseWatcher]')
 			closer.acquire()
-			expect([closer.active, closer.watcher === watcher]).toStrictEqual([true, true])
+			expect([closer.isActive(), closer.watcher === watcher]).toStrictEqual([true, true])
 			watcher.requestClose()
 			expect(request.count).toBe(1)
 			closer.release()
 			closer.release()
 			watcher.requestClose()
-			expect([closer.active, closer.watcher, request.count]).toStrictEqual([false, undefined, 1])
+			expect([closer.isActive(), closer.watcher, request.count]).toStrictEqual([
+				false,
+				undefined,
+				1,
+			])
 			closer.acquire()
-			closer.destroy()
-			closer.destroy()
+			closer.dispose()
+			closer.dispose()
 			closer.acquire()
-			expect([closer.destroyed, closer.active, closer.watcher]).toStrictEqual([
+			expect([closer.isDisposed(), closer.isActive(), closer.watcher]).toStrictEqual([
 				true,
 				false,
 				undefined,
 			])
 		} finally {
-			closer.destroy()
+			closer.dispose()
 			host.remove()
 		}
 	})
@@ -57,9 +61,9 @@ describe('BootstrapCloser', () => {
 			const [first] = closers
 			for (let count = 0; count < 3; count += 1) first?.watcher?.requestClose()
 			expect(order).toStrictEqual([2, 1, 0])
-			expect(closers.map(({ active }) => active)).toStrictEqual([false, false, false])
+			expect(closers.map((closer) => closer.isActive())).toStrictEqual([false, false, false])
 		} finally {
-			for (const closer of closers) closer.destroy()
+			for (const closer of closers) closer.dispose()
 			host.remove()
 		}
 	})
@@ -80,8 +84,8 @@ describe('BootstrapCloser', () => {
 			lower.claim(createKeyboardEvent('keydown', { key: 'Escape' }), answered.handler)
 			expect(answered.count).toBe(2)
 		} finally {
-			upper.destroy()
-			lower.destroy()
+			upper.dispose()
+			lower.dispose()
 			host.remove()
 		}
 	})
@@ -101,7 +105,7 @@ describe('BootstrapCloser', () => {
 			const watcher = upper.watcher
 			for (let count = 0; count < 5; count += 1) await pressKeys('{Escape}')
 			expect(asked.count).toBeGreaterThanOrEqual(5)
-			expect([lower.active, upper.active, upper.watcher === undefined]).toStrictEqual([
+			expect([lower.isActive(), upper.isActive(), upper.watcher === undefined]).toStrictEqual([
 				true,
 				true,
 				false,
@@ -110,10 +114,10 @@ describe('BootstrapCloser', () => {
 			expect(upper.watcher === watcher).toBe(false)
 			upper.release()
 			await pressKeys('{Escape}')
-			expect(lower.active).toBe(false)
+			expect(lower.isActive()).toBe(false)
 		} finally {
-			upper.destroy()
-			lower.destroy()
+			upper.dispose()
+			lower.dispose()
 			host.remove()
 		}
 	})
@@ -150,14 +154,14 @@ describe('BootstrapCloser', () => {
 			host.addEventListener('keydown', (event) => prevented.push(event.defaultPrevented))
 			await pressKeys('{Escape}')
 			expect(claims).toStrictEqual(['upper'])
-			expect([lower.active, requests.count]).toStrictEqual([true, 0])
+			expect([lower.isActive(), requests.count]).toStrictEqual([true, 0])
 			await pressKeys('{Escape}')
 			expect(claims).toStrictEqual(['upper', 'lower'])
 			// The key that closes the last open layer keeps its default, as in Bootstrap.
 			expect(prevented).toStrictEqual([true, false])
 		} finally {
-			upper.destroy()
-			lower.destroy()
+			upper.dispose()
+			lower.dispose()
 			host.remove()
 		}
 	})
@@ -181,10 +185,10 @@ describe('BootstrapCloser', () => {
 			button.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
 			await pressKeys('{Escape}')
 			expect(claims).toStrictEqual([false])
-			expect([lower.active, upper.active]).toStrictEqual([true, false])
+			expect([lower.isActive(), upper.isActive()]).toStrictEqual([true, false])
 		} finally {
-			upper.destroy()
-			lower.destroy()
+			upper.dispose()
+			lower.dispose()
 			host.remove()
 		}
 	})

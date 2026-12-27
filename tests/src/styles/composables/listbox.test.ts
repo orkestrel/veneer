@@ -55,7 +55,7 @@ describe('listbox composables', () => {
 			teardown.add(() => adopted.release())
 		}
 		const fixture = render(
-			'<section><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Gdańsk</div><div role="option" class="dropdown-item" aria-selected="false" data-vn-active>Gdynia</div></div></div><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Outside</div></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Kiel</div></div></div></section>',
+			'<section><div data-vn-autocomplete><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Gdańsk</div><div role="option" class="dropdown-item" aria-selected="false" data-vn-current>Gdynia</div></div></div><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Outside</div></div><div data-vn-combobox><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Kiel</div></div></div></section>',
 		)
 		teardown.add(() => fixture.remove())
 		const surface = requireValue(fixture.firstElementChild)
@@ -123,7 +123,7 @@ describe('listbox composables', () => {
 			teardown.add(() => adopted.release())
 		}
 		const fixture = render(
-			'<section><div data-vn-palette><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Board</div></div><div class="list-group"><div role="option" class="list-group-item" aria-selected="true">Files</div><div role="option" class="list-group-item" aria-selected="false" data-vn-active>Records</div></div></div><div class="list-group"><div role="option" class="list-group-item" aria-selected="true">Outside</div></div></section>',
+			'<section><div data-vn-palette><div class="dropdown-menu d-block position-static"><div role="option" class="dropdown-item" aria-selected="true">Board</div></div><div class="list-group"><div role="option" class="list-group-item" aria-selected="true">Files</div><div role="option" class="list-group-item" aria-selected="false" data-vn-current>Records</div></div></div><div class="list-group"><div role="option" class="list-group-item" aria-selected="true">Outside</div></div></section>',
 		)
 		teardown.add(() => fixture.remove())
 		const surface = requireValue(fixture.firstElementChild)

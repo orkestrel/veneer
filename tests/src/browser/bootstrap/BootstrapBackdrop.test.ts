@@ -63,7 +63,7 @@ describe('backdrop', () => {
 			expect(engine.root.querySelector('.modal-backdrop')).toBeNull()
 			expect(oracle.root.querySelector('.modal-backdrop')).toBeNull()
 		} finally {
-			backdrop.destroy()
+			backdrop.dispose()
 			expected.call('dispose')
 			engine.destroy()
 			oracle.destroy()
@@ -102,7 +102,7 @@ describe('backdrop', () => {
 			node.dispatchEvent(createPointerEvent('mousedown'))
 			expect(clicked.count).toBe(2)
 		} finally {
-			backdrop.destroy()
+			backdrop.dispose()
 			root.remove()
 			oracle.destroy()
 		}
@@ -173,7 +173,7 @@ describe('backdrop', () => {
 				).differences.length,
 			).toBeGreaterThan(0)
 		} finally {
-			backdrop.destroy()
+			backdrop.dispose()
 			expected.call('dispose')
 			engine.destroy()
 			oracle.destroy()
@@ -189,19 +189,19 @@ describe('backdrop', () => {
 			expect(backdrop.element?.isConnected).toBe(true)
 			expect(backdrop.element?.classList.contains('show')).toBe(true)
 			const pending = backdrop.hide()
-			backdrop.destroy()
+			backdrop.dispose()
 			await pending
 			await backdrop.show()
 			expect(backdrop.element?.isConnected).toBe(false)
 		} finally {
-			backdrop.destroy()
+			backdrop.dispose()
 		}
 		const absent = new BootstrapBackdrop({ enabled: false })
 		try {
 			await absent.show()
 			expect(absent.element).toBeUndefined()
 		} finally {
-			absent.destroy()
+			absent.dispose()
 		}
 	})
 

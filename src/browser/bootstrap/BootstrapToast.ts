@@ -1,12 +1,14 @@
 import type {
 	ComponentContext,
+	ComponentKey,
 	BootstrapToastInterface,
 	BootstrapToastOptions,
 	VeneerHoldInterface,
 	VisibilityPhase,
 } from '../types.js'
+import { isInstance } from '@orkestrel/contract'
 import { VeneerHold } from '../VeneerHold.js'
-import { parseInput } from '../parsers.js'
+import { parseBootstrapInput } from '../parsers.js'
 import { CLASS_NAMES } from '@src/core'
 import {
 	BOOTSTRAP_MODAL_EVENTS,
@@ -18,15 +20,20 @@ import {
 import {
 	awaitTransition,
 	bindEventMap,
-	emitEvent,
+	emitBootstrapEvent,
 	reflow,
 	resolveToastOptions,
 	returnFocus,
 } from '../helpers.js'
-import { isBrowserElement, isRealmNode } from '../validators.js'
+import { VeneerRegistry } from '../VeneerRegistry.js'
+import { isHTMLElement, isRealmNode } from '../validators.js'
 
 /** Owns a toast's transitions, automatic dismissal, interaction pauses, and focus return. */
 export class BootstrapToast implements BootstrapToastInterface {
+	static #key: ComponentKey<BootstrapToastInterface> = Object.freeze({
+		name: 'toast',
+		is: (value: unknown): value is BootstrapToast => isInstance(value, BootstrapToast),
+	})
 	#element: HTMLElement
 	#context: ComponentContext<BootstrapToastInterface>
 	#options: BootstrapToastOptions
@@ -54,7 +61,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 	) {
 		this.#element = element
 		this.#context = context
-		this.#options = resolveToastOptions(parseInput(element), options)
+		this.#options = resolveToastOptions(parseBootstrapInput(element), options)
 		context.own(this)
 		this.#unbind = bindEventMap(element, BOOTSTRAP_TOAST_EVENTS, options.on)
 		if (this.#options.dismiss?.overlay)
@@ -77,16 +84,44 @@ export class BootstrapToast implements BootstrapToastInterface {
 			})
 	}
 
+	/**
+	 * Returns the live component of a host.
+	 * @param element - Host, or a selector of the global document.
+	 * @returns The live component, or null when the host has none.
+	 */
+	static getInstance(element: string | Element): BootstrapToastInterface | null {
+		return VeneerRegistry.find(BootstrapToast.#key, element) ?? null
+	}
+
+	/**
+	 * Returns the live component of a host, and creates it when the host has none.
+	 * @param element - Host, or a selector of the global document.
+	 * @param config - Options of a created component; a live component keeps its own.
+	 * @returns The live component.
+	 * @throws Thrown when no HTML element matches: VeneerError with code COMPONENT_ELEMENT.
+	 */
+	static getOrCreateInstance(
+		element: string | Element,
+		config: BootstrapToastOptions = {},
+	): BootstrapToastInterface {
+		return VeneerRegistry.resolve(
+			BootstrapToast.#key,
+			element,
+			config,
+			(host, context) => new BootstrapToast(host, context, config),
+		)
+	}
+
 	/** Returns the toast host. */
 	get element(): HTMLElement {
 		return this.#element
 	}
 	/** Reports whether teardown ran. */
-	get destroyed(): boolean {
+	isDisposed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
 	/** Derives the accepted open state from the class and pending transition. */
-	get visible(): boolean {
+	isShown(): boolean {
 		return (
 			this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show) &&
 			this.phase !== 'hiding'
@@ -104,8 +139,11 @@ export class BootstrapToast implements BootstrapToastInterface {
 
 	/** Writes Bootstrap's show sequence after its vetoable event and schedules dismissal after completion. Supersedes a pending hide, which emits no completion event. */
 	show(): void {
-		if (this.destroyed) return
-		if (emitEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.show).defaultPrevented || this.destroyed)
+		if (this.isDisposed()) return
+		if (
+			emitBootstrapEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.show).defaultPrevented ||
+			this.isDisposed()
+		)
 			return
 		this.#clear()
 		this.#discard('hiding')
@@ -125,9 +163,15 @@ export class BootstrapToast implements BootstrapToastInterface {
 
 	/** Writes Bootstrap's hide sequence after its vetoable event. Supersedes a pending show, which emits no completion event. A focus a key gave the toast returns to the element that held it before, or to the main landmark when that element is gone. */
 	hide(): void {
-		if (this.destroyed || !this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show))
+		if (
+			this.isDisposed() ||
+			!this.#element.classList.contains(CLASS_NAMES.bootstrap.composables.show)
+		)
 			return
-		if (emitEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.hide).defaultPrevented || this.destroyed)
+		if (
+			emitBootstrapEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.hide).defaultPrevented ||
+			this.isDisposed()
+		)
 			return
 		this.#clear()
 		this.#discard('showing')
@@ -147,8 +191,8 @@ export class BootstrapToast implements BootstrapToastInterface {
 	}
 
 	/** Aborts timers and waits, removes the shown class, and releases owned listeners. */
-	destroy(): void {
-		if (this.destroyed) return
+	dispose(): void {
+		if (this.isDisposed()) return
 		this.#clear()
 		this.#lifetime.abort()
 		for (const pending of this.#pending.keys()) pending.abort()
@@ -179,7 +223,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 
 	#open(): void {
 		this.#element.classList.remove(CLASS_NAMES.bootstrap.composables.showing)
-		emitEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.open)
+		emitBootstrapEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.shown)
 		this.#schedule()
 	}
 
@@ -189,8 +233,8 @@ export class BootstrapToast implements BootstrapToastInterface {
 			CLASS_NAMES.bootstrap.composables.showing,
 			CLASS_NAMES.bootstrap.composables.show,
 		)
-		emitEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.close)
-		if (this.#returning && !this.destroyed && !this.visible) this.#restore()
+		emitBootstrapEvent(this.#element, BOOTSTRAP_TOAST_EVENTS.hidden)
+		if (this.#returning && !this.isDisposed() && !this.isShown()) this.#restore()
 		this.#returning = false
 	}
 
@@ -206,7 +250,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 			!element.contains(activeElement)
 		)
 			return
-		if (!isBrowserElement(main)) return
+		if (!isHTMLElement(main)) return
 		if (!main.hasAttribute('tabindex')) {
 			this.#hold.attributes.acquire(main, 'tabindex')
 			main.setAttribute('tabindex', '-1')
@@ -219,9 +263,9 @@ export class BootstrapToast implements BootstrapToastInterface {
 	}
 
 	#schedule(): void {
-		if (this.destroyed || !this.#options.dismiss?.automatic || this.#hovered || this.#focused)
+		if (this.isDisposed() || !this.#options.dismiss?.automatic || this.#hovered || this.#focused)
 			return
-		if (!this.visible) return
+		if (!this.isShown()) return
 		this.#clear()
 		this.#timer = window.setTimeout(
 			() => this.hide(),
@@ -240,7 +284,7 @@ export class BootstrapToast implements BootstrapToastInterface {
 		else this.#focused = entering
 		const related = 'relatedTarget' in event ? event.relatedTarget : undefined
 		if (event.type === 'focusin' && !(isRealmNode(related) && this.#element.contains(related)))
-			this.#origin = isBrowserElement(related) ? related : undefined
+			this.#origin = isHTMLElement(related) ? related : undefined
 		if (entering) {
 			this.#clear()
 			return

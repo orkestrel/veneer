@@ -1,10 +1,10 @@
-import type { ComponentInterface } from '@src/browser'
+import type { VeneerComponentInterface } from '@src/browser'
 import { BOOTSTRAP_CAROUSEL_EVENTS, createBootstrapCarousel } from '@src/browser'
 import { isNumber, isObject } from '@orkestrel/contract'
 import { findExample, showPane, writeState } from '../helpers.js'
 
 /** Runs the picture, carousel, and card strip specimens from their own controls; no slide moves on load. */
-export class Media implements ComponentInterface {
+export class Media implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #stillness = matchMedia('(prefers-reduced-motion: reduce)')
@@ -83,7 +83,7 @@ export class Media implements ComponentInterface {
 		for (const line of this.#find('[data-media-count]')) {
 			const host = this.#carousel(line)
 			if (!host) continue
-			this.#listen(host, BOOTSTRAP_CAROUSEL_EVENTS.change, () =>
+			this.#listen(host, BOOTSTRAP_CAROUSEL_EVENTS.slid, () =>
 				writeState(
 					line,
 					`${this.#index(host) + 1} of ${this.#find('.carousel-item', host).length}`,
@@ -168,7 +168,7 @@ export class Media implements ComponentInterface {
 			fill?.pause()
 			return
 		}
-		createBootstrapCarousel(host).start()
+		createBootstrapCarousel(host).cycle()
 		if (fill === undefined) return
 		// The engine gives the slide a whole interval again, so the rest of the segment takes that long.
 		fill.updatePlaybackRate(1 - (fill.effect?.getComputedTiming().progress ?? 0))

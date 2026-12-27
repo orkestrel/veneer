@@ -42,11 +42,11 @@ export class BootstrapCloser implements BootstrapCloserInterface {
 		return this.#element
 	}
 	/** Reports whether teardown ran. */
-	get destroyed(): boolean {
+	isDisposed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
 	/** Reports whether the layer counts among its document's open layers. */
-	get active(): boolean {
+	isActive(): boolean {
 		return BootstrapCloser.#layers.get(this.#element.ownerDocument)?.has(this) ?? false
 	}
 	/** Returns the browser's watcher while the layer is open; absent while it is closed, and in a browser that has none. */
@@ -56,7 +56,7 @@ export class BootstrapCloser implements BootstrapCloserInterface {
 
 	/** Counts the layer as the last opened of its document and starts its watch. */
 	acquire(): void {
-		if (this.destroyed || this.active) return
+		if (this.isDisposed() || this.isActive()) return
 		const root = this.#element.ownerDocument
 		const layers = BootstrapCloser.#layers.get(root) ?? new Set<BootstrapCloser>()
 		layers.add(this)
@@ -84,14 +84,14 @@ export class BootstrapCloser implements BootstrapCloserInterface {
 	claim(event: Event, answer: () => void): void {
 		if (BootstrapCloser.#claims.has(event)) return
 		const top = this.#top()
-		if (event.isTrusted && this.active && top !== this && top?.watcher) return
+		if (event.isTrusted && this.isActive() && top !== this && top?.watcher) return
 		BootstrapCloser.#claims.add(event)
 		answer()
 		if (this.#top()?.watcher) event.preventDefault()
 	}
 
 	/** Ends the watch and this lifetime. */
-	destroy(): void {
+	dispose(): void {
 		this.release()
 		this.#lifetime.abort()
 	}
@@ -117,7 +117,7 @@ export class BootstrapCloser implements BootstrapCloserInterface {
 		const top = this.#top()
 		if (top) top.#options.request()
 		if (!this.#element.isConnected) this.release()
-		else if (this.active && !this.#watcher) this.#watch()
+		else if (this.isActive() && !this.#watcher) this.#watch()
 	}
 
 	// A layer the page removed while it was open answers nothing.

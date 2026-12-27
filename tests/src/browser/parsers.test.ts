@@ -1,4 +1,9 @@
-import { VENEER_INTAKE_MIME, parseDatum, parseIntakeAccept, parseMarkupNumber } from '@src/browser'
+import {
+	VENEER_INTAKE_MIME,
+	parseBootstrapAttribute,
+	parseIntakeAccept,
+	parseMarkupNumber,
+} from '@src/browser'
 import { describe, expect, it } from 'vitest'
 
 describe('markup number parsing', () => {
@@ -44,25 +49,25 @@ describe('markup number parsing', () => {
 
 describe('Bootstrap datum decoding', () => {
 	it('decodes booleans, round-trip numbers, nulls, and encoded JSON', () => {
-		expect(parseDatum('true')).toBe(true)
-		expect(parseDatum('false')).toBe(false)
-		expect(parseDatum('1.25')).toBe(1.25)
-		expect(parseDatum('NaN')).toBeNaN()
-		expect(parseDatum('Infinity')).toBe(Infinity)
-		expect(parseDatum('')).toBeNull()
-		expect(parseDatum('null')).toBeNull()
-		expect(parseDatum('%7B%22delay%22%3A5%7D')).toEqual({ delay: 5 })
-		expect(parseDatum('[1,2]')).toEqual([1, 2])
-		expect(parseDatum('1e2')).toBe(100)
+		expect(parseBootstrapAttribute('true')).toBe(true)
+		expect(parseBootstrapAttribute('false')).toBe(false)
+		expect(parseBootstrapAttribute('1.25')).toBe(1.25)
+		expect(parseBootstrapAttribute('NaN')).toBeNaN()
+		expect(parseBootstrapAttribute('Infinity')).toBe(Infinity)
+		expect(parseBootstrapAttribute('')).toBeNull()
+		expect(parseBootstrapAttribute('null')).toBeNull()
+		expect(parseBootstrapAttribute('%7B%22delay%22%3A5%7D')).toEqual({ delay: 5 })
+		expect(parseBootstrapAttribute('[1,2]')).toEqual([1, 2])
+		expect(parseBootstrapAttribute('1e2')).toBe(100)
 	})
 	it('preserves non-strings and strings outside the decoding population', () => {
 		const element = document.createElement('div')
-		expect(parseDatum(element)).toBe(element)
-		expect(parseDatum(undefined)).toBeUndefined()
-		expect(parseDatum(Symbol.for('datum'))).toBe(Symbol.for('datum'))
-		expect(parseDatum('01')).toBe('01')
-		expect(parseDatum('%bad')).toBe('%bad')
-		expect(parseDatum('True')).not.toBe(true)
+		expect(parseBootstrapAttribute(element)).toBe(element)
+		expect(parseBootstrapAttribute(undefined)).toBeUndefined()
+		expect(parseBootstrapAttribute(Symbol.for('datum'))).toBe(Symbol.for('datum'))
+		expect(parseBootstrapAttribute('01')).toBe('01')
+		expect(parseBootstrapAttribute('%bad')).toBe('%bad')
+		expect(parseBootstrapAttribute('True')).not.toBe(true)
 	})
 })
 

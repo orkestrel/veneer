@@ -71,7 +71,7 @@ describe('VeneerRove', () => {
 		const authored = host.innerHTML
 		const rove = createVeneerRovePlugin().create(host, new VeneerRegistry(document))
 		try {
-			expect([rove.element, rove.destroyed, rove.active?.id]).toStrictEqual([
+			expect([rove.element, rove.destroyed, rove.current?.id]).toStrictEqual([
 				host,
 				false,
 				'rove-print',
@@ -83,7 +83,7 @@ describe('VeneerRove', () => {
 			).toStrictEqual(['Share', 'Open', 'Send'])
 			requireValue(root.querySelector<HTMLElement>('#rove-before')).focus()
 			await pressKeys('{Tab}{ArrowRight}{ArrowRight}')
-			expect([readRove(host), rove.active?.id]).toStrictEqual([
+			expect([readRove(host), rove.current?.id]).toStrictEqual([
 				{ focus: 'Open', stops: ['Open'], open: [] },
 				'rove-open',
 			])
@@ -92,7 +92,7 @@ describe('VeneerRove', () => {
 			await pressKeys('{Shift>}{Tab}{/Shift}')
 			expect(readRove(host)).toStrictEqual({ focus: 'Open', stops: ['Open'], open: [] })
 			rove.destroy()
-			expect([rove.destroyed, rove.active, host.innerHTML]).toStrictEqual([
+			expect([rove.destroyed, rove.current, host.innerHTML]).toStrictEqual([
 				true,
 				undefined,
 				authored,
@@ -114,7 +114,7 @@ describe('VeneerRove', () => {
 		const rove = plugin.create(requireValue(host), new VeneerRegistry(document))
 		const refused = attempt(() => plugin.create(requireValue(plain), new VeneerRegistry(document)))
 		try {
-			expect(rove.active?.textContent).toBe('Send')
+			expect(rove.current?.textContent).toBe('Send')
 			expect(!refused.success && isVeneerError(refused.error) && refused.error.code).toBe(
 				'ROVE_ANATOMY',
 			)
@@ -185,7 +185,7 @@ describe('VeneerRove', () => {
 				['Print'],
 				false,
 			])
-			requireValue(rove.active).classList.add('d-none')
+			requireValue(rove.current).classList.add('d-none')
 			await waitForFrame()
 			expect(readRove(host).stops).toStrictEqual(['Share'])
 			// A hidden group keeps its Tab stop for the time it shows again.
@@ -211,7 +211,7 @@ describe('VeneerRove', () => {
 		try {
 			requireValue(host.querySelector<HTMLElement>('#rove-first')).focus()
 			await pressKeys('{ArrowRight}')
-			expect([document.activeElement, rove.active?.id]).toStrictEqual([field, 'rove-first'])
+			expect([document.activeElement, rove.current?.id]).toStrictEqual([field, 'rove-first'])
 			field.setSelectionRange(7, 7)
 			await pressKeys('{ArrowLeft}')
 			expect([document.activeElement, field.selectionStart]).toStrictEqual([field, 6])

@@ -1503,7 +1503,7 @@ describe('showcase journeys', () => {
 			await pressKeys(' ')
 			await waitForState('switch', 'Refuse new receipts', 'checked')
 			expect(readPerception('Toast queue')).not.toContain('Receipt refused.')
-			const waiting = stack.element().getAttribute('data-vn-hidden-count')
+			const waiting = stack.element().getAttribute('data-vn-toaster-waiting')
 			await page.getByRole('button', { name: 'Push', exact: true }).click()
 			await waitForText(
 				'the refusal line reads',
@@ -1511,7 +1511,7 @@ describe('showcase journeys', () => {
 				'Receipt refused.',
 			)
 			expect(stack.getByRole('button').elements()).toHaveLength(0)
-			expect(stack.element().getAttribute('data-vn-hidden-count')).toBe(waiting)
+			expect(stack.element().getAttribute('data-vn-toaster-waiting')).toBe(waiting)
 			expect(readPerception('Toast queue')).not.toContain('Receipt saved.')
 			expect(Number(waiting ?? 0)).toBe(0)
 			await placeShowcaseCapture(PORTFOLIO, 'toast-queue-refused', CAPTURE, region)
@@ -1781,14 +1781,15 @@ describe('showcase journeys', () => {
 				await waitForAnimations(copied, COMPONENT_WAIT)
 				// The success label may already have ended on a loaded host, so only a reading taken while it
 				// lasts is held to the bar.
-				const success = copied.hasAttribute('data-vn-copied')
+				const success = copied.hasAttribute('data-vn-copier-copied')
 					? readPaintedContrast(copied)
 					: undefined
 				expect(success ?? 4.5, 'the success label reads on its paint').toBeGreaterThanOrEqual(4.5)
 				// The sweep reads the page at rest, so no paint is caught between the success and resting fills.
 				await waitForCondition(
 					'the snippet copy rests again',
-					() => readName(copied) === 'Copy snippet' && !copied.hasAttribute('data-vn-copied'),
+					() =>
+						readName(copied) === 'Copy snippet' && !copied.hasAttribute('data-vn-copier-copied'),
 					COMPONENT_WAIT,
 				)
 				expect(copied.classList.contains('btn-body')).toBe(true)
@@ -2707,8 +2708,8 @@ describe('showcase journeys', () => {
 				expect(readName(control)).toBe('Failed')
 				// The failure word replaces the action's name while it shows.
 				expect(control.textContent).not.toContain('Copy')
-				expect(control.hasAttribute('data-vn-failed')).toBe(true)
-				expect(control.hasAttribute('data-vn-copied')).toBe(false)
+				expect(control.hasAttribute('data-vn-copier-failed')).toBe(true)
+				expect(control.hasAttribute('data-vn-copier-copied')).toBe(false)
 				expect(control.classList.contains('btn-outline-danger')).toBe(true)
 				expect(control.querySelector('svg')).not.toBeNull()
 				expect(readPaintedContrast(control)).toBeGreaterThanOrEqual(4.5)

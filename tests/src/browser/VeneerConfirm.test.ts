@@ -762,7 +762,7 @@ describe('Confirm', () => {
 		const writes = new MutationObserver(() => undefined)
 		const width = button.getBoundingClientRect().width
 		const confirm = createVeneerConfirm(button, {
-			keep: true,
+			kept: true,
 			duration: 0,
 			describe: () => {
 				described.handler()
@@ -820,7 +820,7 @@ describe('Confirm', () => {
 			button.addEventListener('click', clicks.handler)
 			const resting = Array.from(button.childNodes)
 			const confirm = createVeneerConfirm(button, {
-				keep: true,
+				kept: true,
 				duration,
 				on: {
 					arm: () => arms.handler(Array.from(button.childNodes)),
@@ -851,7 +851,7 @@ describe('Confirm', () => {
 		const disarms = createRecorder<readonly [Event]>()
 		const writes = new MutationObserver(() => undefined)
 		const confirm = createVeneerConfirm(button, {
-			keep: true,
+			kept: true,
 			duration: 0,
 			on: { disarm: disarms.handler },
 		})
@@ -871,47 +871,47 @@ describe('Confirm', () => {
 
 	it.each([
 		{ name: 'the default', markup: '', factory: {}, text: ' Confirm' },
-		{ name: 'a factory option', markup: '', factory: { keep: true }, text: 'Remove' },
+		{ name: 'a factory option', markup: '', factory: { kept: true }, text: 'Remove' },
 		{
 			name: 'the markup under a factory',
-			markup: ' data-vn-confirm-keep',
+			markup: ' data-vn-confirm-kept',
 			factory: {},
 			text: 'Remove',
 		},
 		{
 			name: 'the markup presence whatever its value',
-			markup: ' data-vn-confirm-keep="false"',
+			markup: ' data-vn-confirm-kept="false"',
 			factory: {},
 			text: 'Remove',
 		},
 		{
 			name: 'a factory option over the markup',
-			markup: ' data-vn-confirm-keep',
-			factory: { keep: false },
+			markup: ' data-vn-confirm-kept',
+			factory: { kept: false },
 			text: ' Confirm',
 		},
 		{
 			name: 'a factory rebuild without the plugin option',
-			plugin: { keep: true },
+			plugin: { kept: true },
 			markup: '',
 			factory: { duration: 0 },
 			text: ' Confirm',
 		},
 		{
 			name: 'a plugin option',
-			plugin: { keep: true },
+			plugin: { kept: true },
 			markup: '',
 			factory: undefined,
 			text: 'Remove',
 		},
 		{
 			name: 'the markup over a plugin option',
-			plugin: { keep: false },
-			markup: ' data-vn-confirm-keep',
+			plugin: { kept: false },
+			markup: ' data-vn-confirm-kept',
 			factory: undefined,
 			text: 'Remove',
 		},
-	])('resolves keep from $name', ({ plugin, markup, factory, text }) => {
+	])('resolves kept from $name', ({ plugin, markup, factory, text }) => {
 		const root = render(`<button type="button" data-vn-confirm${markup}>Remove</button>`)
 		document.body.append(root)
 		const button = requireValue(root.querySelector('button'))

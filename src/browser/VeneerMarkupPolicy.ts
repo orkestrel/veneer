@@ -1,16 +1,16 @@
-import type { BootstrapPolicyInterface, TrustedMarkupPolicy } from '../types.js'
+import type { VeneerMarkupPolicyInterface, TrustedMarkupPolicy } from './types.js'
 import { VeneerError } from '@src/core'
-import { TRUSTED_MARKUP_POLICY } from '../constants.js'
-import { isTrustedMarkupFactory } from '../validators.js'
+import { TRUSTED_MARKUP_POLICY } from './constants.js'
+import { isTrustedMarkupFactory } from './validators.js'
 
 /**
  * Writes the markup of the tips through one Trusted Types policy for each window.
  * @remarks
  * The policy vouches for the string it is given, so the caller sanitizes the string first.
  * @example
- * element.innerHTML = new BootstrapPolicy(window).trust('<b>Saved</b>')
+ * element.innerHTML = new VeneerMarkupPolicy(window).trust('<b>Saved</b>')
  */
-export class BootstrapPolicy implements BootstrapPolicyInterface {
+export class VeneerMarkupPolicy implements VeneerMarkupPolicyInterface {
 	// The browser refuses a second policy of one name, so every instance of a window shares its first.
 	static #policies = new WeakMap<object, TrustedMarkupPolicy>()
 	#realm: Window
@@ -37,11 +37,11 @@ export class BootstrapPolicy implements BootstrapPolicyInterface {
 	trust(html: string): string {
 		const factory: unknown = Reflect.get(this.#realm, 'trustedTypes')
 		if (!isTrustedMarkupFactory(factory)) return html
-		const known = BootstrapPolicy.#policies.get(factory)
+		const known = VeneerMarkupPolicy.#policies.get(factory)
 		if (known) return known.createHTML(html)
 		try {
 			const policy = factory.createPolicy(this.name, { createHTML: (markup) => markup })
-			BootstrapPolicy.#policies.set(factory, policy)
+			VeneerMarkupPolicy.#policies.set(factory, policy)
 			return policy.createHTML(html)
 		} catch {
 			throw new VeneerError(

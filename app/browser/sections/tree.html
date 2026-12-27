@@ -497,7 +497,7 @@
 						role="tree"
 						aria-label="Lanes for tonight"
 						data-vn-tree
-						data-vn-check
+						data-vn-checkable
 					>
 						<div
 							class="list-group-item list-group-item-action d-flex align-items-center py-0"
@@ -612,7 +612,7 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="tree-check-title" class="d-block fw-semibold">Checkbox outline</span>
-				<code class="text-body-secondary">data-vn-check</code>
+				<code class="text-body-secondary">data-vn-checkable</code>
 				<span class="d-block text-body-secondary"
 					>A region follows its lanes: checked when every lane is, and mixed when some are. Space or
 					a press on the checkbox of a region sets every lane in it, and a press on its name opens
@@ -697,7 +697,7 @@
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Marks a parent whose children load when it first opens. Pending parents carry aria-busy.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-active</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-current</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						The engine writes it on the row that holds the roving focus. Selection and the current
 						location stay with the application.
@@ -712,7 +712,7 @@
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Marks an empty row that takes children, so a section can move into it.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-check</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-checkable</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Keeps the checkbox of each row in step with the rows under it. Space toggles the focused
 						row, and a form posts the native checkboxes that carry a name.
@@ -721,7 +721,7 @@
 					<dd class="col-12 col-md-8 text-body-secondary">
 						The indentation of each level, 1.25rem by default. Set it on the tree host.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">VENEER_TREE_SETTLE</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">VENEER_TREE_PREFIX_DURATION</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						The type-ahead prefix clears after 500 milliseconds without a key.
 					</dd>

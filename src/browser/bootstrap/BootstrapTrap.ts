@@ -1,5 +1,5 @@
 import type { BootstrapTrapInterface, BootstrapTrapOptions } from '../types.js'
-import { findFocusable, isDisabled, isVisible } from '../helpers.js'
+import { collectFocusable, matchesDisabledElement, matchesVisibleElement } from '../helpers.js'
 import { isRealmNode } from '../validators.js'
 
 /**
@@ -7,7 +7,7 @@ import { isRealmNode } from '../validators.js'
  * @example
  * const trap = new BootstrapTrap(document.body)
  * trap.activate()
- * trap.destroy()
+ * trap.dispose()
  */
 export class BootstrapTrap implements BootstrapTrapInterface {
 	static #owners = new WeakMap<Document, Set<BootstrapTrap>>()
@@ -31,7 +31,7 @@ export class BootstrapTrap implements BootstrapTrapInterface {
 		return this.#element
 	}
 	/** Reports whether this trap owns focus wrapping in its document: it is the last activated trap whose container is connected. */
-	get active(): boolean {
+	isActive(): boolean {
 		return (
 			Array.from(BootstrapTrap.#owners.get(this.#element.ownerDocument) ?? []).findLast(
 				(trap) => trap.element.isConnected,
@@ -39,13 +39,13 @@ export class BootstrapTrap implements BootstrapTrapInterface {
 		)
 	}
 	/** Reports whether teardown ran. */
-	get destroyed(): boolean {
+	isDisposed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
 
 	/** Takes document focus wrapping from the earlier traps and applies the autofocus option. */
 	activate(): void {
-		if (this.destroyed || this.active) return
+		if (this.isDisposed() || this.isActive()) return
 		const root = this.#element.ownerDocument
 		const owners = BootstrapTrap.#owners.get(root) ?? new Set<BootstrapTrap>()
 		owners.delete(this)
@@ -55,8 +55,8 @@ export class BootstrapTrap implements BootstrapTrapInterface {
 		if (this.#options.autofocus === false) return
 		const target = Array.from(this.#element.querySelectorAll<HTMLElement>('[autofocus]')).find(
 			(candidate) =>
-				isVisible(candidate) &&
-				!isDisabled(candidate) &&
+				matchesVisibleElement(candidate) &&
+				!matchesDisabledElement(candidate) &&
 				!candidate.matches(':disabled') &&
 				!candidate.closest('[inert]'),
 		)
@@ -72,7 +72,7 @@ export class BootstrapTrap implements BootstrapTrapInterface {
 	}
 
 	/** Releases focus wrapping and permanently ends this lifetime. */
-	destroy(): void {
+	dispose(): void {
 		this.deactivate()
 		this.#lifetime.abort()
 	}
@@ -92,13 +92,13 @@ export class BootstrapTrap implements BootstrapTrapInterface {
 
 	#focus(event: FocusEvent): void {
 		if (
-			!this.active ||
+			!this.isActive() ||
 			event.target === this.#element.ownerDocument ||
 			event.target === this.#element ||
 			(isRealmNode(event.target) && this.#element.contains(event.target))
 		)
 			return
-		const candidates = findFocusable(this.#element)
+		const candidates = collectFocusable(this.#element)
 		const target = this.#backward ? candidates.at(-1) : candidates[0]
 		;(target ?? this.#element).focus()
 	}

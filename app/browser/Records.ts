@@ -102,7 +102,7 @@ export class Records {
 		})
 		this.#resizer = createVeneerResizer(table)
 		this.#confirm = createVeneerConfirm(reset, {
-			keep: true,
+			kept: true,
 			when: () => this.#changed(),
 			on: {
 				arm: () => {

@@ -31,12 +31,12 @@ describe('body scrollbar lock', () => {
 			lock.acquire()
 			hold.attributes.acquire(host, 'data-export-proof')
 			host.setAttribute('data-export-proof', 'held')
-			lock.destroy()
+			lock.dispose()
 			expect(lock.hold).toBe(hold)
 			expect(host.hasAttribute('data-export-proof')).toBe(false)
 			expect(document.body.style.overflow).toBe(overflow)
 		} finally {
-			lock.destroy()
+			lock.dispose()
 		}
 	})
 
@@ -119,7 +119,7 @@ body { min-height: 2600px; padding-right: 3px }
 				`${9 - width}px`,
 			)
 		} finally {
-			lock.destroy()
+			lock.dispose()
 			scrollbar.call('reset')
 			engine.destroy()
 			oracle.destroy()
@@ -140,7 +140,7 @@ body { min-height: 2600px; padding-right: 3px }
 				costs.push((await readLayoutCount()) - before)
 				expect(root.querySelectorAll('[style*="padding-right"]')).toHaveLength(count)
 			} finally {
-				lock.destroy()
+				lock.dispose()
 				root.remove()
 			}
 		}
@@ -179,7 +179,7 @@ body { min-height: 2600px; margin: 0 }
 				width > 0 ? '' : '7px',
 			)
 		} finally {
-			lock.destroy()
+			lock.dispose()
 			scrollbar.call('reset')
 			engine.destroy()
 			oracle.destroy()
@@ -209,7 +209,7 @@ body { min-height: 2600px; margin: 0 }
 			expect(engine.window.getComputedStyle(engine.root).paddingRight).toBe('7px')
 			expect(engine.root.hasAttribute('data-bs-padding-right')).toBe(false)
 		} finally {
-			lock.destroy()
+			lock.dispose()
 			scrollbar.call('reset')
 			engine.destroy()
 			oracle.destroy()
@@ -239,7 +239,7 @@ body { min-height: 2600px; margin: 0 }
 			).toEqual({ differences: [], unused: [] })
 			expect(engine.window.getComputedStyle(engine.root).paddingRight).toBe('7px')
 		} finally {
-			lock.destroy()
+			lock.dispose()
 			scrollbar.call('reset')
 			engine.destroy()
 			oracle.destroy()
@@ -266,7 +266,7 @@ body { min-height: 2600px; margin: 0 }
 			expect(root.body.style.overflow).toBe('auto')
 		} finally {
 			hold.release()
-			lock.destroy()
+			lock.dispose()
 		}
 	})
 	it('preserves inline priority that Bootstrap drops on release', async () => {
@@ -311,7 +311,7 @@ body { min-height: 2600px; margin: 0 }
 				),
 			).toEqual({ differences: [], unused: [] })
 		} finally {
-			lock.destroy()
+			lock.dispose()
 			oracle.destroy()
 			document.body.setAttribute('style', original ?? '')
 			document.body.toggleAttribute('style', original !== null)
@@ -339,7 +339,7 @@ body { min-height: 2600px; margin: 0 }
 			})
 			expect(actual.padding).toBe(`${3 + width}px`)
 		} finally {
-			lock.destroy()
+			lock.dispose()
 			oracle.destroy()
 		}
 	})
@@ -369,7 +369,7 @@ body { min-height: 2600px; margin: 0 }
 			expect(oracle.root.style.overflow).toBe('auto')
 		} finally {
 			observer.disconnect()
-			lock.destroy()
+			lock.dispose()
 			oracle.destroy()
 		}
 	})
@@ -460,12 +460,12 @@ body { min-height: 2600px; margin: 0 }
 			expect(document.body.hasAttribute('data-bs-padding-right')).toBe(false)
 			expect(fixed.style.paddingRight).toBe('7px')
 			expect(sticky.style.marginRight).toBe('9px')
-			first.destroy()
+			first.dispose()
 			first.acquire()
-			expect(first.active).toBe(false)
+			expect(first.isActive()).toBe(false)
 		} finally {
-			first.destroy()
-			second.destroy()
+			first.dispose()
+			second.dispose()
 			fixed.remove()
 			sticky.remove()
 			narrow.remove()
@@ -530,7 +530,7 @@ body { min-height: 2600px; margin: 0 }
 				oracle.destroy()
 			}
 		} finally {
-			lock.destroy()
+			lock.dispose()
 		}
 	})
 	it('consumes every selected departure', () => {
