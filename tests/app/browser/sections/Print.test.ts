@@ -207,6 +207,8 @@ describe('Print specimens', () => {
 					{ signal: lifetime.signal },
 				)
 				const { print } = window
+				// A suite before this one can leave the page on the screen medium, and a print then changes no query.
+				await sendProtocol('Emulation.setEmulatedMedia', { media: '' })
 				window.print = printed.handler
 				try {
 					await userEvent.click(button)

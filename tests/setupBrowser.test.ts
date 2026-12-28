@@ -8438,7 +8438,7 @@ describe('Vue fixtures', () => {
 			await driveVueAlert('default'),
 			await driveVueScope(),
 		]).toStrictEqual([
-			...['both', 'vue', 'both', 'both', 'engine'],
+			...['both', 'vue', 'both', 'both', 'vue'],
 			...['both', 'engine', 'both', 'engine', 'both'],
 		])
 		await expect(

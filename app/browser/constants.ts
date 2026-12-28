@@ -5494,9 +5494,10 @@ export const MARKDOWN_GRAMMAR: PlaygroundGrammar = Object.freeze({
 	families: Object.freeze(['keyword', 'string', 'punctuation', 'attribute', 'escape'] as const),
 })
 
-/** Lists the selectors of a plugin route that name no component by themselves, because a command or a
- * menu can belong to another plugin. */
+/** Lists the selectors of a plugin route that name no component by themselves, because a command, a
+ * menu, or a host that moves to a small window can belong to another plugin. */
 export const PLAYGROUND_SHARED: ReadonlySet<string> = new Set([
+	'*',
 	'button[command][commandfor]',
 	'button[command="--clear"][commandfor]',
 	`${BOOTSTRAP_DROPDOWN_TOGGLE}, .dropdown-menu`,

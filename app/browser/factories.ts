@@ -2341,7 +2341,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const floater = buildElement(
 		document,
 		'div',
-		'position-fixed d-flex align-items-center gap-1 p-1 bg-body border rounded-3 shadow-sm',
+		'position-fixed d-flex gap-1 p-1 bg-body border rounded-3 shadow-sm',
 	)
 	floater.setAttribute('data-workbench-floater', '')
 	floater.setAttribute(ATTRIBUTE_NAMES.veneer.floater.host, '')
@@ -2355,14 +2355,19 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	toolbar.setAttribute('role', 'toolbar')
 	toolbar.setAttribute('aria-label', 'Full view')
 	toolbar.setAttribute(ATTRIBUTE_NAMES.veneer.rove.host, '')
-	const previous = buildElement(document, 'a', 'btn btn-sm btn-body disabled')
+	const previous = buildElement(
+		document,
+		'a',
+		'btn btn-sm btn-body d-inline-flex align-items-center disabled',
+	)
 	previous.setAttribute('data-workbench-previous', '')
 	previous.setAttribute('aria-disabled', 'true')
 	previous.setAttribute('tabindex', '-1')
 	previous.setAttribute('aria-label', 'Previous page')
 	previous.title = 'Previous page'
 	previous.append(createIcon(document, 'chevron-left'))
-	const picker = buildElement(document, 'div', 'dropup')
+	// A finger gets a taller grip, and every tool of the row stretches to it.
+	const picker = buildElement(document, 'div', 'dropup d-flex')
 	const pickerToggle = buildElement(
 		document,
 		'button',
@@ -2381,7 +2386,11 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 		pickerMenu.append(item)
 	}
 	picker.append(pickerToggle, pickerMenu)
-	const next = buildElement(document, 'a', 'btn btn-sm btn-body disabled')
+	const next = buildElement(
+		document,
+		'a',
+		'btn btn-sm btn-body d-inline-flex align-items-center disabled',
+	)
 	next.setAttribute('data-workbench-next', '')
 	next.setAttribute('aria-disabled', 'true')
 	next.setAttribute('tabindex', '-1')

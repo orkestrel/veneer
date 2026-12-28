@@ -10813,7 +10813,8 @@ export function readBlockGaps(block: Element): readonly number[] {
  */
 export function scanCardSpecimen(figure: HTMLElement): readonly string[] {
 	const frame = requireValue(figure.querySelector('.card-body')).getBoundingClientRect()
-	const parts = [...figure.querySelectorAll('.card-body *')].filter(
+	// The box of a place to wrap is empty, and it can stand past the line that breaks there.
+	const parts = [...figure.querySelectorAll('.card-body *:not(wbr)')].filter(
 		(part) =>
 			part.checkVisibility({ visibilityProperty: true }) &&
 			part.closest('.visually-hidden') === null,
@@ -13303,7 +13304,12 @@ export function scanReferenceTables({ root }: SectionResult): readonly string[] 
 							? []
 							: [`"${text}" stands as ${describeForm(row)}, the row is ${form}`]),
 						...[...row.children]
-							.filter((child) => row.localName === 'dt' && !matchesForm(child, SECTION_FORMS.badge))
+							.filter(
+								(child) =>
+									row.localName === 'dt' &&
+									!child.matches('wbr') &&
+									!matchesForm(child, SECTION_FORMS.badge),
+							)
 							.map(
 								(child) =>
 									`the name "${text}" stands in ${describeForm(child)}, a name stands as text with a Veneer badge after it at most`,

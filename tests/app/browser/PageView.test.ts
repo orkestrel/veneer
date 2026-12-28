@@ -16,8 +16,9 @@ import {
 	readStyle,
 	readToken,
 	waitForFrame,
+	sendProtocol,
 } from '@orkestrel/test/browser'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { EXAMPLE_SECTIONS, PAGE_SECTIONS } from '../../../app/browser/constants.js'
 import {
@@ -476,29 +477,43 @@ describe('PageView', () => {
 		)
 	})
 
-	it('fits the floater row inside 320 px minus both floater gaps without wrapping or clipping', async () => {
-		await page.viewport(320, 720)
-		await buildShowcase()
-		await enterPage('Yard')
-		await page.getByRole('button', { name: 'Full view', exact: true }).click()
-		await waitForPaint()
+	it.each([
+		{ pointer: 'mouse', enabled: false },
+		{ pointer: 'finger', enabled: true },
+	])(
+		'fits the floater row inside 320 px minus both floater gaps without wrapping or clipping, with tools of one height under a $pointer',
+		async ({ enabled }) => {
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled, maxTouchPoints: 1 })
+			onTestFinished(() =>
+				sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false }).then(
+					() => undefined,
+				),
+			)
+			await page.viewport(320, 720)
+			await buildShowcase()
+			await enterPage('Yard')
+			await page.getByRole('button', { name: 'Full view', exact: true }).click()
+			await waitForPaint()
 
-		const floater = requireValue(document.querySelector<HTMLElement>('[data-workbench-floater]'))
-		const box = floater.getBoundingClientRect()
-		const controls = [...floater.querySelectorAll<HTMLElement>('a.btn, button.btn')]
-		const controlBoxes = controls.map((control) => control.getBoundingClientRect())
-		const tops = controlBoxes.map((entry) => entry.top)
-		expect(controls).toHaveLength(5)
-		expect(box.width).toBeLessThanOrEqual(320 - 32 + 0.5)
-		expect(box.left).toBeGreaterThanOrEqual(15.5)
-		expect(box.right).toBeLessThanOrEqual(304.5)
-		expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1)
-		for (const entry of controlBoxes) {
-			expect(entry.left).toBeGreaterThanOrEqual(box.left - 0.5)
-			expect(entry.right).toBeLessThanOrEqual(box.right + 0.5)
-		}
-		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320)
-	})
+			const floater = requireValue(document.querySelector<HTMLElement>('[data-workbench-floater]'))
+			const box = floater.getBoundingClientRect()
+			const controls = [...floater.querySelectorAll<HTMLElement>('a.btn, button.btn')]
+			const controlBoxes = controls.map((control) => control.getBoundingClientRect())
+			const tops = controlBoxes.map((entry) => entry.top)
+			expect(controls).toHaveLength(5)
+			expect(box.width).toBeLessThanOrEqual(320 - 32 + 0.5)
+			expect(box.left).toBeGreaterThanOrEqual(15.5)
+			expect(box.right).toBeLessThanOrEqual(304.5)
+			expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1)
+			const heights = controlBoxes.map((entry) => Math.round(entry.height))
+			expect([...new Set(heights)]).toStrictEqual([enabled ? 44 : 31])
+			for (const entry of controlBoxes) {
+				expect(entry.left).toBeGreaterThanOrEqual(box.left - 0.5)
+				expect(entry.right).toBeLessThanOrEqual(box.right + 0.5)
+			}
+			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320)
+		},
+	)
 
 	it('clears bottom toasts, leaves room below the last control at end of scroll, and stacks beneath open drawers and dialogs', async () => {
 		// Toast clearance and elementFromPoint on Yard at 390 px.

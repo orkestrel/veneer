@@ -1915,7 +1915,10 @@ describe('VeneerDrag', () => {
 				expect(target.querySelector('[data-vn-insert]')).not.toBeNull()
 				const pointer = requireValue(pointers.calls[0])[0].pointerId
 				await DRAG_CROSS_ACTIONS[ending]({ drag, source, target, pointer })
-				expect(source.hasPointerCapture(pointer)).toBe(false)
+				await waitForCondition(
+					'the list lets go of the finger',
+					() => !source.hasPointerCapture(pointer),
+				)
 				expect(item.parentElement).toBe(source)
 				expect(root.querySelector('[data-vn-grabbed], [data-vn-insert], [data-vn-over]')).toBeNull()
 				expect(ends.calls.map(([event]) => event.target)).toEqual(

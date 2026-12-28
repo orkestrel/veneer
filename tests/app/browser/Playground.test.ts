@@ -1053,9 +1053,11 @@ describe('Playground', () => {
 			editor.dispatchEvent(new Event('input'))
 			const queued = performance.now()
 			window.setTimeout(() => marks.push(performance.now()), PLAYGROUND_PAUSE)
-			await waitForCondition('the longest update finishes', () => marks.length === 1)
+			await waitForCondition(
+				'the longest update finishes',
+				() => marks.length === 1 && state.textContent.startsWith('Updated.'),
+			)
 			const elapsed = Number((requireValue(marks[0]) - queued - PLAYGROUND_PAUSE).toFixed(2))
-			expect(state.textContent.startsWith('Updated.')).toBe(true)
 			expect(elapsed).toBeLessThan(100)
 		} finally {
 			playground.destroy()
