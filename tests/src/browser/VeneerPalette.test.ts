@@ -1947,10 +1947,13 @@ describe('Palette', () => {
 	it('hides every open Dropdown whose menu stands in a wrapper before the palette shows', async () => {
 		const fixture = renderPaletteFixture()
 		const root = render(
-			['Ports', 'Berths']
+			[
+				['dropdown', 'Ports'],
+				['btn-group', 'Berths'],
+			]
 				.map(
-					(name) =>
-						`<div class="dropdown"><button type="button" data-bs-toggle="dropdown" data-bs-auto-close="false">${name}</button><div><div class="dropdown-menu"><button type="button" class="dropdown-item">Kiel</button></div></div></div>`,
+					([parent, name]) =>
+						`<div class="${parent}"><button type="button" data-bs-toggle="dropdown" data-bs-auto-close="false">${name}</button><div><div class="dropdown-menu"><button type="button" class="dropdown-item">Kiel</button></div></div></div>`,
 				)
 				.join(''),
 		)

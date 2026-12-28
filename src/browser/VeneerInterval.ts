@@ -112,19 +112,12 @@ export class VeneerInterval implements VeneerIntervalInterface {
 			element.addEventListener('input', (event) => this.#receive(event, false), capture)
 			element.addEventListener('change', (event) => this.#receive(event, true), capture)
 			element.addEventListener('pointerdown', (event) => this.#press(event), capture)
-			// A press that precedes construction shows itself by its first move with a button down or by its release.
-			element.addEventListener(
-				'pointermove',
-				(event) => {
-					if (event.buttons !== 0) this.#adopt(event)
-				},
-				capture,
-			)
 			for (const name of ['pointerup', 'pointercancel'])
 				realm.addEventListener(
 					name,
 					(event) => {
 						if (!isRealmPointerEvent(event)) return
+						// A press that precedes construction shows itself by its release alone.
 						this.#adopt(event)
 						this.#pointers.delete(event.pointerId)
 					},
