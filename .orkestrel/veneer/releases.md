@@ -13,7 +13,4 @@ What each Orkestrel package still owes a fix, a merge, or a publish, by the user
 
 | Package | Owes                     | Waits for                                                                                    |
 | ------- | ------------------------ | -------------------------------------------------------------------------------------------- |
-| table | 0.0.28, one release of the whole working branch: `data-table-filter="COLUMN"` for a filter field, and a row that a page inserts or moves keeps its place in the store order | The user's approval and one-time code |
-| scaffold | 0.0.180, one release of the whole working branch: the inputs, overlays, signals, lists, and places matrices, and the script that prints the recipe of an answer | The user's approval and one-time code |
-| veneer | The skill files of `held/skills.patch`, which read the scaffold matrices, and the cases of `held/proofs.patch`, which prove them | The publish and the adoption of scaffold 0.0.180 |
 | veneer  | 0.0.1, the first publish | The end of all work on veneer, by the user's ruling of 2026-12-27, then the user's approval |
