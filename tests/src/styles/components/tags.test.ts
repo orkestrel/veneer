@@ -1,8 +1,20 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
-import { adoptSheet, readStyle, render, waitForFrame } from '@orkestrel/test/browser'
+import {
+	adoptSheet,
+	matchesColor,
+	readStyle,
+	readToken,
+	releaseMedia,
+	render,
+	sendProtocol,
+	stageMedia,
+	waitForFrame,
+} from '@orkestrel/test/browser'
+import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
+import { readMarkContrast } from '../../../setupBrowser.js'
 
 const teardown = createTeardown()
 describe('input tags paint', () => {
@@ -116,4 +128,89 @@ describe('input tags paint', () => {
 			'1',
 		])
 	})
+
+	it.each(['light', 'dark'])(
+		'paints the invalid border and focus ring on a refused tags field at rest and in focus, without a scope, inside contrast-field, and under prefers-contrast: more, in %s',
+		async (mode) => {
+			teardown.add(() => releaseMedia())
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles]) {
+				const sheet = adoptSheet(text)
+				teardown.add(() => sheet.release())
+			}
+			const fieldScope = CLASS_NAMES.veneer.modifiers.contrast.field
+			const forms = [
+				'<div class="form-control tags" data-case="aria"><input class="tags-input" aria-invalid="true" aria-label="Refused"></div>',
+				'<div class="form-control tags is-invalid" data-case="authored"><input class="tags-input" aria-label="Authored"></div>',
+				'<div class="form-control tags" data-case="plain"><input class="tags-input" aria-label="Plain"></div>',
+				'<input class="form-control is-invalid" data-case="reference" aria-label="Reference">',
+			].join('')
+			const arrangements = [
+				{ name: 'plain', scope: '', contrast: 'no-preference' },
+				{ name: 'contrast-field', scope: fieldScope, contrast: 'no-preference' },
+				{ name: 'prefers-contrast', scope: '', contrast: 'more' },
+			] as const
+			for (const arrangement of arrangements) {
+				await sendProtocol('Emulation.setEmulatedMedia', {
+					features: [
+						{ name: 'prefers-reduced-motion', value: 'reduce' },
+						{ name: 'prefers-contrast', value: arrangement.contrast },
+					],
+				})
+				await waitForCondition(
+					`the page reads prefers-contrast: ${arrangement.contrast}`,
+					() => matchMedia(`(prefers-contrast: ${arrangement.contrast})`).matches,
+				)
+				const fixture = render(
+					`<div data-bs-theme="${mode}" class="bg-body p-3 ${arrangement.scope}">${forms}</div>`,
+				)
+				teardown.add(() => fixture.remove())
+				const reference = requireValue(
+					fixture.querySelector<HTMLElement>('[data-case="reference"]'),
+				)
+				reference.focus()
+				const invalidRing = readStyle(reference, 'box-shadow')
+				reference.blur()
+				for (const name of ['aria', 'authored'] as const) {
+					const frame = requireValue(fixture.querySelector<HTMLElement>(`[data-case="${name}"]`))
+					const input = requireValue(frame.querySelector('input'))
+					const invalidBorder = readToken(frame, '--bs-form-invalid-border-color')
+					expect(
+						matchesColor(readStyle(frame, 'border-top-color'), invalidBorder),
+						`${mode} ${arrangement.name} ${name} rest`,
+					).toBe(true)
+					expect(
+						readMarkContrast(frame),
+						`${mode} ${arrangement.name} ${name} contrast`,
+					).toBeGreaterThanOrEqual(3)
+					input.focus()
+					expect(
+						matchesColor(readStyle(frame, 'border-top-color'), invalidBorder),
+						`${mode} ${arrangement.name} ${name} focus border`,
+					).toBe(true)
+					expect(
+						readStyle(frame, 'box-shadow'),
+						`${mode} ${arrangement.name} ${name} focus ring`,
+					).toBe(invalidRing)
+					input.blur()
+				}
+				const plain = requireValue(fixture.querySelector<HTMLElement>('[data-case="plain"]'))
+				const plainInput = requireValue(plain.querySelector('input'))
+				const invalidBorder = readToken(plain, '--bs-form-invalid-border-color')
+				expect(
+					matchesColor(readStyle(plain, 'border-top-color'), invalidBorder),
+					`${mode} ${arrangement.name} plain rest`,
+				).toBe(false)
+				plainInput.focus()
+				expect(
+					matchesColor(readStyle(plain, 'border-top-color'), invalidBorder),
+					`${mode} ${arrangement.name} plain focus`,
+				).toBe(false)
+				fixture.remove()
+			}
+		},
+	)
 })

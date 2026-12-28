@@ -163,9 +163,11 @@ const OUTLINE_STATES = [
 			`<button type="button" class="btn btn-outline-${key}%own%" data-state="rest-${key}">Rest</button>`,
 	),
 	'<button type="button" class="btn btn-outline-primary active%own%" data-state="active">Active</button>',
+	'<button type="button" class="btn btn-outline-primary dropdown-toggle show%own%" data-state="show">Open</button>',
 	'<button type="button" class="btn btn-outline-danger%own%" data-state="disabled" disabled>Off</button>',
 	'<input type="checkbox" class="btn-check" checked><label class="btn btn-outline-success%own%" data-state="checked">On</label>',
 	'<input type="checkbox" class="btn-check" disabled><label class="btn btn-outline-secondary%own%" data-state="check-disabled">Held</label>',
+	'<input type="checkbox" class="btn-check" checked disabled><label class="btn btn-outline-primary%own%" data-state="check-checked-disabled">Locked</label>',
 ].join('')
 const BOX_STATES = [
 	'<input type="checkbox" class="form-check-input%own%" data-state="box-check" aria-label="Ready">',
@@ -179,7 +181,7 @@ const OUTLINE_LIFTED = [
 	...KEYS.flatMap((key) =>
 		['color', 'border-top-color'].map((property) => `rest-${key}:${property}`),
 	),
-	...['active', 'checked'].flatMap((state) =>
+	...['active', 'show', 'checked', 'check-checked-disabled'].flatMap((state) =>
 		['background-color', 'border-top-color'].map((property) => `${state}:${property}`),
 	),
 	...['color', 'border-top-color'].map((property) => `disabled:${property}`),
@@ -588,7 +590,7 @@ describe('contrast modifiers', () => {
 	it.each(['light', 'dark'])(
 		'keeps the edge that an enabled control shares with a disabled button, in a row, in a column, and beside a field, in %s',
 		async (mode) => {
-			await page.viewport(1280, 900)
+			await page.viewport(1280, 1400)
 			teardown.add(() => page.viewport(1280, 720))
 			for (const text of [bootstrap, styles]) {
 				const adopted = adoptSheet(text)
@@ -606,6 +608,15 @@ describe('contrast modifiers', () => {
 				chosen:
 					'<input type="checkbox" class="btn-check" id="edge-chosen" checked disabled><label class="btn btn-body" for="edge-chosen">Aa</label>',
 				field: '<input class="form-control" aria-label="Count" value="4">',
+				select: '<select class="form-select" aria-label="Unit"><option>EUR</option></select>',
+				addon: '<span class="input-group-text">EUR</span>',
+				float:
+					'<div class="form-floating"><input class="form-control" placeholder="Count" value="4"><label>Count</label></div>',
+				fieldOff: '<input class="form-control" aria-label="Off" value="4" disabled>',
+				selectOff:
+					'<select class="form-select" aria-label="Off" disabled><option>Off</option></select>',
+				nested:
+					'<div class="btn-group"><button type="button" class="btn btn-body dropdown-toggle" disabled>Aa</button></div>',
 			}
 			const rows = [
 				...(['btn-group', 'btn-group-vertical'] as const).flatMap((group) =>
@@ -620,16 +631,33 @@ describe('contrast modifiers', () => {
 					{ group, first: 'chosen' as const, second: 'toggle' as const },
 					{ group, first: 'toggle' as const, second: 'chosen' as const },
 				]),
-				...(['disabled', 'held', 'busy'] as const).flatMap((faded) => [
-					{ group: 'input-group', first: 'field' as const, second: faded },
-					{ group: 'input-group', first: faded, second: 'field' as const },
+				...(['btn-group', 'btn-group-vertical'] as const).flatMap((group) =>
+					(['enabled', 'pressed'] as const).map((shown) => ({
+						group,
+						first: shown,
+						second: 'nested' as const,
+					})),
+				),
+				...(['field', 'addon', 'float'] as const).flatMap((shown) =>
+					(['disabled', 'held', 'busy'] as const).flatMap((faded) => [
+						{ group: 'input-group' as const, first: shown, second: faded },
+						{ group: 'input-group' as const, first: faded, second: shown },
+					]),
+				),
+				...(['fieldOff', 'selectOff'] as const).flatMap((faded) => [
+					...(['addon', 'field', 'select', 'float'] as const).map((shown) => ({
+						group: 'input-group' as const,
+						first: shown,
+						second: faded,
+					})),
+					{ group: 'input-group' as const, first: faded, second: 'addon' as const },
 				]),
 			]
 			const fixture = render(
 				`<div class="${OUTLINE} ${FIELD} ${DISABLED} bg-body p-3 d-flex flex-wrap gap-3" data-bs-theme="${mode}">${rows
 					.map(
 						({ group, first, second }) =>
-							`<div class="${group}" style="width: 8rem">${states[first]}${states[second]}</div>`,
+							`<div class="${group}" style="width: 14rem">${states[first]}${states[second]}</div>`,
 					)
 					.join('')}</div>`,
 			)
@@ -643,7 +671,9 @@ describe('contrast modifiers', () => {
 			const scale = shot.canvas.width / origin.width
 			const surface = requireValue(parseColor(readStyle(host, 'background-color')))
 			const lost = rows.flatMap(({ group, first, second }, index) => {
-				const parts = requireValue(host.children[index]).querySelectorAll('.btn, .form-control')
+				const parts = requireValue(host.children[index]).querySelectorAll(
+					':scope > .btn, :scope > .form-control, :scope > .form-select, :scope > .form-floating, :scope > .input-group-text, :scope > .btn-group > .btn, :scope > .btn-group-vertical > .btn',
+				)
 				const [start, end] = [0, 1].map((place) =>
 					requireValue(parts[place]).getBoundingClientRect(),
 				)
@@ -662,8 +692,345 @@ describe('contrast modifiers', () => {
 				const contrast = measureContrast(edge, surface)
 				return contrast >= 3 ? [] : [`${group}: ${first}, ${second} at ${contrast.toFixed(2)}`]
 			})
-			expect(rows).toHaveLength(42)
+			expect(rows).toHaveLength(68)
 			expect(lost).toEqual([])
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
+		'inverts an open outline toggle to active paint at 4.5:1 and fills a checked disabled outline toggle apart from an unchecked one in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const markup = KEYS.map(
+				(key) =>
+					`<button type="button" class="btn btn-outline-${key} active" data-state="active-${key}">Active</button>` +
+					`<button type="button" class="btn btn-outline-${key} dropdown-toggle show" data-state="show-${key}">Open</button>` +
+					`<input type="checkbox" class="btn-check" id="locked-on-${key}" checked disabled><label class="btn btn-outline-${key}" for="locked-on-${key}" data-state="locked-on-${key}">Locked</label>` +
+					`<input type="checkbox" class="btn-check" id="locked-off-${key}" disabled><label class="btn btn-outline-${key}" for="locked-off-${key}" data-state="locked-off-${key}">Plain</label>`,
+			).join('')
+			const scoped = renderContrastLook(look, OUTLINE, markup)
+			teardown.add(() => scoped.remove())
+			const surface = requireValue(scoped.querySelector('[data-surface="body"]'))
+			for (const key of KEYS) {
+				const active = requireValue(collectPlanted(surface, `active-${key}`)[0])
+				const open = requireValue(collectPlanted(surface, `show-${key}`)[0])
+				const locked = requireValue(collectPlanted(surface, `locked-on-${key}`)[0])
+				const plain = requireValue(collectPlanted(surface, `locked-off-${key}`)[0])
+				expect(
+					['color', 'background-color', 'border-top-color'].map((property) =>
+						readStyle(open, property),
+					),
+					`${look.name} show-${key}`,
+				).toStrictEqual(
+					['color', 'background-color', 'border-top-color'].map((property) =>
+						readStyle(active, property),
+					),
+				)
+				expect(readContrast(open), `${look.name} show-${key} contrast`).toBeGreaterThanOrEqual(4.5)
+				expect(
+					matchesColor(readStyle(locked, 'color'), readToken(locked, '--bs-body-bg')),
+					`${look.name} locked-${key} ink`,
+				).toBe(true)
+				expect(
+					matchesColor(
+						readStyle(locked, 'background-color'),
+						readToken(locked, '--bs-secondary-color'),
+					),
+					`${look.name} locked-${key} fill`,
+				).toBe(true)
+				expect(
+					matchesColor(
+						readStyle(locked, 'border-top-color'),
+						readToken(locked, '--bs-secondary-color'),
+					),
+					`${look.name} locked-${key} border`,
+				).toBe(true)
+				expect(readStyle(plain, 'background-color'), `${look.name} plain-${key} fill`).toBe(
+					'rgba(0, 0, 0, 0)',
+				)
+			}
+		},
+	)
+
+	it.each(['light', 'dark'])(
+		'keeps a validated field above its enabled left button when a disabled button follows in %s',
+		async (mode) => {
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const rows = [
+				{
+					name: 'invalid',
+					layer: '4',
+					token: '--bs-form-invalid-border-color',
+					markup:
+						'<div class="input-group" style="width: 14rem"><button type="button" class="btn btn-body">-</button><input class="form-control is-invalid" aria-label="Count" value="4"><button type="button" class="btn btn-body" disabled>+</button></div>',
+				},
+				{
+					name: 'valid',
+					layer: '3',
+					token: '--bs-form-valid-border-color',
+					markup:
+						'<div class="input-group" style="width: 14rem"><button type="button" class="btn btn-body">-</button><input class="form-control is-valid" aria-label="Count" value="4"><button type="button" class="btn btn-body" disabled>+</button></div>',
+				},
+				{
+					name: 'validated-invalid',
+					layer: '4',
+					token: '--bs-form-invalid-border-color',
+					markup:
+						'<form class="was-validated"><div class="input-group" style="width: 14rem"><button type="button" class="btn btn-body">-</button><input class="form-control" aria-label="Count" required><button type="button" class="btn btn-body" disabled>+</button></div></form>',
+				},
+			]
+			const fixture = render(
+				`<div class="${OUTLINE} ${FIELD} ${DISABLED} bg-body p-3 d-flex flex-wrap gap-3" data-bs-theme="${mode}">${rows.map((row) => row.markup).join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			await waitForAnimations(fixture)
+			const host = requireValue(fixture.firstElementChild)
+			const shot = requireValue(
+				await paintImage(await page.screenshot({ element: host, save: false })),
+			)
+			const origin = host.getBoundingClientRect()
+			const scale = shot.canvas.width / origin.width
+			const surface = requireValue(parseColor(readStyle(host, 'background-color')))
+			const results = rows.map((row, index) => {
+				const field = requireValue(
+					requireValue(host.children[index]).querySelector('.form-control'),
+				)
+				const box = field.getBoundingClientRect()
+				const [red, green, blue] = shot.getImageData(
+					Math.round((box.left - origin.left + 0.5) * scale - 0.5),
+					Math.round((box.top + 12 - origin.top + 0.5) * scale - 0.5),
+					1,
+					1,
+				).data
+				const edge = requireValue(parseColor(`rgb(${red}, ${green}, ${blue})`))
+				return {
+					name: row.name,
+					layer: readStyle(field, 'z-index'),
+					marked: matchesColor(edge, readToken(field, row.token)),
+					contrast: measureContrast(edge, surface) >= 3,
+				}
+			})
+			expect(results).toStrictEqual(
+				rows.map(({ name, layer }) => ({ name, layer, marked: true, contrast: true })),
+			)
+		},
+	)
+
+	it.each(['light', 'dark'])(
+		'keeps the focus ring of an aria-busy or aria-disabled group button and of a neighbor beside a raised addon or disabled button visible in %s',
+		async (mode) => {
+			teardown.add(() => releaseMedia())
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const rows = [
+				{
+					name: 'btn-group busy',
+					layer: '3',
+					addonLayer: undefined,
+					sides: ['left', 'right'] as const,
+					markup:
+						'<div class="btn-group" style="width: 14rem"><button type="button" class="btn btn-outline-primary">One</button><button type="button" class="btn btn-outline-primary" aria-busy="true" data-target>Two</button><button type="button" class="btn btn-outline-primary">Three</button></div>',
+				},
+				{
+					name: 'btn-group aria-disabled',
+					layer: '3',
+					addonLayer: undefined,
+					sides: ['left', 'right'] as const,
+					markup:
+						'<div class="btn-group" style="width: 14rem"><button type="button" class="btn btn-outline-primary">One</button><button type="button" class="btn btn-outline-primary" aria-disabled="true" data-target>Two</button><button type="button" class="btn btn-outline-primary">Three</button></div>',
+				},
+				{
+					name: 'btn-group held aria-disabled',
+					layer: '3',
+					addonLayer: undefined,
+					sides: ['left', 'right'] as const,
+					markup:
+						'<div class="btn-group" style="width: 14rem"><button type="button" class="btn btn-outline-primary">One</button><button type="button" class="btn btn-outline-primary active" aria-disabled="true" data-target>Two</button><button type="button" class="btn btn-outline-primary" disabled>Three</button></div>',
+				},
+				{
+					name: 'input-group busy',
+					layer: '5',
+					addonLayer: undefined,
+					sides: ['left', 'right'] as const,
+					markup:
+						'<div class="input-group" style="width: 14rem"><button type="button" class="btn btn-outline-primary">One</button><button type="button" class="btn btn-outline-primary" aria-busy="true" data-target>Two</button><button type="button" class="btn btn-outline-primary">Three</button></div>',
+				},
+				{
+					name: 'input-group aria-disabled',
+					layer: '5',
+					addonLayer: undefined,
+					sides: ['left', 'right'] as const,
+					markup:
+						'<div class="input-group" style="width: 14rem"><button type="button" class="btn btn-outline-primary">One</button><button type="button" class="btn btn-outline-primary" aria-disabled="true" data-target>Two</button><button type="button" class="btn btn-outline-primary">Three</button></div>',
+				},
+				{
+					name: 'input-group float before disabled',
+					layer: '5',
+					addonLayer: undefined,
+					sides: ['right'] as const,
+					markup:
+						'<div class="input-group" style="width: 14rem"><div class="form-floating" data-box><input class="form-control" placeholder="Count" value="4" data-target><label>Count</label></div><button type="button" class="btn btn-body" disabled>+</button></div>',
+				},
+				{
+					name: 'input-group field before raised addon',
+					layer: '5',
+					addonLayer: '1',
+					sides: ['right'] as const,
+					markup:
+						'<div class="input-group" style="width: 14rem"><input class="form-control" aria-label="Amount" value="4" data-target><span class="input-group-text" data-addon>EUR</span><button type="button" class="btn btn-body" disabled>+</button></div>',
+				},
+				{
+					name: 'input-group field after raised addon',
+					layer: '5',
+					addonLayer: '1',
+					sides: ['left'] as const,
+					markup:
+						'<div class="input-group" style="width: 14rem"><button type="button" class="btn btn-body" disabled>-</button><span class="input-group-text" data-addon>EUR</span><input class="form-control" aria-label="Amount" value="4" data-target></div>',
+				},
+				{
+					name: 'input-group float before raised addon',
+					layer: '5',
+					addonLayer: '1',
+					sides: ['right'] as const,
+					markup:
+						'<div class="input-group" style="width: 14rem"><div class="form-floating" data-box><input class="form-control" placeholder="Amount" value="4" data-target><label>Amount</label></div><span class="input-group-text" data-addon>EUR</span><button type="button" class="btn btn-body" disabled>+</button></div>',
+				},
+				{
+					name: 'input-group aria-disabled before raised addon',
+					layer: '5',
+					addonLayer: '1',
+					sides: ['right'] as const,
+					markup:
+						'<div class="input-group" style="width: 14rem"><button type="button" class="btn btn-outline-primary" aria-disabled="true" data-target>-</button><span class="input-group-text" data-addon>EUR</span></div>',
+				},
+			]
+			const results = []
+			for (const row of rows) {
+				const fixture = render(
+					`<div class="${OUTLINE} ${FIELD} ${DISABLED} bg-body p-4" data-bs-theme="${mode}">${row.markup}</div>`,
+				)
+				teardown.add(() => fixture.remove())
+				const host = requireValue(fixture.firstElementChild)
+				const target = requireValue(host.querySelector<HTMLElement>('[data-target]'))
+				const boxElement = host.querySelector<HTMLElement>('[data-box]') ?? target
+				const addon = host.querySelector<HTMLElement>('[data-addon]')
+				const origin = host.getBoundingClientRect()
+				const box = boxElement.getBoundingClientRect()
+				const beforeShot = requireValue(
+					await paintImage(await page.screenshot({ element: host, save: false })),
+				)
+				target.focus({ focusVisible: true })
+				const focusLayer = readStyle(boxElement, 'z-index')
+				const addonLayer = addon ? readStyle(addon, 'z-index') : undefined
+				const afterShot = requireValue(
+					await paintImage(await page.screenshot({ element: host, save: false })),
+				)
+				const scale = afterShot.canvas.width / origin.width
+				const changed = row.sides.map((side) => {
+					const x = side === 'left' ? box.left - 2 - origin.left : box.right + 2 - origin.left
+					const y = box.top + 12 - origin.top
+					const px = Math.round((x + 0.5) * scale - 0.5)
+					const py = Math.round((y + 0.5) * scale - 0.5)
+					const before = Array.from(beforeShot.getImageData(px, py, 1, 1).data.slice(0, 3))
+					const after = Array.from(afterShot.getImageData(px, py, 1, 1).data.slice(0, 3))
+					return before.join(',') !== after.join(',')
+				})
+				results.push({ name: row.name, layer: focusLayer, addonLayer, changed })
+				fixture.remove()
+			}
+			expect(results).toStrictEqual(
+				rows.map(({ name, layer, addonLayer, sides }) => ({
+					name,
+					layer,
+					addonLayer,
+					changed: sides.map(() => true),
+				})),
+			)
+		},
+	)
+
+	it.each(CONTRAST_LOOKS)(
+		'keeps the validation border on a refused outline tile under contrast-outline and prefers-contrast: more, including under an outer was-validated form, in $name',
+		async (look) => {
+			for (const text of [bootstrap, styles, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			const markup = [
+				'<form><input type="radio" class="btn-check is-invalid" id="refused-class" name="class-tile" required><label class="btn btn-outline-secondary tile" for="refused-class" data-state="class">Class</label></form>',
+				'<form class="was-validated"><input type="radio" class="btn-check" id="refused-inner" name="inner-tile" required><label class="btn btn-outline-primary tile" for="refused-inner" data-state="inner">Inner</label></form>',
+				'<form><input type="radio" class="btn-check" id="refused-plain" name="plain-tile"><label class="btn btn-outline-secondary tile" for="refused-plain" data-state="plain">Plain</label></form>',
+			].join('')
+			const scoped = renderContrastLook(look, OUTLINE, markup)
+			const outer = render(
+				`<div data-bs-theme="${look.mode}"${look.pack ? ' data-vn-theme="onehalf"' : ''} class="bg-body text-body p-3"><form class="was-validated"><div class="${OUTLINE}"><input type="radio" class="btn-check" id="refused-outer" name="outer-tile" required><label class="btn btn-outline-secondary tile" for="refused-outer" data-state="outer">Outer</label></div></form></div>`,
+			)
+			const bare = renderContrastLook(look, '', markup)
+			for (const root of [scoped, outer, bare]) teardown.add(() => root.remove())
+			const body = requireValue(scoped.querySelector('[data-surface="body"]'))
+			for (const state of ['class', 'inner']) {
+				const tile = requireValue(collectPlanted(body, state)[0])
+				expect(
+					matchesColor(
+						readStyle(tile, 'border-top-color'),
+						readToken(tile, '--bs-form-invalid-border-color'),
+					),
+					`${look.name} ${state}`,
+				).toBe(true)
+				expect(
+					readColorContrast(body, readStyle(tile, 'border-top-color')),
+					`${look.name} ${state} contrast`,
+				).toBeGreaterThanOrEqual(3)
+			}
+			const outerTile = requireValue(collectPlanted(outer, 'outer')[0])
+			expect(
+				matchesColor(
+					readStyle(outerTile, 'border-top-color'),
+					readToken(outerTile, '--bs-form-invalid-border-color'),
+				),
+				`${look.name} outer`,
+			).toBe(true)
+			const plainTile = requireValue(
+				collectPlanted(requireValue(scoped.querySelector('[data-surface="body"]')), 'plain')[0],
+			)
+			expect(
+				matchesColor(
+					readStyle(plainTile, 'border-top-color'),
+					readToken(plainTile, '--bs-emphasis-color'),
+				),
+				`${look.name} plain`,
+			).toBe(true)
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'more' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: more',
+				() => matchMedia('(prefers-contrast: more)').matches,
+			)
+			for (const state of ['class', 'inner']) {
+				const tile = requireValue(
+					collectPlanted(requireValue(bare.querySelector('[data-surface="body"]')), state)[0],
+				)
+				expect(
+					matchesColor(
+						readStyle(tile, 'border-top-color'),
+						readToken(tile, '--bs-form-invalid-border-color'),
+					),
+					`${look.name} more ${state}`,
+				).toBe(true)
+			}
 		},
 	)
 

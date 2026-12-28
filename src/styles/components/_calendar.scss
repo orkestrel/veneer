@@ -95,6 +95,10 @@
 			color: HighlightText;
 			background-color: Highlight;
 			forced-color-adjust: none;
+
+			&:focus-visible {
+				outline-offset: calc(var(--bs-border-width) * 2);
+			}
 		}
 	}
 

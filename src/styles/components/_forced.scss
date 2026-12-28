@@ -50,9 +50,11 @@
 		@include forced-ring;
 	}
 
-	// The fill is the only mark of a checked label, and forced colors repaint it, so the label takes
-	// the system selection. Its ring draws in the color of the fill, so it stands off by its own width.
-	[class~='btn-check']:checked + [class~='btn'] {
+	// The fill is the only mark of a checked label or a pressed button, and forced colors repaint it,
+	// so each takes the system selection. Its ring draws in the color of the fill, so it stands off by
+	// its own width.
+	[class~='btn-check']:checked + [class~='btn'],
+	[class~='btn'][class~='active'] {
 		@media (forced-colors: active) {
 			color: HighlightText;
 			background-color: Highlight;
@@ -61,7 +63,8 @@
 		}
 	}
 
-	[class~='btn-check']:checked:focus-visible + [class~='btn'] {
+	[class~='btn-check']:checked:focus-visible + [class~='btn'],
+	[class~='btn'][class~='active']:focus-visible {
 		@media (forced-colors: active) {
 			outline-offset: calc(var(--bs-border-width) * 2);
 		}

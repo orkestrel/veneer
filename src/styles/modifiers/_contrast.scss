@@ -49,7 +49,7 @@
 				border-color: $ink;
 			}
 
-			#{$outline}:is(:active, .active),
+			#{$outline}:is(:active, .active, [class~='show']),
 			.btn-check:checked + .btn-outline-#{$key} {
 				color: var(--bs-body-bg);
 				background-color: $ink;
@@ -64,6 +64,17 @@
 				background-color: transparent;
 				border-color: var(--bs-secondary-color);
 			}
+
+			.btn-check:checked:disabled + .btn-outline-#{$key} {
+				color: var(--bs-body-bg);
+				background-color: var(--bs-secondary-color);
+				border-color: var(--bs-secondary-color);
+			}
+		}
+
+		// Keep the ancestor inside `:is()` so a `.was-validated` form outside the scope root still matches.
+		.tile:is(.btn-check.is-invalid + *, .was-validated .btn-check:invalid + *) {
+			border-color: var(--bs-form-invalid-border-color);
 		}
 	}
 
@@ -94,6 +105,7 @@
 			:focus-within,
 			:disabled,
 			:has(:is(input, select, textarea, button):disabled),
+			:has(> .tags-input[aria-invalid='true']),
 			.is-valid,
 			.is-invalid,
 			.was-validated :where(:valid, :invalid)
@@ -106,6 +118,7 @@
 		// focus through `:focus-within`, and the ring stays the ring of the pack.
 		:is(.form-control, .form-select):focus-within:not(
 				.form-control-flush,
+				:has(> .tags-input[aria-invalid='true']),
 				.is-valid,
 				.is-invalid,
 				.was-validated :where(:valid, :invalid)
@@ -223,7 +236,8 @@
 			$group: ":is([class~='btn-group'], [class~='btn-group-vertical'])";
 			$field: "[class~='input-group']";
 			$off: ':disabled, .disabled, [aria-disabled="true"], [aria-busy="true"]';
-			$next: ':has(+ .btn:is(#{$off}), + .btn-check:disabled)';
+			$next: ':has(+ .btn:is(#{$off}), + .btn-check:disabled, + #{$group} > .btn:first-child:is(#{$off}))';
+			$field-next: ':has(+ .btn:is(#{$off}), + .btn-check:disabled, + :is(.form-control, .form-select):disabled)';
 
 			#{$group}:where(:not(:has(.dropdown-menu))) {
 				isolation: isolate;
@@ -238,15 +252,36 @@
 				z-index: 3;
 			}
 
-			:is(#{$group}, #{$field}) > .btn:where(:is(#{$off}), .btn-check:disabled + *) {
+			:is(#{$group}, #{$field})
+				> .btn:where(:not(:focus)):where(:is(#{$off}), .btn-check:disabled + *) {
 				z-index: auto;
 			}
 
-			#{$group} > .btn:where(.active:is(#{$off}), .btn-check:checked:disabled + *):where(#{$next}) {
+			#{$group}
+				> .btn:where(:not(:focus)):where(
+					.active:is(#{$off}),
+					.btn-check:checked:disabled + *
+				):where(#{$next}) {
 				z-index: 1;
 			}
 
-			#{$field} > :is(.form-control, .form-select):where(#{$next}):not(:focus) {
+			#{$field}
+				> :is(.form-control, .form-select, .form-floating, .input-group-text):where(
+					#{$field-next}
+				):not(
+					:disabled,
+					:focus-within,
+					.is-valid,
+					.is-invalid,
+					.was-validated :where(:valid, :invalid)
+				),
+			#{$field}
+				> :is(
+					.btn:is(#{$off}),
+					.btn-check:disabled + .btn,
+					:is(.form-control, .form-select):disabled
+				)
+				+ .input-group-text {
 				z-index: 1;
 			}
 		}
