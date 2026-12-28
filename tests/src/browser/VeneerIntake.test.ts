@@ -16,7 +16,7 @@ import {
 	VeneerRegistry,
 } from '@src/browser'
 import { describe, expect, it } from 'vitest'
-import { commands, server } from 'vitest/browser'
+import { commands, server, userEvent } from 'vitest/browser'
 import {
 	createEngineErrorListener,
 	dispatchFolderDrop,
@@ -829,4 +829,72 @@ describe('Intake', () => {
 			}
 		},
 	)
+
+	it('opens the file chooser on a real press of a browse command button and refuses disabled, aria-disabled, other, detached, and destroyed states', async () => {
+		const fixture = renderIntakeFixture()
+		const fieldset = document.createElement('fieldset')
+		fixture.host.id = 'intake-browse-host'
+		fixture.input.hidden = true
+		fixture.input.tabIndex = -1
+		const browse = document.createElement('button')
+		browse.type = 'button'
+		browse.textContent = 'Browse'
+		browse.setAttribute('commandfor', 'intake-browse-host')
+		browse.setAttribute('command', '--browse')
+		const other = document.createElement('button')
+		other.type = 'button'
+		other.textContent = 'Other'
+		other.setAttribute('commandfor', 'intake-browse-host')
+		other.setAttribute('command', '--other')
+		fieldset.append(fixture.host)
+		document.body.append(fieldset, browse, other)
+		const clicks = createRecorder<readonly [boolean]>()
+		fixture.input.addEventListener('click', (event) => {
+			event.preventDefault()
+			clicks.handler(navigator.userActivation.isActive)
+		})
+		const intake = createVeneerIntake(fixture.host)
+		try {
+			// Real press on --browse delivers a click to the hidden file input with active user activation.
+			await userEvent.click(browse)
+			expect(clicks.calls).toStrictEqual([[true]])
+			// An aria-disabled host still opens the picker through --browse.
+			fixture.host.setAttribute('aria-disabled', 'true')
+			await userEvent.click(browse)
+			expect(clicks.count).toBe(2)
+			fixture.host.removeAttribute('aria-disabled')
+			// Another command opens nothing.
+			await userEvent.click(other)
+			expect(clicks.count).toBe(2)
+			// An aria-disabled button opens nothing.
+			browse.setAttribute('aria-disabled', 'true')
+			await userEvent.click(browse, { force: true })
+			expect(clicks.count).toBe(2)
+			browse.removeAttribute('aria-disabled')
+			// A disabled input opens nothing.
+			fixture.input.disabled = true
+			await userEvent.click(browse)
+			expect(clicks.count).toBe(2)
+			fixture.input.disabled = false
+			// A disabled fieldset around the input opens nothing.
+			fieldset.disabled = true
+			await userEvent.click(browse)
+			expect(clicks.count).toBe(2)
+			fieldset.disabled = false
+			// A detached input opens nothing.
+			fixture.input.remove()
+			await userEvent.click(browse)
+			expect(clicks.count).toBe(2)
+			fixture.host.append(fixture.input)
+			// A destroyed intake removes its command listener and opens nothing.
+			intake.destroy()
+			await userEvent.click(browse)
+			expect(clicks.count).toBe(2)
+		} finally {
+			intake.destroy()
+			fieldset.remove()
+			browse.remove()
+			other.remove()
+		}
+	})
 })

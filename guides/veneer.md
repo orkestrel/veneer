@@ -598,10 +598,10 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `createVeneerPassword`           | function  | `(element: HTMLElement, options?: VeneerPasswordOptions) => VeneerPasswordInterface`                                                                                                                                                                                          | Creates or returns the registered password field for a host.                                                                                                                              |
 | `createVeneerPasswordPlugin`     | function  | `(options?: VeneerPasswordOptions) => PluginInterface<VeneerPasswordInterface>`                                                                                                                                                                                               | Creates the password plugin without registering components or listeners.                                                                                                                  |
 | `VeneerCalendar`                 | class     | `new (element: HTMLElement, context: ComponentContext<VeneerCalendarInterface>, options?: VeneerCalendarOptions) => VeneerCalendarInterface`                                                                                                                                  | Owns a host's month: the grid of its days, the keys that move over them, and the chosen day or range.                                                                                     |
-| `VeneerCalendarInterface`        | interface | `{ value, month, select(), clear(), refresh() }`                                                                                                                                                                                                                              | Describes a host that shows one month as a grid of day buttons.                                                                                                                           |
+| `VeneerCalendarInterface`        | interface | `{ value, partial, month, select(), clear(), refresh() }`                                                                                                                                                                                                                     | Describes a host that shows one month as a grid of day buttons.                                                                                                                           |
 | `VeneerCalendarOptions`          | interface | `{ month?, min?, max?, ranged?, refuse?, marks?, describe?, on? }`                                                                                                                                                                                                            | Configures the month a calendar opens on, the days it takes, and the days it marks.                                                                                                       |
 | `VeneerCalendarRange`            | interface | `{ start, end }`                                                                                                                                                                                                                                                              | Describes the days a calendar holds as chosen, each as `YYYY-MM-DD`; one day has equal ends.                                                                                              |
-| `VeneerCalendarEventMap`         | interface | `{ select, change, view }`                                                                                                                                                                                                                                                    | Maps calendar notifications to their payloads.                                                                                                                                            |
+| `VeneerCalendarEventMap`         | interface | `{ select, change, refuse, view }`                                                                                                                                                                                                                                            | Maps calendar notifications to their payloads.                                                                                                                                            |
 | `VENEER_CALENDAR_EVENTS`         | const     | `Readonly<Record<keyof VeneerCalendarEventMap, string>>`                                                                                                                                                                                                                      | Maps calendar hooks to their wire events.                                                                                                                                                 |
 | `VENEER_CALENDAR_DEFAULTS`       | const     | `Required<Pick<VeneerCalendarOptions, 'ranged'>>`                                                                                                                                                                                                                             | Supplies calendar options that choose one day.                                                                                                                                            |
 | `createVeneerCalendar`           | function  | `(element: HTMLElement, options?: VeneerCalendarOptions) => VeneerCalendarInterface`                                                                                                                                                                                          | Creates or returns the registered calendar for a host.                                                                                                                                    |
@@ -1320,8 +1320,9 @@ stopwatch. A deadline changes nothing at `start`, `pause`, `resume`, `lap`, and 
 
 #### `VeneerCalendarInterface`
 
-`value` reads the chosen days, absent when none is chosen, and `month` the month in view as `YYYY-MM`.
-`select` returns `false` for a refused day or range, and for a prevented `select` event.
+`value` reads the chosen days, absent when none is chosen, `partial` reports whether a ranged
+calendar holds its first day and waits for its last, and `month` reads the month in view as
+`YYYY-MM`. `select` returns `false` for a refused day or range, and for a prevented `select` event.
 
 | Method    | Returns   | Summary                                                                                                   |
 | --------- | --------- | --------------------------------------------------------------------------------------------------------- |
@@ -3219,7 +3220,11 @@ emit nothing. The `createVeneerIntakePlugin(options)` factory boots marked hosts
 owner; a second host that names an owned input throws `INTAKE_OWNER`.
 
 The input's accept restriction, multiple flag, and effective disabled state are read at batch
-start. A disabled fieldset counts. The optional limit record bounds bytes per file with a
+start. A disabled fieldset counts. A `button type="button"` whose `commandfor` names the host and
+whose `command` is `--browse` opens the file chooser of the input; a disabled input, an
+`aria-disabled` button, another command, or a destroyed intake opens nothing, as the
+`opens the file chooser on a real press of a browse command button and refuses disabled, aria-disabled, other, detached, and destroyed states`
+case reads. The optional limit record bounds bytes per file with a
 nonnegative safe integer and files per batch with a positive safe integer. On the boot path each
 `limit` leaf resolves from no limit, then the plugin's `limit`, then the host's `data-vn-limit-size`
 (bytes per file) and `data-vn-limit-count` (files per batch), so one scope boots hosts whose limits differ
@@ -3353,10 +3358,12 @@ option names each removal button, `Remove NAME` by default through `describeAtta
 the input disables the removal button alone and leaves any button the page rendered untouched, as the
 `disables the removal button alone when the input is disabled and leaves a page button untouched`
 case reads. When the removed row held focus, `returnFocus` moves it to the next row's removal button,
-or to the native input after the last row or when that button cannot take focus, even when a row
-renders its own button, as the
-`moves focus to the next removal button and then the input when a row renders its own button` case
-reads. A removal while focus sits outside the row leaves focus where it is. The noncancelable `change`
+or after the last row (or when that button cannot take focus) to the native input where it can take
+focus, else to the first enabled `button` of the page whose `commandfor` names the host and whose
+`command` is `--browse`, even when a row renders its own button, as the
+`moves focus to the next removal button and then the input when a row renders its own button` and
+`returns focus after the last row to a focusable input first, else to the first enabled browse button for the host`
+cases read. A removal while focus sits outside the row leaves focus where it is. The noncancelable `change`
 event carries the retained files after the input reads back a changed list. The noncancelable
 `error` event carries
 the refusal's `reason` (`limit`, `multiple`, or `write`), the proposed `files`, and the platform's
@@ -4486,14 +4493,18 @@ across it.
 
 The host dispatches the bubbling events of the following table. `select` is cancelable.
 
-| Event                | Detail  | Behavior                                                                                                      |
-| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
-| `select.vn.calendar` | `value` | Proposes the days a press chooses, as `{ start, end }`, before any write. Prevention keeps the former choice. |
-| `change.vn.calendar` | `value` | Reports a choice that differs from the former one, and `undefined` after `clear()` or a form reset.           |
-| `view.vn.calendar`   | `month` | Reports the month that came into view.                                                                        |
+| Event                | Detail             | Behavior                                                                                                                      |
+| -------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `select.vn.calendar` | `value`            | Proposes the days a press chooses, as `{ start, end }`, before any write. Prevention keeps the former choice.                 |
+| `change.vn.calendar` | `value`, `partial` | Reports a choice whose value or `partial` state differs from the former one, and `undefined` after `clear()` or a form reset. |
+| `refuse.vn.calendar` | `value`, `day`     | Reports a refused day or a range across a refused day, with its first refused day in chronological order. Not cancelable.     |
+| `view.vn.calendar`   | `month`            | Reports the month that came into view.                                                                                        |
 
 The engine writes no form field. Write `value` into the field, the status line, or the request that needs it
-from a `change` handler. A calendar inside a form returns to no choice and its opening month after a reset of
+from a `change` handler, and read `partial` to tell an open range from a closed one. The
+`reports partial on the calendar and in change events across single-day and ranged transitions` and
+`emits non-cancelable refuse events once per press, key, and select call with the first refused day in order of time`
+cases read `partial` and `refuse.vn.calendar`. A calendar inside a form returns to no choice and its opening month after a reset of
 its closest `form` at the time of the event, including a reset that a live `VeneerForm` prevents to write its
 own defaults, reporting `view.vn.calendar` and `change.vn.calendar` one time where each changed; a canceled
 reset changes nothing, and a calendar outside a form hears nothing.
@@ -8428,9 +8439,14 @@ call `start(element)` on the element that holds it, as the watcher of the preced
 Construct the scope with `new Veneer(element, options)`, never with `createVeneer`. On a root that
 holds a live scope the constructor throws `VENEER_ROOT`, which reaches the error handler of Vue,
 while `createVeneer` returns that scope, and the composable then ends a scope that other code built.
-A factory in `create` returns the engine that the scope built on that host, and `useEngine` ends it
-with the host while the scope lives on. `useEngine` follows a host inside a `Teleport` and keeps its
-engine when the target changes. The
+A factory in `create` without options returns the engine that the scope built on that host, while a
+factory with options ends that engine and builds another; in either case `useEngine` ends it with
+the host while the scope lives on. `useEngine` follows a host inside a `Teleport` and keeps its
+engine when the target changes; an engine that writes a sibling (`VeneerDrag`, `VeneerTagger`,
+`VeneerTree`, `BootstrapModal`, or `BootstrapOffcanvas`) needs one element around the host in the
+`Teleport`. Call `useEngine` one time for each host, and pass the ref to every other component that
+reads the engine: two calls on one host hold one engine, and the first component that leaves ends it
+for both. The
 `builds a scope whose plugins answer on the root, and ends the scope with the engines it built`,
 `reports VENEER_ROOT for a scope on a root that has one, and leaves the first scope alive`,
 `takes the engine that a scope built on the host first, and ends it while the scope lives on`, and

@@ -69,7 +69,10 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 	// Whether the next press closes the range that the last one started.
 	#open = false
 	#clears = 0
-	#told: VeneerCalendarRange | undefined
+	#told: { readonly value: VeneerCalendarRange | undefined; readonly partial: boolean } = {
+		value: undefined,
+		partial: false,
+	}
 
 	/**
 	 * Registers a host and draws its month.
@@ -166,6 +169,11 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		return this.#value
 	}
 
+	/** Reports whether a ranged calendar holds its first day and waits for its last; false for a calendar of one day, no choice, and a closed range. */
+	get partial(): boolean {
+		return this.#open
+	}
+
 	/** Returns the month in view as `YYYY-MM`. */
 	get month(): string {
 		return this.#active.slice(0, 7)
@@ -185,7 +193,11 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 				? { start: day, end: start }
 				: { start: start ?? day, end: day },
 		)
-		if (!this.#admits(value)) return false
+		const refused = this.#firstRefused(value)
+		if (refused !== undefined) {
+			emitVeneerEvent(this.#element, VENEER_CALENDAR_EVENTS.refuse, { value, day: refused }, false)
+			return false
+		}
 		const clears = this.#clears
 		const proposal = emitVeneerEvent(this.#element, VENEER_CALENDAR_EVENTS.select, { value }, true)
 		// A handler that chose, cleared, or destroyed settled the choice itself.
@@ -239,10 +251,10 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 			.slice(0, 10)
 	}
 
-	#admits({ start, end }: VeneerCalendarRange): boolean {
+	#firstRefused({ start, end }: VeneerCalendarRange): string | undefined {
 		for (let day = start; ; day = shiftCalendarDay(day, 1)) {
-			if (this.#refuses(day)) return false
-			if (day === end) return true
+			if (this.#refuses(day)) return day
+			if (day === end) return undefined
 		}
 	}
 
@@ -362,13 +374,20 @@ export class VeneerCalendar implements VeneerCalendarInterface {
 		return !this.destroyed && this.#value?.start === value.start && this.#value.end === value.end
 	}
 
-	// Reports the choice where it differs from the last one reported.
+	// Reports the choice where the value or partial state differs from the last one reported.
 	#tell(): void {
 		const value = this.#value
+		const partial = this.#open
 		const told = this.#told
-		if (this.destroyed || (value?.start === told?.start && value?.end === told?.end)) return
-		this.#told = value
-		emitVeneerEvent(this.#element, VENEER_CALENDAR_EVENTS.change, { value }, false)
+		if (
+			this.destroyed ||
+			(value?.start === told.value?.start &&
+				value?.end === told.value?.end &&
+				partial === told.partial)
+		)
+			return
+		this.#told = { value, partial }
+		emitVeneerEvent(this.#element, VENEER_CALENDAR_EVENTS.change, { value, partial }, false)
 	}
 
 	#find(event: Event): string | undefined {

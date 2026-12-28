@@ -391,10 +391,7 @@ export class Conversation implements VeneerComponentInterface {
 		const form = this.#part<HTMLFormElement>(card, 'form')
 		const field = this.#part<HTMLTextAreaElement>(form, 'textarea')
 		const line = this.#part(form, '[data-conversation-state]')
-		const browse = this.#part(form, '[data-conversation-browse]')
 		const host = this.#part(form, '[data-conversation-attach]')
-		const files = this.#part(host, '[data-vn-files]')
-		const input = this.#part<HTMLInputElement>(host, 'input')
 		const intake = createVeneerIntake(host, {
 			on: {
 				refuse: (event) => {
@@ -415,8 +412,6 @@ export class Conversation implements VeneerComponentInterface {
 							: `${count} ${count === 1 ? 'file' : 'files'} attached.`,
 						'secondary',
 					)
-					// The last row leaves with its button, and the file input behind Attach takes no focus.
-					if (count === 0) returnFocus(files, undefined, { fallback: [browse] })
 				},
 				refuse: () =>
 					this.#state(
@@ -435,7 +430,6 @@ export class Conversation implements VeneerComponentInterface {
 			{ once: true },
 		)
 		this.#enter(field, form)
-		this.#listen(browse, 'click', () => input.click())
 		this.#listen(form, 'submit', (event) => {
 			event.preventDefault()
 			if (this.#timers.has(card)) return

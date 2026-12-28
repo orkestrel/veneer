@@ -4797,7 +4797,8 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 		events: VENEER_CALENDAR_EVENTS,
 		payload: Object.freeze({
 			select: 'value',
-			change: 'value, absent after a clear',
+			change: 'value, partial',
+			refuse: 'value, day',
 			view: 'month',
 		}),
 		cancelable: Object.freeze(['select']),

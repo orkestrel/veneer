@@ -24,6 +24,7 @@ import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { VENEER_ATTACH_EVENTS, VENEER_INTAKE_EVENTS } from './constants.js'
 import {
 	bindEventMap,
+	collectCommandButtons,
 	describeAttachFile,
 	emitVeneerEvent,
 	executeCleanup,
@@ -326,7 +327,7 @@ export class VeneerAttach implements VeneerAttachInterface {
 			const row = this.#rows[removed]?.[1]
 			if (row?.contains(this.#element.ownerDocument.activeElement))
 				returnFocus(row, this.#rows[removed + 1]?.[2], {
-					fallback: [input],
+					fallback: this.#heirs(),
 				})
 			row?.remove()
 			this.#rows = this.#rows.filter(([, held]) => held !== row)
@@ -381,7 +382,8 @@ export class VeneerAttach implements VeneerAttachInterface {
 			return entry ?? this.#build(file)
 		})
 		for (const [, row] of previous) {
-			if (row.contains(document.activeElement)) this.#intake.input.focus()
+			if (row.contains(document.activeElement))
+				returnFocus(row, undefined, { fallback: this.#heirs() })
 			row.remove()
 		}
 		for (const [index, [file, row, button]] of rows.entries()) {
@@ -392,6 +394,10 @@ export class VeneerAttach implements VeneerAttachInterface {
 			button.setAttribute('aria-label', describe(file))
 		}
 		this.#rows = rows
+	}
+
+	#heirs(): readonly HTMLElement[] {
+		return [this.#intake.input, ...collectCommandButtons(this.#element, '--browse')]
 	}
 
 	#build(file: File): readonly [File, HTMLLIElement, HTMLButtonElement] {

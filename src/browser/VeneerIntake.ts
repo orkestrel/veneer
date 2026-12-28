@@ -14,6 +14,7 @@ import {
 	boundsOf,
 	groupOption,
 	isSafeInteger,
+	isString,
 	optionalOption,
 	pickDefined,
 	resolveOptions,
@@ -26,6 +27,7 @@ import {
 	buildVeneerError,
 	emitVeneerEvent,
 	hasIntakeFiles,
+	matchesDisabledElement,
 	projectVeneerProperty,
 	readIntakeInput,
 	readIntakeMarkup,
@@ -33,10 +35,11 @@ import {
 	readIntakeSnapshot,
 	restoreVeneerProperties,
 } from './helpers.js'
-import { isComponentHooks, isRealmDragEvent, isRealmNode } from './validators.js'
+import { isComponentHooks, isRealmDragEvent, isRealmElement, isRealmNode } from './validators.js'
 
 /** Owns atomic file admission from a contained native input and external file and folder drops. */
 export class VeneerIntake implements VeneerIntakeInterface {
+	static #command = '--browse'
 	static #inputs = new WeakMap<HTMLInputElement, VeneerIntake>()
 	static #hosts = new WeakMap<EventTarget, VeneerIntake>()
 	#element: HTMLElement
@@ -106,6 +109,7 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			VeneerIntake.#hosts.set(element, this)
 			this.#unbind = bindEventMap(element, VENEER_INTAKE_EVENTS, resolved.on)
 			const listenerOptions = { signal: this.#lifetime.signal }
+			element.addEventListener('command', (event) => this.#invoke(event), listenerOptions)
 			input.addEventListener('change', () => this.#change(), listenerOptions)
 			for (const name of ['dragenter', 'dragover', 'dragleave', 'drop'])
 				element.addEventListener(name, (event) => this.#drag(event), listenerOptions)
@@ -191,6 +195,17 @@ export class VeneerIntake implements VeneerIntakeInterface {
 			!this.#input.matches(':disabled') &&
 			(!drop || this.#element.getAttribute('aria-disabled') !== 'true')
 		)
+	}
+
+	#invoke(event: Event): void {
+		if (
+			'source' in event &&
+			isRealmElement(event.source) &&
+			matchesDisabledElement(event.source, true)
+		)
+			return
+		const command = 'command' in event && isString(event.command) ? event.command : ''
+		if (command === VeneerIntake.#command && this.#available(false)) this.#input.click()
 	}
 
 	#change(): void {

@@ -1,4 +1,15 @@
-import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import type { MatrixCase } from '@orkestrel/test'
+import pagesMatrix from '../../fixtures/matrices/pages.md?raw'
+import {
+	createRecorder,
+	filterMatrixRows,
+	parseMatrix,
+	requireValue,
+	scanMatrix,
+	scanMatrixCases,
+	scanMatrixIdle,
+	waitForCondition,
+} from '@orkestrel/test'
 import { pressKeys, readName, readText } from '@orkestrel/test/browser'
 import { VENEER_COPIER_EVENTS, VENEER_FORM_EVENTS } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -578,4 +589,447 @@ describe('Shipment', () => {
 			expect(document.querySelectorAll('#shipment [data-vn-files] > li')).toHaveLength(0)
 		},
 	)
+
+	it('aligns the wizard status line with the legend, structures the hidden summary region, and opens papers through the browse command', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Shipment')
+		const statusHost = requireValue(
+			document.querySelector<HTMLElement>('#shipment [data-vn-tone="secondary"]'),
+		)
+		const statusText = requireValue(
+			document.querySelector<HTMLElement>('#shipment [data-vn-wizard-status]'),
+		)
+		const summary = requireValue(document.querySelector<HTMLElement>('#shipment [data-vn-summary]'))
+		const summaryHeading = requireValue(summary.querySelector<HTMLElement>(':scope > h2'))
+		const routeStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment fieldset[name="step-route"]'),
+		)
+		const legend = requireValue(routeStep.querySelector<HTMLElement>(':scope > legend'))
+
+		const dotBox = requireValue(
+			statusHost.querySelector<HTMLElement>('.status-dot'),
+		).getBoundingClientRect()
+		const textBox = statusText.getBoundingClientRect()
+		expect(Math.abs(dotBox.top + dotBox.bottom - textBox.top - textBox.bottom)).toBeLessThanOrEqual(
+			2,
+		)
+		// The paint of a refusal needs room around its words.
+		expect(textBox.top - statusHost.getBoundingClientRect().top).toBeGreaterThanOrEqual(4)
+
+		expect([
+			summary.getAttribute('role'),
+			summary.getAttribute('aria-label'),
+			summary.getAttribute('tabindex'),
+			summary.hidden,
+		]).toStrictEqual(['region', 'Check the shipment', '-1', true])
+		expect(readText(summaryHeading)).toBe('Check the shipment')
+		expect(summaryHeading.classList.contains('d-none')).toBe(true)
+
+		const statusBox = statusHost.getBoundingClientRect()
+		const legendBox = legend.getBoundingClientRect()
+		const stepBox = routeStep.getBoundingClientRect()
+		expect(Math.abs(statusBox.left - legendBox.left)).toBeLessThanOrEqual(1)
+		// One vstack gap-3 (16 px) separates status line and fieldset; the hidden summary leaves no extra gap.
+		expect(Math.abs(stepBox.top - statusBox.bottom - 16)).toBeLessThanOrEqual(2)
+		const label = requireValue(routeStep.querySelector<HTMLElement>('label'))
+		expect(label.getBoundingClientRect().top - legendBox.bottom).toBeLessThanOrEqual(18)
+
+		await page.getByRole('combobox', { name: 'Account (required)', exact: true }).click()
+		await page.getByRole('option', { name: 'Northwind Ceramics', exact: true }).click()
+		await page.getByRole('combobox', { name: 'Collect from (required)', exact: true }).fill('Oslo')
+		await page.getByRole('combobox', { name: 'Deliver to (required)', exact: true }).fill('Bergen')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+
+		const papersInput = requireValue(document.querySelector<HTMLInputElement>('#shipment-papers'))
+		const browse = page.getByRole('button', { name: 'Browse', exact: true }).element()
+		expect([browse.getAttribute('command'), browse.getAttribute('commandfor')]).toStrictEqual([
+			'--browse',
+			'shipment-papers-host',
+		])
+		const clicks = createRecorder<readonly [boolean]>()
+		papersInput.addEventListener('click', (event) => {
+			event.preventDefault()
+			clicks.handler(navigator.userActivation.isActive)
+		})
+		await userEvent.click(browse)
+		expect(clicks.calls).toStrictEqual([[true]])
+	})
+
+	it('proves every Shipment act of pages.md with real presses', async () => {
+		const parsed = parseMatrix('pages', pagesMatrix)
+		expect(scanMatrix(parsed)).toStrictEqual([])
+		const table = filterMatrixRows(parsed, (row) => row.section === 'Shipment')
+		const cases: MatrixCase[] = []
+
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Shipment')
+		const form = requireValue(document.querySelector<HTMLFormElement>('#shipment-form'))
+		const receipt = requireValue(document.querySelector<HTMLElement>('#shipment-receipt'))
+		const routeStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment [name="step-route"]'),
+		)
+		const goodsStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment [name="step-goods"]'),
+		)
+		const collectionStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment [name="step-collection"]'),
+		)
+		const reviewStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment [name="step-review"]'),
+		)
+		const accountInput = page
+			.getByRole('combobox', { name: 'Account (required)', exact: true })
+			.element()
+
+		// pages-32: route-refused
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		cases.push({
+			subject: { page: 'shipment', act: 'route-refused' },
+			observed: {
+				outcome: !routeStep.hidden ? 'stays-route' : 'other',
+				focus: document.activeElement === accountInput ? 'account' : 'other',
+				sentence: readText(
+					requireValue(document.querySelector('#shipment [data-vn-feedback="account"]')),
+				),
+			},
+		})
+
+		await page.elementLocator(accountInput).click()
+		await page.getByRole('option', { name: 'Northwind Ceramics', exact: true }).click()
+
+		// pages-35: place-retry
+		const originHost = requireValue(
+			document.querySelector<HTMLElement>('#shipment [data-shipment-place="origin"]'),
+		)
+		const origin = page.getByRole('combobox', { name: 'Collect from (required)', exact: true })
+		await origin.click()
+		await origin.fill('Nar')
+		await waitForCondition(
+			'Narvik fails on its first query for pages-35',
+			() =>
+				requireValue(originHost.querySelector<HTMLElement>('[data-vn-failed]')).checkVisibility(),
+			COMPONENT_WAIT,
+		)
+		const failedSentence = readText(
+			requireValue(originHost.querySelector('[data-vn-failed] span > span')),
+		)
+		await page
+			.elementLocator(requireValue(originHost.querySelector('[data-shipment-place-retry]')))
+			.click()
+		await waitForCondition(
+			'Retry loads Narvik for pages-35',
+			() => originHost.querySelectorAll('[role="option"]').length > 0,
+			COMPONENT_WAIT,
+		)
+		await page.getByRole('option', { name: 'Narvik', exact: true }).click()
+		cases.push({
+			subject: { page: 'shipment', act: 'place-retry' },
+			observed: {
+				outcome:
+					requireValue(document.querySelector<HTMLInputElement>('#shipment-origin')).value ===
+					'Narvik'
+						? 'place-loaded'
+						: 'other',
+				sentence: failedSentence,
+			},
+		})
+
+		await page.getByRole('combobox', { name: 'Deliver to (required)', exact: true }).fill('Bergen')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+
+		// pages-33: goods-refused
+		const pallets = page.getByRole('spinbutton', { name: 'Pallets (required)', exact: true })
+		const weight = page.getByRole('spinbutton', { name: 'Weight (required)', exact: true })
+		await pallets.fill('34')
+		await weight.fill('25000')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		cases.push({
+			subject: { page: 'shipment', act: 'goods-refused' },
+			observed: {
+				outcome: !goodsStep.hidden ? 'stays-goods' : 'other',
+				focus: document.activeElement === pallets.element() ? 'pallets' : 'other',
+				sentence: readText(
+					requireValue(document.querySelector('#shipment [data-vn-feedback="pallets"]')),
+				),
+			},
+		})
+
+		await pallets.fill('6')
+		await weight.fill('4200')
+		const papersInput = requireValue(document.querySelector<HTMLInputElement>('#shipment-papers'))
+		const papersOutput = requireValue(
+			document.querySelector<HTMLOutputElement>('#shipment [data-shipment-papers]'),
+		)
+		const browse = page.getByRole('button', { name: 'Browse', exact: true }).element()
+
+		// pages-36: paper-size
+		dispatchIntakeSelection(papersInput, [OVERSIZE_PDF])
+		cases.push({
+			subject: { page: 'shipment', act: 'paper-size' },
+			observed: {
+				outcome:
+					document.querySelectorAll('#shipment [data-vn-files] > li').length === 0
+						? 'paper-refused'
+						: 'other',
+				sentence: readText(papersOutput),
+			},
+		})
+
+		// pages-37: paper-format
+		dispatchIntakeSelection(papersInput, [BAD_FILE])
+		cases.push({
+			subject: { page: 'shipment', act: 'paper-format' },
+			observed: {
+				outcome:
+					document.querySelectorAll('#shipment [data-vn-files] > li').length === 0
+						? 'paper-refused'
+						: 'other',
+				sentence: readText(papersOutput),
+			},
+		})
+
+		// pages-38: paper-count
+		dispatchIntakeSelection(papersInput, EXTRA_PDFS)
+		cases.push({
+			subject: { page: 'shipment', act: 'paper-count' },
+			observed: {
+				outcome:
+					document.querySelectorAll('#shipment [data-vn-files] > li').length === 0
+						? 'paper-refused'
+						: 'other',
+				sentence: readText(papersOutput),
+			},
+		})
+
+		// pages-39: last-paper-removed
+		dispatchIntakeSelection(papersInput, [GOODS_PDF])
+		await page.getByRole('button', { name: 'Remove dangerous-goods.pdf', exact: true }).click()
+		cases.push({
+			subject: { page: 'shipment', act: 'last-paper-removed' },
+			observed: {
+				outcome: !requireValue(
+					document.querySelector<HTMLElement>('#shipment [data-shipment-papers-empty]'),
+				).hidden
+					? 'papers-empty'
+					: 'other',
+				focus: document.activeElement === browse ? 'browse' : 'other',
+				sentence: readText(
+					requireValue(document.querySelector('#shipment [data-shipment-papers-empty]')),
+				),
+			},
+		})
+
+		// pages-40: hazardous-no-paper
+		await page.getByRole('checkbox', { name: 'Hazardous goods', exact: true }).click()
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		cases.push({
+			subject: { page: 'shipment', act: 'hazardous-no-paper' },
+			observed: {
+				outcome: !goodsStep.hidden ? 'stays-goods' : 'other',
+				focus: document.activeElement === browse ? 'browse' : 'other',
+				sentence: readText(papersOutput),
+			},
+		})
+
+		dispatchIntakeSelection(papersInput, [GOODS_PDF])
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+
+		const calendar = requireValue(document.querySelector<HTMLElement>('#shipment-calendar'))
+		const windowOutput = requireValue(
+			document.querySelector<HTMLOutputElement>('#shipment [data-shipment-window]'),
+		)
+
+		// pages-34: collection-refused
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		cases.push({
+			subject: { page: 'shipment', act: 'collection-refused' },
+			observed: {
+				outcome: !collectionStep.hidden ? 'stays-collection' : 'other',
+				focus: calendar.contains(document.activeElement) ? 'calendar' : 'other',
+				sentence: readText(windowOutput),
+			},
+		})
+
+		// pages-41: day-refused
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-17"])'),
+				),
+			)
+			.click({ force: true })
+		cases.push({
+			subject: { page: 'shipment', act: 'day-refused' },
+			observed: {
+				outcome:
+					requireValue(document.querySelector<HTMLInputElement>('#shipment input[name="window"]'))
+						.value === ''
+						? 'window-unchanged'
+						: 'other',
+				focus: calendar.contains(document.activeElement) ? 'calendar' : 'other',
+				sentence: readText(windowOutput),
+			},
+		})
+
+		// pages-42: range-across (16 March then 18 March crosses 17 March and leaves range open)
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-16"])'),
+				),
+			)
+			.click()
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-18"])'),
+				),
+			)
+			.click()
+		cases.push({
+			subject: { page: 'shipment', act: 'range-across' },
+			observed: {
+				outcome:
+					requireValue(document.querySelector<HTMLInputElement>('#shipment input[name="window"]'))
+						.value === ''
+						? 'window-open'
+						: 'other',
+				focus: calendar.contains(document.activeElement) ? 'calendar' : 'other',
+				sentence: readText(windowOutput),
+			},
+		})
+
+		// pages-43: open-range-next (range is still open on 16 March)
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		cases.push({
+			subject: { page: 'shipment', act: 'open-range-next' },
+			observed: {
+				outcome: !collectionStep.hidden ? 'stays-collection' : 'other',
+				focus: calendar.contains(document.activeElement) ? 'calendar' : 'other',
+				sentence: readText(windowOutput),
+			},
+		})
+
+		// Close 16 March as a one-day range, then pick 24 to 25 March with OFFLINE reference.
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-16"])'),
+				),
+			)
+			.click()
+		expect(readText(windowOutput)).toBe('16 March 2027.')
+
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-24"])'),
+				),
+			)
+			.click()
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-25"])'),
+				),
+			)
+			.click()
+		await page.getByRole('textbox', { name: 'Reference', exact: true }).fill('OFFLINE')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+
+		// pages-45: desk-offline
+		const retryButton = requireValue(
+			document.querySelector<HTMLButtonElement>('#shipment [data-shipment-retry]'),
+		)
+		await page.getByRole('button', { name: 'Book', exact: true }).click()
+		await waitForCondition(
+			'the desk failure alert shows for pages-45',
+			() =>
+				requireValue(document.querySelector<HTMLElement>('#shipment [data-shipment-failed]'))
+					.hidden === false,
+			COMPONENT_WAIT,
+		)
+		cases.push({
+			subject: { page: 'shipment', act: 'desk-offline' },
+			observed: {
+				outcome: !reviewStep.hidden ? 'stays-review' : 'other',
+				focus: document.activeElement === retryButton ? 'retry' : 'other',
+				sentence: readText(
+					requireValue(document.querySelector('#shipment [data-shipment-failed] span > span')),
+				),
+			},
+		})
+
+		// pages-44: window-refused
+		await page.elementLocator(retryButton).click()
+		await waitForCondition(
+			'the window refusal returns to Collection for pages-44',
+			() => !collectionStep.hidden,
+			COMPONENT_WAIT,
+		)
+		cases.push({
+			subject: { page: 'shipment', act: 'window-refused' },
+			observed: {
+				outcome: !collectionStep.hidden ? 'returns-collection' : 'other',
+				focus: calendar.contains(document.activeElement) ? 'calendar' : 'other',
+				sentence: readText(
+					requireValue(document.querySelector('#shipment [data-vn-feedback="window"]')),
+				),
+			},
+		})
+
+		// Widen window, book, and press Another for pages-46.
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-23"])'),
+				),
+			)
+			.click()
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-25"])'),
+				),
+			)
+			.click()
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page.getByRole('button', { name: 'Book', exact: true }).click()
+		await waitForCondition(
+			'the receipt shows before Another for pages-46',
+			() => !receipt.hidden,
+			COMPONENT_WAIT,
+		)
+		await page.getByRole('button', { name: 'Another', exact: true }).click()
+		await waitForCondition(
+			'Another resets to Route for pages-46',
+			() => !form.hidden && receipt.hidden && !routeStep.hidden,
+			COMPONENT_WAIT,
+		)
+		cases.push({
+			subject: { page: 'shipment', act: 'another' },
+			observed: {
+				outcome:
+					!routeStep.hidden &&
+					requireValue(document.querySelector<HTMLSelectElement>('#shipment-account')).value === ''
+						? 'reset-route'
+						: 'other',
+				focus:
+					document.activeElement === routeStep.querySelector(':scope > legend')
+						? 'route-legend'
+						: 'other',
+				sentence: readText(windowOutput),
+			},
+		})
+
+		expect(scanMatrixCases(table, cases)).toStrictEqual([])
+		expect(
+			scanMatrixIdle(
+				table,
+				cases.map(({ subject }) => subject),
+			),
+		).toStrictEqual([])
+	})
 })

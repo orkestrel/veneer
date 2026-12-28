@@ -11,32 +11,33 @@ What each page of the showcase shows on a phone, a tablet, and a desktop, and wh
 
 ## Axes
 
-| column   | part      | from                                                                                                                                                                                           |
-| -------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| page     | condition | the id of a page, read from `PAGE_SECTIONS`                                                                                                                                                    |
-| width    | condition | the width of the window in px, read from `PAGE_WIDTHS`                                                                                                                                         |
-| change   | condition | which way a figure moved and how a reader judges it, read from `FIGURE_SAMPLES`                                                                                                                |
-| mode     | condition | light or dark, the color mode                                                                                                                                                                  |
-| count    | condition | 2, 3, or 4, the number of figures in the set                                                                                                                                                   |
-| screen   | condition | the width of the window in px, read from `FIGURE_WIDTHS`                                                                                                                                       |
-| repeated | outcome   | nothing, or each role with an accessible name that two shown elements of the page share; a table cell holds a value, so it is out                                                              |
-| sideways | outcome   | fits when the page has no sideways scroll, or scrolls                                                                                                                                          |
-| spill    | outcome   | nothing, or each control, card, and badge that passes the edge of the page outside a region that scrolls                                                                                       |
-| region   | outcome   | scrolls when the table region holds more than its width, fits when it holds no more, or nothing when no table shows                                                                            |
-| word     | outcome   | the first word of the badge, or No change                                                                                                                                                      |
-| icon     | outcome   | the name of the icon in the badge, which a screen reader skips                                                                                                                                 |
-| role     | outcome   | success, danger, or secondary, the color of the badge                                                                                                                                          |
-| readable | outcome   | yes when the words of the badge reach 4.5:1 on its color                                                                                                                                       |
-| columns  | outcome   | two or four, the number of figures that a full row of the set holds                                                                                                                            |
-| whole    | outcome   | yes when each name, number, and badge stands in one line inside its card, with `Down 12 pts` in the badge                                                                                      |
-| path     | condition | the Sign in action or route: `reveal`, `blur`, `submit`, `locked`, `expired`, `sign-out`, `link`, `back`, `change`, or `tab`                                                                   |
-| text     | outcome   | `shown` or `hidden`, the password input type after the path completes                                                                                                                          |
-| caret    | outcome   | `kept` when `selectionStart`, `selectionEnd`, and `selectionDirection` survive, or blank when unchanged                                                                                        |
-| board    | condition | the Yard board state before an action: `free`, `full`, `empty`, or `taken`                                                                                                                     |
-| act      | condition | the Yard action or event: `wake-on`, `wake-release`, `wake-return`, `wake-error`, `call`, `expire-two`, `depart`, `undo`, `undo-late`, or `past-deadline`                                      |
-| next     | condition | the control that follows a departed dock: `depart`, `call`, or `nothing`                                                                                                                       |
-| outcome  | outcome   | the visible Yard result: `awake-on`, `awake-off`, `awake-error`, `called`, `refused-call`, `both-late-one-status`, `departed`, `restored`, `refused-undo`, `restored-late`, or `late-on-build` |
-| focus    | outcome   | where focus stands after the action: `moved`, `kept`, `next-depart`, `first-call`, `docks-heading`, `restored-depart`, or blank                                                                |
+| column   | part      | from                                                                                                                              |
+| -------- | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| page     | condition | the id of a page, read from `PAGE_SECTIONS`                                                                                       |
+| width    | condition | the width of the window in px, read from `PAGE_WIDTHS`                                                                            |
+| change   | condition | which way a figure moved and how a reader judges it, read from `FIGURE_SAMPLES`                                                   |
+| mode     | condition | light or dark, the color mode                                                                                                     |
+| count    | condition | 2, 3, or 4, the number of figures in the set                                                                                      |
+| screen   | condition | the width of the window in px, read from `FIGURE_WIDTHS`                                                                          |
+| repeated | outcome   | nothing, or each role with an accessible name that two shown elements of the page share; a table cell holds a value, so it is out |
+| sideways | outcome   | fits when the page has no sideways scroll, or scrolls                                                                             |
+| spill    | outcome   | nothing, or each control, card, and badge that passes the edge of the page outside a region that scrolls                          |
+| region   | outcome   | scrolls when the table region holds more than its width, fits when it holds no more, or nothing when no table shows               |
+| word     | outcome   | the first word of the badge, or No change                                                                                         |
+| icon     | outcome   | the name of the icon in the badge, which a screen reader skips                                                                    |
+| role     | outcome   | success, danger, or secondary, the color of the badge                                                                             |
+| readable | outcome   | yes when the words of the badge reach 4.5:1 on its color                                                                          |
+| columns  | outcome   | two or four, the number of figures that a full row of the set holds                                                               |
+| whole    | outcome   | yes when each name, number, and badge stands in one line inside its card, with `Down 12 pts` in the badge                         |
+| path     | condition | the Sign in action or route: `reveal`, `blur`, `submit`, `locked`, `expired`, `sign-out`, `link`, `back`, `change`, or `tab`      |
+| text     | outcome   | `shown` or `hidden`, the password input type after the path completes                                                             |
+| caret    | outcome   | `kept` when `selectionStart`, `selectionEnd`, and `selectionDirection` survive, or blank when unchanged                           |
+| board    | condition | the Yard board state before an action: `free`, `full`, `empty`, or `taken`                                                        |
+| act      | condition | the Yard or Shipment action or event                                                                                              |
+| next     | condition | the control that follows a departed dock: `depart`, `call`, or `nothing`                                                          |
+| outcome  | outcome   | the visible Yard or Shipment result                                                                                               |
+| focus    | outcome   | where focus stands after the action, or blank                                                                                     |
+| sentence | outcome   | the sentence shown on the page for a Shipment act                                                                                 |
 
 ## One list
 
@@ -95,3 +96,23 @@ A blank `mode` is the claim: the badge says the same in both modes.
 | pages-29 | yard | undo          | taken |         | refused-undo         |                 | Pressing Undo after another truck took that dock refuses the return and puts the departed truck back in queue.                 | holds |       |
 | pages-30 | yard | undo-late     | free  |         | restored-late        | restored-depart | Pressing Undo for an already-late truck restores Late and danger dot without overwriting the back-at-dock status.              | holds |       |
 | pages-31 | yard | past-deadline | free  |         | late-on-build        |                 | A dock whose deadline has already passed when built fires end.vn.timer, shows Late, hides its countdown, and announces it.     | holds |       |
+
+## Shipment
+
+| id       | page     | act                | outcome            | focus        | sentence                                                              | why                                                                                                        | state | today |
+| -------- | -------- | ------------------ | ------------------ | ------------ | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| pages-32 | shipment | route-refused      | stays-route        | account      | Choose an account from the list.                                      | Pressing Next on an empty Route step refuses the move, names its fields, and focuses Account.              | holds |       |
+| pages-33 | shipment | goods-refused      | stays-goods        | pallets      | Enter 1 to 33 pallets.                                                | Pressing Next on Goods with invalid pallets and weight refuses the move and focuses Pallets.               | holds |       |
+| pages-34 | shipment | collection-refused | stays-collection   | calendar     | Choose a first and a last day.                                        | Pressing Next on Collection without a closed window refuses the move and focuses the calendar.             | holds |       |
+| pages-35 | shipment | place-retry        | place-loaded       |              | Places did not load.                                                  | The first Narvik lookup fails with its sentence, and Retry loads Narvik for selection.                     | holds |       |
+| pages-36 | shipment | paper-size         | paper-refused      |              | huge.pdf is over 10 MB.                                               | A paper over 10 MB is refused with its size sentence and leaves the list unchanged.                        | holds |       |
+| pages-37 | shipment | paper-format       | paper-refused      |              | notes.txt is not a PDF or an image.                                   | A paper outside PDF and image types is refused with its format sentence.                                   | holds |       |
+| pages-38 | shipment | paper-count        | paper-refused      |              | Only 5 papers fit.                                                    | More than five papers are refused with the count sentence.                                                 | holds |       |
+| pages-39 | shipment | last-paper-removed | papers-empty       | browse       | No papers yet.                                                        | Removing the last paper shows the empty note and moves focus to Browse through VeneerAttach.               | holds |       |
+| pages-40 | shipment | hazardous-no-paper | stays-goods        | browse       | Add the dangerous goods note.                                         | Pressing Next with Hazardous goods checked and no paper refuses Goods and focuses Browse.                  | holds |       |
+| pages-41 | shipment | day-refused        | window-unchanged   | calendar     | The depot is closed on 17 March.                                      | Pressing a closed day reports its refusal sentence through refuse.vn.calendar without changing the window. | holds |       |
+| pages-42 | shipment | range-across       | window-open        | calendar     | The depot is closed on 17 March.                                      | Pressing a second day across 17 March reports the first closed day and leaves the range open.              | holds |       |
+| pages-43 | shipment | open-range-next    | stays-collection   | calendar     | Choose a first and a last day.                                        | Pressing Next while a range holds its first day alone refuses Collection and focuses the calendar.         | holds |       |
+| pages-44 | shipment | window-refused     | returns-collection | calendar     | No carrier has room on those days. Choose a wider window.             | Booking 24 to 25 March returns to Collection, shows the window refusal, and focuses the active day.        | holds |       |
+| pages-45 | shipment | desk-offline       | stays-review       | retry        | Not booked. The desk did not answer, and your entries are still here. | Booking with reference OFFLINE shows the desk alert, keeps entries, and focuses Retry.                     | holds |       |
+| pages-46 | shipment | another            | reset-route        | route-legend | No days chosen.                                                       | Pressing Another resets the wizard, form, papers, and calendar to an empty Route step.                     | holds |       |

@@ -29,6 +29,7 @@ import {
 	createBootstrapOffcanvas,
 	createBootstrapToast,
 	createVeneerTable,
+	VENEER_TABLE_EVENTS,
 	VENEER_TIME_EVENTS,
 	destroyComponent,
 	matchesDestroyedComponent,
@@ -192,6 +193,8 @@ import { page, userEvent } from 'vitest/browser'
 import { useEngine, useEngineValue } from '@src/vue'
 import {
 	KeepAlive,
+	Teleport,
+	Transition,
 	createApp,
 	createElementBlock,
 	defineComponent,
@@ -201,8 +204,11 @@ import {
 	shallowReactive,
 	shallowRef,
 	useTemplateRef,
+	vModelSelect,
+	vModelText,
 	vShow,
 	withDirectives,
+	withMemo,
 } from 'vue'
 import { TestRunner } from 'vitest'
 import bundleURL from 'bootstrap/dist/js/bootstrap.bundle.js?url'
@@ -16641,13 +16647,13 @@ export function driveVueModal(
  * @param meter - Renders the meter, or the block that a compiled template makes of it.
  * @returns Whose write the page shows after the render.
  */
-export function driveVueMeter(meter: () => VNodeChild): Promise<VueBindingOwner> {
+export function driveVueMeter(meter: (count: number) => VNodeChild): Promise<VueBindingOwner> {
 	return driveVueBinding({
 		view: (count) =>
 			h('div', { ref: 'host', 'data-vn-password': '' }, [
 				h('input', { type: 'password', minlength: 4, 'aria-label': 'Password' }),
 				h('p', { 'data-vn-password-rule': 'length' }, `Render ${count}`),
-				meter(),
+				meter(count),
 			]),
 		create: (element: HTMLElement) => createVeneerPassword(element),
 		act: (password) => userEvent.fill(password.input, 'Harbor'),
@@ -16861,6 +16867,292 @@ export async function driveVueScope(): Promise<VueBindingOwner> {
 	} finally {
 		unmount()
 	}
+}
+
+/**
+ * Drives `v-model` on the borrowed select or the engine-written input of a combobox.
+ * @param target - `borrowed` skips refresh, `refreshed` calls refresh in the next tick, and `state` binds the engine input.
+ * @returns Whose write the page shows after the model changes.
+ */
+export async function driveVueModel(
+	target: 'borrowed' | 'refreshed' | 'state',
+): Promise<VueBindingOwner> {
+	const model = shallowRef('Kiel')
+	const text = shallowRef('')
+	const { composed, errors, unmount } = mountVue(
+		() =>
+			useEngine(useTemplateRef<HTMLElement>('host'), (element) => createVeneerCombobox(element)),
+		() =>
+			h('div', { ref: 'host', 'data-vn-combobox': '' }, [
+				withDirectives(
+					h(
+						'select',
+						{
+							'aria-label': 'Port',
+							'onUpdate:modelValue': (value: string) => {
+								model.value = value
+							},
+						},
+						['Kiel', 'Tallinn', 'Gdynia'].map((port) => h('option', port)),
+					),
+					[[vModelSelect, model.value]],
+				),
+				target === 'state'
+					? withDirectives(
+							h('input', {
+								type: 'text',
+								autocomplete: 'off',
+								'aria-label': 'Port',
+								hidden: true,
+								'onUpdate:modelValue': (value: string) => {
+									text.value = value
+								},
+							}),
+							[[vModelText, text.value]],
+						)
+					: h('input', {
+							type: 'text',
+							autocomplete: 'off',
+							'aria-label': 'Port',
+							hidden: true,
+						}),
+				h('div', { class: 'dropdown-menu', popover: 'manual' }, [
+					h('div', { role: 'listbox', 'aria-label': 'Ports' }),
+					h('p', { 'data-vn-empty': '' }, 'No matching ports'),
+				]),
+			]),
+	)
+	try {
+		await nextTick()
+		const combobox = requireValue(composed.value)
+		combobox.select(requireValue(combobox.listbox.querySelectorAll<HTMLElement>('[role]')[1]))
+		if (target === 'state') {
+			text.value = 'Draft'
+			await nextTick()
+			await waitForFrame()
+			if (errors.count > 0) throw new Error(describeVueErrors(errors))
+			return combobox.input.value !== 'Tallinn' ? 'vue' : 'both'
+		}
+		model.value = 'Gdynia'
+		await nextTick()
+		if (target === 'refreshed') combobox.refresh()
+		await waitForFrame()
+		if (errors.count > 0) throw new Error(describeVueErrors(errors))
+		if (combobox.listbox.querySelectorAll('[role="option"]').length !== 3) return 'vue'
+		return combobox.input.value === 'Gdynia' && combobox.value === 'Gdynia' ? 'both' : 'engine'
+	} finally {
+		unmount()
+	}
+}
+
+/**
+ * Drives a `v-for` mutation on the rows of a `VeneerTable` and waits for its document reconciliation.
+ * @param action - Row mutation applied to the reactive list.
+ * @returns `both` when DOM rows and document rows match the Vue list; `engine` when the table keeps its own order.
+ */
+export async function driveVueTableRows(
+	action: 'append' | 'insert' | 'reorder' | 'remove' | 'cell',
+): Promise<VueBindingOwner> {
+	const rows = shallowRef<ReadonlyArray<{ readonly id: string; readonly name: string }>>([
+		{ id: '1', name: 'Tallinn' },
+		{ id: '2', name: 'Kiel' },
+	])
+	const grid = createGrid({
+		key: 'id',
+		columns: [
+			{ key: 'id', cell: 'text' },
+			{ key: 'name', cell: 'text' },
+		],
+	})
+	const { composed, errors, unmount } = mountVue(
+		() =>
+			useEngine(useTemplateRef<HTMLTableElement>('host'), (element) => {
+				grid.rows.remove()
+				grid.rows.add(rows.value.map((row) => ({ id: row.id, name: row.name })))
+				return createVeneerTable(element, grid)
+			}),
+		() =>
+			h('table', { ref: 'host', 'data-vn-table': '', 'data-table-key': 'id' }, [
+				h('thead', [
+					h('tr', [
+						h('th', { 'data-table-column': 'id', 'data-table-cell': 'text' }, 'ID'),
+						h('th', { 'data-table-column': 'name', 'data-table-cell': 'text' }, 'Name'),
+					]),
+				]),
+				h(
+					'tbody',
+					rows.value.map((row) =>
+						h('tr', { key: row.id, 'data-table-key': row.id }, [
+							h('td', { 'data-table-column': 'id' }, row.id),
+							h('td', { 'data-table-column': 'name' }, row.name),
+						]),
+					),
+				),
+			]),
+	)
+	try {
+		await nextTick()
+		const table = requireValue(composed.value)
+		const renders = createRecorder<readonly []>()
+		table.element.addEventListener(VENEER_TABLE_EVENTS.render, () => renders.handler())
+		if (action === 'append') rows.value = [...rows.value, { id: '3', name: 'Gdynia' }]
+		else if (action === 'insert') rows.value = [{ id: '0', name: 'Gdynia' }, ...rows.value]
+		else if (action === 'reorder') rows.value = rows.value.toReversed()
+		else if (action === 'remove') rows.value = rows.value.filter(({ id }) => id !== '1')
+		else rows.value = rows.value.map((row) => (row.id === '1' ? { ...row, name: 'Gdynia' } : row))
+		await nextTick()
+		await waitForCondition('the table reconciles', () => renders.count > 0)
+		if (errors.count > 0) throw new Error(describeVueErrors(errors))
+		const expected = rows.value.map(({ id, name }) => `${id}:${name}`)
+		const shown = Array.from(
+			table.element.tBodies[0]?.rows ?? [],
+			(row) => `${row.getAttribute('data-table-key') ?? ''}:${row.cells[1]?.textContent ?? ''}`,
+		)
+		const stored = grid.view.map((row) => `${String(row['id'] ?? '')}:${String(row['name'] ?? '')}`)
+		return shown.join() === expected.join() && stored.join() === expected.join() ? 'both' : 'engine'
+	} finally {
+		unmount()
+		grid.destroy()
+	}
+}
+
+/**
+ * Drives a `Teleport` target change around a `VeneerDrag` host alone or around a wrapper element.
+ * @param wrapped - If true, wraps the host in an element inside the `Teleport`; if false, teleports the host alone.
+ * @returns `both` when host and sibling output move together; `vue` when the sibling output stays behind.
+ */
+export async function driveVueTeleport(wrapped: boolean): Promise<VueBindingOwner> {
+	const aside = document.body.appendChild(document.createElement('aside'))
+	const footer = document.body.appendChild(document.createElement('footer'))
+	const target = shallowRef<HTMLElement>(aside)
+	const { composed, errors, unmount } = mountVue(
+		() => useEngine(useTemplateRef<HTMLElement>('host'), (element) => createVeneerDrag(element)),
+		() => {
+			const list = h('ol', { ref: 'host', 'data-vn-drag': '' }, [
+				h('li', { draggable: true, tabindex: 0 }, 'Kiel'),
+				h('li', { draggable: true, tabindex: 0 }, 'Tallinn'),
+			])
+			return h(Teleport, { to: target.value }, [wrapped ? h('div', [list]) : list])
+		},
+	)
+	try {
+		await nextTick()
+		const drag = requireValue(composed.value)
+		if (drag.element.nextElementSibling?.localName !== 'output')
+			throw new Error('Expected sibling output after drag host')
+		target.value = footer
+		await nextTick()
+		if (errors.count > 0) throw new Error(describeVueErrors(errors))
+		const moved = footer.contains(drag.element)
+		const sibling =
+			drag.element.nextElementSibling?.localName === 'output' &&
+			aside.querySelector('output') === null
+		if (!sibling) return 'vue'
+		return moved ? 'both' : 'engine'
+	} finally {
+		unmount()
+		aside.remove()
+		footer.remove()
+	}
+}
+
+/**
+ * Drives a `Transition` on a shown `BootstrapModal` host as `v-if` hides it.
+ * @returns `vue` when the transition keeps the disposed element with transition classes; `both` otherwise.
+ */
+export async function driveVueTransition(): Promise<VueBindingOwner> {
+	const open = shallowRef(true)
+	const { root, composed, errors, unmount } = mountVue(
+		() =>
+			useEngine(useTemplateRef<HTMLElement>('host'), (element) => createBootstrapModal(element)),
+		() =>
+			h(
+				Transition,
+				{ name: 'note' },
+				{
+					default: () =>
+						open.value
+							? h('div', { ref: 'host', class: 'modal', style: 'transition: opacity 200ms' }, [
+									h('div', { class: 'modal-dialog' }, 'Note'),
+								])
+							: null,
+				},
+			),
+	)
+	try {
+		await nextTick()
+		const modal = requireValue(composed.value)
+		modal.show()
+		await waitForCondition('the modal shows', () => modal.phase === 'shown')
+		open.value = false
+		await nextTick()
+		if (errors.count > 0) throw new Error(describeVueErrors(errors))
+		const host = root.querySelector('.modal')
+		return host !== null && modal.isDisposed() && host.classList.contains('note-leave-active')
+			? 'vue'
+			: 'both'
+	} finally {
+		unmount()
+	}
+}
+
+/**
+ * Drives `v-memo` on a shown `BootstrapModal` host with a bound class that changes on render.
+ * @param changed - If true, the memo dependency changes with the render; if false, it stays equal.
+ * @returns `both` when the memo skips the patch and preserves `show`; `vue` when the patch erases `show`.
+ */
+export async function driveVueMemo(changed: boolean): Promise<VueBindingOwner> {
+	const count = shallowRef(0)
+	const cache: unknown[] = []
+	const { root, composed, errors, unmount } = mountVue(
+		() =>
+			useEngine(useTemplateRef<HTMLElement>('host'), (element) => createBootstrapModal(element)),
+		() => [
+			h('p', { 'data-vue-count': '' }, String(count.value)),
+			withMemo(
+				[changed ? count.value : 0],
+				() => {
+					openBlock()
+					return createElementBlock(
+						'div',
+						{ ref: 'host', class: ['modal', { wide: count.value > 0 }] },
+						null,
+						2,
+					)
+				},
+				cache,
+				0,
+			),
+		],
+	)
+	try {
+		await nextTick()
+		const modal = requireValue(composed.value)
+		modal.show()
+		await waitForCondition('the modal shows', () => modal.phase === 'shown')
+		count.value = 1
+		await nextTick()
+		await waitForFrame()
+		if (errors.count > 0) throw new Error(describeVueErrors(errors))
+		if (!modal.element.classList.contains('show')) return 'vue'
+		return root.querySelector('[data-vue-count]')?.textContent === '1' ? 'both' : 'engine'
+	} finally {
+		unmount()
+	}
+}
+
+/**
+ * Drives a fallthrough attribute onto a single-root child component whose compiled block carries a static `value`.
+ * @returns Whose write the meter shows after the render.
+ */
+export function driveVueFallthrough(): Promise<VueBindingOwner> {
+	const child = defineComponent({
+		render: () => {
+			openBlock()
+			return createElementBlock('meter', { 'data-vn-password-meter': '', value: '0.5' })
+		},
+	})
+	return driveVueMeter((count) => h(child, { 'data-note': `Note ${count}` }))
 }
 
 /** Lists each binding that `vue.md` rules, with the run that observes it. */
@@ -17157,6 +17449,136 @@ export const VUE_BINDINGS: readonly VueBinding[] = Object.freeze([
 		path: 'full',
 		event: 'default',
 		execute: () => driveVueScope(),
+	},
+	{
+		kind: 'borrowed',
+		binding: 'v-model',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueModel('borrowed'),
+	},
+	{
+		kind: 'borrowed',
+		binding: 'v-model with refresh',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueModel('refreshed'),
+	},
+	{
+		kind: 'state',
+		binding: 'v-model',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueModel('state'),
+	},
+	{
+		kind: 'mover',
+		binding: 'table row append',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueTableRows('append'),
+	},
+	{
+		kind: 'mover',
+		binding: 'table row insert',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueTableRows('insert'),
+	},
+	{
+		kind: 'mover',
+		binding: 'table row reorder',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueTableRows('reorder'),
+	},
+	{
+		kind: 'mover',
+		binding: 'table row remove',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueTableRows('remove'),
+	},
+	{
+		kind: 'mover',
+		binding: 'table cell',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueTableRows('cell'),
+	},
+	{
+		kind: 'state',
+		binding: 'Teleport',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueTeleport(false),
+	},
+	{
+		kind: 'state',
+		binding: 'Teleport of a wrapper',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueTeleport(true),
+	},
+	{
+		kind: 'state',
+		binding: 'Transition',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () => driveVueTransition(),
+	},
+	{
+		kind: 'state',
+		binding: 'v-memo',
+		change: 'same',
+		path: 'block',
+		event: 'default',
+		execute: () => driveVueMemo(false),
+	},
+	{
+		kind: 'state',
+		binding: 'v-memo',
+		change: 'changed',
+		path: 'block',
+		event: 'default',
+		execute: () => driveVueMemo(true),
+	},
+	{
+		kind: 'state',
+		binding: 'unowned attribute',
+		change: 'changed',
+		path: 'full',
+		event: 'default',
+		execute: () =>
+			driveVueModal(
+				(count) =>
+					h('div', {
+						ref: 'host',
+						class: 'modal',
+						'aria-label': count > 0 ? 'Second' : 'First',
+					}),
+				(modal) => modal.getAttribute('aria-modal') ?? '',
+				'[aria-label="Second"]',
+			),
+	},
+	{
+		kind: 'state',
+		binding: 'fallthrough beside static value',
+		change: 'same',
+		path: 'block',
+		event: 'default',
+		execute: () => driveVueFallthrough(),
 	},
 ])
 

@@ -18,7 +18,10 @@ What `VeneerCalendar` holds as chosen after each press and call, which events it
 | event   | condition | a press on the same day as the choice, an earlier or a later one, one across a refused day, or the refused day; or a call of clear or destroy |
 | to      | outcome   | empty, open, chosen, or destroyed, where open is a choice whose next press closes the range                                                   |
 | value   | outcome   | nothing, the day pressed, the former day of a choice of one day, or the range from the earlier to the later of the two                        |
+| partial | outcome   | yes while a ranged calendar holds its first day and waits for its last, else no                                                               |
 | emits   | outcome   | the events the calendar reports, in order, or nothing                                                                                         |
+| source  | condition | what attempts a choice: press, key, call, bad text, or prevented select                                                                       |
+| refuse  | outcome   | refuse with the refused choice and its first refused day in chronological order, or nothing                                                   |
 | handler | condition | what a `select` handler does: prevents, clears, or destroys                                                                                   |
 | keeps   | outcome   | the choice after the handler: the former day, or nothing                                                                                      |
 | reports | outcome   | the events the calendar reports around the handler, in order                                                                                  |
@@ -54,18 +57,19 @@ What `VeneerCalendar` holds as chosen after each press and call, which events it
 
 ## Events
 
-| id          | from           | event            | emits         | why                                                 | state | today |
-| ----------- | -------------- | ---------------- | ------------- | --------------------------------------------------- | ----- | ----- |
-| calendar-13 | not destroyed  | earlier \| later | select change | A free day is proposed and then reported.           | holds |       |
-| calendar-14 | empty          | same \| across   | select change | The first press has no choice to repeat or to span. | holds |       |
-| calendar-15 | open \| chosen | same             | select        | The same choice again changes nothing.              | holds |       |
-| calendar-16 | chosen         | across           | select change | A press that starts a choice spans nothing.         | holds |       |
-| calendar-17 | open           | across           | nothing       | A range across a refused day is not proposed.       | holds |       |
-| calendar-18 | not destroyed  | refused          | nothing       | A refused day is not proposed.                      | holds |       |
-| calendar-19 | open \| chosen | clear            | change        | A clear reports the empty choice.                   | holds |       |
-| calendar-20 | empty          | clear            | nothing       | An empty choice is clear.                           | holds |       |
-| calendar-21 | not destroyed  | destroy          | nothing       | Teardown reports nothing.                           | holds |       |
-| calendar-22 | destroyed      |                  | nothing       | A destroyed calendar reports nothing.               | holds |       |
+| id          | takes | from           | event            | emits         | why                                                                   | state | today |
+| ----------- | ----- | -------------- | ---------------- | ------------- | --------------------------------------------------------------------- | ----- | ----- |
+| calendar-13 |       | not destroyed  | earlier \| later | select change | A free day is proposed and then reported.                             | holds |       |
+| calendar-14 |       | empty          | same \| across   | select change | The first press has no choice to repeat or to span.                   | holds |       |
+| calendar-15 | day   | chosen         | same             | select        | The same day again changes neither the choice nor partial.            | holds |       |
+| calendar-39 | range | open \| chosen | same             | select change | Pressing the same day of a range flips partial between open and shut. | holds |       |
+| calendar-16 |       | chosen         | across           | select change | A press that starts a choice spans nothing.                           | holds |       |
+| calendar-17 |       | open           | across           | refuse        | A range across a refused day is refused and not proposed.             | holds |       |
+| calendar-18 |       | not destroyed  | refused          | refuse        | A refused day is refused and not proposed.                            | holds |       |
+| calendar-19 |       | open \| chosen | clear            | change        | A clear reports the empty choice.                                     | holds |       |
+| calendar-20 |       | empty          | clear            | nothing       | An empty choice is clear.                                             | holds |       |
+| calendar-21 |       | not destroyed  | destroy          | nothing       | Teardown reports nothing.                                             | holds |       |
+| calendar-22 |       | destroyed      |                  | nothing       | A destroyed calendar reports nothing.                                 | holds |       |
 
 ## Handlers of select
 
@@ -107,3 +111,20 @@ What `VeneerCalendar` holds as chosen after each press and call, which events it
 | calendar-36 | kept    |                 | counted |        | A list on the page marks its days at each redraw.                    | holds |       |
 | calendar-37 | removed |                 | nothing |        | A list that left the page marks no day.                              | holds |       |
 | calendar-38 |         | next \| refresh |         | target | A redraw ends on the month it asks for, with the list or without it. | holds |       |
+
+## Partial
+
+| id          | takes | from            | partial | why                                                        | state | today |
+| ----------- | ----- | --------------- | ------- | ---------------------------------------------------------- | ----- | ----- |
+| calendar-40 | day   | not destroyed   | no      | A calendar of one day never holds an open range.           | holds |       |
+| calendar-41 | range | empty \| chosen | no      | No choice and a closed range are not partial.              | holds |       |
+| calendar-42 | range | open            | yes     | A range holding its first day and awaiting its last is so. | holds |       |
+
+## Refusal event
+
+| id          | source               | event   | refuse  | why                                                                                 | state | today |
+| ----------- | -------------------- | ------- | ------- | ----------------------------------------------------------------------------------- | ----- | ----- |
+| calendar-43 | press \| key \| call | refused | refuse  | A press, a key, and a call on a refused day each report refuse once with that day.  | holds |       |
+| calendar-44 | press \| key \| call | across  | refuse  | A range across refused days reports refuse once with the first refused day in time. | holds |       |
+| calendar-45 | bad text             | refused | nothing | Text that is no calendar day returns false and reports nothing.                     | holds |       |
+| calendar-46 | prevented select     | earlier | nothing | A prevented select event is no refusal and reports nothing more.                    | holds |       |

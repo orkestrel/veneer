@@ -23,9 +23,7 @@ import {
 	createVeneerCombobox,
 	createVeneerForm,
 	createVeneerWizard,
-	isCalendarDay,
 	returnFocus,
-	shiftCalendarDay,
 } from '@src/browser'
 import {
 	SHIPMENT_ACCOUNTS,
@@ -76,7 +74,6 @@ export class Shipment implements PageInterface {
 	readonly #referenceInput: HTMLInputElement
 	readonly #windowInput: HTMLInputElement
 	readonly #papersHost: HTMLElement
-	readonly #browseButton: HTMLButtonElement
 	readonly #papersEmpty: HTMLElement
 	readonly #papersList: HTMLUListElement
 	readonly #papersOutput: HTMLOutputElement
@@ -94,11 +91,9 @@ export class Shipment implements PageInterface {
 	readonly #lifetime = new AbortController()
 	readonly #monthFormat = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' })
 	#window: VeneerCalendarRange | undefined
-	#anchorDay: string | undefined
 	#busy = false
 	#narvikFailed = false
 	#deskFailed = false
-	#dropFocus = false
 	#sequence = SHIPMENT_FIRST_CODE
 
 	/**
@@ -138,8 +133,6 @@ export class Shipment implements PageInterface {
 		const referenceInput = stage.querySelector<HTMLInputElement>('#shipment-reference')
 		const windowInput = stage.querySelector<HTMLInputElement>('input[name="window"]')
 		const papersHost = stage.querySelector<HTMLElement>('[data-shipment-papers-host]')
-		const papersInput = stage.querySelector<HTMLInputElement>('#shipment-papers')
-		const browseButton = stage.querySelector<HTMLButtonElement>('[data-shipment-browse]')
 		const papersEmpty = stage.querySelector<HTMLElement>('[data-shipment-papers-empty]')
 		const papersList = stage.querySelector<HTMLUListElement>('[data-vn-files]')
 		const papersOutput = stage.querySelector<HTMLOutputElement>('[data-shipment-papers]')
@@ -175,8 +168,6 @@ export class Shipment implements PageInterface {
 			referenceInput === null ||
 			windowInput === null ||
 			papersHost === null ||
-			papersInput === null ||
-			browseButton === null ||
 			papersEmpty === null ||
 			papersList === null ||
 			papersOutput === null ||
@@ -210,7 +201,6 @@ export class Shipment implements PageInterface {
 		this.#referenceInput = referenceInput
 		this.#windowInput = windowInput
 		this.#papersHost = papersHost
-		this.#browseButton = browseButton
 		this.#papersEmpty = papersEmpty
 		this.#papersList = papersList
 		this.#papersOutput = papersOutput
@@ -242,7 +232,8 @@ export class Shipment implements PageInterface {
 		this.#calendar = createVeneerCalendar(calendarHost, {
 			refuse: (day) => this.#isClosedDay(day),
 			on: {
-				change: ({ detail }) => this.#onWindowChange(detail.value),
+				change: ({ detail }) => this.#onWindowChange(detail.value, detail.partial),
+				refuse: ({ detail }) => this.#onWindowRefuse(detail.day),
 			},
 		})
 		this.#form = this.#bindForm()
@@ -250,15 +241,6 @@ export class Shipment implements PageInterface {
 			refuse: (step) => this.#refuseStep(step),
 		})
 
-		browseButton.addEventListener('click', () => papersInput.click(), listenerOptions)
-		papersList.addEventListener(
-			'click',
-			(event) => {
-				if (event.target instanceof Element && event.target.closest('button') !== null)
-					this.#dropFocus = true
-			},
-			{ ...listenerOptions, capture: true },
-		)
 		papersHost.addEventListener(
 			VENEER_INTAKE_EVENTS.refuse,
 			(event) => {
@@ -284,11 +266,6 @@ export class Shipment implements PageInterface {
 				if (!hazardousInput.checked && papersOutput.textContent === 'Add the dangerous goods note.')
 					papersOutput.textContent = ''
 			},
-			listenerOptions,
-		)
-		calendarHost.addEventListener(
-			'click',
-			(event) => this.#onWindowClick(event.target),
 			listenerOptions,
 		)
 		formElement.addEventListener(
@@ -408,12 +385,6 @@ export class Shipment implements PageInterface {
 		this.#papersEmpty.hidden = count > 0
 		this.#papersList.hidden = count === 0
 		if (count > 0) this.#papersOutput.textContent = ''
-		if (this.#dropFocus) {
-			this.#dropFocus = false
-			const focused = this.#owner.activeElement
-			if (count === 0 && (focused === null || focused === this.#owner.body))
-				this.#browseButton.focus()
-		}
 	}
 
 	#isWeekend(day: string): boolean {
@@ -425,55 +396,30 @@ export class Shipment implements PageInterface {
 		return day === SHIPMENT_CLOSED_DAY || this.#isWeekend(day)
 	}
 
-	#onWindowClick(target: EventTarget | null): void {
-		const button = target instanceof Element ? target.closest('button') : null
-		const day = button?.querySelector('time')?.dateTime
-		if (!isCalendarDay(day)) return
-		if (button?.getAttribute('aria-disabled') === 'true') {
-			if (day === SHIPMENT_CLOSED_DAY)
-				this.#windowOutput.textContent = 'The depot is closed on 17 March.'
-			else if (this.#isWeekend(day))
-				this.#windowOutput.textContent = 'The depot is closed at weekends.'
-			else this.#windowOutput.textContent = 'Choose a day in March or April 2027.'
+	#onWindowChange(value: VeneerCalendarRange | undefined, partial: boolean): void {
+		if (value === undefined) {
+			this.#window = undefined
+			this.#windowInput.value = ''
+			this.#windowOutput.textContent = 'No days chosen.'
 			return
 		}
-		const { value } = this.#calendar
-		if (value !== undefined && (value.start === day || value.end === day)) {
-			if (this.#anchorDay === undefined) {
-				this.#anchorDay = day
-				this.#window = undefined
-				this.#syncWindow('')
-				this.#windowOutput.textContent = `${this.#formatDay(day)}. Choose the last day.`
-			} else {
-				this.#anchorDay = undefined
-				this.#window = value
-				this.#syncWindow(`${value.start}/${value.end}`)
-				this.#windowOutput.textContent = `${this.#formatWindow(value)}.`
-			}
+		if (partial) {
+			this.#window = undefined
+			this.#syncWindow('')
+			this.#windowOutput.textContent = `${this.#formatDay(value.start)}. Choose the last day.`
 			return
 		}
-		if (this.#anchorDay !== undefined) {
-			const start = day < this.#anchorDay ? day : this.#anchorDay
-			const end = day < this.#anchorDay ? this.#anchorDay : day
-			for (let cursor = start; cursor <= end; cursor = shiftCalendarDay(cursor, 1)) {
-				if (cursor === SHIPMENT_CLOSED_DAY) {
-					this.#windowOutput.textContent = 'The depot is closed on 17 March.'
-					return
-				}
-				if (this.#isWeekend(cursor)) {
-					this.#windowOutput.textContent = 'The depot is closed at weekends.'
-					return
-				}
-			}
-		}
+		this.#window = value
+		this.#syncWindow(`${value.start}/${value.end}`)
+		this.#windowOutput.textContent = `${this.#formatWindow(value)}.`
 	}
 
-	#onWindowChange(value: VeneerCalendarRange | undefined): void {
-		if (value !== undefined) return
-		this.#anchorDay = undefined
-		this.#window = undefined
-		this.#windowInput.value = ''
-		this.#windowOutput.textContent = 'No days chosen.'
+	#onWindowRefuse(day: string): void {
+		if (day === SHIPMENT_CLOSED_DAY)
+			this.#windowOutput.textContent = 'The depot is closed on 17 March.'
+		else if (this.#isWeekend(day))
+			this.#windowOutput.textContent = 'The depot is closed at weekends.'
+		else this.#windowOutput.textContent = 'Choose a day in March or April 2027.'
 	}
 
 	#syncWindow(value: string): void {
@@ -582,7 +528,6 @@ export class Shipment implements PageInterface {
 
 	#onReset(): void {
 		this.#busy = false
-		this.#anchorDay = undefined
 		this.#window = undefined
 		this.#bookButton.disabled = false
 		this.#reviewBackButton.disabled = false

@@ -111,6 +111,7 @@
 		>
 			<div class="bg-page border rounded-3">
 				<div
+					id="file-drop-page-host"
 					class="rounded-3 p-3"
 					data-vn-intake="file-drop-page-input"
 					data-vn-limit-size="5242880"
@@ -148,7 +149,15 @@
 							</div>
 						</div>
 						<div class="card-footer d-grid gap-2 d-sm-flex justify-content-sm-end">
-							<button type="button" class="btn btn-primary" data-file-drop-browse>Browse</button>
+							<button
+								type="button"
+								class="btn btn-primary"
+								commandfor="file-drop-page-host"
+								command="--browse"
+								data-file-drop-browse
+							>
+								Browse
+							</button>
 							<input
 								id="file-drop-page-input"
 								class="d-none"
@@ -314,6 +323,7 @@
 				<div class="row row-cols-2 g-3">
 					<div class="col">
 						<div
+							id="file-drop-photo-host"
 							class="rounded-3"
 							data-vn-intake="file-drop-photo-input"
 							data-file-drop-picture="Parcel photo"
@@ -345,6 +355,8 @@
 								<button
 									type="button"
 									class="btn btn-sm btn-body flex-fill"
+									commandfor="file-drop-photo-host"
+									command="--browse"
 									aria-label="Choose parcel photo"
 									data-file-drop-choose
 								>
@@ -389,6 +401,7 @@
 					</div>
 					<div class="col">
 						<div
+							id="file-drop-portrait-host"
 							class="rounded-3"
 							data-vn-intake="file-drop-portrait-input"
 							data-file-drop-picture="Driver portrait"
@@ -421,6 +434,8 @@
 								<button
 									type="button"
 									class="btn btn-sm btn-body flex-fill"
+									commandfor="file-drop-portrait-host"
+									command="--browse"
 									aria-label="Choose driver portrait"
 									data-file-drop-choose
 								>
@@ -551,6 +566,7 @@
 		<figure class="flex-fill mb-0" aria-labelledby="file-drop-overlay-title">
 			<div class="bg-page border rounded-3">
 				<div
+					id="file-drop-overlay-host"
 					class="position-relative rounded-3 overflow-hidden p-3"
 					data-vn-intake="file-drop-overlay-input"
 					data-vn-limit-size="5242880"
@@ -588,7 +604,15 @@
 							</div>
 						</div>
 						<div class="card-footer d-grid d-sm-flex justify-content-sm-end">
-							<button type="button" class="btn btn-primary" data-file-drop-browse>Choose</button>
+							<button
+								type="button"
+								class="btn btn-primary"
+								commandfor="file-drop-overlay-host"
+								command="--browse"
+								data-file-drop-browse
+							>
+								Choose
+							</button>
 							<input
 								id="file-drop-overlay-input"
 								class="d-none"

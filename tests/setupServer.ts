@@ -1354,12 +1354,12 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			'servesPresentHost',
 			'namesLiveEngine',
 		]),
-		states: 120,
+		states: 1000,
 		controls: Object.freeze([
 			Object.freeze({
 				target: 'holdsOneEngine',
-				from: '	state.watched = next\n	end()\n',
-				to: '	state.watched = next\n',
+				from: "next === 'none' || state.ref !== 'none' ||",
+				to: "next === 'none' ||",
 			}),
 			Object.freeze({
 				target: 'endsWithComponent',
@@ -1368,12 +1368,17 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 			}),
 			Object.freeze({
 				target: 'endsWithComponent',
-				from: "	if (state.phase === 'unmounted') return\n	const next",
-				to: '	const next',
+				from: "\tif (state.phase === 'unmounted') return\n\tconst next = state.active ? state.host : 'none'\n\tif (next === 'none'",
+				to: "\tconst next = state.active ? state.host : 'none'\n\tif (next === 'none'",
 			}),
 			Object.freeze({
 				target: 'servesPresentHost',
-				from: '	state.host = host\n	state.queued = true\n',
+				from: '\tif (discard) state.enterQueued = false\n',
+				to: '\tif (discard) {\n\t\tstate.enterQueued = false\n\t\tstate.leaveQueued = false\n\t}\n',
+			}),
+			Object.freeze({
+				target: 'servesPresentHost',
+				from: '	state.host = host\n	state.leaveQueued = true\n',
 				to: '	state.host = host\n',
 			}),
 			Object.freeze({

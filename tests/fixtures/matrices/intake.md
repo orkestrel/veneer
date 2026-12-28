@@ -35,6 +35,10 @@ When `VeneerIntake` shows its file-drag hover, which picks and drops it proposes
 | ends        | outcome   | how a drop that can hold a folder ends: accepted, refused, or nothing without an event            |
 | cites       | outcome   | the reason of its first issue: count, unreadable, size, or nothing without an issue               |
 | reads       | outcome   | every for each file at every depth                                                                |
+| command     | condition | the command sent to the host: browse for `--browse`, or other                                     |
+| trigger     | condition | whether the command button is enabled or marked aria-disabled                                     |
+| input       | condition | enabled, disabled, fieldset, detached, or destroyed                                               |
+| chooser     | outcome   | opened when the input receives the click that opens its chooser, or nothing                       |
 
 ## Hover transitions
 
@@ -98,3 +102,12 @@ When `VeneerIntake` shows its file-drag hover, which picks and drops it proposes
 | intake-41 | drop | folder | lost                             |           |                                                    | refused  | unreadable |       | A folder that the browser cannot list refuses the batch.                                  | holds |       |
 | intake-42 | drop | folder | folder \| deep \| mixed          | nothing   | input \| fieldset \| host \| detached \| destroyed | nothing  | nothing    |       | A field that stops taking files while a folder is read receives none and reports nothing. | holds |       |
 | intake-43 | drop | folder | folder \| deep \| mixed          | nothing   | shut                                               | nothing  | nothing    |       | A host that refuses the drop reads no folder, though it takes files again before the end. | holds |       |
+
+## Browse command
+
+| id        | command | trigger       | input                                         | chooser | why                                                                   | state | today |
+| --------- | ------- | ------------- | --------------------------------------------- | ------- | --------------------------------------------------------------------- | ----- | ----- |
+| intake-44 | browse  | enabled       | enabled                                       | opened  | An enabled browse command button opens the file chooser of the input. | holds |       |
+| intake-45 | browse  | enabled       | disabled \| fieldset \| detached \| destroyed | nothing | A disabled, detached, or destroyed intake opens nothing.              | holds |       |
+| intake-46 | browse  | aria-disabled |                                               | nothing | A command button marked aria-disabled opens nothing.                  | holds |       |
+| intake-47 | other   |               |                                               | nothing | Another command on the host opens nothing.                            | holds |       |

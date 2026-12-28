@@ -3468,6 +3468,8 @@ export interface VeneerCalendarRange {
 export interface VeneerCalendarInterface extends VeneerComponentInterface {
 	/** Returns the chosen days, absent when none is chosen. The first press of a range is a range of one day. */
 	readonly value: VeneerCalendarRange | undefined
+	/** Reports whether a ranged calendar holds its first day and waits for its last; false for a calendar of one day, no choice, and a closed range. */
+	readonly partial: boolean
 	/** Returns the month in view as `YYYY-MM`. */
 	readonly month: string
 	/**
@@ -3486,8 +3488,13 @@ export interface VeneerCalendarInterface extends VeneerComponentInterface {
 export interface VeneerCalendarEventMap {
 	/** Cancelable. Proposes a choice before any write; prevention keeps the choice as it is. */
 	readonly select: CustomEvent<{ readonly value: VeneerCalendarRange }>
-	/** Not cancelable. Carries the changed choice, absent after a clear or a form reset. */
-	readonly change: CustomEvent<{ readonly value: VeneerCalendarRange | undefined }>
+	/** Not cancelable. Carries the changed choice, absent after a clear or a form reset, and whether a ranged choice waits for its last day. */
+	readonly change: CustomEvent<{
+		readonly value: VeneerCalendarRange | undefined
+		readonly partial: boolean
+	}>
+	/** Not cancelable. Carries a refused choice and its first refused day in chronological order. */
+	readonly refuse: CustomEvent<{ readonly value: VeneerCalendarRange; readonly day: string }>
 	/** Not cancelable. Carries the month that came into view. */
 	readonly view: CustomEvent<{ readonly month: string }>
 }

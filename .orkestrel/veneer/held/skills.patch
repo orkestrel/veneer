@@ -1,8 +1,8 @@
 diff --git a/skills/enterprise-veneer/SKILL.md b/skills/enterprise-veneer/SKILL.md
-index 1da42a4..29edef5 100644
+index 1da42a4c..876359e3 100644
 --- a/skills/enterprise-veneer/SKILL.md
 +++ b/skills/enterprise-veneer/SKILL.md
-@@ -22,6 +22,10 @@ description: >-
+@@ -22,6 +22,11 @@ description: >-
  | Any screen                                                              | `references/screen.md`, whole                                         |
  | Vue component or template that holds an engine                          | `references/vue.md`, whole                                            |
  | Find the element, class, or engine of a task                            | `references/selection.md`, by a search for the task                   |
@@ -10,19 +10,20 @@ index 1da42a4..29edef5 100644
 +| Content that opens over the page, folds in it, or asks before an action | `references/surfaces.md`, whole                                       |
 +| Message that tells a result, a state, or progress                       | `references/notices.md`, whole                                        |
 +| Set of records, of points, or of the names and values of one record     | `references/records.md`, whole                                        |
++| Set of places that the reader moves between                             | `references/ways.md`, whole                                           |
  | Bootstrap markup, layout, and design craft                              | `enterprise-bootstrap`                                                |
  | Plugins, options, events, commands, errors, or teardown                 | `references/scope.md`                                                 |
  | Form, wizard, password, file field, two-thumb range, or document editor | `references/engines-forms.md`; `references/patterns.md` § Save a form |
-@@ -36,7 +40,7 @@ description: >-
+@@ -36,7 +41,7 @@ description: >-
  | Report, where a browser runs                                            | `references/proof.md`                                                 |
  
  - Resolve each path against the directory of this file.
 -- In every file but `screen.md` and `vue.md`, open one section at a time: the heading that the route or the `Open` cell names.
-+- In every file but `screen.md`, `vue.md`, `fields.md`, `surfaces.md`, `notices.md`, and `records.md`, open one section at a time: the heading that the route or the `Open` cell names.
++- In every file but `screen.md`, `vue.md`, `fields.md`, `surfaces.md`, `notices.md`, `records.md`, and `ways.md`, open one section at a time: the heading that the route or the `Open` cell names.
  - Read `enterprise-bootstrap` at `node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap/SKILL.md`, or at `.agents/skills/enterprise-bootstrap/SKILL.md`. Where neither file stands, name the missing skill in the report.
  
  ## Install
-@@ -80,10 +84,14 @@ Refuse a copy of a state in your script.
+@@ -80,10 +85,15 @@ Refuse a copy of a state in your script.
  
  1. List the tasks of the screen as verbs.
  2. Copy the frame of `references/screen.md`, and give every screen of the application the same one.
@@ -34,15 +35,16 @@ index 1da42a4..29edef5 100644
 +4. For each content that opens over the page, folds in it, or asks before an action, take its task from `references/surfaces.md` § Resolve each surface.
 +5. For each message that tells a result, a state, or progress, take its task from `references/notices.md` § Resolve each notice.
 +6. For each set of records, of points, or of the names and values of one record, take its task from `references/records.md` § Resolve each set.
-+7. Find each task in `references/selection.md`, and open the section that its row names.
-+8. Copy the markup of the section, set only the options that the task needs, and hold the markup to `references/screen.md`.
-+9. Add the plugin of each engine to the one scope of the page.
-+10. Before the report, read `references/proof.md` where a browser runs. Where none runs, name the checks that you left out.
++7. For each set of places that the reader moves between, take its task from `references/ways.md` § Resolve each set of places.
++8. Find each task in `references/selection.md`, and open the section that its row names.
++9. Copy the markup of the section, set only the options that the task needs, and hold the markup to `references/screen.md`.
++10. Add the plugin of each engine to the one scope of the page.
++11. Before the report, read `references/proof.md` where a browser runs. Where none runs, name the checks that you left out.
  
  ## Report a gap
  
 diff --git a/skills/enterprise-veneer/references/classes.md b/skills/enterprise-veneer/references/classes.md
-index fd32a10..58d189b 100644
+index fd32a10b..b0e18fbb 100644
 --- a/skills/enterprise-veneer/references/classes.md
 +++ b/skills/enterprise-veneer/references/classes.md
 @@ -28,7 +28,7 @@ People, notes, and states:
@@ -74,7 +76,7 @@ index fd32a10..58d189b 100644
  | `list-group-rows`                    | Each row is one button                                                          | `ul` with `list-group`; one `list-group-item` button in each `li`                                                                | `list-group-numbered`, `list-group-horizontal`; a `button` in an `a`                                                             |
  | `offcanvas-titled`                   | A drawer keeps its title where it stands in the page                            | `offcanvas-BREAKPOINT`: `layout.md` § Open a drawer under a breakpoint                                                           | `offcanvas`, a drawer at each width                                                                                              |
  | `popover-KEY`, `tooltip-KEY`         | A panel must carry the color of a role                                          | `data-bs-custom-class` on the trigger, or the root of its `template`                                                             | Color as the one sign of the role                                                                                                |
-@@ -307,7 +307,7 @@ For a Bootstrap class of the following table, take the markup from `enterprise-b
+@@ -307,30 +307,33 @@ For a Bootstrap class of the following table, take the markup from `enterprise-b
  | `form-control`, `form-select`, `form-floating`, `form-range`, `input-group-text`                                                                        | Refuse a `placeholder` in the place of a `label`                                                                                |
  | `form-check`, `form-check-input`, `form-check-label`                                                                                                    | Refuse a `div` with a `click` handler                                                                                           |
  | `is-valid`, `is-invalid`, `was-validated`                                                                                                               | Write `aria-invalid` with them, or leave all to `engines-forms.md` § VeneerForm. Refuse `was-validated` before the first submit |
@@ -83,7 +85,8 @@ index fd32a10..58d189b 100644
  | `list-group-horizontal`, `list-group-horizontal-BREAKPOINT`                                                                                             | Refuse `list-group-flush` with them                                                                                             |
  | `modal-header`, `modal-footer`                                                                                                                          | Ask each question that blocks the page in a `modal`. Refuse the native `dialog` that `enterprise-bootstrap` gives               |
  | `offcanvas`, `offcanvas-BREAKPOINT`, `offcanvas-SIDE`, `offcanvas-header`                                                                               | `layout.md` § Open a drawer under a breakpoint                                                                                  |
-@@ -315,22 +315,25 @@ For a Bootstrap class of the following table, take the markup from `enterprise-b
+-| `nav-link`, `nav-tabs`, `nav-pills`, `nav-underline`                                                                                                    | Write one look on a `nav`. Refuse tabs for the steps of a process, and a tab that opens another page                            |
++| `nav-link`, `nav-tabs`, `nav-pills`, `nav-underline`                                                                                                    | Pick the way by `ways.md` § Resolve each set of places. Write one look on a `nav`                                               |
  | `navbar`, `navbar-nav`, `navbar-toggler`, `navbar-dark`                                                                                                 | For a dark bar, write `data-bs-theme="dark"`. Refuse `navbar-dark`                                                              |
  | `tab-content`, `tab-pane`                                                                                                                               | `layout.md` § Hold panes at one height. Refuse tabs for views that the reader compares: show those together                     |
  | `pagination`, `page-link`                                                                                                                               | Refuse a link that leads nowhere                                                                                                |
@@ -118,7 +121,7 @@ index fd32a10..58d189b 100644
  - Read the state of an engine from its event and its controller, never from a class.
  
 diff --git a/skills/enterprise-veneer/references/engines-components.md b/skills/enterprise-veneer/references/engines-components.md
-index b1dc568..7bf4636 100644
+index b1dc5688..7bf46360 100644
 --- a/skills/enterprise-veneer/references/engines-components.md
 +++ b/skills/enterprise-veneer/references/engines-components.md
 @@ -348,7 +348,7 @@ Rules:
@@ -149,7 +152,7 @@ index b1dc568..7bf4636 100644
  - Call `respond(children)` inside the `request.vn.tree` listener, with detached `role="treeitem"` rows or a promise of them, and pass `signal` to the source. Write the wait and the fault in a `role="status"` line of your own.
  - Offer the four commands as buttons, under `data-vn-reorder`. Alt with an arrow key on the row does the same.
 diff --git a/skills/enterprise-veneer/references/engines-content.md b/skills/enterprise-veneer/references/engines-content.md
-index d886836..3c52c0c 100644
+index d8868367..3c52c0c8 100644
 --- a/skills/enterprise-veneer/references/engines-content.md
 +++ b/skills/enterprise-veneer/references/engines-content.md
 @@ -498,14 +498,14 @@ if (isFloaterPlace(stored) || isFloaterPoint(stored)) floater.move(stored)
@@ -189,7 +192,7 @@ index d886836..3c52c0c 100644
  - Write the tools in `btn-group` parts that are direct children of the toolbar: the engine stands no other part upright.
 diff --git a/skills/enterprise-veneer/references/fields.md b/skills/enterprise-veneer/references/fields.md
 new file mode 100644
-index 0000000..edefc21
+index 00000000..edefc215
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/fields.md
 @@ -0,0 +1,110 @@
@@ -304,7 +307,7 @@ index 0000000..edefc21
 +| fields-34 | tags                          |                  |       |          | false   |          |       |       |        |        |          |          |           | `Pick many values in one field`                           | `VeneerTagger` takes free text as a value.                                                    | holds |       |
 +| fields-35 | tags                          |                  |       |          | true    |          |       |       |        |        |          |          |           | `Pick many values in one field`                           | `VeneerTagger` asks a source for suggestions and takes free text as a value.                  | holds |       |
 diff --git a/skills/enterprise-veneer/references/layout.md b/skills/enterprise-veneer/references/layout.md
-index efbd0d6..dd9accb 100644
+index efbd0d60..128f9b52 100644
 --- a/skills/enterprise-veneer/references/layout.md
 +++ b/skills/enterprise-veneer/references/layout.md
 @@ -13,10 +13,7 @@
@@ -345,6 +348,15 @@ index efbd0d6..dd9accb 100644
  			</li>
  			<li class="nav-item"><a class="nav-link" href="#members">Members</a></li>
  		</ul>
+@@ -158,7 +156,7 @@
+ </div>
+ ```
+ 
+-- For a few links with short names, use a row. For groups, counts, or more links, use a drawer.
++- Take this section or the drawer by `ways.md` § Resolve each set of places.
+ - After a press on a link, call `scrollIntoView({ block: 'nearest', inline: 'nearest' })` on it.
+ 
+ ## Fold a sidebar to its icons
 @@ -179,7 +177,7 @@
  			</button>
  		</li>
@@ -356,7 +368,7 @@ index efbd0d6..dd9accb 100644
  				><span>Parcels</span></a
 diff --git a/skills/enterprise-veneer/references/notices.md b/skills/enterprise-veneer/references/notices.md
 new file mode 100644
-index 0000000..8fe26c5
+index 00000000..ff2f8f5c
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/notices.md
 @@ -0,0 +1,79 @@
@@ -426,8 +438,8 @@ index 0000000..8fe26c5
 +| notices-1  | line        |                 |                |       |                |       | `Report a result beside its control`                 | An `output` in the row of the control, or one line in the region, says the result.        | holds |       |
 +| notices-2  | toast       |                 |                |       |                | true  | `Report a result in one notice`                      | Bootstrap's toast does the task.                                                          | holds |       |
 +| notices-3  | toast       |                 |                |       |                | false | `Report results that have no place beside a control` | `VeneerToaster` queues the toasts and speaks each one.                                    | holds |       |
-+| notices-4  | alert       | `none`          |                | false |                |       | `Set a note apart in running text`                   | `callout` holds a note that asks for no act, with `role="note"`.                          | holds |       |
-+| notices-5  | alert       | `none`          |                | true  |                |       | `Answer an event in the page`                        | Bootstrap's alert holds the button of the act.                                            | holds |       |
++| notices-4  | alert       | silent          |                | false |                |       | `Set a note apart in running text`                   | `callout` holds a note that asks for no act, with `role="note"`.                          | holds |       |
++| notices-5  | alert       | silent          |                | true  |                |       | `Answer an event in the page`                        | Bootstrap's alert holds the button of the act.                                            | holds |       |
 +| notices-6  | alert       | status \| alert |                |       |                |       | `Answer an event in the page`                        | Bootstrap's alert does the task.                                                          | holds |       |
 +| notices-7  | badge       |                 |                |       | count \| label |       | `Show a count or a short label`                      | Bootstrap's badge does the task.                                                          | holds |       |
 +| notices-8  | badge       |                 |                |       | stage          |       | `Show a state as a mark`                             | `status-dot-KEY` draws the sign of the stage beside its word.                             | holds |       |
@@ -440,7 +452,7 @@ index 0000000..8fe26c5
 +| notices-15 | placeholder |                 |                |       |                |       | `Hold the place of content that loads`               | Bootstrap's placeholder does the task.                                                    | holds |       |
 +| notices-16 | empty       |                 |                |       |                |       | `Say that a place holds no record`                   | The words and the button stand in the place of the rows.                                  | holds |       |
 diff --git a/skills/enterprise-veneer/references/paint.md b/skills/enterprise-veneer/references/paint.md
-index a30f4b7..3a33eaa 100644
+index a30f4b73..3a33eaa7 100644
 --- a/skills/enterprise-veneer/references/paint.md
 +++ b/skills/enterprise-veneer/references/paint.md
 @@ -157,7 +157,7 @@ Take the bars from `enterprise-bootstrap` § Contrast bars and pattern rules, an
@@ -462,7 +474,7 @@ index a30f4b7..3a33eaa 100644
  - Take `text-body-secondary` and `text-KEY-emphasis` off the words inside an active item.
  - Mark a checked item among many by the check of its own control. Where the whole item answers the press, add `border-primary bg-primary-subtle` to its `card` or its tile.
 diff --git a/skills/enterprise-veneer/references/patterns.md b/skills/enterprise-veneer/references/patterns.md
-index 78be382..c10f4bb 100644
+index 78be3828..c10f4bb3 100644
 --- a/skills/enterprise-veneer/references/patterns.md
 +++ b/skills/enterprise-veneer/references/patterns.md
 @@ -11,36 +11,19 @@
@@ -513,7 +525,7 @@ index 78be382..c10f4bb 100644
  - Under `data-vn-confirm-kept`, write an `id` on the button, put its `status` line in an `output` whose `for` names that `id`, paint the line by § Report a result, and pass the sentence in `describe`: `describe: () => 'Press Discard again to drop your changes.'` Leave the armed look and its return to the engine, by `engines-components.md` § VeneerConfirm. Write the result of the action in the `click` of the button, which runs after the engine put the line back.
  - Where the action can have nothing to lose, pass `when`: `when: () => model.dirty`.
 diff --git a/skills/enterprise-veneer/references/proof.md b/skills/enterprise-veneer/references/proof.md
-index a96fb2a..9b0d9a2 100644
+index a96fb2a1..9b0d9a23 100644
 --- a/skills/enterprise-veneer/references/proof.md
 +++ b/skills/enterprise-veneer/references/proof.md
 @@ -21,7 +21,7 @@ export function readPage() {
@@ -527,7 +539,7 @@ index a96fb2a..9b0d9a2 100644
  		},
 diff --git a/skills/enterprise-veneer/references/records.md b/skills/enterprise-veneer/references/records.md
 new file mode 100644
-index 0000000..5c2cb1d
+index 00000000..5c2cb1d2
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/records.md
 @@ -0,0 +1,92 @@
@@ -624,7 +636,7 @@ index 0000000..5c2cb1d
 +| records-22 | details     | 1     |         |          | false  | true  |          |         | `Show many levels of folders`          | `VeneerTree` moves a branch, and a `details` moves none.                                   | holds |       |
 +| records-23 | details     | >= 2  |         |          |        |       |          |         | `Show many levels of folders`          | `VeneerTree` gives each row its `aria-level` and the arrow keys.                           | holds |       |
 diff --git a/skills/enterprise-veneer/references/screen.md b/skills/enterprise-veneer/references/screen.md
-index ef7cf35..4424d7d 100644
+index ef7cf35b..4424d7d7 100644
 --- a/skills/enterprise-veneer/references/screen.md
 +++ b/skills/enterprise-veneer/references/screen.md
 @@ -83,7 +83,7 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
@@ -637,10 +649,19 @@ index ef7cf35..4424d7d 100644
  								href="/parcels"
  								><svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
 diff --git a/skills/enterprise-veneer/references/selection.md b/skills/enterprise-veneer/references/selection.md
-index 29967aa..dabfb2d 100644
+index 29967aa2..ce898b9e 100644
 --- a/skills/enterprise-veneer/references/selection.md
 +++ b/skills/enterprise-veneer/references/selection.md
-@@ -50,6 +50,10 @@
+@@ -21,6 +21,8 @@
+ 
+ ## Getting started
+ 
++Before a row that takes the reader to a place, follow the line of `ways.md` under § Components.
++
+ | Task                                          | Take                                                    | Layer     | Open                              |
+ | --------------------------------------------- | ------------------------------------------------------- | --------- | --------------------------------- |
+ | Load the look                                 | The sheets `bootstrap` and `styles`                     | class     | `screen.md` § Load and boot       |
+@@ -50,6 +52,10 @@
  
  ## Layout
  
@@ -651,7 +672,7 @@ index 29967aa..dabfb2d 100644
  | Task                                                   | Take                                                     | Layer     | Open                                        |
  | ------------------------------------------------------ | -------------------------------------------------------- | --------- | ------------------------------------------- |
  | Change the layout with the screen width                | `col-BREAKPOINT-N`, `d-BREAKPOINT-none`                  | bootstrap | Responsive § Bootstrap's responsive surface |
-@@ -63,6 +67,10 @@
+@@ -63,6 +69,10 @@
  
  ## Content
  
@@ -662,7 +683,7 @@ index 29967aa..dabfb2d 100644
  | Task                                                | Take                                                          | Layer     | Open                                                           |
  | --------------------------------------------------- | ------------------------------------------------------------- | --------- | -------------------------------------------------------------- |
  | Write running text                                  | `h2`, `p`, `ul`, `code`, `del`, `ins`, `address`              | element   | Design craft § Typography that fits the task                   |
-@@ -75,10 +83,12 @@
+@@ -75,10 +85,12 @@
  | Color the tokens of code, or draw a diff            | `syntax`, `syntax-FAMILY`, `syntax-line`, `syntax-inserted`   | class     | `classes.md` § Components                                      |
  | Let the reader edit code in color                   | `syntax-field`                                                | class     | `classes.md` § Components                                      |
  | Show a picture                                      | `img-fluid`, `img-thumbnail`                                  | bootstrap | Components § Content Components                                |
@@ -678,7 +699,7 @@ index 29967aa..dabfb2d 100644
  | Keep a table's head in view                         | `table-sticky`, `table-sticky-start`                          | class     | `classes.md` § Components                                      |
  | Keep the heading of a section in view               | `sticky-raised`                                               | class     | `classes.md` § Components                                      |
  | Sort, filter, select, or page rows                  | `createVeneerTable`                                           | engine    | `engines-content.md` § VeneerTable                             |
-@@ -97,43 +107,49 @@
+@@ -97,43 +109,53 @@
  
  ## Forms
  
@@ -712,6 +733,8 @@ index 29967aa..dabfb2d 100644
 -| Write a note with lists, links, and bold words          | `createVeneerEditor`                                       | engine    | `engines-forms.md` § VeneerEditor               |
 -| Split a form into steps                                 | `createVeneerWizard`                                       | engine    | `engines-forms.md` § VeneerWizard               |
 +Before a row that takes a value from a person, resolve the field by `fields.md` § Resolve each field, and take the row whose `Task` it returns.
++
++Before a row that takes the reader to a place, follow the line of `ways.md` under § Components.
 +
 +| Task                                                    | Take                                                       | Layer     | Open                                                              |
 +| ------------------------------------------------------- | ---------------------------------------------------------- | --------- | ----------------------------------------------------------------- |
@@ -747,6 +770,8 @@ index 29967aa..dabfb2d 100644
  
  ## Search and selection
  
++Before a row that takes the reader to a place, follow the line of `ways.md` under § Components.
++
 +Before a row that takes a value from a person, follow the line under § Forms.
 +
  | Task                                              | Take                                                  | Layer     | Open                                    |
@@ -758,7 +783,7 @@ index 29967aa..dabfb2d 100644
  | Choose one of a long list                         | `createVeneerCombobox`                                | engine    | `engines-lists.md` § VeneerCombobox     |
  | Pick many values in one field                     | `createVeneerTagger`                                  | engine    | `engines-lists.md` § VeneerTagger       |
  | Empty a field in one press                        | `command="--clear"`                                   | engine    | `engines-lists.md` § VeneerAutocomplete |
-@@ -143,77 +159,87 @@
+@@ -143,77 +165,90 @@
  
  ## Components
  
@@ -836,6 +861,8 @@ index 29967aa..dabfb2d 100644
 +
 +Before a row that shows a set of records, of points, or of the names and values of one record, resolve the set by `records.md` § Resolve each set, and take the row whose `Task` it returns.
 +
++Before a row that takes the reader to a place, by tabs, a `nav`, a sidebar, a pager, a breadcrumb, or the steps of a form, resolve the set of places by `ways.md` § Resolve each set of places, and take the row whose `Task` it returns.
++
 +| Task                                                     | Take                                                    | Layer     | Open                                                        |
 +| -------------------------------------------------------- | ------------------------------------------------------- | --------- | ----------------------------------------------------------- |
 +| Keep content in the page, with no overlay                | `section`, `card`, `form-text`                          | element   | Overlays § Inline                                           |
@@ -849,7 +876,8 @@ index 29967aa..dabfb2d 100644
 +| Show a figure with its trend                             | `card`, `font-tabular`, `badge bg-KEY-subtle`           | class     | `patterns.md` § Show a figure with its trend                |
 +| Show a state as a mark                                   | `status-dot status-dot-KEY`                             | class     | `paint.md` § Ink a mark                                     |
 +| Mark a thing that no role describes                      | `bg-purple-subtle`                                      | class     | `paint.md` § Ink a mark                                     |
-+| Show where a page stands                                 | `breadcrumb`, `breadcrumb-chevron`                      | bootstrap | Components § Breadcrumb                                     |
++| Show where a page stands                                 | `breadcrumb`, `breadcrumb-chevron`                      | bootstrap | Places § Breadcrumb                                         |
++| Go to one place                                          | `a` with `href`, `icon-link`                            | element   | Places § Link                                               |
 +| Offer an action                                          | `btn btn-primary`, `btn btn-body`                       | bootstrap | `screen.md` § Write a button                                |
 +| Size a button for a dense row, or for one large action   | `btn-xs`, `btn-xl`                                      | class     | `classes.md` § Components                                   |
 +| Give a small control room for a finger                   | `hit-area`                                              | class     | `classes.md` § Utilities                                    |
@@ -881,15 +909,15 @@ index 29967aa..dabfb2d 100644
 +| Show many levels of folders                              | `createVeneerTreePlugin`                                | engine    | `engines-components.md` § VeneerTree                        |
 +| Show who leads whom                                      | `org-chart`                                             | class     | `classes.md` § Components                                   |
 +| Ask before the page goes on                              | `modal`                                                 | bootstrap | Overlays § Modal; `classes.md` § Components                 |
-+| Head a public site with its links                        | `navbar`, `navbar-expand-BREAKPOINT`, `sticky-top`      | bootstrap | Components § Navbar                                         |
-+| Switch between views of one thing                        | `nav-tabs`, `nav-pills`, `tab-content`                  | bootstrap | Components § Navs & Tabs                                    |
++| Head a public site with its links                        | `navbar`, `navbar-expand-BREAKPOINT`, `sticky-top`      | bootstrap | Places § Navbar                                             |
++| Switch between views of one thing                        | `nav-tabs`, `nav-pills`, `tab-content`                  | bootstrap | Places § Tabs                                               |
 +| Hold one height as views switch                          | `tab-content level`                                     | class     | `layout.md` § Hold panes at one height                      |
 +| Fit tabs that have no room                               | `createVeneerOverflowPlugin`                            | engine    | `engines-components.md` § VeneerOverflow                    |
 +| Open a panel at an edge                                  | `offcanvas offcanvas-SIDE`                              | bootstrap | Overlays § Offcanvas                                        |
 +| Stand a panel at the side that a phone shows as a drawer | `offcanvas-BREAKPOINT`, `offcanvas-titled`              | class     | `layout.md` § Open a drawer under a breakpoint              |
 +| List the sections of a settings page                     | `nav nav-pills nav-body flex-lg-column`                 | class     | `layout.md` § Turn a column of links into a row             |
 +| Fold a sidebar to give the page room                     | `visually-hidden`, `createBootstrapTooltip`             | bootstrap | `layout.md` § Fold a sidebar to its icons                   |
-+| Move through pages of a list                             | `pagination`, `page-item`, `page-link`                  | bootstrap | Components § Pagination                                     |
++| Move through pages of a list                             | `pagination`, `page-item`, `page-link`                  | bootstrap | Places § Pagination                                         |
 +| Hold the place of content that loads                     | `placeholder`, `placeholder-glow`                       | bootstrap | Signals § Placeholder                                       |
 +| Say that a place holds no record                         | `h2 class="h6"`, `data-vn-empty`                        | bootstrap | Signals § Empty; `patterns.md` § Report a result            |
 +| Explain a control in full                                | `createBootstrapPopover`                                | bootstrap | Overlays § Popover; `scope.md` § Bootstrap families         |
@@ -898,7 +926,7 @@ index 29967aa..dabfb2d 100644
 +| Show how far work has come                               | `progress`, `progress-bar`                              | bootstrap | Signals § Progress; `classes.md` § Components               |
 +| Show how far work has come in a small place              | `progress-ring`, `progress-ring-bar`                    | class     | `classes.md` § Components                                   |
 +| Show how full something is                               | `meter`                                                 | element   | Signals § Meter; `classes.md` § Elements                    |
-+| Mark the part of a page in view                          | `data-bs-spy="scroll"`                                  | bootstrap | Components § Scrollspy                                      |
++| Mark the part of a page in view                          | `data-bs-spy="scroll"`                                  | bootstrap | Places § Scrollspy                                          |
 +| Show that work runs                                      | `spinner-border`, `spinner-grow`                        | bootstrap | Signals § Spinner                                           |
 +| Report a result beside its control                       | `role="status"`                                         | element   | `patterns.md` § Report a result                             |
 +| Report a result in one notice                            | `toast`, `toast-container`                              | bootstrap | Signals § Toast; `scope.md` § Bootstrap families            |
@@ -914,7 +942,7 @@ index 29967aa..dabfb2d 100644
  | Task                                  | Take                                          | Layer     | Open                                       |
  | ------------------------------------- | --------------------------------------------- | --------- | ------------------------------------------ |
  | Open a page with its promise          | `display-5`, `lead`, `btn btn-primary btn-lg` | bootstrap | Design craft § Hierarchy before decoration |
-@@ -221,7 +247,7 @@
+@@ -221,7 +256,7 @@
  | Lay out unequal panels in one block   | `bento`, `bento-tall`, `bento-wide`           | class     | `classes.md` § Components                  |
  | Quote a customer                      | `figure`, `blockquote`, `blockquote-footer`   | bootstrap | Components § Content Components            |
  | Compare plans or like cards           | `card-subgrid`, `list-group-subgrid`          | class     | `classes.md` § Components                  |
@@ -923,7 +951,7 @@ index 29967aa..dabfb2d 100644
  | Take an email address                 | `input-group` with `type="email"`             | bootstrap | Bootstrap deep § Layout & labels           |
  | Say that a page opens later           | `createVeneerTime`                            | engine    | `engines-content.md` § VeneerTime          |
  | Say that a page failed                | `h1`, `btn btn-primary`, `command="--copy"`   | bootstrap | `patterns.md` § Write copy                 |
-@@ -284,6 +310,8 @@
+@@ -284,6 +319,8 @@
  
  ## Screens
  
@@ -934,7 +962,7 @@ index 29967aa..dabfb2d 100644
  | Move cards through stages                        | `createVeneerDrag`, `modal`                              | engine | `engines-components.md` § VeneerDrag      |
 diff --git a/skills/enterprise-veneer/references/surfaces.md b/skills/enterprise-veneer/references/surfaces.md
 new file mode 100644
-index 0000000..181456e
+index 00000000..181456e4
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/surfaces.md
 @@ -0,0 +1,85 @@
@@ -1023,3 +1051,144 @@ index 0000000..181456e
 +| surfaces-18 | inline    |                                  |          |        |         | windows | `Keep a part over other windows`                           | `VeneerPopout` holds the part over other programs.                    | holds |       |
 +| surfaces-19 | inline    | actions                          |          |        |         | flow    | `Offer an action`                                          | Bootstrap's button does the task.                                     | holds |       |
 +| surfaces-20 | inline    | words \| form \| record \| media |          |        |         | flow    | `Keep content in the page, with no overlay`                | The content stands in the flow, and no part opens.                    | holds |       |
+diff --git a/skills/enterprise-veneer/references/vue.md b/skills/enterprise-veneer/references/vue.md
+index 08d2b3a6..35facc4f 100644
+--- a/skills/enterprise-veneer/references/vue.md
++++ b/skills/enterprise-veneer/references/vue.md
+@@ -100,7 +100,8 @@ watch(
+ - Construct it as `new Veneer(element, { plugins })`. Refuse `createVeneer` in `create`: on a root with a live scope it returns that scope, and `useEngine` ends it. The constructor throws `VENEER_ROOT` there.
+ - After Vue renders a component that arrives later than the scope, call `start(element)` on the element that holds it, in a watcher with `flush: 'post'`: `useEngine` builds one engine and starts no scope for the children of its host.
+ - Leave to the scope each host that markup alone serves, as a Collapse, a Tab, or a Tooltip. Call `useEngine` for each engine that the script calls or that takes a function as an option.
+-- Expect a factory in `create` to return the engine that the scope built on that host; `useEngine` ends it with the host, and the scope lives on.
++- Expect a factory that takes no options in `create` to return the engine that the scope built on that host; `useEngine` ends it with the host, and the scope lives on.
++- Expect a factory that takes options in `create` to end the engine that the scope built on that host, and to build another with those options.
+ 
+ ## Bind a model
+ 
+@@ -141,24 +142,26 @@ watch(note, () => nextTick(() => editor.value?.refresh()))
+ 
+ Hold each binding of the following table off the host of an engine and off each part that the `Written by` column of its card gives to the engine.
+ 
+-| Binding                                                                                              | The page shows                                          | Do                                                                                                                             |
+-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+-| A static `class`                                                                                     | Both                                                    | Write it                                                                                                                       |
+-| `:class` whose value stays                                                                           | Both                                                    | Write it                                                                                                                       |
+-| `:class` whose value changes                                                                         | Vue alone: `show` and each class of the engine are gone | Refuse; bind it on a wrapper or on a child                                                                                     |
+-| `:style` with an object                                                                              | Both                                                    | Write it; never empty it                                                                                                       |
+-| `:style` with text that changes, or a `:style` that empties                                          | Vue alone                                               | Refuse                                                                                                                         |
+-| `v-show`                                                                                             | Vue alone: it owns `display`                            | Refuse; put it on a wrapper, or take `v-if`                                                                                    |
+-| A bound attribute whose value stays                                                                  | Both                                                    | Write it                                                                                                                       |
+-| A bound attribute that the engine writes and whose value changes, as `aria-expanded` or `aria-modal` | Vue alone                                               | Refuse                                                                                                                         |
+-| `:value` on a part whose value the engine writes, as the `meter` of a password field                 | Vue alone, at each render                               | Refuse                                                                                                                         |
+-| A static `value` on that part, in a render function                                                  | Vue alone, at each render                               | Refuse; a compiled template keeps both                                                                                         |
+-| Text, a child, or `v-html` in a part that the engine fills                                           | Vue alone                                               | Leave the part empty                                                                                                           |
+-| `v-for` on the options of a Combobox select                                                          | Both                                                    | Write it                                                                                                                       |
+-| `v-for` on the rows of a `VeneerTable` body                                                          | Both                                                    | Write it, with the key of the row in `:key` and in `data-table-key` of each `tr`, and no `binding.row`; change the array alone |
+-| A bound `value` on a control of a `VeneerForm`                                                       | The document alone                                      | Refuse; § Bind a form                                                                                                          |
+-| `v-for` or `v-if` on a node that any other engine moves or removes                                   | The engine alone, and Vue places a later node wrong     | Prevent `move` of a `VeneerDrag`, or `close` of an Alert, and change the state; § Reorder a list                               |
+-| Any binding on the root of a scope                                                                   | Both                                                    | Write it                                                                                                                       |
++Inside a `Teleport`, write one element around the host of an engine that writes a sibling of its host: `VeneerDrag`, `VeneerTagger`, `VeneerTree`, `BootstrapModal`, and `BootstrapOffcanvas`.
++
++| Binding                                                                                              | The page shows                                          | Do                                                                                                                                                                                                                         |
++| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| A static `class`                                                                                     | Both                                                    | Write it                                                                                                                                                                                                                   |
++| `:class` whose value stays                                                                           | Both                                                    | Write it                                                                                                                                                                                                                   |
++| `:class` whose value changes                                                                         | Vue alone: `show` and each class of the engine are gone | Refuse; bind it on a wrapper or on a child                                                                                                                                                                                 |
++| `:style` with an object                                                                              | Both                                                    | Write it; never empty it                                                                                                                                                                                                   |
++| `:style` with text that changes, or a `:style` that empties                                          | Vue alone                                               | Refuse                                                                                                                                                                                                                     |
++| `v-show`                                                                                             | Vue alone: it owns `display`                            | Refuse; put it on a wrapper, or take `v-if`                                                                                                                                                                                |
++| A bound attribute whose value stays                                                                  | Both                                                    | Write it                                                                                                                                                                                                                   |
++| A bound attribute that the engine writes and whose value changes, as `aria-expanded` or `aria-modal` | Vue alone                                               | Refuse                                                                                                                                                                                                                     |
++| `:value` on a part whose value the engine writes, as the `meter` of a password field                 | Vue alone, at each render                               | Refuse                                                                                                                                                                                                                     |
++| A static `value` on that part, in a render function                                                  | Vue alone, at each render                               | Refuse; a compiled template keeps both                                                                                                                                                                                     |
++| Text, a child, or `v-html` in a part that the engine fills                                           | Vue alone                                               | Leave the part empty                                                                                                                                                                                                       |
++| `v-for` on the options of a Combobox select                                                          | Both                                                    | Write it                                                                                                                                                                                                                   |
++| `v-for` on the rows of a `VeneerTable` body                                                          | Both                                                    | Write it, with the key of the row in `:key` and in `data-table-key` of each `tr`, and no `binding.row`. Through the array, add a row at the end, remove a row, or change a cell; for any other order, write to `grid.rows` |
++| A bound `value` on a control of a `VeneerForm`                                                       | The document alone                                      | Refuse; § Bind a form                                                                                                                                                                                                      |
++| `v-for` or `v-if` on a node that any other engine moves or removes                                   | The engine alone, and Vue places a later node wrong     | Prevent `move` of a `VeneerDrag`, or `close` of an Alert, and change the state; § Reorder a list                                                                                                                           |
++| Any binding on the root of a scope                                                                   | Both                                                    | Write it                                                                                                                                                                                                                   |
+ 
+ ## Bind a form
+ 
+diff --git a/skills/enterprise-veneer/references/ways.md b/skills/enterprise-veneer/references/ways.md
+new file mode 100644
+index 00000000..e0f80bc6
+--- /dev/null
++++ b/skills/enterprise-veneer/references/ways.md
+@@ -0,0 +1,76 @@
++# Ways
++
++Which `Task` row of `selection.md` delivers, in Veneer, the way that the Places matrix of `enterprise-bootstrap` returned for a set of places? A set of places is the places of one sort that one part leads to: the views of one record, the pages of the product, the sections of one long page, the numbered pages of one set of records, the pages over this page, or the steps of one process.
++
++## Resolve each set of places
++
++Resolve every set of places before its markup. Never take a row of `selection.md` for tabs, a `nav`, a sidebar, a pager, a breadcrumb, or the steps of a form without a `task` of this file.
++
++1. Find `enterprise-bootstrap` by `SKILL.md` § Load, and take `BASE` (its Places matrix) and `SCRIPT` from the row of the following table that names where its `SKILL.md` stands. `WAYS` is the path of this file.
++
++| Stands under               | `BASE`                                                                                               | `SCRIPT`                                                                                      |
++| -------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
++| `node_modules/@orkestrel/` | `node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap/references/places.md` | `node_modules/@orkestrel/scaffold/dist/agents/skills/enterprise-bootstrap/scripts/resolve.js` |
++| `.agents/skills/`          | `.agents/skills/enterprise-bootstrap/references/places.md`                                           | `.agents/skills/enterprise-bootstrap/scripts/resolve.ts`                                      |
++
++2. Split the set and read its facts as the steps under the heading Resolve each set of places of `BASE` state. Read each fact of this file by the `from` cell of its row under § Axes. Leave out a fact that the task does not state.
++3. Run `SCRIPT` with `BASE`, then `WAYS`, then one `--fact NAME=VALUE` for each fact that you read. Take its flags and its exit codes from `enterprise-bootstrap` § Resolve form controls.
++4. When the script names an absent fact, a fact of this file included, follow the step of `BASE` for an absent fact: ask where a person can answer, and otherwise pass the value that the routes support best and list the fact in the report as assumed. Run the script again.
++5. When the script prints `refused` as the way, refuses a fact, or finds no row, follow the step of `BASE` for that case. A `refused` way ends the chain, and no `task` follows.
++6. When the script prints `task`, take the row of `selection.md` whose `Task` cell equals it, and open the section that its `Open` cell names.
++7. Where that section is a heading of Places, write its markup. Where it is a section of this skill, keep each part that its fence writes, and take from the heading of Places that the script printed the rules that the section leaves open.
++8. Hold the frame, its sidebar, and its links to `screen.md` § Build the frame.
++9. Copy each `assumed:` line into the report.
++10. Take each of the following rows of `selection.md` beside the `task`, by its own row and never in the place of the `task`: `Go to a page of the product from the keyboard` where a reader knows the name of a page and types it; `Fold a sidebar to give the page room`; and `Hold one height as views switch`.
++
++The following command resolves the five parts of one lane, where a press changes the part and the URL stays.
++
++```sh
++node SCRIPT BASE WAYS --fact place=view --fact count=5 --fact address=false
++```
++
++Where no `node` runs, read the tables by hand. In `BASE`, take the facts, and find the row of its rule table whose non-blank condition cells all match. Then, with the `way` of that row and the `Defaults` of this file, find the one row under § Tasks the same way.
++
++## Reading
++
++- Each row is one rule: all non-blank condition cells must match for the row to fire.
++- Blank condition cells impose no restriction on that column.
++- `holds` rows describe implemented behavior verified against `'ruled'` and `'today'`.
++- `owed <unit>` rows record target behavior not yet delivered; `out` rows are retired.
++- A fact that the task does not state takes its value from `Defaults` of this file; a fact that it does not name stays absent.
++- A row gives one `task`. A `refused` way of `BASE` has no row.
++
++## Axes
++
++| column  | part      | from                                                                                                                                                                                |
++| ------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| way     | condition | the `way` that the Places matrix returned                                                                                                                                           |
++| count   | condition | the `count` given to the Places matrix                                                                                                                                              |
++| varies  | condition | boolean: the count or the names of the views change with the record or with the person, so neither is fixed when the page is written; false where the routes or the markup fix both |
++| product | condition | what the product is: site is public pages that a visitor reads; application is screens where a person works on records                                                              |
++| task    | outcome   | the `Task` cell of one row of `selection.md`, byte for byte, in a code span                                                                                                         |
++
++## Defaults
++
++| column | default |
++| ------ | ------- |
++| varies | false   |
++
++## Tasks
++
++| id      | way        | count | varies | product     | task                                                       | why                                                                                                                                                                  | state | today |
++| ------- | ---------- | ----- | ------ | ----------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
++| ways-1  | link       |       |        |             | `Go to one place`                                          | The element does the task.                                                                                                                                           | holds |       |
++| ways-2  | tabs       | 2..3  | false  |             | `Switch between views of one thing`                        | One row at 320 px holds 3 tabs with names of 5 letters (Chromium, the sheets of Veneer, 2026-12-28).                                                                 | holds |       |
++| ways-3  | tabs       | >= 4  | false  |             | `Fit tabs that have no room`                               | 4 such tabs pass one row at 320 px, and `VeneerOverflow` holds the rest behind `More` (Chromium, the sheets of Veneer, 2026-12-28).                                  | holds |       |
++| ways-4  | tabs       |       | true   |             | `Fit tabs that have no room`                               | `VeneerOverflow` fits a row whose count and names the page does not fix.                                                                                             | holds |       |
++| ways-5  | nav        | 2..3  | false  |             | `List the sections of a settings page`                     | `flex-lg-column` stands the links as a column from `lg` up, and 3 links with names of 5 letters hold one row at 320 px (Chromium, the sheets of Veneer, 2026-12-28). | holds |       |
++| ways-6  | nav        | >= 4  | false  |             | `Stand a panel at the side that a phone shows as a drawer` | 4 such links pass one row at 320 px, and the panel holds any count as a drawer under its breakpoint (Chromium, the sheets of Veneer, 2026-12-28).                    | holds |       |
++| ways-7  | nav        |       | true   |             | `Stand a panel at the side that a phone shows as a drawer` | The panel holds a count of links that the page does not fix.                                                                                                         | holds |       |
++| ways-8  | navbar     |       |        | site        | `Head a public site with its links`                        | Bootstrap's navbar does the task.                                                                                                                                    | holds |       |
++| ways-9  | navbar     |       |        | application | `Build the frame of an application`                        | `screen.md` gives every screen of an application one frame, with the links in its sidebar.                                                                           | holds |       |
++| ways-10 | sidebar    |       |        |             | `Build the frame of an application`                        | The sidebar of the frame holds a column of links, and is a drawer under `lg`.                                                                                        | holds |       |
++| ways-11 | scrollspy  |       |        |             | `Mark the part of a page in view`                          | Bootstrap's Scrollspy does the task.                                                                                                                                 | holds |       |
++| ways-12 | pagination |       |        |             | `Move through pages of a list`                             | Bootstrap's pagination does the task.                                                                                                                                | holds |       |
++| ways-13 | breadcrumb |       |        |             | `Show where a page stands`                                 | Bootstrap's breadcrumb does the task.                                                                                                                                | holds |       |
++| ways-14 | steps      |       |        |             | `Split a form into steps`                                  | `VeneerWizard` shows one step at a time, and checks it before the next.                                                                                              | holds |       |

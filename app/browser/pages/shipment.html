@@ -66,14 +66,25 @@
 				</button>
 			</li>
 		</ol>
-		<div class="d-flex align-items-center gap-2 rounded-2 small px-2 py-1" data-vn-tone="secondary">
+		<div class="d-flex align-items-center gap-2 small rounded-2 px-2 py-1" data-vn-tone="secondary">
 			<span class="status-dot flex-shrink-0" aria-hidden="true"></span>
-			<span role="status" class="min-lh-2" data-vn-wizard-status>Step 1 of 4: Route</span>
+			<span role="status" data-vn-wizard-status>Step 1 of 4: Route</span>
 		</div>
-		<div data-vn-summary></div>
+		<div
+			class="text-break mb-0"
+			tabindex="-1"
+			role="region"
+			aria-label="Check the shipment"
+			data-vn-summary
+			hidden
+		>
+			<h2 class="alert-heading fs-6 d-flex align-items-center gap-2 d-none">
+				<span data-workbench-icon="exclamation-octagon"></span>Check the shipment
+			</h2>
+		</div>
 
 		<fieldset name="step-route" data-vn-wizard-step>
-			<legend class="h5 mb-3" tabindex="-1">Route</legend>
+			<legend class="float-none h5 mb-3" tabindex="-1">Route</legend>
 			<div class="row g-3">
 				<div class="col-12 col-md-6">
 					<label class="form-label" for="shipment-account">Account (required)</label>
@@ -224,7 +235,7 @@
 		</fieldset>
 
 		<fieldset name="step-goods" data-vn-wizard-step hidden>
-			<legend class="h5 mb-3" tabindex="-1">Goods</legend>
+			<legend class="float-none h5 mb-3" tabindex="-1">Goods</legend>
 			<div class="row g-3">
 				<div class="col-12 col-md-6">
 					<label class="form-label" for="shipment-pallets">Pallets (required)</label>
@@ -275,6 +286,7 @@
 				</div>
 				<div class="col-12">
 					<div
+						id="shipment-papers-host"
 						class="drop-zone rounded-3 p-3"
 						data-vn-attach
 						data-vn-intake="shipment-papers"
@@ -286,7 +298,15 @@
 						<label for="shipment-papers" class="form-label fw-semibold mb-1">Papers</label>
 						<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
 							<span class="small">Drop papers here, or</span>
-							<button type="button" class="btn btn-sm btn-body" data-shipment-browse>Browse</button>
+							<button
+								type="button"
+								class="btn btn-sm btn-body"
+								commandfor="shipment-papers-host"
+								command="--browse"
+								data-shipment-browse
+							>
+								Browse
+							</button>
 						</div>
 						<input
 							id="shipment-papers"
@@ -305,7 +325,7 @@
 						<ul class="list-group mt-2" data-vn-files aria-label="Papers" hidden></ul>
 					</div>
 					<output
-						class="d-block small text-danger-emphasis mt-2 min-lh-1"
+						class="d-block small text-danger-emphasis mt-2"
 						aria-label="Papers status"
 						aria-live="polite"
 						data-shipment-papers
@@ -323,7 +343,7 @@
 		</fieldset>
 
 		<fieldset name="step-collection" data-vn-wizard-step hidden>
-			<legend class="h5 mb-3" tabindex="-1">Collection</legend>
+			<legend class="float-none h5 mb-3" tabindex="-1">Collection</legend>
 			<div class="row g-3">
 				<div class="col-12">
 					<p id="shipment-window-label" class="form-label fw-semibold mb-1">Collection window</p>
@@ -406,7 +426,7 @@
 		</fieldset>
 
 		<fieldset name="step-review" data-vn-wizard-step hidden>
-			<legend class="h5 mb-3" tabindex="-1">Review</legend>
+			<legend class="float-none h5 mb-3" tabindex="-1">Review</legend>
 			<dl class="row gy-3 mb-0">
 				<dt class="col-12 col-md-4">Route</dt>
 				<dd class="col-12 col-md-8 d-flex align-items-start justify-content-between gap-2 mb-0">

@@ -857,4 +857,134 @@ describe('VeneerCalendar', () => {
 			root.remove()
 		}
 	})
+
+	it('reports partial on the calendar and in change events across single-day and ranged transitions', async () => {
+		const root = render(FIXTURE)
+		const host = requireValue(root.querySelector<HTMLElement>('#calendar-host'))
+		const singleEvents = createRecorder<readonly [VeneerCalendarRange | undefined, boolean]>()
+		const single = createVeneerCalendar(host, {
+			on: { change: ({ detail }) => singleEvents.handler(detail.value, detail.partial) },
+		})
+		try {
+			expect(single.partial).toBe(false)
+			await userEvent.click(findCalendarDay(host, '2027-03-05'))
+			expect(single.partial).toBe(false)
+			// Repeating the chosen day on a single-day calendar changes neither value nor partial.
+			await userEvent.click(findCalendarDay(host, '2027-03-05'))
+			expect(single.partial).toBe(false)
+			single.clear()
+			expect(single.partial).toBe(false)
+			expect(singleEvents.calls).toStrictEqual([
+				[{ start: '2027-03-05', end: '2027-03-05' }, false],
+				[undefined, false],
+			])
+		} finally {
+			single.destroy()
+		}
+
+		host.setAttribute('data-vn-calendar-ranged', '')
+		const rangeEvents = createRecorder<readonly [VeneerCalendarRange | undefined, boolean]>()
+		const ranged = createVeneerCalendar(host, {
+			on: { change: ({ detail }) => rangeEvents.handler(detail.value, detail.partial) },
+		})
+		try {
+			expect(ranged.partial).toBe(false)
+			// First press opens a range.
+			await userEvent.click(findCalendarDay(host, '2027-03-10'))
+			expect([ranged.value, ranged.partial]).toStrictEqual([
+				{ start: '2027-03-10', end: '2027-03-10' },
+				true,
+			])
+			// Second press on the same day closes a one-day range and fires change with partial false.
+			await userEvent.click(findCalendarDay(host, '2027-03-10'))
+			expect([ranged.value, ranged.partial]).toStrictEqual([
+				{ start: '2027-03-10', end: '2027-03-10' },
+				false,
+			])
+			// Third press on the same day opens a new range and fires change with partial true.
+			await userEvent.click(findCalendarDay(host, '2027-03-10'))
+			expect([ranged.value, ranged.partial]).toStrictEqual([
+				{ start: '2027-03-10', end: '2027-03-10' },
+				true,
+			])
+			// Closing onto a later day sets partial false.
+			await userEvent.click(findCalendarDay(host, '2027-03-12'))
+			expect([ranged.value, ranged.partial]).toStrictEqual([
+				{ start: '2027-03-10', end: '2027-03-12' },
+				false,
+			])
+			// Opening and clearing returns partial to false.
+			await userEvent.click(findCalendarDay(host, '2027-03-15'))
+			expect(ranged.partial).toBe(true)
+			ranged.clear()
+			expect(ranged.partial).toBe(false)
+			expect(rangeEvents.calls).toStrictEqual([
+				[{ start: '2027-03-10', end: '2027-03-10' }, true],
+				[{ start: '2027-03-10', end: '2027-03-10' }, false],
+				[{ start: '2027-03-10', end: '2027-03-10' }, true],
+				[{ start: '2027-03-10', end: '2027-03-12' }, false],
+				[{ start: '2027-03-15', end: '2027-03-15' }, true],
+				[undefined, false],
+			])
+		} finally {
+			ranged.destroy()
+			root.remove()
+		}
+	})
+
+	it('emits non-cancelable refuse events once per press, key, and select call with the first refused day in order of time', async () => {
+		const root = render(FIXTURE)
+		const host = requireValue(root.querySelector<HTMLElement>('#calendar-host'))
+		for (const [name, value] of [
+			['ranged', ''],
+			['min', '2027-03-03'],
+			['max', '2027-03-20'],
+			['refuse', '2027-03-10 2027-03-12'],
+		])
+			host.setAttribute(`data-vn-calendar-${name}`, requireValue(value))
+		const refusals = createRecorder<readonly [VeneerCalendarRange, string, boolean]>()
+		const calendar = createVeneerCalendar(host, {
+			on: {
+				refuse: (event) => refusals.handler(event.detail.value, event.detail.day, event.cancelable),
+			},
+		})
+		try {
+			// Press on a refused day.
+			await userEvent.click(findCalendarDay(host, '2027-03-10'), { force: true })
+			// Key on a refused day.
+			findCalendarDay(host, '2027-03-12').focus()
+			await pressKeys('{Enter}')
+			// API call on a day outside min/max.
+			expect(calendar.select('2027-03-02')).toBe(false)
+			// Range across two refused days forward reports the earliest refused day (2027-03-10).
+			expect(calendar.select('2027-03-09')).toBe(true)
+			expect(calendar.select('2027-03-15')).toBe(false)
+			// Range across two refused days backward also reports the earliest refused day (2027-03-10).
+			calendar.clear()
+			expect(calendar.select('2027-03-15')).toBe(true)
+			await userEvent.click(findCalendarDay(host, '2027-03-09'))
+			// Range across a refused day by keyboard reports once.
+			findCalendarDay(host, '2027-03-08').focus()
+			await pressKeys(' ')
+			// Non-day text returns false and fires nothing.
+			expect(calendar.select('not-a-day')).toBe(false)
+			expect(calendar.select('2027-02-30')).toBe(false)
+			// A prevented select event is no refusal and fires nothing more.
+			host.addEventListener(VENEER_CALENDAR_EVENTS.select, (event) => event.preventDefault(), {
+				once: true,
+			})
+			expect(calendar.select('2027-03-16')).toBe(false)
+			expect(refusals.calls).toStrictEqual([
+				[{ start: '2027-03-10', end: '2027-03-10' }, '2027-03-10', false],
+				[{ start: '2027-03-12', end: '2027-03-12' }, '2027-03-12', false],
+				[{ start: '2027-03-02', end: '2027-03-02' }, '2027-03-02', false],
+				[{ start: '2027-03-09', end: '2027-03-15' }, '2027-03-10', false],
+				[{ start: '2027-03-09', end: '2027-03-15' }, '2027-03-10', false],
+				[{ start: '2027-03-08', end: '2027-03-15' }, '2027-03-10', false],
+			])
+		} finally {
+			calendar.destroy()
+			root.remove()
+		}
+	})
 })

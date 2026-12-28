@@ -70,30 +70,35 @@ export class Veneer implements VeneerInterface {
 				}),
 		})
 		Veneer.#scopes.set(root, this)
-		const events = new Set(
-			this.#plugins.flatMap((plugin) => plugin.routes.map((route) => route.event)),
-		)
-		if (events.size) {
-			const listeners =
-				Veneer.#listeners.get(this.#document) ?? new Map<string, ReadonlySet<Veneer>>()
-			for (const name of events) {
-				const scopes = listeners.get(name)
-				if (!scopes) this.#document.addEventListener(name, Veneer.#dispatch, true)
-				listeners.set(name, new Set([...(scopes ?? []), this]))
+		try {
+			const events = new Set(
+				this.#plugins.flatMap((plugin) => plugin.routes.map((route) => route.event)),
+			)
+			if (events.size) {
+				const listeners =
+					Veneer.#listeners.get(this.#document) ?? new Map<string, ReadonlySet<Veneer>>()
+				for (const name of events) {
+					const scopes = listeners.get(name)
+					if (!scopes) this.#document.addEventListener(name, Veneer.#dispatch, true)
+					listeners.set(name, new Set([...(scopes ?? []), this]))
+				}
+				Veneer.#listeners.set(this.#document, listeners)
 			}
-			Veneer.#listeners.set(this.#document, listeners)
-		}
-		for (const name of new Set(this.#plugins.flatMap((plugin) => plugin.dismiss?.events ?? [])))
-			this.#document.addEventListener(name, (event) => this.#dismiss(event), {
-				signal: this.#lifetime.signal,
-			})
-		if (this.#plugins.some((plugin) => plugin.boot)) {
-			if (this.#document.readyState === 'complete') this.#boot(root)
-			else
-				this.#document.defaultView?.addEventListener('load', () => this.#boot(root), {
-					once: true,
+			for (const name of new Set(this.#plugins.flatMap((plugin) => plugin.dismiss?.events ?? [])))
+				this.#document.addEventListener(name, (event) => this.#dismiss(event), {
 					signal: this.#lifetime.signal,
 				})
+			if (this.#plugins.some((plugin) => plugin.boot)) {
+				if (this.#document.readyState === 'complete') this.#boot(root)
+				else
+					this.#document.defaultView?.addEventListener('load', () => this.#boot(root), {
+						once: true,
+						signal: this.#lifetime.signal,
+					})
+			}
+		} catch (error) {
+			attempt(() => this.destroy())
+			throw error
 		}
 	}
 

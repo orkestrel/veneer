@@ -3,6 +3,7 @@ import type { ComponentContract, VeneerInterface } from '@src/browser'
 import type { EngineHost } from './types.js'
 import { destroyComponent } from '@src/browser'
 import {
+	computed,
 	onActivated,
 	onDeactivated,
 	onMounted,
@@ -43,6 +44,7 @@ export function useEngine<
 ): Readonly<ShallowRef<TEngine | undefined>> {
 	const engine = shallowRef<TEngine>()
 	const active = shallowRef(false)
+	const target = computed(() => (active.value ? (toValue(host) ?? undefined) : undefined))
 	onMounted(() => {
 		active.value = true
 	})
@@ -52,17 +54,26 @@ export function useEngine<
 	onDeactivated(() => {
 		active.value = false
 	})
+	// A `Suspense` that waits holds every `post` watcher, so the engine ends in a `pre` one.
 	watch(
-		() => (active.value ? (toValue(host) ?? undefined) : undefined),
+		target,
 		(element, _previous, onCleanup) => {
 			if (element === undefined) return
-			const built = create(element)
 			onCleanup(() => {
+				const built = engine.value
+				if (built === undefined) return
 				engine.value = undefined
 				if ('element' in built) destroyComponent(built)
 				else built.destroy()
 			})
-			engine.value = built
+		},
+		{ flush: 'pre' },
+	)
+	// Follows the engine too, because a `Suspense` that turns back drops the job of its wait.
+	watch(
+		[target, engine],
+		([element, built]) => {
+			if (element !== undefined && built === undefined) engine.value = create(element)
 		},
 		{ flush: 'post' },
 	)

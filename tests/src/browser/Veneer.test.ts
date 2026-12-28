@@ -2418,3 +2418,41 @@ describe('engine oracle departures', () => {
 		expect(ledger.unproven).toEqual([])
 	})
 })
+
+describe('Veneer constructor rollback', () => {
+	it('releases the scope, document listeners, and booted components when boot throws into the constructor, and rethrows the original error', async () => {
+		const root = render('<button data-notice>Boot</button>')
+		const button = requireValue(root.querySelector<HTMLElement>('button'))
+		const before = await readDragListeners(button)
+		const failure = new Error('Boot getter failed')
+		const first = buildEnginePlugin({
+			boot: { selector: '[data-notice]' },
+			routes: DRAG_POINTER_EVENTS.map((event) => ({ event, selector: '[data-notice]' })),
+		})
+		const faulty = { ...buildEnginePlugin({ name: 'faulty' }).plugin }
+		Object.defineProperty(faulty, 'boot', {
+			configurable: true,
+			enumerable: true,
+			get: () => {
+				throw failure
+			},
+		})
+		const registry = new VeneerRegistry(document)
+		try {
+			expect(() => new Veneer(root, { plugins: [first.plugin, faulty] })).toThrow(failure)
+			expect(await readDragListeners(button)).toEqual(before)
+			expect(registry.component(first.plugin, button)).toBeUndefined()
+			const retry = new Veneer(root, { plugins: [first.plugin] })
+			try {
+				expect(retry.destroyed).toBe(false)
+				expect(registry.component(first.plugin, button)).toBeDefined()
+			} finally {
+				retry.destroy()
+			}
+			expect(await readDragListeners(button)).toEqual(before)
+		} finally {
+			createVeneer(root).destroy()
+			root.remove()
+		}
+	})
+})

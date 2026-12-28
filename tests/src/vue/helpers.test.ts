@@ -11,6 +11,7 @@ import {
 	waitForCondition,
 	waitForDelay,
 } from '@orkestrel/test'
+import { waitForFrame } from '@orkestrel/test/browser'
 import * as browser from '@src/browser'
 import {
 	BOOTSTRAP_COLLAPSE_EVENTS,
@@ -28,6 +29,7 @@ import {
 } from '@src/browser'
 import { useEngine, useEngineValue } from '@src/vue'
 import {
+	Suspense,
 	Teleport,
 	createApp,
 	defineComponent,
@@ -842,6 +844,223 @@ describe('useEngine', () => {
 			],
 			[[['captured', failure]], undefined],
 		])
+	})
+
+	it('ends a modal and drops its backdrop, body style, and focus trap while a Suspense branch waits, and after returning to the first branch', async () => {
+		const branch = shallowRef<'first' | 'second'>('first')
+		const open = shallowRef(true)
+		const errors = createRecorder<readonly [unknown]>()
+		const held =
+			createRecorder<
+				readonly [Readonly<ShallowRef<ReturnType<typeof createBootstrapModal> | undefined>>]
+			>()
+		const outside = document.body.appendChild(document.createElement('button'))
+		const gate = Promise.withResolvers<void>()
+		const firstBranch = defineComponent({
+			setup: () => {
+				const modal = useEngine(useTemplateRef<HTMLElement>('host'), (element) =>
+					createBootstrapModal(element),
+				)
+				held.handler(modal)
+				return () =>
+					open.value
+						? h('div', { ref: 'host', class: 'modal fade', tabindex: '-1' }, [
+								h('div', { class: 'modal-dialog' }, [h('button', { type: 'button' }, 'Close')]),
+							])
+						: null
+			},
+		})
+		const secondBranch = defineComponent({
+			setup: async () => {
+				await gate.promise
+				return () => h('p', 'Second')
+			},
+		})
+		const app = createApp({
+			render: () =>
+				h(Suspense, null, {
+					default: () =>
+						branch.value === 'first'
+							? h(firstBranch, { key: 'first' })
+							: h(secondBranch, { key: 'second' }),
+				}),
+		})
+		app.config.errorHandler = errors.handler
+		const root = document.body.appendChild(document.createElement('main'))
+		const before = readResidue()
+		app.mount(root)
+		try {
+			await nextTick()
+			const [modalRef] = requireValue(held.calls[0])
+			const modal = requireValue(modalRef.value)
+			modal.show()
+			await waitForCondition('the modal shows', () => modal.phase === 'shown')
+			outside.focus()
+			expect(document.activeElement).not.toBe(outside)
+			expect(document.querySelector('.modal-backdrop')).not.toBeNull()
+			expect(document.body.style.overflow).toBe('hidden')
+			branch.value = 'second'
+			await nextTick()
+			open.value = false
+			await nextTick()
+			outside.focus()
+			expect([modal.isDisposed(), modalRef.value, document.activeElement]).toStrictEqual([
+				true,
+				undefined,
+				outside,
+			])
+			expect(readResidue()).toStrictEqual(before)
+			branch.value = 'first'
+			await nextTick()
+			outside.focus()
+			expect([modal.isDisposed(), modalRef.value, document.activeElement]).toStrictEqual([
+				true,
+				undefined,
+				outside,
+			])
+			expect(readResidue()).toStrictEqual(before)
+			open.value = true
+			await nextTick()
+			const next = requireValue(modalRef.value)
+			expect(next).not.toBe(modal)
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			gate.resolve()
+			app.unmount()
+			root.remove()
+			outside.remove()
+		}
+	})
+
+	it('builds one engine when a getter host leaves and returns in one render, and rebuilds after a Suspense revert', async () => {
+		const branch = shallowRef<'first' | 'second'>('first')
+		const open = shallowRef(true)
+		const builds = createRecorder<readonly [HTMLElement]>()
+		const errors = createRecorder<readonly [unknown]>()
+		const held = createRecorder<readonly [ReturnType<typeof useEngine>]>()
+		const gate = Promise.withResolvers<void>()
+		const firstBranch = defineComponent({
+			setup: () => {
+				const host = useTemplateRef<HTMLElement>('host')
+				const engine = useEngine(
+					() => (open.value ? host.value : undefined),
+					(element) => {
+						builds.handler(element)
+						return createBootstrapCollapse(element, { toggle: false })
+					},
+				)
+				held.handler(engine)
+				return () => h('div', { ref: 'host', class: 'collapse' }, 'Berth 7')
+			},
+		})
+		const secondBranch = defineComponent({
+			setup: async () => {
+				await gate.promise
+				return () => h('p', 'Second')
+			},
+		})
+		const app = createApp({
+			render: () =>
+				h(Suspense, null, {
+					default: () =>
+						branch.value === 'first'
+							? h(firstBranch, { key: 'first' })
+							: h(secondBranch, { key: 'second' }),
+				}),
+		})
+		app.config.errorHandler = errors.handler
+		const root = document.body.appendChild(document.createElement('main'))
+		app.mount(root)
+		try {
+			await nextTick()
+			const [collapseRef] = requireValue(held.calls[0])
+			const first = requireValue(collapseRef.value)
+			open.value = false
+			open.value = true
+			await nextTick()
+			expect(collapseRef.value).toBe(first)
+			expect(builds.count).toBe(1)
+			branch.value = 'second'
+			await nextTick()
+			open.value = false
+			await nextTick()
+			expect(collapseRef.value).toBeUndefined()
+			branch.value = 'first'
+			await nextTick()
+			open.value = true
+			await nextTick()
+			const second = requireValue(collapseRef.value)
+			expect(second).not.toBe(first)
+			expect(builds.count).toBe(2)
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			gate.resolve()
+			app.unmount()
+			root.remove()
+		}
+	})
+
+	it('clears a template ref in a sync watcher before Vue detaches the host, and leaves focus on a connected host when its engine ends', async () => {
+		const open = shallowRef(true)
+		const observations = createRecorder<readonly [boolean | undefined, boolean]>()
+		const { composed, errors, unmount } = mountVue(
+			() => {
+				const host = useTemplateRef<HTMLElement>('host')
+				watch(
+					host,
+					(next, previous) => {
+						observations.handler(previous?.isConnected, next === null)
+					},
+					{ flush: 'sync' },
+				)
+				return host
+			},
+			() => (open.value ? h('div', { ref: 'host', class: 'collapse' }) : null),
+		)
+		const modalHost = document.body.appendChild(document.createElement('div'))
+		modalHost.className = 'modal'
+		modalHost.tabIndex = -1
+		const closeButton = modalHost.appendChild(document.createElement('button'))
+		closeButton.type = 'button'
+		closeButton.textContent = 'Close'
+		const modal = createBootstrapModal(modalHost)
+		const collapseHost = document.body.appendChild(document.createElement('div'))
+		collapseHost.className = 'collapse show'
+		const collapseButton = collapseHost.appendChild(document.createElement('button'))
+		collapseButton.type = 'button'
+		collapseButton.textContent = 'Stay'
+		const collapse = createBootstrapCollapse(collapseHost, { toggle: false })
+		try {
+			await nextTick()
+			const element = requireValue(composed.value)
+			observations.clear()
+			open.value = false
+			await nextTick()
+			expect(observations.calls).toStrictEqual([[true, true]])
+			expect(element.isConnected).toBe(false)
+			modal.show()
+			await waitForCondition('the modal shows', () => modal.phase === 'shown')
+			closeButton.focus()
+			expect(document.activeElement).toBe(closeButton)
+			expect(modalHost.isConnected).toBe(true)
+			modal.dispose()
+			expect(modalHost.style.display).toBe('none')
+			expect(document.activeElement).toBe(closeButton)
+			await waitForFrame()
+			expect(document.activeElement).toBe(closeButton)
+			collapseButton.focus()
+			expect(document.activeElement).toBe(collapseButton)
+			collapse.dispose()
+			await waitForFrame()
+			expect(document.activeElement).toBe(collapseButton)
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			modal.dispose()
+			collapse.dispose()
+			modalHost.remove()
+			collapseHost.remove()
+			unmount()
+		}
 	})
 })
 

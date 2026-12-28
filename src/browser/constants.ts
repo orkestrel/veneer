@@ -656,6 +656,7 @@ export const VENEER_CALENDAR_EVENTS: Readonly<Record<keyof VeneerCalendarEventMa
 	Object.freeze({
 		select: 'select.vn.calendar',
 		change: 'change.vn.calendar',
+		refuse: 'refuse.vn.calendar',
 		view: 'view.vn.calendar',
 	})
 

@@ -1054,4 +1054,59 @@ describe('Attach', () => {
 			form.remove()
 		}
 	})
+
+	it('returns focus after the last row to a focusable input first, else to the first enabled browse button for the host', async () => {
+		const { form, host, input, list } = renderAttachFixture()
+		host.id = 'attach-heir-host'
+		const disabledBrowse = document.createElement('button')
+		disabledBrowse.type = 'button'
+		disabledBrowse.textContent = 'Disabled browse'
+		disabledBrowse.setAttribute('commandfor', 'attach-heir-host')
+		disabledBrowse.setAttribute('command', '--browse')
+		disabledBrowse.disabled = true
+		const firstBrowse = document.createElement('button')
+		firstBrowse.type = 'button'
+		firstBrowse.textContent = 'First browse'
+		firstBrowse.setAttribute('commandfor', 'attach-heir-host')
+		firstBrowse.setAttribute('command', '--browse')
+		const secondBrowse = document.createElement('button')
+		secondBrowse.type = 'button'
+		secondBrowse.textContent = 'Second browse'
+		secondBrowse.setAttribute('commandfor', 'attach-heir-host')
+		secondBrowse.setAttribute('command', '--browse')
+		form.append(disabledBrowse, firstBrowse, secondBrowse)
+		const attach = createVeneerAttach(host)
+		const alpha = new File(['alpha'], 'alpha.txt')
+		const beta = new File(['beta'], 'beta.txt')
+		const gamma = new File(['gamma'], 'gamma.txt')
+		try {
+			// Focusable input takes focus first even when browse buttons exist (attach-27).
+			dispatchIntakeSelection(input, [alpha])
+			const firstRemove = requireValue(list.querySelector<HTMLButtonElement>('button.btn-close'))
+			firstRemove.focus()
+			await userEvent.keyboard('{Enter}')
+			expect(document.activeElement).toBe(input)
+
+			// Hidden input falls back to the first enabled --browse button, skipping a disabled one (attach-28).
+			input.hidden = true
+			input.tabIndex = -1
+			dispatchIntakeSelection(input, [beta])
+			const secondRemove = requireValue(list.querySelector<HTMLButtonElement>('button.btn-close'))
+			secondRemove.focus()
+			await userEvent.keyboard('{Enter}')
+			expect(document.activeElement).toBe(firstBrowse)
+
+			// With every browse button disabled and input hidden, focus falls to the page (attach-29).
+			firstBrowse.disabled = true
+			secondBrowse.disabled = true
+			dispatchIntakeSelection(input, [gamma])
+			const thirdRemove = requireValue(list.querySelector<HTMLButtonElement>('button.btn-close'))
+			thirdRemove.focus()
+			await userEvent.keyboard('{Enter}')
+			expect(document.activeElement).toBe(document.body)
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
 })

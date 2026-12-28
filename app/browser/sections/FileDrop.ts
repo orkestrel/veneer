@@ -328,12 +328,11 @@ export class FileDrop implements VeneerComponentInterface {
 		const line = card?.querySelector<HTMLElement>('[data-vn-tone]')
 		if (!card || !line) return
 		for (const host of card.querySelectorAll<HTMLElement>('[data-file-drop-picture]')) {
-			const input = host.querySelector('input')
 			const image = host.querySelector('img')
 			const choose = host.querySelector<HTMLButtonElement>('[data-file-drop-choose]')
 			const remove = host.querySelector<HTMLButtonElement>('[data-file-drop-remove]')
 			const name = host.dataset.fileDropPicture
-			if (!input || !image || !choose || !remove || !name) continue
+			if (!image || !choose || !remove || !name) continue
 			this.#own(
 				createVeneerIntake(host, {
 					on: {
@@ -373,7 +372,6 @@ export class FileDrop implements VeneerComponentInterface {
 					describe: () => `Press Remove again to remove ${name.toLowerCase()}.`,
 				}),
 			)
-			choose.addEventListener('click', () => input.click(), { signal: this.#lifetime.signal })
 			remove.addEventListener(
 				'click',
 				() => {
@@ -487,12 +485,10 @@ export class FileDrop implements VeneerComponentInterface {
 	// intake reports the drag as an attribute and sends no event for it, so an observer reads it.
 	#overlay(): void {
 		const host = this.#element.querySelector<HTMLElement>('[data-file-drop-overlay]')
-		const input = host?.querySelector('input')
 		const line = host?.querySelector<HTMLElement>('[data-vn-tone]')
-		const browse = host?.querySelector<HTMLElement>('[data-file-drop-browse]')
 		const panel = host?.querySelector<HTMLElement>('[data-file-drop-panel]')
 		const words = panel?.querySelector('[data-file-drop-words]')
-		if (!host || !input || !line || !browse || !panel || !words) return
+		if (!host || !line || !panel || !words) return
 		const work: string[] = []
 		const intake = createVeneerIntake(host, {
 			on: {
@@ -524,7 +520,6 @@ export class FileDrop implements VeneerComponentInterface {
 		observer.observe(host, { attributeFilter: [ATTRIBUTE_NAMES.veneer.intake.over] })
 		this.#lifetime.signal.addEventListener('abort', () => observer.disconnect(), { once: true })
 		this.#own(intake)
-		browse.addEventListener('click', () => input.click(), { signal: this.#lifetime.signal })
 	}
 
 	#cover(panel: HTMLElement, words: Element, over: boolean, work: readonly string[]): void {
@@ -542,10 +537,8 @@ export class FileDrop implements VeneerComponentInterface {
 
 	#page(): void {
 		const host = this.#element.querySelector<HTMLElement>('[data-file-drop-page]')
-		const input = host?.querySelector('input')
 		const line = host?.querySelector<HTMLElement>('[data-vn-tone]')
-		const browse = host?.querySelector<HTMLElement>('[data-file-drop-browse]')
-		if (!host || !input || !line || !browse) return
+		if (!host || !line) return
 		const intake = createVeneerIntake(host, {
 			on: {
 				accept: (event) => {
@@ -568,7 +561,6 @@ export class FileDrop implements VeneerComponentInterface {
 			},
 		})
 		this.#lifetime.signal.addEventListener('abort', () => intake.destroy(), { once: true })
-		browse.addEventListener('click', () => input.click(), { signal: this.#lifetime.signal })
 	}
 
 	// Names the files of each accepted batch in one list, and the reason of each refusal in the other.

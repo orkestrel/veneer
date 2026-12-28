@@ -28,12 +28,15 @@ Which files `VeneerAttach` retains after each batch, removal, and form reset, wh
 | seat     | condition | where focus is before the removal: removed row, other row, or page                                                           |
 | next     | condition | whether a row follows the removed one                                                                                        |
 | twin     | condition | whether that row holds the same File reference                                                                               |
+| input    | condition | whether the native input can take focus: focusable or hidden                                                                 |
+| browse   | condition | the page's `--browse` button for the host: enabled, disabled, or absent                                                      |
 | retained | outcome   | appended, replaced, or kept                                                                                                  |
 | error    | outcome   | the reason of `refuse.vn.attach`, or nothing without the event                                                               |
 | answer   | outcome   | accepted or refused                                                                                                          |
 | control  | outcome   | enabled, disabled, or kept                                                                                                   |
 | files    | outcome   | empty, kept, reduced by the removed file, appended to, or picked for the pick alone                                          |
-| lands    | outcome   | next, input, or kept                                                                                                         |
+| lands    | outcome   | next, heir (the input where it can take focus, else the first enabled `--browse` button), or kept                            |
+| heir     | outcome   | input, browse, or page                                                                                                       |
 
 ## Batches
 
@@ -80,8 +83,16 @@ Which files `VeneerAttach` retains after each batch, removal, and form reset, wh
 
 ## Focus after a removal
 
-| id        | seat          | next  | twin | lands | why                                                                                      | state | today |
-| --------- | ------------- | ----- | ---- | ----- | ---------------------------------------------------------------------------------------- | ----- | ----- |
-| attach-18 | other \| page |       |      | kept  | A removal moves no focus that sits outside the removed row.                              | holds |       |
-| attach-19 | removed       | true  |      | next  | The next row's removal button takes the focus, for a repeated File reference as for any. | holds |       |
-| attach-20 | removed       | false |      | input | After the last row, the focus returns to the native input.                               | holds |       |
+| id        | seat          | next  | twin | lands | why                                                                                                               | state | today |
+| --------- | ------------- | ----- | ---- | ----- | ----------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| attach-18 | other \| page |       |      | kept  | A removal moves no focus that sits outside the removed row.                                                       | holds |       |
+| attach-19 | removed       | true  |      | next  | The next row's removal button takes the focus, for a repeated File reference as for any.                          | holds |       |
+| attach-20 | removed       | false |      | heir  | After the last row, the focus returns to the input where it can take focus, else the first enabled browse button. | holds |       |
+
+## Focus heirs
+
+| id        | input     | browse             | heir   | why                                                                                             | state | today |
+| --------- | --------- | ------------------ | ------ | ----------------------------------------------------------------------------------------------- | ----- | ----- |
+| attach-27 | focusable |                    | input  | A focusable native input takes the focus first.                                                 | holds |       |
+| attach-28 | hidden    | enabled            | browse | A hidden input yields to the first enabled `--browse` button whose `commandfor` names the host. | holds |       |
+| attach-29 | hidden    | disabled \| absent | page   | Without a focusable input or an enabled `--browse` button, focus falls to the page.             | holds |       |
