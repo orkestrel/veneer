@@ -2882,4 +2882,37 @@ describe('reference specimens', () => {
 			await browserPage.viewport(original.width, original.height)
 		}
 	})
+
+	it('gives every Justify content row its own placement at 390 px', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		const adopted = adoptSheet(sheet + appSheet)
+		teardown.add(() => adopted.release())
+		await browserPage.viewport(390, 844)
+		try {
+			const flex = requireValue(SECTIONS.find((section) => section.id === 'flex'))
+			const host = mount(createSection(document, flex, FAMILIES))
+			host.style.width = '358px'
+			try {
+				const figure = requireValue(host.querySelector('#flex-justify-content'))
+				const values = ['around', 'between', 'center', 'end', 'evenly', 'start'] as const
+				const placements = values.map((value) => {
+					const box = requireValue(figure.querySelector<HTMLElement>(`.justify-content-${value}`))
+					const origin = box.getBoundingClientRect().left
+					const [first, second] = [...box.children].map((child) =>
+						Math.round(child.getBoundingClientRect().left - origin),
+					)
+					return [value, requireValue(first), requireValue(second)] as const
+				})
+				expect(new Set(placements.map(([, first, second]) => `${first}:${second}`)).size).toBe(6)
+				expect(
+					new Set(placements.filter(([value]) => value !== 'between').map(([, first]) => first))
+						.size,
+				).toBe(5)
+			} finally {
+				host.remove()
+			}
+		} finally {
+			await browserPage.viewport(original.width, original.height)
+		}
+	})
 })

@@ -4554,8 +4554,10 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 			}),
 			chart: /* @__PURE__ */ Object.freeze({
 				base: 'chart' as const,
-				bar: 'chart-bar' as const,
-				sm: 'chart-bar-sm' as const,
+				bar: /* @__PURE__ */ Object.freeze({
+					base: 'chart-bar' as const,
+					sm: 'chart-bar-sm' as const,
+				}),
 			}),
 			image: /* @__PURE__ */ Object.freeze({
 				compare: /* @__PURE__ */ Object.freeze({

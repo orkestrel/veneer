@@ -90,7 +90,7 @@ What a render of Vue leaves of the state, the nodes, and the values that an engi
 | vue-20 | mover | list \| v-if                                       |         | prevented | both   | allowed | A prevented event leaves the move or the removal to the state, which Vue renders.                         | holds |       |
 | vue-21 | mover | list \| v-if                                       |         | default   | engine | refused | Vue still counts the node in its old place, so a later node lands wrong or the browser refuses it.        | holds |       |
 | vue-26 | mover | table row append \| table row remove \| table cell | changed |           | both   | allowed | The table reconciles appended, removed, and edited rows into its document.                                | holds |       |
-| vue-27 | mover | table row insert \| table row reorder              | changed |           | engine | refused | The table appends new rows at the end and keeps the prior store order.                                    | holds |       |
+| vue-27 | mover | table row insert \| table row reorder              | changed |           | both   | allowed | The table places each inserted or moved row at the position it takes in the body.                         | holds |       |
 | vue-52 | mover | TransitionGroup                                    | changed | default   | engine | refused | Vue still counts a moved node in its old place under `TransitionGroup`.                                   | holds |       |
 | vue-53 | mover | TransitionGroup                                    | changed | prevented | vue    | refused | A leaving `TransitionGroup` child stays inside the host during its transition, where the engine reads it. | holds |       |
 

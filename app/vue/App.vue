@@ -17,6 +17,7 @@ import { useEngine, useEngineValue } from '@src/vue'
 import { shallowRef, useTemplateRef, watch } from 'vue'
 import DeskIcon from './components/DeskIcon.vue'
 import { MEMBERS, RECEIPT_TOAST, SCREENS, UNDO_TOAST } from './constants.js'
+import { computeCard } from './helpers.js'
 import BoardScreen from './screens/BoardScreen.vue'
 import ComposeScreen from './screens/ComposeScreen.vue'
 import MembersScreen from './screens/MembersScreen.vue'
@@ -27,6 +28,7 @@ const page = useTemplateRef<HTMLElement>('page')
 const stack = useTemplateRef<HTMLDivElement>('stack')
 const screen = shallowRef<ScreenName>('members')
 const members = shallowRef<readonly Member[]>(MEMBERS)
+const next = shallowRef(computeCard(MEMBERS))
 const recipient = shallowRef('')
 
 const scope = useEngine(
@@ -73,8 +75,11 @@ function report(text: string, undo?: () => void): void {
 }
 
 function save(member: Member): void {
-	members.value = members.value.some(({ card }) => card === member.card)
-		? members.value.map((held) => (held.card === member.card ? member : held))
+	const held = members.value.some(({ card }) => card === member.card)
+	if (!held && Number(member.card) >= Number(next.value))
+		next.value = String(Number(member.card) + 1)
+	members.value = held
+		? members.value.map((entry) => (entry.card === member.card ? member : entry))
 		: [...members.value, member]
 }
 
@@ -139,6 +144,7 @@ function write(member: Member): void {
 				<MembersScreen
 					v-if="screen === 'members'"
 					:members="members"
+					:next="next"
 					:save="save"
 					:remove="remove"
 					:write="write"
