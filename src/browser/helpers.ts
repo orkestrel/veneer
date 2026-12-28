@@ -2490,7 +2490,7 @@ export function matchesDragSources(sources: readonly number[], count: number): b
 /**
  * Resolves a pointer to an insertion index and a physical edge without reading the DOM.
  * @param input - Ordered rectangles, pointer coordinates, resolved axis, and source indexes.
- * @returns The slot among unselected rectangles, or undefined for duplicate, fractional, or out-of-range source indexes. An empty collection counts every slot, and an empty list resolves to index 0.
+ * @returns The slot among unselected rectangles, or undefined for duplicate, fractional, or out-of-range source indexes. The slot never goes before a rectangle whose width and height are both 0, and its index still counts that rectangle. An empty collection counts every slot, and an empty list resolves to index 0.
  * @example
  * computeDragSlot({
  *   boxes: [{ top: 0, left: 0, width: 80, height: 40 }, { top: 60, left: 0, width: 80, height: 40 }],
@@ -2506,6 +2506,7 @@ export function computeDragSlot(input: VeneerDragSlotInput): VeneerDragSlotResul
 	const others = input.boxes.filter((_, index) => !sources.includes(index))
 	const coordinate = horizontal ? input.point.x : input.point.y
 	const next = others.findIndex((box) => {
+		if (box.width === 0 && box.height === 0) return false
 		const midpoint = horizontal ? box.left + box.width / 2 : box.top + box.height / 2
 		return coordinate < midpoint !== reversed
 	})
@@ -2558,7 +2559,7 @@ export function collectDragGridRows(
 /**
  * Resolves a pointer to an insertion index and a physical edge among wrapped rows without reading the DOM.
  * @param input - Ordered rectangles, pointer coordinates, the inline direction, and source indexes.
- * @returns The slot among unselected rectangles, or undefined for duplicate, fractional, or out-of-range source indexes. It takes the rendered row whose vertical center is nearest the pointer, the earlier row on a tie, and inserts before the first unselected rectangle in that row whose center lies at or past the pointer along the inline direction, so a pointer on a center takes the earlier DOM position. With none, it inserts after the row's last unselected rectangle. The edge is the next rectangle's leading inline edge, or the trailing inline edge of the rectangle before the slot when the slot ends its row. An empty collection counts every slot, and an empty list resolves to index 0.
+ * @returns The slot among unselected rectangles, or undefined for duplicate, fractional, or out-of-range source indexes. It takes the rendered row whose vertical center is nearest the pointer, the earlier row on a tie, and inserts before the first unselected rectangle in that row whose center lies at or past the pointer along the inline direction, so a pointer on a center takes the earlier DOM position. With none, it inserts after the row's last unselected rectangle, or at the row's first rectangle when the row holds only selected ones. The edge is the next rectangle's leading inline edge, or the trailing inline edge when the slot ends its row and an unselected rectangle with a size stands before it. The index counts every unselected rectangle, those whose width and height are both 0 included. An empty collection counts every slot, and an empty list resolves to index 0.
  * @example
  * computeDragGridSlot({
  *   boxes: [
@@ -2595,9 +2596,11 @@ export function computeDragGridSlot(
 		const center = box.left + box.width / 2
 		return reversed ? center <= point.x : center >= point.x
 	})
-	const end = next ?? (nearest.row.at(-1) ?? -1) + 1
-	const index = boxes.filter((_, position) => position < end && !sources.includes(position)).length
-	return { index, edge: next !== undefined || index === 0 ? head : tail }
+	const last = nearest.row.findLast((index) => !sources.includes(index))
+	const end = next ?? (last === undefined ? (nearest.row[0] ?? 0) : last + 1)
+	const before = boxes.filter((_, position) => position < end && !sources.includes(position))
+	const led = before.some((box) => box.width !== 0 || box.height !== 0)
+	return { index: before.length, edge: next === undefined && led ? tail : head }
 }
 
 /**
@@ -3601,7 +3604,7 @@ export function computeFloaterStep(
  * Validates the direct two-range anatomy and shared numeric scale of an interval host.
  * @param element - Marked `data-vn-interval` host.
  * @returns The validated low and high inputs with their shared `min`, `max`, and `step`.
- * @throws Thrown when the host lacks the marker, carries `range-vertical`, holds anything other than two direct range inputs, or declares invalid or unequal bounds or steps: VeneerError with code INTERVAL_ANATOMY.
+ * @throws Thrown when the host lacks the marker, carries `range-vertical`, holds anything other than two direct range inputs, declares invalid or unequal bounds or steps, or omits `min` beside a `value` attribute off the multiples of a numeric step: VeneerError with code INTERVAL_ANATOMY.
  * @example
  * readIntervalAnatomy(host) // { low, high, min: 40, max: 100, step: 1 }
  */
@@ -3652,6 +3655,23 @@ export function readIntervalAnatomy(element: HTMLElement): VeneerIntervalAnatomy
 			'Both interval range inputs must share a valid min, max, and step with max over min',
 			{ code: 'INTERVAL_ANATOMY' },
 		)
+	// A range input without `min` steps from its `value` attribute, not from 0. The tolerance covers
+	// the binary error of the product alone, so it holds at every size of value.
+	if (
+		stepLow !== 'any' &&
+		[first, second]
+			.filter((input) => input.min === '')
+			.map((input) => parseMarkupNumber(input.defaultValue) ?? 0)
+			.some(
+				(value) =>
+					Math.abs(value - Math.round(value / stepLow) * stepLow) >
+					2 * Number.EPSILON * Math.abs(value),
+			)
+	)
+		throw new VeneerError(
+			'An interval range input without a min must carry a value that is a multiple of the step',
+			{ code: 'INTERVAL_ANATOMY' },
+		)
 	return Object.freeze({ low: first, high: second, min: minLow, max: maxLow, step: stepLow })
 }
 
@@ -3672,13 +3692,39 @@ export function readIntervalMarkup(element: HTMLElement): VeneerIntervalOptions 
 }
 
 /**
+ * Counts the decimal places in the canonical text of a finite number, its exponent included.
+ * @param value - Finite number.
+ * @returns The count of decimal places, and 0 for an integer.
+ * @example
+ * countDecimals(0.125) // 3
+ * countDecimals(3e-16) // 16
+ */
+export function countDecimals(value: number): number {
+	const [digits = '', exponent = '0'] = String(value).split('e')
+	const fraction = digits.split('.')[1] ?? ''
+	return Math.max(0, fraction.length - Number(exponent))
+}
+
+/**
+ * Rounds a number to a count of decimal places.
+ * @param value - Number to round.
+ * @param count - Integer count of decimal places, 0 or more.
+ * @returns The rounded number, or `value` as given for a count past 100, the most that `Number.prototype.toFixed` takes.
+ * @example
+ * roundDecimals(0.1 + 0.2, 1) // 0.3
+ */
+export function roundDecimals(value: number, count: number): number {
+	return count > 100 ? value : Number(value.toFixed(count))
+}
+
+/**
  * Settles two interval values against the scale and least gap, holding one end and yielding the other.
  * @param low - Candidate low value.
  * @param high - Candidate high value.
  * @param scale - Shared `min`, `max`, and `step` of both inputs.
  * @param gap - Validated nonnegative gap.
  * @param anchor - Which end holds when the two values cross: `'high'` for boot, refresh, reset, or low moves, and `'low'` for high moves. Default: `'high'`.
- * @returns The frozen `[low, high]` pair satisfying `low <= high - gap` inside `[min, max]`.
+ * @returns The frozen `[low, high]` pair satisfying `low <= high - gap` inside `[min, max]`, each sum rounded to the larger decimal count of its operands. For a numeric step, neither value passes the last grid point at or under `max`. A zero is never negative.
  * @example
  * computeIntervalValues(80, 60, { min: 40, max: 100, step: 5 }, 10) // [50, 60]
  */
@@ -3690,39 +3736,45 @@ export function computeIntervalValues(
 	anchor: 'low' | 'high' = 'high',
 ): readonly [number, number] {
 	const { min, max, step } = scale
-	const digits = Math.max(
-		0,
-		Math.min(100, 15 - Math.ceil(Math.log10(Math.max(Math.abs(min), Math.abs(max))))),
-	)
+	const digits = step === 'any' ? 0 : Math.max(countDecimals(min), countDecimals(step))
+	const spare = countDecimals(gap)
 	const safeLow = Number.isFinite(low) ? low : min
 	const safeHigh = Number.isFinite(high) ? high : max
+	// The nearest grid point to `max` can stand past it. Decimal rounding makes that comparison exact,
+	// and a plain sum past a hundred places takes a tolerance for its binary error.
+	const slack = step === 'any' || digits <= 100 ? 0 : step * 1e-6
+	const steps = step === 'any' ? 0 : Math.round((max - min) / step)
+	const nearest = step === 'any' ? max : roundDecimals(min + steps * step, digits)
+	const last =
+		step === 'any' || nearest - max <= slack
+			? Math.min(max, nearest)
+			: roundDecimals(min + (steps - 1) * step, digits)
 	const [primaryCandidate, secondaryOffset] =
 		anchor === 'low'
-			? [Math.min(safeLow, Number((max - gap).toFixed(digits))), gap]
-			: [Math.max(Number((min + gap).toFixed(digits)), safeHigh), -gap]
-	const primaryBounded = Math.max(min, Math.min(max, primaryCandidate))
-	const primarySteps = step === 'any' ? 0 : Math.round((primaryBounded - min) / step)
-	const primaryRaw =
-		step === 'any' ? primaryBounded : Number((min + primarySteps * step).toFixed(digits))
+			? [Math.min(safeLow, roundDecimals(last - gap, Math.max(countDecimals(last), spare))), gap]
+			: [Math.max(roundDecimals(min + gap, Math.max(countDecimals(min), spare)), safeHigh), -gap]
+	const primaryBounded = Math.max(min, Math.min(last, primaryCandidate))
 	const primary =
 		step === 'any'
-			? primaryRaw
-			: primaryRaw > max
-				? Number((min + (primarySteps - 1) * step).toFixed(digits))
-				: Math.max(min, primaryRaw)
-	const limit = Number((primary + secondaryOffset).toFixed(digits))
+			? primaryBounded
+			: Math.min(
+					last,
+					roundDecimals(min + Math.round((primaryBounded - min) / step) * step, digits),
+				)
+	const limit = roundDecimals(primary + secondaryOffset, Math.max(countDecimals(primary), spare))
 	const secondaryCandidate = anchor === 'low' ? Math.max(limit, safeHigh) : Math.min(safeLow, limit)
-	const secondaryBounded = Math.max(min, Math.min(max, secondaryCandidate))
-	const secondarySteps = step === 'any' ? 0 : Math.round((secondaryBounded - min) / step)
-	const secondaryRaw =
-		step === 'any' ? secondaryBounded : Number((min + secondarySteps * step).toFixed(digits))
+	const secondaryBounded = Math.max(min, Math.min(last, secondaryCandidate))
 	const secondary =
 		step === 'any'
-			? secondaryRaw
-			: secondaryRaw > max
-				? Number((min + (secondarySteps - 1) * step).toFixed(digits))
-				: Math.max(min, secondaryRaw)
-	return Object.freeze(anchor === 'low' ? [primary, secondary] : [secondary, primary])
+			? secondaryBounded
+			: Math.min(
+					last,
+					roundDecimals(min + Math.round((secondaryBounded - min) / step) * step, digits),
+				)
+	// Adding 0 turns a negative zero into 0 and keeps every other number.
+	return Object.freeze(
+		anchor === 'low' ? [primary + 0, secondary + 0] : [secondary + 0, primary + 0],
+	)
 }
 
 /**
@@ -4363,7 +4415,7 @@ export function readResizerGeometry(
  * @param column - Index of the resized column; the next rendered index is its partner.
  * @returns The lowest and highest percentage; a column already under its minimum keeps its size as
  * the lowest, a partner under its minimum gives up nothing, and a column with no rendered partner
- * returns `[current, current]`.
+ * returns `[current, current]`. An index that names no column has no partner and returns `[0, 0]`.
  * @example
  * computeResizerRange([30, 50, 20], [10, 10, 10], 0) // [10, 70]
  */
@@ -4373,7 +4425,10 @@ export function computeResizerRange(
 	column: number,
 ): readonly [number, number] {
 	const current = sizes[column] ?? 0
-	const partner = sizes.findIndex((entry, index) => index > column && entry > 0)
+	const partner =
+		Number.isInteger(column) && column >= 0
+			? sizes.findIndex((entry, index) => index > column && entry > 0)
+			: -1
 	if (partner === -1) return Object.freeze<readonly [number, number]>([current, current])
 	const next = sizes[partner] ?? 0
 	return Object.freeze<readonly [number, number]>([
@@ -4389,7 +4444,8 @@ export function computeResizerRange(
  * @param column - Index of the resized column.
  * @param size - Requested percentage, clamped to `computeResizerRange`.
  * @returns A frozen copy whose other columns keep their percentages, or an unchanged copy when no
- * rendered column follows.
+ * rendered column follows, when the index names no column, when `size` is `NaN`, and when the
+ * clamped size equals the present one.
  * @example
  * computeResizerSizes([30, 50, 20], [10, 10, 10], 0, 75) // [70, 10, 20]
  */
@@ -4399,10 +4455,14 @@ export function computeResizerSizes(
 	column: number,
 	size: number,
 ): readonly number[] {
-	const partner = sizes.findIndex((entry, index) => index > column && entry > 0)
-	if (partner === -1) return Object.freeze([...sizes])
+	const partner =
+		Number.isInteger(column) && column >= 0
+			? sizes.findIndex((entry, index) => index > column && entry > 0)
+			: -1
+	if (partner === -1 || Number.isNaN(size)) return Object.freeze([...sizes])
 	const [low, high] = computeResizerRange(sizes, floors, column)
 	const to = Math.max(low, Math.min(high, size))
+	if (to === sizes[column]) return Object.freeze([...sizes])
 	const pair = (sizes[column] ?? 0) + (sizes[partner] ?? 0)
 	return Object.freeze(
 		sizes.map((entry, index) => (index === column ? to : index === partner ? pair - to : entry)),

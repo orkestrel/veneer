@@ -9,7 +9,15 @@ import {
 	waitForCondition,
 	waitForDelay,
 } from '@orkestrel/test'
-import { adoptSheet, readStyle, readToken, releasePointer, render } from '@orkestrel/test/browser'
+import {
+	adoptSheet,
+	readProtocolPoint,
+	readStyle,
+	readToken,
+	releasePointer,
+	render,
+	sendProtocol,
+} from '@orkestrel/test/browser'
 import {
 	VeneerInterval,
 	createVeneer,
@@ -18,13 +26,17 @@ import {
 	createVeneerIntervalPlugin,
 } from '@src/browser'
 import { ATTRIBUTE_NAMES, isVeneerError } from '@src/core'
+import { userEvent } from 'vitest/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
 	CONSTRUCTION_CLEANUP_CASES,
 	computeIntervalX,
 	dragIntervalMouse,
+	dragMouse,
 	exerciseConstructionRollback,
+	pressMouse,
 	probeIntervalReload,
+	releaseMouse,
 	renderIntervalFixture,
 } from '../../setupBrowser.js'
 
@@ -401,6 +413,10 @@ describe('VeneerInterval', () => {
 			'<div data-vn-interval><input type="range" min="0" max="100" /><input type="range" min="0" max="80" /></div>',
 			'<div data-vn-interval><input type="range" min="0" max="100" step="1" /><input type="range" min="0" max="100" step="5" /></div>',
 			'<div data-vn-interval><input type="range" min="50" max="50" /><input type="range" min="50" max="50" /></div>',
+			'<div data-vn-interval><input type="range" step="10" value="25" /><input type="range" step="10" value="75" /></div>',
+			'<div data-vn-interval><input type="range" step="10" value="20" /><input type="range" step="10" value="75" /></div>',
+			'<div data-vn-interval><input type="range" value="20.5" /><input type="range" value="80" /></div>',
+			'<div data-vn-interval><input type="range" max="1700000000001" step="0.1" value="1700000000000.35" /><input type="range" max="1700000000001" step="0.1" value="1700000000000.9" /></div>',
 		]
 		for (const markup of badAnatomy) {
 			const root = render(markup)
@@ -662,6 +678,388 @@ describe('VeneerInterval', () => {
 		expect(second.low).toBe(0.1)
 		expect(crossZero.low.value).toBe('0.1')
 	})
+
+	// Proves interval-18. Chromium reports a range value in 15 significant digits, so a native value of
+	// thirteen integer digits can stand off a grid of three decimals that the engine holds.
+	it.each([
+		{
+			min: 0,
+			max: 2000000000000,
+			step: '0.125',
+			low: 0.125,
+			high: 0.375,
+			native: [0.125, 0.375],
+			asked: 0.2,
+			held: 0.25,
+		},
+		{
+			min: 1000000000000,
+			max: 1000000000010,
+			step: '0.125',
+			low: 1000000000000.125,
+			high: 1000000000000.375,
+			native: [1000000000000.13, 1000000000000.38],
+			asked: 1000000000000.2,
+			held: 1000000000000.25,
+		},
+		{
+			min: 1000000000000,
+			max: 1000000000010,
+			step: '0.1',
+			low: 1000000000000.3,
+			high: 1000000000000.7,
+			native: [1000000000000.3, 1000000000000.7],
+			asked: 1000000000000.52,
+			held: 1000000000000.5,
+		},
+	])(
+		'holds values on the step grid beside its native range inputs from $min to $max by $step',
+		({ min, max, step, low, high, native, asked, held }) => {
+			const fixture = renderIntervalFixture({ min, max, step, low, high })
+			teardown.add(() => fixture.root.remove())
+			expect([fixture.low.valueAsNumber, fixture.high.valueAsNumber]).toStrictEqual(native)
+			const interval = createVeneerInterval(fixture.host)
+			teardown.add(() => interval.destroy())
+			expect([interval.low, interval.high]).toStrictEqual([low, high])
+			expect([fixture.low.valueAsNumber, fixture.high.valueAsNumber]).toStrictEqual(native)
+			fixture.low.value = String(asked)
+			expect(fixture.low.valueAsNumber).toBe(held)
+			fixture.low.dispatchEvent(new Event('input', { bubbles: true }))
+			expect([interval.low, interval.high]).toStrictEqual([held, high])
+			expect(fixture.low.valueAsNumber).toBe(held)
+		},
+	)
+
+	// Proves interval-21.
+	it('passes the closing change of a gesture that returned to its first value before a refresh inside the input listener moved it', () => {
+		const { root, host, low } = renderIntervalFixture({ step: '1', low: 50, high: 90 })
+		teardown.add(() => root.remove())
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const changes = createRecorder<readonly [string]>()
+		low.addEventListener('input', () => {
+			low.value = '60'
+			interval.refresh()
+		})
+		low.addEventListener('change', () => changes.handler(low.value))
+		low.value = '60'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		low.value = '50'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		expect(interval.low).toBe(60)
+		low.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(changes.calls).toStrictEqual([['60']])
+	})
+
+	// Proves interval-22.
+	it('keeps the first value of an open gesture across a refresh in a later task', async () => {
+		const { root, host, low } = renderIntervalFixture({ step: '1', low: 50, high: 90 })
+		teardown.add(() => root.remove())
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const changes = createRecorder<readonly [string]>()
+		low.addEventListener('change', () => changes.handler(low.value))
+		low.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+		for (const value of ['60', '50']) {
+			low.value = value
+			low.dispatchEvent(new Event('input', { bubbles: true }))
+		}
+		await waitForDelay(0)
+		low.value = '60'
+		interval.refresh()
+		low.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(changes.calls).toStrictEqual([['60']])
+	})
+
+	// Proves interval-23.
+	it.each([
+		{ name: 'a press on the low input', thumb: 'low', event: new PointerEvent('pointerdown') },
+		{ name: 'a press on the high input', thumb: 'high', event: new PointerEvent('pointerdown') },
+		{ name: 'a key on the low input', thumb: 'low', event: new KeyboardEvent('keydown') },
+		{ name: 'a key on the high input', thumb: 'high', event: new KeyboardEvent('keydown') },
+	])(
+		'measures the next change from the values that stand at $name after a gesture that never closed',
+		({ thumb, event }) => {
+			const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+			teardown.add(() => root.remove())
+			const interval = createVeneerInterval(host)
+			teardown.add(() => interval.destroy())
+			const changes = createRecorder<readonly [string]>()
+			low.addEventListener('change', () => changes.handler(low.value))
+			low.value = '30'
+			low.dispatchEvent(new Event('input', { bubbles: true }))
+			low.value = '40'
+			interval.refresh()
+			requireValue(host.querySelector(`[name="${thumb}"]`)).dispatchEvent(event)
+			low.value = '20'
+			low.dispatchEvent(new Event('input', { bubbles: true }))
+			low.dispatchEvent(new Event('change', { bubbles: true }))
+			expect(changes.calls).toStrictEqual([['20']])
+		},
+	)
+
+	// Proves interval-24.
+	it('passes the closing change of a gesture whose key repeats after the value moved', () => {
+		const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+		teardown.add(() => root.remove())
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const changes = createRecorder<readonly [string]>()
+		low.addEventListener('change', () => changes.handler(low.value))
+		low.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+		low.value = '30'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		low.dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, repeat: true }),
+		)
+		low.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(changes.calls).toStrictEqual([['30']])
+	})
+
+	// Proves interval-25.
+	it('ends an open gesture at a form reset so a later refresh commits the values it settles', async () => {
+		const { root, form, host, low } = renderIntervalFixture({
+			step: '1',
+			low: 20,
+			high: 80,
+			form: true,
+		})
+		teardown.add(() => root.remove())
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const changes = createRecorder<readonly [string]>()
+		low.addEventListener('change', () => changes.handler(low.value))
+		low.value = '30'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		requireValue(form).reset()
+		await waitForCondition('the reset settles', () => interval.low === 20)
+		low.value = '40'
+		interval.refresh()
+		low.value = '20'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		low.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(changes.calls).toStrictEqual([['20']])
+	})
+
+	// Proves interval-26 and interval-27.
+	it.each([
+		{ name: 'a key on the same input', thumb: 'low', event: new KeyboardEvent('keydown') },
+		{ name: 'a key on the other input', thumb: 'high', event: new KeyboardEvent('keydown') },
+		{
+			name: 'a second pointer on the same input',
+			thumb: 'low',
+			event: new PointerEvent('pointerdown', { pointerId: 2 }),
+		},
+		{
+			name: 'a second pointer on the other input',
+			thumb: 'high',
+			event: new PointerEvent('pointerdown', { pointerId: 2 }),
+		},
+	])(
+		'passes the closing change of a drag that $name interrupts after the value moved',
+		({ thumb, event }) => {
+			const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+			teardown.add(() => root.remove())
+			const interval = createVeneerInterval(host)
+			teardown.add(() => interval.destroy())
+			const changes = createRecorder<readonly [string]>()
+			low.addEventListener('change', () => changes.handler(low.value))
+			low.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }))
+			low.value = '30'
+			low.dispatchEvent(new Event('input', { bubbles: true }))
+			requireValue(host.querySelector(`[name="${thumb}"]`)).dispatchEvent(event)
+			window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }))
+			low.dispatchEvent(new Event('change', { bubbles: true }))
+			expect(changes.calls).toStrictEqual([['30']])
+		},
+	)
+
+	// Proves interval-26.
+	it('passes the closing change of a real mouse drag with a key pressed while the button is down', async () => {
+		const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+		teardown.add(() => root.remove())
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const changes = createRecorder<readonly [string]>()
+		const keys = createRecorder<readonly [string]>()
+		low.addEventListener('keydown', (event) => keys.handler(event.key))
+		low.addEventListener('change', () => changes.handler(low.value))
+		const { width, height } = low.getBoundingClientRect()
+		const end = readProtocolPoint(low, { x: width / 2, y: height / 2 })
+		await pressMouse(readProtocolPoint(low, { x: width / 5, y: height / 2 }))
+		await dragMouse(end)
+		await waitForCondition('the drag moves the low value', () => interval.low > 40)
+		await userEvent.keyboard('{Shift}')
+		await releaseMouse(end)
+		await waitForCondition('the drag closes', () => changes.count > 0).catch(() => undefined)
+		expect(keys.calls).toStrictEqual([['Shift']])
+		expect(changes.calls).toStrictEqual([[String(interval.low)]])
+	})
+
+	// Proves interval-31.
+	it.each([
+		{ name: 'low', closes: ['low', 'high'], told: ['low:30', 'high:70'] },
+		{ name: 'high', closes: ['high', 'low'], told: ['high:70', 'low:30'] },
+	])(
+		'passes the closing change of each thumb where two pointers hold both and $name closes first',
+		({ closes, told }) => {
+			const { root, host, low, high } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+			teardown.add(() => root.remove())
+			const interval = createVeneerInterval(host)
+			teardown.add(() => interval.destroy())
+			const changes = createRecorder<readonly [string]>()
+			low.addEventListener('change', () => changes.handler(`low:${low.value}`))
+			high.addEventListener('change', () => changes.handler(`high:${high.value}`))
+			low.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1 }))
+			high.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 2 }))
+			low.value = '30'
+			low.dispatchEvent(new Event('input', { bubbles: true }))
+			high.value = '70'
+			high.dispatchEvent(new Event('input', { bubbles: true }))
+			for (const thumb of closes) {
+				requireValue(host.querySelector(`[name="${thumb}"]`)).dispatchEvent(
+					new Event('change', { bubbles: true }),
+				)
+				interval.refresh()
+			}
+			expect(changes.calls).toStrictEqual(told.map((change) => [change]))
+		},
+	)
+
+	// Proves interval-31.
+	it('passes the closing change of each thumb of a real two-finger drag', async () => {
+		const { root, host, low, high } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+		teardown.add(() => root.remove())
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const changes = createRecorder<readonly [string]>()
+		low.addEventListener('change', () => changes.handler(`low:${low.value}`))
+		high.addEventListener('change', () => changes.handler(`high:${high.value}`))
+		const { width, height } = low.getBoundingClientRect()
+		const first = { ...readProtocolPoint(low, { x: width / 5, y: height / 2 }), id: 1 }
+		const second = { ...readProtocolPoint(high, { x: (width * 4) / 5, y: height / 2 }), id: 2 }
+		const ends = [
+			{ ...first, x: first.x + width / 5 },
+			{ ...second, x: second.x - width / 5 },
+		]
+		try {
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+			await sendProtocol('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [first] })
+			await sendProtocol('Input.dispatchTouchEvent', {
+				type: 'touchStart',
+				touchPoints: [first, second],
+			})
+			await sendProtocol('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: ends })
+			await waitForCondition(
+				'both fingers move their thumbs',
+				() => interval.low > 30 && interval.high < 70,
+			)
+			await sendProtocol('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+			await waitForCondition('both fingers close their gestures', () => changes.count > 1).catch(
+				() => undefined,
+			)
+			expect(changes.calls).toStrictEqual([
+				[`low:${String(interval.low)}`],
+				[`high:${String(interval.high)}`],
+			])
+		} finally {
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+	})
+
+	// Proves interval-32.
+	it('commits a value that a refresh settles on one thumb while the gesture of the other is open', () => {
+		const { root, host, low, high } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+		teardown.add(() => root.remove())
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const changes = createRecorder<readonly [string]>()
+		high.addEventListener('change', () => changes.handler(high.value))
+		low.value = '30'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		high.value = '70'
+		interval.refresh()
+		high.value = '80'
+		high.dispatchEvent(new Event('input', { bubbles: true }))
+		high.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(changes.calls).toStrictEqual([['80']])
+	})
+
+	// Proves interval-33.
+	it.each([
+		{ name: 'whole steps', step: '10', max: '100', low: '20', high: '80', moved: '30' },
+		{ name: 'decimal steps', step: '0.1', max: '1', low: '0.3', high: '0.7', moved: '0.6' },
+		{ name: 'a value under 0', step: '10', max: '100', low: '-20', high: '80', moved: '40' },
+		{ name: 'any step', step: 'any', max: '100', low: '2.55', high: '80', moved: '3.55' },
+		{
+			name: 'a thirteen-digit scale',
+			step: '0.1',
+			max: '1700000000001',
+			low: '1700000000000.3',
+			high: '1700000000000.9',
+			moved: '1700000000000.7',
+		},
+	])(
+		'holds the values of its native inputs without a min attribute for $name',
+		({ step, max, low, high, moved }) => {
+			const root = render(
+				`<div data-vn-interval>${[low, high].map((value) => `<input type="range" max="${max}" step="${step}" value="${value}" />`).join('')}</div>`,
+			)
+			teardown.add(() => root.remove())
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-interval]'))
+			const [first, second] = Array.from(host.querySelectorAll('input'))
+			const interval = createVeneerInterval(host)
+			teardown.add(() => interval.destroy())
+			expect([interval.low, interval.high]).toStrictEqual([
+				first?.valueAsNumber,
+				second?.valueAsNumber,
+			])
+			requireValue(first).value = moved
+			first?.dispatchEvent(new Event('input', { bubbles: true }))
+			expect(interval.low).toBe(Number(moved))
+			expect(first?.valueAsNumber).toBe(Number(moved))
+		},
+	)
+
+	// Proves interval-23 and interval-28.
+	it.each([
+		{
+			name: 'a key after the release of the pointer',
+			release: new PointerEvent('pointerup', { pointerId: 1 }),
+			event: new KeyboardEvent('keydown'),
+		},
+		{
+			name: 'a key after the browser took the pointer',
+			release: new PointerEvent('pointercancel', { pointerId: 1 }),
+			event: new KeyboardEvent('keydown'),
+		},
+		{
+			name: 'the same pointer after its release was lost',
+			release: new Event('blur'),
+			event: new PointerEvent('pointerdown', { pointerId: 1 }),
+		},
+	])(
+		'measures the next change from the values that stand at $name where the drag never closed',
+		({ release, event }) => {
+			const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+			teardown.add(() => root.remove())
+			const interval = createVeneerInterval(host)
+			teardown.add(() => interval.destroy())
+			const changes = createRecorder<readonly [string]>()
+			low.addEventListener('change', () => changes.handler(low.value))
+			low.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }))
+			low.value = '30'
+			low.dispatchEvent(new Event('input', { bubbles: true }))
+			window.dispatchEvent(release)
+			low.value = '40'
+			interval.refresh()
+			low.dispatchEvent(event)
+			low.value = '20'
+			low.dispatchEvent(new Event('input', { bubbles: true }))
+			low.dispatchEvent(new Event('change', { bubbles: true }))
+			expect(changes.calls).toStrictEqual([['20']])
+		},
+	)
 
 	it.each(CONSTRUCTION_CLEANUP_CASES)(
 		'rolls back ownership and projections when construction fails with throwing release %s',

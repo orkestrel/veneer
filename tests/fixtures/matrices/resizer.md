@@ -34,8 +34,8 @@ Which layout `VeneerResizer` holds after each call, key, press, and gesture endi
 | edge      | outcome   | forward, backward, or kept, with no change event for an edge that stays                        |
 | default   | outcome   | prevented or kept                                                                              |
 | gesture   | outcome   | whether Escape ends the gesture: ends or continues                                             |
-| header    | condition | last-hidden, all-hidden, middle-hidden, no-partner, min-width, or rowspan                      |
-| measure   | outcome   | ltr-sign, zero-width, skips-hidden, unchanged, unfloored, or refused                           |
+| header    | condition | last-, all-, or middle-hidden, no-partner, min-width, rowspan, or a state of the resized row   |
+| measure   | outcome   | ltr-sign, zero-width, skips-hidden, unchanged, unfloored, refused, or announced                |
 
 ## Lifecycle transitions
 
@@ -112,11 +112,15 @@ Which layout `VeneerResizer` holds after each call, key, press, and gesture endi
 
 ## Hidden and constrained columns
 
-| id         | header        | measure      | why                                                                                  | state | today |
-| ---------- | ------------- | ------------ | ------------------------------------------------------------------------------------ | ----- | ----- |
-| resizer-44 | last-hidden   | ltr-sign     | A hidden last header cell leaves an LTR table with positive sign.                    | holds |       |
-| resizer-45 | all-hidden    | zero-width   | A header with every cell hidden measures zero width and changes nothing.             | holds |       |
-| resizer-46 | middle-hidden | skips-hidden | A separator beside a hidden cell trades width with the next rendered column.         | holds |       |
-| resizer-47 | no-partner    | unchanged    | A column with no rendered cell after it keeps its width.                             | holds |       |
-| resizer-48 | min-width     | unfloored    | Measuring content minimums clears an authored table min-width and restores it after. | holds |       |
-| resizer-49 | rowspan       | refused      | An earlier header cell that spans into the last row fails anatomy.                   | holds |       |
+| id         | header        | measure      | why                                                                                   | state | today |
+| ---------- | ------------- | ------------ | ------------------------------------------------------------------------------------- | ----- | ----- |
+| resizer-44 | last-hidden   | ltr-sign     | A hidden last header cell leaves an LTR table with positive sign.                     | holds |       |
+| resizer-45 | all-hidden    | zero-width   | A header with every cell hidden measures zero width and changes nothing.              | holds |       |
+| resizer-46 | middle-hidden | skips-hidden | A separator beside a hidden cell trades width with the next rendered column.          | holds |       |
+| resizer-47 | no-partner    | unchanged    | A column with no rendered cell after it keeps its width.                              | holds |       |
+| resizer-48 | min-width     | unfloored    | Measuring content minimums clears an authored table min-width and restores it after.  | holds |       |
+| resizer-49 | rowspan       | refused      | An earlier header cell that spans into the last row fails anatomy.                    | holds |       |
+| resizer-50 | held-alone    | unchanged    | Widths held from before every later column was hidden give the last column no change. | holds |       |
+| resizer-51 | no-column     | unchanged    | A column index outside the row and a size that is not a number move no width.         | holds |       |
+| resizer-52 | at-bound      | unchanged    | A column already at its bound changes nothing, whatever its shares round to.          | holds |       |
+| resizer-53 | refused       | announced    | A refused resize leaves each separator with the values of the present measure.        | holds |       |

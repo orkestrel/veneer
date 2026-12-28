@@ -3972,8 +3972,10 @@ export interface VeneerSplitterAnatomy {
  * Describes two native range inputs on one track whose low value never passes its high value.
  *
  * @remarks
- * The engine handles no key and no pointer and dispatches no event of its own; the native `input`
- * and `change` events on the two range inputs are the events. It listens in the capture phase on
+ * The engine moves no value by key or pointer and dispatches no event of its own; the native `input`
+ * and `change` events on the two range inputs are the events. It hears a press or a first key on
+ * either input only to start another gesture, which no key and no second pointer does while a
+ * pointer is down on an input. It listens in the capture phase on
  * the host, writes each held value before any target or bubble listener reads it, stops the event
  * of a thumb whose held value equals the value before the event, writes `data-vn-start` and
  * `data-vn-end` percents onto the host, and restores authored attributes at `destroy()`.

@@ -79,6 +79,8 @@ import {
 	readIntervalAnatomy,
 	readIntervalMarkup,
 	computeIntervalValues,
+	countDecimals,
+	roundDecimals,
 	parseTipInput,
 	renderTip,
 	sanitizeMarkup,
@@ -5210,6 +5212,94 @@ describe('helpers', () => {
 		expect(computeDragStep({ boxes, anchor: 1, forward: true, sources: [1] })).toBeUndefined()
 	})
 
+	// Proves drag-75.
+	it.each([
+		{
+			name: 'a list scrolled past the page origin',
+			axis: { horizontal: false, reversed: false },
+			boxes: [
+				{ top: -80, left: 0, width: 80, height: 40 },
+				{ top: -40, left: 0, width: 80, height: 40 },
+				{ top: 0, left: 0, width: 0, height: 0 },
+			],
+			point: { x: 10, y: -10 },
+			expected: { index: 2, edge: 'bottom' },
+		},
+		{
+			name: 'a reversed row',
+			axis: { horizontal: true, reversed: true },
+			boxes: [
+				{ top: 100, left: 300, width: 100, height: 40 },
+				{ top: 100, left: 200, width: 100, height: 40 },
+				{ top: 0, left: 0, width: 0, height: 0 },
+			],
+			point: { x: 150, y: 120 },
+			expected: { index: 2, edge: 'left' },
+		},
+		{
+			name: 'a list with a hidden item before the shown one',
+			axis: { horizontal: false, reversed: false },
+			boxes: [
+				{ top: -80, left: 0, width: 80, height: 40 },
+				{ top: 0, left: 0, width: 0, height: 0 },
+				{ top: -40, left: 0, width: 80, height: 40 },
+			],
+			point: { x: 10, y: -30 },
+			expected: { index: 1, edge: 'top' },
+		},
+	])(
+		'passes over an empty rectangle and still counts it in $name',
+		({ axis, boxes, point, expected }) => {
+			expect(computeDragSlot({ boxes, point, axis, sources: [0] })).toEqual(expected)
+		},
+	)
+
+	// Proves drag-76.
+	it('ends a grid row at its last unselected tile before a hidden tile and a held one', () => {
+		const boxes = [
+			{ top: 0, left: 0, width: 80, height: 60 },
+			{ top: 0, left: 0, width: 0, height: 0 },
+			{ top: 0, left: 90, width: 80, height: 60 },
+			{ top: 70, left: 0, width: 80, height: 60 },
+			{ top: 70, left: 90, width: 80, height: 60 },
+		]
+		expect(
+			computeDragGridSlot({ boxes, point: { x: 200, y: 30 }, reversed: false, sources: [2, 4] }),
+		).toEqual({ index: 1, edge: 'right' })
+	})
+
+	// Proves drag-78.
+	it('ends a grid row of held tiles alone at its first tile before a hidden tile between them', () => {
+		const boxes = [
+			{ top: 0, left: 0, width: 80, height: 60 },
+			{ top: 70, left: 0, width: 80, height: 60 },
+			{ top: 0, left: 0, width: 0, height: 0 },
+			{ top: 70, left: 90, width: 80, height: 60 },
+		]
+		expect(
+			computeDragGridSlot({ boxes, point: { x: 200, y: 100 }, reversed: false, sources: [1, 3] }),
+		).toEqual({ index: 1, edge: 'right' })
+	})
+
+	// Proves drag-80.
+	it('gives the leading edge of a grid slot that only hidden tiles precede in either direction', () => {
+		const boxes = [
+			{ top: 0, left: 0, width: 0, height: 0 },
+			{ top: 0, left: 0, width: 80, height: 60 },
+			{ top: 70, left: 0, width: 80, height: 60 },
+			{ top: 140, left: 0, width: 80, height: 60 },
+		]
+		const point = { x: 60, y: 30 }
+		expect(computeDragGridSlot({ boxes, point, reversed: false, sources: [1, 3] })).toEqual({
+			index: 1,
+			edge: 'left',
+		})
+		expect(computeDragGridSlot({ boxes, point, reversed: true, sources: [1, 3] })).toEqual({
+			index: 1,
+			edge: 'right',
+		})
+	})
+
 	it('reads only the declared sortable-list markup leaves', () => {
 		const host = document.createElement('ul')
 		expect(readDragMarkup(host)).toStrictEqual({})
@@ -5802,6 +5892,36 @@ describe('file and pane engine leaves', () => {
 		expect(computeResizerRange([50, 50, 0], [10, 10, 0], 1)).toEqual([50, 50])
 		expect(computeResizerSizes([50, 50, 0], [10, 10, 0], 1, 70)).toEqual([50, 50, 0])
 		expect(computeResizerSizes([50, 50, 0], [10, 10, 0], 1, 30)).toEqual([50, 50, 0])
+	})
+
+	// Proves resizer-51.
+	it.each([-1, -5, 0.5, 3, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+		'names no partner and moves no width for the column index %s',
+		(column) => {
+			expect(computeResizerRange([30, 50, 20], [10, 10, 10], column)).toEqual([0, 0])
+			const sizes = computeResizerSizes([30, 50, 20], [10, 10, 10], column, 20)
+			expect(sizes).toEqual([30, 50, 20])
+			expect(Object.isFrozen(sizes)).toBe(true)
+		},
+	)
+
+	// Proves resizer-51.
+	it('moves no width for a size that is not a number and clamps an infinite one', () => {
+		const sizes = computeResizerSizes([30, 50, 20], [10, 10, 10], 0, Number.NaN)
+		expect(sizes).toEqual([30, 50, 20])
+		expect(Object.isFrozen(sizes)).toBe(true)
+		expect(computeResizerSizes([30, 50, 20], [10, 10, 10], 0, Infinity)).toEqual([70, 10, 20])
+		expect(computeResizerSizes([30, 50, 20], [10, 10, 10], 0, -Infinity)).toEqual([10, 70, 20])
+	})
+
+	// Proves resizer-52.
+	it.each([
+		{ sizes: [66.66666666666667, 33.333333333333336], floors: [66.66666666666667, 16], size: 0 },
+		{ sizes: [33.333333333333336, 66.66666666666667], floors: [16, 16], size: 33.333333333333336 },
+	])('returns the sizes $sizes as they are for a column that keeps its size', (row) => {
+		const sizes = computeResizerSizes(row.sizes, row.floors, 0, row.size)
+		expect(sizes).toStrictEqual(row.sizes)
+		expect(Object.isFrozen(sizes)).toBe(true)
 	})
 
 	it('reads direct named anatomy and actual axis placement for RTL and reversed order', () => {
@@ -7438,6 +7558,174 @@ describe('interval helpers', () => {
 			3.5, 18.5,
 		])
 		expect(computeIntervalValues(55, 85, { min: 40, max: 100, step: 1 }, 5)).toStrictEqual([55, 85])
+	})
+
+	it.each([
+		{ value: 0, count: 0 },
+		{ value: -0, count: 0 },
+		{ value: 40, count: 0 },
+		{ value: 0.125, count: 3 },
+		{ value: -0.5, count: 1 },
+		{ value: 1000000000000.125, count: 3 },
+		{ value: 3e-16, count: 16 },
+		{ value: 1.5e-7, count: 8 },
+		{ value: 1e21, count: 0 },
+		{ value: 1.25e21, count: 0 },
+		{ value: Number.MIN_VALUE, count: 324 },
+		{ value: Number.MAX_VALUE, count: 0 },
+	])('counts $count decimal places in the canonical text of $value', ({ value, count }) => {
+		expect(countDecimals(value)).toBe(count)
+	})
+
+	it('rounds a sum to a count of decimal places and keeps it as given past a hundred', () => {
+		expect(roundDecimals(0.1 + 0.2, 1)).toBe(0.3)
+		expect(roundDecimals(1000000000000.125, 3)).toBe(1000000000000.125)
+		expect(roundDecimals(12.5, 0)).toBe(13)
+		expect(roundDecimals(1e-100, 100)).toBe(1e-100)
+		expect(roundDecimals(2e-102, 102)).toBe(2e-102)
+	})
+
+	// Proves interval-18, interval-19, and interval-20.
+	it.each([
+		{
+			name: 'positive thirteen-digit decimal step',
+			low: 1000000000000.125,
+			high: 1000000000000.375,
+			scale: { min: 1000000000000, max: 1000000000010, step: 0.125 },
+			gap: 0,
+			anchor: 'high' as const,
+			expected: [1000000000000.125, 1000000000000.375],
+		},
+		{
+			name: 'negative thirteen-digit decimal step',
+			low: -1000000000000.375,
+			high: -1000000000000.125,
+			scale: { min: -1000000000010, max: -1000000000000, step: 0.125 },
+			gap: 0,
+			anchor: 'high' as const,
+			expected: [-1000000000000.375, -1000000000000.125],
+		},
+		{
+			name: 'wide thirteen-digit scale with small decimal step',
+			low: 0.125,
+			high: 0.375,
+			scale: { min: 0, max: 2000000000000, step: 0.125 },
+			gap: 0,
+			anchor: 'high' as const,
+			expected: [0.125, 0.375],
+		},
+		{
+			name: 'sub-unit step finer than fifteen decimal places',
+			low: 0,
+			high: 6e-16,
+			scale: { min: 0, max: 0.5, step: 3e-16 },
+			gap: 0,
+			anchor: 'high' as const,
+			expected: [0, 6e-16],
+		},
+		{
+			name: 'both bounds at zero',
+			low: 0,
+			high: 0,
+			scale: { min: 0, max: 0, step: 1 },
+			gap: 0,
+			anchor: 'high' as const,
+			expected: [0, 0],
+		},
+		{
+			name: 'operand past a hundred decimal places keeps the plain sum',
+			low: 0,
+			high: 2e-102,
+			scale: { min: 0, max: 1e-101, step: 1e-102 },
+			gap: 0,
+			anchor: 'high' as const,
+			expected: [0, 2e-102],
+		},
+		{
+			name: 'gap sum rounded by base and gap decimals on a large scale',
+			low: 1000000000000.5,
+			high: 1000000000000.375,
+			scale: { min: 1000000000000, max: 1000000000010, step: 0.125 },
+			gap: 0.25,
+			anchor: 'high' as const,
+			expected: [1000000000000.125, 1000000000000.375],
+		},
+		{
+			name: 'gap sum above a held low value on a large scale',
+			low: 1000000000000.125,
+			high: 1000000000000.125,
+			scale: { min: 1000000000000, max: 1000000000010, step: 0.125 },
+			gap: 0.25,
+			anchor: 'low' as const,
+			expected: [1000000000000.125, 1000000000000.375],
+		},
+		{
+			name: 'gap past a hundred decimal places on a continuous scale keeps the plain sum',
+			low: 0,
+			high: 0,
+			scale: { min: 0, max: 1, step: 'any' as const },
+			gap: 1e-101,
+			anchor: 'low' as const,
+			expected: [0, 1e-101],
+		},
+	])(
+		'keeps interval values on the operand decimal grid for $name',
+		({ low, high, scale, gap, anchor, expected }) => {
+			expect(computeIntervalValues(low, high, scale, gap, anchor)).toStrictEqual(expected)
+		},
+	)
+
+	// Proves interval-29.
+	it.each([
+		{ low: 9, high: 9, max: 11, step: 3, gap: 3, anchor: 'low' as const, expected: [6, 9] },
+		{ low: 11, high: 11, max: 11, step: 3, gap: 3, anchor: 'high' as const, expected: [6, 9] },
+		{ low: 11, high: 11, max: 10, step: 3, gap: 3, anchor: 'low' as const, expected: [6, 9] },
+		{ low: 1, high: 1, max: 1, step: 0.3, gap: 0.3, anchor: 'low' as const, expected: [0.6, 0.9] },
+		{
+			low: 0.3,
+			high: 0.3,
+			max: 0.3,
+			step: 0.1,
+			gap: 0.1,
+			anchor: 'low' as const,
+			expected: [0.2, 0.3],
+		},
+		{ low: 2, high: 2, max: 2, step: 5, gap: 0, anchor: 'low' as const, expected: [0, 0] },
+		{
+			low: 3,
+			high: 3,
+			max: 2.9999999999,
+			step: 1,
+			gap: 1,
+			anchor: 'low' as const,
+			expected: [1, 2],
+		},
+		{
+			low: 0,
+			high: 1.1e-100,
+			max: 1.1e-100,
+			step: 1e-101,
+			gap: 0,
+			anchor: 'high' as const,
+			expected: [0, 1.1e-100],
+		},
+	])(
+		'keeps the gap of $gap under the last grid point from 0 to $max by $step with the $anchor value held',
+		({ low, high, max, step, gap, anchor, expected }) => {
+			expect(computeIntervalValues(low, high, { min: 0, max, step }, gap, anchor)).toStrictEqual(
+				expected,
+			)
+		},
+	)
+
+	// Proves interval-30.
+	it.each([
+		{ low: 0, high: 2.1, scale: { min: -2.1, max: 2.1, step: 0.7 }, expected: [0, 2.1] },
+		{ low: -2.1, high: 0, scale: { min: -2.1, max: 2.1, step: 0.7 }, expected: [-2.1, 0] },
+		{ low: -0, high: -0, scale: { min: -1, max: 1, step: 'any' as const }, expected: [0, 0] },
+		{ low: -0, high: -0, scale: { min: -1, max: -0, step: 1 }, expected: [0, 0] },
+	])('returns no negative zero for $low and $high on $scale', ({ low, high, scale, expected }) => {
+		expect(computeIntervalValues(low, high, scale, 0)).toStrictEqual(expected)
 	})
 })
 

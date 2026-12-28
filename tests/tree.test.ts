@@ -4730,7 +4730,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			side: ['start', 'end'],
 			disabled: [false, true],
 		})
-		expect(matrix.rows).toHaveLength(17)
+		expect(matrix.rows).toHaveLength(33)
 		expect(scanMatrix(matrix)).toStrictEqual([])
 		expect(scanMatrixUnlisted(limits, 'thumb', ['low', 'high'])).toStrictEqual([])
 		expect(scanMatrixUnlisted(limits, 'asked', ['inside', 'past'])).toStrictEqual([])

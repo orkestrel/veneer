@@ -237,6 +237,8 @@ describe('src browser entry', () => {
 				'readIntervalAnatomy',
 				'readIntervalMarkup',
 				'computeIntervalValues',
+				'countDecimals',
+				'roundDecimals',
 				'parseIntakeAccept',
 				'parseMarkupNumber',
 				'emitVeneerEvent',

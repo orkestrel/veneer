@@ -11,22 +11,22 @@ Which value each input of `VeneerInterval` holds after each event, which events 
 
 ## Axes
 
-| column   | part      | from                                                                                                                        |
-| -------- | --------- | --------------------------------------------------------------------------------------------------------------------------- |
-| thumb    | condition | low or high, the input that received the native event                                                                       |
-| asked    | condition | inside (low at most high less gap, or high at least low plus gap) or past (beyond that limit)                               |
-| moved    | condition | true where the held value differs from the value before the event, or false where it equals it                              |
-| source   | condition | input, change, reset, restore, boot, refresh, or destroyed                                                                  |
-| fault    | condition | nothing, anatomy (not two range inputs, vertical class, or unequal min, max, or step), or options (negative, over, or step) |
-| place    | condition | track (away from overlapping thumbs) or overlap (two thumbs at one value)                                                   |
-| side     | condition | start or end of the midpoint in the host's inline direction                                                                 |
-| disabled | condition | true where the input on that side is disabled, or false where it is enabled                                                 |
-| held     | outcome   | asked, limit, kept, restored, high-holds, or thrown                                                                         |
-| event    | outcome   | passes, stopped, or nothing                                                                                                 |
-| reaches  | outcome   | low, high, side, or nothing                                                                                                 |
-| gesture  | condition | input-refresh, a refresh call inside an input listener before the closing change                                            |
-| scale    | condition | large for 13-digit bounds or cross-zero for a decimal scale that crosses zero                                               |
-| snapped  | outcome   | exact, matching the step grid without precision loss                                                                        |
+| column   | part      | from                                                                                                                                                      |
+| -------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| thumb    | condition | low or high, the input that received the native event                                                                                                     |
+| asked    | condition | inside (low at most high less gap, or high at least low plus gap) or past (beyond that limit)                                                             |
+| moved    | condition | true where the held value differs from the value before the event, or false where it equals it                                                            |
+| source   | condition | input, change, reset, restore, boot, refresh, or destroyed                                                                                                |
+| fault    | condition | nothing, anatomy (not two range inputs, vertical class, unequal min, max, or step, or no min and an off-step value), or options (negative, over, or step) |
+| place    | condition | track (away from overlapping thumbs) or overlap (two thumbs at one value)                                                                                 |
+| side     | condition | start or end of the midpoint in the host's inline direction                                                                                               |
+| disabled | condition | true where the input on that side is disabled, or false where it is enabled                                                                               |
+| held     | outcome   | asked, limit, kept, restored, high-holds, or thrown                                                                                                       |
+| event    | outcome   | passes, stopped, or nothing                                                                                                                               |
+| reaches  | outcome   | low, high, side, or nothing                                                                                                                               |
+| gesture  | condition | what happens before the closing change, such as input-refresh, unclosed, reset, held-key, second-press, or both-open                                      |
+| scale    | condition | large, cross-zero, large-decimal, sub-unit (step below 1e-15), over-hundred (more than 100 decimals), off-grid, zero, or no-min                           |
+| snapped  | outcome   | exact (on the step grid), plain (the sum as the engine adds it), last (the last grid point), or plus (0, not negative zero)                               |
 
 ## Limits
 
@@ -67,10 +67,26 @@ Which value each input of `VeneerInterval` holds after each event, which events 
 | ----------- | ------ | ------------- | ----- | ------- | ----------------------------------------------------------------------------------------------------------- | ----- | ----- |
 | interval-14 | change | input-refresh | true  | passes  | A refresh inside an input listener preserves the earlier committed value so a changed closing event passes. | holds |       |
 | interval-15 | change | input-refresh | false | stopped | A refresh inside an input listener keeps a closing event stopped when the snapped value matches the prior.  | holds |       |
+| interval-21 | change | returned      | true  | passes  | A gesture back at its first value that a refresh then moves still reports its closing change.               | holds |       |
+| interval-22 | change | later-task    | true  | passes  | A refresh in a later task, with the pointer still down, stands inside the gesture.                          | holds |       |
+| interval-23 | change | unclosed      | true  | passes  | The next press or first key takes the present values where an earlier gesture never closed.                 | holds |       |
+| interval-24 | change | repeat        | true  | passes  | A repeated key continues its gesture, so the closing change measures from the first value.                  | holds |       |
+| interval-25 | change | reset         | true  | passes  | A form reset ends an open gesture, so the next refresh commits the values it settles.                       | holds |       |
+| interval-26 | change | held-key      | true  | passes  | A key pressed while a pointer is down on an input starts no other gesture.                                  | holds |       |
+| interval-27 | change | second-press  | true  | passes  | A second pointer that lands while the first is down starts no other gesture.                                | holds |       |
+| interval-28 | change | lost-release  | true  | passes  | A pointer pressed again after its release was lost starts another gesture.                                  | holds |       |
+| interval-31 | change | both-open     | true  | passes  | The change that closes the gesture of one thumb leaves the gesture of the other thumb open.                 | holds |       |
+| interval-32 | change | peer-refresh  | true  | passes  | A refresh commits the value of a thumb at rest while the gesture of the other thumb is open.                | holds |       |
 
 ## Scale rounding
 
-| id          | scale      | snapped | why                                                                                    | state | today |
-| ----------- | ---------- | ------- | -------------------------------------------------------------------------------------- | ----- | ----- |
-| interval-16 | large      | exact   | Rounding tied to the scale magnitude preserves thirteen-digit values on the step grid. | holds |       |
-| interval-17 | cross-zero | exact   | Rounding tied to the scale magnitude avoids decimal drift near zero across zero.       | holds |       |
+| id          | scale         | snapped | why                                                                                              | state | today |
+| ----------- | ------------- | ------- | ------------------------------------------------------------------------------------------------ | ----- | ----- |
+| interval-16 | large         | exact   | Rounding by operand decimals preserves thirteen-digit integer values on the step grid.           | holds |       |
+| interval-17 | cross-zero    | exact   | Rounding by operand decimals avoids decimal drift near zero across zero.                         | holds |       |
+| interval-18 | large-decimal | exact   | Rounding by operand decimals keeps fractional steps on the grid on thirteen-digit scales.        | holds |       |
+| interval-19 | sub-unit      | exact   | Rounding by operand decimals keeps steps finer than fifteen decimal places on the step grid.     | holds |       |
+| interval-20 | over-hundred  | plain   | An operand past a hundred decimal places keeps the plain sum, which no fixed notation can round. | holds |       |
+| interval-29 | off-grid      | last    | A maximum off the step grid gives way to the last grid point, so the pair keeps its gap.         | holds |       |
+| interval-30 | zero          | plus    | A value that rounds to zero from under it is 0, never negative zero.                             | holds |       |
+| interval-33 | no-min        | exact   | Without a min attribute, the engine and its native inputs hold the same multiples of the step.   | holds |       |

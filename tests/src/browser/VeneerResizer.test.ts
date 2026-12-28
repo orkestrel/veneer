@@ -146,11 +146,14 @@ describe('Resizer', () => {
 			expect(requireValue(cells[0]).getBoundingClientRect().width).toBeCloseTo(120, 0)
 			// An unbreakable Carrier value is wider than the minimum, so its content is its floor.
 			const value = requireValue(table.tBodies[0]?.rows[0]?.cells[2])
-			value.replaceChildren('Baltic_Cargo_Lines')
-			const text = document.createRange()
-			text.selectNodeContents(value)
-			const need = text.getBoundingClientRect().width + 16
-			expect(need).toBeGreaterThan(120)
+			const block = document.createElement('div')
+			block.style.width = '160px'
+			value.replaceChildren(block)
+			const need = readBoxWidth(block) + 16
+			expect(need).toBe(176)
+			// The wider value already renders at its floor, so a request for that width changes nothing.
+			expect(resizer.resize(1, 100)).toBe(false)
+			expect(resizer.resize(1, 0)).toBe(true)
 			expect(resizer.resize(1, 100)).toBe(true)
 			const carrier = requireValue(cells[2]).getBoundingClientRect().width
 			expect(carrier).toBeGreaterThanOrEqual(need - 1)
@@ -815,6 +818,139 @@ describe('Resizer', () => {
 		} finally {
 			trailingResizer.destroy()
 			trailing.host.remove()
+			resizer.destroy()
+			host.remove()
+		}
+	})
+
+	// Proves resizer-50.
+	it('refuses every request on held widths after each later column is hidden and leaves the hidden cells their widths', async () => {
+		const { host, table, cells, separators } = renderResizerFixture()
+		const resizer = createVeneerResizer(table)
+		const events = createRecorder<readonly [string]>()
+		try {
+			expect(resizer.resize(0, 40)).toBe(true)
+			const held = resizer.sizes
+			const written = cells.map((cell) => cell.style.getPropertyValue('width'))
+			table.addEventListener(VENEER_RESIZER_EVENTS.resize, (event) => events.handler(event.type))
+			table.addEventListener(VENEER_RESIZER_EVENTS.change, (event) => events.handler(event.type))
+			for (const row of table.rows)
+				for (const cell of Array.from(row.cells).slice(1)) cell.classList.add('d-none')
+			expect(resizer.resize(0, 50)).toBe(false)
+			requireValue(separators[0]).focus()
+			await userEvent.keyboard('{ArrowRight}{End}{Home}')
+			expect(events.calls).toStrictEqual([])
+			expect(resizer.sizes).toBe(held)
+			expect(cells.map((cell) => cell.style.getPropertyValue('width'))).toStrictEqual(written)
+		} finally {
+			resizer.destroy()
+			host.remove()
+		}
+	})
+
+	// Proves resizer-52.
+	it.each([
+		{ name: 'its minimum', widths: [200, 100], key: 'Home', size: 0, inside: 75 },
+		{ name: 'its maximum', widths: [100, 200], key: 'End', size: 100, inside: 25 },
+	])(
+		'changes nothing for a column already at $name whose shares round apart',
+		async ({ widths, key, size, inside }) => {
+			const { host, table, cells, separators } = renderResizerFixture()
+			host.style.width = '300px'
+			for (const row of table.rows)
+				for (const cell of Array.from(row.cells).slice(2)) cell.classList.add('d-none')
+			for (const cell of Array.from(table.rows).flatMap((row) => Array.from(row.cells))) {
+				cell.style.padding = '0'
+				requireValue(cell.firstChild).remove()
+			}
+			// Each column has a fixed width, and the 200-pixel one is as wide as its content.
+			for (const [index, width] of widths.entries()) {
+				const cell = requireValue(cells[index])
+				const block = document.createElement('div')
+				block.style.cssText = `width:${String(width === 200 ? 200 : 0)}px;height:10px`
+				cell.style.width = `${String(width)}px`
+				cell.prepend(block)
+			}
+			const resizer = createVeneerResizer(table)
+			const events = createRecorder<readonly [string]>()
+			for (const name of [VENEER_RESIZER_EVENTS.resize, VENEER_RESIZER_EVENTS.change])
+				table.addEventListener(name, (event) => events.handler(event.type))
+			try {
+				expect(cells.slice(0, 2).map(readBoxWidth)).toStrictEqual(widths)
+				expect(resizer.resize(0, size)).toBe(false)
+				requireValue(separators[0]).focus()
+				await userEvent.keyboard(`{${key}}`)
+				expect(events.calls).toStrictEqual([])
+				expect(resizer.sizes).toBeUndefined()
+				// Control: the same column moves for a request inside its limits.
+				expect(resizer.resize(0, inside)).toBe(true)
+			} finally {
+				resizer.destroy()
+				host.remove()
+			}
+		},
+	)
+
+	// Proves resizer-53.
+	it('announces the present measure on each separator after a resize that changes nothing or that a listener refuses', () => {
+		const { host, table, cells, separators } = renderResizerFixture()
+		host.style.width = '400px'
+		// Empty columns of one width leave the engine's own minimum as the one limit.
+		for (const cell of Array.from(table.rows).flatMap((row) => Array.from(row.cells))) {
+			cell.style.padding = '0'
+			cell.style.width = '100px'
+			requireValue(cell.firstChild).remove()
+		}
+		const resizer = createVeneerResizer(table)
+		const separator = requireValue(separators[0])
+		try {
+			expect(resizer.resize(0, 30)).toBe(true)
+			expect(separator.getAttribute('aria-valuenow')).toBe('30')
+			for (const row of table.rows)
+				for (const cell of Array.from(row.cells).slice(2)) cell.classList.add('d-none')
+			table.addEventListener(VENEER_RESIZER_EVENTS.resize, (event) => event.preventDefault())
+			expect(resizer.resize(0, 0)).toBe(false)
+			expect(cells.slice(0, 2).map(readBoxWidth)).toStrictEqual([240, 160])
+			expect(separator.getAttribute('aria-valuenow')).toBe('60')
+			for (const row of table.rows) requireValue(row.cells[1]).classList.add('d-none')
+			expect(resizer.resize(0, 50)).toBe(false)
+			expect(
+				['aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext'].map((name) =>
+					separator.getAttribute(name),
+				),
+			).toStrictEqual(['100', '100', '100', '100%'])
+		} finally {
+			resizer.destroy()
+			host.remove()
+		}
+	})
+
+	// Proves resizer-17.
+	it('returns a column edge with a pointer that travels back to its press', async () => {
+		const { host, table, cells, separators } = renderResizerFixture()
+		const resizer = createVeneerResizer(table)
+		const column = requireValue(cells[1])
+		const separator = requireValue(separators[1])
+		try {
+			const start = readBoxWidth(column)
+			const origin = readSeparatorPoint(separator)
+			const destination = readSeparatorPoint(separator, 12)
+			await pressMouse(origin)
+			await dragMouse(destination)
+			await waitForCondition(
+				'the column follows the pointer',
+				() => Math.abs(readBoxWidth(column) - start - 12) < 1,
+			)
+			await dragMouse(origin)
+			await waitForCondition(
+				'the column returns with the pointer',
+				() => Math.abs(readBoxWidth(column) - start) < 1,
+			)
+			await releaseMouse(origin)
+			expect(resizer.captured).toBe(false)
+			expect(readBoxWidth(column)).toBeCloseTo(start, 0)
+		} finally {
+			await releaseNativeDrag()
 			resizer.destroy()
 			host.remove()
 		}

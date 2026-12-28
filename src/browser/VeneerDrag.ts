@@ -85,6 +85,8 @@ export class VeneerDrag implements VeneerDragInterface {
 	// The host's own drag classes, held while refused members are over it.
 	#paint: readonly string[] | undefined
 	#session: VeneerDragSession | undefined
+	// The members of the session that had a rectangle before its `start` event.
+	#shown: ReadonlySet<Element> = new Set()
 	#destination:
 		| {
 				readonly controller: VeneerDrag
@@ -537,6 +539,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		// The selection handler, or the wording of a peer the step constructs, can end the controller.
 		if (this.destroyed) return false
 		const revision = this.#revision
+		const shown = new Set(session.members.filter((member) => this.#shows(member)))
 		if (
 			emitVeneerEvent(
 				this.#element,
@@ -550,6 +553,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		)
 			return false
 		this.#session = session
+		this.#shown = shown
 		this.#reason = undefined
 		for (const member of session.members) {
 			if (this.#session !== session || this.destroyed) return false
@@ -1033,9 +1037,22 @@ export class VeneerDrag implements VeneerDragInterface {
 			...session.members,
 			...others.slice(slot.index),
 		]
-		return owner === this && projected.every((child, index) => child === children[index])
-			? undefined
-			: slot
+		return owner === this && this.#keeps(children, projected) ? undefined : slot
+	}
+
+	#shows(child: Element): boolean {
+		const box = child.getBoundingClientRect()
+		return box.width !== 0 || box.height !== 0
+	}
+
+	// A drop that only passes hidden children changes nothing on the page. A member that showed at the
+	// start counts as shown, because a page can hide an item while a drag holds it.
+	#keeps(children: readonly Element[], projected: readonly Element[]): boolean {
+		const shown = new Set(children.filter((child) => this.#shown.has(child) || this.#shows(child)))
+		const order = Array.from(shown)
+		return projected
+			.filter((child) => shown.has(child))
+			.every((child, index) => child === order[index])
 	}
 
 	#indicate(owner: VeneerDrag, event: MouseEvent): void {
@@ -1043,15 +1060,17 @@ export class VeneerDrag implements VeneerDragInterface {
 		const others = this.#children().filter(
 			(child) => !owner.#session?.members.some((member) => member === child),
 		)
-		// A grid slot that ends a rendered row marks the trailing edge of the child before it, so the
-		// line stays in the row under the pointer.
+		const reversed = this.#layout === 'grid' ? this.#rtl() : this.#axis().reversed
+		// The edge names the side of the slot, so a slot that ends a rendered row keeps its line in the
+		// row under the pointer.
 		const adjacent = !slot
 			? undefined
 			: 'cue' in slot
 				? slot.cue
-				: this.#layout === 'grid'
-					? others[slot.edge === (this.#rtl() ? 'right' : 'left') ? slot.index : slot.index - 1]
-					: (others[slot.index] ?? others.findLast((child) => child.getClientRects().length > 0))
+				: ((slot.edge === 'left' || slot.edge === 'top') !== reversed
+						? others.slice(slot.index)
+						: others.slice(0, slot.index).toReversed()
+					).find((child) => this.#shows(child))
 		if (!slot || !adjacent) {
 			this.#clearIndicator()
 			return
@@ -1280,7 +1299,10 @@ export class VeneerDrag implements VeneerDragInterface {
 		if (
 			owner === this &&
 			placement === undefined &&
-			children.every((child, index) => child === targetOrder[index])
+			// A key or command step past a hidden item moves the item, so the next step can pass another.
+			(by === 'pointer'
+				? this.#keeps(children, targetOrder)
+				: children.every((child, index) => child === targetOrder[index]))
 		)
 			return false
 		const sourceOrder =
@@ -1611,6 +1633,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			}
 			const reason = outcome === 'unchanged' ? this.#reason : undefined
 			this.#session = undefined
+			this.#shown = new Set()
 			this.#destination = undefined
 			this.#reason = undefined
 			if (session && !this.destroyed)
