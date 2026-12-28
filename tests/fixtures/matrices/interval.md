@@ -24,7 +24,7 @@ Which value each input of `VeneerInterval` holds after each event, which events 
 | held     | outcome   | asked, limit, kept, restored, high-holds, or thrown                                                                                                       |
 | event    | outcome   | passes, stopped, or nothing                                                                                                                               |
 | reaches  | outcome   | low, high, side, or nothing                                                                                                                               |
-| gesture  | condition | what happens before the closing change, such as input-refresh, unclosed, reset, held-key, second-press, or both-open                                      |
+| gesture  | condition | what happens before the closing change, such as input-refresh, unclosed, reset, held-key, second-press, both-open, held-load, early-press, or early-value |
 | scale    | condition | large, cross-zero, large-decimal, sub-unit (step below 1e-15), over-hundred (more than 100 decimals), off-grid, zero, or no-min                           |
 | snapped  | outcome   | exact (on the step grid), plain (the sum as the engine adds it), last (the last grid point), or plus (0, not negative zero)                               |
 
@@ -77,6 +77,11 @@ Which value each input of `VeneerInterval` holds after each event, which events 
 | interval-28 | change | lost-release  | true  | passes  | A pointer pressed again after its release was lost starts another gesture.                                  | holds |       |
 | interval-31 | change | both-open     | true  | passes  | The change that closes the gesture of one thumb leaves the gesture of the other thumb open.                 | holds |       |
 | interval-32 | change | peer-refresh  | true  | passes  | A refresh commits the value of a thumb at rest while the gesture of the other thumb is open.                | holds |       |
+| interval-34 | change | held-load     | true  | passes  | A page that finishes its load while a pointer is down commits the thumb at rest and ends no gesture.        | holds |       |
+| interval-35 | change | idle-load     | true  | passes  | A page that finishes its load with no pointer down ends an open gesture.                                    | holds |       |
+| interval-36 | change | comeback      | true  | passes  | A page back from the back-forward cache holds no pointer, so an open gesture ends.                          | holds |       |
+| interval-37 | change | early-press   | true  | passes  | A drag that starts before construction holds its pointer, so the load of the page ends no gesture.          | holds |       |
+| interval-38 | change | early-value   | true  | passes  | A press that moved the value before construction reports its change, whose first value is unknown.          | holds |       |
 
 ## Scale rounding
 

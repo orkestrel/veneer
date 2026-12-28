@@ -29,6 +29,7 @@ import {
 	isString,
 } from '@orkestrel/contract'
 import {
+	BOOTSTRAP_DROPDOWN_TOGGLE,
 	BOOTSTRAP_MODAL_EVENTS,
 	VENEER_CONFIRM_DEFAULTS,
 	VENEER_PALETTE_DEFAULTS,
@@ -50,7 +51,6 @@ import {
 	readListboxOption,
 	readPaletteMarkup,
 	resolveCollaborator,
-	resolveDropdownToggle,
 	restoreVeneerProperties,
 	writeText,
 	buildVeneerError,
@@ -962,14 +962,12 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	// Hides every open Dropdown, and stands focus on the toggle of a menu that held it.
 	#dismiss(): void {
 		const document = this.#element.ownerDocument
-		const { menu } = CLASS_NAMES.bootstrap.components.dropdown
-		for (const element of document.querySelectorAll(
-			`.${menu.base}.${CLASS_NAMES.bootstrap.composables.show}`,
+		for (const toggle of document.querySelectorAll<HTMLElement>(
+			`${BOOTSTRAP_DROPDOWN_TOGGLE}.${CLASS_NAMES.bootstrap.composables.show}`,
 		)) {
-			const [toggle] = resolveDropdownToggle(element)
-			const dropdown = toggle && this.#dropdowns.component(toggle)
-			if (!toggle || !dropdown?.isShown()) continue
-			const inside = element.contains(document.activeElement)
+			const dropdown = this.#dropdowns.component(toggle)
+			if (!dropdown?.isShown()) continue
+			const inside = dropdown.menu?.contains(document.activeElement) ?? false
 			dropdown.hide()
 			if (inside && !dropdown.isShown()) toggle.focus()
 		}

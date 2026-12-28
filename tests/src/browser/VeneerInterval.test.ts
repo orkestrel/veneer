@@ -1061,6 +1061,164 @@ describe('VeneerInterval', () => {
 		},
 	)
 
+	// Proves interval-34.
+	it('passes the closing change of a drag during which the page finishes its load, and commits the restored value of the thumb at rest', () => {
+		const { root, host, low, high } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+		teardown.add(() => root.remove())
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const changes = createRecorder<readonly [string]>()
+		low.addEventListener('change', () => changes.handler(`low:${low.value}`))
+		high.addEventListener('change', () => changes.handler(`high:${high.value}`))
+		low.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }))
+		low.value = '30'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		high.value = '70'
+		window.dispatchEvent(new PageTransitionEvent('pageshow'))
+		expect([interval.low, interval.high]).toStrictEqual([30, 70])
+		window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }))
+		low.dispatchEvent(new Event('change', { bubbles: true }))
+		high.value = '80'
+		high.dispatchEvent(new Event('input', { bubbles: true }))
+		high.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(changes.calls).toStrictEqual([['low:30'], ['high:80']])
+	})
+
+	// Proves interval-37.
+	it('passes the closing change of a real mouse drag that starts before construction and during which the page finishes its load', async () => {
+		const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+		teardown.add(() => root.remove())
+		const { width, height } = low.getBoundingClientRect()
+		const end = readProtocolPoint(low, { x: width / 2, y: height / 2 })
+		await pressMouse(readProtocolPoint(low, { x: width / 5, y: height / 2 }))
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const changes = createRecorder<readonly [string]>()
+		low.addEventListener('change', () => changes.handler(low.value))
+		await dragMouse(end)
+		await waitForCondition('the drag moves the low value', () => interval.low > 40)
+		window.dispatchEvent(new PageTransitionEvent('pageshow'))
+		await releaseMouse(end)
+		await waitForCondition('the drag closes', () => changes.count > 0).catch(() => undefined)
+		expect(changes.calls).toStrictEqual([[String(interval.low)]])
+	})
+
+	// Proves interval-38.
+	it.each([
+		{ name: 'nothing', drop: 0, interrupt: () => undefined },
+		{
+			name: 'the load of the page',
+			drop: 0,
+			interrupt: () => window.dispatchEvent(new PageTransitionEvent('pageshow')),
+		},
+		{ name: 'a key', drop: 0, interrupt: () => userEvent.keyboard('{Shift}') },
+		{ name: 'a move off the slider', drop: 60, interrupt: dragMouse },
+	])(
+		'passes the change of a real press that moved the value before construction, with $name before the release',
+		async ({ drop, interrupt }) => {
+			const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+			teardown.add(() => root.remove())
+			const changes = createRecorder<readonly [string]>()
+			low.addEventListener('change', () => changes.handler(low.value))
+			const { width, height } = low.getBoundingClientRect()
+			const point = readProtocolPoint(low, { x: (width * 2) / 5, y: height / 2 })
+			await pressMouse(point)
+			await waitForCondition('the press moves the low value', () => low.valueAsNumber > 30)
+			const interval = createVeneerInterval(host)
+			teardown.add(() => interval.destroy())
+			const end = { ...point, y: point.y + drop }
+			await interrupt(end)
+			await releaseMouse(end)
+			await waitForCondition('the press closes', () => changes.count > 0).catch(() => undefined)
+			expect(changes.calls).toStrictEqual([[String(interval.low)]])
+			low.dispatchEvent(new Event('change', { bubbles: true }))
+			expect(changes.count).toBe(1)
+		},
+	)
+
+	// Proves interval-38.
+	it('passes the change of a real finger press that moved the value before construction', async () => {
+		const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+		teardown.add(() => root.remove())
+		const changes = createRecorder<readonly [string]>()
+		low.addEventListener('change', () => changes.handler(low.value))
+		const { width, height } = low.getBoundingClientRect()
+		const point = { ...readProtocolPoint(low, { x: (width * 2) / 5, y: height / 2 }), id: 1 }
+		try {
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+			await sendProtocol('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+			await waitForCondition('the press moves the low value', () => low.valueAsNumber > 30)
+			const interval = createVeneerInterval(host)
+			teardown.add(() => interval.destroy())
+			await sendProtocol('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+			await waitForCondition('the press closes', () => changes.count > 0).catch(() => undefined)
+			expect(changes.calls).toStrictEqual([[String(interval.low)]])
+		} finally {
+			await sendProtocol('Emulation.setTouchEmulationEnabled', { enabled: false })
+		}
+	})
+
+	it('stops the unchanged change that follows a real press that precedes construction and moves no value', async () => {
+		const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+		teardown.add(() => root.remove())
+		const { width, height } = low.getBoundingClientRect()
+		const point = readProtocolPoint(low, { x: (width * 2) / 5, y: height / 2 })
+		await pressMouse(point)
+		await waitForCondition('the press moves the low value', () => low.valueAsNumber > 30)
+		await releaseMouse(point)
+		await pressMouse(point)
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const changes = createRecorder<readonly [string]>()
+		low.addEventListener('change', () => changes.handler(low.value))
+		await releaseMouse(point)
+		low.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }))
+		low.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(changes.calls).toStrictEqual([])
+	})
+
+	it('ends an open gesture at the load of a page over whose thumb a pointer only hovers', () => {
+		const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+		teardown.add(() => root.remove())
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const changes = createRecorder<readonly [string]>()
+		low.addEventListener('change', () => changes.handler(low.value))
+		low.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1 }))
+		low.value = '30'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		window.dispatchEvent(new PageTransitionEvent('pageshow'))
+		low.value = '20'
+		low.dispatchEvent(new Event('input', { bubbles: true }))
+		low.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(changes.calls).toStrictEqual([['20']])
+	})
+
+	// Proves interval-35 and interval-36.
+	it.each([
+		{ name: 'finishes its load with no pointer down', held: [], persisted: false },
+		{ name: 'returns from the back-forward cache', held: [1], persisted: true },
+	])(
+		'measures the next change from the values that stand where the page $name after a gesture that never closed',
+		({ held, persisted }) => {
+			const { root, host, low } = renderIntervalFixture({ step: '1', low: 20, high: 80 })
+			teardown.add(() => root.remove())
+			const interval = createVeneerInterval(host)
+			teardown.add(() => interval.destroy())
+			const changes = createRecorder<readonly [string]>()
+			low.addEventListener('change', () => changes.handler(low.value))
+			for (const pointerId of held)
+				low.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId }))
+			low.value = '30'
+			low.dispatchEvent(new Event('input', { bubbles: true }))
+			window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted }))
+			low.value = '20'
+			low.dispatchEvent(new Event('input', { bubbles: true }))
+			low.dispatchEvent(new Event('change', { bubbles: true }))
+			expect(changes.calls).toStrictEqual([['20']])
+		},
+	)
+
 	it.each(CONSTRUCTION_CLEANUP_CASES)(
 		'rolls back ownership and projections when construction fails with throwing release %s',
 		(throwing) => {

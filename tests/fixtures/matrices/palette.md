@@ -46,6 +46,7 @@ When the `VeneerPalette` shortcut acts, when an option the person or a script ch
 | claim   | condition | whether another live palette of the document holds the key: free or taken                                                                      |
 | view    | condition | whether the view is shorter than 36rem: short or tall                                                                                          |
 | stop    | condition | the element the Tab key could reach: option, field, or close                                                                                   |
+| stand   | condition | where the open menu stands: beside its toggle, or wrapped in an element of its own                                                             |
 | place   | condition | where the palette stands: first page, opened page, closed after one, or destroyed                                                              |
 | given   | condition | whether the target of `open` names a placeholder                                                                                               |
 | marked  | condition | whether the page's container carries `data-vn-placeholder`                                                                                     |
@@ -242,9 +243,10 @@ When the `VeneerPalette` shortcut acts, when an option the person or a script ch
 
 ## Open menu
 
-| id         | phase  | menu   | why                                                                | state | today |
-| ---------- | ------ | ------ | ------------------------------------------------------------------ | ----- | ----- |
-| palette-66 | hidden | closes | A menu left open behind a palette would wait there with its focus. | holds |       |
+| id         | phase  | stand   | menu   | why                                                                         | state | today |
+| ---------- | ------ | ------- | ------ | --------------------------------------------------------------------------- | ----- | ----- |
+| palette-66 | hidden | beside  | closes | A menu left open behind a palette would wait there with its focus.          | holds |       |
+| palette-79 | hidden | wrapped | closes | The open toggle names its menu, so one that stands in a wrapper closes too. | holds |       |
 
 ## Tab stops
 

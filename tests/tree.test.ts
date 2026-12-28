@@ -845,7 +845,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			{
 				name: 'Open menu',
 				outcomes: ['menu'],
-				cells: buildMatrixSubjects({ phase: ['hidden'] }),
+				cells: buildMatrixSubjects({ phase: ['hidden'], stand: ['beside', 'wrapped'] }),
 			},
 			{
 				name: 'Page placeholder',
@@ -4730,7 +4730,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			side: ['start', 'end'],
 			disabled: [false, true],
 		})
-		expect(matrix.rows).toHaveLength(33)
+		expect(matrix.rows).toHaveLength(38)
 		expect(scanMatrix(matrix)).toStrictEqual([])
 		expect(scanMatrixUnlisted(limits, 'thumb', ['low', 'high'])).toStrictEqual([])
 		expect(scanMatrixUnlisted(limits, 'asked', ['inside', 'past'])).toStrictEqual([])
