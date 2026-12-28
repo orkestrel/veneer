@@ -1,6 +1,6 @@
 # Attach
 
-Which files `VeneerAttach` retains after each batch, removal, and form reset, what it reports, when its removal controls answer, and where focus goes after a removal.
+Which files `VeneerAttach` retains after each batch, removal, and form reset, what it reports, when its removal controls answer, where focus goes after a removal, and how it stays in step with a bound form.
 
 ## Reading
 
@@ -11,32 +11,36 @@ Which files `VeneerAttach` retains after each batch, removal, and form reset, wh
 
 ## Axes
 
-| column   | part      | from                                                                                                                         |
-| -------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| verdict  | condition | accepted, refused, or vetoed by the intake, or empty for a dismissed chooser                                                 |
-| door     | condition | picker or drop for a batch; remove, clear, press on the removal button, or page for a press on a button rendered by the page |
-| button   | condition | remove for the engine's removal button, or page for a button rendered by the page                                            |
-| multiple | condition | kept, absent, folder for a `webkitdirectory` input without it, or lost during the intake                                     |
-| room     | condition | free or passed, the retained total against the `limit` option                                                                |
-| fault    | condition | nothing, input or fieldset for what disables the input, foreign for a File never retained                                    |
-| block    | condition | what disables the input: its attribute, a fieldset around the host, or one around the input                                  |
-| moment   | condition | adopted for a block in place at construction, or later                                                                       |
-| phase    | condition | blocked, or released after the block ends                                                                                    |
-| reset    | condition | allowed; prevented by a listener; or bound, prevented by a listener that empties the input in the event                      |
-| step     | condition | what follows the reset in the same task, with again for a second reset, or picked for a pick before it                       |
-| enabled  | condition | whether the input is enabled at the reset                                                                                    |
-| seat     | condition | where focus is before the removal: removed row, other row, or page                                                           |
-| next     | condition | whether a row follows the removed one                                                                                        |
-| twin     | condition | whether that row holds the same File reference                                                                               |
-| input    | condition | whether the native input can take focus: focusable or hidden                                                                 |
-| browse   | condition | the page's `--browse` button for the host: enabled, disabled, or absent                                                      |
-| retained | outcome   | appended, replaced, or kept                                                                                                  |
-| error    | outcome   | the reason of `refuse.vn.attach`, or nothing without the event                                                               |
-| answer   | outcome   | accepted or refused                                                                                                          |
-| control  | outcome   | enabled, disabled, or kept                                                                                                   |
-| files    | outcome   | empty, kept, reduced by the removed file, appended to, or picked for the pick alone                                          |
-| lands    | outcome   | next, heir (the input where it can take focus, else the first enabled `--browse` button), or kept                            |
-| heir     | outcome   | input, browse, or page                                                                                                       |
+| column    | part      | from                                                                                                                                                           |
+| --------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| verdict   | condition | accepted, refused, or vetoed by the intake, or empty for a dismissed chooser                                                                                   |
+| door      | condition | picker or drop for a batch; remove, clear, press on the removal button, or page for a press on a button rendered by the page                                   |
+| button    | condition | remove for the engine's removal button, or page for a button rendered by the page                                                                              |
+| multiple  | condition | kept, absent, folder for a `webkitdirectory` input without it, or lost during the intake                                                                       |
+| room      | condition | free or passed, the retained total against the `limit` option                                                                                                  |
+| fault     | condition | nothing, input or fieldset for what disables the input, foreign for a File never retained                                                                      |
+| block     | condition | what disables the input: its attribute, a fieldset around the host, or one around the input                                                                    |
+| moment    | condition | adopted for a block in place at construction, or later                                                                                                         |
+| phase     | condition | blocked, or released after the block ends                                                                                                                      |
+| reset     | condition | allowed; prevented by a listener; or bound, prevented by a listener that empties the input in the event                                                        |
+| step      | condition | what follows the reset in the same task, with again for a second reset, or picked for a pick before it                                                         |
+| enabled   | condition | whether the input is enabled at the reset                                                                                                                      |
+| seat      | condition | where focus is before the removal: removed row, other row, or page                                                                                             |
+| next      | condition | whether a row follows the removed one                                                                                                                          |
+| twin      | condition | whether that row holds the same File reference                                                                                                                 |
+| input     | condition | whether the native input can take focus: focusable or hidden                                                                                                   |
+| browse    | condition | the page's `--browse` button for the host: enabled, disabled, or absent                                                                                        |
+| act       | condition | drop, paste, pick for a second pick, remove, press on the removal button, clear, empty for a clear of an empty list, or refused for a batch the engine refuses |
+| form      | condition | plain, or bound for a form that `VeneerForm` binds                                                                                                             |
+| retained  | outcome   | appended, replaced, or kept                                                                                                                                    |
+| error     | outcome   | the reason of `refuse.vn.attach`, or nothing without the event                                                                                                 |
+| answer    | outcome   | accepted or refused                                                                                                                                            |
+| control   | outcome   | enabled, disabled, or kept                                                                                                                                     |
+| files     | outcome   | empty, kept, reduced by the removed file, appended to, or picked for the pick alone                                                                            |
+| lands     | outcome   | next, heir (the input where it can take focus, else the first enabled `--browse` button), or kept                                                              |
+| heir      | outcome   | input, browse, or page                                                                                                                                         |
+| submitted | outcome   | matched where the native input and, where bound, the form document hold the retained files one task later, or parted                                           |
+| signals   | outcome   | one where a listener of `input` on the native field hears one event, or nothing                                                                                |
 
 ## Batches
 
@@ -96,3 +100,10 @@ Which files `VeneerAttach` retains after each batch, removal, and form reset, wh
 | attach-27 | focusable |                    | input  | A focusable native input takes the focus first.                                                 | holds |       |
 | attach-28 | hidden    | enabled            | browse | A hidden input yields to the first enabled `--browse` button whose `commandfor` names the host. | holds |       |
 | attach-29 | hidden    | disabled \| absent | page   | Without a focusable input or an enabled `--browse` button, focus falls to the page.             | holds |       |
+
+## Form binding
+
+| id        | act                                               | form           | submitted | signals | why                                                                                                             | state | today |
+| --------- | ------------------------------------------------- | -------------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| attach-30 | drop \| paste \| pick \| remove \| press \| clear | plain \| bound | matched   | one     | Every change of the retained files reports one `input` event on the native field, so a form binding keeps them. | holds |       |
+| attach-31 | empty \| refused                                  | plain \| bound | matched   | nothing | A clear of an empty list and a refused batch change no file of the input and dispatch no `input` event.         | holds |       |

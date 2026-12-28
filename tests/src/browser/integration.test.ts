@@ -107,6 +107,7 @@ import {
 	createVeneerCopier,
 	createVeneerDrag,
 	createVeneerDragPlugin,
+	createVeneerEditor,
 	createVeneerForm,
 	createVeneerFormPlugin,
 	createVeneerFullscreen,
@@ -1894,6 +1895,7 @@ const FORM_RESETS: Readonly<Record<string, (event: Event, form: HTMLFormElement)
 			field.value = field.defaultValue
 			field.checked = field.defaultChecked
 		}
+		for (const field of form.querySelectorAll('textarea')) field.value = field.defaultValue
 		for (const option of form.querySelectorAll('option')) option.selected = option.defaultSelected
 	},
 }
@@ -1904,6 +1906,70 @@ const ATTACH_READINGS: Readonly<Record<string, string>> = {
 	'b.txt': 'reduced',
 	'a.txt,b.txt,c.txt': 'appended',
 	'c.txt': 'picked',
+}
+
+const ATTACH_BINDINGS: Readonly<
+	Record<
+		string,
+		{
+			readonly start: readonly string[]
+			readonly act: (
+				attach: VeneerAttachInterface,
+				held: readonly File[],
+				added: File,
+				button: HTMLButtonElement | null,
+			) => void
+		}
+	>
+> = {
+	drop: {
+		start: ['a.txt'],
+		act: ({ intake }, _held, added) => {
+			requireValue(INTAKE_DOORS.drop)(intake, [added])
+		},
+	},
+	paste: {
+		start: ['a.txt'],
+		act: ({ intake }, _held, added) => {
+			requireValue(INTAKE_DOORS.paste)(intake, [added])
+		},
+	},
+	pick: {
+		start: ['a.txt'],
+		act: ({ intake }, _held, added) => {
+			requireValue(INTAKE_DOORS.picker)(intake, [added])
+		},
+	},
+	remove: {
+		start: ['a.txt', 'b.txt'],
+		act: (attach, held) => {
+			attach.remove(requireValue(held[0]))
+		},
+	},
+	press: {
+		start: ['a.txt', 'b.txt'],
+		act: (_attach, _held, _added, button) => {
+			requireValue(button).click()
+		},
+	},
+	clear: {
+		start: ['a.txt', 'b.txt'],
+		act: (attach) => {
+			attach.clear()
+		},
+	},
+	empty: {
+		start: [],
+		act: (attach) => {
+			attach.clear()
+		},
+	},
+	refused: {
+		start: ['a.txt', 'b.txt'],
+		act: ({ intake }, _held, added) => {
+			requireValue(INTAKE_DOORS.drop)(intake, [added])
+		},
+	},
 }
 
 const FORM_STEPS: Readonly<
@@ -2711,6 +2777,30 @@ const RESET_ENGINES: Readonly<
 			settled: () => '',
 			shown: () => findWizardStep(form).name,
 			held: () => wizard.step.name,
+		}
+	},
+	editor: () => {
+		const root = render(
+			'<form><div data-vn-editor><div contenteditable="true" data-vn-editor-region></div><textarea name="note" hidden data-vn-editor-control>&lt;p&gt;One&lt;/p&gt;</textarea></div></form>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-editor]'))
+		const control = requireValue(root.querySelector('textarea'))
+		const editor = createVeneerEditor(host)
+		return {
+			root,
+			component: editor,
+			liveForm: true,
+			changes: {
+				replaced: () => {
+					editor.region.focus()
+					editor.region.innerHTML = '<p>Two</p>'
+					editor.region.dispatchEvent(new InputEvent('input', { bubbles: true }))
+					return '<p>One</p>'
+				},
+			},
+			settled: () => '',
+			shown: () => editor.region.innerHTML,
+			held: () => control.value,
 		}
 	},
 }
@@ -9373,7 +9463,53 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
-	it('shows what reset.md rules in a token field, a tree, a combobox, a calendar, and a wizard after each form reset', async () => {
+	it('keeps the attached files in a bound form and reports one input event per change as attach.md rules', async () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('attach', attachMatrix),
+			(row) => row.section === 'Form binding',
+		)
+		const cases: MatrixCase[] = []
+		for (const subject of buildMatrixSubjects({
+			act: Object.keys(ATTACH_BINDINGS),
+			form: ['plain', 'bound'],
+		})) {
+			const { form, host, input, list } = renderAttachFixture()
+			const adapter =
+				subject.form === 'bound' ? createVeneerForm(form, { guarded: false }) : undefined
+			const attach = createVeneerAttach(host, { limit: 2 })
+			const entry = requireValue(ATTACH_BINDINGS[String(subject.act)])
+			const held = entry.start.map((name) => new File([name], name))
+			const added = new File(['c.txt'], 'c.txt')
+			const inputs = createRecorder<readonly [Event]>()
+			try {
+				for (const seed of held.length > 0 ? [held] : []) dispatchIntakeSelection(input, seed)
+				await waitForDelay(0)
+				input.addEventListener('input', inputs.handler)
+				entry.act(attach, held, added, list.querySelector('button'))
+				await waitForDelay(0)
+				const retained = attach.files.map(({ name }) => name).join(',')
+				const submitted = Array.from(input.files ?? [], ({ name }) => name).join(',')
+				const value = adapter?.document.values.attachments
+				const stored = Array.isArray(value) ? value.join(',') : ''
+				const matched = submitted === retained && (adapter === undefined || stored === retained)
+				cases.push({
+					subject,
+					observed: {
+						submitted: matched ? 'matched' : 'parted',
+						signals:
+							inputs.count === 1 ? 'one' : inputs.count === 0 ? 'nothing' : String(inputs.count),
+					},
+				})
+			} finally {
+				attach.destroy()
+				adapter?.destroy()
+				form.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('shows what reset.md rules in a token field, a tree, a combobox, a calendar, a wizard, and an editor after each form reset', async () => {
 		const matrix = parseMatrix('reset', resetMatrix)
 		const registry = new VeneerRegistry(document)
 		const contexts = [
@@ -9392,9 +9528,14 @@ describe('decision matrix parity', () => {
 							? createForm({
 									fields: [
 										{
-											name: engine === 'calendar' ? 'note' : 'first',
-											control: 'text',
-											default: engine === 'calendar' ? 'Initial' : 'Answer',
+											name: engine === 'wizard' ? 'first' : 'note',
+											control: engine === 'editor' ? 'editor' : 'text',
+											default:
+												engine === 'editor'
+													? '<p>One</p>'
+													: engine === 'calendar'
+														? 'Initial'
+														: 'Answer',
 										},
 									],
 								})
@@ -9452,7 +9593,7 @@ describe('decision matrix parity', () => {
 						root.remove()
 					}
 				}
-		expect(cases).toHaveLength(27)
+		expect(cases).toHaveLength(30)
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 
