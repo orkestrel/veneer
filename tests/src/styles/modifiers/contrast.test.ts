@@ -44,6 +44,9 @@ import {
 	renderSurfaceLook,
 } from '../../../setupBrowser.js'
 import {
+	CONTRAST_EDGE_ROWS,
+	CONTRAST_EDGE_STATES,
+	CONTRAST_EDGE_TWINS,
 	flattenRules,
 	readAtPlacement,
 	readPlacement,
@@ -153,6 +156,20 @@ const DISABLED_OUTLINED = [...THEME_KEYS.map((key) => `btn-outline-${key}`), 'to
 // The families the scope leaves to Bootstrap's paint, which already reads 4.5:1.
 const DISABLED_KEPT = ['control', 'select', 'nav', 'page', 'list', 'check-input']
 const DISABLED_PROPERTIES = ['color', 'background-color', 'border-top-color', 'opacity']
+// The three scopes that give the controls of a group one edge, together and each alone, with the look of
+// the buttons and the enabled controls whose edge the scope lifts.
+const EDGE_LOOKS = [
+	{ scope: `${OUTLINE} ${FIELD} ${DISABLED}`, look: 'btn-body', lifts: '*' },
+	{ scope: FIELD, look: 'btn-body', lifts: '*' },
+	{ scope: OUTLINE, look: 'btn-outline-primary', lifts: '.btn' },
+	{ scope: DISABLED, look: 'btn-outline-primary', lifts: ':not(*)' },
+	{ scope: DISABLED, look: 'btn-primary', lifts: ':not(*)' },
+]
+const EDGE_CASES = ['light', 'dark'].flatMap((mode) =>
+	EDGE_LOOKS.map((look) => ({ mode, ...look })),
+)
+const EDGE_PARTS =
+	':scope > .btn, :scope > .form-control, :scope > .form-select, :scope > .form-floating, :scope > .input-group-text, :scope > .btn-group > .btn'
 // The group each reading draws from: the scoped fixture's four, then the unscoped control's first.
 const ISOLATION_GROUPS = ['scoped', 'subtree', 'own', 'nested', 'scoped', 'rooted']
 const PROPERTIES = ['color', 'background-color', 'border-top-color', 'opacity']
@@ -587,79 +604,22 @@ describe('contrast modifiers', () => {
 		}
 	})
 
-	it.each(['light', 'dark'])(
-		'keeps the edge that an enabled control shares with a disabled button, in a row, in a column, and beside a field, in %s',
-		async (mode) => {
-			await page.viewport(1280, 1400)
+	it.each(EDGE_CASES)(
+		'keeps the edge that an enabled control of a group shares with a disabled one at 3:1 where a scope lifts it and no weaker than its free edge elsewhere, in $mode under $scope with $look',
+		async ({ mode, scope, look, lifts }) => {
+			await page.viewport(1280, 2400)
 			teardown.add(() => page.viewport(1280, 720))
 			for (const text of [bootstrap, styles]) {
 				const adopted = adoptSheet(text)
 				teardown.add(() => adopted.release())
 			}
-			const states = {
-				enabled: '<button type="button" class="btn btn-body">Aa</button>',
-				pressed:
-					'<button type="button" class="btn btn-body active" aria-pressed="true">Aa</button>',
-				disabled: '<button type="button" class="btn btn-body" disabled>Aa</button>',
-				held: '<button type="button" class="btn btn-body active" aria-disabled="true">Aa</button>',
-				busy: '<button type="button" class="btn btn-body" aria-busy="true">Aa</button>',
-				toggle:
-					'<input type="checkbox" class="btn-check" id="edge-toggle" disabled><label class="btn btn-body" for="edge-toggle">Aa</label>',
-				chosen:
-					'<input type="checkbox" class="btn-check" id="edge-chosen" checked disabled><label class="btn btn-body" for="edge-chosen">Aa</label>',
-				field: '<input class="form-control" aria-label="Count" value="4">',
-				select: '<select class="form-select" aria-label="Unit"><option>EUR</option></select>',
-				addon: '<span class="input-group-text">EUR</span>',
-				float:
-					'<div class="form-floating"><input class="form-control" placeholder="Count" value="4"><label>Count</label></div>',
-				fieldOff: '<input class="form-control" aria-label="Off" value="4" disabled>',
-				selectOff:
-					'<select class="form-select" aria-label="Off" disabled><option>Off</option></select>',
-				nested:
-					'<div class="btn-group"><button type="button" class="btn btn-body dropdown-toggle" disabled>Aa</button></div>',
-			}
-			const rows = [
-				...(['btn-group', 'btn-group-vertical'] as const).flatMap((group) =>
-					(['enabled', 'pressed'] as const).flatMap((shown) =>
-						(['disabled', 'held', 'busy', 'toggle'] as const).flatMap((faded) => [
-							{ group, first: shown, second: faded },
-							{ group, first: faded, second: shown },
-						]),
-					),
-				),
-				...(['btn-group', 'btn-group-vertical'] as const).flatMap((group) => [
-					{ group, first: 'chosen' as const, second: 'toggle' as const },
-					{ group, first: 'toggle' as const, second: 'chosen' as const },
-				]),
-				...(['btn-group', 'btn-group-vertical'] as const).flatMap((group) =>
-					(['enabled', 'pressed'] as const).map((shown) => ({
-						group,
-						first: shown,
-						second: 'nested' as const,
-					})),
-				),
-				...(['field', 'addon', 'float'] as const).flatMap((shown) =>
-					(['disabled', 'held', 'busy'] as const).flatMap((faded) => [
-						{ group: 'input-group' as const, first: shown, second: faded },
-						{ group: 'input-group' as const, first: faded, second: shown },
-					]),
-				),
-				...(['fieldOff', 'selectOff'] as const).flatMap((faded) => [
-					...(['addon', 'field', 'select', 'float'] as const).map((shown) => ({
-						group: 'input-group' as const,
-						first: shown,
-						second: faded,
-					})),
-					{ group: 'input-group' as const, first: faded, second: 'addon' as const },
-				]),
-			]
 			const fixture = render(
-				`<div class="${OUTLINE} ${FIELD} ${DISABLED} bg-body p-3 d-flex flex-wrap gap-3" data-bs-theme="${mode}">${rows
-					.map(
-						({ group, first, second }) =>
-							`<div class="${group}" style="width: 14rem">${states[first]}${states[second]}</div>`,
-					)
-					.join('')}</div>`,
+				`<div class="${scope} bg-body p-3 d-flex flex-wrap gap-3" data-bs-theme="${mode}">${CONTRAST_EDGE_ROWS.map(
+					({ group, controls }) =>
+						`<div class="${group}" style="width: 14rem">${controls.map((name) => CONTRAST_EDGE_STATES[name]).join('')}</div>`,
+				)
+					.join('')
+					.replaceAll('btn-body', look)}</div>`,
 			)
 			teardown.add(() => fixture.remove())
 			await waitForAnimations(fixture)
@@ -670,35 +630,339 @@ describe('contrast modifiers', () => {
 			const origin = host.getBoundingClientRect()
 			const scale = shot.canvas.width / origin.width
 			const surface = requireValue(parseColor(readStyle(host, 'background-color')))
-			const lost = rows.flatMap(({ group, first, second }, index) => {
-				const parts = requireValue(host.children[index]).querySelectorAll(
-					':scope > .btn, :scope > .form-control, :scope > .form-select, :scope > .form-floating, :scope > .input-group-text, :scope > .btn-group > .btn, :scope > .btn-group-vertical > .btn',
+			// A row under the foot of the viewport is not in the shot.
+			expect(origin.bottom).toBeLessThanOrEqual(window.innerHeight)
+			const lost = CONTRAST_EDGE_ROWS.flatMap(({ group, controls, enabled }, index) => {
+				const parts = requireValue(host.children[index]).querySelectorAll(EDGE_PARTS)
+				const [start, end, owner] = [parts[0], parts[1], parts[enabled]].map((part) =>
+					requireValue(part).getBoundingClientRect(),
 				)
-				const [start, end] = [0, 1].map((place) =>
-					requireValue(parts[place]).getBoundingClientRect(),
-				)
-				if (!start || !end) throw new Error('Missing part')
-				const [x, y] =
+				if (!start || !end || !owner) throw new Error('Missing part')
+				// The shared edge, then an edge of the enabled control that no neighbor touches.
+				const [shared, free] = (
 					group === 'btn-group-vertical'
-						? [start.left + 12 - origin.left, end.top - origin.top]
-						: [end.left - origin.left, start.top + 12 - origin.top]
-				const [red, green, blue] = shot.getImageData(
-					Math.round((x + 0.5) * scale - 0.5),
-					Math.round((y + 0.5) * scale - 0.5),
-					1,
-					1,
-				).data
-				const edge = requireValue(parseColor(`rgb(${red}, ${green}, ${blue})`))
-				const contrast = measureContrast(edge, surface)
-				return contrast >= 3 ? [] : [`${group}: ${first}, ${second} at ${contrast.toFixed(2)}`]
+						? [
+								[start.left + 12, end.top],
+								[owner.left, owner.top + owner.height / 2],
+							]
+						: [
+								[end.left, start.top + 12],
+								[owner.left + owner.width / 2, owner.top],
+							]
+				).map(([x = 0, y = 0]) => {
+					const [red, green, blue] = shot.getImageData(
+						Math.round((x - origin.left + 0.5) * scale - 0.5),
+						Math.round((y - origin.top + 0.5) * scale - 0.5),
+						1,
+						1,
+					).data
+					return measureContrast(
+						requireValue(parseColor(`rgb(${red}, ${green}, ${blue})`)),
+						surface,
+					)
+				})
+				const contrast = requireValue(shared)
+				const bar = requireValue(parts[enabled]).matches(lifts) ? 3 : requireValue(free)
+				return contrast >= bar
+					? []
+					: [`${group}: ${controls.join(', ')} at ${contrast.toFixed(2)} of ${bar.toFixed(2)}`]
 			})
-			expect(rows).toHaveLength(68)
+			expect(CONTRAST_EDGE_ROWS).toHaveLength(118)
 			expect(lost).toEqual([])
 		},
 	)
 
+	it.each(['light', 'dark'])(
+		'keeps the shared edge in a right-to-left row, past a hidden input, and beside a badge that shows whole on the corner of a button, in %s',
+		async (mode) => {
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const { enabled, disabled } = CONTRAST_EDGE_STATES
+			const rows = [
+				`<div class="btn-group" dir="rtl" style="width: 14rem">${enabled}${disabled}</div>`,
+				`<div class="btn-group" style="width: 14rem">${enabled}<input type="hidden" name="alerts" value="0">${disabled}</div>`,
+				`<div class="btn-group" style="width: 14rem">${enabled}${disabled.replace('Aa', 'Aa<span class="position-absolute top-0 start-0 translate-middle badge text-bg-danger" data-badge>9</span>')}</div>`,
+			]
+			const fixture = render(
+				`<div class="${OUTLINE} ${FIELD} ${DISABLED} bg-body p-3 d-flex gap-3" data-bs-theme="${mode}">${rows.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			await waitForAnimations(fixture)
+			const host = requireValue(fixture.firstElementChild)
+			const shot = requireValue(
+				await paintImage(await page.screenshot({ element: host, save: false })),
+			)
+			const origin = host.getBoundingClientRect()
+			const scale = shot.canvas.width / origin.width
+			const badge = requireValue(host.querySelector('[data-badge]'))
+			const corner = badge.getBoundingClientRect()
+			const boxes = [...host.children].map((row) =>
+				[...row.querySelectorAll('.btn')]
+					.map((part) => part.getBoundingClientRect())
+					.sort((first, second) => first.left - second.left),
+			)
+			const points = [
+				...boxes.flatMap(([left, right]) => [
+					[requireValue(left).right - 1, requireValue(left).bottom - 8],
+					[requireValue(right).left, requireValue(right).bottom - 8],
+				]),
+				[corner.left + 3, corner.top + corner.height / 2],
+			]
+			const colors = points.map(([x = 0, y = 0]) => {
+				const [red, green, blue] = shot.getImageData(
+					Math.round((x - origin.left + 0.5) * scale - 0.5),
+					Math.round((y - origin.top + 0.5) * scale - 0.5),
+					1,
+					1,
+				).data
+				return `rgb(${red}, ${green}, ${blue})`
+			})
+			const surface = requireValue(parseColor(readStyle(host, 'background-color')))
+			expect(
+				colors
+					.slice(0, -1)
+					.map((color) => measureContrast(requireValue(parseColor(color)), surface) >= 3),
+			).toEqual([true, true, true, true, true, true])
+			expect(matchesColor(requireValue(colors.at(-1)), readStyle(badge, 'background-color'))).toBe(
+				true,
+			)
+		},
+	)
+
+	it.each(EDGE_LOOKS)(
+		'leaves each control of a group the layer and the isolation that it has with no scope, at rest and in focus, under $scope with $look',
+		({ scope, look }) => {
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const [scoped, plain] = [scope, ''].map((names) => {
+				const fixture = render(
+					`<div class="${names}">${CONTRAST_EDGE_ROWS.map(
+						({ group, controls }) =>
+							`<div class="${group}" data-row="${group}: ${controls.join(', ')}">${controls.map((name) => CONTRAST_EDGE_STATES[name]).join('')}</div>`,
+					)
+						.join('')
+						.replaceAll('btn-body', look)}</div>`,
+				)
+				teardown.add(() => fixture.remove())
+				return [...fixture.querySelectorAll<HTMLElement>('[data-row]')].flatMap((group) => {
+					const parts = [group, ...group.querySelectorAll<HTMLElement>('*')]
+					// The first step takes no focus, so it reads the group at rest.
+					return [undefined, ...parts].map((target) => {
+						target?.focus({ preventScroll: true })
+						const layers = parts.map(
+							(part) => `${readStyle(part, 'z-index')} ${readStyle(part, 'isolation')}`,
+						)
+						target?.blur()
+						return `${group.dataset['row']} | ${target?.className}: ${layers.join(', ')}`
+					})
+				})
+			})
+			expect(requireValue(plain).length).toBeGreaterThan(CONTRAST_EDGE_ROWS.length)
+			expect(scoped).toEqual(plain)
+		},
+	)
+
+	it.each(EDGE_CASES)(
+		'tells each disabled control of a group from its enabled twin by fill or by ink, in $mode under $scope with $look',
+		({ mode, scope, look }) => {
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = render(
+				`<div class="${scope} bg-body" data-bs-theme="${mode}">${CONTRAST_EDGE_TWINS.map(
+					(twins) =>
+						`<div class="input-group">${twins.map((name) => CONTRAST_EDGE_STATES[name]).join('')}</div>`,
+				)
+					.join('')
+					.replaceAll('btn-body', look)}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const alike = CONTRAST_EDGE_TWINS.flatMap(([disabled], index) => {
+				const group = requireValue(fixture.querySelectorAll('.input-group')[index])
+				// An addon draws the state on the check box that it holds.
+				const [off, on] = Array.from(group.querySelectorAll(EDGE_PARTS), (part) =>
+					[part, ...part.querySelectorAll('input')]
+						.flatMap((element) =>
+							['color', 'background-color', 'opacity'].map((name) => readStyle(element, name)),
+						)
+						.join(' '),
+				)
+				return requireValue(off) === requireValue(on) ? [disabled] : []
+			})
+			expect(alike).toEqual([])
+		},
+	)
+
+	it.each([OUTLINE, FIELD, DISABLED])(
+		'gives the same edge to a disabled control of a group that wears the scope itself, and to a link and a button of a group in a disabled fieldset, under %s',
+		(scope) => {
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const { enabled, disabled, toggle, fieldOff, floatOff } = CONTRAST_EDGE_STATES
+			const fixture = render(
+				[
+					`<div class="btn-group ${scope}">${disabled}${toggle}</div>`,
+					`<div class="btn-group-vertical ${scope}">${disabled}</div>`,
+					`<div class="input-group ${scope}">${fieldOff}${floatOff}${disabled}</div>`,
+					`<fieldset class="${scope}" disabled><div class="btn-group">${enabled}<a class="btn btn-body" href="#berth">Aa</a></div></fieldset>`,
+				].join(''),
+			)
+			teardown.add(() => fixture.remove())
+			const parts = [...fixture.querySelectorAll('.btn, .form-control')]
+			expect(parts).toHaveLength(8)
+			expect(
+				parts.map((part) => [
+					matchesColor(
+						readStyle(part, 'border-top-color'),
+						readToken(part, '--bs-secondary-color'),
+					),
+					readStyle(part, 'background-clip'),
+				]),
+			).toEqual(parts.map(() => [true, 'padding-box']))
+		},
+	)
+
+	it.each(
+		['light', 'dark'].flatMap((mode) =>
+			[OUTLINE, FIELD, DISABLED, `${OUTLINE} ${FIELD} ${DISABLED}`].map((scope) => ({
+				mode,
+				scope,
+			})),
+		),
+	)(
+		'tells a pressed btn-body of a group from an unpressed one by the emphasis edge while both are disabled, in $mode under $scope',
+		({ mode, scope }) => {
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const { enabled, pressed, disabled, locked, held, busy, toggle, chosen } =
+				CONTRAST_EDGE_STATES
+			const pairs = [
+				`${pressed.replace('active"', 'active" disabled')}${disabled}`,
+				`${locked.replace('btn-body', 'btn-body active')}${locked}`,
+				`${held}${held.replace(' active', '')}`,
+				`${busy.replace('btn-body', 'btn-body active')}${busy}`,
+				`${chosen}${toggle}`,
+			]
+			const fixture = render(
+				`<div class="${scope} bg-body" data-bs-theme="${mode}">${[
+					'btn-group',
+					'btn-group-vertical',
+					'input-group',
+				]
+					.flatMap((group) => [
+						...pairs.map((pair) => `<div class="${group}">${pair}</div>`),
+						`<fieldset disabled><div class="${group}">${pressed}${enabled}</div></fieldset>`,
+					])
+					.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const parts = [...fixture.querySelectorAll('.btn')]
+			expect(parts).toHaveLength(36)
+			// Each pair holds the pressed button first.
+			const alike = parts.filter(
+				(part, index) =>
+					matchesColor(
+						readStyle(part, 'border-top-color'),
+						readToken(part, '--bs-emphasis-color'),
+					) !==
+					(index % 2 === 0),
+			)
+			expect(alike.map((part) => requireValue(part.parentElement).outerHTML)).toEqual([])
+		},
+	)
+
+	it.each([OUTLINE, FIELD, DISABLED])(
+		'leaves the edge of a disabled link button, flush field, and validated field of a group, and of a disabled field in its menu, as it is with no scope, under %s',
+		(scope) => {
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const { disabled, fieldOff, floatOff, tagsOff } = CONTRAST_EDGE_STATES
+			const markup = [
+				disabled.replace('btn-body', 'btn-link'),
+				fieldOff.replace('form-control', 'form-control form-control-flush'),
+				fieldOff.replace('form-control', 'form-control is-invalid'),
+				fieldOff.replace('form-control', 'form-control is-valid'),
+				floatOff.replace('form-control', 'form-control is-invalid'),
+				tagsOff.replace('tags-input"', 'tags-input" aria-invalid="true"'),
+				`<div class="dropdown-menu">${fieldOff}</div>`,
+			].join('')
+			const [scoped, plain] = [scope, ''].map((names) => {
+				const fixture = render(
+					`<div class="${names}"><div class="input-group">${markup}</div></div>`,
+				)
+				teardown.add(() => fixture.remove())
+				return Array.from(fixture.querySelectorAll('.btn, .form-control'), (part) => [
+					part.className,
+					readStyle(part, 'border-top-color'),
+					readStyle(part, 'border-bottom-color'),
+				])
+			})
+			expect(plain).toHaveLength(7)
+			expect(scoped).toEqual(plain)
+		},
+	)
+
+	it.each([
+		{ scope: OUTLINE, token: '--vn-form-focus-border' },
+		{ scope: FIELD, token: '--bs-link-color' },
+		{ scope: DISABLED, token: '--vn-form-focus-border' },
+	])(
+		'keeps the focus edge of a tags host in an input-group whose chip has the focus beside a disabled input, under $scope',
+		async ({ scope, token }) => {
+			teardown.add(() => releaseMedia())
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = render(
+				`<div class="${scope}"><div class="input-group">${CONTRAST_EDGE_STATES.tagsOff.replace('<input', '<span class="chip">Desk<button type="button" class="chip-remove" aria-label="Remove Desk"></button></span><input')}</div></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const host = requireValue(fixture.querySelector('.tags'))
+			requireValue(host.querySelector('button')).focus()
+			expect(host.matches(':focus-within')).toBe(true)
+			expect(matchesColor(readStyle(host, 'border-top-color'), readToken(host, token))).toBe(true)
+		},
+	)
+
+	it.each(['light', 'dark'])(
+		'keeps the lifted edge of an addon at 3:1 while the check box that it holds has the focus, in %s',
+		async (mode) => {
+			teardown.add(() => releaseMedia())
+			await stageMedia({ motion: false })
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const { addon, field } = CONTRAST_EDGE_STATES
+			const fixture = render(
+				`<div class="${FIELD} bg-body p-3" data-bs-theme="${mode}"><div class="input-group" style="width: 14rem">${addon}${field}</div></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const surface = requireValue(fixture.firstElementChild)
+			const host = requireValue(fixture.querySelector('.input-group-text'))
+			const resting = readStyle(host, 'border-top-color')
+			requireValue(host.querySelector('input')).focus()
+			expect(host.matches(':focus-within')).toBe(true)
+			expect(readStyle(host, 'border-top-color')).toBe(resting)
+			expect(readColorContrast(surface, resting)).toBeGreaterThanOrEqual(3)
+		},
+	)
+
 	it.each(CONTRAST_LOOKS)(
-		'inverts an open outline toggle to active paint at 4.5:1 and fills a checked disabled outline toggle apart from an unchecked one in $name',
+		'inverts an open outline toggle to active paint at 4.5:1, reads an outline link of a disabled fieldset as disabled, open or not, and fills a checked disabled outline toggle apart from an unchecked one in $name',
 		(look) => {
 			for (const text of [bootstrap, styles, themes]) {
 				const adopted = adoptSheet(text)
@@ -708,6 +972,7 @@ describe('contrast modifiers', () => {
 				(key) =>
 					`<button type="button" class="btn btn-outline-${key} active" data-state="active-${key}">Active</button>` +
 					`<button type="button" class="btn btn-outline-${key} dropdown-toggle show" data-state="show-${key}">Open</button>` +
+					`<fieldset disabled><a class="btn btn-outline-${key} dropdown-toggle show" href="#" role="button" data-state="fieldset-show-${key}">Open</a><a class="btn btn-outline-${key}" href="#" role="button" data-state="fieldset-rest-${key}">Rest</a></fieldset>` +
 					`<input type="checkbox" class="btn-check" id="locked-on-${key}" checked disabled><label class="btn btn-outline-${key}" for="locked-on-${key}" data-state="locked-on-${key}">Locked</label>` +
 					`<input type="checkbox" class="btn-check" id="locked-off-${key}" disabled><label class="btn btn-outline-${key}" for="locked-off-${key}" data-state="locked-off-${key}">Plain</label>`,
 			).join('')
@@ -730,6 +995,19 @@ describe('contrast modifiers', () => {
 					),
 				)
 				expect(readContrast(open), `${look.name} show-${key} contrast`).toBeGreaterThanOrEqual(4.5)
+				for (const state of ['fieldset-show', 'fieldset-rest']) {
+					const link = requireValue(collectPlanted(surface, `${state}-${key}`)[0])
+					expect(
+						['color', 'background-color', 'border-top-color'].map((property) =>
+							readStyle(link, property),
+						),
+						`${look.name} ${state}-${key}`,
+					).toStrictEqual(
+						['color', 'background-color', 'border-top-color'].map((property) =>
+							readStyle(plain, property),
+						),
+					)
+				}
 				expect(
 					matchesColor(readStyle(locked, 'color'), readToken(locked, '--bs-body-bg')),
 					`${look.name} locked-${key} ink`,
@@ -756,7 +1034,7 @@ describe('contrast modifiers', () => {
 	)
 
 	it.each(['light', 'dark'])(
-		'keeps a validated field above its enabled left button when a disabled button follows in %s',
+		'keeps the validation edge of a field, enabled or disabled, over its enabled left button when a disabled button follows in %s',
 		async (mode) => {
 			for (const text of [bootstrap, styles]) {
 				const adopted = adoptSheet(text)
@@ -776,6 +1054,13 @@ describe('contrast modifiers', () => {
 					token: '--bs-form-valid-border-color',
 					markup:
 						'<div class="input-group" style="width: 14rem"><button type="button" class="btn btn-body">-</button><input class="form-control is-valid" aria-label="Count" value="4"><button type="button" class="btn btn-body" disabled>+</button></div>',
+				},
+				{
+					name: 'invalid-disabled',
+					layer: '4',
+					token: '--bs-form-invalid-border-color',
+					markup:
+						'<div class="input-group" style="width: 14rem"><button type="button" class="btn btn-body">-</button><input class="form-control is-invalid" aria-label="Count" value="4" disabled><button type="button" class="btn btn-body" disabled>+</button></div>',
 				},
 				{
 					name: 'validated-invalid',
@@ -818,142 +1103,6 @@ describe('contrast modifiers', () => {
 			})
 			expect(results).toStrictEqual(
 				rows.map(({ name, layer }) => ({ name, layer, marked: true, contrast: true })),
-			)
-		},
-	)
-
-	it.each(['light', 'dark'])(
-		'keeps the focus ring of an aria-busy or aria-disabled group button and of a neighbor beside a raised addon or disabled button visible in %s',
-		async (mode) => {
-			teardown.add(() => releaseMedia())
-			await stageMedia({ motion: false })
-			for (const text of [bootstrap, styles]) {
-				const adopted = adoptSheet(text)
-				teardown.add(() => adopted.release())
-			}
-			const rows = [
-				{
-					name: 'btn-group busy',
-					layer: '3',
-					addonLayer: undefined,
-					sides: ['left', 'right'] as const,
-					markup:
-						'<div class="btn-group" style="width: 14rem"><button type="button" class="btn btn-outline-primary">One</button><button type="button" class="btn btn-outline-primary" aria-busy="true" data-target>Two</button><button type="button" class="btn btn-outline-primary">Three</button></div>',
-				},
-				{
-					name: 'btn-group aria-disabled',
-					layer: '3',
-					addonLayer: undefined,
-					sides: ['left', 'right'] as const,
-					markup:
-						'<div class="btn-group" style="width: 14rem"><button type="button" class="btn btn-outline-primary">One</button><button type="button" class="btn btn-outline-primary" aria-disabled="true" data-target>Two</button><button type="button" class="btn btn-outline-primary">Three</button></div>',
-				},
-				{
-					name: 'btn-group held aria-disabled',
-					layer: '3',
-					addonLayer: undefined,
-					sides: ['left', 'right'] as const,
-					markup:
-						'<div class="btn-group" style="width: 14rem"><button type="button" class="btn btn-outline-primary">One</button><button type="button" class="btn btn-outline-primary active" aria-disabled="true" data-target>Two</button><button type="button" class="btn btn-outline-primary" disabled>Three</button></div>',
-				},
-				{
-					name: 'input-group busy',
-					layer: '5',
-					addonLayer: undefined,
-					sides: ['left', 'right'] as const,
-					markup:
-						'<div class="input-group" style="width: 14rem"><button type="button" class="btn btn-outline-primary">One</button><button type="button" class="btn btn-outline-primary" aria-busy="true" data-target>Two</button><button type="button" class="btn btn-outline-primary">Three</button></div>',
-				},
-				{
-					name: 'input-group aria-disabled',
-					layer: '5',
-					addonLayer: undefined,
-					sides: ['left', 'right'] as const,
-					markup:
-						'<div class="input-group" style="width: 14rem"><button type="button" class="btn btn-outline-primary">One</button><button type="button" class="btn btn-outline-primary" aria-disabled="true" data-target>Two</button><button type="button" class="btn btn-outline-primary">Three</button></div>',
-				},
-				{
-					name: 'input-group float before disabled',
-					layer: '5',
-					addonLayer: undefined,
-					sides: ['right'] as const,
-					markup:
-						'<div class="input-group" style="width: 14rem"><div class="form-floating" data-box><input class="form-control" placeholder="Count" value="4" data-target><label>Count</label></div><button type="button" class="btn btn-body" disabled>+</button></div>',
-				},
-				{
-					name: 'input-group field before raised addon',
-					layer: '5',
-					addonLayer: '1',
-					sides: ['right'] as const,
-					markup:
-						'<div class="input-group" style="width: 14rem"><input class="form-control" aria-label="Amount" value="4" data-target><span class="input-group-text" data-addon>EUR</span><button type="button" class="btn btn-body" disabled>+</button></div>',
-				},
-				{
-					name: 'input-group field after raised addon',
-					layer: '5',
-					addonLayer: '1',
-					sides: ['left'] as const,
-					markup:
-						'<div class="input-group" style="width: 14rem"><button type="button" class="btn btn-body" disabled>-</button><span class="input-group-text" data-addon>EUR</span><input class="form-control" aria-label="Amount" value="4" data-target></div>',
-				},
-				{
-					name: 'input-group float before raised addon',
-					layer: '5',
-					addonLayer: '1',
-					sides: ['right'] as const,
-					markup:
-						'<div class="input-group" style="width: 14rem"><div class="form-floating" data-box><input class="form-control" placeholder="Amount" value="4" data-target><label>Amount</label></div><span class="input-group-text" data-addon>EUR</span><button type="button" class="btn btn-body" disabled>+</button></div>',
-				},
-				{
-					name: 'input-group aria-disabled before raised addon',
-					layer: '5',
-					addonLayer: '1',
-					sides: ['right'] as const,
-					markup:
-						'<div class="input-group" style="width: 14rem"><button type="button" class="btn btn-outline-primary" aria-disabled="true" data-target>-</button><span class="input-group-text" data-addon>EUR</span></div>',
-				},
-			]
-			const results = []
-			for (const row of rows) {
-				const fixture = render(
-					`<div class="${OUTLINE} ${FIELD} ${DISABLED} bg-body p-4" data-bs-theme="${mode}">${row.markup}</div>`,
-				)
-				teardown.add(() => fixture.remove())
-				const host = requireValue(fixture.firstElementChild)
-				const target = requireValue(host.querySelector<HTMLElement>('[data-target]'))
-				const boxElement = host.querySelector<HTMLElement>('[data-box]') ?? target
-				const addon = host.querySelector<HTMLElement>('[data-addon]')
-				const origin = host.getBoundingClientRect()
-				const box = boxElement.getBoundingClientRect()
-				const beforeShot = requireValue(
-					await paintImage(await page.screenshot({ element: host, save: false })),
-				)
-				target.focus({ focusVisible: true })
-				const focusLayer = readStyle(boxElement, 'z-index')
-				const addonLayer = addon ? readStyle(addon, 'z-index') : undefined
-				const afterShot = requireValue(
-					await paintImage(await page.screenshot({ element: host, save: false })),
-				)
-				const scale = afterShot.canvas.width / origin.width
-				const changed = row.sides.map((side) => {
-					const x = side === 'left' ? box.left - 2 - origin.left : box.right + 2 - origin.left
-					const y = box.top + 12 - origin.top
-					const px = Math.round((x + 0.5) * scale - 0.5)
-					const py = Math.round((y + 0.5) * scale - 0.5)
-					const before = Array.from(beforeShot.getImageData(px, py, 1, 1).data.slice(0, 3))
-					const after = Array.from(afterShot.getImageData(px, py, 1, 1).data.slice(0, 3))
-					return before.join(',') !== after.join(',')
-				})
-				results.push({ name: row.name, layer: focusLayer, addonLayer, changed })
-				fixture.remove()
-			}
-			expect(results).toStrictEqual(
-				rows.map(({ name, layer, addonLayer, sides }) => ({
-					name,
-					layer,
-					addonLayer,
-					changed: sides.map(() => true),
-				})),
 			)
 		},
 	)
@@ -1033,27 +1182,6 @@ describe('contrast modifiers', () => {
 			}
 		},
 	)
-
-	it('keeps a raised button of a group under a stuck part, and lets the menu of a group open over it', () => {
-		for (const text of [bootstrap, styles]) {
-			const adopted = adoptSheet(text)
-			teardown.add(() => adopted.release())
-		}
-		const fixture = render(
-			`<div class="${FIELD} d-grid"><div class="position-relative z-1 bg-body" style="grid-area: 1 / 1" data-stuck>Name</div><div class="btn-group" style="grid-area: 1 / 1"><button type="button" class="btn btn-body active">One</button><button type="button" class="btn btn-body">Two</button><button type="button" class="btn btn-body" disabled>Three</button></div></div><div class="${FIELD}"><div class="btn-group" data-menu><button type="button" class="btn btn-body">Four</button><ul class="dropdown-menu"></ul></div></div>`,
-		)
-		teardown.add(() => fixture.remove())
-		const buttons = [...fixture.querySelectorAll('[class="btn-group"][style] > .btn')]
-		expect(buttons.map((button) => readStyle(button, 'z-index'))).toEqual(['3', '2', 'auto'])
-		const hits = buttons.map((button) => {
-			const box = button.getBoundingClientRect()
-			return document
-				.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
-				?.hasAttribute('data-stuck')
-		})
-		expect(hits).toEqual([true, true, true])
-		expect(readStyle(requireValue(fixture.querySelector('[data-menu]')), 'isolation')).toBe('auto')
-	})
 
 	it('paints the rest boundary of check boxes, radios, and switches at 3:1 in four looks and keeps every other state', async () => {
 		for (const text of [bootstrap, styles, themes]) {
