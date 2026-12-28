@@ -18503,3 +18503,85 @@ export async function driveConfirmPress(
 		await parkPointer()
 	}
 }
+
+/** Configures a remote token-field fixture for the `Sources` rows of `tagger.md`. */
+export interface RemoteTaggerFixtureOptions {
+	readonly strict?: boolean
+	readonly min?: number
+	readonly debounce?: number
+	readonly filter?: boolean
+	readonly held?: ReadonlyArray<readonly [value: string, label: string]>
+	readonly rows?: ReadonlyArray<'short' | 'slow' | 'failed'>
+}
+
+/**
+ * Renders a token-field host inside a form for the `Sources` rows of `tagger.md`.
+ * @param options - Optional strict, minimum length, debounce, remote filter, initial tokens, and state rows.
+ * @returns The attached form root and its live token-field parts.
+ */
+export function renderRemoteTaggerFixture(options: RemoteTaggerFixtureOptions = {}) {
+	const attrs = [
+		'data-vn-tagger',
+		...(options.filter === false ? [] : ['data-vn-filter="none"']),
+		...(options.strict ? ['data-vn-strict'] : []),
+		...(options.min === undefined ? [] : [`data-vn-min="${options.min}"`]),
+		...(options.debounce === undefined ? [] : [`data-vn-debounce="${options.debounce}"`]),
+	].join(' ')
+	const selected = (options.held ?? [])
+		.map(([value, label]) => `<option value="${value}" selected>${label}</option>`)
+		.join('')
+	const rows = new Set(options.rows ?? ['slow', 'failed'])
+	const shortMarkup = rows.has('short')
+		? '<p class="dropdown-item-text mb-0" data-vn-short>Type 2 letters to search.</p>'
+		: ''
+	const slowMarkup = rows.has('slow')
+		? '<p class="dropdown-item-text mb-0" data-vn-slow>Searching carriers…</p>'
+		: ''
+	const failedMarkup = rows.has('failed')
+		? '<div class="dropdown-item-text" data-vn-failed><span>The search failed.</span><button type="button" class="btn btn-body" data-test-retry>Retry</button></div>'
+		: ''
+	const wrapper = render(
+		`<form><label for="remote-carriers">Carriers</label><div ${attrs}><select class="form-select" id="remote-carriers" name="carriers" multiple autocomplete="off">${selected}</select><div class="form-control tags"><ul data-vn-tokens aria-label="Carriers"></ul><input class="tags-input" type="text" autocomplete="off" autocorrect="off"></div><div class="dropdown-menu" popover="manual"><div role="listbox" aria-label="Carriers"></div>${shortMarkup}${slowMarkup}<p class="dropdown-item-text mb-0" data-vn-empty>No matching carriers left</p>${failedMarkup}</div></div></form>`,
+	)
+	const root = requireValue(wrapper.querySelector('form'))
+	document.body.append(root)
+	wrapper.remove()
+	const host = requireValue(root.querySelector<HTMLElement>('[data-vn-tagger]'))
+	const control = requireValue(host.querySelector('select'))
+	const input = requireValue(host.querySelector<HTMLInputElement>('.tags-input'))
+	const frame = requireValue(host.querySelector<HTMLElement>('[popover]'))
+	const listbox = requireValue(frame.querySelector<HTMLElement>('[role="listbox"]'))
+	const empty = requireValue(frame.querySelector<HTMLElement>('[data-vn-empty]'))
+	const short = frame.querySelector<HTMLElement>('[data-vn-short]') ?? undefined
+	const slow = frame.querySelector<HTMLElement>('[data-vn-slow]') ?? undefined
+	const failed = frame.querySelector<HTMLElement>('[data-vn-failed]') ?? undefined
+	const retry = frame.querySelector<HTMLButtonElement>('[data-test-retry]') ?? undefined
+	return Object.freeze({
+		root,
+		host,
+		control,
+		input,
+		frame,
+		listbox,
+		empty,
+		short,
+		slow,
+		failed,
+		retry,
+	})
+}
+
+/**
+ * Builds one listbox option element for a remote token-field source answer.
+ * @param value - Submitted option value.
+ * @param label - Displayed option label.
+ * @returns A detached `[role="option"]` element carrying `data-vn-value`.
+ */
+export function buildRemoteOption(value: string, label: string): HTMLDivElement {
+	const option = document.createElement('div')
+	option.setAttribute('role', 'option')
+	option.className = 'dropdown-item'
+	option.setAttribute('data-vn-value', value)
+	option.textContent = label
+	return option
+}

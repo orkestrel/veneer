@@ -22,7 +22,7 @@ import {
 } from '@orkestrel/contract'
 import { VENEER_COMBOBOX_DEFAULTS, VENEER_COMBOBOX_EVENTS } from './constants.js'
 import {
-	bindEventMap,
+	bindListboxQuery,
 	computeFold,
 	emitVeneerEvent,
 	executeCleanup,
@@ -81,8 +81,6 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#refused = false
 	#constraint: string | undefined
 	#busy = false
-	// Holds what the query hook returned for the event in dispatch.
-	#answer: unknown
 
 	/**
 	 * Validates the field's anatomy, borrows its select, renders the select's options, and composes the listbox.
@@ -160,13 +158,12 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 					code: 'COMBOBOX_CONTROL',
 				})
 			VeneerCombobox.#controls.set(control, this)
-			const ask = resolved.on?.query
-			this.#unbind = bindEventMap<VeneerComboboxEventMap>(element, VENEER_COMBOBOX_EVENTS, {
-				...resolved.on,
-				query: (event) => {
-					this.#answer = ask?.(event)
-				},
-			})
+			const remote = bindListboxQuery<VeneerComboboxEventMap>(
+				element,
+				VENEER_COMBOBOX_EVENTS,
+				resolved.on,
+			)
+			this.#unbind = remote.unbind
 			const { input } = anatomy
 			const document = element.ownerDocument
 			const listenerOptions = { signal: this.#lifetime.signal }
@@ -195,11 +192,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			// Rendered first, so the options count as the state the listbox starts from.
 			this.#render()
 			this.#listbox = new VeneerListbox(anatomy, {
-				query: async (query) => {
-					this.#answer = undefined
-					emitVeneerEvent(element, VENEER_COMBOBOX_EVENTS.query, query, false)
-					await this.#answer
-				},
+				query: remote.query,
 				automatic: true,
 				pressable: true,
 				describe: resolved.describe,

@@ -13,6 +13,8 @@ import {
 	VENEER_COMBOBOX_EVENTS,
 	VeneerAutocomplete,
 	VeneerCombobox,
+	VeneerRegistry,
+	createVeneerTaggerPlugin,
 } from '@src/browser'
 import { Options, collectNames } from '@app/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -1127,6 +1129,92 @@ describe('Options', () => {
 			).toStrictEqual(['Delayed'])
 			expect([...select.selectedOptions].map((option) => option.value)).toStrictEqual(['delayed'])
 			expect(host.querySelector<HTMLElement>('[data-vn-value="delayed"]')?.hidden).toBe(true)
+		})
+
+		it('searches carriers from a source after two letters, keeps chosen chips through empty and failed answers, and retries', async () => {
+			await enterShowcaseRegion('Tags input')
+			await page.viewport(390, 844)
+			await waitForPaint()
+			const figure = resolveSpecimen('Carriers from a source')
+			const host = requireValue(figure.querySelector<HTMLElement>('[data-vn-tagger]'))
+			const input = requireValue(host.querySelector<HTMLInputElement>('.tags-input'))
+			const select = requireValue(host.querySelector<HTMLSelectElement>('select'))
+			const shortRow = requireValue(host.querySelector<HTMLElement>('[data-vn-short]'))
+			const slowRow = requireValue(host.querySelector<HTMLElement>('[data-vn-slow]'))
+			const emptyRow = requireValue(host.querySelector<HTMLElement>('[data-vn-empty]'))
+			const failedRow = requireValue(host.querySelector<HTMLElement>('[data-vn-failed]'))
+			const retry = requireValue(host.querySelector<HTMLButtonElement>('[data-options-retry]'))
+			expect(retry.textContent.trim()).toBe('Retry')
+
+			await page.elementLocator(input).click()
+			await pressKeys('h')
+			expect(shortRow.checkVisibility()).toBe(true)
+			await pressKeys('a')
+			await waitForCondition('the slow row shows', () => slowRow.checkVisibility(), COMPONENT_WAIT)
+			await waitForCondition(
+				'the matching carriers arrive',
+				() =>
+					readSuggestionList(input).options.join() === 'Harborline,Hanseatic Cargo,Tern Haulage',
+				COMPONENT_WAIT,
+			)
+			const { inside, covers, least } = readSuggestionList(input)
+			expect([inside, covers, least >= 44, document.documentElement.scrollWidth <= 390]).toEqual([
+				true,
+				false,
+				true,
+				true,
+			])
+			await page
+				.elementLocator(figure)
+				.getByRole('option', { name: 'Harborline', exact: true })
+				.click()
+			expect(
+				[...host.querySelectorAll('[data-vn-tokens] > li')].map((chip) => chip.textContent),
+			).toStrictEqual(['Harborline'])
+			expect([...select.selectedOptions].map((option) => option.value)).toStrictEqual(['HARB'])
+			expect([readSuggestionList(input).open, document.activeElement === input]).toStrictEqual([
+				false,
+				true,
+			])
+
+			await pressKeys('ha')
+			await waitForCondition(
+				'the second search conceals Harborline on arrival',
+				() => readSuggestionList(input).options.join() === 'Hanseatic Cargo,Tern Haulage',
+				COMPONENT_WAIT,
+			)
+			input.select()
+			await pressKeys('zz')
+			await waitForCondition(
+				'the empty row shows',
+				() => emptyRow.checkVisibility(),
+				COMPONENT_WAIT,
+			)
+			expect([...select.selectedOptions].map((option) => option.value)).toStrictEqual(['HARB'])
+
+			input.select()
+			await pressKeys('sk')
+			await waitForCondition(
+				'the carrier search starts',
+				() => host.getAttribute('aria-busy') === 'true',
+				COMPONENT_WAIT,
+			)
+			await waitForCondition(
+				'the query dispatches so fail can mark it',
+				() =>
+					requireValue(
+						new VeneerRegistry(document).component(createVeneerTaggerPlugin(), host),
+					).choices?.fail() === true,
+				COMPONENT_WAIT,
+			)
+			expect(failedRow.checkVisibility()).toBe(true)
+			expect([...select.selectedOptions].map((option) => option.value)).toStrictEqual(['HARB'])
+			await page.elementLocator(retry).click()
+			await waitForCondition(
+				'retry fetches Skagen Cargo',
+				() => readSuggestionList(input).options.join() === 'Skagen Cargo',
+				COMPONENT_WAIT,
+			)
 		})
 	})
 

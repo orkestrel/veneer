@@ -4571,6 +4571,44 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			input: chipInputs,
 			neighbor: flags,
 		})
+		const sources = filterMatrixRows(matrix, (row) => row.section === 'Sources')
+		const filters = ['local', 'remote']
+		const sourceSteps = [
+			'type',
+			'retype',
+			'press',
+			'answer',
+			'empty',
+			'commit',
+			'enter-busy',
+			'enter-settled',
+			'reject',
+			'retry',
+			'reset',
+			'disable',
+			'destroy',
+		]
+		const sourceSubjects = [
+			...buildMatrixSubjects({
+				filter: ['local'],
+				step: ['type', 'retype', 'press'],
+				strict: flags,
+			}),
+			...buildMatrixSubjects({ filter: ['remote'], step: sourceSteps, strict: flags }),
+		]
+		expect(scanMatrixUnlisted(sources, 'filter', filters)).toStrictEqual([])
+		expect(scanMatrixUnlisted(sources, 'step', sourceSteps)).toStrictEqual([])
+		for (const key of ['request', 'rows', 'selected', 'status'])
+			expect(scanMatrixSilent(sources, sourceSubjects, key)).toStrictEqual([])
+		expect(scanMatrixIdle(sources, sourceSubjects)).toStrictEqual([])
+		expect(
+			scanMatrixSilent(dropMatrixRow(sources, 'tagger-46'), sourceSubjects, 'request'),
+		).toHaveLength(1)
+		expect(
+			scanMatrix(appendMatrixConflict(sources, 'tagger-46', 'selected', 'refused')).map(
+				({ rule }) => rule,
+			),
+		).toContain('conflict')
 		expect(scanMatrixUnlisted(controls, 'button', buttons)).toStrictEqual([])
 		expect(scanMatrixUnlisted(chips, 'button', buttons)).toStrictEqual([])
 		expect(scanMatrixUnlisted(chips, 'input', chipInputs)).toStrictEqual([])

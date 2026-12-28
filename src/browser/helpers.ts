@@ -65,6 +65,8 @@ import type {
 	VeneerListboxAnatomy,
 	VeneerListboxFold,
 	VeneerListboxOption,
+	VeneerListboxOptions,
+	VeneerListboxQuery,
 	VeneerListboxRange,
 	VeneerListboxEntry,
 	VeneerAutocompleteOptions,
@@ -1623,6 +1625,54 @@ export function bindEventMap<TMap>(
 		throw error
 	}
 	return () => controller.abort()
+}
+
+/**
+ * Binds an engine's hooks and returns a listbox query callback that dispatches the `query` wire event and awaits the hook's return value so a rejected promise fails the query.
+ * @param element - Event host.
+ * @param map - Hook-to-wire-name map containing `query`.
+ * @param hooks - Typed component hook object; a rejecting `query` hook rejects the returned query callback.
+ * @returns An idempotent teardown function and the `query` callback for `VeneerListbox`.
+ * @example
+ * bindListboxQuery(document.body, VENEER_TAGGER_EVENTS, undefined)
+ */
+export function bindListboxQuery<TMap extends { readonly query: CustomEvent<VeneerListboxQuery> }>(
+	element: HTMLElement,
+	map: Readonly<Record<keyof TMap, string>>,
+	hooks: ComponentHooks<TMap> | undefined,
+): Readonly<{
+	unbind: () => void
+	query: NonNullable<VeneerListboxOptions['query']>
+}> {
+	const { query: wire, ...others } = map
+	const ask = hooks?.query
+	const unbind = bindEventMap<Omit<TMap, 'query'>>(element, others, hooks)
+	const controller = new AbortController()
+	const answers = new WeakMap<Event, unknown>()
+	try {
+		if (isFunction(ask))
+			element.addEventListener(
+				wire,
+				(event) => {
+					answers.set(event, Reflect.apply(ask, undefined, [event]))
+				},
+				{ signal: controller.signal },
+			)
+	} catch (error) {
+		unbind()
+		controller.abort()
+		throw error
+	}
+	return Object.freeze({
+		unbind: () => {
+			unbind()
+			controller.abort()
+		},
+		query: async (query) => {
+			const event = emitVeneerEvent(element, wire, query, false)
+			await answers.get(event)
+		},
+	})
 }
 
 /**
@@ -4071,17 +4121,19 @@ export function renderTimerDuration(milliseconds: number, digits = 0): string {
 /**
  * Reads the token field leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Token field host.
- * @returns Only the declared leaves: a limit that is not a valid number reads as NaN, so the constructor refuses it, and `strict` when the host carries `data-vn-strict`, whose presence only turns the rule on.
+ * @returns Only the declared leaves: a limit that is not a valid number reads as NaN, so the constructor refuses it, `strict` when the host carries `data-vn-strict`, whose presence only turns the rule on, and `min` when `data-vn-min` holds a valid number.
  * @example
  * readTaggerMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.tagger.host}]`))
  */
 export function readTaggerMarkup(element: HTMLElement): VeneerTaggerOptions {
 	const names = ATTRIBUTE_NAMES.veneer.tagger
+	const min = parseMarkupNumber(element.getAttribute(ATTRIBUTE_NAMES.veneer.autocomplete.min))
 	return {
 		...(element.hasAttribute(names.limit)
 			? { limit: parseMarkupNumber(element.getAttribute(names.limit)) ?? NaN }
 			: {}),
 		...(element.hasAttribute(names.strict) ? { strict: true } : {}),
+		...(min === undefined ? {} : { min }),
 	}
 }
 

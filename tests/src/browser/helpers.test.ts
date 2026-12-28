@@ -5837,7 +5837,7 @@ describe('listbox leaves', () => {
 		expect(matchesListboxLabel(option, '')).toBe(false)
 	})
 
-	it('reads the token field markup leaves, with strict only on the presence of data-vn-strict', () => {
+	it('reads the token field markup leaves, with strict only on the presence of data-vn-strict and min from valid numbers', () => {
 		const host = document.createElement('div')
 		expect(readTaggerMarkup(host)).toStrictEqual({})
 		host.setAttribute('data-vn-limit', '2')
@@ -5848,8 +5848,29 @@ describe('listbox leaves', () => {
 		host.setAttribute('data-vn-strict', 'false')
 		expect(readTaggerMarkup(host)).toStrictEqual({ strict: true })
 		host.removeAttribute('data-vn-strict')
+		host.setAttribute('data-vn-min', '2')
+		expect(readTaggerMarkup(host)).toStrictEqual({ min: 2 })
+		host.setAttribute('data-vn-min', 'two')
+		expect(readTaggerMarkup(host)).toStrictEqual({})
+		host.removeAttribute('data-vn-min')
 		host.setAttribute('data-vn-maximum', '2')
 		expect(readTaggerMarkup(host)).toStrictEqual({})
+	})
+
+	it('dispatches the query event, awaits a returned promise, and unbinds cleanly through bindListboxQuery', async () => {
+		const host = document.createElement('div')
+		const events = createRecorder<readonly [Event]>()
+		host.addEventListener('query.vn.tagger', events.handler)
+		const failure = new Error('Source down')
+		const bound = browser.bindListboxQuery(host, browser.VENEER_TAGGER_EVENTS, {
+			query: () => Promise.reject(failure),
+		})
+		const controller = new AbortController()
+		await expect(bound.query({ query: 'ha', signal: controller.signal })).rejects.toBe(failure)
+		expect(events.count).toBe(1)
+		bound.unbind()
+		await expect(bound.query({ query: 'ha', signal: controller.signal })).resolves.toBeUndefined()
+		expect(events.count).toBe(2)
 	})
 
 	it('reads the clock markup leaves, and refuses a unit or a dial id that names nothing with CLOCK_OPTIONS', () => {

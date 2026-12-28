@@ -111,6 +111,7 @@ describe('src browser entry', () => {
 			error: 'error.vn.form',
 		})
 		expect(entry.VENEER_TAGGER_EVENTS).toEqual({
+			query: 'query.vn.tagger',
 			change: 'change.vn.tagger',
 			state: 'state.vn.tagger',
 		})
@@ -513,6 +514,7 @@ describe('src browser entry', () => {
 				'toggleOverlay',
 				'awaitTransition',
 				'bindEventMap',
+				'bindListboxQuery',
 				'bindTouch',
 				'adoptHosts',
 				'buildPlugin',

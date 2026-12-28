@@ -718,6 +718,75 @@
 			</figcaption>
 		</figure>
 	</div>
+	<div class="col d-flex">
+		<figure id="tags-source" class="card flex-fill mb-0" aria-labelledby="tags-source-title">
+			<div class="card-body">
+				<label class="form-label" for="tags-carriers">Carriers</label>
+				<div
+					data-vn-tagger
+					data-vn-strict
+					data-vn-filter="none"
+					data-vn-debounce="150"
+					data-vn-min="2"
+					data-options-carriers
+				>
+					<select
+						class="form-select"
+						id="tags-carriers"
+						name="carriers"
+						multiple
+						autocomplete="off"
+					></select>
+					<div class="form-control tags">
+						<ul
+							class="d-flex flex-wrap gap-1 list-unstyled m-0"
+							data-vn-tokens
+							aria-label="Carriers"
+						></ul>
+						<input
+							class="tags-input"
+							type="text"
+							autocomplete="off"
+							autocapitalize="none"
+							autocorrect="off"
+							spellcheck="false"
+							enterkeyhint="search"
+							placeholder="For example, Harborline"
+						/>
+					</div>
+					<div class="dropdown-menu" popover="manual">
+						<div role="listbox" aria-label="Carriers"></div>
+						<p class="dropdown-item-text mb-0" data-vn-short>Type 2 letters to search.</p>
+						<p class="dropdown-item-text mb-0" data-vn-slow>
+							<span class="d-flex align-items-center gap-2"
+								><span
+									class="spinner-border spinner-border-sm flex-shrink-0"
+									aria-hidden="true"
+								></span
+								>Searching carriers…</span
+							>
+						</p>
+						<p class="dropdown-item-text mb-0" data-vn-empty>No matching carriers left</p>
+						<div class="dropdown-item-text" data-vn-failed>
+							<span class="d-flex align-items-center gap-3"
+								><span class="flex-grow-1 min-w-0">The search failed.</span
+								><button type="button" class="btn btn-body py-2 flex-shrink-0" data-options-retry>
+									Retry
+								</button></span
+							>
+						</div>
+					</div>
+				</div>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tags-source-title" class="d-block fw-semibold">Carriers from a source</span>
+				<span class="d-block text-body-secondary"
+					>Two letters search a sample source for carriers. Chosen carriers stay through every
+					answer.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
 	<div class="col-lg-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="tags-options-title">
 			<div class="card-body">
@@ -735,6 +804,10 @@
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Turns strict on from the host's markup. The factory's own option still wins.
 					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">data-vn-min, min</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						The least count of letters that sends a source query or lists a match.
+					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">render</dt>
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Builds the content of a chip, such as an avatar and a name, before its remove button.
@@ -748,6 +821,11 @@
 						Marks the polite output the engine adds after the field. It speaks additions and
 						removals, and shows a duplicate, unlisted, or maximum refusal under the field in the
 						status-tooltip class.
+					</dd>
+					<dt class="col-12 col-md-4 font-monospace text-break">query.vn.tagger</dt>
+					<dd class="col-12 col-md-8 text-body-secondary">
+						Asks a source for options on a host with data-vn-filter="none", with the text and a
+						signal that the next input, a commit, or teardown aborts.
 					</dd>
 					<dt class="col-12 col-md-4 font-monospace text-break">change.vn.tagger</dt>
 					<dd class="col-12 col-md-8 text-body-secondary mb-0">

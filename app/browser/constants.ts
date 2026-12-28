@@ -43,7 +43,7 @@ import type {
 	Template,
 	SpecimenModule,
 } from './types.js'
-import type { VeneerModeChoice } from '@src/browser'
+import type { VeneerListboxOption, VeneerModeChoice } from '@src/browser'
 import {
 	BOOTSTRAP_ALERT_EVENTS,
 	VENEER_ATTACH_EVENTS,
@@ -4732,7 +4732,11 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	Object.freeze({
 		component: 'Tags input',
 		events: VENEER_TAGGER_EVENTS,
-		payload: Object.freeze({ change: 'tokens', state: 'shown, current, count' }),
+		payload: Object.freeze({
+			query: 'query, signal',
+			change: 'tokens',
+			state: 'shown, current, count',
+		}),
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({
@@ -5047,6 +5051,15 @@ export const FULLSCREEN_STATUS = Object.freeze({
 export const TREE_FOLDERS: Readonly<Record<string, readonly string[]>> = Object.freeze({
 	voyages: Object.freeze(['Baltic sailings', 'North Sea sailings']),
 })
+
+/** Lists the carriers the Tags input source specimen searches after two letters. */
+export const TAGGER_CARRIERS: readonly VeneerListboxOption[] = Object.freeze([
+	Object.freeze({ value: 'HARB', label: 'Harborline' }),
+	Object.freeze({ value: 'HANS', label: 'Hanseatic Cargo' }),
+	Object.freeze({ value: 'NORT', label: 'Northline Freight' }),
+	Object.freeze({ value: 'SKAG', label: 'Skagen Cargo' }),
+	Object.freeze({ value: 'TERN', label: 'Tern Haulage' }),
+])
 
 /** Names the device-local database, object store, and singleton record. */
 export const PREFERENCES_DATABASE = 'veneer-workspace-preferences'

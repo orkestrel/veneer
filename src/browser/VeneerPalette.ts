@@ -35,7 +35,7 @@ import {
 	VENEER_PALETTE_EVENTS,
 } from './constants.js'
 import {
-	bindEventMap,
+	bindListboxQuery,
 	collectAncestors,
 	describeListboxCount,
 	executeCleanup,
@@ -114,8 +114,6 @@ export class VeneerPalette implements VeneerPaletteInterface {
 	#gate: VeneerPaletteGate | undefined
 	// Holds the text each page's rows answer, absent as undefined for a text whose answer never came.
 	#asked = new Map<string | undefined, string | undefined>()
-	// Holds what the query hook returned for the event in dispatch.
-	#answer: Promise<void> | void = undefined
 	#observer: MutationObserver | undefined
 	#blank = true
 	#busy = false
@@ -217,13 +215,12 @@ export class VeneerPalette implements VeneerPaletteInterface {
 			const realm = document.defaultView ?? window
 			const listenerOptions = { signal: this.#lifetime.signal }
 			const capture = { capture: true, signal: this.#lifetime.signal }
-			const ask = resolved.on?.query
-			this.#unbind = bindEventMap<VeneerPaletteEventMap>(element, VENEER_PALETTE_EVENTS, {
-				...resolved.on,
-				query: (event) => {
-					this.#answer = ask?.(event)
-				},
-			})
+			const remote = bindListboxQuery<VeneerPaletteEventMap>(
+				element,
+				VENEER_PALETTE_EVENTS,
+				resolved.on,
+			)
+			this.#unbind = remote.unbind
 			element.addEventListener(
 				BOOTSTRAP_MODAL_EVENTS.show,
 				(event) => this.#prepare(event),
@@ -293,11 +290,7 @@ export class VeneerPalette implements VeneerPaletteInterface {
 						? sentence
 						: [this.#view.label, sentence].filter((part) => part !== '').join('. ')
 				},
-				query: async (query) => {
-					this.#answer = undefined
-					emitVeneerEvent(element, VENEER_PALETTE_EVENTS.query, query, false)
-					await this.#answer
-				},
+				query: remote.query,
 				state: (state) => {
 					if (this.#gate && state.current !== this.#gate.option) this.#disarm()
 					emitVeneerEvent(element, VENEER_PALETTE_EVENTS.state, state, false)

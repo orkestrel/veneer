@@ -3,6 +3,7 @@ import type { StatusTone } from '../types.js'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import {
 	computeFold,
+	computeMatch,
 	createBootstrapDropdown,
 	createBootstrapModal,
 	createVeneerAutocomplete,
@@ -13,7 +14,8 @@ import {
 	describeTaggerNotice,
 	writeStatus,
 } from '@src/browser'
-import { buildElement, describeMatches, findExample } from '../helpers.js'
+import { TAGGER_CARRIERS } from '../constants.js'
+import { buildElement, delayAnswer, describeMatches, findExample } from '../helpers.js'
 
 /** Runs the suggestion field, checkbox menu, chip field, and filter specimens from their own controls; nothing starts on load. */
 export class Options implements VeneerComponentInterface {
@@ -40,6 +42,7 @@ export class Options implements VeneerComponentInterface {
 			this.#listen(undo, 'click', () => this.#restores.get(findExample(undo))?.())
 		this.#reviewers()
 		this.#recipients()
+		this.#carriers()
 		this.#source()
 	}
 
@@ -408,6 +411,43 @@ export class Options implements VeneerComponentInterface {
 				describe: () => 'Press Reset again to return the recipients to Harbor desk.',
 			})
 			this.#lifetime.signal.addEventListener('abort', () => confirm.destroy(), { once: true })
+		}
+	}
+
+	// Answers the remote carrier field from TAGGER_CARRIERS after a short wait; Retry asks again.
+	#carriers(): void {
+		for (const host of this.#element.querySelectorAll<HTMLElement>(
+			`[${ATTRIBUTE_NAMES.veneer.tagger.host}][data-options-carriers]`,
+		)) {
+			const document = host.ownerDocument
+			const tags = createVeneerTagger(host, {
+				on: {
+					query: ({ detail: { query, signal } }) => {
+						delayAnswer(signal, () => {
+							const matches = TAGGER_CARRIERS.filter(
+								({ label }) => computeMatch(label, query) !== undefined,
+							).map(({ value, label }) => {
+								const option = document.createElement('div')
+								option.setAttribute('role', 'option')
+								option.className = 'dropdown-item'
+								option.setAttribute(ATTRIBUTE_NAMES.veneer.listbox.value, value)
+								option.textContent = label
+								return option
+							})
+							tags.listbox.replaceChildren(...matches)
+							host.setAttribute('aria-busy', 'false')
+						})
+					},
+				},
+			})
+			const retry = host.querySelector<HTMLElement>('[data-options-retry]')
+			if (retry) this.#listen(retry, 'click', () => tags.choices?.retry())
+			this.#resets.push(() => {
+				tags.destroy()
+				tags.listbox.replaceChildren()
+				tags.control.replaceChildren()
+				tags.input.value = tags.input.defaultValue
+			})
 		}
 	}
 

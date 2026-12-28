@@ -246,24 +246,24 @@ host
 	?.addEventListener('click', () => field.choices?.retry())
 ```
 
-| Part                                                                         | On                                         | Written by | Meaning                                                                  |
-| ---------------------------------------------------------------------------- | ------------------------------------------ | ---------- | ------------------------------------------------------------------------ |
-| `data-vn-filter`                                                             | An Autocomplete, Combobox, or Palette host | You        | `none`, its one value, leaves the matches and their order to your source |
-| `data-vn-debounce`                                                           | The same host                              | You        | Milliseconds between typing and the query; `0` without it                |
-| `data-vn-value`                                                              | An option of the listbox                   | You        | The committed value; the label without it                                |
-| `data-vn-label`                                                              | An option of the listbox                   | You        | The label; the option's whole text without it                            |
-| `data-vn-keywords`                                                           | An option of the listbox                   | You        | More words that match                                                    |
-| `data-vn-pinned`                                                             | An option                                  | You        | Stays under every query, outside the count                               |
-| `data-vn-aside`                                                              | An element in an option                    | You        | Text that does not match                                                 |
-| `data-vn-empty`                                                              | One row in the frame, after the listbox    | You        | Shows while nothing matches                                              |
-| `data-vn-slow`                                                               | A row beside it                            | You        | Shows while a query runs                                                 |
-| `data-vn-failed`                                                             | A row beside it                            | You        | Shows after a failed query                                               |
-| `data-vn-short`                                                              | A row beside it                            | You        | Shows while the text is shorter than `min`                               |
-| `data-vn-shown`                                                              | The host                                   | Engine     | The list shows                                                           |
-| `data-vn-current`                                                            | An option                                  | Engine     | The active option, beside `aria-selected="true"`                         |
-| `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant` | The input                                  | Engine     | The state of the list                                                    |
-| `hidden`                                                                     | An option, a group, a state row            | Engine     | No match; a `hidden` that you write keeps the part out under every query |
-| A `visually-hidden` `output`                                                 | The host                                   | Engine     | Says the count of matches after the typing rests                         |
+| Part                                                                         | On                                                 | Written by | Meaning                                                                  |
+| ---------------------------------------------------------------------------- | -------------------------------------------------- | ---------- | ------------------------------------------------------------------------ |
+| `data-vn-filter`                                                             | An Autocomplete, Combobox, Palette, or Tagger host | You        | `none`, its one value, leaves the matches and their order to your source |
+| `data-vn-debounce`                                                           | The same host                                      | You        | Milliseconds between typing and the query; `0` without it                |
+| `data-vn-value`                                                              | An option of the listbox                           | You        | The committed value; the label without it                                |
+| `data-vn-label`                                                              | An option of the listbox                           | You        | The label; the option's whole text without it                            |
+| `data-vn-keywords`                                                           | An option of the listbox                           | You        | More words that match                                                    |
+| `data-vn-pinned`                                                             | An option                                          | You        | Stays under every query, outside the count                               |
+| `data-vn-aside`                                                              | An element in an option                            | You        | Text that does not match                                                 |
+| `data-vn-empty`                                                              | One row in the frame, after the listbox            | You        | Shows while nothing matches                                              |
+| `data-vn-slow`                                                               | A row beside it                                    | You        | Shows while a query runs                                                 |
+| `data-vn-failed`                                                             | A row beside it                                    | You        | Shows after a failed query                                               |
+| `data-vn-short`                                                              | A row beside it                                    | You        | Shows while the text is shorter than `min`                               |
+| `data-vn-shown`                                                              | The host                                           | Engine     | The list shows                                                           |
+| `data-vn-current`                                                            | An option                                          | Engine     | The active option, beside `aria-selected="true"`                         |
+| `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant` | The input                                          | Engine     | The state of the list                                                    |
+| `hidden`                                                                     | An option, a group, a state row                    | Engine     | No match; a `hidden` that you write keeps the part out under every query |
+| A `visually-hidden` `output`                                                 | The host                                           | Engine     | Says the count of matches after the typing rests                         |
 
 | Option      | Attribute | Default                | Effect                                                                             |
 | ----------- | --------- | ---------------------- | ---------------------------------------------------------------------------------- |
@@ -524,23 +524,25 @@ host
 | ---------- | ----------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `limit`    | `data-vn-limit`               | none                   | Most values, a whole number from `0`                                                                                                                                                     |
 | `strict`   | `data-vn-strict`, by presence | `false`                | Refuses a value that no option of the listbox carries                                                                                                                                    |
+| `min`      | `data-vn-min`                 | `0`                    | Fewest characters that list a match or send a query                                                                                                                                      |
 | `render`   | none                          | none                   | Returns the `Node` that a `chip` shows before its remove button, from `{ value, label }`; without it, the `chip` shows the label                                                         |
 | `describe` | none                          | `describeTaggerNotice` | Returns every sentence and remove label from `{ reason, label, query, count, limit }`; `reason` is `add`, `remove`, `duplicate`, `limit`, `unlisted`, `suggestions`, `reset`, or `label` |
-| `on`       | none                          | none                   | Listeners `change`, `state`                                                                                                                                                              |
+| `on`       | none                          | none                   | Listeners `query`, `change`, `state`                                                                                                                                                     |
 
-| Member             | Returns                               | Effect                                                     |
-| ------------------ | ------------------------------------- | ---------------------------------------------------------- |
-| `add(token)`       | `boolean`                             | Adds a text or a `{ value, label }`; `false` for a refusal |
-| `remove(value)`    | `boolean`                             | Removes a value                                            |
-| `refresh()`        | `void`                                | Reads the select again                                     |
-| `show()`, `hide()` | `boolean`                             | Opens the suggestions of the text; closes them             |
-| `tokens`           | `readonly { value, label }[]`         | The chosen values in form order                            |
-| `shown`            | `boolean`                             | The suggestions show                                       |
-| `input`, `control` | elements                              | The field and the select                                   |
-| `choices`          | `VeneerListboxInterface \| undefined` | The listbox controller                                     |
+| Member                        | Returns                               | Effect                                                     |
+| ----------------------------- | ------------------------------------- | ---------------------------------------------------------- |
+| `add(token)`                  | `boolean`                             | Adds a text or a `{ value, label }`; `false` for a refusal |
+| `remove(value)`               | `boolean`                             | Removes a value                                            |
+| `refresh()`                   | `void`                                | Reads the select again                                     |
+| `show()`, `hide()`            | `boolean`                             | Opens the suggestions of the text; closes them             |
+| `tokens`                      | `readonly { value, label }[]`         | The chosen values in form order                            |
+| `shown`                       | `boolean`                             | The suggestions show                                       |
+| `input`, `control`, `listbox` | elements                              | The field, the select, and the option list                 |
+| `choices`                     | `VeneerListboxInterface \| undefined` | The listbox controller                                     |
 
 | Event              | Cancelable | Detail                      | Fires                                                                                                                        |
 | ------------------ | ---------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `query.vn.tagger`  | No         | `{ query, signal }`         | When a host with `data-vn-filter="none"` needs options                                                                       |
 | `change.vn.tagger` | No         | `{ tokens }`                | After the reader, `add()`, or `remove()` changed the values, with every chosen value; `refresh()` and a form reset fire none |
 | `state.vn.tagger`  | No         | `{ shown, current, count }` | After `shown`, `current`, or `count` changed                                                                                 |
 
@@ -552,7 +554,7 @@ host
 | `TAGGER_OPTIONS`      | `limit` or `data-vn-limit` is no whole number from `0`, an option stands in no `Option` row, or its value is of another form than its row states |
 
 - Put the `id`, the `name`, `required`, and `aria-describedby` on the select, never on the input.
-- Write each suggestion as an option of the listbox, with its value in `data-vn-value`: this engine asks no source.
+- Write each suggestion as an option of the listbox, with its value in `data-vn-value`. For options from a source, answer `query.vn.tagger` by § VeneerListbox: the chosen values stay over each answer, and an option whose value the field holds stays hidden.
 - Write no status line and no `chip` of your own.
 - For an action in a chip, put a `button` in the `Node` that `render` returns: the engine removes on its own remove button alone and writes `disabled` on that button alone, so your `button` keeps its press, its keys, and its `disabled`. Keep no state in that `Node`: the engine calls `render` one time for each chip, and again, for another `Node`, after the option takes another label.
 - Leave refused text in the field for the reader to correct. Of a pasted list, the engine keeps the refused values alone there.

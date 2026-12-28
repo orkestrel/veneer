@@ -21,7 +21,7 @@ import {
 } from '@orkestrel/contract'
 import { VENEER_AUTOCOMPLETE_DEFAULTS, VENEER_AUTOCOMPLETE_EVENTS } from './constants.js'
 import {
-	bindEventMap,
+	bindListboxQuery,
 	emitVeneerEvent,
 	executeCleanup,
 	projectVeneerProperty,
@@ -44,8 +44,6 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 	#unbind: (() => void) | undefined
 	#listbox: VeneerListboxInterface | undefined
 	#busy = false
-	// Holds what the query hook returned for the event in dispatch.
-	#answer: unknown
 	#projections: readonly VeneerProjectionEntry[] = []
 	#nodes: readonly HTMLElement[] = []
 	#observer: MutationObserver | undefined
@@ -92,20 +90,11 @@ export class VeneerAutocomplete implements VeneerAutocompleteInterface {
 		this.#anatomy = anatomy
 		try {
 			context.own(this)
-			const ask = resolved.on?.query
-			this.#unbind = bindEventMap<VeneerAutocompleteEventMap>(element, VENEER_AUTOCOMPLETE_EVENTS, {
-				...resolved.on,
-				query: (event) => {
-					this.#answer = ask?.(event)
-				},
-			})
+			const remote = bindListboxQuery(element, VENEER_AUTOCOMPLETE_EVENTS, resolved.on)
+			this.#unbind = remote.unbind
 			if (source !== null) this.#borrow(source)
 			this.#listbox = new VeneerListbox(anatomy, {
-				query: async (query) => {
-					this.#answer = undefined
-					emitVeneerEvent(element, VENEER_AUTOCOMPLETE_EVENTS.query, query, false)
-					await this.#answer
-				},
+				query: remote.query,
 				pressable: resolved.pressable,
 				min: resolved.min,
 				describe: resolved.describe,

@@ -1629,3 +1629,734 @@ describe('Tagger listed values and chosen options', () => {
 		}
 	})
 })
+
+describe('Tagger sources', () => {
+	beforeAll(() => sheets.push(adoptSheet(bootstrap), adoptSheet(styles)))
+	afterAll(() => {
+		for (const sheet of sheets.splice(0)) sheet.release()
+	})
+
+	it('sends debounced query events on a remote host, aborts prior work on new text, and sends none on a local host (tagger-40, tagger-41, tagger-42, tagger-53)', async () => {
+		const local = lifecycle.renderRemoteTaggerFixture({ filter: false, debounce: 20 })
+		const localQueries = createRecorder<readonly [entry.VeneerTaggerEventMap['query']]>()
+		const localTags = entry.createVeneerTagger(local.host, { on: { query: localQueries.handler } })
+		const remote = lifecycle.renderRemoteTaggerFixture({ debounce: 40 })
+		const queries = createRecorder<readonly [entry.VeneerTaggerEventMap['query']]>()
+		const domEvents = createRecorder<readonly [Event]>()
+		const deferreds: Array<PromiseWithResolvers<void>> = []
+		remote.root.addEventListener(entry.VENEER_TAGGER_EVENTS.query, domEvents.handler)
+		const tags = entry.createVeneerTagger(remote.host, {
+			on: {
+				query: (event) => {
+					queries.handler(event)
+					const deferred = Promise.withResolvers<void>()
+					deferreds.push(deferred)
+					return deferred.promise
+				},
+			},
+		})
+		try {
+			await userEvent.click(local.input)
+			expect(localTags.shown).toBe(true)
+			await userEvent.keyboard('ha')
+			await waitForDelay(60)
+			expect(localQueries.count).toBe(0)
+
+			remote.input.focus()
+			await userEvent.keyboard('h')
+			expect(remote.host.getAttribute('aria-busy')).toBe('true')
+			expect(queries.count).toBe(0)
+			await waitForCondition('the first debounced query leaves', () => queries.count === 1)
+			const first = requireValue(queries.calls[0]?.[0])
+			expect(first.detail.query).toBe('h')
+			expect([first.bubbles, first.cancelable]).toStrictEqual([true, false])
+			expect(domEvents.calls[0]?.[0]).toBe(first)
+			await userEvent.keyboard('a')
+			expect(first.detail.signal.aborted).toBe(true)
+			await waitForCondition('the replacement query leaves', () => queries.count === 2)
+			const second = requireValue(queries.calls[1]?.[0])
+			expect([second.detail.query, second.detail.signal.aborted]).toStrictEqual(['ha', false])
+			remote.listbox.replaceChildren(lifecycle.buildRemoteOption('HARB', 'Harborline'))
+			remote.host.setAttribute('aria-busy', 'false')
+			requireValue(deferreds[1]).resolve()
+			await waitForCondition('the remote answer paints', () =>
+				lifecycle.readPaintedOptions(remote.listbox).includes('Harborline'),
+			)
+		} finally {
+			localTags.destroy()
+			local.root.remove()
+			tags.destroy()
+			remote.root.remove()
+		}
+	})
+
+	it('conceals held rows on answer arrival before the popup paints, shows the empty row when all rows are held, and restores a row after removal (tagger-43)', async () => {
+		const fixture = lifecycle.renderRemoteTaggerFixture({
+			debounce: 0,
+			held: [
+				['HARB', 'Harborline'],
+				['HANS', 'Hanseatic Cargo'],
+			],
+			rows: [],
+		})
+		const paintedAtOpen: Array<readonly string[]> = []
+		const queries = createRecorder<readonly [entry.VeneerTaggerEventMap['query']]>()
+		const deferreds: Array<PromiseWithResolvers<void>> = []
+		fixture.frame.addEventListener('beforetoggle', () => {
+			paintedAtOpen.push(
+				Array.from(fixture.listbox.querySelectorAll<HTMLElement>('[role="option"]'))
+					.filter((option) => !option.hidden)
+					.map((option) => option.textContent.trim()),
+			)
+		})
+		const tags = entry.createVeneerTagger(fixture.host, {
+			on: {
+				query: (event) => {
+					queries.handler(event)
+					const deferred = Promise.withResolvers<void>()
+					deferreds.push(deferred)
+					return deferred.promise
+				},
+			},
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('ha')
+			await waitForCondition(
+				'the query for all-held rows leaves',
+				() => queries.calls.at(-1)?.[0].detail.query === 'ha',
+			)
+			expect(tags.shown).toBe(false)
+			expect(tags.listbox).toBe(fixture.listbox)
+			fixture.listbox.replaceChildren(
+				lifecycle.buildRemoteOption('HARB', 'Harborline'),
+				lifecycle.buildRemoteOption('HANS', 'Hanseatic Cargo'),
+			)
+			fixture.host.setAttribute('aria-busy', 'false')
+			requireValue(deferreds.at(-1)).resolve()
+			await waitForCondition('the popup opens over the empty row', () => tags.shown)
+			expect(paintedAtOpen).toStrictEqual([[]])
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toStrictEqual([])
+			expect(fixture.empty.hidden).toBe(false)
+			expect(fixture.empty.checkVisibility()).toBe(true)
+
+			await userEvent.click(
+				requireValue(
+					fixture.host.querySelector<HTMLButtonElement>('[aria-label="Remove Harborline"]'),
+				),
+			)
+			expect(tags.tokens).toStrictEqual([{ value: 'HANS', label: 'Hanseatic Cargo' }])
+			fixture.input.focus()
+			await userEvent.keyboard('{ArrowDown}')
+			expect(lifecycle.readPaintedOptions(fixture.listbox)).toStrictEqual(['Harborline'])
+			expect(fixture.empty.hidden).toBe(true)
+
+			const beforeReplace = queries.count
+			await userEvent.keyboard('{Backspace}')
+			await waitForCondition(
+				'the replacement query leaves',
+				() => queries.count === beforeReplace + 1 && queries.calls.at(-1)?.[0].detail.query === 'h',
+			)
+			fixture.listbox.replaceChildren(
+				lifecycle.buildRemoteOption('HARB', 'Harborline'),
+				lifecycle.buildRemoteOption('HANS', 'Hanseatic Cargo'),
+			)
+			fixture.host.setAttribute('aria-busy', 'false')
+			requireValue(deferreds.at(-1)).resolve()
+			await waitForCondition(
+				'the removed carrier shows again on arrival while the held one stays concealed',
+				() => lifecycle.readPaintedOptions(fixture.listbox).join() === 'Harborline',
+			)
+			expect(fixture.empty.hidden).toBe(true)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('aborts an active query on commit, sends no blank query, closes suggestions with focus kept, and asks again on text, press, or arrow (tagger-45, tagger-54)', async () => {
+		const fixture = lifecycle.renderRemoteTaggerFixture({ debounce: 0 })
+		const queries = createRecorder<readonly [entry.VeneerTaggerEventMap['query']]>()
+		const deferreds: Array<PromiseWithResolvers<void>> = []
+		const tags = entry.createVeneerTagger(fixture.host, {
+			on: {
+				query: (event) => {
+					queries.handler(event)
+					const deferred = Promise.withResolvers<void>()
+					deferreds.push(deferred)
+					return deferred.promise
+				},
+			},
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('ha')
+			await waitForCondition(
+				'the first query leaves',
+				() => queries.calls.at(-1)?.[0].detail.query === 'ha',
+			)
+			const beforeFirstCommit = queries.count
+			const harbor = lifecycle.buildRemoteOption('HARB', 'Harborline')
+			const hanse = lifecycle.buildRemoteOption('HANS', 'Hanseatic Cargo')
+			fixture.listbox.replaceChildren(harbor, hanse)
+			fixture.host.setAttribute('aria-busy', 'false')
+			requireValue(deferreds.at(-1)).resolve()
+			await waitForCondition('the suggestions open', () => tags.shown)
+
+			await userEvent.click(harbor)
+			await waitForDelay(40)
+			// Unknown 1: filter('') sends no query for blank text over a commit.
+			expect(queries.count).toBe(beforeFirstCommit)
+			expect(tags.tokens).toStrictEqual([{ value: 'HARB', label: 'Harborline' }])
+			expect([fixture.input.value, tags.shown, document.activeElement === fixture.input]).toEqual([
+				'',
+				false,
+				true,
+			])
+
+			// A press on the focused field asks again instead of showing old rows for blank text.
+			await userEvent.click(fixture.input)
+			await waitForCondition('a press asks again', () => queries.count === beforeFirstCommit + 1)
+			expect(queries.calls.at(-1)?.[0].detail.query).toBe('')
+			fixture.listbox.replaceChildren(lifecycle.buildRemoteOption('NORT', 'Northline Freight'))
+			fixture.host.setAttribute('aria-busy', 'false')
+			requireValue(deferreds.at(-1)).resolve()
+			await waitForCondition('the press answer paints', () =>
+				lifecycle.readPaintedOptions(fixture.listbox).includes('Northline Freight'),
+			)
+
+			// Typing new text asks again, and committing after that non-blank answer lets an arrow ask for blank text.
+			await userEvent.keyboard('te')
+			await waitForCondition(
+				'typed query leaves',
+				() => queries.calls.at(-1)?.[0].detail.query === 'te',
+			)
+			const beforeArrowCommit = queries.count
+			fixture.listbox.replaceChildren(
+				lifecycle.buildRemoteOption('TERN', 'Tern Haulage'),
+				lifecycle.buildRemoteOption('SKAG', 'Skagen Cargo'),
+			)
+			fixture.host.setAttribute('aria-busy', 'false')
+			requireValue(deferreds.at(-1)).resolve()
+			await waitForCondition('the typed answer paints', () =>
+				lifecycle.readPaintedOptions(fixture.listbox).includes('Tern Haulage'),
+			)
+			await userEvent.keyboard('{ArrowDown}{Enter}')
+			await waitForDelay(40)
+			expect(queries.count).toBe(beforeArrowCommit)
+			expect([tags.shown, fixture.input.value, document.activeElement === fixture.input]).toEqual([
+				false,
+				'',
+				true,
+			])
+
+			// An arrow key asks again.
+			await userEvent.keyboard('{ArrowDown}')
+			await waitForCondition(
+				'an arrow key asks again',
+				() => queries.count === beforeArrowCommit + 1,
+			)
+			expect(queries.calls.at(-1)?.[0].detail.query).toBe('')
+			const activeSignal = requireValue(queries.calls.at(-1)?.[0].detail.signal)
+			// A commit while a query is active aborts that query and sends no blank query.
+			expect(tags.add({ value: 'SKAG', label: 'Skagen Cargo' })).toBe(true)
+			expect(activeSignal.aborted).toBe(true)
+			await waitForDelay(40)
+			expect([queries.count, tags.shown, fixture.input.value]).toStrictEqual([
+				beforeArrowCommit + 1,
+				false,
+				'',
+			])
+
+			// Typing new text asks again.
+			await userEvent.keyboard('no')
+			await waitForCondition(
+				'new typed text asks again',
+				() => queries.calls.at(-1)?.[0].detail.query === 'no',
+			)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('keeps held tokens, labels, and submitted form order across answers, empty answers, and failed queries (tagger-44)', async () => {
+		const fixture = lifecycle.renderRemoteTaggerFixture({
+			debounce: 0,
+			held: [['HARB', 'Harborline']],
+		})
+		const queries = createRecorder<readonly [entry.VeneerTaggerEventMap['query']]>()
+		const deferreds: Array<PromiseWithResolvers<void>> = []
+		const tags = entry.createVeneerTagger(fixture.host, {
+			on: {
+				query: (event) => {
+					queries.handler(event)
+					const deferred = Promise.withResolvers<void>()
+					deferreds.push(deferred)
+					return deferred.promise
+				},
+			},
+		})
+		const expectedTokens = [
+			{ value: 'HARB', label: 'Harborline' },
+			{ value: 'TERN', label: 'Tern Haulage' },
+		]
+		try {
+			expect(tags.add({ value: 'TERN', label: 'Tern Haulage' })).toBe(true)
+			fixture.input.focus()
+			await userEvent.keyboard('sk')
+			await waitForCondition(
+				'matching query leaves',
+				() => queries.calls.at(-1)?.[0].detail.query === 'sk',
+			)
+			fixture.listbox.replaceChildren(lifecycle.buildRemoteOption('SKAG', 'Skagen Cargo'))
+			fixture.host.setAttribute('aria-busy', 'false')
+			requireValue(deferreds.at(-1)).resolve()
+			await waitForCondition('matching answer paints', () =>
+				lifecycle.readPaintedOptions(fixture.listbox).includes('Skagen Cargo'),
+			)
+			expect(tags.tokens).toStrictEqual(expectedTokens)
+			expect(new FormData(fixture.root).getAll('carriers')).toStrictEqual(['HARB', 'TERN'])
+
+			fixture.input.select()
+			await userEvent.keyboard('zz')
+			await waitForCondition(
+				'empty query leaves',
+				() => queries.calls.at(-1)?.[0].detail.query === 'zz',
+			)
+			fixture.listbox.replaceChildren()
+			fixture.host.setAttribute('aria-busy', 'false')
+			requireValue(deferreds.at(-1)).resolve()
+			await waitForCondition('empty answer shows empty row', () => !fixture.empty.hidden)
+			expect(tags.tokens).toStrictEqual(expectedTokens)
+			expect(new FormData(fixture.root).getAll('carriers')).toStrictEqual(['HARB', 'TERN'])
+
+			fixture.input.select()
+			await userEvent.keyboard('no')
+			await waitForCondition(
+				'failing query leaves',
+				() => queries.calls.at(-1)?.[0].detail.query === 'no',
+			)
+			requireValue(deferreds.at(-1)).reject(new Error('Source offline'))
+			await waitForCondition('failed row shows', () => !requireValue(fixture.failed).hidden)
+			expect(tags.tokens).toStrictEqual(expectedTokens)
+			expect(new FormData(fixture.root).getAll('carriers')).toStrictEqual(['HARB', 'TERN'])
+			expect(
+				Array.from(fixture.host.querySelectorAll('[data-vn-tokens] > li'), (chip) =>
+					chip.textContent.trim(),
+				),
+			).toStrictEqual(['Harborline', 'Tern Haulage'])
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('leaves text and open suggestions untouched on Enter while busy under strict, and applies tagger-4 after the answer (tagger-46, tagger-48)', async () => {
+		const fixture = lifecycle.renderRemoteTaggerFixture({ strict: true, debounce: 40 })
+		const submits = createRecorder<readonly [Event]>()
+		fixture.root.addEventListener('submit', (event) => {
+			event.preventDefault()
+			submits.handler(event)
+		})
+		const queries = createRecorder<readonly [entry.VeneerTaggerEventMap['query']]>()
+		const deferreds: Array<PromiseWithResolvers<void>> = []
+		const tags = entry.createVeneerTagger(fixture.host, {
+			on: {
+				query: (event) => {
+					queries.handler(event)
+					const deferred = Promise.withResolvers<void>()
+					deferreds.push(deferred)
+					return deferred.promise
+				},
+			},
+		})
+		const status = requireValue(fixture.root.querySelector<HTMLOutputElement>('[data-vn-status]'))
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('Unknown')
+			await waitForCondition(
+				'strict query starts',
+				() => queries.calls.at(-1)?.[0].detail.query === 'Unknown',
+			)
+			expect([tags.shown, fixture.host.getAttribute('aria-busy')]).toStrictEqual([true, 'true'])
+			await userEvent.keyboard('{Enter}')
+			expect([
+				fixture.input.value,
+				tags.shown,
+				fixture.host.getAttribute('aria-busy'),
+				tags.tokens.length,
+				submits.count,
+			]).toStrictEqual(['Unknown', true, 'true', 0, 0])
+			await waitForDelay(entry.VENEER_LISTBOX_STATUS_DELAY + 80)
+			expect(status.textContent).toBe('')
+
+			fixture.listbox.replaceChildren(lifecycle.buildRemoteOption('HARB', 'Harborline'))
+			fixture.host.setAttribute('aria-busy', 'false')
+			requireValue(deferreds.at(-1)).resolve()
+			await waitForCondition('answer settles', () =>
+				lifecycle.readPaintedOptions(fixture.listbox).includes('Harborline'),
+			)
+			await userEvent.keyboard('{Enter}')
+			expect([fixture.input.value, tags.shown, tags.tokens.length]).toStrictEqual([
+				'Unknown',
+				false,
+				0,
+			])
+			await waitForCondition(
+				'tagger-4 unlisted refusal announces after answer',
+				() => status.textContent === 'Unknown is not in the list.',
+			)
+			expect(status.checkVisibility()).toBe(true)
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('commits typed text on Enter while busy and after an answer without strict (tagger-47, tagger-49)', async () => {
+		const fixture = lifecycle.renderRemoteTaggerFixture({ strict: false, debounce: 40 })
+		const queries = createRecorder<readonly [entry.VeneerTaggerEventMap['query']]>()
+		const deferreds: Array<PromiseWithResolvers<void>> = []
+		const tags = entry.createVeneerTagger(fixture.host, {
+			on: {
+				query: (event) => {
+					queries.handler(event)
+					const deferred = Promise.withResolvers<void>()
+					deferreds.push(deferred)
+					return deferred.promise
+				},
+			},
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('Spot carrier')
+			await waitForCondition(
+				'busy query starts',
+				() => queries.calls.at(-1)?.[0].detail.query === 'Spot carrier',
+			)
+			const busySignal = requireValue(queries.calls.at(-1)?.[0].detail.signal)
+			expect(fixture.host.getAttribute('aria-busy')).toBe('true')
+			await userEvent.keyboard('{Enter}')
+			expect(tags.tokens).toStrictEqual([{ value: 'Spot carrier', label: 'Spot carrier' }])
+			expect(busySignal.aborted).toBe(true)
+			expect([fixture.input.value, tags.shown]).toStrictEqual(['', false])
+
+			await userEvent.keyboard('Direct line')
+			await waitForCondition(
+				'second query starts',
+				() => queries.calls.at(-1)?.[0].detail.query === 'Direct line',
+			)
+			fixture.listbox.replaceChildren(lifecycle.buildRemoteOption('HARB', 'Harborline'))
+			fixture.host.setAttribute('aria-busy', 'false')
+			requireValue(deferreds.at(-1)).resolve()
+			await waitForCondition('second answer settles', () =>
+				lifecycle.readPaintedOptions(fixture.listbox).includes('Harborline'),
+			)
+			await userEvent.keyboard('{Enter}')
+			expect(tags.tokens).toStrictEqual([
+				{ value: 'Spot carrier', label: 'Spot carrier' },
+				{ value: 'Direct line', label: 'Direct line' },
+			])
+			expect([fixture.input.value, tags.shown]).toStrictEqual(['', false])
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('shows the failed row and clears aria-busy when the query promise rejects, and asks again on retry (tagger-50, tagger-51)', async () => {
+		const fixture = lifecycle.renderRemoteTaggerFixture({ debounce: 40 })
+		const queries = createRecorder<readonly [entry.VeneerTaggerEventMap['query']]>()
+		const deferreds: Array<PromiseWithResolvers<void>> = []
+		const tags = entry.createVeneerTagger(fixture.host, {
+			on: {
+				query: (event) => {
+					queries.handler(event)
+					const deferred = Promise.withResolvers<void>()
+					deferreds.push(deferred)
+					return deferred.promise
+				},
+			},
+		})
+		const failed = requireValue(fixture.failed)
+		const retry = requireValue(fixture.retry)
+		retry.addEventListener('click', () => tags.choices?.retry())
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('ha')
+			await waitForCondition('first query leaves', () => queries.count === 1)
+			requireValue(deferreds[0]).reject(new Error('Network down'))
+			await waitForCondition('failed row shows after rejection', () => !failed.hidden)
+			expect([
+				fixture.host.getAttribute('aria-busy'),
+				tags.shown,
+				tags.choices?.failed,
+				fixture.empty.hidden,
+			]).toStrictEqual(['false', true, true, true])
+
+			await userEvent.click(retry)
+			expect(queries.count).toBe(2)
+			expect(queries.calls[1]?.[0].detail.query).toBe('ha')
+			expect([failed.hidden, document.activeElement === fixture.input]).toStrictEqual([true, true])
+			fixture.listbox.replaceChildren(lifecycle.buildRemoteOption('HARB', 'Harborline'))
+			fixture.host.setAttribute('aria-busy', 'false')
+			requireValue(deferreds[1]).resolve()
+			await waitForCondition('retried answer paints', () =>
+				lifecycle.readPaintedOptions(fixture.listbox).includes('Harborline'),
+			)
+			expect([failed.hidden, tags.choices?.failed]).toStrictEqual([true, false])
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('speaks the suggestion count once on arrival, stays silent while unanswered, speaks a failure once, and keeps local status behavior (tagger-40, tagger-41, tagger-43, tagger-50)', async () => {
+		const fixture = lifecycle.renderRemoteTaggerFixture({ debounce: 0 })
+		const queries = createRecorder<readonly [entry.VeneerTaggerEventMap['query']]>()
+		const deferreds: Array<PromiseWithResolvers<void>> = []
+		const tags = entry.createVeneerTagger(fixture.host, {
+			on: {
+				query: (event) => {
+					queries.handler(event)
+					const deferred = Promise.withResolvers<void>()
+					deferreds.push(deferred)
+					return deferred.promise
+				},
+			},
+		})
+		const listboxOutput = requireValue(fixture.host.querySelector<HTMLOutputElement>('output'))
+		const taggerOutput = requireValue(
+			fixture.root.querySelector<HTMLOutputElement>('[data-vn-status]'),
+		)
+		const spoken: Array<readonly [string, string]> = []
+		const watch = new MutationObserver((records) => {
+			for (const record of records) {
+				const target = record.target
+				const owner = target === listboxOutput ? 'listbox' : target === taggerOutput ? 'tagger' : ''
+				const text = target.textContent?.trim() ?? ''
+				const pair: ReadonlyArray<readonly [string, string]> = owner && text ? [[owner, text]] : []
+				spoken.push(...pair)
+			}
+		})
+		watch.observe(listboxOutput, { childList: true, characterData: true, subtree: true })
+		watch.observe(taggerOutput, { childList: true, characterData: true, subtree: true })
+
+		const local = renderStatusFixture()
+		const localTags = entry.createVeneerTagger(local.host)
+		const localStatus = requireValue(
+			local.root.querySelector<HTMLOutputElement>('[data-vn-status]'),
+		)
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('ha')
+			await waitForCondition('query leaves', () => queries.calls.at(-1)?.[0].detail.query === 'ha')
+			await waitForDelay(entry.VENEER_LISTBOX_STATUS_DELAY + 100)
+			expect(spoken).toStrictEqual([])
+
+			fixture.listbox.replaceChildren(
+				lifecycle.buildRemoteOption('HARB', 'Harborline'),
+				lifecycle.buildRemoteOption('HANS', 'Hanseatic Cargo'),
+			)
+			fixture.host.setAttribute('aria-busy', 'false')
+			requireValue(deferreds.at(-1)).resolve()
+			await waitForCondition('count speaks once', () => spoken.length === 1)
+			await waitForDelay(entry.VENEER_LISTBOX_STATUS_DELAY + 100)
+			expect(spoken).toStrictEqual([['tagger', '2 results']])
+			expect([listboxOutput.textContent, taggerOutput.textContent]).toStrictEqual(['', '2 results'])
+
+			spoken.length = 0
+			fixture.input.select()
+			await userEvent.keyboard('zz')
+			await waitForCondition(
+				'second query leaves',
+				() => queries.calls.at(-1)?.[0].detail.query === 'zz',
+			)
+			requireValue(deferreds.at(-1)).reject(new Error('Offline'))
+			await waitForCondition('failure speaks once', () => spoken.length === 1)
+			await waitForDelay(entry.VENEER_LISTBOX_STATUS_DELAY + 100)
+			expect(spoken).toStrictEqual([['listbox', 'The search failed.']])
+			expect([listboxOutput.textContent, taggerOutput.textContent]).toStrictEqual([
+				'The search failed.',
+				'',
+			])
+
+			local.input.focus()
+			await userEvent.keyboard('del')
+			await waitForCondition(
+				'local status speaks as before',
+				() => localStatus.textContent === '1 result',
+			)
+		} finally {
+			watch.disconnect()
+			tags.destroy()
+			fixture.root.remove()
+			localTags.destroy()
+			local.root.remove()
+		}
+	})
+
+	it.each([
+		{
+			cause: 'reset',
+			stop: (
+				fixture: ReturnType<typeof lifecycle.renderRemoteTaggerFixture>,
+				_tags: entry.VeneerTaggerInterface,
+			) => fixture.root.reset(),
+		},
+		{
+			cause: 'disable',
+			stop: (
+				fixture: ReturnType<typeof lifecycle.renderRemoteTaggerFixture>,
+				_tags: entry.VeneerTaggerInterface,
+			) => {
+				fixture.control.disabled = true
+			},
+		},
+		{
+			cause: 'destroy',
+			stop: (
+				_fixture: ReturnType<typeof lifecycle.renderRemoteTaggerFixture>,
+				tags: entry.VeneerTaggerInterface,
+			) => tags.destroy(),
+		},
+	])('aborts an active query on $cause and ignores a late answer (tagger-52)', async ({ stop }) => {
+		const fixture = lifecycle.renderRemoteTaggerFixture({ debounce: 0 })
+		const queries = createRecorder<readonly [entry.VeneerTaggerEventMap['query']]>()
+		const deferreds: Array<PromiseWithResolvers<void>> = []
+		const tags = entry.createVeneerTagger(fixture.host, {
+			on: {
+				query: (event) => {
+					queries.handler(event)
+					const deferred = Promise.withResolvers<void>()
+					deferreds.push(deferred)
+					return deferred.promise
+				},
+			},
+		})
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('ha')
+			await waitForCondition(
+				'query leaves before stop',
+				() => queries.calls.at(-1)?.[0].detail.query === 'ha',
+			)
+			const signal = requireValue(queries.calls.at(-1)?.[0].detail.signal)
+			expect(signal.aborted).toBe(false)
+			stop(fixture, tags)
+			await waitForCondition('active query aborts', () => signal.aborted)
+			expect(tags.shown).toBe(false)
+
+			// Late answer arrives after reset, disable, or destroy.
+			fixture.listbox.replaceChildren(lifecycle.buildRemoteOption('HARB', 'Harborline'))
+			fixture.host.setAttribute('aria-busy', 'false')
+			requireValue(deferreds.at(-1)).resolve()
+			await waitForDelay(60)
+			expect([
+				tags.shown,
+				fixture.frame.matches(':popover-open'),
+				tags.tokens.length,
+			]).toStrictEqual([false, false, 0])
+		} finally {
+			tags.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it.each([
+		{ name: 'the default', plugin: undefined, markup: undefined, factory: undefined, min: 0 },
+		{
+			name: 'the plugin option',
+			plugin: { min: 2 },
+			markup: undefined,
+			factory: undefined,
+			min: 2,
+		},
+		{
+			name: 'the markup over the plugin option',
+			plugin: { min: 9 },
+			markup: '2',
+			factory: undefined,
+			min: 2,
+		},
+		{
+			name: 'the instance option over the markup',
+			plugin: undefined,
+			markup: '2',
+			factory: { min: 0 },
+			min: 0,
+		},
+	])('resolves min from $name', async ({ plugin: options, markup, factory, min }) => {
+		const fixture = lifecycle.renderRemoteTaggerFixture({
+			debounce: 0,
+			rows: ['short', 'slow'],
+		})
+		fixture.host.setAttribute('data-vn-min', markup ?? 'two')
+		const queries = createRecorder<readonly [entry.VeneerTaggerEventMap['query']]>()
+		const plugin = entry.createVeneerTaggerPlugin({ ...options, on: { query: queries.handler } })
+		const booted = entry.createVeneer(fixture.root, { plugins: [plugin] })
+		const tags = factory
+			? entry.createVeneerTagger(fixture.host, { ...factory, on: { query: queries.handler } })
+			: requireValue(new entry.VeneerRegistry(document).component(plugin, fixture.host))
+		try {
+			fixture.input.focus()
+			await userEvent.keyboard('h')
+			await waitForDelay(30)
+			expect(queries.count).toBe(min > 1 ? 0 : 1)
+			expect(requireValue(fixture.short).hidden).toBe(min <= 1)
+			await userEvent.keyboard('a')
+			await waitForCondition('query leaves once length meets min', () => queries.count >= 1)
+			expect(queries.calls.at(-1)?.[0].detail.query).toBe('ha')
+		} finally {
+			tags.destroy()
+			booted.destroy()
+			fixture.root.remove()
+		}
+	})
+
+	it('refuses a non-number min option with TAGGER_OPTIONS', () => {
+		const fixture = lifecycle.renderRemoteTaggerFixture()
+		try {
+			for (const bad of ['two', null, true])
+				expect(() =>
+					Reflect.apply(entry.createVeneerTagger, undefined, [fixture.host, { min: bad }]),
+				).toThrow(expect.objectContaining({ code: 'TAGGER_OPTIONS' }))
+		} finally {
+			fixture.root.remove()
+		}
+	})
+
+	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
+		'rolls back tagger query hook getters and preserves the original error: cleanup=%s',
+		(throwing) => {
+			const fixture = lifecycle.renderRemoteTaggerFixture()
+			try {
+				const result = lifecycle.exerciseConstructionRollback(
+					fixture.host,
+					engines.createVeneerTaggerPlugin(),
+					(context, failure) =>
+						new engines.VeneerTagger(fixture.host, context, {
+							on: {
+								get query() {
+									if (failure) throw failure
+									return () => undefined
+								},
+							},
+						}),
+					throwing,
+				)
+				expect(result).toEqual({
+					original: true,
+					destroyed: [true],
+					released: [[true]],
+					retained: undefined,
+					restored: true,
+					recovered: true,
+				})
+			} finally {
+				fixture.root.remove()
+			}
+		},
+	)
+})

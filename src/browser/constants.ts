@@ -876,6 +876,7 @@ export const VENEER_AUTOCOMPLETE_DEFAULTS: Required<
 /** Maps token change hooks to their wire events. */
 export const VENEER_TAGGER_EVENTS: Readonly<Record<keyof VeneerTaggerEventMap, string>> =
 	Object.freeze({
+		query: 'query.vn.tagger',
 		change: 'change.vn.tagger',
 		state: 'state.vn.tagger',
 	})

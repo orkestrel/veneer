@@ -21,15 +21,17 @@ import {
 	boundsOf,
 	defaultOption,
 	isBoolean,
+	isNumber,
 	isSafeInteger,
 } from '@orkestrel/contract'
 import {
+	VENEER_AUTOCOMPLETE_DEFAULTS,
 	VENEER_FORM_EVENTS,
 	VENEER_LISTBOX_STATUS_DELAY,
 	VENEER_TAGGER_EVENTS,
 } from './constants.js'
 import {
-	bindEventMap,
+	bindListboxQuery,
 	describeTaggerNotice,
 	emitVeneerEvent,
 	executeCleanup,
@@ -67,7 +69,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	#anatomy: VeneerListboxAnatomy
 	#control: HTMLSelectElement
 	#tokens: HTMLUListElement
-	#options: VeneerTaggerOptions & Required<Pick<VeneerTaggerOptions, 'describe' | 'strict'>>
+	#options: VeneerTaggerOptions & Required<Pick<VeneerTaggerOptions, 'describe' | 'strict' | 'min'>>
 	#lifetime = new AbortController()
 	#listbox: VeneerListboxInterface | undefined
 	#output: HTMLOutputElement | undefined
@@ -141,6 +143,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 					limit: 'a nonnegative safe integer',
 				}),
 				strict: defaultOption(isBoolean, false),
+				min: defaultOption(isNumber, VENEER_AUTOCOMPLETE_DEFAULTS.min),
 				render: optionalOption(isComponentHandler<VeneerTaggerRenderHandler>),
 				describe: defaultOption(
 					isComponentHandler<VeneerTaggerDescribeHandler>,
@@ -158,7 +161,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		this.#options = resolved
 		try {
 			context.own(this)
-			this.#unbind = bindEventMap(element, VENEER_TAGGER_EVENTS, resolved.on)
+			const remote = bindListboxQuery(element, VENEER_TAGGER_EVENTS, resolved.on)
+			this.#unbind = remote.unbind
 			const { input, frame } = anatomy
 			const document = element.ownerDocument
 			const listenerOptions = { signal: this.#lifetime.signal }
@@ -236,19 +240,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				listenerOptions,
 			)
 			// Concealed first, so the options left count as the state the listbox starts from.
+			// Observed before the listbox's own observer, so held rows of a remote answer conceal before the popup opens.
 			this.#conceal(false)
-			this.#listbox = new VeneerListbox(anatomy, {
-				describe: () => '',
-				state: (state) => {
-					emitVeneerEvent(element, VENEER_TAGGER_EVENTS.state, state, false)
-				},
-				select: (option) => {
-					// The commit writes the field, which ends a composition with no `compositionend`.
-					this.#composing = false
-					if (this.add(readListboxOption(option)) && this.#offered()) this.#listbox?.show()
-				},
-			})
-			// An author's `hidden` write takes an option over; a child change rereads every option.
 			this.#authors = new realm.MutationObserver((records) => {
 				this.#reconcile(records)
 				this.#conceal(records.some(({ type }) => type === 'childList'))
@@ -259,6 +252,34 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				childList: true,
 				subtree: true,
 			})
+			this.#listbox = new VeneerListbox(anatomy, {
+				query: async (query) => {
+					this.#silence()
+					await remote.query(query)
+				},
+				pressable: true,
+				min: resolved.min,
+				describe: (count, query) => {
+					if (this.#remote() && this.#output && this.#timer === undefined) {
+						this.#output.textContent = this.#options.describe({
+							reason: 'suggestions',
+							query,
+							count,
+						})
+						this.#hideStatus()
+					}
+					return ''
+				},
+				state: (state) => {
+					emitVeneerEvent(element, VENEER_TAGGER_EVENTS.state, state, false)
+				},
+				select: (option) => {
+					// The commit writes the field, which ends a composition with no `compositionend`.
+					this.#composing = false
+					if (this.add(readListboxOption(option)) && !this.#remote() && this.#offered())
+						this.#listbox?.show()
+				},
+			})
 			realm.addEventListener(
 				'input',
 				(event) => {
@@ -268,6 +289,7 @@ export class VeneerTagger implements VeneerTaggerInterface {
 						this.#composed = input.value
 					}
 					this.#silence()
+					if (this.#remote() || Array.from(input.value.trim()).length < this.#options.min) return
 					this.#announce({
 						reason: 'suggestions',
 						query: input.value,
@@ -340,6 +362,10 @@ export class VeneerTagger implements VeneerTaggerInterface {
 	get destroyed(): boolean {
 		return this.#lifetime.signal.aborted
 	}
+	/** Returns the `[role="listbox"]` element that holds the suggestions. */
+	get listbox(): HTMLElement {
+		return this.#anatomy.listbox
+	}
 	/** Returns the borrowed text input. */
 	get input(): HTMLInputElement {
 		return this.#anatomy.input
@@ -391,10 +417,13 @@ export class VeneerTagger implements VeneerTaggerInterface {
 				this.#control.add(option)
 			}
 			this.input.value = ''
-			this.#listbox?.filter('')
-			this.#listbox?.activate(undefined)
+			if (this.#remote()) this.#listbox?.hide()
+			else {
+				this.#listbox?.filter('')
+				this.#listbox?.activate(undefined)
+			}
 			this.#render()
-			if (!this.#offered()) this.#listbox?.hide()
+			if (!this.#remote() && !this.#offered()) this.#listbox?.hide()
 			this.#announce({ reason: 'add', label, count: this.tokens.length })
 			this.#dispatch()
 			return !this.destroyed
@@ -642,6 +671,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 
 	// Text that names exactly one listed option's label commits as that option; other text as itself.
 	#resolve(text: string): VeneerListboxOption {
+		if (this.#element.getAttribute('aria-busy') === 'true')
+			return Object.freeze({ value: text, label: text })
 		const named = this.#collect().filter((option) => matchesListboxLabel(option, text))
 		this.#expose(named)
 		const listed = named.filter((option) => this.#listed(option))
@@ -649,6 +680,10 @@ export class VeneerTagger implements VeneerTaggerInterface {
 		return listed.length === 1 && match
 			? readListboxOption(match)
 			: Object.freeze({ value: text, label: text })
+	}
+
+	#remote(): boolean {
+		return this.#element.getAttribute(ATTRIBUTE_NAMES.veneer.listbox.filter) === 'none'
 	}
 
 	#carried(value: string): boolean {
@@ -715,12 +750,12 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			event.altKey
 		)
 			return
-		// The listbox commits no active option while the host is busy, so the typed text enters.
+		// Under strict, Enter while busy keeps text and suggestions untouched; without strict, typed text enters.
 		const busy = this.#element.getAttribute('aria-busy') === 'true'
 		if (event.key === 'Enter' && (busy || !this.#listbox?.current)) {
 			event.preventDefault()
 			event.stopImmediatePropagation()
-			this.add(this.input.value)
+			if (!(busy && this.#options.strict)) this.add(this.input.value)
 		} else if (event.key === 'Backspace') {
 			this.#backward = this.input.value === ''
 			if (this.#deletion !== undefined) clearTimeout(this.#deletion)

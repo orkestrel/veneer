@@ -5327,18 +5327,22 @@ export type VeneerTaggerRenderHandler = (token: VeneerListboxOption) => Node
 
 /** Maps token changes to the committed values the native select holds. */
 export interface VeneerTaggerEventMap {
+	/** Requests suggestions after the host's debounce; the next input, a commit, or teardown aborts the signal. A hook that returns a promise fails the query when the promise rejects. */
+	readonly query: CustomEvent<VeneerListboxQuery>
 	/** Not cancelable. Carries the committed tokens in form order, after the select's own events. */
 	readonly change: CustomEvent<{ readonly tokens: readonly VeneerListboxOption[] }>
 	/** Reports the listbox's state after its expansion, active option, or match count changes. */
 	readonly state: CustomEvent<VeneerListboxState>
 }
 
-/** Configures the token limit, the listed-values rule, the chip content, localized wording, and change hooks. */
+/** Configures the token limit, the listed-values rule, the least text, the chip content, localized wording, and hooks. */
 export interface VeneerTaggerOptions {
 	/** Limits committed tokens to a nonnegative safe integer. Booted by a plugin: default no limit, the plugin option, then the host's `data-vn-limit`. A factory call that passes options: default no limit, that attribute, then this option; the plugin's option does not carry over. */
 	readonly limit?: number
 	/** If true, refuses a token whose value no listed option carries, under the `unlisted` reason; if false, admits free text. A listed option is one the listbox holds that is neither `aria-disabled` nor withheld by an author's `hidden` state. Booted by a plugin: default false, the plugin option, then the presence of the host's `data-vn-strict`. A factory call that passes options: default false, that presence, then this option; the plugin's option does not carry over. */
 	readonly strict?: boolean
+	/** Names the least count of characters, spaces at the ends left out, that sends a query or lists a match. Default: 0, or the host's `data-vn-min` where it holds a valid number. */
+	readonly min?: number
 	/** Supplies the content of each token's chip, called one time for each chip built and placed before its removal button, and again when a reread finds another label on the option. Default: a `span` holding the token's label. */
 	readonly render?: VeneerTaggerRenderHandler
 	/** Supplies every engine-written sentence and remove label. Default: `describeTaggerNotice`. */
@@ -5348,8 +5352,9 @@ export interface VeneerTaggerOptions {
 
 /** Describes a token field backed by a borrowed native multiple select. */
 export interface VeneerTaggerInterface extends VeneerComponentInterface {
-	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox is reachable through the controller's listbox property. */
+	/** Returns the composed listbox controller, absent during initialization and after cleanup. The parent owns its lifetime and destroys it during teardown; the DOM listbox is `listbox`. */
 	readonly choices: VeneerListboxInterface | undefined
+	readonly listbox: HTMLElement
 	readonly input: HTMLInputElement
 	readonly control: HTMLSelectElement
 	readonly tokens: readonly VeneerListboxOption[]
