@@ -430,8 +430,8 @@ describe('Yard', () => {
 		await grantWakePermission()
 		const main = await mountYardStage({
 			docks: [
-				{ number: 1, truck: { plate: 'TRK-104', carrier: 'North Sea Lines', minutes: 1 / 60 } },
-				{ number: 2, truck: { plate: 'FIN-209', carrier: 'Harbor Express', minutes: 1 / 60 } },
+				{ number: 1, truck: { plate: 'TRK-104', carrier: 'North Sea Lines', minutes: 15 } },
+				{ number: 2, truck: { plate: 'FIN-209', carrier: 'Harbor Express', minutes: 20 } },
 				{ number: 3, truck: { plate: 'KLM-418', carrier: 'Baltic Cargo', minutes: 25 } },
 				{ number: 4 },
 			],
@@ -500,22 +500,6 @@ describe('Yard', () => {
 				},
 			})
 
-			await waitForCondition(
-				'both short slots expire for matrix',
-				() => readYardLateRows(main.stage).join(',') === 'Dock 1,Dock 2',
-				{ budget: 4000 },
-			)
-			cases.push({
-				subject: { page: 'yard', act: 'expire-two', board: 'full' },
-				observed: {
-					outcome:
-						readYardLateRows(main.stage).join(',') === 'Dock 1,Dock 2' &&
-						readPerception('Yard status') === 'Docks 1 and 2 are late.'
-							? 'both-late-one-status'
-							: 'other',
-				},
-			})
-
 			await page.getByRole('button', { name: 'Depart KLM-418', exact: true }).click()
 			await waitForCondition(
 				'toast shows for matrix',
@@ -568,6 +552,35 @@ describe('Yard', () => {
 			})
 		} finally {
 			main.destroy()
+		}
+
+		// No press stands between the mount and the two endings, so a slow machine reads the same status.
+		const short = await mountYardStage({
+			docks: [
+				{ number: 1, truck: { plate: 'TRK-104', carrier: 'North Sea Lines', minutes: 1 / 60 } },
+				{ number: 2, truck: { plate: 'FIN-209', carrier: 'Harbor Express', minutes: 1 / 60 } },
+				{ number: 3, truck: { plate: 'KLM-418', carrier: 'Baltic Cargo', minutes: 25 } },
+				{ number: 4, truck: { plate: 'KLM-502', carrier: 'Baltic Cargo', minutes: 35 } },
+			],
+			queue: [],
+		})
+		try {
+			await waitForCondition(
+				'both short slots expire for matrix',
+				() => readYardLateRows(short.stage).join(',') === 'Dock 1,Dock 2',
+				{ budget: 4000 },
+			)
+			cases.push({
+				subject: { page: 'yard', act: 'expire-two', board: 'full' },
+				observed: {
+					outcome:
+						readPerception('Yard status') === 'Docks 1 and 2 are late.'
+							? 'both-late-one-status'
+							: 'other',
+				},
+			})
+		} finally {
+			short.destroy()
 		}
 
 		await denyWakePermission()

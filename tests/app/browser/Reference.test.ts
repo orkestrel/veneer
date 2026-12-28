@@ -2,6 +2,8 @@ import type { MatrixCase } from '@orkestrel/test'
 import derived from '../../fixtures/styles/onehalf.json'
 import highcontrastDerived from '../../fixtures/styles/highcontrast.json'
 import mountMatrix from '../../fixtures/matrices/mount.md?raw'
+import bootstrapSheet from '../../../dist/src/bootstrap/index.css?raw'
+import stylesSheet from '../../../dist/src/styles/index.css?raw'
 import * as browser from '@src/browser'
 import {
 	createVeneerTime,
@@ -449,6 +451,7 @@ describe('Reference', () => {
 	})
 
 	it('owns one root scope and releases acquired wake and fullscreen on destroy', async () => {
+		const sheet = adoptSheet(bootstrapSheet + stylesSheet)
 		const root = mount(createShell(document, 'light'))
 		const reference = new Reference(root)
 		const scope = createVeneer(root)
@@ -503,6 +506,7 @@ describe('Reference', () => {
 			const exit = document.fullscreenElement === null ? undefined : document.exitFullscreen()
 			await exit
 			root.remove()
+			sheet.release()
 		}
 	})
 
@@ -746,6 +750,7 @@ describe('mount.md', () => {
 			event: Object.keys(MOUNT_EVENTS),
 		})) {
 			const { from, event } = subject
+			const sheet = adoptSheet(bootstrapSheet + stylesSheet)
 			const root = mount(createShell(document, 'light'))
 			const reference = new Reference(root)
 			const carrier = requireValue(root.querySelector('[data-workbench-screen="charts"]'))
@@ -777,12 +782,14 @@ describe('mount.md', () => {
 				Object.defineProperty(window, 'ResizeObserver', observer)
 				reference.destroy()
 				root.remove()
+				sheet.release()
 			}
 		}
 		expect(scanMatrixCases(table, cases)).toStrictEqual([])
 	})
 
 	it('ends the scope of a mount whose specimen throws, and starts the same screen on the next call', () => {
+		const sheet = adoptSheet(bootstrapSheet + stylesSheet)
 		const root = mount(createShell(document, 'light'))
 		const reference = new Reference(root)
 		const carrier = requireValue(
@@ -801,6 +808,7 @@ describe('mount.md', () => {
 			// Control: the filled screen has a live scope.
 			expect(() => new Veneer(carrier)).toThrow('The root has a live scope')
 		} finally {
+			sheet.release()
 			Object.defineProperty(window, 'ResizeObserver', observer)
 			reference.destroy()
 			root.remove()

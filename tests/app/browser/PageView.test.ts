@@ -487,12 +487,12 @@ describe('PageView', () => {
 		const box = floater.getBoundingClientRect()
 		const controls = [...floater.querySelectorAll<HTMLElement>('a.btn, button.btn')]
 		const controlBoxes = controls.map((control) => control.getBoundingClientRect())
-		const tops = new Set(controlBoxes.map((entry) => Math.round(entry.top)))
+		const tops = controlBoxes.map((entry) => entry.top)
 		expect(controls).toHaveLength(5)
 		expect(box.width).toBeLessThanOrEqual(320 - 32 + 0.5)
 		expect(box.left).toBeGreaterThanOrEqual(15.5)
 		expect(box.right).toBeLessThanOrEqual(304.5)
-		expect(tops.size).toBe(1)
+		expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1)
 		for (const entry of controlBoxes) {
 			expect(entry.left).toBeGreaterThanOrEqual(box.left - 0.5)
 			expect(entry.right).toBeLessThanOrEqual(box.right + 0.5)
