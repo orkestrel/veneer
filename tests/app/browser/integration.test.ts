@@ -4190,8 +4190,9 @@ describe('showcase journeys', () => {
 									: readPage(),
 							).not.toMatch(LEAKED_VALUES)
 							expect(document.activeElement).toBe(heading)
-							// An overflow row folds from its observer, so the page is read after its first paint.
+							// An overflow row folds after the frame callbacks and before the paint, so one frame can read it unfolded.
 							await waitForPaint()
+							await waitForFrame()
 							expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth)
 							expect(
 								document.querySelectorAll('[data-workbench-screen]:not([hidden])'),
