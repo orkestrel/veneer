@@ -240,7 +240,9 @@ export class VeneerEditor implements VeneerEditorInterface {
 	 * @returns True if the command ran; false for a refusal, a prevention, or a destroyed editor.
 	 */
 	apply(command: VeneerEditorCommand, trigger?: HTMLButtonElement): boolean {
-		if (this.destroyed || this.#busy || !this.#admits(command, this.#range())) return false
+		if (this.destroyed || this.#busy) return false
+		this.#recover()
+		if (this.destroyed || !this.#admits(command, this.#range())) return false
 		const address = command === '--link' ? this.#address(trigger) : ''
 		if (address === undefined) {
 			this.#fault(trigger)
@@ -404,13 +406,12 @@ export class VeneerEditor implements VeneerEditorInterface {
 		const control = this.#control
 		if (control === undefined) return
 		// The browser restores the control of a page it loads again after this engine is built, and a form binding paints its document into it, both with no event of the control.
-		this.#realm.addEventListener('pageshow', () => this.#adopt(control), listenerOptions)
-		// The restore can stand before the window tells of it, and a letter would write over it.
-		region.addEventListener('focusin', () => this.#adopt(control), listenerOptions)
+		this.#realm.addEventListener('pageshow', () => this.#adopt(), listenerOptions)
+		region.addEventListener('focusin', () => this.#recover(), listenerOptions)
 		this.#page.addEventListener(
 			VENEER_FORM_EVENTS.render,
 			(event) => {
-				if (event.target === control.form) this.#adopt(control)
+				if (event.target === control.form) this.#adopt()
 			},
 			listenerOptions,
 		)
@@ -639,10 +640,17 @@ export class VeneerEditor implements VeneerEditorInterface {
 		}
 	}
 
+	// The browser restores a control while the page loads and tells of it on `pageshow` alone, and a
+	// letter or a command before that event would write over the text.
+	#recover(): void {
+		if (this.#page.readyState !== 'complete') this.#adopt()
+	}
+
 	// Loads a text that the control took with no event. A form renders at each letter, so a text that the engine already read costs nothing, and a reset that stands loads its own text.
-	#adopt(control: HTMLTextAreaElement): void {
-		const text = control.value
-		if (!this.#reset && text !== this.#value && text !== this.#text) this.#load(true)
+	#adopt(): void {
+		const text = this.#control?.value
+		if (text === undefined || this.#reset) return
+		if (text !== this.#value && text !== this.#text) this.#load(true)
 	}
 
 	// Reads the control into the region and, where the control keeps its text, writes nothing over it, also where a composition delays the read.
@@ -673,6 +681,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 
 	// Takes the two formats of the browser's own shortcuts, and refuses each one outside the markup law.
 	#guard(event: InputEvent): void {
+		this.#recover()
 		this.#track()
 		if (this.#burst === undefined) this.#markup = this.#region.innerHTML
 		this.#parted = undefined
@@ -752,6 +761,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		if (event.clipboardData?.files.length && text === '' && this.#clean(page.innerHTML) === '')
 			return
 		event.preventDefault()
+		this.#recover()
 		const range = this.#held()
 		if (this.#composing || !this.#editable() || range === undefined) return
 		const { coded, fenced, lines } = this.#read(range)

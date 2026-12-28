@@ -36,6 +36,7 @@ import {
 	EDITOR_MARKUP,
 	EDITOR_PROMPT,
 	EDIT_ADDRESSES,
+	recordWindowErrors,
 	EDIT_FORMS,
 	EDIT_MODES,
 	EDIT_PROMPTS,
@@ -2239,17 +2240,7 @@ describe('VeneerEditor', () => {
 			title.name = 'title'
 			form.append(title)
 			const inputs = createRecorder<readonly [Event]>()
-			const stop = new AbortController()
-			window.addEventListener(
-				'error',
-				(event) => {
-					event.preventDefault()
-					// The runner of the suite reads an uncaught error of the page as a failure of the case.
-					event.stopImmediatePropagation()
-					faults.push(event.error)
-				},
-				{ capture: true, signal: stop.signal },
-			)
+			const release = recordWindowErrors(window, (event) => faults.push(event.error))
 			const model = createForm({
 				fields: [
 					{ name: 'note', control: 'editor', default: '<p><b>One</b></p>' },
@@ -2279,7 +2270,7 @@ describe('VeneerEditor', () => {
 				await userEvent.keyboard('s')
 				expect([control.value, inputs.count]).toStrictEqual(['<p><strong>Ones</strong></p>', 1])
 			} finally {
-				stop.abort()
+				release()
 				adapter.destroy()
 				model.destroy()
 				editor.destroy()
@@ -2424,19 +2415,81 @@ describe('VeneerEditor', () => {
 		}
 	})
 
-	it('shows a text that the browser restores before the window tells of it as the region takes the focus, and adds the next letter to it', async () => {
-		const { root, editor, region, control } = renderEditor('')
+	it.each([
+		{
+			way: 'enters the region and types',
+			act: async (region: HTMLElement) => {
+				region.focus()
+				const selection = region.ownerDocument.getSelection()
+				selection?.selectAllChildren(region)
+				selection?.collapseToEnd()
+				await userEvent.keyboard('s')
+			},
+			held: false,
+			text: '<p><strong>Dock 4s</strong></p>',
+		},
+		{
+			way: 'types in a region that already holds the focus',
+			act: async () => {
+				await userEvent.keyboard('s')
+			},
+			held: true,
+			text: '<p><strong>sDock 4</strong></p>',
+		},
+		{
+			way: 'pastes in a region that already holds the focus',
+			act: async (region: HTMLElement) => {
+				pasteText(region, 'At ')
+			},
+			held: true,
+			text: '<p><strong>At Dock 4</strong></p>',
+		},
+		{
+			way: 'presses a button of the toolbar',
+			act: async (region: HTMLElement) => {
+				requireValue(
+					region.ownerDocument.querySelector<HTMLButtonElement>('[command="--list"]'),
+				).click()
+			},
+			held: false,
+			text: '<ul><li><strong>Dock 4</strong></li></ul>',
+		},
+	])(
+		'keeps a text that the browser restores while the page loads when a person $way',
+		async ({ act, held, text }) => {
+			const frame = document.createElement('iframe')
+			document.body.append(frame)
+			const page = requireValue(frame.contentDocument)
+			// A document that a script opens and does not close stays a page that loads.
+			page.open()
+			page.write(
+				EDITOR_MARKUP.replace(
+					/<\/div>\s*$/u,
+					'<textarea hidden data-vn-editor-control></textarea></div>',
+				),
+			)
+			const editor = createVeneerEditor(requireValue(page.querySelector('[data-vn-editor]')))
+			const control = requireValue(page.querySelector('textarea'))
+			try {
+				expect(page.readyState).toBe('loading')
+				for (const region of held ? [editor.region] : []) region.focus()
+				control.value = '<p><b>Dock 4</b></p>'
+				await act(editor.region)
+				expect([editor.region.innerHTML, control.value]).toStrictEqual([text, text])
+			} finally {
+				editor.destroy()
+				page.close()
+				frame.remove()
+			}
+		},
+	)
+
+	it('leaves the words of the region at a focus after a script of a loaded page writes the control', () => {
+		const { root, editor, region, control } = renderEditor('<p>Dock 4</p>')
 		try {
-			control.value = '<p><b>Dock 4</b></p>'
-			expect(region.textContent).toBe('')
+			control.value = '# Dock 4'
 			region.focus()
-			expect([region.innerHTML, control.value]).toStrictEqual([
-				'<p><strong>Dock 4</strong></p>',
-				'<p><b>Dock 4</b></p>',
-			])
-			selectText(region, 6, 6)
-			await userEvent.keyboard('s')
-			expect(control.value).toBe('<p><strong>Dock 4s</strong></p>')
+			expect([region.innerHTML, control.value]).toStrictEqual(['<p>Dock 4</p>', '# Dock 4'])
 		} finally {
 			editor.destroy()
 			root.remove()

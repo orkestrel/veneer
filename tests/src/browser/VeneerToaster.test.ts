@@ -2517,6 +2517,54 @@ describe('VeneerToaster', () => {
 		}
 	})
 
+	// Proves toaster-71 where a dialog that a toast opened gave no focus back.
+	it.each([
+		{ way: 'takes its toast with it', dismiss: ' data-bs-dismiss="toast"' },
+		{ way: 'leaves its toast', dismiss: '' },
+	])(
+		'forgets the element the shortcut returns to after a dialog that $way hands the focus to the page',
+		async ({ dismiss }) => {
+			const root = render(
+				`<input><div data-vn-toaster data-vn-shortcut="j"><template data-vn-toast="review"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span><button type="button"${dismiss}>Review</button></div></template><template data-vn-toast="note"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span><button type="button">Open</button></div></template></div><div role="dialog" aria-modal="true" aria-label="Review" hidden><button type="button">Accept</button></div>`,
+			)
+			const field = requireValue(root.querySelector('input'))
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const dialog = requireValue(root.querySelector<HTMLElement>('[role="dialog"]'))
+			const scope = createVeneer(root, {
+				plugins: createBootstrapPlugins(),
+			})
+			const stack = createVeneerToaster(host)
+			try {
+				const review = requireValue(stack.push({ text: 'Export ready', template: 'review' }))
+				await userEvent.click(field)
+				await pressKeys('{Control>}j{/Control}')
+				expect(document.activeElement?.textContent).toBe('Review')
+				review.addEventListener('click', () => {
+					dialog.hidden = false
+					requireValue(dialog.querySelector('button')).focus()
+				})
+				await userEvent.keyboard('{Enter}')
+				await waitForCondition('the dialog holds the focus', () =>
+					dialog.contains(document.activeElement),
+				)
+				dialog.hidden = true
+				await waitForCondition(
+					'the page has the focus',
+					() => document.activeElement === document.body,
+				)
+				const note = requireValue(stack.push({ text: 'Manifest saved', template: 'note' }))
+				await userEvent.click(requireValue(note.querySelector('button')))
+				expect(document.activeElement?.textContent).toBe('Open')
+				await pressKeys('{Control>}j{/Control}')
+				expect(document.activeElement).toBe(document.body)
+			} finally {
+				stack.destroy()
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
+
 	// Proves toaster-73.
 	it.each([
 		{ name: 'its own control', template: 'result', control: 'Open' },

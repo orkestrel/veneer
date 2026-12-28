@@ -65,6 +65,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#delays = new WeakMap<HTMLElement, number>()
 	// The element the focus entered the stack from, held until the focus leaves the stack.
 	#origin: HTMLElement | undefined
+	// The control in the stack that the focus left for a modal surface, which gives it back as it closes.
+	#lender: HTMLElement | undefined
 	#hold: VeneerHoldInterface = new VeneerHold()
 	#room: VeneerHoldInterface = new VeneerHold()
 	#lifetime = new AbortController()
@@ -981,10 +983,14 @@ export class VeneerToaster implements VeneerToasterInterface {
 
 	#enter(event: FocusEvent): void {
 		const related = event.relatedTarget
+		const inside = isRealmNode(related) && this.#element.contains(related)
 		// A dialog that closed can still name its control, which takes no focus back.
 		const gone = isHTMLElement(related) && !matchesVisibleElement(related)
-		if (isRealmNode(related) && !this.#element.contains(related) && !gone)
+		const lender = this.#lender
+		if (!inside) this.#lender = undefined
+		if (isRealmNode(related) && !inside && !gone)
 			this.#origin = isHTMLElement(related) ? related : undefined
+		else if (!inside && lender !== undefined && lender !== event.target) this.#origin = undefined
 		this.#focus = this.#focused()
 		this.#refresh()
 	}
@@ -992,6 +998,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#exit(event: FocusEvent): void {
 		const related = event.relatedTarget
 		if (isRealmNode(related) && this.#element.contains(related)) return
+		this.#lender =
+			isHTMLElement(event.target) && hasModalOutside(this.#element) ? event.target : undefined
 		this.#forget()
 		this.#focus = false
 		this.#refresh()
@@ -999,10 +1007,10 @@ export class VeneerToaster implements VeneerToasterInterface {
 
 	// Drops the origin where the document has the focus outside the stack. A window that loses the
 	// focus keeps the active element of its document, so a switch of windows drops nothing. A modal
-	// surface that a toast opened gives the focus back as it closes, so it drops nothing either.
+	// surface gives the focus back to its lender, so the origin stands until the next entry.
 	#forget(): void {
 		const element = this.#element
-		if (!element.contains(element.ownerDocument.activeElement) && !hasModalOutside(element))
+		if (!element.contains(element.ownerDocument.activeElement) && this.#lender === undefined)
 			this.#origin = undefined
 	}
 
