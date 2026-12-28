@@ -11,40 +11,24 @@
 
 ## Report a result
 
-| Result                                      | Take                                                                                                           |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| A button changed one thing                  | An `output` in the row of the button: `screen.md` § Report without a jump                                      |
-| A filter, a sort, or a bulk action ran      | One `role="status"` line in the region that changed                                                            |
-| The line must stand out                     | `data-vn-tone="KEY"` on the line while it speaks and `secondary` at rest, with a `status-dot` before the words |
-| A value was copied                          | The button itself: `engines-platform.md` § VeneerCopier                                                        |
-| The part that held the button left the page | A toast: `engines-components.md` § VeneerToaster                                                               |
-| The reader can take the change back         | A toast with an `Undo` button beside the words                                                                 |
-| Work runs                                   | `aria-busy="true"` and a `spinner-border spinner-border-sm` in the button; what runs, in the `status` line     |
-| A field was refused                         | The words under the field: § Save a form                                                                       |
-| An action failed, and the reader must act   | `alert alert-danger` with `role="alert"`, a glyph, and the button that recovers, where the work stopped        |
-| No row matches                              | In the place of the rows: an `h2 class="h6"`, one sentence, and a `Clear` button                               |
+Take the task of each message from `notices.md` § Resolve each notice. Refuse a part for a result, a state, or progress that no `task` names.
 
-- Report each result in one place.
-- Keep the `output` and the `status` line in the page from the start, and change their words alone.
-- On a line that must stand out, write `rounded-2 small px-2 py-1` from the start and change `data-vn-tone` with the words, by its line of `classes.md` § Modifiers.
-- Write a result as a sentence with its object: `3 shipments delivered.` Name what was left out: `2 are locked and stay open.`
-- Write a failure as one line with what failed, what stands, and the next step: `The rates did not save. Your changes are still here. Try again.`
-- At the next edit, clear the words of the last result.
+- For `Report a result beside its control` after a press, write an `output` in the row of the button: `screen.md` § Report without a jump. After a filter, a sort, or a bulk action, write one `role="status"` line in the region that changed.
+- Where that line must stand out, write `rounded-2 small px-2 py-1` and `data-vn-tone="secondary"` from the start on an element around it, with a `status-dot` before the line in that element, as the fence of § Run a live board does. Write that line by `writeStatus(line, text, tone, busy)` of `@orkestrel/veneer/browser` alone, with the element in `line`: the call writes the words, `data-vn-tone`, and a spinner in the place of the dot while `busy` is `true`. Pass `success`, `info`, `warning`, or `danger` in `tone` while the line speaks and `secondary` at rest, by its line of `classes.md` § Modifiers.
+- For `Show a button at work or unavailable`, write `aria-busy="true"` and a `spinner-border spinner-border-sm` in the button, and what runs in the `status` line of the button.
+- For `Say that a place holds no record`, write in the place of the rows an `h2 class="h6"`, one sentence, and one button: `Clear` where no row matches. In a table of `VeneerTable`, write the part by `engines-content.md` § VeneerTable.
+- For a button that copies a value, write no message: the button says the result, by `engines-platform.md` § VeneerCopier.
+- For a change that the reader can take back, take § Confirm a destructive action. For a refused field, take § Save a form.
 
 ## Confirm a destructive action
 
-| Loss                                                    | Take                                                                             |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| None: the reader can take the action back               | One press, and a toast with `Undo`                                               |
-| Small, and the word on the button names it              | Two presses: `engines-components.md` § VeneerConfirm                             |
-| One sentence must say what is lost                      | A question in the place of the button                                            |
-| A list, a cost, or a second choice stands in the answer | `modal` with `role="alertdialog"`, `aria-describedby`, and the focus on `Cancel` |
-
-- Refuse a dialog where two presses or an `Undo` serve.
+- Take the part from `surfaces.md` § Resolve each surface: one press and a toast with `Undo`, two presses, a question in the place of the button, or a `modal`. Refuse a part that it did not return.
+- On a `modal` that asks, write `role="alertdialog"` and `aria-describedby`, and put the focus on `Cancel`.
 - Where a button stands beside the gated one, write `data-vn-confirm-kept` on the gated one: the armed word then moves no neighbor.
 - Under `data-vn-confirm-kept`, write an `id` on the button, put its `status` line in an `output` whose `for` names that `id`, paint the line by § Report a result, and pass the sentence in `describe`: `describe: () => 'Press Discard again to drop your changes.'` Leave the armed look and its return to the engine, by `engines-components.md` § VeneerConfirm. Write the result of the action in the `click` of the button, which runs after the engine put the line back.
 - Where the action can have nothing to lose, pass `when`: `when: () => model.dirty`.
 - For a question, put the button and the question in the two `tab-pane` of one `tab-content level`. Write `role="alertdialog"` and `aria-labelledby` on the question, with the verb and `Cancel` as its buttons. Move `active` to it, focus `Cancel`, take Escape as `Cancel`, and return the focus to the button.
+- Where the task asks that no slip runs an action and also that the reader can take it back, write both parts: two presses on the button by `engines-components.md` § VeneerConfirm, then, in its `click`, the `Undo` toast of `engines-components.md` § VeneerToaster, pushed with the `delay` that the task states, or else `5000`. Run the action at the press, or hold it until the toast leaves, by the rules of that card. Before a removal, read the index of the record. On `Undo`, put the record back at that index, in a grid by `model.rows.add(row)` then `model.rows.move(key, index)`, and focus it.
 - After a removal, focus the next row, then the row before it, then the button that adds one.
 
 ## Save a form
@@ -76,7 +60,7 @@
 
 ```html
 <form class="card" aria-label="Rates">
-	<div class="table-responsive max-svh-lg-50">
+	<div class="table-responsive position-relative max-svh-lg-50">
 		<table class="table align-middle mb-0" data-vn-table aria-label="Rates">
 			<thead class="text-nowrap">
 				<tr>
@@ -217,7 +201,7 @@ export function bindRates(
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Board of cards in stages | A `card` for each stage; `createVeneerDrag` on its list, with `drag-primary`; a `Move` `dropdown` on each item, with the commands of the engine; `modal` for the fields                                                                                                                                                                            | Stack the stages, `col-12 col-lg-4`, and give each list a `data-vn-hint` for the time it is empty                                                                                                             |
 | Settings                 | One `card`; a section with a `border-bottom` for each group: its name in `col-lg-4`, its fields in `col-lg-8`; `createVeneerForm`; `card-footer`                                                                                                                                                                                                   | Save all the groups by one `card-footer`                                                                                                                                                                      |
-| Records                  | A search and a filter with `Clear`; a strip in `border rounded-3 bg-body` with `data-table-page`, the count, and the bulk buttons; `createVeneerTable`; `createVeneerResizer`; `pagination`                                                                                                                                                        | Scroll the table alone sideways: `text-nowrap` on its cells, and show a line of `small text-body-secondary` over it, `Swipe for more columns.`, while its `scrollWidth` passes its `clientWidth`              |
+| Records                  | A search and a filter with `Clear`; a strip in `border rounded-3 bg-body` with `data-table-page`, the count, and the bulk buttons; `createVeneerTable`; `createVeneerResizer`; `pagination`                                                                                                                                                        | Scroll the table alone sideways: `text-nowrap` on its cells, and show a line of `small text-body-secondary` over it, `Scroll sideways for more columns.`, while its `scrollWidth` passes its `clientWidth`    |
 | Files                    | A `card` as the host of `createVeneerAttach`; `drop-zone` around the input; a `button` that opens the file, from `render`, in each row; `createVeneerSplitter` over the list and the details; `active` on the open file                                                                                                                            | Stack the list over the details by `screen.md` § Stack on a phone                                                                                                                                             |
 | Workspace of documents   | A list with a search; one draft under `createVeneerForm`; a `modal` for a name; `createVeneerConfirm` on `Remove`                                                                                                                                                                                                                                  | Put the list before the draft, each at its own height                                                                                                                                                         |
 | Dispatch                 | `offcanvas-lg offcanvas-start` with the views as `nav-pills`; the figures by § Show a figure with its trend; `createVeneerTable`; a `timeline` of events; `createVeneerConfirm` on `Resolve`; `createVeneerToaster` with `Undo`                                                                                                                    | Write the compared period one time, beside the heading, and rewrite the figures in place when the period changes                                                                                              |
@@ -229,8 +213,8 @@ export function bindRates(
 
 - Draw one element for a phone and a desktop. Refuse a second copy under `d-lg-none` or `d-md-none`.
 - Write `btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none` on a sort button, with `text-start`, or with `text-end` over a column of figures.
-- Write `position-relative` on a `table-responsive` whose table holds a `visually-hidden` label.
 - Put a check box on `bg-body`, and refuse `bg-body-tertiary` under it.
+- Over a table, put the search and one control in a `d-flex gap-2` bar, with `flex-grow-1 min-w-0` on the search. For two controls or more, write `d-flex flex-wrap gap-2` on the bar and `col-12 col-md` on the search: the controls wrap under it until `md`.
 - Say in words what a filter did to a selection: `3 selected, 1 hidden by the filter`.
 - Answer a refused sign-in with one sentence for both fields, empty the password, and focus it.
 
@@ -286,7 +270,7 @@ export function bindRates(
 - Clone one `li` of a `template` for each slot and for each item that waits. Write the subject of each button in its `visually-hidden` span: `Depart KLM-418`.
 - For each taken slot, call `createVeneerTimer(host, { deadline, on: { end } })` on its `data-vn-timer` element, with a `Date` in `deadline`. Call `destroy()` on that timer before its row leaves.
 - In `end`, take `hidden` off the `badge`, write `hidden` on the countdown, and write `status-dot-danger` on the dot in the place of `status-dot-primary`.
-- Write every sentence of the board in the one status line, by `writeStatus(line, text, tone)` of `@orkestrel/veneer/browser`: the count that waits and the free slot in `secondary`, a refusal in `warning`, a late slot in `danger`. Name every late slot in one sentence: `Docks 1 and 2 are late.`
+- Write every sentence of the board in the one status line, by `writeStatus` of § Report a result: the count that waits and the free slot in `secondary`, a refusal in `warning`, a late slot in `danger`. Name every late slot in one sentence: `Docks 1 and 2 are late.`
 - Where no slot is free, write the refusal in the status line and leave the focus on the button. Refuse `disabled` on that button.
 - Before a row with the focus leaves, call `returnFocus(button, undefined, { fallback })`, with the next button of its kind, then the first button of the other list, then the `h2` of the list in `fallback`.
 - After a departure, call `push({ text })` on the toaster, and keep the slot and its item until `release.vn.toaster` names that toast.

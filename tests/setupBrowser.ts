@@ -18,6 +18,9 @@ import type {
 } from '@src/browser'
 import floaterBootstrapSheet from '../dist/src/bootstrap/index.css?raw'
 import floaterStylesSheet from '../dist/src/styles/index.css?raw'
+import inputsMatrixSource from '../node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap/references/inputs.md?raw'
+import fieldsMatrixSource from '../skills/enterprise-veneer/references/fields.md?raw'
+import selectionMatrixSource from '../skills/enterprise-veneer/references/selection.md?raw'
 import {
 	VENEER_EDITOR_COMMANDS,
 	VENEER_EDITOR_EVENTS,
@@ -90,7 +93,16 @@ import type {
 	VeneerWizardInterface,
 	VeneerPlayerInterface,
 } from '../src/browser/types.js'
-import type { JourneyVariant, MatrixCase, RecorderInterface, WaitOptions } from '@orkestrel/test'
+import type {
+	JourneyVariant,
+	Matrix,
+	MatrixCase,
+	MatrixSubject,
+	MatrixTrace,
+	MatrixValue,
+	RecorderInterface,
+	WaitOptions,
+} from '@orkestrel/test'
 import type { PortfolioInterface, ProtocolPoint, RGBA, ScopeHandler } from '@orkestrel/test/browser'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
 import type {
@@ -114,7 +126,13 @@ import { createForm } from '@orkestrel/form'
 import { promisifyRequest, promisifyTransaction } from '@orkestrel/indexeddb'
 import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
-import { collectLeaves, createDepartureFamilies, matchesDepartureProof } from './setup.js'
+import {
+	collectLeaves,
+	createDepartureFamilies,
+	matchesDepartureProof,
+	readMatrixDefaults,
+	readSkillTables,
+} from './setup.js'
 import {
 	attempt,
 	isArray,
@@ -128,7 +146,10 @@ import {
 import {
 	createRecorder,
 	createTeardown,
+	parseMatrix,
 	requireValue,
+	resolveMatrix,
+	traceMatrix,
 	waitForCondition,
 	waitForAbort,
 	waitForDelay,
@@ -19982,3 +20003,1296 @@ export async function mountWorkspaceCard(): Promise<WorkspaceCardHarness> {
 		},
 	})
 }
+
+/** Names the answer category a question takes in `inputs.md`. */
+export type FieldAnswer =
+	| 'text'
+	| 'email'
+	| 'emails'
+	| 'phone'
+	| 'url'
+	| 'search'
+	| 'digits'
+	| 'code'
+	| 'prose'
+	| 'formatted'
+	| 'secret'
+	| 'number'
+	| 'date'
+	| 'time'
+	| 'datetime'
+	| 'color'
+	| 'files'
+	| 'flag'
+	| 'choice'
+
+/** Declares the non-markup facts of one showcase field for `inputs.md` and `fields.md`. */
+export interface ShowcaseFieldFacts {
+	readonly answer: FieldAnswer
+	readonly unlisted?: 'stated' | 'free'
+	readonly fetched?: true
+	readonly place?: 'bar' | 'cell'
+	readonly instant?: true
+	readonly rough?: true
+	readonly paired?: true
+	readonly own?: boolean
+	readonly account?: true
+	readonly fresh?: boolean
+	readonly reveal?: true
+	readonly marked?: true
+	readonly screened?: true
+	readonly retained?: false
+	readonly mark?: 'star' | 'color'
+}
+
+/** Holds the control, attributes, and option measurements read from one mounted showcase field. */
+export interface ShowcaseFieldObservation {
+	readonly screen: string
+	readonly field: string
+	readonly label: string
+	readonly role: string | undefined
+	readonly states: readonly string[]
+	readonly control: string
+	readonly task: string
+	readonly type: string | undefined
+	readonly inputmode: string | undefined
+	readonly autocomplete: string | undefined
+	readonly multiple: boolean
+	readonly count: number | undefined
+	readonly longest: number | undefined
+}
+
+/** Records one ruled field departure accepted by the showcase audit. */
+export interface ShowcaseFieldDeparture {
+	readonly line: string
+	readonly state: 'ruled'
+	readonly cause: 'page' | 'fact' | 'matrix'
+	readonly reason: string
+}
+
+/** Summarizes one showcase field audit against `inputs.md`, `fields.md`, and accepted departures. */
+export interface ShowcaseFieldAudit {
+	readonly observed: readonly ShowcaseFieldObservation[]
+	readonly departures: readonly string[]
+	readonly unexpected: readonly string[]
+	readonly stale: readonly string[]
+	readonly unstated: readonly string[]
+	readonly orphan: readonly string[]
+}
+
+/** Matches every interactive form-control element scanned on a showcase screen. */
+export const SHOWCASE_FIELD_SELECTOR =
+	'input, select, textarea, [contenteditable], [role="combobox"]'
+
+/** Lists the HTML Living Standard autofill field name tokens accepted for `autocomplete=token`. */
+export const HTML_AUTOFILL_TOKENS: ReadonlySet<string> = new Set([
+	'name',
+	'honorific-prefix',
+	'given-name',
+	'additional-name',
+	'family-name',
+	'honorific-suffix',
+	'nickname',
+	'username',
+	'new-password',
+	'current-password',
+	'one-time-code',
+	'organization-title',
+	'organization',
+	'street-address',
+	'address-line1',
+	'address-line2',
+	'address-line3',
+	'address-level4',
+	'address-level3',
+	'address-level2',
+	'address-level1',
+	'country',
+	'country-name',
+	'postal-code',
+	'cc-name',
+	'cc-given-name',
+	'cc-additional-name',
+	'cc-family-name',
+	'cc-number',
+	'cc-exp',
+	'cc-exp-month',
+	'cc-exp-year',
+	'cc-csc',
+	'cc-type',
+	'transaction-currency',
+	'transaction-amount',
+	'language',
+	'bday',
+	'bday-day',
+	'bday-month',
+	'bday-year',
+	'sex',
+	'url',
+	'photo',
+	'tel',
+	'tel-country-code',
+	'tel-national',
+	'tel-area-code',
+	'tel-local',
+	'tel-local-prefix',
+	'tel-local-suffix',
+	'tel-extension',
+	'email',
+	'impp',
+])
+
+const AUTOFILL_SECTIONS = new Set(['billing', 'shipping'])
+const AUTOFILL_CONTACTS = new Set(['home', 'work', 'mobile', 'fax', 'pager'])
+const BUTTON_INPUT_TYPES = new Set(['submit', 'reset', 'button', 'image'])
+const SHOWCASE_INPUTS_MATRIX: Matrix = parseMatrix('inputs', inputsMatrixSource)
+const SHOWCASE_FIELDS_MATRIX: Matrix = parseMatrix('fields', fieldsMatrixSource)
+const SHOWCASE_INPUTS_DEFAULTS: MatrixSubject = readMatrixDefaults(inputsMatrixSource)
+const SHOWCASE_FIELDS_DEFAULTS: MatrixSubject = readMatrixDefaults(fieldsMatrixSource)
+const SHOWCASE_SELECTION_OPENS: ReadonlyMap<string, string> = new Map(
+	readSkillTables(selectionMatrixSource)
+		.flat()
+		.flatMap((row): ReadonlyArray<readonly [string, string]> =>
+			row.Task !== undefined && row.Open !== undefined ? [[row.Task.trim(), row.Open.trim()]] : [],
+		),
+)
+
+/**
+ * Checks whether an `autocomplete` attribute value names a valid HTML autofill field token.
+ * @param value - The raw `autocomplete` attribute value.
+ * @returns True if the attribute holds a valid HTML autofill field name token; false otherwise.
+ */
+export function matchesAutofillToken(value: string | undefined): boolean {
+	if (value === undefined) return false
+	const tokens = value.trim().toLowerCase().split(/\s+/u).filter(Boolean)
+	if (tokens.length === 0) return false
+	const tail = tokens.at(-1) === 'webauthn' ? tokens.slice(0, -1) : tokens
+	if (tail.length === 0) return false
+	const field = tail.at(-1)
+	if (field === undefined || !HTML_AUTOFILL_TOKENS.has(field)) return false
+	const prefixes = tail.slice(0, -1)
+	const afterSection = prefixes[0]?.startsWith('section-') === true ? prefixes.slice(1) : prefixes
+	const afterScope =
+		afterSection[0] !== undefined && AUTOFILL_SECTIONS.has(afterSection[0])
+			? afterSection.slice(1)
+			: afterSection
+	const afterContact =
+		afterScope[0] !== undefined && AUTOFILL_CONTACTS.has(afterScope[0])
+			? afterScope.slice(1)
+			: afterScope
+	return afterContact.length === 0
+}
+
+function readAttributeValue(element: Element, name: string): string | undefined {
+	const value = element.getAttribute(name)
+	return value === null ? undefined : value.trim().toLowerCase()
+}
+
+function readUniformAttribute(elements: readonly Element[], name: string): string | undefined {
+	const values = [...new Set(elements.map((element) => readAttributeValue(element, name)))]
+	if (values.length === 1) return values[0]
+	return values.map((value) => value ?? '<absent>').join(', ')
+}
+
+function readOptionLength(labels: readonly string[]): number | undefined {
+	if (labels.length === 0) return undefined
+	return labels.reduce((longest, label) => Math.max(longest, label.length), 0)
+}
+
+function readSelectOptions(select: HTMLSelectElement): readonly string[] {
+	return [...select.options]
+		.filter((option) => !(option.value === '' && (option.disabled || select.required)))
+		.map((option) => option.text.trim())
+}
+
+function readHostOptionLabels(host: Element): readonly string[] {
+	return [...host.querySelectorAll<HTMLElement>('[role="option"]')].map(
+		(option) => option.dataset.vnLabel?.trim() || option.textContent.trim(),
+	)
+}
+
+function readCheckOptionLabel(input: HTMLInputElement): string {
+	const wrapper = input.closest('.form-check')
+	if (wrapper !== null) return wrapper.textContent.replaceAll(/\s+/gu, ' ').trim()
+	return readName(input).trim()
+}
+
+function readSwitchFlag(input: HTMLInputElement): boolean {
+	return readRole(input) === 'switch' || input.closest('.form-switch') !== null
+}
+
+function resolveCalendarHost(element: Element, root: Element): HTMLElement | undefined {
+	if (!(element instanceof HTMLInputElement) || element.type !== 'hidden') return undefined
+	const candidate = element.previousElementSibling?.matches('[data-vn-calendar]')
+		? element.previousElementSibling
+		: element.parentElement?.querySelector('[data-vn-calendar]')
+	return candidate instanceof HTMLElement && root.contains(candidate) ? candidate : undefined
+}
+
+interface RawFieldGroup {
+	readonly token: Element | string
+	readonly primary: Element
+	readonly carrier: Element
+	readonly members: readonly Element[]
+	readonly label: string
+	readonly control: string
+	readonly task: string
+	readonly multiple: boolean
+	readonly count: number | undefined
+	readonly longest: number | undefined
+	readonly split?: boolean
+}
+
+function readCheckboxOrRadioGroup(
+	input: HTMLInputElement,
+	root: Element,
+): RawFieldGroup | undefined {
+	if (input.type !== 'radio' && input.type !== 'checkbox') return undefined
+	if (
+		input.type === 'checkbox' &&
+		input.closest('table') !== null &&
+		input.closest('td, th') !== null
+	) {
+		const isSwitch = readSwitchFlag(input)
+		return {
+			token: input,
+			primary: input,
+			carrier: input,
+			members: [input],
+			label: readName(input),
+			control: isSwitch ? 'switch' : 'checkbox',
+			task: 'Answer yes or no',
+			multiple: false,
+			count: undefined,
+			longest: undefined,
+			split: true,
+		}
+	}
+	const scope: ParentNode = input.form !== null && root.contains(input.form) ? input.form : root
+	const members =
+		input.name === ''
+			? [input]
+			: [
+					...scope.querySelectorAll<HTMLInputElement>(
+						`input[type="${input.type}"][name="${CSS.escape(input.name)}"]`,
+					),
+				]
+	const first = requireValue(members[0])
+	if (members.length === 1 && input.type === 'checkbox') {
+		const isSwitch = readSwitchFlag(input)
+		return {
+			token: input,
+			primary: input,
+			carrier: input,
+			members,
+			label: readName(input),
+			control: isSwitch ? 'switch' : 'checkbox',
+			task: 'Answer yes or no',
+			multiple: false,
+			count: undefined,
+			longest: undefined,
+		}
+	}
+	const labels = members.map(readCheckOptionLabel)
+	const rating = members.some((member) => member.closest('.form-rating') !== null)
+	const swatch = members.some((member) => member.closest('.form-swatch') !== null)
+	const segmented = members.every((member) => member.classList.contains('btn-check'))
+	const inMenu = members.some((member) => member.closest('.dropdown-menu') !== null)
+	const switched = input.type === 'checkbox' && members.some(readSwitchFlag)
+	const control =
+		input.type === 'radio'
+			? segmented
+				? 'segmented'
+				: 'radios'
+			: switched
+				? 'switches'
+				: segmented
+					? 'segmented'
+					: inMenu
+						? 'multiselect'
+						: 'checks'
+	const task =
+		input.type === 'radio'
+			? rating
+				? 'Take or show a star rating'
+				: swatch
+					? 'Pick a color from a set'
+					: 'Pick one of a few'
+			: switched
+				? 'Answer yes or no'
+				: 'Pick any of a few'
+	return {
+		token: first,
+		primary: first,
+		carrier: first,
+		members,
+		label: readName(first),
+		control,
+		task,
+		multiple: input.type === 'checkbox',
+		count: members.length,
+		longest: readOptionLength(labels),
+	}
+}
+
+function readFieldGroup(element: Element, root: Element): RawFieldGroup | undefined {
+	if (element.getAttribute('contenteditable') === 'false') return undefined
+	if (element instanceof HTMLInputElement && BUTTON_INPUT_TYPES.has(element.type.toLowerCase()))
+		return undefined
+
+	const comboboxHost = element.closest('[data-vn-combobox]')
+	if (comboboxHost !== null && root.contains(comboboxHost)) {
+		const select = comboboxHost.querySelector<HTMLSelectElement>('select')
+		const primary =
+			comboboxHost.querySelector<HTMLElement>('[role="combobox"], input') ?? comboboxHost
+		const options =
+			select !== null && select.options.length > 0
+				? readSelectOptions(select)
+				: readHostOptionLabels(comboboxHost)
+		return {
+			token: comboboxHost,
+			primary,
+			carrier: select ?? primary,
+			members: [primary],
+			label: readName(primary) || (select === null ? '' : readName(select)),
+			control: 'combobox',
+			task: 'Choose one of a long list',
+			multiple: false,
+			count: options.length,
+			longest: readOptionLength(options),
+		}
+	}
+
+	const taggerHost = element.closest('[data-vn-tagger]')
+	if (taggerHost !== null && root.contains(taggerHost)) {
+		const select = taggerHost.querySelector<HTMLSelectElement>('select')
+		const primary =
+			taggerHost.querySelector<HTMLElement>(
+				'.tags-input, [role="combobox"], input:not([type="hidden"])',
+			) ?? taggerHost
+		const listboxOptions = readHostOptionLabels(taggerHost)
+		const options =
+			listboxOptions.length > 0 ? listboxOptions : select !== null ? readSelectOptions(select) : []
+		return {
+			token: taggerHost,
+			primary,
+			carrier: select ?? primary,
+			members: [primary],
+			label: readName(primary) || (select === null ? '' : readName(select)),
+			control: taggerHost.hasAttribute('data-vn-strict') ? 'multiselect' : 'tags',
+			task: 'Pick many values in one field',
+			multiple: true,
+			count: options.length,
+			longest: readOptionLength(options),
+		}
+	}
+
+	const autocompleteHost = element.closest('[data-vn-autocomplete]')
+	if (autocompleteHost !== null && root.contains(autocompleteHost)) {
+		const primary = autocompleteHost.querySelector<HTMLElement>('input, textarea') ?? element
+		const listId = primary.getAttribute('list')
+		const datalist = listId === null ? null : primary.ownerDocument.getElementById(listId)
+		const datalistOptions =
+			datalist instanceof HTMLDataListElement
+				? [...datalist.options].map((option) => (option.label || option.value).trim())
+				: []
+		const listboxOptions = readHostOptionLabels(autocompleteHost)
+		const options = datalistOptions.length > 0 ? datalistOptions : listboxOptions
+		return {
+			token: autocompleteHost,
+			primary,
+			carrier: primary,
+			members: [primary],
+			label: readName(primary),
+			control: listId !== null ? 'datalist' : 'autocomplete',
+			task: 'Suggest values as the reader types',
+			multiple: false,
+			count: options.length > 0 ? options.length : undefined,
+			longest: readOptionLength(options),
+		}
+	}
+
+	const editorHost = element.closest('[data-vn-editor]')
+	if (editorHost !== null && root.contains(editorHost)) {
+		const primary = editorHost.querySelector<HTMLElement>('[data-vn-editor-region]') ?? element
+		const control = editorHost.querySelector<HTMLTextAreaElement>('[data-vn-editor-control]')
+		return {
+			token: editorHost,
+			primary,
+			carrier: control ?? primary,
+			members: [primary],
+			label: readName(primary),
+			control: 'editor',
+			task: 'Write a note with lists, links, and bold words',
+			multiple: false,
+			count: undefined,
+			longest: undefined,
+		}
+	}
+
+	const intervalHost = element.closest('[data-vn-interval]')
+	if (intervalHost !== null && root.contains(intervalHost)) {
+		const ranges = [...intervalHost.querySelectorAll<HTMLInputElement>('input[type="range"]')]
+		const primary = ranges[0] ?? element
+		return {
+			token: intervalHost,
+			primary,
+			carrier: primary,
+			members: ranges.length > 0 ? ranges : [primary],
+			label: readName(primary),
+			control: 'interval',
+			task: 'Pick a lowest and a highest number in a span',
+			multiple: false,
+			count: undefined,
+			longest: undefined,
+		}
+	}
+
+	const calendarHost = resolveCalendarHost(element, root)
+	if (calendarHost !== undefined) {
+		return {
+			token: calendarHost,
+			primary: element,
+			carrier: element,
+			members: [element],
+			label: readName(calendarHost) || readName(element),
+			control: calendarHost.hasAttribute('data-vn-calendar-ranged') ? 'period' : 'date',
+			task: 'Pick a range of days, or show a month',
+			multiple: false,
+			count: undefined,
+			longest: undefined,
+		}
+	}
+
+	if (element instanceof HTMLInputElement) {
+		const checkGroup = readCheckboxOrRadioGroup(element, root)
+		if (checkGroup !== undefined) return checkGroup
+		const rawType = readAttributeValue(element, 'type')
+		const effectiveType = rawType ?? 'text'
+		const flush = element.classList.contains('form-control-flush')
+		if (effectiveType === 'file') {
+			const attached = element.closest('[data-vn-attach]') !== null
+			const intake = element.closest('[data-vn-intake]') !== null
+			return {
+				token: element,
+				primary: element,
+				carrier: element,
+				members: [element],
+				label: readName(element),
+				control: 'file',
+				task: attached
+					? 'Keep and list the files of a form until it is saved'
+					: intake
+						? 'Take files at once by a drop, or by a type, size, or count rule'
+						: 'Take files in one pick',
+				multiple: element.multiple,
+				count: undefined,
+				longest: undefined,
+			}
+		}
+		if (effectiveType === 'password' || element.closest('[data-vn-password]') !== null) {
+			return {
+				token: element,
+				primary: element,
+				carrier: element,
+				members: [element],
+				label: readName(element),
+				control: 'password',
+				task:
+					element.closest('[data-vn-password]') !== null
+						? 'Set a password, or show it'
+						: 'Take a password at a sign-in',
+				multiple: false,
+				count: undefined,
+				longest: undefined,
+			}
+		}
+		if (element.classList.contains('form-control-code')) {
+			return {
+				token: element,
+				primary: element,
+				carrier: element,
+				members: [element],
+				label: readName(element),
+				control: 'code',
+				task: 'Take a one-time code',
+				multiple: false,
+				count: undefined,
+				longest: undefined,
+			}
+		}
+		if (effectiveType === 'number') {
+			return {
+				token: element,
+				primary: element,
+				carrier: element,
+				members: [element],
+				label: readName(element),
+				control: 'number',
+				task: flush ? 'Take a value in a table cell' : 'Take a line, a number, or a date',
+				multiple: false,
+				count: undefined,
+				longest: undefined,
+			}
+		}
+		if (effectiveType === 'range') {
+			return {
+				token: element,
+				primary: element,
+				carrier: element,
+				members: [element],
+				label: readName(element),
+				control: 'range',
+				task: 'Pick a number in a span',
+				multiple: false,
+				count: undefined,
+				longest: undefined,
+			}
+		}
+		if (effectiveType === 'date') {
+			return {
+				token: element,
+				primary: element,
+				carrier: element,
+				members: [element],
+				label: readName(element),
+				control: 'date',
+				task: flush ? 'Take a value in a table cell' : 'Pick one day',
+				multiple: false,
+				count: undefined,
+				longest: undefined,
+			}
+		}
+		if (effectiveType === 'time' || effectiveType === 'datetime-local') {
+			return {
+				token: element,
+				primary: element,
+				carrier: element,
+				members: [element],
+				label: readName(element),
+				control: effectiveType === 'time' ? 'time' : 'datetime',
+				task: flush ? 'Take a value in a table cell' : 'Take a line, a number, or a date',
+				multiple: false,
+				count: undefined,
+				longest: undefined,
+			}
+		}
+		if (effectiveType === 'color') {
+			return {
+				token: element,
+				primary: element,
+				carrier: element,
+				members: [element],
+				label: readName(element),
+				control: 'color',
+				task: 'Pick any color',
+				multiple: false,
+				count: undefined,
+				longest: undefined,
+			}
+		}
+		if (element.hasAttribute('list')) {
+			const listId = element.getAttribute('list')
+			const datalist = listId === null ? null : element.ownerDocument.getElementById(listId)
+			const options =
+				datalist instanceof HTMLDataListElement
+					? [...datalist.options].map((option) => (option.label || option.value).trim())
+					: []
+			return {
+				token: element,
+				primary: element,
+				carrier: element,
+				members: [element],
+				label: readName(element),
+				control: 'datalist',
+				task: 'datalist without VeneerAutocomplete',
+				multiple: false,
+				count: options.length > 0 ? options.length : undefined,
+				longest: readOptionLength(options),
+			}
+		}
+		return {
+			token: element,
+			primary: element,
+			carrier: element,
+			members: [element],
+			label: readName(element),
+			control: 'text',
+			task: flush ? 'Take a value in a table cell' : 'Take a line, a number, or a date',
+			multiple: false,
+			count: undefined,
+			longest: undefined,
+		}
+	}
+
+	if (element instanceof HTMLSelectElement) {
+		const options = readSelectOptions(element)
+		return {
+			token: element,
+			primary: element,
+			carrier: element,
+			members: [element],
+			label: readName(element),
+			control: element.multiple ? 'multiselect' : 'select',
+			task: element.multiple ? 'select multiple' : 'Choose one of a short list',
+			multiple: element.multiple,
+			count: options.length,
+			longest: readOptionLength(options),
+		}
+	}
+
+	if (element instanceof HTMLTextAreaElement) {
+		return {
+			token: element,
+			primary: element,
+			carrier: element,
+			members: [element],
+			label: readName(element),
+			control: 'textarea',
+			task: element.classList.contains('field-sizing-content')
+				? 'Take text over many lines'
+				: 'textarea without field-sizing-content',
+			multiple: false,
+			count: undefined,
+			longest: undefined,
+		}
+	}
+
+	if (element.hasAttribute('contenteditable')) {
+		return {
+			token: element,
+			primary: element,
+			carrier: element,
+			members: [element],
+			label: readName(element),
+			control: 'editor',
+			task: 'contenteditable without VeneerEditor',
+			multiple: false,
+			count: undefined,
+			longest: undefined,
+		}
+	}
+
+	return {
+		token: element,
+		primary: element,
+		carrier: element,
+		members: [element],
+		label: readName(element),
+		control: 'combobox',
+		task: 'combobox without VeneerCombobox',
+		multiple: false,
+		count: undefined,
+		longest: undefined,
+	}
+}
+
+function readCarrierName(carrier: Element): string {
+	const name = carrier.getAttribute('name')
+	return name === null ? '' : name.trim()
+}
+
+function readCarrierId(carrier: Element, primary: Element): string {
+	return carrier.id.trim() || primary.id.trim()
+}
+
+/**
+ * Collects every logical form field rendered inside one mounted showcase screen.
+ * @param screen - The screen id (`EXAMPLE_SECTIONS` or `PAGE_SECTIONS`).
+ * @param root - The mounted screen element holding its fields, dialogs, and drawers.
+ * @returns Deduplicated field observations in document order.
+ */
+export function collectShowcaseFields(
+	screen: string,
+	root: Element,
+): readonly ShowcaseFieldObservation[] {
+	const raw = [...root.querySelectorAll(SHOWCASE_FIELD_SELECTOR)].flatMap((element) => {
+		const group = readFieldGroup(element, root)
+		return group === undefined ? [] : [group]
+	})
+	const groups = raw.filter(
+		(entry, index) => raw.findIndex((other) => other.token === entry.token) === index,
+	)
+	const nameCounts = new Map<string, number>()
+	for (const group of groups) {
+		const name = readCarrierName(group.carrier)
+		if (name !== '') nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1)
+	}
+	return Object.freeze(
+		groups.map((group) => {
+			const name = readCarrierName(group.carrier)
+			const id = readCarrierId(group.carrier, group.primary)
+			const field =
+				group.split === true
+					? group.label
+					: name !== '' && nameCounts.get(name) === 1
+						? name
+						: id !== ''
+							? id
+							: group.label
+			return Object.freeze({
+				screen,
+				field,
+				label: group.label,
+				role: readRole(group.primary),
+				states: Object.freeze(readStates(group.primary)),
+				control: group.control,
+				task: group.task,
+				type: readUniformAttribute(group.members, 'type'),
+				inputmode: readUniformAttribute(group.members, 'inputmode'),
+				autocomplete: readUniformAttribute(group.members, 'autocomplete'),
+				multiple: group.multiple,
+				count: group.count,
+				longest: group.longest,
+			})
+		}),
+	)
+}
+
+function resolveOutcomeRow(trace: MatrixTrace, key: string, fallback: string): string {
+	return (
+		trace.matched.find((row) => row.outcomes.some((outcome) => outcome.key === key))?.id ?? fallback
+	)
+}
+
+function formatFieldDeparture(
+	screen: string,
+	field: string,
+	row: string,
+	outcome: string,
+	actual: string | undefined,
+): string {
+	return `${screen} | ${field} | ${row} | ${outcome} | ${actual ?? '<absent>'}`
+}
+
+function buildFieldSubject(
+	observation: ShowcaseFieldObservation,
+	facts: ShowcaseFieldFacts,
+): MatrixSubject {
+	const entries: Array<readonly [string, MatrixValue]> = Object.entries(facts).filter(
+		(entry): entry is [string, MatrixValue] => entry[1] !== undefined,
+	)
+	if (facts.answer === 'choice') {
+		entries.push(['multiple', observation.multiple])
+		if (facts.fetched !== true && observation.count !== undefined)
+			entries.push(['count', observation.count])
+		if (facts.fetched !== true && observation.longest !== undefined)
+			entries.push(['longest', observation.longest])
+	}
+	return Object.freeze(Object.fromEntries(entries))
+}
+
+/**
+ * Evaluates one observed showcase field against `inputs.md` and `fields.md` and returns its departure lines.
+ * @param observation - The control, attributes, and option measurements read from the page.
+ * @param facts - The declared non-markup facts of that field.
+ * @returns Zero or more formatted departure lines (`screen | field | row | outcome | page`).
+ */
+export function evaluateShowcaseField(
+	observation: ShowcaseFieldObservation,
+	facts: ShowcaseFieldFacts,
+): readonly string[] {
+	const baseFacts = buildFieldSubject(observation, facts)
+	const inputsSubject: MatrixSubject = Object.freeze({ ...SHOWCASE_INPUTS_DEFAULTS, ...baseFacts })
+	const inputsTrace = traceMatrix(SHOWCASE_INPUTS_MATRIX, inputsSubject, 'today')
+	const inputsOutcomes = resolveMatrix(SHOWCASE_INPUTS_MATRIX, inputsSubject, 'today')
+	const controlOutcome = inputsOutcomes.control
+	if (inputsTrace.conflicts.length > 0) {
+		return Object.freeze(
+			inputsTrace.conflicts.map((conflict) =>
+				formatFieldDeparture(
+					observation.screen,
+					observation.field,
+					conflict.entries.map(({ id }) => id).join(','),
+					`conflict:${conflict.key}`,
+					observation.control,
+				),
+			),
+		)
+	}
+	if (controlOutcome === undefined) {
+		return Object.freeze([
+			formatFieldDeparture(
+				observation.screen,
+				observation.field,
+				'inputs-none',
+				'control=<absent>',
+				observation.control,
+			),
+		])
+	}
+	const controlRow = resolveOutcomeRow(inputsTrace, 'control', 'inputs-none')
+	if (controlOutcome === 'refused') {
+		return Object.freeze([
+			formatFieldDeparture(
+				observation.screen,
+				observation.field,
+				controlRow,
+				'control=refused',
+				observation.control,
+			),
+		])
+	}
+	const chainedSubject: MatrixSubject = Object.freeze({
+		...SHOWCASE_INPUTS_DEFAULTS,
+		...SHOWCASE_FIELDS_DEFAULTS,
+		...inputsOutcomes,
+		...baseFacts,
+	})
+	const fieldsTrace = traceMatrix(SHOWCASE_FIELDS_MATRIX, chainedSubject, 'today')
+	const fieldsOutcomes = resolveMatrix(SHOWCASE_FIELDS_MATRIX, chainedSubject, 'today')
+	const taskOutcome = fieldsOutcomes.task
+	const taskRow = resolveOutcomeRow(fieldsTrace, 'task', 'fields-none')
+	const typeOutcome = inputsOutcomes.type === undefined ? undefined : String(inputsOutcomes.type)
+	const inputmodeOutcome =
+		inputsOutcomes.inputmode === undefined ? undefined : String(inputsOutcomes.inputmode)
+	const autocompleteOutcome =
+		inputsOutcomes.autocomplete === undefined ? undefined : String(inputsOutcomes.autocomplete)
+	const typeRow = resolveOutcomeRow(inputsTrace, 'type', controlRow)
+	const inputmodeRow = resolveOutcomeRow(inputsTrace, 'inputmode', controlRow)
+	const autocompleteRow = resolveOutcomeRow(inputsTrace, 'autocomplete', controlRow)
+
+	const lines: string[] = []
+	if (observation.control !== String(controlOutcome))
+		lines.push(
+			formatFieldDeparture(
+				observation.screen,
+				observation.field,
+				controlRow,
+				`control=${String(controlOutcome)}`,
+				observation.control,
+			),
+		)
+	if (taskOutcome === undefined || observation.task !== String(taskOutcome))
+		lines.push(
+			formatFieldDeparture(
+				observation.screen,
+				observation.field,
+				taskRow,
+				`task=${taskOutcome === undefined ? '<absent>' : String(taskOutcome)}`,
+				observation.task,
+			),
+		)
+	const taskOpen =
+		taskOutcome === undefined ? undefined : SHOWCASE_SELECTION_OPENS.get(String(taskOutcome))
+	const comparesType = taskOpen !== undefined && /^Inputs\s+§/u.test(taskOpen)
+	if (comparesType && observation.type !== typeOutcome)
+		lines.push(
+			formatFieldDeparture(
+				observation.screen,
+				observation.field,
+				typeRow,
+				`type=${typeOutcome ?? '<absent>'}`,
+				observation.type,
+			),
+		)
+	if (observation.inputmode !== inputmodeOutcome)
+		lines.push(
+			formatFieldDeparture(
+				observation.screen,
+				observation.field,
+				inputmodeRow,
+				`inputmode=${inputmodeOutcome ?? '<absent>'}`,
+				observation.inputmode,
+			),
+		)
+	const forbidsAutocomplete =
+		observation.type === 'radio' ||
+		observation.type === 'checkbox' ||
+		observation.type === 'file' ||
+		observation.type === 'hidden'
+	const expectedAutocomplete = forbidsAutocomplete ? undefined : autocompleteOutcome
+	const autocompleteOk =
+		expectedAutocomplete === 'token'
+			? matchesAutofillToken(observation.autocomplete)
+			: observation.autocomplete === expectedAutocomplete
+	if (!autocompleteOk)
+		lines.push(
+			formatFieldDeparture(
+				observation.screen,
+				observation.field,
+				autocompleteRow,
+				`autocomplete=${expectedAutocomplete ?? '<absent>'}`,
+				observation.autocomplete,
+			),
+		)
+	return Object.freeze(lines)
+}
+
+/**
+ * Audits observed showcase fields against a facts table and accepted departures list.
+ * @param observed - Field observations collected across one or more screens.
+ * @param table - Frozen facts table keyed by screen id, then field key.
+ * @param accepted - Accepted departure entries whose lines are checked for exact match and staleness.
+ * @returns The departures, unexpected departures, stale accepted entries, unstated fields, and orphan facts.
+ */
+export function auditShowcaseFields(
+	observed: readonly ShowcaseFieldObservation[],
+	table: Readonly<Record<string, Readonly<Record<string, ShowcaseFieldFacts>>>>,
+	accepted: readonly ShowcaseFieldDeparture[],
+): ShowcaseFieldAudit {
+	const seen = new Set(observed.map((entry) => `${entry.screen} | ${entry.field}`))
+	const unstated = observed
+		.filter((entry) => table[entry.screen]?.[entry.field] === undefined)
+		.map((entry) => `${entry.screen} | ${entry.field}`)
+	const orphan = Object.entries(table).flatMap(([screen, fields]) =>
+		Object.keys(fields)
+			.filter((field) => !seen.has(`${screen} | ${field}`))
+			.map((field) => `${screen} | ${field}`),
+	)
+	const departures = observed.flatMap((entry) => {
+		const facts = table[entry.screen]?.[entry.field]
+		return facts === undefined ? [] : evaluateShowcaseField(entry, facts)
+	})
+	const acceptedSet = new Set(accepted.map((entry) => entry.line))
+	const departureSet = new Set(departures)
+	const unexpected = departures.filter((line) => !acceptedSet.has(line))
+	const stale = accepted.filter((entry) => !departureSet.has(entry.line)).map((entry) => entry.line)
+	return Object.freeze({
+		observed: Object.freeze([...observed]),
+		departures: Object.freeze(departures),
+		unexpected: Object.freeze(unexpected),
+		stale: Object.freeze(stale),
+		unstated: Object.freeze(unstated),
+		orphan: Object.freeze(orphan),
+	})
+}
+
+/**
+ * Mounts one Showcase instance, awaits Settings load, opens the Board card editor so its dynamic
+ * checkboxes render, and collects every field across `EXAMPLE_SECTIONS` and `PAGE_SECTIONS`.
+ * @returns The mounted showcase's observed fields across all 14 screens and its teardown function.
+ */
+export async function mountShowcaseForFields(): Promise<
+	Readonly<{
+		observed: readonly ShowcaseFieldObservation[]
+		destroy: () => void
+	}>
+> {
+	const { EXAMPLE_SECTIONS, PAGE_SECTIONS, Showcase } = await import('@app/browser')
+	const showcase = new Showcase(document)
+	try {
+		showcase.start()
+		await showcase.ready
+		const editButton = requireValue(
+			document.querySelector<HTMLButtonElement>('#board [data-board-edit="RB-1"]'),
+			'Missing Board edit trigger for RB-1',
+		)
+		editButton.click()
+		await waitForCondition(
+			'Board card editor populates owners and needs checkboxes',
+			() =>
+				document.querySelectorAll('#board-editor input[name="owners"]').length > 0 &&
+				document.querySelectorAll('#board-editor input[name="needs"]').length > 0,
+		)
+		const ids = [...EXAMPLE_SECTIONS, ...PAGE_SECTIONS].map((section) => section.id)
+		const observed = ids.flatMap((id) => {
+			const screen = requireValue(
+				document.querySelector<HTMLElement>(`[data-workbench-screen="${CSS.escape(id)}"]`),
+				`Missing showcase screen ${id}`,
+			)
+			return collectShowcaseFields(id, screen)
+		})
+		return Object.freeze({
+			observed: Object.freeze(observed),
+			destroy: () => showcase.destroy(),
+		})
+	} catch (error) {
+		showcase.destroy()
+		throw error
+	}
+}
+
+/** Declares the non-markup facts of every field across `EXAMPLE_SECTIONS` and `PAGE_SECTIONS`. */
+export const SHOWCASE_FIELD_FACTS: Readonly<
+	Record<string, Readonly<Record<string, ShowcaseFieldFacts>>>
+> = Object.freeze({
+	board: Object.freeze({
+		'board-filter': Object.freeze({ answer: 'choice', place: 'bar', own: false }),
+		'board-quick-planned': Object.freeze({ answer: 'text', own: false }),
+		'board-quick-progress': Object.freeze({ answer: 'text', own: false }),
+		'board-quick-complete': Object.freeze({ answer: 'text', own: false }),
+		'board-select-RB-1': Object.freeze({ answer: 'flag' }),
+		'board-select-RB-2': Object.freeze({ answer: 'flag' }),
+		'board-select-RB-3': Object.freeze({ answer: 'flag' }),
+		'board-select-RB-4': Object.freeze({ answer: 'flag' }),
+		'board-select-RB-5': Object.freeze({ answer: 'flag' }),
+		'board-card-title': Object.freeze({ answer: 'text', own: false }),
+		tag: Object.freeze({ answer: 'choice', own: false }),
+		due: Object.freeze({ answer: 'date', own: false }),
+		notes: Object.freeze({ answer: 'prose' }),
+		owners: Object.freeze({ answer: 'choice', own: false }),
+		needs: Object.freeze({ answer: 'choice', own: false }),
+	}),
+	settings: Object.freeze({
+		'settings-name': Object.freeze({ answer: 'text', own: false }),
+		email: Object.freeze({ answer: 'email', own: true }),
+		summary: Object.freeze({ answer: 'prose' }),
+		cadence: Object.freeze({ answer: 'choice', own: false }),
+		notifications: Object.freeze({ answer: 'choice', own: false }),
+		'Every message by email': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Every message by push': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Every message by text': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Arrivals by email': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Arrivals by push': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Arrivals by text': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Delays by email': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Delays by push': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Delays by text': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Invoices by email': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Invoices by push': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Invoices by text': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Security by email': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Security by push': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Security by text': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'settings-picture-input': Object.freeze({ answer: 'files', screened: true, retained: false }),
+		'settings-key-name': Object.freeze({ answer: 'text', own: false }),
+	}),
+	records: Object.freeze({
+		'records-search': Object.freeze({ answer: 'search', place: 'bar' }),
+		'records-status': Object.freeze({ answer: 'choice', place: 'bar', own: false }),
+		'records-page': Object.freeze({ answer: 'flag', place: 'bar' }),
+		'Select Navigation labels': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Select Keyboard walkthrough': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Select Preference recovery': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Select Narrow layout review': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Select Empty state copy': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'records-limit': Object.freeze({ answer: 'choice', place: 'bar', own: false }),
+	}),
+	prices: Object.freeze({
+		'prices-search': Object.freeze({ answer: 'search', place: 'bar' }),
+		'prices-low': Object.freeze({ answer: 'number', rough: true, paired: true, place: 'bar' }),
+		'PL-101.name': Object.freeze({ answer: 'text', place: 'cell', own: false }),
+		'PL-101.category': Object.freeze({ answer: 'choice', place: 'cell', own: false }),
+		'PL-101.price': Object.freeze({ answer: 'number', place: 'cell' }),
+		'PL-101.pack': Object.freeze({ answer: 'number', place: 'cell' }),
+		'PL-101.effective': Object.freeze({ answer: 'date', place: 'cell', own: false }),
+		'PL-102.name': Object.freeze({ answer: 'text', place: 'cell', own: false }),
+		'PL-102.category': Object.freeze({ answer: 'choice', place: 'cell', own: false }),
+		'PL-102.price': Object.freeze({ answer: 'number', place: 'cell' }),
+		'PL-102.pack': Object.freeze({ answer: 'number', place: 'cell' }),
+		'PL-102.effective': Object.freeze({ answer: 'date', place: 'cell', own: false }),
+		'PL-103.name': Object.freeze({ answer: 'text', place: 'cell', own: false }),
+		'PL-103.category': Object.freeze({ answer: 'choice', place: 'cell', own: false }),
+		'PL-103.price': Object.freeze({ answer: 'number', place: 'cell' }),
+		'PL-103.pack': Object.freeze({ answer: 'number', place: 'cell' }),
+		'PL-103.effective': Object.freeze({ answer: 'date', place: 'cell', own: false }),
+		'PL-104.name': Object.freeze({ answer: 'text', place: 'cell', own: false }),
+		'PL-104.category': Object.freeze({ answer: 'choice', place: 'cell', own: false }),
+		'PL-104.price': Object.freeze({ answer: 'number', place: 'cell' }),
+		'PL-104.pack': Object.freeze({ answer: 'number', place: 'cell' }),
+		'PL-104.effective': Object.freeze({ answer: 'date', place: 'cell', own: false }),
+		'PL-105.name': Object.freeze({ answer: 'text', place: 'cell', own: false }),
+		'PL-105.category': Object.freeze({ answer: 'choice', place: 'cell', own: false }),
+		'PL-105.price': Object.freeze({ answer: 'number', place: 'cell' }),
+		'PL-105.pack': Object.freeze({ answer: 'number', place: 'cell' }),
+		'PL-105.effective': Object.freeze({ answer: 'date', place: 'cell', own: false }),
+		'prices-limit': Object.freeze({ answer: 'choice', place: 'bar', own: false }),
+	}),
+	files: Object.freeze({
+		'files-input': Object.freeze({ answer: 'files', screened: true }),
+	}),
+	workspace: Object.freeze({
+		query: Object.freeze({ answer: 'search', place: 'bar' }),
+		text: Object.freeze({ answer: 'prose' }),
+		'documents-new-name': Object.freeze({ answer: 'text', own: false }),
+		'documents-rename-name': Object.freeze({ answer: 'text', own: false }),
+	}),
+	dispatch: Object.freeze({
+		'dispatch-period': Object.freeze({ answer: 'choice', place: 'bar', own: false }),
+		'dispatch-search': Object.freeze({ answer: 'search', place: 'bar' }),
+		'dispatch-status': Object.freeze({ answer: 'choice', place: 'bar', own: false }),
+		'dispatch-page-select': Object.freeze({ answer: 'flag', place: 'bar' }),
+		'Select HL-24071': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Select HL-24072': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Select HL-24073': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Select HL-24074': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Select HL-24075': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Shipments per page': Object.freeze({ answer: 'choice', place: 'bar', own: false }),
+	}),
+	yard: Object.freeze({}),
+	shipment: Object.freeze({
+		account: Object.freeze({ answer: 'choice', own: false }),
+		origin: Object.freeze({ answer: 'choice', unlisted: 'free', fetched: true, own: false }),
+		destination: Object.freeze({ answer: 'choice', unlisted: 'free', fetched: true, own: false }),
+		pallets: Object.freeze({ answer: 'number' }),
+		weight: Object.freeze({ answer: 'number' }),
+		hazardous: Object.freeze({ answer: 'flag' }),
+		papers: Object.freeze({ answer: 'files', screened: true }),
+		window: Object.freeze({ answer: 'date', paired: true, marked: true, own: false }),
+		reference: Object.freeze({ answer: 'text', own: false }),
+	}),
+	mail: Object.freeze(
+		Object.fromEntries<ShowcaseFieldFacts>([
+			['query', Object.freeze({ answer: 'search', place: 'bar' })],
+			['Select: Customs documents for Hamburg', Object.freeze({ answer: 'flag', place: 'cell' })],
+			['Select: Revised Rotterdam arrival', Object.freeze({ answer: 'flag', place: 'cell' })],
+			['Select: Morning load received', Object.freeze({ answer: 'flag', place: 'cell' })],
+			['Select: Tracking for our delivery', Object.freeze({ answer: 'flag', place: 'cell' })],
+			['Select: Warehouse handover', Object.freeze({ answer: 'flag', place: 'cell' })],
+			['Select: Cold-chain instructions', Object.freeze({ answer: 'flag', place: 'cell' })],
+			['reply', Object.freeze({ answer: 'prose' })],
+			['to', Object.freeze({ answer: 'emails' })],
+			['subject', Object.freeze({ answer: 'text', own: false })],
+			['message', Object.freeze({ answer: 'prose' })],
+		]),
+	),
+	accounts: Object.freeze({
+		'accounts-search': Object.freeze({ answer: 'search', place: 'bar' }),
+		'accounts-owner': Object.freeze({ answer: 'choice', place: 'bar', own: false }),
+		'accounts-page': Object.freeze({ answer: 'flag', place: 'bar' }),
+		'Select Northline Freight': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Select Baltic Reefer Lines': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Select Kestrel Produce': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Select Ostrava Steelworks': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Select Nordic Paper': Object.freeze({ answer: 'flag', place: 'cell' }),
+		'Accounts per page': Object.freeze({ answer: 'choice', place: 'bar', own: false }),
+		entry: Object.freeze({ answer: 'prose' }),
+		name: Object.freeze({ answer: 'text', own: false }),
+		region: Object.freeze({ answer: 'choice', own: false }),
+		stage: Object.freeze({ answer: 'choice', own: false }),
+		owner: Object.freeze({ answer: 'choice', own: false }),
+		value: Object.freeze({ answer: 'number' }),
+		notes: Object.freeze({ answer: 'prose' }),
+	}),
+	launch: Object.freeze({
+		'launch-annual': Object.freeze({ answer: 'flag', instant: true }),
+		name: Object.freeze({ answer: 'text', own: true }),
+		email: Object.freeze({ answer: 'email', own: true }),
+		company: Object.freeze({ answer: 'text', own: true }),
+		fleet: Object.freeze({ answer: 'choice', own: false }),
+		message: Object.freeze({ answer: 'prose' }),
+	}),
+	'sign-in': Object.freeze({
+		'sign-in-email': Object.freeze({ answer: 'email', own: true, account: true }),
+		'sign-in-password': Object.freeze({
+			answer: 'secret',
+			own: true,
+			fresh: false,
+			reveal: true,
+		}),
+		keep: Object.freeze({ answer: 'flag' }),
+		'sign-in-steps-email': Object.freeze({ answer: 'email', own: true, account: true }),
+		'sign-in-word-password': Object.freeze({
+			answer: 'secret',
+			own: true,
+			fresh: false,
+			reveal: true,
+		}),
+		phone: Object.freeze({ answer: 'phone', own: true }),
+		'sign-in-phone-password': Object.freeze({
+			answer: 'secret',
+			own: true,
+			fresh: false,
+			reveal: true,
+		}),
+		'sign-in-link-email': Object.freeze({ answer: 'email', own: true, account: true }),
+		'sign-in-reset-email': Object.freeze({ answer: 'email', own: true, account: true }),
+		'sign-in-locked-email': Object.freeze({ answer: 'email', own: true, account: true }),
+		'sign-in-locked-password': Object.freeze({
+			answer: 'secret',
+			own: true,
+			fresh: false,
+			reveal: true,
+		}),
+		name: Object.freeze({ answer: 'text', own: true }),
+		'sign-in-create-email': Object.freeze({ answer: 'email', own: true, account: true }),
+		'sign-in-create-password': Object.freeze({
+			answer: 'secret',
+			own: true,
+			fresh: true,
+			reveal: true,
+		}),
+		confirm: Object.freeze({ answer: 'secret', own: true, fresh: true, reveal: true }),
+		'sign-in-expired-email': Object.freeze({ answer: 'email', own: true, account: true }),
+		'sign-in-expired-password': Object.freeze({
+			answer: 'secret',
+			own: true,
+			fresh: false,
+			reveal: true,
+		}),
+	}),
+	article: Object.freeze({}),
+})
+
+/** Lists every ruled showcase field departure accepted by the audit. */
+export const SHOWCASE_FIELD_DEPARTURES: readonly ShowcaseFieldDeparture[] = Object.freeze([
+	Object.freeze({
+		line: 'workspace | text | fields-3 | task=Take text over many lines | textarea without field-sizing-content',
+		state: 'ruled',
+		cause: 'page',
+		reason: 'The pane of the document sets the height of its text.',
+	}),
+	Object.freeze({
+		line: 'records | records-limit | inputs-28 | control=segmented | select',
+		state: 'ruled',
+		cause: 'page',
+		reason: '@orkestrel/table reads the page size from a select alone.',
+	}),
+	Object.freeze({
+		line: 'records | records-limit | fields-25 | task=Pick one of a few | Choose one of a short list',
+		state: 'ruled',
+		cause: 'page',
+		reason: '@orkestrel/table reads the page size from a select alone.',
+	}),
+	Object.freeze({
+		line: 'records | records-limit | inputs-28 | type=radio | <absent>',
+		state: 'ruled',
+		cause: 'page',
+		reason: '@orkestrel/table reads the page size from a select alone.',
+	}),
+	Object.freeze({
+		line: 'prices | prices-limit | inputs-28 | control=segmented | select',
+		state: 'ruled',
+		cause: 'page',
+		reason: '@orkestrel/table reads the page size from a select alone.',
+	}),
+	Object.freeze({
+		line: 'prices | prices-limit | fields-25 | task=Pick one of a few | Choose one of a short list',
+		state: 'ruled',
+		cause: 'page',
+		reason: '@orkestrel/table reads the page size from a select alone.',
+	}),
+	Object.freeze({
+		line: 'prices | prices-limit | inputs-28 | type=radio | <absent>',
+		state: 'ruled',
+		cause: 'page',
+		reason: '@orkestrel/table reads the page size from a select alone.',
+	}),
+	Object.freeze({
+		line: 'dispatch | Shipments per page | inputs-29 | control=segmented | select',
+		state: 'ruled',
+		cause: 'page',
+		reason: '@orkestrel/table reads the page size from a select alone.',
+	}),
+	Object.freeze({
+		line: 'dispatch | Shipments per page | fields-25 | task=Pick one of a few | Choose one of a short list',
+		state: 'ruled',
+		cause: 'page',
+		reason: '@orkestrel/table reads the page size from a select alone.',
+	}),
+	Object.freeze({
+		line: 'dispatch | Shipments per page | inputs-29 | type=radio | <absent>',
+		state: 'ruled',
+		cause: 'page',
+		reason: '@orkestrel/table reads the page size from a select alone.',
+	}),
+	Object.freeze({
+		line: 'accounts | Accounts per page | inputs-29 | control=segmented | select',
+		state: 'ruled',
+		cause: 'page',
+		reason: '@orkestrel/table reads the page size from a select alone.',
+	}),
+	Object.freeze({
+		line: 'accounts | Accounts per page | fields-25 | task=Pick one of a few | Choose one of a short list',
+		state: 'ruled',
+		cause: 'page',
+		reason: '@orkestrel/table reads the page size from a select alone.',
+	}),
+	Object.freeze({
+		line: 'accounts | Accounts per page | inputs-29 | type=radio | <absent>',
+		state: 'ruled',
+		cause: 'page',
+		reason: '@orkestrel/table reads the page size from a select alone.',
+	}),
+])

@@ -157,7 +157,7 @@ Take the bars from `enterprise-bootstrap` § Contrast bars and pattern rules, an
 
 ```html
 <ul class="nav nav-pills">
-	<li class="nav-item"><a class="nav-link active" aria-current="page" href="/lanes">Lanes</a></li>
+	<li class="nav-item"><a class="nav-link" aria-current="page" href="/lanes">Lanes</a></li>
 	<li class="nav-item"><a class="nav-link" href="/depots">Depots</a></li>
 </ul>
 ```
@@ -166,7 +166,7 @@ Take the bars from `enterprise-bootstrap` § Contrast bars and pattern rules, an
 - Give each `btn` a variant class, `btn-body` for a neutral one: a bare `btn` draws no ring.
 - Refuse `shadow`, `shadow-sm`, `shadow-lg`, and `shadow-none` on a control: each one hides its ring.
 - To change every ring together, set `--bs-focus-ring-width` on a scope. Leave its color to the pack.
-- Mark the one current item by the `active` row of `classes.md` § Composables.
+- Mark the one current item by the current rule of `classes.md` § Composables.
 - Refuse a tint, an edge mark, and a font weight of your own for a current item.
 - Take `text-body-secondary` and `text-KEY-emphasis` off the words inside an active item.
 - Mark a checked item among many by the check of its own control. Where the whole item answers the press, add `border-primary bg-primary-subtle` to its `card` or its tile.

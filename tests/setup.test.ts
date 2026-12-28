@@ -31,6 +31,7 @@ import {
 	readCaseToken,
 	scanCaseGroup,
 	readCaseRegistrations,
+	readMatrixDefaults,
 } from './setup.js'
 import { createDepartureFamilies, matchesDepartureProof } from './setup.js'
 import { scanStyleLoads, inferStyleFace, STYLE_LOAD_CONTROLS, STYLE_LOAD_EDGES } from './setup.js'
@@ -3224,5 +3225,32 @@ describe('capture product checks', () => {
 				check({ ...frame, picture: { ...picture, pixels: changed } }),
 			),
 		).toEqual(['Article resting fills differ: dark-390: 80,80,80 / 40,40,40'])
+	})
+})
+
+describe('matrix default reader', () => {
+	it('reads scalar defaults from a Defaults table and refuses an invalid scalar', () => {
+		const markdown = [
+			'## Defaults',
+			'',
+			'| column   | default |',
+			'| -------- | ------- |',
+			'| `place`  | form    |',
+			'| fetched  | false   |',
+			'| count    | 3       |',
+			'',
+			'## Axes',
+			'',
+			'| column | part | from |',
+			'| ------ | ---- | ---- |',
+			'| place  | condition | page |',
+		].join('\n')
+		const defaults = readMatrixDefaults(markdown)
+		expect(Object.isFrozen(defaults)).toBe(true)
+		expect(defaults).toEqual({ place: 'form', fetched: false, count: 3 })
+		expect(readMatrixDefaults('## Other\n\n| a | b |\n| - | - |\n| 1 | 2 |\n')).toEqual({})
+		expect(() =>
+			readMatrixDefaults('| column | default |\n| --- | --- |\n| place | not valid |\n'),
+		).toThrow('Invalid matrix default')
 	})
 })

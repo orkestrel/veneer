@@ -351,7 +351,7 @@ Rules:
 
 ```html
 <nav class="nav nav-pills gap-1" aria-label="Records" data-vn-overflow>
-	<a class="nav-link active" aria-current="page" href="#parcels">Parcels</a>
+	<a class="nav-link" aria-current="page" href="#parcels">Parcels</a>
 	<a class="nav-link" href="#claims">Claims</a>
 	<div class="dropdown" data-vn-overflow-more hidden>
 		<button
@@ -536,7 +536,8 @@ Rules:
 - Author one stack for the page, with one template for each look, and a second one only inside a dialog that raises results of its own. Write `data-vn-overlay` where the page opens a `modal` or an `offcanvas`.
 - Pass `autohide: false` to keep a toast until it is dismissed. Pass `delay` to end an alert, or a toast that holds a control beside its close button.
 - Pass one `key` to turn work that waits into its result in the same toast.
-- Commit an Undo toast's work on `release.vn.toaster`, for each toast that your Undo handler did not record.
+- For `Undo`, write one more `template` with a `button` beside `data-vn-toast-text`, push it by `template` with a `delay`, and hear the `click` of that button on the element that `push` returns.
+- Where the page can put the thing back, run the action at the press, and put the thing back in the `click` of `Undo`. Where a server or a send cannot take the action back, hold that call until `release.vn.toaster` names the toast, and make it only where your `Undo` handler recorded no press for that toast.
 - Put `data-vn-toast-text` on a `span` beside a button or a glyph, never around it. Give an alert a glyph.
 - Phone: write no width. Under `sm`, a `position-fixed` stack and its toasts take the full width.
 
@@ -560,7 +561,7 @@ Rules:
 		Projects
 	</div>
 	<a
-		class="list-group-item list-group-item-action active"
+		class="list-group-item list-group-item-action"
 		role="treeitem"
 		aria-level="2"
 		aria-current="page"
@@ -624,7 +625,7 @@ After:
 
 Rules:
 
-- Write a place as an `a` row, with `active` and `aria-current="page"` on the present one. Act in the `click` of any other row: Enter clicks a row too. To show such a row as the chosen one, move `active` and `aria-current="true"` to it in that `click`: the engine writes neither, and no `aria-selected`.
+- Write a place as an `a` row, with `aria-current="page"` and no `active` on the present one. Act in the `click` of any other row: Enter clicks a row too. To show such a row as the chosen one, move `aria-current="true"` to it in that `click`: the engine writes neither that attribute nor `aria-selected`.
 - Write `aria-disabled="true"` on a row that must not open.
 - Call `respond(children)` inside the `request.vn.tree` listener, with detached `role="treeitem"` rows or a promise of them, and pass `signal` to the source. Write the wait and the fault in a `role="status"` line of your own.
 - Offer the four commands as buttons, under `data-vn-reorder`. Alt with an arrow key on the row does the same.

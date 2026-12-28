@@ -1,7 +1,8 @@
 import type { CaptureDestination } from '@orkestrel/capture'
 import type { CaptureCheckFrame, CaptureCheckHandler } from '@orkestrel/capture/server'
-import { isCaptureBox, resolveCaptureOwner } from '@orkestrel/capture'
 import type { Guard } from '@orkestrel/contract'
+import type { MatrixSubject, MatrixValue } from '@orkestrel/test'
+import { isCaptureBox, resolveCaptureOwner } from '@orkestrel/capture'
 import {
 	arrayOf,
 	isArray,
@@ -17,7 +18,7 @@ import {
 	isFiniteNumber,
 } from '@orkestrel/contract'
 import { splitTableRow } from '@orkestrel/markdown'
-import { collectSelectorClasses, requireValue } from '@orkestrel/test'
+import { collectSelectorClasses, parseMatrixValue, requireValue } from '@orkestrel/test'
 import { escapeRegExp } from '@orkestrel/contract'
 
 /** Describes a file selected from one Vitest project, or one top-level group of a distributed file when `group` is set. */
@@ -3934,3 +3935,26 @@ export const SCOPE_CALLS = Object.freeze([
 	'settle',
 	'resolve',
 ] as const)
+
+/**
+ * Reads the column defaults declared under a matrix file Defaults table.
+ *
+ * @param markdown - Raw Markdown text of the matrix file.
+ * @returns Frozen default values keyed by condition column name.
+ * @throws Thrown when a Defaults row holds a value that is not a valid scalar.
+ */
+export function readMatrixDefaults(markdown: string): MatrixSubject {
+	const entries = readSkillTables(markdown)
+		.flat()
+		.flatMap((row): ReadonlyArray<readonly [string, MatrixValue]> => {
+			const keys = Object.keys(row)
+			if (keys.length !== 2 || row.column === undefined || row.default === undefined) return []
+			const column = row.column.replace(/^`|`$/gu, '').trim()
+			const value = requireValue(
+				parseMatrixValue(row.default),
+				`Invalid matrix default for ${column}: ${row.default}`,
+			)
+			return [[column, value]]
+		})
+	return Object.freeze(Object.fromEntries(entries))
+}

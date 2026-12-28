@@ -1,7 +1,13 @@
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
-import { parseMatrix, renderTLAFindings, requireValue } from '@orkestrel/test'
+import {
+	appendMatrixConflict,
+	dropMatrixRow,
+	parseMatrix,
+	renderTLAFindings,
+	requireValue,
+} from '@orkestrel/test'
 import { readTLASpec, scanTLA } from '@orkestrel/test/server'
 import * as tla from 'tla'
 import { describe, expect, it } from 'vitest'
@@ -48,6 +54,18 @@ import {
 	readPlatformUse,
 	TLA_CASES,
 	TLA_DIRECTORY,
+	BOOTSTRAP_MATRIX_ROOT,
+	BOOTSTRAP_RESOLVE_SCRIPT,
+	VENEER_MATRIX_PAIRS,
+	VENEER_MATRIX_ROOT,
+	buildChainedSubjects,
+	collectBaseOutcomes,
+	collectChainedTasks,
+	executeResolveScript,
+	readMatrixDefaults,
+	readSelectionTasks,
+	scanChainedTasks,
+	scanSelectionTasks,
 } from './setupServer.js'
 
 describe('public Sass compilation', () => {
@@ -1191,4 +1209,160 @@ describe('part catalogs', () => {
 			expect(result.distinct).toBe(entry.states)
 		},
 	)
+})
+
+describe('chained skill matrix helpers', () => {
+	const baseFixture = parseMatrix(
+		'base',
+		[
+			'# Base',
+			'',
+			'Which part?',
+			'',
+			'## Reading',
+			'',
+			'- One row is one rule.',
+			'',
+			'## Axes',
+			'',
+			'| column | part | from |',
+			'| --- | --- | --- |',
+			'| kind | condition | input kind |',
+			'| part | outcome | chosen part or refused |',
+			'',
+			'## Rules',
+			'',
+			'| id | kind | part | why | state | today |',
+			'| --- | --- | --- | --- | --- | --- |',
+			'| base-1 | alpha | box | Box fits alpha. | holds | |',
+			'| base-2 | beta | refused | Beta takes none. | holds | |',
+		].join('\n'),
+	)
+	const chainedFixture = parseMatrix(
+		'chain',
+		[
+			'# Chain',
+			'',
+			'Which task?',
+			'',
+			'## Reading',
+			'',
+			'- One row is one rule.',
+			'',
+			'## Axes',
+			'',
+			'| column | part | from |',
+			'| --- | --- | --- |',
+			'| part | condition | base outcome |',
+			'| extra | condition | boolean |',
+			'| task | outcome | selection task |',
+			'',
+			'## Rules',
+			'',
+			'| id | part | extra | task | why | state | today |',
+			'| --- | --- | --- | --- | --- | --- | --- |',
+			'| chain-1 | box | false | `Use a plain box` | Plain box. | holds | |',
+			'| chain-2 | box | true | `Use an extra box` | Extra box. | holds | |',
+		].join('\n'),
+	)
+
+	it('reads scalar defaults from Defaults tables and refuses malformed values', () => {
+		expect(
+			readMatrixDefaults(
+				[
+					'# Sample',
+					'',
+					'## Defaults',
+					'',
+					'| column | default |',
+					'| --- | --- |',
+					'| flag | false |',
+					'| depth | 0 |',
+					'| order | value |',
+				].join('\n'),
+			),
+		).toStrictEqual({ flag: false, depth: 0, order: 'value' })
+		expect(readMatrixDefaults('| column | default |\n| --- | --- |\n')).toStrictEqual({})
+		expect(() =>
+			readMatrixDefaults('| column | default |\n| --- | --- |\n| bad | 1..2 |\n'),
+		).toThrow('Invalid matrix default')
+		expect(() => readMatrixDefaults('| column | default |\n| --- | --- |\n| bad | |\n')).toThrow(
+			'Invalid matrix default',
+		)
+		expect(() =>
+			readMatrixDefaults('| column | default |\n| --- | --- |\n| bad | not x |\n'),
+		).toThrow('Invalid matrix default')
+	})
+
+	it('reads selection tasks and reports absent or duplicated tasks', () => {
+		const selection = readSelectionTasks(
+			[
+				'# Selection',
+				'',
+				'| Task | Take |',
+				'| --- | --- |',
+				'| Use a plain box | `box` |',
+				'| Repeated task | `a` |',
+				'| Repeated task | `b` |',
+			].join('\n'),
+		)
+		expect(selection).toStrictEqual(['Use a plain box', 'Repeated task', 'Repeated task'])
+		expect(scanSelectionTasks(['Use a plain box'], selection)).toStrictEqual([])
+		expect(
+			scanSelectionTasks(['Use a plain box', 'Absent task', 'Repeated task'], selection),
+		).toStrictEqual(['Absent task', 'Repeated task'])
+	})
+
+	it('collects non-refused base outcomes and active chained tasks', () => {
+		expect(collectBaseOutcomes(baseFixture, chainedFixture)).toStrictEqual([
+			{ column: 'part', values: ['box'] },
+		])
+		expect(collectChainedTasks(chainedFixture)).toStrictEqual([
+			'Use a plain box',
+			'Use an extra box',
+		])
+	})
+
+	it('joins non-refused base conclusions with defaults and catches dropped rows and conflicts', () => {
+		const joined = buildChainedSubjects(baseFixture, 'part', {}, { extra: false }, [
+			{ kind: 'alpha' },
+			{ kind: 'alpha', extra: true },
+			{ kind: 'beta' },
+		])
+		expect(joined).toStrictEqual([
+			{ extra: false, part: 'box', kind: 'alpha' },
+			{ extra: true, part: 'box', kind: 'alpha' },
+		])
+		expect(scanChainedTasks(chainedFixture, joined)).toStrictEqual([])
+		expect(scanChainedTasks(dropMatrixRow(chainedFixture, 'chain-1'), joined)).toHaveLength(1)
+		expect(
+			scanChainedTasks(
+				appendMatrixConflict(chainedFixture, 'chain-1', 'task', 'Other task'),
+				joined,
+			).length,
+		).toBeGreaterThan(0)
+	})
+
+	it('executes the resolve script on a pair and returns status 0 and status 3', () => {
+		expect(existsSync(BOOTSTRAP_RESOLVE_SCRIPT)).toBe(true)
+		expect(VENEER_MATRIX_PAIRS.map(({ file }) => file)).toStrictEqual([
+			'ways.md',
+			'fields.md',
+			'surfaces.md',
+			'notices.md',
+			'records.md',
+		])
+		const basePath = resolve(BOOTSTRAP_MATRIX_ROOT, 'places.md')
+		const chainedPath = resolve(VENEER_MATRIX_ROOT, 'ways.md')
+		const ok = executeResolveScript(basePath, chainedPath, [
+			'place=view',
+			'count=5',
+			'address=false',
+		])
+		expect(ok.status).toBe(0)
+		expect(ok.stdout).toContain('task: Fit tabs that have no room (ways-3)')
+		const absent = executeResolveScript(basePath, chainedPath, ['place=view', 'count=5'])
+		expect(absent.status).toBe(3)
+		expect(absent.stdout).toMatch(/^address:/mu)
+	})
 })

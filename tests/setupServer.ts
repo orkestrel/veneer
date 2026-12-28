@@ -6,8 +6,8 @@ import type {
 	PackageImport,
 	ScriptCommand,
 } from './setup.js'
-import type { Matrix, MatrixSubject, TLACase } from '@orkestrel/test'
-import type { ScratchInterface } from '@orkestrel/test/server'
+import type { Matrix, MatrixSubject, MatrixValue, TLACase } from '@orkestrel/test'
+import type { NodeScriptResult, ScratchInterface } from '@orkestrel/test/server'
 import { execFile, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
@@ -16,12 +16,23 @@ import { basename, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { isArray, isRecord, isString } from '@orkestrel/contract'
-import { requireValue, resolveRoot } from '@orkestrel/test'
-import { createScratch, readInventory } from '@orkestrel/test/server'
+import {
+	buildMatrixSubjects,
+	requireValue,
+	resolveMatrix,
+	resolveRoot,
+	traceMatrix,
+} from '@orkestrel/test'
+import { createScratch, executeNodeScript, readInventory } from '@orkestrel/test/server'
 import type { ESTree } from 'vite'
 import { compile, compileString, NodePackageImporter } from 'sass'
 import { parseSync, Visitor } from 'vite'
-import { readCaseRegistrations, isEngineRecord, isInventoryRecord } from './setup.js'
+import {
+	readCaseRegistrations,
+	readSkillTables,
+	isEngineRecord,
+	isInventoryRecord,
+} from './setup.js'
 
 /** Names the workspace directory containing source and built faces. */
 export const WORKSPACE_ROOT = fileURLToPath(resolveRoot(import.meta))
@@ -2479,6 +2490,42 @@ export function readSkill(root: string): Readonly<Record<string, string>> {
 	)
 }
 
+/**
+ * Collects each icon that the cards and the fences of the skill name.
+ * @param skill - The files of the skill, as {@link readSkill} returns them.
+ * @returns The names in the `Symbols` rows and in each `use`, each one time, in alphabetical order.
+ * @example
+ * collectSkillSymbols({ 'references/engines.md': '| Symbols | `eye`, `copy` |' }) // ['copy', 'eye']
+ */
+export function collectSkillSymbols(skill: Readonly<Record<string, string>>): readonly string[] {
+	const names = Object.values(skill).flatMap((text) => [
+		...[...text.matchAll(/^\| Symbols .*$/gmu)].flatMap(([row]) =>
+			[...row.matchAll(/`([^`]+)`/gu)].map(([, name = '']) => name),
+		),
+		...[...text.matchAll(/<use href="#([a-z0-9-]+)"/gu)].map(([, name = '']) => name),
+	])
+	return [...new Set(names)].toSorted()
+}
+
+/**
+ * Renders one file of Bootstrap Icons as the `symbol` that a page draws from.
+ * @param name - The name of the file, without its extension.
+ * @returns The `symbol` with the name as its `id`, and the parts of the picture in it, on one line.
+ * @throws Thrown when the installed set holds no file of the name.
+ * @example
+ * renderSkillSymbol('list').startsWith('<symbol id="list" viewBox="0 0 16 16">') // true
+ */
+export function renderSkillSymbol(name: string): string {
+	const file = join(WORKSPACE_ROOT, 'node_modules/bootstrap-icons/icons', `${name}.svg`)
+	const picture = /<svg[^>]*viewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>/u.exec(
+		readFileSync(file, 'utf8'),
+	)
+	const parts = requireValue(picture?.[2])
+		.split('\n')
+		.map((line) => line.trim())
+	return `<symbol id="${name}" viewBox="${requireValue(picture?.[1])}">${parts.join('')}</symbol>`
+}
+
 /** Carries one documented TypeScript example and the place it stands. */
 export interface DocumentedExample {
 	readonly file: string
@@ -3199,4 +3246,609 @@ export function scanProgressiveNames(
 		}
 	}
 	return Object.freeze(findings.toSorted((left, right) => left.localeCompare(right, 'en')))
+}
+
+/** Describes one example resolved through the child script and the absent fact that exits 3. */
+export interface VeneerMatrixExample {
+	readonly facts: readonly string[]
+	readonly row: string
+	readonly task: string
+	readonly absent: string
+}
+
+/** Names the row dropped and the conflicting task planted as negative controls for one pair. */
+export interface VeneerMatrixControl {
+	readonly row: string
+	readonly conflict: string
+}
+
+/** Describes one chained enterprise-veneer matrix pair proven against its enterprise-bootstrap base. */
+export interface VeneerMatrixPair {
+	readonly file: string
+	readonly scope: string
+	readonly base: string
+	readonly outcome: string
+	readonly subjects: readonly MatrixSubject[]
+	readonly example: VeneerMatrixExample
+	readonly control: VeneerMatrixControl
+}
+
+/** Names the directory holding the installed enterprise-bootstrap decision matrices. */
+export const BOOTSTRAP_MATRIX_ROOT = join(
+	WORKSPACE_ROOT,
+	'node_modules',
+	'@orkestrel',
+	'scaffold',
+	'dist',
+	'host',
+	'agents',
+	'skills',
+	'enterprise-bootstrap',
+	'references',
+)
+
+/** Names the installed enterprise-bootstrap matrix resolver script. */
+export const BOOTSTRAP_RESOLVE_SCRIPT = join(
+	WORKSPACE_ROOT,
+	'node_modules',
+	'@orkestrel',
+	'scaffold',
+	'dist',
+	'agents',
+	'skills',
+	'enterprise-bootstrap',
+	'scripts',
+	'resolve.js',
+)
+
+/** Names the directory holding the enterprise-veneer decision matrices. */
+export const VENEER_MATRIX_ROOT = join(WORKSPACE_ROOT, 'skills', 'enterprise-veneer', 'references')
+
+function buildWaysSubjects(): readonly MatrixSubject[] {
+	return Object.freeze([
+		...buildMatrixSubjects({
+			place: ['view'],
+			count: [0, 1, 2, 3, 4, 11, 12, 40],
+			address: [false, true],
+		}),
+		...buildMatrixSubjects({
+			place: ['view'],
+			count: [0, 1, 2, 3, 4, 11, 12, 40],
+			address: [false, true],
+			varies: [true],
+		}),
+		...buildMatrixSubjects({ place: ['step'], count: [0, 1, 2, 4] }),
+		...buildMatrixSubjects({ place: ['page'], count: [0, 1, 12, 40] }),
+		...buildMatrixSubjects({
+			place: ['page'],
+			count: [2, 3, 4, 11],
+			product: ['site', 'application'],
+		}),
+		...buildMatrixSubjects({ place: ['section'], count: [0, 1, 2, 4] }),
+		...buildMatrixSubjects({ place: ['slice'] }),
+		...buildMatrixSubjects({ place: ['ancestor'], count: [0, 1, 2] }),
+		...buildMatrixSubjects({ place: ['record', 'option', 'action'] }),
+	])
+}
+
+function buildFieldsSubjects(): readonly MatrixSubject[] {
+	const barLongest = [5, 6, 8, 9, 15, 16]
+	const singleChoices = [
+		...buildMatrixSubjects({
+			answer: ['choice'],
+			multiple: [false],
+			count: [2, 3],
+			longest: [18, 19],
+		}),
+		...buildMatrixSubjects({ answer: ['choice'], multiple: [false], count: [4, 5, 7] }),
+		...buildMatrixSubjects({
+			answer: ['choice'],
+			multiple: [false],
+			place: ['bar'],
+			count: [2, 3, 4],
+			longest: barLongest,
+		}),
+		...buildMatrixSubjects({
+			answer: ['choice'],
+			multiple: [false],
+			place: ['bar'],
+			count: [5, 7],
+		}),
+		...buildMatrixSubjects({
+			answer: ['choice'],
+			multiple: [false],
+			place: ['cell'],
+			count: [2, 7],
+		}),
+		...buildMatrixSubjects({ answer: ['choice'], multiple: [false], count: [8, 14] }),
+	]
+	const multiChoices = [
+		...buildMatrixSubjects({ answer: ['choice'], multiple: [true], count: [2, 7] }),
+		...buildMatrixSubjects({
+			answer: ['choice'],
+			multiple: [true],
+			place: ['bar'],
+			count: [2, 3, 4],
+			longest: barLongest,
+		}),
+		...buildMatrixSubjects({
+			answer: ['choice'],
+			multiple: [true],
+			place: ['bar'],
+			count: [5, 7],
+		}),
+		...buildMatrixSubjects({
+			answer: ['choice'],
+			multiple: [true],
+			place: ['cell'],
+			count: [2, 7],
+		}),
+		...buildMatrixSubjects({ answer: ['choice'], multiple: [true], count: [8, 15, 40] }),
+	]
+	const markedSingle = [
+		...singleChoices,
+		...singleChoices.flatMap((subject) => [
+			{ ...subject, mark: 'star' },
+			{ ...subject, mark: 'color' },
+		]),
+	]
+	const closedLocal = [
+		...markedSingle,
+		...buildMatrixSubjects({ answer: ['choice'], multiple: [false], count: [15, 40] }),
+		...multiChoices,
+		...buildMatrixSubjects({ answer: ['choice'], multiple: [false, true], count: [0, 1] }),
+	]
+	return Object.freeze([
+		...buildMatrixSubjects({ answer: ['text', 'email', 'phone', 'url', 'search', 'digits'] }),
+		...buildMatrixSubjects({
+			answer: ['text', 'email', 'phone', 'url', 'search', 'digits'],
+			place: ['bar', 'cell'],
+		}),
+		...buildMatrixSubjects({ answer: ['emails', 'code', 'prose', 'formatted', 'color'] }),
+		...buildMatrixSubjects({ answer: ['secret'], fresh: [false, true] }),
+		...buildMatrixSubjects({ answer: ['secret'], fresh: [false, true], reveal: [true] }),
+		...buildMatrixSubjects({ answer: ['number'] }),
+		...buildMatrixSubjects({ answer: ['number'], place: ['bar', 'cell'] }),
+		...buildMatrixSubjects({ answer: ['number'], rough: [true] }),
+		...buildMatrixSubjects({ answer: ['number'], paired: [true] }),
+		...buildMatrixSubjects({ answer: ['number'], rough: [true], paired: [true] }),
+		...buildMatrixSubjects({ answer: ['date'] }),
+		...buildMatrixSubjects({ answer: ['date'], marked: [true] }),
+		...buildMatrixSubjects({ answer: ['date'], place: ['cell'] }),
+		...buildMatrixSubjects({ answer: ['date'], paired: [true] }),
+		...buildMatrixSubjects({ answer: ['time', 'datetime'] }),
+		...buildMatrixSubjects({ answer: ['time', 'datetime'], paired: [true] }),
+		...buildMatrixSubjects({ answer: ['files'] }),
+		...buildMatrixSubjects({ answer: ['files'], screened: [true] }),
+		...buildMatrixSubjects({ answer: ['files'], screened: [true], retained: [false] }),
+		...buildMatrixSubjects({ answer: ['flag'] }),
+		...buildMatrixSubjects({ answer: ['flag'], instant: [true] }),
+		...buildMatrixSubjects({ answer: ['choice'], fetched: [true], multiple: [false, true] }),
+		...buildMatrixSubjects({
+			answer: ['choice'],
+			fetched: [true],
+			multiple: [false, true],
+			unlisted: ['stated', 'free'],
+		}),
+		...buildMatrixSubjects({ answer: ['choice'], multiple: [false, true], unlisted: ['free'] }),
+		...closedLocal,
+		...closedLocal.map((subject) => ({ ...subject, unlisted: 'stated' })),
+	])
+}
+
+function buildSurfacesSubjects(): readonly MatrixSubject[] {
+	const inlineFlows = [
+		...buildMatrixSubjects({
+			content: ['words', 'form', 'record', 'media'],
+			asked: [false],
+		}),
+		...buildMatrixSubjects({ content: ['actions'], count: [1, 2, 4] }),
+	]
+	const dropdownBases = [
+		...buildMatrixSubjects({ content: ['actions'], count: [2, 4], repeated: [true] }),
+		...buildMatrixSubjects({ content: ['actions'], count: [5, 40] }),
+		...buildMatrixSubjects({ content: ['actions'], count: [5, 40], repeated: [true] }),
+	]
+	return Object.freeze([
+		...buildMatrixSubjects({ content: ['name'] }),
+		...inlineFlows,
+		...inlineFlows.flatMap((subject) => [
+			{ ...subject, over: 'work' },
+			{ ...subject, over: 'windows' },
+		]),
+		...buildMatrixSubjects({ content: ['words'], asked: [true] }),
+		...buildMatrixSubjects({ content: ['words'], asked: [true], local: [true] }),
+		...buildMatrixSubjects({ content: ['words'], asked: [true], long: [true] }),
+		...buildMatrixSubjects({ content: ['words'], asked: [true], long: [true], beside: [true] }),
+		...buildMatrixSubjects({ content: ['form'], asked: [true], beside: [true] }),
+		...buildMatrixSubjects({ content: ['form'], asked: [true], long: [true], beside: [true] }),
+		...buildMatrixSubjects({ content: ['form'], asked: [true], long: [true] }),
+		...buildMatrixSubjects({ content: ['form'], asked: [true], waits: [false, true] }),
+		...buildMatrixSubjects({ content: ['record'], asked: [true] }),
+		...buildMatrixSubjects({ content: ['record'], asked: [true], beside: [true] }),
+		...buildMatrixSubjects({ content: ['media'], asked: [true] }),
+		...buildMatrixSubjects({ content: ['media'], asked: [true], beside: [true] }),
+		...buildMatrixSubjects({ content: ['actions'], count: [0] }),
+		...dropdownBases,
+		...dropdownBases.flatMap((subject) => [
+			{ ...subject, context: true },
+			{ ...subject, global: true },
+			{ ...subject, global: true, context: true },
+		]),
+		...buildMatrixSubjects({ content: ['question'], loss: ['safe', 'undone'] }),
+		...buildMatrixSubjects({
+			content: ['question'],
+			loss: ['final'],
+			stated: ['word', 'sentence', 'list'],
+		}),
+	])
+}
+
+function buildNoticesSubjects(): readonly MatrixSubject[] {
+	return Object.freeze([
+		...buildMatrixSubjects({
+			tells: ['result'],
+			about: ['one', 'region', 'page'],
+			owed: [true],
+		}),
+		...buildMatrixSubjects({
+			tells: ['result'],
+			about: ['one', 'region'],
+			owed: [false],
+		}),
+		...buildMatrixSubjects({ tells: ['result'], about: ['page'], owed: [false] }),
+		...buildMatrixSubjects({ tells: ['result'], about: ['page'], owed: [false], lone: [true] }),
+		...buildMatrixSubjects({
+			tells: ['state'],
+			about: ['one', 'region', 'page'],
+			known: [true],
+		}),
+		...buildMatrixSubjects({
+			tells: ['state'],
+			about: ['one'],
+			late: [false, true],
+			says: ['count', 'label', 'stage', 'trend'],
+		}),
+		...buildMatrixSubjects({ tells: ['state'], about: ['region', 'page'], vacant: [true] }),
+		...buildMatrixSubjects({
+			tells: ['state'],
+			about: ['region', 'page'],
+			vacant: [false],
+			late: [false, true],
+			owed: [false, true],
+		}),
+		...buildMatrixSubjects({
+			tells: ['progress'],
+			about: ['one', 'region', 'page'],
+			known: [true],
+		}),
+		...buildMatrixSubjects({ tells: ['progress'], about: ['one'] }),
+		...buildMatrixSubjects({
+			tells: ['progress'],
+			about: ['region', 'page'],
+			vacant: [false, true],
+		}),
+	])
+}
+
+function buildRecordsSubjects(): readonly MatrixSubject[] {
+	const cardBases = [
+		...buildMatrixSubjects({ member: ['record'], holds: ['picture'] }),
+		...buildMatrixSubjects({
+			member: ['record'],
+			holds: ['body'],
+			asked: [false],
+			compared: [false, true],
+		}),
+		...buildMatrixSubjects({ member: ['record'], holds: ['fields'], compared: [false] }),
+	]
+	const groupBase: MatrixSubject = { member: 'record', holds: 'values', compared: false }
+	return Object.freeze([
+		...buildMatrixSubjects({ member: ['pair'] }),
+		...buildMatrixSubjects({ member: ['point'] }),
+		...buildMatrixSubjects({ member: ['point'], moved: [true] }),
+		...buildMatrixSubjects({ member: ['record'], depth: [1] }),
+		...buildMatrixSubjects({ member: ['record'], depth: [1], worked: [true] }),
+		...buildMatrixSubjects({ member: ['record'], depth: [1], moved: [true] }),
+		...buildMatrixSubjects({ member: ['record'], depth: [1], worked: [true], moved: [true] }),
+		...buildMatrixSubjects({ member: ['record'], depth: [2, 40] }),
+		...cardBases,
+		...cardBases.flatMap((subject) => [
+			{ ...subject, order: 'time' },
+			{ ...subject, order: 'live' },
+			{ ...subject, moved: true },
+			{ ...subject, moved: true, order: 'time' },
+			{ ...subject, moved: true, order: 'live' },
+		]),
+		...buildMatrixSubjects({ member: ['record'], holds: ['body'], asked: [true] }),
+		...buildMatrixSubjects({ member: ['record'], holds: ['fields'], compared: [true] }),
+		...buildMatrixSubjects({ member: ['record'], holds: ['values'], compared: [true] }),
+		...buildMatrixSubjects({
+			member: ['record'],
+			holds: ['values'],
+			compared: [true],
+			worked: [true],
+		}),
+		...buildMatrixSubjects({
+			member: ['record'],
+			holds: ['values'],
+			compared: [true],
+			moved: [true],
+		}),
+		...buildMatrixSubjects({
+			member: ['record'],
+			holds: ['values'],
+			compared: [true],
+			worked: [true],
+			moved: [true],
+		}),
+		groupBase,
+		{ ...groupBase, pressed: true },
+		{ ...groupBase, moved: true },
+		{ ...groupBase, moved: true, pressed: true },
+		{ ...groupBase, order: 'time' },
+		{ ...groupBase, order: 'live' },
+		{ ...groupBase, order: 'time', moved: true },
+		{ ...groupBase, order: 'live', moved: true },
+		{ ...groupBase, order: 'time', pressed: true },
+		{ ...groupBase, order: 'live', pressed: true },
+		{ ...groupBase, order: 'time', moved: true, pressed: true },
+		{ ...groupBase, order: 'live', moved: true, pressed: true },
+		...buildMatrixSubjects({ member: ['option', 'action'] }),
+	])
+}
+
+/** Lists each chained enterprise-veneer matrix beside its enterprise-bootstrap base, subject groups, example, and planted control. */
+export const VENEER_MATRIX_PAIRS: readonly VeneerMatrixPair[] = Object.freeze([
+	Object.freeze({
+		file: 'ways.md',
+		scope: 'ways',
+		base: 'places',
+		outcome: 'way',
+		subjects: buildWaysSubjects(),
+		example: Object.freeze({
+			facts: Object.freeze(['place=view', 'count=5', 'address=false']),
+			row: 'ways-3',
+			task: 'Fit tabs that have no room',
+			absent: 'address',
+		}),
+		control: Object.freeze({
+			row: 'ways-2',
+			conflict: 'Go to one place',
+		}),
+	}),
+	Object.freeze({
+		file: 'fields.md',
+		scope: 'fields',
+		base: 'inputs',
+		outcome: 'control',
+		subjects: buildFieldsSubjects(),
+		example: Object.freeze({
+			facts: Object.freeze(['answer=secret', 'own=true', 'fresh=true']),
+			row: 'fields-6',
+			task: 'Set a password, or show it',
+			absent: 'fresh',
+		}),
+		control: Object.freeze({
+			row: 'fields-1',
+			conflict: 'Pick one day',
+		}),
+	}),
+	Object.freeze({
+		file: 'surfaces.md',
+		scope: 'surfaces',
+		base: 'overlays',
+		outcome: 'surface',
+		subjects: buildSurfacesSubjects(),
+		example: Object.freeze({
+			facts: Object.freeze(['content=question', 'loss=final', 'stated=word']),
+			row: 'surfaces-8',
+			task: 'Confirm an action by two presses',
+			absent: 'stated',
+		}),
+		control: Object.freeze({
+			row: 'surfaces-1',
+			conflict: 'Open a menu of actions',
+		}),
+	}),
+	Object.freeze({
+		file: 'notices.md',
+		scope: 'notices',
+		base: 'signals',
+		outcome: 'signal',
+		subjects: buildNoticesSubjects(),
+		example: Object.freeze({
+			facts: Object.freeze(['tells=state', 'about=one', 'late=false', 'says=stage']),
+			row: 'notices-8',
+			task: 'Show a state as a mark',
+			absent: 'says',
+		}),
+		control: Object.freeze({
+			row: 'notices-1',
+			conflict: 'Show that work runs',
+		}),
+	}),
+	Object.freeze({
+		file: 'records.md',
+		scope: 'records',
+		base: 'lists',
+		outcome: 'list',
+		subjects: buildRecordsSubjects(),
+		example: Object.freeze({
+			facts: Object.freeze(['member=record', 'holds=values', 'compared=true', 'worked=true']),
+			row: 'records-10',
+			task: 'Sort, filter, select, or page rows',
+			absent: 'compared',
+		}),
+		control: Object.freeze({
+			row: 'records-1',
+			conflict: 'Show rows and columns',
+		}),
+	}),
+])
+
+export { readMatrixDefaults } from './setup.js'
+
+/**
+ * Reads every Task cell declared in the enterprise-veneer selection tables.
+ *
+ * @param markdown - Raw Markdown text of `selection.md`.
+ * @returns Every Task cell value in document order.
+ */
+export function readSelectionTasks(markdown: string): readonly string[] {
+	return Object.freeze(
+		readSkillTables(markdown)
+			.flat()
+			.flatMap((row) => (row.Task === undefined ? [] : [row.Task])),
+	)
+}
+
+/**
+ * Collects every non-refused value the base matrix concludes for each outcome column that the chained matrix reads.
+ *
+ * @param base - The parsed enterprise-bootstrap base matrix.
+ * @param chained - The parsed enterprise-veneer chained matrix.
+ * @returns Each shared outcome column paired with its distinct non-refused values.
+ */
+export function collectBaseOutcomes(
+	base: Matrix,
+	chained: Matrix,
+): ReadonlyArray<{ readonly column: string; readonly values: readonly MatrixValue[] }> {
+	const columns = base.axes
+		.filter(
+			(axis) =>
+				axis.part === 'outcome' &&
+				chained.axes.some((other) => other.part === 'condition' && other.column === axis.column),
+		)
+		.map(({ column }) => column)
+	return Object.freeze(
+		columns.map((column) => ({
+			column,
+			values: Object.freeze([
+				...new Set(
+					base.rows.flatMap((row) =>
+						row.state === 'out'
+							? []
+							: row.outcomes
+									.filter(({ key, value }) => key === column && value !== 'refused')
+									.map(({ value }) => value),
+					),
+				),
+			]),
+		})),
+	)
+}
+
+/**
+ * Collects every distinct task outcome concluded by active rows of a chained matrix.
+ *
+ * @param matrix - The parsed enterprise-veneer chained matrix.
+ * @returns Distinct task strings concluded by active rows.
+ */
+export function collectChainedTasks(matrix: Matrix): readonly string[] {
+	return Object.freeze([
+		...new Set(
+			matrix.rows.flatMap((row) =>
+				row.state === 'out'
+					? []
+					: row.outcomes.filter(({ key }) => key === 'task').map(({ value }) => String(value)),
+			),
+		),
+	])
+}
+
+/**
+ * Joins every non-refused base conclusion with both files defaults and each subject facts.
+ *
+ * @param base - The parsed base matrix.
+ * @param outcome - The primary base outcome column checked for `refused`.
+ * @param baseDefaults - Column defaults declared by the base file.
+ * @param chainedDefaults - Column defaults declared by the chained file.
+ * @param subjects - Candidate subjects built over the pair axes.
+ * @returns Joined chained subjects for every subject whose base outcome is neither absent nor `refused`.
+ */
+export function buildChainedSubjects(
+	base: Matrix,
+	outcome: string,
+	baseDefaults: MatrixSubject,
+	chainedDefaults: MatrixSubject,
+	subjects: readonly MatrixSubject[],
+): readonly MatrixSubject[] {
+	return Object.freeze(
+		subjects.flatMap((subject) => {
+			const resolved = resolveMatrix(base, { ...baseDefaults, ...subject }, 'today')
+			const value = resolved[outcome]
+			if (value === undefined || value === 'refused') return []
+			return [Object.freeze({ ...baseDefaults, ...chainedDefaults, ...resolved, ...subject })]
+		}),
+	)
+}
+
+/**
+ * Scans joined subjects for any subject that concludes no task, two tasks, or two active rows.
+ *
+ * @param matrix - The parsed chained matrix.
+ * @param subjects - Joined subjects evaluated against the chained matrix.
+ * @returns Diagnostic lines for every subject that does not conclude one task from one row with no conflict.
+ */
+export function scanChainedTasks(
+	matrix: Matrix,
+	subjects: readonly MatrixSubject[],
+): readonly string[] {
+	return Object.freeze(
+		subjects.flatMap((subject) => {
+			const trace = traceMatrix(matrix, subject, 'today')
+			const rows = trace.matched.filter((row) => row.outcomes.some(({ key }) => key === 'task'))
+			const conflicts = trace.conflicts.map(
+				(conflict) =>
+					`${JSON.stringify(subject)}: conflict on ${conflict.key} (${conflict.entries
+						.map(({ id, value }) => `${id}=${String(value)}`)
+						.join(', ')})`,
+			)
+			const countFault =
+				rows.length === 1
+					? []
+					: [
+							`${JSON.stringify(subject)}: matched ${String(rows.length)} task rows (${
+								rows.map(({ id }) => id).join(', ') || 'none'
+							})`,
+						]
+			return [...conflicts, ...countFault]
+		}),
+	)
+}
+
+/**
+ * Reports every task that does not equal one Task cell of the selection table.
+ *
+ * @param tasks - Distinct tasks concluded by a chained matrix.
+ * @param selection - Every Task cell from `selection.md`.
+ * @returns Tasks that appear zero times or more than once in `selection`.
+ */
+export function scanSelectionTasks(
+	tasks: readonly string[],
+	selection: readonly string[],
+): readonly string[] {
+	return Object.freeze(
+		tasks.filter((task) => selection.filter((cell) => cell === task).length !== 1),
+	)
+}
+
+/**
+ * Executes the installed enterprise-bootstrap resolve script as a child Node process over a base and chained matrix.
+ *
+ * @param baseFile - Absolute path of the base matrix file.
+ * @param chainedFile - Absolute path of the chained matrix file.
+ * @param facts - Fact assignments formatted as `NAME=VALUE`.
+ * @returns Exit status and captured output from the child process.
+ */
+export function executeResolveScript(
+	baseFile: string,
+	chainedFile: string,
+	facts: readonly string[],
+): NodeScriptResult {
+	return executeNodeScript(BOOTSTRAP_RESOLVE_SCRIPT, {
+		directory: WORKSPACE_ROOT,
+		arguments: [baseFile, chainedFile, ...facts.flatMap((fact) => ['--fact', fact])],
+	})
 }

@@ -4,7 +4,7 @@
 
 | Field     | Value                                                                                                                   |
 | --------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Take when | One form posts the files of several picks                                                                               |
+| Take when | A form keeps files until it is saved: from several picks, a drop, a paste, or under a type, size, or count rule         |
 | Refuse    | A file list of your own; `VeneerIntake` alone in a form that posts: it empties the input                                |
 | Create    | `createVeneerAttach(host, options)`; `createVeneerAttachPlugin(options)`                                                |
 | Host      | `data-vn-attach` beside `data-vn-intake`, which holds the id of the input, on a `div` that wraps the input and the list |
@@ -64,7 +64,7 @@
 
 - Give the input a `name` and `multiple`, and the form `method="post" enctype="multipart/form-data"`.
 - Where your script sends the form, read `new FormData(form)`.
-- Set the types, the size, and the count of one pick by § VeneerIntake: its attributes, events, commands, and codes hold on this host, and the engine starts that intake itself.
+- Set the types, the size, and the count of one pick by § VeneerIntake: its attributes, events, commands, codes, and rules for a paste hold on this host, and the engine starts that intake itself.
 - For each `refuse.vn.intake` and each `refuse.vn.attach`, write the refusal in the `output`.
 - For an action in a row, put a `button` in the `Node` that `render` returns: the engine removes on its own remove button alone and writes `disabled` on that button alone, so your `button` keeps its press, its keys, and its `disabled`. Give the returned element `flex-grow-1 text-break`, as the stock name carries, and write a later change into it yourself: the engine calls `render` one time for each row.
 - After a removal, move no focus: the engine focuses the next remove button. After the last row, it focuses the input where the input takes focus, else the first enabled `button` with `command="--browse"` for the host.
@@ -79,7 +79,7 @@
 | Refuse    | A `textarea` of Markdown; `execCommand` or a key handler for a format in your script; a document that must keep a table or a picture: the engine writes one paragraph for each cell and drops the picture |
 | Create    | `createVeneerEditor(host, options)`; `createVeneerEditorPlugin(options)`                                                                                                                                  |
 | Host      | `data-vn-editor` with an `id`, on a `card` around the toolbar and the region                                                                                                                              |
-| Symbols   | `bold`, `list`, `link`                                                                                                                                                                                    |
+| Symbols   | `type-bold`, `list`, `link`                                                                                                                                                                               |
 
 ```html
 <div class="card" id="reply" data-vn-editor data-vn-editor-level="3">
@@ -116,7 +116,7 @@
 			aria-label="Bold"
 		>
 			<svg width="1em" height="1em" fill="currentColor" aria-hidden="true">
-				<use href="#bold" />
+				<use href="#type-bold" />
 			</svg>
 		</button>
 		<button
@@ -228,6 +228,7 @@
 - Expect the Undo and Redo buttons to rest while the last change of the page stands in another field.
 - Expect a paste to bring its words with their marks, lists, tasks, `start`, and code language, and no style; expect one paragraph for each cell of a table, and no picture.
 - Expect plain text from every paste in a fence or in `code`, and from a page of several blocks in a list item or a quote.
+- Expect a paste of files without words to write nothing. To take those files, write the editor inside the host of § VeneerIntake.
 - To drop each element that Markdown lacks with its words, pass `sanitize: (html) => renderHTML(createHTML(html).sanitize({ elements: MARKDOWN_ELEMENTS, attributes: MARKDOWN_ATTRIBUTES }).document)`, with `createHTML` and `renderHTML` of `@orkestrel/html` and both lists of `@orkestrel/markdown`: the engine calls it on the `textarea`, on the region at the start, and on each paste, before its own markup law.
 - Where your server takes the value, sanitize the markup again.
 - Store the value as Markdown by `patterns.md` § Show formatted text.
@@ -239,22 +240,14 @@
 | --------- | --------------------------------------------------------------------------------------------------------------------- |
 | Take when | A rule can refuse a field, or the reader can leave with edits                                                         |
 | Refuse    | `is-invalid` writes of your own; a copy of the values that you compare; a document where the markup states every rule |
-| Create    | `createVeneerForm(form, options)`; `createVeneerFormPlugin(options)`                                                  |
+| Create    | `createVeneerFormPlugin(options)`; `createVeneerForm(form, options)` in its place by `scope.md` § Resolve options     |
 | Host      | `data-vn-form` on a `form`                                                                                            |
 
 ```html
 <form class="card shadow-sm" data-vn-form aria-label="Vessel">
 	<div class="card-body">
 		<label class="form-label" for="vessel">Vessel (required)</label>
-		<input
-			class="form-control"
-			id="vessel"
-			name="vessel"
-			type="text"
-			placeholder="Baltic Wind"
-			autocomplete="off"
-			required
-		/>
+		<input class="form-control" id="vessel" name="vessel" type="text" autocomplete="off" required />
 		<div class="invalid-feedback" data-vn-feedback="vessel">Enter the name of the vessel.</div>
 	</div>
 	<div class="card-footer d-flex align-items-center gap-2">
@@ -315,7 +308,7 @@
 - Write the sentence as what a valid answer is, as "Enter a full email address.", so that it reads true for an empty field and for a malformed one.
 - Where one field needs two sentences, leave its element empty and word each rule in `messages`; the sentences of the other fields outrank `messages`.
 - Expect a `custom` rule and `document.invalidate()` to keep their own words beside the sentence.
-- Write no `aria-describedby` for the element: the engine names the message on the control while it shows.
+- In `aria-describedby` of a control, name its help and its rules, such as a `form-text` or the rules of § VeneerPassword. Never name its `data-vn-feedback` element: the engine names that message on the control while it shows.
 - Beside a document that you pass, leave each `data-vn-feedback` element empty and write the sentence as `message` of the field: `{ control: 'text', name: 'vessel', message: 'Enter the name of the vessel.' }`.
 - After `destroy()`, expect each element to hold the sentence that you wrote.
 - For a rule that no attribute states, pass `rules`, keyed by the `name` of the control: `rules: { port: { custom } }`.
@@ -341,6 +334,7 @@
 - Read `minimum` and `maximum` as a count of characters for text, and as the value for a number.
 - Word each rule in `messages` by its name: `messages: { required: 'Enter a vessel.' }`.
 - To read another field, write `custom`, return `true` or the message, and pass a blank field: `custom: (value, values) => value === undefined || value === values.port || 'Choose the same port.'`.
+- Under a `select` with `multiple`, as in `engines-lists.md` § VeneerTagger, and under checkboxes of one name, read `value` in `custom` as the list of the chosen values, empty where none is chosen. Test its length, not `value === undefined`: `custom: (value) => (Array.isArray(value) && value.length > 0) || 'Choose a carrier.'`.
 - Pass `rules` and `binding` in a factory call: a plugin gives one of each to every form, and a key of `rules` that a form lacks stops that form with `FORM_OPTIONS`.
 - For a message element outside the form, or one that your script draws, pass `binding: { feedback: new Map([['vessel', element]]) }` in a factory call, and the element of the list as `summary`: there both win over the attributes.
 - Under `reserved`, give each field a message element: the engine keeps no line for a message that it places after the control.
@@ -356,12 +350,12 @@
 
 ## VeneerIntake
 
-| Field     | Value                                                                                                                                  |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Take when | A type, size, or count rule, or a drop target                                                                                          |
-| Refuse    | A `dragover` handler of your own; a plain pick of any file: take `form-control`; a form that posts the files: take `VeneerAttach`      |
-| Create    | `createVeneerIntake(host, options)`; `createVeneerIntakePlugin(options)`                                                               |
-| Host      | `data-vn-intake`, which holds the id of the input, on a `div` that wraps the input, or on one that wraps the page, without `drop-zone` |
+| Field     | Value                                                                                                                                                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Take when | The page takes each file at the pick, the drop, or the paste, under a type, size, or count rule                                                                                                                           |
+| Refuse    | A `dragover` handler of your own; a `paste` listener of your own for files, on the host or on the page; a plain pick of any file: take `form-control`; a form that keeps the files until it is saved: take `VeneerAttach` |
+| Create    | `createVeneerIntake(host, options)`; `createVeneerIntakePlugin(options)`                                                                                                                                                  |
+| Host      | `data-vn-intake`, which holds the id of the input, on a `div` that wraps the input, or on one that wraps the page, without `drop-zone`                                                                                    |
 
 ```html
 <div class="drop-zone rounded-3 p-3" data-vn-intake="papers" data-vn-limit-size="5242880">
@@ -402,11 +396,11 @@
 | `over`               | `boolean`          | Files are dragged over the host                                            |
 | `command="--browse"` | none               | Opens the file chooser of the input; nothing while the input is `disabled` |
 
-| Event              | Cancelable | Detail                  | Fires                                                                                     |
-| ------------------ | ---------- | ----------------------- | ----------------------------------------------------------------------------------------- |
-| `intake.vn.intake` | Yes        | `{ files, by }`         | Before a valid batch is delivered; prevented, nothing follows; `by` is `picker` or `drop` |
-| `accept.vn.intake` | No         | `{ files, by }`         | With each valid batch                                                                     |
-| `refuse.vn.intake` | No         | `{ files, by, issues }` | With a batch refused whole; each entry of `issues` holds `{ reason, index, file }`        |
+| Event              | Cancelable | Detail                  | Fires                                                                                               |
+| ------------------ | ---------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `intake.vn.intake` | Yes        | `{ files, by }`         | Before a valid batch is delivered; prevented, nothing follows; `by` is `picker`, `drop`, or `paste` |
+| `accept.vn.intake` | No         | `{ files, by }`         | With each valid batch                                                                               |
+| `refuse.vn.intake` | No         | `{ files, by, issues }` | With a batch refused whole; each entry of `issues` holds `{ reason, index, file }`                  |
 
 | Code             | Thrown when                                                                                                                                                                                             |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -417,11 +411,14 @@
 - Take the files from `accept.vn.intake` and send them yourself: the engine empties the input and keeps no file.
 - List extensions and types in `accept`, as in `.png,image/png`. Write no wildcard but `image/*`, `audio/*`, and `video/*`: any other refuses every batch.
 - For each `reason`, write one sentence in the `output`: `format`, `size`, `count`, or `unreadable`, an entry that the browser cannot read.
-- Name the `file` of a `format` or a `size` issue in its sentence. Refuse `files[index]`: `index` counts every dropped entry, and `files` holds the readable ones alone.
+- Name the `file` of a `format` or a `size` issue in its sentence. Refuse `files[index]`: `index` counts every dropped or pasted entry, and `files` holds the readable ones alone.
 - For a button of your own that opens the file chooser, write `type="button"`, `command="--browse"`, and the `id` of the host in `commandfor`. Refuse a script that calls `click()` on the file input.
 - Where that button stands in the place of the input, write `d-none` and `tabindex="-1"` on the input, and keep its `label`.
 - For folders, write `webkitdirectory` on the input: an input without it refuses a dropped folder.
-- To refuse files, write `disabled` on the input. To refuse drops alone, write `aria-disabled="true"` on the host.
+- To refuse files, write `disabled` on the input. To refuse drops and pastes alone, write `aria-disabled="true"` on the host.
+- Expect a paste of files to pass as a drop does, with `paste` in `by`, only while the focus stands inside the host.
+- In a text field, a `textarea`, or an editable region inside the host, expect a paste with plain text to stay with that field, and a paste of files without plain text, such as a picture copied from a page, to reach the host.
+- Expect no event from a paste that a listener prevented, or under `disabled` or `aria-disabled="true"`: the engine leaves that paste to the browser.
 - To follow a drag, observe `data-vn-over` on the host: no event reports it.
 - After `destroy()`, expect `data-vn-over` gone and the selection of the input kept.
 
@@ -436,7 +433,7 @@
 
 ```html
 <fieldset>
-	<legend class="form-label">Rate per pallet in EUR</legend>
+	<legend class="form-label fs-6">Rate per pallet in EUR</legend>
 	<div id="rate" data-vn-interval data-vn-gap="5">
 		<input
 			class="form-range"
@@ -668,7 +665,6 @@ window.addEventListener('pageshow', write)
 				type="number"
 				min="1"
 				max="900"
-				placeholder="120"
 				autocomplete="off"
 				required
 				aria-describedby="weight-refusal"
@@ -688,7 +684,6 @@ window.addEventListener('pageshow', write)
 				id="city"
 				name="city"
 				type="text"
-				placeholder="Rotterdam"
 				autocomplete="off"
 				required
 				aria-describedby="city-refusal"
@@ -743,6 +738,8 @@ window.addEventListener('pageshow', write)
 - Name each step unlike every field, as `step-cost` beside the field `cost`: `form.elements` reads both names.
 - To take the messages of § VeneerForm, add `data-vn-form` to the same form and name the field of each `invalid-feedback` in `data-vn-feedback`.
 - Under `md`, hide the markers and keep the status line: `screen.md` § Mark the current step.
+- Where a move between steps that differ in height would move a part in sight, as the buttons of the step or the edge of a dialog, write one `div` with `level` whose children are the steps: `layout.md` § Hold panes at one height. Write no `tab-content`, no `tab-pane`, and no `inert`: a hidden step holds its height, and stays out of the tab order and the accessibility tree.
+- In a dialog, write `modal-content` on the `form`, and after the `modal-header` the status line with `px-3 pt-3 mb-0`, then that `div`. Write `d-flex flex-column` on each step, and in it the `legend` with `px-3 pt-2 mb-0`, a `modal-body flex-grow-1`, and a `modal-footer` with the buttons of that step.
 - After a refused step, move no focus: the engine focuses the first refused field. The check reads each field of the step, the `select` of a `VeneerCombobox` included.
 - In `refuse`, return each element inside the step that your own check refuses, a field or a part such as the host of a calendar: the engine counts it in the status line and focuses the first refused element of the step, or the first tab stop inside it. On a returned `input`, `select`, or `textarea` the engine writes `is-invalid`, so write its `invalid-feedback` after it; on any other element the engine writes no class, so show the fault yourself. Expect a call of `refuse` at each move forward, for each step at a submit, and at each `input` and `change` of a field that wears that `is-invalid`: the engine takes the class off after `refuse` leaves the field out.
 - After a form reset, call no `show()`: the engine shows the first step and takes the refusal marks off every step.

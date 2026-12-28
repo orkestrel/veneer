@@ -83,7 +83,7 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 					<ul class="nav nav-pills nav-body flex-column gap-1">
 						<li class="nav-item">
 							<a
-								class="nav-link active d-flex align-items-center gap-2"
+								class="nav-link d-flex align-items-center gap-2"
 								aria-current="page"
 								href="/parcels"
 								><svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
@@ -191,7 +191,8 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 - Start each `id` of a group title with `nav-`, as `nav-freight` does, so that no field of a screen takes the same one.
 - For a banner over every screen, put it before the frame, write `sticky-offset` on the frame, and write `sticky-lg-below` in the place of `sticky-lg-top` on the sidebar. Keep `svh-lg-100`. Take the banner from `layout.md` § Clear a fixed banner.
 - Where the reader chooses the color mode, put the `btn-group` of `engines-platform.md` § VeneerMode in the `header`, after the `h1`: it shows at every width, with the sidebar closed.
-- Where the product has no account page, write a `div` in the place of the `Person` `nav`, with `d-flex align-items-center gap-2 px-3 pt-3 mt-auto border-top`: an `avatar` with `aria-hidden="true"`, then the name in `flex-grow-1 min-w-0 text-truncate`. Where the person has actions, such as `Sign out`, keep the classes of the `nav` on the `div`, and make the `avatar` and the name the `nav-link dropdown-toggle d-flex align-items-center gap-2 w-100 text-start` button of a `nav-item dropup` in it, with the menu of `layout.md` § Open a drawer under a breakpoint.
+- Where the task names no signed-in person, leave out the `Person` `nav`.
+- Where the task names a signed-in person and no account page, write a `div` in the place of the `Person` `nav`, with `d-flex align-items-center gap-2 px-3 pt-3 mt-auto border-top`: an `avatar` with `aria-hidden="true"`, then the name of that person in `flex-grow-1 min-w-0 text-truncate`. Where the task names actions of that person, such as `Sign out`, keep the classes of the `nav` on the `div`, and make the `avatar` and the name the `nav-link dropdown-toggle d-flex align-items-center gap-2 w-100 text-start` button of a `nav-item dropup` in it, with the menu of `layout.md` § Open a drawer under a breakpoint.
 
 ## Write a button
 
@@ -205,7 +206,10 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 
 ## Draw an icon
 
-- Take the project's icon set. Where it has none, copy the `path` of `bootstrap-icons/icons/NAME.svg` into a `symbol`, and draw it by the `svg` of the frame.
+- Take the project's icon set.
+- Where the project has none, take the `symbol` of each name from `symbols.md`, by the lines that open that file, and draw it by the `svg` of the frame.
+- For a name that `symbols.md` does not hold, copy the `path` of `bootstrap-icons/icons/NAME.svg` under `node_modules` into a `symbol` in the hidden `svg` of the frame, with the name as its `id`.
+- Where neither holds the name, write the word alone by § Write a button, and name the icon in the report by `SKILL.md` § Report a gap. Refuse a `path` of your own, and an install that the task does not ask for.
 
 ## Set the space
 
@@ -223,7 +227,9 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 
 ## Hint at the form of a value
 
-- On each field that takes free text, write a `placeholder` that holds a valid value, or a `form-text` hint named by `aria-describedby`. On a chip field, name the key that adds a value.
+- Write a hint only where the label leaves the form of the value open, as for a code, an address, or a telephone number: a `form-text` named by `aria-describedby` that states the form, or a `placeholder` with a value of that form that no option and no record of the page holds. Write no `placeholder` on a name, a figure, or a note.
+- On a field that opens a list, a search, or a filter, write as `placeholder` the act alone, such as `Choose a terminal` or `Search loads`, or none. Refuse the name of an option or of a record there: it reads as a chosen value.
+- On a chip field, name the key that adds a value.
 
 ## Say what a field refuses
 

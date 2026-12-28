@@ -21,7 +21,7 @@ export function readPage() {
 		{ of: '*', by: 'color', bar: 4.5 },
 		{ of: '.form-control, .form-select, .form-check-input', by: 'border-bottom-color', bar: 3 },
 		{
-			of: '.nav-pills .active, .list-group .active, .progress-bar',
+			of: ':is(.nav-pills, .list-group) :is(.active, [aria-current]:not([aria-current=false])), .progress-bar',
 			by: 'background-color',
 			bar: 3,
 		},

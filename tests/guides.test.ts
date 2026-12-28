@@ -62,7 +62,9 @@ await new GuideCommand({
 		createWorkspaceScratch,
 		readCaseTitles,
 		compilePublicSass,
+		collectSkillSymbols,
 		readSkill,
+		renderSkillSymbol,
 		roundTrip,
 		WORKSPACE_ROOT,
 	} = await import('./setupServer.js')
@@ -726,6 +728,18 @@ await new GuideCommand({
 			expect(
 				[...Object.keys(skill), 'references/planted.md'].filter((file) => !routes.includes(file)),
 			).toEqual(['SKILL.md', 'references/planted.md'])
+		})
+
+		it('holds the symbol of every icon that a card or a fence names, as Bootstrap Icons draws it', () => {
+			const { 'references/symbols.md': symbols, ...rest } = skill
+			const names = collectSkillSymbols(rest)
+			// The two sources of a name: a row that names it, and a picture that draws it.
+			expect(names).toEqual(expect.arrayContaining(['eye', 'box-seam']))
+			expect(
+				requireValue(symbols)
+					.split('\n')
+					.filter((line) => line.includes('<symbol')),
+			).toEqual(names.map(renderSkillSymbol))
 		})
 
 		it('resolves every reference heading and enterprise-bootstrap title the skill routes to, beside a planted heading', () => {

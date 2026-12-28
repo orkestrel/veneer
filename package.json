@@ -201,7 +201,7 @@
 	"dependencies": {
 		"@orkestrel/contract": "^0.0.33",
 		"@orkestrel/form": "^0.0.34",
-		"@orkestrel/table": "^0.0.27"
+		"@orkestrel/table": "^0.0.28"
 	},
 	"devDependencies": {
 		"@microsoft/api-extractor": "^7.61.2",
@@ -212,7 +212,7 @@
 		"@orkestrel/indexeddb": "^0.0.28",
 		"@orkestrel/markdown": "^0.0.46",
 		"@orkestrel/probe": "^0.0.42",
-		"@orkestrel/scaffold": "^0.0.179",
+		"@orkestrel/scaffold": "^0.0.180",
 		"@orkestrel/test": "^0.0.71",
 		"@orkestrel/workspace": "^0.0.32",
 		"@types/node": "^26.6.12",

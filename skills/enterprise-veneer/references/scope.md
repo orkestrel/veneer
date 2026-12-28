@@ -98,7 +98,7 @@ Key a hook of a Bootstrap replacement by Bootstrap's own word, as the following 
 | `toggle`          | `toggle.vn.button`                    | Button                                                             | No            |
 
 - Read the properties of a `.bs.` event itself: it carries no `detail`. `relatedTarget` names the opener on `show` and `shown` of a Modal or an Offcanvas, the toggle on a Dropdown, the other tab on a Tab, the incoming item on a Carousel, and the link on a Scrollspy. `clickEvent` holds the press on the page that closed a Dropdown. `direction`, `from`, and `to` tell a Carousel slide. On a Button, read `event.detail.active`.
-- Listen for a Dropdown event on the toggle, for a Popover or a Tooltip event on the trigger, and for a Scrollspy event on the part that scrolls.
+- Listen for a Dropdown event on the toggle, for a Popover or a Tooltip event on the trigger, and for a Scrollspy event on the element that carries `data-bs-spy`.
 
 ## Invoke commands
 
@@ -186,7 +186,7 @@ export function mountPanes(host: HTMLElement): () => void {
 - Refuse Bootstrap's own script and Popper on the page. In the place of `new bootstrap.Modal(host, options)`, call the factory of the family, as `createBootstrapModal(host, options)`.
 - Refuse Bootstrap's class statics, as `VERSION` and `Default`, a selector string in a constructor, and the jQuery interface: the entry has none.
 - Take the whole markup and the `data-bs-*` options from `enterprise-bootstrap`, and write the parts of the following table: the plugins read them.
-- Start a Popover or a Tooltip by its factory, or by its plugin with `{ boot: true }` after the spread. Show a Toast by `createBootstrapToast(host).show()`. Any other family starts at boot or at its first press.
+- Start a Popover or a Tooltip by its factory, or by its plugin with `{ boot: true }` after the spread. Show a Toast by `createBootstrapToast(host).show()`. Any other family starts at boot or at its first press, with no call of yours: `createBootstrapPlugins()` starts a Scrollspy at boot, on each host with `data-bs-spy="scroll"` in the root of the scope.
 
 | Family    | Parts                                                                                                                                                                                             |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -198,7 +198,7 @@ export function mountPanes(host: HTMLElement): () => void {
 | Modal     | `data-bs-toggle="modal"` and `data-bs-target="#ID"` on the opener; a `modal-dialog` in the `modal`; `data-bs-dismiss="modal"` on a `button` in it; `fade` on the `modal` for the motion           |
 | Offcanvas | `data-bs-toggle="offcanvas"` and `data-bs-target="#ID"` on the opener; `data-bs-dismiss="offcanvas"` on a `button` in the `offcanvas`                                                             |
 | Popover   | `data-bs-toggle="popover"`, `data-bs-title`, and `data-bs-content` on the trigger                                                                                                                 |
-| Scrollspy | `data-bs-spy="scroll"` and `data-bs-target="#NAV_ID"` on the part that scrolls; `href="#SECTION_ID"` on each link of the navigation                                                               |
+| Scrollspy | `data-bs-spy="scroll"` and `data-bs-target="#NAV_ID"` on the part that scrolls, or on the `body` where the page itself scrolls; `href="#SECTION_ID"` on each link of the navigation               |
 | Tab       | `data-bs-toggle="tab"`, `"pill"`, or `"list"` with `data-bs-target="#PANE_ID"` on each `button`; the `id` on each `tab-pane`                                                                      |
 | Toast     | `data-bs-dismiss="toast"` on a `button` in the `toast`                                                                                                                                            |
 | Tooltip   | `data-bs-toggle="tooltip"` and `title` on the trigger                                                                                                                                             |

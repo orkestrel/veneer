@@ -22,6 +22,12 @@ description: >-
 | Any screen                                                              | `references/screen.md`, whole                                         |
 | Vue component or template that holds an engine                          | `references/vue.md`, whole                                            |
 | Find the element, class, or engine of a task                            | `references/selection.md`, by a search for the task                   |
+| Icon that a card, a fence, or the frame names                           | `references/symbols.md`, by a search for the name                     |
+| Question that a person answers in a field                               | `references/fields.md`, whole                                         |
+| Content that opens over the page, folds in it, or asks before an action | `references/surfaces.md`, whole                                       |
+| Message that tells a result, a state, or progress                       | `references/notices.md`, whole                                        |
+| Set of records, of points, or of the names and values of one record     | `references/records.md`, whole                                        |
+| Set of places that the reader moves between                             | `references/ways.md`, whole                                           |
 | Bootstrap markup, layout, and design craft                              | `enterprise-bootstrap`                                                |
 | Plugins, options, events, commands, errors, or teardown                 | `references/scope.md`                                                 |
 | Form, wizard, password, file field, two-thumb range, or document editor | `references/engines-forms.md`; `references/patterns.md` § Save a form |
@@ -36,7 +42,7 @@ description: >-
 | Report, where a browser runs                                            | `references/proof.md`                                                 |
 
 - Resolve each path against the directory of this file.
-- In every file but `screen.md` and `vue.md`, open one section at a time: the heading that the route or the `Open` cell names.
+- In every file but `screen.md`, `vue.md`, `fields.md`, `surfaces.md`, `notices.md`, `records.md`, and `ways.md`, open one section at a time: the heading that the route or the `Open` cell names.
 - Read `enterprise-bootstrap` at `node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap/SKILL.md`, or at `.agents/skills/enterprise-bootstrap/SKILL.md`. Where neither file stands, name the missing skill in the report.
 
 ## Install
@@ -80,10 +86,15 @@ Refuse a copy of a state in your script.
 
 1. List the tasks of the screen as verbs.
 2. Copy the frame of `references/screen.md`, and give every screen of the application the same one.
-3. Find each task in `references/selection.md`, and open the section that its row names.
-4. Copy the markup of the section, set only the options that the task needs, and hold the markup to `references/screen.md`.
-5. Add the plugin of each engine to the one scope of the page.
-6. Before the report, read `references/proof.md` where a browser runs. Where none runs, name the checks that you left out.
+3. For each question that a person answers in a field, take its task from `references/fields.md` § Resolve each field.
+4. For each content that opens over the page, folds in it, or asks before an action, take its task from `references/surfaces.md` § Resolve each surface.
+5. For each message that tells a result, a state, or progress, take its task from `references/notices.md` § Resolve each notice.
+6. For each set of records, of points, or of the names and values of one record, take its task from `references/records.md` § Resolve each set.
+7. For each set of places that the reader moves between, take its task from `references/ways.md` § Resolve each set of places.
+8. For each task that no script resolved, find its row in `references/selection.md`, and open the section that the row names.
+9. Copy the markup of the section, set only the options that the task needs, and hold the markup to `references/screen.md`.
+10. Add the plugin of each engine to the one scope of the page.
+11. Before the report, read `references/proof.md` where a browser runs. Where none runs, name the checks that you left out.
 
 ## Report a gap
 

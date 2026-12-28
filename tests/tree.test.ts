@@ -43,6 +43,17 @@ import {
 	TLA_CASES,
 	TLA_DIRECTORY,
 	WORKSPACE_ROOT,
+	BOOTSTRAP_MATRIX_ROOT,
+	VENEER_MATRIX_PAIRS,
+	VENEER_MATRIX_ROOT,
+	buildChainedSubjects,
+	collectBaseOutcomes,
+	collectChainedTasks,
+	executeResolveScript,
+	readMatrixDefaults,
+	readSelectionTasks,
+	scanChainedTasks,
+	scanSelectionTasks,
 } from './setupServer.js'
 
 // Registered locally because tests/setupServer.ts is shared report-only for this unit.
@@ -5208,5 +5219,93 @@ describe('declared names', () => {
 			),
 		).toStrictEqual([])
 		expect(baseline).toStrictEqual([])
+	})
+})
+
+describe.each(VENEER_MATRIX_PAIRS)('enterprise-veneer $file', (pair) => {
+	it('reports zero structural or conflict findings from scanMatrix', () => {
+		const chained = readMatrix(VENEER_MATRIX_ROOT, pair.scope)
+		expect(scanMatrix(chained)).toStrictEqual([])
+	})
+
+	it('concludes one task with no conflict for every non-refused base subject and fires every active row', () => {
+		const base = readMatrix(BOOTSTRAP_MATRIX_ROOT, pair.base)
+		const chained = readMatrix(VENEER_MATRIX_ROOT, pair.scope)
+		const baseDefaults = readMatrixDefaults(
+			readFileSync(join(BOOTSTRAP_MATRIX_ROOT, `${pair.base}.md`), 'utf8'),
+		)
+		const chainedDefaults = readMatrixDefaults(
+			readFileSync(join(VENEER_MATRIX_ROOT, pair.file), 'utf8'),
+		)
+		const baseSubjects = pair.subjects.map((subject) => ({ ...baseDefaults, ...subject }))
+		expect(scanMatrixSilent(base, baseSubjects, pair.outcome)).toStrictEqual([])
+		const joined = buildChainedSubjects(
+			base,
+			pair.outcome,
+			baseDefaults,
+			chainedDefaults,
+			pair.subjects,
+		)
+		expect(joined.length).toBeGreaterThan(0)
+		expect(scanMatrixSilent(chained, joined, 'task')).toStrictEqual([])
+		expect(scanChainedTasks(chained, joined)).toStrictEqual([])
+		expect(scanMatrixIdle(chained, joined)).toStrictEqual([])
+	})
+
+	it('lists every non-refused base outcome value in its condition column', () => {
+		const base = readMatrix(BOOTSTRAP_MATRIX_ROOT, pair.base)
+		const chained = readMatrix(VENEER_MATRIX_ROOT, pair.scope)
+		const outcomes = collectBaseOutcomes(base, chained)
+		expect(outcomes.length).toBeGreaterThan(0)
+		expect(
+			outcomes.flatMap(({ column, values }) => scanMatrixUnlisted(chained, column, values)),
+		).toStrictEqual([])
+	})
+
+	it('matches every concluded task to one Task cell of selection.md', () => {
+		const chained = readMatrix(VENEER_MATRIX_ROOT, pair.scope)
+		const tasks = collectChainedTasks(chained)
+		const selection = readSelectionTasks(
+			readFileSync(join(VENEER_MATRIX_ROOT, 'selection.md'), 'utf8'),
+		)
+		expect(tasks.length).toBeGreaterThan(0)
+		expect(scanSelectionTasks(tasks, selection)).toStrictEqual([])
+	})
+
+	it('prints the row task and exits 0 on the example, and exits 3 naming an absent fact', () => {
+		const basePath = join(BOOTSTRAP_MATRIX_ROOT, `${pair.base}.md`)
+		const chainedPath = join(VENEER_MATRIX_ROOT, pair.file)
+		const resolved = executeResolveScript(basePath, chainedPath, pair.example.facts)
+		expect(resolved.status).toBe(0)
+		expect(resolved.stdout).toContain(`task: ${pair.example.task} (${pair.example.row})`)
+		const reduced = pair.example.facts.filter((fact) => !fact.startsWith(`${pair.example.absent}=`))
+		expect(reduced).toHaveLength(pair.example.facts.length - 1)
+		const absent = executeResolveScript(basePath, chainedPath, reduced)
+		expect(absent.status).toBe(3)
+		expect(absent.stdout).toMatch(new RegExp(`^${pair.example.absent}:`, 'mu'))
+	})
+
+	it('catches a dropped row and a planted conflict with the same readings', () => {
+		const base = readMatrix(BOOTSTRAP_MATRIX_ROOT, pair.base)
+		const chained = readMatrix(VENEER_MATRIX_ROOT, pair.scope)
+		const baseDefaults = readMatrixDefaults(
+			readFileSync(join(BOOTSTRAP_MATRIX_ROOT, `${pair.base}.md`), 'utf8'),
+		)
+		const chainedDefaults = readMatrixDefaults(
+			readFileSync(join(VENEER_MATRIX_ROOT, pair.file), 'utf8'),
+		)
+		const joined = buildChainedSubjects(
+			base,
+			pair.outcome,
+			baseDefaults,
+			chainedDefaults,
+			pair.subjects,
+		)
+		const dropped = dropMatrixRow(chained, pair.control.row)
+		expect(scanMatrixSilent(dropped, joined, 'task').length).toBeGreaterThan(0)
+		expect(scanChainedTasks(dropped, joined).length).toBeGreaterThan(0)
+		const clashed = appendMatrixConflict(chained, pair.control.row, 'task', pair.control.conflict)
+		expect(scanMatrix(clashed).map(({ rule }) => rule)).toContain('conflict')
+		expect(scanChainedTasks(clashed, joined).length).toBeGreaterThan(0)
 	})
 })

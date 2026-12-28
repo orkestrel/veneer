@@ -283,7 +283,7 @@ Rules:
 | Host      | `data-vn-resizer` on a `table` with a `thead`                                                   |
 
 ```html
-<div class="table-responsive">
+<div class="table-responsive position-relative">
 	<table class="table text-nowrap mb-0" aria-label="Loads" data-vn-resizer>
 		<thead>
 			<tr>
@@ -498,14 +498,14 @@ if (isFloaterPlace(stored) || isFloaterPoint(stored)) floater.move(stored)
 | `aria-orientation="vertical"`                                                       | The toolbar                                            | Engine     | The host rests at `start` or `end`                                                                                                                                            |
 | `btn-group-vertical`                                                                | Each `btn-group` that is a direct child of the toolbar | Engine     | Takes the place of `btn-group` while the host rests at `start` or `end`                                                                                                       |
 
-| Option   | Attribute                             | Default                                             | Effect                                                                                                                                                   |
-| -------- | ------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `place`  | `data-vn-place`                       | `'bottom-end'`                                      | Rest at first: `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, or `bottom-end`; must stand in `places`                |
-| `point`  | `data-vn-inline`, `data-vn-block`     | none                                                | Rest at first as two fractions from `0` to `1`, from the start edge and from the top; needs `free`, and no `place`; the option takes `{ inline, block }` |
-| `places` | `data-vn-places`, separated by spaces | Each place but `center`, clockwise from `top-start` | Places that a release, a press, and an arrow key reach, in the order of the press; the option takes a list                                               |
-| `free`   | `data-vn-free`, by presence           | `false`                                             | A release keeps its point; without it, the host goes to the nearest place of `places`                                                                    |
-| `step`   | `data-vn-step`                        | `5`                                                 | Percent of the room that an arrow key moves with `free`, over `0` and up to `100`                                                                        |
-| `on`     | none                                  | none                                                | Listeners `start`, `move`, `change`, `end`                                                                                                               |
+| Option   | Attribute                             | Default                                             | Effect                                                                                                                                                                          |
+| -------- | ------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `place`  | `data-vn-place`                       | `'bottom-end'`                                      | Rest at first: `top-start`, `top`, `top-end`, `start`, `center`, `end`, `bottom-start`, `bottom`, or `bottom-end`; must stand in `places`                                       |
+| `point`  | `data-vn-inline`, `data-vn-block`     | none                                                | Rest at first as two fractions from `0` to `1`, from the start edge and from the top; needs `free`, and no `place`; the option takes `{ inline, block }`                        |
+| `places` | `data-vn-places`, separated by spaces | Each place but `center`, clockwise from `top-start` | Places that a release, a press, and an arrow key reach, in the order of the press; the option takes a list                                                                      |
+| `free`   | `data-vn-free`, by presence           | `false`                                             | A release keeps its point; without it, a quick release goes to the place of `places` on the way that the hand was going, and a release after the hand rests goes to the nearest |
+| `step`   | `data-vn-step`                        | `5`                                                 | Percent of the room that an arrow key moves with `free`, over `0` and up to `100`                                                                                               |
+| `on`     | none                                  | none                                                | Listeners `start`, `move`, `change`, `end`                                                                                                                                      |
 
 | Member     | Returns                           | Effect                                                                                                                                                                                                            |
 | ---------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -537,8 +537,10 @@ Rules:
 - Put the grip outside the toolbar, and last in the host: its arrow keys then move the host, and Tab reaches the tools first.
 - Where a page holds more than one floater, name each grip by what it moves, as `Move tools`.
 - Write `bg-body border` on the host: the sheet paints nothing, and forced colors drop the shadow.
-- Choose a first place that covers no control, and leave out of `data-vn-places` each place that covers one.
+- Choose a first place that covers no control.
+- Leave `data-vn-places` out, so that the reader reaches both sides. Write it only where a place covers a control, and leave out that place alone. Refuse a list that drops one side for taste.
 - Beside a bar at an edge of the bounds, set its height as `--vn-floater-top`, `--vn-floater-bottom`, `--vn-floater-start`, or `--vn-floater-end` on the host, by `paint.md` § Set a token.
+- On a `position-fixed` host, write no `--vn-floater-top` for a `data-vn-sticky` banner: the sheet adds the height of that banner to the top gap.
 - On a `position-fixed` host, add no space for the edges of a phone: the sheet adds `--vn-inset-*` to each gap.
 - Hold the content to the width of a phone, with an icon alone on each tool: the host is as wide as its content, up to its bounds less the gap at each side.
 - Write the tools in `btn-group` parts that are direct children of the toolbar: the engine stands no other part upright.
@@ -557,7 +559,7 @@ Rules:
 | Refuse    | A sort of the rows in your script; a table that the reader only reads: take `table`                                               |
 | Create    | `createVeneerTable(table, model, options)`; `createVeneerTablePlugin(resolve, options)`, where `resolve(table)` returns the model |
 | Host      | `data-vn-table` on a `table` with one `tbody`                                                                                     |
-| Symbols   | `chevron-left`, `chevron-right`                                                                                                   |
+| Symbols   | `chevron-left`, `chevron-right`, `trash`                                                                                          |
 
 ```html
 <div class="card shadow-sm" id="loads">
@@ -566,13 +568,13 @@ Rules:
 			class="form-control"
 			type="search"
 			aria-label="Search loads"
-			placeholder="NL-4108"
+			placeholder="Search loads"
 			autocomplete="off"
 		/>
 	</div>
-	<div class="table-responsive">
+	<div class="table-responsive position-relative">
 		<table
-			class="table table-hover text-nowrap mb-0"
+			class="table table-hover align-middle text-nowrap mb-0"
 			aria-label="Loads"
 			data-vn-table
 			data-table-key="load"
@@ -699,10 +701,99 @@ search.addEventListener('input', () => {
 })
 ```
 
+For rows from a source, leave the `tbody` empty, write the cells of one row in a `template` after the `table-responsive` part, and fill each `tr` in `binding.row`:
+
+```html
+<template>
+	<th class="ps-3" scope="row">
+		<span class="d-block small text-body-secondary fw-normal" data-carrier-city></span>
+	</th>
+	<td data-carrier-state></td>
+	<td>
+		<div class="form-check form-switch mb-0">
+			<input class="form-check-input" type="checkbox" role="switch" autocomplete="off" />
+		</div>
+	</td>
+	<td class="text-end pe-3">
+		<button class="btn btn-body btn-sm" type="button" data-vn-confirm>
+			<svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+				<use href="#trash" />
+			</svg>
+		</button>
+	</td>
+</template>
+```
+
+```ts
+import { createGrid } from '@orkestrel/table'
+import {
+	createVeneerConfirm,
+	createVeneerTable,
+	isHTMLElement,
+	isHTMLTableElement,
+	isHTMLTemplateElement,
+} from '@orkestrel/veneer/browser'
+
+const scope = document.querySelector('#carriers')
+const table = scope?.querySelector('table')
+const cells = scope?.querySelector('template')
+if (!isHTMLElement(scope) || !isHTMLTableElement(table) || !isHTMLTemplateElement(cells))
+	throw new Error('The page lacks a part of #carriers')
+const states = [
+	{ value: 'active', label: 'Active' },
+	{ value: 'held', label: 'On hold' },
+]
+const model = createGrid(
+	{
+		key: 'carrier',
+		columns: [
+			{ key: 'carrier', cell: 'text', label: 'Carrier' },
+			{ key: 'city', cell: 'text', label: 'City' },
+			{ key: 'state', cell: 'choice', label: 'State', choices: states },
+			{ key: 'notices', cell: 'flag', label: 'Arrival notices' },
+		],
+	},
+	{
+		rows: [{ carrier: 'Harbor Haulage', city: 'Rotterdam', state: 'active', notices: true }],
+	},
+)
+createVeneerTable(table, model, {
+	binding: {
+		scope,
+		row: (element, row) => {
+			const carrier = String(row.carrier)
+			const first = element.cells.length === 0
+			if (first) element.append(cells.content.cloneNode(true))
+			const city = element.querySelector('[data-carrier-city]')
+			const state = element.querySelector('[data-carrier-state]')
+			const notices = element.querySelector('input')
+			const remove = element.querySelector('button')
+			if (city === null || state === null || notices === null || remove === null) return
+			if (first) {
+				element.querySelector('th')?.prepend(carrier)
+				notices.setAttribute('aria-label', `Arrival notices, ${carrier}`)
+				notices.addEventListener('change', () => {
+					model.rows.update({ carrier, notices: notices.checked })
+				})
+				remove.setAttribute('aria-label', `Remove ${carrier}`)
+				remove.title = `Remove ${carrier}`
+				remove.addEventListener('click', () => {
+					model.rows.remove(carrier)
+				})
+				createVeneerConfirm(remove, { describe: () => `Remove ${carrier}` })
+			}
+			city.textContent = String(row.city)
+			state.textContent = states.find(({ value }) => value === row.state)?.label ?? ''
+			notices.checked = row.notices === true
+		},
+	},
+})
+```
+
 | Part                                          | On                                                                          | Written by | Meaning                                                                                              |
 | --------------------------------------------- | --------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
 | `data-table-key`                              | The `table`; each `tr` of the body                                          | You        | The column that names a row; the row's own value in that column                                      |
-| `data-table-column`                           | A header cell; each body cell under it                                      | You        | The key of the column; leave it out on an empty body cell                                            |
+| `data-table-column`                           | A header cell; each cell of an authored row under it                        | You        | The key of the column; leave it out on an empty body cell                                            |
 | `data-table-cell`                             | The same header cell                                                        | You        | `text`, `number`, `flag` for `true` or `false`, or `choice`                                          |
 | `data-table-choices`                          | A header cell of a `choice` column                                          | You        | A JSON list of `{ value, label }`, in sort order                                                     |
 | `data-table-sort`                             | A `button` in a header cell                                                 | You        | Sorts by the column that it names: ascending, descending, then the first order                       |
@@ -757,9 +848,9 @@ Rules:
 - For the empty state, write the part of `patterns.md` § Report a result in an element with `data-vn-empty` and `hidden`, after the `table-responsive` part in the scope: the engine shows it while `model.count` reads `0`. Refuse a script that shows it. Expect the engine to leave alone a part in a nested table, in a `role="listbox"`, or beside one.
 - Read the picked keys from `model.selection.keys`, and hear them by `on: { select: (keys) => {} }` of `createGrid`.
 - To count, copy, or query the rows in view, select `tbody tr[data-table-key]:not([hidden])`: an authored row outside the view stays in the `tbody` with `hidden`, and a detail row carries no `data-table-key`. A row that `binding.row` fills leaves the `tbody` while the view leaves it out.
-- For rows from a source, leave the `tbody` empty, write the schema as `{ key: 'load', columns: [{ key: 'load', cell: 'text', label: 'Load' }] }`, and fill each `tr` in `binding: { row: (element, row) => {} }`: append its cells, and a checkbox with `data-table-select` where the reader selects. The engine writes the row's `data-table-key`.
-- Expect the same `tr` for a row in every draw: where `element.cells.length` is `0`, append its controls and construct an engine for each, as `createVeneerConfirm`. In a later call, write its words alone.
-- Change those rows by `model.rows.add(row)`, `model.rows.update(row)`, and `model.rows.remove(key)`. Change an authored row in its cells.
+- On each cell that `binding.row` appends, write the padding and alignment classes of the `th` over it, and no `data-table-column`. Add a checkbox with `data-table-select` where the reader selects.
+- Expect the same `tr` for a row in every draw, with its `data-table-key` from the engine, and a later call of `binding.row` after a value of the row changed.
+- Change rows from a source by `model.rows.add(row)`, `model.rows.update(row)`, and `model.rows.remove(key)`, and read them by `model.rows.rows()` or one by `model.rows.row(key)`. Change an authored row in its cells.
 - For a detail, pass `binding: { detail: (element, row) => {} }`. Give `element.cells[0]` the class `py-0` and one `div class="collapse"` in the first call, and write the content in that `div` in each call.
 
 ## VeneerTime
