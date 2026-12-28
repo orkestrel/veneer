@@ -168,7 +168,7 @@ describe('breadcrumb components', () => {
 			'.breadcrumb-item + .breadcrumb-item::before | var(--bs-breadcrumb-divider, "/")/""',
 			'.breadcrumb-chevron > .breadcrumb-item + .breadcrumb-item::before | var(--bs-breadcrumb-divider, "\\203A")/""',
 			'.blockquote-footer::before | var(--vn-blockquote-footer-dash, "\\2014\\00A0")/""',
-			'[data-vn-drag][data-vn-hint]:not(:has(> *))::before | attr(data-vn-hint)',
+			'[data-vn-drag][data-vn-hint]:not(:has(> :not([hidden])))::before | attr(data-vn-hint)',
 			'.list-multilevel > li::marker, .list-multilevel ol > li::marker | counters(list-item, ".") " "',
 			'.link-external[target="_blank"]::after, .link-external [target="_blank"]::after | "\\00a0\\2197\\fe0e"/var(--vn-link-external-text)',
 			'.paper-links a[href^="http"]::after | " (" attr(href) ")"/""',

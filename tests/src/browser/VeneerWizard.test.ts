@@ -23,15 +23,19 @@ import {
 	waitForDelay,
 } from '@orkestrel/test'
 import {
+	adoptSheet,
 	build,
 	createKeyboardEvent,
 	pressKeys,
 	readAccessibilityNode,
 	render,
+	walkFocus,
 } from '@orkestrel/test/browser'
+import bootstrap from '../../../dist/src/bootstrap/index.css?raw'
+import styles from '../../../dist/src/styles/index.css?raw'
 import wizardMatrix from '../../fixtures/matrices/wizard.md?raw'
 import { describe, expect, it } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import {
 	createPortFormDocument,
 	findBookingParts,
@@ -1571,5 +1575,100 @@ describe('VeneerWizard', () => {
 			handoffWizard.destroy()
 			handoffRoot.remove()
 		}
+	})
+
+	it('holds a level wizard at its tallest step and keeps hidden steps out of the tab order and the tree, as wizard.md rules', async () => {
+		const proof =
+			'holds a level wizard at its tallest step and keeps hidden steps out of the tab order and the tree, as wizard.md rules'
+		const sheets = [bootstrap, styles].map((text) => adoptSheet(text))
+		const cases: MatrixCase[] = []
+		try {
+			for (const wrapper of ['level', 'plain'] as const) {
+				const root = render(`
+					<div style="inline-size: 480px">
+						<button type="button">Before</button>
+						<form id="height-wizard" data-vn-wizard>
+							<div class="${wrapper === 'level' ? 'level' : ''}" data-height-wrapper>
+								<fieldset name="first" data-vn-wizard-step>
+									<legend class="float-none p-0 m-0" style="block-size: 20px; line-height: 20px">First</legend>
+									<div style="block-size: 100px"><button type="button">First action</button></div>
+								</fieldset>
+								<fieldset name="middle" data-vn-wizard-step>
+									<legend class="float-none p-0 m-0" style="block-size: 20px; line-height: 20px">Middle</legend>
+									<div style="block-size: 300px"><button type="button">Middle action</button></div>
+								</fieldset>
+								<fieldset name="last" data-vn-wizard-step>
+									<legend class="float-none p-0 m-0" style="block-size: 20px; line-height: 20px">Last</legend>
+									<div style="block-size: 200px"><button type="button">Last action</button></div>
+								</fieldset>
+							</div>
+						</form>
+						<button type="button">After</button>
+					</div>
+				`)
+				const form = requireValue(root.querySelector('form'))
+				const box = requireValue(root.querySelector<HTMLElement>('[data-height-wrapper]'))
+				const steps = [...form.querySelectorAll<HTMLFieldSetElement>('fieldset')]
+				const before = requireValue(root.querySelector<HTMLElement>('button'))
+				const wizard = createVeneerWizard(form)
+				try {
+					for (const [shown, index, ownHeight, groupName, actionName] of [
+						['first', 0, 120, 'First', 'First action'],
+						['middle', 1, 320, 'Middle', 'Middle action'],
+						['last', 2, 220, 'Last', 'Last action'],
+					] as const) {
+						const active = requireValue(steps[index])
+						wizard.show(active)
+						const wrapperHeight = Math.round(box.getBoundingClientRect().height)
+						const hiddenHeights = steps
+							.filter((step) => step !== active)
+							.map((step) => Math.round(step.getBoundingClientRect().height))
+						const height =
+							wrapperHeight === 320 && hiddenHeights.every((value) => value === 320)
+								? 'tallest'
+								: wrapperHeight === ownHeight && hiddenHeights.every((value) => value === 0)
+									? 'own'
+									: 'other'
+						before.focus()
+						const stops = (await walkFocus((element) => element.textContent === 'After')).map(
+							(element) => element.textContent,
+						)
+						const actions = ['First action', 'Middle action', 'Last action'].filter(
+							(name) =>
+								page.elementLocator(root).getByRole('button', { name, exact: true }).elements()
+									.length > 0,
+						)
+						const groups = ['First', 'Middle', 'Last'].filter(
+							(name) =>
+								page.elementLocator(root).getByRole('group', { name, exact: true }).elements()
+									.length > 0,
+						)
+						const hiddenOk =
+							stops.join('|') === `Before|${actionName}|After` &&
+							actions.join('|') === actionName &&
+							groups.join('|') === groupName
+						cases.push({
+							subject: { wrapper, shown },
+							observed: {
+								height,
+								'hidden-step': hiddenOk ? 'yes' : 'no',
+								'height-proof': proof,
+							},
+						})
+					}
+				} finally {
+					wizard.destroy()
+					root.remove()
+				}
+			}
+		} finally {
+			for (const adopted of sheets) adopted.release()
+		}
+		expect(cases).toHaveLength(6)
+		const matrix = filterMatrixRows(
+			parseMatrix('wizard', wizardMatrix),
+			(row) => row.section === 'Height',
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 	})
 })

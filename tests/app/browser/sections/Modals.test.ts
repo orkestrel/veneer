@@ -110,7 +110,11 @@ describe('Modals', () => {
 								(part) => part.getBoundingClientRect().width > 640,
 							),
 						).toStrictEqual([])
-						expect(surface.querySelectorAll('.btn-primary').length).toBeLessThan(2)
+						expect(
+							[...surface.querySelectorAll('.btn-primary')].filter((part) =>
+								part.checkVisibility({ visibilityProperty: true }),
+							).length,
+						).toBeLessThan(2)
 						const texts = [...surface.querySelectorAll<HTMLElement>('*')].filter(
 							(element) =>
 								element.checkVisibility({ visibilityProperty: true }) &&
@@ -368,10 +372,15 @@ describe('Modals', () => {
 			)
 			const line = requireValue(figure.querySelector<HTMLElement>('[data-modals-line]'))
 			const dialog = requireValue(figure.querySelector<HTMLElement>('#modal-ask-plan'))
-			const step = requireValue(dialog.querySelector<HTMLElement>('[role="status"]'))
-			const next = requireValue(dialog.querySelector<HTMLElement>('[type="submit"]'))
-			const back = requireValue(dialog.querySelector<HTMLElement>('[data-modals-back]'))
-			const parts = [requireValue(dialog.querySelector('.modal-content')), next, back, step]
+			const content = requireValue(dialog.querySelector<HTMLElement>('.modal-content'))
+			const status = requireValue(dialog.querySelector<HTMLElement>('[data-vn-wizard-status]'))
+			const steps = [
+				...dialog.querySelectorAll<HTMLFieldSetElement>('fieldset[data-vn-wizard-step]'),
+			]
+			const legends = steps.map((step) => requireValue(step.querySelector<HTMLElement>('legend')))
+			const footers = steps.map((step) =>
+				requireValue(step.querySelector<HTMLElement>('.modal-footer')),
+			)
 			opener.focus()
 			await pressKeys('{Enter}')
 			await waitForCondition(
@@ -379,51 +388,89 @@ describe('Modals', () => {
 				() => createBootstrapModal(dialog).phase === 'shown',
 				COMPONENT_WAIT,
 			)
-			const boxes = parts.map((part) => part.getBoundingClientRect())
-			const said = [step.innerText]
-			expect(back.getAttribute('aria-disabled')).toBe('true')
-			back.click()
+			const contentBox = content.getBoundingClientRect()
+			const footerBox = requireValue(footers[0]).getBoundingClientRect()
+			const said = [status.innerText]
+			expect(steps.map(({ hidden }) => hidden)).toStrictEqual([false, true, true])
 			await userEvent.selectOptions(requireValue(dialog.querySelector('select')), 'Bergen')
-			next.focus()
-			for (const count of [2, 3]) {
-				await pressKeys('{Enter}')
-				said.push(step.innerText)
-				expect(step.innerText).toContain(`${count} of 3`)
-				expect(document.activeElement).toBe(next)
-				expect(parts.map((part) => part.getBoundingClientRect())).toStrictEqual(boxes)
-				expect(dialog.querySelectorAll('[data-modals-pane].active')).toHaveLength(1)
-			}
-			back.focus()
-			await pressKeys('{Enter}')
-			expect(document.activeElement).toBe(back)
-			said.push(step.innerText)
+			await userEvent.click(
+				requireValue(requireValue(steps[0]).querySelector<HTMLElement>('[command="--next"]')),
+			)
+			said.push(status.innerText)
+			expect(document.activeElement).toBe(legends[1])
+			expect([
+				content.getBoundingClientRect(),
+				requireValue(footers[1]).getBoundingClientRect(),
+			]).toStrictEqual([contentBox, footerBox])
+			await userEvent.click(
+				requireValue(requireValue(steps[1]).querySelector<HTMLElement>('[command="--next"]')),
+			)
+			said.push(status.innerText)
+			expect(document.activeElement).toBe(legends[2])
+			expect([
+				content.getBoundingClientRect(),
+				requireValue(footers[2]).getBoundingClientRect(),
+			]).toStrictEqual([contentBox, footerBox])
+			await userEvent.click(
+				requireValue(requireValue(steps[2]).querySelector<HTMLElement>('[command="--previous"]')),
+			)
+			said.push(status.innerText)
+			expect(document.activeElement).toBe(legends[1])
+			expect([
+				content.getBoundingClientRect(),
+				requireValue(footers[1]).getBoundingClientRect(),
+			]).toStrictEqual([contentBox, footerBox])
 			const carrier = requireValue(dialog.querySelector<HTMLElement>('[value="Baltic Road"]'))
 			carrier.focus()
 			await pressKeys(' ')
-			next.focus()
-			await pressKeys('{Enter}')
-			said.push(step.innerText)
+			await userEvent.click(
+				requireValue(requireValue(steps[1]).querySelector<HTMLElement>('[command="--next"]')),
+			)
+			said.push(status.innerText)
+			expect(document.activeElement).toBe(legends[2])
 			expect(said).toStrictEqual([
-				'Step 1 of 3: route',
-				'Step 2 of 3: carrier',
-				'Step 3 of 3: check',
-				'Step 2 of 3: carrier',
-				'Step 3 of 3: check',
+				'Step 1 of 3: Route',
+				'Step 2 of 3: Carrier',
+				'Step 3 of 3: Check',
+				'Step 2 of 3: Carrier',
+				'Step 3 of 3: Check',
 			])
 			expect(
 				[...dialog.querySelectorAll<HTMLElement>('[data-modals-value]')].map(
 					(value) => value.innerText,
 				),
 			).toStrictEqual(['Bergen', 'Berlin', 'Baltic Road'])
-			expect(next.querySelector<HTMLElement>('.tab-pane.active')?.innerText).toBe('Save')
-			await pressKeys('{Enter}')
+			await userEvent.click(
+				requireValue(requireValue(steps[2]).querySelector<HTMLElement>('[type="submit"]')),
+			)
 			await waitForCondition(
-				'the line says the lane',
-				() => line.innerText.trim() === 'Bergen to Berlin goes with Baltic Road.',
+				'the dialog closes and the line says the lane',
+				() =>
+					!dialog.checkVisibility({ visibilityProperty: true }) &&
+					line.innerText.trim() === 'Bergen to Berlin goes with Baltic Road.',
 				COMPONENT_WAIT,
 			)
 			expect(document.activeElement).toBe(opener)
-			expect(step.textContent).toBe('Step 1 of 3: route')
+			opener.focus()
+			await pressKeys('{Enter}')
+			await waitForCondition(
+				'the dialog opens on Route again',
+				() => createBootstrapModal(dialog).phase === 'shown',
+				COMPONENT_WAIT,
+			)
+			expect([status.innerText, steps.map(({ hidden }) => hidden)]).toStrictEqual([
+				'Step 1 of 3: Route',
+				[false, true, true],
+			])
+			expect(requireValue(dialog.querySelector<HTMLSelectElement>('select')).value).toBe('Oslo')
+			await pressKeys('{Escape}')
+			await waitForCondition(
+				'the reopened dialog closes back to its opener',
+				() =>
+					!dialog.checkVisibility({ visibilityProperty: true }) &&
+					document.activeElement === opener,
+				COMPONENT_WAIT,
+			)
 		}, 60_000)
 
 		it('shows a password one time, asks one time before it goes, and never says it on the page', async () => {
@@ -629,7 +676,7 @@ describe('Modals', () => {
 			modals.destroy()
 			expect(modals.destroyed).toBe(true)
 			for (const target of host.querySelectorAll<HTMLElement>(
-				'[data-modals-back], [data-modals-said], [data-modals-done]',
+				'[command], [data-modals-said], [data-modals-done]',
 			))
 				target.click()
 			// A sent form would leave the page, so the event alone stands for the press.

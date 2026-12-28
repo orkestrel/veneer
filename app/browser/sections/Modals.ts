@@ -1,12 +1,17 @@
-import type { VeneerComponentInterface, VeneerConfirmInterface } from '@src/browser'
+import type {
+	VeneerComponentInterface,
+	VeneerConfirmInterface,
+	VeneerWizardInterface,
+} from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import {
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
+	VENEER_WIZARD_EVENTS,
 	createBootstrapModal,
 	createBootstrapOffcanvas,
 	createVeneerConfirm,
-	showPane,
+	createVeneerWizard,
 	writeStatus,
 } from '@src/browser'
 import { findExample } from '../helpers.js'
@@ -16,6 +21,7 @@ export class Modals implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #confirms = new Set<VeneerConfirmInterface>()
+	readonly #wizards = new Set<VeneerWizardInterface>()
 	// Whether Done ended the password dialog.
 	#done = false
 
@@ -42,12 +48,14 @@ export class Modals implements VeneerComponentInterface {
 		return this.#lifetime.signal.aborted
 	}
 
-	/** Releases every listener, disarms the delete of the sheet, and clears a password on show. */
+	/** Releases every listener, confirmation, and wizard, and clears a password on show. */
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
 		for (const confirm of this.#confirms) confirm.destroy()
 		this.#confirms.clear()
+		for (const wizard of this.#wizards) wizard.destroy()
+		this.#wizards.clear()
 		for (const secret of this.#element.querySelectorAll('[data-modals-password]'))
 			secret.textContent = ''
 	}
@@ -141,42 +149,18 @@ export class Modals implements VeneerComponentInterface {
 
 	#plan(): void {
 		const form = this.#form('plan')
-		const steps = [...(form?.querySelectorAll('[data-modals-pane]') ?? [])]
 		if (form === null) return
-		this.#answer(
-			form,
-			() => {
-				const index = steps.findIndex((step) => step.classList.contains('active'))
-				if (index === steps.length - 1) {
-					const answer = new FormData(form)
-					const [from, to, carrier] = ['from', 'to', 'carrier'].map((name) => answer.get(name))
-					return `${String(from)} to ${String(to)} goes with ${String(carrier)}.`
-				}
-				this.#step(form, steps, index + 1)
-				return undefined
-			},
-			() => this.#step(form, steps, 0),
-		)
-		const back = form.querySelector('[data-modals-back]')
-		if (back)
-			this.#listen(back, 'click', () => {
-				if (back.getAttribute('aria-disabled') !== 'true')
-					this.#step(form, steps, steps.findIndex((step) => step.classList.contains('active')) - 1)
-			})
-	}
-
-	// Every step stands in one frame, so no button moves under the pointer.
-	#step(form: HTMLFormElement, steps: readonly Element[], index: number): void {
-		showPane(form.querySelector('[data-modals-panes]'), index)
-		showPane(form.querySelector('[data-modals-next]'), index === steps.length - 1 ? 1 : 0)
-		form.querySelector('[data-modals-back]')?.setAttribute('aria-disabled', String(index === 0))
-		const answer = new FormData(form)
-		for (const value of form.querySelectorAll<HTMLElement>('[data-modals-value]'))
-			value.textContent = String(answer.get(value.dataset.modalsValue ?? ''))
-		const line = form.querySelector('[data-modals-step]')
-		const step = steps[index]
-		if (line && step instanceof HTMLElement)
-			line.textContent = `Step ${index + 1} of ${steps.length}: ${step.dataset.modalsPane}`
+		this.#wizards.add(createVeneerWizard(form))
+		this.#listen(form, VENEER_WIZARD_EVENTS.change, () => {
+			const answer = new FormData(form)
+			for (const value of form.querySelectorAll<HTMLElement>('[data-modals-value]'))
+				value.textContent = String(answer.get(value.dataset.modalsValue ?? ''))
+		})
+		this.#answer(form, () => {
+			const answer = new FormData(form)
+			const [from, to, carrier] = ['from', 'to', 'carrier'].map((name) => answer.get(name))
+			return `${String(from)} to ${String(to)} goes with ${String(carrier)}.`
+		})
 	}
 
 	#issue(): void {

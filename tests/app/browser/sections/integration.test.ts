@@ -101,7 +101,9 @@ const MORE_PART = '[data-vn-overflow] > [data-vn-overflow-more]'
 const EDITOR_CONTROL = '[data-vn-editor] > textarea[data-vn-editor-control]'
 // The line of an empty table ships hidden beside its table, and VeneerTable shows it for no row.
 const EMPTY_LINE = '.table-responsive ~ [data-vn-empty]'
-const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT}, ${WITHHELD_OPTION}, ${CAPS_HINT}, ${MORE_PART}, ${EDITOR_CONTROL}, ${EMPTY_LINE})`
+// The later steps of a wizard that keeps one height ship hidden, and VeneerWizard shows each in turn.
+const LEVEL_STEP = '.level > fieldset[data-vn-wizard-step]'
+const UNADMITTED_HIDDEN = `[hidden]:not(${PROGRESSIVE_INPUT}, ${WITHHELD_OPTION}, ${CAPS_HINT}, ${MORE_PART}, ${EDITOR_CONTROL}, ${EMPTY_LINE}, ${LEVEL_STEP})`
 // The Combobox hosts each section holds: one for each specimen of the Combobox section, and the
 // Clear button's combobox figure.
 const COMBOBOX_SECTIONS: ReadonlyMap<string, number> = new Map([
@@ -179,6 +181,9 @@ describe('section census', () => {
 			)
 			expect(element.querySelectorAll(`${MORE_PART}[hidden]`)).toHaveLength(
 				MORE_SECTIONS.get(section.id) ?? 0,
+			)
+			expect(element.querySelectorAll(`${LEVEL_STEP}[hidden]`)).toHaveLength(
+				section.id === 'modal' ? 2 : 0,
 			)
 		},
 	)

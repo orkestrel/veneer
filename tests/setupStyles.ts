@@ -985,9 +985,17 @@ export interface StateTwin {
  * ```
  */
 export function extractSelectors(list: string): readonly string[] {
-	return Array.from(list.matchAll(/(?:[^,()]|\((?:[^()]|\([^()]*\))*\))+/gu), ([match]) =>
-		match.trim(),
-	).filter(Boolean)
+	return list
+		.split(',')
+		.reduce<readonly string[]>((parts, piece) => {
+			const last = parts.at(-1)
+			// A comma inside a group of any depth belongs to its selector.
+			return last !== undefined && last.split('(').length > last.split(')').length
+				? [...parts.slice(0, -1), `${last},${piece}`]
+				: [...parts, piece]
+		}, [])
+		.map((complex) => complex.trim())
+		.filter(Boolean)
 }
 
 /**

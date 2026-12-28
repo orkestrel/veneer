@@ -31,9 +31,10 @@ $controls: (
 			opacity: 1;
 		}
 
-		// The panes of a level tab content share one cell. A pane without the role is one copy of a label,
-		// and its copies stay stacked.
-		.tab-content.level > .tab-pane[role='tabpanel'] {
+		// The panes of a level tab content and the steps of a level wizard share one cell. A pane
+		// without the role is one copy of a label, and its copies stay stacked.
+		.tab-content.level > .tab-pane[role='tabpanel'],
+		.level > fieldset[data-vn-wizard-step] {
 			grid-area: auto;
 			visibility: inherit;
 		}

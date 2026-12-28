@@ -14,6 +14,7 @@ const PANELS = [
 	'<div class="accordion"><div class="accordion-item"><div class="accordion-collapse collapse" data-part="accordion">Gate 4</div></div></div>',
 	'<div class="tab-content"><div class="tab-pane show active">Gate 3</div><div class="tab-pane fade" data-part="pane">Gate 4</div></div>',
 	'<div class="tab-content level"><div class="tab-pane active" role="tabpanel" data-part="level active">Gate 3</div><div class="tab-pane fade" role="tabpanel" data-part="level pane">Gate 4</div></div>',
+	'<div class="level"><fieldset data-vn-wizard-step data-part="level step"><legend>Route</legend>Gate 3</fieldset><fieldset data-vn-wizard-step hidden data-part="level hidden step"><legend>Carrier</legend>Gate 4</fieldset></div>',
 ]
 // Each control that only script answers.
 const CONTROLS = [
@@ -69,6 +70,16 @@ describe('script preference utilities', () => {
 	it.each([
 		['a closed collapse and a closed accordion panel', '[class~="collapse"]', 'display: block'],
 		['the panes of a tab content', '[class~="tab-pane"]', 'display: block'],
+		[
+			'the steps of a level wizard',
+			'.level > fieldset[data-vn-wizard-step]',
+			'grid-row-start: auto',
+		],
+		[
+			'the steps of a level wizard',
+			'.level > fieldset[data-vn-wizard-step]',
+			'visibility: inherit',
+		],
 		['a Bootstrap toggle', '[data-bs-toggle="collapse"]', 'display: none !important'],
 		['a dismiss button', '[data-bs-dismiss]', 'display: none !important'],
 		['a two-press button', '[data-vn-confirm]', 'display: none !important'],
@@ -138,6 +149,11 @@ describe('script preference utilities', () => {
 			)
 			// The panes of a level tab content share one cell, and each takes a row of its own here.
 			expect(requireValue(second).top).toBeGreaterThanOrEqual(requireValue(first).bottom)
+			const [firstStep, secondStep] = ['level step', 'level hidden step'].map((part) =>
+				requireValue(inner.querySelector(`[data-part="${part}"]`)).getBoundingClientRect(),
+			)
+			// The steps of a level wizard share one cell under script, and stand one after another here.
+			expect(requireValue(secondStep).top).toBeGreaterThanOrEqual(requireValue(firstStep).bottom)
 			readings.push(
 				Object.fromEntries(
 					[...inner.querySelectorAll('[data-part]')].map((part) => {
@@ -149,10 +165,15 @@ describe('script preference utilities', () => {
 		}
 		const shown = {
 			...Object.fromEntries(
-				['collapse', 'accordion', 'pane', 'level active', 'level pane'].map((part) => [
-					part,
-					'block visible 1',
-				]),
+				[
+					'collapse',
+					'accordion',
+					'pane',
+					'level active',
+					'level pane',
+					'level step',
+					'level hidden step',
+				].map((part) => [part, 'block visible 1']),
 			),
 			...Object.fromEntries(
 				[

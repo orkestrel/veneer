@@ -879,7 +879,12 @@
 					aria-hidden="true"
 				>
 					<div class="modal-dialog">
-						<form class="modal-content" data-modals-form="plan">
+						<form
+							id="modal-ask-plan-form"
+							class="modal-content"
+							data-vn-wizard
+							data-modals-form="plan"
+						>
 							<div class="modal-header">
 								<h4 id="modal-ask-plan-heading" class="modal-title fs-5">Plan a lane</h4>
 								<button
@@ -889,12 +894,15 @@
 									aria-label="Close"
 								></button>
 							</div>
-							<div class="modal-body">
-								<p class="small text-body-secondary mb-3" role="status" data-modals-step>
-									Step 1 of 3: route
-								</p>
-								<div class="tab-content level" data-modals-panes>
-									<div class="tab-pane active" data-modals-pane="route">
+							<p class="small text-body-secondary px-3 pt-3 mb-0">
+								<span role="status" data-vn-wizard-status>Step 1 of 3: Route</span>
+							</p>
+							<div class="level">
+								<fieldset class="d-flex flex-column" data-vn-wizard-step>
+									<legend class="float-none fs-6 fw-semibold px-3 pt-2 mb-0" tabindex="-1">
+										Route
+									</legend>
+									<div class="modal-body flex-grow-1 pt-2">
 										<div class="mb-3">
 											<label class="form-label" for="modal-ask-plan-from">From</label>
 											<select
@@ -922,52 +930,87 @@
 											</select>
 										</div>
 									</div>
-									<div class="tab-pane" data-modals-pane="carrier">
-										<fieldset>
-											<legend class="form-label fs-6">Carrier</legend>
-											<div class="form-check">
-												<input
-													id="modal-ask-plan-nordvik"
-													class="form-check-input"
-													type="radio"
-													name="carrier"
-													value="Nordvik Haulage"
-													autocomplete="off"
-													checked
-												/>
-												<label class="form-check-label" for="modal-ask-plan-nordvik"
-													>Nordvik Haulage</label
-												>
-											</div>
-											<div class="form-check">
-												<input
-													id="modal-ask-plan-baltic"
-													class="form-check-input"
-													type="radio"
-													name="carrier"
-													value="Baltic Road"
-													autocomplete="off"
-												/>
-												<label class="form-check-label" for="modal-ask-plan-baltic"
-													>Baltic Road</label
-												>
-											</div>
-											<div class="form-check">
-												<input
-													id="modal-ask-plan-fjord"
-													class="form-check-input"
-													type="radio"
-													name="carrier"
-													value="Fjord Freight"
-													autocomplete="off"
-												/>
-												<label class="form-check-label" for="modal-ask-plan-fjord"
-													>Fjord Freight</label
-												>
-											</div>
-										</fieldset>
+									<div class="modal-footer">
+										<button
+											type="button"
+											class="btn btn-primary"
+											commandfor="modal-ask-plan-form"
+											command="--next"
+										>
+											Next
+										</button>
 									</div>
-									<div class="tab-pane" data-modals-pane="check">
+								</fieldset>
+								<fieldset class="d-flex flex-column" data-vn-wizard-step hidden>
+									<legend class="float-none fs-6 fw-semibold px-3 pt-2 mb-0" tabindex="-1">
+										Carrier
+									</legend>
+									<div class="modal-body flex-grow-1 pt-2">
+										<div class="form-check">
+											<input
+												id="modal-ask-plan-nordvik"
+												class="form-check-input"
+												type="radio"
+												name="carrier"
+												value="Nordvik Haulage"
+												autocomplete="off"
+												checked
+											/>
+											<label class="form-check-label" for="modal-ask-plan-nordvik"
+												>Nordvik Haulage</label
+											>
+										</div>
+										<div class="form-check">
+											<input
+												id="modal-ask-plan-baltic"
+												class="form-check-input"
+												type="radio"
+												name="carrier"
+												value="Baltic Road"
+												autocomplete="off"
+											/>
+											<label class="form-check-label" for="modal-ask-plan-baltic"
+												>Baltic Road</label
+											>
+										</div>
+										<div class="form-check">
+											<input
+												id="modal-ask-plan-fjord"
+												class="form-check-input"
+												type="radio"
+												name="carrier"
+												value="Fjord Freight"
+												autocomplete="off"
+											/>
+											<label class="form-check-label" for="modal-ask-plan-fjord"
+												>Fjord Freight</label
+											>
+										</div>
+									</div>
+									<div class="modal-footer">
+										<button
+											type="button"
+											class="btn btn-body"
+											commandfor="modal-ask-plan-form"
+											command="--previous"
+										>
+											Back
+										</button>
+										<button
+											type="button"
+											class="btn btn-primary"
+											commandfor="modal-ask-plan-form"
+											command="--next"
+										>
+											Next
+										</button>
+									</div>
+								</fieldset>
+								<fieldset class="d-flex flex-column" data-vn-wizard-step hidden>
+									<legend class="float-none fs-6 fw-semibold px-3 pt-2 mb-0" tabindex="-1">
+										Check
+									</legend>
+									<div class="modal-body flex-grow-1 pt-2">
 										<dl class="row mb-0">
 											<dt class="col-4">From</dt>
 											<dd class="col-8" data-modals-value="from"></dd>
@@ -977,18 +1020,18 @@
 											<dd class="col-8 mb-0" data-modals-value="carrier"></dd>
 										</dl>
 									</div>
-								</div>
-							</div>
-							<div class="modal-footer">
-								<button type="button" class="btn btn-body" aria-disabled="true" data-modals-back>
-									Back
-								</button>
-								<button type="submit" class="btn btn-primary">
-									<span class="tab-content level" data-modals-next
-										><span class="tab-pane active">Next</span
-										><span class="tab-pane">Save</span></span
-									>
-								</button>
+									<div class="modal-footer">
+										<button
+											type="button"
+											class="btn btn-body"
+											commandfor="modal-ask-plan-form"
+											command="--previous"
+										>
+											Back
+										</button>
+										<button type="submit" class="btn btn-primary">Save</button>
+									</div>
+								</fieldset>
 							</div>
 						</form>
 					</div>
@@ -997,7 +1040,7 @@
 			<figcaption class="card-footer bg-transparent small">
 				<span id="modal-ask-title" class="d-block fw-semibold">Dialogs that ask</span>
 				<code class="text-body-secondary"
-					>modal-content form-control btn-check table tab-content level
+					>modal-content form-control btn-check table level data-vn-wizard
 					data-vn-confirm-guarded</code
 				>
 				<span class="d-block text-body-secondary"

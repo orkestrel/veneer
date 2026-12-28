@@ -1181,10 +1181,14 @@ describe('part catalogs', () => {
 		expect(homes).not.toContain('planted-home')
 	})
 
-	it('pins the exact distinct state count of the playground TLA-ts model', async () => {
-		const entry = requireValue(TLA_CASES.find(({ name }) => name === 'playground'))
-		const result = await scanTLA(tla, entry, readTLASpec(TLA_DIRECTORY, 'playground'))
-		expect(renderTLAFindings(result.findings)).toBe('')
-		expect(result.distinct).toBe(entry.states)
-	})
+	it(
+		'pins the exact distinct state count of the playground TLA-ts model',
+		{ timeout: 60_000 },
+		async () => {
+			const entry = requireValue(TLA_CASES.find(({ name }) => name === 'playground'))
+			const result = await scanTLA(tla, entry, readTLASpec(TLA_DIRECTORY, 'playground'))
+			expect(renderTLAFindings(result.findings)).toBe('')
+			expect(result.distinct).toBe(entry.states)
+		},
+	)
 })

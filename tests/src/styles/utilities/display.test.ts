@@ -45,6 +45,10 @@ describe('display utilities', () => {
 				selector: '[hidden]',
 				declarations: [{ property: 'display', value: 'none', important: true }],
 			},
+			{
+				selector: '.level > fieldset[data-vn-wizard-step][hidden]',
+				declarations: [{ property: 'display', value: 'block', important: true }],
+			},
 		]
 		expect(readings).toEqual([
 			{

@@ -31,6 +31,12 @@ const GLYPH = '<svg width="16" height="16" aria-hidden="true"></svg>'
 const MARKUP =
 	'<div style="inline-size: 480px"><button type="button">Before</button><ul class="nav nav-tabs"><li class="nav-item"><button type="button" class="nav-link active" data-bs-target="#level-short">Short</button></li><li class="nav-item"><button type="button" class="nav-link" data-bs-target="#level-tall">Tall</button></li><li class="nav-item"><button type="button" class="nav-link" data-bs-target="#level-middle">Middle</button></li></ul><div class="tab-content level"><div id="level-short" class="tab-pane active show"><div style="block-size: 100px"><button type="button">Short action</button></div></div><div id="level-tall" class="tab-pane"><div style="block-size: 300px"><button type="button">Tall action</button></div></div><div id="level-middle" class="tab-pane"><div style="block-size: 200px"><button type="button">Middle action</button></div></div></div><button type="button">After</button></div>'
 
+const WIZARD_MARKUP =
+	'<div style="inline-size: 480px"><button type="button">Before</button><form data-vn-wizard><div class="level" data-wizard-level><fieldset data-vn-wizard-step><legend class="float-none p-0 m-0" style="block-size: 20px; line-height: 20px">Short</legend><div style="block-size: 100px"><button type="button">Short action</button></div></fieldset><fieldset data-vn-wizard-step hidden><legend class="float-none p-0 m-0" style="block-size: 20px; line-height: 20px">Tall</legend><div style="block-size: 300px"><button type="button">Tall action</button></div></fieldset><fieldset data-vn-wizard-step hidden><legend class="float-none p-0 m-0" style="block-size: 20px; line-height: 20px">Middle</legend><div style="block-size: 200px"><button type="button">Middle action</button></div></fieldset></div></form><button type="button">After</button></div>'
+
+const WIZARD_MODAL_MARKUP =
+	'<div class="modal-dialog" style="inline-size: 480px"><form class="modal-content" data-vn-wizard><div class="modal-header"><h4 class="modal-title fs-5">Plan a lane</h4></div><div class="level" data-wizard-level><fieldset class="d-flex flex-column" data-vn-wizard-step><legend class="float-none fs-6 fw-semibold px-3 pt-3 mb-0">Route</legend><div class="modal-body flex-grow-1"><div style="block-size: 60px">Route fields</div></div><div class="modal-footer"><button type="button" class="btn btn-body">Next</button></div></fieldset><fieldset class="d-flex flex-column" data-vn-wizard-step hidden><legend class="float-none fs-6 fw-semibold px-3 pt-3 mb-0">Carrier</legend><div class="modal-body flex-grow-1"><div style="block-size: 220px">Carrier fields</div></div><div class="modal-footer"><button type="button" class="btn btn-body">Back</button><button type="button" class="btn btn-body">Next</button></div></fieldset><fieldset class="d-flex flex-column" data-vn-wizard-step hidden><legend class="float-none fs-6 fw-semibold px-3 pt-3 mb-0">Check</legend><div class="modal-body flex-grow-1"><div style="block-size: 120px">Check summary</div></div><div class="modal-footer"><button type="button" class="btn btn-body">Back</button><button type="submit" class="btn btn-primary">Save</button></div></fieldset></div></form></div>'
+
 const STATE_MARKUP = [
 	'<div class="d-flex flex-wrap gap-2">',
 	'<button type="button" class="btn btn-body" aria-busy="false" data-state-control="busy-button"><span class="tab-content level"><span class="tab-pane">Save</span><span class="tab-pane active">Saving work</span></span></button>',
@@ -70,6 +76,9 @@ describe('tabs components', () => {
 			'.tab-content.level > .tab-pane.active',
 			':is(button, a, [role="button"]):is([aria-busy], [aria-pressed], [aria-expanded]) > .tab-content.level > .tab-pane',
 			':is(button, a, [role="button"]):is([aria-busy], [aria-pressed], [aria-expanded]):not(:is([aria-busy="true"], [aria-pressed="true"], [aria-expanded="true"])) > .tab-content.level > .tab-pane:first-child, :is(button, a, [role="button"]):is([aria-busy="true"], [aria-pressed="true"], [aria-expanded="true"]) > .tab-content.level > .tab-pane:nth-child(2)',
+			'.level:has(> fieldset[data-vn-wizard-step])',
+			'.level > fieldset[data-vn-wizard-step]',
+			'.level > fieldset[data-vn-wizard-step][hidden]',
 		]
 		expect(readings).toEqual([
 			{
@@ -443,5 +452,206 @@ describe('tabs components', () => {
 		expect(tabPanels.map((pane) => readStyle(pane, 'visibility'))).toEqual(['visible', 'visible'])
 		expect(submitPanes.map((pane) => readStyle(pane, 'visibility'))).toEqual(['visible', 'hidden'])
 		expect(page.getByRole('button', { name: 'Save', exact: true }).element()).toBe(submit)
+	})
+
+	it('holds a level wizard at its tallest step with hidden steps displayed in the cell, keeps hidden steps out of the tab order and tree, inherits hidden ancestors, and bounds wide steps', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(WIZARD_MARKUP)
+		teardown.add(() => fixture.remove())
+		const wrapper = requireValue(fixture.querySelector<HTMLElement>('[data-wizard-level]'))
+		const steps = [
+			...wrapper.querySelectorAll<HTMLFieldSetElement>('fieldset[data-vn-wizard-step]'),
+		]
+		const states = [true, false].map((level) => {
+			wrapper.classList.toggle(LEVEL, level)
+			return [0, 1, 2].map((active) => {
+				for (const [index, step] of steps.entries()) step.hidden = index !== active
+				return {
+					height: Math.round(wrapper.getBoundingClientRect().height),
+					display: steps.map((step) => readStyle(step, 'display')),
+					visibility: steps.map((step) => readStyle(step, 'visibility')),
+					boxes: steps.map((step) => {
+						const { top, left, width, height } = step.getBoundingClientRect()
+						return [Math.round(top), Math.round(left), Math.round(width), Math.round(height)]
+					}),
+				}
+			})
+		})
+		const [levelled, plain] = states
+		expect(
+			requireValue(levelled).map(({ height, display, visibility }) => ({
+				height,
+				display,
+				visibility,
+			})),
+		).toEqual([
+			{
+				height: 320,
+				display: ['block', 'block', 'block'],
+				visibility: ['visible', 'hidden', 'hidden'],
+			},
+			{
+				height: 320,
+				display: ['block', 'block', 'block'],
+				visibility: ['hidden', 'visible', 'hidden'],
+			},
+			{
+				height: 320,
+				display: ['block', 'block', 'block'],
+				visibility: ['hidden', 'hidden', 'visible'],
+			},
+		])
+		const firstBoxes = requireValue(requireValue(levelled)[0]).boxes
+		expect(new Set(firstBoxes.map((box) => box.join(' '))).size).toBe(1)
+		for (const entry of requireValue(levelled)) expect(entry.boxes).toEqual(firstBoxes)
+		expect(
+			requireValue(plain).map(({ height, display, visibility }) => ({
+				height,
+				display,
+				visibility,
+			})),
+		).toEqual([
+			{
+				height: 120,
+				display: ['block', 'none', 'none'],
+				visibility: ['visible', 'visible', 'visible'],
+			},
+			{
+				height: 320,
+				display: ['none', 'block', 'none'],
+				visibility: ['visible', 'visible', 'visible'],
+			},
+			{
+				height: 220,
+				display: ['none', 'none', 'block'],
+				visibility: ['visible', 'visible', 'visible'],
+			},
+		])
+
+		// Hidden steps leave the tab order and the accessibility tree, beside a planted visible control.
+		wrapper.classList.add(LEVEL)
+		for (const [index, step] of steps.entries()) step.hidden = index !== 1
+		const before = requireValue(fixture.querySelector<HTMLElement>('button'))
+		const accessibility: unknown[] = []
+		for (const planted of [false, true]) {
+			const visible = planted
+				? adoptSheet('.level > fieldset[data-vn-wizard-step][hidden] { visibility: visible }')
+				: undefined
+			try {
+				before.focus()
+				const stops = await walkFocus((element) => element.textContent === 'After')
+				accessibility.push({
+					stops: stops.map((element) => element.textContent),
+					groups: ['Short', 'Tall', 'Middle'].filter(
+						(name) => page.getByRole('group', { name, exact: true }).elements().length > 0,
+					),
+					actions: ['Short action', 'Tall action', 'Middle action'].filter(
+						(name) => page.getByRole('button', { name, exact: true }).elements().length > 0,
+					),
+				})
+			} finally {
+				visible?.release()
+			}
+		}
+		expect(accessibility).toEqual([
+			{ stops: ['Before', 'Tall action', 'After'], groups: ['Tall'], actions: ['Tall action'] },
+			{
+				stops: ['Before', 'Short action', 'Tall action', 'Middle action', 'After'],
+				groups: ['Short', 'Tall', 'Middle'],
+				actions: ['Short action', 'Tall action', 'Middle action'],
+			},
+		])
+
+		// A hidden ancestor keeps the shown step hidden until the ancestor shows.
+		const concealed = render(`<div style="visibility: hidden">${WIZARD_MARKUP}</div>`)
+		teardown.add(() => concealed.remove())
+		const concealedSteps = [
+			...concealed.querySelectorAll<HTMLFieldSetElement>('fieldset[data-vn-wizard-step]'),
+		]
+		expect(concealedSteps.map((step) => readStyle(step, 'visibility'))).toEqual([
+			'hidden',
+			'hidden',
+			'hidden',
+		])
+		requireValue(concealed.querySelector<HTMLElement>('div')).style.visibility = 'visible'
+		expect(concealedSteps.map((step) => readStyle(step, 'visibility'))).toEqual([
+			'visible',
+			'hidden',
+			'hidden',
+		])
+
+		// A wide scrolling step stays inside the wrapper's inline size.
+		const tallStep = requireValue(steps[1])
+		requireValue(tallStep.querySelector('div')).innerHTML =
+			'<div style="overflow-x: auto"><div style="inline-size: 2000px; block-size: 300px"></div></div>'
+		const scroller = requireValue(tallStep.querySelector<HTMLElement>('[style*="overflow-x"]'))
+		for (const active of [0, 1]) {
+			for (const [index, step] of steps.entries()) step.hidden = index !== active
+			expect(
+				[wrapper, tallStep, scroller].map((element) =>
+					Math.round(element.getBoundingClientRect().width),
+				),
+			).toEqual([480, 480, 480])
+		}
+	})
+
+	it('stands each modal-footer of a flex-column fieldset wizard step at the bottom of the shared level cell', () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(WIZARD_MODAL_MARKUP)
+		teardown.add(() => fixture.remove())
+		const form = requireValue(fixture.querySelector<HTMLElement>('form'))
+		const wrapper = requireValue(fixture.querySelector<HTMLElement>('[data-wizard-level]'))
+		const steps = [
+			...wrapper.querySelectorAll<HTMLFieldSetElement>('fieldset[data-vn-wizard-step]'),
+		]
+		const footers = steps.map((step) =>
+			requireValue(step.querySelector<HTMLElement>('.modal-footer')),
+		)
+		const settled = [true, false].map((level) => {
+			wrapper.classList.toggle(LEVEL, level)
+			return [0, 1, 2].map((active) => {
+				for (const [index, step] of steps.entries()) step.hidden = index !== active
+				const formBox = form.getBoundingClientRect()
+				const wrapperBox = wrapper.getBoundingClientRect()
+				const footerBox = requireValue(footers[active]).getBoundingClientRect()
+				return {
+					formHeight: Math.round(formBox.height),
+					wrapperHeight: Math.round(wrapperBox.height),
+					wrapperBottom: Math.round(wrapperBox.bottom),
+					footerTop: Math.round(footerBox.top),
+					footerBottom: Math.round(footerBox.bottom),
+					shownDisplay: readStyle(requireValue(steps[active]), 'display'),
+					hiddenDisplays: steps
+						.filter((_, index) => index !== active)
+						.map((step) => readStyle(step, 'display')),
+				}
+			})
+		})
+		const [levelled, plain] = settled
+		const first = requireValue(requireValue(levelled)[0])
+		for (const entry of requireValue(levelled)) {
+			expect([entry.formHeight, entry.wrapperHeight, entry.footerTop, entry.footerBottom]).toEqual([
+				first.formHeight,
+				first.wrapperHeight,
+				first.footerTop,
+				first.wrapperBottom,
+			])
+			expect([entry.shownDisplay, entry.hiddenDisplays]).toEqual(['flex', ['block', 'block']])
+		}
+		// Without `level`, the shorter steps lift the footer above the tallest step's footer edge.
+		expect(requireValue(plain).map(({ footerTop }) => footerTop)).not.toEqual([
+			first.footerTop,
+			first.footerTop,
+			first.footerTop,
+		])
+		expect(requireValue(requireValue(plain)[0]).footerTop).toBeLessThan(
+			requireValue(requireValue(plain)[1]).footerTop,
+		)
 	})
 })

@@ -1485,6 +1485,10 @@ describe('sheet placement readers', () => {
 			'.e > .f',
 			'[x]',
 		])
+		expect(extractSelectors('.a:where(:not(.b:is(.c, [d]:not([e], [f])), .g)), .h')).toEqual([
+			'.a:where(:not(.b:is(.c, [d]:not([e], [f])), .g))',
+			'.h',
+		])
 		expect(extractSelectors('.a')).toEqual(['.a'])
 		expect(extractSelectors('')).toEqual([])
 	})

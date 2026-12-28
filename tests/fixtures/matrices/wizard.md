@@ -8,7 +8,7 @@ Which step `VeneerWizard` shows after each press and call, which events it repor
 - Blank condition cells impose no restriction on that column.
 - `holds` rows describe implemented behavior verified against `'ruled'` and `'today'`.
 - `owed <unit>` rows record target behavior not yet delivered; `out` rows are retired.
-- `tone-proof` and `shared-proof` hold the title of the test case that drives each row.
+- `tone-proof`, `shared-proof`, and `height-proof` hold the title of the test case that drives each row.
 
 ## Axes
 
@@ -53,6 +53,11 @@ Which step `VeneerWizard` shows after each press and call, which events it repor
 | final-tone   | outcome   | `data-vn-tone` standing after both engines end: `authored` or `page`                                                                                                                                                       |
 | tone-proof   | outcome   | the title of the test case proving the `Refusal tone` row                                                                                                                                                                  |
 | shared-proof | outcome   | the title of the test case proving the `Shared tone` row                                                                                                                                                                   |
+| wrapper      | condition | whether the wizard steps sit directly inside a `level` wrapper (`level`) or a plain wrapper (`plain`)                                                                                                                      |
+| shown        | condition | which of three steps of different heights shows: `first`, `middle`, or `last`                                                                                                                                              |
+| height       | outcome   | whether the wrapper keeps the tallest step height (`tallest`) or takes the shown step's own height (`own`)                                                                                                                 |
+| hidden-step  | outcome   | whether every hidden step stays out of the tab order and the accessibility tree: `yes`                                                                                                                                     |
+| height-proof | outcome   | the title of the test case proving the `Height` row                                                                                                                                                                        |
 
 ## Moves
 
@@ -161,3 +166,14 @@ Which step `VeneerWizard` shows after each press and call, which events it repor
 | wizard-51 | confirm    | wizard    | false  | warning  | authored   | shares one toned status line between VeneerWizard and VeneerConfirm in every hold and end order | The wizard ending first returns the tone to the armed confirm's warning, and confirm restores the authored tone. | holds |       |
 | wizard-52 | confirm    | confirm   | false  | danger   | authored   | shares one toned status line between VeneerWizard and VeneerConfirm in every hold and end order | Confirm ending first leaves the refused wizard's danger standing, and the wizard restores the authored tone.     | holds |       |
 | wizard-53 |            |           | true   | page     | page       | shares one toned status line between VeneerWizard and VeneerConfirm in every hold and end order | A page write while both engines hold supersedes both holds, so neither end overwrites it.                        | holds |       |
+
+## Height
+
+| id        | wrapper | shown  | height  | hidden-step | height-proof                                                                                                          | why                                                                                                                          | state | today |
+| --------- | ------- | ------ | ------- | ----------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| wizard-54 | level   | first  | tallest | yes         | holds a level wizard at its tallest step and keeps hidden steps out of the tab order and the tree, as wizard.md rules | A level wrapper keeps the tallest step height while the first step shows, and keeps hidden steps out of tab order and tree.  | holds |       |
+| wizard-55 | level   | middle | tallest | yes         | holds a level wizard at its tallest step and keeps hidden steps out of the tab order and the tree, as wizard.md rules | A level wrapper keeps the tallest step height while the middle step shows, and keeps hidden steps out of tab order and tree. | holds |       |
+| wizard-56 | level   | last   | tallest | yes         | holds a level wizard at its tallest step and keeps hidden steps out of the tab order and the tree, as wizard.md rules | A level wrapper keeps the tallest step height while the last step shows, and keeps hidden steps out of tab order and tree.   | holds |       |
+| wizard-57 | plain   | first  | own     | yes         | holds a level wizard at its tallest step and keeps hidden steps out of the tab order and the tree, as wizard.md rules | A plain wrapper takes the first step's own height while hidden steps stay out of tab order and tree.                         | holds |       |
+| wizard-58 | plain   | middle | own     | yes         | holds a level wizard at its tallest step and keeps hidden steps out of the tab order and the tree, as wizard.md rules | A plain wrapper takes the middle step's own height while hidden steps stay out of tab order and tree.                        | holds |       |
+| wizard-59 | plain   | last   | own     | yes         | holds a level wizard at its tallest step and keeps hidden steps out of the tab order and the tree, as wizard.md rules | A plain wrapper takes the last step's own height while hidden steps stay out of tab order and tree.                          | holds |       |

@@ -35,4 +35,23 @@
 	#{$control}#{$held} > .tab-content.level > .tab-pane:nth-child(2) {
 		visibility: inherit;
 	}
+
+	// Every step of a level wizard shares the wrapper's one grid cell, so the wrapper keeps the
+	// tallest step's height at every step. Visibility, not display, hides a step that carries the
+	// `hidden` attribute, so it keeps sizing the cell while leaving the tab order and the
+	// accessibility tree. The shown step inherits its visibility from its ancestors.
+	.level:has(> fieldset[data-vn-wizard-step]) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.level > fieldset[data-vn-wizard-step] {
+		grid-area: 1 / 1;
+		visibility: inherit;
+	}
+
+	// `utilities/_display.scss` keeps a hidden step displayed.
+	.level > fieldset[data-vn-wizard-step][hidden] {
+		visibility: hidden;
+	}
 }

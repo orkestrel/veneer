@@ -5,4 +5,10 @@
 	[hidden] {
 		display: none !important;
 	}
+
+	// A hidden step of a level wizard sizes the cell that the steps share, and
+	// `components/_tabs.scss` hides it by visibility.
+	.level > fieldset[data-vn-wizard-step][hidden] {
+		display: block !important;
+	}
 }
