@@ -1,10 +1,10 @@
 import type { Member } from '@app/vue'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { pressKeys, readPerception, readRows } from '@orkestrel/test/browser'
-import { createBootstrapPlugins, Veneer } from '@src/browser'
+import { createBootstrapPlugins, Veneer, VENEER_FORM_EVENTS } from '@src/browser'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { createApp } from 'vue'
+import { createApp, nextTick } from 'vue'
 import { MEMBERS } from '../../../../app/vue/constants.js'
 import MembersScreen from '../../../../app/vue/screens/MembersScreen.vue'
 import '../../../../app/vue/index.css'
@@ -178,6 +178,42 @@ describe('MembersScreen', () => {
 			])
 			expect(requireValue(report.calls[0])[0]).toBe('Hana Mori has a card.')
 			await expect.element(page.getByRole('button', { name: 'Invite', exact: true })).toHaveFocus()
+		} finally {
+			app.unmount()
+		}
+	})
+
+	it('saves and reports one invite where the form is sent again while the dialog fades', async () => {
+		const save = createRecorder<readonly [Member]>()
+		const report = createRecorder<readonly [string]>()
+		const faults = createRecorder<readonly [Event]>()
+		const ignore = createRecorder()
+		const app = createApp(MembersScreen, {
+			members: MEMBERS,
+			next: '1061',
+			save: save.handler,
+			remove: ignore.handler,
+			write: ignore.handler,
+			report: report.handler,
+		})
+		app.mount(container)
+		try {
+			await page.getByRole('button', { name: 'Invite', exact: true }).click()
+			const dialog = page.getByRole('dialog', { name: 'Invite a member' })
+			await expect.element(dialog).toHaveClass('show')
+			await expect.element(dialog).toHaveFocus()
+			await dialog.getByLabelText('Name (required)').fill('Hana Mori')
+			await dialog.getByLabelText('Email (required)').fill('hana@fernhall.example')
+			const fields = requireValue(dialog.element().querySelector('form'))
+			fields.addEventListener(VENEER_FORM_EVENTS.error, faults.handler)
+			// A form that stays in its sent state answers the third submit with an error.
+			for (const _ of ['first', 'second', 'third']) {
+				fields.requestSubmit()
+				await nextTick()
+			}
+			expect(fields.isConnected).toBe(true)
+			await waitForCondition('the dialog leaves', () => dialog.query() === null, WAIT)
+			expect([save.count, report.count, faults.count]).toStrictEqual([1, 1, 0])
 		} finally {
 			app.unmount()
 		}

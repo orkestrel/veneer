@@ -1,8 +1,8 @@
-import { waitForCondition } from '@orkestrel/test'
+import { requireValue, waitForCondition } from '@orkestrel/test'
 import { parkPointer, pressKeys, readPerception, readRows } from '@orkestrel/test/browser'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { createApp } from 'vue'
+import { createApp, nextTick } from 'vue'
 import App from '../../../app/vue/App.vue'
 import '../../../app/vue/index.css'
 
@@ -94,6 +94,50 @@ describe('App', () => {
 		await page.getByRole('combobox', { name: 'To' }).click()
 		await pressKeys('hana')
 		await expect.element(page.getByRole('option', { name: 'Hana Mori' })).toBeVisible()
+	})
+
+	it('adds an invited member one time where a person presses Enter twice', async () => {
+		await page.getByRole('button', { name: 'Invite', exact: true }).click()
+		const dialog = page.getByRole('dialog', { name: 'Invite a member' })
+		await expect.element(dialog).toHaveClass('show')
+		await expect.element(dialog).toHaveFocus()
+		await dialog.getByLabelText('Name (required)').fill('Hana Mori')
+		await dialog.getByLabelText('Email (required)').fill('hana@fernhall.example')
+		await pressKeys('{Enter}{Enter}')
+		await expect.poll(() => readRows(container, NAMES)).toContain('Hana Mori')
+		await waitForCondition(
+			'one card stands in the table',
+			() => readPerception('Members in view') === '8 members',
+			WAIT,
+		)
+		expect(readRows(container, NAMES).filter((name) => name === 'Hana Mori')).toHaveLength(1)
+	})
+
+	it('keeps an invite open where a person edits it after an early save, and saves the edit to the same card', async () => {
+		requireValue(
+			[...container.querySelectorAll('button')].find(
+				({ textContent }) => textContent.trim() === 'Invite',
+			),
+		).click()
+		await nextTick()
+		await nextTick()
+		const dialog = page.getByRole('dialog', { name: 'Invite a member' })
+		const fields = requireValue(document.querySelector<HTMLFormElement>('form[data-vn-form]'))
+		const name = requireValue(fields.querySelector<HTMLInputElement>('[name="name"]'))
+		const email = requireValue(fields.querySelector<HTMLInputElement>('[name="email"]'))
+		name.value = 'Hana Mori'
+		email.value = 'hana@fernhall.example'
+		fields.requestSubmit()
+		await nextTick()
+		name.value = 'Hana Costa'
+		name.dispatchEvent(new InputEvent('input', { bubbles: true }))
+		await expect.element(dialog.getByText('Save or discard.')).toBeVisible()
+		expect(readRows(container, NAMES)).toContain('Hana Mori')
+		await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition('the dialog leaves', () => dialog.query() === null, WAIT)
+		await expect.poll(() => readRows(container, NAMES)).toContain('Hana Costa')
+		expect(readRows(container, NAMES)).toHaveLength(8)
+		expect(readRows(container, NAMES)).not.toContain('Hana Mori')
 	})
 
 	it('removes a member, moves the focus to the next row, and brings the member back on Undo', async () => {

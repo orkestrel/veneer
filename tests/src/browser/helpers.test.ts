@@ -46,6 +46,7 @@ import {
 	compareOptionSteps,
 } from '../../setupBrowser.js'
 import { attempt, isObject } from '@orkestrel/contract'
+import { isFormBindingError } from '@orkestrel/form/browser'
 import {
 	captureError,
 	createRecorder,
@@ -274,6 +275,7 @@ import {
 } from '@src/browser'
 import { isVeneerError } from '@src/core'
 import { describe, expect, expectTypeOf, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import * as browser from '@src/browser'
 import guide from '../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
@@ -7889,6 +7891,81 @@ describe('readFormDocument', () => {
 				badRules.success,
 				!badRules.success && isVeneerError(badRules.error) ? badRules.error.code : undefined,
 			]).toStrictEqual([false, 'FORM_OPTIONS'])
+		} finally {
+			doc.destroy()
+			root.remove()
+		}
+	})
+
+	it('declares a folder field multiple beside its rules and messages, and leaves a plain file field single', () => {
+		const root = render(
+			'<form><input type="file" name="crate" webkitdirectory><input type="file" name="seal"><input name="title"></form>',
+		)
+		const form = requireValue(root.querySelector('form'))
+		const plain = readFormDocument(form)
+		const ruled = readFormDocument(form, { rules: { crate: { required: true } } })
+		try {
+			for (const doc of [plain, ruled]) {
+				doc.fill('crate', ['a.txt', 'b.txt'])
+				expect(doc.values.crate).toStrictEqual(['a.txt', 'b.txt'])
+				expect(
+					doc.schema.fields.map((field) => 'multiple' in field && field.multiple),
+				).toStrictEqual([true, false, false])
+				expect(attempt(() => doc.fill('seal', ['a.txt', 'b.txt'])).success).toBe(false)
+			}
+			expect(ruled.field('crate')?.rule?.required).toBe(true)
+		} finally {
+			plain.destroy()
+			ruled.destroy()
+			root.remove()
+		}
+	})
+
+	it('reads every file that a folder field holds as its saved value, and refuses two files on a plain file field using FORM_MARKUP', () => {
+		const root = render(
+			'<form><input type="file" name="crate" webkitdirectory><input type="file" name="seal"><input name="title" value="Load"><input type="number" name="weight"></form>',
+		)
+		const form = requireValue(root.querySelector('form'))
+		const crate = requireValue(root.querySelector<HTMLInputElement>('[name="crate"]'))
+		const seal = requireValue(root.querySelector<HTMLInputElement>('[name="seal"]'))
+		const transfer = new DataTransfer()
+		for (const name of ['a.txt', 'b.txt']) transfer.items.add(new File([name], name))
+		crate.files = transfer.files
+		const doc = readFormDocument(form)
+		try {
+			expect(doc.values).toStrictEqual({ crate: ['a.txt', 'b.txt'], seal: [], title: 'Load' })
+			expect([doc.dirty, crate.files.length]).toStrictEqual([false, 2])
+			seal.files = transfer.files
+			const refused = attempt(() => readFormDocument(form))
+			expect(
+				!refused.success && isVeneerError(refused.error) ? refused.error.code : undefined,
+			).toBe('FORM_MARKUP')
+		} finally {
+			doc.destroy()
+			root.remove()
+		}
+	})
+
+	it('reads no value from a number field that holds letters, and refuses a repeated choice using FORM_MARKUP beside rules', async () => {
+		const root = render(
+			'<form><input type="number" name="weight"><input name="title" value="Load"></form><form><input type="radio" name="crate" value="a"><input type="radio" name="crate" value="a"></form>',
+		)
+		const [form, repeated] = root.querySelectorAll('form')
+		const weight = requireValue(root.querySelector<HTMLInputElement>('[name="weight"]'))
+		weight.focus()
+		await userEvent.keyboard('e')
+		expect(weight.validity.badInput).toBe(true)
+		const doc = readFormDocument(requireValue(form))
+		try {
+			expect(doc.values).toStrictEqual({ title: 'Load' })
+			const refused = attempt(() =>
+				readFormDocument(requireValue(repeated), { rules: { crate: { required: true } } }),
+			)
+			const error = !refused.success && isVeneerError(refused.error) ? refused.error : undefined
+			expect([error?.code, isFormBindingError(error?.context?.cause)]).toStrictEqual([
+				'FORM_MARKUP',
+				true,
+			])
 		} finally {
 			doc.destroy()
 			root.remove()

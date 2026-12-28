@@ -79,6 +79,7 @@ import {
 	VENEER_CONFIRM_DEFAULTS,
 	VENEER_CONFIRM_EVENTS,
 	VENEER_FORM_EVENTS,
+	VENEER_ATTACH_EVENTS,
 	VENEER_INTAKE_EVENTS,
 	VENEER_LISTBOX_STATUS_DELAY,
 	VENEER_PALETTE_EVENTS,
@@ -1913,6 +1914,7 @@ const ATTACH_BINDINGS: Readonly<
 		string,
 		{
 			readonly start: readonly string[]
+			readonly folder?: boolean
 			readonly act: (
 				attach: VeneerAttachInterface,
 				held: readonly File[],
@@ -1968,6 +1970,26 @@ const ATTACH_BINDINGS: Readonly<
 		start: ['a.txt', 'b.txt'],
 		act: ({ intake }, _held, added) => {
 			requireValue(INTAKE_DOORS.drop)(intake, [added])
+		},
+	},
+	repick: {
+		start: ['a.txt', 'b.txt'],
+		act: ({ intake }, _held, added) => {
+			requireValue(INTAKE_DOORS.picker)(intake, [added])
+		},
+	},
+	folder: {
+		start: ['a.txt'],
+		folder: true,
+		act: ({ intake }, held, added) => {
+			requireValue(INTAKE_DOORS.picker)(intake, [...held, added])
+		},
+	},
+	nested: {
+		start: ['a.txt', 'b.txt'],
+		act: (attach) => {
+			attach.intake.input.addEventListener('input', () => attach.clear(), { once: true })
+			attach.clear()
 		},
 	},
 }
@@ -9473,18 +9495,21 @@ describe('decision matrix parity', () => {
 			act: Object.keys(ATTACH_BINDINGS),
 			form: ['plain', 'bound'],
 		})) {
-			const { form, host, input, list } = renderAttachFixture()
+			const entry = requireValue(ATTACH_BINDINGS[String(subject.act)])
+			const { form, host, input, list } = renderAttachFixture(entry.folder !== true)
+			input.webkitdirectory = entry.folder === true
 			const adapter =
 				subject.form === 'bound' ? createVeneerForm(form, { guarded: false }) : undefined
 			const attach = createVeneerAttach(host, { limit: 2 })
-			const entry = requireValue(ATTACH_BINDINGS[String(subject.act)])
 			const held = entry.start.map((name) => new File([name], name))
 			const added = new File(['c.txt'], 'c.txt')
 			const inputs = createRecorder<readonly [Event]>()
+			const changes = createRecorder<readonly [Event]>()
 			try {
 				for (const seed of held.length > 0 ? [held] : []) dispatchIntakeSelection(input, seed)
 				await waitForDelay(0)
 				input.addEventListener('input', inputs.handler)
+				host.addEventListener(VENEER_ATTACH_EVENTS.change, changes.handler)
 				entry.act(attach, held, added, list.querySelector('button'))
 				await waitForDelay(0)
 				const retained = attach.files.map(({ name }) => name).join(',')
@@ -9498,6 +9523,8 @@ describe('decision matrix parity', () => {
 						submitted: matched ? 'matched' : 'parted',
 						signals:
 							inputs.count === 1 ? 'one' : inputs.count === 0 ? 'nothing' : String(inputs.count),
+						reports:
+							changes.count === 1 ? 'one' : changes.count === 0 ? 'nothing' : String(changes.count),
 					},
 				})
 			} finally {

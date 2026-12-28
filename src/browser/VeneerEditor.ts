@@ -596,24 +596,28 @@ export class VeneerEditor implements VeneerEditorInterface {
 		const form = control?.form
 		if (control === undefined || form === null || event.target !== form) return
 		const before = control.value
+		const differs = before !== this.#value
 		this.#reset = true
 		// A press of a Reset button runs the microtasks before the browser resets the control, and a task after it.
 		scheduleFormReset(
 			form,
 			event,
 			this.#lifetime.signal,
-			() => this.#reconcile(true),
-			() => this.#reconcile(control.value !== before),
+			() => this.#reconcile(event, true, differs),
+			() => this.#reconcile(event, control.value !== before, differs),
 		)
 	}
 
-	#reconcile(effective: boolean): void {
+	// Loads the control where the reset wrote it, or where it differed from the text of the engine before the reset.
+	#reconcile(event: Event, effective: boolean, differs: boolean): void {
 		this.#reset = false
 		if (this.destroyed) return
-		if (effective) {
-			this.#refused = false
+		if (effective) this.#refused = false
+		if (effective || differs) {
 			this.#say()
-			this.refresh()
+			// The lawful form over the text that a binding wrote reads as an edit at the next `input` event of the form.
+			const kept = event.defaultPrevented && this.#clean(this.#control?.value ?? '') === this.value
+			if (!kept) this.refresh()
 		} else {
 			this.#sync()
 		}
