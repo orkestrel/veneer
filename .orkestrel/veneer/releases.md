@@ -14,3 +14,4 @@ What each Orkestrel package still owes a fix, a merge, or a publish, by the user
 | Package | Owes                     | Waits for                                                                                    |
 | ------- | ------------------------ | -------------------------------------------------------------------------------------------- |
 | veneer  | 0.0.1, the first publish | The end of all work on veneer, by the user's ruling of 2026-12-27, then the user's approval |
+| form    | 0.0.35: an edit that the document has not read survives a repaint, for every control | Its unit and review, then the user's approval; veneer adopts it before 0.0.1 |
