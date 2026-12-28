@@ -1188,6 +1188,9 @@ describe('VeneerInterval', () => {
 		low.value = '30'
 		low.dispatchEvent(new Event('input', { bubbles: true }))
 		window.dispatchEvent(new PageTransitionEvent('pageshow'))
+		// The load commits 30, so an unchanged change is stopped.
+		low.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(changes.calls).toStrictEqual([])
 		low.value = '20'
 		low.dispatchEvent(new Event('input', { bubbles: true }))
 		low.dispatchEvent(new Event('change', { bubbles: true }))

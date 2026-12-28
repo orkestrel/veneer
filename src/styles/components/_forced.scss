@@ -52,9 +52,10 @@
 
 	// The fill is the only mark of a checked label or a pressed button, and forced colors repaint it,
 	// so each takes the system selection. Its ring draws in the color of the fill, so it stands off by
-	// its own width.
+	// its own width. The second selector repeats its class to carry the weight of the paint partial's
+	// state rule, so the fill stands while the button is pending or `aria-disabled`.
 	[class~='btn-check']:checked + [class~='btn'],
-	[class~='btn'][class~='active'] {
+	[class~='btn'][class~='btn'][class~='active'] {
 		@media (forced-colors: active) {
 			color: HighlightText;
 			background-color: Highlight;

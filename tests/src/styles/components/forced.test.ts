@@ -1,7 +1,7 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import partial from '../../../../src/styles/components/_forced.scss?inline'
-import { createTeardown, requireValue } from '@orkestrel/test'
+import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	adoptSheet,
 	matchesColor,
@@ -11,6 +11,7 @@ import {
 	readStyle,
 	releaseMedia,
 	render,
+	sendProtocol,
 	stageMedia,
 } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -92,7 +93,7 @@ describe('forced components', () => {
 			'.popover-arrow',
 			'.tooltip-arrow',
 			RINGS.map(([selector]) => selector).join(', '),
-			'[class~="btn-check"]:checked + [class~="btn"], [class~="btn"][class~="active"]',
+			'[class~="btn-check"]:checked + [class~="btn"], [class~="btn"][class~="btn"][class~="active"]',
 			'[class~="btn-check"]:checked:focus-visible + [class~="btn"], [class~="btn"][class~="active"]:focus-visible',
 		]
 		expect(readings).toEqual([
@@ -440,6 +441,69 @@ describe('forced components', () => {
 			'none',
 		])
 	})
+
+	it.each(
+		MODES.flatMap((mode) => ['no-preference', 'more'].map((contrast) => ({ mode, contrast }))),
+	)(
+		'keeps the Highlight fill of a pressed button and a checked label, dimmed, while each is disabled under forced colors, alone and in a group, apart from an unpressed twin, in $mode with prefers-contrast: $contrast',
+		async ({ mode, contrast }) => {
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [
+					{ name: 'forced-colors', value: 'active' },
+					{ name: 'prefers-contrast', value: contrast },
+				],
+			})
+			const query = `(forced-colors: active) and (prefers-contrast: ${contrast})`
+			await waitForCondition(query, () => matchMedia(query).matches)
+			// Each pair holds the pressed control first.
+			const pairs = ['btn-body', 'btn-primary', 'btn-outline-primary'].flatMap((look) => [
+				...['aria-busy="true"', 'aria-disabled="true"', 'disabled'].map(
+					(state) =>
+						`<button type="button" class="btn ${look} active" aria-pressed="true" ${state}>Bold</button><button type="button" class="btn ${look}" aria-pressed="false" ${state}>Italic</button>`,
+				),
+				...['aria-busy="true"', 'aria-disabled="true"'].map(
+					(state) =>
+						`<input type="checkbox" class="btn-check" checked><label class="btn ${look}" ${state}>Bold</label><input type="checkbox" class="btn-check"><label class="btn ${look}" ${state}>Italic</label>`,
+				),
+				`<input type="checkbox" class="btn-check" checked disabled><label class="btn ${look}">Bold</label><input type="checkbox" class="btn-check" disabled><label class="btn ${look}">Italic</label>`,
+			])
+			const fixture = render(
+				`<div data-bs-theme="${mode}" class="bg-body text-body">${['d-flex', 'btn-group']
+					.flatMap((group) => pairs.map((pair) => `<div class="${group}">${pair}</div>`))
+					.join('')}</div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const [ink, fill] = ['HighlightText', 'Highlight'].map((name) =>
+				JSON.stringify(parseCSSColor(name, fixture)),
+			)
+			const readings = Array.from(fixture.querySelectorAll('.btn'), (button) => ({
+				button: `${requireValue(button.parentElement).className} ${button.outerHTML}`,
+				paint: ['color', 'background-color', 'border-top-color'].map((property) =>
+					JSON.stringify(parseColor(readStyle(button, property))),
+				),
+				opacity: readStyle(button, 'opacity'),
+			}))
+			expect(readings).toHaveLength(72)
+			expect(
+				readings.filter(({ opacity }, index) => index % 2 === 0 && opacity !== '0.65'),
+			).toEqual([])
+			expect(
+				readings.filter(
+					({ paint }, index) => index % 2 === 0 && paint.join() !== [ink, fill, fill].join(),
+				),
+			).toEqual([])
+			expect(readings.filter(({ paint }, index) => index % 2 === 1 && paint[1] === fill)).toEqual(
+				[],
+			)
+		},
+	)
 
 	it('draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none, and leaves the plaintext field as Bootstrap draws it', async () => {
 		teardown.add(() => releaseMedia())
