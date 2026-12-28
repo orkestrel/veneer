@@ -534,6 +534,64 @@ describe('Tagger', () => {
 		}
 	})
 
+	it('draws a chip for each token that the browser restores as a person returns to the page', async () => {
+		const engine = new URL('../../../src/browser/index.ts', import.meta.url).href
+		const fixture = lifecycle.renderStatusFixture()
+		fixture.root.remove()
+		// A select with `autocomplete="off"` comes back with its defaults.
+		fixture.control.removeAttribute('autocomplete')
+		fixture.control.append(new Option('Booked', 'booked'), new Option('In transit', 'transit'))
+		const [url, next] = [
+			`<!doctype html>${fixture.root.outerHTML}<script type="module">
+				import { createVeneerTagger } from '${engine}'
+				createVeneerTagger(document.querySelector('[data-vn-tagger]'))
+				addEventListener('pageshow', () => { document.body.dataset.shown = '' })
+			</script>`,
+			'<!doctype html><body data-shown="">',
+		].map((markup) => URL.createObjectURL(new Blob([markup], { type: 'text/html' })))
+		const frame = document.createElement('iframe')
+		const readings: unknown[] = []
+		try {
+			frame.src = requireValue(url)
+			document.body.append(frame)
+			for (const keys of ['Booked{Enter}In transit{Enter}Rush{Enter}', '']) {
+				await waitForCondition(
+					'the page with the field shows',
+					() => frame.contentDocument?.querySelectorAll('[data-shown] select').length === 1,
+					{ budget: 30_000 },
+				)
+				const shown = requireValue(frame.contentDocument)
+				requireValue(shown.querySelector('input')).focus()
+				for (const run of keys === '' ? [] : [keys]) await userEvent.keyboard(run)
+				readings.push([
+					Array.from(shown.querySelectorAll('li'), (chip) => chip.textContent),
+					new FormData(requireValue(shown.querySelector('form'))).getAll('status'),
+				])
+				// A script that reloads a page restores nothing, and a return to it does.
+				shown.location.href = requireValue(next)
+				await waitForCondition(
+					'the next page shows',
+					() => frame.contentDocument?.querySelectorAll('body[data-shown]:empty').length === 1,
+				)
+				frame.contentWindow?.history.back()
+			}
+			expect(readings).toStrictEqual([
+				[
+					['Booked', 'In transit', 'Rush'],
+					['booked', 'transit', 'Rush'],
+				],
+				// The page that comes back holds no option for a token that a person created.
+				[
+					['Booked', 'In transit'],
+					['booked', 'transit'],
+				],
+			])
+		} finally {
+			frame.remove()
+			for (const address of [url, next]) URL.revokeObjectURL(requireValue(address))
+		}
+	})
+
 	it('draws the restored authored chip after the form reset button restores the option', async () => {
 		const fixture = renderTagsFixture()
 		const button = document.createElement('button')

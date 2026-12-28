@@ -208,12 +208,12 @@ Where `VeneerTree` moves focus and the tab stop on each key, when each branch op
 
 ## Checkbox upkeep
 
-| id      | later                                         | above | child   | parent    | tells   | why                                                              | state | today |
-| ------- | --------------------------------------------- | ----- | ------- | --------- | ------- | ---------------------------------------------------------------- | ----- | ----- |
-| tree-85 | load                                          | true  | checked |           |         | Items that load under a checked parent take its check.           | holds |       |
-| tree-86 | load                                          | false | kept    |           |         | Items that load under an unchecked parent keep their own state.  | holds |       |
-| tree-87 | refresh \| detach \| destroy                  |       | kept    |           |         | Only a person or a form writes an item's checkbox.               | holds |       |
-| tree-88 | reset                                         |       | default |           |         | A form reset returns each item to the state its markup gives it. | holds |       |
-| tree-89 | not destroy                                   |       |         | follows   |         | A parent reads its items again after each change to them.        | holds |       |
-| tree-90 | destroy                                       |       |         | withdrawn |         | Teardown takes back the marks and leaves the checkboxes.         | holds |       |
-| tree-91 | load \| refresh \| detach \| reset \| destroy |       |         |           | nothing | The check event reports a person's toggle alone.                 | holds |       |
+| id      | later                                         | above | child   | parent    | tells   | why                                                                         | state | today |
+| ------- | --------------------------------------------- | ----- | ------- | --------- | ------- | --------------------------------------------------------------------------- | ----- | ----- |
+| tree-85 | load                                          | true  | checked |           |         | Items that load under a checked parent and are not disabled take its check. | holds |       |
+| tree-86 | load                                          | false | kept    |           |         | Items that load under an unchecked parent keep their own state.             | holds |       |
+| tree-87 | refresh \| detach \| destroy                  |       | kept    |           |         | Only a person or a form writes an item's checkbox.                          | holds |       |
+| tree-88 | reset                                         |       | default |           |         | A form reset returns each item to the state its markup gives it.            | holds |       |
+| tree-89 | not destroy                                   |       |         | follows   |         | A parent reads its items again after each change to them.                   | holds |       |
+| tree-90 | destroy                                       |       |         | withdrawn |         | Teardown takes back the marks and leaves the checkboxes.                    | holds |       |
+| tree-91 | load \| refresh \| detach \| reset \| destroy |       |         |           | nothing | The check event reports a person's toggle alone.                            | holds |       |

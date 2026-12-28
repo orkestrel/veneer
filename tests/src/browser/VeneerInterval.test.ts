@@ -510,8 +510,8 @@ describe('VeneerInterval', () => {
 		expect(formReads.count).toBe(countAfterFirst)
 	})
 
-	// Proves Unknown 3: pageshow re-reads restored values without polling, and a real iframe reload probes which events the platform fires on form restoration.
-	it('re-reads restored values on pageshow and observes that a native reload restore emits no input or change event', async () => {
+	// Proves Unknown 3: pageshow re-reads restored values without polling, and a return to a real iframe page probes which events the platform fires on form restoration.
+	it('re-reads restored values on pageshow and observes that a return to the page restores the values with no input or change event', async () => {
 		const { root, host, low, high } = renderIntervalFixture({
 			min: 0,
 			max: 100,
@@ -529,9 +529,9 @@ describe('VeneerInterval', () => {
 		expect([interval.low, interval.high]).toStrictEqual([45, 75])
 		expect(host.getAttribute(ATTRIBUTE_NAMES.veneer.interval.start)).toBe('45')
 		expect(host.getAttribute(ATTRIBUTE_NAMES.veneer.interval.end)).toBe('75')
-		// Probe a real iframe reload to record which events Chromium fires on form restoration.
+		// Return to a real iframe page to record which events Chromium fires on form restoration.
 		const probe = await probeIntervalReload()
-		expect(probe.events).toStrictEqual(['pageshow'])
+		expect(probe).toStrictEqual({ events: ['pageshow'], value: '42' })
 	})
 
 	it('boots marked hosts through createVeneerIntervalPlugin with default, plugin, markup, and factory precedence', () => {

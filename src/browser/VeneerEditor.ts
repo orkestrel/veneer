@@ -24,6 +24,7 @@ import {
 	VENEER_EDITOR_COMMANDS,
 	VENEER_EDITOR_DEFAULTS,
 	VENEER_EDITOR_EVENTS,
+	VENEER_FORM_EVENTS,
 	VENEER_OVERFLOW_EVENTS,
 } from './constants.js'
 import {
@@ -106,11 +107,13 @@ export class VeneerEditor implements VeneerEditorInterface {
 	#mutations: MutationObserver | undefined
 	// The value that the last notice carried.
 	#value = ''
+	// The text of the control that the engine read or wrote last, which can spell the value outside the markup law.
+	#text: string | undefined
 	// The markup of the region after the last change that the engine read.
 	#markup = ''
 	// A refresh waits for the end of a composition, because the page wrote the control during it.
 	#refreshDue = false
-	// The reset of a form writes the control after its event, and the engine writes none until it has loaded that text.
+	// A reset of the form, a paint of its document, or a restore of the browser owns the text of the control, and the engine writes none until it has loaded that text.
 	#reset = false
 	#composing = false
 	#busy = false
@@ -283,6 +286,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 		this.#refreshDue = this.#composing && control !== undefined && !own
 		if (this.#composing || own) return
 		if (control !== undefined) {
+			this.#text = control.value
 			const markup = this.#clean(control.value)
 			if (markup === this.value) {
 				if (control.value !== markup && !this.#reset) control.value = markup
@@ -353,7 +357,7 @@ export class VeneerEditor implements VeneerEditorInterface {
 			'compositionend',
 			() => {
 				this.#composing = false
-				if (this.#refreshDue) this.refresh()
+				if (this.#refreshDue) this.#load(this.#reset)
 				else if (this.#mend()) this.#settle()
 			},
 			listenerOptions,
@@ -399,6 +403,15 @@ export class VeneerEditor implements VeneerEditorInterface {
 		this.#mutations.observe(region, { attributes: true, attributeFilter: ['contenteditable'] })
 		const control = this.#control
 		if (control === undefined) return
+		// The browser restores the control of a page it loads again after this engine is built, and a form binding paints its document into it, both with no event of the control.
+		this.#realm.addEventListener('pageshow', () => this.#adopt(control), listenerOptions)
+		this.#page.addEventListener(
+			VENEER_FORM_EVENTS.render,
+			(event) => {
+				if (event.target === control.form) this.#adopt(control)
+			},
+			listenerOptions,
+		)
 		control.addEventListener('invalid', (event) => this.#refuse(event), listenerOptions)
 		const fieldsets = [...this.#page.querySelectorAll('fieldset')].filter((fieldset) =>
 			fieldset.contains(control),
@@ -577,8 +590,9 @@ export class VeneerEditor implements VeneerEditorInterface {
 	// Writes the value into the control, except where the page wrote it last.
 	#sync(): void {
 		const control = this.#control
-		if (control === undefined || control.value === this.#value) return
-		if (this.#refreshDue || this.#reset) return
+		if (control === undefined || this.#refreshDue || this.#reset) return
+		this.#text = this.#value
+		if (control.value === this.#value) return
 		control.value = this.#value
 		if (this.#burst !== undefined) this.#burst = { ...this.#burst, written: true }
 		control.dispatchEvent(new this.#realm.InputEvent('input', { bubbles: true }))
@@ -611,16 +625,31 @@ export class VeneerEditor implements VeneerEditorInterface {
 
 	// Loads the control where the reset wrote it, or where it differed from the text of the engine before the reset.
 	#reconcile(event: Event, effective: boolean, differs: boolean): void {
-		// The lawful form over the text that a binding wrote reads as an edit at the next `input` event of the form.
-		this.#reset = event.defaultPrevented && (effective || differs)
 		if (this.destroyed) return
 		if (effective) this.#refused = false
 		if (effective || differs) {
 			this.#say()
-			this.refresh()
-			this.#reset = false
+			// The lawful form over the text that a binding wrote reads as an edit at the next `input` event of the form.
+			this.#load(event.defaultPrevented)
 		} else {
+			this.#reset = false
 			this.#sync()
+		}
+	}
+
+	// Loads a text that the control took with no event. A form renders at each letter, so a text that the engine already read costs nothing, and a reset that stands loads its own text.
+	#adopt(control: HTMLTextAreaElement): void {
+		const text = control.value
+		if (!this.#reset && text !== this.#value && text !== this.#text) this.#load(true)
+	}
+
+	// Reads the control into the region and, where the control keeps its text, writes nothing over it, also where a composition delays the read.
+	#load(keeps: boolean): void {
+		this.#reset = keeps
+		try {
+			this.refresh()
+		} finally {
+			this.#reset = keeps && this.#refreshDue
 		}
 	}
 

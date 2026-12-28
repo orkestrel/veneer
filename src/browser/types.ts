@@ -5156,7 +5156,7 @@ export interface VeneerEditorEventMap {
 		readonly command: VeneerEditorCommand
 		readonly trigger?: HTMLButtonElement
 	}>
-	/** Not cancelable. Carries the value after a person, a command, an undo, a redo, a refresh, or a reset of the form changed it. */
+	/** Not cancelable. Carries the value after a person, a command, an undo, a redo, a refresh, a reset of the form, a paint of its document, or a restore of the browser changed it. */
 	readonly change: CustomEvent<{ readonly value: string }>
 }
 

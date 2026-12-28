@@ -3733,7 +3733,7 @@ settle that still waits, restores the authored attributes, and stops holding val
 `writes nothing for a form reset that is still waiting when the engine is destroyed`,
 `settles crossed initial and refreshed values so high holds and at min low takes min without sending events`,
 `restores authored attributes and lets values pass without holding after destroy`,
-`re-reads restored values on pageshow and observes that a native reload restore emits no input or change event`, and
+`re-reads restored values on pageshow and observes that a return to the page restores the values with no input or change event`, and
 `boots marked hosts through createVeneerIntervalPlugin with default, plugin, markup, and factory precedence`
 cases pin each contract; see the [interval proofs](../tests/src/browser/VeneerInterval.test.ts).
 
@@ -7651,10 +7651,11 @@ The page and the place rule where the words land:
 One Undo returns the markup before a paste.
 
 Pass `sanitize` to transform markup before the law reads it. The engine calls it with the text of the
-control at the start and at each `refresh`, with the markup of the region at the start where the control is
-empty or absent, and with the repaired page of each paste that lands as markup. The repair of a paste runs first, because a sanitizer removes the `style` that the repair
-reads. The Reference page of this repository passes the sanitizer of `@orkestrel/html` with the elements
-and the attributes of Markdown:
+control at the start, at each `refresh`, after a reset, and at a restore of the browser or a paint of the
+form document that changes the text, with the markup of the region at the start where the control is empty or
+absent, and with the repaired page of each paste that lands as markup. The repair of a paste runs first,
+because a sanitizer removes the `style` that the repair reads. The Reference page of this repository passes
+the sanitizer of `@orkestrel/html` with the elements and the attributes of Markdown:
 
 ```ts
 import { createHTML, renderHTML } from '@orkestrel/html'
@@ -7686,8 +7687,16 @@ value keeps the region and the control. A form binding prevents the event and wr
 into the control, and the region then takes that value. The control keeps the text that the binding wrote, also
 where the region shows another lawful form of it, so the form document stays clean. Your `refresh()`
 writes the lawful form into the control with no `input` event, so call the `refresh()` of the binding after it.
-A bare binding tells the engine of no reset that leaves the control as it was, so the mark of a refused empty
-field stays until the field holds a value.
+Build the editor before the form binding, or call the `refresh()` of the binding after it, because the engine
+also writes that form with no event as it boots. The browser can restore the control as a person returns to
+the page, after the engine is built and with no event of the control. The engine then shows that text in the
+region on the window's `pageshow` event and writes nothing over it, so the next letter joins it. A
+`VeneerForm` also writes the text of its document into the control with no event, as it is built and as your
+script clears or fills the document. The engine shows that text at `render.vn.form` of the form in the same
+way, after the end of a composition. The painted text takes the place of the word that the person composes.
+A bare form binding fires no `render.vn.form`, so call the `refresh()` of the engine, and then the
+`refresh()` of the binding, after the binding writes a text. A bare binding also tells the engine of no reset
+that leaves the control as it was, so the mark of a refused empty field stays until the field holds a value.
 
 The region follows the state of its control, and a disabled `fieldset` around the control counts as
 `disabled`:
@@ -7734,10 +7743,10 @@ note:
 
 The engine reports two events on the host:
 
-| Event               | Cancelable | Detail                 | Fires                                                                               |
-| ------------------- | ---------- | ---------------------- | ----------------------------------------------------------------------------------- |
-| `command.vn.editor` | Yes        | `{ command, trigger }` | Before a command writes; a key that undoes or redoes proposes none                  |
-| `change.vn.editor`  | No         | `{ value }`            | After a letter, a paste, a command, an undo, a redo, or `refresh` changed the value |
+| Event               | Cancelable | Detail                 | Fires                                                                                                                                                |
+| ------------------- | ---------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command.vn.editor` | Yes        | `{ command, trigger }` | Before a command writes; a key that undoes or redoes proposes none                                                                                   |
+| `change.vn.editor`  | No         | `{ value }`            | After a letter, a paste, a command, an undo, a redo, `refresh`, a reset, a paint of the form document, or a restore of the browser changed the value |
 
 Except for `Ctrl+K`, `Ctrl+Z`, and `Ctrl+Shift+Z`, each shortcut fires `command.vn.editor` with its command
 and no `trigger`, and so do a press on a box and the two keys of a task, so one listener can prevent a
@@ -7761,6 +7770,9 @@ them. The decisions stand in `tests/fixtures/matrices/editor.md`, and the model 
 `passes a pasted page through the transform of the page before the markup law`,
 `says required and invalid on the region as its control does, and takes the focus as the first invalid control of its form, as editor.md rules`,
 `returns the saved words at a press of the Reset button of its form, whose reset follows the event`,
+`leaves the saved text in the control after a bound reset during a composition, and after a transform that throws`,
+`shows the text that a form document paints as its form is built, cleared, or filled, writes nothing over it, and adds the next letters to it`,
+`shows the text that the browser restores as a person returns to the page, writes nothing over it, and adds the next letter to it`,
 `marks the field of a prompt whose address it refuses, and clears the mark at the next letter, as editor.md rules`,
 `paints the text that the address takes while the prompt is open, and removes the paint as it closes, as editor.md rules`,
 `keeps the focus in the region through a press on its own button of a toolbar, and gives it to a pressed button of another host`,
@@ -8016,7 +8028,12 @@ hold it. FormData reads the selected native options. After an uncanceled form re
 the reset removes each created option that the reset deselected and reflects the native defaults. A
 canceled reset keeps the edits, unless the listener that canceled it wrote the select or returned the
 input to its default text, as a form binding does; that reset runs the same task. Destroy retains selected
-values. Programmatic selected-property edits require `refresh` or a native change event.
+values. Programmatic selected-property edits require `refresh` or a native change event. The browser can
+restore the select as a person returns to the page, after the engine is built, and the chips follow that
+selection on the window's `pageshow` event. A token that a person created does not come back, because the
+page that loads again holds no option for it, and a select with `autocomplete="off"` comes back with its
+defaults, as the `draws a chip for each token that the browser restores as a person returns to the page`
+case reads.
 
 The engine hides each option whose value the field holds from the suggestions through the
 listbox's hidden-state rule, and returns it in authored order on removal, reset, and `destroy`. It
@@ -8253,11 +8270,29 @@ a press on a parent passes over the first two.
 
 Each toggle emits `check.vn.tree` with the toggled `node` and the checked `leaves`, in order. An
 unloaded lazy branch counts as a leaf, and the children that load under a checked one take
-its check. A form reset, a move, a loaded branch, and a row that arrives or leaves all make the
-parents read again and emit no `check` for it. The rows read again after a canceled reset too, because
-a form binding cancels the event and writes the checkboxes itself. After you write a checkbox from script, call
-`refresh()`. Teardown restores each attribute the engine wrote and keeps the checkboxes as they
-stand. The tree matrix rules each press and state, and the
+its check, except a disabled row and a disabled checkbox. Where a press on a parent or such a load
+writes the checkboxes of other rows, the engine dispatches one `input` event for each
+`name` among them, on the last checkbox that it wrote, and no `change`. A form binding paints the loaded
+rows first, so a disabled row shows its saved value, and reads every checkbox of the name at that event, so
+the form document holds the answer. Pass a `document` whose choices list the values of the rows
+that load: a document read from the markup lists the checkboxes that stand there alone, and the binding
+unchecks every other one. The binding reads the mounted checkboxes of a `name` alone, so the saved value of a
+row that has not loaded leaves the document at the next edit in the form or at a submit. Give the rows of
+each lazy branch a `name` and a field of their own, or load each branch that holds a saved value before you
+build the form. The
+`tells the form document each lane that a press on a parent and a branch loaded under a check write, so a repaint keeps them`
+and
+`keeps the saved lane of a disabled row as a branch loads under a check, and loads no row where a listener of the paint collapses the branch or destroys the tree`
+cases read the event and the disabled row. A form reset, a move, a loaded branch, and a row that arrives or
+leaves all make the parents read again and emit no `check` for it. The rows read again after a canceled reset too, because
+a form binding cancels the event and writes the checkboxes itself. The rows also read again at each
+`render.vn.form` of their form, where a `VeneerForm` paints the answers of its document, and at the window's
+`pageshow` event, because the browser can restore the checkboxes as a person returns to the page. The
+`reads the rows again after a form binding paints the saved lanes, for a form built after its tree and for a branch that loads`
+and
+`reads the rows again after the browser restores their checkboxes as a person returns to the page`
+cases read both. After you write a checkbox from script, call `refresh()`. Teardown restores each attribute
+the engine wrote and keeps the checkboxes as they stand. The tree matrix rules each press and state, and the
 `writes each checkbox of a tree as tree.md rules for every press, item state, and later change` case
 of the [engine parity proofs](../tests/src/browser/integration.test.ts) reads every row of it. The
 `reports the checked leaves in order, posts them with the form, and holds the focus on the row through Space, a click, and a touch`,

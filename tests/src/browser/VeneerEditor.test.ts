@@ -1,5 +1,6 @@
+import type { FormInterface } from '@orkestrel/form'
 import type { MatrixCase } from '@orkestrel/test'
-import type { VeneerEditorInterface } from '@src/browser'
+import type { VeneerEditorInterface, VeneerFormInterface } from '@src/browser'
 import {
 	VENEER_EDITOR_COMMANDS,
 	VENEER_EDITOR_EVENTS,
@@ -730,6 +731,21 @@ const PATHS: Readonly<
 			model.destroy()
 		}
 	},
+	painted: async (_editor, control) => {
+		const form = requireValue(control.form)
+		const model = createForm({
+			fields: [{ name: 'note', control: 'editor', default: '<div>One</div>' }],
+		})
+		const adapter = createVeneerForm(form, { document: model, guarded: false })
+		try {
+			await userEvent.keyboard('s')
+			model.clear()
+			return model.dirty ? 'dirty' : 'clean'
+		} finally {
+			adapter.destroy()
+			model.destroy()
+		}
+	},
 	untouched: async (_editor, control) => {
 		const form = requireValue(control.form)
 		const title = document.createElement('input')
@@ -759,6 +775,10 @@ const PATHS: Readonly<
 		form.addEventListener('reset', (event) => event.preventDefault(), { once: true })
 		form.reset()
 	},
+	restored: (_editor, control) => {
+		control.value = '<div>One</div>'
+		window.dispatchEvent(new PageTransitionEvent('pageshow'))
+	},
 	write: (editor, control) => {
 		control.value = '<div>One</div>'
 		editor.refresh()
@@ -768,8 +788,24 @@ const PATHS: Readonly<
 const LEFT: Readonly<Record<string, string>> = {
 	bound: '<p>One</p>',
 	discarded: '<p>One</p>',
+	painted: '<p>One</p>',
 	untouched: '<p>One</p>',
+	restored: '<p>One</p>',
 	prevented: '<p>Ones</p>',
+}
+// What paints the note of a form document into the control of an editor, with the forms that it builds.
+const PAINTS: Readonly<
+	Record<string, (form: HTMLFormElement, model: FormInterface) => readonly VeneerFormInterface[]>
+> = {
+	build: (form, model) => [createVeneerForm(form, { document: model, guarded: false })],
+	clear: (_form, model) => {
+		model.clear()
+		return []
+	},
+	fill: (_form, model) => {
+		model.fill('note', '<p><b>Filed</b></p>')
+		return []
+	},
 }
 
 describe('VeneerEditor', () => {
@@ -1419,10 +1455,10 @@ describe('VeneerEditor', () => {
 				await waitForFrame()
 				const state = await step(editor, control)
 				await waitForDelay(0)
-				const untouched = path === 'untouched'
+				const saved = ['painted', 'untouched', 'restored'].includes(path)
 				const lawful = ['reset', 'bound', 'discarded', 'write'].includes(path)
-				const kind = untouched ? 'saved' : lawful ? 'lawful' : 'region'
-				const held = untouched ? '<div>One</div>' : editor.value
+				const kind = saved ? 'saved' : lawful ? 'lawful' : 'region'
+				const held = saved ? '<div>One</div>' : editor.value
 				cases.push({
 					subject: { path },
 					observed: {
@@ -1433,8 +1469,8 @@ describe('VeneerEditor', () => {
 						document: state === 'clean' || state === 'dirty' ? state : 'absent',
 					},
 				})
-				// A listener of the change reads the same value in the control.
-				expect(heard.at(-1) ?? editor.value).toBe(editor.value)
+				// A listener of the change reads the text that the control keeps.
+				expect(heard.at(-1) ?? held).toBe(held)
 			} finally {
 				editor.destroy()
 				root.remove()
@@ -2065,7 +2101,7 @@ describe('VeneerEditor', () => {
 		}
 	})
 
-	it('returns to the value of the control where the form document discarded the text before a reset, whether the page cancels it or not', async () => {
+	it('returns to the value of the control where the document of a bare form binding discarded the text before a reset, whether the page cancels it or not', async () => {
 		for (const canceled of [false, true]) {
 			const { root, editor, region, form, control } = renderEditor('<p>One</p>')
 			const model = createForm({
@@ -2179,6 +2215,212 @@ describe('VeneerEditor', () => {
 				editor.destroy()
 				root.remove()
 			}
+		}
+	})
+
+	it('leaves the saved text in the control after a bound reset during a composition, and after a transform that throws', async () => {
+		for (const [composes, broken] of [
+			[true, false],
+			[false, true],
+			[true, true],
+		] as const) {
+			const failure = new Error('No transform')
+			const reads: string[] = []
+			const faults: unknown[] = []
+			const { root, editor, region, form, control } = renderEditor('<p><b>One</b></p>', {
+				sanitize: (html) => {
+					// The start and the first paint of the form document pass, and the reset fails.
+					if (broken && reads.length > 1) throw failure
+					reads.push(html)
+					return html
+				},
+			})
+			const title = document.createElement('input')
+			title.name = 'title'
+			form.append(title)
+			const inputs = createRecorder<readonly [Event]>()
+			const stop = new AbortController()
+			window.addEventListener(
+				'error',
+				(event) => {
+					event.preventDefault()
+					// The runner of the suite reads an uncaught error of the page as a failure of the case.
+					event.stopImmediatePropagation()
+					faults.push(event.error)
+				},
+				{ capture: true, signal: stop.signal },
+			)
+			const model = createForm({
+				fields: [
+					{ name: 'note', control: 'editor', default: '<p><b>One</b></p>' },
+					{ name: 'title', control: 'text' },
+				],
+			})
+			const adapter = createVeneerForm(form, { document: model, guarded: false })
+			try {
+				control.addEventListener('input', inputs.handler)
+				region.focus()
+				selectText(region, 3, 3)
+				for (const name of composes ? ['compositionstart'] : [])
+					region.dispatchEvent(new CompositionEvent(name))
+				form.reset()
+				await waitForDelay(0)
+				for (const name of composes ? ['compositionend'] : [])
+					region.dispatchEvent(new CompositionEvent(name))
+				title.dispatchEvent(new InputEvent('input', { bubbles: true }))
+				expect([control.value, model.values.note, model.dirty, inputs.count]).toStrictEqual([
+					'<p><b>One</b></p>',
+					'<p><b>One</b></p>',
+					false,
+					0,
+				])
+				expect(faults).toStrictEqual(broken ? [failure] : [])
+				// The next letter of the person reaches the control again.
+				await userEvent.keyboard('s')
+				expect([control.value, inputs.count]).toStrictEqual(['<p><strong>Ones</strong></p>', 1])
+			} finally {
+				stop.abort()
+				adapter.destroy()
+				model.destroy()
+				editor.destroy()
+				root.remove()
+			}
+		}
+	})
+
+	it('shows the text that a form document paints as its form is built, cleared, or filled, writes nothing over it, and adds the next letters to it', async () => {
+		const readings: unknown[] = []
+		for (const [step, composes] of [
+			['build', false],
+			['clear', false],
+			['fill', false],
+			['build', true],
+			['clear', true],
+			['fill', true],
+		] as const) {
+			const reads: string[] = []
+			const { root, editor, region, form, control } = renderEditor('', {
+				sanitize: (html) => {
+					reads.push(html)
+					return html
+				},
+			})
+			const inputs = createRecorder<readonly [Event]>()
+			const model = createForm({
+				fields: [
+					{ name: 'note', control: 'editor', default: '<p><b>Saved</b></p>' },
+					{ name: 'title', control: 'text' },
+				],
+			})
+			const adapters =
+				step === 'build' ? [] : [createVeneerForm(form, { document: model, guarded: false })]
+			try {
+				region.focus()
+				for (const _ of adapters) {
+					selectText(region, 5, 5)
+					await userEvent.keyboard('s')
+				}
+				const before = region.innerHTML
+				control.addEventListener('input', inputs.handler)
+				for (const name of composes ? ['compositionstart'] : [])
+					region.dispatchEvent(new CompositionEvent(name))
+				adapters.push(...requireValue(PAINTS[step])(form, model))
+				expect(region.innerHTML === before).toBe(composes)
+				// The painted text takes the place of a word that the keyboard composes, as it does at a refresh.
+				for (const name of composes ? ['compositionend'] : []) {
+					await userEvent.keyboard('x')
+					region.dispatchEvent(new CompositionEvent(name))
+				}
+				const shown = [region.innerHTML, control.value, model.values.note, inputs.count]
+				// A paint that leaves the note as it stands reads no markup and moves no caret.
+				const count = reads.length
+				selectText(region, 3, 3)
+				model.fill('title', 'Dock')
+				expect(reads).toHaveLength(count)
+				await userEvent.keyboard('ab')
+				readings.push([
+					step,
+					shown,
+					[editor.value, control.value, model.values.note, inputs.count],
+					document.activeElement === region,
+				])
+			} finally {
+				for (const adapter of adapters) adapter.destroy()
+				model.destroy()
+				editor.destroy()
+				root.remove()
+			}
+		}
+		const expected = [
+			['build', 'Saved', 'Savabed'],
+			['clear', 'Saved', 'Savabed'],
+			['fill', 'Filed', 'Filabed'],
+		].map(([step, saved, typed]) => [
+			step,
+			[`<p><strong>${saved}</strong></p>`, `<p><b>${saved}</b></p>`, `<p><b>${saved}</b></p>`, 0],
+			[...Array(3).fill(`<p><strong>${typed}</strong></p>`), 2],
+			true,
+		])
+		expect(readings).toStrictEqual([...expected, ...expected])
+	})
+
+	it('shows the text that the browser restores as a person returns to the page, writes nothing over it, and adds the next letter to it', async () => {
+		const engine = new URL('../../../src/browser/index.ts', import.meta.url).href
+		const markup = EDITOR_MARKUP.replace(
+			/<\/div>\s*$/u,
+			'<textarea name="note" hidden data-vn-editor-control></textarea></div>',
+		)
+		const [url, next] = [
+			`<!doctype html><form>${markup}</form><script type="module">
+				import { createVeneerEditor } from '${engine}'
+				const { control } = createVeneerEditor(document.querySelector('[data-vn-editor]'))
+				control.addEventListener('input', () => { document.body.dataset.heard = '' })
+				addEventListener('pageshow', () => { document.body.dataset.shown = '' })
+			</script>`,
+			'<!doctype html><body data-shown="">',
+		].map((page) => URL.createObjectURL(new Blob([page], { type: 'text/html' })))
+		const frame = document.createElement('iframe')
+		const readings: unknown[] = []
+		try {
+			frame.src = requireValue(url)
+			document.body.append(frame)
+			for (const keys of ['Dock 4', 's', '']) {
+				await waitForCondition(
+					'the page with the editor shows',
+					() => frame.contentDocument?.querySelectorAll('[data-shown] textarea').length === 1,
+					{ budget: 30_000 },
+				)
+				const page = requireValue(frame.contentDocument)
+				const region = requireValue(page.querySelector<HTMLElement>('[data-vn-editor-region]'))
+				const control = requireValue(page.querySelector('textarea'))
+				const heard = 'heard' in page.body.dataset
+				readings.push([region.innerHTML, control.value, heard])
+				region.focus()
+				page.getSelection()?.selectAllChildren(region.querySelector('strong') ?? region)
+				page.getSelection()?.collapseToEnd()
+				for (const key of keys) await userEvent.keyboard(key)
+				readings.push([region.innerHTML, control.value])
+				// A text that the page wrote outside the markup law comes back as it stood.
+				control.value = control.value.replace('Dock 4', '<b>Dock 4</b>')
+				// A script that reloads a page restores nothing, and a return to it does.
+				page.location.href = requireValue(next)
+				await waitForCondition(
+					'the next page shows',
+					() => frame.contentDocument?.querySelectorAll('body[data-shown]:empty').length === 1,
+				)
+				frame.contentWindow?.history.back()
+			}
+			expect(readings).toStrictEqual([
+				['<p><br></p>', '', false],
+				['<p>Dock 4</p>', '<p>Dock 4</p>'],
+				['<p><strong>Dock 4</strong></p>', '<p><b>Dock 4</b></p>', false],
+				['<p><strong>Dock 4s</strong></p>', '<p><strong>Dock 4s</strong></p>'],
+				['<p><strong>Dock 4s</strong></p>', '<p><strong><b>Dock 4</b>s</strong></p>', false],
+				['<p><strong>Dock 4s</strong></p>', '<p><strong><b>Dock 4</b>s</strong></p>'],
+			])
+		} finally {
+			frame.remove()
+			for (const address of [url, next]) URL.revokeObjectURL(requireValue(address))
 		}
 	})
 

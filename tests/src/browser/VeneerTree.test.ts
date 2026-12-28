@@ -13,6 +13,7 @@ import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@o
 import {
 	createVeneerDrag,
 	createVeneerDragPlugin,
+	createVeneerForm,
 	createVeneerTree,
 	createVeneerTreePlugin,
 	createVeneer,
@@ -23,6 +24,7 @@ import {
 } from '@src/browser'
 import { isVeneerError } from '@src/core'
 import { attempt } from '@orkestrel/contract'
+import { createForm } from '@orkestrel/form'
 import { userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import {
@@ -55,6 +57,7 @@ import {
 	render,
 	tapTouch,
 	typeAccessible,
+	waitForFrame,
 } from '@orkestrel/test/browser'
 
 // A form whose tree holds one branch of two lanes and one row beside it, each with a checkbox.
@@ -2438,6 +2441,319 @@ describe('Tree checkboxes', () => {
 		} finally {
 			scope.destroy()
 			root.remove()
+		}
+	})
+
+	it('tells the form document each lane that a press on a parent and a branch loaded under a check write, so a repaint keeps them', async () => {
+		const { root, host, rows } = readTreeFixture(render(CHECK_MARKUP))
+		const form = requireValue(host.closest('form'))
+		host.insertAdjacentHTML(
+			'beforeend',
+			'<div role="treeitem" aria-level="1" aria-expanded="false" data-vn-lazy><label><input type="checkbox"> West</label></div>',
+		)
+		const branch = requireValue(host.querySelector<HTMLElement>('[data-vn-lazy]'))
+		const model = createForm({
+			fields: [
+				{
+					name: 'lane',
+					control: 'checkbox',
+					choices: ['1', '2', '3', '4', '5', '6', '7'].map((value) => ({ value, label: value })),
+				},
+			],
+		})
+		const adapter = createVeneerForm(form, { document: model, guarded: false })
+		const told: unknown[] = []
+		const checks = createRecorder<readonly [Event]>()
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerTreePlugin({
+					on: {
+						check: checks.handler,
+						request: ({ detail }) => {
+							detail.respond(
+								[
+									['value="4"', 'false'],
+									['value="5"', 'false'],
+									['value="6" disabled', 'false'],
+									['value="7"', 'true'],
+								].map(([field, disabled]) => {
+									const row = document.createElement('div')
+									row.setAttribute('role', 'treeitem')
+									row.setAttribute('aria-disabled', String(disabled))
+									row.innerHTML = `<label><input type="checkbox" name="lane" ${field}> Lane</label>`
+									return row
+								}),
+							)
+						},
+					},
+				}),
+			],
+		})
+		const readings: unknown[] = []
+		try {
+			host.addEventListener('input', ({ target }) => {
+				told.push(target instanceof HTMLInputElement ? target.value : undefined)
+			})
+			for (const [row, presses] of [
+				[rows[0], [' ']],
+				[branch, [' ', '{ArrowRight}']],
+				[branch, [' ']],
+			] as const) {
+				row?.focus()
+				for (const keys of presses) await pressKeys(keys)
+				await waitForCondition('no row loads', () => host.querySelector('[aria-busy]') === null)
+				// The binding repaints after the rows arrive.
+				await waitForFrame()
+				readings.push([
+					model.values.lane,
+					[...host.querySelectorAll('[role="treeitem"]')].map((item) => [
+						item.querySelector('input')?.checked,
+						item.ariaChecked,
+					]),
+					checks.count,
+				])
+			}
+			expect(readings).toStrictEqual([
+				[
+					['1', '2'],
+					[
+						[true, 'true'],
+						[true, 'true'],
+						[true, 'true'],
+						[false, 'false'],
+						[false, 'false'],
+					],
+					1,
+				],
+				[
+					['1', '2', '4', '5'],
+					[
+						[true, 'true'],
+						[true, 'true'],
+						[true, 'true'],
+						[false, 'false'],
+						// The disabled checkbox and the disabled row keep their state, so their parent reads mixed.
+						[false, 'mixed'],
+						[true, 'true'],
+						[true, 'true'],
+						[false, 'false'],
+						[false, 'false'],
+					],
+					2,
+				],
+				[
+					['1', '2'],
+					[
+						[true, 'true'],
+						[true, 'true'],
+						[true, 'true'],
+						[false, 'false'],
+						[false, 'false'],
+						[false, 'false'],
+						[false, 'false'],
+						[false, 'false'],
+						[false, 'false'],
+					],
+					3,
+				],
+			])
+			// The browser tells of the pressed parent, whose value is `on`, and the engine one time of the lanes, which share a name.
+			expect(told).toStrictEqual(['on', '2', 'on', '5', 'on', '5'])
+		} finally {
+			scope.destroy()
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps the saved lane of a disabled row as a branch loads under a check, and loads no row where a listener of the paint collapses the branch or destroys the tree', async () => {
+		const readings: unknown[] = []
+		for (const answer of ['load', 'collapse', 'destroy'] as const) {
+			const { root, host } = readTreeFixture(render(CHECK_MARKUP))
+			const form = requireValue(host.closest('form'))
+			host.insertAdjacentHTML(
+				'beforeend',
+				'<div role="treeitem" aria-level="1" aria-expanded="false" data-vn-lazy><label><input type="checkbox"> West</label></div>',
+			)
+			const branch = requireValue(host.querySelector<HTMLElement>('[data-vn-lazy]'))
+			const events: string[] = []
+			const tree = createVeneerTree(host, {
+				on: {
+					load: () => events.push('load'),
+					error: () => events.push('error'),
+					request: ({ detail }) => {
+						events.push('request')
+						detail.respond(
+							['false', 'false', 'true'].map((disabled, index) => {
+								const row = document.createElement('div')
+								row.setAttribute('role', 'treeitem')
+								row.setAttribute('aria-disabled', disabled)
+								row.innerHTML = `<label><input type="checkbox" name="lane" value="${index + 5}"> Lane</label>`
+								return row
+							}),
+						)
+					},
+				},
+			})
+			const model = createForm(
+				{
+					fields: [
+						{
+							name: 'lane',
+							control: 'checkbox',
+							choices: ['1', '2', '3', '5', '6', '7'].map((value) => ({ value, label: value })),
+						},
+					],
+				},
+				{ values: { lane: ['7'] } },
+			)
+			const adapter = createVeneerForm(form, { document: model, guarded: false })
+			try {
+				branch.focus()
+				await pressKeys(' ')
+				form.addEventListener('render.vn.form', () => {
+					events.push('render')
+					if (answer === 'collapse') tree.collapse(branch)
+					if (answer === 'destroy') tree.destroy()
+				})
+				host.addEventListener('input', () => events.push('input'))
+				await pressKeys('{ArrowRight}')
+				// The binding repaints after the rows arrive.
+				await waitForFrame()
+				readings.push([
+					model.values.lane,
+					new FormData(form).getAll('lane'),
+					Array.from(host.querySelectorAll('[role="treeitem"]'), (item) => item.ariaChecked),
+					events.filter((name, index) => name !== events[index - 1]),
+				])
+			} finally {
+				adapter.destroy()
+				model.destroy()
+				tree.destroy()
+				root.remove()
+			}
+		}
+		expect(readings).toStrictEqual([
+			[
+				['5', '6', '7'],
+				['5', '6', '7'],
+				['false', 'false', 'false', 'false', 'true', 'true', 'true', 'true'],
+				['request', 'render', 'input', 'render', 'load'],
+			],
+			[['7'], [], ['false', 'false', 'false', 'false', 'true'], ['request', 'render']],
+			[['7'], [], [null, null, null, null, null], ['request', 'render']],
+		])
+	})
+
+	it('reads the rows again after a form binding paints the saved lanes, for a form built after its tree and for a branch that loads', async () => {
+		const { root, host } = readTreeFixture(render(CHECK_MARKUP))
+		host.insertAdjacentHTML(
+			'beforeend',
+			'<div role="treeitem" aria-level="1" aria-expanded="false" data-vn-lazy><label><input type="checkbox"> West</label></div>',
+		)
+		const scope = createVeneer(root, {
+			plugins: [
+				createVeneerTreePlugin({
+					on: {
+						request: ({ detail }) => {
+							detail.respond(
+								['4', '5'].map((value) => {
+									const row = document.createElement('div')
+									row.setAttribute('role', 'treeitem')
+									row.innerHTML = `<label><input type="checkbox" name="lane" value="${value}"> Lane</label>`
+									return row
+								}),
+							)
+						},
+					},
+				}),
+			],
+		})
+		const model = createForm(
+			{
+				fields: [
+					{
+						name: 'lane',
+						control: 'checkbox',
+						choices: ['1', '2', '3', '4', '5'].map((value) => ({ value, label: value })),
+					},
+				],
+			},
+			{ values: { lane: ['1', '4'] } },
+		)
+		const form = requireValue(host.closest('form'))
+		const adapter = createVeneerForm(form, { document: model, guarded: false })
+		const readings: unknown[] = []
+		try {
+			for (const keys of ['', '{ArrowRight}']) {
+				host.querySelector<HTMLElement>('[data-vn-lazy]')?.focus()
+				for (const run of keys === '' ? [] : [keys]) await pressKeys(run)
+				// The binding paints after the rows arrive.
+				await waitForFrame()
+				readings.push([
+					new FormData(form).getAll('lane'),
+					Array.from(host.querySelectorAll('[role="treeitem"]'), (item) => item.ariaChecked),
+				])
+			}
+			expect(readings).toStrictEqual([
+				[['1'], ['mixed', 'true', 'false', 'false', 'false']],
+				[
+					['1', '4'],
+					['mixed', 'true', 'false', 'false', 'mixed', 'true', 'false'],
+				],
+			])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('reads the rows again after the browser restores their checkboxes as a person returns to the page', async () => {
+		const engine = new URL('../../../src/browser/index.ts', import.meta.url).href
+		const [url, next] = [
+			`<!doctype html>${CHECK_MARKUP}<script type="module">
+				import { createVeneerTree } from '${engine}'
+				createVeneerTree(document.querySelector('[role="tree"]'))
+				addEventListener('pageshow', () => { document.body.dataset.shown = '' })
+			</script>`,
+			'<!doctype html><body data-shown="">',
+		].map((markup) => URL.createObjectURL(new Blob([markup], { type: 'text/html' })))
+		const frame = document.createElement('iframe')
+		const readings: unknown[] = []
+		try {
+			frame.src = requireValue(url)
+			document.body.append(frame)
+			for (const keys of [' ', '']) {
+				await waitForCondition(
+					'the page with the tree shows',
+					() => frame.contentDocument?.querySelectorAll('[data-shown] form').length === 1,
+					{ budget: 30_000 },
+				)
+				const shown = requireValue(frame.contentDocument)
+				const rows = Array.from(shown.querySelectorAll<HTMLElement>('[role="treeitem"]'))
+				rows[1]?.focus()
+				for (const run of keys === '' ? [] : [keys]) await userEvent.keyboard(run)
+				readings.push([
+					rows.map((row) => row.ariaChecked),
+					shown.querySelector('input')?.indeterminate,
+					new FormData(requireValue(shown.querySelector('form'))).getAll('lane'),
+				])
+				// A script that reloads a page restores nothing, and a return to it does.
+				shown.location.href = requireValue(next)
+				await waitForCondition(
+					'the next page shows',
+					() => frame.contentDocument?.querySelectorAll('body[data-shown]:empty').length === 1,
+				)
+				frame.contentWindow?.history.back()
+			}
+			const reading = [['mixed', 'true', 'false', 'false'], true, ['1']]
+			expect(readings).toStrictEqual([reading, reading])
+		} finally {
+			frame.remove()
+			for (const address of [url, next]) URL.revokeObjectURL(requireValue(address))
 		}
 	})
 

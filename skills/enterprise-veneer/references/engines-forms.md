@@ -202,7 +202,7 @@
 | Event               | Cancelable | Detail                 | Fires                                                                                                                                                                                    |
 | ------------------- | ---------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `command.vn.editor` | Yes        | `{ command, trigger }` | Before a command writes, from a button, a shortcut, a press on a box, Enter in a task without words, Backspace before its first word, or `apply`; a key that undoes or redoes fires none |
-| `change.vn.editor`  | No         | `{ value }`            | After a letter, a paste, a command, an undo, a redo, or a `refresh()`                                                                                                                    |
+| `change.vn.editor`  | No         | `{ value }`            | After a letter, a paste, a command, an undo, a redo, a `refresh()`, a reset, a paint of the form document, or a restore of the browser changed the value                                 |
 
 | Code             | Thrown when                                                                                                             |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -223,7 +223,7 @@
 - Move no focus after a failed submit, `reportValidity()`, or `checkValidity()`: the engine focuses the region one task later where the `textarea` is the first invalid control of its form.
 - Without a `textarea`, lock the region with `contenteditable="false"`.
 - Count the characters, or check the value, in `change.vn.editor`.
-- After your script writes the `textarea`, call `refresh()`, and in a bound form call the `refresh()` of its binding after that. After a form reset, call nothing: the engine loads the `textarea` one task after the `reset` event. After `form.reset()` in your script, read the region, `value`, and `change.vn.editor` in that task: the `textarea` holds the reset text before it.
+- After your script writes the `textarea`, call `refresh()`, and in a bound form call the `refresh()` of its binding after that. After a form reset, call nothing: the engine loads the `textarea` one task after the `reset` event. After `createVeneerForm` paints a document, or your script clears or fills it, call nothing: the engine loads the `textarea` at `render.vn.form`. After `form.reset()` in your script, read the region, `value`, and `change.vn.editor` in that task: the `textarea` holds the reset text before it.
 - Write a link with `http:`, `https:`, `mailto:`, `tel:`, or no scheme: the engine refuses every other address.
 - Undo in a script by `apply('--undo')`, never by `document.execCommand('undo')`, which takes back one letter.
 - Expect the Undo and Redo buttons to rest while the last change of the page stands in another field.
