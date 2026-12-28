@@ -936,7 +936,7 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const states = ['idle', 'armed', 'native', 'touch', 'destroyed']
 		const events = [
 			...['dragstart', 'press', 'slide', 'lift', 'drop', 'dragend'],
-			...['abort', 'escape', 'key', 'command', 'end', 'destroy'],
+			...['abort', 'escape', 'key', 'command', 'end', 'destroy', 'remove'],
 		]
 		const chart = { states, events, initial: ['idle'], terminal: ['destroyed'] }
 		const cells = buildMatrixSubjects({ from: states, event: events })
@@ -1826,6 +1826,11 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 					showing: flags,
 					modal: flags,
 				}),
+			},
+			{
+				section: 'Return target',
+				key: 'remembers',
+				subjects: buildMatrixSubjects({ entry: ['control', 'body', 'window', 'stack'] }),
 			},
 			{
 				section: 'Room',

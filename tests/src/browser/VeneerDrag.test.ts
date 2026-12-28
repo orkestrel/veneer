@@ -982,6 +982,164 @@ describe('VeneerDrag', () => {
 		},
 	)
 
+	// Proves drag-83.
+	it.each(
+		(['mouse', 'touch', 'pen'] as const).flatMap((input) => [
+			{ input, way: 'removes', take: (item: Element) => item.remove() },
+			{
+				input,
+				way: 'replaces',
+				take: (item: Element, fresh: Node) => item.replaceWith(fresh),
+			},
+		]),
+	)(
+		'ends a $input drag one time when the page $way the held row, and then moves a row by key and by button',
+		async ({ input, take }) => {
+			const { root, source, target, item, grip } = renderTouchGroup()
+			document.body.append(root)
+			const last = requireValue(source.lastElementChild)
+			const fresh = item.cloneNode(true)
+			const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+			const scope = createVeneer(root, {
+				plugins: [createVeneerDragPlugin({ on: { end: ends.handler } })],
+			})
+			try {
+				await DRAG_INPUT_ACTIONS[input].grab(grip)
+				await waitForCondition('the item is held', () => item.hasAttribute('data-vn-grabbed'))
+				// A new place in the same list removes nothing.
+				source.append(item)
+				await Promise.resolve()
+				expect([item.hasAttribute('data-vn-grabbed'), ends.count]).toStrictEqual([true, 0])
+				await DRAG_INPUT_ACTIONS[input].hover(target)
+				await waitForCondition('the drag is over the dock', () =>
+					target.hasAttribute('data-vn-over'),
+				)
+				take(item, fresh)
+				await Promise.resolve()
+				expect(ends.calls.map(([{ detail }]) => detail)).toStrictEqual([
+					{ anchor: item, members: [item], outcome: 'interrupted', reason: undefined },
+				])
+				expect(root.querySelector('[data-vn-grabbed], [data-vn-insert], [data-vn-over]')).toBeNull()
+				expect(item.hasAttribute('data-vn-grabbed')).toBe(false)
+				const orders = [readDragNames(source), readDragNames(target)]
+				await DRAG_INPUT_ACTIONS[input].drop(target)
+				await releaseNativeDrag()
+				await releaseTouchDrag()
+				expect([readDragNames(source), readDragNames(target), ends.count]).toStrictEqual([
+					...orders,
+					1,
+				])
+				requireValue(last.querySelector<HTMLElement>('[draggable]')).focus()
+				await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+				expect(source.firstElementChild).toBe(last)
+				await userEvent.click(requireValue(last.querySelector('[command="--next"]')))
+				expect(source.children[1]).toBe(last)
+				expect(ends.calls.map(([{ detail }]) => detail.outcome)).toStrictEqual([
+					'interrupted',
+					'moved',
+					'moved',
+				])
+			} finally {
+				await releaseNativeDrag()
+				await releaseTouchDrag()
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	// Proves drag-83 for an item that leaves the page with its list.
+	it.each(['mouse', 'touch', 'pen'] as const)(
+		'ends a %s drag one time when the page replaces the list of the held row, and moves a row by key when that list returns',
+		async (input) => {
+			const { root, source, target, item, grip } = renderTouchGroup()
+			document.body.append(root)
+			const next = requireValue(item.nextElementSibling)
+			const fresh = document.importNode(source, true)
+			const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+			const scope = createVeneer(root, {
+				plugins: [createVeneerDragPlugin({ on: { end: ends.handler } })],
+			})
+			try {
+				await DRAG_INPUT_ACTIONS[input].grab(grip)
+				await waitForCondition('the item is held', () => item.hasAttribute('data-vn-grabbed'))
+				// A list that goes back to the page in the same task was not taken out.
+				source.replaceWith(fresh)
+				fresh.replaceWith(source)
+				await Promise.resolve()
+				expect([item.hasAttribute('data-vn-grabbed'), ends.count]).toStrictEqual([true, 0])
+				await DRAG_INPUT_ACTIONS[input].hover(target)
+				await waitForCondition(
+					'the drag shows its place in the dock',
+					() =>
+						target.hasAttribute('data-vn-over') &&
+						target.querySelector('[data-vn-insert]') !== null,
+				)
+				source.replaceWith(fresh)
+				await Promise.resolve()
+				expect(ends.calls.map(([{ detail }]) => detail)).toStrictEqual([
+					{ anchor: item, members: [item], outcome: 'unchanged', reason: undefined },
+				])
+				expect(root.querySelector('[data-vn-grabbed], [data-vn-insert], [data-vn-over]')).toBeNull()
+				expect(item.hasAttribute('data-vn-grabbed')).toBe(false)
+				await releaseNativeDrag()
+				await releaseTouchDrag()
+				expect(ends.count).toBe(1)
+				fresh.replaceWith(source)
+				requireValue(next.querySelector<HTMLElement>('[draggable]')).focus()
+				await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+				expect(source.firstElementChild).toBe(next)
+				expect(ends.calls.map(([{ detail }]) => detail.outcome)).toStrictEqual([
+					'unchanged',
+					'moved',
+				])
+			} finally {
+				await releaseNativeDrag()
+				await releaseTouchDrag()
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	// Proves drag-9 where the page took the source of the native drag out of the held item.
+	it('ends a mouse drag at a release outside every list after the page writes the content of the held row again, and then moves a row by key and by button', async () => {
+		const { root, source, item, grip } = renderTouchGroup()
+		document.body.append(root)
+		const next = requireValue(item.nextElementSibling)
+		const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+		const scope = createVeneer(root, {
+			plugins: [createVeneerDragPlugin({ on: { end: ends.handler } })],
+		})
+		try {
+			await startNativeDrag(grip)
+			await waitForCondition('the item is held', () => item.hasAttribute('data-vn-grabbed'))
+			item.replaceChildren(...Array.from(item.children, (child) => child.cloneNode(true)))
+			await Promise.resolve()
+			expect([grip.isConnected, item.hasAttribute('data-vn-grabbed'), ends.count]).toStrictEqual([
+				false,
+				true,
+				0,
+			])
+			await moveNativeDrag(document.documentElement, { x: 500, y: 500 })
+			await releaseMouse({ x: 500, y: 500 })
+			await waitForCondition('the drag ends', () => ends.count > 0)
+			expect(ends.calls.map(([{ detail }]) => detail)).toStrictEqual([
+				{ anchor: item, members: [item], outcome: 'unchanged', reason: undefined },
+			])
+			expect(root.querySelector('[data-vn-grabbed], [data-vn-insert], [data-vn-over]')).toBeNull()
+			requireValue(next.querySelector<HTMLElement>('[draggable]')).focus()
+			await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+			expect(source.firstElementChild).toBe(next)
+			await userEvent.click(requireValue(next.querySelector('[command="--next"]')))
+			expect(source.children[1]).toBe(next)
+		} finally {
+			await releaseNativeDrag()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
 	it('refuses a stale source group after a real touch starts', async () => {
 		const { root, source, target, grip } = renderTouchGroup()
 		document.body.append(root)

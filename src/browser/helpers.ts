@@ -1577,7 +1577,7 @@ export function toggleOverlay(
 			(event) => {
 				if (!event.defaultPrevented) bindFocusReturn(component, names.hidden, trigger)
 			},
-			{ once: true },
+			{ once: true, signal: component.signal },
 		)
 	else bindFocusReturn(component, names.hidden, trigger)
 	previous?.hide()
@@ -1585,7 +1585,7 @@ export function toggleOverlay(
 }
 
 /**
- * Focuses a visible HTML trigger after a live component's next named completion; a stale listener is consumed by the next completion and does nothing.
+ * Focuses a visible HTML trigger after a live component's next named completion; the disposal of the component removes the listener.
  * @param component - Overlay whose host emits the completion.
  * @param name - Wire name of the completion event.
  * @param trigger - Control that regains focus.
@@ -1601,10 +1601,9 @@ export function bindFocusReturn(
 	component.element.addEventListener(
 		name,
 		() => {
-			if (!component.isDisposed() && isHTMLElement(trigger) && matchesVisibleElement(trigger))
-				trigger.focus()
+			if (isHTMLElement(trigger) && matchesVisibleElement(trigger)) trigger.focus()
 		},
-		{ once: true },
+		{ once: true, signal: component.signal },
 	)
 }
 

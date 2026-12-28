@@ -2398,6 +2398,216 @@ describe('VeneerToaster', () => {
 		}
 	})
 
+	// Proves toaster-70, toaster-71, and toaster-72.
+	it('keeps the element the shortcut returns to while the window has no focus, and forgets it on an entry from the page', async () => {
+		const root = render(
+			'<button type="button">Origin</button><p>Text</p><div data-vn-toaster data-vn-shortcut="j"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><button type="button">Undo</button></div></div>',
+		)
+		const origin = requireValue(root.querySelector('button'))
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const undo = requireValue(host.querySelector('button'))
+		const stack = createVeneerToaster(host)
+		try {
+			await userEvent.click(origin)
+			await pressKeys('{Control>}j{/Control}')
+			expect(document.activeElement).toBe(undo)
+			// A headless page never loses the window focus, so the pair a window switch sends is dispatched:
+			// the focused control stays the active element, and neither event names a related target.
+			for (const name of ['focusout', 'focusin'])
+				undo.dispatchEvent(new FocusEvent(name, { bubbles: true }))
+			expect(document.activeElement).toBe(undo)
+			await pressKeys('{Control>}j{/Control}')
+			expect(document.activeElement).toBe(origin)
+			await pressKeys('{Control>}j{/Control}')
+			await userEvent.click(requireValue(root.querySelector('p')))
+			await userEvent.tab()
+			expect(document.activeElement).toBe(undo)
+			await pressKeys('{Control>}j{/Control}')
+			expect(document.activeElement).toBe(document.body)
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
+	// Proves toaster-72 where the stack moves the focus while the window has none.
+	it.each([
+		{
+			way: 'leaves',
+			act: (stack: VeneerToasterInterface, toast: HTMLElement) =>
+				requireValue(stack.toasts.get(toast)).hide(),
+		},
+		{
+			way: 'takes another template',
+			act: (stack: VeneerToasterInterface) => {
+				stack.push({ text: 'Export undone', key: 'export', template: 'offer' })
+			},
+		},
+	])(
+		'keeps the element the shortcut returns to when the focused toast $way while the window has no focus',
+		async ({ act }) => {
+			const root = render(
+				'<button type="button">Origin</button><div data-vn-toaster data-vn-shortcut="j"><template data-vn-toast="receipt"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span><button type="button">Close</button></div></template><template data-vn-toast="offer"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span><button type="button">Undo</button></div></template></div>',
+			)
+			const origin = requireValue(root.querySelector('button'))
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+			const stack = createVeneerToaster(host)
+			const away = new AbortController()
+			try {
+				const first = requireValue(
+					stack.push({ text: 'Export done', key: 'export', template: 'receipt' }),
+				)
+				stack.push({ text: 'Manifest deleted', template: 'offer' })
+				await userEvent.click(origin)
+				await pressKeys('{Control>}j{/Control}')
+				const closer = requireValue(first.querySelector('button'))
+				expect(document.activeElement).toBe(closer)
+				closer.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+				// A window without the focus sends no focus event for a move that a script makes.
+				for (const name of ['focusin', 'focusout'])
+					window.addEventListener(name, (event) => event.stopImmediatePropagation(), {
+						capture: true,
+						signal: away.signal,
+					})
+				act(stack, first)
+				away.abort()
+				const undo = requireValue(document.activeElement)
+				expect([undo.textContent, host.contains(undo)]).toStrictEqual(['Undo', true])
+				undo.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+				await pressKeys('{Control>}j{/Control}')
+				expect(document.activeElement).toBe(origin)
+			} finally {
+				away.abort()
+				stack.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	// Proves toaster-73.
+	it.each([
+		{ name: 'its own control', template: 'result', control: 'Open' },
+		{ name: 'the next toast', template: 'note', control: 'Undo' },
+	])(
+		'keeps the element the shortcut returns to when a keyed push moves the focus to $name',
+		async ({ template, control }) => {
+			const root = render(
+				'<input><div data-vn-toaster data-vn-shortcut="j"><template data-vn-toast="work"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span><button type="button">Stop</button></div></template><template data-vn-toast="result"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span><button type="button">Open</button></div></template><template data-vn-toast="note"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span></div></template><template data-vn-toast="offer"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span><button type="button">Undo</button></div></template></div>',
+			)
+			const field = requireValue(root.querySelector('input'))
+			const stack = createVeneerToaster(
+				requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]')),
+			)
+			try {
+				stack.push({ text: 'Exporting', key: 'export', template: 'work' })
+				stack.push({ text: 'Manifest deleted', template: 'offer' })
+				await userEvent.click(field)
+				await pressKeys('{Control>}j{/Control}')
+				expect(document.activeElement?.textContent).toBe('Stop')
+				stack.push({ text: 'Export ready', key: 'export', template })
+				expect(document.activeElement?.textContent).toBe(control)
+				await pressKeys('{Control>}j{/Control}')
+				expect(document.activeElement).toBe(field)
+			} finally {
+				stack.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	// Proves toaster-71 where the focus left without a move by the person.
+	it.each([
+		{
+			way: 'the page removes the focused toast',
+			act: (_stack: VeneerToasterInterface, toast: HTMLElement) => toast.remove(),
+		},
+		{
+			way: 'the page removes the focused toast while the window has no focus',
+			act: (_stack: VeneerToasterInterface, toast: HTMLElement) => {
+				const away = new AbortController()
+				// A window without the focus sends no focus event for a move that a script makes.
+				window.addEventListener('focusout', (event) => event.stopImmediatePropagation(), {
+					capture: true,
+					signal: away.signal,
+				})
+				toast.remove()
+				away.abort()
+			},
+		},
+		{
+			way: 'the focused toast hides and hands the focus back',
+			act: (stack: VeneerToasterInterface, toast: HTMLElement) =>
+				requireValue(stack.toasts.get(toast)).hide(),
+		},
+		{
+			way: 'the focused toast becomes one without a control and hands the focus back',
+			act: (stack: VeneerToasterInterface) => {
+				stack.push({ text: 'Export ready', key: 'export', template: 'note' })
+			},
+		},
+	])(
+		'forgets the element the shortcut returns to on an entry from the page after $way',
+		async ({ act }) => {
+			const root = render(
+				'<input><p>Text</p><div data-vn-toaster data-vn-shortcut="j"><template data-vn-toast="work"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span><button type="button">Stop</button></div></template><template data-vn-toast="note"><div class="toast" data-bs-animation="false" data-bs-autohide="false"><span data-vn-toast-text></span></div></template></div>',
+			)
+			const stack = createVeneerToaster(
+				requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]')),
+			)
+			try {
+				const work = requireValue(
+					stack.push({ text: 'Exporting', key: 'export', template: 'work' }),
+				)
+				await userEvent.click(requireValue(root.querySelector('input')))
+				await pressKeys('{Control>}j{/Control}')
+				expect(work.contains(document.activeElement)).toBe(true)
+				act(stack, work)
+				const next = requireValue(stack.push({ text: 'Importing', template: 'work' }))
+				await waitForFrame()
+				await userEvent.click(requireValue(root.querySelector('p')))
+				await userEvent.tab()
+				expect(next.contains(document.activeElement)).toBe(true)
+				await pressKeys('{Control>}j{/Control}')
+				expect(document.activeElement).toBe(document.body)
+			} finally {
+				stack.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	it('keeps a focused toast past its first delay when a keyed push names another template with autohide false', async () => {
+		const root = render(
+			'<input><div data-vn-toaster><template data-vn-toast="work"><div class="toast" data-bs-animation="false"><span data-vn-toast-text></span><button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button></div></template><template data-vn-toast="result"><div class="toast" data-bs-animation="false"><span data-vn-toast-text></span><button type="button">Open</button></div></template></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-toaster]'))
+		const stack = createVeneerToaster(host)
+		const releases = createRecorder<readonly [Event]>()
+		host.addEventListener('release.vn.toaster', releases.handler)
+		try {
+			await userEvent.click(requireValue(root.querySelector('input')))
+			const toast = requireValue(
+				stack.push({ text: 'Exporting', key: 'export', template: 'work', delay: 400 }),
+			)
+			await userEvent.tab()
+			expect([toast.contains(document.activeElement), host.dataset.vnPaused]).toStrictEqual([
+				true,
+				'',
+			])
+			stack.push({ text: 'Export ready', key: 'export', template: 'result', autohide: false })
+			expect([document.activeElement?.textContent, host.dataset.vnPaused]).toStrictEqual([
+				'Open',
+				'',
+			])
+			// A timer that never fires sends no event, so the wait covers the first delay.
+			await waitForDelay(700)
+			expect([releases.count, stack.toasts.get(toast)?.phase]).toStrictEqual([0, 'shown'])
+		} finally {
+			stack.destroy()
+			root.remove()
+		}
+	})
+
 	it.each([
 		{ layout: 'Colemak', key: 'e', code: 'KeyK', shortcut: 'k' },
 		{ layout: 'AZERTY', key: 'q', code: 'KeyA', shortcut: 'a' },

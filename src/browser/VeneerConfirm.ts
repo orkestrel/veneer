@@ -82,6 +82,9 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	#options: typeof VENEER_CONFIRM_DEFAULTS & VeneerConfirmOptions
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
+	#observer: MutationObserver | undefined
+	// The documents whose window already carries the gates.
+	readonly #documents = new WeakSet<Document>()
 	#read = new WeakSet<Event>()
 	#gate: VeneerConfirmGate | undefined
 	readonly #tone = new VeneerToneHold()
@@ -98,7 +101,6 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		context: ComponentContext<VeneerConfirmInterface>,
 		options: VeneerConfirmOptions = {},
 	) {
-		const realm = element.ownerDocument.defaultView ?? window
 		if (!isHTMLButtonElement(element))
 			throw new VeneerError('The confirmation host must be a native button', {
 				code: 'CONFIRM_BUTTON',
@@ -125,24 +127,20 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		context.own(this)
 		try {
 			this.#unbind = bindEventMap(element, VENEER_CONFIRM_EVENTS, this.#options.on)
-			// The window's capture phase runs before the scope's document routes and every page listener.
-			const listenerOptions = { capture: true, signal: this.#lifetime.signal }
-			realm.addEventListener('click', (event) => this.receive(event), listenerOptions)
-			realm.addEventListener('keydown', (event) => this.receive(event), listenerOptions)
+			// A close can reach the surface before any contact reaches the button, so a guard also hears the move.
+			if (this.#options.guarded) this.#observer = new MutationObserver(() => this.#follow())
+			this.#follow()
+			// The button's own listeners move with it, and the first contact binds the window it stands in.
+			for (const name of ['pointerdown', 'focusin', 'keydown', 'click'])
+				element.addEventListener(
+					name,
+					(event) => {
+						this.#follow()
+						this.receive(event)
+					},
+					{ capture: true, signal: this.#lifetime.signal },
+				)
 			element.addEventListener('focusout', () => this.#disarm(), { signal: this.#lifetime.signal })
-			if (this.#options.guarded) {
-				const guardOptions = { capture: true, signal: this.#lifetime.signal }
-				element.ownerDocument.addEventListener(
-					BOOTSTRAP_MODAL_EVENTS.hide,
-					(event) => this.#guard(event, 'modal'),
-					guardOptions,
-				)
-				element.ownerDocument.addEventListener(
-					BOOTSTRAP_OFFCANVAS_EVENTS.hide,
-					(event) => this.#guard(event, 'offcanvas'),
-					guardOptions,
-				)
-			}
 		} catch (error) {
 			attempt(() => this.destroy())
 			throw error
@@ -226,9 +224,34 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
+		this.#observer?.disconnect()
 		this.#restore()
 		this.#unbind?.()
 		this.#context.release(this)
+	}
+
+	// Binds the gates one time in each document the button stands in, and keeps them for its return.
+	#follow(): void {
+		const document = this.#element.ownerDocument
+		if (this.destroyed || this.#documents.has(document)) return
+		this.#documents.add(document)
+		const realm = document.defaultView ?? window
+		const listenerOptions = { capture: true, signal: this.#lifetime.signal }
+		// The window's capture phase runs before the scope's document routes and every page listener.
+		realm.addEventListener('click', (event) => this.receive(event), listenerOptions)
+		realm.addEventListener('keydown', (event) => this.receive(event), listenerOptions)
+		if (!this.#options.guarded) return
+		this.#observer?.observe(document, { childList: true, subtree: true })
+		document.addEventListener(
+			BOOTSTRAP_MODAL_EVENTS.hide,
+			(event) => this.#guard(event, 'modal'),
+			listenerOptions,
+		)
+		document.addEventListener(
+			BOOTSTRAP_OFFCANVAS_EVENTS.hide,
+			(event) => this.#guard(event, 'offcanvas'),
+			listenerOptions,
+		)
 	}
 
 	#arm(): void {

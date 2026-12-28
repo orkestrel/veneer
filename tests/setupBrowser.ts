@@ -11284,6 +11284,7 @@ export function buildOverlay<TBackdrop, TTrap, TLock>(
 		backdrop: parts.backdrop,
 		trap: parts.trap,
 		lock: parts.lock,
+		signal: new AbortController().signal,
 		isDisposed: () => false,
 		returnsFocus: () => false,
 		isShown: () => false,

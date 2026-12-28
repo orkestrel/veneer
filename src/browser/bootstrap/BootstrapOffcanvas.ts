@@ -167,6 +167,11 @@ export class BootstrapOffcanvas implements BootstrapOffcanvasInterface {
 		return this.#closer
 	}
 
+	/** Returns the signal that `dispose` aborts. */
+	get signal(): AbortSignal {
+		return this.#lifetime.signal
+	}
+
 	/** Returns the panel host. */
 	get element(): HTMLElement {
 		return this.#element

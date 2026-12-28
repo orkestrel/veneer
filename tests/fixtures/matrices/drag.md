@@ -14,7 +14,7 @@ Which gesture a `VeneerDrag` host is in after each event, which grabs it refuses
 | column    | part      | from                                                                                                     |
 | --------- | --------- | -------------------------------------------------------------------------------------------------------- |
 | from      | condition | idle, armed, native, touch, or destroyed                                                                 |
-| event     | condition | a drag, touch, key, or click event on the item, or a call                                                |
+| event     | condition | a drag, touch, key, or click event on the item, a call, or remove, where the page takes the item out     |
 | by        | condition | drag, touch, key, or command, the input that asks, or abort, a touch the browser aborts                  |
 | fault     | condition | nothing, or the one reason to refuse that the grab meets                                                 |
 | target    | condition | own, group, foreign, or page, where the pointer ends                                                     |
@@ -50,21 +50,22 @@ Which gesture a `VeneerDrag` host is in after each event, which grabs it refuses
 
 ## Lifecycle transitions
 
-| id      | from          | event                                                                        | to        | why                                                                   | state | today |
-| ------- | ------------- | ---------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------- | ----- | ----- |
-| drag-1  | idle          | dragstart                                                                    | native    | A drag from the grip holds the item.                                  | holds |       |
-| drag-2  | idle          | press                                                                        | armed     | A finger on the grip waits for travel.                                | holds |       |
-| drag-3  | idle          | slide \| lift \| drop \| dragend \| abort \| escape \| key \| command \| end | idle      | Nothing is held, and a key or command step ends where it begins.      | holds |       |
-| drag-4  | armed         | slide                                                                        | touch     | Travel past the slop holds the item.                                  | holds |       |
-| drag-5  | armed         | lift \| abort \| escape \| end                                               | idle      | A finger that leaves before it travels holds nothing.                 | holds |       |
-| drag-6  | armed         | dragstart \| press \| drop \| dragend \| key \| command                      | armed     | A finger on the grip refuses every other gesture.                     | holds |       |
-| drag-7  | native        | dragstart                                                                    | native    | A second drag start replaces the first drag.                          | holds |       |
-| drag-8  | native        | press \| slide \| lift \| abort \| key \| command                            | native    | A drag in progress refuses a finger, a key, and a command.            | holds |       |
-| drag-9  | native        | drop \| dragend \| escape \| end                                             | idle      | A drop, the end of the drag, Escape, and an end call let the item go. | holds |       |
-| drag-10 | touch         | lift \| abort \| escape \| end                                               | idle      | A lift, an interruption, Escape, and an end call let the item go.     | holds |       |
-| drag-11 | touch         | dragstart \| press \| slide \| drop \| dragend \| key \| command             | touch     | A finger that holds an item refuses every other gesture.              | holds |       |
-| drag-12 | not destroyed | destroy                                                                      | destroyed | Teardown ends every live state.                                       | holds |       |
-| drag-13 | destroyed     |                                                                              | destroyed | A destroyed host answers nothing.                                     | holds |       |
+| id      | from                     | event                                                                                  | to        | why                                                                   | state | today |
+| ------- | ------------------------ | -------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------- | ----- | ----- |
+| drag-1  | idle                     | dragstart                                                                              | native    | A drag from the grip holds the item.                                  | holds |       |
+| drag-2  | idle                     | press                                                                                  | armed     | A finger on the grip waits for travel.                                | holds |       |
+| drag-3  | idle                     | slide \| lift \| drop \| dragend \| abort \| escape \| key \| command \| end \| remove | idle      | Nothing is held, and a key or command step ends where it begins.      | holds |       |
+| drag-4  | armed                    | slide                                                                                  | touch     | Travel past the slop holds the item.                                  | holds |       |
+| drag-5  | armed                    | lift \| abort \| escape \| end                                                         | idle      | A finger that leaves before it travels holds nothing.                 | holds |       |
+| drag-6  | armed                    | dragstart \| press \| drop \| dragend \| key \| command                                | armed     | A finger on the grip refuses every other gesture.                     | holds |       |
+| drag-7  | native                   | dragstart                                                                              | native    | A second drag start replaces the first drag.                          | holds |       |
+| drag-8  | native                   | press \| slide \| lift \| abort \| key \| command                                      | native    | A drag in progress refuses a finger, a key, and a command.            | holds |       |
+| drag-9  | native                   | drop \| dragend \| escape \| end                                                       | idle      | A drop, the end of the drag, Escape, and an end call let the item go. | holds |       |
+| drag-10 | touch                    | lift \| abort \| escape \| end                                                         | idle      | A lift, an interruption, Escape, and an end call let the item go.     | holds |       |
+| drag-11 | touch                    | dragstart \| press \| slide \| drop \| dragend \| key \| command                       | touch     | A finger that holds an item refuses every other gesture.              | holds |       |
+| drag-12 | not destroyed            | destroy                                                                                | destroyed | Teardown ends every live state.                                       | holds |       |
+| drag-13 | destroyed                |                                                                                        | destroyed | A destroyed host answers nothing.                                     | holds |       |
+| drag-83 | armed \| native \| touch | remove                                                                                 | idle      | An item the page takes out, alone or with its list, is held no more.  | holds |       |
 
 ## Grab admission
 

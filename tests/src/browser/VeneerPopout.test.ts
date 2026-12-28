@@ -2,7 +2,10 @@ import type { VeneerPopoutEventMap, VeneerPopoutInterface } from '@src/browser'
 import {
 	VeneerPopout,
 	VeneerRegistry,
+	createBootstrapModal,
 	createVeneer,
+	createVeneerConfirm,
+	createVeneerConfirmPlugin,
 	createVeneerPlayer,
 	createVeneerPopout,
 	createVeneerPopoutPlugin,
@@ -15,7 +18,7 @@ import {
 	waitForCondition,
 	waitForDelay,
 } from '@orkestrel/test'
-import { render } from '@orkestrel/test/browser'
+import { createKeyboardEvent, createPointerEvent, render } from '@orkestrel/test/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { buildSilence, recordClip, renderAlone } from '../../setupBrowser.js'
@@ -488,5 +491,167 @@ describe('VeneerPopout', () => {
 			'false',
 			false,
 		])
+	})
+
+	it.each<
+		readonly [name: string, capture: boolean, execute: (button: HTMLButtonElement) => unknown]
+	>([
+		[
+			'a pointer',
+			true,
+			(button) => {
+				button.dispatchEvent(createPointerEvent('pointerdown'))
+				button.click()
+			},
+		],
+		[
+			'a key',
+			true,
+			(button) => {
+				button.dispatchEvent(createKeyboardEvent('keydown', { key: 'Enter' }))
+				button.click()
+			},
+		],
+		['a script', false, (button) => button.click()],
+	])(
+		'keeps the two presses of a confirm button in the small window and back in the page by %s',
+		async (_name, capture, execute) => {
+			const press = render('<button>Press</button>')
+			teardown.add(() => press.remove())
+			const { root } = renderAlone(
+				'<section><button type="button" class="btn btn-body" data-vn-confirm>Delete</button></section>',
+			)
+			teardown.add(() => root.remove())
+			const host = requireValue(root.querySelector('section'))
+			const button = requireValue(root.querySelector('button'))
+			const acts = createRecorder<readonly [Event]>()
+			host.addEventListener('click', acts.handler, { capture })
+			const popout = createVeneerPopout(host)
+			teardown.add(() => popout.destroy())
+			const confirm = createVeneerConfirm(button, { duration: 0 })
+			teardown.add(() => confirm.destroy())
+			await userEvent.click(requireValue(press.querySelector('button')))
+			for (const active of [true, false]) {
+				acts.clear()
+				await popout.toggle()
+				expect(popout.active).toBe(active)
+				execute(button)
+				expect([acts.count, confirm.armed, button.textContent]).toStrictEqual([0, true, ' Confirm'])
+				expect(button.querySelector('svg')?.ownerDocument).toBe(host.ownerDocument)
+				button.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+				expect([acts.count, confirm.armed, button.textContent]).toStrictEqual([0, false, 'Delete'])
+				execute(button)
+				execute(button)
+				expect([acts.count, confirm.armed, button.textContent]).toStrictEqual([1, false, 'Delete'])
+			}
+		},
+	)
+
+	it.each<
+		readonly [
+			name: string,
+			early: string,
+			late: string,
+			adopt: (button: HTMLButtonElement) => unknown,
+		]
+	>([
+		['the plugin adopts before the move', '<button data-vn-confirm>Delete</button>', '', () => {}],
+		[
+			'the page rendered in the window and passed to the factory',
+			'',
+			'<button data-vn-confirm>Delete</button>',
+			(button) => createVeneerConfirm(button),
+		],
+	])(
+		'holds back the first press of a confirm button that %s, there and back in the page',
+		async (_name, early, late, adopt) => {
+			const press = render('<button>Press</button>')
+			teardown.add(() => press.remove())
+			const { root } = renderAlone(
+				'<section id="rows"><p>Manifests</p></section><button commandfor="rows" command="--popout">Small window</button>',
+			)
+			teardown.add(() => root.remove())
+			const host = requireValue(root.querySelector('section'))
+			const opener = requireValue(root.querySelector('button'))
+			const scope = createVeneer(root, {
+				plugins: [createVeneerPopoutPlugin(), createVeneerConfirmPlugin()],
+			})
+			teardown.add(() => scope.destroy())
+			const acts = createRecorder<readonly [Event]>()
+			host.addEventListener('click', acts.handler)
+			// The scope booted before these rows, and no pointer, focus, or key reaches them.
+			host.insertAdjacentHTML('beforeend', early)
+			await userEvent.click(requireValue(press.querySelector('button')))
+			opener.click()
+			await waitForCondition('the host moves', () => host.ownerDocument !== root.ownerDocument)
+			host.insertAdjacentHTML('beforeend', late)
+			const button = requireValue(host.querySelector('button'))
+			adopt(button)
+			for (const away of [true, false]) {
+				acts.clear()
+				expect(root.contains(host)).toBe(!away)
+				button.click()
+				expect([acts.count, button.textContent]).toStrictEqual([0, ' Confirm'])
+				button.click()
+				expect([acts.count, button.textContent]).toStrictEqual([1, 'Delete'])
+				for (const control of away ? [opener] : []) control.click()
+				await waitForCondition('the host returns', () => root.contains(host))
+			}
+		},
+	)
+
+	it('leaves a later confirm button of a scope inside the host to the factory, whose gate holds in the small window', async () => {
+		const press = render('<button>Press</button>')
+		teardown.add(() => press.remove())
+		const { root } = renderAlone('<section><div></div></section>')
+		teardown.add(() => root.remove())
+		const list = requireValue(root.querySelector('div'))
+		const popout = createVeneerPopout(requireValue(root.querySelector('section')))
+		teardown.add(() => popout.destroy())
+		const scope = createVeneer(list, { plugins: [createVeneerConfirmPlugin()] })
+		teardown.add(() => scope.destroy())
+		const acts = createRecorder<readonly [Event]>()
+		list.addEventListener('click', acts.handler)
+		// The scope booted before these rows, and `enter.vn.popout` fires outside its root.
+		list.innerHTML =
+			'<button data-vn-confirm>Delete</button><button data-vn-confirm>Remove</button>'
+		const [built, bare] = list.querySelectorAll('button')
+		createVeneerConfirm(requireValue(built))
+		await userEvent.click(requireValue(press.querySelector('button')))
+		await popout.toggle()
+		expect(root.contains(list)).toBe(false)
+		requireValue(built).click()
+		expect([acts.count, requireValue(built).textContent]).toStrictEqual([0, ' Confirm'])
+		requireValue(bare).click()
+		expect([acts.count, requireValue(bare).textContent]).toStrictEqual([1, 'Remove'])
+	})
+
+	it('keeps the guard of a dialog in the small window and back in the page before any press of its button', async () => {
+		const press = render('<button>Press</button>')
+		teardown.add(() => press.remove())
+		const { root } = renderAlone(
+			'<section><div class="modal" tabindex="-1"><div class="modal-dialog"><button type="button" data-bs-dismiss="modal" data-vn-confirm-guarded>Discard</button></div></div></section>',
+		)
+		teardown.add(() => root.remove())
+		const button = requireValue(root.querySelector('button'))
+		const popout = createVeneerPopout(requireValue(root.querySelector('section')))
+		teardown.add(() => popout.destroy())
+		const modal = createBootstrapModal(requireValue(root.querySelector<HTMLElement>('.modal')), {
+			backdrop: false,
+		})
+		teardown.add(() => modal.dispose())
+		const confirm = createVeneerConfirm(button, { duration: 0 })
+		teardown.add(() => confirm.destroy())
+		modal.show()
+		await waitForCondition('the dialog opens', () => modal.phase === 'shown')
+		await userEvent.click(requireValue(press.querySelector('button')))
+		for (const active of [true, false]) {
+			await popout.toggle()
+			expect(popout.active).toBe(active)
+			modal.hide()
+			expect([confirm.armed, modal.isShown()]).toStrictEqual([true, true])
+			button.click()
+			expect(confirm.armed).toBe(false)
+		}
 	})
 })

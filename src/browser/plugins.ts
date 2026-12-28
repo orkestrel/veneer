@@ -103,6 +103,7 @@ import {
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 	BOOTSTRAP_OFFCANVAS_PANEL,
 	VENEER_MODE_CHOICES,
+	VENEER_POPOUT_EVENTS,
 } from './constants.js'
 import { VeneerConfirm } from './VeneerConfirm.js'
 import { VeneerCopier } from './VeneerCopier.js'
@@ -696,6 +697,8 @@ export function createVeneerCopierPlugin(
  * Adopts every button that carries the confirmation marker at boot. A marked button the page adds later is adopted
  * on its first pointer press, focus, or key press, so its gate already listens when the click
  * arrives; a click that reaches a button with no earlier contact arms it through the click route.
+ * On `enter.vn.popout`, the plugin adopts each marked button inside the host before the host moves to the small window,
+ * where the root of its scope is the host or stands around it.
  * A button this plugin adopts resolves `kept` as default, then these options, then the presence of
  * the button's `data-vn-confirm-kept`. A factory call that passes options on that button rebuilds the
  * confirmation from the defaults, the button's markup, and its own options alone, so these options do
@@ -720,16 +723,24 @@ export function createVeneerConfirmPlugin(
 				...(element.hasAttribute(ATTRIBUTE_NAMES.veneer.confirm.guarded) ? { guarded: true } : {}),
 			}),
 		boot: { selector },
-		routes: ['pointerdown', 'focusin', 'keydown', 'click'].map<
-			PluginRouteInput<VeneerConfirmInterface>
-		>((event) => ({
-			event,
-			selector,
-			restricted: true,
-			execute: (component, interaction) => {
-				if (interaction.event) component.receive(interaction.event)
+		routes: [
+			...['pointerdown', 'focusin', 'keydown', 'click'].map<
+				PluginRouteInput<VeneerConfirmInterface>
+			>((event) => ({
+				event,
+				selector,
+				restricted: true,
+				execute: (component, interaction) => {
+					if (interaction.event) component.receive(interaction.event)
+				},
+			})),
+			// No route hears a press in the small window, so the buttons of a host take their gates before it moves.
+			{
+				event: VENEER_POPOUT_EVENTS.enter,
+				selector: '*',
+				hosts: (trigger) => [...trigger.querySelectorAll<HTMLButtonElement>(selector)],
 			},
-		})),
+		],
 	})
 }
 
