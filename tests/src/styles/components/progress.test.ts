@@ -68,7 +68,8 @@ describe('progress components', () => {
 				selectors: [
 					'.progress-ring',
 					'.progress-ring-bar',
-					'.progress-bar[data-vn-share], .progress-stacked > .progress[data-vn-share]',
+					'.progress-label',
+					'.progress-bar[data-vn-share], .progress-label[data-vn-share], .progress-stacked > .progress[data-vn-share]',
 					':where(:has(> .progress-scroll))',
 					'.progress-scroll',
 					'.progress-scroll > .progress-bar',
@@ -448,6 +449,30 @@ describe('progress components', () => {
 				Math.round(requireValue(fixture.querySelector(selector)).getBoundingClientRect().width),
 			),
 		).toStrictEqual([0, 50, 124, 200, 0, 0, 100, 200, 50, 70, 0, 0, 50])
+	})
+
+	it('ends a label where its bar ends at each share, and starts it with the bar where its words are longer than the share', async () => {
+		await stageMedia({ motion: false })
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			`<div style="width: 300px">${[0, 5, 50, 75, 100]
+				.map(
+					(value) =>
+						`<div class="progress-label" data-vn-share="${value}"><span>6 of 12</span></div><div class="progress"><div class="progress-bar" data-vn-share="${value}"></div></div>`,
+				)
+				.join('')}</div>`,
+		)
+		teardown.add(() => fixture.remove())
+		const start = fixture.getBoundingClientRect().left
+		const words = [...fixture.querySelectorAll('span')].map((word) => word.getBoundingClientRect())
+		expect(words.slice(0, 2).map(({ left }) => Math.round(left - start))).toStrictEqual([0, 0])
+		expect(words.slice(2).map(({ right }) => Math.round(right - start))).toStrictEqual([
+			150, 225, 300,
+		])
+		expect(words.every(({ height }) => height === words[0]?.height)).toBe(true)
 	})
 
 	it('transitions a shared progress bar and stacked segment on inline-size for 0.6s ease under full motion, animates a share change, and drops the transition under reduced motion', async () => {

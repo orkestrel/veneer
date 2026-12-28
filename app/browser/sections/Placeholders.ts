@@ -1,5 +1,5 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { showPane, writeStatus } from '@src/browser'
+import { returnFocus, showPane, writeStatus } from '@src/browser'
 import { delayAnswer, findExample } from '../helpers.js'
 
 /** Runs the loading block and the loading layouts from their own controls; nothing starts on load. */
@@ -77,7 +77,7 @@ export class Placeholders implements VeneerComponentInterface {
 					() => {
 						if (block.getAttribute('aria-busy') === 'true') return
 						// Retry leaves with the failed pane, so focus moves to the button that stays.
-						if (button === retry) load.focus()
+						if (button === retry) returnFocus(retry, undefined, { fallback: [load] })
 						load.setAttribute('aria-disabled', 'true')
 						block.setAttribute('aria-busy', 'true')
 						showPane(block.firstElementChild, 0)

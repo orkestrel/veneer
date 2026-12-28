@@ -87,7 +87,6 @@ export class Navbar implements VeneerComponentInterface {
 				event.preventDefault()
 				if (group.querySelector('[aria-current]'))
 					for (const other of group.querySelectorAll('a')) {
-						other.classList.toggle('active', other === link)
 						if (other === link) other.setAttribute('aria-current', 'page')
 						else other.removeAttribute('aria-current')
 					}
@@ -142,7 +141,6 @@ export class Navbar implements VeneerComponentInterface {
 			for (const item of items)
 				this.#listen(item, 'click', () => {
 					for (const other of items) {
-						other.classList.toggle('active', other === item)
 						if (other === item) other.setAttribute('aria-current', 'true')
 						else other.removeAttribute('aria-current')
 					}

@@ -48,7 +48,8 @@ export class Progress implements VeneerComponentInterface {
 					() => {
 						const value = Math.max(0, Math.min(100, Number(bar.ariaValueNow) + step))
 						bar.ariaValueNow = String(value)
-						this.#fill(bar.firstElementChild, (value / 100) * 12)
+						const fill = bar.querySelector<HTMLElement>('.progress-bar')
+						if (fill) fill.dataset.vnShare = String(value)
 						add.setAttribute('aria-disabled', String(value === 100))
 						const [word, tone] = this.#describe(value)
 						writeStatus(line, `${word}, ${value}%`, tone)
@@ -65,8 +66,9 @@ export class Progress implements VeneerComponentInterface {
 
 	#label(): void {
 		for (const card of this.#element.querySelectorAll<HTMLElement>('[data-progress-label]'))
-			this.#bind(card, 'stops', (value) => {
-				for (const part of card.querySelectorAll('[data-progress-share]')) this.#fill(part, value)
+			this.#bind(card, 'stops', (value, limit) => {
+				for (const part of card.querySelectorAll<HTMLElement>('[data-vn-share]'))
+					part.dataset.vnShare = String((value * 100) / limit)
 			})
 	}
 
@@ -96,11 +98,5 @@ export class Progress implements VeneerComponentInterface {
 			},
 			{ signal: this.#lifetime.signal },
 		)
-	}
-
-	// Gives a part the grid column class of its share, so no part takes an inline width.
-	#fill(part: Element | null, share: number): void {
-		part?.classList.remove(...[...part.classList].filter((name) => /^col-\d+$/u.test(name)))
-		if (share > 0) part?.classList.add(`col-${share}`)
 	}
 }

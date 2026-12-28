@@ -54,7 +54,6 @@ export class Rove implements VeneerComponentInterface {
 		for (const [index, link] of [
 			...this.#element.querySelectorAll<HTMLElement>('[data-rove-link]'),
 		].entries()) {
-			link.classList.toggle('active', link === chosen)
 			if (link === chosen) {
 				link.setAttribute('aria-current', 'page')
 				showPane(this.#element.querySelector('.level'), index)

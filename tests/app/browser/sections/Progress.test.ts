@@ -156,6 +156,7 @@ describe('Progress', () => {
 				['100', 100, 'true'],
 				['0', 0, 'false'],
 			])
+			expect([...bar.classList].filter((name) => /^col-\d+$/u.test(name))).toStrictEqual([])
 			expect(words.splice(0)).toStrictEqual(['Loading, 75%', 'Loaded, 100%', 'Not started, 0%'])
 			expect([...requireValue(boxes.get('Heading and state'))]).toHaveLength(1)
 		})
@@ -189,8 +190,11 @@ describe('Progress', () => {
 			])
 			expect(label.getBoundingClientRect().left).toBeCloseTo(track.getBoundingClientRect().left, 0)
 			// The label box takes the width of the bar, so the boxes of the frame hold and it alone moves.
-			const moving = figure.querySelectorAll('[data-progress-share]')
-			expect(new Set([...moving].map((part) => part.getBoundingClientRect().width)).size).toBe(1)
+			expect(requireValue(label.parentElement).getBoundingClientRect().width).toBeCloseTo(
+				bar.getBoundingClientRect().width,
+				1,
+			)
+			expect([...bar.classList].filter((name) => /^col-\d+$/u.test(name))).toStrictEqual([])
 		})
 
 		it('fills the ring from empty to full as the range moves, and holds its box and the focus', async () => {

@@ -15,6 +15,7 @@ import {
 	waitForCondition,
 } from '@orkestrel/test'
 import {
+	parkPointer,
 	pressKeys,
 	readAccessibilityNode,
 	readClasses,
@@ -28,7 +29,7 @@ import {
 import { CLASS_NAMES } from '@src/core'
 import { Navbar, collectNames } from '@app/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { PACK_STORAGE } from '../../../../app/browser/constants.js'
 import navbar from '../../../../app/browser/sections/navbar.html?raw'
 import headers from '../../../../app/browser/sections/page-headers.html?raw'
@@ -378,7 +379,7 @@ describe('Navbar', () => {
 					await pressKeys('{Enter}')
 					await waitForPaint()
 					expect(spoken.at(-1)).toBe(`Page: ${name}`)
-					expect(tabs.filter((other) => other.classList.contains('active'))).toStrictEqual([tab])
+					expect(tabs.filter((other) => other.classList.contains('active'))).toStrictEqual([])
 					expect(tabs.filter((other) => other.ariaCurrent === 'page')).toStrictEqual([tab])
 					expect(document.activeElement).toBe(tab)
 					for (const other of tabs) expect(readPaintedContrast(other)).toBeGreaterThan(4.5)
@@ -588,8 +589,11 @@ describe('Navbar', () => {
 				expect(toggle.offsetWidth).toBe(width)
 				expect(document.activeElement).toBe(toggle)
 				expect(
-					[...panel.querySelectorAll('.dropdown-item.active')].map((item) => item.textContent),
+					[...panel.querySelectorAll('.dropdown-item[aria-current="true"]')].map(
+						(item) => item.textContent,
+					),
 				).toStrictEqual(['Rotterdam'])
+				expect(panel.querySelectorAll('.dropdown-item.active')).toHaveLength(0)
 
 				const lanes = requireValue(
 					scope.getByRole('button', { name: 'Lanes', exact: true }).element(),
@@ -669,6 +673,21 @@ describe('Navbar', () => {
 				await page.elementLocator(toggle).click()
 				await waitForPaint()
 				expect(menu.offsetWidth).toBe(toggle.offsetWidth)
+				const rotterdam = requireValue(
+					panel.querySelector<HTMLElement>('.dropdown-item[aria-current="true"]'),
+				)
+				const gdansk = requireValue(
+					[...panel.querySelectorAll<HTMLElement>('.dropdown-item')].find(
+						(item) => item.textContent?.trim() === 'Gdańsk',
+					),
+				)
+				const activeFill = readStyle(rotterdam, 'background-color')
+				expect(activeFill).not.toBe(readStyle(gdansk, 'background-color'))
+				expect(readPaintedContrast(rotterdam)).toBeGreaterThan(4.5)
+				await userEvent.hover(rotterdam)
+				await waitForPaint()
+				expect(readStyle(rotterdam, 'background-color')).toBe(activeFill)
+				await parkPointer()
 				// The panel is a dialog only while it is a drawer, so the figure is the scope beside the page.
 				const beside = page.elementLocator(figure)
 				await beside.getByRole('button', { name: 'Gdańsk' }).click()
@@ -705,7 +724,8 @@ describe('Navbar', () => {
 					expect(
 						[...list.querySelectorAll('[aria-current="page"]')].map((link) => readName(link)),
 					).toStrictEqual([name])
-					expect([...list.querySelectorAll('.active')]).toStrictEqual([document.activeElement])
+					expect(list.querySelector('.active')).toBeNull()
+					expect(list.querySelector('[aria-current="page"]')).toBe(document.activeElement)
 					await waitForPaint()
 					const box = requireValue(document.activeElement).getBoundingClientRect()
 					expect(box.left).toBeGreaterThanOrEqual(list.getBoundingClientRect().left)

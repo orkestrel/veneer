@@ -294,6 +294,7 @@
 | Event                            | Cancelable | Detail                      | Fires                                                                                                                       |
 | -------------------------------- | ---------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `submit.vn.form`                 | No         | `{ submission, submitter }` | After a submit passed every check; the form sends nothing by itself                                                         |
+| `refuse.vn.form`                 | No         | `{ fields }`                | After a refused submit moved the focus and showed the messages, and after an `abort` that left outside errors               |
 | `dirty.vn.form`, `clean.vn.form` | No         | none                        | After the values first differ from the saved ones; after they match again                                                   |
 | `render.vn.form`                 | No         | none                        | After the engine wrote the fields, the start included                                                                       |
 | `error.vn.form`                  | No         | `{ error }`                 | After the binding failed to read or to write a field, or a control arrived under a name that the markup lacked at the start |
@@ -347,6 +348,7 @@
 - Save in one place: a listener of `submit.vn.form` on the form or on an ancestor, or `on: { submit }` of a factory call, where `event.detail.submission` is the receipt; or `binding: { on: { submit: (receipt) => {} } }`. Send `receipt.values`, then call `model.accept(receipt)`. Without one, the form sends nothing.
 - After a failed save, call `model.invalidate(name, message, receipt)` for each refused field, then `model.abort(receipt)`.
 - Call `accept` or `abort` one time for each receipt: until then the form refuses the next submission.
+- Write the status line of a refused form in a listener of `refuse.vn.form`: say that the form is not sent or how many fields need attention, and repeat no message of a field.
 - Submit by a `type="submit"` button, never by `form.submit()`: it fires no `submit` event, and no save runs.
 - After a form reset, expect the saved values in the fields and no message.
 - After `destroy()`, expect the messages and the marks gone. The engine ends a document that it read. A document that you passed stays live: call `model.destroy()` after it.
@@ -572,15 +574,15 @@ window.addEventListener('pageshow', write)
 </div>
 ```
 
-| Part                        | On                                       | Written by | Meaning                                                                                                        |
-| --------------------------- | ---------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------- |
-| `data-vn-password-rule`     | A `form-rule`                            | You        | `length`, `lower`, `upper`, `digit`, `symbol`, `differ`, or `match`; the engine writes `is-valid` on a met one |
-| `data-vn-password-field`    | A `differ` or `match` rule               | You        | The id of the input that it compares                                                                           |
-| `data-vn-password-required` | A rule                                   | You        | While the rule is unmet, the browser refuses the submission and shows the rule's words                         |
-| `data-vn-password-word`     | A `visually-hidden` element in each rule | You        | Receives the word of its state                                                                                 |
-| `data-vn-password-meter`    | A `meter`                                | You        | Receives the count of rules as `max` and the count of met rules as `value`                                     |
-| `data-vn-password-level`    | An element with `role="status"`          | You        | Receives that count in words                                                                                   |
-| `data-vn-password-caps`     | An element with `hidden` and an `id`     | You        | Shows while Caps Lock is on; the engine names it in `aria-describedby` of the field                            |
+| Part                        | On                                       | Written by | Meaning                                                                                                                              |
+| --------------------------- | ---------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `data-vn-password-rule`     | A `form-rule`                            | You        | `length`, `lower`, `upper`, `digit`, `symbol`, `differ`, or `match`; the engine writes `is-valid` on a met one                       |
+| `data-vn-password-field`    | A `differ` or `match` rule               | You        | The id of the input that it compares                                                                                                 |
+| `data-vn-password-required` | A rule                                   | You        | While the rule is unmet, the form refuses the submission and shows the sentence of this value, or the rule's words where it is empty |
+| `data-vn-password-word`     | A `visually-hidden` element in each rule | You        | Receives the word of its state                                                                                                       |
+| `data-vn-password-meter`    | A `meter`                                | You        | Receives the count of rules as `max` and the count of met rules as `value`                                                           |
+| `data-vn-password-level`    | An element with `role="status"`          | You        | Receives that count in words                                                                                                         |
+| `data-vn-password-caps`     | An element with `hidden` and an `id`     | You        | Shows while Caps Lock is on; the engine names it in `aria-describedby` of the field                                                  |
 
 | Option     | Attribute                   | Default                  | Effect                                                                                      |
 | ---------- | --------------------------- | ------------------------ | ------------------------------------------------------------------------------------------- |
@@ -607,8 +609,9 @@ window.addEventListener('pageshow', write)
 
 - At a sign-in, leave out the rules, `aria-describedby`, and `minlength`, and write `autocomplete="current-password"`.
 - Put a second password in a host of its own, with a `match` rule whose `data-vn-password-field` names the first input.
+- Write in `data-vn-password-required` what a valid answer is, as "Enter 12 characters or more.", where the text of the rule names a property alone.
 - With `data-vn-password-required`, leave `novalidate` off the form.
-- In a form of `VeneerForm`, leave `data-vn-password-required` out and write the rule in `rules`, or in the document that you pass.
+- In a form of `VeneerForm`, leave the `data-vn-feedback` element of the field empty: it receives the refusal of the first unmet required rule. Where you pass a document, write the rule in that document and leave `data-vn-password-required` out.
 - At a submission, call nothing: the engine hides the text before a listener of the form runs.
 - After a form reset, call `conceal()`: shown text stays shown. Expect the rules to read the emptied field one task later.
 - After `destroy()`, expect the text hidden, and the words, the marks, and the meter as the page wrote them.

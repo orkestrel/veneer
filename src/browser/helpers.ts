@@ -3867,14 +3867,16 @@ export function readPasswordMarkup(element: HTMLElement): VeneerPasswordOptions 
 }
 
 /**
- * Reads the text of a password rule without its state word, for the validation message of the browser.
+ * Reads what a password rule says in the validation message of the browser while it is unmet.
  * @param element - Rule that carries `data-vn-password-rule`.
- * @returns The text on one line; the name of the rule where no text stands, because an empty message lets the form submit.
+ * @returns The sentence that `data-vn-password-required` holds, or else the text of the rule on one line without its state word; the name of the rule where no text stands, because an empty message lets the form submit.
  * @example
  * readPasswordLabel(rule) // 'At least 12 characters'
  */
 export function readPasswordLabel(element: HTMLElement): string {
 	const names = ATTRIBUTE_NAMES.veneer.password
+	const sentence = element.getAttribute(names.required)?.trim() ?? ''
+	if (sentence !== '') return sentence
 	const copy = element.cloneNode(true)
 	if (isHTMLElement(copy))
 		for (const word of copy.querySelectorAll(`[${names.word}]`)) word.remove()

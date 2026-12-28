@@ -39,7 +39,14 @@
 		}
 	}
 
+	// The label ends where its bar ends. At a share too short for its words it starts with the bar.
+	.progress-label {
+		text-align: end;
+		white-space: nowrap;
+	}
+
 	.progress-bar[data-vn-share],
+	.progress-label[data-vn-share],
 	.progress-stacked > .progress[data-vn-share] {
 		inline-size: calc(attr(data-vn-share type(<number>), 0) * 1%);
 		@include transition(inline-size 0.6s ease);

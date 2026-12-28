@@ -808,107 +808,113 @@
 			aria-labelledby="data-tables-view-title"
 		>
 			<div class="card-body vstack gap-3" data-tables-view>
-				<div class="d-flex flex-wrap align-items-end gap-2">
-					<div>
-						<label class="form-label" for="data-tables-view-saved">View</label>
-						<select id="data-tables-view-saved" class="form-select" autocomplete="off">
-							<option value="carrier lane amount" selected>Standard</option>
-							<option value="unsaved" disabled>Unsaved</option>
-						</select>
-					</div>
-					<div class="dropdown">
-						<button
-							type="button"
-							class="btn btn-body dropdown-toggle"
-							data-bs-toggle="dropdown"
-							data-bs-auto-close="outside"
-							aria-expanded="false"
-						>
-							Columns
-						</button>
-						<div class="dropdown-menu px-3" role="group" aria-label="Shown columns">
-							<div class="form-check">
-								<input
-									id="data-tables-view-carrier"
-									class="form-check-input"
-									type="checkbox"
-									value="carrier"
-									autocomplete="off"
-									checked
-								/>
-								<label class="form-check-label" for="data-tables-view-carrier">Carrier</label>
-							</div>
-							<div class="form-check">
-								<input
-									id="data-tables-view-lane"
-									class="form-check-input"
-									type="checkbox"
-									value="lane"
-									autocomplete="off"
-									checked
-								/>
-								<label class="form-check-label" for="data-tables-view-lane">Lane</label>
-							</div>
-							<div class="form-check mb-0">
-								<input
-									id="data-tables-view-amount"
-									class="form-check-input"
-									type="checkbox"
-									value="amount"
-									autocomplete="off"
-									checked
-								/>
-								<label class="form-check-label" for="data-tables-view-amount">Euros</label>
+				<div class="d-lg-flex align-items-start justify-content-between gap-4">
+					<div class="d-flex flex-wrap align-items-end gap-2 mb-2 mb-lg-0">
+						<div>
+							<label class="form-label" for="data-tables-view-saved">View</label>
+							<select id="data-tables-view-saved" class="form-select" autocomplete="off">
+								<option value="carrier lane amount" selected>Standard</option>
+								<option value="unsaved" disabled>Unsaved</option>
+							</select>
+						</div>
+						<div class="dropdown">
+							<button
+								type="button"
+								class="btn btn-body dropdown-toggle"
+								data-bs-toggle="dropdown"
+								data-bs-auto-close="outside"
+								aria-expanded="false"
+							>
+								Columns
+							</button>
+							<div class="dropdown-menu px-3" role="group" aria-label="Shown columns">
+								<div class="form-check">
+									<input
+										id="data-tables-view-carrier"
+										class="form-check-input"
+										type="checkbox"
+										value="carrier"
+										autocomplete="off"
+										checked
+									/>
+									<label class="form-check-label" for="data-tables-view-carrier">Carrier</label>
+								</div>
+								<div class="form-check">
+									<input
+										id="data-tables-view-lane"
+										class="form-check-input"
+										type="checkbox"
+										value="lane"
+										autocomplete="off"
+										checked
+									/>
+									<label class="form-check-label" for="data-tables-view-lane">Lane</label>
+								</div>
+								<div class="form-check mb-0">
+									<input
+										id="data-tables-view-amount"
+										class="form-check-input"
+										type="checkbox"
+										value="amount"
+										autocomplete="off"
+										checked
+									/>
+									<label class="form-check-label" for="data-tables-view-amount">Euros</label>
+								</div>
 							</div>
 						</div>
-					</div>
-					<button
-						type="button"
-						class="btn btn-body"
-						data-bs-toggle="button"
-						aria-pressed="false"
-						data-tables-compact
-					>
-						Compact
-					</button>
-					<button
-						type="button"
-						class="btn btn-body d-inline-flex align-items-center gap-2"
-						data-tables-export
-					>
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							width="1em"
-							height="1em"
-							aria-hidden="true"
-							focusable="false"
-							fill="currentColor"
-							class="bi bi-copy"
-							viewBox="0 0 16 16"
+						<button
+							type="button"
+							class="btn btn-body"
+							data-bs-toggle="button"
+							aria-pressed="false"
+							data-tables-compact
 						>
-							<path
-								fill-rule="evenodd"
-								d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"
-							/></svg
-						>Export
-					</button>
-					<form class="d-flex align-items-end gap-2 ms-lg-auto">
-						<div>
-							<label class="form-label" for="data-tables-view-name">View name</label>
+							Compact
+						</button>
+						<button
+							type="button"
+							class="btn btn-body d-inline-flex align-items-center gap-2"
+							data-tables-export
+						>
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								width="1em"
+								height="1em"
+								aria-hidden="true"
+								focusable="false"
+								fill="currentColor"
+								class="bi bi-copy"
+								viewBox="0 0 16 16"
+							>
+								<path
+									fill-rule="evenodd"
+									d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"
+								/></svg
+							>Export
+						</button>
+					</div>
+					<form data-vn-reserved>
+						<label class="form-label" for="data-tables-view-name">View name</label>
+						<div class="d-flex gap-2">
 							<input
 								id="data-tables-view-name"
+								name="name"
 								class="form-control"
 								type="text"
 								maxlength="24"
+								required
 								autocomplete="off"
 								data-1p-ignore
 								data-lpignore="true"
 								data-bwignore
 								data-form-type="other"
-								aria-describedby="data-tables-view-status"
 							/>
+							<button type="submit" class="btn btn-body">Save</button>
 						</div>
-						<button type="submit" class="btn btn-body">Save</button>
+						<div class="invalid-feedback mt-1" data-vn-feedback="name">
+							Enter a name for the view.
+						</div>
 					</form>
 				</div>
 				<div

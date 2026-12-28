@@ -49,7 +49,7 @@ const SPECIMENS = [
 const SECRET = 'Freight-Lane-42'
 // The hint has no box while it hides, and a spoken word changes its own width alone.
 const HELD =
-	'.card-body, .card-body :not([data-vn-password-caps], [data-vn-password-caps] *, .visually-hidden, use), figcaption'
+	'.card-body, .card-body :not([data-vn-password-caps], [data-vn-password-caps] *, [data-form-feedback], .visually-hidden, use), figcaption'
 
 describe('Passwords', () => {
 	describe.each(LOOKS)('specimens in the %s pack and %s mode', (_pack, mode, packed) => {
@@ -331,16 +331,22 @@ describe('Passwords', () => {
 				[
 					'Sign-in password',
 					[
-						[[''], 0, 'Enter your password.', 'danger'],
-						[['freight'], undefined, 'This sample sends nothing.', 'success'],
+						[[''], 0, 'Enter your password.', '1 field needs attention.', 'danger'],
+						[['freight'], undefined, '', 'This sample sends nothing.', 'success'],
 					],
 				],
 				[
 					'Password with a confirm field',
 					[
-						[['', ''], 0, 'Not met: 12 characters or more.', 'danger'],
-						[[SECRET, 'freight'], 1, 'Not met: Same as the new password.', 'danger'],
-						[[SECRET, SECRET], undefined, 'Rules met. This sample saves nothing.', 'success'],
+						[['', ''], 0, 'Enter 12 characters or more.', '2 fields need attention.', 'danger'],
+						[
+							[SECRET, 'freight'],
+							1,
+							'Enter the new password again.',
+							'1 field needs attention.',
+							'danger',
+						],
+						[[SECRET, SECRET], undefined, '', 'Rules met. This sample saves nothing.', 'success'],
 					],
 				],
 			] as const) {
@@ -348,7 +354,7 @@ describe('Passwords', () => {
 				const line = requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]'))
 				const save = requireValue(figure.querySelector<HTMLElement>('[type="submit"]'))
 				const inputs = [...figure.querySelectorAll<HTMLInputElement>('[data-vn-password] input')]
-				for (const [values, target, text, tone] of steps) {
+				for (const [values, target, feedback, text, tone] of steps) {
 					for (const [index, input] of inputs.entries()) {
 						input.value = values[index] ?? ''
 						input.dispatchEvent(new InputEvent('input', { bubbles: true }))
@@ -359,6 +365,16 @@ describe('Passwords', () => {
 					expect([line.innerText.trim(), line.dataset.vnTone]).toStrictEqual([text, tone])
 					expect(inputs.map((input) => input.type)).toStrictEqual(inputs.map(() => 'password'))
 					expect(document.activeElement).toBe(target === undefined ? save : inputs[target])
+					const host =
+						target === undefined
+							? undefined
+							: figure.querySelector<HTMLElement>(
+									`[data-vn-feedback="${requireValue(inputs[target]).name}"]`,
+								)
+					expect(host?.innerText.trim() ?? '').toBe(feedback)
+					expect(
+						target === undefined ? null : requireValue(inputs[target]).getAttribute('aria-invalid'),
+					).toBe(target === undefined ? null : 'true')
 				}
 				requireValue(inputs[0]).focus()
 				await pressKeys('h')
@@ -410,17 +426,13 @@ describe('Passwords', () => {
 		expect([...readClasses(host)].filter((name) => !registry.has(name))).toStrictEqual([])
 	})
 
-	it('changes nothing until a press or a submission, and answers none after destroy', () => {
+	it('restores its markup on destroy and answers no press or submission after it', () => {
 		const fixture = render(passwordFields)
 		const host = requireValue(fixture.querySelector<HTMLElement>('[data-passwords]'))
 		const before = host.innerHTML
 		const passwords = new Passwords(host)
 		try {
-			expect([passwords.element, passwords.destroyed, host.innerHTML]).toStrictEqual([
-				host,
-				false,
-				before,
-			])
+			expect([passwords.element, passwords.destroyed]).toStrictEqual([host, false])
 			const passkey = requireValue(host.querySelector<HTMLElement>('[data-passwords-passkey]'))
 			const line = requireValue(passkey.closest('form')?.querySelector('[role="status"]'))
 			passkey.click()
@@ -428,7 +440,15 @@ describe('Passwords', () => {
 			passwords.destroy()
 			passwords.destroy()
 			expect(passwords.destroyed).toBe(true)
+			expect(host.querySelectorAll('[data-form-feedback]')).toHaveLength(0)
+			expect(
+				[...host.querySelectorAll('[data-vn-feedback="password"]')].map((node) =>
+					node.textContent.trim(),
+				),
+			).toStrictEqual(['', 'Enter your password.', 'Enter your password.'])
 			line.textContent = 'Session locked.'
+			line.closest<HTMLElement>('[data-vn-tone]')?.setAttribute('data-vn-tone', 'secondary')
+			expect(host.innerHTML).toBe(before)
 			passkey.click()
 			expect(line.textContent).toBe('Session locked.')
 		} finally {

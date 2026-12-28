@@ -7,10 +7,11 @@ import {
 	BOOTSTRAP_TOAST_EVENTS,
 	createBootstrapToast,
 	createVeneerToaster,
+	returnFocus,
 	showPane,
 	writeStatus,
 } from '@src/browser'
-import { clearStacks, delayAnswer, findExample, holdButton, readClock } from '../helpers.js'
+import { clearStacks, delayAnswer, findExample, readClock } from '../helpers.js'
 
 /** Runs the toast specimens from their own controls, each in the stack of its example; nothing starts on load. */
 export class Toasts implements VeneerComponentInterface {
@@ -52,7 +53,7 @@ export class Toasts implements VeneerComponentInterface {
 		for (const button of this.#element.querySelectorAll<HTMLButtonElement>('[data-toasts-reset]')) {
 			for (const toast of findExample(button).querySelectorAll<HTMLElement>('.toast:not(.show)'))
 				createBootstrapToast(toast).show()
-			holdButton(button, true)
+			button.disabled = true
 		}
 	}
 
@@ -61,15 +62,21 @@ export class Toasts implements VeneerComponentInterface {
 		const { signal } = this.#lifetime
 		for (const button of this.#element.querySelectorAll<HTMLButtonElement>('[data-toasts-reset]')) {
 			const card = findExample(button)
-			card?.addEventListener(BOOTSTRAP_TOAST_EVENTS.hidden, () => holdButton(button, false), {
-				signal,
-			})
+			card.addEventListener(
+				BOOTSTRAP_TOAST_EVENTS.hidden,
+				() => {
+					button.disabled = false
+				},
+				{ signal },
+			)
 			button.addEventListener(
 				'click',
 				() => {
-					for (const toast of card?.querySelectorAll<HTMLElement>('.toast:not(.show)') ?? [])
+					for (const toast of card.querySelectorAll<HTMLElement>('.toast:not(.show)'))
 						createBootstrapToast(toast).show()
-					holdButton(button, true, card?.querySelector<HTMLElement>('.btn-close'))
+					const heir = card.querySelector<HTMLElement>('.btn-close')
+					if (heir !== null) returnFocus(button, undefined, { fallback: [heir] })
+					button.disabled = true
 				},
 				{ signal },
 			)

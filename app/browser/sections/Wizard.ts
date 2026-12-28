@@ -38,7 +38,6 @@ export class Wizard implements VeneerComponentInterface {
 		this.#forms = entries.map(({ form }) => form)
 		this.#wizards = entries.map(({ wizard }) => wizard)
 		for (const { form, wizard } of entries) {
-			this.#refuse(wizard)
 			this.#review(wizard, form)
 			this.#finish(wizard)
 		}
@@ -59,27 +58,6 @@ export class Wizard implements VeneerComponentInterface {
 		this.#lifetime.abort()
 		for (const form of this.#forms) form.destroy()
 		for (const wizard of this.#wizards) wizard.destroy()
-	}
-
-	#refuse({ element: form }: VeneerWizardInterface): void {
-		const line = form.querySelector<HTMLElement>('[data-vn-tone]')
-		if (!line) return
-		const listenerOptions = { signal: this.#lifetime.signal, capture: true }
-		form.addEventListener(
-			'invalid',
-			() => {
-				line.dataset.vnTone = 'danger'
-			},
-			listenerOptions,
-		)
-		for (const name of [VENEER_WIZARD_EVENTS.change, 'reset'])
-			form.addEventListener(
-				name,
-				() => {
-					line.dataset.vnTone = 'secondary'
-				},
-				listenerOptions,
-			)
 	}
 
 	#review(wizard: VeneerWizardInterface, adapter: VeneerFormInterface): void {

@@ -5918,13 +5918,20 @@ describe('listbox leaves', () => {
 		expect(readPasswordMarkup(host)).toStrictEqual({})
 	})
 
-	it('reads the text of a password rule without its state word, and its name where no text stands', () => {
+	it('reads the sentence of a required password rule, or else its text without the state word, or else its name', () => {
 		const rule = document.createElement('li')
 		expect(readPasswordLabel(rule)).toBe('rule')
 		rule.setAttribute('data-vn-password-rule', 'length')
 		rule.innerHTML = 'At least\n\t<b>12</b> characters <span data-vn-password-word>Not met</span>'
 		const markup = rule.innerHTML
 		expect(readPasswordLabel(rule)).toBe('At least 12 characters')
+		for (const value of ['', ' ']) {
+			rule.setAttribute('data-vn-password-required', value)
+			expect(readPasswordLabel(rule)).toBe('At least 12 characters')
+		}
+		rule.setAttribute('data-vn-password-required', ' Enter 12 characters or more. ')
+		expect(readPasswordLabel(rule)).toBe('Enter 12 characters or more.')
+		rule.removeAttribute('data-vn-password-required')
 		expect(rule.innerHTML).toBe(markup)
 		rule.innerHTML = '<span data-vn-password-word>Not met</span> '
 		expect(readPasswordLabel(rule)).toBe('length')

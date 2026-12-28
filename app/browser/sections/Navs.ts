@@ -231,7 +231,7 @@ export class Navs implements VeneerComponentInterface {
 						step === 0 ? Number(button.textContent) : Number(jump.value) + step,
 					)
 					if (step === 0)
-						list.querySelector<HTMLElement>('[aria-current="page"] > .page-link')?.focus()
+						list.querySelector<HTMLElement>('.page-link[aria-current="page"]')?.focus()
 				},
 				{ signal },
 			)
@@ -268,10 +268,7 @@ export class Navs implements VeneerComponentInterface {
 			const button = buildElement(document, 'button', classes, String(first))
 			button.type = 'button'
 			button.ariaLabel = `Page ${first}`
-			if (first === page) {
-				item.classList.add('active')
-				item.setAttribute('aria-current', 'page')
-			}
+			if (first === page) button.setAttribute('aria-current', 'page')
 			item.append(button)
 			return item
 		})

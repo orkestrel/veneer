@@ -1,12 +1,19 @@
-import type { VeneerComponentInterface, VeneerTableOptions } from '@src/browser'
+import type { FormSubmission } from '@orkestrel/form'
+import type {
+	VeneerComponentInterface,
+	VeneerFormInterface,
+	VeneerTableOptions,
+} from '@src/browser'
 import type { GridInterface } from '@orkestrel/table'
 import type { SpecimenTone } from '../types.js'
 import {
 	BOOTSTRAP_BUTTON_EVENTS,
 	createBootstrapButton,
 	createVeneerCopier,
+	createVeneerForm,
 	createVeneerResizer,
 	createVeneerTable,
+	returnFocus,
 	showPane,
 	writeStatus,
 } from '@src/browser'
@@ -180,11 +187,35 @@ export class Tables implements VeneerComponentInterface {
 			this.#paint(table, density.isActive(), boxes)
 			this.#say(host, `The view ${select.selectedOptions[0]?.text ?? ''} is open.`, 'secondary')
 		})
-		this.#listen(form, 'submit', (event) => {
-			event.preventDefault()
-			const field = form.querySelector<HTMLInputElement>('input[type="text"]')
-			if (field) this.#keep(field, select, this.#describe(density.isActive(), boxes))
+		const adapter: VeneerFormInterface = createVeneerForm(form, {
+			guarded: false,
+			reserved: true,
+			rules: {
+				name: {
+					custom: (value) => {
+						const text = typeof value === 'string' ? value.trim() : ''
+						// The options the markup authors are the way back to every column and the word for a view
+						// that is not saved, so no saved view takes their names.
+						const taken = [...select.options].find(
+							(option) => option.text.toLowerCase() === text.toLowerCase(),
+						)
+						return taken?.defaultSelected === true || taken?.disabled === true
+							? `${text} is taken. Enter another name.`
+							: true
+					},
+				},
+			},
+			binding: {
+				on: {
+					submit: (receipt) =>
+						this.#keep(adapter, receipt, select, this.#describe(density.isActive(), boxes)),
+				},
+			},
+			on: {
+				refuse: () => this.#say(host, 'The view is not saved.', 'danger'),
+			},
 		})
+		this.#clean(() => adapter.destroy())
 		this.#export(host, table, sheet)
 	}
 
@@ -227,31 +258,23 @@ export class Tables implements VeneerComponentInterface {
 		if (select.selectedIndex === -1) select.value = 'unsaved'
 	}
 
-	#keep(field: HTMLInputElement, select: HTMLSelectElement, view: string): void {
-		const name = field.value.trim()
-		// The options the markup authors are the way back to every column and the word for a view that
-		// is not saved, so no saved view takes their names.
+	#keep(
+		adapter: VeneerFormInterface,
+		receipt: FormSubmission,
+		select: HTMLSelectElement,
+		view: string,
+	): void {
+		const name = String(receipt.values.name ?? '').trim()
 		const taken = [...select.options].find(
 			(option) => option.text.toLowerCase() === name.toLowerCase(),
 		)
-		const refused = name === '' || taken?.defaultSelected === true || taken?.disabled === true
-		field.classList.toggle('is-invalid', refused)
-		field.setAttribute('aria-invalid', String(refused))
-		if (refused) {
-			field.focus()
-			this.#say(
-				field,
-				name === '' ? 'Enter a name for the view.' : `${name} is taken. Enter another name.`,
-				'danger',
-			)
-			return
-		}
 		const option = taken ?? new Option(name)
 		option.value = view
 		select.add(option)
 		option.selected = true
-		field.value = ''
-		this.#say(field, `The view ${name} is ${taken ? 'updated' : 'saved'}.`, 'success')
+		adapter.document.abort(receipt)
+		adapter.document.clear()
+		this.#say(select, `The view ${name} is ${taken ? 'updated' : 'saved'}.`, 'success')
 	}
 
 	#export(host: HTMLElement, table: HTMLTableElement, sheet: HTMLElement): void {
@@ -299,7 +322,7 @@ export class Tables implements VeneerComponentInterface {
 		})
 		this.#listen(retry, 'click', () => {
 			// Retry leaves with the failure it stands under, so the focus goes to the button that stays.
-			reload.focus()
+			returnFocus(retry, undefined, { fallback: [reload] })
 			this.#request(host, reload, true)
 		})
 	}
@@ -337,12 +360,13 @@ export class Tables implements VeneerComponentInterface {
 				const row = event.target instanceof Element ? event.target.closest('tr') : null
 				if (row) this.#check(row)
 			})
-			for (const button of table.querySelectorAll('[data-tables-again]')) {
+			for (const button of table.querySelectorAll<HTMLElement>('[data-tables-again]')) {
 				const row = button.closest('tr')
 				if (!row) continue
 				this.#listen(button, 'click', () => {
 					// Retry leaves the row with its failure, so the focus goes to the row's first field.
-					row.querySelector('input')?.focus()
+					const heir = row.querySelector<HTMLElement>('input')
+					if (heir !== null) returnFocus(button, undefined, { fallback: [heir] })
 					this.#settle(row)
 				})
 			}

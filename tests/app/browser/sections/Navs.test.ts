@@ -431,7 +431,14 @@ describe('Navs', () => {
 			])
 			await userEvent.click(scope.getByRole('button', { name: 'Page 7', exact: true }))
 			expect(document.activeElement?.textContent).toBe('7')
-			expect(document.activeElement?.closest('[aria-current="page"]')).not.toBeNull()
+			expect(document.activeElement?.getAttribute('aria-current')).toBe('page')
+			expect(figure.querySelectorAll('.page-item.active, .page-link.active')).toHaveLength(0)
+			expect(readStyle(requireValue(document.activeElement), 'background-color')).not.toBe(
+				readStyle(
+					requireValue(figure.querySelector('.page-link[aria-label="Page 6"]')),
+					'background-color',
+				),
+			)
 			await userEvent.selectOptions(scope.getByRole('combobox', { name: 'Page' }), '11')
 			expect(
 				[...figure.querySelectorAll(slots)].map((slot) => slot.textContent.trim()),

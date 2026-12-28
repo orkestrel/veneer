@@ -5,6 +5,7 @@ import {
 	readAccessibilityNode,
 	readClasses,
 	readRing,
+	readStyle,
 	render,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
@@ -258,9 +259,20 @@ describe('Rove', () => {
 			expect(
 				[...row.querySelectorAll('[aria-current="page"]')].map((link) => link.textContent.trim()),
 			).toStrictEqual([expect.stringMatching(/^Claims/u)])
+			expect(row.querySelectorAll('[data-rove-link].active')).toHaveLength(0)
 			expect(figure.querySelector<HTMLElement>('.level > .active')?.innerText).toBe(
 				'One claim is open for a broken seal.',
 			)
+			await userEvent.click(scope.getByRole('button', { name: '100%' }))
+			await page.viewport(1280, 844)
+			await waitForPaint()
+			const current = requireValue(
+				row.querySelector<HTMLElement>('[data-rove-link][aria-current="page"]'),
+			)
+			const idle = requireValue(
+				row.querySelector<HTMLElement>('[data-rove-link]:not([aria-current])'),
+			)
+			expect(readStyle(current, 'background-color')).not.toBe(readStyle(idle, 'background-color'))
 		}, 60_000)
 	})
 

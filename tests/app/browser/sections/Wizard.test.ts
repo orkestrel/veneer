@@ -330,9 +330,14 @@ describe('Wizard', () => {
 				['parcel'],
 				['contact'],
 			])
+			const first = requireValue(forms[0])
+			const tone = requireValue(first.querySelector<HTMLElement>('[data-vn-tone]'))
+			requireValue(first.querySelector<HTMLElement>('button[command="--next"]')).click()
+			expect(tone.dataset.vnTone).toBe('danger')
 			wizard.destroy()
 			wizard.destroy()
 			expect(wizard.destroyed).toBe(true)
+			expect(tone.dataset.vnTone).toBe('secondary')
 			expect(forms.map((form) => readWizard(form).shown.length)).toStrictEqual([4, 4, 3])
 			const before = host.innerHTML
 			for (const button of host.querySelectorAll<HTMLElement>('[command], [data-wizard-edit]'))
