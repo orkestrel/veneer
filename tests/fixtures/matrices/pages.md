@@ -33,9 +33,14 @@ What each page of the showcase shows on a phone, a tablet, and a desktop, and wh
 | text     | outcome   | `shown` or `hidden`, the password input type after the path completes                                                             |
 | caret    | outcome   | `kept` when `selectionStart`, `selectionEnd`, and `selectionDirection` survive, or blank when unchanged                           |
 | board    | condition | the Yard board state before an action: `free`, `full`, `empty`, or `taken`                                                        |
-| act      | condition | the Yard or Shipment action or event                                                                                              |
+| act      | condition | the Yard, Shipment, or Full view action or event                                                                                  |
 | next     | condition | the control that follows a departed dock: `depart`, `call`, or `nothing`                                                          |
+| view     | condition | `framed` or `full`, whether the page stands in the showcase frame or alone                                                        |
+| place    | condition | `first`, `between`, or `last`, where the page stands in `PAGE_SECTIONS`                                                           |
 | outcome  | outcome   | the visible Yard or Shipment result                                                                                               |
+| banner   | outcome   | `shown` or `hidden`, whether the showcase banner renders                                                                          |
+| floater  | outcome   | `nothing` or `bottom`, whether the full-view floater is hidden or rests at `bottom`                                               |
+| covered  | outcome   | `nothing`, when no control at the end of the scroll is covered by the floater at rest                                             |
 | focus    | outcome   | where focus stands after the action, or blank                                                                                     |
 | sentence | outcome   | the sentence shown on the page for a Shipment act                                                                                 |
 
@@ -116,3 +121,16 @@ A blank `mode` is the claim: the badge says the same in both modes.
 | pages-44 | shipment | window-refused     | returns-collection | calendar     | No carrier has room on those days. Choose a wider window.             | Booking 24 to 25 March returns to Collection, shows the window refusal, and focuses the active day.        | holds |       |
 | pages-45 | shipment | desk-offline       | stays-review       | retry        | Not booked. The desk did not answer, and your entries are still here. | Booking with reference OFFLINE shows the desk alert, keeps entries, and focuses Retry.                     | holds |       |
 | pages-46 | shipment | another            | reset-route        | route-legend | No days chosen.                                                       | Pressing Another resets the wizard, form, papers, and calendar to an empty Route step.                     | holds |       |
+
+## Full view
+
+| id       | view   | act          | place            | banner | floater | covered | focus     | why                                                                                                   | state | today |
+| -------- | ------ | ------------ | ---------------- | ------ | ------- | ------- | --------- | ----------------------------------------------------------------------------------------------------- | ----- | ----- |
+| pages-47 | framed | show         |                  | hidden | bottom  | nothing | Close     | Pressing Full view hides showcase chrome, shows the floater at bottom, and moves focus to Close.      | holds |       |
+| pages-48 | full   | close        |                  | shown  | nothing | nothing | Full view | Pressing Close full view restores showcase chrome, hides the floater, and returns focus to Full view. | holds |       |
+| pages-49 | full   | previous     | between \| last  | hidden | bottom  | nothing | heading   | Following Previous opens the earlier page in full view and focuses its heading.                       | holds |       |
+| pages-50 | full   | previous     | first            | hidden | bottom  | nothing | Close     | On the first page Previous is disabled without an href, so full view and focus stay as they stood.    | holds |       |
+| pages-51 | full   | next         | first \| between | hidden | bottom  | nothing | heading   | Following Next opens the later page in full view and focuses its heading.                             | holds |       |
+| pages-52 | full   | next         | last             | hidden | bottom  | nothing | Close     | On the last page Next is disabled without an href, so full view and focus stay as they stood.         | holds |       |
+| pages-53 | full   | list         |                  | hidden | bottom  | nothing | heading   | Choosing a page from the Pages dropup opens that page in full view and focuses its heading.           | holds |       |
+| pages-54 | full   | another area |                  | shown  | nothing | nothing | heading   | Following a route outside the Harborline pages ends full view and focuses the destination heading.    | holds |       |

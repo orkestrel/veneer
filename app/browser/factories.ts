@@ -2337,6 +2337,72 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	bar.append(skip, ...brand.childNodes, primary, controls)
 	header.append(bar)
 
+	// One floater serves full view at every width, first after the banner and hidden in framed view.
+	const floater = buildElement(
+		document,
+		'div',
+		'position-fixed d-flex align-items-center gap-1 p-1 bg-body border rounded-3 shadow-sm',
+	)
+	floater.setAttribute('data-workbench-floater', '')
+	floater.setAttribute(ATTRIBUTE_NAMES.veneer.floater.host, '')
+	floater.setAttribute(ATTRIBUTE_NAMES.veneer.floater.place, 'bottom')
+	floater.setAttribute(
+		ATTRIBUTE_NAMES.veneer.floater.places,
+		'top-start top top-end bottom-start bottom bottom-end',
+	)
+	floater.hidden = true
+	const toolbar = buildElement(document, 'div', 'btn-toolbar gap-1 flex-nowrap')
+	toolbar.setAttribute('role', 'toolbar')
+	toolbar.setAttribute('aria-label', 'Full view')
+	toolbar.setAttribute(ATTRIBUTE_NAMES.veneer.rove.host, '')
+	const previous = buildElement(document, 'a', 'btn btn-sm btn-body disabled')
+	previous.setAttribute('data-workbench-previous', '')
+	previous.setAttribute('aria-disabled', 'true')
+	previous.setAttribute('tabindex', '-1')
+	previous.setAttribute('aria-label', 'Previous page')
+	previous.title = 'Previous page'
+	previous.append(createIcon(document, 'chevron-left'))
+	const picker = buildElement(document, 'div', 'dropup')
+	const pickerToggle = buildElement(
+		document,
+		'button',
+		'btn btn-sm btn-body dropdown-toggle d-inline-flex align-items-center gap-1',
+	)
+	pickerToggle.type = 'button'
+	pickerToggle.setAttribute('data-bs-toggle', 'dropdown')
+	pickerToggle.setAttribute('aria-expanded', 'false')
+	pickerToggle.append(createIcon(document, 'list'), 'Pages')
+	const pickerMenu = buildElement(document, 'ul', 'dropdown-menu')
+	for (const section of PAGE_SECTIONS) {
+		const item = buildElement(document, 'li')
+		const link = buildElement(document, 'a', 'dropdown-item', section.title)
+		link.href = `#${section.id}`
+		item.append(link)
+		pickerMenu.append(item)
+	}
+	picker.append(pickerToggle, pickerMenu)
+	const next = buildElement(document, 'a', 'btn btn-sm btn-body disabled')
+	next.setAttribute('data-workbench-next', '')
+	next.setAttribute('aria-disabled', 'true')
+	next.setAttribute('tabindex', '-1')
+	next.setAttribute('aria-label', 'Next page')
+	next.title = 'Next page'
+	next.append(createIcon(document, 'chevron-right'))
+	const exit = buildElement(document, 'button', 'btn btn-sm btn-body')
+	exit.type = 'button'
+	exit.setAttribute('data-workbench-close', '')
+	exit.setAttribute('aria-label', 'Close full view')
+	exit.title = 'Close full view'
+	exit.append(createIcon(document, 'fullscreen-exit'))
+	toolbar.append(previous, picker, next, exit)
+	const grip = buildElement(document, 'button', 'btn btn-sm btn-body')
+	grip.type = 'button'
+	grip.setAttribute(ATTRIBUTE_NAMES.veneer.floater.grip, '')
+	grip.setAttribute('aria-label', 'Move')
+	grip.title = 'Move'
+	grip.append(createIcon(document, 'arrows-move'))
+	floater.append(toolbar, grip)
+
 	// The body's top margin is the banner's rendered height, so the content starts at the banner's
 	// bottom edge at every width and its top padding is the gap an arrival keeps under the banner.
 	const body = buildElement(document, 'div', 'container-xxl px-3 px-lg-4 py-4 sticky-offset')
@@ -2527,7 +2593,13 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	main.append(absent)
 	row.append(contents, main)
 	body.append(row)
-	page.append(header, body, createFooter(document), createGoTo(document, GROUPS, destinations))
+	page.append(
+		header,
+		floater,
+		body,
+		createFooter(document),
+		createGoTo(document, GROUPS, destinations),
+	)
 	return page
 }
 
@@ -2541,6 +2613,21 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
  */
 export function createPage(document: Document, page: PageSection): HTMLElement {
 	const stage = createExample(document, page)
+	const about = stage.querySelector<HTMLButtonElement>('button[data-bs-toggle="collapse"]')
+	const pair = about?.parentElement
+	if (pair !== null && pair !== undefined) {
+		pair.classList.remove('flex-shrink-0')
+		pair.classList.add('flex-wrap', 'flex-md-nowrap', 'flex-md-shrink-0')
+		const full = buildElement(
+			document,
+			'button',
+			'btn btn-sm btn-body d-inline-flex align-items-center gap-1',
+		)
+		full.type = 'button'
+		full.setAttribute('data-workbench-full', '')
+		full.append(createIcon(document, 'arrows-fullscreen'), 'Full view')
+		pair.append(full)
+	}
 	const frame = buildElement(document, 'div', 'border rounded-3 shadow-sm bg-body')
 	frame.setAttribute('data-workbench-frame', '')
 	frame.innerHTML = new VeneerMarkupPolicy(document.defaultView ?? window).trust(

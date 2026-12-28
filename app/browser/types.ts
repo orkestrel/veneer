@@ -15,6 +15,15 @@ export interface PageInterface {
 	destroy(): void
 }
 
+/** Defines the full-view lifecycle the showcase owns for Harborline pages. */
+export interface PageViewInterface {
+	readonly active: boolean
+	show(): void
+	hide(): void
+	route(id: string): void
+	destroy(): void
+}
+
 /** Names the shipment states displayed by the dispatch table. */
 export type ShipmentStatus = 'In transit' | 'Delayed' | 'At customs' | 'Delivered'
 

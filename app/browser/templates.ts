@@ -52,6 +52,7 @@ import fingerprint from 'bootstrap-icons/icons/fingerprint.svg?raw'
 import flag from 'bootstrap-icons/icons/flag.svg?raw'
 import flagFill from 'bootstrap-icons/icons/flag-fill.svg?raw'
 import folder2Open from 'bootstrap-icons/icons/folder2-open.svg?raw'
+import fullscreenExit from 'bootstrap-icons/icons/fullscreen-exit.svg?raw'
 import funnel from 'bootstrap-icons/icons/funnel.svg?raw'
 import gear from 'bootstrap-icons/icons/gear.svg?raw'
 import grid1x2 from 'bootstrap-icons/icons/grid-1x2.svg?raw'
@@ -178,6 +179,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			flag,
 			'flag-fill': flagFill,
 			'folder2-open': folder2Open,
+			'fullscreen-exit': fullscreenExit,
 			funnel,
 			gear,
 			'grid-1x2': grid1x2,

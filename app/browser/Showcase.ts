@@ -11,8 +11,9 @@ import type {
 	BootstrapTooltipInterface,
 	VeneerTreeInterface,
 } from '@src/browser'
-import type { Pack, PageInterface, ShowcaseOptions } from './types.js'
+import type { Pack, PageInterface, PageViewInterface, ShowcaseOptions } from './types.js'
 import { Board } from './Board.js'
+import { PageView } from './PageView.js'
 import { Reference } from './Reference.js'
 import { Records } from './Records.js'
 import { Prices } from './Prices.js'
@@ -77,6 +78,7 @@ export class Showcase {
 	readonly #highcontrast: HTMLStyleElement
 	readonly #options: ShowcaseOptions
 	#pages: ReadonlyMap<string, PageInterface> = new Map()
+	#view: PageViewInterface | undefined
 	#banner: HTMLElement | undefined
 	#board: Board | undefined
 	#reference: Reference | undefined
@@ -286,6 +288,7 @@ export class Showcase {
 			screen.hidden = true
 		this.#location = document.defaultView?.location.hash ?? ''
 		this.#pages = createPages(document, page)
+		this.#view = new PageView(page)
 		this.#reference = new Reference(page)
 		this.#locate(true)
 		// On a fresh load the entry script runs before the document finishes loading, and the browser
@@ -332,6 +335,8 @@ export class Showcase {
 		this.#controller = undefined
 		for (const controller of this.#pages.values()) controller.destroy()
 		this.#pages = new Map()
+		this.#view?.destroy()
+		this.#view = undefined
 		this.#banner = undefined
 		this.#reference?.destroy()
 		this.#reference = undefined
@@ -606,8 +611,9 @@ export class Showcase {
 			name === 'missing' ? 'missing' : examples ? 'examples' : pages ? 'pages' : 'reference'
 		const navigation = page.querySelector<HTMLElement>('[data-workbench-examples]')
 		if (navigation !== null) navigation.hidden = !examples
+		this.#view?.route(name)
 		const pageNavigation = page.querySelector<HTMLElement>('[data-workbench-pages]')
-		if (pageNavigation !== null) pageNavigation.hidden = !pages
+		if (pageNavigation !== null) pageNavigation.hidden = !pages || this.#view?.active === true
 		const reference = page.dataset.workbenchArea === 'reference'
 		page.querySelector('#contents')?.classList.toggle('d-xl-none', !reference)
 		page.querySelector('#content')?.classList.toggle('col-xl-9', reference)
@@ -665,7 +671,7 @@ export class Showcase {
 					? intro
 					: examples && navigation !== null
 						? navigation
-						: pages && pageNavigation !== null
+						: pages && pageNavigation !== null && !pageNavigation.hidden
 							? pageNavigation
 							: screen,
 				initial,
@@ -934,7 +940,9 @@ export class Showcase {
 			item.classList.toggle('active', pressed)
 			item.setAttribute('aria-pressed', String(pressed))
 		}
-		const status = banner.querySelector('[role="status"]')
+		const status =
+			this.#page?.querySelector('[role="status"][aria-label="Showcase state"]') ??
+			banner.querySelector('[role="status"]')
 		if (status !== null)
 			status.textContent = remembered
 				? describeState(mode, pack)

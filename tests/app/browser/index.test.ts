@@ -127,6 +127,7 @@ describe('app browser entry', () => {
 			'PRICE_ROWS',
 			'PRICE_ROW_TEMPLATE',
 			'PRICE_SCHEMA',
+			'PageView',
 			'Passwords',
 			'Pictures',
 			'Placeholders',

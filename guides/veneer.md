@@ -14381,6 +14381,25 @@ Toaster owns the save receipt's live channel and retains receipts through anothe
 `integrates editor focus fallback and retains receipts through another overlay` proves in the
 [Accounts proofs](../tests/app/browser/Accounts.test.ts).
 
+Each Harborline page carries a `Full view` button beside `About` that `PageView` answers by hiding
+the showcase banner, page switcher, footer, and page header chrome, keeping `h1` visually hidden,
+dropping frame borders and shell width limits through `VeneerHold` attributes and classes alone, and
+showing one shell `VeneerFloater` (`bottom`, moving across `top-start`, `top`, `top-end`,
+`bottom-start`, `bottom`, and `bottom-end`) with `btn-sm` Previous, `Pages` dropup, Next, and
+`Close full view` toolbar controls over `VeneerRove` plus the `Move` grip. Entry moves focus to
+`Close full view` and announces `Full view of <Page>.`, Escape stays reserved for page overlays,
+page-to-page hash links keep full view open while routes outside `PAGE_SECTIONS` close it, reload
+returns to the framed view, and Bootstrap spacing utilities leave end-of-scroll room and clear
+bottom toasts while open drawers and dialogs stack over the floater. The
+`proves every Full view row of pages.md against the mounted showcase`,
+`places Full view beside About on Harborline pages alone and wraps below md without clipping at 320 px, 390 px, and 1280 px`,
+`hides chrome without style attributes, announces Mail, ignores Escape, restores every class and attribute on close, and resets on reload`,
+`moves across toolbar controls by VeneerRove arrows and across top-and-bottom places by the Move grip at 390 px and 1280 px`,
+`zeros sticky size when the banner hides so Article sticky elements stand at the top edge after scrolling`,
+`fits the floater row inside 320 px minus both floater gaps without wrapping or clipping`, and
+`clears bottom toasts, leaves room below the last control at end of scroll, and stacks beneath open drawers and dialogs`
+cases prove it; see the [PageView proofs](../tests/app/browser/PageView.test.ts).
+
 ### Lifecycle and continuity
 
 The production entry and browser proofs mount the same Showcase lifecycle. Its `ready` promise

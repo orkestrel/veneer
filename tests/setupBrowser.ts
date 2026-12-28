@@ -9062,6 +9062,7 @@ export const TWO_WORD_LABELS: readonly string[] = Object.freeze([
 	'Add 1',
 	'Add 10',
 	'Full screen',
+	'Full view',
 	'Go to',
 	'High contrast',
 	'Mark read',
@@ -9099,6 +9100,8 @@ export const LABEL_GLYPHS: readonly string[] = Object.freeze([
 	'arrow-up',
 	'arrow-down',
 	'arrows-fullscreen',
+	'arrows-move',
+	'fullscreen-exit',
 	'zoom-in',
 	'zoom-out',
 	'aspect-ratio',
@@ -9224,12 +9227,16 @@ export function readLabelDeparture(control: HTMLElement, width: number): string 
 			control.hasAttribute('aria-labelledby') ||
 			control.querySelector('.visually-hidden') !== null)
 	const row = control.closest('li, tr')
+	const toolbar = control.closest('[role="toolbar"][aria-label]')
 	const object = new Set(
-		(row === null ? [] : collectTextNodes(row))
-			.filter((node) => !control.contains(node))
-			.flatMap((node) => (node.textContent ?? '').split(/\s+/u)),
+		[
+			...(row === null ? [] : collectTextNodes(row))
+				.filter((node) => !control.contains(node))
+				.flatMap((node) => (node.textContent ?? '').split(/\s+/u)),
+			...(toolbar?.getAttribute('aria-label')?.split(/\s+/u) ?? []),
+		].map((word) => word.toLowerCase()),
 	)
-	const own = name.split(' ').filter((word) => !object.has(word.replace(/,$/u, '')))
+	const own = name.split(' ').filter((word) => !object.has(word.replace(/,$/u, '').toLowerCase()))
 	const [setting, chosen, ...extra] = choice ? name.split(': ') : []
 	const chosenWords = chosen === undefined || chosen === '' ? 0 : chosen.split(' ').length
 	const concise = choice
