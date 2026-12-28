@@ -63,10 +63,10 @@ Which value each input of `VeneerInterval` holds after each event, which events 
 
 ## Refresh during input
 
-| id          | gesture       | moved | event   | why                                                                                                         | state | today |
-| ----------- | ------------- | ----- | ------- | ----------------------------------------------------------------------------------------------------------- | ----- | ----- |
-| interval-14 | input-refresh | true  | passes  | A refresh inside an input listener preserves the earlier committed value so a changed closing event passes. | holds |       |
-| interval-15 | input-refresh | false | stopped | A refresh inside an input listener keeps a closing event stopped when the snapped value matches the prior.  | holds |       |
+| id          | source | gesture       | moved | event   | why                                                                                                         | state | today |
+| ----------- | ------ | ------------- | ----- | ------- | ----------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| interval-14 | change | input-refresh | true  | passes  | A refresh inside an input listener preserves the earlier committed value so a changed closing event passes. | holds |       |
+| interval-15 | change | input-refresh | false | stopped | A refresh inside an input listener keeps a closing event stopped when the snapped value matches the prior.  | holds |       |
 
 ## Scale rounding
 
