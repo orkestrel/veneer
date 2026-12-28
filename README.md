@@ -110,7 +110,7 @@ version in Micromatch. This removes the unused, vulnerable `braces` dependency. 
 override when upgrading the plugin. npm 12 install-script approval is limited to
 `@parcel/watcher@2.6.0`, whose source-build script is used only when source compilation is requested.
 
-On 2026-12-26, `npm audit` reports six moderate findings, each through `@microsoft/api-extractor`, a
+On 2026-12-28, `npm audit` reports six moderate findings, each through `@microsoft/api-extractor`, a
 development dependency that reads a vulnerable range of `semver`. The suggested fix downgrades API
 Extractor to `7.9.0`, a breaking change, so the chain stands until a release takes a repaired
 `semver`. `npm audit --omit=dev` reports no vulnerability in the runtime dependencies on that date.
