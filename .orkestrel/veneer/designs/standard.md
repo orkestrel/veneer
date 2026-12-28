@@ -45,6 +45,8 @@ The Orchestrator wrote this standard on 2026-12-25 from a scan of the 105 sectio
 17. A date is written `YYYY-MM-DD`, a month `YYYY-MM`, and a time `HH:MM`. A `time` element whose `datetime` attribute holds the date in that form can show the tile of a calendar, a month name over a day.
 18. Sample companies and people are fictional and resemble no real brand. One concept takes one term across a section.
 19. Every word a section shows follows `../scaffold/.claude/rules/writing.md`: sentence case, no banned term of § Substitutions in its banned sense, no count of an open set, and no claim a reader cannot check.
+20. A hint of a list or of a search names the act, and no hint opens with `For example` or with the text of a choice in its figure.
+21. A visible `legend` keeps its float, because without it the title stands on the border of its `fieldset`. Over a `row` with a vertical gutter of `2` or more it carries `mb-0`.
 
 ## What the scan of 2026-12-25 found
 

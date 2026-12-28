@@ -224,6 +224,7 @@ import {
 	readSectionMarkup,
 	scanCaptions,
 	scanFieldHints,
+	scanFieldLegends,
 	scanFigureForms,
 	scanFigureLabels,
 	scanMonthDates,
@@ -7548,6 +7549,25 @@ describe('section standard readers', () => {
 				'input: the hint "Riga" reads as a value, a hint of a list or a search names the act',
 				'input: the hint "For example, Kiel" reads as a value, a hint of a list or a search names the act',
 				'textarea: the hint "Oslo" reads as a value, a hint of a list or a search names the act',
+			],
+		],
+		[
+			'scanFieldLegends',
+			scanFieldLegends,
+			[
+				'<fieldset><legend>Parcel</legend><div class="row g-3"></div></fieldset>',
+				'<template><fieldset><legend>Pickup</legend><div class="row gx-3 gy-2"></div></fieldset></template>',
+				'<fieldset><legend class="float-none">Delivery</legend><p></p></fieldset>',
+				'<fieldset><legend class="mb-0">Route</legend><div class="row g-3"></div></fieldset>',
+				'<fieldset><legend class="visually-hidden">Review</legend><div class="row g-3"></div></fieldset>',
+				'<fieldset><legend>Company</legend><div class="row gx-3"></div></fieldset>',
+				'<fieldset><legend>Booth</legend><div class="row g-0"></div></fieldset>',
+				'<fieldset><legend>Arrival</legend><p></p></fieldset>',
+			].join(''),
+			[
+				'legend "Parcel": adds its margin to the gutter of a row, write mb-0 on it',
+				'legend "Pickup": adds its margin to the gutter of a row, write mb-0 on it',
+				'legend "Delivery": carries float-none, leave its float',
 			],
 		],
 	] as const)(

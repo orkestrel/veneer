@@ -11258,7 +11258,7 @@ Put `form-rating` on a group of five radios to take a score, and `rating` on a `
 
 ```text
 <fieldset>
-	<legend class="fs-6">Rate Harbor Haulage</legend>
+	<legend class="form-label fs-6">Rate Harbor Haulage</legend>
 	<div class="form-rating fs-2 text-primary">
 		<input type="radio" name="score" value="1" aria-label="1 star" />
 		<input type="radio" name="score" value="2" aria-label="2 stars" />

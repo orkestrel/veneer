@@ -50,6 +50,7 @@ import {
 	readSectionMarkup,
 	scanCaptions,
 	scanFieldHints,
+	scanFieldLegends,
 	scanFigureForms,
 	scanFigureLabels,
 	scanMonthDates,
@@ -735,7 +736,8 @@ describe('section standard', () => {
 		[11, 'the structural labels', scanStructuralLabels],
 		[14, 'the absence of a style attribute', scanStyleAttributes],
 		[17, 'the form of each date', scanMonthDates],
-		[18, 'the hint of each field', scanFieldHints],
+		[20, 'the hint of each field', scanFieldHints],
+		[21, 'the gap under the title of a field group', scanFieldLegends],
 	] as const)('holds rule %i, %s, in every reference section', (_rule, _subject, scan) => {
 		const readings = readSectionMarkup(GROUPS, FRAGMENTS)
 		expect(readings.map(({ section }) => section.id).toSorted()).toStrictEqual(

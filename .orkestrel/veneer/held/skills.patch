@@ -45,7 +45,7 @@ index 1da42a4c..d2af8c22 100644
  ## Report a gap
  
 diff --git a/skills/enterprise-veneer/references/classes.md b/skills/enterprise-veneer/references/classes.md
-index fd32a10b..7c0b4be8 100644
+index fd32a10b..de8e4848 100644
 --- a/skills/enterprise-veneer/references/classes.md
 +++ b/skills/enterprise-veneer/references/classes.md
 @@ -28,7 +28,7 @@ People, notes, and states:
@@ -71,7 +71,7 @@ index fd32a10b..7c0b4be8 100644
  ```html
  <fieldset>
 -	<legend class="fs-6">Rate Harbor Haulage</legend>
-+	<legend class="form-label fs-6 float-none">Rate Harbor Haulage</legend>
++	<legend class="form-label fs-6">Rate Harbor Haulage</legend>
  	<div class="form-rating fs-2 text-primary">
  		<input type="radio" name="score" value="1" aria-label="1 star" />
  		<input type="radio" name="score" value="2" aria-label="2 stars" />
@@ -415,7 +415,7 @@ index d8868367..ba93c3ca 100644
  
  ## VeneerTime
 diff --git a/skills/enterprise-veneer/references/engines-forms.md b/skills/enterprise-veneer/references/engines-forms.md
-index 7e43742c..d8baacb6 100644
+index 7e43742c..8ad50e5b 100644
 --- a/skills/enterprise-veneer/references/engines-forms.md
 +++ b/skills/enterprise-veneer/references/engines-forms.md
 @@ -4,7 +4,7 @@
@@ -546,7 +546,7 @@ index 7e43742c..d8baacb6 100644
  ```html
  <fieldset>
 -	<legend class="form-label">Rate per pallet in EUR</legend>
-+	<legend class="form-label fs-6 float-none">Rate per pallet in EUR</legend>
++	<legend class="form-label fs-6">Rate per pallet in EUR</legend>
  	<div id="rate" data-vn-interval data-vn-gap="5">
  		<input
  			class="form-range"
@@ -571,7 +571,7 @@ index 7e43742c..d8baacb6 100644
  - To take the messages of § VeneerForm, add `data-vn-form` to the same form and name the field of each `invalid-feedback` in `data-vn-feedback`.
  - Under `md`, hide the markers and keep the status line: `screen.md` § Mark the current step.
 +- Where a move between steps that differ in height would move a part in sight, as the buttons of the step or the edge of a dialog, write one `div` with `level` whose children are the steps: `layout.md` § Hold panes at one height. Write no `tab-content`, no `tab-pane`, and no `inert`: a hidden step holds its height, and stays out of the tab order and the accessibility tree.
-+- In a dialog, write `modal-content` on the `form`, and after the `modal-header` the status line with `px-3 pt-3 mb-0`, then that `div`. Write `d-flex flex-column` on each step, and in it the `legend` with `float-none px-3 pt-2 mb-0`, a `modal-body flex-grow-1`, and a `modal-footer` with the buttons of that step.
++- In a dialog, write `modal-content` on the `form`, and after the `modal-header` the status line with `px-3 pt-3 mb-0`, then that `div`. Write `d-flex flex-column` on each step, and in it the `legend` with `px-3 pt-2 mb-0`, a `modal-body flex-grow-1`, and a `modal-footer` with the buttons of that step.
  - After a refused step, move no focus: the engine focuses the first refused field. The check reads each field of the step, the `select` of a `VeneerCombobox` included.
  - In `refuse`, return each element inside the step that your own check refuses, a field or a part such as the host of a calendar: the engine counts it in the status line and focuses the first refused element of the step, or the first tab stop inside it. On a returned `input`, `select`, or `textarea` the engine writes `is-invalid`, so write its `invalid-feedback` after it; on any other element the engine writes no class, so show the fault yourself. Expect a call of `refuse` at each move forward, for each step at a submit, and at each `input` and `change` of a field that wears that `is-invalid`: the engine takes the class off after `refuse` leaves the field out.
  - After a form reset, call no `show()`: the engine shows the first step and takes the refusal marks off every step.

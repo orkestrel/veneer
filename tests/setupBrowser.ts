@@ -13340,7 +13340,7 @@ export function scanStyleAttributes({ root }: SectionResult): readonly string[] 
 }
 
 /**
- * Scans rule 18 of the section standard for a hint that reads as a chosen value: a `placeholder` that opens with `For example`, or that opens the text of a choice in its figure.
+ * Scans rule 20 of the section standard for a hint that reads as a chosen value: a `placeholder` that opens with `For example`, or that opens the text of a choice in its figure.
  * @remarks An option with no value stands for no choice.
  */
 export function scanFieldHints({ root }: SectionResult): readonly string[] {
@@ -13358,6 +13358,27 @@ export function scanFieldHints({ root }: SectionResult): readonly string[] {
 						`${describePlace(element)}: the hint "${hint}" reads as a value, a hint of a list or a search names the act`,
 					]
 				: []
+		})
+}
+
+/**
+ * Scans rule 21 of the section standard for a visible `legend` that carries `float-none`, or that adds its margin to the gutter of a `row`.
+ * @remarks A `legend` that does not float stands on the border of its `fieldset` and leaves its padding.
+ */
+export function scanFieldLegends({ root }: SectionResult): readonly string[] {
+	return collectElements(root)
+		.filter((element) => element.matches('legend:not(.visually-hidden)'))
+		.flatMap((element) => {
+			const names = [...(element.nextElementSibling?.classList ?? [])]
+			const gutter = names.includes('row') && names.some((name) => /^gy?-[2-9]$/u.test(name))
+			return [
+				...(element.classList.contains('float-none')
+					? [`${describePlace(element)}: carries float-none, leave its float`]
+					: []),
+				...(gutter && !element.classList.contains('mb-0')
+					? [`${describePlace(element)}: adds its margin to the gutter of a row, write mb-0 on it`]
+					: []),
+			]
 		})
 }
 
