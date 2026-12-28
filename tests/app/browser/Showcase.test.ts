@@ -270,14 +270,16 @@ describe('Showcase', () => {
 					)
 				}
 			}
-			expect(readings).toStrictEqual(
-				['Examples', 'Pages'].flatMap((name) => [
-					`${name} 320: 2 by 3, equal true, scroll false`,
-					`${name} 390: 2 by 3, equal true, scroll false`,
-					`${name} 700: 3 by 2, equal true, scroll false`,
-					`${name} 1280: 6 by 1, equal false, scroll false`,
-				]),
-			)
+			expect(readings).toStrictEqual([
+				'Examples 320: 2 by 3, equal true, scroll false',
+				'Examples 390: 2 by 3, equal true, scroll false',
+				'Examples 700: 3 by 2, equal true, scroll false',
+				'Examples 1280: 6 by 1, equal false, scroll false',
+				'Pages 320: 2 by 4, equal true, scroll false',
+				'Pages 390: 2 by 4, equal true, scroll false',
+				'Pages 700: 3 by 3, equal true, scroll false',
+				'Pages 1280: 8 by 1, equal false, scroll false',
+			])
 		} finally {
 			showcase.destroy()
 			await page.viewport(original.width, original.height)

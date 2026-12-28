@@ -18,6 +18,10 @@ import type {
 	DispatchRoute,
 	PageActivity,
 	DispatchException,
+	YardDock,
+	YardTruck,
+	ShipmentAccount,
+	ShipmentWindow,
 	MailFolderEntry,
 	MailMessage,
 	AccountRow,
@@ -171,6 +175,113 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 			'relative-time',
 			'clipboard-copy',
 			'toast-queue',
+		]),
+		group: 'pages',
+		scope: 'session',
+	}),
+	Object.freeze({
+		id: 'yard',
+		title: 'Yard',
+		heading: 'Call trucks to their docks',
+		lead: 'The gate board of the Helsinki depot: who waits, which dock is free, and how long each truck has.',
+		icon: 'signpost-split',
+		note: 'Sample data. Each slot is set from the minute you opened the page.',
+		runs: Object.freeze([
+			Object.freeze({
+				name: 'createVeneerClock',
+				label: 'Clock',
+				source: 'veneer',
+				role: 'The Helsinki time and offset from your clock.',
+			}),
+			Object.freeze({
+				name: 'createVeneerTimer',
+				label: 'Countdown',
+				source: 'veneer',
+				role: 'Each dock countdown to the end of its slot.',
+			}),
+			Object.freeze({
+				name: 'createVeneerWake',
+				label: 'Screen wake',
+				source: 'veneer',
+				role: 'Keeps the screen on while the marshal reads the board.',
+			}),
+			Object.freeze({
+				name: 'createVeneerToaster',
+				label: 'Toaster',
+				source: 'veneer',
+				role: 'Departure receipts and Undo.',
+			}),
+		]),
+		links: Object.freeze([
+			'clock',
+			'wake-lock',
+			'toast-queue',
+			'list-group',
+			'status-dots',
+			'badge',
+		]),
+		group: 'pages',
+		scope: 'session',
+	}),
+	Object.freeze({
+		id: 'shipment',
+		title: 'Shipment',
+		heading: 'Book a shipment',
+		lead: 'Take an order from an account and leave with a tracking number.',
+		icon: 'box-seam',
+		note: 'Sample data. Nothing is sent, and Narvik answers on the second try.',
+		runs: Object.freeze([
+			Object.freeze({
+				name: 'createVeneerWizard',
+				label: 'Form steps',
+				source: 'veneer',
+				role: 'The four booking steps and their checks.',
+			}),
+			Object.freeze({
+				name: 'createVeneerForm',
+				label: 'Form fields and feedback',
+				source: 'veneer',
+				role: 'Field values, feedback, and desk refusals.',
+			}),
+			Object.freeze({
+				name: 'createVeneerCombobox',
+				label: 'Combobox',
+				source: 'veneer',
+				role: 'The searchable account list.',
+			}),
+			Object.freeze({
+				name: 'createVeneerAutocomplete',
+				label: 'Autocomplete',
+				source: 'veneer',
+				role: 'The collection and delivery place suggestions.',
+			}),
+			Object.freeze({
+				name: 'createVeneerAttach',
+				label: 'File attachments',
+				source: 'veneer',
+				role: 'The retained shipping papers and limits.',
+			}),
+			Object.freeze({
+				name: 'createVeneerCalendar',
+				label: 'Calendar',
+				source: 'veneer',
+				role: 'The ranged collection window picker.',
+			}),
+			Object.freeze({
+				name: 'createVeneerCopierPlugin',
+				label: 'Copy',
+				source: 'veneer',
+				role: 'Tracking numbers on the clipboard.',
+			}),
+		]),
+		links: Object.freeze([
+			'form-wizard',
+			'validation',
+			'combobox',
+			'autocomplete',
+			'file-drop',
+			'calendar',
+			'clipboard-copy',
 		]),
 		group: 'pages',
 		scope: 'session',
@@ -493,6 +604,44 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 	}),
 ])
 
+/** Supplies frozen shipper accounts for the Shipment page. */
+export const SHIPMENT_ACCOUNTS: readonly ShipmentAccount[] = Object.freeze([
+	Object.freeze({ code: 'alder-timber', name: 'Alder Timber' }),
+	Object.freeze({ code: 'brightwater-foods', name: 'Brightwater Foods' }),
+	Object.freeze({ code: 'cobalt-paints', name: 'Cobalt Paints' }),
+	Object.freeze({ code: 'fjord-textiles', name: 'Fjord Textiles' }),
+	Object.freeze({ code: 'lumen-glass', name: 'Lumen Glass' }),
+	Object.freeze({ code: 'northwind-ceramics', name: 'Northwind Ceramics' }),
+])
+
+/** Supplies frozen collection and delivery places for the Shipment page. */
+export const SHIPMENT_PLACES: readonly string[] = Object.freeze([
+	'Bergen',
+	'Gdańsk',
+	'Gothenburg',
+	'Hamburg',
+	'Helsinki',
+	'Malmö',
+	'Narvik',
+	'Oslo',
+	'Rotterdam',
+	'Stavanger',
+	'Tallinn',
+	'Trondheim',
+])
+
+/** Names the closed weekday depot date on the Shipment calendar. */
+export const SHIPMENT_CLOSED_DAY = '2027-03-17'
+
+/** Bounds the collection window that the sample Shipment desk refuses. */
+export const SHIPMENT_REFUSED_WINDOW: ShipmentWindow = Object.freeze({
+	start: '2027-03-24',
+	end: '2027-03-25',
+})
+
+/** Sets the first numeric tracking suffix assigned by the Shipment page. */
+export const SHIPMENT_FIRST_CODE = 24083
+
 /** Supplies resettable Harborline shipments keyed by tracking number. */
 export const DISPATCH_SHIPMENTS: readonly DispatchShipment[] = Object.freeze([
 	Object.freeze({
@@ -711,6 +860,66 @@ export const DISPATCH_EXCEPTIONS: readonly DispatchException[] = Object.freeze([
 		shipment: 'HL-24079',
 		title: 'Delivery contact missing',
 		description: 'Confirm the Klaipėda receiving desk contact before departure.',
+	}),
+])
+
+/** Pins the IANA time zone of the Helsinki depot gate board. */
+export const YARD_ZONE = 'Europe/Helsinki'
+
+/** Lists the carriers that serve the Helsinki depot. */
+export const YARD_CARRIERS: readonly string[] = Object.freeze([
+	'Baltic Cargo',
+	'North Sea Lines',
+	'Harbor Express',
+])
+
+/** Supplies the four Helsinki depot docks with initial slots as minutes from the visit. */
+export const YARD_DOCKS: readonly YardDock[] = Object.freeze([
+	Object.freeze({
+		number: 1,
+		truck: Object.freeze({
+			plate: 'TRK-104',
+			carrier: 'North Sea Lines',
+			minutes: 10,
+		}),
+	}),
+	Object.freeze({
+		number: 2,
+		truck: Object.freeze({
+			plate: 'FIN-209',
+			carrier: 'Harbor Express',
+			minutes: 10,
+		}),
+	}),
+	Object.freeze({
+		number: 3,
+		truck: Object.freeze({
+			plate: 'KLM-418',
+			carrier: 'Baltic Cargo',
+			minutes: 25,
+		}),
+	}),
+	Object.freeze({
+		number: 4,
+	}),
+])
+
+/** Supplies the queued trucks waiting for a dock, with each slot as minutes from the visit. */
+export const YARD_TRUCKS: readonly YardTruck[] = Object.freeze([
+	Object.freeze({
+		plate: 'KLM-502',
+		carrier: 'Baltic Cargo',
+		minutes: 35,
+	}),
+	Object.freeze({
+		plate: 'HKA-219',
+		carrier: 'North Sea Lines',
+		minutes: 45,
+	}),
+	Object.freeze({
+		plate: 'NRT-307',
+		carrier: 'Harbor Express',
+		minutes: 55,
 	}),
 ])
 

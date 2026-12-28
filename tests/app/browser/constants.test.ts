@@ -21,6 +21,9 @@ import {
 	PAGE_FRAGMENTS,
 	FILE_KINDS,
 	DISPATCH_SHIPMENTS,
+	YARD_CARRIERS,
+	YARD_DOCKS,
+	YARD_TRUCKS,
 	MAIL_MESSAGES,
 	ACCOUNT_ROWS,
 	LAUNCH_PLANS,
@@ -321,9 +324,18 @@ describe('run labels', () => {
 })
 
 describe('page metadata', () => {
-	it('declares six session pages with installed icons, exported engines, and resolving reference links', () => {
+	it('declares eight session pages with installed icons, exported engines, and resolving reference links', () => {
 		const ids = PAGE_SECTIONS.map((page) => page.id)
-		expect(ids).toEqual(['dispatch', 'mail', 'accounts', 'launch', 'sign-in', 'article'])
+		expect(ids).toEqual([
+			'dispatch',
+			'yard',
+			'shipment',
+			'mail',
+			'accounts',
+			'launch',
+			'sign-in',
+			'article',
+		])
 		expect(Object.keys(PAGE_FRAGMENTS).sort()).toEqual([...ids].sort())
 		const population = [
 			...ids,
@@ -347,7 +359,15 @@ describe('page metadata', () => {
 			['dispatch', 't1-absent'].filter((id) => SECTIONS.some((section) => section.id === id)),
 		).toEqual([])
 		expect('t1AbsentEngine' in veneer).toBe(false)
-		for (const rows of [DISPATCH_SHIPMENTS, MAIL_MESSAGES, ACCOUNT_ROWS, LAUNCH_PLANS]) {
+		for (const rows of [
+			DISPATCH_SHIPMENTS,
+			YARD_CARRIERS,
+			YARD_DOCKS,
+			YARD_TRUCKS,
+			MAIL_MESSAGES,
+			ACCOUNT_ROWS,
+			LAUNCH_PLANS,
+		]) {
 			expect(Object.isFrozen(rows)).toBe(true)
 			for (const row of rows) expect(Object.isFrozen(row)).toBe(true)
 		}

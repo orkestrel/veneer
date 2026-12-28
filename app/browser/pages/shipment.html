@@ -1,0 +1,518 @@
+<nav
+	class="d-flex align-items-center gap-2 bg-body-tertiary border-bottom rounded-top-3 px-3 px-lg-4 py-2"
+	aria-label="Harborline Shipment"
+	data-shipment-bar
+>
+	<a
+		class="d-flex align-items-center gap-2 me-auto fs-6 fw-semibold link-body-emphasis text-decoration-none text-nowrap"
+		href="#shipment"
+		aria-label="Harborline Shipment"
+		><span class="d-inline-flex rounded-2 text-bg-primary p-1"
+			><span data-workbench-icon="box-seam"></span></span
+		><span><span class="d-none d-sm-inline">Harborline </span>Shipment</span></a
+	>
+</nav>
+<div class="p-3 p-lg-4">
+	<form
+		id="shipment-form"
+		class="vstack gap-3"
+		aria-label="Book a shipment"
+		data-vn-wizard
+		data-vn-form
+		data-shipment-form
+		method="post"
+		enctype="multipart/form-data"
+		tabindex="-1"
+	>
+		<ol
+			class="list-group list-group-numbered list-group-horizontal-md steps d-none d-md-flex"
+			aria-label="Shipment steps"
+			data-vn-wizard-markers
+		>
+			<li class="list-group-item" aria-current="step">
+				<button
+					type="button"
+					class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+					disabled
+				>
+					Route
+				</button>
+			</li>
+			<li class="list-group-item">
+				<button
+					type="button"
+					class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+					disabled
+				>
+					Goods
+				</button>
+			</li>
+			<li class="list-group-item">
+				<button
+					type="button"
+					class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+					disabled
+				>
+					Collection
+				</button>
+			</li>
+			<li class="list-group-item">
+				<button
+					type="button"
+					class="stretched-link bg-transparent border-0 text-reset text-start p-0"
+					disabled
+				>
+					Review
+				</button>
+			</li>
+		</ol>
+		<div class="d-flex align-items-center gap-2 rounded-2 small px-2 py-1" data-vn-tone="secondary">
+			<span class="status-dot flex-shrink-0" aria-hidden="true"></span>
+			<span role="status" class="min-lh-2" data-vn-wizard-status>Step 1 of 4: Route</span>
+		</div>
+		<div data-vn-summary></div>
+
+		<fieldset name="step-route" data-vn-wizard-step>
+			<legend class="h5 mb-3" tabindex="-1">Route</legend>
+			<div class="row g-3">
+				<div class="col-12 col-md-6">
+					<label class="form-label" for="shipment-account">Account (required)</label>
+					<div data-vn-combobox data-shipment-account>
+						<select
+							class="form-select"
+							id="shipment-account"
+							name="account"
+							autocomplete="off"
+							required
+						>
+							<option value="">Choose an account</option>
+						</select>
+						<input
+							class="form-select"
+							type="text"
+							placeholder="For example, Northwind Ceramics"
+							autocomplete="off"
+							autocapitalize="none"
+							autocorrect="off"
+							spellcheck="false"
+							enterkeyhint="done"
+							hidden
+						/>
+						<div class="invalid-feedback" data-vn-feedback="account">
+							Choose an account from the list.
+						</div>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Accounts"></div>
+							<p class="dropdown-item-text mb-0" data-vn-empty>No account matches.</p>
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-md-6">
+					<label class="form-label" for="shipment-origin">Collect from (required)</label>
+					<div
+						data-vn-autocomplete
+						data-vn-filter="none"
+						data-vn-debounce="150"
+						data-vn-min="2"
+						data-shipment-place="origin"
+					>
+						<input
+							id="shipment-origin"
+							class="form-control"
+							type="text"
+							name="origin"
+							placeholder="For example, Narvik"
+							autocomplete="off"
+							autocapitalize="none"
+							autocorrect="off"
+							spellcheck="false"
+							enterkeyhint="search"
+							required
+						/>
+						<div class="invalid-feedback" data-vn-feedback="origin">Enter a collection place.</div>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Collection places"></div>
+							<p class="dropdown-item-text mb-0" data-vn-short>Type 2 letters.</p>
+							<p class="dropdown-item-text mb-0" data-vn-slow>
+								<span class="d-flex align-items-center gap-2"
+									><span
+										class="spinner-border spinner-border-sm flex-shrink-0"
+										aria-hidden="true"
+									></span
+									>Still looking.</span
+								>
+							</p>
+							<p class="dropdown-item-text mb-0" data-vn-empty>
+								No saved place matches. Your text stays.
+							</p>
+							<div class="dropdown-item-text" data-vn-failed>
+								<span class="d-flex align-items-center gap-3"
+									><span class="flex-grow-1 min-w-0">Places did not load.</span
+									><button
+										type="button"
+										class="btn btn-body py-2 flex-shrink-0"
+										data-shipment-place-retry
+									>
+										Retry
+									</button></span
+								>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="col-12 col-md-6">
+					<label class="form-label" for="shipment-destination">Deliver to (required)</label>
+					<div
+						data-vn-autocomplete
+						data-vn-filter="none"
+						data-vn-debounce="150"
+						data-vn-min="2"
+						data-shipment-place="destination"
+					>
+						<input
+							id="shipment-destination"
+							class="form-control"
+							type="text"
+							name="destination"
+							placeholder="For example, Bergen"
+							autocomplete="off"
+							autocapitalize="none"
+							autocorrect="off"
+							spellcheck="false"
+							enterkeyhint="search"
+							required
+						/>
+						<div class="invalid-feedback" data-vn-feedback="destination">
+							Enter a delivery place.
+						</div>
+						<div class="dropdown-menu" popover="manual">
+							<div role="listbox" aria-label="Delivery places"></div>
+							<p class="dropdown-item-text mb-0" data-vn-short>Type 2 letters.</p>
+							<p class="dropdown-item-text mb-0" data-vn-slow>
+								<span class="d-flex align-items-center gap-2"
+									><span
+										class="spinner-border spinner-border-sm flex-shrink-0"
+										aria-hidden="true"
+									></span
+									>Still looking.</span
+								>
+							</p>
+							<p class="dropdown-item-text mb-0" data-vn-empty>
+								No saved place matches. Your text stays.
+							</p>
+							<div class="dropdown-item-text" data-vn-failed>
+								<span class="d-flex align-items-center gap-3"
+									><span class="flex-grow-1 min-w-0">Places did not load.</span
+									><button
+										type="button"
+										class="btn btn-body py-2 flex-shrink-0"
+										data-shipment-place-retry
+									>
+										Retry
+									</button></span
+								>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="d-grid d-md-flex justify-content-md-end gap-2 mt-3">
+				<button type="button" class="btn btn-primary" commandfor="shipment-form" command="--next">
+					Next
+				</button>
+			</div>
+		</fieldset>
+
+		<fieldset name="step-goods" data-vn-wizard-step hidden>
+			<legend class="h5 mb-3" tabindex="-1">Goods</legend>
+			<div class="row g-3">
+				<div class="col-12 col-md-6">
+					<label class="form-label" for="shipment-pallets">Pallets (required)</label>
+					<input
+						id="shipment-pallets"
+						class="form-control font-monospace"
+						type="number"
+						name="pallets"
+						min="1"
+						max="33"
+						step="1"
+						inputmode="numeric"
+						autocomplete="off"
+						required
+					/>
+					<div class="invalid-feedback" data-vn-feedback="pallets">Enter 1 to 33 pallets.</div>
+				</div>
+				<div class="col-12 col-md-6">
+					<label class="form-label" for="shipment-weight">Weight (required)</label>
+					<div class="input-group has-validation">
+						<input
+							id="shipment-weight"
+							class="form-control font-monospace"
+							type="number"
+							name="weight"
+							min="1"
+							max="24000"
+							step="1"
+							inputmode="numeric"
+							autocomplete="off"
+							required
+							aria-describedby="shipment-weight-unit"
+						/>
+						<span class="input-group-text" id="shipment-weight-unit">kg</span>
+						<div class="invalid-feedback" data-vn-feedback="weight">Enter up to 24,000 kg.</div>
+					</div>
+				</div>
+				<div class="col-12">
+					<div class="form-check">
+						<input
+							id="shipment-hazardous"
+							class="form-check-input"
+							type="checkbox"
+							name="hazardous"
+						/>
+						<label class="form-check-label" for="shipment-hazardous">Hazardous goods</label>
+					</div>
+				</div>
+				<div class="col-12">
+					<div
+						class="drop-zone rounded-3 p-3"
+						data-vn-attach
+						data-vn-intake="shipment-papers"
+						data-vn-limit="5"
+						data-vn-limit-size="10485760"
+						data-vn-limit-count="5"
+						data-shipment-papers-host
+					>
+						<label for="shipment-papers" class="form-label fw-semibold mb-1">Papers</label>
+						<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+							<span class="small">Drop papers here, or</span>
+							<button type="button" class="btn btn-sm btn-body" data-shipment-browse>Browse</button>
+						</div>
+						<input
+							id="shipment-papers"
+							class="d-none"
+							type="file"
+							name="papers"
+							accept=".pdf,application/pdf,image/*"
+							multiple
+							tabindex="-1"
+							aria-describedby="shipment-papers-help"
+						/>
+						<p id="shipment-papers-help" class="form-text mt-0 mb-2">
+							PDF or image, up to 10 MB each, 5 files.
+						</p>
+						<p class="small text-body-secondary mb-0" data-shipment-papers-empty>No papers yet.</p>
+						<ul class="list-group mt-2" data-vn-files aria-label="Papers" hidden></ul>
+					</div>
+					<output
+						class="d-block small text-danger-emphasis mt-2 min-lh-1"
+						aria-label="Papers status"
+						aria-live="polite"
+						data-shipment-papers
+					></output>
+				</div>
+			</div>
+			<div class="d-grid d-md-flex justify-content-md-end gap-2 mt-3">
+				<button type="button" class="btn btn-body" commandfor="shipment-form" command="--previous">
+					Back
+				</button>
+				<button type="button" class="btn btn-primary" commandfor="shipment-form" command="--next">
+					Next
+				</button>
+			</div>
+		</fieldset>
+
+		<fieldset name="step-collection" data-vn-wizard-step hidden>
+			<legend class="h5 mb-3" tabindex="-1">Collection</legend>
+			<div class="row g-3">
+				<div class="col-12">
+					<p id="shipment-window-label" class="form-label fw-semibold mb-1">Collection window</p>
+					<p id="shipment-window-help" class="form-text mt-0 mb-2">
+						Press the first day, then the last.
+					</p>
+					<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+						<button
+							type="button"
+							class="btn btn-sm btn-body"
+							commandfor="shipment-calendar"
+							command="--previous"
+							aria-label="Previous month"
+							title="Previous month"
+						>
+							<span data-workbench-icon="chevron-left"></span>
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-body"
+							commandfor="shipment-calendar"
+							command="--today"
+						>
+							Today
+						</button>
+						<button
+							type="button"
+							class="btn btn-sm btn-body"
+							commandfor="shipment-calendar"
+							command="--next"
+							aria-label="Next month"
+							title="Next month"
+						>
+							<span data-workbench-icon="chevron-right"></span>
+						</button>
+					</div>
+					<div
+						id="shipment-calendar"
+						class="d-flex justify-content-center justify-content-md-start"
+						lang="en-GB"
+						data-vn-calendar
+						data-vn-calendar-ranged
+						data-vn-calendar-month="2027-03"
+						data-vn-calendar-min="2027-03-03"
+						data-vn-calendar-max="2027-04-30"
+						aria-labelledby="shipment-window-label"
+						aria-describedby="shipment-window-help"
+					></div>
+					<input type="hidden" name="window" />
+					<div class="invalid-feedback" data-vn-feedback="window"></div>
+					<output
+						class="d-block small text-body-secondary mt-2 min-lh-1"
+						aria-label="Collection window status"
+						aria-live="polite"
+						data-shipment-window
+						>No days chosen.</output
+					>
+				</div>
+				<div class="col-12 col-md-6">
+					<label class="form-label" for="shipment-reference">Reference</label>
+					<input
+						id="shipment-reference"
+						class="form-control"
+						type="text"
+						name="reference"
+						autocomplete="off"
+						aria-describedby="shipment-reference-help"
+					/>
+					<p id="shipment-reference-help" class="form-text mb-0">The account's own order number.</p>
+				</div>
+			</div>
+			<div class="d-grid d-md-flex justify-content-md-end gap-2 mt-3">
+				<button type="button" class="btn btn-body" commandfor="shipment-form" command="--previous">
+					Back
+				</button>
+				<button type="button" class="btn btn-primary" commandfor="shipment-form" command="--next">
+					Next
+				</button>
+			</div>
+		</fieldset>
+
+		<fieldset name="step-review" data-vn-wizard-step hidden>
+			<legend class="h5 mb-3" tabindex="-1">Review</legend>
+			<dl class="row gy-3 mb-0">
+				<dt class="col-12 col-md-4">Route</dt>
+				<dd class="col-12 col-md-8 d-flex align-items-start justify-content-between gap-2 mb-0">
+					<span class="min-w-0 text-break" data-shipment-review="route"></span>
+					<button
+						type="button"
+						class="btn btn-sm btn-body flex-shrink-0"
+						aria-label="Edit route"
+						data-shipment-edit="step-route"
+					>
+						Edit
+					</button>
+				</dd>
+				<dt class="col-12 col-md-4">Goods</dt>
+				<dd class="col-12 col-md-8 d-flex align-items-start justify-content-between gap-2 mb-0">
+					<span class="min-w-0 text-break" data-shipment-review="goods"></span>
+					<button
+						type="button"
+						class="btn btn-sm btn-body flex-shrink-0"
+						aria-label="Edit goods"
+						data-shipment-edit="step-goods"
+					>
+						Edit
+					</button>
+				</dd>
+				<dt class="col-12 col-md-4">Collection</dt>
+				<dd class="col-12 col-md-8 d-flex align-items-start justify-content-between gap-2 mb-0">
+					<span class="min-w-0 text-break" data-shipment-review="collection"></span>
+					<button
+						type="button"
+						class="btn btn-sm btn-body flex-shrink-0"
+						aria-label="Edit collection"
+						data-shipment-edit="step-collection"
+					>
+						Edit
+					</button>
+				</dd>
+			</dl>
+			<div
+				class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 mb-0"
+				role="alert"
+				hidden
+				data-shipment-failed
+			>
+				<span class="d-flex align-items-center gap-2 min-w-0"
+					><span data-workbench-icon="exclamation-octagon-fill"></span
+					><span>Not booked. The desk did not answer, and your entries are still here.</span></span
+				>
+				<button type="button" class="btn btn-sm btn-body flex-shrink-0" data-shipment-retry>
+					Retry
+				</button>
+			</div>
+			<div class="d-grid d-md-flex align-items-md-center justify-content-md-end gap-2 mt-3">
+				<output
+					class="small text-body-secondary me-md-auto min-lh-1"
+					aria-label="Order status"
+					aria-live="polite"
+					data-shipment-status
+				></output>
+				<button type="button" class="btn btn-body" commandfor="shipment-form" command="--previous">
+					Back
+				</button>
+				<button type="submit" class="btn btn-primary" data-shipment-book>Book</button>
+			</div>
+		</fieldset>
+	</form>
+
+	<section
+		id="shipment-receipt"
+		class="vstack gap-3"
+		aria-labelledby="shipment-receipt-title"
+		hidden
+		data-shipment-receipt
+	>
+		<h2 id="shipment-receipt-title" class="h5 mb-0" tabindex="-1">Booked</h2>
+		<dl class="row gy-2 mb-0">
+			<dt class="col-12 col-md-4">Tracking number</dt>
+			<dd class="col-12 col-md-8 d-flex align-items-center gap-2 mb-0">
+				<code
+					id="shipment-code"
+					class="fs-5 font-monospace font-tabular text-body-emphasis"
+					data-shipment-code
+					>HL-24083</code
+				>
+				<button
+					id="shipment-copy-code"
+					type="button"
+					class="btn btn-sm btn-body d-inline-flex align-items-center"
+					commandfor="shipment-code"
+					command="--copy"
+					aria-label="Copy"
+					title="Copy"
+				>
+					<span data-workbench-icon="copy"></span>
+				</button>
+				<output
+					for="shipment-copy-code"
+					class="visually-hidden"
+					aria-live="polite"
+					aria-label="Copy status"
+				></output>
+			</dd>
+		</dl>
+		<p class="mb-0" data-shipment-summary></p>
+		<div class="d-grid d-md-flex justify-content-md-end">
+			<button type="button" class="btn btn-body" data-shipment-another>Another</button>
+		</div>
+	</section>
+</div>

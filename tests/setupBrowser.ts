@@ -92,7 +92,15 @@ import type {
 import type { JourneyVariant, MatrixCase, RecorderInterface, WaitOptions } from '@orkestrel/test'
 import type { PortfolioInterface, ProtocolPoint, RGBA, ScopeHandler } from '@orkestrel/test/browser'
 import type { WorkspaceInterface } from '@orkestrel/workspace'
-import type { Pack, Showcase, ShowcaseOptions, Template, Theme } from '@app/browser'
+import type {
+	Pack,
+	Showcase,
+	ShowcaseOptions,
+	Template,
+	Theme,
+	Yard,
+	YardOptions,
+} from '@app/browser'
 import type { EngineDeparture } from './setup.js'
 import type {
 	VeneerDragInterface,
@@ -248,6 +256,7 @@ import {
 	createBootstrapPopover,
 	createBootstrapPopoverPlugin,
 	createVeneer,
+	createVeneerWakePlugin,
 	createBootstrapPlugins,
 } from '../src/browser/index.js'
 import { CLASS_NAMES } from '../src/core/constants.js'
@@ -345,6 +354,8 @@ export const EXAMPLE_SOURCES: Readonly<Record<string, readonly string[]>> = Obje
 /** Attributes pages to the controllers constructed by the page factory. */
 export const PAGE_SOURCES: Readonly<Record<string, string>> = Object.freeze({
 	dispatch: 'app/browser/Dispatch.ts',
+	yard: 'app/browser/Yard.ts',
+	shipment: 'app/browser/Shipment.ts',
 	mail: 'app/browser/Mail.ts',
 	accounts: 'app/browser/Accounts.ts',
 	launch: 'app/browser/Launch.ts',
@@ -18584,4 +18595,236 @@ export function buildRemoteOption(value: string, label: string): HTMLDivElement 
 	option.setAttribute('data-vn-value', value)
 	option.textContent = label
 	return option
+}
+
+/** Configures a mounted Yard page harness with optional sample overrides. */
+export interface YardHarnessOptions {
+	/** Optional dock overrides passed to `Yard`. */
+	readonly docks?: YardOptions['docks']
+	/** Optional queue overrides passed to `Yard`. */
+	readonly queue?: YardOptions['queue']
+}
+
+/** Holds a mounted Yard page stage, its controller, and its teardown. */
+export interface YardHarness {
+	readonly stage: HTMLElement
+	readonly yard: Yard
+	readonly destroy: () => void
+}
+
+/**
+ * Grants screen-wake-lock permission to the current origin through CDP.
+ * @returns Completion after the browser updates permissions.
+ */
+export async function grantWakePermission(): Promise<void> {
+	const browserContextId = readCDPField(await sendProtocol('Target.getTargetInfo'), [
+		'targetInfo',
+		'browserContextId',
+	])
+	await sendProtocol('Browser.grantPermissions', {
+		permissions: ['wakeLockScreen'],
+		origin: location.origin,
+		browserContextId,
+	})
+}
+
+/**
+ * Denies screen-wake-lock permission for the current origin through CDP.
+ * @returns Completion after the browser updates permissions.
+ */
+export async function denyWakePermission(): Promise<void> {
+	const browserContextId = readCDPField(await sendProtocol('Target.getTargetInfo'), [
+		'targetInfo',
+		'browserContextId',
+	])
+	await sendProtocol('Browser.setPermission', {
+		permission: { name: 'screen-wake-lock' },
+		setting: 'denied',
+		origin: location.origin,
+		browserContextId,
+	})
+}
+
+/**
+ * Resets origin permissions granted or denied during screen-wake proofs.
+ * @returns Completion after the browser resets permissions.
+ */
+export async function resetWakePermission(): Promise<void> {
+	const browserContextId = readCDPField(await sendProtocol('Target.getTargetInfo'), [
+		'targetInfo',
+		'browserContextId',
+	])
+	await sendProtocol('Browser.resetPermissions', { browserContextId })
+}
+
+/**
+ * Releases every live `WakeLockSentinel` in the host's realm through CDP, as the platform does when
+ * a page hides.
+ * @param host - Connected element inside the realm whose sentinels are released.
+ * @returns Number of live sentinels released.
+ * @throws An `Error` when CDP returns no sentinel object references.
+ */
+export async function releaseWakeSentinels(host: HTMLElement): Promise<number> {
+	const objectGroup = crypto.randomUUID()
+	try {
+		const resolved = await sendProtocol('DOM.resolveNode', {
+			nodeId: await readProtocolNode(host),
+			objectGroup,
+		})
+		const hostId = readCDPField(resolved, ['object', 'objectId'])
+		if (typeof hostId !== 'string') throw new Error('Missing wake host object')
+		const prototype = await sendProtocol('Runtime.callFunctionOn', {
+			objectId: hostId,
+			objectGroup,
+			functionDeclaration:
+				'function () { return this.ownerDocument.defaultView.WakeLockSentinel.prototype }',
+		})
+		const prototypeObjectId = readCDPField(prototype, ['result', 'objectId'])
+		if (typeof prototypeObjectId !== 'string') throw new Error('Missing wake sentinel prototype')
+		const sentinels = await sendProtocol('Runtime.queryObjects', {
+			prototypeObjectId,
+			objectGroup,
+		})
+		const objectId = readCDPField(sentinels, ['objects', 'objectId'])
+		if (typeof objectId !== 'string') throw new Error('Missing wake sentinel references')
+		const released = await sendProtocol('Runtime.callFunctionOn', {
+			objectId,
+			functionDeclaration:
+				'async function () { const live = this.filter(sentinel => !sentinel.released); await Promise.all(live.map(sentinel => sentinel.release())); return live.length }',
+			awaitPromise: true,
+			returnByValue: true,
+		})
+		const count = readCDPField(released, ['result', 'value'])
+		return typeof count === 'number' ? count : 0
+	} finally {
+		await sendProtocol('Runtime.releaseObjectGroup', { objectGroup })
+	}
+}
+
+/**
+ * Mounts the Yard page stage with published stylesheets, Veneer plugins, and real browser time.
+ * @param options - Optional dock and queue fixtures.
+ * @returns Mounted Yard stage, controller, and teardown.
+ */
+export async function mountYardStage(options: YardHarnessOptions = {}): Promise<YardHarness> {
+	const { PAGE_SECTIONS, Yard: YardController, createPage } = await import('@app/browser')
+	const metadata = requireValue(PAGE_SECTIONS.find((section) => section.id === 'yard'))
+	const adopted = adoptSheet(floaterBootstrapSheet + floaterStylesSheet)
+	const wrapper = document.createElement('div')
+	wrapper.className =
+		'container-xxl px-3 px-lg-4 py-4 contrast-check contrast-outline contrast-field contrast-disabled contrast-progress'
+	const stage = createPage(document, metadata)
+	wrapper.append(stage)
+	document.body.append(wrapper)
+	const yard = new YardController(document, stage, {
+		...(options.docks === undefined ? {} : { docks: options.docks }),
+		...(options.queue === undefined ? {} : { queue: options.queue }),
+	})
+	const scope = createVeneer(stage, {
+		plugins: [...createBootstrapPlugins(), createVeneerWakePlugin()],
+	})
+	return Object.freeze({
+		stage,
+		yard,
+		destroy: () => {
+			scope.destroy()
+			yard.destroy()
+			wrapper.remove()
+			adopted.release()
+		},
+	})
+}
+
+/**
+ * Lists the `Dock N` labels of every dock row whose `Late` badge is visible.
+ * @param root - Stage or document holding the dock list.
+ * @returns Dock labels in board order.
+ */
+export function readYardLateRows(root: ParentNode): readonly string[] {
+	return [...root.querySelectorAll<HTMLElement>('[data-yard-dock]')]
+		.filter((row) => {
+			const badge = row.querySelector<HTMLElement>('[data-yard-late]')
+			return badge !== null && !badge.hidden
+		})
+		.map((row) => row.querySelector('[data-yard-dock-label]')?.textContent?.trim() ?? '')
+}
+
+/**
+ * Lists the `Dock N` labels of every free dock row.
+ * @param root - Stage or document holding the dock list.
+ * @returns Free dock labels in board order.
+ */
+export function readYardFreeRows(root: ParentNode): readonly string[] {
+	return [...root.querySelectorAll<HTMLElement>('[data-yard-dock]')]
+		.filter((row) => row.querySelector('[data-yard-depart]') === null)
+		.map((row) => row.querySelector('[data-yard-dock-label]')?.textContent?.trim() ?? '')
+}
+
+/**
+ * Reads the two-group layout of a taken dock row: dock and plate stay together, second group sits
+ * below, button stands at the top end, and no descendant spills past the row edge.
+ * @param row - Taken dock list item.
+ * @returns Geometry summary for the taken dock row.
+ */
+export function readYardRowFit(row: Element): Readonly<{
+	plateBelow: boolean
+	slotBelow: boolean
+	buttonTop: boolean
+	apart: boolean
+	fits: boolean
+}> {
+	const box = row.getBoundingClientRect()
+	const label = requireValue(row.querySelector('[data-yard-dock-label]')).getBoundingClientRect()
+	const plate = requireValue(row.querySelector('[data-yard-plate]')).getBoundingClientRect()
+	const slot = requireValue(row.querySelector('[data-yard-slot]')).getBoundingClientRect()
+	const button = requireValue(row.querySelector('[data-yard-depart]')).getBoundingClientRect()
+	const plateBelow = plate.top >= label.bottom - 1
+	const slotBelow = slot.top >= label.bottom - 1
+	const apart = [label, plate, slot].every((text) => text.right <= button.left)
+	const buttonTop = Math.abs(label.top - button.top) < 12 && button.right <= box.right + 1
+	const fits = [...row.querySelectorAll('*')].every(
+		(child) => child.getBoundingClientRect().right <= box.right + 1,
+	)
+	return Object.freeze({ plateBelow, slotBelow, buttonTop, apart, fits })
+}
+
+/**
+ * Reads whether a free dock matches a taken dock's label size and places `Free` beside the dock name.
+ * @param takenRow - Taken dock list item.
+ * @param freeRow - Free dock list item.
+ * @returns Parity and placement summary for the free dock row.
+ */
+export function readYardFreeFit(
+	takenRow: Element,
+	freeRow: Element,
+): Readonly<{ sameLabelSize: boolean; freeBesideLabel: boolean }> {
+	const takenLabel = requireValue(takenRow.querySelector('[data-yard-dock-label]'))
+	const freeLabel = requireValue(freeRow.querySelector('[data-yard-dock-label]'))
+	const freeWord = requireValue(freeLabel.nextElementSibling)
+	const sameLabelSize = readStyle(takenLabel, 'font-size') === readStyle(freeLabel, 'font-size')
+	const gap = freeWord.getBoundingClientRect().left - freeLabel.getBoundingClientRect().right
+	const freeBesideLabel =
+		freeWord.textContent?.trim() === 'Free' &&
+		gap >= 0 &&
+		gap < 24 &&
+		Math.abs(freeWord.getBoundingClientRect().top - freeLabel.getBoundingClientRect().top) < 8
+	return Object.freeze({ sameLabelSize, freeBesideLabel })
+}
+
+/**
+ * Formats an epoch deadline in the same locale and Helsinki zone that `VeneerClock` uses on the stage.
+ * @param stage - Yard stage containing `[data-vn-clock]`.
+ * @param instant - Epoch timestamp in milliseconds.
+ * @returns The expected `Slot ...` label text.
+ */
+export function formatYardSlot(stage: ParentNode, instant: number): string {
+	const clock = requireValue(stage.querySelector('[data-vn-clock]'))
+	const language =
+		clock.closest('[lang]')?.getAttribute('lang') ||
+		(clock.ownerDocument.defaultView ?? window).navigator.language
+	return `Slot ${new Intl.DateTimeFormat(language, {
+		hour: '2-digit',
+		minute: '2-digit',
+		timeZone: 'Europe/Helsinki',
+	}).format(instant)}`
 }

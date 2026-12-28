@@ -11,38 +11,43 @@ What each page of the showcase shows on a phone, a tablet, and a desktop, and wh
 
 ## Axes
 
-| column   | part      | from                                                                                                                              |
-| -------- | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| page     | condition | the id of a page, read from `PAGE_SECTIONS`                                                                                       |
-| width    | condition | the width of the window in px, read from `PAGE_WIDTHS`                                                                            |
-| change   | condition | which way a figure moved and how a reader judges it, read from `FIGURE_SAMPLES`                                                   |
-| mode     | condition | light or dark, the color mode                                                                                                     |
-| count    | condition | 2, 3, or 4, the number of figures in the set                                                                                      |
-| screen   | condition | the width of the window in px, read from `FIGURE_WIDTHS`                                                                          |
-| repeated | outcome   | nothing, or each role with an accessible name that two shown elements of the page share; a table cell holds a value, so it is out |
-| sideways | outcome   | fits when the page has no sideways scroll, or scrolls                                                                             |
-| spill    | outcome   | nothing, or each control, card, and badge that passes the edge of the page outside a region that scrolls                          |
-| region   | outcome   | scrolls when the table region holds more than its width, fits when it holds no more, or nothing when no table shows               |
-| word     | outcome   | the first word of the badge, or No change                                                                                         |
-| icon     | outcome   | the name of the icon in the badge, which a screen reader skips                                                                    |
-| role     | outcome   | success, danger, or secondary, the color of the badge                                                                             |
-| readable | outcome   | yes when the words of the badge reach 4.5:1 on its color                                                                          |
-| columns  | outcome   | two or four, the number of figures that a full row of the set holds                                                               |
-| whole    | outcome   | yes when each name, number, and badge stands in one line inside its card, with `Down 12 pts` in the badge                         |
-| path     | condition | the Sign in action or route: `reveal`, `blur`, `submit`, `locked`, `expired`, `sign-out`, `link`, `back`, `change`, or `tab`      |
-| text     | outcome   | `shown` or `hidden`, the password input type after the path completes                                                             |
-| caret    | outcome   | `kept` when `selectionStart`, `selectionEnd`, and `selectionDirection` survive, or blank when unchanged                           |
+| column   | part      | from                                                                                                                                                                                           |
+| -------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| page     | condition | the id of a page, read from `PAGE_SECTIONS`                                                                                                                                                    |
+| width    | condition | the width of the window in px, read from `PAGE_WIDTHS`                                                                                                                                         |
+| change   | condition | which way a figure moved and how a reader judges it, read from `FIGURE_SAMPLES`                                                                                                                |
+| mode     | condition | light or dark, the color mode                                                                                                                                                                  |
+| count    | condition | 2, 3, or 4, the number of figures in the set                                                                                                                                                   |
+| screen   | condition | the width of the window in px, read from `FIGURE_WIDTHS`                                                                                                                                       |
+| repeated | outcome   | nothing, or each role with an accessible name that two shown elements of the page share; a table cell holds a value, so it is out                                                              |
+| sideways | outcome   | fits when the page has no sideways scroll, or scrolls                                                                                                                                          |
+| spill    | outcome   | nothing, or each control, card, and badge that passes the edge of the page outside a region that scrolls                                                                                       |
+| region   | outcome   | scrolls when the table region holds more than its width, fits when it holds no more, or nothing when no table shows                                                                            |
+| word     | outcome   | the first word of the badge, or No change                                                                                                                                                      |
+| icon     | outcome   | the name of the icon in the badge, which a screen reader skips                                                                                                                                 |
+| role     | outcome   | success, danger, or secondary, the color of the badge                                                                                                                                          |
+| readable | outcome   | yes when the words of the badge reach 4.5:1 on its color                                                                                                                                       |
+| columns  | outcome   | two or four, the number of figures that a full row of the set holds                                                                                                                            |
+| whole    | outcome   | yes when each name, number, and badge stands in one line inside its card, with `Down 12 pts` in the badge                                                                                      |
+| path     | condition | the Sign in action or route: `reveal`, `blur`, `submit`, `locked`, `expired`, `sign-out`, `link`, `back`, `change`, or `tab`                                                                   |
+| text     | outcome   | `shown` or `hidden`, the password input type after the path completes                                                                                                                          |
+| caret    | outcome   | `kept` when `selectionStart`, `selectionEnd`, and `selectionDirection` survive, or blank when unchanged                                                                                        |
+| board    | condition | the Yard board state before an action: `free`, `full`, `empty`, or `taken`                                                                                                                     |
+| act      | condition | the Yard action or event: `wake-on`, `wake-release`, `wake-return`, `wake-error`, `call`, `expire-two`, `depart`, `undo`, `undo-late`, or `past-deadline`                                      |
+| next     | condition | the control that follows a departed dock: `depart`, `call`, or `nothing`                                                                                                                       |
+| outcome  | outcome   | the visible Yard result: `awake-on`, `awake-off`, `awake-error`, `called`, `refused-call`, `both-late-one-status`, `departed`, `restored`, `refused-undo`, `restored-late`, or `late-on-build` |
+| focus    | outcome   | where focus stands after the action: `moved`, `kept`, `next-depart`, `first-call`, `docks-heading`, `restored-depart`, or blank                                                                |
 
 ## One list
 
-| id      | page                                  | width                       | repeated | sideways | spill   | region  | why                                                                        | state | today |
-| ------- | ------------------------------------- | --------------------------- | -------- | -------- | ------- | ------- | -------------------------------------------------------------------------- | ----- | ----- |
-| pages-1 |                                       | 320 px \| 768 px \| 1280 px | nothing  | fits     | nothing |         | One element serves every width, and the page alone never scrolls sideways. | holds |       |
-| pages-2 | accounts                              | 320 px \| 768 px            |          |          |         | scrolls | The one table keeps every column, and its region scrolls alone.            | holds |       |
-| pages-3 | accounts                              | 1280 px                     |          |          |         | fits    | Every column stands in the page.                                           | holds |       |
-| pages-4 | article                               | 320 px                      |          |          |         | scrolls | The table of the article keeps every column, and its region scrolls alone. | holds |       |
-| pages-5 | article                               | 768 px \| 1280 px           |          |          |         | fits    | Every column stands in the text.                                           | holds |       |
-| pages-6 | dispatch \| mail \| launch \| sign-in |                             |          |          |         | nothing | The page opens on no table region.                                         | holds |       |
+| id      | page                                                      | width                       | repeated | sideways | spill   | region  | why                                                                        | state | today |
+| ------- | --------------------------------------------------------- | --------------------------- | -------- | -------- | ------- | ------- | -------------------------------------------------------------------------- | ----- | ----- |
+| pages-1 |                                                           | 320 px \| 768 px \| 1280 px | nothing  | fits     | nothing |         | One element serves every width, and the page alone never scrolls sideways. | holds |       |
+| pages-2 | accounts                                                  | 320 px \| 768 px            |          |          |         | scrolls | The one table keeps every column, and its region scrolls alone.            | holds |       |
+| pages-3 | accounts                                                  | 1280 px                     |          |          |         | fits    | Every column stands in the page.                                           | holds |       |
+| pages-4 | article                                                   | 320 px                      |          |          |         | scrolls | The table of the article keeps every column, and its region scrolls alone. | holds |       |
+| pages-5 | article                                                   | 768 px \| 1280 px           |          |          |         | fits    | Every column stands in the text.                                           | holds |       |
+| pages-6 | dispatch \| yard \| shipment \| mail \| launch \| sign-in |                             |          |          |         | nothing | The page opens on no table region.                                         | holds |       |
 
 ## Figure
 
@@ -71,3 +76,22 @@ A blank `mode` is the claim: the badge says the same in both modes.
 | pages-15 | sign-in | blur                                                           | hidden |       | Leaving a revealed password field hides the text after the engine duration expires.                            | holds |       |
 | pages-16 | sign-in | submit                                                         | hidden |       | Submitting any Sign in or Register form hides revealed password text before form listeners read the values.    | holds |       |
 | pages-17 | sign-in | locked \| expired \| sign-out \| link \| back \| change \| tab | hidden |       | Locking, expiring, signing out, navigating away, stepping back, or switching tabs returns passwords to hidden. | holds |       |
+
+## Yard
+
+| id       | page | act           | board | next    | outcome              | focus           | why                                                                                                                            | state | today |
+| -------- | ---- | ------------- | ----- | ------- | -------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----- | ----- |
+| pages-18 | yard | wake-on       |       |         | awake-on             |                 | Pressing Awake acquires the lock, presses the button, and states that the screen stays on.                                     | holds |       |
+| pages-19 | yard | wake-release  |       |         | awake-off            |                 | A platform release after hiding keeps Awake pressed and states that the screen can turn off.                                   | holds |       |
+| pages-20 | yard | wake-return   |       |         | awake-on             |                 | Returning to the visible page reacquires the lock and states that the screen stays on.                                         | holds |       |
+| pages-21 | yard | wake-error    |       |         | awake-error          |                 | A refused screen lock clears Awake and states that the browser did not keep the screen on.                                     | holds |       |
+| pages-22 | yard | call          | free  |         | called               | moved           | Calling a queued truck moves it to the lowest free dock and announces the call.                                                | holds |       |
+| pages-23 | yard | call          | full  |         | refused-call         | kept            | Calling with no free dock refuses the move, leaves focus on Call, and states to send a truck off first.                        | holds |       |
+| pages-24 | yard | expire-two    | full  |         | both-late-one-status |                 | Two slots ending in real time mark both rows Late, hide their countdowns, and write Docks 1 and 2 are late.                    | holds |       |
+| pages-25 | yard | depart        | free  | depart  | departed             | next-depart     | Departing a dock marks it Free, opens the Undo toast, writes the resting yard status, and focuses the following Depart button. | holds |       |
+| pages-26 | yard | depart        | free  | call    | departed             | first-call      | Departing the last taken dock with trucks queued writes the resting yard status and focuses the first Call button.             | holds |       |
+| pages-27 | yard | depart        | empty | nothing | departed             | docks-heading   | Departing the last taken dock with an empty queue leaves all docks Free, writes the resting status, and focuses Docks.         | holds |       |
+| pages-28 | yard | undo          | free  |         | restored             | restored-depart | Pressing Undo while the dock is still free returns the truck to that dock and focuses its Depart button.                       | holds |       |
+| pages-29 | yard | undo          | taken |         | refused-undo         |                 | Pressing Undo after another truck took that dock refuses the return and puts the departed truck back in queue.                 | holds |       |
+| pages-30 | yard | undo-late     | free  |         | restored-late        | restored-depart | Pressing Undo for an already-late truck restores Late and danger dot without overwriting the back-at-dock status.              | holds |       |
+| pages-31 | yard | past-deadline | free  |         | late-on-build        |                 | A dock whose deadline has already passed when built fires end.vn.timer, shows Late, hides its countdown, and announces it.     | holds |       |

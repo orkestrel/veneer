@@ -88,6 +88,7 @@ import rocketTakeoff from 'bootstrap-icons/icons/rocket-takeoff.svg?raw'
 import search from 'bootstrap-icons/icons/search.svg?raw'
 import send from 'bootstrap-icons/icons/send.svg?raw'
 import share from 'bootstrap-icons/icons/share.svg?raw'
+import signpostSplit from 'bootstrap-icons/icons/signpost-split.svg?raw'
 import sliders from 'bootstrap-icons/icons/sliders.svg?raw'
 import starFill from 'bootstrap-icons/icons/star-fill.svg?raw'
 import sun from 'bootstrap-icons/icons/sun.svg?raw'
@@ -213,6 +214,7 @@ export const ICONS: Readonly<Record<string, string>> = Object.freeze(
 			search,
 			send,
 			share,
+			'signpost-split': signpostSplit,
 			sliders,
 			'star-fill': starFill,
 			sun,

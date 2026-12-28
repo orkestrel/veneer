@@ -188,6 +188,8 @@ const STOPPED: readonly string[] = Object.freeze([
 	'examples:board',
 	'examples:records',
 	'pages:dispatch',
+	'pages:yard',
+	'pages:shipment',
 	'pages:mail',
 	'pages:accounts',
 	'pages:launch',

@@ -73,6 +73,53 @@ export interface DispatchException {
 	readonly description: string
 }
 
+/** Carries one truck assigned to a dock or queued at the gate of the Helsinki depot. */
+export interface YardTruck {
+	readonly plate: string
+	readonly carrier: string
+	/** Slot deadline as whole minutes from the visit minute. */
+	readonly minutes: number
+}
+
+/** Describes one dock of the Helsinki depot and the sample truck in it, if any. */
+export interface YardDock {
+	readonly number: number
+	readonly truck?: YardTruck
+}
+
+/** Holds the active truck, its deadline instant, and its late state for one taken dock. */
+export interface YardAssignment {
+	readonly truck: YardTruck
+	readonly deadline: number
+	readonly late: boolean
+}
+
+/** Holds one departed truck assignment so Undo can restore it to its dock or return it to the queue. */
+export interface YardDeparture {
+	readonly dock: number
+	readonly assignment: YardAssignment
+}
+
+/** Configures the Yard page controller with optional initial board data. */
+export interface YardOptions {
+	/** Supplies the initial docks in order. Default: `YARD_DOCKS`. */
+	readonly docks?: readonly YardDock[]
+	/** Supplies the initial queued trucks in order. Default: `YARD_TRUCKS`. */
+	readonly queue?: readonly YardTruck[]
+}
+
+/** Carries a sample shipper account for the Shipment page. */
+export interface ShipmentAccount {
+	readonly code: string
+	readonly name: string
+}
+
+/** Carries a closed collection window bounded by ISO calendar days. */
+export interface ShipmentWindow {
+	readonly start: string
+	readonly end: string
+}
+
 /** Names stored mail folders; flagged messages and labels are derived views. */
 export type MailFolder = 'inbox' | 'sent' | 'archive'
 

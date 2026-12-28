@@ -50,6 +50,8 @@ import {
 	widenStrayCells,
 } from './helpers.js'
 import { Dispatch } from './Dispatch.js'
+import { Yard } from './Yard.js'
+import { Shipment } from './Shipment.js'
 import { Mail } from './Mail.js'
 import { Accounts } from './Accounts.js'
 import { Launch } from './Launch.js'
@@ -1591,6 +1593,46 @@ export function createOverview(document: Document): HTMLElement {
 				sample.append(buildElement(document, 'p', 'fw-semibold mb-2', 'Today’s dispatch'), list)
 				break
 			}
+			case 'yard': {
+				const list = buildElement(document, 'div', 'list-group')
+				for (const [dock, detail, tone] of [
+					['Dock 3 · KLM-418', 'Slot 16:30', 'body-secondary'],
+					['Dock 4', 'Free', 'success-emphasis'],
+				]) {
+					const item = buildElement(
+						document,
+						'div',
+						'list-group-item d-flex justify-content-between gap-2',
+					)
+					item.append(
+						buildElement(document, 'span', '', dock),
+						buildElement(document, 'span', `text-${tone}`, detail),
+					)
+					list.append(item)
+				}
+				sample.append(buildElement(document, 'p', 'fw-semibold mb-2', 'Helsinki depot'), list)
+				break
+			}
+			case 'shipment': {
+				const list = buildElement(document, 'div', 'list-group')
+				for (const [step, state] of [
+					['1. Route', 'Northwind Ceramics'],
+					['2. Collection', '23 to 25 March'],
+				]) {
+					const item = buildElement(
+						document,
+						'div',
+						'list-group-item d-flex justify-content-between gap-2',
+					)
+					item.append(
+						buildElement(document, 'span', '', step),
+						buildElement(document, 'span', 'text-body-secondary', state),
+					)
+					list.append(item)
+				}
+				sample.append(buildElement(document, 'p', 'fw-semibold mb-2', 'Book a shipment'), list)
+				break
+			}
 			case 'mail': {
 				const list = buildElement(document, 'div', 'list-group')
 				for (const [sender, subject] of [
@@ -2526,6 +2568,8 @@ export function createPages(
 	const pages = new Map<string, PageInterface>()
 	for (const [id, Controller] of [
 		['dispatch', Dispatch],
+		['yard', Yard],
+		['shipment', Shipment],
 		['mail', Mail],
 		['accounts', Accounts],
 		['launch', Launch],
