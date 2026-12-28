@@ -1136,29 +1136,20 @@ describe('showcase matrix', () => {
 				`${OWN.width >= 1200 ? innerHeight - banner : innerHeight}px`,
 			)
 			expect(readStyle(sticky, 'position')).toBe(OWN.width >= 1200 ? 'sticky' : 'fixed')
-			// Splitter projects its size on every host it runs: the Splitter specimens, the Environments
-			// split-pane specimen the Reference scope's plugin boots, and the Files panes from 768 px.
-			// Under that width the Files panes stack, carry no marker, and so run no engine.
+			// A Splitter whose page is hidden has no box, so it rests and holds no size on its host. Under
+			// 768 px the Files panes stack, carry no marker, and so run no engine.
 			const splitters = [...document.querySelectorAll<HTMLElement>('[data-vn-splitter]')]
 			const panes = requireValue(document.querySelector<HTMLElement>('#files [data-files-panes]'))
 			expect(splitters.length).toBeGreaterThan(1)
-			expect(splitters.map((host) => [...host.style])).toEqual(
-				splitters.map(() => ['--vn-splitter-size']),
-			)
+			expect(splitters.map((host) => host.getAttribute('style'))).toEqual(splitters.map(() => null))
 			expect(splitters.includes(panes)).toBe(OWN.width >= 768)
-			expect(panes.style.getPropertyValue('--vn-splitter-size')).toBe(OWN.width >= 768 ? '45' : '')
-			expect(splitters.map((host) => host.style.getPropertyPriority('--vn-splitter-size'))).toEqual(
-				splitters.map(() => ''),
-			)
 			// Bootstrap leaves `display: none` on each dialog the walk opened and closed.
 			const dialogs = [...document.querySelectorAll('.modal[style]')]
 			expect(dialogs).toContain(document.getElementById('go-to'))
 			expect(dialogs.map((dialog) => dialog.getAttribute('style'))).toEqual(
 				dialogs.map(() => 'display: none;'),
 			)
-			const styled = [...document.querySelectorAll('[data-vn-splitter], .modal[style]')].map(
-				(element) => element.outerHTML,
-			)
+			const styled = dialogs.map((element) => element.outerHTML)
 			expect(extractStyles(document.body)).toEqual(styled)
 			const escapes = buildEscapes('veneer-bootstrap')
 			mount(escapes.root)

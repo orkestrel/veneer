@@ -939,7 +939,7 @@ describe('Scrollspy oracle', () => {
 				expect(fixture.navigation.querySelector(`#${id}`)?.classList.contains('active')).toBe(false)
 			const corrupted = actual.map((entry) => ({
 				...entry,
-				readings: entry.results.map((reading) =>
+				results: entry.results.map((reading) =>
 					reading.property.endsWith('.relatedTarget')
 						? { ...reading, value: 'wrong-link' }
 						: reading,
@@ -1092,7 +1092,7 @@ describe('Scrollspy oracle', () => {
 				for (const property of nested ? ['prevented'] : ['prevented', 'scroll']) {
 					const corrupted = actual.map((entry) => ({
 						...entry,
-						readings: entry.results.filter((reading) => reading.property !== property),
+						results: entry.results.filter((reading) => reading.property !== property),
 					}))
 					expect(ledger.compare(expected, corrupted, []).differences.length).toBeGreaterThan(0)
 				}

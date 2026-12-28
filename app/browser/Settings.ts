@@ -36,10 +36,10 @@ import { Preferences } from './Preferences.js'
  * Save, so leaving a field moves nothing. Discard, Reload while the draft holds unsaved changes, and
  * the recovery Reset each confirm with a second press, keep their word, take the danger fill, and
  * write what the second press loses into the status output while armed. A Reload replaces the draft
- * with what the device
- * holds, so the fields are `inert` while it reads. A Retry and a recovery keep the draft, and a save
- * takes a copy of it, so the fields take input through each. The switch over a channel's column
- * answers for each message under it and reads the draft back, so it is mixed while they differ.
+ * with what the device holds, so the fields are `inert` while it reads. A Retry and a recovery keep
+ * the draft, and a save takes a copy of it, so the fields take input through each. The switch over a
+ * channel's column answers for each message under it and reads the draft back, so it is mixed while
+ * they differ.
  */
 export class Settings {
 	#element: HTMLElement

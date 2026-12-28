@@ -9487,7 +9487,7 @@ describe('decision matrix parity', () => {
 					expect(attach.remove(target)).toBe(true)
 					const readings = new Map<Element | null, string>([
 						[requireValue(second), 'next'],
-						[input, 'input'],
+						[input, 'heir'],
 						[start, 'kept'],
 					])
 					return {
@@ -10657,7 +10657,7 @@ describe('decision matrix parity', () => {
 			const host = document.createElement('div')
 			document.body.append(host)
 			const events = createRecorder<readonly [Event]>()
-			for (const name of [VENEER_CALENDAR_EVENTS.select, VENEER_CALENDAR_EVENTS.change])
+			for (const name of Object.values(VENEER_CALENDAR_EVENTS))
 				host.addEventListener(name, events.handler)
 			const calendar = createVeneerCalendar(host, {
 				month: '2027-03',

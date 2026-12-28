@@ -408,6 +408,7 @@ describe('src browser entry', () => {
 				'readDragKeys',
 				'readDragMarkup',
 				'matchesDragSources',
+				'matchesEditableTarget',
 				'computeDragSlot',
 				'collectDragGridRows',
 				'computeDragGridSlot',
