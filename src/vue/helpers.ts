@@ -43,6 +43,7 @@ export function useEngine<
 	create: (element: TElement) => TEngine,
 ): Readonly<ShallowRef<TEngine | undefined>> {
 	const engine = shallowRef<TEngine>()
+	const held = shallowRef<TElement>()
 	const active = shallowRef(false)
 	const target = computed(() => (active.value ? (toValue(host) ?? undefined) : undefined))
 	onMounted(() => {
@@ -54,9 +55,9 @@ export function useEngine<
 	onDeactivated(() => {
 		active.value = false
 	})
-	// A `Suspense` that waits holds every `post` watcher, so the engine ends in a `pre` one.
+	// The engine ends with the element it holds, and the scope of the component runs the same cleanup.
 	watch(
-		target,
+		held,
 		(element, _previous, onCleanup) => {
 			if (element === undefined) return
 			onCleanup(() => {
@@ -67,13 +68,23 @@ export function useEngine<
 				else built.destroy()
 			})
 		},
+		{ flush: 'sync' },
+	)
+	// A `Suspense` that waits holds every `post` watcher, so the element leaves in a `pre` one.
+	watch(
+		[target, held],
+		([element, current]) => {
+			if (current !== undefined && element !== current) held.value = undefined
+		},
 		{ flush: 'pre' },
 	)
-	// Follows the engine too, because a `Suspense` that turns back drops the job of its wait.
+	// Follows the held element too, because a `Suspense` that turns back drops the job of its wait.
 	watch(
-		[target, engine],
-		([element, built]) => {
-			if (element !== undefined && built === undefined) engine.value = create(element)
+		[target, held],
+		([element, current]) => {
+			if (element === undefined || current !== undefined) return
+			held.value = element
+			engine.value = create(element)
 		},
 		{ flush: 'post' },
 	)

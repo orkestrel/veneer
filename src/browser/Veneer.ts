@@ -77,12 +77,12 @@ export class Veneer implements VeneerInterface {
 			if (events.size) {
 				const listeners =
 					Veneer.#listeners.get(this.#document) ?? new Map<string, ReadonlySet<Veneer>>()
+				Veneer.#listeners.set(this.#document, listeners)
 				for (const name of events) {
 					const scopes = listeners.get(name)
 					if (!scopes) this.#document.addEventListener(name, Veneer.#dispatch, true)
 					listeners.set(name, new Set([...(scopes ?? []), this]))
 				}
-				Veneer.#listeners.set(this.#document, listeners)
 			}
 			for (const name of new Set(this.#plugins.flatMap((plugin) => plugin.dismiss?.events ?? [])))
 				this.#document.addEventListener(name, (event) => this.#dismiss(event), {
