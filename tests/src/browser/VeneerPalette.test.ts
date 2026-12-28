@@ -32,6 +32,7 @@ import {
 	createBootstrapModal,
 	createBootstrapModalPlugin,
 	createBootstrapOffcanvas,
+	createBootstrapPlugins,
 	createVeneerPalette,
 	createVeneerPalettePlugin,
 	createVeneer,
@@ -48,6 +49,7 @@ import {
 	renderPaletteFixture,
 	recordWindowErrors,
 } from '../../setupBrowser.js'
+import guide from '../../../guides/veneer.md?raw'
 
 const sheets: Array<{ release(): void }> = []
 // Two pages: three statuses, and a parcel whose one option repeats the typed text.
@@ -998,6 +1000,43 @@ describe('Palette', () => {
 			scope.destroy()
 			palette.destroy()
 			fixture.root.remove()
+		}
+	})
+
+	it('writes the copy result of the guide example in its visible output outside the modal, from the option and from its recent copy', async () => {
+		const markup = /```text\r?\n((?:(?!```)[\s\S])*?id="commands-dialog"[\s\S]*?)\r?\n```/u.exec(
+			guide,
+		)
+		const root = render(requireValue(markup?.[1]))
+		const scope = createVeneer(root, {
+			plugins: [
+				...createBootstrapPlugins(),
+				createVeneerCopierPlugin(),
+				createVeneerPalettePlugin(),
+			],
+		})
+		const host = requireValue(root.querySelector<HTMLElement>('#commands-dialog'))
+		const modal = createBootstrapModal(host)
+		try {
+			const output = requireValue(
+				root.querySelector<HTMLOutputElement>('output[for="copy-reference"]'),
+			)
+			// A blank query makes the recent copy the active option.
+			for (const words of ['copy the reference', '']) {
+				output.value = ''
+				modal.show()
+				await waitForCondition('the palette is shown', () => modal.phase === 'shown')
+				const copies = root.querySelectorAll('[data-vn-recent] [role="option"]').length
+				expect(copies).toBe(words === '' ? 1 : 0)
+				await userEvent.keyboard(`${words}{Enter}`)
+				await waitForCondition('the output tells the result', () => output.value === 'Copied')
+				expect(modal.phase).toBe('hidden')
+				expect(host.contains(output)).toBe(false)
+				expect(output.getBoundingClientRect().width).toBeGreaterThan(8)
+			}
+		} finally {
+			scope.destroy()
+			root.remove()
 		}
 	})
 

@@ -2,6 +2,7 @@ import type { OracleStep, TranscriptCheckpoint } from '../../../setupBrowser.js'
 import type { BootstrapDropdownOptions } from '@src/browser'
 import type { MatrixCase } from '@orkestrel/test'
 import {
+	BOOTSTRAP_DROPDOWN_HOVER_DELAY,
 	createBootstrapPlugins,
 	createBootstrapDropdownPlugin,
 	VeneerRegistry,
@@ -2112,34 +2113,232 @@ describe('Dropdown oracle', () => {
 		}
 	})
 
-	it('records the submenu departures: a click on the item, Right on it, and Down on it', async () => {
+	it('records the submenu departures: a click, a mouse rest, Right, Down, Up, Left, and Escape', async () => {
+		// Only a submenu at the side of its item closes under a rest beside it, so the page is wide.
+		await page.viewport(1280, 844)
 		const oracle = await createOracle({ plugin: 'Dropdown', markup: SUBMENU_MARKUP })
 		const root = render(SUBMENU_MARKUP)
 		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
 		try {
-			const transcripts = [oracle.root, root].map((container) => {
-				const [toggle, opener, first, second] = ['#root', '#carrier', '#first', '#second'].map(
-					(selector) => requireValue(container.querySelector<HTMLElement>(selector)),
+			const transcripts: TranscriptCheckpoint[][] = []
+			// Each side opens the submenu by its own key.
+			for (const [container, key] of [
+				[oracle.root, 'ArrowDown'],
+				[root, 'ArrowRight'],
+			] as const) {
+				const [toggle, opener, beside, north, outside] = [
+					'#root',
+					'#carrier',
+					'#track',
+					'#north',
+					'#page',
+				].map((selector) => requireValue(container.querySelector<HTMLElement>(selector)))
+				const click = [new MouseEvent('click', { bubbles: true, cancelable: true })]
+				const hover = ['pointerover', 'mouseover', 'pointermove', 'mousemove'].map((name) =>
+					createPointerEvent(name, { bubbles: true, pointerType: 'mouse' }),
 				)
-				const readings = ['click', 'ArrowRight', 'ArrowDown'].map((act) => {
-					requireValue(toggle).click()
-					for (const target of act === 'click' ? [opener] : []) target?.click()
-					for (const target of act === 'click' ? [] : [opener]) {
-						target?.focus()
-						target?.dispatchEvent(createKeyboardEvent('keydown', { key: act }))
-					}
-					const open = [first, second].map((menu) => menu?.classList.contains('show') === true)
-					for (const element of container.querySelectorAll('.show'))
-						element.classList.remove('show')
-					return { path: '$', property: act, value: open.join(',') }
-				})
-				return [{ label: 'dropdown:submenu', results: readings }]
-			})
+				const [right, down, up, left, inner, escape] = [
+					'ArrowRight',
+					'ArrowDown',
+					'ArrowUp',
+					'ArrowLeft',
+					'Escape',
+					'Escape',
+				].map((name) => [createKeyboardEvent('keydown', { key: name })])
+				const readings: Array<{ path: string; property: string; value: string }> = []
+				// Each act: the keys that open the submenu first, the focus, then where its events land.
+				for (const [property, keys, focus, target, events] of [
+					['click', [], opener, opener, click],
+					['ArrowRight', [], opener, opener, right],
+					['ArrowDown', [], opener, opener, down],
+					['ArrowUp', [], opener, opener, up],
+					['rest', [], opener, opener, hover],
+					['beside', [key], north, beside, hover],
+					['ArrowLeft', [key], north, north, left],
+					['Escape inside', [key], north, north, inner],
+					['Escape', [key], opener, opener, escape],
+				] as const) {
+					toggle?.click()
+					opener?.focus()
+					for (const name of keys)
+						opener?.dispatchEvent(createKeyboardEvent('keydown', { key: name }))
+					focus?.focus()
+					expect(container.ownerDocument.activeElement).toBe(focus)
+					for (const event of requireValue(events)) target?.dispatchEvent(event)
+					await waitForDelay(BOOTSTRAP_DROPDOWN_HOVER_DELAY + 30)
+					const open = ['#first', '#second'].map(
+						(menu) => container.querySelector(menu)?.classList.contains('show') === true,
+					)
+					readings.push({ path: '$', property, value: open.join(',') })
+					outside?.click()
+					expect(container.querySelector('.show')).toBeNull()
+				}
+				transcripts.push([{ label: 'dropdown:submenu', results: readings }])
+			}
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
 			const rows = ledger.rows.filter((row) => row.scenario === 'dropdown:submenu')
-			expect(rows).toHaveLength(3)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(rows).toHaveLength(8)
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(8)
+			// Inside the submenu, Escape is the key of Bootstrap that closes that level alone.
+			expect(expected[0]?.results).toContainEqual({
+				path: '$',
+				property: 'Escape inside',
+				value: 'true,false',
+			})
+		} finally {
+			scope.destroy()
+			root.remove()
+			oracle.destroy()
+			await page.viewport(414, 896)
+		}
+	})
+
+	it.each([
+		{
+			close: 'outside',
+			acts: [
+				['item', '#north', 'touch'],
+				['second press', '#carrier', 'mouse'],
+				['tap beside', '#track', 'touch'],
+				['field', '#fragile', 'mouse'],
+			],
+		},
+		{
+			close: 'false',
+			acts: [
+				['item', '#north', 'touch'],
+				['page', '#page', 'touch'],
+				['second press', '#carrier', 'mouse'],
+				['tap beside', '#track', 'touch'],
+				['field', '#fragile', 'mouse'],
+			],
+		},
+		{
+			close: 'inside',
+			acts: [
+				['page', '#page', 'touch'],
+				['field', '#fragile', 'mouse'],
+			],
+		},
+		{ close: 'true', acts: [['field', '#fragile', 'mouse']] },
+	] as const)(
+		'records the submenu departures under a root auto-close of $close: a press on an item, beside it, or on the page',
+		async ({ close, acts }) => {
+			const markup = SUBMENU_MARKUP.replace(
+				'id="root"',
+				`id="root" data-bs-auto-close="${close}"`,
+			).replace(
+				'id="first">',
+				'id="first"><input type="checkbox" class="form-check-input" aria-label="Fragile" id="fragile">',
+			)
+			const oracle = await createOracle({ plugin: 'Dropdown', markup })
+			const root = render(markup)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			try {
+				// Each side opens the submenu by its own key, because a click on its item closes the root in Bootstrap.
+				const transcripts = (
+					[
+						[oracle.root, 'ArrowDown'],
+						[root, 'ArrowRight'],
+					] as const
+				).map(([container, key]) => {
+					const [toggle, opener] = ['#root', '#carrier'].map((selector) =>
+						requireValue(container.querySelector<HTMLElement>(selector)),
+					)
+					const results = acts.map(([property, selector, pointerType]) => {
+						requireValue(toggle).click()
+						requireValue(opener).focus()
+						requireValue(opener).dispatchEvent(createKeyboardEvent('keydown', { key }))
+						expect(container.querySelector('#first.show #second.show')).not.toBeNull()
+						requireValue(container.querySelector(selector)).dispatchEvent(
+							createPointerEvent('click', { bubbles: true, cancelable: true, pointerType }),
+						)
+						const open = ['#first', '#second'].map(
+							(menu) => container.querySelector(menu)?.classList.contains('show') === true,
+						)
+						// A press on the page closes no root menu here, so the root toggle ends each act.
+						requireValue(toggle).click()
+						expect(container.querySelector('.show')).toBeNull()
+						return { path: '$', property, value: open.join(',') }
+					})
+					return [{ label: `dropdown:${close}`, results }]
+				})
+				const expected = requireValue(transcripts[0])
+				const actual = requireValue(transcripts[1])
+				const rows = ledger.rows.filter((row) => row.scenario === `dropdown:${close}`)
+				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+				expect(rows).toHaveLength(acts.length)
+				expect(ledger.compare(expected, actual, []).differences).toHaveLength(acts.length)
+			} finally {
+				scope.destroy()
+				root.remove()
+				oracle.destroy()
+			}
+		},
+	)
+
+	it('records the nested close departures: a root menu closes every submenu inside it, within its own close', async () => {
+		const markup = SUBMENU_MARKUP.replace('id="papers"', 'id="papers" data-bs-auto-close="false"')
+		const oracle = await createOracle({ plugin: 'Dropdown', markup })
+		const root = render(markup)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		try {
+			const transcripts = (
+				[
+					[oracle.root, 'ArrowDown'],
+					[root, 'ArrowRight'],
+				] as const
+			).map(([container, key]) => {
+				const sent: string[] = []
+				for (const [name, selector] of [
+					['root', '#root'],
+					['submenu', '#carrier'],
+				] as const)
+					for (const phase of ['hide', 'hidden'])
+						container
+							.querySelector(selector)
+							?.addEventListener(`${phase}.bs.dropdown`, () => sent.push(`${name} ${phase}`))
+				// Each act: the submenu it opens by its item, then where its event lands.
+				const results = (
+					[
+						['page', '#carrier', '#second', '#page', new MouseEvent('click', { bubbles: true })],
+						[
+							'Escape',
+							'#carrier',
+							'#second',
+							'#root',
+							createKeyboardEvent('keydown', { key: 'Escape' }),
+						],
+						[
+							'own auto-close',
+							'#papers',
+							'#other',
+							'#page',
+							new MouseEvent('click', { bubbles: true }),
+						],
+					] as const
+				).map(([property, selector, submenu, target, event]) => {
+					const opener = requireValue(container.querySelector<HTMLElement>(selector))
+					requireValue(container.querySelector<HTMLElement>('#root')).click()
+					opener.focus()
+					opener.dispatchEvent(createKeyboardEvent('keydown', { key }))
+					expect(container.querySelector(`#first.show ${submenu}.show`)).not.toBeNull()
+					requireValue(container.querySelector(target)).dispatchEvent(event)
+					const open = ['#first', submenu].map(
+						(menu) => container.querySelector(menu)?.classList.contains('show') === true,
+					)
+					return { path: '$', property, value: open.join(',') }
+				})
+				const order = { path: '$', property: 'order', value: sent.slice(0, 4).join(', ') }
+				return [{ label: 'dropdown:nested', results: [...results, order] }]
+			})
+			const expected = requireValue(transcripts[0])
+			const actual = requireValue(transcripts[1])
+			const rows = ledger.rows.filter((row) => row.scenario === 'dropdown:nested')
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(rows).toHaveLength(3)
 			expect(ledger.compare(expected, actual, []).differences).toHaveLength(3)
 		} finally {
 			scope.destroy()
@@ -2148,29 +2347,209 @@ describe('Dropdown oracle', () => {
 		}
 	})
 
+	it('records the submenu departures of real keys and of the focus: Enter, Space, a mouse rest, and Escape elsewhere', async () => {
+		await page.viewport(1280, 844)
+		const markup = SUBMENU_MARKUP.replace('id="root"', 'id="root" data-bs-auto-close="outside"')
+		const oracle = await createOracle({ plugin: 'Dropdown', markup })
+		const root = render(markup)
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		try {
+			const transcripts: TranscriptCheckpoint[][] = []
+			for (const [container, key] of [
+				[oracle.root, 'ArrowDown'],
+				[root, 'ArrowRight'],
+			] as const) {
+				const [toggle, opener, beside, north, outside] = [
+					'#root',
+					'#carrier',
+					'#track',
+					'#north',
+					'#page',
+				].map((selector) => requireValue(container.querySelector<HTMLElement>(selector)))
+				const readings: Array<{ path: string; property: string; value: string | undefined }> = []
+				for (const [property, press] of [
+					['Enter', '{Enter}'],
+					['Space', ' '],
+				] as const) {
+					toggle?.click()
+					opener?.focus()
+					await userEvent.keyboard(press)
+					expect(container.querySelector('#first.show #second.show')).not.toBeNull()
+					readings.push({
+						path: '$',
+						property,
+						value: container.ownerDocument.activeElement?.id,
+					})
+					opener?.focus()
+					await userEvent.keyboard(press)
+					const open = ['#first', '#second'].map(
+						(menu) => container.querySelector(menu)?.classList.contains('show') === true,
+					)
+					readings.push({ path: '$', property: `second ${property}`, value: open.join(',') })
+					outside?.click()
+					expect(container.querySelector('.show')).toBeNull()
+				}
+				toggle?.click()
+				opener?.focus()
+				opener?.dispatchEvent(createKeyboardEvent('keydown', { key }))
+				north?.focus()
+				beside?.dispatchEvent(
+					createPointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }),
+				)
+				await waitForDelay(BOOTSTRAP_DROPDOWN_HOVER_DELAY + 30)
+				readings.push({
+					path: '$',
+					property: 'rest',
+					value: container.ownerDocument.activeElement?.id,
+				})
+				outside?.click()
+				expect(container.querySelector('.show')).toBeNull()
+				toggle?.click()
+				outside?.focus()
+				expect(container.querySelector('#first.show')).not.toBeNull()
+				await userEvent.keyboard('{Escape}')
+				readings.push({
+					path: '$',
+					property: 'Escape elsewhere',
+					value: String(container.querySelector('#first')?.classList.contains('show')),
+				})
+				transcripts.push([{ label: 'dropdown:keys', results: readings }])
+			}
+			const expected = requireValue(transcripts[0])
+			const actual = requireValue(transcripts[1])
+			const rows = ledger.rows.filter((row) => row.scenario === 'dropdown:keys')
+			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+			expect(rows).toHaveLength(6)
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(6)
+		} finally {
+			scope.destroy()
+			root.remove()
+			oracle.destroy()
+			await page.viewport(414, 896)
+		}
+	})
+
+	it.each([
+		{
+			property: 'inline',
+			width: 390,
+			narrow: 390,
+			left: 0,
+			from: 'class="dropdown-menu"',
+			to: 'class="dropdown-menu" style="min-width:15rem"',
+		},
+		{
+			property: 'navbar',
+			width: 1280,
+			narrow: 1280,
+			left: 500,
+			from: 'class="dropdown d-inline-block"',
+			to: 'class="navbar d-inline-block"',
+		},
+		{
+			property: 'display',
+			width: 1280,
+			narrow: 1280,
+			left: 500,
+			from: 'id="carrier"',
+			to: 'id="carrier" data-bs-display="static"',
+		},
+		{
+			property: 'config',
+			width: 1280,
+			narrow: 1280,
+			left: 500,
+			from: 'id="carrier"',
+			to: `id="carrier" data-bs-popper-config='{"placement":"left-start"}'`,
+		},
+		{
+			// The narrow window has room for the submenu at the left side alone.
+			property: 'resize',
+			width: 1280,
+			narrow: 760,
+			left: 500,
+			from: 'id="carrier"',
+			to: 'id="carrier"',
+		},
+	])(
+		'records the submenu placement departure: $property',
+		async ({ property, width, narrow, left, from, to }) => {
+			await page.viewport(width, 844)
+			const markup = `<div style="position:absolute;top:0;left:${left}px">${SUBMENU_MARKUP.replaceAll(from, to)}</div>`
+			const oracle = await createOracle({ plugin: 'Dropdown', markup, frame: {} })
+			const root = render(markup)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			try {
+				const transcripts: TranscriptCheckpoint[][] = []
+				for (const [container, key] of [
+					[oracle.root, 'ArrowDown'],
+					[root, 'ArrowRight'],
+				] as const) {
+					const opener = requireValue(container.querySelector<HTMLElement>('#carrier'))
+					requireValue(container.querySelector<HTMLElement>('#root')).click()
+					opener.focus()
+					opener.dispatchEvent(createKeyboardEvent('keydown', { key }))
+					await waitForFrame()
+					await waitForFrame()
+					await oracle.resize(narrow, 844)
+					await page.viewport(narrow, 844)
+					await waitForFrame()
+					await waitForFrame()
+					await waitForFrame()
+					const submenu = requireValue(container.querySelector('#second.show'))
+					const value = submenu.getAttribute('data-popper-placement') ?? undefined
+					transcripts.push([{ label: 'dropdown:side', results: [{ path: '$', property, value }] }])
+					await oracle.resize(width, 844)
+					await page.viewport(width, 844)
+				}
+				const expected = requireValue(transcripts[0])
+				const actual = requireValue(transcripts[1])
+				const rows = ledger.rows.filter(
+					(row) => row.scenario === 'dropdown:side' && row.path === `$::${property}`,
+				)
+				expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
+				expect(rows).toHaveLength(1)
+				expect(ledger.compare(expected, actual, []).differences).toHaveLength(1)
+			} finally {
+				scope.destroy()
+				root.remove()
+				oracle.destroy()
+				await page.viewport(414, 896)
+			}
+		},
+	)
+
 	it('records the locked item departure: a click keeps the menu open and runs no default action', async () => {
 		const oracle = await createOracle({ plugin: 'Dropdown', markup: SUBMENU_MARKUP })
 		const root = render(SUBMENU_MARKUP)
 		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
 		try {
 			const transcripts = [oracle.root, root].map((container) => {
-				const [toggle, menu, item] = ['#root', '#first', '#track'].map((selector) =>
-					requireValue(container.querySelector<HTMLElement>(selector)),
-				)
+				const [toggle, menu, item, opener, submenu, outside] = [
+					'#root',
+					'#first',
+					'#track',
+					'#carrier',
+					'#second',
+					'#page',
+				].map((selector) => requireValue(container.querySelector<HTMLElement>(selector)))
 				const press = createPointerEvent('click', { bubbles: true, cancelable: true })
 				requireValue(toggle).click()
 				requireValue(item).setAttribute('aria-disabled', 'true')
 				requireValue(item).dispatchEvent(press)
+				const click = String(requireValue(menu).classList.contains('show'))
+				requireValue(outside).click()
+				requireValue(toggle).click()
+				requireValue(opener).setAttribute('aria-disabled', 'true')
+				requireValue(opener).click()
+				const open = [menu, submenu].map((level) => level?.classList.contains('show') === true)
 				return [
 					{
 						label: 'dropdown:locked',
 						results: [
-							{
-								path: '$',
-								property: 'click',
-								value: String(requireValue(menu).classList.contains('show')),
-							},
+							{ path: '$', property: 'click', value: click },
 							{ path: '$', property: 'prevented', value: String(press.defaultPrevented) },
+							{ path: '$', property: 'opener', value: open.join(',') },
 						],
 					},
 				]
@@ -2178,9 +2557,9 @@ describe('Dropdown oracle', () => {
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
 			const rows = ledger.rows.filter((row) => row.scenario === 'dropdown:locked')
-			expect(rows).toHaveLength(2)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
-			expect(ledger.compare(expected, actual, []).differences).toHaveLength(2)
+			expect(rows).toHaveLength(3)
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(3)
 		} finally {
 			scope.destroy()
 			root.remove()
@@ -2425,7 +2804,7 @@ describe('Dropdown oracle', () => {
 
 	it('records the panel departures: a menu closes with the panel that holds it, whatever its auto-close', async () => {
 		const markup =
-			'<div class="offcanvas offcanvas-start" id="offcanvas" tabindex="-1"><button type="button" class="btn" data-bs-dismiss="offcanvas">Close</button>MENU</div><div class="modal" id="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><button type="button" class="btn" data-bs-dismiss="modal">Close</button>MENU</div></div></div><div class="collapse" id="collapse">MENU</div>'.replaceAll(
+			'<div class="offcanvas offcanvas-start" id="offcanvas" tabindex="-1"><button type="button" class="btn" data-bs-dismiss="offcanvas">Close</button>MENU</div><div class="modal" id="modal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><button type="button" class="btn" data-bs-dismiss="modal">Close</button>MENU</div></div></div><div class="collapse" id="collapse">MENU</div><div class="nav"><button type="button" class="nav-link active" id="account-tab" data-bs-toggle="tab" data-bs-target="#tab">Account</button><button type="button" class="nav-link" id="notes-tab" data-bs-toggle="tab" data-bs-target="#notes">Notes</button></div><div class="tab-content"><div class="tab-pane active" id="tab">MENU</div><div class="tab-pane" id="notes">Notes</div></div><div class="toast show" id="toast"><button type="button" class="btn" data-bs-dismiss="toast">Close</button>MENU</div>'.replaceAll(
 				'MENU',
 				'<div class="dropdown"><button type="button" class="btn" data-bs-toggle="dropdown" data-bs-auto-close="false">Account</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Profile</button></div></div>',
 			) +
@@ -2442,23 +2821,33 @@ describe('Dropdown oracle', () => {
 			const transcripts: TranscriptCheckpoint[][] = []
 			for (const container of [oracle.root, root]) {
 				const readings: Array<{ path: string; property: string; value: string }> = []
-				for (const family of ['offcanvas', 'modal', 'collapse']) {
-					const host = requireValue(container.querySelector<HTMLElement>(`#${family}`))
-					const opener = requireValue(
-						container.querySelector<HTMLElement>(`[data-bs-target="#${family}"]`),
-					)
+				// The element that sends the events of each panel, and the control that closes it.
+				for (const [family, sender, closer] of [
+					['offcanvas', '#offcanvas', '#offcanvas [data-bs-dismiss]'],
+					['modal', '#modal', '#modal [data-bs-dismiss]'],
+					['collapse', '#collapse', '[data-bs-target="#collapse"]'],
+					['tab', '#account-tab', '#notes-tab'],
+					['toast', '#toast', '#toast [data-bs-dismiss]'],
+				] as const) {
 					const toggle = requireValue(
-						host.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]'),
+						container.querySelector<HTMLElement>(`#${family} [data-bs-toggle="dropdown"]`),
 					)
-					const closer = host.querySelector<HTMLElement>('[data-bs-dismiss]') ?? opener
-					const settled = createRecorder<readonly [Event]>()
-					for (const phase of ['shown', 'hidden'])
-						host.addEventListener(`${phase}.bs.${family}`, settled.handler)
-					opener.click()
-					await waitForCondition(`the ${family} is shown`, () => settled.count === 1)
+					const shown = createRecorder<readonly [Event]>()
+					const hidden = createRecorder<readonly [Event]>()
+					const source = requireValue(container.querySelector<HTMLElement>(sender))
+					source.addEventListener(`shown.bs.${family}`, shown.handler)
+					source.addEventListener(`hidden.bs.${family}`, hidden.handler)
+					// The tab pane and the toast stand open in the markup.
+					for (const opener of container.querySelectorAll<HTMLElement>(
+						`.btn[data-bs-target="#${family}"]`,
+					)) {
+						opener.click()
+						await waitForCondition(`the ${family} is shown`, () => shown.count === 1)
+					}
 					toggle.click()
-					closer.click()
-					await waitForCondition(`the ${family} is hidden`, () => settled.count === 2)
+					expect(toggle.getAttribute('aria-expanded')).toBe('true')
+					requireValue(container.querySelector<HTMLElement>(closer)).click()
+					await waitForCondition(`the ${family} is hidden`, () => hidden.count === 1)
 					readings.push({
 						path: '$',
 						property: family,
@@ -2470,9 +2859,9 @@ describe('Dropdown oracle', () => {
 			const expected = requireValue(transcripts[0])
 			const actual = requireValue(transcripts[1])
 			const rows = ledger.rows.filter((row) => row.scenario === 'dropdown:panel')
-			expect(rows).toHaveLength(3)
 			expect(ledger.compare(expected, actual, rows)).toEqual({ differences: [], unused: [] })
-			expect(ledger.compare(expected, actual, []).differences).toHaveLength(3)
+			expect(rows).toHaveLength(5)
+			expect(ledger.compare(expected, actual, []).differences).toHaveLength(5)
 		} finally {
 			scope.destroy()
 			root.remove()
