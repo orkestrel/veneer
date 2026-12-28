@@ -170,6 +170,7 @@ import {
 	BOOTSTRAP_ALERT_EVENTS,
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
+	BOOTSTRAP_OFFCANVAS_PANEL,
 	BootstrapButton,
 	BootstrapBackdrop,
 	BootstrapCloser,
@@ -2292,6 +2293,35 @@ describe('plugin binding helpers', () => {
 		const replacement = createBootstrapButtonPlugin()
 		expect(resolvePlugins([first, other, replacement])).toEqual([replacement, other])
 	})
+	it.each([
+		{ named: 'the panel around it', target: '#panel', panel: 'offcanvas', closes: '#panel' },
+		{ named: 'a panel elsewhere', target: '#other', panel: 'offcanvas', closes: '#other' },
+		{ named: 'nothing', target: '', panel: 'offcanvas-lg', closes: '#panel' },
+		{ named: 'the pane it opens', target: '#pane', panel: 'offcanvas-lg', closes: '#panel' },
+		{ named: 'an absent part', target: '#absent', panel: 'offcanvas-xxl', closes: '#panel' },
+		{
+			named: 'the pane it opens, outside a panel',
+			target: '#pane',
+			panel: 'card',
+			closes: '#pane',
+		},
+	])(
+		'closes $closes from a dismiss control in a $panel that names $named',
+		({ target, panel, closes }) => {
+			const root = render(
+				`<div class="offcanvas" id="other"></div><div id="pane"></div><div class="${panel}" id="panel"><div class="offcanvas-body"><button data-bs-dismiss="offcanvas" data-bs-target="${target}">Close</button></div></div>`,
+			)
+			document.body.append(root)
+			try {
+				const dismiss = requireValue(root.querySelector('button'))
+				expect(resolveDismissTarget(dismiss, BOOTSTRAP_OFFCANVAS_PANEL)).toEqual([
+					root.querySelector(closes),
+				])
+			} finally {
+				root.remove()
+			}
+		},
+	)
 	it('resolves dismiss targets and enabled dropdown toggles and focuses visible entries', () => {
 		const root = render(
 			'<section><div class="alert" id="target"><button data-bs-dismiss="alert">Close</button></div><div class="dropdown"><button disabled data-bs-toggle="dropdown">Disabled</button><div class="dropdown-menu show"><button class="dropdown-item">First</button><button class="dropdown-item disabled">Disabled</button><button class="dropdown-item">Last</button></div><button data-bs-toggle="dropdown">Toggle</button></div></section>',

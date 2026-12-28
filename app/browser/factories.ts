@@ -1135,7 +1135,7 @@ export function createStrip(
  * Each group is a collapsed parent row, so the Tree hides its leaf rows until the reader or the
  * shell opens it. Each leaf row is one `a.nav-link[role="treeitem"][aria-level="2"]` destination
  * link. The tree is a `nav-pills nav-body` scope, so each row takes a pill under the pointer, the
- * current section reads as Bootstrap's active pill, and the Tree's own rule spaces both levels. A
+ * current section reads as a filled pill, and the Tree's own rule spaces both levels. A
  * Veneer addition closes its row with the `bi-layers-half` glyph, which its description spells out.
  *
  * @example
@@ -1154,7 +1154,7 @@ export function createContents(
 	navigation.append(provenance)
 	// The Contents region names the drawer, so the navigation inside it names what it lists.
 	navigation.setAttribute('aria-label', 'Sections')
-	// The current section's link is a Bootstrap pill, and every other row wears the page's own ink.
+	// The current section's link is a filled pill, and every other row wears the page's own ink.
 	const tree = buildElement(document, 'div', 'nav nav-pills nav-body flex-column small')
 	tree.setAttribute('role', 'tree')
 	tree.setAttribute('aria-label', 'Sections')
@@ -2407,7 +2407,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const switcher = buildElement(
 		document,
 		'ul',
-		'nav nav-pills row row-cols-2 row-cols-sm-3 row-cols-lg-auto g-1',
+		'nav nav-pills nav-body row row-cols-2 row-cols-sm-3 row-cols-lg-auto g-1',
 	)
 	for (const example of EXAMPLE_SECTIONS) {
 		const link = buildElement(
@@ -2416,10 +2416,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 			'nav-link d-flex align-items-center gap-2 py-2 py-lg-1 small',
 		)
 		link.href = `#${example.id}`
-		if (example.id === 'board') {
-			link.classList.add('active')
-			link.setAttribute('aria-current', 'true')
-		}
+		if (example.id === 'board') link.setAttribute('aria-current', 'true')
 		link.append(createIcon(document, example.icon), example.title)
 		const item = buildElement(document, 'li', 'nav-item')
 		item.append(link)
@@ -2433,7 +2430,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	const pageLinks = buildElement(
 		document,
 		'ul',
-		'nav nav-pills row row-cols-2 row-cols-sm-3 row-cols-lg-auto g-1',
+		'nav nav-pills nav-body row row-cols-2 row-cols-sm-3 row-cols-lg-auto g-1',
 	)
 	for (const section of PAGE_SECTIONS) {
 		const link = buildElement(

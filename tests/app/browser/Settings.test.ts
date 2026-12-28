@@ -868,6 +868,15 @@ describe('Settings', () => {
 			const box = save.getBoundingClientRect()
 			expect(box.top).toBeGreaterThanOrEqual(0)
 			expect(box.bottom).toBeLessThanOrEqual(innerHeight)
+			// Discard disabling returns focus to the edited field without scrolling past the actions.
+			const discard = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]'))
+			await userEvent.fill(name, 'Temporary workspace')
+			await userEvent.click(discard)
+			await userEvent.click(discard)
+			expect([discard.disabled, document.activeElement === name]).toStrictEqual([true, true])
+			const after = save.getBoundingClientRect()
+			expect(after.top).toBeGreaterThanOrEqual(0)
+			expect(after.bottom).toBeLessThanOrEqual(innerHeight)
 		} finally {
 			settings.destroy()
 			host.remove()

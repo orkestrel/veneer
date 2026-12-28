@@ -1398,7 +1398,6 @@ describe('page and overview composition', () => {
 		const current = shell.querySelectorAll('[data-workbench-examples] [aria-current]')
 		expect(current).toHaveLength(1)
 		expect(current[0]?.getAttribute('href')).toBe('#board')
-		expect(current[0]?.classList.contains('active')).toBe(true)
 	})
 
 	it.each(['Light', 'Dark', 'System', 'Theme: Default', 'Go to'])(

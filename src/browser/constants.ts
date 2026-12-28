@@ -184,6 +184,10 @@ export const BOOTSTRAP_OFFCANVAS_EVENTS: Readonly<
 	hidePrevented: 'hidePrevented.bs.offcanvas',
 })
 
+/** Selects an offcanvas panel: the plain one, or one that is a panel only below a breakpoint. */
+export const BOOTSTRAP_OFFCANVAS_PANEL =
+	'.offcanvas, .offcanvas-sm, .offcanvas-md, .offcanvas-lg, .offcanvas-xl, .offcanvas-xxl'
+
 /** Supplies Bootstrap offcanvas option defaults. */
 export const BOOTSTRAP_OFFCANVAS_DEFAULTS = Object.freeze({
 	backdrop: true,

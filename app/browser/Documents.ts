@@ -358,7 +358,6 @@ export class Documents {
 	#refuse(form: FormInterface, receipt: FormSubmission, message: string): void {
 		form.invalidate('name', message, receipt)
 		form.abort(receipt)
-		this.#dialogAdapter?.element.querySelector<HTMLInputElement>('input[name="name"]')?.focus()
 	}
 
 	#commit(operation: 'new' | 'rename', receipt: FormSubmission): void {

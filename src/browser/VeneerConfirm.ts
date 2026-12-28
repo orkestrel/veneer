@@ -17,6 +17,7 @@ import {
 	isNumber,
 } from '@orkestrel/contract'
 import {
+	BOOTSTRAP_OFFCANVAS_PANEL,
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 	VENEER_CONFIRM_DEFAULTS,
@@ -315,7 +316,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		const selector =
 			dismiss === 'modal'
 				? `.${CLASS_NAMES.bootstrap.components.modal.base}`
-				: `.${CLASS_NAMES.bootstrap.components.offcanvas.base}`
+				: BOOTSTRAP_OFFCANVAS_PANEL
 		return resolveDismissTarget(element, selector)[0]
 	}
 

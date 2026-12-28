@@ -4,7 +4,7 @@ import type {
 	VeneerFormInterface,
 	VeneerTimerInterface,
 } from '@src/browser'
-import type { AccessAccount, AccessField, AccessForm, AccessView, StatusTone } from './types.js'
+import type { AccessAccount, AccessField, AccessForm, AccessView } from './types.js'
 import { Form } from '@orkestrel/form'
 import {
 	VENEER_WIZARD_EVENTS,
@@ -15,6 +15,7 @@ import {
 	createVeneerPasswordPlugin,
 	createVeneerTimer,
 	createVeneerWizardPlugin,
+	writeStatus,
 } from '@src/browser'
 import {
 	ACCESS_ACCOUNT,
@@ -55,7 +56,6 @@ export class Access {
 	readonly #sample: HTMLButtonElement
 	readonly #submit: HTMLButtonElement
 	readonly #register: HTMLButtonElement
-	readonly #status: HTMLOutputElement
 	readonly #strip: HTMLElement
 	readonly #refused: HTMLElement
 	readonly #outcome: HTMLElement
@@ -99,8 +99,6 @@ export class Access {
 		const sample = stage.querySelector('[data-sign-in-fill]')
 		const submit = stage.querySelector('[data-sign-in-submit]')
 		const register = stage.querySelector('[data-sign-in-create-submit]')
-		const spinner = stage.querySelector('[data-sign-in-spinner]')
-		const status = stage.querySelector('[data-sign-in-status]')
 		const strip = stage.querySelector('[data-sign-in-strip]')
 		const refused = stage.querySelector('[data-sign-in-refused]')
 		const outcome = stage.querySelector('[data-sign-in-outcome]')
@@ -116,8 +114,6 @@ export class Access {
 			!(sample instanceof HTMLButtonElement) ||
 			!(submit instanceof HTMLButtonElement) ||
 			!(register instanceof HTMLButtonElement) ||
-			!(spinner instanceof HTMLElement) ||
-			!(status instanceof HTMLOutputElement) ||
 			!(strip instanceof HTMLElement) ||
 			!(refused instanceof HTMLElement) ||
 			!(outcome instanceof HTMLElement) ||
@@ -134,7 +130,6 @@ export class Access {
 		this.#sample = sample
 		this.#submit = submit
 		this.#register = register
-		this.#status = status
 		this.#strip = strip
 		this.#refused = refused
 		this.#outcome = outcome
@@ -300,20 +295,21 @@ export class Access {
 			case 'back':
 				this.#show('sign-in')
 				this.#address = ''
-				this.#announce(ACCESS_FORMS['sign-in'].lead)
+				writeStatus(this.#strip, ACCESS_FORMS['sign-in'].lead)
 				this.#opener?.focus()
 				return
 			case 'passkey':
 				void this.#ask(button)
 				return
 			case 'provider':
-				this.#announce(
+				writeStatus(
+					this.#strip,
 					`This sample has no provider, so ${button.textContent.trim()} stops here. Use the sample account.`,
 				)
 				return
 			case 'resend':
 				if (button.getAttribute('aria-disabled') === 'true')
-					this.#announce(`Resend opens in ${Math.ceil(this.#timer.time / 1000)} s.`)
+					writeStatus(this.#strip, `Resend opens in ${Math.ceil(this.#timer.time / 1000)} s.`)
 				else this.#send(' again')
 				return
 			case 'locked':
@@ -327,7 +323,7 @@ export class Access {
 				this.#ended = true
 				this.#prepare('expired')
 				this.#dialog.show(button)
-				this.#announce(ACCESS_FORMS.expired.lead, 'warning')
+				writeStatus(this.#strip, ACCESS_FORMS.expired.lead, 'warning')
 				return
 		}
 	}
@@ -344,7 +340,7 @@ export class Access {
 					.component(createVeneerWizardPlugin(), element)
 					?.show(first)
 		}
-		this.#announce(ACCESS_FORMS[kind].lead)
+		writeStatus(this.#strip, ACCESS_FORMS[kind].lead)
 		element?.querySelector<HTMLElement>('h3, [data-vn-wizard-step]:not([hidden]) > legend')?.focus()
 	}
 
@@ -357,8 +353,8 @@ export class Access {
 			const address = this.#text(this.#forms.get('steps')?.document.values.email).trim()
 			const label = steps.querySelector('[data-sign-in-address]')
 			if (label !== null) label.textContent = address
-			this.#announce(`Step 2 of 2. Enter the password of ${address}.`)
-		} else this.#announce(ACCESS_FORMS.steps.lead)
+			writeStatus(this.#strip, `Step 2 of 2. Enter the password of ${address}.`)
+		} else writeStatus(this.#strip, ACCESS_FORMS.steps.lead)
 	}
 
 	// Gives a form a fresh document with the address it stands on, and names the account it asks for.
@@ -420,7 +416,7 @@ export class Access {
 		this.#address = this.#text(receipt.values.email).trim()
 		if (kind === 'link') this.#send()
 		// One sentence answers a known and an unknown address, so it tells nobody who has an account.
-		else this.#announce('If an account uses that address, a reset link goes to it.')
+		else writeStatus(this.#strip, 'If an account uses that address, a reset link goes to it.')
 	}
 
 	// States where the link went and holds Resend until the wait ends.
@@ -433,7 +429,7 @@ export class Access {
 		this.#timer.element.classList.remove('invisible')
 		this.#timer.clear()
 		this.#timer.start()
-		this.#announce(sentence, 'success')
+		writeStatus(this.#strip, sentence, 'success')
 		if (suffix === '')
 			this.#stage.querySelector<HTMLElement>('[data-sign-in-view="sent"] h3')?.focus()
 	}
@@ -441,7 +437,7 @@ export class Access {
 	#reopen(): void {
 		this.#resend.removeAttribute('aria-disabled')
 		this.#timer.element.classList.add('invisible')
-		if (this.#view === 'sent') this.#announce('You can send the link again.')
+		if (this.#view === 'sent') writeStatus(this.#strip, 'You can send the link again.')
 	}
 
 	// Asks the platform for a passkey where it holds an authenticator, and says what came back. The
@@ -459,7 +455,7 @@ export class Access {
 			{ once: true },
 		)
 		button.setAttribute('aria-disabled', 'true')
-		this.#announce('Asking this device for a passkey…')
+		writeStatus(this.#strip, 'Asking this device for a passkey…', 'secondary', true)
 		const realm = this.#document.defaultView
 		// The interface exists only in a secure context, so its absence is reachable.
 		const offered =
@@ -483,7 +479,8 @@ export class Access {
 			: null
 		if (call.signal.aborted) return
 		call.abort()
-		this.#announce(
+		writeStatus(
+			this.#strip,
 			offered
 				? credential === null
 					? 'No passkey was used, so nothing changed.'
@@ -618,16 +615,15 @@ export class Access {
 	async #check(kind: AccessForm, receipt: FormSubmission): Promise<void> {
 		const form = this.#forms.get(kind)?.document
 		const element = this.#elements.get(kind)
-		const button = element?.querySelector<HTMLButtonElement>('[type="submit"]')
 		const field = element?.querySelector<HTMLInputElement>('[name="password"]')
-		if (this.#destroyed || form === undefined || form.pending !== receipt || !button) return
+		if (this.#destroyed || form === undefined || form.pending !== receipt) return
 		const entry = ACCESS_FORMS[kind]
 		this.#call?.abort()
 		this.#refused.hidden = true
 		const subtle = this.#subtle()
 		if (subtle === undefined) {
 			form.abort(receipt)
-			this.#announce('This browser cannot check the sample password here.', 'danger')
+			writeStatus(this.#strip, 'This browser cannot check the sample password here.', 'danger')
 			return
 		}
 		const check = new AbortController()
@@ -636,17 +632,16 @@ export class Access {
 			'abort',
 			() => {
 				if (form.pending === receipt) form.abort(receipt)
-				this.#busy(button, false)
 				if (!this.#destroyed)
-					this.#announce(
+					writeStatus(
+						this.#strip,
 						'You left before the check finished, so it was canceled. Sign in again to continue.',
 						'warning',
 					)
 			},
 			{ once: true },
 		)
-		this.#busy(button, true)
-		this.#announce('Checking your password…')
+		writeStatus(this.#strip, 'Checking your password…', 'secondary', true)
 		const account = this.#find(kind, receipt.values)
 		const digest = await this.#derive(subtle, this.#text(receipt.values.password)).catch(
 			() => undefined,
@@ -654,28 +649,27 @@ export class Access {
 		if (digest === undefined) {
 			if (check.signal.aborted) return
 			this.#request = undefined
-			this.#busy(button, false)
 			if (form.pending === receipt) form.abort(receipt)
-			this.#announce('This browser could not check the password. Try again.', 'danger')
+			writeStatus(this.#strip, 'This browser could not check the password. Try again.', 'danger')
 			return
 		}
 		if (check.signal.aborted || this.#request !== check) return
 		this.#request = undefined
-		this.#busy(button, false)
 		// An unknown account still pays for a full derivation and comparison, so timing tells nothing.
 		const matches = this.#match(digest, account?.digest ?? ACCESS_ACCOUNT.digest)
 		if (account === undefined || !matches || form.pending !== receipt) {
 			if (form.pending === receipt) form.abort(receipt)
-			this.#announce(entry.refused ?? 'Not signed in.')
-			if (entry.refusal === undefined) this.#refused.hidden = false
-			else {
+			writeStatus(this.#strip, entry.refused ?? 'Not signed in.')
+			if (entry.refusal === undefined) {
+				this.#refused.hidden = false
+				field?.focus()
+				field?.select()
+			} else {
 				// The refusal stands until the password changes, so an empty field lets the same one in
 				// again beside a corrected phone number.
 				form.fill('password', undefined)
 				form.invalidate('password', entry.refusal)
 			}
-			field?.focus()
-			field?.select()
 			return
 		}
 		form.accept(receipt)
@@ -683,7 +677,7 @@ export class Access {
 		if (kind === 'expired') {
 			this.#ended = false
 			this.#renew(kind)
-			this.#announce(sentence, 'success')
+			writeStatus(this.#strip, sentence, 'success')
 			this.#dialog.hide()
 			return
 		}
@@ -703,7 +697,7 @@ export class Access {
 			this.#keep.checked = false
 		}
 		this.#show('accepted')
-		this.#announce(sentence, 'success')
+		writeStatus(this.#strip, sentence, 'success')
 		this.#accepted.tabIndex = -1
 		this.#accepted.focus()
 	}
@@ -711,7 +705,7 @@ export class Access {
 	async #enroll(receipt: FormSubmission): Promise<void> {
 		const form = this.#create?.document
 		if (this.#destroyed || form === undefined || form.pending !== receipt) return
-		this.#announce('Not signed in.')
+		writeStatus(this.#strip, 'Not signed in.')
 		const name = this.#text(receipt.values.name).trim()
 		const address = this.#text(receipt.values.email).trim()
 		const email = address.toLocaleLowerCase('en')
@@ -721,13 +715,13 @@ export class Access {
 				'email',
 				'An account with this email already exists on this page. Sign in with it instead.',
 			)
-			this.#enrollment.querySelector<HTMLInputElement>('[name="email"]')?.focus()
 			return
 		}
 		const subtle = this.#subtle()
 		if (subtle === undefined) {
 			form.abort(receipt)
-			this.#announce(
+			writeStatus(
+				this.#strip,
 				'This browser cannot protect a new password here, so no account was created.',
 				'danger',
 			)
@@ -739,31 +733,28 @@ export class Access {
 			'abort',
 			() => {
 				if (form.pending === receipt) form.abort(receipt)
-				this.#busy(this.#register, false)
 				if (!this.#destroyed)
-					this.#announce(
+					writeStatus(
+						this.#strip,
 						'You left before the account was created, so nothing was added. Register again to continue.',
 						'warning',
 					)
 			},
 			{ once: true },
 		)
-		this.#busy(this.#register, true)
-		this.#announce('Creating your account…')
+		writeStatus(this.#strip, 'Creating your account…', 'secondary', true)
 		const digest = await this.#derive(subtle, this.#text(receipt.values.password)).catch(
 			() => undefined,
 		)
 		if (digest === undefined) {
 			if (enrollment.signal.aborted) return
 			this.#creation = undefined
-			this.#busy(this.#register, false)
 			if (form.pending === receipt) form.abort(receipt)
-			this.#announce('This browser could not protect the password. Try again.', 'danger')
+			writeStatus(this.#strip, 'This browser could not protect the password. Try again.', 'danger')
 			return
 		}
 		if (enrollment.signal.aborted || this.#creation !== enrollment) return
 		this.#creation = undefined
-		this.#busy(this.#register, false)
 		if (form.pending !== receipt || !form.accept(receipt)) return
 		this.#directory.set(email, { name, email: address, digest })
 		this.#create?.destroy()
@@ -774,13 +765,13 @@ export class Access {
 		const tab = this.#stage.querySelector<HTMLElement>('#sign-in-tab')
 		if (tab !== null)
 			new VeneerRegistry(this.#document).component(createBootstrapTabPlugin(), tab)?.show()
-		this.#announce('Account created for this session. Sign in to continue.', 'success')
+		writeStatus(this.#strip, 'Account created for this session. Sign in to continue.', 'success')
 		this.#entry.querySelector<HTMLInputElement>('[name="password"]')?.focus()
 	}
 
 	#leave(): void {
 		this.#idle()
-		this.#announce('Signed out. Sign in again to continue.')
+		writeStatus(this.#strip, 'Signed out. Sign in again to continue.')
 		if (this.#ended) {
 			this.#ended = false
 			this.#renew('expired')
@@ -802,30 +793,10 @@ export class Access {
 		this.#creation = undefined
 		if (this.#call !== undefined) {
 			this.#call.abort()
-			this.#announce(ACCESS_FORMS['sign-in'].lead)
+			writeStatus(this.#strip, ACCESS_FORMS['sign-in'].lead)
 		}
 		// The shell closes a dialog with its page, so leaving signs an ended session out.
 		if (this.#ended) this.#leave()
-	}
-
-	// A busy button keeps the focus a person gave it, so it is marked disabled rather than made
-	// `:disabled`, and its click listener refuses the activation instead.
-	#busy(button: HTMLButtonElement, busy: boolean): void {
-		if (busy) button.setAttribute('aria-disabled', 'true')
-		else button.removeAttribute('aria-disabled')
-		const spinner = button.querySelector<HTMLElement>('[data-sign-in-spinner]')
-		if (spinner !== null) spinner.hidden = !busy
-	}
-
-	// Writes the status sentence and gives the strip the tone's tint and glyph.
-	#announce(message: string, tone: StatusTone = 'secondary'): void {
-		this.#status.value = message
-		for (const glyph of this.#strip.querySelectorAll<HTMLElement>('[data-sign-in-tone]')) {
-			const name = glyph.dataset.signInTone
-			glyph.hidden = name !== tone
-			this.#strip.classList.toggle(`bg-${name}-subtle`, name === tone)
-			this.#strip.classList.toggle(`text-${name}-emphasis`, name === tone)
-		}
 	}
 
 	#subtle(): SubtleCrypto | undefined {

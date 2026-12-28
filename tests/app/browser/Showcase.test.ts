@@ -192,7 +192,6 @@ describe('Showcase', () => {
 					expect(link.getAttribute('aria-current')).toBe(
 						target === id ? 'location' : target === area ? 'true' : null,
 					)
-					expect(link.classList.contains('active')).toBe(target === area)
 				}
 				const examples = requireValue(
 					document.querySelector<HTMLElement>('nav[aria-label="Examples"]'),
@@ -213,8 +212,6 @@ describe('Showcase', () => {
 						expect(link.getAttribute('aria-current')).toBe(
 							current ? 'location' : inline ? 'true' : null,
 						)
-						// The Contents row carries the current mark, and its link is the active pill.
-						assert.equal(link.classList.contains('active'), current || inline)
 						// A link outside the Contents tree has no row to read.
 						for (const owned of row === null ? [] : [row]) {
 							assert.equal(owned.getAttribute('aria-current'), current ? 'location' : null)
@@ -237,7 +234,7 @@ describe('Showcase', () => {
 			)
 			expect(
 				document.querySelectorAll(
-					'header a.active, nav[aria-label="Examples"] a.active, nav[aria-label="Pages"] a.active',
+					'header a[aria-current], nav[aria-label="Examples"] a[aria-current], nav[aria-label="Pages"] a[aria-current]',
 				),
 			).toHaveLength(0)
 		} finally {
@@ -2723,17 +2720,51 @@ describe('workbench styles', () => {
 				await waitForAnimations(link)
 				expect(readPaintedContrast(link)).toBeGreaterThanOrEqual(4.5)
 				await releasePointer()
+				const idleExample = requireValue(
+					document.querySelector<HTMLElement>('[data-workbench-examples] a:not([aria-current])'),
+				)
+				expect(idleExample.closest('.nav-body')).not.toBeNull()
+				expect(idleExample.classList.contains('link-body-emphasis')).toBe(false)
+				await parkPointer()
+				await waitForAnimations(idleExample)
+				expect(readPaintedContrast(idleExample)).toBeGreaterThanOrEqual(4.5)
+				await userEvent.hover(idleExample)
+				await waitForAnimations(idleExample)
+				expect(readPaintedContrast(idleExample)).toBeGreaterThanOrEqual(4.5)
+				await enterPage('Dispatch')
+				await parkPointer()
+				const currentPage = requireValue(
+					document.querySelector<HTMLElement>('[data-workbench-pages] a[aria-current="location"]'),
+				)
+				await waitForAnimations(currentPage)
+				expect(readPaintedContrast(currentPage)).toBeGreaterThanOrEqual(4.5)
+				await userEvent.hover(currentPage)
+				await waitForAnimations(currentPage)
+				expect(readPaintedContrast(currentPage)).toBeGreaterThanOrEqual(4.5)
+				const idlePage = requireValue(
+					document.querySelector<HTMLElement>('[data-workbench-pages] a:not([aria-current])'),
+				)
+				expect(idlePage.closest('.nav-body')).not.toBeNull()
+				expect(idlePage.classList.contains('link-body-emphasis')).toBe(false)
+				await parkPointer()
+				await waitForAnimations(idlePage)
+				expect(readPaintedContrast(idlePage)).toBeGreaterThanOrEqual(4.5)
+				await userEvent.hover(idlePage)
+				await waitForAnimations(idlePage)
+				expect(readPaintedContrast(idlePage)).toBeGreaterThanOrEqual(4.5)
 				await clickContents('Containers')
 				for (const primary of page
 					.getByRole('navigation', { name: 'Primary', exact: true })
 					.element()
 					.querySelectorAll('a')) {
-					expect(primary.classList.contains('active')).toBe(primary.hasAttribute('aria-current'))
+					expect(readStyle(primary, 'font-weight') === '700').toBe(
+						primary.hasAttribute('aria-current'),
+					)
 				}
 				const current = requireValue(
 					document.querySelector<HTMLElement>('#contents-panel a[aria-current="location"]'),
 				)
-				// The current row is Bootstrap's active pill and reads in the pill's own ink.
+				// The current row is a filled pill and reads in the pill's own ink.
 				expect(current.getAttribute('role')).toBe('treeitem')
 				expect(current.getAttribute('aria-current')).toBe('location')
 				await parkPointer()

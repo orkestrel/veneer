@@ -548,10 +548,16 @@ describe('Prices', () => {
 		await typeAccessible('Find a product', 'no such product')
 		await waitForCondition('the empty state shows', () => readRowKeys(stage).length === 0)
 		const empty = [...readClasses(stage)]
+		const emptyTable = requireValue(stage.querySelector<HTMLTableElement>('table'))
+		const emptyPart = requireValue(stage.querySelector<HTMLElement>('tfoot[data-vn-empty]'))
+		expect(stage.querySelector('[data-price-empty]')).toBeNull()
+		expect(emptyTable.classList.contains('h-100')).toBe(false)
+		expect(emptyPart.checkVisibility()).toBe(true)
+		expect(requireValue(emptyTable.tHead).checkVisibility()).toBe(false)
+		expect(requireValue(emptyTable.tBodies[0]).checkVisibility()).toBe(false)
 		for (const finding of readLabelFindings(stage)) labels.add(finding)
 		expect([...labels]).toStrictEqual([])
 		expect(refused).toContain('is-invalid')
-		expect(empty).toContain('h-100')
 		expect(
 			[...arrival, ...refused, ...empty].filter((token) => !ADMITTED.has(token)),
 		).toStrictEqual([])
@@ -697,7 +703,7 @@ describe('Prices', () => {
 		low.value = '11'
 		low.dispatchEvent(new Event('input', { bubbles: true }))
 		await waitForCondition('the empty state shows', () => readRowKeys(stage).length === 0)
-		const empty = requireValue(stage.querySelector<HTMLElement>('[data-price-empty]'))
+		const empty = requireValue(stage.querySelector<HTMLElement>('[data-vn-empty]'))
 		expect(empty.querySelector('h2')?.textContent).toBe('No products match')
 		expect(empty.querySelector('p')?.textContent).toBe(
 			'Clear the search and the price filter to see every product. Unsaved changes stay.',
@@ -918,4 +924,96 @@ describe('Prices', () => {
 			expect(readStyle(clear, 'visibility')).toBe('hidden')
 		},
 	)
+
+	it('paints disabled pager buttons directly without mirroring disabled on page items', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const pager = page.getByRole('navigation', { name: 'Product pages', exact: true })
+		const previous = pager.getByRole('button', { name: 'Previous', exact: true }).element()
+		const next = pager.getByRole('button', { name: 'Next', exact: true }).element()
+		expect(previous.matches(':disabled')).toBe(true)
+		expect(next.matches(':disabled')).toBe(false)
+		expect(requireValue(previous.closest('.page-item')).classList.contains('disabled')).toBe(false)
+		expect(readStyle(previous, 'pointer-events')).toBe('none')
+		expect(readStyle(previous, 'color')).not.toBe(readStyle(next, 'color'))
+		await pager.getByRole('button', { name: 'Next', exact: true }).click()
+		await waitForCondition('Next disables on page 2', () => next.matches(':disabled'))
+		expect(previous.matches(':disabled')).toBe(false)
+		expect(requireValue(next.closest('.page-item')).classList.contains('disabled')).toBe(false)
+		expect(readStyle(next, 'pointer-events')).toBe('none')
+	})
+
+	it('rewinds the table region to the top on page, filter, and sort changes while keeping sideways scroll', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector<HTMLElement>('#prices'))
+		const region = page.getByRole('region', { name: 'Products', exact: true }).element()
+		const search = TASK.getByRole('searchbox', { name: 'Find a product', exact: true })
+		region.classList.add('svh-25')
+		try {
+			region.scrollTop = 40
+			region.scrollLeft = 24
+			await TASK.getByRole('button', { name: 'Next', exact: true }).click()
+			await waitForCondition('page 2 rewinds scrollTop', () => readRowKeys(stage)[0] === 'PL-106')
+			expect([region.scrollTop, region.scrollLeft]).toStrictEqual([0, 24])
+			region.scrollTop = 40
+			await TASK.getByRole('button', { name: 'Product', exact: true }).click()
+			await waitForCondition('sort rewinds scrollTop', () => region.scrollTop === 0)
+			expect(region.scrollLeft).toBe(24)
+			region.scrollTop = 40
+			await search.fill('kraft')
+			await waitForCondition('filter rewinds scrollTop', () => region.scrollTop === 0)
+			expect(region.scrollLeft).toBe(24)
+		} finally {
+			region.classList.remove('svh-25')
+		}
+	})
+
+	it('returns focus to the last edited cell or search when Save, Discard, or Clear turns off or leaves', async () => {
+		await buildShowcase()
+		await enterExample('Prices')
+		const stage = requireValue(document.querySelector<HTMLElement>('#prices'))
+		const search = requireValue(stage.querySelector<HTMLInputElement>('#prices-search'))
+		const price = resolveRendered('Price (required) PL-101')
+		await typeAccessible('Price (required) PL-101', '0.95')
+		await TASK.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition(
+			'Save disables and returns focus to PL-101 price',
+			() => document.activeElement === price,
+		)
+		expect(document.activeElement).toBe(price)
+		await typeAccessible('Price (required) PL-101', '1.15')
+		await TASK.getByRole('button', { name: 'Discard', exact: true }).click()
+		await TASK.getByRole('button', { name: 'Discard', exact: true }).click()
+		await waitForCondition(
+			'Discard disables and returns focus to PL-101 price',
+			() => document.activeElement === price,
+		)
+		expect(document.activeElement).toBe(price)
+		const high = requireValue(stage.querySelector<HTMLInputElement>('#prices-high'))
+		high.value = '10'
+		high.dispatchEvent(new Event('input', { bubbles: true }))
+		await waitForCondition(
+			'price filter hides PL-104',
+			() => !readRowKeys(stage).includes('PL-104'),
+		)
+		await typeAccessible('Price (required) PL-101', '15.00')
+		await TASK.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition(
+			'Save hides PL-101 and falls back to search',
+			() => !price.isConnected && document.activeElement === search,
+		)
+		expect(document.activeElement).toBe(search)
+		await TASK.getByRole('searchbox', { name: 'Find a product', exact: true }).fill(
+			'no such product',
+		)
+		await waitForCondition('empty state shows', () => readRowKeys(stage).length === 0)
+		await TASK.getByRole('button', { name: 'Clear', exact: true }).click()
+		await waitForCondition(
+			'Clear returns focus to search',
+			() => readRowKeys(stage).length === 5 && document.activeElement === search,
+		)
+		expect(document.activeElement).toBe(search)
+	})
 })

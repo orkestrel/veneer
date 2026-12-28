@@ -305,55 +305,61 @@ describe('reset layer', () => {
 		expect(readings).toEqual(expected)
 	})
 
-	it("rings an active row in white at the button ring's opacity and inside its edge, and a contextual one in the pack's ring across its edge, beside a resting row", async () => {
-		const readings: string[] = []
-		const expected: string[] = []
-		const rows = THEME_KEYS.map(
-			(key) =>
-				`<a class="list-group-item list-group-item-action list-group-item-${key} active" href="#harbor" aria-current="true" data-row="${key}">Pier</a>`,
-		).join('')
-		for (const [look, texts, scope, width, opacity] of [
-			['default', [bootstrap, styles, themes], 'data-vn-theme="default"', 4, 0.5],
-			['onehalf', [bootstrap, styles, onehalf], 'data-vn-theme="onehalf"', 2, 1],
-		] as const) {
-			for (const text of texts) {
-				const adopted = adoptSheet(text)
-				teardown.add(() => adopted.release())
-			}
-			const fixture = render(
-				`<button type="button" data-start>Start</button>${MODES.map(
-					(mode) =>
-						`<div data-bs-theme="${mode}" ${scope} class="bg-body text-body"><div class="dropdown-menu show position-static"><a class="dropdown-item active" href="#harbor" aria-current="true" data-row="dropdown-item">Kiel</a></div><div class="list-group"><a class="list-group-item list-group-item-action active" href="#harbor" aria-current="true" data-row="list-group-item-action">Pier</a>${rows}</div><div class="list-group"><a class="list-group-item list-group-item-action" href="#harbor" data-row="resting row">Dock</a></div></div>`,
-				).join('')}`,
-			)
-			teardown.add(() => fixture.remove())
-			requireValue(fixture.querySelector<HTMLElement>('[data-start]')).focus()
-			for (const mode of MODES) {
-				for (const name of [
-					'dropdown-item',
-					'list-group-item-action',
-					...THEME_KEYS,
-					'resting row',
-				]) {
-					await userEvent.tab()
-					const active = requireValue(document.activeElement)
-					expect(active.getAttribute('data-row'), `${look} ${mode}`).toBe(name)
-					const ring = requireValue(parseCSSColor(readStyle(active, 'outline-color'), active))
-					const white = name === 'dropdown-item' || name === 'list-group-item-action'
-					const contextual = THEME_KEYS.includes(name)
-					// The resting row is the control: its ring keeps the pack's ring color, inside its edge.
-					readings.push(
-						`${look} ${mode} ${name}: ${white ? ring.slice(0, 3).join(',') : matchesColor(ring, readToken(active, '--bs-focus-ring-color'))} ${white ? Number(ring[3].toFixed(2)) : 'ring'} ${readStyle(active, 'outline-offset')}`,
-					)
-					expected.push(
-						`${look} ${mode} ${name}: ${white ? '255,255,255' : true} ${white ? opacity : 'ring'} -${contextual ? width / 2 : width}px`,
-					)
+	it.each([
+		{ named: 'an active', mark: ' active' },
+		{ named: 'a current', mark: '" aria-current="true' },
+	])(
+		"rings $named row in white at the button ring's opacity and inside its edge, and a contextual one in the pack's ring across its edge, beside a resting row",
+		async ({ mark }) => {
+			const readings: string[] = []
+			const expected: string[] = []
+			const rows = THEME_KEYS.map(
+				(key) =>
+					`<a class="list-group-item list-group-item-action list-group-item-${key}${mark}" href="#harbor" data-row="${key}">Pier</a>`,
+			).join('')
+			for (const [look, texts, scope, width, opacity] of [
+				['default', [bootstrap, styles, themes], 'data-vn-theme="default"', 4, 0.5],
+				['onehalf', [bootstrap, styles, onehalf], 'data-vn-theme="onehalf"', 2, 1],
+			] as const) {
+				for (const text of texts) {
+					const adopted = adoptSheet(text)
+					teardown.add(() => adopted.release())
 				}
+				const fixture = render(
+					`<button type="button" data-start>Start</button>${MODES.map(
+						(mode) =>
+							`<div data-bs-theme="${mode}" ${scope} class="bg-body text-body"><div class="dropdown-menu show position-static"><a class="dropdown-item${mark}" href="#harbor" data-row="dropdown-item">Kiel</a></div><div class="list-group"><a class="list-group-item list-group-item-action${mark}" href="#harbor" data-row="list-group-item-action">Pier</a>${rows}</div><div class="list-group"><a class="list-group-item list-group-item-action" href="#harbor" data-row="resting row">Dock</a></div></div>`,
+					).join('')}`,
+				)
+				teardown.add(() => fixture.remove())
+				requireValue(fixture.querySelector<HTMLElement>('[data-start]')).focus()
+				for (const mode of MODES) {
+					for (const name of [
+						'dropdown-item',
+						'list-group-item-action',
+						...THEME_KEYS,
+						'resting row',
+					]) {
+						await userEvent.tab()
+						const active = requireValue(document.activeElement)
+						expect(active.getAttribute('data-row'), `${look} ${mode}`).toBe(name)
+						const ring = requireValue(parseCSSColor(readStyle(active, 'outline-color'), active))
+						const white = name === 'dropdown-item' || name === 'list-group-item-action'
+						const contextual = THEME_KEYS.includes(name)
+						// The resting row is the control: its ring keeps the pack's ring color, inside its edge.
+						readings.push(
+							`${look} ${mode} ${name}: ${white ? ring.slice(0, 3).join(',') : matchesColor(ring, readToken(active, '--bs-focus-ring-color'))} ${white ? Number(ring[3].toFixed(2)) : 'ring'} ${readStyle(active, 'outline-offset')}`,
+						)
+						expected.push(
+							`${look} ${mode} ${name}: ${white ? '255,255,255' : true} ${white ? opacity : 'ring'} -${contextual ? width / 2 : width}px`,
+						)
+					}
+				}
+				fixture.remove()
 			}
-			fixture.remove()
-		}
-		expect(readings).toEqual(expected)
-	})
+			expect(readings).toEqual(expected)
+		},
+	)
 
 	it("replaces the browser's near-black outline on the picker button inside a date, time, month, and week field, beside Bootstrap alone", async () => {
 		const readings: string[] = []

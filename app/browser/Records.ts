@@ -11,6 +11,7 @@ import {
 	createVeneerConfirm,
 	createVeneerResizer,
 	createVeneerTable,
+	returnFocus,
 	showPane,
 	writeStatus,
 } from '@src/browser'
@@ -61,17 +62,10 @@ export class Records {
 			on: {
 				write: () => this.#refresh(),
 				select: () => this.#refresh(),
-				filter: () => {
-					this.#refresh()
-					this.#rewind()
-				},
-				paginate: () => {
-					this.#refresh()
-					this.#rewind()
-				},
+				filter: () => this.#refresh(),
+				paginate: () => this.#refresh(),
 				sort: (orders) => {
 					this.#refresh()
-					this.#rewind()
 					const order = orders[0]
 					this.#announce(
 						order === undefined
@@ -92,8 +86,6 @@ export class Records {
 							? 'No matching records'
 							: `${range.first}–${range.last} of ${range.count} records`,
 				},
-				// The page items follow the buttons the binding drew last.
-				on: { render: () => this.#pager() },
 			},
 		})
 		this.#resizer = createVeneerResizer(table)
@@ -181,7 +173,9 @@ export class Records {
 				this.#undo = undefined
 			}
 			this.#filter()
-			this.#search.focus()
+			if (button.hasAttribute('data-record-clear'))
+				returnFocus(button, undefined, { fallback: [this.#search] })
+			else this.#search.focus()
 		} else if (button.hasAttribute('data-record-review')) {
 			const unreviewed = this.#unreviewed()
 			if (unreviewed.length === 0) return
@@ -202,7 +196,6 @@ export class Records {
 
 	#refresh(): void {
 		const table = this.#document
-		const held = this.#host.ownerDocument.activeElement
 		const selected = this.#host.querySelector('[data-record-selected]')
 		const { size } = table.selection.keys
 		// The count takes the place of the caption beside the check box while records are selected.
@@ -218,40 +211,22 @@ export class Records {
 			showPane(selected.parentElement, size === 0 ? 0 : 1)
 		}
 		const review = this.#host.querySelector<HTMLButtonElement>('[data-record-review]')
-		if (review !== null) review.disabled = this.#unreviewed().length === 0
 		const undo = this.#host.querySelector<HTMLButtonElement>('[data-record-undo]')
-		if (undo !== null) undo.disabled = this.#undo === undefined
-		// A filter that matches nothing folds the header and the rows into one row inside the frame, and
-		// the sideways hint goes with the columns it describes.
-		const none = table.count === 0
-		this.#host.querySelector('table')?.classList.toggle('h-100', none)
-		const body = this.#host.querySelector('tbody')
-		if (body !== null) body.hidden = none
-		const empty = this.#host.querySelector<HTMLElement>('[data-record-empty]')
-		if (empty !== null) empty.hidden = !none
-		const header = this.#host.querySelector('table')?.tHead
-		if (header !== null && header !== undefined) header.hidden = none
-		const hint = this.#host.querySelector<HTMLElement>('#records-table-help')
-		if (hint !== null) hint.hidden = none
-
-		// Focus leaves a control that went inactive for the one that answers it, or the search field.
-		if (held instanceof HTMLButtonElement && held.disabled && (held === review || held === undo)) {
-			const partner = held === review ? undo : review
-			const target = partner !== null && !partner.disabled ? partner : this.#search
-			target.focus()
+		const reviewOff = this.#unreviewed().length === 0
+		const undoOff = this.#undo === undefined
+		if (review !== null && !reviewOff) review.disabled = false
+		if (undo !== null && !undoOff) undo.disabled = false
+		if (review !== null && reviewOff && !review.disabled) {
+			returnFocus(review, undefined, { fallback: [...(undo ? [undo] : []), this.#search] })
+			review.disabled = true
 		}
-	}
-
-	// Marks each page item disabled with the button the binding disabled.
-	#pager(): void {
-		for (const button of this.#host.querySelectorAll<HTMLButtonElement>('[data-table-move]'))
-			button.closest('.page-item')?.classList.toggle('disabled', button.disabled)
-	}
-
-	// Opens the rows from their top after a change that keeps the region's height and its sideways offset.
-	#rewind(): void {
-		const region = this.#host.querySelector<HTMLElement>('.table-responsive')
-		if (region !== null) region.scrollTop = 0
+		if (undo !== null && undoOff && !undo.disabled) {
+			returnFocus(undo, undefined, { fallback: [...(review ? [review] : []), this.#search] })
+			undo.disabled = true
+		}
+		// The sideways hint goes with the columns when the table folds into its empty part.
+		const hint = this.#host.querySelector<HTMLElement>('#records-table-help')
+		if (hint !== null) hint.hidden = table.count === 0
 	}
 
 	#announce(message: string, tone: SpecimenTone = 'secondary'): void {

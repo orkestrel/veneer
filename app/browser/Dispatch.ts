@@ -120,17 +120,10 @@ export class Dispatch {
 			on: {
 				write: () => this.#refresh(),
 				select: () => this.#refresh(),
-				filter: () => {
-					this.#refresh()
-					this.#rewind()
-				},
-				paginate: () => {
-					this.#refresh()
-					this.#rewind()
-				},
+				filter: () => this.#refresh(),
+				paginate: () => this.#refresh(),
 				sort: (orders) => {
 					this.#refresh()
-					this.#rewind()
 					const order = orders[0]
 					const label = this.#document.schema.columns.find(
 						(column) => column.key === order?.column,
@@ -153,8 +146,6 @@ export class Dispatch {
 					range: ({ first, last, count }) =>
 						count === 0 ? 'No matching shipments' : `${first}–${last} of ${count} shipments`,
 				},
-				// The page items follow the buttons the binding drew last.
-				on: { render: () => this.#pager() },
 			},
 		})
 		this.#resizer = createVeneerResizer(table)
@@ -285,10 +276,6 @@ export class Dispatch {
 			this.#showExceptions()
 			return
 		}
-		if (event.target.closest('[data-dispatch-tab]') !== null) {
-			this.#collapse()
-			return
-		}
 		const button = event.target.closest('button')
 		if (button === null || button.disabled || !this.#stage.contains(button)) return
 		const table = this.#document
@@ -325,13 +312,6 @@ export class Dispatch {
 		this.#stage.querySelector<HTMLElement>('#dispatch-exceptions')?.focus()
 	}
 
-	// Below lg the sidebar is a drawer; a choice inside it closes it and lets the engine return focus.
-	#collapse(): void {
-		const drawer = this.#drawer
-		if (drawer === undefined || !drawer.isShown()) return
-		drawer.hide()
-	}
-
 	#choose(view: string): void {
 		const search = this.#stage.querySelector<HTMLInputElement>('[data-dispatch-search]')
 		const status = this.#stage.querySelector<HTMLSelectElement>('[data-dispatch-status]')
@@ -351,7 +331,6 @@ export class Dispatch {
 		}
 		// A saved view can keep Shipments active, which fires no tab event.
 		this.#panes.scrollTop = 0
-		this.#collapse()
 		const count = this.#document.count
 		const shipments = `${count} ${count === 1 ? 'shipment' : 'shipments'}`
 		this.#announce(
@@ -789,17 +768,6 @@ export class Dispatch {
 		if (label !== null)
 			label.textContent =
 				this.#view === 'delayed' ? 'Delayed' : this.#view === 'due' ? 'Due today' : ''
-	}
-
-	// Marks each page item disabled with the button the binding disabled.
-	#pager(): void {
-		for (const button of this.#stage.querySelectorAll<HTMLButtonElement>('[data-table-move]'))
-			button.closest('.page-item')?.classList.toggle('disabled', button.disabled)
-	}
-
-	// A page, filter, or order change opens the rows at their top.
-	#rewind(): void {
-		this.#panes.scrollTop = 0
 	}
 
 	#paint(badge: Element, tone: SpecimenTone): void {

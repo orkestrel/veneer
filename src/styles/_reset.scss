@@ -17,11 +17,15 @@ $places: ();
 {
 	$places: list.append($places, "[role='#{$role}']", comma);
 }
-// Bootstrap's contextual active rows, whose fill and ink swap with the color mode. The layer excludes
+// Bootstrap's contextual active and current rows, whose fill and ink swap with the color mode. The layer excludes
 // them by attribute and paints none.
 $contextual: ();
 @each $key in map.keys(variants.$roles) {
-	$contextual: list.append($contextual, "[class~='list-group-item-#{$key}'].active", comma);
+	$contextual: list.append(
+		$contextual,
+		"[class~='list-group-item-#{$key}']:is(.active, #{$current})",
+		comma
+	);
 }
 
 @layer reset {
@@ -78,10 +82,11 @@ $contextual: ();
 		outline-offset: calc(var(--bs-focus-ring-width) * -1);
 	}
 
-	// A solid active row would hide a ring in the primary, so its ring is white, which is Bootstrap's
-	// ink on the solid primary.
+	// A solid active or current row would hide a ring in the primary, so its ring is white, which is
+	// Bootstrap's ink on the solid primary.
 	:where(.dropdown-item, .list-group-item):where(:not(#{$contextual})):where(
-			.active:focus-visible
+			.active:focus-visible,
+			#{$current}:focus-visible
 		) {
 		outline-color: color-mix(
 			in srgb,

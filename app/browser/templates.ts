@@ -305,7 +305,7 @@ export const BOARD_TEMPLATE = `
  * page of any row count leaves the pager where it was from lg and follows its rows below lg. The Title column takes `w-100` and the rest take their content,
  * so a page of different titles moves no column once the table fits. The Title, Owner, Status, and
  * Updated headers each end in a named separator that resizes the column against the next one. The filtered-empty state is
- * the `tfoot` row `[data-record-empty]`, one spanning cell inside the frame that stands in for the
+ * the `tfoot` row `[data-vn-empty]`, one spanning cell inside the frame that stands in for the
  * folded header and rows. The pager is one row of the range, the page size, and two icon steps.
  */
 export const RECORDS_TEMPLATE = `
@@ -331,7 +331,7 @@ export const RECORDS_TEMPLATE = `
   <th scope="col"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="updated">Updated</button><span data-vn-separator aria-label="Updated column width"></span></th>
   <th scope="col" class="text-end"><button type="button" class="btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none" data-table-sort="effort">Effort</button></th><th scope="col"><span class="visually-hidden">Actions</span></th>
  </tr></thead><tbody></tbody>
- <tfoot data-record-empty class="border-top-0" hidden><tr><td colspan="7" class="border-0 px-3 py-0">
+ <tfoot data-vn-empty class="border-top-0" hidden><tr><td colspan="7" class="border-0 px-3 py-0">
  <div class="d-flex flex-column align-items-center text-center py-5">
   <span class="fs-1 lh-1 mb-2 text-body-secondary" aria-hidden="true">${ICONS.funnel ?? ''}</span>
   <h2 class="h6 mb-1">No records match these filters</h2>
@@ -365,7 +365,7 @@ export const RECORDS_TEMPLATE = `
  * size sorts nothing and is required, so a `hidden` span holds the words its controls name. Each
  * editable header carries `px-3`, so its label sits on its control's text edge, and each required
  * column's label carries "(required)" in a span its controls name. The filtered-empty state is the
- * `tfoot` row `[data-price-empty]`. The pager's buttons belong to the form, so a refusal that grows a
+ * `tfoot` row `[data-vn-empty]`. The pager's buttons belong to the form, so a refusal that grows a
  * row as the person leaves a cell waits for their press to land. The pager is one row of the range,
  * the page size, and two icon steps. In the footer, Save
  * precedes Discard, and the polite Prices status follows both in the markup and leads them from sm, so
@@ -401,7 +401,7 @@ export const PRICES_TEMPLATE = `
    <th scope="col" class="px-3 text-end"><button type="button" id="prices-column-effective" class="btn btn-link p-0 link-body-emphasis text-decoration-none text-end" data-table-sort="effective" aria-label="Effective"><span class="small text-uppercase fw-semibold font-monospace text-body-secondary">Effective</span></button> <span id="prices-required-effective" class="small fw-normal text-body-secondary">(required)</span><span data-vn-separator aria-label="Effective column width"></span></th>
    <th scope="col" class="pe-3 text-end" aria-label="On hand"><span class="small text-uppercase fw-semibold font-monospace text-body-secondary">On hand</span></th>
   </tr></thead><tbody></tbody>
-  <tfoot data-price-empty class="border-top-0" hidden><tr><td colspan="7" class="border-0 px-3 py-0">
+  <tfoot data-vn-empty class="border-top-0" hidden><tr><td colspan="7" class="border-0 px-3 py-0">
   <div class="d-flex flex-column align-items-center text-center py-5">
    <span class="fs-1 lh-1 mb-2 text-body-secondary" aria-hidden="true">${ICONS.funnel ?? ''}</span>
    <h2 class="h6 mb-1">No products match</h2>

@@ -60,11 +60,7 @@ $reserve: calc(var(--bs-border-width) * 7 + #{$caret-gap});
 
 	// A current row fills with the primary surface, where the translucent or blue focus ring falls
 	// under 3:1, so the inset ring takes the row's own ink there.
-	[data-vn-tree]
-		> [role='treeitem']:is(
-			.active,
-			[aria-current]:not([aria-current='false'], [aria-current=''])
-		):focus-visible {
+	[data-vn-tree] > [role='treeitem']:is(.active, #{$current}):focus-visible {
 		box-shadow: inset 0 0 0 var(--bs-focus-ring-width) currentcolor;
 	}
 }

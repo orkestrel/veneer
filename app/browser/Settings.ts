@@ -13,6 +13,7 @@ import {
 	VeneerMarkupPolicy,
 	createVeneerConfirm,
 	createVeneerForm,
+	returnFocus,
 	showPane,
 	writeStatus,
 } from '@src/browser'
@@ -223,7 +224,7 @@ export class Settings {
 		this.#render()
 		// The pressed button went inactive and no field could take its focus, so a field takes it here
 		// unless the person moved on.
-		if (page.activeElement === page.body && this.#content.contains(held)) this.#refocus()
+		if (held instanceof HTMLElement && this.#content.contains(held)) this.#returnFocus(held)
 	}
 
 	#compose(record: PreferenceRecord | undefined, retain = false): void {
@@ -463,28 +464,27 @@ export class Settings {
 		}
 	}
 
-	// Shows one pane in the slot over the fields and moves focus off a control that left it.
+	// Shows one pane in the slot over the fields and moves focus off a control that left or turned off.
 	#place(held = this.#content.ownerDocument.activeElement): void {
 		this.#pane = selectSettingsPane(this.#state, !this.#summary.hidden, this.#pane)
 		showPane(this.#slot, SETTINGS_PANES.indexOf(this.#pane))
-		if (!(held instanceof HTMLElement) || !this.#content.contains(held) || this.#reaches(held))
+		if (
+			!(held instanceof HTMLElement) ||
+			!this.#content.contains(held) ||
+			(!held.matches(':disabled') && held.checkVisibility({ visibilityProperty: true }))
+		)
 			return
-		this.#refocus()
+		this.#returnFocus(held)
 	}
 
-	// Moves focus to the field edited last, or to the first one.
-	#refocus(): void {
-		const field =
-			this.#focused ?? this.#fields.querySelector<HTMLElement>('input, select, textarea')
-		// The actions close a form taller than a phone's window, so the page stays on the pressed button
-		// and the status beside it.
-		if (field !== null && field !== undefined && this.#reaches(field))
-			field.focus({ preventScroll: true })
-	}
-
-	// Reports whether a person can still focus the element: enabled, and neither it nor an ancestor
-	// hidden by `display` or `visibility`.
-	#reaches(element: HTMLElement): boolean {
-		return !element.matches(':disabled') && element.checkVisibility({ visibilityProperty: true })
+	// Returns focus to the field edited last, or to the first one, without scrolling past the actions.
+	#returnFocus(part: HTMLElement): void {
+		returnFocus(part, undefined, {
+			fallback: [
+				() => this.#focused,
+				() => this.#fields.querySelector<HTMLElement>('input, select, textarea') ?? undefined,
+			],
+			preventScroll: true,
+		})
 	}
 }

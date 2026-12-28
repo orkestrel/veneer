@@ -474,6 +474,7 @@ describe('src browser entry', () => {
 				'BootstrapModal',
 				'BOOTSTRAP_OFFCANVAS_DEFAULTS',
 				'BOOTSTRAP_OFFCANVAS_EVENTS',
+				'BOOTSTRAP_OFFCANVAS_PANEL',
 				'BootstrapOffcanvas',
 				'BOOTSTRAP_PLACEMENT_NAMES',
 				'BOOTSTRAP_PLACEMENT_PROPERTIES',

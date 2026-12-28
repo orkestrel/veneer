@@ -37,7 +37,7 @@ $edges: (
 		border: 0 solid $color;
 	}
 
-	[data-vn-drag] > .active[data-vn-insert]::after {
+	[data-vn-drag] > :is(.active, #{$current})[data-vn-insert]::after {
 		border-color: var(
 			--bs-list-group-active-color,
 			var(--bs-nav-pills-link-active-color, currentcolor)
@@ -96,7 +96,7 @@ $edges: (
 
 	@media (forced-colors: active) {
 		[data-vn-drag] > [data-vn-insert]::after,
-		[data-vn-drag] > .active[data-vn-insert]::after {
+		[data-vn-drag] > :is(.active, #{$current})[data-vn-insert]::after {
 			border-color: Highlight;
 		}
 

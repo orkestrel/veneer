@@ -18,6 +18,7 @@ import {
 	createVeneerInterval,
 	createVeneerResizer,
 	createVeneerTable,
+	returnFocus,
 	writeStatus,
 } from '@src/browser'
 import { PRICE_MESSAGES, PRICE_ROWS, PRICE_SCHEMA } from './constants.js'
@@ -51,7 +52,6 @@ import { PRICES_TEMPLATE } from './templates.js'
 export class Prices {
 	readonly #host: HTMLElement
 	readonly #form: HTMLFormElement
-	readonly #element: HTMLTableElement
 	readonly #region: HTMLElement
 	readonly #search: HTMLInputElement
 	readonly #low: HTMLInputElement
@@ -117,7 +117,6 @@ export class Prices {
 		)
 			throw new Error('Prices template is incomplete')
 		this.#form = form
-		this.#element = table
 		this.#region = region
 		this.#search = search
 		this.#low = low
@@ -131,11 +130,6 @@ export class Prices {
 			rows: PRICE_ROWS,
 			limit: 5,
 			matchers: { name: matchesText },
-			on: {
-				filter: () => this.#rewind(),
-				paginate: () => this.#rewind(),
-				sort: () => this.#rewind(),
-			},
 		})
 		const schema = buildPriceSchema(PRICE_ROWS)
 		this.#document = new Form(schema, {
@@ -171,13 +165,8 @@ export class Prices {
 							? 'No matching products'
 							: `${range.first}–${range.last} of ${range.count} products`,
 				},
-				// The pager items and the status follow the rows the binding drew last.
-				on: {
-					render: () => {
-						this.#pager()
-						this.#paint()
-					},
-				},
+				// The status follows the rows the binding drew last.
+				on: { render: () => this.#paint() },
 			},
 		})
 		this.#resizer = createVeneerResizer(table)
@@ -271,12 +260,10 @@ export class Prices {
 		if (duplicate !== undefined) {
 			document.invalidate(duplicate, 'Another product has this name.', receipt)
 			document.abort(receipt)
-			// The binding focuses only what it refused before it handed over the receipt, so this refusal
-			// shows and focuses its own cell, after a refresh that names the refusal on it.
+			// The binding focuses the refused cell in its abort microtask; reveal the row now so the
+			// submit listener reads the view change and the form binding sees the cell already mounted.
 			this.#reveal(duplicate)
 			this.#adapter.binding.refresh()
-			const control = this.#form.elements.namedItem(duplicate)
-			if (control instanceof HTMLInputElement) control.focus()
 			return
 		}
 		const patches = buildPricePatches(receipt.values, changes, document.schema)
@@ -301,7 +288,8 @@ export class Prices {
 			tone: 'success',
 		}
 		this.#paint()
-		if (held instanceof HTMLElement && !held.isConnected) this.#refocus()
+		if (held instanceof HTMLElement && !held.isConnected)
+			returnFocus(held, undefined, { fallback: [() => this.#heir(), this.#search] })
 	}
 
 	// Writes the patches into the table, answering whether it took them; a GridError refusal is false.
@@ -407,7 +395,7 @@ export class Prices {
 		else if (button.hasAttribute('data-price-clear')) {
 			this.#clear()
 			this.#table.pagination.move(1)
-			this.#search.focus()
+			returnFocus(button, undefined, { fallback: [this.#search] })
 		}
 	}
 
@@ -485,22 +473,14 @@ export class Prices {
 			(name) => extractPriceCell(document.field(name)) ?? [],
 		)
 		const clean = !document.dirty
-		const held = this.#host.ownerDocument.activeElement
-		for (const button of [this.#save, this.#discard])
-			if (button.disabled !== clean) button.disabled = clean
-		if (clean && (held === this.#save || held === this.#discard)) this.#refocus()
-		// A search that matches nothing folds the header and the rows into one row inside the frame,
-		// and the sideways hint goes with the columns it describes.
-		const none = table.count === 0
-		this.#element.classList.toggle('h-100', none)
-		for (const [element, hidden] of [
-			[this.#element.tHead, none],
-			[this.#element.tBodies[0], none],
-			[this.#element.querySelector<HTMLElement>('[data-price-empty]'), !none],
-			[this.#host.querySelector<HTMLElement>('#prices-table-help'), none],
-		] as const)
-			if (element !== null && element !== undefined && element.hidden !== hidden)
-				element.hidden = hidden
+		for (const button of [this.#save, this.#discard]) {
+			if (button.disabled === clean) continue
+			if (clean) returnFocus(button, undefined, { fallback: [() => this.#heir(), this.#search] })
+			button.disabled = clean
+		}
+		// The sideways hint goes with the columns when the table folds into its empty part.
+		const hint = this.#host.querySelector<HTMLElement>('#prices-table-help')
+		if (hint !== null && hint.hidden !== (table.count === 0)) hint.hidden = table.count === 0
 		const view = new Set(table.view.map((row) => String(row[PRICE_SCHEMA.key])))
 		const invalid = new Set(
 			document.errors
@@ -520,11 +500,12 @@ export class Prices {
 		writeStatus(this.#strip, notice.text, notice.tone ?? 'secondary')
 	}
 
-	// Moves focus to the edited cell while it is in view, else to the search field.
-	#refocus(): void {
+	// Returns the edited cell while it is in view, before falling back to the search field.
+	#heir(): HTMLElement | undefined {
 		const control = this.#last === undefined ? null : this.#form.elements.namedItem(this.#last)
-		if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement) control.focus()
-		else this.#search.focus()
+		return control instanceof HTMLInputElement || control instanceof HTMLSelectElement
+			? control
+			: undefined
 	}
 
 	// Shows the sideways hint exactly while the region scrolls sideways, as the region measures it.
@@ -537,16 +518,5 @@ export class Prices {
 		const help = this.#host.querySelector('#prices-help')
 		help?.classList.toggle('mb-2', overflows)
 		help?.classList.toggle('mb-0', !overflows)
-	}
-
-	// Marks each page item disabled with the button the binding disabled.
-	#pager(): void {
-		for (const button of this.#host.querySelectorAll<HTMLButtonElement>('[data-table-move]'))
-			button.closest('.page-item')?.classList.toggle('disabled', button.disabled)
-	}
-
-	// Opens the rows from their top after a change that keeps the region's height and its sideways offset.
-	#rewind(): void {
-		this.#region.scrollTop = 0
 	}
 }

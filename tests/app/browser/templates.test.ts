@@ -190,7 +190,7 @@ describe('PRICES_TEMPLATE', () => {
 			['prices-low', 'form-range', '0', '25', '0.5', '0', 'Lowest price'],
 			['prices-high', 'form-range', '0', '25', '0.5', '25', 'Highest price'],
 		])
-		const empty = requireValue(host.querySelector('[data-price-empty]'))
+		const empty = requireValue(host.querySelector('[data-vn-empty]'))
 		expect(empty.querySelector('h2')?.textContent).toBe('No products match')
 		expect(empty.querySelector('p')?.textContent).toBe(
 			'Clear the search and the price filter to see every product. Unsaved changes stay.',

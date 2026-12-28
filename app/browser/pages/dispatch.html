@@ -80,6 +80,7 @@
 						type="button"
 						role="tab"
 						data-bs-toggle="list"
+						data-bs-dismiss="offcanvas"
 						data-bs-target="#dispatch-overview"
 						aria-controls="dispatch-overview"
 						aria-selected="true"
@@ -93,6 +94,7 @@
 						type="button"
 						role="tab"
 						data-bs-toggle="list"
+						data-bs-dismiss="offcanvas"
 						data-bs-target="#dispatch-shipments"
 						aria-controls="dispatch-shipments"
 						aria-selected="false"
@@ -106,6 +108,7 @@
 						type="button"
 						role="tab"
 						data-bs-toggle="list"
+						data-bs-dismiss="offcanvas"
 						data-bs-target="#dispatch-exceptions"
 						aria-controls="dispatch-exceptions"
 						aria-selected="false"
@@ -125,6 +128,8 @@
 						<button
 							class="nav-link link-body-emphasis d-flex align-items-center gap-2"
 							type="button"
+							data-bs-dismiss="offcanvas"
+							data-bs-target="#dispatch-sidebar"
 							data-dispatch-view="delayed"
 						>
 							<span data-workbench-icon="clock-history"></span>Delayed<span
@@ -136,6 +141,8 @@
 						><button
 							class="nav-link link-body-emphasis d-flex align-items-center gap-2"
 							type="button"
+							data-bs-dismiss="offcanvas"
+							data-bs-target="#dispatch-sidebar"
 							data-dispatch-view="due"
 						>
 							<span data-workbench-icon="calendar-event"></span>Due today<span
@@ -148,6 +155,8 @@
 							class="nav-link link-body-emphasis d-flex align-items-center gap-2"
 							type="button"
 							aria-current="true"
+							data-bs-dismiss="offcanvas"
+							data-bs-target="#dispatch-sidebar"
 							data-dispatch-view="all"
 						>
 							<span data-workbench-icon="boxes"></span>All<span

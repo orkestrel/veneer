@@ -121,12 +121,13 @@ describe('nav components', () => {
 			}
 			const links =
 				'<a class="nav-link active" href="#lanes">Lanes</a><a class="nav-link" href="#carriers">Carriers</a>'
+			const marked = links.replace('nav-link active"', 'nav-link" aria-current="page"')
 			const fixture = render(
-				`<div class="bg-page p-3" data-vn-theme="${pack}" data-bs-theme="${mode}"><button type="button" class="btn btn-body">Dock</button><nav class="nav nav-pills nav-body">${links}</nav><nav class="nav nav-pills">${links}</nav></div>`,
+				`<div class="bg-page p-3" data-vn-theme="${pack}" data-bs-theme="${mode}"><button type="button" class="btn btn-body">Dock</button><nav class="nav nav-pills nav-body">${links}</nav><nav class="nav nav-pills">${links}</nav><nav class="nav nav-pills nav-body">${marked}</nav></div>`,
 			)
 			teardown.add(() => fixture.remove())
 			const button = requireValue(fixture.querySelector('button'))
-			const [current, idle, stock, plain] = [
+			const [current, idle, stock, plain, page] = [
 				...fixture.querySelectorAll<HTMLElement>('.nav-link'),
 			].map((link) => requireValue(link))
 			const link = requireValue(idle)
@@ -137,6 +138,12 @@ describe('nav components', () => {
 			expect(readContrast(link)).toBeGreaterThanOrEqual(4.5)
 			for (const property of ['color', 'background-color'])
 				expect(readStyle(requireValue(current), property)).toBe(
+					readStyle(requireValue(stock), property),
+				)
+			await userEvent.hover(requireValue(page))
+			await waitForAnimations(requireValue(page))
+			for (const property of ['color', 'background-color'])
+				expect(readStyle(requireValue(page), property)).toBe(
 					readStyle(requireValue(stock), property),
 				)
 			await userEvent.hover(button)

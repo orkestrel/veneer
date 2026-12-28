@@ -401,31 +401,141 @@ describe('Access', () => {
 		await buildShowcase()
 		await enterPage('Sign in')
 		const strip = requireValue(document.querySelector<HTMLElement>('[data-sign-in-strip]'))
-		const glyphs = Array.from(strip.querySelectorAll<HTMLElement>('[data-sign-in-tone]'))
-		expect(glyphs.every((glyph) => glyph.getAttribute('aria-hidden') === 'true')).toBe(true)
-		for (const { presses, tone, sentence } of [
-			{ presses: [], tone: 'secondary', sentence: 'Not signed in.' },
+		const mark = requireValue(strip.firstElementChild)
+		expect(strip.querySelectorAll('[data-sign-in-tone]')).toHaveLength(0)
+		expect(mark.getAttribute('aria-hidden')).toBe('true')
+		const restBackground = readStyle(strip, 'background-color')
+		const restColor = readStyle(strip, 'color')
+		for (const { presses, tone, sentence, tinted } of [
+			{ presses: [], tone: 'secondary', sentence: 'Not signed in.', tinted: false },
 			{
 				presses: ['Fill', 'Sign in'],
 				tone: 'success',
 				sentence: 'Signed in.',
+				tinted: true,
 			},
 			{
 				presses: ['Sign out'],
 				tone: 'secondary',
 				sentence: 'Signed out. Sign in again to continue.',
+				tinted: false,
 			},
 		]) {
 			for (const name of presses) await page.getByRole('button', { name, exact: true }).click()
 			await waitForCondition(sentence, () => readPerception('Sign in status') === sentence)
-			expect(
-				glyphs.filter((glyph) => glyph.checkVisibility()).map((glyph) => glyph.dataset.signInTone),
-			).toStrictEqual([tone])
-			expect(strip.className.match(/\b(?:bg|text)-\w+-(?:subtle|emphasis)\b/gu)).toStrictEqual([
-				`bg-${tone}-subtle`,
-				`text-${tone}-emphasis`,
-			])
+			expect(strip.getAttribute('data-vn-tone')).toBe(tone)
+			expect(mark.classList.contains('status-dot')).toBe(true)
+			expect(mark.checkVisibility()).toBe(true)
+			expect(readStyle(strip, 'background-color') !== restBackground).toBe(tinted)
+			expect(readStyle(strip, 'color') !== restColor).toBe(tinted)
 		}
+	})
+
+	it('paints the busy submit button through aria-busy, refuses a repeat press, and clears the mark when the check settles', async () => {
+		await buildShowcase()
+		await enterPage('Sign in')
+		const strip = requireValue(document.querySelector<HTMLElement>('[data-sign-in-strip]'))
+		const mark = requireValue(strip.firstElementChild)
+		const submit = requireValue(document.querySelector<HTMLButtonElement>('[data-sign-in-submit]'))
+		expect(submit.querySelector('[data-sign-in-spinner]')).toBeNull()
+		expect(submit.getAttribute('aria-busy')).toBe('false')
+		const restBackground = readStyle(submit, 'background-color')
+		const restColor = readStyle(submit, 'color')
+		await page.getByRole('button', { name: 'Fill', exact: true }).click()
+		submit.click()
+		expect(submit.getAttribute('aria-busy')).toBe('true')
+		expect(submit.getAttribute('aria-disabled')).toBeNull()
+		expect(
+			readStyle(submit, 'background-color') !== restBackground ||
+				submit
+					.getAnimations()
+					.some(
+						(animation) =>
+							animation instanceof CSSTransition &&
+							animation.transitionProperty === 'background-color',
+					),
+		).toBe(true)
+		expect(
+			readStyle(submit, 'color') !== restColor ||
+				submit
+					.getAnimations()
+					.some(
+						(animation) =>
+							animation instanceof CSSTransition && animation.transitionProperty === 'color',
+					),
+		).toBe(true)
+		expect(mark.classList.contains('spinner-border')).toBe(true)
+		expect(document.activeElement).toBe(submit)
+		const repeat = new MouseEvent('click', { bubbles: true, cancelable: true })
+		submit.dispatchEvent(repeat)
+		expect(repeat.defaultPrevented).toBe(true)
+		await expect.element(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
+		expect(mark.classList.contains('status-dot')).toBe(true)
+		await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+		expect(submit.getAttribute('aria-busy')).toBe('false')
+		expect(readStyle(submit, 'background-color')).toBe(restBackground)
+		expect(readStyle(submit, 'color')).toBe(restColor)
+	})
+
+	it('moves focus to the refused field after an outside invalidation unless focus moved elsewhere', async () => {
+		await buildShowcase()
+		await enterPage('Sign in')
+		await page.getByRole('tab', { name: 'Register', exact: true }).click()
+		const register = page.getByRole('button', { name: 'Register', exact: true })
+		await waitForCondition('Register is reachable after the tab transition', () =>
+			register.elements().some(isReachable),
+		)
+		await waitForAnimations(document.body)
+		const enrollment = page.getByRole('form', { name: 'Register', exact: true })
+		const credential = 'harbor-valid-2026'
+		for (const [name, value] of [
+			['Name (required)', 'Dana Ortiz'],
+			['Work email (required)', 'dana@harborline.test'],
+			['Password (required)', credential],
+			['Confirm password (required)', credential],
+		] as const)
+			await enrollment.getByLabelText(name, { exact: true }).fill(value)
+		await register.click()
+		await waitForCondition(
+			'Register focuses the duplicate email field',
+			() => document.activeElement === document.querySelector('#sign-in-create-email'),
+		)
+		expect(readText(enrollment.element())).toContain(
+			'An account with this email already exists on this page. Sign in with it instead.',
+		)
+		await page.getByRole('tab', { name: 'Sign in', exact: true }).click()
+		await waitForCondition('Sign in is reachable after the tab transition', () =>
+			page.getByRole('button', { name: 'Sign in', exact: true }).elements().some(isReachable),
+		)
+		await waitForAnimations(document.body)
+		await page.getByRole('button', { name: 'Steps', exact: true }).click()
+		const steps = page.getByRole('form', { name: 'Sign in by steps', exact: true })
+		await steps
+			.getByRole('textbox', { name: 'Email (required)', exact: true })
+			.fill('dana@harborline.test')
+		await page.getByRole('button', { name: 'Continue', exact: true }).click()
+		const password = steps.getByLabelText('Password (required)', { exact: true })
+		const change = page.getByRole('button', { name: 'Change', exact: true })
+		const signIn = requireValue(
+			steps.element().querySelector<HTMLButtonElement>('button[type="submit"]'),
+		)
+		await password.fill('incorrect-password')
+		// Moving focus to another control while the check runs leaves focus where the person placed it.
+		signIn.click()
+		change.element().focus()
+		await waitForCondition(
+			'the refusal shows while focus stays on Change',
+			() => readPerception('Sign in status') === 'Not signed in.',
+		)
+		expect(document.activeElement).toBe(change.element())
+		// Focus on body yields to the refused password field.
+		await password.fill('incorrect-password')
+		signIn.click()
+		signIn.blur()
+		await waitForCondition(
+			'the refusal moves focus from body to password',
+			() => document.activeElement === password.element(),
+		)
 	})
 
 	it('carries only registry and icon class tokens, short command labels, and no style attribute at rest, refused, busy, and signed in', async () => {
@@ -443,7 +553,7 @@ describe('Access', () => {
 		const pressed = submit.element()
 		if (!(pressed instanceof HTMLButtonElement)) throw new Error('Sign in is no native button')
 		pressed.click()
-		expect(pressed.getAttribute('aria-disabled')).toBe('true')
+		expect(pressed.getAttribute('aria-busy')).toBe('true')
 		for (const finding of readLabelFindings(stage)) labels.add(finding)
 		await expect.element(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
 		for (const token of readClasses(stage)) tokens.add(token)

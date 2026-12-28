@@ -643,21 +643,8 @@ export class Showcase {
 			else if (link.hash === area && link.closest('[data-workbench-primary]') !== null)
 				link.setAttribute('aria-current', 'true')
 			else link.removeAttribute('aria-current')
-			if (link.closest('[data-workbench-primary]') !== null)
-				link.classList.toggle('active', link.hasAttribute('aria-current'))
-			// An idle pill takes the body link ink, which reads 4.5:1 on the page color; the current one
-			// drops it, because it would override the pill's own ink.
-			if (link.closest('[data-workbench-examples], [data-workbench-pages]') !== null) {
-				const here = link.hasAttribute('aria-current')
-				link.classList.toggle('active', here)
-				link.classList.toggle('link-body-emphasis', !here)
-			}
-			// The current Contents row is Bootstrap's active pill and opens its group.
-			if (link.matches('[role="treeitem"]')) {
-				const here = link.hash === location
-				link.classList.toggle('active', here)
-				if (here) this.#unfold(link)
-			}
+			// The current Contents row opens its group.
+			if (link.hash === location && link.matches('[role="treeitem"]')) this.#unfold(link)
 		}
 		this.#pages.get(name)?.reveal()
 		this.#reference?.reveal(screen)

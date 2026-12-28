@@ -417,27 +417,29 @@ export function resolveCommandTarget(trigger: Element): readonly HTMLElement[] {
 }
 
 /**
- * Resolves the first explicit dismiss target or the nearest matching ancestor.
+ * Resolves the part a dismiss trigger closes: its explicit target, or the nearest matching ancestor
+ * where the trigger names none or names another part, such as the pane a tab in a drawer opens.
  * @param trigger - Dismiss trigger.
- * @param selector - Ancestor selector used without an explicit target.
+ * @param selector - Selector of the part the trigger closes.
  * @returns The resolved host, or an empty collection.
  * @example
  * resolveDismissTarget(trigger, '.alert')
  */
 export function resolveDismissTarget(trigger: Element, selector: string): readonly HTMLElement[] {
-	const targets = collectTargets(trigger)
-	if (targets.length) return targets.slice(0, 1)
-	const target = resolveSelector(trigger)
+	const [target] = collectTargets(trigger)
+	if (target?.matches(selector) === true) return [target]
+	const named = resolveSelector(trigger)
 	// An unmatched selector permits ancestor dismissal; a parse failure refuses it.
-	if (target && target !== '#') {
+	if (target === undefined && named && named !== '#') {
 		try {
-			trigger.ownerDocument.querySelector(target)
+			trigger.ownerDocument.querySelector(named)
 		} catch {
 			return []
 		}
 	}
 	const ancestor = trigger.closest(selector)
-	return isHTMLElement(ancestor) ? [ancestor] : []
+	if (isHTMLElement(ancestor)) return [ancestor]
+	return target === undefined ? [] : [target]
 }
 
 /**

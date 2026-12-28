@@ -558,29 +558,35 @@ describe('sortable composables', () => {
 		)
 	})
 
-	it('colors the insertion line on an active pill item from nav-pills active ink and falls back to currentcolor outside list groups and pills', () => {
-		for (const text of [bootstrap, styles]) {
-			const adopted = adoptSheet(text)
-			teardown.add(() => adopted.release())
-		}
-		const fixture = render(
-			'<div class="nav nav-pills flex-column" data-vn-drag aria-label="Pills"><div class="active text-danger" data-vn-insert="top">One</div></div><ul class="list-unstyled" data-vn-drag aria-label="Plain"><li class="active text-danger" data-vn-insert="top">One</li></ul>',
-		)
-		teardown.add(() => fixture.remove())
-		const [pill, plain] = Array.from(fixture.querySelectorAll('[data-vn-insert]'))
-		expect(
-			matchesColor(
-				readStyle(requireValue(pill), 'border-top-color', '::after'),
-				readToken(requireValue(pill), '--bs-nav-pills-link-active-color'),
-			),
-		).toBe(true)
-		expect(
-			matchesColor(
-				readStyle(requireValue(plain), 'border-top-color', '::after'),
-				readStyle(requireValue(plain), 'color'),
-			),
-		).toBe(true)
-	})
+	it.each([
+		{ named: 'an active', mark: 'class="active text-danger"' },
+		{ named: 'a current', mark: 'class="text-danger" aria-current="true"' },
+	])(
+		'colors the insertion line on $named pill item from nav-pills active ink and falls back to currentcolor outside list groups and pills',
+		({ mark }) => {
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = render(
+				`<div class="nav nav-pills flex-column" data-vn-drag aria-label="Pills"><div ${mark} data-vn-insert="top">One</div></div><ul class="list-unstyled" data-vn-drag aria-label="Plain"><li ${mark} data-vn-insert="top">One</li></ul>`,
+			)
+			teardown.add(() => fixture.remove())
+			const [pill, plain] = Array.from(fixture.querySelectorAll('[data-vn-insert]'))
+			expect(
+				matchesColor(
+					readStyle(requireValue(pill), 'border-top-color', '::after'),
+					readToken(requireValue(pill), '--bs-nav-pills-link-active-color'),
+				),
+			).toBe(true)
+			expect(
+				matchesColor(
+					readStyle(requireValue(plain), 'border-top-color', '::after'),
+					readStyle(requireValue(plain), 'color'),
+				),
+			).toBe(true)
+		},
+	)
 
 	it('shows the drop hint and over outline while every child is hidden, and hides them when a child shows', async () => {
 		teardown.add(() => releaseMedia())

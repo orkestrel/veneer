@@ -217,7 +217,7 @@ describe('Dispatch', () => {
 			.toBeVisible()
 	})
 
-	it('marks each parent page item disabled whenever its Shipments pagination button is disabled', async () => {
+	it('paints disabled Shipments pagination buttons directly without mirroring disabled on page items', async () => {
 		await page.viewport(1280, 900)
 		await buildShowcase()
 		await enterPage('Dispatch')
@@ -234,9 +234,11 @@ describe('Dispatch', () => {
 		expect([
 			previous.disabled,
 			previousItem.classList.contains('disabled'),
+			readStyle(previous, 'pointer-events'),
 			next.disabled,
 			nextItem.classList.contains('disabled'),
-		]).toStrictEqual([true, true, false, false])
+		]).toStrictEqual([true, false, 'none', false, false])
+		expect(readStyle(previous, 'color')).not.toBe(readStyle(next, 'color'))
 		await userEvent.click(next)
 		expect([
 			previous.disabled,
@@ -250,7 +252,8 @@ describe('Dispatch', () => {
 			previousItem.classList.contains('disabled'),
 			next.disabled,
 			nextItem.classList.contains('disabled'),
-		]).toStrictEqual([false, false, true, true])
+			readStyle(next, 'pointer-events'),
+		]).toStrictEqual([false, false, true, false, 'none'])
 	})
 
 	it('rewinds the Shipments scroll offset on filter, sort, and page changes', async () => {
@@ -326,6 +329,16 @@ describe('Dispatch', () => {
 		const views = page.getByRole('button', { name: 'Views', exact: true })
 		const viewsButton = views.element()
 		const sidebar = requireValue(document.querySelector<HTMLElement>('[data-dispatch-sidebar]'))
+		expect(
+			[...sidebar.querySelectorAll<HTMLButtonElement>('[data-dispatch-view]')].map((button) => [
+				button.getAttribute('data-bs-dismiss'),
+				button.getAttribute('data-bs-target'),
+			]),
+		).toStrictEqual([
+			['offcanvas', '#dispatch-sidebar'],
+			['offcanvas', '#dispatch-sidebar'],
+			['offcanvas', '#dispatch-sidebar'],
+		])
 		await views.click()
 		await waitForCondition(
 			'Views drawer opens for Shipments',

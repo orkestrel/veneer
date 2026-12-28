@@ -229,6 +229,96 @@ describe('Records', () => {
 		},
 	)
 
+	it('paints disabled pager buttons directly without mirroring disabled on page items', async () => {
+		await buildShowcase()
+		await enterExample('Records')
+		const pager = page.getByRole('navigation', { name: 'Record pages', exact: true })
+		const previous = pager.getByRole('button', { name: 'Previous', exact: true }).element()
+		const next = pager.getByRole('button', { name: 'Next', exact: true }).element()
+		expect(previous.matches(':disabled')).toBe(true)
+		expect(next.matches(':disabled')).toBe(false)
+		expect(requireValue(previous.closest('.page-item')).classList.contains('disabled')).toBe(false)
+		expect(readStyle(previous, 'pointer-events')).toBe('none')
+		expect(readStyle(previous, 'color')).not.toBe(readStyle(next, 'color'))
+		await pager.getByRole('button', { name: 'Next', exact: true }).click()
+		await waitForCondition('Next disables on page 2', () => next.matches(':disabled'))
+		expect(previous.matches(':disabled')).toBe(false)
+		expect(requireValue(next.closest('.page-item')).classList.contains('disabled')).toBe(false)
+		expect(readStyle(next, 'pointer-events')).toBe('none')
+	})
+
+	it('rewinds the table region to the top on page, filter, and sort changes while keeping sideways scroll', async () => {
+		await page.viewport(390, 844)
+		await buildShowcase()
+		await enterExample('Records')
+		const task = page.getByRole('region', { name: 'Review the work', exact: true })
+		const region = page.getByRole('region', { name: 'Records comparison', exact: true }).element()
+		const search = task.getByRole('searchbox', { name: 'Find by title', exact: true })
+		region.classList.add('svh-25')
+		try {
+			region.scrollTop = 40
+			region.scrollLeft = 24
+			await task.getByRole('button', { name: 'Next', exact: true }).click()
+			await waitForCondition('page 2 rewinds scrollTop', () => region.scrollTop === 0)
+			expect(region.scrollLeft).toBe(24)
+			region.scrollTop = 40
+			await task.getByRole('button', { name: 'Title', exact: true }).click()
+			await waitForCondition('sort rewinds scrollTop', () => region.scrollTop === 0)
+			expect(region.scrollLeft).toBe(24)
+			region.scrollTop = 40
+			await search.fill('labels')
+			await waitForCondition('filter rewinds scrollTop', () => region.scrollTop === 0)
+			expect(region.scrollLeft).toBe(24)
+		} finally {
+			region.classList.remove('svh-25')
+		}
+	})
+
+	it('folds the empty table through data-vn-empty and returns focus when Clear, Review, or Undo turns off or leaves', async () => {
+		await buildShowcase()
+		await enterExample('Records')
+		const task = page.getByRole('region', { name: 'Review the work', exact: true })
+		const table = requireValue(task.element().querySelector<HTMLTableElement>('table'))
+		const search = requireValue(task.element().querySelector<HTMLInputElement>('#records-search'))
+		const emptyPart = requireValue(table.querySelector<HTMLElement>('tfoot[data-vn-empty]'))
+		expect(table.querySelector('[data-record-empty]')).toBeNull()
+		await task.getByRole('searchbox', { name: 'Find by title', exact: true }).fill('no such record')
+		await waitForCondition('empty part shows', () => emptyPart.checkVisibility())
+		expect(table.classList.contains('h-100')).toBe(false)
+		expect(requireValue(table.tHead).checkVisibility()).toBe(false)
+		expect(requireValue(table.tBodies[0]).checkVisibility()).toBe(false)
+		await task.getByRole('button', { name: 'Clear', exact: true }).click()
+		await waitForCondition(
+			'Clear restores rows and focuses search',
+			() => requireValue(table.tBodies[0]).checkVisibility() && document.activeElement === search,
+		)
+		const review = requireValue(
+			task.element().querySelector<HTMLButtonElement>('[data-record-review]'),
+		)
+		const undo = requireValue(task.element().querySelector<HTMLButtonElement>('[data-record-undo]'))
+		await task.getByRole('checkbox', { name: 'Select Navigation labels', exact: true }).click()
+		await task.getByRole('button', { name: 'Review', exact: true }).click()
+		expect([review.disabled, undo.disabled, document.activeElement === undo]).toStrictEqual([
+			true,
+			false,
+			true,
+		])
+		await task.getByRole('button', { name: 'Undo', exact: true }).click()
+		expect([review.disabled, undo.disabled, document.activeElement === review]).toStrictEqual([
+			false,
+			true,
+			true,
+		])
+		await task.getByRole('button', { name: 'Review', exact: true }).click()
+		await task.getByRole('checkbox', { name: 'Select Navigation labels', exact: true }).click()
+		await task.getByRole('button', { name: 'Undo', exact: true }).click()
+		expect([review.disabled, undo.disabled, document.activeElement === search]).toStrictEqual([
+			true,
+			true,
+			true,
+		])
+	})
+
 	it('mounts Records inside a document enforcing require-trusted-types-for script', async () => {
 		const root = render(
 			`<iframe title="Records trusted" srcdoc="<meta http-equiv='Content-Security-Policy' content=&quot;require-trusted-types-for 'script'; trusted-types ${TRUSTED_MARKUP_POLICY}&quot;><main></main>"></iframe>`,

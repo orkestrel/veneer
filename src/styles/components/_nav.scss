@@ -8,7 +8,7 @@
 	}
 
 	// A pill under the pointer takes the surface of a neutral button there.
-	.nav-body.nav-pills .nav-link:not(.active, .disabled, :disabled):hover {
+	.nav-body.nav-pills .nav-link:not(.active, .disabled, :disabled, #{$current}):hover {
 		background-color: var(--bs-secondary-bg);
 	}
 

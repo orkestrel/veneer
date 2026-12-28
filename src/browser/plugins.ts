@@ -101,6 +101,7 @@ import {
 	BOOTSTRAP_DROPDOWN_TOGGLE,
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
+	BOOTSTRAP_OFFCANVAS_PANEL,
 	VENEER_MODE_CHOICES,
 } from './constants.js'
 import { VeneerConfirm } from './VeneerConfirm.js'
@@ -523,7 +524,7 @@ export function createBootstrapOffcanvasPlugin(): PluginInterface<BootstrapOffca
 				event: 'click',
 				selector: '[data-bs-dismiss="offcanvas"]',
 				restricted: true,
-				hosts: (trigger) => resolveDismissTarget(trigger, '.offcanvas'),
+				hosts: (trigger) => resolveDismissTarget(trigger, BOOTSTRAP_OFFCANVAS_PANEL),
 				execute: (component) => component.hide(),
 			},
 		],
