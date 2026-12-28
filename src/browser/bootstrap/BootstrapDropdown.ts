@@ -254,13 +254,14 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 	}
 	/**
 	 * Closes an open menu when the event satisfies its dismissal policy.
-	 * @param event - Native click or key release to evaluate.
+	 * @param event - Native click, key release, or context request to evaluate.
 	 */
 	dismiss(event: Event): void {
 		const menu = this.#menu
 		if (this.isDisposed() || !menu) return
 		if (!this.isShown()) return
-		if (isRealmMouseEvent(event) && event.button === 2) return
+		const context = event.type === 'contextmenu'
+		if (!context && isRealmMouseEvent(event) && event.button === 2) return
 		if (event.type === 'keyup' && (!isRealmKeyboardEvent(event) || event.key !== 'Tab')) return
 		const path = event.composedPath()
 		const locked = `.${CLASS_NAMES.bootstrap.components.dropdown.item.base}[aria-disabled="true"]`
@@ -288,6 +289,7 @@ export class BootstrapDropdown implements BootstrapDropdownInterface {
 				return
 		}
 		const inside = path.includes(menu)
+		if (context && inside) return
 		if (path.includes(this.#element) || close === (inside ? 'outside' : 'inside')) return
 		if (
 			isHTMLElement(event.target) &&

@@ -984,7 +984,7 @@ export interface BootstrapDropdownInterface extends BootstrapComponentInterface 
 	readonly closer: BootstrapCloserInterface
 	/**
 	 * Closes an open menu when the event satisfies its dismissal policy.
-	 * @param event - Native click or key release to evaluate.
+	 * @param event - Native click, key release, or context request to evaluate.
 	 */
 	dismiss(event: Event): void
 	/** If `true`, the menu has class `show`; if `false`, it lacks the class. */

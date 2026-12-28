@@ -76,6 +76,7 @@ import type {
 	BootstrapButtonOptions,
 	BootstrapCarouselInterface,
 	BootstrapCollapseInterface,
+	BootstrapDropdownInterface,
 	BootstrapDropdownOptions,
 	BootstrapOffsetInput,
 	BootstrapPopoverOptions,
@@ -89,6 +90,7 @@ import type {
 	ComponentContext,
 	PopperPlacement,
 	BootstrapPlacementOptions,
+	VeneerMenuInterface,
 	VeneerTaggerOptions,
 	VeneerWizardInterface,
 	VeneerPlayerInterface,
@@ -21248,6 +21250,158 @@ export const SHOWCASE_FIELD_FACTS: Readonly<
 	}),
 	article: Object.freeze({}),
 })
+
+/**
+ * Sends the context request of a secondary click or of the Menu key.
+ * @param target - The element the request starts at.
+ * @param button - The platform's button: 2 for a secondary click, −1 for a key.
+ * @example
+ * ```ts
+ * requestMenu(card, -1)
+ * ```
+ */
+export function requestMenu(target: Element, button: 2 | -1): void {
+	target.dispatchEvent(
+		new PointerEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, button }),
+	)
+}
+
+/** Holds the menus that a `peer` of `menu.md` stands among: the peer, the menu that opens, and a card. */
+export const MENU_PEER_MARKUP =
+	'<div><div class="dropdown"><button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown" data-peer><span data-label>Berths</span></button><div class="dropdown-menu"><button type="button" class="dropdown-item" data-item>Pin</button><div data-shade></div></div></div><div class="dropdown" data-home><button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown" data-vn-menu>Crate</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Open</button></div></div><div data-card tabindex="0">Crate 12</div></div>'
+
+/** Describes one `peer` of `menu.md` by what its Dropdown reads, what changes after it opens, and where the request starts. */
+export interface MenuPeer {
+	/** Options of the peer's Dropdown. Default: none. */
+	readonly options?: BootstrapDropdownOptions
+	/** Value of `data-bs-auto-close` on the peer's toggle. Default: no attribute. */
+	readonly policy?: string
+	/** Changes the page before the peer's Dropdown is made. Default: no change. */
+	readonly prepare?: (root: HTMLElement) => unknown
+	/** Changes the page after the peer opens. Default: no change. */
+	readonly alter?: (root: HTMLElement) => unknown
+	/** Finds the element that the request starts at. Default: the card. */
+	readonly press?: (root: HTMLElement) => Element
+}
+
+/** Maps each `peer` that `menu.md` rules on to its page. */
+export const MENU_PEERS: Readonly<Record<string, MenuPeer>> = Object.freeze({
+	plain: {},
+	outer: { options: { autoClose: 'outside' } },
+	loose: { options: { autoClose: 'outside' }, policy: 'false' },
+	inner: { options: { autoClose: 'inside' } },
+	manual: { options: { autoClose: false } },
+	within: { press: (root) => requireValue(root.querySelector('[data-item]')) },
+	shadow: {
+		press: (root) => {
+			const button = build('button', { text: 'Weigh' })
+			requireValue(root.querySelector('[data-shade]')).attachShadow({ mode: 'open' }).append(button)
+			return button
+		},
+	},
+	toggle: { press: (root) => requireValue(root.querySelector('[data-label]')) },
+	ancestor: {
+		alter: (root) =>
+			requireValue(root.querySelector('.dropdown-menu')).append(
+				requireValue(root.querySelector('[data-home]')),
+			),
+	},
+	wrapped: {
+		prepare: (root) => {
+			const menu = requireValue(root.querySelector('.dropdown-menu'))
+			const wrapper = build('div')
+			menu.replaceWith(wrapper)
+			wrapper.append(menu)
+		},
+	},
+	vetoed: {
+		alter: (root) =>
+			root.addEventListener('hide.bs.dropdown', (event) => event.preventDefault(), { once: true }),
+	},
+	disabled: {
+		alter: (root) => requireValue(root.querySelector('[data-peer]')).classList.add('disabled'),
+	},
+})
+
+/** Holds the menus that an `act` of `menu.md` reaches, in the order the dismissal visits them. The last menu holds the card of the third. */
+export const MENU_ACT_MARKUP =
+	'<div><button type="button" data-page>Page</button><div class="dropdown"><button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown" data-peer>Berths</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Pin</button></div></div><div class="dropdown"><button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown" data-vn-menu data-vn-detached data-vn-targets="act-card" data-own>Crate</button><div class="dropdown-menu"><button type="button" class="dropdown-item" data-item>Open</button></div></div><div class="dropdown"><button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown" data-vn-menu data-vn-targets="act-third" data-third>Pallet</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Move</button></div></div><div class="dropdown"><button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown" data-next>Quays</button><div class="dropdown-menu"><div id="act-third" tabindex="0">Pallet 7</div></div></div><div id="act-card" tabindex="0">Crate 12</div></div>'
+
+/** Carries what a `hide.bs.dropdown` handler of {@link MENU_ACTS} reaches. */
+export interface MenuActInput {
+	/** Dropdown whose event the handler hears. */
+	readonly peer: BootstrapDropdownInterface
+	/** Menu whose request sent the event. */
+	readonly own: VeneerMenuInterface
+	/** Menu that the handler can open. */
+	readonly third: VeneerMenuInterface
+	/** Target of the third menu. */
+	readonly card: Element
+}
+
+/** Maps each `act` that `menu.md` rules on to the body of the handler. */
+export const MENU_ACTS: Readonly<Record<string, (input: MenuActInput) => void>> = Object.freeze({
+	nothing: () => {},
+	again: ({ peer }) => peer.hide(),
+	request: ({ card }) => requestMenu(card, 2),
+	show: ({ third }) => third.dropdown.show(),
+	hide: ({ own }) => own.dropdown.hide(),
+	dispose: ({ own }) => own.dropdown.dispose(),
+	destroy: ({ own }) => own.destroy(),
+})
+
+/** Carries what the handlers of {@link MENU_MOVES} reach. */
+export interface MenuMoveInput {
+	/** Menu that a second request moves. */
+	readonly own: VeneerMenuInterface
+	/** Target of the menu that moves. */
+	readonly card: Element
+	/** Target of a third menu. */
+	readonly other: Element
+}
+
+/** Describes one `act` of `menu.md` for a menu that moves by the body of each handler. */
+export interface MenuMove {
+	/** Answers the hide event of the menu that moves. */
+	readonly own: (input: MenuMoveInput) => void
+	/** Answers the hide event of the third menu. Default: nothing. */
+	readonly third?: (input: MenuMoveInput) => void
+}
+
+/** Maps each `act` that `menu.md` rules on for a menu that moves to its handlers. */
+export const MENU_MOVES: Readonly<Record<string, MenuMove>> = Object.freeze({
+	nothing: { own: () => {} },
+	request: { own: ({ other }) => requestMenu(other, 2) },
+	self: { own: ({ card }) => requestMenu(card, 2) },
+	mutual: {
+		own: ({ other }) => requestMenu(other, 2),
+		third: ({ card }) => requestMenu(card, 2),
+	},
+	dispose: { own: ({ own }) => own.dropdown.dispose() },
+	destroy: { own: ({ own }) => own.destroy() },
+})
+
+/**
+ * Records the hide events of a Dropdown toggle and answers the first four, so a request that starts itself again ends.
+ * @param toggle - The toggle whose events are recorded.
+ * @param act - The answer to each event.
+ * @returns The recorder of every event.
+ * @example
+ * ```ts
+ * recordMenuHides(toggle, () => requestMenu(card, 2)).count // 0
+ * ```
+ */
+export function recordMenuHides(
+	toggle: HTMLElement,
+	act: () => void,
+): RecorderInterface<readonly [Event]> {
+	const hides = createRecorder<readonly [Event]>()
+	toggle.addEventListener('hide.bs.dropdown', (event) => {
+		hides.handler(event)
+		if (hides.count <= 4) act()
+	})
+	return hides
+}
 
 /** Lists every ruled showcase field departure accepted by the audit. */
 export const SHOWCASE_FIELD_DEPARTURES: readonly ShowcaseFieldDeparture[] = Object.freeze([

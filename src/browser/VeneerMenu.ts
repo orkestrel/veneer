@@ -13,7 +13,7 @@ import {
 	pickDefined,
 	resolveOptions,
 } from '@orkestrel/contract'
-import { BOOTSTRAP_DROPDOWN_EVENTS } from './constants.js'
+import { BOOTSTRAP_DROPDOWN_EVENTS, BOOTSTRAP_DROPDOWN_TOGGLE } from './constants.js'
 import {
 	buildVeneerError,
 	executeCleanup,
@@ -22,10 +22,8 @@ import {
 	matchesDisabledElement,
 	readMenuMarkup,
 	resolveCollaborator,
-	resolveDropdownToggle,
 	returnFocus,
 } from './helpers.js'
-import { parseBootstrapInput } from './parsers.js'
 import { isHTMLElement, isRealmKeyboardEvent, isRealmMouseEvent } from './validators.js'
 import { BootstrapDropdown } from './bootstrap/BootstrapDropdown.js'
 
@@ -37,6 +35,8 @@ import { BootstrapDropdown } from './bootstrap/BootstrapDropdown.js'
  * menu.destroy()
  */
 export class VeneerMenu implements VeneerMenuInterface {
+	// A Dropdown still shows while its hide event runs, so a handler that opens another menu finds it again.
+	static #dismissals = new WeakSet<BootstrapDropdownInterface>()
 	#element: HTMLElement
 	#context: ComponentContext<VeneerMenuInterface>
 	#dropdowns: ComponentContext<BootstrapDropdownInterface>
@@ -181,43 +181,59 @@ export class VeneerMenu implements VeneerMenuInterface {
 		if (this.#pointer) {
 			// A secondary click elsewhere moves the open menu; one inside it leaves it where it stands.
 			const inside = isHTMLElement(event.target) && menu.contains(event.target)
-			if (click && dropdown.isShown() && !inside) dropdown.hide()
+			if (click && dropdown.isShown() && !inside) this.#hold(dropdown, () => dropdown.hide())
+			if (this.destroyed || dropdown.isDisposed()) {
+				this.#abandon()
+				return
+			}
 			if (!dropdown.isShown()) dropdown.show(click ? this.#place(click) : origin)
 			if (!dropdown.isShown()) this.#lift()
 		} else dropdown.show()
 		if (this.destroyed || dropdown.isDisposed() || !dropdown.isShown()) return
 		this.#origin = origin
-		this.#dismiss(target)
-		if (this.destroyed || dropdown.isDisposed() || !dropdown.isShown()) return
-		if (isRealmMouseEvent(event) && event.button === -1)
+		const active = this.#element.ownerDocument.activeElement
+		this.#dismiss(event)
+		if (this.destroyed || dropdown.isDisposed() || !dropdown.isShown()) {
+			this.#abandon()
+			return
+		}
+		if (
+			isRealmMouseEvent(event) &&
+			event.button === -1 &&
+			this.#element.ownerDocument.activeElement === active
+		)
 			focusDropdownItem(menu, this.#element, true)
 	}
 
-	// Closes every other shown root Dropdown whose hide is allowed and auto-close is on.
-	#dismiss(target: HTMLElement): void {
-		const document = this.#element.ownerDocument
-		const { menu } = CLASS_NAMES.bootstrap.components.dropdown
-		for (const element of document.querySelectorAll(
-			`.${menu.base}.${CLASS_NAMES.bootstrap.composables.show}`,
+	// Offers the request to every other shown root Dropdown, whose own policy rules, while this menu stands.
+	#dismiss(event: Event): void {
+		for (const toggle of this.#element.ownerDocument.querySelectorAll<HTMLElement>(
+			`${BOOTSTRAP_DROPDOWN_TOGGLE}.${CLASS_NAMES.bootstrap.composables.show}`,
 		)) {
-			if (this.destroyed) return
-			if (
-				element === this.#dropdown.menu ||
-				element.contains(target) ||
-				element.contains(this.#element)
-			)
-				continue
-			const [toggle] = resolveDropdownToggle(element)
-			if (
-				!toggle ||
-				toggle === this.#element ||
-				findParentMenu(toggle) !== undefined ||
-				parseBootstrapInput(toggle).autoClose === false
-			)
-				continue
+			if (this.destroyed || this.#dropdown.isDisposed() || !this.#dropdown.isShown()) return
+			if (findParentMenu(toggle) !== undefined) continue
 			const dropdown = this.#dropdowns.component(toggle)
-			if (dropdown && dropdown !== this.#dropdown && dropdown.isShown()) dropdown.hide()
+			const menu = dropdown?.menu
+			if (!dropdown || !menu || menu === this.#dropdown.menu || menu.contains(this.#element))
+				continue
+			this.#hold(dropdown, () => dropdown.dismiss(event))
 		}
+	}
+
+	// Closes a Dropdown unless its close runs already.
+	#hold(dropdown: BootstrapDropdownInterface, close: () => void): void {
+		if (VeneerMenu.#dismissals.has(dropdown)) return
+		VeneerMenu.#dismissals.add(dropdown)
+		try {
+			close()
+		} finally {
+			VeneerMenu.#dismissals.delete(dropdown)
+		}
+	}
+
+	#abandon(): void {
+		this.#origin = undefined
+		this.#lift()
 	}
 
 	// The Dropdown is placed against an element, so a point needs one: it takes no space and no name.

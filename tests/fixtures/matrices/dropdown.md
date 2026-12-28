@@ -18,7 +18,7 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 | disabled    | condition | whether the toggle is disabled                                                                                                                                                               |
 | vetoed      | condition | whether a listener prevents the cancelable event                                                                                                                                             |
 | autoClose   | condition | the `autoClose` option: both for `true`, inner for `inside`, outer for `outside`, or neither for `false`                                                                                     |
-| release     | condition | click, secondary, tab, or enter: a click, a secondary click, or a key release                                                                                                                |
+| release     | condition | click, secondary, tab, enter, or context: a click, a secondary click, a key release, or a context request                                                                                    |
 | target      | condition | toggle, item, locked for an `aria-disabled` item, content, field, or page                                                                                                                    |
 | returnFocus | condition | the `returnFocus` option                                                                                                                                                                     |
 | by          | condition | item, content, page, or hide: the click that closes the menu, or a call                                                                                                                      |
@@ -233,3 +233,11 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 | dropdown-87 | page \| on             | plain                                     | current   | A current dropdown item without an excluding state takes the active dropdown link colors. | holds |       |
 | dropdown-88 | off \| empty \| absent |                                           | bootstrap | An item with false, empty, or absent aria-current keeps Bootstrap's paint.                | holds |       |
 | dropdown-89 | page \| on             | disabled-class \| disabled-attr \| active | bootstrap | A disabled or active dropdown item keeps Bootstrap's own rule.                            | holds |       |
+
+## Context dismissal
+
+| id          | autoClose        | release | target                                       | menu   | why                                                                                   | state | today |
+| ----------- | ---------------- | ------- | -------------------------------------------- | ------ | ------------------------------------------------------------------------------------- | ----- | ----- |
+| dropdown-90 |                  | context | toggle \| item \| locked \| content \| field | open   | A context request from the toggle or from inside the menu leaves the menu open.       | holds |       |
+| dropdown-91 | both \| outer    | context | page                                         | closed | A close from outside closes the menu on a context request elsewhere on the page.      | holds |       |
+| dropdown-92 | inner \| neither | context | page                                         | open   | Without a close from outside, a context request elsewhere on the page leaves it open. | holds |       |

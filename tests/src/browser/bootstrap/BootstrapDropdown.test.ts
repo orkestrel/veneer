@@ -1,5 +1,6 @@
 import type { OracleStep, TranscriptCheckpoint } from '../../../setupBrowser.js'
 import type { BootstrapDropdownOptions } from '@src/browser'
+import type { MatrixCase } from '@orkestrel/test'
 import {
 	createBootstrapPlugins,
 	createBootstrapDropdownPlugin,
@@ -10,9 +11,15 @@ import {
 	createBootstrapTooltip,
 } from '@src/browser'
 import {
+	buildMatrixSubjects,
 	captureError,
 	createRecorder,
+	filterMatrixRows,
+	parseMatrix,
 	requireValue,
+	scanMatrix,
+	scanMatrixCases,
+	scanMatrixSilent,
 	waitForDelay,
 	waitForCondition,
 } from '@orkestrel/test'
@@ -43,7 +50,9 @@ import {
 	readEventListeners,
 	readTipTranscript,
 	readTouchListeners,
+	requestMenu,
 } from '../../../setupBrowser.js'
+import matrix from '../../../fixtures/matrices/dropdown.md?raw'
 import guide from '../../../../guides/veneer.md?raw'
 import 'bootstrap/dist/css/bootstrap.css'
 
@@ -1098,6 +1107,53 @@ describe('Dropdown oracle', () => {
 			component.dispose()
 			fixture.element.remove()
 		}
+	})
+	it('dismisses on a context request as dropdown.md rules for every option', () => {
+		const parsed = parseMatrix('dropdown', matrix)
+		const rows = filterMatrixRows(parsed, (row) => row.section === 'Context dismissal')
+		const closes: Readonly<Record<string, BootstrapDropdownOptions['autoClose']>> = {
+			both: true,
+			inner: 'inside',
+			outer: 'outside',
+			neither: false,
+		}
+		const targets: Readonly<Record<string, string>> = {
+			toggle: '[data-bs-toggle]',
+			item: '.dropdown-item',
+			locked: '[aria-disabled="true"]',
+			content: 'p',
+			field: 'input',
+			page: '[data-page]',
+		}
+		const subjects = buildMatrixSubjects({
+			autoClose: Object.keys(closes),
+			release: ['context'],
+			target: Object.keys(targets),
+		})
+		const cases = ([2, -1] as const).flatMap((button) =>
+			subjects.map((subject): MatrixCase => {
+				const root = render(
+					'<div><div class="dropdown"><button type="button" data-bs-toggle="dropdown">Actions</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Archive</button><button type="button" class="dropdown-item" aria-disabled="true">Restore</button><p>Recent files</p><input></div></div><button type="button" data-page>Page</button></div>',
+				)
+				const component = createBootstrapDropdown(
+					requireValue(root.querySelector<HTMLElement>('[data-bs-toggle]')),
+					{ autoClose: requireValue(closes[String(subject.autoClose)]) },
+				)
+				const target = root.querySelector(requireValue(targets[String(subject.target)]))
+				try {
+					component.show()
+					root.addEventListener('contextmenu', (event) => component.dismiss(event))
+					requestMenu(requireValue(target), button)
+					return { subject, observed: { menu: component.isShown() ? 'open' : 'closed' } }
+				} finally {
+					component.dispose()
+					root.remove()
+				}
+			}),
+		)
+		expect(scanMatrix(parsed)).toStrictEqual([])
+		expect(scanMatrixSilent(rows, subjects, 'menu')).toStrictEqual([])
+		expect(scanMatrixCases(rows, cases)).toStrictEqual([])
 	})
 	it('closes on an outside Tab keyup and ignores a closed state', () => {
 		const fixture = buildDropdown()

@@ -13,12 +13,14 @@ import {
 import { ATTRIBUTE_NAMES } from '@src/core'
 import { attempt } from '@orkestrel/contract'
 import {
+	buildMatrixSubjects,
 	createRecorder,
 	filterMatrixRows,
 	parseMatrix,
 	requireValue,
 	scanMatrix,
 	scanMatrixCases,
+	scanMatrixSilent,
 } from '@orkestrel/test'
 import {
 	adoptSheet,
@@ -30,7 +32,18 @@ import {
 } from '@orkestrel/test/browser'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { countCDPListeners, readCDPField, readEventListeners } from '../../setupBrowser.js'
+import {
+	MENU_ACTS,
+	MENU_ACT_MARKUP,
+	MENU_MOVES,
+	MENU_PEERS,
+	MENU_PEER_MARKUP,
+	countCDPListeners,
+	readCDPField,
+	readEventListeners,
+	recordMenuHides,
+	requestMenu,
+} from '../../setupBrowser.js'
 
 // The Outside button precedes the toggle, so a Tab from it lands on the toggle. Copy link has no
 // href, so a press on it takes no focus.
@@ -1046,7 +1059,7 @@ describe('Menu', () => {
 		}
 	})
 
-	it('closes other shown root menus when a context menu opens and keeps vetoed, enclosing, and manual ones open as menu.md rules', async () => {
+	it('closes other shown root menus when a context menu opens and keeps vetoed, enclosing, and manual ones open', async () => {
 		const root = render(`<div class="p-4">
 			<div class="dropdown d-inline-block">
 				<button type="button" id="menu-a-toggle" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-vn-menu data-vn-targets="menu-a-card">Actions A</button>
@@ -1116,7 +1129,6 @@ describe('Menu', () => {
 				toggleB.getAttribute('aria-expanded'),
 				document.activeElement,
 			]).toStrictEqual([false, 'false', true, 'true', toggleB])
-			const secondaryPeer = menuA.dropdown.isShown() ? 'open' : 'closed'
 			expect(document.body.childElementCount).toBe(children + 1)
 
 			// Keyboard request on card A closes detached menu B, lifts its point, and focuses A's item.
@@ -1129,7 +1141,6 @@ describe('Menu', () => {
 				document.activeElement?.id,
 				document.body.childElementCount,
 			]).toStrictEqual([false, 'false', true, 'menu-a-open', children])
-			const keyPeer = menuB.dropdown.isShown() ? 'open' : 'closed'
 
 			// A vetoed show on B leaves A open.
 			toggleB.addEventListener('show.bs.dropdown', (event) => event.preventDefault(), {
@@ -1159,30 +1170,231 @@ describe('Menu', () => {
 			outer.show()
 			await userEvent.click(innerCard, { button: 'right' })
 			expect([outer.isShown(), menuInner.dropdown.isShown()]).toStrictEqual([true, true])
-
-			const parsed = parseMatrix('menu', matrix)
-			const cases: MatrixCase[] = [
-				{
-					subject: { input: 'secondary', verdict: 'allowed', peer: 'plain' },
-					observed: { peers: secondaryPeer },
-				},
-				{
-					subject: { input: 'key', verdict: 'allowed', peer: 'plain' },
-					observed: { peers: keyPeer },
-				},
-			]
-			expect(scanMatrix(parsed)).toStrictEqual([])
-			expect(
-				scanMatrixCases(
-					filterMatrixRows(parsed, (row) => row.section === 'Other menus'),
-					cases,
-				),
-			).toStrictEqual([])
 		} finally {
 			vetoShow.abort()
 			vetoHide.abort()
 			manual.dispose()
 			outer.dispose()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	it('closes the other menus that a press outside them closes as menu.md rules', () => {
+		const parsed = parseMatrix('menu', matrix)
+		const rows = filterMatrixRows(parsed, (row) => row.section === 'Other menus')
+		const subjects = buildMatrixSubjects({
+			input: ['secondary', 'key'],
+			verdict: ['allowed', 'vetoed'],
+			peer: Object.keys(MENU_PEERS),
+		})
+		const cases = subjects.map((subject): MatrixCase => {
+			const root = render(MENU_PEER_MARKUP)
+			const toggle = requireValue(root.querySelector<HTMLElement>('[data-peer]'))
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-menu]'))
+			const card = requireValue(root.querySelector<HTMLElement>('[data-card]'))
+			const { options, policy, prepare, alter, press } = requireValue(
+				MENU_PEERS[String(subject.peer)],
+			)
+			prepare?.(root)
+			for (const value of policy === undefined ? [] : [policy])
+				toggle.setAttribute('data-bs-auto-close', value)
+			const peer = createBootstrapDropdown(toggle, options)
+			const scope = createVeneer(root, {
+				plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin({ targets: [root] })],
+			})
+			const menu = requireValue(
+				new VeneerRegistry(document).component(createVeneerMenuPlugin(), host),
+			)
+			try {
+				peer.show()
+				alter?.(root)
+				for (const vetoed of subject.verdict === 'vetoed' ? [host] : [])
+					vetoed.addEventListener('show.bs.dropdown', (event) => event.preventDefault())
+				requestMenu(press?.(root) ?? card, subject.input === 'key' ? -1 : 2)
+				expect(menu.dropdown.isShown()).toBe(subject.verdict === 'allowed')
+				return { subject, observed: { peers: peer.isShown() ? 'open' : 'closed' } }
+			} finally {
+				peer.dispose()
+				scope.destroy()
+				root.remove()
+			}
+		})
+		expect(scanMatrix(parsed)).toStrictEqual([])
+		expect(scanMatrixSilent(rows, subjects, 'peers')).toStrictEqual([])
+		expect(scanMatrixCases(rows, cases)).toStrictEqual([])
+	})
+
+	it('holds its session, its focus, and its point through a handler of another menu as menu.md rules', () => {
+		const rows = filterMatrixRows(
+			parseMatrix('menu', matrix),
+			(row) => row.section === 'Handlers of another menu',
+		)
+		const subjects = buildMatrixSubjects({
+			pointer: [true],
+			input: ['secondary', 'key'],
+			menu: ['closed'],
+			act: Object.keys(MENU_ACTS),
+		})
+		const cases = subjects.map((subject): MatrixCase => {
+			const root = render(MENU_ACT_MARKUP)
+			const page = requireValue(root.querySelector<HTMLElement>('[data-page]'))
+			const toggle = requireValue(root.querySelector<HTMLElement>('[data-peer]'))
+			const host = requireValue(root.querySelector<HTMLElement>('[data-own]'))
+			const item = requireValue(root.querySelector<HTMLElement>('[data-item]'))
+			const other = requireValue(root.querySelector<HTMLElement>('[data-third]'))
+			const card = requireValue(root.querySelector<HTMLElement>('#act-card'))
+			const scope = createVeneer(root, {
+				plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+			})
+			const registry = new VeneerRegistry(document)
+			const own = requireValue(registry.component(createVeneerMenuPlugin(), host))
+			const third = requireValue(registry.component(createVeneerMenuPlugin(), other))
+			const peer = createBootstrapDropdown(toggle)
+			const next = createBootstrapDropdown(
+				requireValue(root.querySelector<HTMLElement>('[data-next]')),
+			)
+			const hides = createRecorder<readonly [Event]>()
+			const act = requireValue(MENU_ACTS[String(subject.act)])
+			try {
+				peer.show()
+				next.show()
+				page.focus()
+				toggle.addEventListener('hide.bs.dropdown', hides.handler)
+				// A hide call that every hide event repeats never ends, in Bootstrap too.
+				toggle.addEventListener(
+					'hide.bs.dropdown',
+					() =>
+						act({
+							peer,
+							own,
+							third,
+							card: requireValue(root.querySelector('#act-third')),
+						}),
+					{ once: subject.act === 'again' },
+				)
+				requestMenu(card, subject.input === 'key' ? -1 : 2)
+				const focused = document.activeElement
+				const marked = document.body.querySelector(':scope > span[aria-hidden="true"]') !== null
+				const observed = {
+					tells: ['never', 'once', 'twice'][hides.count] ?? 'again',
+					own: own.dropdown.isShown() ? 'open' : 'closed',
+					next: next.isShown() ? 'open' : 'closed',
+					rests:
+						[
+							{ name: 'item', element: item },
+							{ name: 'toggle', element: host },
+							{ name: 'third', element: other },
+						].find(({ element }) => element === focused)?.name ?? 'another',
+					mark: marked ? 'kept' : 'gone',
+				}
+				page.focus()
+				host.focus()
+				return {
+					subject,
+					observed: {
+						...observed,
+						later:
+							[
+								{ name: 'toggle', element: host },
+								{ name: 'origin', element: card },
+							].find(({ element }) => element === document.activeElement)?.name ?? 'another',
+					},
+				}
+			} finally {
+				peer.dispose()
+				next.dispose()
+				scope.destroy()
+				root.remove()
+			}
+		})
+		for (const key of ['tells', 'own', 'next', 'rests', 'later', 'mark'])
+			expect(scanMatrixSilent(rows, subjects, key)).toStrictEqual([])
+		expect(scanMatrixCases(rows, cases)).toStrictEqual([])
+	})
+
+	it('moves an open menu through a handler of its own hide event as menu.md rules', () => {
+		const rows = filterMatrixRows(
+			parseMatrix('menu', matrix),
+			(row) => row.section === 'Handlers of the menu that moves',
+		)
+		const subjects = buildMatrixSubjects({
+			dropdown: ['constructed', 'borrowed'],
+			menu: ['open'],
+			act: Object.keys(MENU_MOVES),
+		})
+		const cases = subjects.map((subject): MatrixCase => {
+			const root = render(MENU_ACT_MARKUP)
+			const page = requireValue(root.querySelector<HTMLElement>('[data-page]'))
+			const host = requireValue(root.querySelector<HTMLElement>('[data-own]'))
+			const toggle = requireValue(root.querySelector<HTMLElement>('[data-third]'))
+			const card = requireValue(root.querySelector<HTMLElement>('#act-card'))
+			const other = requireValue(root.querySelector<HTMLElement>('#act-third'))
+			const { own: act, third } = requireValue(MENU_MOVES[String(subject.act)])
+			toggle.setAttribute('data-vn-detached', '')
+			const lent = (subject.dropdown === 'borrowed' ? [host] : []).map((element) =>
+				createBootstrapDropdown(element),
+			)
+			const scope = createVeneer(root, {
+				plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+			})
+			const own = requireValue(
+				new VeneerRegistry(document).component(createVeneerMenuPlugin(), host),
+			)
+			try {
+				page.focus()
+				requestMenu(card, 2)
+				expect(own.dropdown.isShown()).toBe(true)
+				const hides = recordMenuHides(host, () => act({ own, card, other }))
+				recordMenuHides(toggle, () => third?.({ own, card, other }))
+				requestMenu(card, 2)
+				const points = document.body.querySelectorAll(':scope > span[aria-hidden="true"]').length
+				const observed = {
+					tells: ['never', 'once', 'twice'][hides.count] ?? 'again',
+					own: own.dropdown.isShown() ? 'open' : 'closed',
+					mark: ['gone', 'kept'][points] ?? 'many',
+				}
+				page.focus()
+				host.focus()
+				return {
+					subject,
+					observed: {
+						...observed,
+						later:
+							[
+								{ name: 'toggle', element: host },
+								{ name: 'origin', element: card },
+							].find(({ element }) => element === document.activeElement)?.name ?? 'another',
+					},
+				}
+			} finally {
+				scope.destroy()
+				for (const dropdown of lent) dropdown.dispose()
+				root.remove()
+				for (const point of document.body.querySelectorAll(':scope > span[aria-hidden="true"]'))
+					point.remove()
+			}
+		})
+		for (const key of ['tells', 'own', 'later', 'mark'])
+			expect(scanMatrixSilent(rows, subjects, key)).toStrictEqual([])
+		expect(scanMatrixCases(rows, cases)).toStrictEqual([])
+	})
+
+	it('focuses the first enabled item on the Menu key when its toggle cannot take the focus', async () => {
+		const root = render(MARKUP)
+		const toggle = requireValue(root.querySelector<HTMLElement>('#menu-toggle'))
+		const file = requireValue(root.querySelector<HTMLElement>('#menu-file'))
+		const scope = createVeneer(root, {
+			plugins: [...createBootstrapPlugins(), createVeneerMenuPlugin()],
+		})
+		try {
+			toggle.style.setProperty('visibility', 'hidden')
+			toggle.focus()
+			expect(document.activeElement).not.toBe(toggle)
+			file.focus()
+			await pressKeys('{ContextMenu}')
+			expect(document.activeElement?.id).toBe('menu-open')
+		} finally {
 			scope.destroy()
 			root.remove()
 		}
@@ -1242,6 +1454,8 @@ describe('Menu', () => {
 				menuA.dropdown.isShown(),
 				document.activeElement?.id,
 			]).toStrictEqual([false, true, 'scope-a-open'])
+			await userEvent.click(cardB, { button: 'right' })
+			expect([menuA.dropdown.isShown(), menuB.dropdown.isShown()]).toStrictEqual([false, true])
 		} finally {
 			firstScope.destroy()
 			secondScope.destroy()
