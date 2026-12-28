@@ -31,7 +31,7 @@ import {
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 // Names the elements whose boxes hold through every state of the work.
 const HELD =
-	'.card, .card-body, .card-footer, .level, button, input[type="checkbox"], li, time, [data-tone]:not(.badge), [role="status"], figcaption'
+	'.card, .card-body, .card-footer, .level, button, input[type="checkbox"], li, time, [data-vn-tone]:not(.badge), [role="status"], figcaption'
 
 describe('Spinners', () => {
 	describe('working line at 390 px', () => {
@@ -119,7 +119,10 @@ describe('Spinners', () => {
 				'Done',
 			])
 			expect(figure.querySelectorAll('.spinner-border')).toHaveLength(0)
-			expect(figure.querySelectorAll('.status-dot-success')).toHaveLength(5)
+			expect(figure.querySelectorAll('.status-dot-success')).toHaveLength(4)
+			expect(
+				figure.querySelector('[data-vn-tone="success"]:not(.badge) .status-dot'),
+			).not.toBeNull()
 			expect(document.activeElement).toBe(run)
 
 			await clickAccessible('button', 'Run')

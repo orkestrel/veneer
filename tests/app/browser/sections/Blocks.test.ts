@@ -414,12 +414,12 @@ describe('Blocks specimens', () => {
 			const figure = resolveSpecimen('Hero with sign-up')
 			const field = requireValue(figure.querySelector('input'))
 			const line = requireValue(figure.querySelector('[role="status"]'))
-			const surface = requireValue(line.closest<HTMLElement>('[data-tone]'))
+			const surface = requireValue(line.closest<HTMLElement>('[data-vn-tone]'))
 			const height = figure.getBoundingClientRect().height
 			const node = await readAccessibilityNode(field)
 			expect([node.role, node.name]).toStrictEqual(['textbox', 'Work email'])
 			expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(line.id)
-			expect([line.textContent.trim(), surface.dataset.tone]).toStrictEqual([
+			expect([line.textContent.trim(), surface.dataset.vnTone]).toStrictEqual([
 				'No address sent',
 				'secondary',
 			])
@@ -436,7 +436,7 @@ describe('Blocks specimens', () => {
 					line.textContent,
 					field.classList.contains('is-invalid'),
 					field.getAttribute('aria-invalid'),
-					surface.dataset.tone,
+					surface.dataset.vnTone,
 				]).toStrictEqual([words, invalid, invalid ? 'true' : null, tone])
 				expect(document.activeElement).toBe(field)
 				expect(readRing(field)).toBeDefined()
@@ -466,7 +466,7 @@ describe('Blocks specimens', () => {
 			const figure = resolveSpecimen('Hero with sign-up')
 			const field = requireValue(figure.querySelector('input'))
 			const line = requireValue(figure.querySelector('[role="status"]'))
-			const surface = requireValue(line.closest<HTMLElement>('[data-tone]'))
+			const surface = requireValue(line.closest<HTMLElement>('[data-vn-tone]'))
 			for (const [text, tone] of [
 				['ines@', 'danger'],
 				['ines@example.com', 'success'],
@@ -474,7 +474,7 @@ describe('Blocks specimens', () => {
 				await userEvent.fill(field, text)
 				await pressKeys('{Enter}')
 				await waitForPaint()
-				expect(surface.dataset.tone).toBe(tone)
+				expect(surface.dataset.vnTone).toBe(tone)
 				expect(readPaintedContrast(line)).toBeGreaterThanOrEqual(4.5)
 			}
 		})

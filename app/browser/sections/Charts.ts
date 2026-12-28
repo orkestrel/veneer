@@ -158,7 +158,7 @@ export class Charts implements VeneerComponentInterface {
 	#pick(chart: SVGSVGElement): void {
 		const figure = findExample(chart)
 		const range = figure.querySelector<HTMLInputElement>('input[type="range"]')
-		const line = figure.querySelector<HTMLElement>('[data-tone]')
+		const line = figure.querySelector<HTMLElement>('[data-vn-tone]')
 		if (!range || !line) return
 		const { signal } = this.#lifetime
 		range.addEventListener('input', () => this.#say(chart, range, line), { signal })

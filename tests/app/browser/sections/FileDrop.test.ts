@@ -43,7 +43,7 @@ const LOOKS = [
 const SPECIMENS = ['Upload queue', 'Picture and portrait', 'Folder field', 'Drop overlay']
 // Names the elements whose boxes hold through every state of the page.
 const HELD =
-	'.card, .card-body, .card-footer, button, time, [data-tone], [role="status"], figcaption'
+	'.card, .card-body, .card-footer, button, time, [data-vn-tone], [role="status"], figcaption'
 
 describe('FileDrop', () => {
 	describe('page-wide drop at 390 px', () => {
@@ -98,7 +98,7 @@ describe('FileDrop', () => {
 			const figure = resolveSpecimen('Page-wide drop')
 			const host = requireValue(figure.querySelector<HTMLElement>('[data-vn-intake]'))
 			const input = requireValue(host.querySelector('input'))
-			const line = requireValue(host.querySelector<HTMLElement>('[data-tone]'))
+			const line = requireValue(host.querySelector<HTMLElement>('[data-vn-tone]'))
 			const rest = readStyle(host, 'background-color')
 			expect(readStyle(host, 'outline-style')).toBe('none')
 			expect(readStyle(line, 'background-color')).toBe('rgba(0, 0, 0, 0)')
@@ -130,7 +130,7 @@ describe('FileDrop', () => {
 			dispatchIntakeSelection(input, [new File(['a'], 'rate-sheet.txt', { type: 'text/plain' })])
 			await waitForPaint()
 			expect(words.at(-1)).toBe('Added rate-sheet.txt. 1 held on this page.')
-			expect(line.classList.contains('bg-success-subtle')).toBe(true)
+			expect(line.dataset.vnTone).toBe('success')
 			for (const [files, text] of [
 				[
 					[new File(['a'], 'route.zip', { type: 'application/zip' })],
@@ -155,7 +155,7 @@ describe('FileDrop', () => {
 				dispatchFilesDrop(host, files)
 				await waitForPaint()
 				expect(words.at(-1)).toBe(text)
-				expect(line.classList.contains('bg-danger-subtle')).toBe(true)
+				expect(line.dataset.vnTone).toBe('danger')
 				expect(readPaintedContrast(requireValue(line.lastElementChild))).toBeGreaterThan(4.5)
 			}
 			dispatchFilesDrop(requireValue(figure.querySelector<HTMLElement>('h2')), [
@@ -176,7 +176,7 @@ describe('FileDrop', () => {
 			const figure = resolveSpecimen('Page-wide drop')
 			const host = requireValue(figure.querySelector<HTMLElement>('[data-vn-intake]'))
 			const input = requireValue(host.querySelector('input'))
-			const line = requireValue(host.querySelector<HTMLElement>('[data-tone]'))
+			const line = requireValue(host.querySelector<HTMLElement>('[data-vn-tone]'))
 			const sheet = new File(['a'], 'rate-sheet.txt', { type: 'text/plain' })
 			const shown: string[] = []
 			dispatchIntakeSelection(input, [sheet])
@@ -451,7 +451,7 @@ describe('FileDrop', () => {
 			const figure = resolveSpecimen('Folder field')
 			const spoken = requireValue(words.get('Folder field'))
 			const host = requireValue(figure.querySelector<HTMLElement>('[data-vn-intake]'))
-			const line = requireValue(figure.querySelector('[data-tone]'))
+			const line = requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]'))
 			const rest = readOffsetBoxes([host, line], figure)
 			const root = 'tmp/drag/section-folder'
 			for (const path of ['small/manifest.txt', 'small/lanes/gdynia.txt', 'small/lanes/hull.txt'])
@@ -480,7 +480,7 @@ describe('FileDrop', () => {
 				'Read 3 files from the folder.',
 				'Refused. The folder holds more than 10 files.',
 			])
-			expect(line.classList.contains('bg-danger-subtle')).toBe(true)
+			expect(line.dataset.vnTone).toBe('danger')
 			expect(readPaintedContrast(requireValue(line.lastElementChild))).toBeGreaterThan(4.5)
 			expect(readOffsetBoxes([host, line], figure)).toStrictEqual(rest)
 		}, 60_000)

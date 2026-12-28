@@ -3618,7 +3618,7 @@ describe('browser setup', () => {
 
 		it('walks a form in steps through a refusal to its result and back, and names a refusal that moves a part', async () => {
 			const root = render(
-				'<figure><div class="card-body" style="background: rgb(255 255 255); color: rgb(0 0 0)"><form><div data-tone="secondary"><span role="status" data-vn-wizard-status></span></div><fieldset name="parcel" data-vn-wizard-step><legend>Parcel</legend><input name="weight" aria-label="Weight" required><button type="button" class="ms-auto">Next</button></fieldset><fieldset name="pickup" data-vn-wizard-step><legend>Pickup</legend><button class="ms-auto">Book</button></fieldset></form><button type="button" data-wizard-restart>Restart</button></div></figure>',
+				'<figure><div class="card-body" style="background: rgb(255 255 255); color: rgb(0 0 0)"><form><div data-vn-tone="secondary"><span role="status" data-vn-wizard-status></span></div><fieldset name="parcel" data-vn-wizard-step><legend>Parcel</legend><input name="weight" aria-label="Weight" required><button type="button" class="ms-auto">Next</button></fieldset><fieldset name="pickup" data-vn-wizard-step><legend>Pickup</legend><button class="ms-auto">Book</button></fieldset></form><button type="button" data-wizard-restart>Restart</button></div></figure>',
 			)
 			teardown.add(() => root.remove())
 			const figure = requireValue(root.querySelector('figure'))

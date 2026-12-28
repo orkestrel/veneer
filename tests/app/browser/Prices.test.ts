@@ -406,22 +406,23 @@ describe('Prices', () => {
 			'Save',
 		])
 		expect(stage.querySelectorAll('[data-vn-confirm].btn-body')).toHaveLength(2)
-		expect(dot.classList.contains('status-dot-secondary')).toBe(true)
+		expect(strip.dataset.vnTone).toBe('secondary')
+		expect(dot.classList.contains('status-dot')).toBe(true)
 		expect(strip.className).not.toMatch(/-subtle/u)
+		expect(readStyle(strip, 'background-color')).toBe('rgba(0, 0, 0, 0)')
 		await typeAccessible('Price (required) PL-101', '0.95')
-		expect(strip.classList.contains('bg-warning-subtle')).toBe(true)
-		expect(dot.classList.contains('status-dot-warning')).toBe(true)
+		expect(strip.dataset.vnTone).toBe('warning')
+		expect(readStyle(strip, 'background-color')).not.toBe('rgba(0, 0, 0, 0)')
 		await discard.click()
 		expect(STATUS.element().textContent).toBe('Press Discard again to drop 1 unsaved change.')
 		expect([...discard.element().classList]).toContain('btn-danger')
 		expect([...discard.element().classList]).not.toContain('btn-body')
-		expect(strip.classList.contains('bg-danger-subtle')).toBe(true)
-		expect(strip.classList.contains('bg-warning-subtle')).toBe(false)
+		expect(strip.dataset.vnTone).toBe('danger')
 		await pressKeys('{Escape}')
 		await waitForCondition('Escape disarms Discard', () =>
 			discard.element().classList.contains('btn-body'),
 		)
-		expect(strip.classList.contains('bg-warning-subtle')).toBe(true)
+		expect(strip.dataset.vnTone).toBe('warning')
 		await reset.click()
 		expect(STATUS.element().textContent).toBe(
 			'Press Reset again to restore the sample prices and drop every change.',
@@ -433,8 +434,8 @@ describe('Prices', () => {
 			() => STATUS.element().textContent === 'Sample prices restored.',
 		)
 		expect([...reset.element().classList]).toContain('btn-body')
-		expect(strip.classList.contains('bg-success-subtle')).toBe(true)
-		expect(dot.classList.contains('status-dot-success')).toBe(true)
+		expect(strip.dataset.vnTone).toBe('success')
+		expect(dot.classList.contains('status-dot')).toBe(true)
 	}, 90_000)
 
 	it('keeps Save in place while Discard is armed, so a press on Save saves', async () => {
@@ -514,7 +515,7 @@ describe('Prices', () => {
 		const empty = [...readClasses(stage)]
 		for (const finding of readLabelFindings(stage)) labels.add(finding)
 		expect([...labels]).toStrictEqual([])
-		expect(refused).toContain('bg-danger-subtle')
+		expect(refused).toContain('is-invalid')
 		expect(empty).toContain('h-100')
 		expect(
 			[...arrival, ...refused, ...empty].filter((token) => !ADMITTED.has(token)),

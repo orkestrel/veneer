@@ -52,7 +52,7 @@ export class Calendar implements VeneerComponentInterface {
 	}
 
 	#day(specimen: HTMLElement): void {
-		const line = specimen.querySelector<HTMLElement>('[data-tone]')
+		const line = specimen.querySelector<HTMLElement>('[data-vn-tone]')
 		if (!line) return
 		this.#build(specimen, {
 			on: {
@@ -65,7 +65,7 @@ export class Calendar implements VeneerComponentInterface {
 
 	// A press that changes nothing reports no event, so the line reads each press after the engine.
 	#range(specimen: HTMLElement): void {
-		const line = specimen.querySelector<HTMLElement>('[data-tone]')
+		const line = specimen.querySelector<HTMLElement>('[data-vn-tone]')
 		const clear = specimen.querySelector<HTMLElement>('[data-calendar-clear]')
 		const calendar = this.#build(specimen, {})
 		if (!line || !clear || !calendar) return
@@ -110,7 +110,7 @@ export class Calendar implements VeneerComponentInterface {
 	}
 
 	#marks(specimen: HTMLElement): void {
-		const line = specimen.querySelector<HTMLElement>('[data-tone]')
+		const line = specimen.querySelector<HTMLElement>('[data-vn-tone]')
 		const level = specimen.querySelector('.level')
 		if (!line || !level) return
 		this.#build(specimen, {
@@ -137,7 +137,7 @@ export class Calendar implements VeneerComponentInterface {
 
 	// A day is a radio that lists its taken times, and every other radio is a time.
 	#bind(slots: HTMLElement): void {
-		const line = slots.querySelector<HTMLElement>('[data-tone]')
+		const line = slots.querySelector<HTMLElement>('[data-vn-tone]')
 		if (!line) return
 		const radios = [...slots.querySelectorAll<HTMLInputElement>('[type="radio"]')]
 		const days = radios.filter((radio) => radio.dataset.calendarTaken !== undefined)

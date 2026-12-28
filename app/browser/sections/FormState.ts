@@ -2,14 +2,7 @@ import type { VeneerComponentInterface } from '@src/browser'
 import { createVeneerConfirm, createVeneerForm, showPane } from '@src/browser'
 import { createForm } from '@orkestrel/form'
 import { CONTACT_MESSAGES, CONTACT_SCHEMA, DISPATCH_SCHEMA } from '../constants.js'
-import {
-	delayAnswer,
-	fillReset,
-	findExample,
-	holdButton,
-	readClock,
-	writeState,
-} from '../helpers.js'
+import { delayAnswer, findExample, holdButton, readClock, writeState } from '../helpers.js'
 
 /** Runs the guarded preferences, the field with feedback, the save state in words, and the settled clash from their own controls. */
 export class FormState implements VeneerComponentInterface {
@@ -52,7 +45,7 @@ export class FormState implements VeneerComponentInterface {
 	#guard(): void {
 		const { signal } = this.#lifetime
 		for (const host of this.#element.querySelectorAll<HTMLFormElement>('form[data-vn-form]')) {
-			const line = host.querySelector<HTMLElement>('[data-tone]')
+			const line = host.querySelector<HTMLElement>('[data-vn-tone]')
 			const save = host.querySelector<HTMLButtonElement>('button[type="submit"]')
 			const reset = host.querySelector<HTMLButtonElement>('button[type="reset"]')
 			if (!line || !save || !reset) continue
@@ -75,11 +68,9 @@ export class FormState implements VeneerComponentInterface {
 				kept: true,
 				on: {
 					arm: () => {
-						fillReset(reset, true)
 						writeState(line, warning, 'warning')
 					},
 					disarm: () => {
-						fillReset(reset, false)
 						if (line.children[1]?.textContent === warning)
 							writeState(line, 'Unsaved changes', 'warning')
 					},
@@ -150,7 +141,7 @@ export class FormState implements VeneerComponentInterface {
 			const input = form.querySelector('input')
 			const save = form.querySelector<HTMLElement>('[type="submit"]')
 			const fill = form.querySelector<HTMLElement>('[data-form-state-fill]')
-			const line = form.querySelector<HTMLElement>('[data-tone]')
+			const line = form.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!input || !save || !fill || !line) continue
 			this.#listen(input, 'input', () => writeState(line, 'Unsaved changes', 'warning'))
 			this.#listen(fill, 'click', () => {
@@ -182,7 +173,7 @@ export class FormState implements VeneerComponentInterface {
 			const keep = field.querySelector<HTMLElement>('[data-form-state-keep]')
 			const accept = field.querySelector<HTMLElement>('[data-form-state-accept]')
 			const undo = field.querySelector<HTMLElement>('[data-form-state-undo]')
-			const line = findExample(field).querySelector<HTMLElement>('[data-tone]')
+			const line = findExample(field).querySelector<HTMLElement>('[data-vn-tone]')
 			if (!input || !settled || !keep || !accept || !undo || !line) continue
 			const theirs = field.dataset.formStateClash ?? ''
 			const rest = line.querySelector('[role="status"]')?.textContent ?? ''

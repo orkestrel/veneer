@@ -112,7 +112,7 @@ describe('Rove', () => {
 						expect(scanCardSpecimen(figure)).toStrictEqual([])
 						expect(
 							figure
-								.querySelector('.status-dot-secondary')
+								.querySelector('[data-vn-tone="secondary"] .status-dot')
 								?.checkVisibility({ visibilityProperty: true }),
 						).toBe(true)
 						const shown = [...row.children].filter((item) => item.checkVisibility())

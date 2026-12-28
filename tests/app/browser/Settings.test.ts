@@ -600,43 +600,40 @@ describe('Settings', () => {
 			const discard = requireValue(host.querySelector<HTMLButtonElement>('[data-settings-discard]'))
 			const dot = requireValue(strip.querySelector('.status-dot'))
 			expect(dot.getAttribute('aria-hidden')).toBe('true')
-			for (const { text, presses, tone, sentence, tint } of [
+			for (const { text, presses, tone, sentence } of [
 				{
 					text: '',
 					presses: [],
 					tone: 'secondary',
 					sentence: 'No saved preferences on this device yet.',
-					tint: ['text-secondary-emphasis'],
 				},
 				{
 					text: 'team@example.com',
 					presses: [name],
 					tone: 'warning',
 					sentence: 'Unsaved changes',
-					tint: ['bg-warning-subtle', 'text-warning-emphasis'],
 				},
 				{
 					text: 'team@example.com',
 					presses: [discard],
 					tone: 'danger',
 					sentence: 'Press Discard again to drop your changes.',
-					tint: ['bg-danger-subtle', 'text-danger-emphasis'],
 				},
 				{
 					text: 'team@example.com',
 					presses: [save],
 					tone: 'success',
 					sentence: 'Saved on this device',
-					tint: ['bg-success-subtle', 'text-success-emphasis'],
 				},
 			]) {
 				await userEvent.fill(email, text)
 				for (const element of presses) await userEvent.click(element)
 				await waitForCondition(sentence, () => status.textContent === sentence)
-				expect(dot.classList.contains(`status-dot-${tone}`)).toBe(true)
-				expect(
-					strip.className.match(/\b(?:bg|text)-\w+-(?:subtle|emphasis)\b/gu)?.sort(),
-				).toStrictEqual(tint)
+				expect(strip.dataset.vnTone).toBe(tone)
+				expect(dot.classList.contains('status-dot')).toBe(true)
+				expect(readStyle(strip, 'background-color') === 'rgba(0, 0, 0, 0)').toBe(
+					tone === 'secondary',
+				)
 				expect([
 					discard.classList.contains('btn-danger'),
 					discard.classList.contains('btn-body'),

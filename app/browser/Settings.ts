@@ -401,10 +401,6 @@ export class Settings {
 		const initial = this.#state === 'initial'
 		const notice = this.#describe()
 		writeState(this.#strip, notice.text, notice.tone)
-		for (const { element, armed } of [this.#discard, ...this.#reloads, this.#reset]) {
-			element.classList.toggle('btn-danger', armed)
-			element.classList.toggle('btn-body', !armed)
-		}
 		this.#total()
 		// Nothing is left to save once the saved record matches the draft.
 		const clean = this.#record !== undefined && !dirty

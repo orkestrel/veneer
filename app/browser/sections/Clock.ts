@@ -64,7 +64,7 @@ export class Clock implements VeneerComponentInterface {
 	}
 
 	#run(host: HTMLElement): void {
-		const line = host.querySelector<HTMLElement>('[data-tone]')
+		const line = host.querySelector<HTMLElement>('[data-vn-tone]')
 		if (!line) return
 		const toggle = host.querySelector<HTMLElement>('[data-clock-toggle]')
 		const lap = host.querySelector<HTMLElement>('[data-clock-lap]')
@@ -111,7 +111,6 @@ export class Clock implements VeneerComponentInterface {
 				when: () => timer.laps.length > 0,
 				on: {
 					arm: () => {
-						reset.classList.replace('btn-body', 'btn-danger')
 						const count = timer.laps.length
 						writeState(
 							line,
@@ -120,7 +119,6 @@ export class Clock implements VeneerComponentInterface {
 						)
 					},
 					disarm: () => {
-						reset.classList.replace('btn-danger', 'btn-body')
 						this.#say(line, timer, true)
 					},
 				},

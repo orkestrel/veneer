@@ -6,6 +6,9 @@ import built from '../dist/src/bootstrap/index.css?raw'
 import builtStyles from '../dist/src/styles/index.css?raw'
 import builtThemes from '../dist/src/styles/themes/index.css?raw'
 import builtOnehalf from '../dist/src/onehalf/index.css?raw'
+import builtHighcontrast from '../dist/src/highcontrast/index.css?raw'
+import highcontrastFixture from './fixtures/styles/highcontrast.json'
+import onehalfFixture from './fixtures/styles/onehalf.json'
 import bundled from './fixtures/bootstrap/bundled.scss?inline'
 import collisions from './fixtures/integration/collisions.html?raw'
 import keyframes from './fixtures/integration/consumer-keyframes.css?raw'
@@ -291,12 +294,20 @@ describe('cross-face composition', () => {
 })
 
 describe('built sheet layers', () => {
+	afterEach(() => teardown.destroy())
+
 	it('keeps every pair of built sheets disjoint in each shared layer', () => {
-		const sheets = [built, builtStyles, builtThemes, builtOnehalf].map((text, index) => {
-			const sheet = new CSSStyleSheet()
-			sheet.replaceSync(text)
-			return { sheet, layers: collectLayerClasses(sheet), owned: requireValue(SHEET_LAYERS[index]) }
-		})
+		const sheets = [built, builtStyles, builtThemes, builtOnehalf, builtHighcontrast].map(
+			(text, index) => {
+				const sheet = new CSSStyleSheet()
+				sheet.replaceSync(text)
+				return {
+					sheet,
+					layers: collectLayerClasses(sheet),
+					owned: requireValue(SHEET_LAYERS[index]),
+				}
+			},
+		)
 		const measured = []
 		for (const [index, left] of sheets.entries()) {
 			for (const [offset, right] of sheets.slice(index + 1).entries()) {
@@ -318,6 +329,64 @@ describe('built sheet layers', () => {
 		}
 		expect(measured).toContainEqual({ left: 1, right: 2, layer: 'theme' })
 		expect(measured).toContainEqual({ left: 1, right: 3, layer: 'theme' })
+		expect(measured).toContainEqual({ left: 1, right: 4, layer: 'theme' })
 		expect(measured).toContainEqual({ left: 2, right: 3, layer: 'theme' })
+		expect(measured).toContainEqual({ left: 2, right: 4, layer: 'theme' })
+		expect(measured).toContainEqual({ left: 3, right: 4, layer: 'theme' })
 	})
+
+	it.each(['light', 'dark'] as const)(
+		'resolves nested default and onehalf subtrees inside a highcontrast %s subtree to their own built values',
+		(mode) => {
+			for (const text of [built, builtStyles, builtThemes, builtOnehalf, builtHighcontrast]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = render(`
+				<div data-vn-theme="highcontrast" data-bs-theme="${mode}">
+					<div data-vn-theme="default" data-bs-theme="light"></div>
+					<div data-vn-theme="default" data-bs-theme="dark"></div>
+					<div data-vn-theme="onehalf" data-bs-theme="light"></div>
+					<div data-vn-theme="onehalf" data-bs-theme="dark"></div>
+				</div>
+				<div data-vn-theme="default" data-bs-theme="light"></div>
+				<div data-vn-theme="default" data-bs-theme="dark"></div>
+				<div data-vn-theme="onehalf" data-bs-theme="light"></div>
+				<div data-vn-theme="onehalf" data-bs-theme="dark"></div>
+			`)
+			teardown.add(() => fixture.remove())
+			const [outer, defaultLight, defaultDark, onehalfLight, onehalfDark] = Array.from(
+				fixture.children,
+			)
+			const [nestedDefaultLight, nestedDefaultDark, nestedOnehalfLight, nestedOnehalfDark] =
+				Array.from(requireValue(outer).children)
+			const names = Object.keys(highcontrastFixture.light)
+			const highcontrastExpected: Readonly<Record<string, string>> = highcontrastFixture[mode]
+			const onehalfExpected: Readonly<Record<'light' | 'dark', Readonly<Record<string, string>>>> =
+				onehalfFixture
+			expect(readToken(requireValue(outer), '--bs-primary')).toBe(
+				highcontrastExpected['--bs-primary'],
+			)
+			expect(readToken(requireValue(nestedOnehalfLight), '--bs-primary')).toBe(
+				onehalfExpected.light['--bs-primary'],
+			)
+			expect(readToken(requireValue(nestedOnehalfDark), '--bs-primary')).toBe(
+				onehalfExpected.dark['--bs-primary'],
+			)
+			for (const [nested, standalone, label] of [
+				[nestedDefaultLight, defaultLight, 'default light'],
+				[nestedDefaultDark, defaultDark, 'default dark'],
+				[nestedOnehalfLight, onehalfLight, 'onehalf light'],
+				[nestedOnehalfDark, onehalfDark, 'onehalf dark'],
+			] as const) {
+				expect(
+					names.filter(
+						(name) =>
+							readStyle(requireValue(nested), name) !== readStyle(requireValue(standalone), name),
+					),
+					`${mode} -> ${label}`,
+				).toEqual([])
+			}
+		},
+	)
 })

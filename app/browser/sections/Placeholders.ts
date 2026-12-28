@@ -36,7 +36,7 @@ export class Placeholders implements VeneerComponentInterface {
 			'[data-placeholders-reload]',
 		)) {
 			const figure = findExample(reload)
-			const line = figure.querySelector<HTMLElement>('[data-tone]')
+			const line = figure.querySelector<HTMLElement>('[data-vn-tone]')
 			const layouts = figure.querySelectorAll<HTMLElement>('[data-placeholders-layout]')
 			if (!line || !layouts) continue
 			reload.addEventListener(

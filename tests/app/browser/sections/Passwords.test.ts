@@ -186,7 +186,7 @@ describe('Passwords', () => {
 			for (const title of ['Password with a confirm field', 'Sign-in password'] as const) {
 				const figure = resolveSpecimen(title)
 				const form = requireValue(figure.querySelector('form'))
-				const line = requireValue(figure.querySelector<HTMLElement>('[data-tone]'))
+				const line = requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]'))
 				const inputs = [...figure.querySelectorAll<HTMLInputElement>('[data-vn-password] input')]
 				const held = [...figure.querySelectorAll(HELD)]
 				const rest = readOffsetBoxes(held, figure)
@@ -329,7 +329,7 @@ describe('Passwords', () => {
 				],
 			] as const) {
 				const figure = resolveSpecimen(title)
-				const line = requireValue(figure.querySelector<HTMLElement>('[data-tone]'))
+				const line = requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]'))
 				const save = requireValue(figure.querySelector<HTMLElement>('[type="submit"]'))
 				const inputs = [...figure.querySelectorAll<HTMLInputElement>('[data-vn-password] input')]
 				for (const [values, target, text, tone] of steps) {
@@ -340,13 +340,13 @@ describe('Passwords', () => {
 					figure.querySelector<HTMLElement>('[command]')?.click()
 					save.focus()
 					await pressKeys('{Enter}')
-					expect([line.innerText.trim(), line.dataset.tone]).toStrictEqual([text, tone])
+					expect([line.innerText.trim(), line.dataset.vnTone]).toStrictEqual([text, tone])
 					expect(inputs.map((input) => input.type)).toStrictEqual(inputs.map(() => 'password'))
 					expect(document.activeElement).toBe(target === undefined ? save : inputs[target])
 				}
 				requireValue(inputs[0]).focus()
 				await pressKeys('h')
-				expect(line.dataset.tone).toBe('secondary')
+				expect(line.dataset.vnTone).toBe('secondary')
 			}
 		}, 60_000)
 

@@ -9,7 +9,7 @@ describe('ScreenLock', () => {
 	it('says that the screen stays on or can sleep, names a refusal with its facts, and says nothing after its end', () => {
 		const host = render(markup)
 		const figure = requireValue(host.querySelector('#dispatch-screen-lock')?.closest('figure'))
-		const line = requireValue(figure.querySelector<HTMLElement>('[data-tone]'))
+		const line = requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]'))
 		const detail = requireValue(figure.querySelector('details'))
 		const lock = new ScreenLock(host)
 		const page = requireValue(figure.querySelector('#dispatch-screen-lock'))
@@ -18,19 +18,23 @@ describe('ScreenLock', () => {
 		figure.dispatchEvent(
 			new CustomEvent(VENEER_WAKE_EVENTS.error, { detail: { error: new Error('Refused') } }),
 		)
-		expect([line.dataset.tone, detail.classList.contains('d-none')]).toStrictEqual([
+		expect([line.dataset.vnTone, detail.classList.contains('d-none')]).toStrictEqual([
 			'danger',
 			false,
 		])
 		expect(detail.querySelectorAll('li').length).toBeGreaterThan(0)
 		figure.dispatchEvent(new CustomEvent(VENEER_WAKE_EVENTS.change, { detail: { active: true } }))
 		expect([
-			line.dataset.tone,
+			line.dataset.vnTone,
 			detail.classList.contains('d-none'),
 			detail.querySelectorAll('li').length,
 		]).toStrictEqual(['success', true, 0])
 		lock.destroy()
 		figure.dispatchEvent(new CustomEvent(VENEER_WAKE_EVENTS.change, { detail: { active: false } }))
-		expect([line.dataset.tone, lock.destroyed, lock.element]).toStrictEqual(['success', true, host])
+		expect([line.dataset.vnTone, lock.destroyed, lock.element]).toStrictEqual([
+			'success',
+			true,
+			host,
+		])
 	})
 })

@@ -628,7 +628,7 @@ describe('CommandPalette', () => {
 						'query',
 					],
 					...['more', 'pinned', 'stay', 'confirm', 'armed', 'keywords', 'aside', 'label', 'value'],
-					...['empty', 'loading', 'failed', 'current', 'shown', 'placeholder'],
+					...['empty', 'slow', 'failed', 'current', 'shown', 'placeholder'],
 				].map((name) => `data-vn-${name}`),
 				TOKEN_NAMES.veneer.palette.height,
 			]

@@ -57,7 +57,7 @@ export class ListGroup implements VeneerComponentInterface {
 			const list = host.querySelector('ul')
 			const button = host.querySelector('button')
 			const count = host.querySelector('[data-list-group-drawn]')
-			const line = host.querySelector<HTMLElement>('[data-tone]')
+			const line = host.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!list || !button || !count || !line) continue
 			const drawn = new Set<EventTarget>()
 			list.addEventListener(
@@ -101,7 +101,7 @@ export class ListGroup implements VeneerComponentInterface {
 			const list = host.querySelector('ul')
 			const rest = host.querySelector('template')
 			const button = host.querySelector('button')
-			const line = host.querySelector<HTMLElement>('[data-tone]')
+			const line = host.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!list || !rest || !button || !line) continue
 			button.addEventListener(
 				'click',

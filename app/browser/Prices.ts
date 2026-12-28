@@ -441,10 +441,6 @@ export class Prices {
 		const cells = [...extractChanges(document.values, document.baseline)].flatMap(
 			(name) => extractPriceCell(document.field(name)) ?? [],
 		)
-		for (const { element, armed } of [this.#discardConfirm, this.#resetConfirm]) {
-			element.classList.toggle('btn-danger', armed)
-			element.classList.toggle('btn-body', !armed)
-		}
 		const clean = !document.dirty
 		const held = this.#host.ownerDocument.activeElement
 		for (const button of [this.#save, this.#discard])

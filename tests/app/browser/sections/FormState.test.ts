@@ -21,7 +21,7 @@ import {
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 // Names the elements whose boxes hold through every state of the save.
 const HELD =
-	'.card, .card-body, .card-footer, .form-control, button, [data-tone], [role="status"], figcaption'
+	'.card, .card-body, .card-footer, .form-control, button, [data-vn-tone], [role="status"], figcaption'
 
 describe('FormState', () => {
 	describe('save state in words at 390 px', () => {
@@ -74,7 +74,7 @@ describe('FormState', () => {
 
 		it('names every save state in words, glyph, and tint beside the heading and moves nothing', async () => {
 			const figure = resolveSpecimen('Save state in words')
-			const line = requireValue(figure.querySelector<HTMLElement>('[data-tone]'))
+			const line = requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]'))
 			const input = requireValue(figure.querySelector('input'))
 			expect(line.innerText.trim()).toBe('Saved at 09:40')
 			await clickAccessible('button', 'Depot')
@@ -94,8 +94,8 @@ describe('FormState', () => {
 				'Not saved. Enter an address.',
 			])
 			await waitForPaint()
-			expect(line.classList.contains('bg-danger-subtle')).toBe(true)
-			expect(line.firstElementChild?.classList.contains('status-dot-danger')).toBe(true)
+			expect(line.dataset.vnTone).toBe('danger')
+			expect(line.firstElementChild?.classList.contains('status-dot')).toBe(true)
 			expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
 			expect([...boxes]).toHaveLength(1)
 		})

@@ -25,7 +25,7 @@ import {
 } from '@src/browser'
 import { BOARD_COLUMNS, BOARD_MOVEMENTS } from './constants.js'
 import { createIcon } from './factories.js'
-import { buildElement, fillReset, writeState } from './helpers.js'
+import { buildElement, writeState } from './helpers.js'
 import { BOARD_TEMPLATE } from './templates.js'
 
 /**
@@ -893,7 +893,6 @@ export class Board {
 	// arming moves neither button.
 	#warn(): void {
 		const armed = this.#confirm.armed
-		fillReset(this.#cancel, armed)
 		writeState(
 			this.#warning,
 			armed ? 'Press Cancel again to drop your changes.' : 'Changes last for this page session.',

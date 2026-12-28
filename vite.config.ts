@@ -1191,6 +1191,7 @@ export function integration(override?: UserConfig): UserConfig {
 const browserBenches = [
 	'tests/src/styles/**/*.bench.ts',
 	'tests/src/onehalf/**/*.bench.ts',
+	'tests/src/highcontrast/**/*.bench.ts',
 	'tests/src/bootstrap/**/*.bench.ts',
 	'tests/src/browser/**/*.bench.ts',
 	'tests/src/vue/**/*.bench.ts',
@@ -1258,6 +1259,7 @@ export default defineConfig({
 		projects: [
 			'./configs/src/vite.styles.config.ts',
 			'./configs/src/vite.onehalf.config.ts',
+			'./configs/src/vite.highcontrast.config.ts',
 			'./configs/src/vite.bootstrap.config.ts',
 			srcCore,
 			srcBrowser,

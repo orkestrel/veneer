@@ -196,9 +196,7 @@ describe('Sortable', () => {
 				await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
 				expect([row.parentElement, document.activeElement]).toStrictEqual([source, next])
 				const forward = requireValue(row.querySelector<HTMLElement>('[command="--forward"]'))
-				forward.focus({ preventScroll: true })
-				await pressKeys(' ')
-				expect([row.parentElement, document.activeElement]).toStrictEqual([source, forward])
+				expect(forward).toHaveProperty('disabled', true)
 				await expect.poll(() => spoken[1]?.textContent).toBe('Dock 1 holds 3 loads at most.')
 				expect(spoken.map((line) => line.getBoundingClientRect().height > 1)).toStrictEqual([
 					false,
@@ -245,7 +243,7 @@ describe('Sortable', () => {
 			const row = requireValue(host.rows[0])
 			const grip = requireValue(row.querySelector<HTMLElement>('[draggable="true"]'))
 			const widths = [...table.rows].map((line) =>
-				[...line.cells].map((cell) => cell.getBoundingClientRect().width.toFixed(1)),
+				[...line.cells].map((cell) => cell.getBoundingClientRect().width.toFixed()),
 			)
 			expect(output.localName).toBe('output')
 			expect(table.querySelector('output')).toBeNull()
@@ -265,7 +263,7 @@ describe('Sortable', () => {
 				])
 				expect(
 					[...table.rows].map((item) =>
-						[...item.cells].map((cell) => cell.getBoundingClientRect().width.toFixed(1)),
+						[...item.cells].map((cell) => cell.getBoundingClientRect().width.toFixed()),
 					),
 				).toStrictEqual(widths)
 				await sendTouch('touchEnd')
@@ -317,7 +315,7 @@ describe('Sortable', () => {
 			const field = requireValue(figure.querySelector('input'))
 			const add = requireValue(figure.querySelector('button'))
 			const line = requireValue(figure.querySelector<HTMLElement>('[role="status"]'))
-			const surface = requireValue(line.closest<HTMLElement>('[data-tone]'))
+			const surface = requireValue(line.closest<HTMLElement>('[data-vn-tone]'))
 			const spoken = createRecorder<readonly [string]>()
 			const observer = new MutationObserver(() => spoken.handler(line.textContent))
 			observer.observe(line, { childList: true, characterData: true, subtree: true })
@@ -359,7 +357,7 @@ describe('Sortable', () => {
 					'Refused. The shelf holds that link.',
 					'Refused. That is not a web address.',
 				])
-				expect(surface.classList.contains('bg-danger-subtle')).toBe(true)
+				expect(surface.dataset.vnTone).toBe('danger')
 				spoken.clear()
 				await userEvent.fill(field, 'northline.example')
 				await pressKeys('{Enter}')

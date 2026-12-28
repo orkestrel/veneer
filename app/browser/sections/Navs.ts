@@ -91,7 +91,7 @@ export class Navs implements VeneerComponentInterface {
 			const panes = host.querySelector<HTMLElement>('.tab-content')
 			const add = host.querySelector<HTMLElement>('[data-navs-add]')
 			const undo = host.querySelector<HTMLElement>('[data-navs-undo]')
-			const line = host.querySelector<HTMLElement>('[data-tone]')
+			const line = host.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!list || !panes || !add || !undo || !line) continue
 			list.addEventListener(
 				'click',
@@ -216,7 +216,7 @@ export class Navs implements VeneerComponentInterface {
 		for (const host of this.#find('[data-navs-pager]')) {
 			const jump = host.querySelector('select')
 			const list = host.querySelector<HTMLElement>('.pagination')
-			const line = host.querySelector<HTMLElement>('[data-tone]')
+			const line = host.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!jump || !list || !line) continue
 			list.addEventListener(
 				'click',
@@ -340,7 +340,7 @@ export class Navs implements VeneerComponentInterface {
 			const button = host.querySelector<HTMLElement>('[data-navs-more]')
 			const region = host.querySelector<HTMLElement>('[role="region"]')
 			const body = host.querySelector('tbody')
-			const line = host.querySelector<HTMLElement>('[data-tone]')
+			const line = host.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!button || !region || !body || !line) continue
 			button.addEventListener(
 				'click',
@@ -380,7 +380,7 @@ export class Navs implements VeneerComponentInterface {
 
 	#say(): void {
 		for (const button of this.#find('[data-navs-say]')) {
-			const line = findExample(button).querySelector<HTMLElement>('[data-tone]')
+			const line = findExample(button).querySelector<HTMLElement>('[data-vn-tone]')
 			if (!line) continue
 			button.addEventListener(
 				'click',

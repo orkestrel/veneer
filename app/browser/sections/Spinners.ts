@@ -1,7 +1,7 @@
 import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { showPane } from '@src/browser'
-import { delayAnswer, paintState, writeState } from '../helpers.js'
+import { delayAnswer, writeState } from '../helpers.js'
 
 /** Runs the working line and the page loader from their own controls; nothing starts on load. */
 export class Spinners implements VeneerComponentInterface {
@@ -40,7 +40,7 @@ export class Spinners implements VeneerComponentInterface {
 	#work(): void {
 		for (const run of this.#element.querySelectorAll<HTMLElement>('[data-spinners-run]')) {
 			const card = run.closest('.card')
-			const line = card?.querySelector<HTMLElement>('[data-tone]')
+			const line = card?.querySelector<HTMLElement>('[data-vn-tone]')
 			const count = card?.querySelector<HTMLElement>('[data-spinners-count]')
 			const fault = card?.querySelector('input')
 			if (!line || !count || !fault) continue
@@ -78,7 +78,7 @@ export class Spinners implements VeneerComponentInterface {
 	#page(): void {
 		for (const reload of this.#element.querySelectorAll<HTMLElement>('[data-spinners-reload]')) {
 			const card = reload.closest('.card')
-			const line = card?.querySelector<HTMLElement>('[data-tone]')
+			const line = card?.querySelector<HTMLElement>('[data-vn-tone]')
 			const page = card?.querySelector<HTMLElement>('[data-spinners-page]')
 			const [content, layer] = page?.children ?? []
 			if (!line || !page || !content || !layer) continue
@@ -152,7 +152,7 @@ export class Spinners implements VeneerComponentInterface {
 		for (const step of run
 			.closest('.card')
 			?.querySelectorAll<HTMLElement>('[data-spinners-phase]') ?? []) {
-			const held = step.querySelector<HTMLElement>('.badge')?.dataset.tone
+			const held = step.querySelector<HTMLElement>('.badge')?.dataset.vnTone
 			if (held === 'primary') this.#step(step, tone, word)
 			else if (held === 'light') this.#step(step, 'secondary', 'Skipped')
 		}
@@ -164,7 +164,10 @@ export class Spinners implements VeneerComponentInterface {
 		const glyph = step.firstElementChild
 		const badge = step.querySelector<HTMLElement>('.badge')
 		if (!glyph || !badge || badge.textContent === word) return
-		paintState(badge, glyph, tone)
+		const held = badge.dataset.vnTone
+		if (held !== undefined) glyph.classList.remove(`status-dot-${held}`)
+		glyph.classList.add(`status-dot-${tone}`)
+		badge.dataset.vnTone = tone
 		badge.textContent = word
 	}
 }

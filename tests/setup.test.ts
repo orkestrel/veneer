@@ -1742,12 +1742,25 @@ describe('styles face load reader', () => {
 		expect(inferStyleFace('src/styles/./themes/index.scss')).toBe('styles')
 		expect(inferStyleFace('src/onehalf/index.scss')).toBe('onehalf')
 		expect(inferStyleFace('src/onehalf/../styles/tokens')).toBe('styles')
+		expect(inferStyleFace('src/highcontrast/index.scss')).toBe('highcontrast')
+		expect(inferStyleFace('src/highcontrast/../styles/tokens')).toBe('styles')
 		expect(inferStyleFace('src/browser/index.ts')).toBeUndefined()
 		expect(inferStyleFace('src/bootstrap-other/index.ts')).toBeUndefined()
 		expect(inferStyleFace('app/styles/index.ts')).toBeUndefined()
 		expect(
-			scanStyleLoads(new Map([['src/onehalf/_theme.scss', "@use '../styles/tokens';"]])),
+			scanStyleLoads(
+				new Map([
+					['src/onehalf/_theme.scss', "@use '../styles/tokens';"],
+					['src/highcontrast/_theme.scss', "@use '../styles/tokens';"],
+				]),
+			),
 		).toEqual([
+			{
+				file: 'src/highcontrast/_theme.scss',
+				line: 1,
+				statement: '@use',
+				target: '../styles/tokens',
+			},
 			{
 				file: 'src/onehalf/_theme.scss',
 				line: 1,
@@ -1760,6 +1773,7 @@ describe('styles face load reader', () => {
 				new Map([
 					['src/styles/themes/index.scss', "@use '../../styles/tokens'; @use '../../core/tokens';"],
 					['src/onehalf/index.scss', "@use 'tokens'; @use 'theme';"],
+					['src/highcontrast/index.scss', "@use 'tokens'; @use 'theme';"],
 					['src/browser/index.ts', "import '../bootstrap/sheet.js';"],
 					['src/bootstrap/index.ts', "import '../styles/sheet.js';"],
 					['src/styles/index.css', "@import '../bootstrap/index.css';"],

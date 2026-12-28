@@ -1226,7 +1226,7 @@ export function inferStyleFace(path: string): string | undefined {
 	const face = segments[1]
 	return segments[0] === 'src' &&
 		face !== undefined &&
-		['bootstrap', 'styles', 'onehalf'].includes(face)
+		['bootstrap', 'styles', 'onehalf', 'highcontrast'].includes(face)
 		? face
 		: undefined
 }
@@ -1551,6 +1551,7 @@ export const SHEET_LAYERS: ReadonlyArray<readonly string[]> = Object.freeze([
 		'modifiers',
 		'utilities',
 	]),
+	Object.freeze(['theme']),
 	Object.freeze(['theme']),
 	Object.freeze(['theme']),
 ])

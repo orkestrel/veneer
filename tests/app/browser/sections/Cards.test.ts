@@ -545,16 +545,16 @@ describe('Cards', () => {
 			)
 			expect(approve?.width).toBe(back?.width)
 			expect(approve?.width).toBe(
-				requireValue(footer.querySelector('[data-tone]')).getBoundingClientRect().width,
+				requireValue(footer.querySelector('[data-vn-tone]')).getBoundingClientRect().width,
 			)
 			expect(approve?.bottom).toBeLessThan(requireValue(back).top)
 			expect(footer.querySelectorAll('.btn-primary')).toHaveLength(1)
 			await clickAccessible('button', 'Return')
 			expect(words.get(title)).toStrictEqual(['Returned to Tern Haulage.'])
-			const tint = requireValue(footer.querySelector('[data-tone]')).classList
-			expect(tint.contains('bg-warning-subtle')).toBe(true)
+			const strip = requireValue(footer.querySelector<HTMLElement>('[data-vn-tone]'))
+			expect(strip.dataset.vnTone).toBe('warning')
 			await clickAccessible('button', 'Approve')
-			expect(tint.contains('bg-success-subtle')).toBe(true)
+			expect(strip.dataset.vnTone).toBe('success')
 			expect(words.get(title)?.at(-1)).toBe('Approved for payment.')
 			expect([...requireValue(boxes.get(title))]).toHaveLength(1)
 		})

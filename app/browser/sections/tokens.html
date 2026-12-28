@@ -434,6 +434,90 @@
 		</figure>
 	</div>
 	<div class="col-lg-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tokens-floater-title">
+			<div class="card-body vstack gap-3">
+				<p class="small text-body-secondary mb-0">
+					The <a class="link-body-emphasis" href="#floater">Floater</a> section moves its floaters
+					between these edges.
+				</p>
+				<div class="position-relative border rounded bg-body-tertiary p-5">
+					<div
+						class="position-absolute bg-body rounded shadow-sm"
+						data-vn-floater
+						data-vn-place="bottom-end"
+					>
+						<button type="button" class="btn btn-body btn-sm" data-vn-grip>Move</button>
+					</div>
+				</div>
+				<table class="table table-sm small mb-0">
+					<thead>
+						<tr>
+							<th scope="col" class="w-50">Token</th>
+							<th scope="col">Default</th>
+							<th scope="col">Resolved</th>
+						</tr>
+					</thead>
+					<tbody></tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tokens-floater-title" class="d-block fw-semibold">Floater</span>
+				<code class="text-body-secondary">data-vn-floater</code>
+				<span class="d-block text-body-secondary"
+					>The space to every edge, the extra room a page keeps at each edge, and the place along
+					the width and the height, from 0 to 1.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-lg-12 d-flex">
+		<figure class="card flex-fill mb-0" aria-labelledby="tokens-interval-title">
+			<div class="card-body vstack gap-3">
+				<fieldset>
+					<legend class="form-label fs-6">Rate per pallet in EUR</legend>
+					<div data-vn-interval data-vn-start="25" data-vn-end="75">
+						<input
+							class="form-range"
+							type="range"
+							min="40"
+							max="100"
+							value="55"
+							autocomplete="off"
+							aria-label="Lowest rate"
+						/>
+						<input
+							class="form-range"
+							type="range"
+							min="40"
+							max="100"
+							value="85"
+							autocomplete="off"
+							aria-label="Highest rate"
+						/>
+					</div>
+				</fieldset>
+				<table class="table table-sm small mb-0">
+					<thead>
+						<tr>
+							<th scope="col" class="w-50">Token</th>
+							<th scope="col">Default</th>
+							<th scope="col">Resolved</th>
+						</tr>
+					</thead>
+					<tbody></tbody>
+				</table>
+			</div>
+			<figcaption class="card-footer bg-transparent small">
+				<span id="tokens-interval-title" class="d-block fw-semibold">Interval</span>
+				<code class="text-body-secondary">data-vn-interval form-range</code>
+				<span class="d-block text-body-secondary"
+					>The place of the low value and of the high value along the track, in percent. The engine
+					writes both as a knob moves.</span
+				>
+			</figcaption>
+		</figure>
+	</div>
+	<div class="col-lg-12 d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="tokens-listbox-title">
 			<div class="card-body vstack gap-3">
 				<p class="small text-body-secondary mb-0">

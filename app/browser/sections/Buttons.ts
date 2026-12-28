@@ -52,7 +52,7 @@ export class Buttons implements VeneerComponentInterface {
 
 	// Each figure holds one state line, which speaks for every control of the figure.
 	#line(control: HTMLElement): HTMLElement | undefined {
-		return findExample(control).querySelector<HTMLElement>('[data-tone]') ?? undefined
+		return findExample(control).querySelector<HTMLElement>('[data-vn-tone]') ?? undefined
 	}
 
 	#tone(control: HTMLElement): SpecimenTone {

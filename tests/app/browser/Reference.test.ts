@@ -462,7 +462,7 @@ describe('Reference', () => {
 				() => status.textContent === 'Fullscreen',
 				COMPONENT_WAIT,
 			)
-			expect(status.parentElement?.classList.contains('bg-success-subtle')).toBe(true)
+			expect(status.parentElement?.dataset.vnTone).toBe('success')
 			reference.destroy()
 			await waitForCondition(
 				'destroy releases fullscreen',
@@ -1358,30 +1358,22 @@ describe('Phone specimens', () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Tree')
 		const figure = resolveSpecimen('Lazy children')
-		const line = requireValue(figure.querySelector<HTMLElement>('div[data-tone]'))
+		const line = requireValue(figure.querySelector<HTMLElement>('div[data-vn-tone]'))
 		const status = requireValue(line.querySelector<HTMLOutputElement>(':scope > output'))
 		const dot = requireValue(line.querySelector(':scope > .status-dot'))
 		expect(status.value).toBe('No folder opened')
-		expect(line.className).not.toMatch(/\bbg-/u)
+		expect(readStyle(line, 'background-color')).toBe('rgba(0, 0, 0, 0)')
 		const height = line.getBoundingClientRect().height
-		for (const [name, text, tone, classes] of [
-			[
-				'Offline archive',
-				'The archive is offline. Open it to retry.',
-				'danger',
-				['bg-danger-subtle', 'text-danger-emphasis'],
-			],
-			['Sailing archive', '2 folders opened', 'secondary', ['text-secondary-emphasis']],
+		for (const [name, text, tone, tinted] of [
+			['Offline archive', 'The archive is offline. Open it to retry.', 'danger', true],
+			['Sailing archive', '2 folders opened', 'secondary', false],
 		] as const) {
 			await page.elementLocator(figure).getByRole('treeitem', { name, exact: true }).click()
 			await waitForCondition(`the ${name} answers`, () => status.value === text, COMPONENT_WAIT)
 			await waitForPaint()
-			expect(
-				[...line.classList]
-					.filter((entry) => /^(?:bg|text)-\w+-(?:subtle|emphasis)$/u.test(entry))
-					.toSorted(),
-			).toStrictEqual([...classes])
-			expect(dot.classList.contains(`status-dot-${tone}`)).toBe(true)
+			expect(line.dataset.vnTone).toBe(tone)
+			expect(readStyle(line, 'background-color') !== 'rgba(0, 0, 0, 0)').toBe(tinted)
+			expect(dot.classList.contains('status-dot')).toBe(true)
 			expect(dot.checkVisibility({ visibilityProperty: true })).toBe(true)
 			expect(readPaintedContrast(status)).toBeGreaterThan(4.5)
 			expect(line.getBoundingClientRect().height).toBe(height)
@@ -1393,7 +1385,9 @@ describe('Phone specimens', () => {
 		await buildShowcase()
 		await enterShowcaseRegion('Tree')
 		const figure = resolveSpecimen('Lazy children')
-		const status = requireValue(figure.querySelector<HTMLOutputElement>('div[data-tone] > output'))
+		const status = requireValue(
+			figure.querySelector<HTMLOutputElement>('div[data-vn-tone] > output'),
+		)
 		const folder = page
 			.elementLocator(figure)
 			.getByRole('treeitem', { name: 'Offline archive', exact: true })
@@ -1432,7 +1426,7 @@ describe('Phone specimens', () => {
 			Reflect.deleteProperty(Navigator.prototype, 'wakeLock')
 			await toggle.click()
 			await waitForCondition('the refusal shows', () => status.textContent !== 'Screen can sleep')
-			expect(status.parentElement?.classList.contains('bg-danger-subtle')).toBe(true)
+			expect(status.parentElement?.dataset.vnTone).toBe('danger')
 			const disclosure = requireValue(facts.closest('details'))
 			expect(disclosure.checkVisibility()).toBe(true)
 			expect(disclosure.open).toBe(false)
@@ -1456,7 +1450,7 @@ describe('Phone specimens', () => {
 		// An accepted request leaves no refusal to read, so the disclosure leaves with its facts.
 		await toggle.click()
 		await waitForCondition('the lock holds', () => status.textContent === 'Screen stays on')
-		expect(status.parentElement?.classList.contains('bg-success-subtle')).toBe(true)
+		expect(status.parentElement?.dataset.vnTone).toBe('success')
 		expect(facts.childElementCount).toBe(0)
 		expect(card.innerText).not.toContain('Reading')
 	})
@@ -1611,7 +1605,7 @@ describe('Tree specimens', () => {
 			const figure = resolveSpecimen('Checkbox outline')
 			const form = requireValue(figure.querySelector('form'))
 			const rows = [...figure.querySelectorAll<HTMLElement>('[role="treeitem"]')]
-			const line = requireValue(figure.querySelector<HTMLElement>('[data-tone]'))
+			const line = requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]'))
 			const status = requireValue(line.querySelector('output'))
 			const parent = requireValue(rows[0])
 			const parentBox = requireValue(parent.querySelector('input'))

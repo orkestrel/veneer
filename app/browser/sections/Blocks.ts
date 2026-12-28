@@ -63,7 +63,7 @@ export class Blocks implements VeneerComponentInterface {
 	}
 
 	#say(part: Element, text: string, tone: SpecimenTone): void {
-		const line = findExample(part).querySelector<HTMLElement>('[data-tone]')
+		const line = findExample(part).querySelector<HTMLElement>('[data-vn-tone]')
 		if (line) writeState(line, text, tone)
 	}
 }

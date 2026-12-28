@@ -1040,6 +1040,10 @@ describe('styles face boundaries', () => {
 				'src/onehalf/index.scss',
 				"@use 'tokens';\n@use '../styles/tokens';\n@use '../bootstrap/tokens';",
 			)
+			scratch.write(
+				'src/highcontrast/index.scss',
+				"@use 'tokens';\n@use '../styles/tokens';\n@use '../bootstrap/tokens';",
+			)
 			for (const [index, files] of [readStyleSources(), readStyleSources(scratch.path)].entries()) {
 				const violations = []
 				for (const [file, source] of files) {
@@ -1092,6 +1096,8 @@ describe('styles face boundaries', () => {
 						: [
 								'src/bootstrap/index.scss:1 @use -> maps',
 								'src/bootstrap/index.scss:2 @use -> ../styles/tokens',
+								'src/highcontrast/index.scss:2 @use -> ../styles/tokens',
+								'src/highcontrast/index.scss:3 @use -> ../bootstrap/tokens',
 								'src/onehalf/index.scss:2 @use -> ../styles/tokens',
 								'src/onehalf/index.scss:3 @use -> ../bootstrap/tokens',
 								'src/styles/_refused.scss:1 @use -> ../bootstrap/tokens',

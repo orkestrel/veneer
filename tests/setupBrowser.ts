@@ -10772,9 +10772,9 @@ export async function walkWizard(
 	answers: ReadonlyMap<string, string>,
 ): Promise<Readonly<{ findings: readonly string[]; lines: readonly string[] }>> {
 	const form = requireValue(figure.querySelector('form'))
-	const line = requireValue(form.querySelector<HTMLElement>('[data-tone]'))
+	const line = requireValue(form.querySelector<HTMLElement>('[data-vn-tone]'))
 	const findings: string[] = []
-	const lines = [`${readWizard(form).line} (${line.dataset.tone})`]
+	const lines = [`${readWizard(form).line} (${line.dataset.vnTone})`]
 	for (const step of form.querySelectorAll('fieldset')) {
 		await waitForPaint()
 		findings.push(...scanCardSpecimen(figure))
@@ -10787,7 +10787,7 @@ export async function walkWizard(
 		for (const field of [...step.querySelectorAll('input')].filter(({ value }) => value === '')) {
 			forward.click()
 			await waitForPaint()
-			lines.push(`${readWizard(form).line} (${line.dataset.tone})`)
+			lines.push(`${readWizard(form).line} (${line.dataset.vnTone})`)
 			findings.push(...scanCardSpecimen(figure))
 			if (readOffsetBoxes(held, figure).join() !== rest)
 				findings.push(`the refusal of the step ${step.name} moves a part`)
@@ -10797,7 +10797,7 @@ export async function walkWizard(
 			findings.push(...scanCardSpecimen(figure))
 		}
 		forward.click()
-		lines.push(`${readWizard(form).line} (${line.dataset.tone})`)
+		lines.push(`${readWizard(form).line} (${line.dataset.vnTone})`)
 	}
 	await waitForPaint()
 	findings.push(...scanCardSpecimen(figure))
@@ -17780,6 +17780,12 @@ export async function auditPlaygroundScripts(options: {
 				reference.reveal(screen)
 				await waitForFrame()
 				await waitForFrame()
+				// A seek bar stays held until its sound has loaded.
+				await waitForCondition(
+					'the sounds of the batch load',
+					() => [...screen.querySelectorAll('audio')].every((sound) => sound.readyState > 0),
+					{ budget: 2000 },
+				).catch(() => undefined)
 				const scripted = [...screen.querySelectorAll<HTMLElement>('figure[id]')].flatMap(
 					(figure) => {
 						const panel = figure.querySelector('figcaption > [id$="-playground"]')

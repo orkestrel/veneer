@@ -3,7 +3,7 @@ import { parseDocument } from '@orkestrel/html'
 import { htmlToMarkdown, renderMarkdown } from '@orkestrel/markdown'
 import { VENEER_EDITOR_EVENTS, createVeneerConfirm, renderEditorMarkup } from '@src/browser'
 import { MARKDOWN_GRAMMAR } from '../constants.js'
-import { buildElement, fillReset, readClock, tokenizeText, writeState } from '../helpers.js'
+import { buildElement, readClock, tokenizeText, writeState } from '../helpers.js'
 
 /** Writes the Markdown of an edited region beside it at each change that the editor reports, and says whether the note of a form is saved. */
 export class RichText implements VeneerComponentInterface {
@@ -51,7 +51,7 @@ export class RichText implements VeneerComponentInterface {
 	#guard(form: HTMLFormElement): void {
 		const control = form.querySelector('textarea')
 		const reset = form.querySelector<HTMLButtonElement>('button[type="reset"]')
-		const line = form.querySelector<HTMLElement>('[data-tone]')
+		const line = form.querySelector<HTMLElement>('[data-vn-tone]')
 		if (!control || !reset || !line) return
 		const { signal } = this.#lifetime
 		const warning = 'Press Reset again to return the note to its last saved words.'
@@ -75,11 +75,9 @@ export class RichText implements VeneerComponentInterface {
 			when: () => control.value !== control.defaultValue,
 			on: {
 				arm: () => {
-					fillReset(reset, true)
 					writeState(line, warning, 'warning')
 				},
 				disarm: () => {
-					fillReset(reset, false)
 					if (line.children[1]?.textContent === warning) this.#compare(control, line)
 				},
 			},

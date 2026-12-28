@@ -35,7 +35,7 @@ export class Progress implements VeneerComponentInterface {
 	#load(): void {
 		for (const card of this.#element.querySelectorAll<HTMLElement>('[data-progress-load]')) {
 			const bar = card.querySelector<HTMLElement>('[role="progressbar"]')
-			const line = card.querySelector<HTMLElement>('[data-tone]')
+			const line = card.querySelector<HTMLElement>('[data-vn-tone]')
 			const add = card.querySelector<HTMLElement>('[data-progress-add]')
 			const reset = card.querySelector<HTMLElement>('[data-progress-reset]')
 			if (!bar || !line || !add || !reset) continue

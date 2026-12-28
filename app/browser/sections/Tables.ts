@@ -68,7 +68,7 @@ export class Tables implements VeneerComponentInterface {
 
 	// Each figure holds one state line, which speaks for every control of the figure.
 	#say(within: Element, text: string, tone: SpecimenTone, busy = false): void {
-		const line = findExample(within).querySelector<HTMLElement>('[data-tone]')
+		const line = findExample(within).querySelector<HTMLElement>('[data-vn-tone]')
 		if (line) writeState(line, text, tone, busy)
 	}
 

@@ -4809,7 +4809,13 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 	Object.freeze({
 		component: 'Form state',
 		events: VENEER_FORM_EVENTS,
-		payload: Object.freeze({ dirty: 'None', clean: 'None', render: 'None', error: 'error' }),
+		payload: Object.freeze({
+			submit: 'submission, submitter',
+			dirty: 'None',
+			clean: 'None',
+			render: 'None',
+			error: 'error',
+		}),
 		cancelable: Object.freeze([]),
 	}),
 	Object.freeze({

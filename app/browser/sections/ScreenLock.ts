@@ -48,7 +48,7 @@ export class ScreenLock implements VeneerComponentInterface {
 			'#dispatch-screen-lock',
 		)) {
 			const host = findExample(toggle)
-			const line = host.querySelector<HTMLElement>('[data-tone]')
+			const line = host.querySelector<HTMLElement>('[data-vn-tone]')
 			const detail = host.querySelector('details')
 			const facts = detail?.querySelector('ul')
 			if (!line || !detail || !facts) continue

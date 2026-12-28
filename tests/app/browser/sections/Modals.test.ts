@@ -202,7 +202,7 @@ describe('Modals', () => {
 				COMPONENT_WAIT,
 			)
 			expect(document.activeElement).toBe(opener)
-			expect([line.dataset.tone, line.getBoundingClientRect().height]).toStrictEqual([
+			expect([line.dataset.vnTone, line.getBoundingClientRect().height]).toStrictEqual([
 				'success',
 				height,
 			])

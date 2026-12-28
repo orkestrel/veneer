@@ -35,7 +35,7 @@ import {
 const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 // Names the elements whose boxes hold through every state of the save.
 const HELD =
-	'.card, .card-body, .card-footer, .form-control, .level, button, [data-tone], [role="status"], figcaption'
+	'.card, .card-body, .card-footer, .form-control, .level, button, [data-vn-tone], [role="status"], figcaption'
 // Every look in which a specimen of this file holds its geometry.
 const LOOKS = [
 	{ name: 'light', pack: false, theme: 'light' },

@@ -92,7 +92,7 @@ export class Pictures implements VeneerComponentInterface {
 	}
 
 	#count(dialog: HTMLElement, host: HTMLElement): void {
-		const line = dialog.querySelector<HTMLElement>('[data-tone]')
+		const line = dialog.querySelector<HTMLElement>('[data-vn-tone]')
 		const pictures = [...host.querySelectorAll('img')]
 		const index = pictures.findIndex((picture) => picture.closest('.active') !== null)
 		const name = pictures[index]?.alt
@@ -152,7 +152,7 @@ export class Pictures implements VeneerComponentInterface {
 		// The rings follow the marks, so they read the chosen place after every pin has taken its own.
 		this.#match(pins, places)
 		showPane(map.querySelector('.level'), index)
-		const line = map.querySelector<HTMLElement>('[data-tone]')
+		const line = map.querySelector<HTMLElement>('[data-vn-tone]')
 		const words = places[index]?.dataset.picturesPlace
 		if (line && words !== undefined) writeState(line, words, 'secondary')
 	}

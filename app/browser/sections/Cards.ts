@@ -156,7 +156,7 @@ export class Cards implements VeneerComponentInterface {
 	// Writes the outcome of a closing action into the state line of the footer.
 	#close(): void {
 		for (const button of this.#element.querySelectorAll<HTMLElement>('[data-cards-say]')) {
-			const line = button.closest('.card')?.querySelector<HTMLElement>('[data-tone]')
+			const line = button.closest('.card')?.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!line) continue
 			const tone = (['success', 'warning'] as const).find(
 				(name) => name === button.dataset.cardsTone,
@@ -172,7 +172,7 @@ export class Cards implements VeneerComponentInterface {
 		for (const add of this.#element.querySelectorAll<HTMLElement>('[data-cards-add]')) {
 			const card = add.closest('.card')
 			const wish = card?.querySelector<HTMLElement>('[data-cards-wish]')
-			const line = card?.querySelector<HTMLElement>('[data-tone]')
+			const line = card?.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!card || !wish || !line) continue
 			this.#listen(add, 'click', () => {
 				const count = Number(add.dataset.cardsAdd) + 1

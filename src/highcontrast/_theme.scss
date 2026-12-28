@@ -1,0 +1,19 @@
+@use 'tokens';
+
+@layer theme {
+	@scope ([data-vn-theme='highcontrast']) to ([data-vn-theme]) {
+		:scope,
+		[data-bs-theme='light'] {
+			@each $property, $value in tokens.$light {
+				#{$property}: #{$value};
+			}
+		}
+
+		:scope[data-bs-theme='dark'],
+		[data-bs-theme='dark'] {
+			@each $property, $value in tokens.$dark {
+				#{$property}: #{$value};
+			}
+		}
+	}
+}

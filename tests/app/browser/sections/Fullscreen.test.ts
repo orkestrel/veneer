@@ -9,7 +9,7 @@ describe('Fullscreen', () => {
 	it('says in the line whether the preview fills the screen, and releases the preview at its end', () => {
 		const host = render(markup)
 		const preview = requireValue(host.querySelector<HTMLElement>('#fullscreen-preview'))
-		const line = requireValue(preview.querySelector<HTMLElement>('[data-tone]'))
+		const line = requireValue(preview.querySelector<HTMLElement>('[data-vn-tone]'))
 		const fullscreen = new Fullscreen(host)
 		const component = createVeneerFullscreen(preview)
 		for (const [active, tone] of [
@@ -19,7 +19,7 @@ describe('Fullscreen', () => {
 			preview.dispatchEvent(
 				new CustomEvent(VENEER_FULLSCREEN_EVENTS.change, { bubbles: true, detail: { active } }),
 			)
-			expect(line.dataset.tone).toBe(tone)
+			expect(line.dataset.vnTone).toBe(tone)
 		}
 		fullscreen.destroy()
 		expect([component.destroyed, fullscreen.destroyed, fullscreen.element]).toStrictEqual([

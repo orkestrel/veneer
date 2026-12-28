@@ -446,8 +446,8 @@ describe('Choices', () => {
 				'Saving Night delivery.',
 				'Night delivery is not saved. It stays off. The gate did not answer.',
 			])
-			const line = requireValue(figure.querySelector('[data-tone]'))
-			expect(line.classList.contains('bg-danger-subtle')).toBe(true)
+			const line = requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]'))
+			expect(line.dataset.vnTone).toBe('danger')
 			expect(readPaintedContrast(line)).toBeGreaterThan(4.5)
 			expect([...requireValue(boxes.get('Switch that saves'))]).toHaveLength(1)
 		}, 60_000)

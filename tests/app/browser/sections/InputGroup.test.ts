@@ -89,7 +89,7 @@ describe('InputGroup', () => {
 			await waitForPaint()
 			expect(matchesRingShadow(readStyle(box, 'box-shadow'), box)).toBe(true)
 			expect(
-				matchesColor(readStyle(box, 'border-top-color'), readToken(box, '--vn-form-focus-border')),
+				matchesColor(readStyle(box, 'border-top-color'), readToken(box, '--bs-link-color')),
 			).toBe(true)
 			expect(readStyle(input, 'box-shadow')).toBe('none')
 			expect(readStyle(input, 'outline-style')).toBe('none')

@@ -64,7 +64,7 @@ export class Rove implements VeneerComponentInterface {
 	}
 
 	#tell(): void {
-		const line = this.#element.querySelector<HTMLElement>('[data-tone]')
+		const line = this.#element.querySelector<HTMLElement>('[data-vn-tone]')
 		const count =
 			this.#element.querySelector('[data-vn-overflow-more] .dropdown-menu')?.childElementCount ?? 0
 		const noun =

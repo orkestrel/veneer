@@ -103,6 +103,7 @@ import {
 	createVeneerTreePlugin,
 	createVeneerAttachPlugin,
 	createVeneerIntakePlugin,
+	createVeneerIntervalPlugin,
 	createVeneerSplitterPlugin,
 } from '@src/browser'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, TOKEN_NAMES } from '@src/core'
@@ -226,6 +227,7 @@ export class Reference {
 		createVeneerTreePlugin(),
 		createVeneerSplitterPlugin(),
 		createVeneerIntakePlugin(),
+		createVeneerIntervalPlugin(),
 		createVeneerAttachPlugin(),
 	]
 	// The page creates these two by itself, with words of its own, so its scopes leave them out.
@@ -449,13 +451,19 @@ export class Reference {
 		}
 	}
 
-	// Records the first rule that declares each Veneer token, through every layer and condition.
+	// Records the first rule that gives each Veneer token a value, through every layer and condition.
+	// A rule that clears a token to `initial` resolves to nothing, so the search passes it.
 	#declare(rules: CSSRuleList, declared: Map<string, CSSStyleRule>): void {
 		for (const rule of rules) {
 			// A pseudo-element rule matches no element a readout could resolve on.
 			if (rule instanceof CSSStyleRule && !rule.selectorText.includes('::'))
 				for (const property of rule.style)
-					if (property.startsWith('--vn-') && !declared.has(property)) declared.set(property, rule)
+					if (
+						property.startsWith('--vn-') &&
+						!declared.has(property) &&
+						rule.style.getPropertyValue(property).trim() !== 'initial'
+					)
+						declared.set(property, rule)
 			if (rule instanceof CSSGroupingRule) this.#declare(rule.cssRules, declared)
 		}
 	}

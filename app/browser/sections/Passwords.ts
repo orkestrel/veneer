@@ -41,7 +41,7 @@ export class Passwords implements VeneerComponentInterface {
 	// Words the state line of a form after a submission and a press of Passkey, and rests it at a key.
 	#answer(form: HTMLFormElement): void {
 		const listenerOptions = { signal: this.#lifetime.signal }
-		const line = form.querySelector<HTMLElement>('[data-tone]')
+		const line = form.querySelector<HTMLElement>('[data-vn-tone]')
 		const rest = line?.children[1]?.textContent ?? ''
 		form.addEventListener(
 			'submit',

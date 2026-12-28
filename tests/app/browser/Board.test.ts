@@ -479,7 +479,7 @@ describe('Board', () => {
 			page.getByRole('list', { name: 'In progress', exact: true }),
 		)
 		expect(readPerception('Board status')).toBe('Clear the label filter to move cards.')
-		expect(board.querySelector('[data-board-state]')?.getAttribute('data-tone')).toBe('warning')
+		expect(board.querySelector('[data-board-state]')?.getAttribute('data-vn-tone')).toBe('warning')
 		expect(board.querySelector('[data-vn-key="RB-2"]')?.parentElement?.id).toBe('board-planned')
 		await filter.selectOptions('Content')
 		expect(document.querySelector('[data-board-total]')?.textContent).toBe('1 of 5 cards shown')

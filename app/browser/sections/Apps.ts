@@ -179,7 +179,7 @@ export class Apps implements VeneerComponentInterface {
 	#requests(host: HTMLElement): void {
 		this.#press(host, '[data-apps-answer]', (button) => {
 			const row = button.closest<HTMLElement>('[data-apps-request]')
-			const state = row?.querySelector<HTMLElement>('[data-tone]')
+			const state = row?.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!row || !state) return
 			const accepted = button.dataset.appsAnswer === 'Accepted'
 			writeState(state, accepted ? 'Accepted' : 'Declined', accepted ? 'success' : 'secondary')

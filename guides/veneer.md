@@ -14099,8 +14099,9 @@ Every worked specimen wears the same parts, as the following list states:
   `text-end`.
 - One `btn-primary` leads each card at most, and every other action is `btn btn-body`. Closing
   actions take `d-grid gap-2 d-sm-flex`, so they stack at full width under `sm`, primary first.
-- A state reads three ways: a `bg-KEY-subtle text-KEY-emphasis` tint, a `status-dot status-dot-KEY`
-  glyph with `aria-hidden="true"`, and a word. The neutral state keeps its glyph and takes no fill.
+- A state reads three ways from one `data-vn-tone="KEY"` attribute on its line: a subtle fill and
+  emphasis ink, a bare `status-dot` glyph with `aria-hidden="true"`, and a word. The `secondary`
+  tone keeps its glyph and emphasis ink and takes no fill.
 
 Two compositions hold every box still, as the following list states:
 
@@ -14230,9 +14231,10 @@ Put the Intake host around the whole page, inside the element that carries `bg-p
 <div class="bg-page">
 	<div data-vn-intake="papers" data-vn-limit-size="5242880" data-vn-limit-count="5">
 		<div
-			class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1 text-secondary-emphasis"
+			class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1"
+			data-vn-tone="secondary"
 		>
-			<span class="status-dot status-dot-secondary flex-shrink-0 mt-1" aria-hidden="true"></span>
+			<span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span>
 			<span class="flex-grow-1 min-w-0 min-lh-2 text-break" role="status">No papers added.</span>
 		</div>
 		<button type="button" class="btn btn-primary">Browse</button>
@@ -14379,7 +14381,8 @@ Keep the phase in the live region, and the count, the time, and the button outsi
 <div class="row gx-3 gy-2 align-items-center">
 	<div class="col-12 col-md">
 		<div
-			class="d-flex align-items-center gap-2 rounded-2 px-2 py-1 bg-primary-subtle text-primary-emphasis"
+			class="d-flex align-items-center gap-2 rounded-2 px-2 py-1"
+			data-vn-tone="primary"
 		>
 			<span class="spinner-border spinner-border-sm flex-shrink-0" aria-hidden="true"></span>
 			<span class="flex-grow-1 min-w-0 min-lh-1" role="status">Matching</span>
@@ -14404,7 +14407,7 @@ Keep the phase in the live region, and the count, the time, and the button outsi
 	<li class="d-flex align-items-center gap-2">
 		<span class="status-dot status-dot-success flex-shrink-0" aria-hidden="true"></span>
 		<span>Read the file</span>
-		<span class="badge bg-success-subtle text-success-emphasis ms-auto">Done</span>
+		<span class="badge ms-auto" data-vn-tone="success">Done</span>
 	</li>
 </ul>
 ```
@@ -14714,9 +14717,10 @@ Put one status line beside the form's heading:
 <div class="d-sm-flex align-items-center justify-content-between gap-3 mb-3">
 	<h2 class="h5 mb-2 mb-sm-0">Delivery address</h2>
 	<div
-		class="d-flex align-items-center gap-2 rounded-2 small px-2 py-1 bg-warning-subtle text-warning-emphasis"
+		class="d-flex align-items-center gap-2 rounded-2 small px-2 py-1"
+		data-vn-tone="warning"
 	>
-		<span class="status-dot status-dot-warning flex-shrink-0" aria-hidden="true"></span>
+		<span class="status-dot flex-shrink-0" aria-hidden="true"></span>
 		<span class="flex-grow-1 min-w-0 min-lh-1" role="status">Unsaved changes</span>
 	</div>
 </div>
@@ -15699,8 +15703,8 @@ Stand the groups in a frame that is no card, and make each group's heading the b
 		<button type="button" class="btn btn-body flex-shrink-0">
 			Add<span class="visually-hidden"> driver</span>
 		</button>
-		<div class="d-flex align-items-center gap-2 rounded-2 small text-secondary-emphasis px-2 py-1 mt-2 mt-sm-0">
-			<span class="status-dot status-dot-secondary flex-shrink-0" aria-hidden="true"></span>
+		<div class="d-flex align-items-center gap-2 rounded-2 small px-2 py-1 mt-2 mt-sm-0" data-vn-tone="secondary">
+			<span class="status-dot flex-shrink-0" aria-hidden="true"></span>
 			<span class="flex-grow-1 min-w-0 min-lh-1" role="status">1 driver listed.</span>
 		</div>
 	</div>
@@ -15714,19 +15718,18 @@ past its column. The
 case proves it.
 
 Add gives the group ids that no earlier group used and moves the focus to its first field. Remove
-deletes answers, so it waits for a second press. Give the button the danger fill while it is armed,
-keep its word and its box, and say in the status line what the second press does:
+deletes answers, so it waits for a second press. With `kept: true`, the engine keeps the button's
+word and its box and gives it the danger fill while it is armed, and the hooks say in the status
+line what the second press does:
 
 ```ts
 createVeneerConfirm(remove, {
 	kept: true,
 	on: {
 		arm: () => {
-			remove.classList.replace('btn-body', 'btn-danger')
 			status.textContent = 'Press Remove again to delete driver 1.'
 		},
 		disarm: () => {
-			remove.classList.replace('btn-danger', 'btn-body')
 			status.textContent = '1 driver listed.'
 		},
 	},

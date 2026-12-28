@@ -33,7 +33,7 @@ export class Fullscreen implements VeneerComponentInterface {
 
 	#preview(): void {
 		for (const host of this.#element.querySelectorAll<HTMLElement>('#fullscreen-preview')) {
-			const line = host.querySelector<HTMLElement>('[data-tone]')
+			const line = host.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!line) continue
 			const fullscreen = createVeneerFullscreen(host, {
 				on: {

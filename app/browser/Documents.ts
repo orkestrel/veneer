@@ -100,8 +100,8 @@ export class Documents {
 		this.#layout(media)
 		// Remove and Discard keep their resting content while armed, because a wider label moves the
 		// neighbor from under a press; Discard is disabled while clean so every press would lose work.
-		this.#confirm = this.#arm(remove, 'btn-outline-danger', () => this.#warning())
-		this.#discard = this.#arm(discard, 'btn-body', () => this.#caution())
+		this.#confirm = this.#arm(remove, () => this.#warning())
+		this.#discard = this.#arm(discard, () => this.#caution())
 		const createButton = content.querySelector<HTMLElement>('[data-documents-new]')
 		for (const name of ['new', 'rename']) {
 			const dialog = content.querySelector<HTMLElement>(`#documents-${name}`)
@@ -318,17 +318,15 @@ export class Documents {
 		if (button.hasAttribute('data-documents-remove')) this.#remove()
 	}
 
-	#arm(button: HTMLButtonElement, rest: string, message: () => string): VeneerConfirmInterface {
+	#arm(button: HTMLButtonElement, message: () => string): VeneerConfirmInterface {
 		return createVeneerConfirm(button, {
 			kept: true,
 			on: {
 				arm: () => {
-					button.classList.replace(rest, 'btn-danger')
 					this.#message = message()
 					this.#render()
 				},
 				disarm: () => {
-					button.classList.replace('btn-danger', rest)
 					if (this.#message !== message()) return
 					this.#message = ''
 					this.#render()

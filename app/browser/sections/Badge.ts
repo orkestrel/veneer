@@ -60,7 +60,7 @@ export class Badge implements VeneerComponentInterface {
 			const figure = findExample(panel)
 			const button = figure.querySelector<HTMLElement>('[data-bs-toggle="collapse"]')
 			const badge = button?.querySelector('.badge')
-			const line = figure.querySelector<HTMLElement>('[data-tone]')
+			const line = figure.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!button || !badge || !line) continue
 			panel.addEventListener(
 				'change',

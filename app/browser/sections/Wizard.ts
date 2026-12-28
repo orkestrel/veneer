@@ -1,7 +1,6 @@
 import type { VeneerComponentInterface, VeneerWizardInterface } from '@src/browser'
 import { isFormControl } from '@orkestrel/form/browser'
 import { VENEER_WIZARD_EVENTS, createVeneerWizard, showPane } from '@src/browser'
-import { paintState } from '../helpers.js'
 
 /** Words the refusals of each form in steps, fills its review, and shows its result; nothing moves on load. */
 export class Wizard implements VeneerComponentInterface {
@@ -41,14 +40,13 @@ export class Wizard implements VeneerComponentInterface {
 	}
 
 	#refuse({ element: form }: VeneerWizardInterface): void {
-		const line = form.querySelector<HTMLElement>('[data-tone]')
-		const glyph = line?.querySelector('.status-dot')
-		if (!line || !glyph) return
+		const line = form.querySelector<HTMLElement>('[data-vn-tone]')
+		if (!line) return
 		const listenerOptions = { signal: this.#lifetime.signal, capture: true }
 		form.addEventListener(
 			'invalid',
 			({ target }) => {
-				paintState(line, glyph, 'danger')
+				line.dataset.vnTone = 'danger'
 				this.#need(target)
 			},
 			listenerOptions,
@@ -57,7 +55,7 @@ export class Wizard implements VeneerComponentInterface {
 		form.addEventListener(
 			VENEER_WIZARD_EVENTS.change,
 			() => {
-				paintState(line, glyph, 'secondary')
+				line.dataset.vnTone = 'secondary'
 				for (const need of form.querySelectorAll('[data-wizard-need]')) need.textContent = ''
 			},
 			listenerOptions,

@@ -338,11 +338,14 @@ describe('Player', () => {
 			false,
 			'In a small window on top.',
 		])
-		expect(play?.querySelector('.tab-pane.active [href$="pause-fill"]')).not.toBeNull()
+		await waitForCondition(
+			'the button stays pressed in the small window',
+			() => play?.ariaPressed === 'true' && play.matches('.active'),
+		)
 		play?.click()
 		await waitForCondition(
-			'the glyph turns in the small window',
-			() => play?.querySelector('.tab-pane.active [href$="play-fill"]') !== null,
+			'the button releases in the small window',
+			() => play?.ariaPressed === 'false' && !play.matches('.active'),
 		)
 		expect(line?.textContent).toMatch(/^Dock call (?:paused at 0:0\d|is ready)\.$/u)
 		player.destroy()

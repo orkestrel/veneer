@@ -168,12 +168,10 @@ export class Questionnaire implements VeneerComponentInterface {
 				kept: true,
 				on: {
 					arm: () => {
-						remove.classList.replace('btn-body', 'btn-danger')
 						const number = remove.querySelector('[data-questionnaire-number]')?.textContent
 						writeState(line, `Press Remove again to delete driver ${number}.`, 'warning')
 					},
 					disarm: () => {
-						remove.classList.replace('btn-danger', 'btn-body')
 						this.#number(list, line)
 					},
 				},

@@ -11,7 +11,7 @@ import {
 	createVeneerTagger,
 	describeTaggerNotice,
 } from '@src/browser'
-import { buildElement, describeMatches, fillReset, findExample, writeState } from '../helpers.js'
+import { buildElement, describeMatches, findExample, writeState } from '../helpers.js'
 
 /** Runs the suggestion field, checkbox menu, chip field, and filter specimens from their own controls; nothing starts on load. */
 export class Options implements VeneerComponentInterface {
@@ -78,7 +78,7 @@ export class Options implements VeneerComponentInterface {
 	#lines(): void {
 		for (const line of this.#element.querySelectorAll<HTMLElement>('[data-options-state]')) {
 			const text = line.children[1]?.textContent ?? ''
-			const held = line.dataset.tone
+			const held = line.dataset.vnTone
 			const tone = (['success', 'warning', 'danger'] as const).find((name) => name === held)
 			this.#resets.push(() => this.#report(line, text, tone ?? 'secondary'))
 		}
@@ -394,7 +394,7 @@ export class Options implements VeneerComponentInterface {
 	#recipients(): void {
 		for (const reset of this.#element.querySelectorAll<HTMLButtonElement>('[data-tags-reset]')) {
 			const select = reset.form?.querySelector('select')
-			const line = reset.form?.querySelector<HTMLElement>('[data-tone]')
+			const line = reset.form?.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!select || !line) continue
 			// The engine removes the options it created and restores the authored selection on reset, so
 			// Reset loses work only while the options differ from the ones the markup authored.
@@ -408,7 +408,6 @@ export class Options implements VeneerComponentInterface {
 					),
 				on: {
 					arm: () => {
-						fillReset(reset, true)
 						writeState(
 							line,
 							'Press Reset again to return the recipients to Harbor desk.',
@@ -416,7 +415,6 @@ export class Options implements VeneerComponentInterface {
 						)
 					},
 					disarm: () => {
-						fillReset(reset, false)
 						writeState(line, rest, 'secondary')
 					},
 				},

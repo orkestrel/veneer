@@ -40,7 +40,7 @@ export class Entry implements VeneerComponentInterface {
 	#resend(): void {
 		for (const card of this.#element.querySelectorAll<HTMLElement>('[data-entry-resend]')) {
 			const button = card.querySelector<HTMLElement>('[data-entry-send]')
-			const line = card.querySelector<HTMLElement>('[data-tone]')
+			const line = card.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!button || !line) continue
 			const timer = createVeneerTimer(button, {
 				duration: 30_000,
@@ -74,7 +74,7 @@ export class Entry implements VeneerComponentInterface {
 
 	#swatches(): void {
 		for (const set of this.#element.querySelectorAll<HTMLElement>('[data-entry-swatches]')) {
-			const line = set.parentElement?.querySelector<HTMLElement>('[data-tone]')
+			const line = set.parentElement?.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!line) continue
 			set.addEventListener(
 				'change',

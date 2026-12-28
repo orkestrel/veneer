@@ -1206,8 +1206,6 @@ export class Mail implements PageInterface {
 	// moves neither button.
 	#warn(): void {
 		const armed = this.#confirm.armed
-		this.#cancel.classList.toggle('btn-danger', armed)
-		this.#cancel.classList.toggle('btn-body', !armed)
 		writeState(
 			this.#warning,
 			armed

@@ -43,7 +43,7 @@ export class Alerts implements VeneerComponentInterface {
 
 	// Each figure holds one state line, which speaks for every control of the figure.
 	#say(control: Element, text: string, tone: SpecimenTone): void {
-		const line = findExample(control).querySelector<HTMLElement>('[data-tone]')
+		const line = findExample(control).querySelector<HTMLElement>('[data-vn-tone]')
 		if (line) writeState(line, text, tone)
 	}
 

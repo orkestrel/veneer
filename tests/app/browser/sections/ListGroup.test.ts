@@ -180,7 +180,7 @@ describe('ListGroup', () => {
 			const button = requireValue(figure.querySelector('button'))
 			const count = requireValue(figure.querySelector('[data-list-group-drawn]'))
 			const held = [requireValue(count.parentElement), region, button].concat(
-				requireValue(figure.querySelector<HTMLElement>('[data-tone]')),
+				requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]')),
 			)
 			figure.scrollIntoView({ block: 'center' })
 			await waitForPaint()
@@ -233,7 +233,7 @@ describe('ListGroup', () => {
 			const figure = resolveSpecimen('List cut to a preview')
 			const list = requireValue(figure.querySelector('ul'))
 			const button = requireValue(figure.querySelector('button'))
-			const line = requireValue(figure.querySelector('[data-tone]'))
+			const line = requireValue(figure.querySelector('[data-vn-tone]'))
 			figure.scrollIntoView({ block: 'center' })
 			await waitForPaint()
 			const held = [...list.children].slice(0, 3)

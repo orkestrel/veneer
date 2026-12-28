@@ -18,9 +18,7 @@ import {
 	delayAnswer,
 	describeFileRefusal,
 	describeFileSize,
-	fillReset,
 	holdButton,
-	paintState,
 	writeState,
 } from '../helpers.js'
 
@@ -128,7 +126,7 @@ export class FileDrop implements VeneerComponentInterface {
 		const card = this.#element.querySelector<HTMLElement>('[data-file-drop-queue]')
 		const host = card?.querySelector<HTMLElement>('[data-vn-intake]')
 		const input = host?.querySelector('input')
-		const line = card?.querySelector<HTMLElement>('[data-tone]')
+		const line = card?.querySelector<HTMLElement>('[data-vn-tone]')
 		const list = card?.querySelector('ul')
 		const samples = card?.querySelector('[data-file-drop-samples]')
 		if (!host || !input || !line || !list || !samples) return
@@ -216,11 +214,9 @@ export class FileDrop implements VeneerComponentInterface {
 				when: () => this.#uploads.get(row)?.word === 'Uploaded',
 				on: {
 					arm: () => {
-						button.classList.replace('btn-body', 'btn-danger')
 						writeState(line, `Press Remove again to remove ${file.name}.`, 'warning')
 					},
 					disarm: () => {
-						button.classList.replace('btn-danger', 'btn-body')
 						this.#count(line)
 					},
 				},
@@ -261,7 +257,6 @@ export class FileDrop implements VeneerComponentInterface {
 		if (!upload) return
 		const { file, state, note, track, button } = upload
 		const { label, tone, action, glyph, reason } = FileDrop.#states[word]
-		const [mark, text] = state.children
 		const [bar] = track.children
 		if (!run) upload.run?.abort()
 		this.#uploads.set(row, {
@@ -274,8 +269,7 @@ export class FileDrop implements VeneerComponentInterface {
 			word,
 			...(run ? { run } : {}),
 		})
-		if (mark) paintState(state, mark, tone, word === 'active')
-		if (text) text.textContent = label
+		writeState(state, label, tone, word === 'active')
 		note.textContent = [reason, this.#weigh(file)].filter((part) => part !== '').join(', ')
 		track.ariaValueNow = String(Math.round((step / 12) * 100))
 		track.ariaValueText = `${label}, ${track.ariaValueNow}%`
@@ -337,7 +331,7 @@ export class FileDrop implements VeneerComponentInterface {
 	// Shows the picture of each frame through an object URL that this class alone holds.
 	#picture(): void {
 		const card = this.#element.querySelector<HTMLElement>('[data-file-drop-pictures]')
-		const line = card?.querySelector<HTMLElement>('[data-tone]')
+		const line = card?.querySelector<HTMLElement>('[data-vn-tone]')
 		if (!card || !line) return
 		for (const host of card.querySelectorAll<HTMLElement>('[data-file-drop-picture]')) {
 			const input = host.querySelector('input')
@@ -384,11 +378,9 @@ export class FileDrop implements VeneerComponentInterface {
 					kept: true,
 					on: {
 						arm: () => {
-							remove.classList.replace('btn-body', 'btn-danger')
 							writeState(line, `Press Remove again to remove ${name.toLowerCase()}.`, 'warning')
 						},
 						disarm: () => {
-							remove.classList.replace('btn-danger', 'btn-body')
 							writeState(line, `${name} shows ${image.alt}.`, 'success')
 						},
 					},
@@ -450,7 +442,7 @@ export class FileDrop implements VeneerComponentInterface {
 		const card = this.#element.querySelector<HTMLElement>('[data-file-drop-folder]')
 		const host = card?.querySelector<HTMLElement>('[data-vn-intake]')
 		const input = host?.querySelector('input')
-		const line = card?.querySelector<HTMLElement>('[data-tone]')
+		const line = card?.querySelector<HTMLElement>('[data-vn-tone]')
 		const list = card?.querySelector('ul')
 		if (!host || !input || !line || !list) return
 		this.#own(
@@ -508,7 +500,7 @@ export class FileDrop implements VeneerComponentInterface {
 	#overlay(): void {
 		const host = this.#element.querySelector<HTMLElement>('[data-file-drop-overlay]')
 		const input = host?.querySelector('input')
-		const line = host?.querySelector<HTMLElement>('[data-tone]')
+		const line = host?.querySelector<HTMLElement>('[data-vn-tone]')
 		const browse = host?.querySelector<HTMLElement>('[data-file-drop-browse]')
 		const panel = host?.querySelector<HTMLElement>('[data-file-drop-panel]')
 		const words = panel?.querySelector('[data-file-drop-words]')
@@ -563,7 +555,7 @@ export class FileDrop implements VeneerComponentInterface {
 	#page(): void {
 		const host = this.#element.querySelector<HTMLElement>('[data-file-drop-page]')
 		const input = host?.querySelector('input')
-		const line = host?.querySelector<HTMLElement>('[data-tone]')
+		const line = host?.querySelector<HTMLElement>('[data-vn-tone]')
 		const browse = host?.querySelector<HTMLElement>('[data-file-drop-browse]')
 		if (!host || !input || !line || !browse) return
 		const intake = createVeneerIntake(host, {
@@ -597,7 +589,7 @@ export class FileDrop implements VeneerComponentInterface {
 		const refused = this.#element.querySelector('#file-drop-refused')
 		const host = accepted?.closest<HTMLElement>('[data-vn-intake]')
 		const input = host?.querySelector('input')
-		const line = host?.querySelector<HTMLElement>('[data-tone]')
+		const line = host?.querySelector<HTMLElement>('[data-vn-tone]')
 		if (!accepted || !refused || !host || !input || !line) return
 		this.#own(
 			createVeneerIntake(host, {
@@ -680,7 +672,7 @@ export class FileDrop implements VeneerComponentInterface {
 		for (const host of this.#element.querySelectorAll<HTMLElement>('[data-vn-attach]')) {
 			const form = host.closest('form')
 			const input = host.querySelector('input')
-			const line = form?.querySelector<HTMLElement>('[data-tone]')
+			const line = form?.querySelector<HTMLElement>('[data-vn-tone]')
 			const reset = form?.querySelector<HTMLButtonElement>('button[type="reset"]')
 			if (!form || !input || !line || !reset) continue
 			this.#own(
@@ -723,11 +715,9 @@ export class FileDrop implements VeneerComponentInterface {
 					when: () => (input.files?.length ?? 0) > 0,
 					on: {
 						arm: () => {
-							fillReset(reset, true)
 							writeState(line, warning, 'warning')
 						},
 						disarm: () => {
-							fillReset(reset, false)
 							if (line.children[1]?.textContent === warning)
 								this.#attached(line, input.files?.length ?? 0)
 						},

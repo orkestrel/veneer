@@ -1273,6 +1273,7 @@ describe('distribution', () => {
 			}).css
 			expect(compiled).toContain("@scope ([data-vn-theme='default']) to ([data-vn-theme])")
 			expect(compiled).not.toContain("@scope ([data-vn-theme='onehalf'])")
+			expect(compiled).not.toContain("@scope ([data-vn-theme='highcontrast'])")
 			expect(compiled).not.toContain('onehalf-light')
 			expect(compiled).not.toContain(':root')
 			expect(compiled).not.toContain('--vn-drag-color')
@@ -1284,6 +1285,18 @@ describe('distribution', () => {
 			}).css
 			expect(compiled).toContain("@scope ([data-vn-theme='onehalf']) to ([data-vn-theme])")
 			expect(compiled).not.toContain("@scope ([data-vn-theme='default'])")
+			expect(compiled).not.toContain("@scope ([data-vn-theme='highcontrast'])")
+			expect(compiled).not.toContain(':root')
+			expect(compiled).not.toContain('--vn-drag-color')
+		})
+		it('compiles the High Contrast Sass export through a package importer with no color rule [requires the registry]', (context) => {
+			const stage = requireConsumer(STAGE, context)
+			const compiled = compileString("@use 'pkg:@orkestrel/veneer/highcontrast/scss';", {
+				importers: [new NodePackageImporter(stage.consumer)],
+			}).css
+			expect(compiled).toContain("@scope ([data-vn-theme='highcontrast']) to ([data-vn-theme])")
+			expect(compiled).not.toContain("@scope ([data-vn-theme='default'])")
+			expect(compiled).not.toContain("@scope ([data-vn-theme='onehalf'])")
 			expect(compiled).not.toContain(':root')
 			expect(compiled).not.toContain('--vn-drag-color')
 		})

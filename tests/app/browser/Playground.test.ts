@@ -1239,7 +1239,7 @@ describe('Playground', () => {
 								? 'open'
 								: list.some(
 											(selector) =>
-												selector !== '[data-tone]' && matchesMarkup(template.content, selector),
+												selector !== '[data-vn-tone]' && matchesMarkup(template.content, selector),
 									  )
 									? 'held'
 									: 'absent',
@@ -1264,7 +1264,7 @@ describe('Playground', () => {
 				const source = hosts.map((name) => JSON.stringify(SPECIMEN_MODULE.classes[name])).join('')
 				// The table engine of the package reads the `data-table-` attributes itself.
 				const lost = [
-					...new Set(markup.match(/(?<=\s)data-(?!bs-|vn-|table-|tone\b)[a-z][a-z-]*/gu)),
+					...new Set(markup.match(/(?<=\s)data-(?!bs-|vn-|table-)[a-z][a-z-]*/gu)),
 				].filter((name) => {
 					const key = name
 						.slice(5)
@@ -2009,10 +2009,11 @@ describe('Playground', () => {
 			})
 			expect(result.count).toBeGreaterThan(200)
 			expect(result.scriptErrors).toStrictEqual([])
-			// Live clocks and countdowns advance their seconds during the 300 ms playground pause.
+			// Live clocks and countdowns advance their seconds during the 300 ms playground pause, and a
+			// scrollspy marks the text in view, which the page's position decides.
 			expect(
 				result.domDifferences
-					.filter(({ section }) => section !== 'clock')
+					.filter(({ section }) => section !== 'clock' && section !== 'scrollspy')
 					.map(
 						({ afterLine, beforeLine, figure, mismatchIndex, section }) =>
 							`${section}/${figure} @${mismatchIndex}: ${beforeLine} => ${afterLine}`,

@@ -1087,8 +1087,6 @@ export class Accounts {
 	// moves neither button.
 	#warn(): void {
 		const armed = this.#confirm.armed
-		this.#cancel.classList.toggle('btn-danger', armed)
-		this.#cancel.classList.toggle('btn-body', !armed)
 		writeState(
 			this.#warning,
 			armed ? 'Press Cancel again to drop your changes.' : 'Changes last for this page session.',

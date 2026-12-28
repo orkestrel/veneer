@@ -59,7 +59,7 @@ export class Planner implements VeneerComponentInterface {
 
 	#schedules(): void {
 		for (const schedule of this.#element.querySelectorAll<HTMLElement>('[data-planner-schedule]')) {
-			const status = schedule.querySelector<HTMLElement>('[data-tone]')
+			const status = schedule.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!status) continue
 			schedule.addEventListener(
 				'change',

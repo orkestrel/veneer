@@ -194,7 +194,7 @@ describe('Calendar specimens', () => {
 				await userEvent.click(requireValue(days[index]?.nextElementSibling))
 				readings.push([
 					line.textContent,
-					line.closest<HTMLElement>('[data-tone]')?.dataset.tone,
+					line.closest<HTMLElement>('[data-vn-tone]')?.dataset.vnTone,
 					times.find((time) => time.checked)?.value,
 					document.activeElement === days[index],
 				])
@@ -254,7 +254,9 @@ describe('Calendar specimens', () => {
 			const line = requireValue(figure.querySelector('[role="status"]'))
 			const [previous, today, next] = figure.querySelectorAll('button')
 			const present = new Date().toLocaleDateString('sv-SE')
-			const held = [...figure.querySelectorAll('.card-body, .btn, table, [data-tone], figcaption')]
+			const held = [
+				...figure.querySelectorAll('.card-body, .btn, table, [data-vn-tone], figcaption'),
+			]
 			const rest = readOffsetBoxes(held, figure)
 			expect(line.textContent).toBe('Choose a pickup day.')
 			expect(readCalendarDays(host, '[aria-current="date"]')).toStrictEqual([present])
@@ -271,7 +273,7 @@ describe('Calendar specimens', () => {
 			const [chosen] = readCalendarDays(host, '.active')
 			expect(document.activeElement).toBe(findCalendarDay(host, requireValue(chosen)))
 			expect(line.textContent).toBe(`Pickup on ${chosen}.`)
-			expect(line.closest<HTMLElement>('[data-tone]')?.dataset.tone).toBe('success')
+			expect(line.closest<HTMLElement>('[data-vn-tone]')?.dataset.vnTone).toBe('success')
 			expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
 		}, 60_000)
 
@@ -280,7 +282,9 @@ describe('Calendar specimens', () => {
 			const host = requireValue(figure.querySelector('[data-vn-calendar]'))
 			const line = requireValue(figure.querySelector('[role="status"]'))
 			const clear = requireValue(figure.querySelector<HTMLElement>('[data-calendar-clear]'))
-			const held = [...figure.querySelectorAll('.card-body, .btn, table, [data-tone], figcaption')]
+			const held = [
+				...figure.querySelectorAll('.card-body, .btn, table, [data-vn-tone], figcaption'),
+			]
 			const rest = readOffsetBoxes(held, figure)
 			expect([line.textContent, clear.ariaDisabled]).toStrictEqual([
 				'Choose the first day.',
@@ -302,7 +306,7 @@ describe('Calendar specimens', () => {
 				findCalendarDay(host, day).click()
 				readings.push([
 					line.textContent,
-					line.closest<HTMLElement>('[data-tone]')?.dataset.tone,
+					line.closest<HTMLElement>('[data-vn-tone]')?.dataset.vnTone,
 					readCalendarDays(host, '.active').join(' '),
 				])
 				expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
@@ -334,7 +338,7 @@ describe('Calendar specimens', () => {
 			const line = requireValue(figure.querySelector('[role="status"]'))
 			const list = requireValue(figure.querySelector('.level'))
 			const held = [
-				...figure.querySelectorAll('.card-body, .btn, table, [data-tone], .level, figcaption'),
+				...figure.querySelectorAll('.card-body, .btn, table, [data-vn-tone], .level, figcaption'),
 			]
 			const rest = readOffsetBoxes(held, figure)
 			const marked = readCalendarDays(host, '.calendar-day-marked')
@@ -473,7 +477,7 @@ describe('Calendar specimens', () => {
 				times?.[5]?.click()
 				days?.[index]?.click()
 				await waitForPaint()
-				tones.push(line.closest<HTMLElement>('[data-tone]')?.dataset.tone)
+				tones.push(line.closest<HTMLElement>('[data-vn-tone]')?.dataset.vnTone)
 				expect(readPaintedContrast(line)).toBeGreaterThanOrEqual(4.5)
 			}
 			expect(tones).toStrictEqual(['success', 'success', 'success', 'warning', 'warning'])

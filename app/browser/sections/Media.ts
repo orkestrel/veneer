@@ -213,7 +213,7 @@ export class Media implements VeneerComponentInterface {
 			this.#listen(strip, 'scrollsnapchange', (event) => {
 				const index = cards.findIndex((card) => card === Reflect.get(event, 'snapTargetInline'))
 				const name = cards[index]?.querySelector('.card-title')?.textContent.trim()
-				const line = figure.querySelector<HTMLElement>('[data-tone]')
+				const line = figure.querySelector<HTMLElement>('[data-vn-tone]')
 				if (line && name !== undefined)
 					writeState(line, `Card ${index + 1} of ${cards.length}: ${name}`, 'secondary')
 			})

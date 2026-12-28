@@ -9757,15 +9757,7 @@ describe('decision matrix parity', () => {
 			const borrowed = createAdapterFormDocument()
 			const bad = subject.options === 'invalid' ? JSON.parse('{"binding":{"summary":"bad"}}') : {}
 			const reports: unknown[] = []
-			const listening = new AbortController()
-			window.addEventListener(
-				'error',
-				(event) => {
-					event.preventDefault()
-					reports.push(event.error)
-				},
-				{ signal: listening.signal },
-			)
+			const stop = recordWindowErrors(window, (event) => reports.push(event.error))
 			try {
 				const plugin =
 					subject.source === 'absent'
@@ -9828,7 +9820,7 @@ describe('decision matrix parity', () => {
 				expect(doc === undefined || doc === borrowed || doc.status === 'abandoned').toBe(true)
 				return { subject, observed: { owner, outcome } }
 			} finally {
-				listening.abort()
+				stop()
 				borrowed.destroy()
 				root.remove()
 			}

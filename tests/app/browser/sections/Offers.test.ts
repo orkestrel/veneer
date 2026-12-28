@@ -382,12 +382,12 @@ describe('Offers specimens', () => {
 				const form = requireValue(figure.querySelector('form'))
 				const field = requireValue(form.querySelector<HTMLInputElement>('[type="email"]'))
 				const line = requireValue(figure.querySelector('[role="status"]'))
-				const surface = requireValue(line.closest<HTMLElement>('[data-tone]'))
+				const surface = requireValue(line.closest<HTMLElement>('[data-vn-tone]'))
 				const held = [figure, form, line, ...figure.querySelectorAll('.border, figcaption')]
 				const boxes = readOffsetBoxes(held, figure)
 				expect((await readAccessibilityNode(field)).name).toBe('Email')
 				expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(line.id)
-				expect([line.textContent.trim(), surface.dataset.tone]).toStrictEqual([
+				expect([line.textContent.trim(), surface.dataset.vnTone]).toStrictEqual([
 					'No address sent',
 					'secondary',
 				])
@@ -397,7 +397,7 @@ describe('Offers specimens', () => {
 					const focused = requireValue(document.activeElement)
 					expect([
 						line.textContent,
-						surface.dataset.tone,
+						surface.dataset.vnTone,
 						focused.getAttribute('type'),
 						focused.getAttribute('aria-invalid'),
 						focused.matches('.is-invalid'),
@@ -409,7 +409,7 @@ describe('Offers specimens', () => {
 				await pressKeys(last)
 				const edit = requireValue(document.activeElement)
 				const taken = requireValue(figure.querySelector<HTMLElement>('[data-offers-address]'))
-				expect([edit.textContent.trim(), line.textContent, surface.dataset.tone]).toStrictEqual([
+				expect([edit.textContent.trim(), line.textContent, surface.dataset.vnTone]).toStrictEqual([
 					'Edit',
 					'Address taken',
 					'success',
@@ -608,7 +608,7 @@ describe('Offers specimens', () => {
 				const spoken: string[] = []
 				const observer = new MutationObserver(() => spoken.push(line.textContent))
 				observer.observe(line, { childList: true })
-				const held = figure.querySelectorAll('.btn, .border, dl, [data-tone], figcaption')
+				const held = figure.querySelectorAll('.btn, .border, dl, [data-vn-tone], figcaption')
 				const boxes = readOffsetBoxes(held, figure)
 				try {
 					retry.focus()
@@ -670,7 +670,7 @@ describe('Offers specimens', () => {
 				const figure = resolveSpecimen(title)
 				const field = requireValue(figure.querySelector<HTMLInputElement>('[type="email"]'))
 				const line = requireValue(figure.querySelector('[role="status"]'))
-				const surface = requireValue(line.closest<HTMLElement>('[data-tone]'))
+				const surface = requireValue(line.closest<HTMLElement>('[data-vn-tone]'))
 				const taken = requireValue(figure.querySelector('[data-offers-address]'))
 				const pane = requireValue(taken.closest('.tab-pane'))
 				for (const box of figure.querySelectorAll<HTMLInputElement>('[type="checkbox"]'))
@@ -683,7 +683,7 @@ describe('Offers specimens', () => {
 					field.value = address
 					await pressKeys('{Enter}')
 					await waitForPaint()
-					expect(surface.dataset.tone).toBe(tone)
+					expect(surface.dataset.vnTone).toBe(tone)
 					expect(readPaintedContrast(line)).toBeGreaterThanOrEqual(4.5)
 				}
 				const parts = [...pane.querySelectorAll('*')].filter(

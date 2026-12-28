@@ -257,7 +257,7 @@ export const BOARD_TEMPLATE = `
   <div class="tab-pane" data-board-selected><div class="d-flex align-items-center gap-2"><span class="small lh-sm" data-board-selection aria-live="polite"></span><button type="button" class="btn btn-sm btn-body flex-shrink-0" data-board-clear aria-label="Clear" title="Clear">${ICONS['x-lg'] ?? ''}</button></div></div>
  </div></div>
  <div class="col-12 col-lg order-2 order-lg-0">
-  <div class="d-flex gap-2 small rounded px-2 py-2 text-secondary-emphasis" data-tone="secondary" data-board-state><span class="status-dot status-dot-secondary flex-shrink-0 mt-1" aria-hidden="true"></span><output aria-label="Board status" class="min-lh-1 min-w-0 text-truncate" aria-live="polite">Ready. Drag a card by its grip, or open its menu.</output></div>
+  <div class="d-flex gap-2 small rounded px-2 py-2" data-vn-tone="secondary" data-board-state><span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span><output aria-label="Board status" class="min-lh-1 min-w-0 text-truncate" aria-live="polite">Ready. Drag a card by its grip, or open its menu.</output></div>
  </div>
  <div class="col-12 col-lg-auto order-1 order-lg-0">
   <label class="visually-hidden" for="board-filter">Label</label>
@@ -290,7 +290,7 @@ export const BOARD_TEMPLATE = `
     <fieldset aria-describedby="board-needs-help"><legend class="fs-6 mb-1">Needs</legend><p id="board-needs-help" class="form-text mt-0 mb-1">The card stays out of Complete until each card you check is there.</p><div class="vstack" data-board-needs></div></fieldset>
    </form>
   </div>
-  <div class="modal-footer"><div class="d-flex gap-2 small rounded px-2 py-2 w-100 text-secondary-emphasis" data-tone="secondary" data-board-warning><span class="status-dot status-dot-secondary flex-shrink-0 mt-1" aria-hidden="true"></span><output class="min-lh-1 min-w-0" aria-live="polite" aria-label="Card editor status">Changes last for this page session.</output></div><button type="button" class="btn btn-body" data-vn-confirm data-board-cancel form="board-editor-form">Cancel</button><button type="submit" class="btn btn-primary" form="board-editor-form">Save</button></div>
+  <div class="modal-footer"><div class="d-flex gap-2 small rounded px-2 py-2 w-100" data-vn-tone="secondary" data-board-warning><span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span><output class="min-lh-1 min-w-0" aria-live="polite" aria-label="Card editor status">Changes last for this page session.</output></div><button type="button" class="btn btn-body" data-vn-confirm data-board-cancel form="board-editor-form">Cancel</button><button type="submit" class="btn btn-primary" form="board-editor-form">Save</button></div>
  </div></div>
 </div>`
 /**
@@ -320,7 +320,7 @@ export const RECORDS_TEMPLATE = `
   <button type="button" class="btn btn-sm btn-primary" data-record-review disabled>Review</button>
   <button type="button" class="btn btn-sm btn-body" data-record-undo disabled>Undo</button>
  </div>
- <div class="d-flex gap-2 small border-top px-3 py-1 text-secondary-emphasis" data-tone="secondary" data-record-state><span class="status-dot status-dot-secondary flex-shrink-0 mt-1" aria-hidden="true"></span><output aria-label="Records status" class="min-lh-1 min-w-0" aria-live="polite">Ready. Check records to review them.</output></div>
+ <div class="d-flex gap-2 small border-top px-3 py-1" data-vn-tone="secondary" data-record-state><span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span><output aria-label="Records status" class="min-lh-1 min-w-0" aria-live="polite">Ready. Check records to review them.</output></div>
 </div>
 <p id="records-table-help" class="form-text d-xl-none mb-2">Scroll sideways to compare all columns.</p>
 <div class="table-responsive position-relative border rounded-3 svh-lg-50" role="region" aria-label="Records comparison" aria-describedby="records-table-help" tabindex="0">
@@ -413,8 +413,8 @@ export const PRICES_TEMPLATE = `
   <button type="submit" class="btn btn-primary" data-price-save disabled>Save</button>
   <button type="reset" class="btn btn-body" data-vn-confirm data-price-discard disabled>Discard</button>
  </div>
- <div class="d-flex align-items-center gap-2 small rounded px-2 py-1 py-sm-2 min-w-0 text-secondary-emphasis" data-tone="secondary" data-price-strip>
-  <span class="status-dot status-dot-secondary" aria-hidden="true"></span>
+ <div class="d-flex align-items-center gap-2 small rounded px-2 py-1 py-sm-2 min-w-0" data-vn-tone="secondary" data-price-strip>
+  <span class="status-dot" aria-hidden="true"></span>
   <output aria-label="Prices status" class="min-lh-1 min-w-0" aria-live="polite">No unsaved changes.</output>
  </div>
 </div>
@@ -468,8 +468,8 @@ export const FILES_TEMPLATE = `
   <div class="btn-group btn-group-sm d-none d-md-inline-flex"><button type="button" class="btn btn-body" data-files-smaller>Smaller</button><button type="button" class="btn btn-body" data-files-larger>Larger</button></div>
   <button type="button" class="btn btn-sm btn-body ms-auto" data-vn-confirm data-files-reset>Reset</button>
  </div>
- <div class="d-flex align-items-center gap-2 small px-3 py-2 border-bottom flex-shrink-0 text-secondary-emphasis" data-tone="secondary" data-files-strip>
-  <span class="status-dot status-dot-secondary" aria-hidden="true"></span>
+ <div class="d-flex align-items-center gap-2 small px-3 py-2 border-bottom flex-shrink-0" data-vn-tone="secondary" data-files-strip>
+  <span class="status-dot" aria-hidden="true"></span>
   <output aria-label="Files status" class="flex-grow-1 min-w-0 text-break" aria-live="polite">No files added.</output>
  </div>
  <div class="flex-grow-1 min-h-0 d-flex flex-column" data-files-frame><div class="d-flex flex-grow-1 min-h-0 flex-column flex-md-row" data-files-panes>

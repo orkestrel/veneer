@@ -207,14 +207,10 @@ export class Playground {
 		const state = buildElement(
 			document,
 			'div',
-			'd-flex align-items-start gap-2 flex-grow-1 min-w-0 small rounded px-2 py-1 text-secondary-emphasis',
+			'd-flex align-items-start gap-2 flex-grow-1 min-w-0 small rounded px-2 py-1',
 		)
-		state.dataset.tone = 'secondary'
-		const glyph = buildElement(
-			document,
-			'span',
-			'status-dot status-dot-secondary flex-shrink-0 mt-1',
-		)
+		state.dataset.vnTone = 'secondary'
+		const glyph = buildElement(document, 'span', 'status-dot flex-shrink-0 mt-1')
 		glyph.ariaHidden = 'true'
 		const words = buildElement(document, 'output', 'min-w-0', PLAYGROUND_INVITATION)
 		words.setAttribute('for', `${editor.id} ${program.id}`)

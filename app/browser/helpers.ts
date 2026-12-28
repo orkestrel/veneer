@@ -871,7 +871,7 @@ export function describeConsignments(range: GridRange): string {
  *
  * @param node - A row, or any element, inside the figure.
  * @param text - The sentence the line reads.
- * @param tone - The theme color of the state, as `paintState` takes it.
+ * @param tone - The theme color of the state, as `writeState` takes it.
  *
  * @remarks
  * A page without a state line changes nothing. A node outside any figure takes the first state line of
@@ -884,7 +884,7 @@ export function describeConsignments(range: GridRange): string {
  * ```
  */
 export function writeTreeStatus(node: HTMLElement, text: string, tone: SpecimenTone): void {
-	const line = findExample(node).querySelector<HTMLElement>('[data-tone]')
+	const line = findExample(node).querySelector<HTMLElement>('[data-vn-tone]')
 	const words = line?.children[1]
 	if (!line || words?.textContent !== text) {
 		if (line) writeState(line, text, tone)
@@ -1033,22 +1033,6 @@ export function clearStacks(
 	stack: HTMLElement,
 ): void {
 	for (const [other, toaster] of toasters) if (other !== stack) toaster.clear()
-}
-
-/**
- * Paints a Reset button that asks for a second press: the danger fill while it is armed.
- *
- * @param reset - The button, which wears `btn-body` or `btn-danger`.
- * @param armed - If `true`, the button takes the danger fill; if `false`, it takes its resting class.
- *
- * @example
- * ```ts
- * fillReset(reset, true) // btn btn-danger
- * ```
- */
-export function fillReset(reset: HTMLButtonElement, armed: boolean): void {
-	reset.classList.toggle('btn-danger', armed)
-	reset.classList.toggle('btn-body', !armed)
 }
 
 /**
@@ -1227,49 +1211,13 @@ export function resolveUntitledName(held: (name: string) => boolean, sequence = 
 }
 
 /**
- * Paints the tint of a state surface and the glyph that names the same state.
- *
- * @param surface - The element that wears the tint and holds the tone in `data-tone`.
- * @param glyph - The element that wears the `status-dot`, or the spinner while the work runs.
- * @param tone - The theme color of the state. Without one, the surface takes no tint and the glyph
- * hides in its place.
- * @param busy - If `true`, the glyph is a small spinner; if `false`, it is a dot. Default: `false`.
- *
- * @remarks
- * The `secondary` tone keeps its glyph and takes no fill, so a line at rest reads as space.
- *
- * @example
- * ```ts
- * paintState(badge, dot, 'success') // bg-success-subtle, text-success-emphasis, status-dot-success
- * ```
- */
-export function paintState(
-	surface: HTMLElement,
-	glyph: Element,
-	tone?: SpecimenTone,
-	busy = false,
-): void {
-	const held = surface.dataset.tone
-	surface.classList.remove(`bg-${held}-subtle`, `text-${held}-emphasis`)
-	glyph.classList.remove(`status-dot-${held}`)
-	glyph.classList.toggle('status-dot', !busy)
-	glyph.classList.toggle('spinner-border', busy)
-	glyph.classList.toggle('spinner-border-sm', busy)
-	glyph.classList.toggle('invisible', tone === undefined)
-	surface.dataset.tone = tone ?? ''
-	if (tone === undefined) return
-	surface.classList.toggle(`bg-${tone}-subtle`, tone !== 'secondary')
-	surface.classList.add(`text-${tone}-emphasis`)
-	if (!busy) glyph.classList.add(`status-dot-${tone}`)
-}
-
-/**
- * Writes a state line: its tint, its glyph, and its words.
+ * Writes a state line: its tone attribute, its glyph, and its words.
  *
  * @param line - The line, whose first child is the glyph and whose second is the live region.
  * @param text - The words of the state. Equal words change nothing, so the live region speaks each
  * state one time.
- * @param tone - The theme color of the state, as `paintState` takes it.
+ * @param tone - The theme color of the state. Without one, `data-vn-tone` is removed and the dot
+ * hides in its place.
  * @param busy - If `true`, the glyph is a small spinner; if `false`, it is a dot. Default: `false`.
  *
  * @example
@@ -1285,7 +1233,12 @@ export function writeState(
 ): void {
 	const [glyph, words] = line.children
 	if (glyph === undefined || words === undefined || words.textContent === text) return
-	paintState(line, glyph, tone, busy)
+	if (tone === undefined) delete line.dataset.vnTone
+	else line.dataset.vnTone = tone
+	glyph.classList.toggle('status-dot', !busy)
+	glyph.classList.toggle('spinner-border', busy)
+	glyph.classList.toggle('spinner-border-sm', busy)
+	glyph.classList.toggle('invisible', tone === undefined)
 	words.textContent = text
 }
 
@@ -1907,8 +1860,8 @@ export function findSpecimens(figure: Element): readonly string[] {
  * A statement of the constructor stays when the markup holds an element it looks for and, where its
  * code reads hooks of the page (`data-` attributes), one of those hooks. Every member and field that
  * a kept statement reaches stays with it, and so does a statement that fills such a field. A statement
- * of `destroy` goes when it serves only fields that went. The state line (`[data-tone]`) is no hook, so
- * it keeps no statement by itself.
+ * of `destroy` goes when it serves only fields that went. The state line (`[data-vn-tone]`) is no
+ * hook, so it keeps no statement by itself.
  *
  * @param name - The name of the class.
  * @param specimen - The parts of the class.
@@ -1929,7 +1882,7 @@ export function trimSpecimen(
 	const near = statements.filter(
 		({ selectors = [] }) =>
 			root === undefined ||
-			selectors.some((selector) => selector !== '[data-tone]' && matchesMarkup(root, selector)),
+			selectors.some((selector) => selector !== '[data-vn-tone]' && matchesMarkup(root, selector)),
 	)
 	const found = new Set(
 		near.filter(
@@ -2053,7 +2006,7 @@ export function joinParts(open: string, parts: readonly SpecimenPart[], close: s
  *
  * @example
  * ```ts
- * [...orderParts(['writeState'], new Map()).keys()] // ['paintState', 'writeState']
+ * [...orderParts(['writeTreeStatus'], new Map()).keys()] // ['findExample', 'writeState', 'writeTreeStatus']
  * ```
  */
 export function orderParts(

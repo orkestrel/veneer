@@ -52,7 +52,7 @@ export class ButtonStates implements VeneerComponentInterface {
 			const input = form.querySelector('input')
 			const save = form.querySelector<HTMLElement>('[type="submit"]')
 			const undo = form.querySelector<HTMLElement>('[data-button-states-undo]')
-			const line = form.querySelector<HTMLElement>('[data-tone]')
+			const line = form.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!input || !save || !undo || !line) continue
 			this.#listen(form, 'submit', (event) => {
 				event.preventDefault()
@@ -96,7 +96,7 @@ export class ButtonStates implements VeneerComponentInterface {
 	#note(): void {
 		for (const form of this.#element.querySelectorAll<HTMLElement>('[data-button-states-note]')) {
 			const input = form.querySelector('input')
-			const line = form.querySelector<HTMLElement>('[data-tone]')
+			const line = form.querySelector<HTMLElement>('[data-vn-tone]')
 			const level = form.querySelector<HTMLElement>('[data-button-states-question]')
 			if (!input || !line || !level) continue
 			this.#listen(form, 'submit', (event) => {

@@ -207,7 +207,7 @@ export class Player implements VeneerComponentInterface {
 	}
 
 	#bind(host: HTMLElement): void {
-		const line = findExample(host).querySelector<HTMLElement>('[data-tone]')
+		const line = findExample(host).querySelector<HTMLElement>('[data-vn-tone]')
 		if (!line) return
 		const player = createVeneerPlayer(host, {
 			on: {

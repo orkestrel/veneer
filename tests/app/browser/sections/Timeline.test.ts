@@ -252,7 +252,7 @@ describe('Timeline', () => {
 			await waitForPaint()
 			expect(fold.getAttribute('aria-expanded')).toBe('true')
 			expect(document.activeElement).toBe(fold)
-			const held = [...figure.querySelectorAll('dl, dd, li, button, [data-tone]')]
+			const held = [...figure.querySelectorAll('dl, dd, li, button, [data-vn-tone]')]
 			const before = readOffsetBoxes(held, figure)
 			for (const row of rows) {
 				const button = requireValue(row.querySelector('button'))

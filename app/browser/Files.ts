@@ -20,7 +20,6 @@ import {
 	describeFileRefusal,
 	describeFileRow,
 	describeFileSize,
-	paintState,
 	writeState,
 } from './helpers.js'
 import { FILES_TEMPLATE } from './templates.js'
@@ -410,8 +409,7 @@ export class Files {
 			writeState(this.#strip, message, tone)
 			return
 		}
-		const [dot] = this.#strip.children
-		if (dot !== undefined) paintState(this.#strip, dot, tone)
+		this.#strip.dataset.vnTone = tone
 		const document = this.#host.ownerDocument
 		const list = buildElement(document, 'ul', 'list-unstyled mb-0')
 		list.append(...message.map((row) => buildElement(document, 'li', '', row)))

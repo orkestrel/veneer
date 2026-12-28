@@ -32,7 +32,7 @@ export class Timeline implements VeneerComponentInterface {
 
 	#history(): void {
 		for (const host of this.#element.querySelectorAll('[data-timeline-history]')) {
-			const line = host.querySelector<HTMLElement>('[data-tone]')
+			const line = host.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!line) continue
 			for (const row of host.querySelectorAll<HTMLElement>('[data-timeline-change]')) {
 				const value = host.querySelector(`[data-timeline-value="${row.dataset.timelineChange}"]`)

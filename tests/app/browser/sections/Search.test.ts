@@ -208,7 +208,7 @@ describe('Search', () => {
 			expect(spoken.at(-1)).toBe('Enter a question.')
 			expect(document.activeElement).toBe(input)
 			await waitForPaint()
-			expect(line.classList.contains('bg-danger-subtle')).toBe(true)
+			expect(line.dataset.vnTone).toBe('danger')
 			expect(readPaintedContrast(requireValue(line.lastElementChild))).toBeGreaterThan(4.5)
 			expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
 		})
@@ -331,7 +331,7 @@ describe('Search', () => {
 				typeInput(input, query)
 				await pressKeys('{Enter}')
 				expect(spoken.at(-1)).toBe(sentence)
-				expect(figure.querySelector(`.bg-${tone}-subtle`)).not.toBeNull()
+				expect(figure.querySelector(`[data-vn-tone="${tone}"]`)).not.toBeNull()
 				expect(document.activeElement).toBe(input)
 			}
 			await pressKeys('{Escape}')

@@ -288,50 +288,46 @@ describe('Files', () => {
 		const reset = page.getByRole('button', { name: 'Reset', exact: true })
 		const dot = requireValue(strip.firstElementChild)
 		const tints = /\b(?:bg|text)-\w+-(?:subtle|emphasis)\b/gu
-		expect(strip.hasAttribute('data-tone')).toBe(true)
+		expect(strip.hasAttribute('data-vn-tone')).toBe(true)
 		expect(strip.classList.contains('align-items-center')).toBe(true)
 		expect(strip.querySelectorAll('[data-files-tone]')).toHaveLength(0)
 		expect(strip.querySelector('.min-lh-2')).toBeNull()
+		expect(strip.dataset.vnTone).toBe('secondary')
 		expect(dot.classList.contains('status-dot')).toBe(true)
-		expect(dot.classList.contains('status-dot-secondary')).toBe(true)
 		expect(dot.getAttribute('aria-hidden')).toBe('true')
 		expect(readStyle(strip, 'background-color')).toBe('rgba(0, 0, 0, 0)')
-		for (const [batch, tone, classes, clear] of [
-			[[NOTE], 'success', ['bg-success-subtle', 'text-success-emphasis'], false],
-			[[REFUSED], 'danger', ['bg-danger-subtle', 'text-danger-emphasis'], false],
+		for (const [batch, tone, clear] of [
+			[[NOTE], 'success', false],
+			[[REFUSED], 'danger', false],
 		] as const) {
 			dispatchIntakeSelection(input, batch)
-			expect(strip.dataset.tone).toBe(tone)
-			expect(dot.classList.contains(`status-dot-${tone}`)).toBe(true)
+			expect(strip.dataset.vnTone).toBe(tone)
+			expect(dot.classList.contains('status-dot')).toBe(true)
 			expect(dot.classList.contains('invisible')).toBe(false)
-			expect(strip.className.match(tints)?.sort()).toStrictEqual(classes)
+			expect(strip.className.match(tints)).toBeNull()
 			expect(readStyle(strip, 'background-color') === 'rgba(0, 0, 0, 0)').toBe(clear)
 		}
 		await reset.click()
-		expect(strip.dataset.tone).toBe('warning')
-		expect(dot.classList.contains('status-dot-warning')).toBe(true)
-		expect(strip.className.match(tints)?.sort()).toStrictEqual([
-			'bg-warning-subtle',
-			'text-warning-emphasis',
-		])
+		expect(strip.dataset.vnTone).toBe('warning')
+		expect(dot.classList.contains('status-dot')).toBe(true)
+		expect(strip.className.match(tints)).toBeNull()
+		expect(readStyle(strip, 'background-color')).not.toBe('rgba(0, 0, 0, 0)')
 		expect([...reset.element().classList]).toContain('btn-danger')
 		expect([...reset.element().classList]).not.toContain('btn-body')
 		await pressKeys('{Escape}')
-		expect(strip.dataset.tone).toBe('secondary')
-		expect(dot.classList.contains('status-dot-secondary')).toBe(true)
-		expect(strip.className.match(tints)?.sort()).toStrictEqual(['text-secondary-emphasis'])
+		expect(strip.dataset.vnTone).toBe('secondary')
+		expect(dot.classList.contains('status-dot')).toBe(true)
+		expect(strip.className.match(tints)).toBeNull()
 		expect(readStyle(strip, 'background-color')).toBe('rgba(0, 0, 0, 0)')
 		expect([...reset.element().classList]).toContain('btn-body')
 		expect([...reset.element().classList]).not.toContain('btn-danger')
 		await reset.click()
 		await reset.click()
 		expect(readPerception('Files status')).toBe('Files reset. No files added.')
-		expect(strip.dataset.tone).toBe('success')
-		expect(dot.classList.contains('status-dot-success')).toBe(true)
-		expect(strip.className.match(tints)?.sort()).toStrictEqual([
-			'bg-success-subtle',
-			'text-success-emphasis',
-		])
+		expect(strip.dataset.vnTone).toBe('success')
+		expect(dot.classList.contains('status-dot')).toBe(true)
+		expect(strip.className.match(tints)).toBeNull()
+		expect(readStyle(strip, 'background-color')).not.toBe('rgba(0, 0, 0, 0)')
 		expect([...reset.element().classList]).toContain('btn-body')
 	})
 
@@ -394,7 +390,7 @@ describe('Files', () => {
 			dispatchIntakeSelection(input, batch)
 			for (const token of readClasses(stage)) tokens.add(token)
 		}
-		expect(tokens.has('bg-danger-subtle')).toBe(true)
+		expect(stage.querySelector('[data-files-strip]')?.getAttribute('data-vn-tone')).toBe('danger')
 		expect(tokens.has('btn-close-white')).toBe(true)
 		expect([...tokens].filter((token) => !ADMITTED.has(token))).toStrictEqual([])
 		const splitter = requireValue(stage.querySelector<HTMLElement>('[data-files-panes]'))

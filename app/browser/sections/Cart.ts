@@ -54,7 +54,7 @@ export class Cart implements VeneerComponentInterface {
 	}
 
 	#say(host: HTMLElement, text: string, tone: SpecimenTone = 'secondary'): void {
-		const line = host.querySelector<HTMLElement>('[data-tone]')
+		const line = host.querySelector<HTMLElement>('[data-vn-tone]')
 		if (line !== null) writeState(line, text, tone)
 	}
 

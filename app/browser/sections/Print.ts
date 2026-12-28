@@ -55,7 +55,7 @@ export class Print implements VeneerComponentInterface {
 	}
 
 	#say(text: string): void {
-		const line = this.#element.querySelector<HTMLElement>('[data-tone]')
+		const line = this.#element.querySelector<HTMLElement>('[data-vn-tone]')
 		if (line) writeState(line, text, 'secondary')
 	}
 }

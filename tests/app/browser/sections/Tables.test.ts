@@ -375,7 +375,7 @@ describe('Tables', () => {
 			const lane = requireValue(figure.querySelector<HTMLInputElement>('#data-tables-view-lane'))
 			const held = [
 				...figure.querySelectorAll('.card-body button:not(table *), select, form input'),
-				requireValue(figure.querySelector('[data-tone]')),
+				requireValue(figure.querySelector('[data-vn-tone]')),
 			]
 			expect(held).toHaveLength(7)
 			const rest = readOffsetBoxes(held, figure)
@@ -500,7 +500,7 @@ describe('Tables', () => {
 			const reload = requireValue(figure.querySelector<HTMLElement>('[data-tables-reload]'))
 			const retry = requireValue(figure.querySelector<HTMLElement>('[data-tables-retry]'))
 			const held = [
-				...figure.querySelectorAll('[data-tables-reload], .level, [data-tone], th'),
+				...figure.querySelectorAll('[data-tables-reload], .level, [data-vn-tone], th'),
 			].filter((node) => !loaded.contains(node))
 			const rest = readOffsetBoxes(held, figure)
 			await clickAccessible('button', 'Reload')
@@ -551,7 +551,7 @@ describe('Tables', () => {
 			if (!pallets || !kilos) throw new Error('Missing input')
 			// The region scrolls to the field that takes the focus, so the cells read from their table.
 			const cells = [...table.querySelectorAll('th, td, input')]
-			const parts = [...figure.querySelectorAll('.table-responsive, [data-tone]')]
+			const parts = [...figure.querySelectorAll('.table-responsive, [data-vn-tone]')]
 			const rest = [readOffsetBoxes(cells, table), readOffsetBoxes(parts, figure)]
 			expect(line.textContent).toBe('This table saves itself.')
 			expect(

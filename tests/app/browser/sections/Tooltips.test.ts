@@ -195,7 +195,7 @@ describe('Tooltips', () => {
 			await waitForNoTip()
 			cut.focus()
 			await waitForTip('certificate-of-origin.pdf')
-			await page.viewport(1000, 844)
+			await page.viewport(900, 844)
 			await waitForNoTip()
 			expect(cut.scrollWidth).toBe(cut.clientWidth)
 			expect(cut.hasAttribute('tabindex')).toBe(false)

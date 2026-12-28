@@ -40,7 +40,7 @@ export class Menus implements VeneerComponentInterface {
 
 	// Each figure holds one state line, which speaks for every item of the figure.
 	#say(item: Element, text: string): void {
-		const line = findExample(item).querySelector<HTMLElement>('[data-tone]')
+		const line = findExample(item).querySelector('[role="status"]')?.parentElement
 		if (line) writeState(line, text)
 	}
 

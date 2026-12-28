@@ -601,11 +601,9 @@ export class Dispatch {
 				kept: true,
 				on: {
 					arm: () => {
-						resolve.classList.replace('btn-body', 'btn-danger')
 						writeState(this.#strip, 'Press Resolve again. It cannot be reopened.', 'warning')
 					},
 					disarm: () => {
-						resolve.classList.replace('btn-danger', 'btn-body')
 						this.#disarm()
 					},
 				},
@@ -617,7 +615,7 @@ export class Dispatch {
 	#disarm(): void {
 		if (
 			this.#stage.querySelector(
-				'[data-dispatch-resolve].btn-danger, [data-dispatch-need-resolve].btn-danger',
+				'[data-dispatch-resolve][data-vn-armed], [data-dispatch-need-resolve][data-vn-armed]',
 			) === null
 		)
 			writeState(this.#strip, ...this.#rest)
@@ -679,11 +677,9 @@ export class Dispatch {
 						kept: true,
 						on: {
 							arm: () => {
-								button.classList.replace('btn-body', 'btn-danger')
 								writeState(this.#strip, 'Press Resolve again. It cannot be reopened.', 'warning')
 							},
 							disarm: () => {
-								button.classList.replace('btn-danger', 'btn-body')
 								this.#disarm()
 							},
 						},

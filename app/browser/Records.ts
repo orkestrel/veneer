@@ -105,12 +105,10 @@ export class Records {
 			when: () => this.#changed(),
 			on: {
 				arm: () => {
-					reset.classList.replace('btn-body', 'btn-danger')
 					this.#warned = true
 					writeState(this.#state, 'Press Reset again to drop your reviews.', 'warning')
 				},
 				disarm: () => {
-					reset.classList.replace('btn-danger', 'btn-body')
 					if (this.#warned) this.#announce(...this.#result)
 				},
 			},

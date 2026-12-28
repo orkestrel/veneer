@@ -70,7 +70,6 @@ import {
 	selectSurface,
 	syncCommands,
 	delayAnswer,
-	paintState,
 	readClock,
 	widenStrayCells,
 	writeState,
@@ -102,7 +101,6 @@ import {
 	trimSpecimen,
 	findSpecimens,
 	findExample,
-	fillReset,
 	clearStacks,
 	renderNames,
 	renderScript,
@@ -625,7 +623,7 @@ describe('createTreeRows', () => {
 describe('writeTreeStatus', () => {
 	it('writes the sentence into the state line of the figure that holds the row, and of the page for a row that stands alone', () => {
 		const figure = render(
-			'<figure><div id="held" role="treeitem">Archive</div><div data-tone="secondary"><span class="status-dot"></span><output>No folder opened</output></div></figure>',
+			'<figure><div id="held" role="treeitem">Archive</div><div data-vn-tone="secondary"><span class="status-dot"></span><output>No folder opened</output></div></figure>',
 		)
 		const held = requireValue(figure.querySelector<HTMLElement>('#held'))
 		writeTreeStatus(held, '2 folders opened', 'secondary')
@@ -635,51 +633,43 @@ describe('writeTreeStatus', () => {
 		expect(requireValue(figure.querySelector('output')).value).toBe('3 folders opened')
 	})
 
-	it('paints the tint and the glyph of the tone, and drops both when the next sentence is at rest', () => {
+	it('writes the tone attribute and keeps the bare status dot when the tone changes', () => {
 		const figure = render(
-			'<figure><div id="held" role="treeitem">Archive</div><div class="text-secondary-emphasis" data-tone="secondary"><span class="status-dot status-dot-secondary"></span><output>No folder opened</output></div></figure>',
+			'<figure><div id="held" role="treeitem">Archive</div><div data-vn-tone="secondary"><span class="status-dot"></span><output>No folder opened</output></div></figure>',
 		)
 		const held = requireValue(figure.querySelector<HTMLElement>('#held'))
-		const line = requireValue(figure.querySelector('[data-tone]'))
+		const line = requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]'))
 		const output = requireValue(line.querySelector('output'))
 		const dot = requireValue(line.querySelector('.status-dot'))
-		for (const [text, tone, classes] of [
-			['The archive is offline', 'danger', ['bg-danger-subtle', 'text-danger-emphasis']],
-			['2 folders opened', 'secondary', ['text-secondary-emphasis']],
+		for (const [text, tone] of [
+			['The archive is offline', 'danger'],
+			['2 folders opened', 'secondary'],
 		] as const) {
 			writeTreeStatus(held, text, tone)
 			expect(output.value).toBe(text)
-			expect([...line.classList].sort()).toStrictEqual([...classes])
-			expect([...dot.classList]).toStrictEqual(['status-dot', `status-dot-${tone}`])
+			expect(line.dataset.vnTone).toBe(tone)
+			expect([...line.classList]).toStrictEqual([])
+			expect([...dot.classList]).toStrictEqual(['status-dot'])
 			expect([...line.children]).toStrictEqual([dot, output])
 		}
 	})
 
-	it('empties the output and writes equal words again in the next frame, keeps the tint, and leaves a sentence that arrives before that frame', async () => {
+	it('empties the output and writes equal words again in the next frame, keeps the tone, and leaves a sentence that arrives before that frame', async () => {
 		const figure = render(
-			'<figure><div id="held" role="treeitem">Archive</div><div class="text-secondary-emphasis" data-tone="secondary"><span class="status-dot status-dot-secondary"></span><output>No folder opened</output></div></figure>',
+			'<figure><div id="held" role="treeitem">Archive</div><div data-vn-tone="secondary"><span class="status-dot"></span><output>No folder opened</output></div></figure>',
 		)
 		const held = requireValue(figure.querySelector<HTMLElement>('#held'))
-		const line = requireValue(figure.querySelector('[data-tone]'))
+		const line = requireValue(figure.querySelector<HTMLElement>('[data-vn-tone]'))
 		const output = requireValue(line.querySelector('output'))
 		writeTreeStatus(held, 'The archive is offline', 'danger')
 		writeTreeStatus(held, 'The archive is offline', 'danger')
-		expect([output.value, line.className]).toStrictEqual([
-			'',
-			'bg-danger-subtle text-danger-emphasis',
-		])
+		expect([output.value, line.dataset.vnTone]).toStrictEqual(['', 'danger'])
 		await waitForFrame()
-		expect([output.value, line.className]).toStrictEqual([
-			'The archive is offline',
-			'bg-danger-subtle text-danger-emphasis',
-		])
+		expect([output.value, line.dataset.vnTone]).toStrictEqual(['The archive is offline', 'danger'])
 		writeTreeStatus(held, 'The archive is offline', 'danger')
 		writeTreeStatus(held, '2 folders opened', 'secondary')
 		await waitForFrame()
-		expect([output.value, line.className]).toStrictEqual([
-			'2 folders opened',
-			'text-secondary-emphasis',
-		])
+		expect([output.value, line.dataset.vnTone]).toStrictEqual(['2 folders opened', 'secondary'])
 		figure.remove()
 	})
 })
@@ -1257,66 +1247,42 @@ describe('resolveUntitledName', () => {
 	})
 })
 
-describe('paintState', () => {
-	it('swaps the tint and the glyph together, leaves the secondary tone unfilled, and hides the glyph without a tone', () => {
-		const root = render(
-			'<p class="small bg-success-subtle text-success-emphasis" data-tone="success"><i class="status-dot status-dot-success"></i></p>',
-		)
-		try {
-			const surface = requireValue(root.querySelector('p'))
-			const glyph = requireValue(root.querySelector('i'))
-			for (const [tone, busy, tint, dot] of [
-				[
-					'primary',
-					true,
-					'small bg-primary-subtle text-primary-emphasis',
-					'spinner-border spinner-border-sm',
-				],
-				['secondary', false, 'small text-secondary-emphasis', 'status-dot status-dot-secondary'],
-				[undefined, false, 'small', 'status-dot invisible'],
-				[
-					'danger',
-					false,
-					'small bg-danger-subtle text-danger-emphasis',
-					'status-dot status-dot-danger',
-				],
-			] as const) {
-				paintState(surface, glyph, tone, busy)
-				expect([surface.dataset.tone, surface.className, glyph.className]).toStrictEqual([
-					tone ?? '',
-					tint,
-					dot,
-				])
-			}
-		} finally {
-			root.remove()
-		}
-	})
-})
-
 describe('writeState', () => {
-	it('writes the words with their tint and leaves a line that already holds them unwritten', () => {
+	it('writes the words and tone attribute, swaps the glyph without color classes, and leaves equal words unwritten', () => {
 		const root = render(
-			'<p data-tone="secondary" class="text-secondary-emphasis"><i class="status-dot status-dot-secondary"></i><span>Not started</span></p>',
+			'<p class="small" data-vn-tone="secondary"><i class="status-dot"></i><span>Not started</span></p>',
 		)
 		try {
 			const line = requireValue(root.querySelector('p'))
+			const glyph = requireValue(root.querySelector('i'))
 			const words = requireValue(root.querySelector('span'))
 			writeState(line, 'Not started', 'danger')
-			expect(line.dataset.tone).toBe('secondary')
-			writeState(line, 'Failed', 'danger')
-			expect([words.textContent, line.dataset.tone]).toStrictEqual(['Failed', 'danger'])
+			expect(line.dataset.vnTone).toBe('secondary')
+			for (const [text, tone, busy, attr, dot] of [
+				['Saving', 'primary', true, 'primary', 'spinner-border spinner-border-sm'],
+				['Idle', 'secondary', false, 'secondary', 'status-dot'],
+				['', undefined, false, undefined, 'status-dot invisible'],
+				['Failed', 'danger', false, 'danger', 'status-dot'],
+			] as const) {
+				writeState(line, text, tone, busy)
+				expect([
+					words.textContent,
+					line.dataset.vnTone,
+					line.className,
+					glyph.className,
+				]).toStrictEqual([text, attr, 'small', dot])
+			}
 			const node = words.firstChild
 			writeState(line, 'Failed', 'success')
 			expect(words.firstChild).toBe(node)
-			expect(line.dataset.tone).toBe('danger')
+			expect(line.dataset.vnTone).toBe('danger')
 		} finally {
 			root.remove()
 		}
 	})
 
 	it('changes nothing in a line that lacks its glyph or its words', () => {
-		const root = render('<p data-tone="secondary"><i></i></p>')
+		const root = render('<p data-vn-tone="secondary"><i></i></p>')
 		try {
 			const before = root.innerHTML
 			writeState(requireValue(root.querySelector('p')), 'Failed', 'danger')
@@ -1768,7 +1734,7 @@ describe('trimSpecimen', () => {
 
 	it('returns undefined for a markup that no statement needs, with the state line alone too', () => {
 		const template = document.createElement('template')
-		template.innerHTML = '<b></b><p data-tone="light"></p>'
+		template.innerHTML = '<b></b><p data-vn-tone="light"></p>'
 		expect(trimSpecimen('Lane', specimen, template.content)).toBeUndefined()
 	})
 })
@@ -1792,9 +1758,17 @@ describe('indentText', () => {
 
 describe('orderParts', () => {
 	it('lists each part after the ones it reads, one time, and prefers the cut text of a class', () => {
-		const badge = { text: 'class Badge {}', uses: ['writeState'] }
-		const order = orderParts(['writeState', 'Badge', 'createVeneer'], new Map([['Badge', badge]]))
-		expect([...order.keys()]).toStrictEqual(['paintState', 'writeState', 'Badge'])
+		const badge = { text: 'class Badge {}', uses: ['writeTreeStatus'] }
+		const order = orderParts(
+			['writeTreeStatus', 'Badge', 'createVeneer'],
+			new Map([['Badge', badge]]),
+		)
+		expect([...order.keys()]).toStrictEqual([
+			'findExample',
+			'writeState',
+			'writeTreeStatus',
+			'Badge',
+		])
 		expect(order.get('Badge')).toBe(badge)
 	})
 
@@ -1963,16 +1937,6 @@ describe('findExample', () => {
 		expect(
 			[...host.querySelectorAll('b, i')].map((part) => findExample(part).localName),
 		).toStrictEqual(['figure', 'body'])
-	})
-})
-
-describe('fillReset', () => {
-	it('fills an armed button with danger and gives its resting class back', () => {
-		const button = buildElement(document, 'button', 'btn btn-body')
-		fillReset(button, true)
-		expect(button.className).toBe('btn btn-danger')
-		fillReset(button, false)
-		expect(button.className).toBe('btn btn-body')
 	})
 })
 

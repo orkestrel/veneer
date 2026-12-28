@@ -51,7 +51,7 @@ export class Offers implements VeneerComponentInterface {
 	}
 
 	#say(part: Element, text: string, tone: SpecimenTone, busy = false): void {
-		const line = findExample(part).querySelector<HTMLElement>('[data-tone]')
+		const line = findExample(part).querySelector<HTMLElement>('[data-vn-tone]')
 		if (line) writeState(line, text, tone, busy)
 	}
 
