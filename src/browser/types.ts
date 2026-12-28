@@ -770,7 +770,7 @@ export interface BootstrapTooltipEventMap {
  * Describes the member that every component shares: its host element.
  *
  * @remarks
- * A Veneer engine validates the anatomy it declares itself before reading options. Combobox rechecks live select ownership after `context.own` inside the rollback boundary. An engine that delegates anatomy to a dependency binding whose checks depend on options validates through that binding, after the frozen options snapshot and inside the rollback boundary: Table's `binding.row` selects model rendering, and Form delegates to `@orkestrel/form`. A registered engine owns its registry entry before listeners or writes; `VeneerListbox` is an unregistered collaborator. A later failure tears down partial resources and rethrows the original error even when cleanup throws. Construction dispatches no event except Form and Table's first render, Time's first `change` and its `error` for an unparseable value, Clock's first `tick`, and Toaster's `admit` and its child's `show` for toasts present in markup; the child's `shown` also fires synchronously without animation.
+ * A Veneer engine validates the anatomy it declares itself before reading options. Combobox rechecks live select ownership after `context.own` inside the rollback boundary. An engine that delegates anatomy to a dependency binding whose checks depend on options validates through that binding, after the frozen options snapshot and inside the rollback boundary: Table's `binding.row` selects model rendering, and Form delegates to `@orkestrel/form`. A registered engine owns its registry entry before listeners or writes; `VeneerListbox` is an unregistered collaborator. A later failure tears down partial resources and rethrows the original error even when cleanup throws. Construction dispatches no event except Form and Table's first render, Time's first `change` and its `error` for an unparseable value, Clock's first `tick`, Timer's `end` for a deadline that has passed, Overflow's `change` where its first fit folds an item, and Toaster's `admit` and its child's `show` for toasts present in markup; the child's `shown` also fires synchronously without animation.
  * A Veneer getter reads a field for committed state the engine computes and projects: Splitter's `size`, Listbox's expansion, and Follow's `following` state. An external projection write does not change that state. Live population and source facts come from the DOM or platform: Listbox's `count` reads live options, `hidden` state, authored `aria-disabled`, and the host's `aria-busy`; Combobox's `value` and Tagger's `tokens` read native `select` value and `selectedOptions`; Fullscreen's `active` state reads the platform's fullscreen element. Other retained facts have comments naming what neither the DOM nor platform holds. Collaborator getters expose interface-typed fields. A Bootstrap family keeps Bootstrap 5.3.8's construction, fields, markup, events, and dispose behavior; its hook binding has no construction rollback.
  * `destroy` returns when destroyed, aborts pending work, removes owned listeners, timers, and observers, restores owned writes, and releases registry ownership last. A Veneer engine attempts every cleanup step and rethrows its first cleanup error; `Veneer.destroy` aggregates component errors into `VENEER_DESTROY`. Reached state remains, including Time's rendered text. Teardown dispatches no event. After `destroy`, getters stay readable and mutating methods do nothing.
  *
@@ -3742,7 +3742,7 @@ export interface VeneerWakeOptions {
  * @remarks
  * An input that carries `webkitdirectory` takes folders: the files of a dropped folder are read at
  * every depth, in name order, and delivered in one batch after the last of them is read. A folder
- * dropped on any other input refuses its batch with a `payload` issue.
+ * dropped on any other input refuses its batch with an indexed `unreadable` issue.
  */
 export interface VeneerIntakeInterface extends VeneerComponentInterface {
 	/** Returns the borrowed native file input. */
@@ -4440,7 +4440,7 @@ export type VeneerListboxAdmitHandler = (option: HTMLElement) => boolean | undef
  *
  * @example
  * ```ts
- * const show: VeneerListboxWhenHandler = (count, query) => query.trim() !== ''
+ * const when: VeneerListboxWhenHandler = (count, query) => query.trim() !== ''
  * ```
  */
 export type VeneerListboxWhenHandler = (count: number, query: string) => boolean
@@ -4481,7 +4481,7 @@ export type VeneerListboxStateHandler = (state: VeneerListboxState) => void
  * Configures the shared listbox engine.
  *
  * @remarks
- * `automatic` activates the best enabled match, or an enabled pinned option when nothing matches, after a typed filter or an explicit filter or expand request; a mutation refresh keeps the active option while it remains a candidate and moves it to a candidate that reads the same value when its node is removed. The best match is the first option whose whole label the query names, then the first whose label the query starts, then the first with every word of the query at the start of one of its words, then the first that holds the query in its text, then the first that its keywords or a remote source match; the rows keep their order. `describe` words the status sentence. `min` holds a shorter query back and lists no option for it but a pinned one. `show` gates typed text and its remote response, while `expand` and a composing engine's `show()` open on request; a list with no visible option or row never shows, except while a query runs under `delay`. `select` receives every commit request; the engine writes nothing on its own commit.
+ * `automatic` activates the best enabled match, or an enabled pinned option when nothing matches, after a typed filter or an explicit filter or show request; a mutation refresh keeps the active option while it remains a candidate and moves it to a candidate that reads the same value when its node is removed. The best match is the first option whose whole label the query names, then the first whose label the query starts, then the first with every word of the query at the start of one of its words, then the first that holds the query in its text, then the first that its keywords or a remote source match; the rows keep their order. `describe` words the status sentence. `min` holds a shorter query back and lists no option for it but a pinned one. `when` gates typed text and its remote response, while `show()` here and on a composing engine opens on request; a list with no visible option or row never shows, except while a query runs under `delay`. `select` receives every commit request; the engine writes nothing on its own commit.
  *
  * @example
  * ```ts
@@ -4491,7 +4491,7 @@ export type VeneerListboxStateHandler = (state: VeneerListboxState) => void
 export interface VeneerListboxOptions {
 	/** Receives debounced remote queries when the host declares `data-vn-filter="none"`; complete a response by clearing the host's `aria-busy`. A returned promise that rejects fails the query, as `fail()` does. */
 	readonly query?: (query: VeneerListboxQuery) => Promise<void> | void
-	/** If `true`, a typed filter or explicit filter or expand request activates the best enabled match, or an enabled pinned option when nothing matches, and Home and End keep the active option; if `false`, typing, Home, and End clear it. A mutation refresh preserves an active option that remains a candidate. Default: false. */
+	/** If `true`, a typed filter or explicit filter or show request activates the best enabled match, or an enabled pinned option when nothing matches, and Home and End keep the active option; if `false`, typing, Home, and End clear it. A mutation refresh preserves an active option that remains a candidate. Default: false. */
 	readonly automatic?: boolean
 	/** Names the least count of characters, spaces at the ends left out, that sends a query or lists a match. Default: 0. */
 	readonly min?: number
@@ -4879,7 +4879,7 @@ export interface VeneerPaletteOptions {
  * Describes an action menu on a Dropdown toggle that its named targets also open as their context menu.
  *
  * @remarks
- * The menu borrows the toggle's live Dropdown or constructs and owns one, and the Dropdown keeps its own show, hide, placement, and keys. A secondary click, the Menu key, or Shift+F10 on a target opens the menu anchored on its toggle, or at the request with the `pointer` option, while the toggle is enabled, and leaves the browser's own menu to a disabled toggle. A keyboard invocation focuses the first enabled item; a pointer invocation leaves focus on the toggle. The origin is the element inside the target that held focus at invocation, or else the target; a request from inside the menu or the toggle keeps an open menu's origin, or takes the target while the menu is closed. After the menu hides, focus inside the menu moves to the origin, an Escape that closes the menu while the toggle holds focus moves it there too, and the toggle's next focus forwards to the origin until the next key press or pointer press; an origin that is disconnected or cannot take focus leaves focus on the toggle.
+ * The menu borrows the toggle's live Dropdown or constructs and owns one, and the Dropdown keeps its own show, hide, placement, and keys. A secondary click, the Menu key, or Shift+F10 on a target opens the menu anchored on its toggle, or at the request with the `detached` option, while the toggle is enabled, and leaves the browser's own menu to a disabled toggle. A keyboard invocation focuses the first enabled item; a pointer invocation leaves focus on the toggle. The origin is the element inside the target that held focus at invocation, or else the target; a request from inside the menu or the toggle keeps an open menu's origin, or takes the target while the menu is closed. After the menu hides, focus inside the menu moves to the origin, an Escape that closes the menu while the toggle holds focus moves it there too, and the toggle's next focus forwards to the origin until the next key press or pointer press; an origin that is disconnected or cannot take focus leaves focus on the toggle.
  *
  * @example
  * ```ts

@@ -787,7 +787,7 @@ export function createVeneerStickyPlugin(): PluginInterface<VeneerStickyInterfac
 /**
  * Creates the sortable-list plugin without registering components or listeners.
  * @remarks
- * A host this plugin boots resolves `disabling` and `layout` as default, then these options, then the host's `data-vn-limited` and `data-vn-layout`. A factory call that passes options on that host rebuilds the list from the defaults, the host's markup, and its own options alone, so these options do not carry over.
+ * A host this plugin boots resolves `limited` and `layout` as default, then these options, then the host's `data-vn-limited` and `data-vn-layout`. A factory call that passes options on that host rebuilds the list from the defaults, the host's markup, and its own options alone, so these options do not carry over.
  * @param options - Shared ownership and hooks for lists booted by this plugin. Default: DOM ownership.
  * @returns The frozen sortable-list plugin.
  * @example

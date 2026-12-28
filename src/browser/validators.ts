@@ -1,7 +1,7 @@
 /**
  * Provides browser guards across realms.
  * @remarks
- * `isBrowser*` brand-checks an HTML element kind; `isRealm*` brand-checks any other DOM or event
+ * `isHTML*` brand-checks an HTML element kind; `isRealm*` brand-checks any other DOM or event
  * interface. `isInputRecord` is a plain-record guard for Bootstrap input, not a DOM brand check.
  * @module
  */

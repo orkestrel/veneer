@@ -92,7 +92,7 @@ export class VeneerListbox implements VeneerListboxInterface {
 	#asked: string | undefined
 	// Reports that a query left, so the rows can answer a text other than a blank one.
 	#sent = false
-	// Holds the request an opening waits for; its answer opens the list past the `show` option.
+	// Holds the request an opening waits for; its answer opens the list past the `when` option.
 	#pressed: AbortController | undefined
 	// Holds the text whose query failed, so the failure stands for that text alone.
 	#failed: string | undefined

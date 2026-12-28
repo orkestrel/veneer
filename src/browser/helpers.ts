@@ -4188,9 +4188,9 @@ export function readAutocompleteMarkup(element: HTMLElement): VeneerAutocomplete
 /**
  * Reads the menu leaves a host declares, for the layer between the plugin option and the instance option.
  * @param element - Menu host.
- * @returns Only the declared leaves: `context` from the ids `data-vn-targets` lists, and `pointer` when `data-vn-detached` is present.
+ * @returns Only the declared leaves: `targets` from the ids `data-vn-targets` lists, and `detached` when `data-vn-detached` is present.
  * @example
- * readMenuMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.menu.host}]`)) // { context: [card], pointer: true }
+ * readMenuMarkup(document.querySelector(`[${ATTRIBUTE_NAMES.veneer.menu.host}]`)) // { targets: [card], detached: true }
  */
 export function readMenuMarkup(element: HTMLElement): VeneerMenuOptions {
 	const names = ATTRIBUTE_NAMES.veneer.menu
