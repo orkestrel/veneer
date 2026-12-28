@@ -112,11 +112,21 @@ export class VeneerInterval implements VeneerIntervalInterface {
 			element.addEventListener('input', (event) => this.#receive(event, false), capture)
 			element.addEventListener('change', (event) => this.#receive(event, true), capture)
 			element.addEventListener('pointerdown', (event) => this.#press(event), capture)
+			// A press that precedes construction shows itself by its first move with a button down or by its release.
+			element.addEventListener(
+				'pointermove',
+				(event) => {
+					if (event.buttons !== 0) this.#adopt(event)
+				},
+				capture,
+			)
 			for (const name of ['pointerup', 'pointercancel'])
 				realm.addEventListener(
 					name,
 					(event) => {
-						if (isRealmPointerEvent(event)) this.#pointers.delete(event.pointerId)
+						if (!isRealmPointerEvent(event)) return
+						this.#adopt(event)
+						this.#pointers.delete(event.pointerId)
 					},
 					capture,
 				)
@@ -130,10 +140,13 @@ export class VeneerInterval implements VeneerIntervalInterface {
 			element.ownerDocument.addEventListener('reset', (event) => this.#reset(event), capture)
 			realm.addEventListener(
 				'pageshow',
-				() => {
+				(event) => {
 					if (this.destroyed) return
+					// A page that returns from the back-forward cache heard no release while it was away.
+					if (event.persisted) this.#pointers.clear()
 					this.#settle()
-					this.#close()
+					this.#commit()
+					this.#start()
 				},
 				{ signal: this.#lifetime.signal },
 			)
@@ -223,6 +236,20 @@ export class VeneerInterval implements VeneerIntervalInterface {
 
 	#start(): void {
 		if (this.#pointers.size === 0) this.#close()
+	}
+
+	// Opens the gesture of a press that no listener heard. Its first value is unknown, and `NaN` equals
+	// no value, so its closing change passes.
+	#adopt(event: PointerEvent): void {
+		if (this.#pointers.has(event.pointerId)) return
+		const [target] = event.composedPath()
+		const { low, high } = this.#anatomy
+		const input = [low, high].find((entry) => entry === target)
+		if (!input) return
+		if (input === low) this.#committedLow = Number.NaN
+		else this.#committedHigh = Number.NaN
+		this.#unsettled.add(input)
+		this.#pointers.add(event.pointerId)
 	}
 
 	#receive(event: Event, commit: boolean): void {

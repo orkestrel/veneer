@@ -5482,35 +5482,41 @@ describe('decision matrix parity', () => {
 		} finally {
 			stop()
 		}
-		const fixture = renderPaletteFixture()
-		const menu = render(
-			'<div class="dropdown"><button type="button" data-bs-toggle="dropdown">Ports</button><div class="dropdown-menu"><button type="button" class="dropdown-item">Kiel</button></div></div>',
-		)
-		const dropdown = createBootstrapDropdown(requireValue(menu.querySelector('button')))
-		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
-		try {
-			dropdown.show()
-			expect(dropdown.isShown()).toBe(true)
-			document.body.dispatchEvent(
-				createKeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true }),
+		const items =
+			'<div class="dropdown-menu"><button type="button" class="dropdown-item">Kiel</button></div>'
+		const menus = [
+			{ stand: 'beside', markup: items },
+			{ stand: 'wrapped', markup: `<div>${items}</div>` },
+		].map(({ stand, markup }): MatrixCase => {
+			const fixture = renderPaletteFixture()
+			const menu = render(
+				`<div class="dropdown"><button type="button" data-bs-toggle="dropdown">Ports</button>${markup}</div>`,
 			)
-			expect(
-				scanMatrixCases(
-					filterMatrixRows(matrix, (row) => row.section === 'Open menu'),
-					[
-						{
-							subject: { phase: 'hidden' },
-							observed: { menu: dropdown.isShown() ? 'stays' : 'closes' },
-						},
-					],
-				),
-			).toStrictEqual([])
-		} finally {
-			palette.destroy()
-			dropdown.dispose()
-			menu.remove()
-			fixture.root.remove()
-		}
+			const dropdown = createBootstrapDropdown(requireValue(menu.querySelector('button')))
+			const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
+			try {
+				dropdown.show()
+				expect(dropdown.isShown()).toBe(true)
+				document.body.dispatchEvent(
+					createKeyboardEvent('keydown', { key: 'k', code: 'KeyK', ctrlKey: true }),
+				)
+				return {
+					subject: { phase: 'hidden', stand },
+					observed: { menu: dropdown.isShown() ? 'stays' : 'closes' },
+				}
+			} finally {
+				palette.destroy()
+				dropdown.dispose()
+				menu.remove()
+				fixture.root.remove()
+			}
+		})
+		expect(
+			scanMatrixCases(
+				filterMatrixRows(matrix, (row) => row.section === 'Open menu'),
+				menus,
+			),
+		).toStrictEqual([])
 	})
 
 	it('shows the placeholder palette.md rules on each page, after a close, and after teardown', () => {

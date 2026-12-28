@@ -1943,6 +1943,37 @@ describe('Palette', () => {
 		}
 	})
 
+	// Proves palette-79.
+	it('hides every open Dropdown whose menu stands in a wrapper before the palette shows', async () => {
+		const fixture = renderPaletteFixture()
+		const root = render(
+			['Ports', 'Berths']
+				.map(
+					(name) =>
+						`<div class="dropdown"><button type="button" data-bs-toggle="dropdown" data-bs-auto-close="false">${name}</button><div><div class="dropdown-menu"><button type="button" class="dropdown-item">Kiel</button></div></div></div>`,
+				)
+				.join(''),
+		)
+		const toggles = Array.from(root.querySelectorAll<HTMLElement>('[data-bs-toggle]'))
+		const dropdowns = toggles.map((toggle) => createBootstrapDropdown(toggle))
+		const palette = createVeneerPalette(fixture.host, { shortcut: 'k' })
+		try {
+			for (const dropdown of dropdowns) dropdown.show()
+			requireValue(root.querySelector<HTMLElement>('.dropdown-item')).focus()
+			expect(dropdowns.map((dropdown) => dropdown.isShown())).toEqual([true, true])
+			await userEvent.keyboard('{Control>}k{/Control}')
+			expect(dropdowns.map((dropdown) => dropdown.isShown())).toEqual([false, false])
+			expect(palette.modal.phase).toBe('shown')
+			await userEvent.keyboard('{Escape}')
+			expect([palette.modal.phase, document.activeElement]).toEqual(['hidden', toggles[0]])
+		} finally {
+			palette.destroy()
+			for (const dropdown of dropdowns) dropdown.dispose()
+			root.remove()
+			fixture.root.remove()
+		}
+	})
+
 	it('writes the visual viewport height on its host while it shows and follows it', async () => {
 		const width = innerWidth
 		const height = innerHeight
