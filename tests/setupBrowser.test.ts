@@ -223,6 +223,7 @@ import {
 	collectDepartures,
 	readSectionMarkup,
 	scanCaptions,
+	scanFieldHints,
 	scanFigureForms,
 	scanFigureLabels,
 	scanMonthDates,
@@ -7532,6 +7533,21 @@ describe('section standard readers', () => {
 				'div "On 8 October 2026 14th of March": "8 October 2026" in its text, a date reads YYYY-MM-DD',
 				'b "14th of March": "14th of March" in its text, a date reads YYYY-MM-DD',
 				'button "Pay": "3 Sept 2026" in its title, a date reads YYYY-MM-DD',
+			],
+		],
+		[
+			'scanFieldHints',
+			scanFieldHints,
+			[
+				'<select><option value="">Choose a port</option><option value="riga">Riga LV</option></select>',
+				'<input placeholder="Choose a port"><input placeholder="Riga"><input placeholder="">',
+				'<template><input placeholder="For example, Kiel"></template><textarea placeholder="Oslo"></textarea>',
+				'<div role="option">Oslo</div>',
+			].join(''),
+			[
+				'input: the hint "Riga" reads as a value, a hint of a list or a search names the act',
+				'input: the hint "For example, Kiel" reads as a value, a hint of a list or a search names the act',
+				'textarea: the hint "Oslo" reads as a value, a hint of a list or a search names the act',
 			],
 		],
 	] as const)(

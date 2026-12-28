@@ -86,7 +86,7 @@ function send(): void {
 								<input
 									class="form-select"
 									type="text"
-									placeholder="Amara Okafor"
+									placeholder="Choose a member"
 									autocomplete="off"
 									autocapitalize="none"
 									autocorrect="off"

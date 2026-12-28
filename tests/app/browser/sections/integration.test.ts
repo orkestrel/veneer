@@ -49,6 +49,7 @@ import {
 	collectDepartures,
 	readSectionMarkup,
 	scanCaptions,
+	scanFieldHints,
 	scanFigureForms,
 	scanFigureLabels,
 	scanMonthDates,
@@ -734,6 +735,7 @@ describe('section standard', () => {
 		[11, 'the structural labels', scanStructuralLabels],
 		[14, 'the absence of a style attribute', scanStyleAttributes],
 		[17, 'the form of each date', scanMonthDates],
+		[18, 'the hint of each field', scanFieldHints],
 	] as const)('holds rule %i, %s, in every reference section', (_rule, _subject, scan) => {
 		const readings = readSectionMarkup(GROUPS, FRAGMENTS)
 		expect(readings.map(({ section }) => section.id).toSorted()).toStrictEqual(

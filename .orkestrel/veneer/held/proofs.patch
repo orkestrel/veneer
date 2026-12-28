@@ -1,6 +1,6 @@
 diff --git a/tests/app/browser/fields.test.ts b/tests/app/browser/fields.test.ts
 new file mode 100644
-index 00000000..a40eca1f
+index 00000000..dcb8ef36
 --- /dev/null
 +++ b/tests/app/browser/fields.test.ts
 @@ -0,0 +1,161 @@
@@ -120,7 +120,7 @@ index 00000000..a40eca1f
 +				observed,
 +				{
 +					probe: {
-+						papers: { answer: 'files', screened: true, repeated: true },
++						papers: { answer: 'files', screened: true },
 +						tags: { answer: 'emails' },
 +						code: { answer: 'code' },
 +						window: { answer: 'date', paired: true, marked: true, own: false },
@@ -259,7 +259,7 @@ index 2587b6ee..09b3d1b2 100644
 +	return Object.freeze(Object.fromEntries(entries))
 +}
 diff --git a/tests/setupBrowser.ts b/tests/setupBrowser.ts
-index 61178648..8b43ebca 100644
+index bccdd4a1..8c20935f 100644
 --- a/tests/setupBrowser.ts
 +++ b/tests/setupBrowser.ts
 @@ -18,6 +18,9 @@ import type {
@@ -316,7 +316,7 @@ index 61178648..8b43ebca 100644
  	waitForCondition,
  	waitForAbort,
  	waitForDelay,
-@@ -19939,3 +19960,1296 @@ export async function mountWorkspaceCard(): Promise<WorkspaceCardHarness> {
+@@ -19961,3 +19982,1296 @@ export async function mountWorkspaceCard(): Promise<WorkspaceCardHarness> {
  		},
  	})
  }
@@ -358,7 +358,7 @@ index 61178648..8b43ebca 100644
 +	readonly reveal?: true
 +	readonly marked?: true
 +	readonly screened?: true
-+	readonly repeated?: true
++	readonly retained?: false
 +	readonly mark?: 'star' | 'color'
 +}
 +
@@ -798,9 +798,9 @@ index 61178648..8b43ebca 100644
 +				label: readName(element),
 +				control: 'file',
 +				task: attached
-+					? 'Post the files of several picks'
++					? 'Keep and list the files of a form until it is saved'
 +					: intake
-+						? 'Take files by a drop, or by a type, size, or count rule'
++						? 'Take files at once by a drop, or by a type, size, or count rule'
 +						: 'Take files in one pick',
 +				multiple: element.multiple,
 +				count: undefined,
@@ -1362,7 +1362,7 @@ index 61178648..8b43ebca 100644
 +		'Security by email': Object.freeze({ answer: 'flag', place: 'cell' }),
 +		'Security by push': Object.freeze({ answer: 'flag', place: 'cell' }),
 +		'Security by text': Object.freeze({ answer: 'flag', place: 'cell' }),
-+		'settings-picture-input': Object.freeze({ answer: 'files', screened: true }),
++		'settings-picture-input': Object.freeze({ answer: 'files', screened: true, retained: false }),
 +		'settings-key-name': Object.freeze({ answer: 'text', own: false }),
 +	}),
 +	records: Object.freeze({
@@ -1407,7 +1407,7 @@ index 61178648..8b43ebca 100644
 +		'prices-limit': Object.freeze({ answer: 'choice', place: 'bar', own: false }),
 +	}),
 +	files: Object.freeze({
-+		'files-input': Object.freeze({ answer: 'files', screened: true, repeated: true }),
++		'files-input': Object.freeze({ answer: 'files', screened: true }),
 +	}),
 +	workspace: Object.freeze({
 +		query: Object.freeze({ answer: 'search', place: 'bar' }),
@@ -1435,7 +1435,7 @@ index 61178648..8b43ebca 100644
 +		pallets: Object.freeze({ answer: 'number' }),
 +		weight: Object.freeze({ answer: 'number' }),
 +		hazardous: Object.freeze({ answer: 'flag' }),
-+		papers: Object.freeze({ answer: 'files', screened: true, repeated: true }),
++		papers: Object.freeze({ answer: 'files', screened: true }),
 +		window: Object.freeze({ answer: 'date', paired: true, marked: true, own: false }),
 +		reference: Object.freeze({ answer: 'text', own: false }),
 +	}),
@@ -1812,7 +1812,7 @@ index 65d4f9a2..d7a5b99b 100644
 +	})
 +})
 diff --git a/tests/setupServer.ts b/tests/setupServer.ts
-index ccc9db8f..c6a37f82 100644
+index ccc9db8f..952aec58 100644
 --- a/tests/setupServer.ts
 +++ b/tests/setupServer.ts
 @@ -6,8 +6,8 @@ import type {
@@ -1853,7 +1853,7 @@ index ccc9db8f..c6a37f82 100644
  
  /** Names the workspace directory containing source and built faces. */
  export const WORKSPACE_ROOT = fileURLToPath(resolveRoot(import.meta))
-@@ -3200,3 +3211,609 @@ export function scanProgressiveNames(
+@@ -3200,3 +3211,608 @@ export function scanProgressiveNames(
  	}
  	return Object.freeze(findings.toSorted((left, right) => left.localeCompare(right, 'en')))
  }
@@ -2030,8 +2030,7 @@ index ccc9db8f..c6a37f82 100644
 +		...buildMatrixSubjects({ answer: ['time', 'datetime'], paired: [true] }),
 +		...buildMatrixSubjects({ answer: ['files'] }),
 +		...buildMatrixSubjects({ answer: ['files'], screened: [true] }),
-+		...buildMatrixSubjects({ answer: ['files'], repeated: [true] }),
-+		...buildMatrixSubjects({ answer: ['files'], screened: [true], repeated: [true] }),
++		...buildMatrixSubjects({ answer: ['files'], screened: [true], retained: [false] }),
 +		...buildMatrixSubjects({ answer: ['flag'] }),
 +		...buildMatrixSubjects({ answer: ['flag'], instant: [true] }),
 +		...buildMatrixSubjects({ answer: ['choice'], fetched: [true], multiple: [false, true] }),

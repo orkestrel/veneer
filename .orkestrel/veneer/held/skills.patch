@@ -1,5 +1,5 @@
 diff --git a/skills/enterprise-veneer/SKILL.md b/skills/enterprise-veneer/SKILL.md
-index 1da42a4c..876359e3 100644
+index 1da42a4c..b6a4857e 100644
 --- a/skills/enterprise-veneer/SKILL.md
 +++ b/skills/enterprise-veneer/SKILL.md
 @@ -22,6 +22,11 @@ description: >-
@@ -36,7 +36,7 @@ index 1da42a4c..876359e3 100644
 +5. For each message that tells a result, a state, or progress, take its task from `references/notices.md` § Resolve each notice.
 +6. For each set of records, of points, or of the names and values of one record, take its task from `references/records.md` § Resolve each set.
 +7. For each set of places that the reader moves between, take its task from `references/ways.md` § Resolve each set of places.
-+8. Find each task in `references/selection.md`, and open the section that its row names.
++8. For each task that no script resolved, find its row in `references/selection.md`, and open the section that the row names.
 +9. Copy the markup of the section, set only the options that the task needs, and hold the markup to `references/screen.md`.
 +10. Add the plugin of each engine to the one scope of the page.
 +11. Before the report, read `references/proof.md` where a browser runs. Where none runs, name the checks that you left out.
@@ -44,7 +44,7 @@ index 1da42a4c..876359e3 100644
  ## Report a gap
  
 diff --git a/skills/enterprise-veneer/references/classes.md b/skills/enterprise-veneer/references/classes.md
-index fd32a10b..16dcd706 100644
+index fd32a10b..5bb3841e 100644
 --- a/skills/enterprise-veneer/references/classes.md
 +++ b/skills/enterprise-veneer/references/classes.md
 @@ -28,7 +28,7 @@ People, notes, and states:
@@ -161,8 +161,16 @@ index fd32a10b..16dcd706 100644
  
  ## Utilities
  
+@@ -393,7 +396,6 @@ Size and scroll:
+ 		class="d-block w-100 min-lh-2 max-lh-6 p-0 border-0 bg-transparent resize-none field-sizing-content"
+ 		rows="2"
+ 		aria-label="Handover note"
+-		placeholder="Seal checked at 06:10"
+ 		autocomplete="off"
+ 	></textarea>
+ </div>
 diff --git a/skills/enterprise-veneer/references/engines-components.md b/skills/enterprise-veneer/references/engines-components.md
-index 64e985ae..9c0e8ced 100644
+index 64e985ae..2d558167 100644
 --- a/skills/enterprise-veneer/references/engines-components.md
 +++ b/skills/enterprise-veneer/references/engines-components.md
 @@ -351,7 +351,7 @@ Rules:
@@ -174,7 +182,15 @@ index 64e985ae..9c0e8ced 100644
  	<a class="nav-link" href="#claims">Claims</a>
  	<div class="dropdown" data-vn-overflow-more hidden>
  		<button
-@@ -560,7 +560,7 @@ Rules:
+@@ -536,6 +536,7 @@ Rules:
+ - Author one stack for the page, with one template for each look, and a second one only inside a dialog that raises results of its own. Write `data-vn-overlay` where the page opens a `modal` or an `offcanvas`.
+ - Pass `autohide: false` to keep a toast until it is dismissed. Pass `delay` to end an alert, or a toast that holds a control beside its close button.
+ - Pass one `key` to turn work that waits into its result in the same toast.
++- For `Undo`, write one more `template` with a `button` beside `data-vn-toast-text`, push it by `template` with a `delay`, and hear the `click` of that button on the element that `push` returns.
+ - Commit an Undo toast's work on `release.vn.toaster`, for each toast that your Undo handler did not record.
+ - Put `data-vn-toast-text` on a `span` beside a button or a glyph, never around it. Give an alert a glyph.
+ - Phone: write no width. Under `sm`, a `position-fixed` stack and its toasts take the full width.
+@@ -560,7 +561,7 @@ Rules:
  		Projects
  	</div>
  	<a
@@ -183,7 +199,7 @@ index 64e985ae..9c0e8ced 100644
  		role="treeitem"
  		aria-level="2"
  		aria-current="page"
-@@ -624,7 +624,7 @@ After:
+@@ -624,7 +625,7 @@ After:
  
  Rules:
  
@@ -193,7 +209,7 @@ index 64e985ae..9c0e8ced 100644
  - Call `respond(children)` inside the `request.vn.tree` listener, with detached `role="treeitem"` rows or a promise of them, and pass `signal` to the source. Write the wait and the fault in a `role="status"` line of your own.
  - Offer the four commands as buttons, under `data-vn-reorder`. Alt with an arrow key on the row does the same.
 diff --git a/skills/enterprise-veneer/references/engines-content.md b/skills/enterprise-veneer/references/engines-content.md
-index d8868367..3c52c0c8 100644
+index d8868367..7983ac31 100644
 --- a/skills/enterprise-veneer/references/engines-content.md
 +++ b/skills/enterprise-veneer/references/engines-content.md
 @@ -498,14 +498,14 @@ if (isFloaterPlace(stored) || isFloaterPoint(stored)) floater.move(stored)
@@ -231,10 +247,49 @@ index d8868367..3c52c0c8 100644
  - On a `position-fixed` host, add no space for the edges of a phone: the sheet adds `--vn-inset-*` to each gap.
  - Hold the content to the width of a phone, with an icon alone on each tool: the host is as wide as its content, up to its bounds less the gap at each side.
  - Write the tools in `btn-group` parts that are direct children of the toolbar: the engine stands no other part upright.
+@@ -566,7 +568,7 @@ Rules:
+ 			class="form-control"
+ 			type="search"
+ 			aria-label="Search loads"
+-			placeholder="NL-4108"
++			placeholder="Search loads"
+ 			autocomplete="off"
+ 		/>
+ 	</div>
+@@ -702,7 +704,7 @@ search.addEventListener('input', () => {
+ | Part                                          | On                                                                          | Written by | Meaning                                                                                              |
+ | --------------------------------------------- | --------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------- |
+ | `data-table-key`                              | The `table`; each `tr` of the body                                          | You        | The column that names a row; the row's own value in that column                                      |
+-| `data-table-column`                           | A header cell; each body cell under it                                      | You        | The key of the column; leave it out on an empty body cell                                            |
++| `data-table-column`                           | A header cell; each cell of an authored row under it                        | You        | The key of the column; leave it out on an empty body cell                                            |
+ | `data-table-cell`                             | The same header cell                                                        | You        | `text`, `number`, `flag` for `true` or `false`, or `choice`                                          |
+ | `data-table-choices`                          | A header cell of a `choice` column                                          | You        | A JSON list of `{ value, label }`, in sort order                                                     |
+ | `data-table-sort`                             | A `button` in a header cell                                                 | You        | Sorts by the column that it names: ascending, descending, then the first order                       |
+@@ -757,9 +759,9 @@ Rules:
+ - For the empty state, write the part of `patterns.md` § Report a result in an element with `data-vn-empty` and `hidden`, after the `table-responsive` part in the scope: the engine shows it while `model.count` reads `0`. Refuse a script that shows it. Expect the engine to leave alone a part in a nested table, in a `role="listbox"`, or beside one.
+ - Read the picked keys from `model.selection.keys`, and hear them by `on: { select: (keys) => {} }` of `createGrid`.
+ - To count, copy, or query the rows in view, select `tbody tr[data-table-key]:not([hidden])`: an authored row outside the view stays in the `tbody` with `hidden`, and a detail row carries no `data-table-key`. A row that `binding.row` fills leaves the `tbody` while the view leaves it out.
+-- For rows from a source, leave the `tbody` empty, write the schema as `{ key: 'load', columns: [{ key: 'load', cell: 'text', label: 'Load' }] }`, and fill each `tr` in `binding: { row: (element, row) => {} }`: append its cells, and a checkbox with `data-table-select` where the reader selects. The engine writes the row's `data-table-key`.
++- For rows from a source, leave the `tbody` empty, write the schema as `{ key: 'load', columns: [{ key: 'load', cell: 'text', label: 'Load' }] }`, and fill each `tr` in `binding: { row: (element, row) => {} }`: append its cells, with no `data-table-column`, and a checkbox with `data-table-select` where the reader selects. The engine writes the row's `data-table-key`.
+ - Expect the same `tr` for a row in every draw: where `element.cells.length` is `0`, append its controls and construct an engine for each, as `createVeneerConfirm`. In a later call, write its words alone.
+-- Change those rows by `model.rows.add(row)`, `model.rows.update(row)`, and `model.rows.remove(key)`. Change an authored row in its cells.
++- Change those rows by `model.rows.add(row)`, `model.rows.update(row)`, and `model.rows.remove(key)`, and read them by `model.rows.rows()` or one by `model.rows.row(key)`. Change an authored row in its cells.
+ - For a detail, pass `binding: { detail: (element, row) => {} }`. Give `element.cells[0]` the class `py-0` and one `div class="collapse"` in the first call, and write the content in that `div` in each call.
+ 
+ ## VeneerTime
 diff --git a/skills/enterprise-veneer/references/engines-forms.md b/skills/enterprise-veneer/references/engines-forms.md
-index 7e43742c..0a78a233 100644
+index 7e43742c..7ecda1fb 100644
 --- a/skills/enterprise-veneer/references/engines-forms.md
 +++ b/skills/enterprise-veneer/references/engines-forms.md
+@@ -4,7 +4,7 @@
+ 
+ | Field     | Value                                                                                                                   |
+ | --------- | ----------------------------------------------------------------------------------------------------------------------- |
+-| Take when | One form posts the files of several picks                                                                               |
++| Take when | A form keeps files until it is saved: from several picks, a drop, a paste, or under a type, size, or count rule         |
+ | Refuse    | A file list of your own; `VeneerIntake` alone in a form that posts: it empties the input                                |
+ | Create    | `createVeneerAttach(host, options)`; `createVeneerAttachPlugin(options)`                                                |
+ | Host      | `data-vn-attach` beside `data-vn-intake`, which holds the id of the input, on a `div` that wraps the input and the list |
 @@ -64,7 +64,7 @@
  
  - Give the input a `name` and `multiple`, and the form `method="post" enctype="multipart/form-data"`.
@@ -252,7 +307,33 @@ index 7e43742c..0a78a233 100644
  - To drop each element that Markdown lacks with its words, pass `sanitize: (html) => renderHTML(createHTML(html).sanitize({ elements: MARKDOWN_ELEMENTS, attributes: MARKDOWN_ATTRIBUTES }).document)`, with `createHTML` and `renderHTML` of `@orkestrel/html` and both lists of `@orkestrel/markdown`: the engine calls it on the `textarea`, on the region at the start, and on each paste, before its own markup law.
  - Where your server takes the value, sanitize the markup again.
  - Store the value as Markdown by `patterns.md` § Show formatted text.
-@@ -356,12 +357,12 @@
+@@ -246,15 +247,7 @@
+ <form class="card shadow-sm" data-vn-form aria-label="Vessel">
+ 	<div class="card-body">
+ 		<label class="form-label" for="vessel">Vessel (required)</label>
+-		<input
+-			class="form-control"
+-			id="vessel"
+-			name="vessel"
+-			type="text"
+-			placeholder="Baltic Wind"
+-			autocomplete="off"
+-			required
+-		/>
++		<input class="form-control" id="vessel" name="vessel" type="text" autocomplete="off" required />
+ 		<div class="invalid-feedback" data-vn-feedback="vessel">Enter the name of the vessel.</div>
+ 	</div>
+ 	<div class="card-footer d-flex align-items-center gap-2">
+@@ -315,7 +308,7 @@
+ - Write the sentence as what a valid answer is, as "Enter a full email address.", so that it reads true for an empty field and for a malformed one.
+ - Where one field needs two sentences, leave its element empty and word each rule in `messages`; the sentences of the other fields outrank `messages`.
+ - Expect a `custom` rule and `document.invalidate()` to keep their own words beside the sentence.
+-- Write no `aria-describedby` for the element: the engine names the message on the control while it shows.
++- In `aria-describedby` of a control, name its help and its rules, such as a `form-text` or the rules of § VeneerPassword. Never name its `data-vn-feedback` element: the engine names that message on the control while it shows.
+ - Beside a document that you pass, leave each `data-vn-feedback` element empty and write the sentence as `message` of the field: `{ control: 'text', name: 'vessel', message: 'Enter the name of the vessel.' }`.
+ - After `destroy()`, expect each element to hold the sentence that you wrote.
+ - For a rule that no attribute states, pass `rules`, keyed by the `name` of the control: `rules: { port: { custom } }`.
+@@ -356,12 +349,12 @@
  
  ## VeneerIntake
  
@@ -262,16 +343,16 @@ index 7e43742c..0a78a233 100644
 -| Refuse    | A `dragover` handler of your own; a plain pick of any file: take `form-control`; a form that posts the files: take `VeneerAttach`      |
 -| Create    | `createVeneerIntake(host, options)`; `createVeneerIntakePlugin(options)`                                                               |
 -| Host      | `data-vn-intake`, which holds the id of the input, on a `div` that wraps the input, or on one that wraps the page, without `drop-zone` |
-+| Field     | Value                                                                                                                                                                                                   |
-+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-+| Take when | A type, size, or count rule, a drop target, or a paste of files                                                                                                                                         |
-+| Refuse    | A `dragover` handler of your own; a `paste` listener of your own for files, on the host or on the page; a plain pick of any file: take `form-control`; a form that posts the files: take `VeneerAttach` |
-+| Create    | `createVeneerIntake(host, options)`; `createVeneerIntakePlugin(options)`                                                                                                                                |
-+| Host      | `data-vn-intake`, which holds the id of the input, on a `div` that wraps the input, or on one that wraps the page, without `drop-zone`                                                                  |
++| Field     | Value                                                                                                                                                                                                                     |
++| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| Take when | The page takes each file at the pick, the drop, or the paste, under a type, size, or count rule                                                                                                                           |
++| Refuse    | A `dragover` handler of your own; a `paste` listener of your own for files, on the host or on the page; a plain pick of any file: take `form-control`; a form that keeps the files until it is saved: take `VeneerAttach` |
++| Create    | `createVeneerIntake(host, options)`; `createVeneerIntakePlugin(options)`                                                                                                                                                  |
++| Host      | `data-vn-intake`, which holds the id of the input, on a `div` that wraps the input, or on one that wraps the page, without `drop-zone`                                                                                    |
  
  ```html
  <div class="drop-zone rounded-3 p-3" data-vn-intake="papers" data-vn-limit-size="5242880">
-@@ -402,11 +403,11 @@
+@@ -402,11 +395,11 @@
  | `over`               | `boolean`          | Files are dragged over the host                                            |
  | `command="--browse"` | none               | Opens the file chooser of the input; nothing while the input is `disabled` |
  
@@ -288,7 +369,7 @@ index 7e43742c..0a78a233 100644
  
  | Code             | Thrown when                                                                                                                                                                                             |
  | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-@@ -417,11 +418,14 @@
+@@ -417,11 +410,14 @@
  - Take the files from `accept.vn.intake` and send them yourself: the engine empties the input and keeps no file.
  - List extensions and types in `accept`, as in `.png,image/png`. Write no wildcard but `image/*`, `audio/*`, and `video/*`: any other refuses every batch.
  - For each `reason`, write one sentence in the `output`: `format`, `size`, `count`, or `unreadable`, an entry that the browser cannot read.
@@ -305,7 +386,7 @@ index 7e43742c..0a78a233 100644
  - To follow a drag, observe `data-vn-over` on the host: no event reports it.
  - After `destroy()`, expect `data-vn-over` gone and the selection of the input kept.
  
-@@ -436,7 +440,7 @@
+@@ -436,7 +432,7 @@
  
  ```html
  <fieldset>
@@ -314,7 +395,23 @@ index 7e43742c..0a78a233 100644
  	<div id="rate" data-vn-interval data-vn-gap="5">
  		<input
  			class="form-range"
-@@ -743,6 +747,8 @@ window.addEventListener('pageshow', write)
+@@ -668,7 +664,6 @@ window.addEventListener('pageshow', write)
+ 				type="number"
+ 				min="1"
+ 				max="900"
+-				placeholder="120"
+ 				autocomplete="off"
+ 				required
+ 				aria-describedby="weight-refusal"
+@@ -688,7 +683,6 @@ window.addEventListener('pageshow', write)
+ 				id="city"
+ 				name="city"
+ 				type="text"
+-				placeholder="Rotterdam"
+ 				autocomplete="off"
+ 				required
+ 				aria-describedby="city-refusal"
+@@ -743,6 +737,8 @@ window.addEventListener('pageshow', write)
  - Name each step unlike every field, as `step-cost` beside the field `cost`: `form.elements` reads both names.
  - To take the messages of § VeneerForm, add `data-vn-form` to the same form and name the field of each `invalid-feedback` in `data-vn-feedback`.
  - Under `md`, hide the markers and keep the status line: `screen.md` § Mark the current step.
@@ -323,9 +420,48 @@ index 7e43742c..0a78a233 100644
  - After a refused step, move no focus: the engine focuses the first refused field. The check reads each field of the step, the `select` of a `VeneerCombobox` included.
  - In `refuse`, return each element inside the step that your own check refuses, a field or a part such as the host of a calendar: the engine counts it in the status line and focuses the first refused element of the step, or the first tab stop inside it. On a returned `input`, `select`, or `textarea` the engine writes `is-invalid`, so write its `invalid-feedback` after it; on any other element the engine writes no class, so show the fault yourself. Expect a call of `refuse` at each move forward, for each step at a submit, and at each `input` and `change` of a field that wears that `is-invalid`: the engine takes the class off after `refuse` leaves the field out.
  - After a form reset, call no `show()`: the engine shows the first step and takes the refusal marks off every step.
+diff --git a/skills/enterprise-veneer/references/engines-lists.md b/skills/enterprise-veneer/references/engines-lists.md
+index 17e88ed1..5c6221ea 100644
+--- a/skills/enterprise-veneer/references/engines-lists.md
++++ b/skills/enterprise-veneer/references/engines-lists.md
+@@ -22,7 +22,6 @@
+ 		id="port"
+ 		name="port"
+ 		type="text"
+-		placeholder="Gdańsk"
+ 		autocomplete="off"
+ 		autocapitalize="none"
+ 		autocorrect="off"
+@@ -109,7 +108,7 @@
+ 	<input
+ 		class="form-select"
+ 		type="text"
+-		placeholder="North quay"
++		placeholder="Choose a terminal"
+ 		autocomplete="off"
+ 		autocapitalize="none"
+ 		autocorrect="off"
+@@ -191,7 +190,7 @@
+ 		class="form-control"
+ 		type="text"
+ 		aria-label="Carrier"
+-		placeholder="Nordfreight"
++		placeholder="Find a carrier"
+ 		autocomplete="off"
+ 		autocapitalize="none"
+ 		autocorrect="off"
+@@ -351,7 +350,7 @@ host
+ 					class="form-control form-control-lg border-0 bg-transparent shadow-none ps-1 pe-0"
+ 					type="text"
+ 					aria-label="Find a place or a command"
+-					placeholder="Parcels"
++					placeholder="Find a place or a command"
+ 					autocomplete="off"
+ 					autocapitalize="none"
+ 					autocorrect="off"
 diff --git a/skills/enterprise-veneer/references/fields.md b/skills/enterprise-veneer/references/fields.md
 new file mode 100644
-index 00000000..7af942e3
+index 00000000..2429dc1c
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/fields.md
 @@ -0,0 +1,111 @@
@@ -348,7 +484,7 @@ index 00000000..7af942e3
 +3. Run `SCRIPT` with `BASE`, then `FIELDS`, then one `--fact NAME=VALUE` for each fact that you read. Take its flags and its exit codes from `enterprise-bootstrap` § Resolve form controls.
 +4. When the script names an absent fact, a fact of this file included, follow the step of `BASE` for an absent fact: ask where a person can answer, and otherwise pass the value that the task supports best and list the fact in the report as assumed. Run the script again.
 +5. When the script prints `refused` as the control, refuses a fact, or finds no row, follow the step of `BASE` for that case. A `refused` control ends the chain, and no `task` follows.
-+6. When the script prints `task`, take the row of `selection.md` whose `Task` cell equals it, and open the section that its `Open` cell names.
++6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
 +7. Where that section is a heading of Inputs, write its markup with the printed `group`, `type`, `inputmode`, and `autocomplete`. Where it is a section of this skill, keep each attribute that its fence or its `Pair with` cell writes, and add the printed `inputmode` and `autocomplete` to the element that takes the value where the section writes none.
 +8. When the script prints `opens`, resolve the text field that it names as one more question whose `answer` is `text`.
 +9. When the printed `why` names a gap, write the section and follow `SKILL.md` § Report a gap.
@@ -373,22 +509,22 @@ index 00000000..7af942e3
 +
 +## Axes
 +
-+| column   | part      | from                                                                                                                |
-+| -------- | --------- | ------------------------------------------------------------------------------------------------------------------- |
-+| control  | condition | the `control` that the Inputs matrix returned                                                                       |
-+| answer   | condition | the `answer` given to the Inputs matrix                                                                             |
-+| count    | condition | the `count` given to the Inputs matrix                                                                              |
-+| multiple | condition | the `multiple` given to the Inputs matrix                                                                           |
-+| fetched  | condition | the `fetched` given to the Inputs matrix                                                                            |
-+| place    | condition | the `place` given to the Inputs matrix                                                                              |
-+| rough    | condition | the `rough` given to the Inputs matrix                                                                              |
-+| fresh    | condition | the `fresh` given to the Inputs matrix                                                                              |
-+| reveal   | condition | boolean: the person can show the secret                                                                             |
-+| marked   | condition | boolean: days carry marks, some days are closed, or the month must stay in view                                     |
-+| screened | condition | boolean: the task names a drop target, a paste of files, or a rule on the type, the size, or the count of the files |
-+| repeated | condition | boolean: one form posts the files of more than one pick                                                             |
-+| mark     | condition | what stands for each option: word, star for a rating, or color for a color of a listed set                          |
-+| task     | outcome   | the `Task` cell of one row of `selection.md`, byte for byte, in a code span                                         |
++| column   | part      | from                                                                                                                                                          |
++| -------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| control  | condition | the `control` that the Inputs matrix returned                                                                                                                 |
++| answer   | condition | the `answer` given to the Inputs matrix                                                                                                                       |
++| count    | condition | the `count` given to the Inputs matrix                                                                                                                        |
++| multiple | condition | the `multiple` given to the Inputs matrix                                                                                                                     |
++| fetched  | condition | the `fetched` given to the Inputs matrix                                                                                                                      |
++| place    | condition | the `place` given to the Inputs matrix                                                                                                                        |
++| rough    | condition | the `rough` given to the Inputs matrix                                                                                                                        |
++| fresh    | condition | the `fresh` given to the Inputs matrix                                                                                                                        |
++| reveal   | condition | boolean: the person can show the secret                                                                                                                       |
++| marked   | condition | boolean: days carry marks, some days are closed, or the month must stay in view                                                                               |
++| screened | condition | boolean: the task names a drop target, a paste of files, files of more than one pick, or a rule on the type, the size, or the count of the files              |
++| retained | condition | boolean: the files stay an answer of a form until it is saved; false where the page takes each file at the pick or the drop, as an upload that starts at once |
++| mark     | condition | what stands for each option: word, star for a rating, or color for a color of a listed set                                                                    |
++| task     | outcome   | the `Task` cell of one row of `selection.md`, byte for byte, in a code span                                                                                   |
 +
 +## Defaults
 +
@@ -397,49 +533,49 @@ index 00000000..7af942e3
 +| reveal   | false   |
 +| marked   | false   |
 +| screened | false   |
-+| repeated | false   |
++| retained | true    |
 +| mark     | word    |
 +
 +## Fields
 +
-+| id        | control                       | answer           | count | multiple | fetched | place    | rough | fresh | reveal | marked | screened | repeated | mark      | task                                                      | why                                                                                           | state | today |
-+| --------- | ----------------------------- | ---------------- | ----- | -------- | ------- | -------- | ----- | ----- | ------ | ------ | -------- | -------- | --------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----- | ----- |
-+| fields-1  | text \| number                |                  |       |          |         | not cell |       |       |        |        |          |          |           | `Take a line, a number, or a date`                        | Bootstrap's field does the task.                                                              | holds |       |
-+| fields-2  | text \| number                |                  |       |          |         | cell     |       |       |        |        |          |          |           | `Take a value in a table cell`                            | A cell shows an edge under its text alone.                                                    | holds |       |
-+| fields-3  | textarea                      |                  |       |          |         |          |       |       |        |        |          |          |           | `Take text over many lines`                               | The field grows with its text.                                                                | holds |       |
-+| fields-4  | editor                        |                  |       |          |         |          |       |       |        |        |          |          |           | `Write a note with lists, links, and bold words`          | `VeneerEditor` owns the keys and the formats.                                                 | holds |       |
-+| fields-5  | password                      |                  |       |          |         |          |       | false | false  |        |          |          |           | `Take a password at a sign-in`                            | The element does the task.                                                                    | holds |       |
-+| fields-6  | password                      |                  |       |          |         |          |       | true  | false  |        |          |          |           | `Set a password, or show it`                              | `VeneerPassword` shows each rule that the secret meets.                                       | holds |       |
-+| fields-7  | password                      |                  |       |          |         |          |       |       | true   |        |          |          |           | `Set a password, or show it`                              | `VeneerPassword` switches the type and says the state.                                        | holds |       |
-+| fields-8  | code                          |                  |       |          |         |          |       |       |        |        |          |          |           | `Take a one-time code`                                    | One field draws a place for each character.                                                   | holds |       |
-+| fields-9  | range                         |                  |       |          |         |          |       |       |        |        |          |          |           | `Pick a number in a span`                                 | Bootstrap's range does the task.                                                              | holds |       |
-+| fields-10 | interval                      |                  |       |          |         |          | true  |       |        |        |          |          |           | `Pick a lowest and a highest number in a span`            | `VeneerInterval` keeps one thumb from passing the other.                                      | holds |       |
-+| fields-11 | interval                      |                  |       |          |         |          | false |       |        |        |          |          |           | `Take a line, a number, or a date`                        | Two number fields take exact figures.                                                         | holds |       |
-+| fields-12 | date                          |                  |       |          |         | not cell |       |       |        | false  |          |          |           | `Pick one day`                                            | The element does the task.                                                                    | holds |       |
-+| fields-13 | date                          |                  |       |          |         |          |       |       |        | true   |          |          |           | `Pick a range of days, or show a month`                   | A native picker takes no mark and closes no single day.                                       | holds |       |
-+| fields-14 | period                        | date             |       |          |         |          |       |       |        |        |          |          |           | `Pick a range of days, or show a month`                   | `VeneerCalendar` shows both ends in one month.                                                | holds |       |
-+| fields-15 | period                        | time \| datetime |       |          |         |          |       |       |        |        |          |          |           | `Take a line, a number, or a date`                        | Two fields take both ends.                                                                    | holds |       |
-+| fields-16 | time \| datetime              |                  |       |          |         |          |       |       |        |        |          |          |           | `Take a line, a number, or a date`                        | The element does the task.                                                                    | holds |       |
-+| fields-17 | color                         |                  |       |          |         |          |       |       |        |        |          |          |           | `Pick any color`                                          | The element does the task.                                                                    | holds |       |
-+| fields-18 | file                          |                  |       |          |         |          |       |       |        |        | false    | false    |           | `Take files in one pick`                                  | The element does the task.                                                                    | holds |       |
-+| fields-19 | file                          |                  |       |          |         |          |       |       |        |        |          | true     |           | `Post the files of several picks`                         | A file field keeps the last pick alone.                                                       | holds |       |
-+| fields-20 | file                          |                  |       |          |         |          |       |       |        |        | true     | false    |           | `Take files by a drop, or by a type, size, or count rule` | `VeneerIntake` refuses a file before the form takes it.                                       | holds |       |
-+| fields-21 | checkbox \| switch            |                  |       |          |         |          |       |       |        |        |          |          |           | `Answer yes or no`                                        | Bootstrap's check does the task.                                                              | holds |       |
-+| fields-22 | radios                        |                  |       |          |         |          |       |       |        |        |          |          | word      | `Pick one of a few`                                       | Bootstrap's check does the task.                                                              | holds |       |
-+| fields-23 | radios \| segmented           |                  |       | false    |         |          |       |       |        |        |          |          | star      | `Take or show a star rating`                              | `form-rating` draws stars over the radios.                                                    | holds |       |
-+| fields-24 | radios \| segmented \| select |                  |       | false    |         |          |       |       |        |        |          |          | color     | `Pick a color from a set`                                 | `form-swatch` draws each color over its radio.                                                | holds |       |
-+| fields-25 | segmented                     |                  |       | false    |         |          |       |       |        |        |          |          | word      | `Pick one of a few`                                       | `btn-check` on radios does the task.                                                          | holds |       |
-+| fields-26 | segmented                     |                  |       | true     |         |          |       |       |        |        |          |          |           | `Pick any of a few`                                       | `btn-check` on checkboxes does the task.                                                      | holds |       |
-+| fields-27 | select                        |                  |       |          |         |          |       |       |        |        |          |          | not color | `Choose one of a short list`                              | Bootstrap's select does the task.                                                             | holds |       |
-+| fields-28 | datalist \| autocomplete      |                  |       |          |         |          |       |       |        |        |          |          |           | `Suggest values as the reader types`                      | `VeneerAutocomplete` reads a `datalist` or asks a source.                                     | holds |       |
-+| fields-29 | combobox                      |                  |       |          |         |          |       |       |        |        |          |          |           | `Choose one of a long list`                               | `VeneerCombobox` refuses a text that names no option.                                         | holds |       |
-+| fields-30 | checks                        |                  |       |          |         |          |       |       |        |        |          |          |           | `Pick any of a few`                                       | Bootstrap's check does the task.                                                              | holds |       |
-+| fields-31 | multiselect                   |                  | 2..7  |          | false   |          |       |       |        |        |          |          |           | `Pick any of a few`                                       | Bootstrap's checks in a `dropdown-menu` do the task, and need no filter.                      | holds |       |
-+| fields-32 | multiselect                   |                  | >= 8  |          | false   |          |       |       |        |        |          |          |           | `Pick many values in one field`                           | With `data-vn-strict`, `VeneerTagger` filters and refuses a value that no option holds.       | holds |       |
-+| fields-33 | multiselect                   |                  |       |          | true    |          |       |       |        |        |          |          |           | `Pick many values in one field`                           | With `data-vn-strict`, `VeneerTagger` asks a source and refuses a value that no option holds. | holds |       |
-+| fields-34 | tags                          |                  |       |          | false   |          |       |       |        |        |          |          |           | `Pick many values in one field`                           | `VeneerTagger` takes free text as a value.                                                    | holds |       |
-+| fields-35 | tags                          |                  |       |          | true    |          |       |       |        |        |          |          |           | `Pick many values in one field`                           | `VeneerTagger` asks a source for suggestions and takes free text as a value.                  | holds |       |
-+| fields-36 | date                          |                  |       |          |         | cell     |       |       |        | false  |          |          |           | `Take a value in a table cell`                            | A cell shows an edge under its text alone.                                                    | holds |       |
++| id        | control                       | answer           | count | multiple | fetched | place    | rough | fresh | reveal | marked | screened | retained | mark      | task                                                              | why                                                                                           | state | today |
++| --------- | ----------------------------- | ---------------- | ----- | -------- | ------- | -------- | ----- | ----- | ------ | ------ | -------- | -------- | --------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----- | ----- |
++| fields-1  | text \| number                |                  |       |          |         | not cell |       |       |        |        |          |          |           | `Take a line, a number, or a date`                                | Bootstrap's field does the task.                                                              | holds |       |
++| fields-2  | text \| number                |                  |       |          |         | cell     |       |       |        |        |          |          |           | `Take a value in a table cell`                                    | A cell shows an edge under its text alone.                                                    | holds |       |
++| fields-3  | textarea                      |                  |       |          |         |          |       |       |        |        |          |          |           | `Take text over many lines`                                       | The field grows with its text.                                                                | holds |       |
++| fields-4  | editor                        |                  |       |          |         |          |       |       |        |        |          |          |           | `Write a note with lists, links, and bold words`                  | `VeneerEditor` owns the keys and the formats.                                                 | holds |       |
++| fields-5  | password                      |                  |       |          |         |          |       | false | false  |        |          |          |           | `Take a password at a sign-in`                                    | The element does the task.                                                                    | holds |       |
++| fields-6  | password                      |                  |       |          |         |          |       | true  | false  |        |          |          |           | `Set a password, or show it`                                      | `VeneerPassword` shows each rule that the secret meets.                                       | holds |       |
++| fields-7  | password                      |                  |       |          |         |          |       |       | true   |        |          |          |           | `Set a password, or show it`                                      | `VeneerPassword` switches the type and says the state.                                        | holds |       |
++| fields-8  | code                          |                  |       |          |         |          |       |       |        |        |          |          |           | `Take a one-time code`                                            | One field draws a place for each character.                                                   | holds |       |
++| fields-9  | range                         |                  |       |          |         |          |       |       |        |        |          |          |           | `Pick a number in a span`                                         | Bootstrap's range does the task.                                                              | holds |       |
++| fields-10 | interval                      |                  |       |          |         |          | true  |       |        |        |          |          |           | `Pick a lowest and a highest number in a span`                    | `VeneerInterval` keeps one thumb from passing the other.                                      | holds |       |
++| fields-11 | interval                      |                  |       |          |         |          | false |       |        |        |          |          |           | `Take a line, a number, or a date`                                | Two number fields take exact figures.                                                         | holds |       |
++| fields-12 | date                          |                  |       |          |         | not cell |       |       |        | false  |          |          |           | `Pick one day`                                                    | The element does the task.                                                                    | holds |       |
++| fields-13 | date                          |                  |       |          |         |          |       |       |        | true   |          |          |           | `Pick a range of days, or show a month`                           | A native picker takes no mark and closes no single day.                                       | holds |       |
++| fields-14 | period                        | date             |       |          |         |          |       |       |        |        |          |          |           | `Pick a range of days, or show a month`                           | `VeneerCalendar` shows both ends in one month.                                                | holds |       |
++| fields-15 | period                        | time \| datetime |       |          |         |          |       |       |        |        |          |          |           | `Take a line, a number, or a date`                                | Two fields take both ends.                                                                    | holds |       |
++| fields-16 | time \| datetime              |                  |       |          |         |          |       |       |        |        |          |          |           | `Take a line, a number, or a date`                                | The element does the task.                                                                    | holds |       |
++| fields-17 | color                         |                  |       |          |         |          |       |       |        |        |          |          |           | `Pick any color`                                                  | The element does the task.                                                                    | holds |       |
++| fields-18 | file                          |                  |       |          |         |          |       |       |        |        | false    |          |           | `Take files in one pick`                                          | The element does the task.                                                                    | holds |       |
++| fields-19 | file                          |                  |       |          |         |          |       |       |        |        | true     | true     |           | `Keep and list the files of a form until it is saved`             | `VeneerAttach` keeps the files in the input, lists them, and posts them with the form.        | holds |       |
++| fields-20 | file                          |                  |       |          |         |          |       |       |        |        | true     | false    |           | `Take files at once by a drop, or by a type, size, or count rule` | `VeneerIntake` hands each file to the page and keeps none.                                    | holds |       |
++| fields-21 | checkbox \| switch            |                  |       |          |         |          |       |       |        |        |          |          |           | `Answer yes or no`                                                | Bootstrap's check does the task.                                                              | holds |       |
++| fields-22 | radios                        |                  |       |          |         |          |       |       |        |        |          |          | word      | `Pick one of a few`                                               | Bootstrap's check does the task.                                                              | holds |       |
++| fields-23 | radios \| segmented           |                  |       | false    |         |          |       |       |        |        |          |          | star      | `Take or show a star rating`                                      | `form-rating` draws stars over the radios.                                                    | holds |       |
++| fields-24 | radios \| segmented \| select |                  |       | false    |         |          |       |       |        |        |          |          | color     | `Pick a color from a set`                                         | `form-swatch` draws each color over its radio.                                                | holds |       |
++| fields-25 | segmented                     |                  |       | false    |         |          |       |       |        |        |          |          | word      | `Pick one of a few`                                               | `btn-check` on radios does the task.                                                          | holds |       |
++| fields-26 | segmented                     |                  |       | true     |         |          |       |       |        |        |          |          |           | `Pick any of a few`                                               | `btn-check` on checkboxes does the task.                                                      | holds |       |
++| fields-27 | select                        |                  |       |          |         |          |       |       |        |        |          |          | not color | `Choose one of a short list`                                      | Bootstrap's select does the task.                                                             | holds |       |
++| fields-28 | datalist \| autocomplete      |                  |       |          |         |          |       |       |        |        |          |          |           | `Suggest values as the reader types`                              | `VeneerAutocomplete` reads a `datalist` or asks a source.                                     | holds |       |
++| fields-29 | combobox                      |                  |       |          |         |          |       |       |        |        |          |          |           | `Choose one of a long list`                                       | `VeneerCombobox` refuses a text that names no option.                                         | holds |       |
++| fields-30 | checks                        |                  |       |          |         |          |       |       |        |        |          |          |           | `Pick any of a few`                                               | Bootstrap's check does the task.                                                              | holds |       |
++| fields-31 | multiselect                   |                  | 2..7  |          | false   |          |       |       |        |        |          |          |           | `Pick any of a few`                                               | Bootstrap's checks in a `dropdown-menu` do the task, and need no filter.                      | holds |       |
++| fields-32 | multiselect                   |                  | >= 8  |          | false   |          |       |       |        |        |          |          |           | `Pick many values in one field`                                   | With `data-vn-strict`, `VeneerTagger` filters and refuses a value that no option holds.       | holds |       |
++| fields-33 | multiselect                   |                  |       |          | true    |          |       |       |        |        |          |          |           | `Pick many values in one field`                                   | With `data-vn-strict`, `VeneerTagger` asks a source and refuses a value that no option holds. | holds |       |
++| fields-34 | tags                          |                  |       |          | false   |          |       |       |        |        |          |          |           | `Pick many values in one field`                                   | `VeneerTagger` takes free text as a value.                                                    | holds |       |
++| fields-35 | tags                          |                  |       |          | true    |          |       |       |        |        |          |          |           | `Pick many values in one field`                                   | `VeneerTagger` asks a source for suggestions and takes free text as a value.                  | holds |       |
++| fields-36 | date                          |                  |       |          |         | cell     |       |       |        | false  |          |          |           | `Take a value in a table cell`                                    | A cell shows an edge under its text alone.                                                    | holds |       |
 diff --git a/skills/enterprise-veneer/references/layout.md b/skills/enterprise-veneer/references/layout.md
 index efbd0d60..4607d075 100644
 --- a/skills/enterprise-veneer/references/layout.md
@@ -510,7 +646,7 @@ index efbd0d60..4607d075 100644
  				><span>Parcels</span></a
 diff --git a/skills/enterprise-veneer/references/notices.md b/skills/enterprise-veneer/references/notices.md
 new file mode 100644
-index 00000000..ff2f8f5c
+index 00000000..6880a250
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/notices.md
 @@ -0,0 +1,79 @@
@@ -533,7 +669,7 @@ index 00000000..ff2f8f5c
 +3. Run `SCRIPT` with `BASE`, then `NOTICES`, then one `--fact NAME=VALUE` for each fact that you read. Take its flags and its exit codes from `enterprise-bootstrap` § Resolve form controls.
 +4. When the script names an absent fact, a fact of this file included, follow the step of `BASE` for an absent fact: ask where a person can answer, and otherwise pass the value that the task supports best and list the fact in the report as assumed. Run the script again.
 +5. When the script refuses a fact or finds no row, follow the step of `BASE` for that case.
-+6. When the script prints `task`, take the row of `selection.md` whose `Task` cell equals it, and open the section that its `Open` cell names.
++6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
 +7. Where that section is a heading of Signals, write its markup with the role of the printed `announcement`, by `scope.md` § Bootstrap families. In the place of a `style` width on a `progress-bar`, write `data-vn-share` with the percent.
 +8. Where that section is a section of this skill, keep each part that its fence or its `Pair with` cell writes. Write the role of the printed `announcement` where the section writes none, and write no role on a part whose engine speaks.
 +9. Copy each `assumed:` line into the report.
@@ -616,7 +752,7 @@ index a30f4b73..3a33eaa7 100644
  - Take `text-body-secondary` and `text-KEY-emphasis` off the words inside an active item.
  - Mark a checked item among many by the check of its own control. Where the whole item answers the press, add `border-primary bg-primary-subtle` to its `card` or its tile.
 diff --git a/skills/enterprise-veneer/references/patterns.md b/skills/enterprise-veneer/references/patterns.md
-index 5a6cd0fc..5d18825b 100644
+index 5a6cd0fc..78cde6d0 100644
 --- a/skills/enterprise-veneer/references/patterns.md
 +++ b/skills/enterprise-veneer/references/patterns.md
 @@ -11,36 +11,19 @@
@@ -646,7 +782,7 @@ index 5a6cd0fc..5d18825b 100644
  
 -## Confirm a destructive action
 +- For `Report a result beside its control` after a press, write an `output` in the row of the button: `screen.md` § Report without a jump. After a filter, a sort, or a bulk action, write one `role="status"` line in the region that changed.
-+- Where that line must stand out, write `rounded-2 small px-2 py-1` and `data-vn-tone="secondary"` from the start on an element around it, with a `status-dot` before the line in that element, as the fence of § Run a live board does. Write that line by `writeStatus(line, text, tone, busy)` of `@orkestrel/veneer/browser` alone, with the element in `line`: the call writes the words, `data-vn-tone`, and a spinner in the place of the dot while `busy` is `true`. Pass a `KEY` in `tone` while the line speaks and `secondary` at rest, by its line of `classes.md` § Modifiers.
++- Where that line must stand out, write `rounded-2 small px-2 py-1` and `data-vn-tone="secondary"` from the start on an element around it, with a `status-dot` before the line in that element, as the fence of § Run a live board does. Write that line by `writeStatus(line, text, tone, busy)` of `@orkestrel/veneer/browser` alone, with the element in `line`: the call writes the words, `data-vn-tone`, and a spinner in the place of the dot while `busy` is `true`. Pass `success`, `info`, `warning`, or `danger` in `tone` while the line speaks and `secondary` at rest, by its line of `classes.md` § Modifiers.
 +- For `Show a button at work or unavailable`, write `aria-busy="true"` and a `spinner-border spinner-border-sm` in the button, and what runs in the `status` line of the button.
 +- For `Say that a place holds no record`, write in the place of the rows an `h2 class="h6"`, one sentence, and one button: `Clear` where no row matches. In a table of `VeneerTable`, write the part by `engines-content.md` § VeneerTable.
 +- For a button that copies a value, write no message: the button says the result, by `engines-platform.md` § VeneerCopier.
@@ -690,7 +826,7 @@ index a96fb2a1..9b0d9a23 100644
  		},
 diff --git a/skills/enterprise-veneer/references/records.md b/skills/enterprise-veneer/references/records.md
 new file mode 100644
-index 00000000..5c2cb1d2
+index 00000000..48a15524
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/records.md
 @@ -0,0 +1,92 @@
@@ -713,8 +849,8 @@ index 00000000..5c2cb1d2
 +3. Run `SCRIPT` with `BASE`, then `RECORDS`, then one `--fact NAME=VALUE` for each fact that you read. Take its flags and its exit codes from `enterprise-bootstrap` § Resolve form controls.
 +4. When the script names an absent fact, a fact of this file included, follow the step of `BASE` for an absent fact: ask where a person can answer, and otherwise pass the value that the data supports best and list the fact in the report as assumed. Run the script again.
 +5. When the script prints `refused` as the list, refuses a fact, or finds no row, follow the step of `BASE` for that case. A `refused` list ends the chain, and no `task` follows.
-+6. When the script prints `task`, take the row of `selection.md` whose `Task` cell equals it, and open the section that its `Open` cell names.
-+7. Where that section is a heading of Lists, write its markup. Where it is a section of this skill, keep each part that its fence writes, and take from the heading of Lists that the script printed the rules that the section leaves open.
++6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
++7. Where that section is a heading of Lists, write its markup. Where it is a section of this skill, keep each part that its fence writes, and open the heading of Lists that the printed `list` names, and take from it the rules that the section leaves open.
 +8. When the printed `why` names a gap, write the section and follow `SKILL.md` § Report a gap.
 +9. Copy each `assumed:` line into the report.
 +10. Take a set that the page draws on a second axis by its own row of `selection.md`, with no `task` of this file: a chart, a map, the steps of a process, bookings by hour, work across months, and who leads whom.
@@ -787,7 +923,7 @@ index 00000000..5c2cb1d2
 +| records-22 | details     | 1     |         |          | false  | true  |          |         | `Show many levels of folders`          | `VeneerTree` moves a branch, and a `details` moves none.                                   | holds |       |
 +| records-23 | details     | >= 2  |         |          |        |       |          |         | `Show many levels of folders`          | `VeneerTree` gives each row its `aria-level` and the arrow keys.                           | holds |       |
 diff --git a/skills/enterprise-veneer/references/screen.md b/skills/enterprise-veneer/references/screen.md
-index ef7cf35b..500c7c42 100644
+index ef7cf35b..5868a406 100644
 --- a/skills/enterprise-veneer/references/screen.md
 +++ b/skills/enterprise-veneer/references/screen.md
 @@ -83,7 +83,7 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
@@ -809,10 +945,40 @@ index ef7cf35b..500c7c42 100644
  
  ## Write a button
  
+@@ -205,7 +206,8 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
+ 
+ ## Draw an icon
+ 
+-- Take the project's icon set. Where it has none, copy the `path` of `bootstrap-icons/icons/NAME.svg` into a `symbol`, and draw it by the `svg` of the frame.
++- Take the project's icon set. Where it has none, copy the `path` of `bootstrap-icons/icons/NAME.svg` under `node_modules` into a `symbol`, and draw it by the `svg` of the frame.
++- Where `node_modules` holds no `bootstrap-icons`, take a `symbol` that the frame holds, or else write the word alone by § Write a button and name the icon in the report by `SKILL.md` § Report a gap. Refuse a `path` of your own, and an install that the task does not ask for.
+ 
+ ## Set the space
+ 
+@@ -223,7 +225,9 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
+ 
+ ## Hint at the form of a value
+ 
+-- On each field that takes free text, write a `placeholder` that holds a valid value, or a `form-text` hint named by `aria-describedby`. On a chip field, name the key that adds a value.
++- Write a hint only where the label leaves the form of the value open, as for a code, an address, or a telephone number: a `form-text` named by `aria-describedby` that states the form, or a `placeholder` with a value of that form that no option and no record of the page holds. Write no `placeholder` on a name, a figure, or a note.
++- On a field that opens a list, a search, or a filter, write as `placeholder` the act alone, such as `Choose a terminal` or `Search loads`, or none. Refuse the name of an option or of a record there: it reads as a chosen value.
++- On a chip field, name the key that adds a value.
+ 
+ ## Say what a field refuses
+ 
 diff --git a/skills/enterprise-veneer/references/selection.md b/skills/enterprise-veneer/references/selection.md
-index c32e3fc7..210ee59e 100644
+index c32e3fc7..52659e95 100644
 --- a/skills/enterprise-veneer/references/selection.md
 +++ b/skills/enterprise-veneer/references/selection.md
+@@ -2,7 +2,7 @@
+ 
+ - Find the task by its verb or its noun.
+ - Where several rows serve one task, take the first that does it: the rows stand cheapest layer first.
+-- Before you write markup, open the file and the heading that the `Open` cell names. Where the cell names no `.md` file, open the `enterprise-bootstrap` reference of that title in its layer table.
++- Before you write markup, open the file and the heading that the `Open` cell names, but for a section that a resolve script printed after a `recipe:` line. Where the cell names no `.md` file, open the `enterprise-bootstrap` reference of that title in its layer table.
+ - Before the first engine card, read § Read a card. Then read the `Before a card` section of the card's file, where it has one.
+ - For an uppercase word in a name, write a value in its place: `classes.md` § Read a family.
+ 
 @@ -21,6 +21,8 @@
  
  ## Getting started
@@ -897,37 +1063,37 @@ index c32e3fc7..210ee59e 100644
 +
 +Before a row that takes the reader to a place, follow the line of `ways.md` under § Components.
 +
-+| Task                                                    | Take                                                       | Layer     | Open                                                              |
-+| ------------------------------------------------------- | ---------------------------------------------------------- | --------- | ----------------------------------------------------------------- |
-+| Take a line, a number, or a date                        | `form-control`                                             | bootstrap | Inputs § Text, § Number, § Time, § Datetime, § Interval, § Period |
-+| Step a number by two buttons                            | `appearance-textfield`                                     | class     | `classes.md` § Utilities                                          |
-+| Take text over many lines                               | `field-sizing-content`, `resize-none`                      | class     | `classes.md` § Utilities                                          |
-+| Take a value in a table cell                            | `form-control-flush`                                       | class     | `classes.md` § Components                                         |
-+| Take files in one pick                                  | `form-control` with `type="file"`                          | bootstrap | Inputs § File                                                     |
-+| Post the files of several picks                         | `createVeneerAttach`                                       | engine    | `engines-forms.md` § VeneerAttach                                 |
-+| Take files by a drop, or by a type, size, or count rule | `createVeneerIntake`                                       | engine    | `engines-forms.md` § VeneerIntake                                 |
-+| Pick one of a few                                       | `form-check`, `btn-check`                                  | bootstrap | Inputs § Radios, § Segmented                                      |
-+| Pick any of a few                                       | `form-check`, `btn-check`, with `type="checkbox"`          | bootstrap | Inputs § Checks, § Segmented, § Multiselect                       |
-+| Answer yes or no                                        | `form-check`, `form-switch`                                | bootstrap | Inputs § Checkbox, § Switch                                       |
-+| Pick any color                                          | `form-control-color`                                       | bootstrap | Inputs § Color                                                    |
-+| Pick a number in a span                                 | `form-range` with an `output`                              | bootstrap | Inputs § Range                                                    |
-+| Pick a lowest and a highest number in a span            | `createVeneerInterval` on two `form-range`                 | engine    | `engines-forms.md` § VeneerInterval                               |
-+| Stand a slider or a gauge upright                       | `range-vertical`                                           | class     | `classes.md` § Components                                         |
-+| Join a unit or a button to a field                      | `input-group`, `input-group-text`                          | bootstrap | Components § Forms                                                |
-+| Put the label inside the field                          | `form-floating`                                            | bootstrap | Components § Forms                                                |
-+| Lay out a form                                          | `col-form-label`, `form-label`, `form-text`                | bootstrap | Bootstrap deep § Layout & labels                                  |
-+| Check the fields of a form that your script saves       | `data-vn-form`, `required`, `minlength`, `pattern`, `type` | engine    | `engines-forms.md` § VeneerForm                                   |
-+| Check the fields of a form that the browser sends       | `required`, `pattern`, `was-validated`, `invalid-feedback` | bootstrap | Bootstrap deep § Bootstrap validation mechanics                   |
-+| Check a field against another field                     | `createVeneerForm`                                         | engine    | `engines-forms.md` § VeneerForm                                   |
-+| Take a password at a sign-in                            | `autocomplete="current-password"`                          | bootstrap | Inputs § Password                                                 |
-+| Set a password, or show it                              | `createVeneerPassword`                                     | engine    | `engines-forms.md` § VeneerPassword                               |
-+| Keep unsaved changes safe                               | `createVeneerForm`                                         | engine    | `patterns.md` § Save a form                                       |
-+| Ask a long set of questions                             | `details`, `btn-check` with `btn-body`                     | class     | `classes.md` § Elements, § Components                             |
-+| Take a one-time code                                    | `form-control-code`                                        | class     | `classes.md` § Components                                         |
-+| Take or show a star rating                              | `form-rating`, `rating`                                    | class     | `classes.md` § Components                                         |
-+| Pick a color from a set                                 | `form-swatch`                                              | class     | `classes.md` § Components                                         |
-+| Write a note with lists, links, and bold words          | `createVeneerEditor`                                       | engine    | `engines-forms.md` § VeneerEditor                                 |
-+| Split a form into steps                                 | `createVeneerWizard`                                       | engine    | `engines-forms.md` § VeneerWizard                                 |
++| Task                                                            | Take                                                       | Layer     | Open                                                              |
++| --------------------------------------------------------------- | ---------------------------------------------------------- | --------- | ----------------------------------------------------------------- |
++| Take a line, a number, or a date                                | `form-control`                                             | bootstrap | Inputs § Text, § Number, § Time, § Datetime, § Interval, § Period |
++| Step a number by two buttons                                    | `appearance-textfield`                                     | class     | `classes.md` § Utilities                                          |
++| Take text over many lines                                       | `field-sizing-content`, `resize-none`                      | class     | Inputs § Textarea; `classes.md` § Utilities                       |
++| Take a value in a table cell                                    | `form-control-flush`                                       | class     | `classes.md` § Components                                         |
++| Take files in one pick                                          | `form-control` with `type="file"`                          | bootstrap | Inputs § File                                                     |
++| Keep and list the files of a form until it is saved             | `createVeneerAttach`                                       | engine    | `engines-forms.md` § VeneerAttach                                 |
++| Take files at once by a drop, or by a type, size, or count rule | `createVeneerIntake`                                       | engine    | `engines-forms.md` § VeneerIntake                                 |
++| Pick one of a few                                               | `form-check`, `btn-check`                                  | bootstrap | Inputs § Radios, § Segmented                                      |
++| Pick any of a few                                               | `form-check`, `btn-check`, with `type="checkbox"`          | bootstrap | Inputs § Checks, § Segmented, § Multiselect                       |
++| Answer yes or no                                                | `form-check`, `form-switch`                                | bootstrap | Inputs § Checkbox, § Switch                                       |
++| Pick any color                                                  | `form-control-color`                                       | bootstrap | Inputs § Color                                                    |
++| Pick a number in a span                                         | `form-range` with an `output`                              | bootstrap | Inputs § Range                                                    |
++| Pick a lowest and a highest number in a span                    | `createVeneerInterval` on two `form-range`                 | engine    | `engines-forms.md` § VeneerInterval                               |
++| Stand a slider or a gauge upright                               | `range-vertical`                                           | class     | `classes.md` § Components                                         |
++| Join a unit or a button to a field                              | `input-group`, `input-group-text`                          | bootstrap | Components § Forms                                                |
++| Put the label inside the field                                  | `form-floating`                                            | bootstrap | Components § Forms                                                |
++| Lay out a form                                                  | `col-form-label`, `form-label`, `form-text`                | bootstrap | Bootstrap deep § Layout & labels                                  |
++| Check the fields of a form that your script saves               | `data-vn-form`, `required`, `minlength`, `pattern`, `type` | engine    | `engines-forms.md` § VeneerForm                                   |
++| Check the fields of a form that the browser sends               | `required`, `pattern`, `was-validated`, `invalid-feedback` | bootstrap | Bootstrap deep § Bootstrap validation mechanics                   |
++| Check a field against another field                             | `createVeneerForm`                                         | engine    | `engines-forms.md` § VeneerForm                                   |
++| Take a password at a sign-in                                    | `autocomplete="current-password"`                          | bootstrap | Inputs § Password                                                 |
++| Set a password, or show it                                      | `createVeneerPassword`                                     | engine    | `engines-forms.md` § VeneerPassword                               |
++| Keep unsaved changes safe                                       | `createVeneerForm`                                         | engine    | `patterns.md` § Save a form                                       |
++| Ask a long set of questions                                     | `details`, `btn-check` with `btn-body`                     | class     | `classes.md` § Elements, § Components                             |
++| Take a one-time code                                            | `form-control-code`                                        | class     | `classes.md` § Components                                         |
++| Take or show a star rating                                      | `form-rating`, `rating`                                    | class     | `classes.md` § Components                                         |
++| Pick a color from a set                                         | `form-swatch`                                              | class     | `classes.md` § Components                                         |
++| Write a note with lists, links, and bold words                  | `createVeneerEditor`                                       | engine    | `engines-forms.md` § VeneerEditor                                 |
++| Split a form into steps                                         | `createVeneerWizard`                                       | engine    | `engines-forms.md` § VeneerWizard                                 |
  
  ## Search and selection
  
@@ -1131,7 +1297,7 @@ index c32e3fc7..210ee59e 100644
  | Assign a queue to slots on a live board          | `createVeneerTimer`, `createVeneerWake`, `createVeneerToaster`   | engine | `patterns.md` § Run a live board          |
 diff --git a/skills/enterprise-veneer/references/surfaces.md b/skills/enterprise-veneer/references/surfaces.md
 new file mode 100644
-index 00000000..181456e4
+index 00000000..3ece46e1
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/surfaces.md
 @@ -0,0 +1,85 @@
@@ -1154,7 +1320,7 @@ index 00000000..181456e4
 +3. Run `SCRIPT` with `BASE`, then `SURFACES`, then one `--fact NAME=VALUE` for each fact that you read. Take its flags and its exit codes from `enterprise-bootstrap` § Resolve form controls.
 +4. When the script names an absent fact, a fact of this file included, follow the step of `BASE` for an absent fact: ask where a person can answer, and otherwise pass the value that the task supports best and list the fact in the report as assumed. Run the script again.
 +5. When the script prints `refused` as the surface, refuses a fact, or finds no row, follow the step of `BASE` for that case. A `refused` surface ends the chain, and no `task` follows.
-+6. When the script prints `task`, take the row of `selection.md` whose `Task` cell equals it, and open the section that its `Open` cell names.
++6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
 +7. Where that section is a heading of Overlays, write its markup by `scope.md` § Bootstrap families. Where it is a section of this skill, keep each part that its fence writes.
 +8. When the printed `why` names a gap, write the section and follow `SKILL.md` § Report a gap.
 +9. Copy each `assumed:` line into the report.
@@ -1304,7 +1470,7 @@ index 768dcb68..dcc4a3e4 100644
  
 diff --git a/skills/enterprise-veneer/references/ways.md b/skills/enterprise-veneer/references/ways.md
 new file mode 100644
-index 00000000..41bffbce
+index 00000000..ec44f0c9
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/ways.md
 @@ -0,0 +1,76 @@
@@ -1327,8 +1493,8 @@ index 00000000..41bffbce
 +3. Run `SCRIPT` with `BASE`, then `WAYS`, then one `--fact NAME=VALUE` for each fact that you read. Take its flags and its exit codes from `enterprise-bootstrap` § Resolve form controls.
 +4. When the script names an absent fact, a fact of this file included, follow the step of `BASE` for an absent fact: ask where a person can answer, and otherwise pass the value that the routes support best and list the fact in the report as assumed. Run the script again.
 +5. When the script prints `refused` as the way, refuses a fact, or finds no row, follow the step of `BASE` for that case. A `refused` way ends the chain, and no `task` follows.
-+6. When the script prints `task`, take the row of `selection.md` whose `Task` cell equals it, and open the section that its `Open` cell names.
-+7. Where that section is a heading of Places, write its markup. Where it is a section of this skill, keep each part that its fence writes, and take from the heading of Places that the script printed the rules that the section leaves open.
++6. When the script prints `task`, read what it prints after the `assumed:` lines, from the row of `selection.md` whose `Task` cell equals the `task`: `take:` holds the `Take` cell, each `recipe:` line heads one section that the `Open` cell names, printed whole, and each `open:` line names a section that the script did not print. Open each section that an `open:` line names, and no section that a `recipe:` line heads. Where no script ran, take that row by hand and open each section that its `Open` cell names.
++7. Where that section is a heading of Places, write its markup. Where it is a section of this skill, keep each part that its fence writes, and open the heading of Places that the printed `way` names, and take from it the rules that the section leaves open.
 +8. Hold the frame, its sidebar, and its links to `screen.md` § Build the frame.
 +9. Copy each `assumed:` line into the report.
 +10. Take each of the following rows of `selection.md` beside the `task`, by its own row and never in the place of the `task`: `Go to a page of the product from the keyboard` where a reader knows the name of a page and types it; `Fold a sidebar to give the page room`; and `Hold one height as views switch`.

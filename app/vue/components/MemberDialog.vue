@@ -121,7 +121,6 @@ function leave(): void {
 							class="form-control"
 							name="name"
 							type="text"
-							placeholder="Hana Mori"
 							autocomplete="off"
 						/>
 						<div data-desk-feedback="name"></div>

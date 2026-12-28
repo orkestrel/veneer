@@ -67,7 +67,7 @@ describe('ComposeScreen', () => {
 
 	it('shows a member that the application chooses, and one that joins the list later', async () => {
 		const input = page.getByRole('combobox', { name: 'To' })
-		await expect.element(page.getByPlaceholder('Amara Okafor')).toBeVisible()
+		await expect.element(page.getByPlaceholder('Choose a member')).toBeVisible()
 		recipient.value = '1060'
 		await expect.element(input).toHaveValue('Grace Moyo')
 		members.value = [
@@ -80,7 +80,7 @@ describe('ComposeScreen', () => {
 	})
 
 	it('refuses a name that is not on the list, and drops the refusal for a member the application chooses', async () => {
-		const input = page.getByPlaceholder('Amara Okafor')
+		const input = page.getByPlaceholder('Choose a member')
 		const refusal = page.getByText('Choose a member from the list.')
 		await input.click()
 		await pressKeys('zz{Tab}')

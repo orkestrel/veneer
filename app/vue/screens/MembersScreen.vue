@@ -106,7 +106,7 @@ function drop(member: Member, opener: HTMLElement): void {
 						class="tags-input min-h-0"
 						type="search"
 						aria-label="Find a member"
-						placeholder="Amara"
+						placeholder="Find a member"
 						autocomplete="off"
 						@command="clear"
 					/>

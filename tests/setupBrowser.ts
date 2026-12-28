@@ -13340,6 +13340,28 @@ export function scanStyleAttributes({ root }: SectionResult): readonly string[] 
 }
 
 /**
+ * Scans rule 18 of the section standard for a hint that reads as a chosen value: a `placeholder` that opens with `For example`, or that opens the text of a choice in its figure.
+ * @remarks An option with no value stands for no choice.
+ */
+export function scanFieldHints({ root }: SectionResult): readonly string[] {
+	const elements = collectElements(root)
+	const choices = elements
+		.filter((element) => element.matches('option:not([value=""]), [role="option"]'))
+		.map(readPlainText)
+	return elements
+		.filter((element) => element.matches('input, textarea'))
+		.flatMap((element) => {
+			const hint = element.getAttribute('placeholder') ?? ''
+			const name = hint.replace(/^For example,? /u, '')
+			return hint !== name || (hint !== '' && choices.some((choice) => choice.startsWith(hint)))
+				? [
+						`${describePlace(element)}: the hint "${hint}" reads as a value, a hint of a list or a search names the act`,
+					]
+				: []
+		})
+}
+
+/**
  * Scans rule 17 of the section standard for a date written with a month name, in text and in every attribute but `class`.
  * @remarks A date whose words stand in separate elements is named on the nearest element that holds them all. A month name beside no day and no year is no date. A `time` element whose `datetime` opens with the date in numerals can show a month name.
  */
