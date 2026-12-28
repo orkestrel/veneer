@@ -2,8 +2,8 @@ import type { FormSubmission } from '@orkestrel/form'
 import type { VeneerComponentInterface, VeneerFormInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 import { isArray } from '@orkestrel/contract'
-import { createVeneerForm, showPane } from '@src/browser'
-import { delayAnswer, findExample, readClock, writeState } from '../helpers.js'
+import { createVeneerForm, showPane, writeStatus } from '@src/browser'
+import { delayAnswer, findExample, readClock } from '../helpers.js'
 
 /** Runs the pricing, newsletter, prelaunch, and error page specimens from their own controls; nothing starts on load. */
 export class Offers implements VeneerComponentInterface {
@@ -54,7 +54,7 @@ export class Offers implements VeneerComponentInterface {
 
 	#say(part: Element, text: string, tone: SpecimenTone, busy = false): void {
 		const line = findExample(part).querySelector<HTMLElement>('[data-vn-tone]')
-		if (line) writeState(line, text, tone, busy)
+		if (line) writeStatus(line, text, tone, busy)
 	}
 
 	// The specimen stands for a page of its own, so its links leave the address of the showcase alone.

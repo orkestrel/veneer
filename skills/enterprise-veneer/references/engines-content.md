@@ -435,7 +435,6 @@ Rules:
 		id="tools"
 		data-vn-floater
 		data-vn-place="bottom-end"
-		data-vn-places="top-end end bottom-end bottom"
 	>
 		<div class="btn-toolbar gap-1" role="toolbar" aria-label="Scan tools">
 			<div class="btn-group" role="group" aria-label="Zoom">

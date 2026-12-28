@@ -4698,6 +4698,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 					text: 'input-group-text' as const,
 				}),
 			}),
+			invalid: /* @__PURE__ */ Object.freeze({
+				feedback: 'invalid-feedback' as const,
+			}),
 			is: /* @__PURE__ */ Object.freeze({
 				invalid: 'is-invalid' as const,
 				valid: 'is-valid' as const,
@@ -4835,6 +4838,9 @@ export const CLASS_NAMES = /* @__PURE__ */ Object.freeze({
 				danger: 'tooltip-danger' as const,
 				light: 'tooltip-light' as const,
 				dark: 'tooltip-dark' as const,
+			}),
+			valid: /* @__PURE__ */ Object.freeze({
+				feedback: 'valid-feedback' as const,
 			}),
 			vr: 'vr' as const,
 			was: /* @__PURE__ */ Object.freeze({

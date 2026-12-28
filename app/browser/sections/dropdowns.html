@@ -986,72 +986,30 @@
 							<li role="none">
 								<button
 									type="button"
-									class="dropdown-item d-flex align-items-center gap-2"
+									class="dropdown-item"
 									role="menuitemcheckbox"
 									aria-checked="true"
 								>
-									<svg
-										xmlns="http://www.w3.org/2000/svg"
-										width="1em"
-										height="1em"
-										aria-hidden="true"
-										focusable="false"
-										fill="currentColor"
-										class="bi bi-check-lg flex-shrink-0"
-										viewBox="0 0 16 16"
-									>
-										<path
-											d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
-										/>
-									</svg>
 									<span>Carrier</span>
 								</button>
 							</li>
 							<li role="none">
 								<button
 									type="button"
-									class="dropdown-item d-flex align-items-center gap-2"
+									class="dropdown-item"
 									role="menuitemcheckbox"
 									aria-checked="true"
 								>
-									<svg
-										xmlns="http://www.w3.org/2000/svg"
-										width="1em"
-										height="1em"
-										aria-hidden="true"
-										focusable="false"
-										fill="currentColor"
-										class="bi bi-check-lg flex-shrink-0"
-										viewBox="0 0 16 16"
-									>
-										<path
-											d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
-										/>
-									</svg>
 									<span>Lane</span>
 								</button>
 							</li>
 							<li role="none">
 								<button
 									type="button"
-									class="dropdown-item d-flex align-items-center gap-2"
+									class="dropdown-item"
 									role="menuitemcheckbox"
 									aria-checked="false"
 								>
-									<svg
-										xmlns="http://www.w3.org/2000/svg"
-										width="1em"
-										height="1em"
-										aria-hidden="true"
-										focusable="false"
-										fill="currentColor"
-										class="bi bi-check-lg flex-shrink-0 invisible"
-										viewBox="0 0 16 16"
-									>
-										<path
-											d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"
-										/>
-									</svg>
 									<span>Weight</span>
 								</button>
 							</li>
@@ -1073,11 +1031,12 @@
 			</div>
 			<figcaption class="card-footer bg-transparent small">
 				<span id="dropdowns-tick-title" class="d-block fw-semibold">Items with a tick</span>
-				<code class="text-body-secondary">dropdown-item d-flex gap-2 invisible</code>
+				<code class="text-body-secondary">dropdown-item aria-checked</code>
 				<span class="d-block text-body-secondary"
-					>Each item is a <code class="text-body-secondary">menuitemcheckbox</code>, and its glyph
-					keeps its place while <code class="text-body-secondary">invisible</code> hides it. The
-					menu stays open while you pick.</span
+					>Each item is a <code class="text-body-secondary">menuitemcheckbox</code>, and the sheet
+					draws its check mark while
+					<code class="text-body-secondary">aria-checked="true"</code> stands. The menu stays open
+					while you pick.</span
 				>
 			</figcaption>
 		</figure>

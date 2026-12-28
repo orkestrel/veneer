@@ -62,6 +62,7 @@ export class VeneerForm implements VeneerFormInterface {
 	readonly #prepare = this.#onPrepare.bind(this)
 	readonly #validate = this.#onValidate.bind(this)
 	readonly #abort = this.#onAbort.bind(this)
+	readonly #finish = this.#onFinish.bind(this)
 	readonly #accept = this.#onAccept.bind(this)
 	readonly #reset = this.#onReset.bind(this)
 	// Holds each element's own projections, so a write scans no other control's.
@@ -200,8 +201,10 @@ export class VeneerForm implements VeneerFormInterface {
 			// A clear that leaves a select's answer as it was writes nothing, yet a reset still
 			// discards a refusal the person typed; this runs after the binding's own projection.
 			document.emitter.on('clear', this.#clear)
+			// Runs after the binding's abort handler so its microtask fires after the binding moves focus.
+			document.emitter.on('abort', this.#finish)
 			// Runs after the binding's submit handler to reveal a summary whose list was already
-			// painted by a prior blur, when the binding emits no new render.
+			// painted by a prior blur, when the binding emits no new render, and to report refusals.
 			element.addEventListener('submit', () => this.#settle(), { signal: this.#lifetime.signal })
 			if (this.#options.guarded)
 				element.ownerDocument.defaultView?.addEventListener(
@@ -240,6 +243,10 @@ export class VeneerForm implements VeneerFormInterface {
 	/** Releases presentation and binding resources, returns each feedback host its authored content, and destroys a document read from markup after the binding; a borrowed one stays. */
 	destroy(): void {
 		if (this.destroyed) return
+		this.#receipt = undefined
+		this.#aborted = false
+		this.#submitted = false
+		this.#refused = false
 		executeCleanup([
 			() => this.#lifetime.abort(),
 			() => this.#observer?.disconnect(),
@@ -249,6 +256,7 @@ export class VeneerForm implements VeneerFormInterface {
 			() => this.#document.emitter.off('prepare', this.#prepare),
 			() => this.#document.emitter.off('validate', this.#validate),
 			() => this.#document.emitter.off('abort', this.#abort),
+			() => this.#document.emitter.off('abort', this.#finish),
 			() => this.#document.emitter.off('accept', this.#accept),
 			() => this.#document.emitter.off('clear', this.#reset),
 			() => this.#document.emitter.off('clear', this.#clear),
@@ -387,11 +395,28 @@ export class VeneerForm implements VeneerFormInterface {
 	#onAbort(submission: FormSubmission): void {
 		if (this.destroyed || submission !== this.#receipt) return
 		this.#aborted = true
+		// Closes the same-task refusal window before the binding's focus microtask runs.
 		queueMicrotask(() => {
+			if (this.#receipt !== submission) return
 			this.#aborted = false
-			if (this.#receipt === submission) this.#receipt = undefined
+			if (this.#refusals(true).length === 0) this.#receipt = undefined
 		})
 		this.#reconcile()
+	}
+
+	#onFinish(submission: FormSubmission): void {
+		if (this.destroyed || submission !== this.#receipt) return
+		queueMicrotask(() => this.#finishRefusal(submission))
+	}
+
+	#finishRefusal(submission: FormSubmission): void {
+		if (this.#receipt !== submission) return
+		this.#aborted = false
+		this.#receipt = undefined
+		if (this.destroyed) return
+		const fields = this.#refusals(true)
+		if (fields.length > 0)
+			emitVeneerEvent(this.#element, VENEER_FORM_EVENTS.refuse, { fields }, false)
 	}
 
 	#onAccept(submission: FormSubmission): void {
@@ -417,12 +442,44 @@ export class VeneerForm implements VeneerFormInterface {
 			this.#receipt = this.#document.pending
 			return
 		}
-		if (this.#refused) return
 		const summary = this.#summary
-		if (summary !== undefined && this.#listed(summary)) {
+		if (!this.#refused && summary !== undefined && this.#listed(summary)) {
 			this.#refused = true
 			this.#onRender()
 		}
+		if (this.destroyed) return
+		const fields = this.#refusals(false)
+		if (fields.length > 0)
+			emitVeneerEvent(this.#element, VENEER_FORM_EVENTS.refuse, { fields }, false)
+	}
+
+	#refusals(external: boolean): readonly string[] {
+		const disabled = this.#document.disabled
+		const errors = new Set(
+			this.#document.errors
+				.filter((error) => !external || error.rule === undefined)
+				.map((error) => error.field),
+		)
+		const native = new Set<string>()
+		if (!external) {
+			for (const control of this.#element.elements) {
+				if (!isFormControl(control) || control.form !== this.#element) continue
+				if (
+					isHTMLInputElement(control) &&
+					['submit', 'reset', 'button', 'image'].includes(control.type)
+				)
+					continue
+				if (control.willValidate && !control.validity.valid) native.add(control.name)
+			}
+		}
+		return Object.freeze(
+			this.#document.schema.fields
+				.filter(
+					(field) =>
+						!disabled.has(field.name) && (errors.has(field.name) || native.has(field.name)),
+				)
+				.map((field) => field.name),
+		)
 	}
 
 	#listed(summary: HTMLElement): boolean {

@@ -23,10 +23,11 @@ import {
 	BOOTSTRAP_MODAL_EVENTS,
 	shiftCalendarDay,
 	showPane,
+	writeStatus,
 } from '@src/browser'
 import { BOARD_COLUMNS, BOARD_MOVEMENTS } from './constants.js'
 import { createIcon } from './factories.js'
-import { buildElement, writeState } from './helpers.js'
+import { buildElement } from './helpers.js'
 import { BOARD_TEMPLATE } from './templates.js'
 
 /**
@@ -902,6 +903,6 @@ export class Board {
 	}
 
 	#announce(message: string, tone: SpecimenTone): void {
-		writeState(this.#state, message, tone)
+		writeStatus(this.#state, message, tone)
 	}
 }

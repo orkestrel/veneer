@@ -398,4 +398,36 @@ describe('Dispatch', () => {
 		expect(strip.getAttribute('data-vn-tone')).toBe('secondary')
 		expect(readPerception('Dispatch status')).toBe("Showing this week's figures.")
 	})
+
+	it.each([390, 1280])(
+		'hides Clear search while the shipment search is empty, shows it when filled, and shows the table empty part when no shipment matches, at %i px',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterPage('Dispatch')
+			const stage = requireValue(document.querySelector<HTMLElement>('#dispatch'))
+			const tab = requireValue(stage.querySelector<HTMLElement>('#dispatch-shipments-tab'))
+			tab.click()
+			const search = requireValue(stage.querySelector<HTMLInputElement>('#dispatch-search'))
+			const clear = requireValue(
+				stage.querySelector<HTMLButtonElement>('button[command="--clear"]'),
+			)
+			const empty = requireValue(
+				stage.querySelector<HTMLElement>('#dispatch-shipments [data-vn-empty]'),
+			)
+			expect([search.placeholder, readStyle(clear, 'visibility'), empty.hidden]).toStrictEqual([
+				'Number or destination',
+				'hidden',
+				true,
+			])
+			await page.elementLocator(search).fill('no-such-shipment')
+			expect([readStyle(clear, 'visibility'), empty.hidden]).toStrictEqual(['visible', false])
+			await page.elementLocator(clear).click()
+			expect([search.value, readStyle(clear, 'visibility'), empty.hidden]).toStrictEqual([
+				'',
+				'hidden',
+				true,
+			])
+		},
+	)
 })

@@ -1,5 +1,5 @@
+import { writeStatus } from '@src/browser'
 import type { VeneerComponentInterface } from '@src/browser'
-import { writeState } from '../helpers.js'
 
 /** Runs the input group specimens from their own controls; nothing starts on load. */
 export class InputGroup implements VeneerComponentInterface {
@@ -48,7 +48,7 @@ export class InputGroup implements VeneerComponentInterface {
 					name.textContent = code
 					remove.setAttribute('aria-label', `Remove ${code}`)
 					if (!chip.isConnected) box.prepend(chip)
-					writeState(line, 'No note added.', 'secondary')
+					writeStatus(line, 'No note added.', 'secondary')
 					input.focus()
 				})
 			// The box wears its ring while it holds focus, so a press inside it leaves focus in the input.
@@ -69,10 +69,10 @@ export class InputGroup implements VeneerComponentInterface {
 				const open = chip.isConnected
 				const written = input.value.trim() !== ''
 				if (open && written) {
-					writeState(line, `Added to ${name.textContent}.`, 'success')
+					writeStatus(line, `Added to ${name.textContent}.`, 'success')
 					input.value = ''
 				} else {
-					writeState(line, open ? 'Enter a note first.' : 'Open a parcel first.', 'danger')
+					writeStatus(line, open ? 'Enter a note first.' : 'Open a parcel first.', 'danger')
 					input.focus()
 				}
 			})

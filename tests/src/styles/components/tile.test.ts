@@ -94,6 +94,49 @@ describe('tile component', () => {
 		)
 	})
 
+	it('writes the validation border on a refused tile of both structures, by the class and by the browser, on a page and in a scope for fields', async () => {
+		for (const text of [bootstrap, styles]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			['plain', 'contrast-field']
+				.flatMap((scope) =>
+					[
+						['class', '', 'is-invalid'],
+						['validated', 'was-validated', ''],
+						['absent', '', ''],
+					].map(([refusal = '', form = '', mark = '']) =>
+						[
+							`<div class="${scope}"><form class="${form}">`,
+							`<input type="radio" class="btn-check ${mark}" id="${scope}-${refusal}" name="after" required>`,
+							`<label class="btn btn-body tile" for="${scope}-${refusal}" data-refusal="${scope} ${refusal} after">Baltic</label>`,
+							`<label class="card tile px-3 py-2" data-refusal="${scope} ${refusal} around"><input class="form-check-input ${mark}" type="radio" name="around" required>Rhine</label>`,
+							'</form></div>',
+						].join(''),
+					),
+				)
+				.join(''),
+		)
+		teardown.add(() => fixture.remove())
+		await waitForPaint()
+		const read = Array.from(fixture.querySelectorAll<HTMLElement>('[data-refusal]'), (tile) => [
+			tile.dataset.refusal,
+			matchesColor(
+				readStyle(tile, 'border-top-color'),
+				readToken(tile, '--bs-form-invalid-border-color'),
+			),
+		])
+		expect(read).toHaveLength(12)
+		expect(read.filter(([, marked]) => marked).map(([name]) => name)).toEqual(
+			['plain', 'contrast-field'].flatMap((scope) =>
+				['class', 'validated'].flatMap((refusal) =>
+					['after', 'around'].map((structure) => `${scope} ${refusal} ${structure}`),
+				),
+			),
+		)
+	})
+
 	it.each(CONTRAST_LOOKS)(
 		'paints checked tiles of both structures over hover, keeps words at 4.5:1, and beats the btn-body emphasis edge in $name',
 		async (look) => {

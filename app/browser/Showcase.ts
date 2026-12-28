@@ -447,8 +447,6 @@ export class Showcase {
 		const query = detail.query
 		const count = detail.count
 		const blank = query.trim() === ''
-		const clear = page.querySelector<HTMLButtonElement>('#contents-clear')
-		if (clear !== null) clear.classList.toggle('invisible', blank)
 		const empty = page.querySelector<HTMLElement>('#contents-empty')
 		if (empty !== null) empty.hidden = blank || count !== 0
 		const output = page.querySelector<HTMLOutputElement>('#contents-results')

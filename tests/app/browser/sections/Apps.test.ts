@@ -679,7 +679,7 @@ describe('Apps specimens', () => {
 			await userEvent.click(requireValue(all?.labels?.[0]))
 			expect(list.innerText.trim().split(/\s*\n\s*/u)).toStrictEqual(before)
 			expect(readOffsetBoxes(held, figure)).toStrictEqual(rest)
-			for (const name of before) readLabelledButton(figure, `Delete ${name}`).click()
+			for (const name of before) await userEvent.click(readLabelledButton(figure, `Delete ${name}`))
 			expect([list.innerText.trim().split(/\s*\n\s*/u), document.activeElement]).toStrictEqual([
 				[''],
 				field,

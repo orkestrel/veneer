@@ -20,6 +20,26 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 describe('Accounts', () => {
 	afterEach(() => resetShowcase(VIEWPORT))
 
+	it.each([390, 1280])(
+		'hides the clear button of the search field while its placeholder shows, and shows it with text, at %i px',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterPage('Accounts')
+			const search = requireValue(document.querySelector<HTMLInputElement>('#accounts-search'))
+			const clear = requireValue(
+				document.querySelector<HTMLButtonElement>('.btn-close[commandfor="accounts-search"]'),
+			)
+			await expect.element(page.elementLocator(search)).toBeEnabled()
+			expect(readStyle(clear, 'visibility')).toBe('hidden')
+			await page.elementLocator(search).fill('Northline')
+			expect(readStyle(clear, 'visibility')).toBe('visible')
+			await userEvent.click(clear)
+			expect(search.value).toBe('')
+			expect(readStyle(clear, 'visibility')).toBe('hidden')
+		},
+	)
+
 	it('stops a long receipt at five lines and keeps its close button whole at 320 px', async () => {
 		await page.viewport(320, 844)
 		await buildShowcase()

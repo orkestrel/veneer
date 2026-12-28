@@ -1,4 +1,5 @@
 import sheet from '../../../dist/src/onehalf/index.css?raw'
+import live from '../../../src/onehalf/index.scss?inline'
 import themes from '../../../dist/src/styles/themes/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import stock from '../../../dist/src/bootstrap/index.css?raw'
@@ -488,7 +489,6 @@ describe('One Half pack', () => {
 				'var(--bs-danger) at 4.5',
 				'var(--bs-tertiary-color) at 3.12',
 				'var(--bs-form-valid-color) at 4.5',
-				'var(--bs-form-invalid-color) at 4.5',
 			].filter(() => mode === 'light')
 			const readings = [...page, ...purple].map(({ ink, background, bar }) => {
 				const probe = render(
@@ -1023,4 +1023,36 @@ describe('One Half pack', () => {
 		expect(light).toHaveLength(12)
 		expect(controlled.flatMap(({ ratio }, index) => (ratio < 4.5 ? [index] : []))).toEqual(light)
 	})
+
+	it.each(['light', 'dark'] as const)(
+		'holds One Half --bs-form-invalid-color at 4.5:1 on body, tertiary, and page surfaces with no contrast class and matches border, icon, and focus ring in %s',
+		(mode) => {
+			for (const text of [stock, styles, live]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = render(
+				`<div data-vn-theme="onehalf" data-bs-theme="${mode}">` +
+					['bg-body', 'bg-body-tertiary', 'bg-page']
+						.map(
+							(surface) =>
+								`<div class="${surface} p-2"><div class="invalid-feedback d-block" data-line>Refused</div></div>`,
+						)
+						.join('') +
+					'<input class="form-control is-invalid" aria-label="Refused">' +
+					'</div>',
+			)
+			teardown.add(() => fixture.remove())
+			const root = requireValue(fixture.firstElementChild)
+			const ink = readToken(root, '--bs-form-invalid-color')
+			for (const line of fixture.querySelectorAll<HTMLElement>('[data-line]')) {
+				expect(matchesColor(readStyle(line, 'color'), ink)).toBe(true)
+				expect(readContrast(line), `${mode} invalid feedback`).toBeGreaterThanOrEqual(4.5)
+			}
+			const input = requireValue(fixture.querySelector('input'))
+			expect(readToken(root, '--bs-form-invalid-border-color')).toBe(ink)
+			expect(readToken(root, '--vn-form-invalid-focus-ring')).toBe(ink)
+			expect(matchesColor(`#${readIconColor(input)}`, ink)).toBe(true)
+		},
+	)
 })

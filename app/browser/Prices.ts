@@ -18,6 +18,7 @@ import {
 	createVeneerInterval,
 	createVeneerResizer,
 	createVeneerTable,
+	writeStatus,
 } from '@src/browser'
 import { PRICE_MESSAGES, PRICE_ROWS, PRICE_SCHEMA } from './constants.js'
 import {
@@ -28,7 +29,6 @@ import {
 	extractPriceCell,
 	matchesText,
 	renderPriceRow,
-	writeState,
 } from './helpers.js'
 import { PRICES_TEMPLATE } from './templates.js'
 
@@ -54,7 +54,6 @@ export class Prices {
 	readonly #element: HTMLTableElement
 	readonly #region: HTMLElement
 	readonly #search: HTMLInputElement
-	readonly #wipe: HTMLElement
 	readonly #low: HTMLInputElement
 	readonly #high: HTMLInputElement
 	readonly #readout: HTMLOutputElement
@@ -92,7 +91,6 @@ export class Prices {
 		const table = host.querySelector('table')
 		const region = host.querySelector<HTMLElement>('[role="region"]')
 		const search = host.querySelector<HTMLInputElement>('#prices-search')
-		const wipe = host.querySelector<HTMLElement>('[data-price-wipe]')
 		const track = host.querySelector<HTMLElement>('[data-vn-interval]')
 		const low = host.querySelector<HTMLInputElement>('#prices-low')
 		const high = host.querySelector<HTMLInputElement>('#prices-high')
@@ -107,7 +105,6 @@ export class Prices {
 			table === null ||
 			region === null ||
 			search === null ||
-			wipe === null ||
 			track === null ||
 			low === null ||
 			high === null ||
@@ -123,7 +120,6 @@ export class Prices {
 		this.#element = table
 		this.#region = region
 		this.#search = search
-		this.#wipe = wipe
 		this.#low = low
 		this.#high = high
 		this.#readout = readout
@@ -505,7 +501,6 @@ export class Prices {
 		] as const)
 			if (element !== null && element !== undefined && element.hidden !== hidden)
 				element.hidden = hidden
-		this.#wipe.classList.toggle('invisible', this.#search.value === '')
 		const view = new Set(table.view.map((row) => String(row[PRICE_SCHEMA.key])))
 		const invalid = new Set(
 			document.errors
@@ -522,7 +517,7 @@ export class Prices {
 	}
 
 	#announce(notice: PriceNotice): void {
-		writeState(this.#strip, notice.text, notice.tone ?? 'secondary')
+		writeStatus(this.#strip, notice.text, notice.tone ?? 'secondary')
 	}
 
 	// Moves focus to the edited cell while it is in view, else to the search field.

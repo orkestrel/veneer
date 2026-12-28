@@ -1,5 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { readClock, writeState } from '../helpers.js'
+import { writeStatus } from '@src/browser'
+import { readClock } from '../helpers.js'
 
 /** Scrolls an agenda to a day, shows one column of a schedule on a phone, and moves its line to the present time; nothing starts on load. */
 export class Planner implements VeneerComponentInterface {
@@ -82,7 +83,7 @@ export class Planner implements VeneerComponentInterface {
 		const shown = cells.filter((cell) => cell.dataset.plannerColumn === radio.value)
 		for (const cell of cells) cell.classList.toggle('d-none', !shown.includes(cell))
 		const count = shown.filter((cell) => cell.matches('td') && cell.childElementCount > 0).length
-		writeState(
+		writeStatus(
 			status,
 			`${radio.dataset.plannerName} has ${count} ${count === 1 ? 'booking' : 'bookings'}.`,
 			'secondary',
@@ -100,7 +101,7 @@ export class Planner implements VeneerComponentInterface {
 		)
 		line.classList.toggle('d-none', head === undefined)
 		head?.append(line)
-		writeState(
+		writeStatus(
 			status,
 			head === undefined
 				? `${time} is outside ${schedule.dataset.plannerSchedule}, so no line shows.`

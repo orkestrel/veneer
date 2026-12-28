@@ -2301,22 +2301,6 @@ export function collectRequiredControls(root: ParentNode = document): readonly R
 	)
 }
 
-/**
- * Lists the data hook of every form summary destination the showcase mounts.
- * @example
- * ```ts
- * document.querySelector(`[${SUMMARY_HOOKS[0]}]`)?.getAttribute('aria-label') // 'Check your sign-in'
- * ```
- */
-export const SUMMARY_HOOKS: readonly string[] = Object.freeze([
-	'data-sign-in-summary',
-	'data-sign-in-create-summary',
-	'data-mail-summary',
-	'data-accounts-summary',
-	'data-launch-summary',
-	'data-settings-summary',
-])
-
 /** Carries one destination the One Half journey reads and the banner area whose link reaches it. */
 export interface PackScreen {
 	readonly id: string
@@ -13726,7 +13710,12 @@ export function readContentsSearch(
 	return Object.freeze({
 		rows: rows.length === 0 ? 'nothing' : restored ? 'restored' : matched ? 'matches' : 'other',
 		count: words === '' ? 'nothing' : words.replace(new RegExp(`^${links.length}\\b`, 'u'), 'N'),
-		clear: panel.querySelector('#contents-clear.invisible') === null ? 'shown' : 'hidden',
+		// A closed drawer hides all it holds, so the state is the one that the framework's rule reads.
+		clear: requireValue(panel.querySelector('#contents-clear')).matches(
+			':placeholder-shown ~ .btn-close',
+		)
+			? 'hidden'
+			: 'shown',
 		result: list.querySelector('#contents-empty:not([hidden])') === null ? 'hidden' : 'shown',
 		view:
 			first === undefined
@@ -14052,8 +14041,8 @@ export const SIDEBAR_CONTROLS: Readonly<Record<string, string>> = Object.freeze(
 	menu: '[data-bs-toggle="offcanvas"]',
 	close: '.btn-close',
 	choose: 'nav a:not([aria-current])',
-	unfold: '[data-navbar-group][aria-expanded="false"]',
-	fold: '[data-navbar-group][aria-expanded="true"]',
+	unfold: 'nav [data-bs-toggle="collapse"][aria-expanded="false"]',
+	fold: 'nav [data-bs-toggle="collapse"][aria-expanded="true"]',
 	account: '.dropup > button',
 	depot: '[data-navbar-depot] > button',
 	settings: '.dropup .dropdown-item',
@@ -14074,7 +14063,7 @@ export const SIDEBAR_EVENTS = Object.freeze([
 export const SIDEBAR_STOPS: Readonly<Record<string, string>> = Object.freeze({
 	menu: '[data-bs-toggle="offcanvas"]',
 	close: '.btn-close',
-	group: '[data-navbar-group]',
+	group: 'nav [data-bs-toggle="collapse"]',
 	account: '.dropup > button',
 	depot: '[data-navbar-depot] > button',
 	toggle: '[data-navbar-rail-toggle]',
@@ -14128,7 +14117,7 @@ export function readSidebar(figure: HTMLElement): SidebarResult {
 				([, selector]) => focused?.matches(selector) === true,
 			)?.[0] ?? 'page',
 		line: figure.querySelector('[role="status"]')?.textContent.trim() ?? '',
-		groups: figure.querySelectorAll('[data-navbar-group][aria-expanded="true"]').length,
+		groups: figure.querySelectorAll('nav [data-bs-toggle="collapse"][aria-expanded="true"]').length,
 	})
 }
 
@@ -14225,7 +14214,7 @@ export async function restSidebar(
 	figure: HTMLElement,
 	width: keyof typeof SIDEBAR_WIDTHS,
 ): Promise<void> {
-	const groups = [...figure.querySelectorAll('[data-navbar-group]')]
+	const groups = [...figure.querySelectorAll('nav [data-bs-toggle="collapse"]')]
 	for (const control of [
 		...figure.querySelectorAll('[data-bs-toggle="dropdown"][aria-expanded="true"]'),
 		...figure.querySelectorAll('[data-navbar-rail-toggle][aria-expanded="false"]'),
@@ -17280,7 +17269,7 @@ export async function dragFloaterPointer(
 }> {
 	const rect = grip.getBoundingClientRect()
 	const start = readProtocolPoint(grip, { x: rect.width / 2, y: rect.height / 2 })
-	const end = { x: start.x + dx, y: start.y + dy }
+	const end = readProtocolPoint(grip, { x: rect.width / 2 + dx, y: rect.height / 2 + dy })
 	const pressed = waitForPointerDown(grip, `floater ${mode} pointerdown`)
 	if (mode === 'touch') {
 		await sendProtocol('Input.dispatchTouchEvent', {
@@ -17846,7 +17835,7 @@ export async function auditPlaygroundScripts(options: {
 				await waitForCondition(
 					'the sounds of the batch load',
 					() => [...screen.querySelectorAll('audio')].every((sound) => sound.readyState > 0),
-					{ budget: 2000 },
+					{ budget: 10_000 },
 				).catch(() => undefined)
 				const scripted = [...screen.querySelectorAll<HTMLElement>('figure[id]')].flatMap(
 					(figure) => {

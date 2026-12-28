@@ -62,7 +62,12 @@
 			aria-labelledby="questionnaire-question-row-title"
 		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
-				<div class="card shadow-sm" role="group" aria-labelledby="questionnaire-fleet">
+				<form
+					class="card shadow-sm"
+					aria-labelledby="questionnaire-fleet"
+					data-vn-reserved
+					data-questionnaire-fleet
+				>
 					<div class="card-body">
 						<p
 							id="questionnaire-fleet"
@@ -140,6 +145,7 @@
 								<div class="col-12 col-md-5 col-xl-4">
 									<input
 										id="questionnaire-licence"
+										name="licence"
 										class="form-control font-monospace"
 										type="date"
 										autocomplete="off"
@@ -231,6 +237,7 @@
 								<div class="col-12 col-md-5 col-xl-4">
 									<input
 										id="questionnaire-trucks"
+										name="trucks"
 										class="form-control font-monospace"
 										type="number"
 										min="1"
@@ -238,6 +245,9 @@
 										value="48"
 										aria-describedby="questionnaire-trucks-state questionnaire-trucks-note"
 									/>
+									<div class="invalid-feedback" data-vn-feedback="trucks">
+										Enter 1 or more trucks.
+									</div>
 								</div>
 							</div>
 							<div
@@ -311,14 +321,17 @@
 										<span class="input-group-text font-monospace">EUR</span>
 										<input
 											id="questionnaire-cover"
-											class="form-control font-monospace is-invalid"
+											name="cover"
+											class="form-control font-monospace"
 											type="number"
 											min="100000"
 											autocomplete="off"
 											value="40000"
-											aria-invalid="true"
 											aria-describedby="questionnaire-cover-state questionnaire-cover-note"
 										/>
+									</div>
+									<div class="invalid-feedback" data-vn-feedback="cover">
+										Enter 100,000 euros or more.
 									</div>
 								</div>
 							</div>
@@ -380,6 +393,7 @@
 									<div class="col-12 col-md-5 col-xl-4">
 										<select
 											id="questionnaire-reefer"
+											name="reefer"
 											class="form-select"
 											autocomplete="off"
 											aria-describedby="questionnaire-reefer-state"
@@ -448,6 +462,7 @@
 										<div class="col-12 col-md-5 col-xl-4">
 											<input
 												id="questionnaire-range"
+												name="range"
 												class="form-control"
 												type="text"
 												autocomplete="off"
@@ -459,7 +474,7 @@
 							</div>
 						</div>
 					</div>
-				</div>
+				</form>
 			</div>
 			<figcaption class="small mt-3 px-1">
 				<span id="questionnaire-question-row-title" class="d-block fw-semibold">Question row</span>
@@ -477,7 +492,12 @@
 			aria-labelledby="questionnaire-choice-tiles-title"
 		>
 			<div class="bg-page border rounded-3 p-2 p-sm-3">
-				<div class="card shadow-sm" role="group" aria-labelledby="questionnaire-lanes">
+				<form
+					class="card shadow-sm"
+					aria-labelledby="questionnaire-lanes"
+					data-vn-reserved
+					data-questionnaire-lanes
+				>
 					<div class="card-body">
 						<p
 							id="questionnaire-lanes"
@@ -487,9 +507,15 @@
 						</p>
 						<div class="vstack gap-4">
 							<div id="questionnaire-question-6">
-								<p id="questionnaire-booking" class="fw-semibold mb-2">
-									How does the carrier take bookings?
-								</p>
+								<div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+									<p id="questionnaire-booking" class="fw-semibold mb-0">
+										How does the carrier take bookings?
+									</p>
+									<div
+										class="invalid-feedback w-auto mt-0"
+										data-vn-feedback="questionnaire-booking"
+									></div>
+								</div>
 								<div
 									class="d-flex flex-column gap-2"
 									role="radiogroup"
@@ -501,6 +527,7 @@
 											class="btn-check"
 											type="radio"
 											name="questionnaire-booking"
+											value="portal"
 											autocomplete="off"
 											checked
 										/>
@@ -514,6 +541,7 @@
 											class="btn-check"
 											type="radio"
 											name="questionnaire-booking"
+											value="email"
 											autocomplete="off"
 										/>
 										<label
@@ -532,8 +560,6 @@
 									class="d-flex flex-column gap-2"
 									role="radiogroup"
 									aria-labelledby="questionnaire-region"
-									aria-invalid="true"
-									aria-describedby="questionnaire-region-feedback"
 									data-questionnaire-tiles
 								>
 									<div class="d-flex gap-2">
@@ -542,11 +568,13 @@
 											class="btn-check"
 											type="radio"
 											name="questionnaire-region"
+											value="baltic"
+											required
 											autocomplete="off"
 										/>
 										<label
 											for="questionnaire-region-baltic"
-											class="btn btn-body tile text-start text-break col border-danger"
+											class="btn btn-body tile text-start text-break col"
 											><span class="d-block py-1 py-sm-0">Baltic</span></label
 										>
 										<input
@@ -554,11 +582,12 @@
 											class="btn-check"
 											type="radio"
 											name="questionnaire-region"
+											value="rhine"
 											autocomplete="off"
 										/>
 										<label
 											for="questionnaire-region-rhine"
-											class="btn btn-body tile text-start text-break col border-danger"
+											class="btn btn-body tile text-start text-break col"
 											><span class="d-block py-1 py-sm-0">Rhine</span></label
 										>
 									</div>
@@ -568,11 +597,12 @@
 											class="btn-check"
 											type="radio"
 											name="questionnaire-region"
+											value="iberia"
 											autocomplete="off"
 										/>
 										<label
 											for="questionnaire-region-iberia"
-											class="btn btn-body tile text-start text-break col border-danger"
+											class="btn btn-body tile text-start text-break col"
 											><span class="d-block py-1 py-sm-0">Iberia</span></label
 										>
 										<input
@@ -580,35 +610,28 @@
 											class="btn-check"
 											type="radio"
 											name="questionnaire-region"
+											value="balkans"
 											autocomplete="off"
 										/>
 										<label
 											for="questionnaire-region-balkans"
-											class="btn btn-body tile text-start text-break col border-danger"
+											class="btn btn-body tile text-start text-break col"
 											><span class="d-block py-1 py-sm-0">Balkans</span></label
 										>
 									</div>
 								</div>
 								<div
-									id="questionnaire-region-feedback"
-									class="invalid-feedback d-block mt-2"
+									class="invalid-feedback mt-2"
+									data-vn-feedback="questionnaire-region"
 									data-questionnaire-feedback
 								>
-									<svg
-										class="me-1"
-										width="1em"
-										height="1em"
-										aria-hidden="true"
-										focusable="false"
-										fill="currentColor"
-									>
-										<use href="#questionnaire-glyph-exclamation-circle" /></svg
-									>Choose one region.
+									Choose one region.
 								</div>
 							</div>
 							<div class="form-check mb-0">
 								<input
 									id="questionnaire-overnight"
+									name="questionnaire-overnight"
 									class="form-check-input"
 									type="checkbox"
 									autocomplete="off"
@@ -625,7 +648,7 @@
 							</div>
 						</div>
 					</div>
-				</div>
+				</form>
 			</div>
 			<figcaption class="small mt-3 px-1">
 				<span id="questionnaire-choice-tiles-title" class="d-block fw-semibold">Choice tiles</span>
@@ -775,9 +798,8 @@
 					Drivers
 				</p>
 				<div class="vstack gap-3" data-questionnaire-list>
-					<div
+					<form
 						class="card shadow-sm"
-						role="group"
 						aria-labelledby="questionnaire-driver-1-title"
 						data-questionnaire-driver
 					>
@@ -869,6 +891,7 @@
 										<label class="form-label" for="questionnaire-driver-1-name">Name</label>
 										<input
 											id="questionnaire-driver-1-name"
+											name="name"
 											class="form-control"
 											type="text"
 											autocomplete="off"
@@ -879,6 +902,7 @@
 										<label class="form-label" for="questionnaire-driver-1-licence">Licence</label>
 										<select
 											id="questionnaire-driver-1-licence"
+											name="licence"
 											class="form-select font-monospace"
 											autocomplete="off"
 										>
@@ -893,6 +917,7 @@
 										>
 										<input
 											id="questionnaire-driver-1-medical"
+											name="medical"
 											class="form-control font-monospace"
 											type="date"
 											min="2027-01-14"
@@ -900,6 +925,9 @@
 											value="2028-03-31"
 											aria-describedby="questionnaire-driver-1-medical-note"
 										/>
+										<div class="invalid-feedback" data-vn-feedback="medical">
+											Choose a date on or after 2027-01-14.
+										</div>
 										<div id="questionnaire-driver-1-medical-note" class="form-text">
 											On or after
 											<time class="font-monospace" datetime="2027-01-14">2027-01-14</time>
@@ -920,10 +948,9 @@
 								</button>
 							</div>
 						</div>
-					</div>
-					<div
+					</form>
+					<form
 						class="card shadow-sm"
-						role="group"
 						aria-labelledby="questionnaire-driver-2-title"
 						data-questionnaire-driver
 					>
@@ -1015,6 +1042,7 @@
 										<label class="form-label" for="questionnaire-driver-2-name">Name</label>
 										<input
 											id="questionnaire-driver-2-name"
+											name="name"
 											class="form-control"
 											type="text"
 											autocomplete="off"
@@ -1025,6 +1053,7 @@
 										<label class="form-label" for="questionnaire-driver-2-licence">Licence</label>
 										<select
 											id="questionnaire-driver-2-licence"
+											name="licence"
 											class="form-select font-monospace"
 											autocomplete="off"
 										>
@@ -1039,14 +1068,17 @@
 										>
 										<input
 											id="questionnaire-driver-2-medical"
-											class="form-control font-monospace is-invalid"
+											name="medical"
+											class="form-control font-monospace"
 											type="date"
 											min="2027-01-14"
 											autocomplete="off"
 											value="2026-11-30"
-											aria-invalid="true"
 											aria-describedby="questionnaire-driver-2-medical-note"
 										/>
+										<div class="invalid-feedback" data-vn-feedback="medical">
+											Choose a date on or after 2027-01-14.
+										</div>
 										<div id="questionnaire-driver-2-medical-note" class="form-text">
 											On or after
 											<time class="font-monospace" datetime="2027-01-14">2027-01-14</time>
@@ -1067,7 +1099,7 @@
 								</button>
 							</div>
 						</div>
-					</div>
+					</form>
 				</div>
 				<div class="d-sm-flex align-items-center gap-3 mt-3">
 					<button type="button" class="btn btn-body flex-shrink-0" data-questionnaire-add>

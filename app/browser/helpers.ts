@@ -43,6 +43,7 @@ import {
 	VeneerForm,
 	VeneerMarkupPolicy,
 	VeneerTable,
+	writeStatus,
 } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import {
@@ -874,11 +875,11 @@ export function describeConsignments(range: GridRange): string {
 }
 
 /**
- * Writes a status sentence into the state line of the figure that holds a tree row, as `writeState` does.
+ * Writes a status sentence into the state line of the figure that holds a tree row, as `writeStatus` does.
  *
  * @param node - A row, or any element, inside the figure.
  * @param text - The sentence the line reads.
- * @param tone - The theme color of the state, as `writeState` takes it.
+ * @param tone - The theme color of the state, as `writeStatus` takes it.
  *
  * @remarks
  * A page without a state line changes nothing. A node outside any figure takes the first state line of
@@ -894,12 +895,12 @@ export function writeTreeStatus(node: HTMLElement, text: string, tone: SpecimenT
 	const line = findExample(node).querySelector<HTMLElement>('[data-vn-tone]')
 	const words = line?.children[1]
 	if (!line || words?.textContent !== text) {
-		if (line) writeState(line, text, tone)
+		if (line) writeStatus(line, text, tone)
 		return
 	}
 	words.textContent = ''
 	requestAnimationFrame(() => {
-		if (words.textContent === '') writeState(line, text, tone)
+		if (words.textContent === '') writeStatus(line, text, tone)
 	})
 }
 
@@ -1043,64 +1044,6 @@ export function clearStacks(
 }
 
 /**
- * Collects the sortable command buttons that have nowhere to move their row.
- *
- * @param root - The element whose `data-vn-drag` lists to read.
- * @returns The `button[command]` of each list row that would move nothing: `--previous` and
- * `--first` on a list's first row, `--next` and `--last` on its last row, `--backward` on a row of
- * the first list of its group or of a list outside every group, and `--forward` on a row of the last
- * list of its group. A group is the lists that share one non-empty `data-vn-drag` value, in
- * document order.
- *
- * @example
- * ```ts
- * collectIdleCommands(section).map((button) => button.getAttribute('aria-label'))
- * // ['Move Review orders up', 'Move Confirm dispatch down', ...]
- * ```
- */
-export function collectIdleCommands(root: ParentNode): readonly HTMLButtonElement[] {
-	const hosts = [...root.querySelectorAll<HTMLElement>('[data-vn-drag]')]
-	return hosts.flatMap((host) => {
-		const group = host.getAttribute('data-vn-drag') ?? ''
-		const peers =
-			group === '' ? [host] : hosts.filter((peer) => peer.getAttribute('data-vn-drag') === group)
-		const rows = [...host.children]
-		return [...host.querySelectorAll<HTMLButtonElement>('button[command]')].filter((button) => {
-			if (button.closest('[data-vn-drag]') !== host) return false
-			const row = rows.findIndex((child) => child.contains(button))
-			const command = button.getAttribute('command')
-			if (command === '--previous' || command === '--first') return row === 0
-			if (command === '--next' || command === '--last') return row === rows.length - 1
-			if (command === '--backward') return host === peers[0]
-			if (command === '--forward') return host === peers.at(-1)
-			return false
-		})
-	})
-}
-
-/**
- * Disables the sortable command buttons that have nowhere to move their row and enables the rest.
- *
- * @param root - The element whose `data-vn-drag` lists and command buttons to sync.
- *
- * @remarks
- * A button that holds focus when it becomes idle hands focus to its row's grip, the first
- * `[draggable="true"]` handle in the row, so a keyboard user stays on the row they moved.
- *
- * @example
- * ```ts
- * syncCommands(section) // the first row's Up and the last row's Down are disabled
- * ```
- */
-export function syncCommands(root: ParentNode): void {
-	const idle = new Set(collectIdleCommands(root))
-	for (const button of root.querySelectorAll<HTMLButtonElement>('button[command]')) {
-		const row = button.closest('[data-vn-drag] > *')
-		holdButton(button, idle.has(button), row?.querySelector<HTMLElement>('[draggable="true"]'))
-	}
-}
-
-/**
  * Makes each figure cell that would stand alone in its row span the grid.
  *
  * @param cells - The figure cells of one row, in order, each holding a card or a bare figure.
@@ -1218,38 +1161,6 @@ export function resolveUntitledName(held: (name: string) => boolean, sequence = 
 }
 
 /**
- * Writes a state line: its tone attribute, its glyph, and its words.
- *
- * @param line - The line, whose first child is the glyph and whose second is the live region.
- * @param text - The words of the state. Equal words change nothing, so the live region speaks each
- * state one time.
- * @param tone - The theme color of the state. Without one, `data-vn-tone` is removed and the dot
- * hides in its place.
- * @param busy - If `true`, the glyph is a small spinner; if `false`, it is a dot. Default: `false`.
- *
- * @example
- * ```ts
- * writeState(line, 'Saved at 09:40', 'success')
- * ```
- */
-export function writeState(
-	line: HTMLElement,
-	text: string,
-	tone?: SpecimenTone,
-	busy = false,
-): void {
-	const [glyph, words] = line.children
-	if (glyph === undefined || words === undefined || words.textContent === text) return
-	if (tone === undefined) delete line.dataset.vnTone
-	else line.dataset.vnTone = tone
-	glyph.classList.toggle('status-dot', !busy)
-	glyph.classList.toggle('spinner-border', busy)
-	glyph.classList.toggle('spinner-border-sm', busy)
-	glyph.classList.toggle('invisible', tone === undefined)
-	words.textContent = text
-}
-
-/**
  * Reads the local time of day as the 24-hour clock shows it.
  *
  * @returns The hour and the minute, such as `09:40`.
@@ -1271,7 +1182,7 @@ export function readClock(): string {
  *
  * @example
  * ```ts
- * delayAnswer(lifetime.signal, () => writeState(line, 'Saved', 'success'))
+ * delayAnswer(lifetime.signal, () => writeStatus(line, 'Saved', 'success'))
  * ```
  */
 export function delayAnswer(signal: AbortSignal, execute: () => void): void {
@@ -2015,7 +1926,7 @@ export function joinParts(open: string, parts: readonly SpecimenPart[], close: s
  *
  * @example
  * ```ts
- * [...orderParts(['writeTreeStatus'], new Map()).keys()] // ['findExample', 'writeState', 'writeTreeStatus']
+ * [...orderParts(['writeTreeStatus'], new Map()).keys()] // ['findExample', 'writeTreeStatus']
  * ```
  */
 export function orderParts(

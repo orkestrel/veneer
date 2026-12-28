@@ -352,11 +352,14 @@ describe('CommandPalette', () => {
 			const list = requireValue(figure.querySelector<HTMLElement>('.list-group'))
 			const row = requireValue(host.querySelector<HTMLElement>('[data-palette-toggle="carriers"]'))
 			const boxes = [list, row].map((node) => JSON.stringify(node.getBoundingClientRect()))
+			expect(row.querySelector('svg')).toBeNull()
+			expect(getComputedStyle(row, '::before').visibility).toBe('hidden')
 			expect((await readAccessibilityNode(row)).name).toBe('Show carriers Off')
 			expect(list.innerText).not.toContain('Tern Haulage')
 			await pressKeys('{ArrowDown}{Enter}')
 			expect((await readAccessibilityNode(row)).name).toBe('Show carriers On')
 			expect(row.getAttribute('aria-checked')).toBe('true')
+			expect(getComputedStyle(row, '::before').visibility).toBe('visible')
 			expect(list.innerText).toContain('Tern Haulage')
 			expect([list, row].map((node) => JSON.stringify(node.getBoundingClientRect()))).toStrictEqual(
 				boxes,
@@ -365,6 +368,7 @@ describe('CommandPalette', () => {
 			expect(readPalette(host).active).toBe('Show carriers')
 			await pressKeys('{Enter}')
 			expect(row.getAttribute('aria-checked')).toBe('false')
+			expect(getComputedStyle(row, '::before').visibility).toBe('hidden')
 			expect(list.innerText).not.toContain('Tern Haulage')
 		})
 
@@ -400,6 +404,11 @@ describe('CommandPalette', () => {
 				COMPONENT_WAIT,
 			)
 			expect(requireValue(host.querySelector('.chip')).textContent).toContain('DSP-2051')
+			const statuses = [...host.querySelectorAll<HTMLElement>('[data-palette-status]')]
+			expect(statuses.every((option) => option.querySelector('svg') === null)).toBe(true)
+			expect(
+				statuses.map((option) => getComputedStyle(option, '::before').visibility),
+			).toStrictEqual(['hidden', 'visible', 'hidden'])
 			expect(
 				[...host.querySelectorAll('[aria-checked="true"]')].map((option) =>
 					option.getAttribute('data-vn-label'),

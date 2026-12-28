@@ -218,7 +218,11 @@ describe('Fields', () => {
 				expect(glyph.querySelector('use')?.getAttribute('href')).toBe(
 					`#form-controls-glyph-${tone}`,
 				)
-				expect(weight.getAttribute('aria-invalid')).toBe(String(tone === 'danger'))
+				expect([
+					weight.getAttribute('aria-invalid'),
+					weight.classList.contains('is-invalid'),
+					weight.classList.contains('border-danger'),
+				]).toStrictEqual([String(tone === 'danger'), tone === 'danger', false])
 				expect(
 					readPaintedContrast(requireValue(figure.querySelector('[role="status"]'))),
 				).toBeGreaterThan(4.5)
@@ -291,10 +295,17 @@ describe('Fields', () => {
 			await pressKeys('40')
 			await waitForPaint()
 			expect(words.get(figure.id)?.at(-1)).toBe('Book 1 to 24 pallets.')
-			expect(input.getAttribute('aria-invalid')).toBe('true')
+			expect([
+				input.getAttribute('aria-invalid'),
+				input.classList.contains('is-invalid'),
+				input.classList.contains('border-danger'),
+			]).toStrictEqual(['true', true, false])
 			await fewer.click()
 			await waitForPaint()
-			expect(input.getAttribute('aria-invalid')).toBe('false')
+			expect([
+				input.getAttribute('aria-invalid'),
+				input.classList.contains('is-invalid'),
+			]).toStrictEqual(['false', false])
 			input.focus()
 			input.select()
 			await pressKeys('2')
@@ -315,8 +326,16 @@ describe('Fields', () => {
 				page.elementLocator(figure).getByRole('button', { name, exact: true }),
 			)
 			if (!bold || !list || !quote || !send) throw new Error('Missing message button')
+			const feedback = requireValue(
+				figure.querySelector<HTMLElement>('[data-vn-feedback="message"]'),
+			)
 			await send.click()
 			expect(document.activeElement).toBe(text)
+			expect([
+				text.classList.contains('is-invalid'),
+				text.getAttribute('aria-invalid'),
+				feedback.textContent,
+			]).toStrictEqual([true, 'true', 'Enter a message.'])
 			await pressKeys('Seal checked')
 			text.setSelectionRange(0, 4)
 			await bold.click()
@@ -342,8 +361,6 @@ describe('Fields', () => {
 			expect([text.value, count.textContent]).toStrictEqual(['', '0'])
 			expect(document.activeElement).toBe(text)
 			expect(words.get(figure.id)).toStrictEqual([
-				'Nothing sent. The message is empty.',
-				'Nothing sent.',
 				'At the limit of 80 characters.',
 				'Nothing sent.',
 				'No room for this mark.',
@@ -455,14 +472,24 @@ describe('Fields', () => {
 				line.width,
 				line.height,
 			])
+			const feedback = requireValue(
+				figure.querySelector<HTMLElement>('[data-vn-feedback="instruction"]'),
+			)
 			await pressKeys('{Backspace}')
 			await save.click()
 			expect(document.activeElement).toBe(input)
-			expect(input.getAttribute('aria-invalid')).toBe('true')
+			expect([
+				input.classList.contains('is-invalid'),
+				input.getAttribute('aria-invalid'),
+				feedback.textContent,
+			]).toStrictEqual([true, 'true', 'Enter an instruction.'])
 			await pressKeys('{Escape}')
 			expect(document.activeElement).toBe(edit.element())
 			await edit.click()
-			expect(input.getAttribute('aria-invalid')).toBe('false')
+			expect([
+				input.classList.contains('is-invalid'),
+				input.hasAttribute('aria-invalid'),
+			]).toStrictEqual([false, false])
 			await pressKeys('Wait')
 			await cancel.click()
 			expect(document.activeElement).toBe(edit.element())
@@ -472,11 +499,7 @@ describe('Fields', () => {
 			expect(document.activeElement).toBe(edit.element())
 			expect(text.textContent).toBe('Call the dock from gate 7.')
 			await waitForPaint()
-			expect(words.get(figure.id)).toStrictEqual([
-				'Not saved. The line is empty.',
-				'Change dropped.',
-				'Instruction saved.',
-			])
+			expect(words.get(figure.id)).toStrictEqual(['Change dropped.', 'Instruction saved.'])
 			expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
 		})
 
@@ -642,17 +665,21 @@ describe('Fields', () => {
 		const host = document.createElement('div')
 		host.innerHTML = formControls
 		document.body.append(host)
-		const before = host.innerHTML
+		const bound = [...host.querySelectorAll('figure:has(form)')]
+		const rest = [...host.querySelectorAll('figure:not(:has(form))')]
+		const before = rest.map((figure) => figure.innerHTML)
 		const fields = new Fields(host)
 		try {
 			expect(fields.element).toBe(host)
-			expect(host.innerHTML).toBe(before)
+			expect(rest.map((figure) => figure.innerHTML)).toStrictEqual(before)
+			expect(bound.every((figure) => figure.querySelector('form[aria-busy]') !== null)).toBe(true)
 			const more = requireValue(host.querySelector<HTMLElement>('[data-fields-step="up"]'))
 			more.click()
-			expect(host.innerHTML).not.toBe(before)
+			expect(rest.map((figure) => figure.innerHTML)).not.toStrictEqual(before)
 			fields.destroy()
 			fields.destroy()
 			expect(fields.destroyed).toBe(true)
+			expect(host.querySelectorAll('form[aria-busy]')).toHaveLength(0)
 			const held = host.innerHTML
 			for (const control of host.querySelectorAll<HTMLElement>('button[type="button"]'))
 				control.click()

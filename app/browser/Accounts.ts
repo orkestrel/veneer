@@ -39,9 +39,10 @@ import {
 	createVeneerTable,
 	BOOTSTRAP_MODAL_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
+	writeStatus,
 } from '@src/browser'
 import { ACCOUNT_OWNERS, ACCOUNT_ROWS, ACCOUNT_SCHEMA } from './constants.js'
-import { buildElement, describeDate, matchesText, writeState } from './helpers.js'
+import { buildElement, describeDate, matchesText } from './helpers.js'
 
 /**
  * Composes the customer page: a managed table, a detail drawer, and a validated editor.
@@ -67,7 +68,6 @@ export class Accounts {
 	readonly #entryAdapter: VeneerFormInterface
 	readonly #search: HTMLInputElement
 	readonly #owner: HTMLSelectElement
-	readonly #wipe: HTMLButtonElement
 	readonly #strip: HTMLElement
 	readonly #region: HTMLElement
 	readonly #confirm: VeneerConfirmInterface
@@ -122,7 +122,6 @@ export class Accounts {
 		const tab = stage.querySelector<HTMLElement>('#accounts-overview-tab')
 		const search = stage.querySelector<HTMLInputElement>('input[data-accounts-search]')
 		const owner = stage.querySelector<HTMLSelectElement>('select[data-accounts-owner]')
-		const wipe = stage.querySelector<HTMLButtonElement>('button[data-accounts-wipe]')
 		const strip = stage.querySelector<HTMLElement>('[data-accounts-strip]')
 		const region = stage.querySelector<HTMLElement>('[data-accounts-region]')
 		const pills = stage.querySelector<HTMLElement>('[data-accounts-stages]')
@@ -140,7 +139,6 @@ export class Accounts {
 			tab === null ||
 			search === null ||
 			owner === null ||
-			wipe === null ||
 			strip === null ||
 			region === null ||
 			pills === null ||
@@ -153,7 +151,6 @@ export class Accounts {
 		this.#form = form
 		this.#search = search
 		this.#owner = owner
-		this.#wipe = wipe
 		this.#strip = strip
 		this.#region = region
 		this.#confirm = createVeneerConfirm(cancel, {
@@ -509,7 +506,6 @@ export class Accounts {
 		if (empty !== null) empty.hidden = !none
 		this.#binding.element.hidden = none
 		this.#host.querySelector('[data-accounts-hint]')?.classList.toggle('invisible', none)
-		this.#wipe.classList.toggle('invisible', this.#search.value === '')
 
 		this.#metrics(rows)
 		this.#syncBars(rows)
@@ -1043,6 +1039,6 @@ export class Accounts {
 	}
 
 	#announce(message: string, tone: SpecimenTone = 'secondary'): void {
-		writeState(this.#strip, message, tone)
+		writeStatus(this.#strip, message, tone)
 	}
 }

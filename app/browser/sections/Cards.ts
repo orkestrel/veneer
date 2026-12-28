@@ -1,5 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { findExample, writeState } from '../helpers.js'
+import { showPane, writeStatus } from '@src/browser'
+import { findExample } from '../helpers.js'
 
 /** Runs the card specimens from their own controls; nothing starts on load. */
 export class Cards implements VeneerComponentInterface {
@@ -47,12 +48,6 @@ export class Cards implements VeneerComponentInterface {
 		if (line && line.textContent !== words) line.textContent = words
 	}
 
-	// Shows one pane of a level swap, whose cell keeps the size of its largest pane.
-	#swap(level: Element | null | undefined, index: number): void {
-		for (const [position, pane] of [...(level?.children ?? [])].entries())
-			pane.classList.toggle('active', position === index)
-	}
-
 	// A two-state action: its label swaps in place, its count moves by one, and the primary fill
 	// belongs to the offer alone.
 	#toggle(): void {
@@ -61,7 +56,7 @@ export class Cards implements VeneerComponentInterface {
 			const tally = button.closest('.card')?.querySelector('[data-cards-tally]')
 			this.#listen(button, 'click', () => {
 				const taken = level?.lastElementChild?.classList.contains('active') !== true
-				this.#swap(level, taken ? 1 : 0)
+				showPane(level, taken ? 1 : 0)
 				if (button.dataset.cardsToggle === 'primary') {
 					button.classList.toggle('btn-primary', !taken)
 					button.classList.toggle('btn-body', taken)
@@ -85,7 +80,7 @@ export class Cards implements VeneerComponentInterface {
 				count.textContent = `${bar.value} of ${bar.max}`
 				const finished = bar.value === bar.max
 				if (finished) {
-					this.#swap(card?.querySelector('[data-cards-state]'), 1)
+					showPane(card?.querySelector('[data-cards-state]'), 1)
 					button.setAttribute('aria-disabled', 'true')
 				}
 				this.#say(
@@ -101,7 +96,7 @@ export class Cards implements VeneerComponentInterface {
 		for (const input of this.#element.querySelectorAll<HTMLInputElement>('[data-cards-view]')) {
 			this.#listen(input, 'change', () => {
 				const levels = findExample(input).querySelectorAll('.level')
-				for (const level of levels ?? []) this.#swap(level, Number(input.dataset.cardsView))
+				for (const level of levels ?? []) showPane(level, Number(input.dataset.cardsView))
 				this.#say(input, input.dataset.cardsWords)
 			})
 		}
@@ -117,7 +112,7 @@ export class Cards implements VeneerComponentInterface {
 				const total = list.querySelectorAll('input').length
 				const done = list.querySelectorAll('input:checked').length
 				count.textContent = `${done} of ${total}`
-				this.#swap(card?.querySelector('[data-cards-state]'), done === total ? 1 : 0)
+				showPane(card?.querySelector('[data-cards-state]'), done === total ? 1 : 0)
 				this.#say(
 					list,
 					done === total ? `All ${total} checks are done.` : `${done} of ${total} checks are done.`,
@@ -162,7 +157,7 @@ export class Cards implements VeneerComponentInterface {
 				(name) => name === button.dataset.cardsTone,
 			)
 			this.#listen(button, 'click', () =>
-				writeState(line, button.dataset.cardsSay ?? '', tone ?? 'secondary'),
+				writeStatus(line, button.dataset.cardsSay ?? '', tone ?? 'secondary'),
 			)
 		}
 	}
@@ -178,7 +173,7 @@ export class Cards implements VeneerComponentInterface {
 				const count = Number(add.dataset.cardsAdd) + 1
 				const choices = [...card.querySelectorAll<HTMLInputElement>('input:checked')]
 				add.dataset.cardsAdd = String(count)
-				writeState(
+				writeStatus(
 					line,
 					`Added ${choices.map(({ value }) => value).join(', ')}. ${count} in the cart.`,
 					'success',
@@ -187,8 +182,8 @@ export class Cards implements VeneerComponentInterface {
 			const level = wish.querySelector('.level')
 			this.#listen(wish, 'click', () => {
 				const kept = level?.lastElementChild?.classList.contains('active') !== true
-				this.#swap(level, kept ? 1 : 0)
-				writeState(
+				showPane(level, kept ? 1 : 0)
+				writeStatus(
 					line,
 					kept ? 'Saved to your wish list.' : 'Taken off your wish list.',
 					kept ? 'success' : 'secondary',

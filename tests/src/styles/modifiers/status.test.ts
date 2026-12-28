@@ -333,4 +333,63 @@ describe('status modifiers', () => {
 				}
 		}
 	})
+
+	it('hides the status dot beside an empty words sibling in a toned line and keeps it for all other cases in status.md', () => {
+		for (const text of [bootstrap, styles, partial]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const proof =
+			'hides the status dot beside an empty words sibling in a toned line and keeps it for all other cases in status.md'
+		const carriers = ['toned', 'untoned'] as const
+		const leads = ['dot', 'spinner'] as const
+		const siblings = ['empty', 'space', 'words', 'child'] as const
+		const markup = carriers
+			.flatMap((carrier) =>
+				leads.flatMap((lead) =>
+					siblings.map((sibling) => {
+						const attr = carrier === 'toned' ? ' data-vn-tone="secondary"' : ''
+						const markClass = lead === 'dot' ? 'status-dot' : 'spinner-border spinner-border-sm'
+						const body =
+							sibling === 'empty'
+								? ''
+								: sibling === 'space'
+									? '   '
+									: sibling === 'words'
+										? 'Ready'
+										: '<span>Ready</span>'
+						return `<p${attr} data-empty-case="${carrier}|${lead}|${sibling}"><span class="${markClass}" data-mark></span><span role="status">${body}</span></p>`
+					}),
+				),
+			)
+			.join('')
+		const fixture = render(`<div data-bs-theme="light">${markup}</div>`)
+		teardown.add(() => fixture.remove())
+		const cases: MatrixCase[] = []
+		for (const carrier of carriers) {
+			for (const lead of leads) {
+				for (const sibling of siblings) {
+					const line = requireValue(
+						fixture.querySelector(`[data-empty-case="${carrier}|${lead}|${sibling}"]`),
+					)
+					const mark = requireValue(line.querySelector('[data-mark]'))
+					const visibility = readStyle(mark, 'visibility')
+					expect(
+						mark.getBoundingClientRect().width,
+						`${carrier}|${lead}|${sibling} keeps layout box`,
+					).toBeGreaterThan(0)
+					cases.push({
+						subject: { carrier, lead, sibling },
+						observed: { visibility, 'empty-proof': proof },
+					})
+				}
+			}
+		}
+		expect(cases).toHaveLength(16)
+		const matrix = filterMatrixRows(
+			parseMatrix('status', statusMatrix),
+			({ section }) => section === 'Empty dot',
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
 })

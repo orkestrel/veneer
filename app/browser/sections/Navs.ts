@@ -1,6 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { BOOTSTRAP_TAB_EVENTS, createBootstrapTab } from '@src/browser'
-import { buildElement, delayAnswer, findExample, writeState } from '../helpers.js'
+import { BOOTSTRAP_TAB_EVENTS, createBootstrapTab, writeStatus } from '@src/browser'
+import { buildElement, delayAnswer, findExample } from '../helpers.js'
 
 /** Runs the tab, pagination, and breadcrumb specimens from their own controls; on load it reads the `tab` parameter of the address alone. */
 export class Navs implements VeneerComponentInterface {
@@ -133,7 +133,7 @@ export class Navs implements VeneerComponentInterface {
 		)
 		if (!tab || !(pane instanceof HTMLElement)) return
 		if (!(neighbor instanceof HTMLElement)) {
-			writeState(line, 'The last quote stays open.', 'secondary')
+			writeStatus(line, 'The last quote stays open.', 'secondary')
 			return
 		}
 		if (tab.classList.contains('active')) createBootstrapTab(neighbor).show()
@@ -143,7 +143,7 @@ export class Navs implements VeneerComponentInterface {
 		pane.remove()
 		this.#cap(list)
 		undo.classList.remove('invisible')
-		writeState(line, `${tab.textContent.trim()} is closed.`, 'secondary')
+		writeStatus(line, `${tab.textContent.trim()} is closed.`, 'secondary')
 	}
 
 	#open(list: HTMLElement, panes: HTMLElement, line: HTMLElement): void {
@@ -187,7 +187,7 @@ export class Navs implements VeneerComponentInterface {
 		panes.append(pane)
 		createBootstrapTab(tab).show()
 		this.#cap(list)
-		writeState(line, `${code} is open.`, 'secondary')
+		writeStatus(line, `${code} is open.`, 'secondary')
 	}
 
 	#restore(list: HTMLElement, panes: HTMLElement, undo: HTMLElement, line: HTMLElement): void {
@@ -202,7 +202,7 @@ export class Navs implements VeneerComponentInterface {
 		tab.focus()
 		this.#cap(list)
 		undo.classList.add('invisible')
-		writeState(line, `${tab.textContent.trim()} is open.`, 'secondary')
+		writeStatus(line, `${tab.textContent.trim()} is open.`, 'secondary')
 	}
 
 	// The last tab stays open, so its close button is disabled.
@@ -282,7 +282,7 @@ export class Navs implements VeneerComponentInterface {
 			button
 				.closest('.page-item')
 				?.classList.toggle('disabled', button.getAttribute('aria-disabled') === 'true')
-		writeState(line, `Page ${page} of ${total}.`, 'secondary')
+		writeStatus(line, `Page ${page} of ${total}.`, 'secondary')
 	}
 
 	// Seven slots at every page: a run of pages, or one gap that holds the pages it leaves out.
@@ -371,7 +371,7 @@ export class Navs implements VeneerComponentInterface {
 		button.setAttribute('aria-disabled', String(rest.length === 0))
 		const shown = body.children.length
 		const total = rest.reduce((sum, next) => sum + next.content.childElementCount, shown)
-		writeState(
+		writeStatus(
 			line,
 			rest.length === 0 ? `All ${total} invoices shown.` : `${shown} of ${total} invoices shown.`,
 			'secondary',
@@ -384,7 +384,7 @@ export class Navs implements VeneerComponentInterface {
 			if (!line) continue
 			button.addEventListener(
 				'click',
-				() => writeState(line, button.dataset.navsSay ?? '', 'success'),
+				() => writeStatus(line, button.dataset.navsSay ?? '', 'success'),
 				{ signal: this.#lifetime.signal },
 			)
 		}

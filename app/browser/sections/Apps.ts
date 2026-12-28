@@ -5,9 +5,10 @@ import {
 	BOOTSTRAP_DROPDOWN_EVENTS,
 	createBootstrapOffcanvas,
 	createVeneerTime,
+	returnFocus,
 	showPane,
+	writeStatus,
 } from '@src/browser'
-import { writeState } from '../helpers.js'
 
 /** Runs the notification center and the task list from their own controls; loading writes the sample times alone. */
 export class Apps implements VeneerComponentInterface {
@@ -64,7 +65,7 @@ export class Apps implements VeneerComponentInterface {
 
 	#say(host: HTMLElement, text: string, tone: SpecimenTone): void {
 		const line = host.querySelector<HTMLElement>('[data-apps-line]')
-		if (line !== null) writeState(line, text, tone)
+		if (line !== null) writeStatus(line, text, tone)
 	}
 
 	// Dates each sample from its age in minutes, so the groups of Today and Earlier stay true.
@@ -94,13 +95,14 @@ export class Apps implements VeneerComponentInterface {
 			this.#count(host, 'success')
 			this.#sift(host)
 		})
-		this.#press(host, '[data-apps-undo]', () => {
+		this.#press(host, '[data-apps-undo]', (button) => {
 			for (const entry of host.querySelectorAll<HTMLElement>('[data-apps-notice="marked"]'))
 				entry.dataset.appsNotice = 'unread'
 			this.#count(host, 'secondary')
 			this.#sift(host)
 			// Undo leaves with its press, so the focus moves to the button whose work it undid.
-			host.querySelector<HTMLElement>('[data-apps-read]')?.focus()
+			const heir = host.querySelector<HTMLElement>('[data-apps-read]')
+			if (heir !== null) returnFocus(button, undefined, { fallback: [heir] })
 		})
 		this.#listen(host, 'change', () => {
 			const { shown, unread } = this.#sift(host)
@@ -182,11 +184,12 @@ export class Apps implements VeneerComponentInterface {
 			const state = row?.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!row || !state) return
 			const accepted = button.dataset.appsAnswer === 'Accepted'
-			writeState(state, accepted ? 'Accepted' : 'Declined', accepted ? 'success' : 'secondary')
+			writeStatus(state, accepted ? 'Accepted' : 'Declined', accepted ? 'success' : 'secondary')
 			row.dataset.appsRequest = button.dataset.appsAnswer
 			showPane(row.querySelector('.level'), 1)
 			// The answers leave with their pane, so the focus of either one moves to Undo.
-			row.querySelector<HTMLElement>('[data-apps-undo]')?.focus()
+			const heir = row.querySelector<HTMLElement>('[data-apps-undo]')
+			if (heir !== null) returnFocus(button, undefined, { fallback: [heir] })
 			this.#wait(host, row, accepted ? 'is accepted' : 'is declined')
 		})
 		this.#press(host, '[data-apps-undo]', (button) => {
@@ -195,8 +198,10 @@ export class Apps implements VeneerComponentInterface {
 			const answer = row.dataset.appsRequest
 			row.dataset.appsRequest = ''
 			showPane(row.querySelector('.level'), 0)
-			for (const choice of row.querySelectorAll<HTMLElement>('[data-apps-answer]'))
-				if (choice.dataset.appsAnswer === answer) choice.focus()
+			const heir = [...row.querySelectorAll<HTMLElement>('[data-apps-answer]')].find(
+				(choice) => choice.dataset.appsAnswer === answer,
+			)
+			if (heir !== undefined) returnFocus(button, undefined, { fallback: [heir] })
 			this.#wait(host, row, 'waits again')
 		})
 	}
@@ -245,7 +250,7 @@ export class Apps implements VeneerComponentInterface {
 			if (!row || !name) return
 			name.value = this.#name(row)
 			showPane(row.querySelector('.level'), 1)
-			name.focus()
+			returnFocus(button, undefined, { fallback: [name] })
 			name.select()
 		})
 		this.#press(host, '[data-apps-cancel]', (button) => this.#leave(button))
@@ -256,15 +261,16 @@ export class Apps implements VeneerComponentInterface {
 			this.#purge(host)
 			row.dataset.appsTask = 'deleted'
 			this.#settle(host)
-			next.focus()
+			returnFocus(row, undefined, { fallback: [next] })
 			this.#tell(host, `${this.#name(row)} is deleted. `)
 		})
-		this.#press(host, '[data-apps-undo]', () => {
+		this.#press(host, '[data-apps-undo]', (button) => {
 			const row = host.querySelector<HTMLElement>('[data-apps-task="deleted"]')
 			if (row === null) return
 			row.dataset.appsTask = ''
 			this.#settle(host)
-			row.querySelector<HTMLElement>('input[type="checkbox"]')?.focus()
+			const heir = row.querySelector<HTMLElement>('input[type="checkbox"]')
+			if (heir !== null) returnFocus(button, undefined, { fallback: [heir] })
 			this.#tell(host, `${this.#name(row)} is back. `)
 		})
 	}
@@ -324,7 +330,7 @@ export class Apps implements VeneerComponentInterface {
 		this.#purge(host)
 		this.#settle(host)
 		// A task the filter leaves out takes its checkbox with it, so the focus moves on.
-		if (row.matches('.d-none')) next.focus()
+		if (row.matches('.d-none')) returnFocus(row, undefined, { fallback: [next] })
 		this.#tell(
 			host,
 			`${this.#name(row)} is ${box.checked ? 'done' : 'open again'}. `,
@@ -352,10 +358,12 @@ export class Apps implements VeneerComponentInterface {
 	}
 
 	// Closes the field of a task and returns the focus to the button that opened it.
-	#leave(source: Element): void {
-		const row = source.closest('[data-apps-task]')
+	#leave(source: HTMLElement): void {
+		const row = source.closest<HTMLElement>('[data-apps-task]')
+		const pane = source.closest<HTMLElement>('.tab-pane')
 		showPane(row?.querySelector('.level'), 0)
-		row?.querySelector<HTMLElement>('[data-apps-rename]')?.focus()
+		const heir = row?.querySelector<HTMLElement>('[data-apps-rename]')
+		if (pane && heir) returnFocus(pane, undefined, { fallback: [heir] })
 	}
 
 	// Returns the checkbox of the task shown after a row, or the field for a new task.

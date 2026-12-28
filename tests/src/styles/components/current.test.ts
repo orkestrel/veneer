@@ -1,12 +1,14 @@
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/onehalf/index.css?raw'
+import partial from '../../../../src/styles/components/_current.scss?inline'
 import { createTeardown, requireValue } from '@orkestrel/test'
 import { adoptSheet, readStyle, render } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { CONTRAST_LOOKS } from '../../../setupBrowser.js'
+import { readRedeclarations } from '../../../setupStyles.js'
 
 const teardown = createTeardown()
 const STEPS = CLASS_NAMES.veneer.components.steps
@@ -125,4 +127,63 @@ describe('current item components', () => {
 			expect(current).toEqual(control)
 		},
 	)
+
+	it.each(CONTRAST_LOOKS)(
+		'paints a current dropdown item equal to an .active control in color and fill, and keeps false, empty, disabled, and active items on their own paint, in $name',
+		(look) => {
+			for (const text of [bootstrap, styles, partial, themes]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const pack = look.pack ? ' data-vn-theme="onehalf"' : ''
+			const fixture = render(
+				`<div data-bs-theme="${look.mode}"${pack} class="bg-body text-body p-3"><div class="dropdown-menu d-block position-static">` +
+					'<a class="dropdown-item" href="#a" aria-current="page" data-case="page">Page</a>' +
+					'<a class="dropdown-item" href="#b" aria-current="true" data-case="true">True</a>' +
+					`<a class="dropdown-item ${ACTIVE}" href="#c" data-case="control">Control</a>` +
+					'<a class="dropdown-item" href="#d" data-case="plain">Plain</a>' +
+					'<a class="dropdown-item" href="#e" aria-current="false" data-case="false">False</a>' +
+					'<a class="dropdown-item" href="#f" aria-current="" data-case="empty">Empty</a>' +
+					'<a class="dropdown-item disabled" href="#g" aria-current="page" data-case="disabled-class">Disabled class</a>' +
+					'<a class="dropdown-item disabled" href="#h" data-case="disabled-class-control">Disabled class control</a>' +
+					'<button type="button" class="dropdown-item" disabled aria-current="page" data-case="disabled-attr">Disabled attr</button>' +
+					'<button type="button" class="dropdown-item" disabled data-case="disabled-attr-control">Disabled attr control</button>' +
+					`<a class="dropdown-item ${ACTIVE}" href="#i" aria-current="page" data-case="active">Active</a>` +
+					'</div></div>',
+			)
+			teardown.add(() => fixture.remove())
+			const painted = Object.fromEntries(
+				Array.from(fixture.querySelectorAll<HTMLElement>('[data-case]'), (item) => [
+					requireValue(item.dataset.case),
+					['color', 'background-color'].map((property) => readStyle(item, property)),
+				]),
+			)
+			expect(painted.page).toEqual(painted.control)
+			expect(painted.true).toEqual(painted.control)
+			expect(painted.page).not.toEqual(painted.plain)
+			expect(painted.false).toEqual(painted.plain)
+			expect(painted.empty).toEqual(painted.plain)
+			expect(painted['disabled-class']).toEqual(painted['disabled-class-control'])
+			expect(painted['disabled-attr']).toEqual(painted['disabled-attr-control'])
+			expect(painted.active).toEqual(painted.control)
+		},
+	)
+
+	it('admits the current dropdown item rule as a state addition in components with zero refusals', () => {
+		const stock = adoptSheet(bootstrap)
+		const owned = adoptSheet(partial)
+		teardown.add(() => owned.release())
+		teardown.add(() => stock.release())
+		const entry = readRedeclarations(owned.sheet, stock.sheet).find(({ selector }) =>
+			selector.startsWith('.dropdown-item'),
+		)
+		expect(entry).toMatchObject({
+			selector:
+				'.dropdown-item[aria-current]:not([aria-current="false"], [aria-current=""], .disabled, :disabled, .active)',
+			layer: 'components',
+			condition: 'all',
+			admission: 'state',
+			refusals: [],
+		})
+	})
 })

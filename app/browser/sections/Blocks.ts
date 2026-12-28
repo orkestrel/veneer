@@ -1,8 +1,8 @@
 import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 
-import { createVeneerForm } from '@src/browser'
-import { findExample, writeState } from '../helpers.js'
+import { createVeneerForm, writeStatus } from '@src/browser'
+import { findExample } from '../helpers.js'
 
 /** Names the page that each link of a page block opens and answers its sign-up form; nothing starts on load. */
 export class Blocks implements VeneerComponentInterface {
@@ -57,6 +57,6 @@ export class Blocks implements VeneerComponentInterface {
 
 	#say(part: Element, text: string, tone: SpecimenTone): void {
 		const line = findExample(part).querySelector<HTMLElement>('[data-vn-tone]')
-		if (line) writeState(line, text, tone)
+		if (line) writeStatus(line, text, tone)
 	}
 }

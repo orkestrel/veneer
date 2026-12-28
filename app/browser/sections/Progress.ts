@@ -1,6 +1,6 @@
+import { writeStatus } from '@src/browser'
 import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { writeState } from '../helpers.js'
 
 /** Moves the progress bars and the ring from their own controls; nothing starts on load. */
 export class Progress implements VeneerComponentInterface {
@@ -51,7 +51,7 @@ export class Progress implements VeneerComponentInterface {
 						this.#fill(bar.firstElementChild, (value / 100) * 12)
 						add.setAttribute('aria-disabled', String(value === 100))
 						const [word, tone] = this.#describe(value)
-						writeState(line, `${word}, ${value}%`, tone)
+						writeStatus(line, `${word}, ${value}%`, tone)
 					},
 					{ signal: this.#lifetime.signal },
 				)

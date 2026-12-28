@@ -29,6 +29,7 @@ export * from './VeneerRegistry.js'
 
 export * from './plugins.js'
 export * from './VeneerHold.js'
+export * from './VeneerToneHold.js'
 export * from './VeneerCopier.js'
 export * from './VeneerConfirm.js'
 export * from './VeneerFullscreen.js'

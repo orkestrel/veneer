@@ -387,20 +387,50 @@ describe('Search', () => {
 			await page.elementLocator(requireValue(pallets)).fill('33')
 			await search.click()
 			expect(spoken.at(-1)).toBe('No truck has room for 33 pallets.')
+			const toFeedback = requireValue(figure.querySelector<HTMLElement>('[data-vn-feedback="to"]'))
+			const dateFeedback = requireValue(
+				figure.querySelector<HTMLElement>('[data-vn-feedback="date"]'),
+			)
+			const palletsFeedback = requireValue(
+				figure.querySelector<HTMLElement>('[data-vn-feedback="pallets"]'),
+			)
 			await page.elementLocator(requireValue(pallets)).fill('40')
 			await search.click()
-			expect(spoken.at(-1)).toBe('Enter 1 to 33 pallets.')
+			expect(palletsFeedback.textContent).toBe('Enter 1 to 33 pallets.')
 			expect(document.activeElement).toBe(pallets)
-			expect(pallets?.getAttribute('aria-invalid')).toBe('true')
+			expect([
+				pallets?.classList.contains('is-invalid'),
+				pallets?.getAttribute('aria-invalid'),
+			]).toStrictEqual([true, 'true'])
 			await page.elementLocator(requireValue(date)).fill('')
 			await search.click()
-			expect(spoken.at(-1)).toBe('Choose a pickup date.')
+			expect(dateFeedback.textContent).toBe('Choose a pickup date.')
 			expect(document.activeElement).toBe(date)
-			expect(pallets?.getAttribute('aria-invalid')).toBe('false')
+			expect([
+				date?.classList.contains('is-invalid'),
+				date?.getAttribute('aria-invalid'),
+				pallets?.classList.contains('is-invalid'),
+				pallets?.getAttribute('aria-invalid'),
+			]).toStrictEqual([true, 'true', true, 'true'])
 			await page.elementLocator(requireValue(to)).selectOptions('Oslo')
 			await search.click()
-			expect(spoken.at(-1)).toBe('Choose two different ports.')
+			expect(toFeedback.textContent).toBe('Choose two different ports.')
 			expect(document.activeElement).toBe(to)
+			expect([
+				to?.classList.contains('is-invalid'),
+				to?.getAttribute('aria-invalid'),
+			]).toStrictEqual([true, 'true'])
+			// Unknown 1: a date written by a picker that fires change alone reaches the form document.
+			await page.elementLocator(requireValue(to)).selectOptions('Bergen')
+			await page.elementLocator(requireValue(pallets)).fill('12')
+			requireValue(date).value = '2026-01-20'
+			requireValue(date).dispatchEvent(new Event('change', { bubbles: true }))
+			expect([
+				date?.classList.contains('is-invalid'),
+				date?.getAttribute('aria-invalid'),
+			]).toStrictEqual([false, null])
+			await search.click()
+			expect(spoken.at(-1)).toBe('1 truck has room for 12 pallets.')
 			await waitForPaint()
 			expect([...requireValue(boxes.get(figure.id))]).toHaveLength(1)
 			expect(document.documentElement.scrollWidth).toBe(390)
@@ -516,15 +546,26 @@ describe('Search', () => {
 		host.innerHTML = markup
 		document.body.append(host)
 		const before = host.textContent
+		const outside = [...host.querySelectorAll('figure:not(#search-bar-facts)')].map(
+			(figure) => figure.textContent,
+		)
 		const search = new Search(host)
 		try {
 			expect(search.element).toBe(host)
 			expect(search.destroyed).toBe(false)
-			expect(host.textContent).toBe(before)
+			expect(
+				[...host.querySelectorAll('figure:not(#search-bar-facts)')].map(
+					(figure) => figure.textContent,
+				),
+			).toStrictEqual(outside)
+			expect(
+				[...host.querySelectorAll('[data-vn-feedback]')].map((feedback) => feedback.textContent),
+			).toStrictEqual(['', '', ''])
 			const close = requireValue(host.querySelector<HTMLElement>('.chip-remove'))
 			search.destroy()
 			search.destroy()
 			expect(search.destroyed).toBe(true)
+			expect(host.textContent).toBe(before)
 			close.click()
 			await waitForPaint()
 			expect(host.textContent).toBe(before)

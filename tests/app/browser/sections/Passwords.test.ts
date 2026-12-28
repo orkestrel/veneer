@@ -101,7 +101,11 @@ describe('Passwords', () => {
 						blocks
 							.map((block) =>
 								[...block.children]
-									.filter((child) => child.checkVisibility() && !child.matches('.visually-hidden'))
+									.filter(
+										(child) =>
+											child.checkVisibility({ visibilityProperty: true }) &&
+											!child.matches('.visually-hidden'),
+									)
 									.map((child) => child.getBoundingClientRect()),
 							)
 							.flatMap((boxes) =>
@@ -284,13 +288,18 @@ describe('Passwords', () => {
 			const figure = resolveSpecimen('Sign-in password')
 			const input = requireValue(figure.querySelector<HTMLInputElement>('[name="password"]'))
 			const button = requireValue(figure.querySelector<HTMLElement>('[command]'))
+			const panes = [...button.querySelectorAll('.tab-pane')]
+			expect(panes.map((pane) => readStyle(pane, 'visibility'))).toStrictEqual([
+				'visible',
+				'hidden',
+			])
 			input.focus()
 			await pressKeys(SECRET)
 			input.setSelectionRange(4, 4)
-			for (const [type, glyph] of [
-				['text', 'eye-slash'],
-				['password', 'eye'],
-				['text', 'eye-slash'],
+			for (const [type, glyph, states] of [
+				['text', 'eye-slash', ['hidden', 'visible']],
+				['password', 'eye', ['visible', 'hidden']],
+				['text', 'eye-slash', ['hidden', 'visible']],
 			] as const) {
 				button.click()
 				expect([input.type, input.selectionStart, button.ariaPressed]).toStrictEqual([
@@ -298,16 +307,23 @@ describe('Passwords', () => {
 					4,
 					String(type === 'text'),
 				])
-				expect(button.querySelector('use')?.getAttribute('href')).toBe(
-					`#password-fields-glyph-${glyph}`,
-				)
+				expect(panes.map((pane) => readStyle(pane, 'visibility'))).toStrictEqual([...states])
+				expect(
+					panes
+						.find((pane) => readStyle(pane, 'visibility') === 'visible')
+						?.querySelector('use')
+						?.getAttribute('href'),
+				).toBe(`#password-fields-glyph-${glyph}`)
 				expect((await readAccessibilityNode(button)).name).toBe('Show password')
 			}
 			const start = performance.now()
 			button.focus()
 			await waitForCondition('the text hides', () => input.type === 'password', { budget: 8000 })
 			expect(performance.now() - start).toBeGreaterThan(4900)
-			expect(button.querySelector('use')?.getAttribute('href')).toBe('#password-fields-glyph-eye')
+			expect(panes.map((pane) => readStyle(pane, 'visibility'))).toStrictEqual([
+				'visible',
+				'hidden',
+			])
 		}, 60_000)
 
 		it('refuses an empty field, names the first unmet rule and moves the focus to its field, and answers a complete form with its text hidden', async () => {

@@ -108,6 +108,10 @@
 		}
 	}
 
+	[data-vn-tone] > .status-dot:has(+ :empty) {
+		visibility: hidden;
+	}
+
 	// A disc of half the size on the middle of the line. No glyph reads at that size, so a key gives
 	// its color alone.
 	.status-dot-sm {

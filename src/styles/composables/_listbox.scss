@@ -63,6 +63,37 @@
 		}
 	}
 
+	$checked: ":is([role='menuitemcheckbox'], [role='menuitemradio'], [role='option'][aria-checked]):not(:has(svg))";
+
+	// A checkable menu item or option without its own svg reserves start space so checked and
+	// unchecked siblings align, and reveals the check mark when checked.
+	#{$checked} {
+		position: relative;
+		padding-inline-start: calc(
+			var(--bs-dropdown-item-padding-x, var(--bs-list-group-item-padding-x, 1rem)) + 1.5em
+		);
+
+		&::before {
+			position: absolute;
+			inset-block: 0;
+			inset-inline-start: var(
+				--bs-dropdown-item-padding-x,
+				var(--bs-list-group-item-padding-x, 1rem)
+			);
+			inline-size: 1em;
+			block-size: 1em;
+			margin-block: auto;
+			visibility: hidden;
+			content: '';
+			background-color: currentcolor;
+			mask: #{icon('check2')} center / contain no-repeat;
+		}
+
+		&[aria-checked='true']::before {
+			visibility: visible;
+		}
+	}
+
 	:is([data-vn-autocomplete], [data-vn-combobox], [data-vn-palette], [data-vn-tagger])
 		::highlight(vn-match) {
 		color: var(--bs-highlight-color);
@@ -100,6 +131,20 @@
 
 			&:not([aria-selected='true'], [aria-disabled='true'])::after {
 				background-color: CanvasText;
+			}
+		}
+
+		#{$checked}[aria-checked='true'] {
+			&::before {
+				forced-color-adjust: none;
+			}
+
+			&:not([aria-selected='true'], [aria-disabled='true'], :disabled)::before {
+				background-color: CanvasText;
+			}
+
+			&:is([aria-disabled='true'], :disabled)::before {
+				background-color: GrayText;
 			}
 		}
 	}

@@ -35,4 +35,13 @@
 			content: '';
 		}
 	}
+
+	table:has(> :is(tbody, tfoot)[data-vn-empty]:not([hidden])) {
+		block-size: 100%;
+
+		> thead,
+		> tbody:not([data-vn-empty]) {
+			display: none;
+		}
+	}
 }

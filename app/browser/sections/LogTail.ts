@@ -1,5 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { buildElement, holdButton } from '../helpers.js'
+import { returnFocus } from '@src/browser'
+import { buildElement } from '../helpers.js'
 
 /** Streams one entry into the activity log, word by word, at a press of Stream. */
 export class LogTail implements VeneerComponentInterface {
@@ -50,7 +51,8 @@ export class LogTail implements VeneerComponentInterface {
 		entry.append(buildElement(document, 'h3', 'h6 mb-1', 'Dispatch update'), text)
 		log.lastElementChild?.before(entry)
 		log.setAttribute('aria-busy', 'true')
-		holdButton(button, true, log)
+		returnFocus(button, undefined, { fallback: [log] })
+		button.disabled = true
 		const words =
 			'The loading team confirmed that every container is secured. The vessel is ready to depart from the north terminal.'.split(
 				' ',
@@ -65,6 +67,6 @@ export class LogTail implements VeneerComponentInterface {
 		window.clearInterval(this.#timer)
 		this.#timer = undefined
 		log.removeAttribute('aria-busy')
-		holdButton(button, false)
+		button.disabled = false
 	}
 }

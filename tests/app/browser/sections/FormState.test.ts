@@ -204,6 +204,43 @@ describe('FormState', () => {
 		}, 60_000)
 	})
 
+	it('returns focus to the last edited field when Save or Reset turns off on a clean guarded form', () => {
+		const fixture = render(markup)
+		const host = requireValue(fixture.querySelector<HTMLElement>('[data-form-state]'))
+		const form = requireValue(host.querySelector<HTMLFormElement>('form[data-vn-form]'))
+		const reference = requireValue(form.querySelector<HTMLInputElement>('input[name="reference"]'))
+		const save = requireValue(form.querySelector<HTMLButtonElement>('button[type="submit"]'))
+		const reset = requireValue(form.querySelector<HTMLButtonElement>('button[type="reset"]'))
+		const forms = new FormState(host)
+		try {
+			expect([save.disabled, reset.disabled]).toStrictEqual([true, true])
+			reference.focus()
+			typeInput(reference, 'Southbound parcels')
+			expect([save.disabled, reset.disabled]).toStrictEqual([false, false])
+			save.focus()
+			save.click()
+			expect([save.disabled, reset.disabled, document.activeElement]).toStrictEqual([
+				true,
+				true,
+				reference,
+			])
+			typeInput(reference, 'Eastbound parcels')
+			expect([save.disabled, reset.disabled]).toStrictEqual([false, false])
+			reset.focus()
+			reset.click()
+			reset.click()
+			expect([
+				save.disabled,
+				reset.disabled,
+				reference.value,
+				document.activeElement,
+			]).toStrictEqual([true, true, 'Southbound parcels', reference])
+		} finally {
+			forms.destroy()
+			fixture.remove()
+		}
+	})
+
 	it('keeps an edit that follows an accepted value when the choice is undone, and answers nothing after destroy', () => {
 		const fixture = render(markup)
 		const host = requireValue(fixture.querySelector<HTMLElement>('[data-form-state]'))

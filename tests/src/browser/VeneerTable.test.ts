@@ -521,9 +521,15 @@ describe('VeneerTable', () => {
 			expect(panel.style.height).toBe('')
 			// A filter that hides the open row keeps its panel open, so the row returns without a transition.
 			model.filter.set({ column: '0', operator: 'equals', value: 'A' })
-			await waitForCondition('the open row leaves the view', () => body.rows.length === 1)
+			await waitForCondition(
+				'the open row leaves the view',
+				() => body.querySelectorAll('tr:not([hidden])').length === 1,
+			)
 			model.filter.remove()
-			await waitForCondition('the open row returns', () => body.rows.length === 3)
+			await waitForCondition(
+				'the open row returns',
+				() => body.querySelectorAll('tr:not([hidden])').length === 3,
+			)
 			expect([panel.classList.contains('show'), panel.classList.contains('collapsing')]).toEqual([
 				true,
 				false,
@@ -979,11 +985,17 @@ describe('VeneerTable', () => {
 			expect(model.selection.keys.has('row-0')).toBe(true)
 			expect(original[0]?.classList.contains('table-active')).toBe(true)
 			model.filter.set({ column: '0', operator: 'equals', value: 'A' })
-			await waitForCondition('filter projects its selected view', () => body.rows.length === 1)
-			expect(Array.from(body.rows)).toEqual([original[1]])
+			await waitForCondition(
+				'filter projects its selected view',
+				() => body.querySelectorAll('tr:not([hidden])').length === 1,
+			)
+			expect([...body.querySelectorAll('tr:not([hidden])')]).toEqual([original[1]])
 			model.selection.clear()
 			model.filter.remove()
-			await waitForCondition('filter removal restores retained nodes', () => body.rows.length === 2)
+			await waitForCondition(
+				'filter removal restores retained nodes',
+				() => body.querySelectorAll('tr:not([hidden])').length === 2,
+			)
 			expect(Array.from(body.rows)).toEqual(original)
 			expect(checkbox).toHaveProperty('checked', false)
 			expect(original[0]?.classList.contains('table-active')).toBe(false)
@@ -1915,6 +1927,347 @@ describe('VeneerTable', () => {
 			firstModel.destroy()
 			second.remove()
 			first.remove()
+		}
+	})
+
+	it('rewinds the nearest block scroller on a changed page, filter, or order while keeping the inline offset', async () => {
+		const root = render(`
+			<div id="outer" style="height: 240px; overflow-y: auto">
+				<div style="height: 120px">Header</div>
+				<div id="inner" style="height: 120px; width: 180px; overflow: auto">
+					<table id="nested-table" style="width: 480px" data-table-key="id">
+						<thead><tr><th data-table-column="id" data-table-cell="text">ID</th><th data-table-column="name" data-table-cell="text">Name</th></tr></thead>
+						<tbody></tbody>
+					</table>
+				</div>
+				<div style="height: 240px">Footer</div>
+			</div>
+			<div id="pane" style="height: 120px; width: 220px; overflow-y: auto">
+				<div id="responsive" class="table-responsive">
+					<table id="pane-table" style="width: 480px" data-table-key="id">
+						<thead><tr><th data-table-column="id" data-table-cell="text">ID</th><th data-table-column="name" data-table-cell="text">Name</th></tr></thead>
+						<tbody></tbody>
+					</table>
+				</div>
+			</div>
+		`)
+		const outer = requireValue(root.querySelector<HTMLElement>('#outer'))
+		const inner = requireValue(root.querySelector<HTMLElement>('#inner'))
+		const nestedHost = requireValue(root.querySelector<HTMLTableElement>('#nested-table'))
+		const pane = requireValue(root.querySelector<HTMLElement>('#pane'))
+		const responsive = requireValue(root.querySelector<HTMLElement>('#responsive'))
+		const paneHost = requireValue(root.querySelector<HTMLTableElement>('#pane-table'))
+		const rows = Array.from({ length: 24 }, (_, index) => {
+			const label = String(index + 1).padStart(2, '0')
+			return { id: `row-${label}`, name: `Row ${label}` }
+		})
+		const nestedModel = createGrid(
+			{
+				key: 'id',
+				columns: [
+					{ key: 'id', cell: 'text' },
+					{ key: 'name', cell: 'text' },
+				],
+			},
+			{ limit: 12, rows },
+		)
+		const paneModel = createGrid(
+			{
+				key: 'id',
+				columns: [
+					{ key: 'id', cell: 'text' },
+					{ key: 'name', cell: 'text' },
+				],
+			},
+			{ rows },
+		)
+		const renders = createRecorder<readonly [Event]>()
+		const nestedAdapter = createVeneerTable(nestedHost, nestedModel, {
+			on: { render: renders.handler },
+			binding: {
+				row: (tr, record) => {
+					tr.style.height = '32px'
+					const first = tr.cells[0] ?? tr.insertCell()
+					const second = tr.cells[1] ?? tr.insertCell()
+					first.setAttribute('data-table-column', 'id')
+					second.setAttribute('data-table-column', 'name')
+					first.textContent = String(record.id ?? '')
+					second.textContent = String(record.name ?? '')
+				},
+			},
+		})
+		const paneRenders = createRecorder<readonly [Event]>()
+		const paneAdapter = createVeneerTable(paneHost, paneModel, {
+			on: { render: paneRenders.handler },
+			binding: {
+				row: (tr, record) => {
+					tr.style.height = '32px'
+					const first = tr.cells[0] ?? tr.insertCell()
+					const second = tr.cells[1] ?? tr.insertCell()
+					first.setAttribute('data-table-column', 'id')
+					second.setAttribute('data-table-column', 'name')
+					first.textContent = String(record.id ?? '')
+					second.textContent = String(record.name ?? '')
+				},
+			},
+		})
+		try {
+			outer.scrollTop = 48
+			inner.scrollTop = 120
+			inner.scrollLeft = 40
+			expect(inner.scrollTop).toBeGreaterThan(0)
+			expect(inner.scrollLeft).toBeGreaterThan(0)
+			const pageCount = renders.count
+			nestedModel.pagination.move(2)
+			await waitForCondition('page render arrives', () => renders.count > pageCount)
+			expect(inner.scrollHeight).toBeGreaterThan(inner.clientHeight)
+			expect([inner.scrollTop, inner.scrollLeft, outer.scrollTop]).toStrictEqual([0, 40, 48])
+
+			inner.scrollTop = 100
+			inner.scrollLeft = 36
+			const filterCount = renders.count
+			nestedModel.filter.set({ column: 'name', operator: 'contains', text: 'Row' })
+			await waitForCondition('filter render arrives', () => renders.count > filterCount)
+			expect(inner.scrollHeight).toBeGreaterThan(inner.clientHeight)
+			expect([inner.scrollTop, inner.scrollLeft, outer.scrollTop]).toStrictEqual([0, 36, 48])
+
+			inner.scrollTop = 90
+			inner.scrollLeft = 32
+			const sortCount = renders.count
+			nestedModel.sort.set({ column: 'name', direction: 'descending' })
+			await waitForCondition('sort render arrives', () => renders.count > sortCount)
+			expect(inner.scrollHeight).toBeGreaterThan(inner.clientHeight)
+			expect([inner.scrollTop, inner.scrollLeft, outer.scrollTop]).toStrictEqual([0, 32, 48])
+
+			pane.scrollTop = 110
+			responsive.scrollLeft = 28
+			expect([pane.scrollTop, responsive.scrollLeft]).toStrictEqual([110, 28])
+			const paneSortCount = paneRenders.count
+			paneModel.sort.set({ column: 'name', direction: 'descending' })
+			await waitForCondition('pane sort render arrives', () => paneRenders.count > paneSortCount)
+			expect([pane.scrollTop, responsive.scrollLeft]).toStrictEqual([0, 28])
+		} finally {
+			paneAdapter.destroy()
+			nestedAdapter.destroy()
+			paneModel.destroy()
+			nestedModel.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps focus on a retained row while rewinding it out of the block scroller viewport', async () => {
+		const root = render(`
+			<div id="scroller" style="height: 100px; width: 240px; overflow-y: auto">
+				<table data-table-key="id">
+					<thead><tr><th data-table-column="id" data-table-cell="text">ID</th><th data-table-column="name" data-table-cell="text">Name</th></tr></thead>
+					<tbody></tbody>
+				</table>
+			</div>
+		`)
+		const scroller = requireValue(root.querySelector<HTMLElement>('#scroller'))
+		const host = requireValue(root.querySelector('table'))
+		const rows = Array.from({ length: 15 }, (_, index) => {
+			const label = String(index + 1).padStart(2, '0')
+			return { id: `row-${label}`, name: `Row ${label}` }
+		})
+		const model = createGrid(
+			{
+				key: 'id',
+				columns: [
+					{ key: 'id', cell: 'text' },
+					{ key: 'name', cell: 'text' },
+				],
+			},
+			{ rows },
+		)
+		const renders = createRecorder<readonly [Event]>()
+		const adapter = createVeneerTable(host, model, {
+			on: { render: renders.handler },
+			binding: {
+				row: (tr, record) => {
+					tr.tabIndex = -1
+					tr.style.height = '36px'
+					const first = tr.cells[0] ?? tr.insertCell()
+					const second = tr.cells[1] ?? tr.insertCell()
+					first.setAttribute('data-table-column', 'id')
+					second.setAttribute('data-table-column', 'name')
+					first.textContent = String(record.id ?? '')
+					second.textContent = String(record.name ?? '')
+				},
+			},
+		})
+		try {
+			const target = requireValue(
+				host.querySelector<HTMLTableRowElement>('tr[data-table-key="row-12"]'),
+			)
+			scroller.scrollTop = 360
+			target.focus()
+			const beforeFrame = scroller.getBoundingClientRect()
+			const beforeRow = target.getBoundingClientRect()
+			expect(document.activeElement).toBe(target)
+			expect(beforeRow.top).toBeLessThan(beforeFrame.bottom)
+			expect(beforeRow.bottom).toBeGreaterThan(beforeFrame.top)
+
+			const count = renders.count
+			model.filter.set({ column: 'id', operator: 'between', minimum: 'row-01', maximum: 'row-14' })
+			await waitForCondition('filtered render arrives', () => renders.count > count)
+			const afterFrame = scroller.getBoundingClientRect()
+			const afterRow = target.getBoundingClientRect()
+			expect(scroller.scrollTop).toBe(0)
+			expect(document.activeElement).toBe(target)
+			expect(afterRow.top).toBeGreaterThanOrEqual(afterFrame.bottom)
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('leaves the document scroller and unscrolled ancestors alone on a changed page, filter, or order', async () => {
+		const root = render(`
+			<div id="plain">
+				<table data-table-key="id">
+					<thead><tr><th data-table-column="id" data-table-cell="text">ID</th><th data-table-column="name" data-table-cell="text">Name</th></tr></thead>
+					<tbody></tbody>
+				</table>
+				<div style="height: 2400px">Spacer</div>
+			</div>
+		`)
+		const host = requireValue(root.querySelector('table'))
+		const rows = Array.from({ length: 24 }, (_, index) => {
+			const label = String(index + 1).padStart(2, '0')
+			return { id: `row-${label}`, name: `Row ${label}` }
+		})
+		const model = createGrid(
+			{
+				key: 'id',
+				columns: [
+					{ key: 'id', cell: 'text' },
+					{ key: 'name', cell: 'text' },
+				],
+			},
+			{ limit: 12, rows },
+		)
+		const renders = createRecorder<readonly [Event]>()
+		const adapter = createVeneerTable(host, model, {
+			on: { render: renders.handler },
+			binding: {
+				row: (tr, record) => {
+					tr.style.height = '32px'
+					const first = tr.cells[0] ?? tr.insertCell()
+					const second = tr.cells[1] ?? tr.insertCell()
+					first.setAttribute('data-table-column', 'id')
+					second.setAttribute('data-table-column', 'name')
+					first.textContent = String(record.id ?? '')
+					second.textContent = String(record.name ?? '')
+				},
+			},
+		})
+		try {
+			window.scrollTo({ top: 240, behavior: 'instant' })
+			const before = document.documentElement.scrollTop
+			expect(before).toBeGreaterThan(0)
+
+			const pageCount = renders.count
+			model.pagination.move(2)
+			await waitForCondition('document page render arrives', () => renders.count > pageCount)
+			expect(document.documentElement.scrollTop).toBe(before)
+
+			const filterCount = renders.count
+			model.filter.set({ column: 'name', operator: 'contains', text: 'Row' })
+			await waitForCondition('document filter render arrives', () => renders.count > filterCount)
+			expect(document.documentElement.scrollTop).toBe(before)
+
+			const sortCount = renders.count
+			model.sort.set({ column: 'name', direction: 'descending' })
+			await waitForCondition('document sort render arrives', () => renders.count > sortCount)
+			expect(document.documentElement.scrollTop).toBe(before)
+		} finally {
+			window.scrollTo({ top: 0, behavior: 'instant' })
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps the block scroller offset on first render, equal view values, a row edit, a selection, and changes after destroy', async () => {
+		const root = render(`
+			<div id="scroller" style="height: 120px; width: 180px; overflow: auto">
+				<div style="height: 260px; width: 480px">Lead</div>
+				<table style="width: 480px" data-table-key="id">
+					<thead><tr><th data-table-column="id" data-table-cell="text">ID</th><th data-table-column="name" data-table-cell="text">Name</th></tr></thead>
+					<tbody></tbody>
+				</table>
+			</div>
+		`)
+		const scroller = requireValue(root.querySelector<HTMLElement>('#scroller'))
+		const host = requireValue(root.querySelector('table'))
+		const rows = Array.from({ length: 24 }, (_, index) => {
+			const label = String(index + 1).padStart(2, '0')
+			return { id: `row-${label}`, name: `Row ${label}` }
+		})
+		const model = createGrid(
+			{
+				key: 'id',
+				columns: [
+					{ key: 'id', cell: 'text' },
+					{ key: 'name', cell: 'text' },
+				],
+			},
+			{ limit: 12, rows },
+		)
+		model.filter.set({ column: 'name', operator: 'contains', text: 'Row' })
+		model.sort.set({ column: 'name', direction: 'ascending' })
+		scroller.scrollTop = 100
+		scroller.scrollLeft = 24
+		expect([scroller.scrollTop, scroller.scrollLeft]).toStrictEqual([100, 24])
+
+		const renders = createRecorder<readonly [Event]>()
+		const adapter = createVeneerTable(host, model, {
+			on: { render: renders.handler },
+			binding: {
+				row: (tr, record) => {
+					tr.style.height = '32px'
+					const first = tr.cells[0] ?? tr.insertCell()
+					const second = tr.cells[1] ?? tr.insertCell()
+					first.setAttribute('data-table-column', 'id')
+					second.setAttribute('data-table-column', 'name')
+					first.textContent = String(record.id ?? '')
+					second.textContent = String(record.name ?? '')
+				},
+			},
+		})
+		try {
+			expect([scroller.scrollTop, scroller.scrollLeft]).toStrictEqual([100, 24])
+
+			const sameCount = renders.count
+			model.filter.set({ column: 'name', operator: 'contains', text: 'Row' })
+			model.sort.set({ column: 'name', direction: 'ascending' })
+			model.pagination.move(1)
+			adapter.binding.refresh()
+			await waitForCondition('same-value render arrives', () => renders.count > sameCount)
+			expect([scroller.scrollTop, scroller.scrollLeft]).toStrictEqual([100, 24])
+
+			const editCount = renders.count
+			model.rows.update({ id: 'row-01', name: 'Row 01 edited' })
+			await waitForCondition('edit render arrives', () => renders.count > editCount)
+			expect([scroller.scrollTop, scroller.scrollLeft]).toStrictEqual([100, 24])
+
+			const selectCount = renders.count
+			model.selection.toggle('row-01')
+			await waitForCondition('select render arrives', () => renders.count > selectCount)
+			expect([scroller.scrollTop, scroller.scrollLeft]).toStrictEqual([100, 24])
+
+			adapter.destroy()
+			model.pagination.move(2)
+			model.filter.remove()
+			model.sort.set({ column: 'name', direction: 'descending' })
+			await waitForDelay(0)
+			expect([scroller.scrollTop, scroller.scrollLeft]).toStrictEqual([100, 24])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
 		}
 	})
 })

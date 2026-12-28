@@ -22,6 +22,7 @@ import {
 	createVeneerTime,
 	createVeneerToaster,
 	createVeneerTable,
+	writeStatus,
 } from '@src/browser'
 import {
 	DISPATCH_ACTIVITY,
@@ -31,7 +32,7 @@ import {
 	DISPATCH_SHIPMENTS,
 } from './constants.js'
 import { createIcon } from './factories.js'
-import { describeDate, writeState } from './helpers.js'
+import { describeDate } from './helpers.js'
 
 /**
  * Runs the operations page: period metrics, the shipments Table with saved views and delivery
@@ -771,18 +772,10 @@ export class Dispatch {
 			selected.textContent = size === 0 ? 'Select this page' : `${size} selected`
 		const deliver = this.#stage.querySelector<HTMLButtonElement>('button[data-dispatch-deliver]')
 		if (deliver !== null) deliver.disabled = size === 0
-		this.#stage
-			.querySelector('[data-dispatch-wipe]')
-			?.classList.toggle(
-				'invisible',
-				this.#stage.querySelector<HTMLInputElement>('[data-dispatch-search]')?.value === '',
-			)
 		const clear = this.#stage.querySelector<HTMLButtonElement>(
 			'[data-dispatch-toolbar] button[data-dispatch-clear]',
 		)
 		if (clear !== null) clear.disabled = table.filter.filters().length === 0
-		const empty = this.#stage.querySelector<HTMLElement>('[data-dispatch-empty]')
-		if (empty !== null) empty.hidden = table.count !== 0
 
 		const views = [...this.#stage.querySelectorAll<HTMLElement>('[data-dispatch-view]')]
 		for (const button of views) {
@@ -820,6 +813,6 @@ export class Dispatch {
 	}
 
 	#announce(message: string, tone: SpecimenTone = 'secondary'): void {
-		writeState(this.#strip, message, tone)
+		writeStatus(this.#strip, message, tone)
 	}
 }

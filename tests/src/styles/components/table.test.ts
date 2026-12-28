@@ -42,8 +42,8 @@ describe('table components', () => {
 					layers: [...new Set(readPlacement(adopted.sheet).map(({ layer }) => layer))],
 					classes: [
 						...new Set(
-							readPlacement(adopted.sheet).map(
-								({ selector }) => /^\.table-sticky(?:-start)?/u.exec(selector)?.[0],
+							readPlacement(adopted.sheet).flatMap(
+								({ selector }) => /^\.table-sticky(?:-start)?/u.exec(selector)?.[0] ?? [],
 							),
 						),
 					],
@@ -120,4 +120,88 @@ describe('table components', () => {
 			expect([line.position, line.borderLeftWidth]).toStrictEqual(['absolute', '1px'])
 		},
 	)
+
+	it('folds thead and data tbody when an empty tbody or tfoot is visible, fills its container height, keeps caption and colgroup while dropping hidden-group cell widths, and restores normal layout when hidden', () => {
+		for (const text of [bootstrap, styles, partial, themes, onehalf]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div style="width: 400px; height: 240px" data-box="tbody">' +
+				'<table class="table mb-0"><caption>Shipments</caption><colgroup><col style="width: 260px"><col style="width: 140px"></colgroup>' +
+				'<thead><tr><th>Load</th><th>Port</th></tr></thead>' +
+				'<tbody data-rows><tr><td>LF-1</td><td>Rotterdam</td></tr></tbody>' +
+				'<tbody data-vn-empty><tr><td>No rows</td><td>Empty</td></tr></tbody>' +
+				'</table></div>' +
+				'<div style="width: 400px; height: 240px" data-box="tfoot">' +
+				'<table class="table mb-0"><caption>Arrivals</caption>' +
+				'<thead><tr><th style="width: 260px">Load</th><th style="width: 140px">Port</th></tr></thead>' +
+				'<tbody data-rows><tr><td>LF-1</td><td>Rotterdam</td></tr></tbody>' +
+				'<tfoot data-vn-empty><tr><td>No rows</td><td>Empty</td></tr></tfoot>' +
+				'</table></div>' +
+				'<div style="width: 400px; height: 240px" data-box="plain">' +
+				'<table class="table mb-0"><caption>Plain</caption><thead><tr><th>Load</th></tr></thead><tbody><tr><td>LF-1</td></tr></tbody></table>' +
+				'</div>',
+		)
+		teardown.add(() => fixture.remove())
+		const tbodyBox = requireValue(fixture.querySelector('[data-box="tbody"]'))
+		const tbodyTable = requireValue(tbodyBox.querySelector('table'))
+		const tbodyHead = requireValue(tbodyTable.querySelector('thead'))
+		const tbodyRows = requireValue(tbodyTable.querySelector('[data-rows]'))
+		const tbodyEmpty = requireValue(tbodyTable.querySelector<HTMLElement>('[data-vn-empty]'))
+		const tbodyCaption = requireValue(tbodyTable.querySelector('caption'))
+		const tbodyColgroup = requireValue(tbodyTable.querySelector('colgroup'))
+		const tbodyFirstCell = requireValue(tbodyEmpty.querySelector('td'))
+		// Visible empty tbody folds thead and data tbody, fills 240px grid box beside its caption, and keeps colgroup widths.
+		expect(Math.round(tbodyEmpty.getBoundingClientRect().height)).toBe(240)
+		expect(
+			Math.round(
+				tbodyTable.getBoundingClientRect().height - tbodyCaption.getBoundingClientRect().height,
+			),
+		).toBe(240)
+		expect(readStyle(tbodyHead, 'display')).toBe('none')
+		expect(readStyle(tbodyRows, 'display')).toBe('none')
+		expect(readStyle(tbodyEmpty, 'display')).toBe('table-row-group')
+		expect(readStyle(tbodyCaption, 'display')).toBe('table-caption')
+		expect(tbodyCaption.getBoundingClientRect().height).toBeGreaterThan(0)
+		expect(readStyle(tbodyColgroup, 'display')).toBe('table-column-group')
+		expect(Math.round(tbodyFirstCell.getBoundingClientRect().width)).toBe(260)
+		// Hiding the empty tbody restores normal layout.
+		tbodyEmpty.hidden = true
+		expect(readStyle(tbodyHead, 'display')).toBe('table-header-group')
+		expect(readStyle(tbodyRows, 'display')).toBe('table-row-group')
+		expect(tbodyTable.getBoundingClientRect().height).toBeLessThan(240)
+
+		const tfootBox = requireValue(fixture.querySelector('[data-box="tfoot"]'))
+		const tfootTable = requireValue(tfootBox.querySelector('table'))
+		const tfootHead = requireValue(tfootTable.querySelector('thead'))
+		const tfootRows = requireValue(tfootTable.querySelector('[data-rows]'))
+		const tfootEmpty = requireValue(tfootTable.querySelector<HTMLElement>('[data-vn-empty]'))
+		const tfootCaption = requireValue(tfootTable.querySelector('caption'))
+		const tfootFirstCell = requireValue(tfootEmpty.querySelector('td'))
+		// Visible empty tfoot folds thead and data tbody, keeps caption, and drops thead-only column widths.
+		expect(Math.round(tfootEmpty.getBoundingClientRect().height)).toBe(240)
+		expect(
+			Math.round(
+				tfootTable.getBoundingClientRect().height - tfootCaption.getBoundingClientRect().height,
+			),
+		).toBe(240)
+		expect(readStyle(tfootHead, 'display')).toBe('none')
+		expect(readStyle(tfootRows, 'display')).toBe('none')
+		expect(readStyle(tfootEmpty, 'display')).toBe('table-footer-group')
+		expect(readStyle(tfootCaption, 'display')).toBe('table-caption')
+		expect(tfootCaption.getBoundingClientRect().height).toBeGreaterThan(0)
+		expect(Math.round(tfootFirstCell.getBoundingClientRect().width)).toBeLessThan(260)
+		tfootEmpty.hidden = true
+		expect(readStyle(tfootHead, 'display')).toBe('table-header-group')
+		expect(readStyle(tfootRows, 'display')).toBe('table-row-group')
+		expect(tfootTable.getBoundingClientRect().height).toBeLessThan(240)
+
+		// A plain table without data-vn-empty stays in normal layout.
+		const plainTable = requireValue(fixture.querySelector('[data-box="plain"] table'))
+		expect(readStyle(requireValue(plainTable.querySelector('thead')), 'display')).toBe(
+			'table-header-group',
+		)
+		expect(plainTable.getBoundingClientRect().height).toBeLessThan(240)
+	})
 })

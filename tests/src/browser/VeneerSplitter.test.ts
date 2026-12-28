@@ -5,11 +5,13 @@ import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	createKeyboardEvent,
 	createPointerEvent,
+	render,
 	sendProtocol,
 	readProtocolPoint,
 	waitForFrame,
 } from '@orkestrel/test/browser'
 import {
+	createBootstrapTab,
 	createVeneerSplitter,
 	createVeneerSplitterPlugin,
 	createVeneer,
@@ -1118,4 +1120,376 @@ describe('Splitter', () => {
 			}
 		},
 	)
+
+	it('writes nothing when constructed dormant and projects the initial size silently when the separator takes a box', async () => {
+		const root = render(`
+			<style>
+				.dormant-stage { display: flex; width: 600px; height: 200px; gap: 16px; }
+				.dormant-stage > [data-vn-separator] { flex: 0 0 16px; }
+				.d-none { display: none !important; }
+			</style>
+			<div id="host" class="dormant-stage" data-vn-splitter>
+				<div id="dormant-primary" data-vn-pane="primary">Primary</div>
+				<div id="dormant-separator" class="d-none" data-vn-separator aria-label="Resize panes"></div>
+				<div data-vn-pane="secondary">Secondary</div>
+			</div>
+		`)
+		const host = requireValue(root.querySelector<HTMLElement>('#host'))
+		const separator = requireValue(root.querySelector<HTMLElement>('#dormant-separator'))
+		const authored = host.outerHTML
+		const events = createRecorder<readonly [Event]>()
+		const splitter = createVeneerSplitter(host, {
+			size: 40,
+			collapsible: true,
+			on: {
+				start: events.handler,
+				resize: events.handler,
+				change: events.handler,
+				end: events.handler,
+			},
+		})
+		try {
+			expect(host.outerHTML).toBe(authored)
+			expect([splitter.size, splitter.collapsed, events.count]).toStrictEqual([40, false, 0])
+			expect(splitter.resize(60)).toBe(false)
+			expect(splitter.collapse()).toBe(false)
+			expect(splitter.expand()).toBe(false)
+			separator.dispatchEvent(createKeyboardEvent('keydown', { key: 'ArrowRight' }))
+			separator.dispatchEvent(
+				createPointerEvent('pointerdown', { pointerId: 11, button: 0, isPrimary: true }),
+			)
+			expect([splitter.size, splitter.captured, events.count]).toStrictEqual([40, false, 0])
+			expect(host.outerHTML).toBe(authored)
+
+			separator.classList.remove('d-none')
+			await waitForCondition(
+				'separator projects initial size on box gain',
+				() => separator.getAttribute('role') === 'separator',
+			)
+			expect([
+				host.style.getPropertyValue('--vn-splitter-size'),
+				separator.getAttribute('aria-valuenow'),
+				events.count,
+			]).toStrictEqual(['40', '40', 0])
+		} finally {
+			splitter.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns exact authored markup while dormant, keeps expanded and collapsed sizes silently, and restores them when the separator takes a box', async () => {
+		const root = render(`
+			<style>
+				.standby-host { display: flex; width: 600px; height: 200px; gap: 16px; }
+				.standby-host > [data-vn-separator] { flex: 0 0 16px; }
+				.d-none { display: none !important; }
+			</style>
+			<div id="wrap">
+				<div id="host" class="standby-host" data-vn-splitter>
+					<div id="standby-primary" data-vn-pane="primary">Primary</div>
+					<div id="standby-separator" data-vn-separator aria-label="Resize panes"></div>
+					<div id="standby-secondary" data-vn-pane="secondary">Secondary</div>
+				</div>
+			</div>
+		`)
+		const wrap = requireValue(root.querySelector<HTMLElement>('#wrap'))
+		const host = requireValue(root.querySelector<HTMLElement>('#host'))
+		const primary = requireValue(root.querySelector<HTMLElement>('#standby-primary'))
+		const separator = requireValue(root.querySelector<HTMLElement>('#standby-separator'))
+		const authored = host.outerHTML
+		const events = createRecorder<readonly [Event]>()
+		const splitter = createVeneerSplitter(host, {
+			size: 50,
+			collapsible: true,
+			on: {
+				start: events.handler,
+				resize: events.handler,
+				change: events.handler,
+				end: events.handler,
+			},
+		})
+		try {
+			expect(splitter.resize(35)).toBe(true)
+			expect(host.style.getPropertyValue('--vn-splitter-size')).toBe('35')
+			events.clear()
+
+			wrap.classList.add('d-none')
+			await waitForCondition(
+				'dormant splitter releases markup',
+				() => !separator.hasAttribute('role'),
+			)
+			expect(host.outerHTML).toBe(authored)
+			expect([splitter.size, splitter.collapsed, events.count]).toStrictEqual([35, false, 0])
+			expect([splitter.resize(70), splitter.collapse(), splitter.expand()]).toStrictEqual([
+				false,
+				false,
+				false,
+			])
+			separator.dispatchEvent(createKeyboardEvent('keydown', { key: 'ArrowRight' }))
+			separator.dispatchEvent(
+				createPointerEvent('pointerdown', { pointerId: 12, button: 0, isPrimary: true }),
+			)
+			expect([splitter.size, splitter.captured, events.count]).toStrictEqual([35, false, 0])
+			expect(host.outerHTML).toBe(authored)
+
+			wrap.classList.remove('d-none')
+			await waitForCondition(
+				'awake splitter restores kept expanded size',
+				() => separator.getAttribute('aria-valuenow') === '35',
+			)
+			expect([
+				host.style.getPropertyValue('--vn-splitter-size'),
+				splitter.size,
+				splitter.collapsed,
+				primary.hidden,
+				events.count,
+			]).toStrictEqual(['35', 35, false, false, 0])
+
+			expect(splitter.collapse()).toBe(true)
+			expect([splitter.size, splitter.collapsed, primary.hidden, primary.inert]).toStrictEqual([
+				0,
+				true,
+				true,
+				true,
+			])
+			events.clear()
+
+			wrap.classList.add('d-none')
+			await waitForCondition(
+				'collapsed splitter releases markup while dormant',
+				() => !separator.hasAttribute('role'),
+			)
+			expect(host.outerHTML).toBe(authored)
+			expect([splitter.size, splitter.collapsed, events.count]).toStrictEqual([0, true, 0])
+			expect([splitter.expand(), splitter.resize(60)]).toStrictEqual([false, false])
+			expect(events.count).toBe(0)
+
+			wrap.classList.remove('d-none')
+			await waitForCondition(
+				'awake splitter restores kept collapsed state',
+				() => separator.getAttribute('aria-valuenow') === '0',
+			)
+			expect([
+				host.style.getPropertyValue('--vn-splitter-size'),
+				splitter.size,
+				splitter.collapsed,
+				primary.hidden,
+				primary.inert,
+				events.count,
+			]).toStrictEqual(['0', 0, true, true, true, 0])
+
+			wrap.classList.add('d-none')
+			await waitForCondition(
+				'splitter goes dormant before destroy',
+				() => !separator.hasAttribute('role'),
+			)
+			splitter.destroy()
+			expect([splitter.destroyed, splitter.size, events.count]).toStrictEqual([true, 0, 0])
+			expect(host.outerHTML).toBe(authored)
+			wrap.classList.remove('d-none')
+			await waitForFrame()
+			await waitForFrame()
+			expect(host.outerHTML).toBe(authored)
+		} finally {
+			splitter.destroy()
+			root.remove()
+		}
+	})
+
+	it('ends a gesture in flight through geometry checks when the separator loses its box and releases its markup', async () => {
+		const root = render(`
+			<style>
+				.flight-host { display: flex; width: 600px; height: 200px; gap: 16px; }
+				.flight-host > [data-vn-separator] { flex: 0 0 16px; }
+				.d-none { display: none !important; }
+			</style>
+			<div id="wrap">
+				<div id="host" class="flight-host" data-vn-splitter>
+					<div id="flight-primary" data-vn-pane="primary">Primary</div>
+					<div id="flight-separator" data-vn-separator aria-label="Resize panes"></div>
+					<div data-vn-pane="secondary">Secondary</div>
+				</div>
+			</div>
+		`)
+		const wrap = requireValue(root.querySelector<HTMLElement>('#wrap'))
+		const host = requireValue(root.querySelector<HTMLElement>('#host'))
+		const separator = requireValue(root.querySelector<HTMLElement>('#flight-separator'))
+		const authored = host.outerHTML
+		const changed = createRecorder<readonly [VeneerSplitterEventMap['change']]>()
+		const ended = createRecorder<readonly [VeneerSplitterEventMap['end']]>()
+		const splitter = createVeneerSplitter(host, {
+			on: { change: changed.handler, end: ended.handler },
+		})
+		try {
+			const rect = separator.getBoundingClientRect()
+			const point = readProtocolPoint(separator, { x: rect.width / 2, y: rect.height / 2 })
+			await pressMouse(point)
+			await waitForCondition('moved gesture starts', () => splitter.captured)
+			await dragMouse({ x: point.x + 60, y: point.y })
+			await waitForCondition('moved gesture changes size', () => splitter.size > 50)
+			wrap.classList.add('d-none')
+			await waitForCondition('box loss ends moved gesture', () => !splitter.captured)
+			expect(splitter.size).toBe(50)
+			expect(changed.calls.at(-1)?.[0].detail.by).toBe('restore')
+			expect(ended.calls.at(-1)?.[0].detail).toStrictEqual({ from: 50, to: 50, aborted: true })
+			expect(host.outerHTML).toBe(authored)
+			await releaseNativeDrag()
+
+			wrap.classList.remove('d-none')
+			await waitForCondition(
+				'splitter restores after moved gesture box loss',
+				() => separator.getAttribute('aria-valuenow') === '50',
+			)
+			changed.clear()
+			ended.clear()
+			const secondRect = separator.getBoundingClientRect()
+			const secondPoint = readProtocolPoint(separator, {
+				x: secondRect.width / 2,
+				y: secondRect.height / 2,
+			})
+			await pressMouse(secondPoint)
+			await waitForCondition('unmoved gesture starts', () => splitter.captured)
+			wrap.classList.add('d-none')
+			await waitForCondition('box loss ends unmoved gesture', () => !splitter.captured)
+			expect([splitter.size, changed.count, ended.count]).toStrictEqual([50, 0, 1])
+			expect(ended.calls[0]?.[0].detail).toStrictEqual({ from: 50, to: 50, aborted: true })
+			expect(host.outerHTML).toBe(authored)
+		} finally {
+			splitter.destroy()
+			root.remove()
+			await releaseNativeDrag()
+		}
+	})
+
+	it('treats a separator inside a closed details element or a hidden tab as dormant and restores its kept size on open', async () => {
+		const root = render(`
+			<style>
+				.container-host { display: flex; width: 600px; height: 200px; gap: 16px; }
+				.container-host > [data-vn-separator] { flex: 0 0 16px; }
+				.tab-content > .tab-pane { display: none; }
+				.tab-content > .active { display: block; }
+			</style>
+			<details id="disclosure">
+				<summary>Panes</summary>
+				<div id="details-host" class="container-host" data-vn-splitter>
+					<div id="details-primary" data-vn-pane="primary">Primary</div>
+					<div id="details-separator" data-vn-separator aria-label="Resize details panes"></div>
+					<div data-vn-pane="secondary">Secondary</div>
+				</div>
+			</details>
+			<ul class="nav nav-tabs" role="tablist">
+				<li class="nav-item" role="presentation">
+					<button id="tab-button-one" class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-pane-one" type="button" role="tab">One</button>
+				</li>
+				<li class="nav-item" role="presentation">
+					<button id="tab-button-two" class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-pane-two" type="button" role="tab">Two</button>
+				</li>
+			</ul>
+			<div class="tab-content">
+				<div id="tab-pane-one" class="tab-pane active" role="tabpanel">First tab</div>
+				<div id="tab-pane-two" class="tab-pane" role="tabpanel">
+					<div id="tab-host" class="container-host" data-vn-splitter>
+						<div id="tab-primary" data-vn-pane="primary">Primary</div>
+						<div id="tab-separator" data-vn-separator aria-label="Resize tab panes"></div>
+						<div data-vn-pane="secondary">Secondary</div>
+					</div>
+				</div>
+			</div>
+		`)
+		const disclosure = requireValue(root.querySelector<HTMLDetailsElement>('#disclosure'))
+		const detailsHost = requireValue(root.querySelector<HTMLElement>('#details-host'))
+		const detailsSeparator = requireValue(root.querySelector<HTMLElement>('#details-separator'))
+		const detailsAuthored = detailsHost.outerHTML
+		const detailsEvents = createRecorder<readonly [Event]>()
+		const detailsSplitter = createVeneerSplitter(detailsHost, {
+			size: 35,
+			collapsible: true,
+			on: {
+				start: detailsEvents.handler,
+				resize: detailsEvents.handler,
+				change: detailsEvents.handler,
+				end: detailsEvents.handler,
+			},
+		})
+		const tabOneButton = requireValue(root.querySelector<HTMLButtonElement>('#tab-button-one'))
+		const tabTwoButton = requireValue(root.querySelector<HTMLButtonElement>('#tab-button-two'))
+		const tabOne = createBootstrapTab(tabOneButton)
+		const tabTwo = createBootstrapTab(tabTwoButton)
+		const tabHost = requireValue(root.querySelector<HTMLElement>('#tab-host'))
+		const tabSeparator = requireValue(root.querySelector<HTMLElement>('#tab-separator'))
+		const tabAuthored = tabHost.outerHTML
+		const tabEvents = createRecorder<readonly [Event]>()
+		const tabSplitter = createVeneerSplitter(tabHost, {
+			size: 42,
+			collapsible: true,
+			on: {
+				start: tabEvents.handler,
+				resize: tabEvents.handler,
+				change: tabEvents.handler,
+				end: tabEvents.handler,
+			},
+		})
+		try {
+			expect(detailsHost.outerHTML).toBe(detailsAuthored)
+			expect([detailsSplitter.resize(60), detailsEvents.count]).toStrictEqual([false, 0])
+			disclosure.open = true
+			await waitForCondition(
+				'details open restores initial size',
+				() => detailsSeparator.getAttribute('aria-valuenow') === '35',
+			)
+			expect([
+				detailsHost.style.getPropertyValue('--vn-splitter-size'),
+				detailsEvents.count,
+			]).toStrictEqual(['35', 0])
+			expect(detailsSplitter.resize(65)).toBe(true)
+			detailsEvents.clear()
+			disclosure.open = false
+			await waitForCondition(
+				'details close releases markup',
+				() => !detailsSeparator.hasAttribute('role'),
+			)
+			expect(detailsHost.outerHTML).toBe(detailsAuthored)
+			expect([detailsSplitter.size, detailsEvents.count]).toStrictEqual([65, 0])
+			disclosure.open = true
+			await waitForCondition(
+				'details reopen restores kept size',
+				() => detailsSeparator.getAttribute('aria-valuenow') === '65',
+			)
+			expect([
+				detailsHost.style.getPropertyValue('--vn-splitter-size'),
+				detailsEvents.count,
+			]).toStrictEqual(['65', 0])
+
+			expect(tabHost.outerHTML).toBe(tabAuthored)
+			expect([tabSplitter.resize(70), tabEvents.count]).toStrictEqual([false, 0])
+			tabTwo.show()
+			await waitForCondition(
+				'active tab projects initial size',
+				() => tabSeparator.getAttribute('aria-valuenow') === '42',
+			)
+			expect([tabHost.style.getPropertyValue('--vn-splitter-size'), tabEvents.count]).toStrictEqual(
+				['42', 0],
+			)
+			expect(tabSplitter.resize(68)).toBe(true)
+			tabEvents.clear()
+			tabOne.show()
+			await waitForCondition('hidden tab releases markup', () => !tabSeparator.hasAttribute('role'))
+			expect(tabHost.outerHTML).toBe(tabAuthored)
+			expect([tabSplitter.size, tabEvents.count]).toStrictEqual([68, 0])
+			tabTwo.show()
+			await waitForCondition(
+				'reopened tab restores kept size',
+				() => tabSeparator.getAttribute('aria-valuenow') === '68',
+			)
+			expect([tabHost.style.getPropertyValue('--vn-splitter-size'), tabEvents.count]).toStrictEqual(
+				['68', 0],
+			)
+		} finally {
+			detailsSplitter.destroy()
+			tabSplitter.destroy()
+			tabOne.dispose()
+			tabTwo.dispose()
+			root.remove()
+		}
+	})
 })

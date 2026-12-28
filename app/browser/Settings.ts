@@ -9,11 +9,17 @@ import type {
 } from './types.js'
 import template from './sections/settings.html?raw'
 import { Form } from '@orkestrel/form'
-import { VeneerMarkupPolicy, createVeneerConfirm, createVeneerForm, showPane } from '@src/browser'
+import {
+	VeneerMarkupPolicy,
+	createVeneerConfirm,
+	createVeneerForm,
+	showPane,
+	writeStatus,
+} from '@src/browser'
 import { PREFERENCES_ID, PREFERENCES_SCHEMA, SETTINGS_PANES } from './constants.js'
 import { PreferenceError } from './errors.js'
 import { createIcon } from './factories.js'
-import { selectSettingsPane, writeState } from './helpers.js'
+import { selectSettingsPane } from './helpers.js'
 import { Preferences } from './Preferences.js'
 
 /**
@@ -97,7 +103,7 @@ export class Settings {
 		)
 			throw new Error('Settings template is incomplete')
 		const summary = panes[SETTINGS_PANES.indexOf('summary')]
-		if (!(summary instanceof HTMLElement) || !summary.hasAttribute('data-settings-summary'))
+		if (!(summary instanceof HTMLElement) || !summary.hasAttribute('data-vn-summary'))
 			throw new Error('Settings template is incomplete')
 		for (const icon of content.querySelectorAll<HTMLElement>('[data-workbench-icon]'))
 			icon.replaceWith(createIcon(element.ownerDocument, icon.dataset.workbenchIcon ?? ''))
@@ -253,21 +259,12 @@ export class Settings {
 		if (values !== undefined)
 			for (const field of document.schema.fields) document.fill(field.name, values[field.name])
 		if (touched !== undefined) for (const name of touched) document.touch(name)
-		const feedback = new Map<string, HTMLElement>()
-		for (const destination of this.#content.querySelectorAll<HTMLElement>(
-			'[data-settings-feedback]',
-		)) {
-			const name = destination.dataset.settingsFeedback
-			if (name !== undefined) feedback.set(name, destination)
-		}
 		try {
 			this.#adapter = createVeneerForm(this.#form, {
 				document,
 				reserved: true,
 				binding: {
 					defer: true,
-					feedback,
-					summary: this.#summary,
 					on: { submit: (receipt) => void this.#save(receipt) },
 				},
 				on: { render: () => this.#place() },
@@ -399,13 +396,13 @@ export class Settings {
 		const submitted = this.#submission !== undefined
 		const initial = this.#state === 'initial'
 		const notice = this.#describe()
-		writeState(this.#strip, notice.text, notice.tone)
+		writeStatus(this.#strip, notice.text, notice.tone)
 		this.#total()
 		// Nothing is left to save once the saved record matches the draft.
 		const clean = this.#record !== undefined && !dirty
 		this.#spinner.hidden = !submitted
 		for (const button of this.#content.querySelectorAll<HTMLButtonElement>('button')) {
-			if (button.hasAttribute('data-settings-save')) {
+			if (button.hasAttribute('data-settings-save'))
 				button.disabled =
 					submitted ||
 					initial ||
@@ -413,8 +410,6 @@ export class Settings {
 					this.#state === 'unavailable' ||
 					this.#state === 'invalid' ||
 					this.#state === 'conflict'
-				button.setAttribute('aria-busy', String(submitted))
-			}
 			if (button.hasAttribute('data-settings-discard'))
 				button.disabled = submitted || !dirty || initial
 			if (button.hasAttribute('data-settings-cancel')) {

@@ -12,15 +12,10 @@ import {
 	createVeneerResizer,
 	createVeneerTable,
 	showPane,
+	writeStatus,
 } from '@src/browser'
 import { RECORD_ROWS, RECORD_SCHEMA } from './constants.js'
-import {
-	buildElement,
-	matchesText,
-	renderRecordDetail,
-	renderRecordRow,
-	writeState,
-} from './helpers.js'
+import { buildElement, matchesText, renderRecordDetail, renderRecordRow } from './helpers.js'
 import { RECORDS_TEMPLATE } from './templates.js'
 
 /**
@@ -38,7 +33,6 @@ export class Records {
 	readonly #resizer: VeneerResizerInterface
 	readonly #state: HTMLElement
 	readonly #search: HTMLInputElement
-	readonly #wipe: HTMLElement
 	readonly #confirm: VeneerConfirmInterface
 	readonly #lifetime = new AbortController()
 	#undo: readonly GridRow[] | undefined
@@ -56,12 +50,10 @@ export class Records {
 		const reset = host.querySelector<HTMLButtonElement>('button[data-record-reset]')
 		const state = host.querySelector<HTMLElement>('[data-record-state]')
 		const search = host.querySelector<HTMLInputElement>('#records-search')
-		const wipe = host.querySelector<HTMLElement>('[data-record-wipe]')
-		if (table === null || reset === null || state === null || search === null || wipe === null)
+		if (table === null || reset === null || state === null || search === null)
 			throw new Error('Records template is incomplete')
 		this.#state = state
 		this.#search = search
-		this.#wipe = wipe
 		this.#document = createGrid(RECORD_SCHEMA, {
 			rows: RECORD_ROWS,
 			matchers: { title: matchesText },
@@ -241,7 +233,6 @@ export class Records {
 		if (header !== null && header !== undefined) header.hidden = none
 		const hint = this.#host.querySelector<HTMLElement>('#records-table-help')
 		if (hint !== null) hint.hidden = none
-		this.#wipe.classList.toggle('invisible', this.#search.value === '')
 
 		// Focus leaves a control that went inactive for the one that answers it, or the search field.
 		if (held instanceof HTMLButtonElement && held.disabled && (held === review || held === undo)) {
@@ -264,6 +255,6 @@ export class Records {
 	}
 
 	#announce(message: string, tone: SpecimenTone = 'secondary'): void {
-		writeState(this.#state, message, tone)
+		writeStatus(this.#state, message, tone)
 	}
 }

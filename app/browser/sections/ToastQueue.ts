@@ -5,8 +5,8 @@ import type {
 	VeneerToasterInterface,
 } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { createVeneerConfirm, createVeneerToaster } from '@src/browser'
-import { clearStacks, findExample, writeState } from '../helpers.js'
+import { createVeneerConfirm, createVeneerToaster, writeStatus } from '@src/browser'
+import { clearStacks, findExample } from '../helpers.js'
 
 /** Runs the toast queue specimens from their own controls, each in the stack of its example; nothing starts on load. */
 export class ToastQueue implements VeneerComponentInterface {
@@ -130,7 +130,7 @@ export class ToastQueue implements VeneerComponentInterface {
 
 	#write(text: string, tone: SpecimenTone): void {
 		const line = this.#element.querySelector<HTMLElement>('[data-toast-queue-line]')
-		if (line !== null) writeState(line, text, tone)
+		if (line !== null) writeStatus(line, text, tone)
 	}
 
 	#stack(control: HTMLElement): HTMLElement | null {

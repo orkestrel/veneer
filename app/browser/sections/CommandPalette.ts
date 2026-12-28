@@ -12,9 +12,10 @@ import {
 	createVeneerPalette,
 	readListboxOption,
 	showPane,
+	writeStatus,
 } from '@src/browser'
 import { FULLSCREEN_STATUS } from '../constants.js'
-import { delayAnswer, describeFound, findExample, inferModifier, writeState } from '../helpers.js'
+import { delayAnswer, describeFound, findExample, inferModifier } from '../helpers.js'
 
 /** Runs the command palette specimens from their own controls; nothing opens on load, and the sample source fetches nothing. */
 export class CommandPalette implements VeneerComponentInterface {
@@ -77,13 +78,13 @@ export class CommandPalette implements VeneerComponentInterface {
 	// Writes the state line of the specimen that holds the element.
 	#say(within: Element, text: string): void {
 		const line = findExample(within).querySelector<HTMLElement>('[data-palette-state]')
-		if (line) writeState(line, text, 'secondary')
+		if (line) writeStatus(line, text, 'secondary')
 	}
 
 	#lines(): void {
 		for (const line of this.#element.querySelectorAll<HTMLElement>('[data-palette-state]')) {
 			const text = line.children[1]?.textContent ?? ''
-			this.#resets.push(() => writeState(line, text, 'secondary'))
+			this.#resets.push(() => writeStatus(line, text, 'secondary'))
 		}
 	}
 
@@ -152,15 +153,9 @@ export class CommandPalette implements VeneerComponentInterface {
 			this.#say(option, this.#query === undefined ? text : `${text} “${this.#query}”`)
 	}
 
-	// Checks or clears an option, which shows its state in a check and speaks it.
-	#check(option: Element, checked: boolean): void {
-		option.setAttribute('aria-checked', String(checked))
-		option.querySelector('[data-palette-check]')?.classList.toggle('invisible', !checked)
-	}
-
 	// Shows or hides a part of the list on the page. The part keeps its room, so the list stands still.
 	#switch(option: Element, name: string, on: boolean): void {
-		this.#check(option, on)
+		option.setAttribute('aria-checked', String(on))
 		const value = option.querySelector('[data-palette-value]')
 		if (value) value.textContent = on ? 'On' : 'Off'
 		for (const part of findExample(option).querySelectorAll('[data-palette-part]'))
@@ -170,7 +165,7 @@ export class CommandPalette implements VeneerComponentInterface {
 	#set(option: Element, status: string): void {
 		const host = option.closest('[data-vn-palette]')
 		for (const choice of host?.querySelectorAll<HTMLElement>('[data-palette-status]') ?? [])
-			this.#check(choice, choice.dataset.paletteStatus === status)
+			choice.setAttribute('aria-checked', String(choice.dataset.paletteStatus === status))
 		const value = host?.querySelector('[data-palette-value]')
 		if (value) value.textContent = status
 	}

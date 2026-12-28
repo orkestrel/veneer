@@ -1,7 +1,7 @@
 import type { VeneerFloaterPlace, VeneerFloaterSpot } from '@src/browser'
-import { createVeneerFloater } from '@src/browser'
+import { VENEER_FLOATER_LEAD, createVeneerFloater, readFloaterGeometry } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
-import { requireValue } from '@orkestrel/test'
+import { requireValue, waitForDelay } from '@orkestrel/test'
 import {
 	parkPointer,
 	pressKeys,
@@ -30,6 +30,10 @@ const STORAGE_KEY = 'veneer.floater.place'
 const SNAP_PLACES: readonly VeneerFloaterPlace[] = Object.freeze([
 	'bottom-end',
 	'bottom',
+	'bottom-start',
+	'start',
+	'top-start',
+	'top',
 	'top-end',
 	'end',
 ])
@@ -84,7 +88,7 @@ describe('Floater section', () => {
 		expect(
 			[...host.querySelectorAll('figcaption > code')].map((node) => node.textContent.trim()),
 		).toStrictEqual([
-			'data-vn-floater data-vn-place data-vn-places data-vn-grip',
+			'data-vn-floater data-vn-place data-vn-grip',
 			'data-vn-floater data-vn-free card',
 			'position-fixed data-vn-floater form-switch',
 		])
@@ -93,7 +97,7 @@ describe('Floater section', () => {
 				node.textContent.replaceAll(/\s+/gu, ' ').trim(),
 			),
 		).toStrictEqual([
-			'Drag Move to the nearest of four places, or press it for the next one; at the side the tools stand upright. On Move, an arrow key goes the way it points, Home goes back, and Escape ends a drag where it began.',
+			'Drag Move to any edge or corner, or press it for the next one; at either side the tools stand upright. On Move, an arrow key goes the way it points, Home goes back, and Escape ends a drag where it began.',
 			'Drag Move and let go: the note stays at that point. A press on Move sends it to the next corner, and an arrow key moves it 5 percent of the room.',
 			'The switch stands the same tools on the window, clear of the banner and of the edges that a phone reports. The page keeps their place for the next visit.',
 		])
@@ -226,13 +230,17 @@ describe('Floater section', () => {
 			host.scrollIntoView({ behavior: 'instant', block: 'center' })
 			await waitForPaint()
 
-			// Press cycles bottom-end -> bottom -> top-end -> end (upright).
-			await userEvent.click(grip)
-			expect(floater.place).toBe('bottom')
-			await userEvent.click(grip)
-			expect(floater.place).toBe('top-end')
-			await userEvent.click(grip)
-			expect(floater.place).toBe('end')
+			// Press cycles bottom-end -> bottom -> bottom-start -> start (upright), and three more reach end (upright).
+			for (const place of ['bottom', 'bottom-start', 'start'] as const) {
+				await userEvent.click(grip)
+				expect(floater.place).toBe(place)
+			}
+			expect(toolbar.getAttribute('aria-orientation')).toBe('vertical')
+			expect(group.classList.contains('btn-group-vertical')).toBe(true)
+			for (const place of ['top-start', 'top', 'top-end', 'end'] as const) {
+				await userEvent.click(grip)
+				expect(floater.place).toBe(place)
+			}
 			expect(toolbar.getAttribute('aria-orientation')).toBe('vertical')
 			expect(group.classList.contains('btn-group-vertical')).toBe(true)
 
@@ -259,7 +267,55 @@ describe('Floater section', () => {
 			await dragFloaterPointer(grip, 'mouse', 0, -180)
 			expect(floater.place).toBe('top-end')
 			await dragFloaterPointer(grip, 'touch', -240, 220)
-			expect(floater.place).toBe('bottom')
+			expect(floater.place).toBe('bottom-start')
+		},
+	)
+
+	it.each([
+		{ width: 390, host: 'floater-snap-host' },
+		{ width: 1280, host: 'floater-snap-host' },
+		{ width: 390, host: 'floater-window-host' },
+		{ width: 1280, host: 'floater-window-host' },
+	])(
+		'rests $host upright at the left edge and at the right edge at $width px after a drag that drifts',
+		async ({ width, host: id }) => {
+			await stageMedia({ motion: false })
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterShowcaseRegion('Floater')
+			await userEvent.click(requireValue(document.querySelector('[data-floater-toggle]')))
+			const host = requireValue(document.getElementById(id))
+			const grip = requireValue(host.querySelector<HTMLButtonElement>('[data-vn-grip]'))
+			const toolbar = requireValue(host.querySelector<HTMLElement>('[role="toolbar"]'))
+			requireValue(document.getElementById('floater-snap')).scrollIntoView({
+				behavior: 'instant',
+				block: 'center',
+			})
+			await waitForPaint()
+			// The page binds the window tools alone; the demo boot binds the other bar.
+			const floaters = id === 'floater-snap-host' ? [createVeneerFloater(host)] : []
+			for (const [side, drift] of [
+				[-1, 0.4],
+				[1, 0.12],
+				[-1, -0.12],
+				[1, -0.1],
+			] as const) {
+				grip.focus()
+				await pressKeys('{Home}')
+				await pressKeys('{ArrowLeft}')
+				expect(host.dataset.vnPlace).toBe('bottom')
+				const room = readFloaterGeometry(host)
+				await dragFloaterPointer(
+					grip,
+					'touch',
+					side * room.inline * 0.38,
+					-room.block * (0.5 + drift * 0.5),
+					{ beforeRelease: () => waitForDelay(VENEER_FLOATER_LEAD.time + 20) },
+				)
+				expect(host.dataset.vnPlace, `${side} ${drift}`).toBe(side < 0 ? 'start' : 'end')
+				expect(toolbar.getAttribute('aria-orientation')).toBe('vertical')
+			}
+			for (const floater of floaters) floater.destroy()
 		},
 	)
 
@@ -315,7 +371,7 @@ describe('Floater section', () => {
 	)
 
 	it.each([390, 1280])(
-		'toggles window tools, clears the showcase banner at every place via --vn-floater-top, keeps the place across visits, and cleans up on destroy at %i px',
+		'toggles window tools, stands one gap under the showcase banner, keeps the place across visits, and cleans up on destroy at %i px',
 		async (width) => {
 			await stageMedia({ motion: false })
 			await page.viewport(width, 844)
@@ -337,7 +393,7 @@ describe('Floater section', () => {
 			await userEvent.click(toggle)
 			await waitForPaint()
 			expect(host.classList.contains('d-none')).toBe(false)
-			expect(host.style.getPropertyValue('--vn-floater-top')).toBe('var(--vn-sticky-size, 0px)')
+			expect(host.hasAttribute('style')).toBe(false)
 
 			// Move by press, keyboard, mouse, and touch, verifying banner clearance and storage persistence.
 			await userEvent.click(grip)
@@ -345,15 +401,16 @@ describe('Floater section', () => {
 			expect(localStorage.getItem(STORAGE_KEY)).toBe('"bottom"')
 
 			grip.focus()
-			await pressKeys('{ArrowUp}')
+			await pressKeys('{ArrowRight}{ArrowUp}')
 			await waitForPaint()
 			expect(host.getAttribute('data-vn-place')).toBe('end')
 			await pressKeys('{ArrowUp}')
 			await waitForPaint()
 			expect(host.getAttribute('data-vn-place')).toBe('top-end')
 			expect(status.value).toBe('Kept for the next visit: top-end.')
-			expect(host.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-				banner.getBoundingClientRect().bottom + 15,
+			expect(host.getBoundingClientRect().top - banner.getBoundingClientRect().bottom).toBeCloseTo(
+				16,
+				0,
 			)
 
 			await dragFloaterPointer(grip, 'mouse', 0, 560)
@@ -384,10 +441,10 @@ describe('Floater section', () => {
 			expect(nextHost.getAttribute('data-vn-place')).toBe('top-end')
 			await userEvent.click(nextToggle)
 			await waitForPaint()
-			expect(nextHost.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-				nextBanner.getBoundingClientRect().bottom + 15,
-			)
-			// Switching off hides the tools and removes the inline banner offset.
+			expect(
+				nextHost.getBoundingClientRect().top - nextBanner.getBoundingClientRect().bottom,
+			).toBeCloseTo(16, 0)
+			// Switching off hides the tools and leaves no inline style.
 			await userEvent.click(nextToggle)
 			expect(nextHost.classList.contains('d-none')).toBe(true)
 			expect(nextHost.hasAttribute('style')).toBe(false)

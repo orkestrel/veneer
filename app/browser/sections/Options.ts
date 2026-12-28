@@ -8,10 +8,12 @@ import {
 	createVeneerAutocomplete,
 	createVeneerCombobox,
 	createVeneerConfirm,
+	createVeneerForm,
 	createVeneerTagger,
 	describeTaggerNotice,
+	writeStatus,
 } from '@src/browser'
-import { buildElement, describeMatches, findExample, writeState } from '../helpers.js'
+import { buildElement, describeMatches, findExample } from '../helpers.js'
 
 /** Runs the suggestion field, checkbox menu, chip field, and filter specimens from their own controls; nothing starts on load. */
 export class Options implements VeneerComponentInterface {
@@ -55,7 +57,7 @@ export class Options implements VeneerComponentInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
-		for (const reset of this.#resets) reset()
+		for (const reset of this.#resets.toReversed()) reset()
 		this.#restores.clear()
 	}
 
@@ -68,7 +70,7 @@ export class Options implements VeneerComponentInterface {
 		const figure = findExample(within)
 		const line = figure.querySelector<HTMLElement>('[data-options-state]')
 		if (!line) return
-		writeState(line, text, tone)
+		writeStatus(line, text, tone)
 		if (restore) this.#restores.set(figure, restore)
 		else this.#restores.delete(figure)
 		figure.querySelector('[data-options-undo]')?.classList.toggle('invisible', !restore)
@@ -192,19 +194,19 @@ export class Options implements VeneerComponentInterface {
 		for (const form of this.#element.querySelectorAll<HTMLFormElement>('[data-options-form]')) {
 			const select = form.querySelector('select')
 			const modal = form.closest<HTMLElement>('.modal')
-			this.#listen(form, 'submit', (event) => {
-				event.preventDefault()
-				const valid = form.checkValidity()
-				form.classList.toggle('was-validated', !valid)
-				if (!valid) {
-					form.querySelector<HTMLElement>('[data-vn-combobox] > input')?.focus()
-					return
-				}
-				const label = select?.selectedOptions[0]?.label ?? ''
-				this.#report(form, `${form.dataset.optionsForm ?? ''} ${label}.`, 'success')
-				if (modal) createBootstrapModal(modal).hide()
+			const adapter = createVeneerForm(form, {
+				guarded: false,
+				binding: { defer: true },
+				on: {
+					submit: ({ detail: { submission } }) => {
+						const label = select?.selectedOptions[0]?.label ?? ''
+						this.#report(form, `${form.dataset.optionsForm ?? ''} ${label}.`, 'success')
+						adapter.document.accept(submission)
+						if (modal) createBootstrapModal(modal).hide()
+					},
+				},
 			})
-			this.#resets.push(() => form.classList.remove('was-validated'))
+			this.#resets.push(() => adapter.destroy())
 		}
 	}
 

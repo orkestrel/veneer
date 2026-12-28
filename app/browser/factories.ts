@@ -2352,7 +2352,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	search.setAttribute('enterkeyhint', 'next')
 	searchGroup.append(searchIcon, search)
 	// Clear keeps its place in the field at rest, so the field's words never move.
-	const clear = buildElement(document, 'button', 'btn-close invisible')
+	const clear = buildElement(document, 'button', 'btn-close')
 	clear.type = 'button'
 	clear.id = 'contents-clear'
 	clear.setAttribute('command', '--clear')

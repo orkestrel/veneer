@@ -52,7 +52,7 @@ describe('list group rows components', () => {
 			`.${ROWS} > li:first-child`,
 			`.${ROWS} > li:last-child`,
 			`.${ROWS} > li + li > .list-group-item`,
-			`.${ROWS} > li + li > .list-group-item.active`,
+			`.${ROWS} > li + li > .list-group-item.active, .${ROWS} > li + li > .list-group-item[aria-current]:not([aria-current="false"], [aria-current=""], .disabled, :disabled, .active)`,
 			`.${ROWS}.${FLUSH} > li > .list-group-item`,
 			`.${ROWS}.${FLUSH} > li:last-child > .list-group-item`,
 		]
@@ -71,7 +71,7 @@ describe('list group rows components', () => {
 	})
 
 	it.each(['plain', FLUSH])(
-		'matches a stock group row for row in border, radius, margin, z-index, and box, at rest, with an active row, and with a focused row, in a %s group',
+		'matches a stock group row for row in border, radius, margin, z-index, and box, at rest, with an active row, with a current row beside the stock active one, and with a focused row, in a %s group',
 		(variant) => {
 			for (const text of [bootstrap, styles]) {
 				const adopted = adoptSheet(text)
@@ -87,10 +87,12 @@ describe('list group rows components', () => {
 			)
 			teardown.add(() => fixture.remove())
 			const groups = Array.from(requireValue(fixture.firstElementChild).children)
-			const readings = ['rest', 'active', 'focused'].map((state) => {
-				for (const group of groups) {
+			const readings = ['rest', 'active', 'current', 'focused'].map((state) => {
+				for (const [index, group] of groups.entries()) {
+					const current = state === 'current' && index === 1
 					const item = requireValue(group.querySelectorAll<HTMLElement>('.list-group-item')[2])
-					item.classList.toggle(ACTIVE, state === 'active')
+					item.classList.toggle(ACTIVE, state === 'active' || (state === 'current' && !current))
+					item.setAttribute('aria-current', String(current))
 					item.setAttribute('aria-pressed', String(state === 'active'))
 				}
 				// Each group reads while its own second row holds focus.
@@ -114,7 +116,7 @@ describe('list group rows components', () => {
 				})
 			})
 			for (const [stock, rows] of readings) expect(rows, `${variant}`).toEqual(stock)
-			// The three states read differently, so each comparison reads its own state.
+			// The current row reads as the active row, and the other states read differently.
 			expect(new Set(readings.map(([stock]) => stock?.slice(1).join('|'))).size).toBe(3)
 			expect(readStyle(requireValue(fixture.querySelector('li')), 'display')).toBe('block')
 		},

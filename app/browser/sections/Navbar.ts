@@ -1,9 +1,9 @@
 import type { BootstrapTooltipInterface, VeneerComponentInterface } from '@src/browser'
 import {
-	BOOTSTRAP_COLLAPSE_EVENTS,
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 	createBootstrapOffcanvas,
 	createBootstrapTooltip,
+	showPane,
 } from '@src/browser'
 import { findExample } from '../helpers.js'
 
@@ -24,7 +24,6 @@ export class Navbar implements VeneerComponentInterface {
 		this.#say()
 		this.#search()
 		this.#depots()
-		this.#groups()
 		this.#rail()
 	}
 
@@ -95,8 +94,8 @@ export class Navbar implements VeneerComponentInterface {
 				// Focus alone leaves a link cut at the edge of a row that scrolls sideways.
 				link.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 				const pane = findExample(group).querySelector(`.tab-pane[id="${link.hash.slice(1)}"]`)
-				for (const other of pane?.parentElement?.children ?? [])
-					other.classList.toggle('active', other === pane)
+				if (pane?.parentElement)
+					showPane(pane.parentElement, [...pane.parentElement.children].indexOf(pane))
 				const title = findExample(group).querySelector('[data-navbar-title]')
 				if (title) title.textContent = this.#name(link)
 				this.#report(link, `Page: ${this.#name(link)}`)
@@ -149,22 +148,6 @@ export class Navbar implements VeneerComponentInterface {
 					}
 					name.textContent = this.#name(item)
 					this.#report(item, `Depot: ${this.#name(item)}`)
-				})
-		}
-	}
-
-	// Shows the closed or the open chevron of a folding group, whose cell keeps one size.
-	#groups(): void {
-		for (const button of this.#element.querySelectorAll('[data-navbar-group]')) {
-			const group = button.nextElementSibling
-			if (!group) continue
-			for (const [index, name] of [
-				BOOTSTRAP_COLLAPSE_EVENTS.hide,
-				BOOTSTRAP_COLLAPSE_EVENTS.show,
-			].entries())
-				this.#listen(group, name, () => {
-					for (const [position, glyph] of [...button.querySelectorAll('.tab-pane')].entries())
-						glyph.classList.toggle('active', position === index)
 				})
 		}
 	}

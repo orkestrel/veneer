@@ -39,7 +39,6 @@ import {
 	extractPriceCell,
 	renderPriceRow,
 	collectFamilies,
-	collectIdleCommands,
 	collectMatrix,
 	collectNames,
 	createTreeRows,
@@ -70,11 +69,9 @@ import {
 	renderWakeRefusal,
 	selectSettingsPane,
 	selectSurface,
-	syncCommands,
 	delayAnswer,
 	readClock,
 	widenStrayCells,
-	writeState,
 	writeTreeStatus,
 	expandSource,
 	executeScript,
@@ -109,12 +106,7 @@ import {
 } from '../../../app/browser/helpers.js'
 import { createRemotePlugin } from '../../../app/browser/sections/plugins.js'
 import { collectLeaves } from '../../setup.js'
-import {
-	buildCommandRow,
-	isBlobRevoked,
-	observeScriptBlobs,
-	readLabelledButton,
-} from '../../setupBrowser.js'
+import { isBlobRevoked, observeScriptBlobs } from '../../setupBrowser.js'
 
 describe('selectSettingsPane', () => {
 	it.each([
@@ -900,65 +892,6 @@ describe('holdButton', () => {
 	})
 })
 
-describe('collectIdleCommands', () => {
-	const markup = [
-		`<ul id="solo" data-vn-drag>${['a', 'b'].map((name) => buildCommandRow('solo', name, ['--previous', '--next', '--first', '--last', '--backward', '--forward'])).join('')}</ul>`,
-		`<ul id="left" data-vn-drag="parcels">${buildCommandRow('left', 'c', ['--previous', '--next', '--backward', '--forward'])}</ul>`,
-		`<ul id="right" data-vn-drag="parcels">${buildCommandRow('right', 'd', ['--previous', '--next', '--backward', '--forward'])}${buildCommandRow('right', 'e', ['--backward', '--forward'])}</ul>`,
-	].join('')
-
-	it('names the commands with nowhere to go at each end of a list and of a group, beside a list outside every group', () => {
-		const root = render(markup)
-		try {
-			const idle = collectIdleCommands(root).map((button) => button.getAttribute('aria-label'))
-			expect(idle).toStrictEqual([
-				// A list outside every group keeps no crossing command.
-				'a --previous',
-				'a --first',
-				'a --backward',
-				'a --forward',
-				'b --next',
-				'b --last',
-				'b --backward',
-				'b --forward',
-				// A one-row list is first and last, and its group's first list holds no way back.
-				'c --previous',
-				'c --next',
-				'c --backward',
-				// The group's last list holds no way forward.
-				'd --previous',
-				'd --forward',
-				'e --forward',
-			])
-			// Control: a command that moves its row is not idle, so the reading can come up short.
-			expect(idle).not.toContain('a --next')
-			expect(idle).not.toContain('d --next')
-			expect(idle).not.toContain('c --forward')
-		} finally {
-			root.remove()
-		}
-	})
-
-	it('disables the idle commands, enables the rest, and hands focus to the row grip when a focused command goes idle', () => {
-		const root = render(markup)
-		try {
-			syncCommands(root)
-			expect(readLabelledButton(root, 'a --previous').disabled).toBe(true)
-			expect(readLabelledButton(root, 'a --next').disabled).toBe(false)
-			// The second row of the first list takes the first row's place.
-			const solo = requireValue(root.querySelector('#solo'))
-			solo.append(requireValue(solo.firstElementChild))
-			readLabelledButton(root, 'a --next').focus()
-			syncCommands(root)
-			expect(readLabelledButton(root, 'a --next').disabled).toBe(true)
-			expect(readLabelledButton(root, 'a --previous').disabled).toBe(false)
-			expect(document.activeElement).toBe(readLabelledButton(root, 'Move a'))
-		} finally {
-			root.remove()
-		}
-	})
-})
-
 describe('price helpers', () => {
 	const schema = buildPriceSchema(PRICE_ROWS)
 	const values = buildPriceValues(PRICE_ROWS)
@@ -1262,52 +1195,6 @@ describe('resolveUntitledName', () => {
 
 	it('starts at a given number', () => {
 		expect(resolveUntitledName((name) => name === 'untitled-4.txt', 4)).toBe('untitled-5.txt')
-	})
-})
-
-describe('writeState', () => {
-	it('writes the words and tone attribute, swaps the glyph without color classes, and leaves equal words unwritten', () => {
-		const root = render(
-			'<p class="small" data-vn-tone="secondary"><i class="status-dot"></i><span>Not started</span></p>',
-		)
-		try {
-			const line = requireValue(root.querySelector('p'))
-			const glyph = requireValue(root.querySelector('i'))
-			const words = requireValue(root.querySelector('span'))
-			writeState(line, 'Not started', 'danger')
-			expect(line.dataset.vnTone).toBe('secondary')
-			for (const [text, tone, busy, attr, dot] of [
-				['Saving', 'primary', true, 'primary', 'spinner-border spinner-border-sm'],
-				['Idle', 'secondary', false, 'secondary', 'status-dot'],
-				['', undefined, false, undefined, 'status-dot invisible'],
-				['Failed', 'danger', false, 'danger', 'status-dot'],
-			] as const) {
-				writeState(line, text, tone, busy)
-				expect([
-					words.textContent,
-					line.dataset.vnTone,
-					line.className,
-					glyph.className,
-				]).toStrictEqual([text, attr, 'small', dot])
-			}
-			const node = words.firstChild
-			writeState(line, 'Failed', 'success')
-			expect(words.firstChild).toBe(node)
-			expect(line.dataset.vnTone).toBe('danger')
-		} finally {
-			root.remove()
-		}
-	})
-
-	it('changes nothing in a line that lacks its glyph or its words', () => {
-		const root = render('<p data-vn-tone="secondary"><i></i></p>')
-		try {
-			const before = root.innerHTML
-			writeState(requireValue(root.querySelector('p')), 'Failed', 'danger')
-			expect(root.innerHTML).toBe(before)
-		} finally {
-			root.remove()
-		}
 	})
 })
 
@@ -1781,12 +1668,7 @@ describe('orderParts', () => {
 			['writeTreeStatus', 'Badge', 'createVeneer'],
 			new Map([['Badge', badge]]),
 		)
-		expect([...order.keys()]).toStrictEqual([
-			'findExample',
-			'writeState',
-			'writeTreeStatus',
-			'Badge',
-		])
+		expect([...order.keys()]).toStrictEqual(['findExample', 'writeTreeStatus', 'Badge'])
 		expect(order.get('Badge')).toBe(badge)
 	})
 

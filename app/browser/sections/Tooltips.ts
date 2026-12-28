@@ -1,6 +1,5 @@
 import type { BootstrapTooltipInterface, VeneerComponentInterface } from '@src/browser'
-import { createBootstrapTooltip } from '@src/browser'
-import { writeState } from '../helpers.js'
+import { createBootstrapTooltip, writeStatus } from '@src/browser'
 
 /** Runs the toolbar of icons from its own buttons, and lets each file name show its tooltip only while its column cuts it. */
 export class Tooltips implements VeneerComponentInterface {
@@ -69,7 +68,7 @@ export class Tooltips implements VeneerComponentInterface {
 			button.setAttribute('aria-disabled', String(next < 1 || next > pages))
 		}
 		const line = this.#element.querySelector<HTMLElement>('[data-tooltips-line]')
-		if (line) writeState(line, `Page ${page} of ${pages}`, 'secondary')
+		if (line) writeStatus(line, `Page ${page} of ${pages}`, 'secondary')
 	}
 
 	#watch(): void {

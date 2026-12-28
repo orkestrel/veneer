@@ -1,6 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
+import { writeStatus } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
-import { writeState } from '../helpers.js'
 
 /** Sends the sheet of a specimen to paper alone from the button beside it, and does nothing on load. */
 export class Print implements VeneerComponentInterface {
@@ -56,6 +56,6 @@ export class Print implements VeneerComponentInterface {
 
 	#say(text: string): void {
 		const line = this.#element.querySelector<HTMLElement>('[data-vn-tone]')
-		if (line) writeState(line, text, 'secondary')
+		if (line) writeStatus(line, text, 'secondary')
 	}
 }

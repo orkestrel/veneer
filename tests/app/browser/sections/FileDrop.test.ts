@@ -299,6 +299,7 @@ describe('FileDrop', () => {
 				await pressKeys('{Enter}')
 				expect(form.button.getAttribute('aria-label')).toBe('Stop customs-form.pdf')
 				expect(form.track.getAttribute('aria-valuenow')).toBe('0')
+				expect(form.track.firstElementChild?.getAttribute('data-vn-share')).toBe('0')
 				await pressKeys('{Enter}')
 				expect(form.facts.innerText.replace(/\s+/gu, ' ')).toBe('Stopped 640 KiB')
 				await pressKeys('{Enter}')
@@ -313,6 +314,8 @@ describe('FileDrop', () => {
 				expect(form.track.getAttribute('aria-valuetext')).toBe('Uploaded, 100%')
 				await waitForAnimations(list)
 				const bar = requireValue(form.track.firstElementChild)
+				expect(bar.getAttribute('data-vn-share')).toBe('100')
+				expect([...bar.classList].some((name) => name.startsWith('col-'))).toBe(false)
 				expect(bar.getBoundingClientRect().width).toBeCloseTo(
 					form.track.getBoundingClientRect().width,
 					0,

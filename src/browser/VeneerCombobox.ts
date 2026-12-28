@@ -79,6 +79,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	#reopenDue = false
 	#closeDue = false
 	#refused = false
+	#constraint: string | undefined
 	#busy = false
 	// Holds what the query hook returned for the event in dispatch.
 	#answer: unknown
@@ -229,6 +230,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			})
 			this.#answers.observe(element, { attributes: true, attributeFilter: ['aria-busy'] })
 			this.#set(input, 'hidden', null)
+			this.#set(input, 'required', null)
 			// Chromium puts a scrollable element without a tabindex in the Tab order, so an open frame
 			// that overflows would take Tab's focus from the input and keep it inside the host.
 			this.#set(anatomy.frame, 'tabindex', '-1')
@@ -513,10 +515,10 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 		this.#set(input, 'aria-invalid', this.#refused ? 'true' : control.getAttribute('aria-invalid'))
 		this.#set(input, 'aria-describedby', control.getAttribute('aria-describedby'))
 		this.#set(input, 'aria-required', control.required ? 'true' : null)
-		this.#set(input, 'required', control.required ? '' : null)
 		this.#set(input, 'disabled', control.disabled ? '' : null)
 		if (control.disabled) this.#listbox?.hide()
 		this.#mark(input, invalid, this.#refused || control.classList.contains(invalid))
+		this.#constrain()
 	}
 
 	#observe(records: readonly MutationRecord[]): void {
@@ -544,6 +546,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 				this.input.ownerDocument.activeElement === this.input
 			))
 				this.#reflect(false)
+			else this.#constrain()
 		}
 		if (mirror.length > 0) this.#mirror()
 	}
@@ -588,7 +591,10 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 			if (this.#anatomy.input.value !== text) this.#listbox?.hide()
 			this.#write(text)
 			this.#release()
-		} else if (text !== this.#text && this.#anatomy.input.value === this.#text) this.#write(text)
+		} else {
+			if (text !== this.#text && this.#anatomy.input.value === this.#text) this.#write(text)
+			this.#constrain()
+		}
 	}
 
 	#schedule(event: Event): void {
@@ -615,6 +621,7 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 
 	#refuse(by: VeneerListboxSelection['by']): void {
 		const { input } = this.#anatomy
+		this.#constraint = undefined
 		input.setCustomValidity(this.#message)
 		this.#control.setCustomValidity(this.#message)
 		this.#refused = true
@@ -624,16 +631,49 @@ export class VeneerCombobox implements VeneerComboboxInterface {
 	}
 
 	#release(): void {
-		for (const element of [this.#anatomy.input, this.#control])
-			if (
-				element.validity.customError &&
-				// An element barred from validation reports no message, so the refusal says whose stands.
-				(element.willValidate ? element.validationMessage === this.#message : this.#refused)
-			)
-				element.setCustomValidity('')
-		if (!this.#refused) return
-		this.#refused = false
-		this.#mirror()
+		if (this.#refused) {
+			for (const element of [this.#anatomy.input, this.#control])
+				if (
+					element.validity.customError &&
+					// An element barred from validation reports no message, so the refusal says whose stands.
+					(!element.willValidate || element.validationMessage === this.#message)
+				)
+					element.setCustomValidity('')
+			this.#refused = false
+			this.#mirror()
+			return
+		}
+		if (this.destroyed) {
+			this.#clearConstraint()
+			return
+		}
+		this.#constrain()
+	}
+
+	#constrain(): void {
+		if (this.destroyed || this.#refused) return
+		const { input } = this.#anatomy
+		const { control } = this
+		if (control.willValidate && control.validity.valueMissing) {
+			const message = control.validationMessage
+			this.#constraint = message
+			if (!input.validity.customError || input.validationMessage !== message)
+				input.setCustomValidity(message)
+			return
+		}
+		this.#clearConstraint()
+	}
+
+	#clearConstraint(): void {
+		const { input } = this.#anatomy
+		if (
+			this.#constraint !== undefined &&
+			input.validity.customError &&
+			// An element barred from validation reports no message, so the held wording says whose stands.
+			(!input.willValidate || input.validationMessage === this.#constraint)
+		)
+			input.setCustomValidity('')
+		this.#constraint = undefined
 	}
 
 	#dispatch(): boolean {

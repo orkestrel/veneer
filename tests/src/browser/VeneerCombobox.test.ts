@@ -1246,13 +1246,14 @@ describe('Combobox', () => {
 		}
 	})
 
-	it('mirrors aria-invalid, describedby, required, disabled, and is-invalid onto the input', async () => {
+	it('mirrors aria-invalid, describedby, aria-required, disabled, and is-invalid onto the input and removes an authored required while live', async () => {
 		const fixture = renderComboboxFixture()
 		fixture.input.setAttribute('aria-describedby', 'authored')
+		fixture.input.setAttribute('required', '')
 		const combobox = createVeneerCombobox(fixture.host)
 		const { control, input } = fixture
 		try {
-			expect(input.getAttribute('aria-describedby')).toBeNull()
+			expect([input.getAttribute('aria-describedby'), input.required]).toEqual([null, false])
 			control.setAttribute('aria-invalid', 'true')
 			control.setAttribute('aria-describedby', 'port-help')
 			control.required = true
@@ -1266,24 +1267,33 @@ describe('Combobox', () => {
 					input.getAttribute(name),
 				),
 			).toEqual(['true', 'port-help', 'true', null])
-			expect(input.required).toBe(true)
+			expect([
+				input.required,
+				input.validity.customError,
+				input.validationMessage,
+				control.validity.customError,
+			]).toEqual([false, true, control.validationMessage, false])
 			control.disabled = true
 			await waitForCondition('the input mirrors disabled', () => input.disabled)
 			expect(combobox.show()).toBe(false)
+			expect([input.validity.customError, input.validity.valid]).toEqual([false, true])
 			control.disabled = false
 			control.removeAttribute('aria-invalid')
 			control.classList.remove('is-invalid')
 			await waitForCondition('the input drops the mirrored state', () => !input.disabled)
-			expect([input.hasAttribute('aria-invalid'), input.classList.contains('is-invalid')]).toEqual([
-				false,
-				false,
-			])
+			expect([
+				input.hasAttribute('aria-invalid'),
+				input.classList.contains('is-invalid'),
+				input.validity.customError,
+				input.validationMessage,
+			]).toEqual([false, false, true, control.validationMessage])
 			combobox.destroy()
 			expect(
 				['aria-invalid', 'aria-describedby', 'aria-required', 'required', 'disabled', 'hidden'].map(
 					(name) => input.getAttribute(name),
 				),
-			).toEqual([null, 'authored', null, null, null, ''])
+			).toEqual([null, 'authored', null, '', null, ''])
+			expect([input.validity.customError, input.validity.valueMissing]).toEqual([false, true])
 		} finally {
 			combobox.destroy()
 			fixture.root.remove()
@@ -1750,7 +1760,7 @@ describe('Combobox', () => {
 		},
 	)
 
-	it('takes the required attribute of its select, so was-validated paints the field as the browser judges it', async () => {
+	it('keeps required off its input and mirrors the shortfall validity of its select, so was-validated paints the field as the browser judges it', async () => {
 		const fixture = renderComboboxFixture({ form: true, required: true })
 		const { control, input } = fixture
 		const combobox = createVeneerCombobox(fixture.host)
@@ -1762,7 +1772,15 @@ describe('Combobox', () => {
 					readToken(input, '--bs-form-invalid-border-color'),
 				),
 			)
-			expect([control.validity.valid, input.validity.valueMissing]).toEqual([false, true])
+			expect([
+				control.validity.valid,
+				control.validity.valueMissing,
+				control.validity.customError,
+				input.required,
+				input.validity.valueMissing,
+				input.validity.customError,
+				input.validationMessage,
+			]).toEqual([false, true, false, false, false, true, control.validationMessage])
 			await userEvent.click(input)
 			await userEvent.keyboard('kiel{Enter}')
 			await waitForCondition('the chosen field turns green', () =>
@@ -1771,18 +1789,208 @@ describe('Combobox', () => {
 					readToken(input, '--bs-form-valid-border-color'),
 				),
 			)
-			expect([control.validity.valid, input.validity.valid]).toEqual([true, true])
+			expect([control.validity.valid, input.validity.valid, input.validationMessage]).toEqual([
+				true,
+				true,
+				'',
+			])
 			combobox.clear()
+			expect([input.required, input.validity.customError, input.validationMessage]).toEqual([
+				false,
+				true,
+				control.validationMessage,
+			])
 			control.required = false
-			await waitForCondition('the input drops the mirrored attribute', () => !input.required)
-			expect(input.validity.valid).toBe(true)
+			await waitForCondition(
+				'the input drops the mirrored aria-required',
+				() => !input.hasAttribute('aria-required'),
+			)
+			expect([input.required, input.validity.valid, input.validationMessage]).toEqual([
+				false,
+				true,
+				'',
+			])
 			control.required = true
-			await waitForCondition('the input takes the attribute again', () => input.required)
+			await waitForCondition(
+				'the input takes aria-required again',
+				() => input.getAttribute('aria-required') === 'true',
+			)
+			expect([input.required, input.validity.customError, input.validationMessage]).toEqual([
+				false,
+				true,
+				control.validationMessage,
+			])
 			combobox.destroy()
-			expect(input.required).toBe(false)
+			expect([input.required, input.validity.valid, input.validationMessage]).toEqual([
+				false,
+				true,
+				'',
+			])
 		} finally {
 			combobox.destroy()
 			fixture.root.remove()
+		}
+	})
+
+	it('keeps a typed refusal message over a required select shortfall and restores the shortfall when the refusal ends', async () => {
+		const fixture = renderComboboxFixture({ form: true, required: true })
+		const optional = renderComboboxFixture({ value: 'gdansk' })
+		optional.input.setCustomValidity('Page fault')
+		const { control, input } = fixture
+		const combobox = createVeneerCombobox(fixture.host, {
+			message: 'Choose a port from the list.',
+		})
+		const other = createVeneerCombobox(optional.host)
+		try {
+			expect([
+				input.required,
+				input.validity.customError,
+				input.validationMessage,
+				control.validity.customError,
+			]).toEqual([false, true, control.validationMessage, false])
+			expect([optional.input.validity.customError, optional.input.validationMessage]).toEqual([
+				true,
+				'Page fault',
+			])
+			input.focus()
+			input.value = 'Paris'
+			fixture.next.focus()
+			expect([input.validationMessage, control.validationMessage]).toEqual([
+				'Choose a port from the list.',
+				'Choose a port from the list.',
+			])
+			input.focus()
+			await userEvent.keyboard('{Escape}')
+			expect([
+				control.validity.customError,
+				control.validity.valueMissing,
+				input.validity.customError,
+				input.validationMessage,
+			]).toEqual([false, true, true, control.validationMessage])
+			fixture.next.focus()
+			expect([
+				control.validity.customError,
+				input.validity.customError,
+				input.validationMessage,
+			]).toEqual([false, true, control.validationMessage])
+			input.focus()
+			input.value = 'Nowhere'
+			await userEvent.keyboard('{Enter}')
+			expect(input.validationMessage).toBe('Choose a port from the list.')
+			combobox.refresh()
+			expect([control.validity.customError, input.validationMessage]).toEqual([
+				false,
+				control.validationMessage,
+			])
+			control.value = 'kiel'
+			control.dispatchEvent(new Event('change', { bubbles: true }))
+			expect([input.value, input.validity.valid, input.validationMessage]).toEqual([
+				'Kiel',
+				true,
+				'',
+			])
+			control.value = ''
+			control.dispatchEvent(new Event('change', { bubbles: true }))
+			expect([input.value, input.validity.customError, input.validationMessage]).toEqual([
+				'',
+				true,
+				control.validationMessage,
+			])
+			input.focus()
+			input.value = 'Paris'
+			fixture.next.focus()
+			control.disabled = true
+			await waitForCondition('the input mirrors disabled over a refusal', () => input.disabled)
+			expect(input.validity.customError).toBe(true)
+			control.disabled = false
+			await waitForCondition('the input enables again over a refusal', () => !input.disabled)
+			expect(input.validationMessage).toBe('Choose a port from the list.')
+			combobox.refresh()
+			combobox.destroy()
+			other.destroy()
+			expect([input.validity.valid, input.validationMessage]).toEqual([true, ''])
+			expect([optional.input.validity.customError, optional.input.validationMessage]).toEqual([
+				true,
+				'Page fault',
+			])
+		} finally {
+			combobox.destroy()
+			other.destroy()
+			fixture.root.remove()
+			optional.root.remove()
+		}
+	})
+
+	it('updates the required shortfall validity on form reset after the form resets a chosen value', async () => {
+		const empty = renderComboboxFixture({ form: true, required: true })
+		const emptyForm = requireValue(empty.root instanceof HTMLFormElement ? empty.root : undefined)
+		const preset = renderComboboxFixture({ form: true, required: true, value: 'kiel' })
+		const presetForm = requireValue(
+			preset.root instanceof HTMLFormElement ? preset.root : undefined,
+		)
+		const bound = renderComboboxFixture({ form: true, required: true })
+		const boundForm = requireValue(bound.root instanceof HTMLFormElement ? bound.root : undefined)
+		const first = createVeneerCombobox(empty.host)
+		const second = createVeneerCombobox(preset.host)
+		const third = createVeneerCombobox(bound.host)
+		const adapter = createVeneerForm(boundForm, { guarded: false })
+		try {
+			expect(
+				first.select(
+					requireValue(empty.listbox.querySelector<HTMLElement>('[data-vn-value="kiel"]')),
+				),
+			).toBe(true)
+			expect([empty.input.value, empty.input.validity.valid]).toEqual(['Kiel', true])
+			emptyForm.reset()
+			await waitForCondition(
+				'the unbound reset mirrors the shortfall after the form resets',
+				() => empty.input.validity.customError,
+			)
+			expect([
+				empty.control.value,
+				empty.input.value,
+				empty.input.validity.customError,
+				empty.input.validationMessage,
+			]).toEqual(['', '', true, empty.control.validationMessage])
+
+			second.clear()
+			expect([preset.input.value, preset.input.validity.customError]).toEqual(['', true])
+			presetForm.reset()
+			await waitForCondition(
+				'the unbound reset restores the chosen port',
+				() => preset.input.value === 'Kiel',
+			)
+			expect([
+				preset.control.value,
+				preset.input.validity.valid,
+				preset.input.validationMessage,
+			]).toEqual(['kiel', true, ''])
+
+			expect(
+				third.select(
+					requireValue(bound.listbox.querySelector<HTMLElement>('[data-vn-value="kiel"]')),
+				),
+			).toBe(true)
+			expect([bound.input.value, bound.input.validity.valid]).toEqual(['Kiel', true])
+			boundForm.reset()
+			expect([bound.control.value, bound.input.value, bound.input.validity.customError]).toEqual([
+				'',
+				'',
+				true,
+			])
+			await waitForCondition(
+				'the scheduled reset reread aligns the bound shortfall message',
+				() => bound.input.validationMessage === bound.control.validationMessage,
+			)
+			expect(bound.input.validationMessage).toBe(bound.control.validationMessage)
+		} finally {
+			first.destroy()
+			second.destroy()
+			third.destroy()
+			adapter.destroy()
+			empty.root.remove()
+			preset.root.remove()
+			bound.root.remove()
 		}
 	})
 
@@ -1800,6 +2008,13 @@ describe('Combobox', () => {
 		})
 		const combobox = createVeneerCombobox(fixture.host)
 		try {
+			expect([
+				fixture.input.required,
+				fixture.control.validity.customError,
+				fixture.control.validity.valueMissing,
+			]).toEqual([false, false, true])
+			expect(fixture.input.validationMessage).toBe(fixture.control.validationMessage)
+			expect(fixture.input.validationMessage.length).toBeGreaterThan(0)
 			form.requestSubmit()
 			expect(refused.calls).toEqual([[fixture.control], [fixture.input]])
 			expect(focused.calls.at(-1)).toEqual([fixture.input])

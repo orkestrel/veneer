@@ -156,6 +156,52 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 		]),
 	}),
 	Object.freeze({
+		name: 'form',
+		subjects: Object.freeze(['src/browser/VeneerForm.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'reportsWhileLive',
+			'reportsAfterFocusAndRender',
+			'reportsOnlyExternal',
+			'dropsOvertakenAbort',
+			'clearsOnDestroy',
+			'keepsAbortedForCurrent',
+		]),
+		states: 5000,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'reportsWhileLive',
+				from: '	if (state.destroyed) return\n	const current = state.receipt\n',
+				to: '	const current = state.receipt\n',
+			}),
+			Object.freeze({
+				target: 'reportsAfterFocusAndRender',
+				from: "\tif (!state.external) {\n\t\tstate.receipt = 'none'\n\t\treturn\n\t}\n",
+				to: '\tif (!state.external) {\n\t\treturn\n\t}\n',
+			}),
+			Object.freeze({
+				target: 'reportsOnlyExternal',
+				from: '	if (!state.external) return\n	state.reported[slot] = true\n',
+				to: '	state.reported[slot] = true\n',
+			}),
+			Object.freeze({
+				target: 'dropsOvertakenAbort',
+				from: '	const current = state.receipt\n	if (state.receipt !== slot) return\n	state.aborted = false\n',
+				to: '	const current = state.receipt\n	state.aborted = false\n',
+			}),
+			Object.freeze({
+				target: 'clearsOnDestroy',
+				from: '	state.aborted = false\n	state.refused = false\n}\n',
+				to: '	state.aborted = false\n}\n',
+			}),
+			Object.freeze({
+				target: 'keepsAbortedForCurrent',
+				from: "export function reset(): void {\n	if (state.destroyed) return\n	state.open = false\n	state.receipt = 'none'\n	state.aborted = false\n",
+				to: "export function reset(): void {\n	if (state.destroyed) return\n	state.open = false\n	state.receipt = 'none'\n",
+			}),
+		]),
+	}),
+	Object.freeze({
 		name: 'wake',
 		subjects: Object.freeze(['src/browser/VeneerWake.ts']),
 		deadlock: false,
@@ -1104,6 +1150,52 @@ export const TLA_CASES: readonly TLACase[] = Object.freeze([
 				target: 'neverSaysSavedAfterCancel',
 				from: '	if (state.canceled) return\n	state.canceledAt = false\n',
 				to: '',
+			}),
+		]),
+	}),
+	Object.freeze({
+		name: 'splitter',
+		subjects: Object.freeze(['src/browser/VeneerSplitter.ts']),
+		deadlock: false,
+		invariants: Object.freeze([
+			'releasesWhenDormant',
+			'projectsWhenAwake',
+			'dropsCaptureWithoutBox',
+			'changesOnlyWithBox',
+			'restoresOriginOnAbort',
+			'releasesOnDestroy',
+		]),
+		states: 1200,
+		controls: Object.freeze([
+			Object.freeze({
+				target: 'releasesWhenDormant',
+				from: '		if (state.projected) release()\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'projectsWhenAwake',
+				from: "	if (!state.projected) {\n		state.notice = 'none'\n		project()\n	}\n",
+				to: '',
+			}),
+			Object.freeze({
+				target: 'dropsCaptureWithoutBox',
+				from: '		if (state.captured) checkGeometry()\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'changesOnlyWithBox',
+				from: "export function call(kind: 'resize' | 'collapse' | 'expand'): void {\n	if (state.destroyed || state.captured) return\n	reconcile()\n	if (!state.box) return\n",
+				to: "export function call(kind: 'resize' | 'collapse' | 'expand'): void {\n	if (state.destroyed || state.captured) return\n	reconcile()\n",
+			}),
+			Object.freeze({
+				target: 'restoresOriginOnAbort',
+				from: '		state.size = state.origin\n',
+				to: '',
+			}),
+			Object.freeze({
+				target: 'releasesOnDestroy',
+				from: '	state.abortedAt = false\n	release()\n',
+				to: '	state.abortedAt = false\n',
 			}),
 		]),
 	}),

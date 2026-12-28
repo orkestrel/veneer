@@ -1,10 +1,10 @@
 import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { findExample, writeState } from '../helpers.js'
+import { writeStatus } from '@src/browser'
+import { findExample } from '../helpers.js'
 
 /** Runs the alert, checklist, and banner specimens from their own controls; nothing starts on load. */
 export class Alerts implements VeneerComponentInterface {
-	static readonly #shares: readonly string[] = Object.freeze(['w-25', 'w-50', 'w-75', 'w-100'])
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 
@@ -44,7 +44,7 @@ export class Alerts implements VeneerComponentInterface {
 	// Each figure holds one state line, which speaks for every control of the figure.
 	#say(control: Element, text: string, tone: SpecimenTone): void {
 		const line = findExample(control).querySelector<HTMLElement>('[data-vn-tone]')
-		if (line) writeState(line, text, tone)
+		if (line) writeStatus(line, text, tone)
 	}
 
 	#tone(control: HTMLElement): SpecimenTone {
@@ -58,10 +58,10 @@ export class Alerts implements VeneerComponentInterface {
 			)
 	}
 
-	// The bar takes a quarter of its track for each checked step, because the width utilities step so.
 	#check(): void {
 		for (const list of this.#find('[data-alerts-steps]')) {
 			const bar = list.querySelector('.progress')
+			const fill = bar?.querySelector<HTMLElement>('.progress-bar')
 			const count = list.querySelector('[data-alerts-count]')
 			const boxes = [...list.querySelectorAll('input')]
 			this.#listen(list, 'change', ({ target }) => {
@@ -70,8 +70,8 @@ export class Alerts implements VeneerComponentInterface {
 				const left = boxes.length - done
 				bar?.setAttribute('aria-valuenow', String(done))
 				bar?.setAttribute('aria-valuetext', `${done} of ${boxes.length} steps done`)
-				bar?.firstElementChild?.classList.remove(...Alerts.#shares)
-				if (done > 0) bar?.firstElementChild?.classList.add(Alerts.#shares[done - 1] ?? 'w-100')
+				if (fill)
+					fill.dataset.vnShare = String(boxes.length === 0 ? 0 : (done / boxes.length) * 100)
 				if (count) count.textContent = `${done} of ${boxes.length}`
 				const label = target.labels?.[0]?.textContent.trim() ?? ''
 				this.#say(

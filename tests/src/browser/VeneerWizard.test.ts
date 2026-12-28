@@ -1,3 +1,4 @@
+import type { MatrixCase } from '@orkestrel/test'
 import type { VeneerWizardEventMap, VeneerWizardNotice } from '@src/browser'
 import { attempt } from '@orkestrel/contract'
 import { createForm } from '@orkestrel/form'
@@ -8,12 +9,27 @@ import {
 	createVeneerAutocomplete,
 	createVeneerCalendar,
 	createVeneerCombobox,
+	createVeneerConfirm,
 	createVeneerForm,
 	createVeneerWizard,
 	createVeneerWizardPlugin,
 } from '@src/browser'
-import { createRecorder, requireValue, waitForDelay } from '@orkestrel/test'
-import { build, pressKeys, readAccessibilityNode, render } from '@orkestrel/test/browser'
+import {
+	createRecorder,
+	filterMatrixRows,
+	parseMatrix,
+	requireValue,
+	scanMatrixCases,
+	waitForDelay,
+} from '@orkestrel/test'
+import {
+	build,
+	createKeyboardEvent,
+	pressKeys,
+	readAccessibilityNode,
+	render,
+} from '@orkestrel/test/browser'
+import wizardMatrix from '../../fixtures/matrices/wizard.md?raw'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import {
@@ -1265,6 +1281,295 @@ describe('VeneerWizard', () => {
 			wizard.destroy()
 			adapter.destroy()
 			root.remove()
+		}
+	})
+
+	it('holds danger on a refused wizard status tone and restores the authored tone on move, reset, and destroy', async () => {
+		const proof =
+			'holds danger on a refused wizard status tone and restores the authored tone on move, reset, and destroy'
+		const tonedModes = ['ancestor', 'self', 'absent'] as const
+		const exits = ['move', 'reset', 'destroy'] as const
+		const editedModes = [false, true] as const
+		const cases: MatrixCase[] = []
+		for (const toned of tonedModes) {
+			for (const exit of exits) {
+				for (const edited of editedModes) {
+					const statusMarkup =
+						toned === 'ancestor'
+							? '<div class="status-wrap" data-vn-tone="secondary"><p role="status" data-vn-wizard-status>Step 1 of 2: Parcel</p></div>'
+							: toned === 'self'
+								? '<p role="status" data-vn-tone="secondary" data-vn-wizard-status>Step 1 of 2: Parcel</p>'
+								: '<p role="status" data-vn-wizard-status>Step 1 of 2: Parcel</p>'
+					const root = render(`
+						<form id="tone-wizard" data-vn-wizard>
+							${statusMarkup}
+							<fieldset name="parcel" data-vn-wizard-step>
+								<legend>Parcel</legend>
+								<input name="weight" aria-label="Weight" required>
+								<button type="button" commandfor="tone-wizard" command="--next">Next</button>
+							</fieldset>
+							<fieldset name="done" data-vn-wizard-step>
+								<legend>Done</legend>
+								<button type="button" commandfor="tone-wizard" command="--previous">Back</button>
+								<button type="submit">Send</button>
+							</fieldset>
+						</form>
+					`)
+					const form = requireValue(root.querySelector('form'))
+					const [, doneStep] = form.querySelectorAll('fieldset')
+					const weight = requireValue(form.querySelector<HTMLInputElement>('input[name="weight"]'))
+					const next = requireValue(
+						form.querySelector<HTMLButtonElement>('button[command="--next"]'),
+					)
+					const carrier =
+						toned === 'ancestor'
+							? requireValue(form.querySelector<HTMLElement>('.status-wrap'))
+							: requireValue(form.querySelector<HTMLElement>('[data-vn-wizard-status]'))
+					const wizard = createVeneerWizard(form)
+					try {
+						next.click()
+						const refusedRaw = carrier.getAttribute('data-vn-tone')
+						const refusedTone =
+							toned === 'absent'
+								? refusedRaw === null
+									? 'untouched'
+									: 'written'
+								: refusedRaw === 'danger'
+									? 'danger'
+									: 'other'
+						for (const value of edited && toned !== 'absent' ? ['info'] : [])
+							carrier.setAttribute('data-vn-tone', value)
+						for (const step of exit === 'move' ? [requireValue(doneStep)] : []) {
+							weight.value = '42'
+							wizard.show(step)
+						}
+						for (const target of exit === 'reset' ? [form] : []) {
+							target.reset()
+							await waitForDelay(5)
+						}
+						for (const target of exit === 'destroy' ? [wizard] : []) target.destroy()
+						const afterRaw = carrier.getAttribute('data-vn-tone')
+						const afterTone =
+							toned === 'absent'
+								? afterRaw === null
+									? 'untouched'
+									: 'written'
+								: afterRaw === 'secondary'
+									? 'authored'
+									: afterRaw === 'info'
+										? 'page'
+										: 'other'
+						cases.push({
+							subject: { toned, exit, edited },
+							observed: {
+								'refused-tone': refusedTone,
+								'after-tone': afterTone,
+								'tone-proof': proof,
+							},
+						})
+					} finally {
+						wizard.destroy()
+						root.remove()
+					}
+				}
+			}
+		}
+		expect(cases).toHaveLength(18)
+		const matrix = filterMatrixRows(
+			parseMatrix('wizard', wizardMatrix),
+			(row) => row.section === 'Refusal tone',
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+
+		// Form reset on step 2 with a prevented show event still writes the step sentence and restores the authored tone.
+		const preventedRoot = render(`
+			<form id="tone-prevented-wizard" data-vn-wizard>
+				<div class="status-wrap" data-vn-tone="secondary"><p role="status" data-vn-wizard-status>Step 1 of 2: Parcel</p></div>
+				<fieldset name="parcel" data-vn-wizard-step>
+					<legend>Parcel</legend>
+					<input name="weight" aria-label="Weight" value="42" required>
+					<button type="button" commandfor="tone-prevented-wizard" command="--next">Next</button>
+				</fieldset>
+				<fieldset name="done" data-vn-wizard-step>
+					<legend>Done</legend>
+					<input name="city" aria-label="City" required>
+					<button type="submit">Send</button>
+				</fieldset>
+			</form>
+		`)
+		const preventedForm = requireValue(preventedRoot.querySelector('form'))
+		const preventedCarrier = requireValue(preventedForm.querySelector<HTMLElement>('.status-wrap'))
+		const [, secondStep] = preventedForm.querySelectorAll('fieldset')
+		const submit = requireValue(
+			preventedForm.querySelector<HTMLButtonElement>('button[type="submit"]'),
+		)
+		const preventedWizard = createVeneerWizard(preventedForm)
+		try {
+			preventedWizard.show(requireValue(secondStep))
+			submit.click()
+			expect(preventedCarrier.getAttribute('data-vn-tone')).toBe('danger')
+			preventedForm.addEventListener(VENEER_WIZARD_EVENTS.show, (event) => event.preventDefault(), {
+				once: true,
+			})
+			preventedForm.reset()
+			await waitForDelay(5)
+			expect([preventedWizard.step, preventedCarrier.getAttribute('data-vn-tone')]).toStrictEqual([
+				secondStep,
+				'secondary',
+			])
+		} finally {
+			preventedWizard.destroy()
+			preventedRoot.remove()
+		}
+	})
+
+	it('shares one toned status line between VeneerWizard and VeneerConfirm in every hold and end order', async () => {
+		const proof =
+			'shares one toned status line between VeneerWizard and VeneerConfirm in every hold and end order'
+		const engines = ['wizard', 'confirm'] as const
+		const editedModes = [false, true] as const
+		const cases: MatrixCase[] = []
+		for (const firstHold of engines) {
+			for (const firstEnd of engines) {
+				for (const edited of editedModes) {
+					const root = render(`
+						<form id="shared-tone-wizard" data-vn-wizard>
+							<div class="status-wrap" data-vn-tone="secondary">
+								<output for="shared-clear-btn" data-vn-wizard-status>Step 1 of 2: Parcel</output>
+							</div>
+							<fieldset name="parcel" data-vn-wizard-step>
+								<legend>Parcel</legend>
+								<div data-hold-note>Note</div>
+								<button id="shared-clear-btn" type="button" class="btn btn-body" data-vn-confirm-kept>Clear</button>
+								<button type="button" commandfor="shared-tone-wizard" command="--next">Next</button>
+							</fieldset>
+							<fieldset name="done" data-vn-wizard-step>
+								<legend>Done</legend>
+								<button type="submit">Send</button>
+							</fieldset>
+						</form>
+					`)
+					document.body.append(root)
+					const form = requireValue(root.querySelector('form'))
+					const [, doneStep] = form.querySelectorAll('fieldset')
+					const carrier = requireValue(form.querySelector<HTMLElement>('.status-wrap'))
+					const note = requireValue(form.querySelector<HTMLElement>('[data-hold-note]'))
+					const clearButton = requireValue(
+						form.querySelector<HTMLButtonElement>('#shared-clear-btn'),
+					)
+					const wizard = createVeneerWizard(form, {
+						refuse: (step) => (step.contains(note) ? [note] : []),
+					})
+					const confirm = createVeneerConfirm(clearButton, {
+						duration: 0,
+						describe: () => 'Press Clear again.',
+					})
+					try {
+						const acquireOrder =
+							firstHold === 'wizard'
+								? (['wizard', 'confirm'] as const)
+								: (['confirm', 'wizard'] as const)
+						for (const engine of acquireOrder) {
+							for (const step of engine === 'wizard' ? [requireValue(doneStep)] : [])
+								wizard.show(step)
+							for (const button of engine === 'confirm' ? [clearButton] : []) button.click()
+						}
+						for (const value of edited ? ['info'] : []) carrier.setAttribute('data-vn-tone', value)
+						const endOrder =
+							firstEnd === 'wizard'
+								? (['wizard', 'confirm'] as const)
+								: (['confirm', 'wizard'] as const)
+						const observedTones: Array<string | null> = []
+						for (const engine of endOrder) {
+							for (const target of engine === 'wizard' ? [form] : []) {
+								target.reset()
+								await waitForDelay(5)
+							}
+							for (const button of engine === 'confirm' ? [clearButton] : [])
+								button.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+							observedTones.push(carrier.getAttribute('data-vn-tone'))
+						}
+						const [midRaw, finalRaw] = observedTones
+						const midTone =
+							midRaw === 'danger'
+								? 'danger'
+								: midRaw === 'warning'
+									? 'warning'
+									: midRaw === 'info'
+										? 'page'
+										: 'other'
+						const finalTone =
+							finalRaw === 'secondary' ? 'authored' : finalRaw === 'info' ? 'page' : 'other'
+						cases.push({
+							subject: { 'first-hold': firstHold, 'first-end': firstEnd, edited },
+							observed: { 'mid-tone': midTone, 'final-tone': finalTone, 'shared-proof': proof },
+						})
+					} finally {
+						confirm.destroy()
+						wizard.destroy()
+						root.remove()
+					}
+				}
+			}
+		}
+		expect(cases).toHaveLength(8)
+		const matrix = filterMatrixRows(
+			parseMatrix('wizard', wizardMatrix),
+			(row) => row.section === 'Shared tone',
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+
+		// Focus handoff: confirm armed, then wizard refuses a focusable input (disarming confirm through focusout), then wizard moves -> authored tone returns.
+		const handoffRoot = render(`
+			<form id="handoff-wizard" data-vn-wizard>
+				<div class="status-wrap" data-vn-tone="secondary">
+					<output for="handoff-clear-btn" data-vn-wizard-status>Step 1 of 2: Parcel</output>
+				</div>
+				<fieldset name="parcel" data-vn-wizard-step>
+					<legend>Parcel</legend>
+					<input name="weight" aria-label="Weight" required>
+					<button id="handoff-clear-btn" type="button" class="btn btn-body" data-vn-confirm-kept>Clear</button>
+					<button type="button" commandfor="handoff-wizard" command="--next">Next</button>
+				</fieldset>
+				<fieldset name="done" data-vn-wizard-step>
+					<legend>Done</legend>
+					<button type="submit">Send</button>
+				</fieldset>
+			</form>
+		`)
+		document.body.append(handoffRoot)
+		const handoffForm = requireValue(handoffRoot.querySelector('form'))
+		const [, handoffDone] = handoffForm.querySelectorAll('fieldset')
+		const handoffCarrier = requireValue(handoffForm.querySelector<HTMLElement>('.status-wrap'))
+		const handoffWeight = requireValue(
+			handoffForm.querySelector<HTMLInputElement>('input[name="weight"]'),
+		)
+		const handoffClear = requireValue(
+			handoffForm.querySelector<HTMLButtonElement>('#handoff-clear-btn'),
+		)
+		const handoffWizard = createVeneerWizard(handoffForm)
+		const handoffConfirm = createVeneerConfirm(handoffClear, {
+			duration: 0,
+			describe: () => 'Press Clear again.',
+		})
+		try {
+			handoffClear.click()
+			expect([handoffConfirm.armed, handoffCarrier.getAttribute('data-vn-tone')]).toStrictEqual([
+				true,
+				'warning',
+			])
+			handoffWizard.show(requireValue(handoffDone))
+			expect([handoffConfirm.armed, handoffCarrier.getAttribute('data-vn-tone')]).toStrictEqual([
+				false,
+				'danger',
+			])
+			handoffWeight.value = '42'
+			handoffWizard.show(requireValue(handoffDone))
+			expect(handoffCarrier.getAttribute('data-vn-tone')).toBe('secondary')
+		} finally {
+			handoffConfirm.destroy()
+			handoffWizard.destroy()
+			handoffRoot.remove()
 		}
 	})
 })

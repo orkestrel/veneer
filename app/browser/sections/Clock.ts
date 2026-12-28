@@ -6,8 +6,9 @@ import {
 	createVeneerTimer,
 	renderTimerDuration,
 	showPane,
+	writeStatus,
 } from '@src/browser'
-import { buildElement, writeState } from '../helpers.js'
+import { buildElement } from '../helpers.js'
 
 /** Says how far each city stands from the reader, and drives the stopwatch, the timer, and the weekly deadline. */
 export class Clock implements VeneerComponentInterface {
@@ -81,12 +82,12 @@ export class Clock implements VeneerComponentInterface {
 					const list = host.querySelector('ol') ?? this.#list(host)
 					list.append(this.#build(detail))
 					const count = list.childElementCount
-					writeState(line, `Lap ${count}: ${renderTimerDuration(detail.time, 1)}.`, 'secondary')
+					writeStatus(line, `Lap ${count}: ${renderTimerDuration(detail.time, 1)}.`, 'secondary')
 				},
 				mark: ({ detail }) => {
 					const unit = VENEER_TIMER_UNITS.find(({ span }) => detail.mark % span === 0)
 					if (unit)
-						writeState(line, `${this.#count(detail.mark / unit.span, unit.unit)} left.`, 'warning')
+						writeStatus(line, `${this.#count(detail.mark / unit.span, unit.unit)} left.`, 'warning')
 				},
 			},
 		})
@@ -139,11 +140,11 @@ export class Clock implements VeneerComponentInterface {
 
 	// Writes the phase of a timer in words. A stopwatch stops where a timer pauses.
 	#say(line: HTMLElement, { phase, time }: VeneerTimerInterface, stopwatch: boolean): void {
-		if (phase === 'idle') writeState(line, 'Ready to start.', 'secondary')
-		if (phase === 'active') writeState(line, 'Running.', 'secondary')
-		if (phase === 'ended') writeState(line, 'Time is up.', 'success')
+		if (phase === 'idle') writeStatus(line, 'Ready to start.', 'secondary')
+		if (phase === 'active') writeStatus(line, 'Running.', 'secondary')
+		if (phase === 'ended') writeStatus(line, 'Time is up.', 'success')
 		if (phase === 'paused')
-			writeState(
+			writeStatus(
 				line,
 				stopwatch
 					? `Stopped at ${renderTimerDuration(time, 1)}.`

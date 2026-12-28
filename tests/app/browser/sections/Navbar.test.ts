@@ -599,7 +599,23 @@ describe('Navbar', () => {
 				)
 				const marks = [...lanes.querySelectorAll('.tab-pane')]
 				const top = lanes.getBoundingClientRect().top
-				expect(marks.map((mark) => mark.classList.contains('active'))).toStrictEqual([true, false])
+				const turns: Array<readonly [boolean, string | null, readonly string[]]> = []
+				group.addEventListener(
+					'show.bs.collapse',
+					() =>
+						queueMicrotask(() =>
+							turns.push([
+								group.classList.contains('show'),
+								lanes.getAttribute('aria-expanded'),
+								marks.map((mark) => readStyle(mark, 'visibility')),
+							]),
+						),
+					{ once: true },
+				)
+				expect(marks.map((mark) => readStyle(mark, 'visibility'))).toStrictEqual([
+					'visible',
+					'hidden',
+				])
 				expect(group.checkVisibility()).toBe(false)
 				await page.elementLocator(lanes).click()
 				await waitForCondition(
@@ -607,8 +623,12 @@ describe('Navbar', () => {
 					() => group.classList.contains('show'),
 					COMPONENT_WAIT,
 				)
+				expect(turns).toStrictEqual([[false, 'true', ['hidden', 'visible']]])
 				expect(lanes.getAttribute('aria-expanded')).toBe('true')
-				expect(marks.map((mark) => mark.classList.contains('active'))).toStrictEqual([false, true])
+				expect(marks.map((mark) => readStyle(mark, 'visibility'))).toStrictEqual([
+					'hidden',
+					'visible',
+				])
 				expect(lanes.getBoundingClientRect().top).toBe(top)
 				expect(document.activeElement).toBe(lanes)
 				const account = requireValue(scope.getByRole('button', { name: 'Mara Ellison' }).element())

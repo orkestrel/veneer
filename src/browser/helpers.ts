@@ -51,6 +51,7 @@ import type {
 	VeneerSplitterOptions,
 	VeneerFloaterAnatomy,
 	VeneerFloaterGeometry,
+	VeneerFloaterGesture,
 	VeneerFloaterOptions,
 	VeneerFloaterPlace,
 	VeneerFloaterPoint,
@@ -77,6 +78,7 @@ import type {
 	VeneerClockOptions,
 	VeneerClockTime,
 	VeneerTimerOptions,
+	VeneerTone,
 	VeneerPasswordNotice,
 	VeneerPasswordOptions,
 	VeneerCalendarOptions,
@@ -128,6 +130,7 @@ import {
 	VENEER_EDITOR_REFUSED,
 	VENEER_EDITOR_SCHEMES,
 	VENEER_EDITOR_WRAPPERS,
+	VENEER_FLOATER_LEAD,
 	VENEER_FLOATER_PLACES,
 	VENEER_FORM_EVENTS,
 	VENEER_MODE_CHOICES,
@@ -3365,6 +3368,36 @@ export function readFloaterMarkup(element: HTMLElement): VeneerFloaterOptions {
 }
 
 /**
+ * Computes the point that a snap release is measured from: the pointer's whole travel, led by its last movement.
+ * @param gesture - Moved gesture with its start, geometry, and traces.
+ * @param time - Time of the release event in milliseconds. A trace older than `VENEER_FLOATER_LEAD.time` adds no lead, so a pointer that rests before it lets go adds none.
+ * @returns A frozen point of two fractions from 0 to 1.
+ * @example
+ * computeFloaterRelease(gesture, event.timeStamp)
+ */
+export function computeFloaterRelease(
+	gesture: Omit<VeneerFloaterGesture, 'observers'>,
+	time: number,
+): VeneerFloaterPoint {
+	const { geometry, start, traces } = gesture
+	const last = traces.at(-1)
+	if (last === undefined) return start
+	const first = traces.find((trace) => time - trace.time <= VENEER_FLOATER_LEAD.time) ?? last
+	const [inline, block] = (
+		[
+			[start.inline, last.x - gesture.x, last.x - first.x, geometry.inline * geometry.sign],
+			[start.block, last.y - gesture.y, last.y - first.y, geometry.block],
+		] as const
+	).map(([origin, travel, lead, room]) => {
+		if (room === 0) return origin
+		const { limit } = VENEER_FLOATER_LEAD
+		const share = Math.max(-limit, Math.min(limit, lead / room))
+		return Math.max(0, Math.min(1, origin + travel / room + share))
+	})
+	return Object.freeze({ inline: inline ?? start.inline, block: block ?? start.block })
+}
+
+/**
  * Computes the listed floater place nearest to a fraction pair, breaking ties by list order.
  * @param point - Release fractions from 0 to 1.
  * @param places - Nonempty ordered reachable places.
@@ -3717,6 +3750,49 @@ export function readLanguage(element: Element): string {
  */
 export function writeText(element: Element, text: string): void {
 	if (element.textContent !== text) element.textContent = text
+}
+
+/**
+ * Writes a toned status line's `data-vn-tone`, direct mark classes, and words part, each only where it differs.
+ * @param line - Status line element that takes `data-vn-tone`. The words part is `line` where it matches `[role="status"], output`, else its first such descendant, else the element after its mark; a line with no words part changes nothing.
+ * @param text - Sentence to write through {@link writeText}. An empty line is `''` (empty string with no text or child nodes), which matches CSS `:empty` and hides a leading `.status-dot`; white space alone does not match `:empty`.
+ * @param tone - Theme-color key written to `data-vn-tone`. Default: `'secondary'`.
+ * @param busy - If `true`, switches a direct child `.status-dot` or `.spinner-border` mark to `spinner-border spinner-border-sm`; if `false`, to `status-dot`. Default: `false`.
+ * @remarks
+ * Never writes `aria-busy`, moves focus, or holds state. When `line` itself is the words part, no direct child mark is written because writing `line.textContent` replaces child nodes when the text differs.
+ * @example
+ * writeStatus(document.createElement('output'), 'Saved', 'success')
+ */
+export function writeStatus(
+	line: HTMLElement,
+	text: string,
+	tone: VeneerTone = 'secondary',
+	busy = false,
+): void {
+	const dot = CLASS_NAMES.veneer.components.status.dot
+	const spinner = CLASS_NAMES.bootstrap.components.spinner.border.base
+	const small = CLASS_NAMES.bootstrap.components.spinner.border.sm
+	const mark = [...line.children].find(
+		(child) => child.classList.contains(dot) || child.classList.contains(spinner),
+	)
+	const words = line.matches('[role="status"], output')
+		? line
+		: (line.querySelector('[role="status"], output') ?? mark?.nextElementSibling)
+	if (words === null || words === undefined) return
+	const toneAttribute = ATTRIBUTE_NAMES.veneer.tone
+	if (line.getAttribute(toneAttribute) !== tone) line.setAttribute(toneAttribute, tone)
+	if (mark !== undefined && words !== line) {
+		if (busy) {
+			if (mark.classList.contains(dot)) mark.classList.remove(dot)
+			if (!mark.classList.contains(spinner)) mark.classList.add(spinner)
+			if (!mark.classList.contains(small)) mark.classList.add(small)
+		} else {
+			if (mark.classList.contains(spinner)) mark.classList.remove(spinner)
+			if (mark.classList.contains(small)) mark.classList.remove(small)
+			if (!mark.classList.contains(dot)) mark.classList.add(dot)
+		}
+	}
+	writeText(words, text)
 }
 
 /**

@@ -1,14 +1,14 @@
 import type { FormSubmission } from '@orkestrel/form'
 import type { VeneerComponentInterface, VeneerFormInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { isFormControl } from '@orkestrel/form/browser'
 import {
 	BOOTSTRAP_OFFCANVAS_EVENTS,
 	createBootstrapOffcanvas,
 	createVeneerForm,
+	returnFocus,
 	showPane,
+	writeStatus,
 } from '@src/browser'
-import { writeState } from '../helpers.js'
 
 /** Computes each cart and its summary in cents, and runs the checkout that takes an order over; nothing starts on load and nothing is sent. */
 export class Cart implements VeneerComponentInterface {
@@ -65,7 +65,7 @@ export class Cart implements VeneerComponentInterface {
 
 	#say(host: HTMLElement, text: string, tone: SpecimenTone = 'secondary'): void {
 		const line = host.querySelector<HTMLElement>('[data-vn-tone]')
-		if (line !== null) writeState(line, text, tone)
+		if (line !== null) writeStatus(line, text, tone)
 	}
 
 	#basket(host: HTMLElement): void {
@@ -97,20 +97,22 @@ export class Cart implements VeneerComponentInterface {
 			line.dataset.cartLine = String(this.#removed(host).length + 1)
 			const total = this.#write(host)
 			// The pressed button leaves with its line, so the focus moves to the next line, the one before it, or Undo.
-			;(next ?? host)
-				.querySelector<HTMLElement>(next ? '[data-cart-remove]' : '[data-cart-undo]')
-				?.focus()
+			const heir = (next ?? host).querySelector<HTMLElement>(
+				next ? '[data-cart-remove]' : '[data-cart-undo]',
+			)
+			if (heir !== null) returnFocus(line, undefined, { fallback: [heir] })
 			this.#say(
 				host,
 				`${this.#name(line)} is removed. ${next ? `The total is ${total}.` : 'The cart is empty.'}`,
 			)
 		})
-		this.#press(host, '[data-cart-undo]', () => {
+		this.#press(host, '[data-cart-undo]', (button) => {
 			const line = this.#latest(host)
 			if (line === undefined) return
 			line.dataset.cartLine = ''
 			const total = this.#write(host)
-			line.querySelector<HTMLElement>('[data-cart-remove]')?.focus()
+			const heir = line.querySelector<HTMLElement>('[data-cart-remove]')
+			if (heir !== null) returnFocus(button, undefined, { fallback: [heir] })
 			this.#say(host, `${this.#name(line)} is back. The total is ${total}.`)
 		})
 		this.#press(host, '[data-cart-checkout]', (button) => this.#order(host, button))
@@ -139,7 +141,7 @@ export class Cart implements VeneerComponentInterface {
 	}
 
 	#mark(field: HTMLInputElement): void {
-		field.classList.toggle('border-danger', !field.validity.valid)
+		field.classList.toggle('is-invalid', !field.validity.valid)
 		field.setAttribute('aria-invalid', String(!field.validity.valid))
 	}
 
@@ -232,10 +234,11 @@ export class Cart implements VeneerComponentInterface {
 		const rest = form.querySelector('[role="status"]')?.textContent ?? ''
 		const level = form.querySelector('.level')
 		this.#bind(form)
-		this.#press(form, '[data-cart-edit]', () => {
+		this.#press(form, '[data-cart-edit]', (button) => {
 			for (const set of form.querySelectorAll('fieldset')) set.disabled = false
 			showPane(level, 0)
-			form.querySelector<HTMLElement>('input, select')?.focus()
+			const heir = form.querySelector<HTMLElement>('input, select')
+			if (heir !== null) returnFocus(button, undefined, { fallback: [heir] })
 			this.#say(form, rest)
 		})
 		this.#press(form, '[data-cart-pay]', (_button, event) => {
@@ -248,9 +251,10 @@ export class Cart implements VeneerComponentInterface {
 				'success',
 			)
 		})
-		this.#press(form, '[data-cart-restart]', () => {
+		this.#press(form, '[data-cart-restart]', (button) => {
 			this.#open(form)
-			form.querySelector<HTMLElement>('input, select')?.focus()
+			const heir = form.querySelector<HTMLElement>('input, select')
+			if (heir !== null) returnFocus(button, undefined, { fallback: [heir] })
 			this.#say(form, rest)
 		})
 	}
@@ -259,31 +263,20 @@ export class Cart implements VeneerComponentInterface {
 		const adapter: VeneerFormInterface = createVeneerForm(form, {
 			guarded: false,
 			binding: { on: { submit: (receipt) => this.#review(form, adapter, receipt) } },
+			on: {
+				refuse: ({ detail }) => {
+					const count = detail.fields.length
+					this.#say(
+						form,
+						count === 1 ? '1 field needs an answer.' : `${count} fields need an answer.`,
+						'danger',
+					)
+				},
+			},
 		})
 		const lifetime = new AbortController()
 		this.#adapters.set(form, lifetime)
 		lifetime.signal.addEventListener('abort', () => adapter.destroy(), { once: true })
-		// Runs after the form binding, so each refused control already carries aria-invalid.
-		form.addEventListener(
-			'submit',
-			() => {
-				const names = new Set(
-					[...form.elements]
-						.filter(isFormControl)
-						.filter(
-							(control) => control.getAttribute('aria-invalid') === 'true' && control.name !== '',
-						)
-						.map((control) => control.name),
-				)
-				if (names.size === 0) return
-				this.#say(
-					form,
-					names.size === 1 ? '1 field needs an answer.' : `${names.size} fields need an answer.`,
-					'danger',
-				)
-			},
-			{ signal: lifetime.signal },
-		)
 	}
 
 	#review(form: HTMLFormElement, adapter: VeneerFormInterface, receipt: FormSubmission): void {
@@ -308,8 +301,10 @@ export class Cart implements VeneerComponentInterface {
 	// Shows a step and moves the focus to its heading, because the pressed button leaves with its step.
 	#turn(form: HTMLFormElement, step: number): void {
 		const level = form.querySelector('.level')
+		const previous = level?.querySelector<HTMLElement>(':scope > .active')
 		showPane(level, step)
-		level?.children[step]?.querySelector<HTMLElement>('[tabindex="-1"]')?.focus()
+		const heading = level?.children[step]?.querySelector<HTMLElement>('[tabindex="-1"]')
+		if (previous && heading) returnFocus(previous, undefined, { fallback: [heading] })
 	}
 
 	// Returns the form to its sample answers and its first step.

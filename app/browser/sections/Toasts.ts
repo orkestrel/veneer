@@ -8,15 +8,9 @@ import {
 	createBootstrapToast,
 	createVeneerToaster,
 	showPane,
+	writeStatus,
 } from '@src/browser'
-import {
-	clearStacks,
-	delayAnswer,
-	findExample,
-	holdButton,
-	readClock,
-	writeState,
-} from '../helpers.js'
+import { clearStacks, delayAnswer, findExample, holdButton, readClock } from '../helpers.js'
 
 /** Runs the toast specimens from their own controls, each in the stack of its example; nothing starts on load. */
 export class Toasts implements VeneerComponentInterface {
@@ -155,7 +149,7 @@ export class Toasts implements VeneerComponentInterface {
 		if (!button || !line) return
 		button.dataset.toastsArchive = pane === 1 ? 'done' : ''
 		showPane(button.firstElementChild, pane)
-		writeState(line, text, 'secondary')
+		writeStatus(line, text, 'secondary')
 	}
 
 	// The live toast stands in the same corner as the stacks, so the two close each other.

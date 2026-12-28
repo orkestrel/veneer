@@ -270,10 +270,19 @@ describe('Cart specimens', () => {
 			expect(field.value).toBe('1')
 			expect(line.textContent).toBe('Ratchet strap: 1 for €18.40. The total is €78.48.')
 			await userEvent.fill(field, '0')
-			expect([field.ariaInvalid, amount.textContent]).toStrictEqual(['true', '€18.40'])
+			expect([
+				field.ariaInvalid,
+				field.classList.contains('is-invalid'),
+				field.classList.contains('border-danger'),
+				amount.textContent,
+			]).toStrictEqual(['true', true, false, '€18.40'])
 			expect(line.textContent).toBe('Ratchet strap takes a whole number from 1 to 99.')
 			await pressKeys('{Tab}')
-			expect([field.value, field.ariaInvalid]).toStrictEqual(['1', 'false'])
+			expect([
+				field.value,
+				field.ariaInvalid,
+				field.classList.contains('is-invalid'),
+			]).toStrictEqual(['1', 'false', false])
 			expect(line.textContent).toBe('Ratchet strap stays at 1.')
 			await userEvent.fill(field, '99')
 			expect([more.ariaDisabled, amount.textContent]).toStrictEqual(['true', '€1,821.60'])

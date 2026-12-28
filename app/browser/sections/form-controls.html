@@ -822,12 +822,17 @@
 			aria-labelledby="form-controls-message-title"
 		>
 			<div class="card-body">
-				<form class="vstack row-gap-3" novalidate data-fields-message>
+				<form class="vstack row-gap-3" data-fields-message>
 					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
 						Northline Freight
 					</p>
 					<div>
-						<label for="form-controls-message-text" class="form-label">Message</label>
+						<div class="d-flex align-items-baseline justify-content-between gap-2">
+							<label for="form-controls-message-text" class="form-label">Message</label>
+							<div class="invalid-feedback w-auto mt-0" data-vn-feedback="message">
+								Enter a message.
+							</div>
+						</div>
 						<div class="border rounded">
 							<div
 								class="btn-toolbar gap-1 border-bottom p-1"
@@ -889,8 +894,10 @@
 							<textarea
 								class="form-control border-0 rounded-0 resize-none"
 								id="form-controls-message-text"
+								name="message"
 								rows="4"
 								maxlength="80"
+								required
 								autocomplete="off"
 								aria-describedby="form-controls-message-count"
 							></textarea>
@@ -1112,16 +1119,24 @@
 			aria-labelledby="form-controls-inline-title"
 		>
 			<div class="card-body">
-				<form class="vstack row-gap-3" novalidate data-fields-edit>
-					<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
-						Dock instruction
-					</p>
+				<form class="vstack row-gap-3" data-vn-reserved data-fields-edit>
+					<div class="d-flex align-items-center justify-content-between gap-2">
+						<p class="small text-uppercase fw-semibold font-monospace text-body-secondary mb-0">
+							Dock instruction
+						</p>
+						<div class="invalid-feedback w-auto mt-0" data-vn-feedback="instruction">
+							Enter an instruction.
+						</div>
+					</div>
 					<div>
 						<p class="form-control-plaintext text-truncate px-2 mb-2" data-fields-text>
 							Ring at gate 4 before reversing.
 						</p>
 						<input
 							type="text"
+							name="instruction"
+							value="Ring at gate 4 before reversing."
+							required
 							class="form-control px-2 mb-2 d-none"
 							aria-label="Dock instruction"
 							maxlength="40"

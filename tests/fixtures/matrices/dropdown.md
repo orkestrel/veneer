@@ -66,6 +66,9 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 | apart       | outcome   | the menu outside the panel after the close: open or closed                                                                                                                                   |
 | stays       | outcome   | the menu after the resize: open or closed                                                                                                                                                    |
 | sends       | outcome   | how often a resize sends `hidden.bs.dropdown`: never or once                                                                                                                                 |
+| current     | condition | `aria-current` on a `.dropdown-item`: page, on (`"true"`), off (`"false"`), empty (`""`), or absent                                                                                          |
+| item        | condition | state carried on the `.dropdown-item`: plain, disabled-class, disabled-attr, or active                                                                                                       |
+| paint       | outcome   | how the `.dropdown-item` paints: current (takes `--bs-dropdown-link-active-*`) or bootstrap (keeps Bootstrap's own paint)                                                                    |
 
 ## Lifecycle transitions
 
@@ -222,3 +225,11 @@ Whether a `BootstrapDropdown` menu is open after each call and native event, whi
 | ----------- | ------------ | ------ | ------ | ----- | ------------------------------------------------------------------------------------- | ----- | ----- |
 | dropdown-85 | toast \| tab | false  | closed | once  | A toast that hides, or a pane that another tab replaces, takes its open menu with it. | holds |       |
 | dropdown-86 | toast \| tab | true   | open   | never | A vetoed request leaves the menu open, though no person sees it.                      | holds |       |
+
+## Current item
+
+| id          | current                | item                                      | paint     | why                                                                                       | state | today |
+| ----------- | ---------------------- | ----------------------------------------- | --------- | ----------------------------------------------------------------------------------------- | ----- | ----- |
+| dropdown-87 | page \| on             | plain                                     | current   | A current dropdown item without an excluding state takes the active dropdown link colors. | holds |       |
+| dropdown-88 | off \| empty \| absent |                                           | bootstrap | An item with false, empty, or absent aria-current keeps Bootstrap's paint.                | holds |       |
+| dropdown-89 | page \| on             | disabled-class \| disabled-attr \| active | bootstrap | A disabled or active dropdown item keeps Bootstrap's own rule.                            | holds |       |

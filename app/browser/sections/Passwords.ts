@@ -1,8 +1,7 @@
+import { writeStatus } from '@src/browser'
 import type { VeneerComponentInterface } from '@src/browser'
-import { VENEER_PASSWORD_EVENTS } from '@src/browser'
-import { writeState } from '../helpers.js'
 
-/** Answers the forms, the passkey button, and the eye glyphs of the password specimens; it sends nothing. */
+/** Answers the forms and the passkey button of the password specimens; it sends nothing. */
 export class Passwords implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
@@ -12,15 +11,7 @@ export class Passwords implements VeneerComponentInterface {
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
-		const listenerOptions = { signal: this.#lifetime.signal }
 		for (const form of element.querySelectorAll('form')) this.#answer(form)
-		element.addEventListener(
-			VENEER_PASSWORD_EVENTS.state,
-			({ target }) => {
-				if (target instanceof Element) this.#draw(target)
-			},
-			listenerOptions,
-		)
 	}
 
 	/** Returns the element that holds the specimens. */
@@ -52,11 +43,11 @@ export class Passwords implements VeneerComponentInterface {
 			listenerOptions,
 		)
 		if (!line) return
-		form.addEventListener('input', () => writeState(line, rest, 'secondary'), listenerOptions)
+		form.addEventListener('input', () => writeStatus(line, rest, 'secondary'), listenerOptions)
 		const passkey = form.querySelector<HTMLElement>('[data-passwords-passkey]')
 		passkey?.addEventListener(
 			'click',
-			() => writeState(line, passkey.dataset.passwordsPasskey ?? '', 'warning'),
+			() => writeStatus(line, passkey.dataset.passwordsPasskey ?? '', 'warning'),
 			listenerOptions,
 		)
 	}
@@ -67,23 +58,16 @@ export class Passwords implements VeneerComponentInterface {
 			...form.querySelectorAll<HTMLInputElement>('[data-vn-password] input[name]'),
 		].find((input) => input.value === '' || !input.validity.valid)
 		if (!field) {
-			writeState(line, form.dataset.passwordsDone ?? '', 'success')
+			writeStatus(line, form.dataset.passwordsDone ?? '', 'success')
 			return
 		}
 		field.focus()
-		writeState(
+		writeStatus(
 			line,
 			field.validationMessage === ''
 				? 'Enter your password.'
 				: `Not met: ${field.validationMessage}.`,
 			'danger',
 		)
-	}
-
-	// Draws the open eye while the text hides, and the closed one while it shows.
-	#draw(host: Element): void {
-		const button = host.querySelector('[command="--reveal"]')
-		const glyph = button?.ariaPressed === 'true' ? 'eye-slash' : 'eye'
-		button?.querySelector('use')?.setAttribute('href', `#password-fields-glyph-${glyph}`)
 	}
 }

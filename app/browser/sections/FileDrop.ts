@@ -10,17 +10,12 @@ import {
 	createVeneerConfirm,
 	createVeneerIntake,
 	readAttachMarkup,
+	returnFocus,
+	writeStatus,
 } from '@src/browser'
 import { FILE_KINDS } from '../constants.js'
 import { createIcon } from '../factories.js'
-import {
-	buildElement,
-	delayAnswer,
-	describeFileRefusal,
-	describeFileSize,
-	holdButton,
-	writeState,
-} from '../helpers.js'
+import { buildElement, delayAnswer, describeFileRefusal, describeFileSize } from '../helpers.js'
 
 /** Runs the page-wide drop, the upload queue, the picture frames, the folder field, and the drop
  * overlay from their own controls; nothing starts on load. */
@@ -144,7 +139,7 @@ export class FileDrop implements VeneerComponentInterface {
 						const [issue] = event.detail.issues
 						if (!issue) return
 						const reason = describeFileRefusal(issue, 'Upload files')
-						writeState(line, `Refused. ${reason}`, 'danger')
+						writeStatus(line, `Refused. ${reason}`, 'danger')
 					},
 				},
 			}),
@@ -265,11 +260,12 @@ export class FileDrop implements VeneerComponentInterface {
 			word,
 			...(run ? { run } : {}),
 		})
-		writeState(state, label, tone, word === 'active')
+		writeStatus(state, label, tone, word === 'active')
 		note.textContent = [reason, this.#weigh(file)].filter((part) => part !== '').join(', ')
-		track.ariaValueNow = String(Math.round((step / 12) * 100))
-		track.ariaValueText = `${label}, ${track.ariaValueNow}%`
-		if (bar) bar.className = `progress-bar${step > 0 ? ` col-${step}` : ''}`
+		const share = String(Math.round((step / 12) * 100))
+		track.ariaValueNow = share
+		track.ariaValueText = `${label}, ${share}%`
+		if (bar instanceof HTMLElement) bar.dataset.vnShare = share
 		bar?.classList.toggle('bg-danger', word === 'Failed')
 		bar?.classList.toggle('bg-success', word === 'Uploaded')
 		if (upload.word === word) return
@@ -286,7 +282,7 @@ export class FileDrop implements VeneerComponentInterface {
 		this.#uploads.delete(row)
 		this.#confirms.get(row)?.destroy()
 		this.#confirms.delete(row)
-		;(heir ?? input).focus()
+		returnFocus(row, undefined, { fallback: [heir ?? input] })
 		row.remove()
 		if (this.#uploads.size === 0)
 			list.append(
@@ -311,7 +307,7 @@ export class FileDrop implements VeneerComponentInterface {
 			...(failed ? [`${failed} failed`] : []),
 			...(stopped ? [`${stopped} stopped`] : []),
 		]
-		writeState(
+		writeStatus(
 			line,
 			`${parts.join(', ')}.`,
 			failed ? 'danger' : active ? 'primary' : done ? 'success' : 'secondary',
@@ -347,18 +343,18 @@ export class FileDrop implements VeneerComponentInterface {
 								void this.#frame(image, file).then((shown) => {
 									if (shown === undefined) return
 									if (!shown) {
-										writeState(line, `${file.name} could not be shown.`, 'danger')
+										writeStatus(line, `${file.name} could not be shown.`, 'danger')
 										return
 									}
 									choose.textContent = 'Replace'
 									choose.ariaLabel = `Replace ${name.toLowerCase()}`
-									holdButton(remove, false)
-									writeState(line, `${name} shows ${file.name}.`, 'success')
+									remove.disabled = false
+									writeStatus(line, `${name} shows ${file.name}.`, 'success')
 								})
 						},
 						refuse: (event) => {
 							const [issue] = event.detail.issues
-							writeState(
+							writeStatus(
 								line,
 								issue?.reason === 'format'
 									? `${issue.file?.name ?? 'A file'} is not a picture.`
@@ -384,8 +380,9 @@ export class FileDrop implements VeneerComponentInterface {
 					this.#release(image)
 					choose.textContent = 'Choose'
 					choose.ariaLabel = `Choose ${name.toLowerCase()}`
-					holdButton(remove, true, choose)
-					writeState(line, `${name} removed.`, 'secondary')
+					returnFocus(remove, undefined, { fallback: [choose] })
+					remove.disabled = true
+					writeStatus(line, `${name} removed.`, 'secondary')
 				},
 				{ signal: this.#lifetime.signal },
 			)
@@ -460,7 +457,7 @@ export class FileDrop implements VeneerComponentInterface {
 								return row
 							}),
 						)
-						writeState(
+						writeStatus(
 							line,
 							`Read ${files.length} ${files.length === 1 ? 'file' : 'files'} from the folder.`,
 							'success',
@@ -479,7 +476,7 @@ export class FileDrop implements VeneerComponentInterface {
 									? 'The folder holds no file.'
 									: 'An entry of the folder could not be read.',
 						}
-						writeState(line, `Refused. ${reasons[issue.reason]}`, 'danger')
+						writeStatus(line, `Refused. ${reasons[issue.reason]}`, 'danger')
 					},
 				},
 			}),
@@ -504,12 +501,12 @@ export class FileDrop implements VeneerComponentInterface {
 					const name = files.length === 1 ? (files[0]?.name ?? '') : `${files.length} files`
 					work.push(name)
 					this.#cover(panel, words, intake.over, work)
-					writeState(line, `Processing ${name}`, 'primary', true)
+					writeStatus(line, `Processing ${name}`, 'primary', true)
 					delayAnswer(this.#lifetime.signal, () => {
 						work.shift()
 						this.#sheets += files.length
 						this.#cover(panel, words, intake.over, work)
-						writeState(line, `Added ${name}. ${this.#sheets} held on this page.`, 'success')
+						writeStatus(line, `Added ${name}. ${this.#sheets} held on this page.`, 'success')
 					})
 				},
 				refuse: (event) => {
@@ -519,7 +516,7 @@ export class FileDrop implements VeneerComponentInterface {
 						issue.reason === 'unreadable'
 							? 'An entry could not be read as a file.'
 							: describeFileRefusal(issue)
-					writeState(line, `Refused. ${reason}`, 'danger')
+					writeStatus(line, `Refused. ${reason}`, 'danger')
 				},
 			},
 		})
@@ -556,7 +553,7 @@ export class FileDrop implements VeneerComponentInterface {
 					this.#papers += files.length
 					const added = files.length === 1 ? files[0]?.name : `${files.length} files`
 					// The count changes with each batch, so an equal batch still changes the line.
-					writeState(line, `Added ${added}. ${this.#papers} held on this page.`, 'success')
+					writeStatus(line, `Added ${added}. ${this.#papers} held on this page.`, 'success')
 				},
 				refuse: (event) => {
 					const [issue] = event.detail.issues
@@ -566,7 +563,7 @@ export class FileDrop implements VeneerComponentInterface {
 						issue.reason === 'unreadable'
 							? 'An entry could not be read as a file.'
 							: describeFileRefusal(issue)
-					writeState(line, `Refused. ${reason}`, 'danger')
+					writeStatus(line, `Refused. ${reason}`, 'danger')
 				},
 			},
 		})
@@ -587,7 +584,7 @@ export class FileDrop implements VeneerComponentInterface {
 				on: {
 					accept: ({ detail }) => {
 						const count = detail.files.length
-						writeState(
+						writeStatus(
 							line,
 							`${count} ${count === 1 ? 'file' : 'files'} accepted from ${this.#source(detail)}.`,
 							'success',
@@ -596,7 +593,7 @@ export class FileDrop implements VeneerComponentInterface {
 						refused.replaceChildren(this.#blank(refused))
 					},
 					refuse: ({ detail }) => {
-						writeState(line, `No files accepted from ${this.#source(detail)}.`, 'danger')
+						writeStatus(line, `No files accepted from ${this.#source(detail)}.`, 'danger')
 						refused.replaceChildren(
 							...detail.issues.map((issue) => this.#reason(describeFileRefusal(issue), refused)),
 						)
@@ -670,7 +667,7 @@ export class FileDrop implements VeneerComponentInterface {
 				createVeneerIntake(host, {
 					on: {
 						refuse: ({ detail }) =>
-							writeState(
+							writeStatus(
 								line,
 								[
 									'Nothing attached.',
@@ -686,7 +683,7 @@ export class FileDrop implements VeneerComponentInterface {
 					on: {
 						change: ({ detail }) => this.#attached(line, detail.files.length),
 						refuse: ({ detail }) =>
-							writeState(
+							writeStatus(
 								line,
 								detail.reason === 'limit'
 									? `Nothing attached. This form holds up to ${readAttachMarkup(host).limit} files; remove one to attach another.`
@@ -713,9 +710,9 @@ export class FileDrop implements VeneerComponentInterface {
 		const names = new FormData(form)
 			.getAll(name)
 			.flatMap((entry) => (entry instanceof File && entry.name !== '' ? [entry.name] : []))
-		if (names.length === 0) writeState(line, 'Submitted no files.', 'secondary')
+		if (names.length === 0) writeStatus(line, 'Submitted no files.', 'secondary')
 		else
-			writeState(
+			writeStatus(
 				line,
 				`Submitted ${names.length} ${names.length === 1 ? 'file' : 'files'}: ${names.join(', ')}.`,
 				'success',
@@ -723,7 +720,7 @@ export class FileDrop implements VeneerComponentInterface {
 	}
 
 	#attached(line: HTMLElement, count: number): void {
-		if (count === 0) writeState(line, 'No files attached.', 'secondary')
-		else writeState(line, `${count} ${count === 1 ? 'file' : 'files'} attached.`, 'success')
+		if (count === 0) writeStatus(line, 'No files attached.', 'secondary')
+		else writeStatus(line, `${count} ${count === 1 ? 'file' : 'files'} attached.`, 'success')
 	}
 }

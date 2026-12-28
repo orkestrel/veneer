@@ -648,7 +648,11 @@ describe('Prices', () => {
 		const output = TASK.getByRole('status', { name: 'Price filter', exact: true }).element()
 		const search = TASK.getByRole('searchbox', { name: 'Find a product', exact: true })
 		const searchInput = requireValue(stage.querySelector<HTMLInputElement>('#prices-search'))
-		const wipe = requireValue(stage.querySelector<HTMLButtonElement>('[data-price-wipe]'))
+		const wipe = requireValue(
+			stage.querySelector<HTMLButtonElement>(
+				'button[command="--clear"][commandfor="prices-search"]',
+			),
+		)
 		const save = TASK.getByRole('button', { name: 'Save', exact: true })
 		const reset = TASK.getByRole('button', { name: 'Reset', exact: true })
 		expect(track.hasAttribute(ATTRIBUTE_NAMES.veneer.interval.gap)).toBe(false)
@@ -891,4 +895,27 @@ describe('Prices', () => {
 			).toBeCloseTo(share, 2)
 		}
 	}, 90_000)
+
+	it.each([390, 1280])(
+		'hides Clear search while the search field shows its placeholder and shows it with text at %i px',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Prices')
+			const stage = requireValue(document.querySelector<HTMLElement>('#prices'))
+			const field = requireValue(stage.querySelector<HTMLInputElement>('#prices-search'))
+			const clear = requireValue(
+				stage.querySelector<HTMLButtonElement>(
+					'button[command="--clear"][commandfor="prices-search"]',
+				),
+			)
+			expect(field.placeholder).not.toBe('')
+			expect(readStyle(clear, 'visibility')).toBe('hidden')
+			await TASK.getByRole('searchbox', { name: 'Find a product', exact: true }).fill('label')
+			expect(readStyle(clear, 'visibility')).toBe('visible')
+			await userEvent.click(clear)
+			expect(field.value).toBe('')
+			expect(readStyle(clear, 'visibility')).toBe('hidden')
+		},
+	)
 })

@@ -572,10 +572,11 @@ export const VENEER_MODE_CHOICES: readonly VeneerModeChoice[] = Object.freeze([
 	'system',
 ])
 
-/** Maps submission, unsaved-changes, render, and error hooks to their wire events. */
+/** Maps submission, refusal, unsaved-changes, render, and error hooks to their wire events. */
 export const VENEER_FORM_EVENTS: Readonly<Record<keyof VeneerFormEventMap, string>> = Object.freeze(
 	{
 		submit: 'submit.vn.form',
+		refuse: 'refuse.vn.form',
 		dirty: 'dirty.vn.form',
 		clean: 'clean.vn.form',
 		render: 'render.vn.form',
@@ -827,8 +828,22 @@ export const VENEER_FLOATER_DEFAULTS: Required<
 	step: 5,
 })
 
-/** Sets the CSS pixel click boundary a captured floater pointer must pass to leave a press. */
-export const VENEER_FLOATER_SLOP = 4
+/** Sets the CSS pixel click boundary a captured floater pointer must pass to leave a press: `fine` for a mouse or a pen, `coarse` for a finger. */
+export const VENEER_FLOATER_SLOP: Readonly<Record<'fine' | 'coarse', number>> = Object.freeze({
+	fine: 4,
+	coarse: 10,
+})
+
+/**
+ * Sets how far the last movement of a floater carries a snap release: `time` is the milliseconds before the release that count, and `limit` is the greatest share of the free room it adds.
+ *
+ * @remarks
+ * A share of 0.25 is half the way between two neighboring places, so `limit` stays under it and a flick alone never skips a place.
+ */
+export const VENEER_FLOATER_LEAD: Readonly<Record<'time' | 'limit', number>> = Object.freeze({
+	time: 50,
+	limit: 0.2,
+})
 
 /**
  * Supplies the default least distance between the two values of a range interval.

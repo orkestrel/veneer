@@ -326,7 +326,7 @@ describe('Entry', () => {
 				false,
 				true,
 			])
-			expect(readStyle(feedback, 'color')).toBe(wrong)
+			expect(readPaintedContrast(feedback)).toBeGreaterThanOrEqual(4.5)
 			first.focus()
 			await pressKeys('{ArrowRight}{ArrowRight}')
 			expect([stars[2]?.checked, feedback.checkVisibility()]).toStrictEqual([true, false])

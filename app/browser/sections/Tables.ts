@@ -8,10 +8,11 @@ import {
 	createVeneerResizer,
 	createVeneerTable,
 	showPane,
+	writeStatus,
 } from '@src/browser'
 import { createGrid } from '@orkestrel/table'
 import { readTable } from '@orkestrel/table/browser'
-import { delayAnswer, describeConsignments, findExample, writeState } from '../helpers.js'
+import { delayAnswer, describeConsignments, findExample } from '../helpers.js'
 
 /** Runs the table specimens from their own controls: sums, folds, views, loading, and rows that save themselves; nothing starts on load. */
 export class Tables implements VeneerComponentInterface {
@@ -69,7 +70,7 @@ export class Tables implements VeneerComponentInterface {
 	// Each figure holds one state line, which speaks for every control of the figure.
 	#say(within: Element, text: string, tone: SpecimenTone, busy = false): void {
 		const line = findExample(within).querySelector<HTMLElement>('[data-vn-tone]')
-		if (line) writeState(line, text, tone, busy)
+		if (line) writeStatus(line, text, tone, busy)
 	}
 
 	// Stands for the answer of a source, and settles in the same way when the answer comes and when the

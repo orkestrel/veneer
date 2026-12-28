@@ -35,6 +35,26 @@ const VIEWPORT = Object.freeze({ width: innerWidth, height: innerHeight })
 describe('Mail', () => {
 	afterEach(() => resetShowcase(VIEWPORT))
 
+	it.each([390, 1280])(
+		'hides the clear button of the search field while its placeholder shows, and shows it with text, at %i px',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterPage('Mail')
+			const search = requireValue(document.querySelector<HTMLInputElement>('#mail-search'))
+			const clear = requireValue(
+				document.querySelector<HTMLButtonElement>('.btn-close[commandfor="mail-search"]'),
+			)
+			await expect.element(page.elementLocator(search)).toBeEnabled()
+			expect(readStyle(clear, 'visibility')).toBe('hidden')
+			await page.elementLocator(search).fill('dock')
+			expect(readStyle(clear, 'visibility')).toBe('visible')
+			await userEvent.click(clear)
+			expect(search.value).toBe('')
+			expect(readStyle(clear, 'visibility')).toBe('hidden')
+		},
+	)
+
 	it('hides reader actions until selection and filters the named query within each folder', async () => {
 		await page.viewport(1280, 900)
 		await buildShowcase()

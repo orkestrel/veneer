@@ -22,12 +22,14 @@ How the `tile` class paints a checked choice from its control across both struct
 | contrast  | condition | the active contrast scope: plain, field, outline, disabled, or more (`prefers-contrast: more`)                                                 |
 | forced    | condition | whether `forced-colors: active` is active or off                                                                                               |
 | dir       | condition | the text direction, ltr or rtl                                                                                                                 |
+| refusal   | condition | how the control reports a refusal: class for `is-invalid`, validated for `:invalid` inside `was-validated`, or absent                          |
 | fill      | outcome   | the resolved background paint: rest, subtle (`--bs-primary-bg-subtle`), inverted, highlight (`Highlight`), or system                           |
 | edge      | outcome   | the resolved border color: rest, primary (`--bs-primary`), lifted (`--bs-secondary-color` or outline ink), inverted, or highlight              |
 | check     | outcome   | the drawn `::before` check mark: absent, hidden (box reserved), visible, or forced (`forced-color-adjust: none`)                               |
 | gap       | outcome   | how the check and words stay apart: single (one flex gap, never doubled) or control (native control spacing)                                   |
 | side      | outcome   | where the check stands: start (inline-start edge, mirrored in rtl) or control (native control placement)                                       |
 | shift     | outcome   | how far the words move when checked: zero                                                                                                      |
+| mark      | outcome   | the edge that a refusal writes over `edge`: danger (`--bs-form-invalid-border-color`) or nothing                                               |
 | ruling    | outcome   | refused for impossible or contract-violating pairs                                                                                             |
 
 ## Paint and check
@@ -68,6 +70,13 @@ How the `tile` class paints a checked choice from its control across both struct
 | ------- | --------- | ------------------ | ---------- | ------- | ------- | ----- | ------------------------------------------------------------------------------------------------------------- | ----- | ----- |
 | tile-23 | after     | inline \| flex-gap | ltr \| rtl | single  | start   | zero  | Flex `gap` spaces the inline-start check once, never doubling an authored gap utility, and moves no words.    | holds |       |
 | tile-24 | around    | inline \| flex-gap | ltr \| rtl | control | control | zero  | A tile around a visible control draws no pseudo-element, leaving placement and spacing to its native control. | holds |       |
+
+## Refusal
+
+| id      | structure       | contrast       | refusal            | mark    | why                                                                                                                                 | state | today |
+| ------- | --------------- | -------------- | ------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| tile-30 | after \| around | plain \| field | class \| validated | danger  | A refused tile takes the validation border, because the hidden control shows no box of its own, and the scope for fields leaves it. | holds |       |
+| tile-31 | after \| around | plain \| field | absent             | nothing | A tile whose control reports no refusal keeps the edge of its phase.                                                                | holds |       |
 
 ## Impossible pairs
 

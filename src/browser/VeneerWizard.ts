@@ -32,6 +32,7 @@ import {
 	isComponentHandler,
 } from './validators.js'
 import { VeneerHold } from './VeneerHold.js'
+import { VeneerToneHold } from './VeneerToneHold.js'
 
 /** Shows one step of a form at a time, checks a step before a move forward, and holds the submit until the last one. */
 export class VeneerWizard implements VeneerWizardInterface {
@@ -56,6 +57,7 @@ export class VeneerWizard implements VeneerWizardInterface {
 	#moves = 0
 	// Form controls that received `is-invalid` from this engine's own `refuse` handler.
 	#marked = new Set<FormControl>()
+	readonly #tone = new VeneerToneHold()
 
 	/**
 	 * Registers a form and shows its first step.
@@ -198,6 +200,7 @@ export class VeneerWizard implements VeneerWizardInterface {
 		this.#unbind?.()
 		for (const word of this.#words) word.remove()
 		this.#marked.clear()
+		this.#tone.release()
 		this.#hold.release()
 		this.#status?.replaceChildren(...this.#authored)
 		this.#context.release(this)
@@ -308,8 +311,12 @@ export class VeneerWizard implements VeneerWizardInterface {
 		// The browser's own check reports each refused field, so a page hears it through `invalid`.
 		for (const control of native) control.checkValidity()
 		if (this.destroyed || this.#step !== step) return true
-		if (this.#status !== null)
+		if (this.#status !== null) {
+			const carrier = this.#status.closest(`[${ATTRIBUTE_NAMES.veneer.tone}]`)
+			if (isHTMLElement(carrier)) this.#tone.acquire(carrier, 'danger')
+			else this.#tone.release()
 			this.#status.textContent = this.#describe('refusal', step, all.length)
+		}
 		this.#focus(first)
 		return true
 	}
@@ -344,7 +351,10 @@ export class VeneerWizard implements VeneerWizardInterface {
 		this.#step = step
 		this.#moves += 1
 		this.#write()
-		if (this.#status !== null) this.#status.textContent = this.#describe('step', step)
+		if (this.#status !== null) {
+			this.#tone.release()
+			this.#status.textContent = this.#describe('step', step)
+		}
 		if (focus) this.#heading(step)?.focus()
 		// A focus handler can move or destroy too, and its own report stands.
 		if (this.destroyed || this.#moves !== moves + 1) return this.#shows(step)
@@ -450,7 +460,10 @@ export class VeneerWizard implements VeneerWizardInterface {
 		const [first] = this.#steps
 		if (first === undefined) return
 		if (this.#step === first) {
-			if (this.#status !== null) this.#status.textContent = this.#describe('step', first)
+			if (this.#status !== null) {
+				this.#tone.release()
+				this.#status.textContent = this.#describe('step', first)
+			}
 			return
 		}
 		const root = this.#element.ownerDocument
@@ -458,7 +471,9 @@ export class VeneerWizard implements VeneerWizardInterface {
 		const focus =
 			this.#element.contains(active) || (inside && (active === null || active === root.body))
 		this.#move(first, focus)
-		if (!this.destroyed && this.#step !== first && this.#status !== null)
+		if (!this.destroyed && this.#step !== first && this.#status !== null) {
+			this.#tone.release()
 			this.#status.textContent = this.#describe('step', this.#step)
+		}
 	}
 }

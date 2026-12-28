@@ -1,7 +1,12 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { BOOTSTRAP_CAROUSEL_EVENTS, createBootstrapCarousel, showPane } from '@src/browser'
+import {
+	BOOTSTRAP_CAROUSEL_EVENTS,
+	createBootstrapCarousel,
+	showPane,
+	writeStatus,
+} from '@src/browser'
 import { isNumber } from '@orkestrel/contract'
-import { findExample, writeState } from '../helpers.js'
+import { findExample } from '../helpers.js'
 
 /** Runs the picture, carousel, and card strip specimens from their own controls; no slide moves on load. */
 export class Media implements VeneerComponentInterface {
@@ -84,7 +89,7 @@ export class Media implements VeneerComponentInterface {
 			const host = this.#carousel(line)
 			if (!host) continue
 			this.#listen(host, BOOTSTRAP_CAROUSEL_EVENTS.slid, () =>
-				writeState(
+				writeStatus(
 					line,
 					`${this.#index(host) + 1} of ${this.#find('.carousel-item', host).length}`,
 					'secondary',
@@ -215,7 +220,7 @@ export class Media implements VeneerComponentInterface {
 				const name = cards[index]?.querySelector('.card-title')?.textContent.trim()
 				const line = figure.querySelector<HTMLElement>('[data-vn-tone]')
 				if (line && name !== undefined)
-					writeState(line, `Card ${index + 1} of ${cards.length}: ${name}`, 'secondary')
+					writeStatus(line, `Card ${index + 1} of ${cards.length}: ${name}`, 'secondary')
 			})
 		}
 	}

@@ -45,7 +45,10 @@ $bottom: calc(var(--vn-floater-gap) + var(--vn-floater-bottom));
 $start: calc(var(--vn-floater-gap) + var(--vn-floater-start));
 $end: calc(var(--vn-floater-gap) + var(--vn-floater-end));
 
-$fixed-top: calc(var(--vn-floater-gap) + var(--vn-floater-top) + var(--vn-inset-top, 0px));
+$fixed-top: calc(
+	var(--vn-floater-gap) + var(--vn-floater-top) + var(--vn-inset-top, 0px) +
+		var(--vn-sticky-size, 0px)
+);
 $fixed-bottom: calc(
 	var(--vn-floater-gap) + var(--vn-floater-bottom) +
 		max(var(--vn-inset-bottom, 0px), var(--vn-inset-keyboard, 0px))

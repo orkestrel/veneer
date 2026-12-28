@@ -1,4 +1,4 @@
-import { readPerception, render } from '@orkestrel/test/browser'
+import { readPerception, readStyle, render } from '@orkestrel/test/browser'
 import { captureError, requireValue, waitForCondition } from '@orkestrel/test'
 import { TRUSTED_MARKUP_POLICY } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -201,6 +201,33 @@ describe('Records', () => {
 			page.getByRole('checkbox', { name: 'Select Navigation labels', exact: true }).element(),
 		).toHaveProperty('checked', false)
 	})
+
+	it.each([390, 1280])(
+		'hides Clear search while the search field shows its placeholder and shows it with text at %i px',
+		async (width) => {
+			await page.viewport(width, 844)
+			await buildShowcase()
+			await enterExample('Records')
+			const region = page.getByRole('region', { name: 'Review the work', exact: true })
+			const field = requireValue(
+				region.element().querySelector<HTMLInputElement>('#records-search'),
+			)
+			const clear = requireValue(
+				region
+					.element()
+					.querySelector<HTMLButtonElement>(
+						'button[command="--clear"][commandfor="records-search"]',
+					),
+			)
+			expect(field.placeholder).not.toBe('')
+			expect(readStyle(clear, 'visibility')).toBe('hidden')
+			await region.getByRole('searchbox', { name: 'Find by title', exact: true }).fill('navigation')
+			expect(readStyle(clear, 'visibility')).toBe('visible')
+			await userEvent.click(clear)
+			expect(field.value).toBe('')
+			expect(readStyle(clear, 'visibility')).toBe('hidden')
+		},
+	)
 
 	it('mounts Records inside a document enforcing require-trusted-types-for script', async () => {
 		const root = render(

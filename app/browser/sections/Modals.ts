@@ -7,8 +7,9 @@ import {
 	createBootstrapOffcanvas,
 	createVeneerConfirm,
 	showPane,
+	writeStatus,
 } from '@src/browser'
-import { findExample, writeState } from '../helpers.js'
+import { findExample } from '../helpers.js'
 
 /** Runs the dialog and action sheet specimens from their own controls; nothing starts on load. */
 export class Modals implements VeneerComponentInterface {
@@ -61,7 +62,7 @@ export class Modals implements VeneerComponentInterface {
 
 	#write(part: Element, text: string, tone: SpecimenTone): void {
 		const line = findExample(part).querySelector<HTMLElement>('[data-modals-line]')
-		if (line) writeState(line, text, tone)
+		if (line) writeStatus(line, text, tone)
 	}
 
 	// Closes the dialog of a sent form and says the answer after it, where the reader is again. The
@@ -236,8 +237,8 @@ export class Modals implements VeneerComponentInterface {
 			this.#confirms.add(
 				createVeneerConfirm(remove, {
 					on: {
-						arm: () => writeState(notice, 'Press again. It also deletes 3 labels.', 'warning'),
-						disarm: () => writeState(notice, rest, 'secondary'),
+						arm: () => writeStatus(notice, 'Press again. It also deletes 3 labels.', 'warning'),
+						disarm: () => writeStatus(notice, rest, 'secondary'),
 					},
 				}),
 			)

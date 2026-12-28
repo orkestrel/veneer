@@ -1,6 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { createVeneerConfirm, showPane } from '@src/browser'
-import { delayAnswer, readClock, writeState } from '../helpers.js'
+import { createVeneerConfirm, createVeneerForm, showPane, writeStatus } from '@src/browser'
+import { delayAnswer, readClock } from '../helpers.js'
 
 /** Runs the button to receipt and the questions in place from their own controls; nothing starts on load. */
 export class ButtonStates implements VeneerComponentInterface {
@@ -48,69 +48,83 @@ export class ButtonStates implements VeneerComponentInterface {
 	}
 
 	#rate(): void {
-		for (const form of this.#element.querySelectorAll<HTMLElement>('[data-button-states-rate]')) {
+		for (const form of this.#element.querySelectorAll<HTMLFormElement>(
+			'form[data-button-states-rate]',
+		)) {
 			const input = form.querySelector('input')
 			const save = form.querySelector<HTMLElement>('[type="submit"]')
 			const undo = form.querySelector<HTMLElement>('[data-button-states-undo]')
 			const line = form.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!input || !save || !undo || !line) continue
-			this.#listen(form, 'submit', (event) => {
-				event.preventDefault()
-				if (save.getAttribute('aria-disabled') === 'true') return
-				const rate = Number(input.value.trim())
-				const refusal = this.#refuse(input.value.trim())
-				this.#hold(save, true)
-				input.readOnly = true
-				undo.classList.add('invisible')
-				writeState(line, '')
-				delayAnswer(this.#lifetime.signal, () => {
-					this.#hold(save, false)
-					input.readOnly = false
-					input.classList.toggle('is-invalid', refusal !== undefined)
-					input.setAttribute('aria-invalid', String(refusal !== undefined))
-					if (refusal !== undefined) {
-						writeState(line, `Not saved. ${refusal}`, 'danger')
-						return
-					}
-					const text = rate.toFixed(2)
-					// The field's default value is the saved value, so Undo restores the value it replaced.
-					undo.dataset.buttonStatesUndo = input.defaultValue
-					input.defaultValue = text
-					input.value = text
-					writeState(line, `Saved ${text} at ${readClock()}.`, 'success')
-					undo.classList.remove('invisible')
-				})
+			const adapter = createVeneerForm(form, {
+				guarded: false,
+				on: {
+					submit: ({ detail: { submission } }) => {
+						const typed = input.value.trim()
+						const rate = Number(typed)
+						const refusal = this.#refuse(typed)
+						save.setAttribute('aria-disabled', 'true')
+						input.readOnly = true
+						undo.classList.add('invisible')
+						writeStatus(line, '')
+						delayAnswer(this.#lifetime.signal, () => {
+							save.setAttribute('aria-disabled', 'false')
+							input.readOnly = false
+							if (refusal !== undefined) {
+								adapter.document.invalidate('rate', refusal, submission)
+								adapter.document.abort(submission)
+								writeStatus(line, `Not saved. ${refusal}`, 'danger')
+								return
+							}
+							const text = rate.toFixed(2)
+							// The field's default value is the saved value, so Undo restores the value it replaced.
+							undo.dataset.buttonStatesUndo = input.defaultValue
+							input.defaultValue = text
+							adapter.document.accept(submission)
+							adapter.document.fill('rate', text)
+							writeStatus(line, `Saved ${text} at ${readClock()}.`, 'success')
+							undo.classList.remove('invisible')
+						})
+					},
+				},
 			})
+			this.#lifetime.signal.addEventListener('abort', () => adapter.destroy(), { once: true })
 			this.#listen(undo, 'click', () => {
 				const text = undo.dataset.buttonStatesUndo ?? ''
 				input.defaultValue = text
-				input.value = text
+				adapter.document.fill('rate', text)
 				save.focus()
 				undo.classList.add('invisible')
-				writeState(line, `Undone. The rate is ${text}.`, 'secondary')
+				writeStatus(line, `Undone. The rate is ${text}.`, 'secondary')
 			})
 		}
 	}
 
 	// Binds the driver note, whose Close asks only while the field holds a change that was not saved.
 	#note(): void {
-		for (const form of this.#element.querySelectorAll<HTMLElement>('[data-button-states-note]')) {
-			const input = form.querySelector('input')
+		for (const form of this.#element.querySelectorAll<HTMLFormElement>(
+			'form[data-button-states-note]',
+		)) {
 			const line = form.querySelector<HTMLElement>('[data-vn-tone]')
 			const level = form.querySelector<HTMLElement>('[data-button-states-question]')
-			if (!input || !line || !level) continue
-			this.#listen(form, 'submit', (event) => {
-				event.preventDefault()
-				input.defaultValue = input.value
-				showPane(level, 0)
-				writeState(line, `Saved at ${readClock()}.`, 'success')
+			if (!line || !level) continue
+			const adapter = createVeneerForm(form, {
+				guarded: false,
+				on: {
+					submit: ({ detail: { submission } }) => {
+						adapter.document.accept(submission)
+						showPane(level, 0)
+						writeStatus(line, `Saved at ${readClock()}.`, 'success')
+					},
+				},
 			})
+			this.#lifetime.signal.addEventListener('abort', () => adapter.destroy(), { once: true })
 			this.#ask(
 				level,
-				() => input.value !== input.defaultValue,
+				() => adapter.document.dirty,
 				(answered) => {
-					input.value = input.defaultValue
-					writeState(
+					adapter.document.clear()
+					writeStatus(
 						line,
 						answered ? 'Closed. The note keeps its saved text.' : 'Closed. Nothing had changed.',
 						'secondary',
@@ -160,7 +174,7 @@ export class ButtonStates implements VeneerComponentInterface {
 	#book(load: HTMLElement, booked: boolean): void {
 		const badge = load.querySelector<HTMLElement>('[data-button-states-badge]')
 		load.dataset.buttonStatesLoad = booked ? 'booked' : 'released'
-		if (badge) writeState(badge, booked ? 'Booked' : 'Released', booked ? 'success' : 'warning')
+		if (badge) writeStatus(badge, booked ? 'Booked' : 'Released', booked ? 'success' : 'warning')
 		showPane(load.querySelector('[data-button-states-ask] .level'), booked ? 0 : 1)
 	}
 

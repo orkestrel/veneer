@@ -11,35 +11,39 @@ Which rest `VeneerFloater` holds after each call, key, press, and gesture ending
 
 ## Axes
 
-| column    | part      | from                                                                                                              |
-| --------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
-| from      | condition | authored, placed, captured, or destroyed, read from `place`, `point`, `captured`, and `destroyed`                 |
-| event     | condition | a public call, a key, a press, a pointer step, or a change outside the engine                                     |
-| origin    | condition | authored or placed, the rest the gesture started from                                                             |
-| moved     | condition | whether the pointer left the click boundary before the gesture ended                                              |
-| ending    | condition | the event that ends the gesture; disabled is a release after the grip turned disabled; vetoed is a prevented move |
-| form      | condition | snap or free, read from the `free` option                                                                         |
-| direction | condition | ltr or rtl                                                                                                        |
-| key       | condition | ArrowLeft, ArrowRight, ArrowUp, ArrowDown, or Home                                                                |
-| room      | condition | free, or spent when no listed place (snap) or no room (free) lies the way the key points                          |
-| at        | condition | listed, sole, unlisted, or point for presses; other or origin for endings; nearest or tied for snap releases      |
-| toolbar   | condition | whether a direct child of the host has `role="toolbar"`                                                           |
-| side      | condition | whether `data-vn-place` is `start` or `end`                                                                       |
-| door      | condition | move, press, arrow, home, grab, or escape during a gesture                                                        |
-| fault     | condition | nothing, or the one reason to refuse that the request or constructor meets                                        |
-| guard     | condition | nothing, composing, or prevented, read from the Escape event                                                      |
-| to        | outcome   | authored, placed, captured, or destroyed                                                                          |
-| rest      | outcome   | resolved where the form puts it, or origin                                                                        |
-| land      | outcome   | nearest, earlier, or clamped for a release                                                                        |
-| change    | outcome   | whether a change event is sent: sent or nothing                                                                   |
-| end       | outcome   | committed or aborted, read from the end event's `aborted` detail, or nothing without the event                    |
-| target    | outcome   | the place or point an arrow or Home key reaches, or kept, with a change event for each move and none without one  |
-| spot      | outcome   | the place a press reaches (next, first, or kept), with a change event for each move and none without one          |
-| turn      | outcome   | vertical, horizontal, or kept                                                                                     |
-| answer    | outcome   | accepted, refused, or thrown with `FLOATER_PLACE`                                                                 |
-| default   | outcome   | prevented or kept                                                                                                 |
-| gesture   | outcome   | whether Escape ends the gesture: ends or continues                                                                |
-| code      | outcome   | the `VeneerError` code thrown at construction                                                                     |
+| column    | part      | from                                                                                                                                                                |
+| --------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| from      | condition | authored, placed, captured, or destroyed, read from `place`, `point`, `captured`, and `destroyed`                                                                   |
+| event     | condition | a public call, a key, a press, a pointer step, or a change outside the engine                                                                                       |
+| origin    | condition | authored or placed, the rest the gesture started from                                                                                                               |
+| moved     | condition | whether the pointer left the click boundary before the gesture ended                                                                                                |
+| ending    | condition | the event that ends the gesture; disabled is a release after the grip turned disabled; vetoed is a prevented move                                                   |
+| form      | condition | snap or free, read from the `free` option                                                                                                                           |
+| direction | condition | ltr or rtl                                                                                                                                                          |
+| key       | condition | ArrowLeft, ArrowRight, ArrowUp, ArrowDown, or Home                                                                                                                  |
+| room      | condition | free, or spent when no listed place (snap) or no room (free) lies the way the key points                                                                            |
+| at        | condition | listed, sole, unlisted, or point for presses; other or origin for endings; nearest, tied, or led for snap releases; led is a pointer that still moves as it lets go |
+| toolbar   | condition | whether a direct child of the host has `role="toolbar"`                                                                                                             |
+| side      | condition | whether `data-vn-place` is `start` or `end`                                                                                                                         |
+| door      | condition | move, press, arrow, home, grab, or escape during a gesture                                                                                                          |
+| fault     | condition | nothing, or the one reason to refuse that the request or constructor meets                                                                                          |
+| guard     | condition | nothing, composing, or prevented, read from the Escape event                                                                                                        |
+| to        | outcome   | authored, placed, captured, or destroyed                                                                                                                            |
+| rest      | outcome   | resolved where the form puts it, or origin                                                                                                                          |
+| land      | outcome   | nearest, earlier, ahead, or clamped for a release                                                                                                                   |
+| change    | outcome   | whether a change event is sent: sent or nothing                                                                                                                     |
+| end       | outcome   | committed or aborted, read from the end event's `aborted` detail, or nothing without the event                                                                      |
+| target    | outcome   | the place or point an arrow or Home key reaches, or kept, with a change event for each move and none without one                                                    |
+| spot      | outcome   | the place a press reaches (next, first, or kept), with a change event for each move and none without one                                                            |
+| turn      | outcome   | vertical, horizontal, or kept                                                                                                                                       |
+| answer    | outcome   | accepted, refused, or thrown with `FLOATER_PLACE`                                                                                                                   |
+| default   | outcome   | prevented or kept                                                                                                                                                   |
+| gesture   | outcome   | whether Escape ends the gesture: ends or continues                                                                                                                  |
+| code      | outcome   | the `VeneerError` code thrown at construction                                                                                                                       |
+| position  | condition | `fixed` (`position-fixed`) or `absolute` (`position-absolute`)                                                                                                      |
+| sticky    | condition | whether `--vn-sticky-size` is `set` (non-zero) or `unset`                                                                                                           |
+| top       | outcome   | whether the top inset adds `--vn-sticky-size`: `offset` or `base`                                                                                                   |
+| cap       | outcome   | whether `max-block-size` subtracts `--vn-sticky-size`: `reduced` or `base`                                                                                          |
 
 ## Lifecycle transitions
 
@@ -71,11 +75,12 @@ Which rest `VeneerFloater` holds after each call, key, press, and gesture ending
 
 ## Releases
 
-| id         | form | at      | land    | why                                                    | state | today |
-| ---------- | ---- | ------- | ------- | ------------------------------------------------------ | ----- | ----- |
-| floater-19 | snap | nearest | nearest | The reader lets go near where the host is to rest.     | holds |       |
-| floater-20 | snap | tied    | earlier | The list order settles a tie.                          | holds |       |
-| floater-21 | free |         | clamped | The host rests where it was let go, inside its bounds. | holds |       |
+| id         | form | at      | land    | why                                                                              | state | today |
+| ---------- | ---- | ------- | ------- | -------------------------------------------------------------------------------- | ----- | ----- |
+| floater-19 | snap | nearest | nearest | The reader lets go near where the host is to rest.                               | holds |       |
+| floater-20 | snap | tied    | earlier | The list order settles a tie.                                                    | holds |       |
+| floater-66 | snap | led     | ahead   | A quick release lands on the way that the hand was going, the same at each side. | holds |       |
+| floater-21 | free |         | clamped | The host rests where it was let go, inside its bounds.                           | holds |       |
 
 ## Steps
 
@@ -147,3 +152,11 @@ Which rest `VeneerFloater` holds after each call, key, press, and gesture ending
 | floater-60 | static-host  | FLOATER_ANATOMY | Bootstrap's position class names the bounds.   | holds |       |
 | floater-61 | unnamed-grip | FLOATER_NAME    | A control needs a name.                        | holds |       |
 | floater-62 | bad-options  | FLOATER_OPTIONS | Options are checked one time, at construction. | holds |       |
+
+## Fixed top
+
+| id         | position | sticky | top    | cap     | why                                                                                              | state | today |
+| ---------- | -------- | ------ | ------ | ------- | ------------------------------------------------------------------------------------------------ | ----- | ----- |
+| floater-63 | fixed    | set    | offset | reduced | A fixed floater adds `--vn-sticky-size` to its top inset and subtracts it from `max-block-size`. | holds |       |
+| floater-64 | fixed    | unset  | base   | base    | Without `--vn-sticky-size` a fixed floater falls back to zero sticky inset.                      | holds |       |
+| floater-65 | absolute |        | base   | base    | An absolute floater stays relative to its container and ignores `--vn-sticky-size`.              | holds |       |

@@ -23,12 +23,18 @@ import {
 	whereOf,
 } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
-import { VENEER_FLOATER_DEFAULTS, VENEER_FLOATER_EVENTS, VENEER_FLOATER_SLOP } from './constants.js'
+import {
+	VENEER_FLOATER_DEFAULTS,
+	VENEER_FLOATER_EVENTS,
+	VENEER_FLOATER_LEAD,
+	VENEER_FLOATER_SLOP,
+} from './constants.js'
 import {
 	bindEventMap,
 	buildVeneerError,
 	computeFloaterNearest,
 	computeFloaterPress,
+	computeFloaterRelease,
 	computeFloaterStep,
 	emitVeneerEvent,
 	isFloaterPlace,
@@ -153,7 +159,7 @@ export class VeneerFloater implements VeneerFloaterInterface {
 					name,
 					(event) => {
 						if (isRealmPointerEvent(event) && event.pointerId === this.#gesture?.pointer)
-							this.#finish(aborted)
+							this.#finish(aborted, event.timeStamp)
 					},
 					{ ...listenerOptions, capture: true },
 				)
@@ -443,6 +449,7 @@ export class VeneerFloater implements VeneerFloaterInterface {
 				current: start,
 				moved: false,
 				geometry,
+				traces: Object.freeze([]),
 				observers: Object.freeze([size, state]),
 			})
 			size.observe(this.#element)
@@ -466,7 +473,12 @@ export class VeneerFloater implements VeneerFloaterInterface {
 		}
 		const dx = event.clientX - gesture.x
 		const dy = event.clientY - gesture.y
-		if (!gesture.moved && Math.hypot(dx, dy) <= VENEER_FLOATER_SLOP) return
+		const slop = VENEER_FLOATER_SLOP[event.pointerType === 'touch' ? 'coarse' : 'fine']
+		if (!gesture.moved && Math.hypot(dx, dy) <= slop) return
+		const traces = Object.freeze([
+			...gesture.traces.filter(({ time }) => event.timeStamp - time <= VENEER_FLOATER_LEAD.time),
+			Object.freeze({ time: event.timeStamp, x: event.clientX, y: event.clientY }),
+		])
 		const rawInline =
 			gesture.geometry.inline > 0
 				? gesture.start.inline + (dx * gesture.geometry.sign) / gesture.geometry.inline
@@ -481,7 +493,7 @@ export class VeneerFloater implements VeneerFloaterInterface {
 			inline: clampedInline === 0 ? 0 : clampedInline,
 			block: clampedBlock === 0 ? 0 : clampedBlock,
 		})
-		this.#gesture = Object.freeze({ ...gesture, moved: true, current })
+		this.#gesture = Object.freeze({ ...gesture, moved: true, current, traces })
 		this.#write(this.#element, ATTRIBUTE_NAMES.veneer.floater.inline, String(current.inline))
 		this.#write(this.#element, ATTRIBUTE_NAMES.veneer.floater.block, String(current.block))
 	}
@@ -497,7 +509,7 @@ export class VeneerFloater implements VeneerFloaterInterface {
 			this.#finish(true)
 	}
 
-	#finish(aborted: boolean): void {
+	#finish(aborted: boolean, time = 0): void {
 		const gesture = this.#gesture
 		if (!gesture || this.destroyed) return
 		this.#gesture = undefined
@@ -515,7 +527,7 @@ export class VeneerFloater implements VeneerFloaterInterface {
 					? gesture.origin
 					: this.#options.free
 						? gesture.current
-						: computeFloaterNearest(gesture.current, this.#options.places)
+						: computeFloaterNearest(computeFloaterRelease(gesture, time), this.#options.places)
 			const differs = !lost && gesture.moved && !matchesFloaterSpot(resolved, gesture.origin)
 			const change = differs
 				? Object.freeze({ from: gesture.origin, to: resolved, by: 'pointer' as const })

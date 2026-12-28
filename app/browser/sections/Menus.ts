@@ -1,5 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { findExample, writeState } from '../helpers.js'
+import { writeStatus } from '@src/browser'
+import { findExample } from '../helpers.js'
 
 /** Runs the menu specimens from their own items and keys; nothing starts on load. */
 export class Menus implements VeneerComponentInterface {
@@ -41,13 +42,12 @@ export class Menus implements VeneerComponentInterface {
 	// Each figure holds one state line, which speaks for every item of the figure.
 	#say(item: Element, text: string): void {
 		const line = findExample(item).querySelector('[role="status"]')?.parentElement
-		if (line) writeState(line, text)
+		if (line) writeStatus(line, text, 'secondary')
 	}
 
 	#tick(item: HTMLElement): void {
 		const checked = item.getAttribute('aria-checked') !== 'true'
 		item.setAttribute('aria-checked', String(checked))
-		item.querySelector('svg')?.classList.toggle('invisible', !checked)
 		const count =
 			item.closest('.dropdown-menu')?.querySelectorAll('[aria-checked="true"]').length ?? 0
 		this.#say(

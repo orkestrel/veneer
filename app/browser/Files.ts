@@ -11,6 +11,7 @@ import {
 	createVeneerConfirm,
 	createVeneerIntake,
 	createVeneerSplitter,
+	writeStatus,
 } from '@src/browser'
 import { ATTRIBUTE_NAMES } from '@src/core'
 import { FILE_KINDS, FILE_LIMITS, FILE_PANES } from './constants.js'
@@ -21,7 +22,6 @@ import {
 	describeFileRefusal,
 	describeFileRow,
 	describeFileSize,
-	writeState,
 } from './helpers.js'
 import { FILES_TEMPLATE } from './templates.js'
 
@@ -135,7 +135,8 @@ export class Files {
 			this.#panes.getClientRects().length === 0
 		)
 			return
-		const hidden = this.#primary.hidden
+		// A splitter without a box hands the list back as authored, so its own state says whether it is hidden.
+		const hidden = this.#splitter?.collapsed ?? this.#primary.hidden
 		this.#release()
 		// The engine restores at its end what it found, so it finds a shown list.
 		this.#primary.hidden = false
@@ -378,7 +379,6 @@ export class Files {
 		for (const [selector, disabled] of controls) {
 			const control = this.#host.querySelector<HTMLButtonElement>(selector)
 			control?.setAttribute('aria-disabled', String(disabled))
-			control?.classList.toggle('disabled', disabled)
 		}
 	}
 
@@ -401,7 +401,7 @@ export class Files {
 		const output = this.#status
 		output.toggleAttribute('data-files-refused', tone === 'danger')
 		if (typeof message === 'string') {
-			writeState(this.#strip, message, tone)
+			writeStatus(this.#strip, message, tone)
 			return
 		}
 		this.#strip.dataset.vnTone = tone

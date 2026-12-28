@@ -68,6 +68,7 @@ describe('progress components', () => {
 				selectors: [
 					'.progress-ring',
 					'.progress-ring-bar',
+					'.progress-bar[data-vn-share], .progress-stacked > .progress[data-vn-share]',
 					':where(:has(> .progress-scroll))',
 					'.progress-scroll',
 					'.progress-scroll > .progress-bar',
@@ -398,5 +399,101 @@ describe('progress components', () => {
 		expect(readStyle(drawer, 'top')).toBe('0px')
 		expect(readToken(bar, '--vn-sticky-size')).toBe('0px')
 		expect(readStyle(bar, 'top')).toBe('0px')
+	})
+
+	it('sizes a progress bar and a stacked segment from data-vn-share, falls back to zero on empty or non-numeric values, and leaves absent or standalone tracks to Bootstrap', async () => {
+		await stageMedia({ motion: false })
+		for (const text of [bootstrap, styles, partial]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div style="width: 200px">' +
+				[0, 25, 62, 100]
+					.map(
+						(value) =>
+							`<div class="progress"><div class="progress-bar" data-vn-share="${value}" data-bar="${value}"></div></div>`,
+					)
+					.join('') +
+				'<div class="progress"><div class="progress-bar" data-vn-share="" data-bar="empty"></div></div>' +
+				'<div class="progress"><div class="progress-bar" data-vn-share="half" data-bar="invalid"></div></div>' +
+				'<div class="progress"><div class="progress-bar w-50" data-bar="absent"></div></div>' +
+				'<div class="progress" data-vn-share="25" data-plain><div class="progress-bar w-50"></div></div>' +
+				'<div class="progress-stacked">' +
+				'<div class="progress" data-vn-share="25" data-seg="25"><div class="progress-bar"></div></div>' +
+				'<div class="progress" data-vn-share="35" data-seg="35"><div class="progress-bar"></div></div>' +
+				'<div class="progress" data-vn-share="" data-seg="empty"><div class="progress-bar"></div></div>' +
+				'<div class="progress" data-vn-share="wide" data-seg="invalid"><div class="progress-bar"></div></div>' +
+				'<div class="progress w-25" data-seg="absent"><div class="progress-bar"></div></div>' +
+				'</div>' +
+				'</div>',
+		)
+		teardown.add(() => fixture.remove())
+		expect(
+			[
+				'[data-bar="0"]',
+				'[data-bar="25"]',
+				'[data-bar="62"]',
+				'[data-bar="100"]',
+				'[data-bar="empty"]',
+				'[data-bar="invalid"]',
+				'[data-bar="absent"]',
+				'[data-plain]',
+				'[data-seg="25"]',
+				'[data-seg="35"]',
+				'[data-seg="empty"]',
+				'[data-seg="invalid"]',
+				'[data-seg="absent"]',
+			].map((selector) =>
+				Math.round(requireValue(fixture.querySelector(selector)).getBoundingClientRect().width),
+			),
+		).toStrictEqual([0, 50, 124, 200, 0, 0, 100, 200, 50, 70, 0, 0, 50])
+	})
+
+	it('transitions a shared progress bar and stacked segment on inline-size for 0.6s ease under full motion, animates a share change, and drops the transition under reduced motion', async () => {
+		for (const text of [bootstrap, styles, partial]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		await stageMedia({ motion: true })
+		const fixture = render(
+			'<div style="width: 200px">' +
+				'<div class="progress"><div class="progress-bar" data-vn-share="25" data-bar></div></div>' +
+				'<div class="progress-stacked"><div class="progress" data-vn-share="25" data-seg><div class="progress-bar"></div></div></div>' +
+				'<div class="progress"><div class="progress-bar w-25" data-plain></div></div>' +
+				'</div>',
+		)
+		teardown.add(() => fixture.remove())
+		const bar = requireValue(fixture.querySelector('[data-bar]'))
+		const seg = requireValue(fixture.querySelector('[data-seg]'))
+		const plain = requireValue(fixture.querySelector('[data-plain]'))
+		expect(
+			[bar, seg, plain].map((element) =>
+				['transition-property', 'transition-duration', 'transition-timing-function']
+					.map((property) => readStyle(element, property))
+					.join(' '),
+			),
+		).toStrictEqual(['inline-size 0.6s ease', 'inline-size 0.6s ease', 'width 0.6s ease'])
+		// Flush initial layout, then raise the share and verify Chromium starts a CSS transition on inline-size.
+		expect(bar.getBoundingClientRect().width).toBeCloseTo(50, 0)
+		expect(seg.getBoundingClientRect().width).toBeCloseTo(50, 0)
+		bar.setAttribute('data-vn-share', '75')
+		seg.setAttribute('data-vn-share', '75')
+		expect(bar.getAnimations().length).toBeGreaterThan(0)
+		expect(seg.getAnimations().length).toBeGreaterThan(0)
+		for (const element of [bar, seg])
+			for (const animation of element.getAnimations()) animation.finish()
+		expect(bar.getBoundingClientRect().width).toBeCloseTo(150, 0)
+		expect(seg.getBoundingClientRect().width).toBeCloseTo(150, 0)
+		await stageMedia({ motion: false })
+		expect([readStyle(bar, 'transition-property'), readStyle(seg, 'transition-property')]).toEqual([
+			'none',
+			'none',
+		])
+		bar.setAttribute('data-vn-share', '25')
+		seg.setAttribute('data-vn-share', '25')
+		expect([bar.getAnimations().length, seg.getAnimations().length]).toStrictEqual([0, 0])
+		expect(bar.getBoundingClientRect().width).toBeCloseTo(50, 0)
+		expect(seg.getBoundingClientRect().width).toBeCloseTo(50, 0)
 	})
 })

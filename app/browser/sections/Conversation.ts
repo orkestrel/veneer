@@ -6,6 +6,7 @@ import {
 	createVeneerAttach,
 	createVeneerIntake,
 	createVeneerTime,
+	returnFocus,
 	showPane,
 } from '@src/browser'
 import { describeFileRefusal } from '../helpers.js'
@@ -245,7 +246,7 @@ export class Conversation implements VeneerComponentInterface {
 		this.#part(card, '[data-conversation-cut]').classList.toggle('d-none', whole)
 		this.#part(card, '[data-conversation-dated]').classList.toggle('d-none', !whole)
 		ask.setAttribute('aria-disabled', 'false')
-		if (document.activeElement === stop) ask.focus()
+		returnFocus(stop, undefined, { fallback: [ask] })
 		stop.classList.add('invisible')
 		if (whole) this.#date(card)
 		this.#state(
@@ -275,10 +276,9 @@ export class Conversation implements VeneerComponentInterface {
 				this.#state(line, 'Saving', 'primary')
 				this.#delay(card, () => {
 					// The answers leave with their pane, so the focus of either one moves to Undo.
-					const focused = document.activeElement === button
 					for (const other of answers) other.setAttribute('aria-disabled', 'false')
 					showPane(level, 1)
-					if (focused) undo.focus()
+					returnFocus(button, undefined, { fallback: [undo] })
 					const word = button.dataset.conversationAnswers
 					this.#state(
 						line,
@@ -289,7 +289,7 @@ export class Conversation implements VeneerComponentInterface {
 			})
 		this.#listen(undo, 'click', () => {
 			showPane(level, 0)
-			answers[0]?.focus()
+			if (answers[0]) returnFocus(undo, undefined, { fallback: [answers[0]] })
 			this.#state(line, 'Undone. Waiting again', 'secondary')
 		})
 	}
@@ -393,6 +393,7 @@ export class Conversation implements VeneerComponentInterface {
 		const line = this.#part(form, '[data-conversation-state]')
 		const browse = this.#part(form, '[data-conversation-browse]')
 		const host = this.#part(form, '[data-conversation-attach]')
+		const files = this.#part(host, '[data-vn-files]')
 		const input = this.#part<HTMLInputElement>(host, 'input')
 		const intake = createVeneerIntake(host, {
 			on: {
@@ -404,7 +405,6 @@ export class Conversation implements VeneerComponentInterface {
 			},
 		})
 		const attach = createVeneerAttach(host, {
-			limit: Number(host.dataset.vnLimit),
 			on: {
 				change: (event) => {
 					const count = event.detail.files.length
@@ -416,7 +416,7 @@ export class Conversation implements VeneerComponentInterface {
 						'secondary',
 					)
 					// The last row leaves with its button, and the file input behind Attach takes no focus.
-					if (document.activeElement === document.body) browse.focus()
+					if (count === 0) returnFocus(files, undefined, { fallback: [browse] })
 				},
 				refuse: () =>
 					this.#state(
@@ -469,7 +469,7 @@ export class Conversation implements VeneerComponentInterface {
 		this.#listen(retry, 'click', () => {
 			if (this.#timers.has(card)) return
 			// Retry leaves with the refusal, so its focus moves to the field, which stays.
-			if (document.activeElement === retry) this.#part(card, 'textarea').focus()
+			returnFocus(retry, undefined, { fallback: [this.#part(card, 'textarea')] })
 			this.#deliver(card, message)
 		})
 		this.#part(card, '[data-conversation-messages]').append(message)
@@ -524,7 +524,7 @@ export class Conversation implements VeneerComponentInterface {
 				field.focus()
 			})
 		this.#listen(clear, 'click', () => {
-			field.focus()
+			returnFocus(clear, undefined, { fallback: [field] })
 			this.#address(form, null)
 		})
 		this.#listen(form, 'submit', (event) => {
@@ -622,7 +622,7 @@ export class Conversation implements VeneerComponentInterface {
 			list.append(tool, reply)
 			showPane(level, 1)
 			this.#state(line, 'Approved.', 'success')
-			this.#part(level, '[data-conversation-undo]').focus()
+			returnFocus(form, undefined, { fallback: [this.#part(level, '[data-conversation-undo]')] })
 		})
 		this.#listen(this.#part(form, '[data-conversation-decline]'), 'click', () => {
 			this.#toggle(anchor, false)
@@ -635,14 +635,15 @@ export class Conversation implements VeneerComponentInterface {
 			list.append(reply)
 			showPane(level, 1)
 			this.#state(line, 'Declined.', 'secondary')
-			this.#part(level, '[data-conversation-undo]').focus()
+			returnFocus(form, undefined, { fallback: [this.#part(level, '[data-conversation-undo]')] })
 		})
-		this.#listen(this.#part(level, '[data-conversation-undo]'), 'click', () => {
+		const undo = this.#part(level, '[data-conversation-undo]')
+		this.#listen(undo, 'click', () => {
 			for (const added of list.querySelectorAll('[data-conversation-added]')) added.remove()
 			this.#toggle(anchor, true)
 			showPane(level, 0)
 			this.#state(line, 'Waiting for approval.', 'secondary')
-			this.#part(form, '[type="submit"]').focus()
+			returnFocus(undo, undefined, { fallback: [this.#part(form, '[type="submit"]')] })
 		})
 	}
 

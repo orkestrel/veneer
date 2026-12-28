@@ -6,9 +6,12 @@ import type {
 	BootstrapRelatedEvent,
 	VeneerRegistryInterface,
 	VeneerToasterEventMap,
+	VeneerTone,
 	VeneerTreeCommand,
 	VeneerTreeOptions,
 } from '@src/browser'
+import type { MatrixCase } from '@orkestrel/test'
+import statusMatrix from '../../fixtures/matrices/status.md?raw'
 import { TREE_MOVE_CASES, TREE_OUTLINE, TREE_STEP_CASES, readDepartures } from '../../setup.js'
 import {
 	DepartureLedger,
@@ -46,7 +49,10 @@ import { attempt, isObject } from '@orkestrel/contract'
 import {
 	captureError,
 	createRecorder,
+	filterMatrixRows,
+	parseMatrix,
 	requireValue,
+	scanMatrixCases,
 	waitForCondition,
 	waitForDelay,
 } from '@orkestrel/test'
@@ -108,6 +114,7 @@ import {
 	buildIcon,
 	computeMonthCount,
 	readLanguage,
+	writeStatus,
 	writeText,
 	buildCopierIcon,
 	inferCopierPaint,
@@ -131,6 +138,7 @@ import {
 	readFloaterMarkup,
 	computeFloaterNearest,
 	computeFloaterPress,
+	computeFloaterRelease,
 	computeFloaterStep,
 	readModeMarkup,
 	readTreeMarkup,
@@ -7030,6 +7038,105 @@ describe('floater helpers', () => {
 		}
 	})
 
+	it.each([
+		{ title: 'no trace', sign: 1, traces: [], time: 100, inline: 0.5, block: 0 },
+		{
+			title: 'a rest before the release',
+			sign: 1,
+			traces: [
+				[0, 0],
+				[20, -30],
+			],
+			time: 200,
+			inline: 0.35,
+			block: 0,
+		},
+		{
+			title: 'a move to the left',
+			sign: 1,
+			traces: [
+				[0, 0],
+				[20, -30],
+			],
+			time: 30,
+			inline: 0.2,
+			block: 0,
+		},
+		{
+			title: 'a move to the right',
+			sign: 1,
+			traces: [
+				[0, 0],
+				[20, 30],
+			],
+			time: 30,
+			inline: 0.8,
+			block: 0,
+		},
+		{
+			title: 'a move to the left in RTL',
+			sign: -1,
+			traces: [
+				[0, 0],
+				[20, -30],
+			],
+			time: 30,
+			inline: 0.8,
+			block: 0,
+		},
+		{
+			title: 'a fast move held to the limit',
+			sign: 1,
+			traces: [
+				[0, 0],
+				[20, -56],
+			],
+			time: 30,
+			inline: 0.02,
+			block: 0,
+		},
+		{
+			title: 'a move past the edge',
+			sign: 1,
+			traces: [
+				[0, 0],
+				[20, 400],
+			],
+			time: 30,
+			inline: 1,
+			block: 0,
+		},
+		{
+			title: 'only the last moment of a longer move',
+			sign: 1,
+			traces: [
+				[0, 0],
+				[90, 20],
+				[110, 20],
+			],
+			time: 140,
+			inline: 0.6,
+			block: 0,
+		},
+	] as const)('measures a floater release with $title', ({ sign, traces, time, inline, block }) => {
+		const point = computeFloaterRelease(
+			{
+				pointer: 1,
+				x: 300,
+				y: 40,
+				origin: 'top',
+				start: { inline: 0.5, block: 0 },
+				current: { inline: 0.5, block: 0 },
+				moved: true,
+				geometry: { inline: 200, block: 0, sign },
+				traces: traces.map(([at, travel]) => ({ time: at, x: 300 + travel, y: 40 })),
+			},
+			time,
+		)
+		expect(point.inline).toBeCloseTo(inline, 6)
+		expect(point.block).toBe(block)
+	})
+
 	it('resolves nearest snap places, press order, and directional steps in LTR and RTL', () => {
 		expect(
 			computeFloaterNearest({ inline: 0.9, block: 0.1 }, ['top-start', 'top-end', 'bottom-end']),
@@ -7375,6 +7482,249 @@ describe('readFormDocument', () => {
 		} finally {
 			fromMarkup.destroy()
 			fromOption.destroy()
+			root.remove()
+		}
+	})
+})
+
+describe('writeStatus', () => {
+	it('writes tone, mark, and words only where each differs and skips lines without a words part', () => {
+		const proof =
+			'writes tone, mark, and words only where each differs and skips lines without a words part'
+		const markKinds = {
+			self: ['dot', 'spinner', 'absent'],
+			descendant: ['dot', 'spinner', 'absent'],
+			beside: ['dot', 'spinner'],
+			absent: ['dot', 'spinner', 'absent'],
+		} as const
+		const busyValues = [true, false] as const
+		const matches = ['same', 'changed'] as const
+		const cases: MatrixCase[] = []
+		for (const words of ['self', 'descendant', 'beside', 'absent'] as const) {
+			for (const mark of markKinds[words]) {
+				for (const busy of busyValues) {
+					for (const toneMatch of matches) {
+						for (const wordsMatch of matches) {
+							const markHtml =
+								mark === 'dot'
+									? '<span class="status-dot" aria-hidden="true"></span>'
+									: mark === 'spinner'
+										? '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>'
+										: ''
+							const lineHtml =
+								words === 'self'
+									? `<p data-vn-tone="secondary" role="status">${markHtml}Ready</p>`
+									: words === 'descendant'
+										? `<p data-vn-tone="secondary">${markHtml}<span role="status">Ready</span></p>`
+										: words === 'beside'
+											? `<p data-vn-tone="secondary">${markHtml}<span>Ready</span></p>`
+											: `<p data-vn-tone="secondary"><span>Ready</span>${markHtml}</p>`
+							const root = render(lineHtml)
+							const line = requireValue(root.querySelector<HTMLElement>('p'))
+							const observer = new MutationObserver(() => {})
+							observer.observe(line, {
+								attributes: true,
+								attributeFilter: ['data-vn-tone', 'class', 'aria-busy'],
+								characterData: true,
+								childList: true,
+								subtree: true,
+							})
+							try {
+								const nextTone: VeneerTone = toneMatch === 'same' ? 'secondary' : 'success'
+								const nextText = wordsMatch === 'same' ? 'Ready' : 'Saved'
+								writeStatus(line, nextText, nextTone, busy)
+								const records = observer.takeRecords()
+								const markElement = [...line.children].find(
+									(child) =>
+										child.classList.contains('status-dot') ||
+										child.classList.contains('spinner-border'),
+								)
+								const toneWritten = records.some(
+									(record) =>
+										record.type === 'attributes' &&
+										record.target === line &&
+										record.attributeName === 'data-vn-tone',
+								)
+								const markWritten =
+									markElement !== undefined &&
+									records.some(
+										(record) =>
+											record.type === 'attributes' &&
+											record.target === markElement &&
+											record.attributeName === 'class',
+									)
+								const wordsTarget =
+									words === 'self'
+										? line
+										: words === 'descendant'
+											? requireValue(line.querySelector('[role="status"]'))
+											: words === 'beside'
+												? requireValue(markElement).nextElementSibling
+												: null
+								const wordsWritten =
+									wordsTarget !== null &&
+									records.some(
+										(record) =>
+											(record.type === 'childList' && record.target === wordsTarget) ||
+											(record.type === 'characterData' && wordsTarget.contains(record.target)),
+									)
+								const markOutcome = !markWritten
+									? 'no'
+									: markElement.classList.contains('spinner-border') &&
+										  markElement.classList.contains('spinner-border-sm') &&
+										  !markElement.classList.contains('status-dot')
+										? 'spinner'
+										: markElement.classList.contains('status-dot') &&
+											  !markElement.classList.contains('spinner-border') &&
+											  !markElement.classList.contains('spinner-border-sm')
+											? 'dot'
+											: 'other'
+								expect(line.hasAttribute('aria-busy')).toBe(false)
+								cases.push({
+									subject: {
+										words,
+										mark,
+										busy,
+										'tone-match': toneMatch,
+										'words-match': wordsMatch,
+									},
+									observed: {
+										'writes-tone': toneWritten ? 'yes' : 'no',
+										'writes-mark': markOutcome,
+										'writes-words': wordsWritten ? 'yes' : 'no',
+										'helper-proof': proof,
+									},
+								})
+							} finally {
+								observer.disconnect()
+								root.remove()
+							}
+						}
+					}
+				}
+			}
+		}
+		expect(cases).toHaveLength(88)
+		const matrix = filterMatrixRows(
+			parseMatrix('status', statusMatrix),
+			({ section }) => section === 'Helper',
+		)
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+	})
+
+	it('repaints data-vn-tone across all eight keys and defaults without rewriting equal text, moving focus, or writing aria-busy', () => {
+		const root = render(`
+			<div>
+				<button type="button">Action</button>
+				<div id="line" data-vn-tone="secondary"><span class="status-dot" aria-hidden="true"></span><output>Idle</output></div>
+				<div id="bare-spinner" data-vn-tone="info"><span class="spinner-border" aria-hidden="true"></span><span role="status">Working</span></div>
+				<output id="self-output" data-vn-tone="secondary">Initial</output>
+			</div>
+		`)
+		const button = requireValue(root.querySelector('button'))
+		const line = requireValue(root.querySelector<HTMLElement>('#line'))
+		const mark = requireValue(line.querySelector('span'))
+		const output = requireValue(line.querySelector('output'))
+		const bareLine = requireValue(root.querySelector<HTMLElement>('#bare-spinner'))
+		const bareMark = requireValue(bareLine.querySelector('span'))
+		const selfOutput = requireValue(root.querySelector<HTMLElement>('#self-output'))
+		const observer = new MutationObserver(() => {})
+		observer.observe(line, {
+			attributes: true,
+			characterData: true,
+			childList: true,
+			subtree: true,
+		})
+		try {
+			button.focus()
+			const keys: readonly VeneerTone[] = [
+				'primary',
+				'secondary',
+				'success',
+				'danger',
+				'warning',
+				'info',
+				'light',
+				'dark',
+			]
+			for (const key of keys) {
+				writeStatus(line, 'Idle', key)
+				expect([
+					line.getAttribute('data-vn-tone'),
+					output.textContent,
+					mark.className,
+					line.hasAttribute('aria-busy'),
+					document.activeElement,
+				]).toStrictEqual([key, 'Idle', 'status-dot', false, button])
+			}
+			const records = observer.takeRecords()
+			expect(records.every((record) => record.type === 'attributes')).toBe(true)
+			expect(records.every((record) => record.attributeName === 'data-vn-tone')).toBe(true)
+
+			// Defaults: tone = 'secondary', busy = false, and empty text clears the words part.
+			writeStatus(line, 'Loading', 'info', true)
+			expect([
+				line.getAttribute('data-vn-tone'),
+				mark.classList.contains('spinner-border'),
+				mark.classList.contains('spinner-border-sm'),
+				mark.classList.contains('status-dot'),
+				output.textContent,
+			]).toStrictEqual(['info', true, true, false, 'Loading'])
+			writeStatus(line, '')
+			expect([
+				line.getAttribute('data-vn-tone'),
+				mark.classList.contains('status-dot'),
+				mark.classList.contains('spinner-border'),
+				mark.classList.contains('spinner-border-sm'),
+				output.textContent,
+				output.matches(':empty'),
+			]).toStrictEqual(['secondary', true, false, false, '', true])
+
+			// A bare spinner-border gains spinner-border-sm under busy = true.
+			writeStatus(bareLine, 'Working', 'info', true)
+			expect([
+				bareMark.classList.contains('spinner-border'),
+				bareMark.classList.contains('spinner-border-sm'),
+			]).toStrictEqual([true, true])
+
+			// An output element as the line itself writes tone and words directly.
+			writeStatus(selfOutput, 'Done', 'success')
+			expect([selfOutput.getAttribute('data-vn-tone'), selfOutput.textContent]).toStrictEqual([
+				'success',
+				'Done',
+			])
+		} finally {
+			observer.disconnect()
+			root.remove()
+		}
+	})
+
+	it('skips mark writes on a self-words line and replaces child nodes only when text differs', () => {
+		const root = render(
+			'<p data-vn-tone="secondary" role="status"><span class="status-dot" aria-hidden="true"></span>Ready</p>',
+		)
+		const line = requireValue(root.querySelector<HTMLElement>('p'))
+		const childMark = requireValue(line.querySelector('span'))
+		try {
+			// Equal textContent: tone updates, mark classes stay untouched, and the child element survives.
+			writeStatus(line, 'Ready', 'info', true)
+			expect([
+				line.getAttribute('data-vn-tone'),
+				childMark.isConnected,
+				childMark.classList.contains('status-dot'),
+				childMark.classList.contains('spinner-border'),
+				line.textContent,
+			]).toStrictEqual(['info', true, true, false, 'Ready'])
+
+			// Changed textContent: writeText writes line.textContent, replacing child elements with plain text.
+			writeStatus(line, 'Saved', 'success', true)
+			expect([
+				line.getAttribute('data-vn-tone'),
+				childMark.isConnected,
+				line.querySelector('span'),
+				line.textContent,
+			]).toStrictEqual(['success', false, null, 'Saved'])
+		} finally {
 			root.remove()
 		}
 	})

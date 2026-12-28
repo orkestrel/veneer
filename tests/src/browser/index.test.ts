@@ -16,6 +16,17 @@ describe('src browser entry', () => {
 			((error: unknown) => boolean) | undefined
 		>()
 		expectTypeOf(entry.hasButtonText).parameters.toEqualTypeOf<[button: Element]>()
+		expectTypeOf<entry.VeneerTone>().toEqualTypeOf<
+			'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'light' | 'dark'
+		>()
+		expectTypeOf(entry.writeStatus).toEqualTypeOf<
+			(line: HTMLElement, text: string, tone?: entry.VeneerTone, busy?: boolean) => void
+		>()
+		expectTypeOf<entry.VeneerToneHoldInterface>().toEqualTypeOf<{
+			acquire(element: HTMLElement, tone: entry.VeneerTone): void
+			release(): void
+		}>()
+		expectTypeOf(entry.VeneerToneHold).toExtend<new () => entry.VeneerToneHoldInterface>()
 	})
 	it('keeps additional engine behavior outside Bootstrap implementations and composition', () => {
 		const sources = import.meta.glob<string>('../../../src/browser/bootstrap/*.ts', {
@@ -93,6 +104,7 @@ describe('src browser entry', () => {
 		for (const source of Object.values(sources)) expect(source).not.toContain('randomUUID')
 		expect(entry.VENEER_FORM_EVENTS).toEqual({
 			submit: 'submit.vn.form',
+			refuse: 'refuse.vn.form',
 			dirty: 'dirty.vn.form',
 			clean: 'clean.vn.form',
 			render: 'render.vn.form',
@@ -199,6 +211,7 @@ describe('src browser entry', () => {
 				'createVeneerSplitterPlugin',
 				'VENEER_FLOATER_DEFAULTS',
 				'VENEER_FLOATER_EVENTS',
+				'VENEER_FLOATER_LEAD',
 				'VENEER_FLOATER_PLACES',
 				'VENEER_FLOATER_SLOP',
 				'VeneerFloater',
@@ -214,6 +227,7 @@ describe('src browser entry', () => {
 				'readFloaterMarkup',
 				'computeFloaterNearest',
 				'computeFloaterPress',
+				'computeFloaterRelease',
 				'computeFloaterStep',
 				'VENEER_INTERVAL_DEFAULTS',
 				'VeneerInterval',
@@ -452,6 +466,7 @@ describe('src browser entry', () => {
 				'HTML_URI_ATTRIBUTES',
 				'HTML_URI_PATTERN',
 				'VeneerHold',
+				'VeneerToneHold',
 				'BOOTSTRAP_LOCK_SELECTORS',
 				'BootstrapLock',
 				'BOOTSTRAP_MODAL_DEFAULTS',
@@ -627,6 +642,7 @@ describe('src browser entry', () => {
 				'sanitizeMarkup',
 				'showPane',
 				'supportsTouch',
+				'writeStatus',
 				'parseSerializable',
 			].sort(),
 		)

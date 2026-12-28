@@ -118,9 +118,18 @@
 		// toggle keeps its own edge.
 		.btn-body:not(:disabled, .disabled, [aria-disabled='true'], [aria-busy='true']):not(
 				:where(fieldset:disabled) *,
-				:where(.active, .btn-check:checked + *)
+				:where(.active, .btn-check:checked + *),
+				:where(.btn-check.is-invalid + .tile, .was-validated .btn-check:invalid + .tile)
 			) {
 			border-color: var(--bs-secondary-color);
+		}
+
+		.invalid-feedback {
+			color: var(--bs-danger-text-emphasis);
+		}
+
+		.valid-feedback {
+			color: var(--bs-success-text-emphasis);
 		}
 	}
 

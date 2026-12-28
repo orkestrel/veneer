@@ -118,15 +118,19 @@ describe('ButtonStates', () => {
 			expect(document.activeElement).toBe(save)
 			expect(readStyle(undo, 'visibility')).toBe('hidden')
 
-			for (const [value, text] of [
-				['212', 'Not saved. The limit is 200.00.'],
-				['', 'Not saved. Enter a rate.'],
+			const refusal = requireValue(figure.querySelector<HTMLElement>('[data-vn-feedback="rate"]'))
+			for (const [value, text, reason] of [
+				['212', 'Not saved. The limit is 200.00.', 'The limit is 200.00.'],
+				['', 'Not saved. Enter a rate.', 'Enter a rate.'],
 			] as const) {
 				typeInput(input, value)
 				await press.click()
 				await waitForCondition('the rate is refused', () => words.at(-1) === text, COMPONENT_WAIT)
 				expect(save.getAttribute('aria-disabled')).toBe('false')
+				expect(input.classList.contains('is-invalid')).toBe(true)
 				expect(input.getAttribute('aria-invalid')).toBe('true')
+				expect(refusal.textContent.trim()).toBe(reason)
+				expect(refusal.classList.contains('d-block')).toBe(true)
 				expect(readStyle(undo, 'visibility')).toBe('hidden')
 			}
 			expect([...boxes]).toHaveLength(1)
@@ -160,6 +164,13 @@ describe('ButtonStates', () => {
 				['150', 'Saved 150.00', '150.00'],
 				['.5', 'Saved 0.50', '0.50'],
 			])
+			expect(input.classList.contains('is-invalid')).toBe(false)
+			expect(input.getAttribute('aria-invalid')).toBeNull()
+			expect(
+				figure
+					.querySelector<HTMLElement>('[data-vn-feedback="rate"]')
+					?.classList.contains('d-block'),
+			).toBe(false)
 			expect([...boxes]).toHaveLength(1)
 		}, 30_000)
 	})
@@ -359,7 +370,7 @@ describe('ButtonStates', () => {
 			expect(figure.scrollWidth).toBeLessThanOrEqual(figure.clientWidth)
 			const specimen = resolveSpecimen('Disclosure')
 			const sheets = [...document.head.querySelectorAll('style[id^="veneer-"]')]
-			expect(sheets).toHaveLength(4)
+			expect(sheets).toHaveLength(5)
 			const frame = document.createElement('iframe')
 			onTestFinished(() => frame.remove())
 			// Without `allow-scripts`, the frame runs no script, and the page still reads its styles.
@@ -606,13 +617,14 @@ describe('ButtonStates', () => {
 		const host = document.createElement('div')
 		host.innerHTML = markup
 		document.body.append(host)
-		const before = host.innerHTML
 		const states = new ButtonStates(host)
 		try {
 			expect(states.element).toBe(host)
-			expect(host.innerHTML).toBe(before)
 			const save = requireValue(host.querySelector<HTMLElement>('[type="submit"]'))
+			expect(save.getAttribute('aria-busy')).toBe('false')
+			expect(save.getAttribute('aria-disabled')).toBeNull()
 			save.click()
+			expect(save.getAttribute('aria-busy')).toBe('true')
 			expect(save.getAttribute('aria-disabled')).toBe('true')
 			states.destroy()
 			states.destroy()

@@ -2256,6 +2256,24 @@ export interface VeneerHoldInterface {
 	release(): void
 }
 
+/** Holds `data-vn-tone` values for one owner until it releases them, keeping the authored tone across overlapping owners. */
+export interface VeneerToneHoldInterface {
+	/**
+	 * Holds a tone on an element for this owner and writes `data-vn-tone` where it differs.
+	 * @param element - Element that carries `data-vn-tone`.
+	 * @param tone - Theme-color key to hold on the element.
+	 * @remarks
+	 * A second acquisition by the same owner on the same element replaces its held tone and moves its hold to the top.
+	 */
+	acquire(element: HTMLElement, tone: VeneerTone): void
+	/**
+	 * Ends every hold of this owner, restoring the top hold that is left or the authored tone where the keeper's last write still stands.
+	 * @remarks
+	 * A value written by the page ends every hold on that element without writing. A repeated release does nothing.
+	 */
+	release(): void
+}
+
 /** Carries a slot's recorded value and its live owners. */
 export interface VeneerHoldEntry<V> {
 	/** Carries the value preceding the first acquisition. */
@@ -3093,18 +3111,26 @@ export interface VeneerFormInterface extends VeneerComponentInterface {
 	destroy(): void
 }
 
-/** Maps form submissions, dirtiness transitions, binding renders, and errors to their notifications. */
+/** Describes one refused submission of a form. */
+export interface VeneerFormRefusal {
+	/** Lists the name of each refused field one time, in schema order. */
+	readonly fields: readonly string[]
+}
+
+/** Maps form submissions, refusals, dirtiness transitions, binding renders, and errors to their notifications. */
 export interface VeneerFormEventMap {
 	/** Not cancelable. Carries the prepared receipt and the submitting control after validation passes, including one that a `binding.on.submit` hook already settled, and accepts nothing. */
 	readonly submit: CustomEvent<{
 		readonly submission: FormSubmission
 		readonly submitter: HTMLElement | undefined
 	}>
+	/** Not cancelable. Reports the refused field names in schema order after focus moves and `render.vn.form` runs on a refused submission, and after an aborted receipt whose errors carry no rule. */
+	readonly refuse: CustomEvent<VeneerFormRefusal>
 	/** Not cancelable. Announces that the form document differs from its baseline. */
 	readonly dirty: CustomEvent<null>
 	/** Not cancelable. Announces that the form document matches its baseline. */
 	readonly clean: CustomEvent<null>
-	/** Not cancelable. Announces that the native binding wrote the document into the form's controls and the adapter projected its presentation, once after construction and after each binding render. */
+	/** Not cancelable. Announces that the native binding wrote the document into the form's controls and the adapter projected its presentation, one time after construction and after each binding render. */
 	readonly render: CustomEvent<null>
 	/** Not cancelable. Forwards a native binding failure, such as a failed projection or a value it cannot read. */
 	readonly error: CustomEvent<{ readonly error: unknown }>
@@ -3128,7 +3154,7 @@ export interface VeneerFormOptions {
 	readonly on?: ComponentHooks<VeneerFormEventMap>
 }
 
-/** Presents a borrowed table document through its native binding, Bootstrap selection, opening detail panels, and empty parts. */
+/** Presents a borrowed table document through its native binding, Bootstrap selection, opening detail panels, empty parts, and block-scroller rewind on changed views. */
 export interface VeneerTableInterface extends VeneerComponentInterface {
 	/** Returns a fresh snapshot of live controllers for tracked detail panels without constructing any. Includes borrowed and created controllers; empty before tracking and after teardown. The parent destroys only controllers it created; borrowed controllers remain caller-owned. */
 	readonly collapses: ReadonlyMap<HTMLElement, BootstrapCollapseInterface>
@@ -3854,7 +3880,7 @@ export interface VeneerAttachEventMap {
 	readonly refuse: CustomEvent<VeneerAttachRefusal>
 }
 
-/** Describes an explicit paired-pane separator and its lifetime. */
+/** Describes an explicit paired-pane separator, its dormant standby when boxless, and its lifetime. */
 export interface VeneerSplitterInterface extends VeneerComponentInterface {
 	/** Returns the committed primary percentage. The host's splitter size property takes it whole, and `aria-valuenow` takes it rounded; external projection writes do not change this state. */
 	readonly size: number
@@ -4116,6 +4142,13 @@ export interface VeneerFloaterGeometry {
 	readonly sign: 1 | -1
 }
 
+/** Carries one pointer position of a floater gesture and the time of its event in milliseconds. */
+export interface VeneerFloaterTrace {
+	readonly time: number
+	readonly x: number
+	readonly y: number
+}
+
 /** Carries a captured floater pointer gesture's starting rest, coordinates, geometry, and observers. */
 export interface VeneerFloaterGesture {
 	readonly pointer: number
@@ -4126,6 +4159,8 @@ export interface VeneerFloaterGesture {
 	readonly current: VeneerFloaterPoint
 	readonly moved: boolean
 	readonly geometry: VeneerFloaterGeometry
+	/** Lists the positions of the last moment in order, the latest last; empty before the first move. */
+	readonly traces: readonly VeneerFloaterTrace[]
 	/** Watches the host's visibility and grip membership until the gesture ends. */
 	readonly observers: ReadonlyArray<ResizeObserver | MutationObserver>
 }
@@ -5139,7 +5174,7 @@ export interface VeneerEditorOptions {
  * Describes a searchable select: a text field over a borrowed native select whose options show in a popup listbox.
  *
  * @remarks
- * The select stays the form control: a commit writes an option's value into it and dispatches its `input` and `change` events. Text that matches no option is kept as typed and refused on Enter with no active option and when the field loses focus: the field and the select take custom validity, and the field takes `aria-invalid="true"` and `is-invalid`. Escape on a closed list writes the chosen option's label back and ends the refusal.
+ * The select stays the form control: a commit writes an option's value into it and dispatches its `input` and `change` events. The input never carries `required`; `aria-required` follows the select, any authored `required` on the input is removed while the engine lives and restored at `destroy()`, and while the select reports `validity.valueMissing` without a refusal of typed text, the input holds the select's `validationMessage` as its custom validity. Text that matches no option is kept as typed and refused on Enter with no active option and when the field loses focus: the field and the select take custom validity, and the field takes `aria-invalid="true"` and `is-invalid`. Escape on a closed list writes the chosen option's label back and ends the refusal.
  *
  * An `option` that holds elements renders a copy of them and matches by their text outside every `data-vn-aside` element. The field shows the option's `label` attribute, or that text without one. An option with an empty value renders its content as an aside, so it matches a blank query alone. The rendered option of the select's chosen option carries `data-vn-chosen`.
  *
@@ -5340,3 +5375,18 @@ export interface VeneerTaggerInterface extends VeneerComponentInterface {
 	 */
 	hide(): boolean
 }
+
+/**
+ * Names one of the eight Bootstrap theme-color keys admitted by `data-vn-tone`.
+ * @example
+ * const tone: VeneerTone = 'success'
+ */
+export type VeneerTone =
+	| 'primary'
+	| 'secondary'
+	| 'success'
+	| 'danger'
+	| 'warning'
+	| 'info'
+	| 'light'
+	| 'dark'

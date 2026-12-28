@@ -4717,6 +4717,7 @@ export const EVENT_ROWS: readonly EventRow[] = Object.freeze([
 			submit: 'submission, submitter',
 			dirty: 'None',
 			clean: 'None',
+			refuse: 'fields',
 			render: 'None',
 			error: 'error',
 		}),

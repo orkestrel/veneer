@@ -1,6 +1,6 @@
 # Combobox
 
-What a `VeneerCombobox` settles typed text into, what each door lists, makes active, and marks, how a press, Escape, and a written select answer, and which calls the engine answers inside its own commit.
+What a `VeneerCombobox` settles typed text into, what each door lists, makes active, and marks, how a press, Escape, and a written select answer, which calls the engine answers inside its own commit, and how the select's required state projects onto the input and binds with a form.
 
 ## Reading
 
@@ -60,6 +60,12 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | form      | outcome   | the classes it adds: capitals for the label form of every list, indent for `ps-4`, or nothing                                                     |
 | mutation  | condition | what a mutation on the select's options changes: unchanged, or a changed value, label, text, disabled, hidden, or order                           |
 | open      | outcome   | an open local list after the mutation: kept with its active row and typed text, or closed and rendered again                                      |
+| select    | condition | the select's constraint state: required-empty, required-chosen, optional, or disabled                                                             |
+| refused   | condition | whether the combobox holds a refusal of typed text                                                                                                |
+| order     | condition | which engine starts first on the form: combobox-first or form-first                                                                               |
+| attribute | outcome   | whether the input carries `required`: absent                                                                                                      |
+| custom    | outcome   | the input's custom validity: refusal for the combobox refusal message, select for the select's `validationMessage`, or empty                      |
+| binds     | outcome   | whether `createVeneerForm` binds the form: yes                                                                                                    |
 
 ## Settlement
 
@@ -195,3 +201,14 @@ What a `VeneerCombobox` settles typed text into, what each door lists, makes act
 | ----------- | --------- | ------ | -------------------------------------------------------------------------------------------------------------- | ----- | ----- |
 | combobox-64 | unchanged | kept   | A write that changes no rendered option leaves an open list, its active row, and the typed text as they stand. | holds |       |
 | combobox-65 | changed   | closed | A changed value, label, text, `disabled`, `hidden`, or order renders the rows again.                           | holds |       |
+
+## Constraint validity
+
+| id          | select                                  | refused | order                        | attribute | custom  | binds | why                                                                                                        | state | today |
+| ----------- | --------------------------------------- | ------- | ---------------------------- | --------- | ------- | ----- | ---------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| combobox-66 | required-empty                          | false   | combobox-first \| form-first | absent    | select  | yes   | An empty required select keeps `required` off the input, copies its message as custom validity, and binds. | holds |       |
+| combobox-67 | required-chosen                         | false   | combobox-first \| form-first | absent    | empty   | yes   | A chosen required select reports no shortfall, so the input holds empty custom validity and binds.         | holds |       |
+| combobox-68 | optional                                | false   | combobox-first \| form-first | absent    | empty   | yes   | A select without `required` imposes no shortfall on the input and binds in either engine order.            | holds |       |
+| combobox-69 | disabled                                | false   | combobox-first \| form-first | absent    | empty   | yes   | A disabled select reports no shortfall, so the input holds empty custom validity and binds.                | holds |       |
+| combobox-70 | required-empty                          | true    | combobox-first \| form-first | absent    | refusal | yes   | A refusal of typed text keeps its own message over a required select shortfall in either order.            | holds |       |
+| combobox-71 | required-chosen \| optional \| disabled | true    | combobox-first \| form-first | absent    | refusal | yes   | A refusal of typed text keeps its own message on the input regardless of the select state or order.        | holds |       |

@@ -510,6 +510,7 @@ describe('VeneerForm', () => {
 		const model = createAdapterFormDocument()
 		const declared: ReadonlyArray<readonly [keyof VeneerFormEventMap, boolean]> = [
 			['submit', false],
+			['refuse', false],
 			['dirty', false],
 			['clean', false],
 			['render', false],
@@ -522,6 +523,9 @@ describe('VeneerForm', () => {
 			)
 		const adapter = createVeneerForm(host, { document: model, guarded: false })
 		try {
+			input.setCustomValidity('Needs attention')
+			host.requestSubmit()
+			input.setCustomValidity('')
 			host.requestSubmit()
 			model.abort(requireValue(model.pending))
 			model.fill('title', 'Other')
@@ -1292,7 +1296,7 @@ describe('VeneerForm', () => {
 			})
 			const combobox = early ?? createVeneerCombobox(fixture.host)
 			try {
-				expect([fixture.input.required, fixture.input.validity.valueMissing]).toEqual([true, true])
+				expect([fixture.input.required, fixture.input.validity.customError]).toEqual([false, true])
 				form.requestSubmit()
 				expect(document.activeElement).toBe(fixture.input)
 				expect(
@@ -1311,6 +1315,135 @@ describe('VeneerForm', () => {
 				model.destroy()
 				fixture.root.remove()
 				summary.remove()
+			}
+		},
+	)
+
+	it.each(['combobox-first', 'form-first'] as const)(
+		'binds a markup-read form with a combobox in either start order and reports one fault for an empty required select, %s',
+		async (order) => {
+			const required = renderComboboxFixture({ form: true, required: true })
+			const requiredForm = requireValue(
+				required.root instanceof HTMLFormElement ? required.root : undefined,
+			)
+			const feedback = document.createElement('div')
+			feedback.className = 'invalid-feedback'
+			feedback.setAttribute('data-vn-feedback', 'port')
+			feedback.textContent = 'Choose a port from the list.'
+			required.input.after(feedback)
+			const summary = document.createElement('aside')
+			summary.setAttribute('data-vn-summary', '')
+			summary.hidden = true
+			requiredForm.prepend(summary)
+
+			const optional = renderComboboxFixture({ form: true })
+			const optionalForm = requireValue(
+				optional.root instanceof HTMLFormElement ? optional.root : undefined,
+			)
+
+			const disabled = renderComboboxFixture({ form: true, required: true })
+			const disabledForm = requireValue(
+				disabled.root instanceof HTMLFormElement ? disabled.root : undefined,
+			)
+			disabled.control.disabled = true
+
+			const invalids = createRecorder<readonly [EventTarget | null]>()
+			requiredForm.addEventListener('invalid', ({ target }) => invalids.handler(target), true)
+			const refusals = createRecorder<readonly [readonly string[]]>()
+			const submits = createRecorder<readonly [FormSubmission]>()
+
+			const earlyRequired =
+				order === 'combobox-first'
+					? createVeneerCombobox(required.host, { message: 'Pick a listed port.' })
+					: undefined
+			const requiredAdapter = createVeneerForm(requiredForm, {
+				guarded: false,
+				on: {
+					refuse: ({ detail }) => refusals.handler(detail.fields),
+					submit: ({ detail }) => {
+						submits.handler(detail.submission)
+						requiredAdapter.document.accept(detail.submission)
+					},
+				},
+			})
+			const requiredCombobox =
+				earlyRequired ?? createVeneerCombobox(required.host, { message: 'Pick a listed port.' })
+
+			const earlyOptional =
+				order === 'combobox-first' ? createVeneerCombobox(optional.host) : undefined
+			const optionalAdapter = createVeneerForm(optionalForm, { guarded: false })
+			const optionalCombobox = earlyOptional ?? createVeneerCombobox(optional.host)
+
+			const earlyDisabled =
+				order === 'combobox-first' ? createVeneerCombobox(disabled.host) : undefined
+			const disabledAdapter = createVeneerForm(disabledForm, { guarded: false })
+			const disabledCombobox = earlyDisabled ?? createVeneerCombobox(disabled.host)
+
+			try {
+				expect([required.input.required, required.input.validity.customError]).toEqual([
+					false,
+					true,
+				])
+				expect([
+					optional.input.required,
+					optional.input.validity.valid,
+					optional.input.validationMessage,
+				]).toEqual([false, true, ''])
+				expect([
+					disabled.input.required,
+					disabled.input.validity.customError,
+					disabled.input.validity.valid,
+				]).toEqual([false, false, true])
+
+				requiredForm.requestSubmit()
+				expect(document.activeElement).toBe(required.input)
+				expect(invalids.count).toBe(0)
+				expect(refusals.calls).toEqual([[['port']]])
+				expect(feedback.textContent).toBe('Choose a port from the list.')
+				expect(
+					Array.from(summary.querySelectorAll('li'), ({ textContent }) => textContent),
+				).toEqual(['Destination port: Choose a port from the list.'])
+
+				required.input.focus()
+				required.input.value = 'Paris'
+				required.next.focus()
+				expect([
+					required.input.required,
+					required.input.validationMessage,
+					required.control.validationMessage,
+				]).toEqual([false, 'Pick a listed port.', 'Pick a listed port.'])
+
+				const riga = requireValue(
+					required.listbox.querySelector<HTMLElement>('[data-vn-value="riga"]'),
+				)
+				expect(requiredCombobox.select(riga)).toBe(true)
+				expect([
+					required.input.required,
+					required.input.validity.valid,
+					required.input.validationMessage,
+				]).toEqual([false, true, ''])
+				requiredForm.requestSubmit()
+				expect(submits.count).toBe(1)
+				expect(submits.calls[0]?.[0].values).toEqual({ port: 'riga' })
+
+				required.input.focus()
+				required.input.value = 'Atlantis'
+				required.next.focus()
+				expect([
+					required.input.required,
+					required.input.validationMessage,
+					required.control.validationMessage,
+				]).toEqual([false, 'Pick a listed port.', 'Pick a listed port.'])
+			} finally {
+				requiredCombobox.destroy()
+				requiredAdapter.destroy()
+				optionalCombobox.destroy()
+				optionalAdapter.destroy()
+				disabledCombobox.destroy()
+				disabledAdapter.destroy()
+				required.root.remove()
+				optional.root.remove()
+				disabled.root.remove()
 			}
 		},
 	)
@@ -3106,6 +3239,649 @@ describe('VeneerForm', () => {
 			])
 		} finally {
 			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('moves focus from the submit control to the first field refused outside the schema', async () => {
+		const root = render(
+			'<form>' +
+				'<input name="alpha" required>' +
+				'<input name="beta" required>' +
+				'<div id="hidden-pane" hidden><input name="gamma" required></div>' +
+				'<button type="submit">Save</button>' +
+				'</form>',
+		)
+		document.body.append(root)
+		const form = requireValue(root.querySelector('form'))
+		const alpha = requireValue(form.querySelector<HTMLInputElement>('input[name="alpha"]'))
+		const beta = requireValue(form.querySelector<HTMLInputElement>('input[name="beta"]'))
+		const gamma = requireValue(form.querySelector<HTMLInputElement>('input[name="gamma"]'))
+		const pane = requireValue(form.querySelector<HTMLElement>('#hidden-pane'))
+		const submit = requireValue(form.querySelector<HTMLButtonElement>('button[type="submit"]'))
+		const submissions: FormSubmission[] = []
+		const revealed = createRecorder<readonly [string]>()
+		const adapter = createVeneerForm(form, {
+			guarded: false,
+			binding: {
+				reveal: (name) => {
+					revealed.handler(name)
+					pane.hidden = false
+				},
+			},
+			on: { submit: ({ detail }) => submissions.push(detail.submission) },
+		})
+		try {
+			await userEvent.fill(alpha, 'One')
+			await userEvent.fill(beta, 'Two')
+			adapter.document.fill('gamma', 'Three')
+			await userEvent.click(submit)
+			expect(document.activeElement).toBe(submit)
+			const first = requireValue(submissions[0])
+			adapter.document.invalidate('beta', 'Beta refused.', first)
+			adapter.document.invalidate('gamma', 'Gamma refused.', first)
+			adapter.document.abort(first)
+			await waitForCondition(
+				'outside refusal moves focus from submit control to first refused field',
+				() => document.activeElement === beta,
+			)
+			expect([document.activeElement, revealed.calls]).toStrictEqual([beta, []])
+
+			await userEvent.fill(beta, 'Two fixed')
+			adapter.document.fill('gamma', 'Three fixed')
+			await userEvent.click(submit)
+			expect(document.activeElement).toBe(submit)
+			const second = requireValue(submissions[1])
+			adapter.document.abort(second)
+			adapter.document.invalidate('gamma', 'Gamma refused inside hidden pane.')
+			await waitForCondition(
+				'abort followed by invalidation reveals and focuses a hidden refused field',
+				() => document.activeElement === gamma,
+			)
+			expect([document.activeElement, pane.hidden, revealed.calls]).toStrictEqual([
+				gamma,
+				false,
+				[['gamma']],
+			])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('moves focus from the document body to the first field refused outside the schema', async () => {
+		const root = render(
+			'<form>' +
+				'<input name="alpha" required>' +
+				'<input name="beta" required>' +
+				'<button type="submit">Save</button>' +
+				'</form>',
+		)
+		document.body.append(root)
+		const form = requireValue(root.querySelector('form'))
+		const alpha = requireValue(form.querySelector<HTMLInputElement>('input[name="alpha"]'))
+		const beta = requireValue(form.querySelector<HTMLInputElement>('input[name="beta"]'))
+		const submit = requireValue(form.querySelector<HTMLButtonElement>('button[type="submit"]'))
+		const submissions: FormSubmission[] = []
+		const adapter = createVeneerForm(form, {
+			guarded: false,
+			on: { submit: ({ detail }) => submissions.push(detail.submission) },
+		})
+		try {
+			await userEvent.fill(alpha, 'One')
+			await userEvent.fill(beta, 'Two')
+			await userEvent.click(submit)
+			submit.blur()
+			expect(document.activeElement).toBe(document.body)
+			const receipt = requireValue(submissions[0])
+			adapter.document.invalidate('beta', 'Beta refused.', receipt)
+			adapter.document.abort(receipt)
+			await waitForCondition(
+				'outside refusal moves focus from body to first refused field',
+				() => document.activeElement === beta,
+			)
+			expect(document.activeElement).toBe(beta)
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('leaves focus on another field during an outside refusal', async () => {
+		const root = render(
+			'<form>' +
+				'<input name="alpha" required>' +
+				'<input name="beta" required>' +
+				'<button type="submit">Save</button>' +
+				'</form>',
+		)
+		document.body.append(root)
+		const form = requireValue(root.querySelector('form'))
+		const alpha = requireValue(form.querySelector<HTMLInputElement>('input[name="alpha"]'))
+		const beta = requireValue(form.querySelector<HTMLInputElement>('input[name="beta"]'))
+		const submit = requireValue(form.querySelector<HTMLButtonElement>('button[type="submit"]'))
+		const submissions: FormSubmission[] = []
+		const adapter = createVeneerForm(form, {
+			guarded: false,
+			on: { submit: ({ detail }) => submissions.push(detail.submission) },
+		})
+		try {
+			await userEvent.fill(alpha, 'One')
+			await userEvent.fill(beta, 'Two')
+			await userEvent.click(submit)
+			alpha.focus()
+			expect(document.activeElement).toBe(alpha)
+			const receipt = requireValue(submissions[0])
+			adapter.document.invalidate('beta', 'Beta refused.', receipt)
+			adapter.document.abort(receipt)
+			await waitForDelay(20)
+			expect([document.activeElement, beta.getAttribute('aria-invalid')]).toStrictEqual([
+				alpha,
+				'true',
+			])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('reports refused schema and native fields one time in schema order behind focus and render, and repeats on a second refused submit', async () => {
+		const root = render(
+			'<form>' +
+				'<button type="submit">Save</button>' +
+				'<input name="alpha" required>' +
+				'<input name="beta" type="email" required>' +
+				'<input type="checkbox" name="gamma" required>' +
+				'</form>',
+		)
+		document.body.append(root)
+		const form = requireValue(root.querySelector('form'))
+		const alpha = requireValue(form.querySelector<HTMLInputElement>('input[name="alpha"]'))
+		const beta = requireValue(form.querySelector<HTMLInputElement>('input[name="beta"]'))
+		const gamma = requireValue(form.querySelector<HTMLInputElement>('input[name="gamma"]'))
+		const submit = requireValue(form.querySelector<HTMLButtonElement>('button[type="submit"]'))
+		const log: string[] = []
+		const snapshots: Array<{
+			readonly fields: readonly string[]
+			readonly bubbles: boolean
+			readonly cancelable: boolean
+			readonly active: Element | null
+		}> = []
+		const adapter = createVeneerForm(form, {
+			guarded: false,
+			rules: {
+				alpha: { custom: (value) => (value === 'Blocked' ? 'Alpha blocked.' : true) },
+			},
+			on: {
+				render: () => log.push('render'),
+				refuse: (event) => {
+					log.push('refuse')
+					snapshots.push({
+						fields: event.detail.fields,
+						bubbles: event.bubbles,
+						cancelable: event.cancelable,
+						active: document.activeElement,
+					})
+				},
+			},
+		})
+		try {
+			// Both native check and schema rule refuse alpha and beta, while gamma fails natively alone.
+			await userEvent.fill(beta, 'not-an-email')
+			log.length = 0
+			await userEvent.click(submit)
+			expect(snapshots).toStrictEqual([
+				{
+					fields: ['alpha', 'beta', 'gamma'],
+					bubbles: true,
+					cancelable: false,
+					active: alpha,
+				},
+			])
+			expect(log.at(-2)).toBe('render')
+			expect(log.at(-1)).toBe('refuse')
+
+			// Two refused submits in a row emit refuse.vn.form one time each.
+			await userEvent.click(submit)
+			expect(snapshots).toHaveLength(2)
+			expect(snapshots[1]).toStrictEqual({
+				fields: ['alpha', 'beta', 'gamma'],
+				bubbles: true,
+				cancelable: false,
+				active: alpha,
+			})
+
+			// Native-only refusal on gamma (no schema error).
+			await userEvent.fill(alpha, 'Valid')
+			await userEvent.fill(beta, 'ada@example.test')
+			snapshots.length = 0
+			await userEvent.click(submit)
+			expect(snapshots).toStrictEqual([
+				{
+					fields: ['gamma'],
+					bubbles: true,
+					cancelable: false,
+					active: gamma,
+				},
+			])
+
+			// Schema-only refusal on alpha (passes native validity).
+			await userEvent.click(gamma)
+			await userEvent.fill(alpha, 'Blocked')
+			snapshots.length = 0
+			await userEvent.click(submit)
+			expect(snapshots).toStrictEqual([
+				{
+					fields: ['alpha'],
+					bubbles: true,
+					cancelable: false,
+					active: alpha,
+				},
+			])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('reveals a listed summary and emits render before reporting a refusal', async () => {
+		const root = render(
+			'<form>' +
+				'<aside data-vn-summary hidden></aside>' +
+				'<input name="alpha" required>' +
+				'<input name="beta">' +
+				'<button type="submit">Save</button>' +
+				'</form>',
+		)
+		document.body.append(root)
+		const form = requireValue(root.querySelector('form'))
+		const summary = requireValue(form.querySelector<HTMLElement>('[data-vn-summary]'))
+		const alpha = requireValue(form.querySelector<HTMLInputElement>('input[name="alpha"]'))
+		const beta = requireValue(form.querySelector<HTMLInputElement>('input[name="beta"]'))
+		const submit = requireValue(form.querySelector<HTMLButtonElement>('button[type="submit"]'))
+		const events: Array<readonly [string, boolean, Element | null]> = []
+		const fields: Array<readonly string[]> = []
+		const adapter = createVeneerForm(form, {
+			guarded: false,
+			on: {
+				render: () => events.push(['render', summary.hidden === true, document.activeElement]),
+				refuse: ({ detail }) => {
+					events.push(['refuse', summary.hidden === true, document.activeElement])
+					fields.push(detail.fields)
+				},
+			},
+		})
+		try {
+			await userEvent.click(alpha)
+			await userEvent.click(beta)
+			beta.blur()
+			expect([summary.hidden, fields]).toStrictEqual([true, []])
+
+			events.length = 0
+			await userEvent.click(submit)
+			expect(events).toStrictEqual([
+				['render', false, alpha],
+				['refuse', false, alpha],
+			])
+			expect(fields).toStrictEqual([['alpha']])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('omits undeclared controls from refused field names', async () => {
+		const root = render(
+			'<form>' +
+				'<input name="alpha" required>' +
+				'<input name="ghost" required>' +
+				'<button type="submit">Save</button>' +
+				'</form>',
+		)
+		document.body.append(root)
+		const form = requireValue(root.querySelector('form'))
+		const alpha = requireValue(form.querySelector<HTMLInputElement>('input[name="alpha"]'))
+		const submit = requireValue(form.querySelector<HTMLButtonElement>('button[type="submit"]'))
+		const model = createForm({
+			fields: [{ name: 'alpha', control: 'text', rule: { required: true } }],
+		})
+		const refusals: Array<readonly string[]> = []
+		const submits = createRecorder<readonly [VeneerFormEventMap['submit']]>()
+		const adapter = createVeneerForm(form, {
+			document: model,
+			guarded: false,
+			on: {
+				refuse: ({ detail }) => refusals.push(detail.fields),
+				submit: submits.handler,
+			},
+		})
+		try {
+			await userEvent.click(submit)
+			expect(refusals).toStrictEqual([['alpha']])
+
+			await userEvent.fill(alpha, 'Declared')
+			await userEvent.click(submit)
+			expect([refusals, submits.count]).toStrictEqual([[['alpha']], 1])
+		} finally {
+			adapter.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('reports an outside refusal one time in schema order behind binding focus and render', async () => {
+		const root = render(
+			'<form>' +
+				'<aside data-vn-summary hidden></aside>' +
+				'<input name="alpha" required>' +
+				'<input name="beta" required>' +
+				'<input name="gamma" required>' +
+				'<button type="submit">Save</button>' +
+				'</form>',
+		)
+		document.body.append(root)
+		const form = requireValue(root.querySelector('form'))
+		const summary = requireValue(form.querySelector<HTMLElement>('[data-vn-summary]'))
+		const alpha = requireValue(form.querySelector<HTMLInputElement>('input[name="alpha"]'))
+		const beta = requireValue(form.querySelector<HTMLInputElement>('input[name="beta"]'))
+		const gamma = requireValue(form.querySelector<HTMLInputElement>('input[name="gamma"]'))
+		const submit = requireValue(form.querySelector<HTMLButtonElement>('button[type="submit"]'))
+		const submissions: FormSubmission[] = []
+		const log: string[] = []
+		const snapshots: Array<{
+			readonly fields: readonly string[]
+			readonly active: Element | null
+			readonly summaryHidden: boolean
+		}> = []
+		const adapter = createVeneerForm(form, {
+			guarded: false,
+			on: {
+				submit: ({ detail }) => submissions.push(detail.submission),
+				render: () => log.push('render'),
+				refuse: ({ detail }) => {
+					log.push('refuse')
+					snapshots.push({
+						fields: detail.fields,
+						active: document.activeElement,
+						summaryHidden: summary.hidden === true,
+					})
+				},
+			},
+		})
+		try {
+			await userEvent.fill(alpha, 'One')
+			await userEvent.fill(beta, 'Two')
+			await userEvent.fill(gamma, 'Three')
+			await userEvent.click(submit)
+			const first = requireValue(submissions[0])
+			log.length = 0
+			adapter.document.invalidate('gamma', 'Gamma refused.', first)
+			adapter.document.invalidate('beta', 'Beta refused.', first)
+			adapter.document.abort(first)
+			// Refusal waits for the binding's focus microtask.
+			expect([snapshots.length, summary.hidden]).toStrictEqual([0, false])
+			await waitForCondition('outside refusal emits after focus', () => snapshots.length === 1)
+			expect(snapshots[0]).toStrictEqual({
+				fields: ['beta', 'gamma'],
+				active: gamma,
+				summaryHidden: false,
+			})
+			expect(log.at(-2)).toBe('render')
+			expect(log.at(-1)).toBe('refuse')
+
+			// Abort followed by invalidations in one task also reports one time in schema order.
+			await userEvent.fill(beta, 'Two fixed')
+			await userEvent.fill(gamma, 'Three fixed')
+			await userEvent.click(submit)
+			const second = requireValue(submissions[1])
+			log.length = 0
+			adapter.document.abort(second)
+			adapter.document.invalidate('gamma', 'Gamma refused again.')
+			adapter.document.invalidate('alpha', 'Alpha refused.')
+			expect(snapshots).toHaveLength(1)
+			await waitForCondition('second outside refusal emits', () => snapshots.length === 2)
+			expect(snapshots[1]).toStrictEqual({
+				fields: ['alpha', 'gamma'],
+				active: gamma,
+				summaryHidden: false,
+			})
+			expect(log.at(-2)).toBe('render')
+			expect(log.at(-1)).toBe('refuse')
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('skips refusal events on blur, reset, accept, passing or pending submits, plain abort, overtaken abort, and idle invalidation', async () => {
+		const root = render(
+			'<form>' +
+				'<input name="alpha" required>' +
+				'<input name="beta">' +
+				'<button type="submit">Save</button>' +
+				'<button type="reset">Reset</button>' +
+				'</form>',
+		)
+		document.body.append(root)
+		const form = requireValue(root.querySelector('form'))
+		const alpha = requireValue(form.querySelector<HTMLInputElement>('input[name="alpha"]'))
+		const beta = requireValue(form.querySelector<HTMLInputElement>('input[name="beta"]'))
+		const submit = requireValue(form.querySelector<HTMLButtonElement>('button[type="submit"]'))
+		const reset = requireValue(form.querySelector<HTMLButtonElement>('button[type="reset"]'))
+		const submissions: FormSubmission[] = []
+		const refusals = createRecorder<readonly [VeneerFormEventMap['refuse']]>()
+		const adapter = createVeneerForm(form, {
+			guarded: false,
+			on: {
+				submit: ({ detail }) => submissions.push(detail.submission),
+				refuse: refusals.handler,
+			},
+		})
+		try {
+			// Blur validation emits nothing.
+			await userEvent.click(alpha)
+			await userEvent.click(beta)
+			expect([alpha.classList.contains('is-invalid'), refusals.count]).toStrictEqual([true, 0])
+
+			// Reset and clear emit nothing.
+			await userEvent.click(reset)
+			adapter.document.clear()
+			expect(refusals.count).toBe(0)
+
+			// Canceled submit emits nothing.
+			form.addEventListener('submit', (event) => event.preventDefault(), {
+				once: true,
+				capture: true,
+			})
+			await userEvent.click(submit)
+			expect(refusals.count).toBe(0)
+
+			// Passing submit, duplicate pending submit, and accept emit nothing.
+			await userEvent.fill(alpha, 'One')
+			await userEvent.click(submit)
+			await userEvent.click(submit)
+			const first = requireValue(submissions[0])
+			expect(adapter.document.accept(first)).toBe(true)
+			expect(refusals.count).toBe(0)
+
+			// Plain abort without rule-less errors emits nothing, even when a render microtask invalidates later.
+			await userEvent.click(submit)
+			const second = requireValue(submissions[1])
+			form.addEventListener(
+				VENEER_FORM_EVENTS.render,
+				() => queueMicrotask(() => adapter.document.invalidate('alpha', 'Late microtask.')),
+				{ once: true },
+			)
+			adapter.document.abort(second)
+			await waitForDelay(20)
+			expect(refusals.count).toBe(0)
+			await userEvent.fill(alpha, 'One fixed')
+
+			// Aborted receipt overtaken by clear before settlement emits nothing.
+			await userEvent.click(submit)
+			const third = requireValue(submissions[2])
+			adapter.document.abort(third)
+			adapter.document.invalidate('alpha', 'Overtaken.')
+			adapter.document.clear()
+			await waitForDelay(20)
+			expect(refusals.count).toBe(0)
+
+			// Invalidation followed by accept emits nothing.
+			await userEvent.click(submit)
+			const fourth = requireValue(submissions[3])
+			adapter.document.invalidate('alpha', 'Accepted anyway.', fourth)
+			expect(adapter.document.accept(fourth)).toBe(true)
+			await waitForDelay(20)
+			expect(refusals.count).toBe(0)
+
+			// Idle invalidation without a pending receipt emits nothing.
+			adapter.document.invalidate('alpha', 'Idle refusal.')
+			await waitForDelay(20)
+			expect(refusals.count).toBe(0)
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('survives destruction, reset, and resubmission inside a refusal handler and emits nothing from a destroyed adapter', async () => {
+		const root = render(
+			'<form id="destroy-sync"><input name="alpha" required><button type="submit">Save</button></form>' +
+				'<form id="destroy-before"><input name="alpha" value="One" required><button type="submit">Save</button></form>' +
+				'<form id="destroy-outside"><input name="alpha" value="One" required><button type="submit">Save</button></form>' +
+				'<form id="reset-inside"><aside data-vn-summary hidden></aside><input name="alpha" required><button type="submit">Save</button></form>' +
+				'<form id="resubmit-inside"><input name="alpha" value="Initial" required><button type="submit">Save</button></form>',
+		)
+		document.body.append(root)
+		const destroySyncForm = requireValue(root.querySelector<HTMLFormElement>('#destroy-sync'))
+		const destroyBeforeForm = requireValue(root.querySelector<HTMLFormElement>('#destroy-before'))
+		const destroyOutsideForm = requireValue(root.querySelector<HTMLFormElement>('#destroy-outside'))
+		const resetInsideForm = requireValue(root.querySelector<HTMLFormElement>('#reset-inside'))
+		const resetSummary = requireValue(
+			resetInsideForm.querySelector<HTMLElement>('[data-vn-summary]'),
+		)
+		const resubmitInsideForm = requireValue(root.querySelector<HTMLFormElement>('#resubmit-inside'))
+		const resubmitAlpha = requireValue(
+			resubmitInsideForm.querySelector<HTMLInputElement>('input[name="alpha"]'),
+		)
+
+		const syncRefusals = createRecorder<readonly [VeneerFormEventMap['refuse']]>()
+		const destroySync = createVeneerForm(destroySyncForm, {
+			guarded: false,
+			on: {
+				refuse: (event) => {
+					syncRefusals.handler(event)
+					destroySync.destroy()
+				},
+			},
+		})
+
+		const beforeReceipts: FormSubmission[] = []
+		const beforeRefusals = createRecorder<readonly [VeneerFormEventMap['refuse']]>()
+		const destroyBefore = createVeneerForm(destroyBeforeForm, {
+			guarded: false,
+			on: {
+				submit: ({ detail }) => beforeReceipts.push(detail.submission),
+				refuse: beforeRefusals.handler,
+			},
+		})
+
+		const outsideReceipts: FormSubmission[] = []
+		const outsideRefusals = createRecorder<readonly [VeneerFormEventMap['refuse']]>()
+		const destroyOutside = createVeneerForm(destroyOutsideForm, {
+			guarded: false,
+			on: {
+				submit: ({ detail }) => outsideReceipts.push(detail.submission),
+				refuse: (event) => {
+					outsideRefusals.handler(event)
+					destroyOutside.destroy()
+				},
+			},
+		})
+
+		const resetRefusals = createRecorder<readonly [VeneerFormEventMap['refuse']]>()
+		const resetInside = createVeneerForm(resetInsideForm, {
+			guarded: false,
+			on: {
+				refuse: (event) => {
+					resetRefusals.handler(event)
+					resetInsideForm.reset()
+				},
+			},
+		})
+
+		const resubmitReceipts: FormSubmission[] = []
+		const resubmitRefusals = createRecorder<readonly [VeneerFormEventMap['refuse']]>()
+		const resubmitSubmits = createRecorder<readonly [VeneerFormEventMap['submit']]>()
+		const resubmitInside = createVeneerForm(resubmitInsideForm, {
+			guarded: false,
+			on: {
+				refuse: (event) => {
+					resubmitRefusals.handler(event)
+					resubmitAlpha.value = 'Fixed'
+					resubmitAlpha.dispatchEvent(new Event('input', { bubbles: true }))
+					resubmitInsideForm.requestSubmit()
+				},
+				submit: (event) => {
+					resubmitSubmits.handler(event)
+					resubmitReceipts.push(event.detail.submission)
+				},
+			},
+		})
+
+		try {
+			// Destroy inside sync refusal handler, then submit again while destroyed.
+			destroySyncForm.requestSubmit()
+			expect([
+				syncRefusals.count,
+				destroySync.destroyed,
+				destroySync.binding.destroyed,
+			]).toStrictEqual([1, true, true])
+			destroySyncForm.addEventListener('submit', (event) => event.preventDefault())
+			destroySyncForm.requestSubmit()
+			expect(syncRefusals.count).toBe(1)
+
+			// Destroy before outside refusal microtask settles emits nothing.
+			destroyBeforeForm.requestSubmit()
+			const beforeReceipt = requireValue(beforeReceipts[0])
+			destroyBefore.document.invalidate('alpha', 'Late.', beforeReceipt)
+			destroyBefore.document.abort(beforeReceipt)
+			destroyBefore.destroy()
+			await waitForDelay(20)
+			expect([destroyBefore.destroyed, beforeRefusals.count]).toStrictEqual([true, 0])
+
+			// Destroy inside outside refusal handler.
+			destroyOutsideForm.requestSubmit()
+			const outsideReceipt = requireValue(outsideReceipts[0])
+			destroyOutside.document.invalidate('alpha', 'Taken.', outsideReceipt)
+			destroyOutside.document.abort(outsideReceipt)
+			await waitForCondition('outside refusal fires and destroys', () => destroyOutside.destroyed)
+			expect([outsideRefusals.count, destroyOutside.binding.destroyed]).toStrictEqual([1, true])
+
+			// Reset inside refusal handler clears summary without emitting again.
+			resetInsideForm.requestSubmit()
+			expect([resetRefusals.count, resetSummary.hidden]).toStrictEqual([1, true])
+
+			// Resubmit synchronously inside an outside refusal handler prepares a fresh receipt cleanly.
+			resubmitInsideForm.requestSubmit()
+			const initialReceipt = requireValue(resubmitReceipts[0])
+			resubmitInside.document.invalidate('alpha', 'Retry.', initialReceipt)
+			resubmitInside.document.abort(initialReceipt)
+			await waitForCondition(
+				'reentrant submit inside refusal handler prepares a second receipt',
+				() => resubmitSubmits.count === 2,
+			)
+			expect([
+				resubmitRefusals.count,
+				resubmitSubmits.count,
+				resubmitSubmits.calls[1]?.[0].detail.submission.values,
+			]).toStrictEqual([1, 2, { alpha: 'Fixed' }])
+		} finally {
+			destroySync.destroy()
+			destroyBefore.destroy()
+			destroyOutside.destroy()
+			resetInside.destroy()
+			resubmitInside.destroy()
 			root.remove()
 		}
 	})

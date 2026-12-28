@@ -1,8 +1,14 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { createVeneerConfirm, createVeneerForm, showPane } from '@src/browser'
+import {
+	createVeneerConfirm,
+	createVeneerForm,
+	returnFocus,
+	showPane,
+	writeStatus,
+} from '@src/browser'
 import { createForm } from '@orkestrel/form'
 import { DISPATCH_SCHEMA } from '../constants.js'
-import { delayAnswer, findExample, holdButton, readClock, writeState } from '../helpers.js'
+import { delayAnswer, findExample, readClock } from '../helpers.js'
 
 /** Runs the guarded preferences, the field with feedback, the save state in words, and the settled clash from their own controls. */
 export class FormState implements VeneerComponentInterface {
@@ -60,7 +66,7 @@ export class FormState implements VeneerComponentInterface {
 				},
 				{ signal },
 			)
-			for (const action of actions) holdButton(action, true)
+			for (const action of actions) action.disabled = true
 			const model = createForm(DISPATCH_SCHEMA)
 			const confirm = createVeneerConfirm(reset, {
 				describe: () =>
@@ -70,13 +76,16 @@ export class FormState implements VeneerComponentInterface {
 				document: model,
 				on: {
 					dirty: () => {
-						writeState(line, 'Unsaved changes', 'warning')
-						for (const action of actions) holdButton(action, false)
+						writeStatus(line, 'Unsaved changes', 'warning')
+						for (const action of actions) action.disabled = false
 					},
 					clean: () => {
-						writeState(line, 'All changes saved', 'success')
+						writeStatus(line, 'All changes saved', 'success')
 						const heir = this.#edited.get(host) ?? host.querySelector('input')
-						for (const action of actions) holdButton(action, true, heir)
+						for (const action of actions) {
+							if (heir !== null) returnFocus(action, undefined, { fallback: [heir] })
+							action.disabled = true
+						}
 					},
 				},
 			})
@@ -121,23 +130,23 @@ export class FormState implements VeneerComponentInterface {
 			const fill = form.querySelector<HTMLElement>('[data-form-state-fill]')
 			const line = form.querySelector<HTMLElement>('[data-vn-tone]')
 			if (!input || !save || !fill || !line) continue
-			this.#listen(input, 'input', () => writeState(line, 'Unsaved changes', 'warning'))
+			this.#listen(input, 'input', () => writeStatus(line, 'Unsaved changes', 'warning'))
 			this.#listen(fill, 'click', () => {
 				if (save.getAttribute('aria-disabled') === 'true') return
 				input.value = fill.dataset.formStateFill ?? ''
-				writeState(line, 'Unsaved changes', 'warning')
+				writeStatus(line, 'Unsaved changes', 'warning')
 			})
 			this.#listen(form, 'submit', (event) => {
 				event.preventDefault()
 				if (save.getAttribute('aria-disabled') === 'true') return
 				save.setAttribute('aria-disabled', 'true')
 				input.readOnly = true
-				writeState(line, 'Saving', 'primary')
+				writeStatus(line, 'Saving', 'primary')
 				delayAnswer(this.#lifetime.signal, () => {
 					save.setAttribute('aria-disabled', 'false')
 					input.readOnly = false
-					if (input.value.trim() === '') writeState(line, 'Not saved. Enter an address.', 'danger')
-					else writeState(line, `Saved at ${readClock()}`, 'success')
+					if (input.value.trim() === '') writeStatus(line, 'Not saved. Enter an address.', 'danger')
+					else writeStatus(line, `Saved at ${readClock()}`, 'success')
 				})
 			})
 		}
@@ -160,16 +169,16 @@ export class FormState implements VeneerComponentInterface {
 			this.#listen(keep, 'click', () => {
 				settled.textContent = 'Your value stands.'
 				showPane(level, 1)
-				input.focus()
-				writeState(line, `Kept ${input.value} pallets.`, 'success')
+				returnFocus(keep, undefined, { fallback: [input] })
+				writeStatus(line, `Kept ${input.value} pallets.`, 'success')
 			})
 			this.#listen(accept, 'click', () => {
 				undo.dataset.formStateUndo = input.value
 				input.value = theirs
 				settled.textContent = 'Their value stands.'
 				showPane(level, 1)
-				input.focus()
-				writeState(line, `Accepted ${theirs} pallets.`, 'success')
+				returnFocus(accept, undefined, { fallback: [input] })
+				writeStatus(line, `Accepted ${theirs} pallets.`, 'success')
 			})
 			// Undo gives back the value that Accept replaced, and keeps an edit that followed it.
 			this.#listen(undo, 'click', () => {
@@ -178,8 +187,8 @@ export class FormState implements VeneerComponentInterface {
 				undo.dataset.formStateUndo = ''
 				keep.setAttribute('aria-label', `Keep ${input.value}`)
 				showPane(level, 0)
-				keep.focus()
-				writeState(line, rest, 'secondary')
+				returnFocus(undo, undefined, { fallback: [keep] })
+				writeStatus(line, rest, 'secondary')
 			})
 		}
 	}

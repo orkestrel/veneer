@@ -2497,6 +2497,22 @@ describe('contents.md', () => {
 		expect(wrapped).toStrictEqual({ '320': [], '1200': [] })
 		expect(overflow).toStrictEqual({ '320': 0, '1200': 0 })
 	}, 60_000)
+
+	it.each(Object.keys(CONTENTS_WIDTHS))(
+		'hides the Contents Clear button when the search field is empty and shows it when filled at the %s width',
+		async (width) => {
+			await stageContents(width, width === 'phone')
+			const field = requireValue(document.querySelector<HTMLInputElement>('#contents-search'))
+			const clear = requireValue(document.querySelector<HTMLButtonElement>('#contents-clear'))
+			expect(field.placeholder).not.toBe('')
+			expect(readStyle(clear, 'visibility')).toBe('hidden')
+			await typeContents('matched')
+			expect(readStyle(clear, 'visibility')).toBe('visible')
+			await driveContentsSearch('clear')
+			expect(field.value).toBe('')
+			expect(readStyle(clear, 'visibility')).toBe('hidden')
+		},
+	)
 })
 
 describe('Go to', () => {

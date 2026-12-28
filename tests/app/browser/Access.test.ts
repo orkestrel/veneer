@@ -271,9 +271,7 @@ describe('Access', () => {
 		const rest = create.element().getBoundingClientRect().top + scrollY
 		await pressKeys('{Tab}')
 		expect(
-			readText(
-				requireValue(form.element().querySelector('[data-sign-in-create-feedback="confirm"]')),
-			),
+			readText(requireValue(form.element().querySelector('[data-vn-feedback="confirm"]'))),
 		).toBe('Enter the same password again.')
 		expect(Math.abs(create.element().getBoundingClientRect().top + scrollY - rest)).toBeLessThan(1)
 	})
@@ -287,17 +285,17 @@ describe('Access', () => {
 			{
 				action: 'Sign in',
 				pairs: [
-					['[data-sign-in-feedback="email"]', '[for="sign-in-password"]'],
-					['[data-sign-in-feedback="password"]', '[data-sign-in-way="reset"]'],
+					['[data-sign-in-form] [data-vn-feedback="email"]', '[for="sign-in-password"]'],
+					['[data-sign-in-form] [data-vn-feedback="password"]', '[data-sign-in-way="reset"]'],
 				],
 				messages: ['Enter a value for this field.', 'Enter a value for this field.'],
 			},
 			{
 				action: 'Register',
 				pairs: [
-					['[data-sign-in-create-feedback="name"]', '[for="sign-in-create-email"]'],
-					['[data-sign-in-create-feedback="email"]', '[for="sign-in-create-password"]'],
-					['[data-sign-in-create-feedback="password"]', '[for="sign-in-create-confirm"]'],
+					['[data-sign-in-create] [data-vn-feedback="name"]', '[for="sign-in-create-email"]'],
+					['[data-sign-in-create] [data-vn-feedback="email"]', '[for="sign-in-create-password"]'],
+					['[data-sign-in-create] [data-vn-feedback="password"]', '[for="sign-in-create-confirm"]'],
 				],
 				messages: [
 					'Enter a value for this field.',

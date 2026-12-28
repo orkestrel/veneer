@@ -34,6 +34,7 @@ import {
 	buildVeneerError,
 } from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'
+import { VeneerToneHold } from './VeneerToneHold.js'
 import {
 	isHTMLButtonElement,
 	isHTMLElement,
@@ -63,10 +64,6 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 			readonly sentence: string
 		}
 	>()
-	static #tones = new WeakMap<
-		HTMLElement,
-		{ readonly owner: VeneerConfirm; readonly rest: string | null; readonly written: string }
-	>()
 
 	static #holds(
 		output: HTMLOutputElement,
@@ -86,6 +83,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	#unbind: (() => void) | undefined
 	#read = new WeakSet<Event>()
 	#gate: VeneerConfirmGate | undefined
+	readonly #tone = new VeneerToneHold()
 
 	/**
 	 * Gates a native button and listens ahead of every page listener for its presses.
@@ -282,7 +280,10 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	#announce(
 		element: HTMLButtonElement,
 		sentence: string,
-	): { readonly outputs: readonly HTMLOutputElement[]; readonly tones: readonly HTMLElement[] } {
+	): {
+		readonly outputs: readonly HTMLOutputElement[]
+		readonly tones: readonly HTMLElement[]
+	} {
 		if (element.id === '') return { outputs: [], tones: [] }
 		const outputs = Array.from(
 			element.ownerDocument.querySelectorAll<HTMLOutputElement>('output[for]'),
@@ -302,13 +303,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 			const carrier = output.closest(`[${toneAttribute}]`)
 			if (isHTMLElement(carrier) && !tones.includes(carrier)) tones.push(carrier)
 		}
-		for (const carrier of tones) {
-			const last = VeneerConfirm.#tones.get(carrier)
-			const live = carrier.getAttribute(toneAttribute)
-			const rest = last !== undefined && live === last.written ? last.rest : live
-			VeneerConfirm.#tones.set(carrier, { owner: this, rest, written: 'warning' })
-			if (live !== 'warning') carrier.setAttribute(toneAttribute, 'warning')
-		}
+		for (const carrier of tones) this.#tone.acquire(carrier, 'warning')
 		return { outputs, tones }
 	}
 
@@ -400,16 +395,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 			VeneerConfirm.#outputs.delete(output)
 			if (VeneerConfirm.#holds(output, entry)) output.replaceChildren(...entry.rest)
 		}
-		const toneAttribute = ATTRIBUTE_NAMES.veneer.tone
-		for (const carrier of gate.tones) {
-			const entry = VeneerConfirm.#tones.get(carrier)
-			if (entry?.owner !== this) continue
-			VeneerConfirm.#tones.delete(carrier)
-			if (carrier.getAttribute(toneAttribute) === entry.written) {
-				if (entry.rest === null) carrier.removeAttribute(toneAttribute)
-				else carrier.setAttribute(toneAttribute, entry.rest)
-			}
-		}
+		this.#tone.release()
 		gate.hold.release()
 		return true
 	}

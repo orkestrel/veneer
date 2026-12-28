@@ -196,32 +196,37 @@ describe('Menus', () => {
 			await pressKeys('{ArrowDown}{ArrowDown}{ArrowDown}')
 			await waitForPaint()
 			const third = requireValue(items[2])
-			const glyph = requireValue(third.querySelector('svg'))
 			const label = requireValue(third.lastElementChild)
-			const places = [glyph, label].map((element) => {
-				const [box, edge] = [element, third].map((part) => part.getBoundingClientRect())
-				return [requireValue(box).left, requireValue(box).top - requireValue(edge).top]
-			})
-			expect(requireValue(places[0])[0]).toBeLessThan(label.getBoundingClientRect().left)
+			expect(items.every((item) => item.querySelector('svg') === null)).toBe(true)
+			expect(
+				new Set(
+					items.map((item) =>
+						requireValue(item.lastElementChild).getBoundingClientRect().left.toFixed(0),
+					),
+				).size,
+			).toBe(1)
+			const place = [
+				label.getBoundingClientRect().left,
+				label.getBoundingClientRect().top - third.getBoundingClientRect().top,
+			]
 			expect(document.activeElement).toBe(third)
-			expect([third.getAttribute('aria-checked'), readStyle(glyph, 'visibility')]).toStrictEqual([
-				'false',
-				'hidden',
-			])
+			expect([
+				third.getAttribute('aria-checked'),
+				getComputedStyle(third, '::before').visibility,
+			]).toStrictEqual(['false', 'hidden'])
 			await pressKeys('{Enter}')
 			expect(line.textContent).toBe('Weight shows. The table has 3 columns.')
-			expect([third.getAttribute('aria-checked'), readStyle(glyph, 'visibility')]).toStrictEqual([
-				'true',
-				'visible',
-			])
+			expect([
+				third.getAttribute('aria-checked'),
+				getComputedStyle(third, '::before').visibility,
+			]).toStrictEqual(['true', 'visible'])
+			expect(getComputedStyle(third, '::before').maskImage).not.toBe('none')
 			expect(document.activeElement).toBe(third)
 			expect(toggle.getAttribute('aria-expanded')).toBe('true')
-			expect(
-				[glyph, label].map((element) => {
-					const [box, edge] = [element, third].map((part) => part.getBoundingClientRect())
-					return [requireValue(box).left, requireValue(box).top - requireValue(edge).top]
-				}),
-			).toStrictEqual(places)
+			expect([
+				label.getBoundingClientRect().left,
+				label.getBoundingClientRect().top - third.getBoundingClientRect().top,
+			]).toStrictEqual(place)
 			await pressKeys('{ }')
 			expect(line.textContent).toBe('Weight is hidden. The table has 2 columns.')
 			await pressKeys('{Escape}')

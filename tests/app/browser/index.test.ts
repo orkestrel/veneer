@@ -192,7 +192,6 @@ describe('app browser entry', () => {
 			'collectClasses',
 			'collectFamilies',
 			'collectFigures',
-			'collectIdleCommands',
 			'collectMatrix',
 			'collectNames',
 			'collectPlaygroundKeys',
@@ -281,12 +280,10 @@ describe('app browser entry', () => {
 			'scanFragments',
 			'selectSettingsPane',
 			'selectSurface',
-			'syncCommands',
 			'tokenizeSource',
 			'tokenizeText',
 			'trimSpecimen',
 			'widenStrayCells',
-			'writeState',
 			'writeTreeStatus',
 		])
 		const examples: readonly ExampleSection[] = entry.EXAMPLE_SECTIONS

@@ -1,6 +1,5 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { VENEER_OVERFLOW_EVENTS, showPane } from '@src/browser'
-import { writeState } from '../helpers.js'
+import { VENEER_OVERFLOW_EVENTS, showPane, writeStatus } from '@src/browser'
 
 /** Runs the rows that fold behind More from their own controls; on load it reads the count behind More alone. */
 export class Rove implements VeneerComponentInterface {
@@ -70,7 +69,7 @@ export class Rove implements VeneerComponentInterface {
 		const noun =
 			this.#element.querySelector<HTMLElement>('[data-rove-frame]')?.dataset.roveFrame ?? 'item'
 		if (line)
-			writeState(
+			writeStatus(
 				line,
 				count === 0
 					? `Every ${noun} is in the row.`

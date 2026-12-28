@@ -1,5 +1,5 @@
-import type { VeneerComponentInterface } from '@src/browser'
-import { createVeneerInterval } from '@src/browser'
+import type { VeneerComponentInterface, VeneerFormInterface } from '@src/browser'
+import { createVeneerForm, createVeneerInterval } from '@src/browser'
 import type { FieldTone } from '../types.js'
 
 /** Runs the field and range specimens from their own controls; nothing starts on load. */
@@ -75,7 +75,7 @@ export class Fields implements VeneerComponentInterface {
 	}
 
 	#mark(input: HTMLInputElement, refused: boolean): void {
-		input.classList.toggle('border-danger', refused)
+		input.classList.toggle('is-invalid', refused)
 		input.setAttribute('aria-invalid', String(refused))
 	}
 
@@ -122,9 +122,9 @@ export class Fields implements VeneerComponentInterface {
 				const blank = input.value === '' && valid
 				const over = input.valueAsNumber > limit
 				const tone = blank ? 'secondary' : !valid ? 'danger' : over ? 'warning' : 'success'
-				for (const edge of ['danger', 'warning', 'success'])
+				for (const edge of ['warning', 'success'])
 					input.classList.toggle(`border-${edge}`, edge === tone)
-				input.setAttribute('aria-invalid', String(tone === 'danger'))
+				this.#mark(input, tone === 'danger')
 				this.#tint(glyph, tone)
 				this.#say(
 					host,
@@ -178,8 +178,7 @@ export class Fields implements VeneerComponentInterface {
 					const written = this.#format(input.dataset.fieldsFormat, text)
 					const refused = text !== '' && written === undefined
 					input.value = written ?? text
-					input.classList.toggle('is-invalid', refused)
-					input.setAttribute('aria-invalid', String(refused))
+					this.#mark(input, refused)
 					this.#say(
 						host,
 						refused
@@ -233,7 +232,19 @@ export class Fields implements VeneerComponentInterface {
 		for (const form of this.#hosts('message')) {
 			const text = form.querySelector('textarea')
 			const count = form.querySelector('[data-fields-count]')
-			if (!text || !count) continue
+			if (!(form instanceof HTMLFormElement) || !text || !count) continue
+			const adapter = createVeneerForm(form, {
+				guarded: false,
+				on: {
+					submit: () => {
+						adapter.document.clear()
+						count.textContent = '0'
+						this.#say(form, 'Sent to Northline Freight.', 'success')
+						text.focus()
+					},
+				},
+			})
+			this.#lifetime.signal.addEventListener('abort', () => adapter.destroy(), { once: true })
 			this.#listen(text, 'input', () => this.#count(form, text, count))
 			for (const button of form.querySelectorAll<HTMLElement>('[data-fields-wrap]'))
 				this.#listen(button, 'click', () => {
@@ -262,17 +273,6 @@ export class Fields implements VeneerComponentInterface {
 						[Math.max(line, start + shift), Math.max(line, end + shift)],
 					)
 				})
-			this.#listen(form, 'submit', (event) => {
-				event.preventDefault()
-				text.focus()
-				if (text.value.trim() === '') {
-					this.#say(form, 'Nothing sent. The message is empty.', 'danger')
-					return
-				}
-				text.value = ''
-				count.textContent = '0'
-				this.#say(form, 'Sent to Northline Freight.', 'success')
-			})
 		}
 	}
 
@@ -291,6 +291,7 @@ export class Fields implements VeneerComponentInterface {
 			return
 		}
 		text.value = value
+		text.dispatchEvent(new Event('input', { bubbles: true }))
 		text.setSelectionRange(start, end)
 		this.#count(form, text, count)
 	}
@@ -358,40 +359,47 @@ export class Fields implements VeneerComponentInterface {
 			const open = form.querySelector<HTMLElement>('[data-fields-open]')
 			const save = form.querySelector<HTMLElement>('[type="submit"]')
 			const cancel = form.querySelector<HTMLElement>('[data-fields-cancel]')
-			if (!text || !input || !open || !save || !cancel) continue
+			if (!(form instanceof HTMLFormElement) || !text || !input || !open || !save || !cancel)
+				continue
+			const adapter = createVeneerForm(form, {
+				guarded: false,
+				on: {
+					submit: ({ detail: { submission } }) => {
+						const value =
+							typeof submission.values.instruction === 'string'
+								? submission.values.instruction.trim()
+								: ''
+						adapter.document.accept(submission)
+						text.textContent = value
+						this.#swap([input, save, cancel], [text, open])
+						open.focus()
+						this.#say(form, 'Instruction saved.', 'success')
+					},
+				},
+			})
+			this.#lifetime.signal.addEventListener('abort', () => adapter.destroy(), { once: true })
 			this.#listen(open, 'click', () => {
-				input.value = text.textContent.trim()
-				this.#mark(input, false)
+				adapter.document.clear()
 				this.#swap([text, open], [input, save, cancel])
 				input.select()
 			})
-			this.#listen(form, 'submit', (event) => {
-				event.preventDefault()
-				const value = input.value.trim()
-				this.#mark(input, value === '')
-				if (value === '') {
-					input.focus()
-					this.#say(form, 'Not saved. The line is empty.', 'danger')
-					return
-				}
-				text.textContent = value
-				this.#swap([input, save, cancel], [text, open])
-				open.focus()
-				this.#say(form, 'Instruction saved.', 'success')
-			})
-			this.#listen(cancel, 'click', () => this.#keep(form, [input, save, cancel], [text, open]))
+			this.#listen(cancel, 'click', () =>
+				this.#keep(form, adapter, [input, save, cancel], [text, open]),
+			)
 			this.#listen(input, 'keydown', (event) => {
 				if (event instanceof KeyboardEvent && event.key === 'Escape')
-					this.#keep(form, [input, save, cancel], [text, open])
+					this.#keep(form, adapter, [input, save, cancel], [text, open])
 			})
 		}
 	}
 
 	#keep(
 		form: HTMLElement,
+		adapter: VeneerFormInterface,
 		hidden: readonly HTMLElement[],
 		[text, open]: readonly [HTMLElement, HTMLElement],
 	): void {
+		adapter.document.clear()
 		this.#swap(hidden, [text, open])
 		open.focus()
 		this.#say(form, 'Change dropped.', 'secondary')

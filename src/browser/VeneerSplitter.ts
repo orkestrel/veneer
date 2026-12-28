@@ -33,7 +33,12 @@ import {
 	buildVeneerError,
 	describeSplitterSize,
 } from './helpers.js'
-import { isRealmPointerEvent, isComponentHooks, isComponentHandler } from './validators.js'
+import {
+	isHTMLElement,
+	isRealmPointerEvent,
+	isComponentHooks,
+	isComponentHandler,
+} from './validators.js'
 
 /** Owns physical paired-pane resize, accessible collapse, and captured-gesture rollback. */
 export class VeneerSplitter implements VeneerSplitterInterface {
@@ -43,7 +48,10 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	#options: Required<Omit<VeneerSplitterOptions, 'on'>>
 	#lifetime = new AbortController()
 	#unbind: (() => void) | undefined
+	#observer: ResizeObserver | undefined
 	#projections: readonly VeneerProjectionEntry[] = []
+	#awake = false
+	#authoredStyle = false
 	// Owns the committed percentage projected onto the DOM; external projection writes do not change the committed size.
 	#size: number
 	#expansion: number
@@ -102,9 +110,11 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		try {
 			context.own(this)
 			this.#unbind = bindEventMap(element, VENEER_SPLITTER_EVENTS, resolved.on)
-			this.#project()
 			const separator = this.#anatomy.separator
 			const realm = element.ownerDocument.defaultView ?? window
+			this.#observer = new realm.ResizeObserver(() => this.#reconcile())
+			this.#observer.observe(separator)
+			this.#reconcile()
 			const listenerOptions = { signal: this.#lifetime.signal }
 			separator.addEventListener('pointerdown', (event) => this.#start(event), listenerOptions)
 			separator.addEventListener('pointermove', (event) => this.#move(event), listenerOptions)
@@ -139,7 +149,14 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 				listenerOptions,
 			)
 			realm.addEventListener('blur', () => this.#finish(true), listenerOptions)
-			realm.addEventListener('resize', () => this.#checkGeometry(), listenerOptions)
+			realm.addEventListener(
+				'resize',
+				() => {
+					this.#reconcile()
+					this.#checkGeometry()
+				},
+				listenerOptions,
+			)
 			realm.addEventListener('scroll', () => this.#checkGeometry(), {
 				...listenerOptions,
 				capture: true,
@@ -150,6 +167,15 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 					if (element.ownerDocument.hidden) this.#finish(true)
 				},
 				listenerOptions,
+			)
+			// A closed details element hides its body without bubbling toggle or firing a resize on Chromium.
+			element.ownerDocument.addEventListener(
+				'toggle',
+				(event) => {
+					if (isHTMLElement(event.target) && event.target.contains(this.#anatomy.separator))
+						this.#reconcile()
+				},
+				{ ...listenerOptions, capture: true },
 			)
 		} catch (error) {
 			attempt(() => this.destroy())
@@ -189,6 +215,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			throw new VeneerError('The requested pane percentage must be finite', {
 				code: 'SPLITTER_SIZE',
 			})
+		this.#reconcile()
 		if (this.captured) return false
 		return this.#change(Math.max(this.#options.min, Math.min(this.#options.max, size)), 'api')
 	}
@@ -198,6 +225,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	 * @returns Whether a change committed.
 	 */
 	collapse(): boolean {
+		this.#reconcile()
 		if (!this.#options.collapsible || this.captured) return false
 		return this.#change(0, 'api')
 	}
@@ -207,6 +235,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	 * @returns Whether a change committed.
 	 */
 	expand(): boolean {
+		this.#reconcile()
 		if (!this.collapsed || this.captured) return false
 		return this.#change(this.#expansion, 'api')
 	}
@@ -215,6 +244,8 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
+		this.#observer?.disconnect()
+		this.#observer = undefined
 		const gesture = this.#gesture
 		this.#gesture = undefined
 		if (gesture) {
@@ -222,21 +253,50 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 			attempt(() => this.#anatomy.separator.releasePointerCapture(gesture.pointer))
 		}
 		this.#unbind?.()
-		restoreVeneerProperties(this.#projections)
-		this.#projections = []
+		this.#release()
 		this.#context.release(this)
 	}
 
-	#available(): boolean {
+	#boxed(): boolean {
 		return (
 			!this.destroyed &&
 			this.#element.isConnected &&
 			this.#anatomy.separator.isConnected &&
 			matchesVisibleElement(this.#element) &&
-			matchesVisibleElement(this.#anatomy.separator) &&
+			matchesVisibleElement(this.#anatomy.separator)
+		)
+	}
+
+	#available(): boolean {
+		return (
+			this.#boxed() &&
 			this.#element.getAttribute('aria-disabled') !== 'true' &&
 			this.#anatomy.separator.getAttribute('aria-disabled') !== 'true'
 		)
+	}
+
+	#reconcile(): void {
+		if (this.destroyed) return
+		if (!this.#boxed()) {
+			if (this.#gesture !== undefined) this.#checkGeometry()
+			if (this.#awake || this.#projections.length > 0) this.#release()
+			return
+		}
+		if (!this.#awake) {
+			this.#authoredStyle = this.#element.hasAttribute('style')
+			this.#awake = true
+			this.#project()
+		}
+	}
+
+	#release(): void {
+		this.#awake = false
+		if (this.#projections.length === 0) return
+		restoreVeneerProperties(this.#projections)
+		this.#projections = []
+		// Removing the last inline property leaves an empty style attribute in Chromium on an element that had none.
+		if (!this.#authoredStyle && this.#element.getAttribute('style') === '')
+			this.#element.removeAttribute('style')
 	}
 
 	#change(to: number, by: VeneerSplitterChange['by']): boolean {
@@ -250,8 +310,10 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 					.defaultPrevented ||
 				!this.#available() ||
 				(by === 'pointer' && this.#gesture !== gesture)
-			)
+			) {
+				this.#reconcile()
 				return false
+			}
 			if (to === 0 && this.#anatomy.primary.contains(this.#element.ownerDocument.activeElement))
 				this.#anatomy.separator.focus({ preventScroll: true })
 			if (this.destroyed) return false
@@ -303,6 +365,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	}
 
 	#keyboard(event: KeyboardEvent): void {
+		this.#reconcile()
 		if (
 			this.#busy ||
 			this.captured ||
@@ -339,6 +402,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 	}
 
 	#start(event: PointerEvent): void {
+		this.#reconcile()
 		if (this.#busy || this.captured || !this.#available() || !event.isPrimary || event.button !== 0)
 			return
 		const geometry = readSplitterGeometry(this.#element, this.#anatomy, this.#options.vertical)
@@ -349,8 +413,10 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 				emitVeneerEvent(this.#element, VENEER_SPLITTER_EVENTS.start, { size: this.#size }, true)
 					.defaultPrevented ||
 				!this.#available()
-			)
+			) {
+				this.#reconcile()
 				return
+			}
 			const separator = this.#anatomy.separator
 			const captured = attempt(() => separator.setPointerCapture(event.pointerId))
 			if (!captured.success || !separator.hasPointerCapture(event.pointerId)) return
@@ -417,7 +483,8 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 		if (!gesture || this.destroyed) return
 		this.#gesture = undefined
 		for (const observer of gesture.observers) observer.disconnect()
-		this.#write(this.#element, ATTRIBUTE_NAMES.veneer.splitter.captured, null)
+		const boxed = this.#boxed()
+		if (boxed) this.#write(this.#element, ATTRIBUTE_NAMES.veneer.splitter.captured, null)
 		attempt(() => this.#anatomy.separator.releasePointerCapture(gesture.pointer))
 		const previous = this.#busy
 		this.#busy = true
@@ -429,6 +496,7 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 					by: 'restore',
 				})
 				if (
+					boxed &&
 					gesture.size === 0 &&
 					this.#anatomy.primary.contains(this.#element.ownerDocument.activeElement)
 				)
@@ -436,8 +504,11 @@ export class VeneerSplitter implements VeneerSplitterInterface {
 				if (this.destroyed) return
 				this.#size = gesture.size
 				this.#expansion = gesture.expansion
-				this.#project()
+				if (boxed) this.#project()
+				else this.#release()
 				emitVeneerEvent(this.#element, VENEER_SPLITTER_EVENTS.change, change, false)
+			} else if (!boxed) {
+				this.#release()
 			}
 			if (!this.destroyed)
 				emitVeneerEvent(

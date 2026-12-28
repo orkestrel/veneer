@@ -6,7 +6,13 @@ import type {
 	PlaygroundToken,
 } from './types.js'
 import { attempt } from '@orkestrel/contract'
-import { createVeneer, destroyComponent, VeneerMarkupPolicy, VeneerRegistry } from '@src/browser'
+import {
+	createVeneer,
+	destroyComponent,
+	VeneerMarkupPolicy,
+	VeneerRegistry,
+	writeStatus,
+} from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import {
 	FRAGMENTS,
@@ -40,7 +46,6 @@ import {
 	renderScript,
 	tokenizeSource,
 	tokenizeText,
-	writeState,
 } from './helpers.js'
 
 /**
@@ -465,12 +470,12 @@ export class Playground {
 		) {
 			this.#custom.delete(example)
 			reset.disabled = true
-			writeState(state, PLAYGROUND_INVITATION, 'secondary')
+			writeStatus(state, PLAYGROUND_INVITATION, 'secondary')
 			return
 		}
 		const fault = inspectSource(editor.value)
 		if (fault !== undefined) {
-			writeState(state, `${fault} The example keeps its last result.`, 'warning')
+			writeStatus(state, `${fault} The example keeps its last result.`, 'warning')
 			return
 		}
 		const document = editor.ownerDocument
@@ -484,7 +489,7 @@ export class Playground {
 			if (this.#checks.get(example) === check) this.#checks.delete(example)
 			if (this.#lifetime.signal.aborted || this.#revisions.get(example) !== revision) return
 			if (syntax !== undefined) {
-				writeState(state, syntax, 'warning')
+				writeStatus(state, syntax, 'warning')
 				return
 			}
 		}
@@ -519,8 +524,8 @@ export class Playground {
 			removed > 0
 				? 'Scripts and inline handlers do not run here.'
 				: (error ?? this.#warn(example, stage, absent, known))
-		if (warning !== undefined) writeState(state, warning, 'warning')
-		else writeState(state, 'Updated.', 'success')
+		if (warning !== undefined) writeStatus(state, warning, 'warning')
+		else writeStatus(state, 'Updated.', 'success')
 	}
 
 	// Reads the markup finders in state-line order and skips any finding the authored source already has.
@@ -561,6 +566,6 @@ export class Playground {
 		// The focus moves before the button turns off, so it does not fall to the page.
 		if (editor.ownerDocument.activeElement === reset) editor.focus({ preventScroll: true })
 		reset.disabled = true
-		writeState(state, 'The authored example is back.', 'secondary')
+		writeStatus(state, 'The authored example is back.', 'secondary')
 	}
 }

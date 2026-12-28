@@ -7,6 +7,15 @@
 		border-color: var(--bs-primary);
 	}
 
+	// Bootstrap marks the label of a refused check and never the button of a hidden one, so the tile
+	// carries the refusal on its edge.
+	.btn-check.is-invalid + .tile,
+	.was-validated .btn-check:invalid + .tile,
+	.tile:has(input.is-invalid),
+	.was-validated .tile:has(input:invalid) {
+		border-color: var(--bs-form-invalid-border-color);
+	}
+
 	// The hidden control leaves no visible box, so the tile lays out and reserves a 1em check at its
 	// start. Flex gap keeps the check and words apart without an end margin that would double a gap
 	// utility.

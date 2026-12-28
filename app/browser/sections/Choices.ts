@@ -1,7 +1,7 @@
 import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { createVeneerForm } from '@src/browser'
-import { delayAnswer, findExample, writeState } from '../helpers.js'
+import { createVeneerForm, writeStatus } from '@src/browser'
+import { delayAnswer, findExample } from '../helpers.js'
 
 /** Runs the choice controls and the form blocks from their own controls; nothing starts on load. */
 export class Choices implements VeneerComponentInterface {
@@ -50,7 +50,7 @@ export class Choices implements VeneerComponentInterface {
 	// Each figure holds one state line, which speaks for every control of the figure.
 	#say(within: Element, text: string, tone: SpecimenTone): void {
 		const line = findExample(within).querySelector<HTMLElement>('[data-vn-tone]')
-		if (line) writeState(line, text, tone)
+		if (line) writeStatus(line, text, tone)
 	}
 
 	#name(control: HTMLInputElement | HTMLSelectElement): string {

@@ -4,9 +4,10 @@ import {
 	BOOTSTRAP_MODAL_EVENTS,
 	createBootstrapCarousel,
 	showPane,
+	writeStatus,
 } from '@src/browser'
 import { isNumber } from '@orkestrel/contract'
-import { findExample, writeState } from '../helpers.js'
+import { findExample } from '../helpers.js'
 
 /** Opens each picture of a gallery large, moves the divider between two versions of a picture, and matches the pins of a map to its list; nothing moves on load. */
 export class Pictures implements VeneerComponentInterface {
@@ -97,7 +98,7 @@ export class Pictures implements VeneerComponentInterface {
 		const index = pictures.findIndex((picture) => picture.closest('.active') !== null)
 		const name = pictures[index]?.alt
 		if (line && name !== undefined)
-			writeState(line, `${index + 1} of ${pictures.length}: ${name}`, 'secondary')
+			writeStatus(line, `${index + 1} of ${pictures.length}: ${name}`, 'secondary')
 	}
 
 	#compare(frame: HTMLElement): void {
@@ -154,7 +155,7 @@ export class Pictures implements VeneerComponentInterface {
 		showPane(map.querySelector('.level'), index)
 		const line = map.querySelector<HTMLElement>('[data-vn-tone]')
 		const words = places[index]?.dataset.picturesPlace
-		if (line && words !== undefined) writeState(line, words, 'secondary')
+		if (line && words !== undefined) writeStatus(line, words, 'secondary')
 	}
 
 	// Rings the pin and underlines the row of each place under the pointer or the focus. The chosen

@@ -4,8 +4,9 @@ import {
 	createVeneerPopout,
 	isHTMLElement,
 	renderTimerDuration,
+	writeStatus,
 } from '@src/browser'
-import { findExample, writeState } from '../helpers.js'
+import { findExample } from '../helpers.js'
 
 /** Writes the sample sounds and the sample clip into their players, and says what each player does; nothing plays on load. */
 export class Player implements VeneerComponentInterface {
@@ -213,8 +214,9 @@ export class Player implements VeneerComponentInterface {
 			on: {
 				change: () => this.#say(line, player),
 				track: () => this.#say(line, player),
-				end: () => writeState(line, `${this.#name(player)} ended.`, 'secondary'),
-				error: () => writeState(line, `This browser did not play ${this.#name(player)}.`, 'danger'),
+				end: () => writeStatus(line, `${this.#name(player)} ended.`, 'secondary'),
+				error: () =>
+					writeStatus(line, `This browser did not play ${this.#name(player)}.`, 'danger'),
 			},
 		})
 		this.#hold(player)
@@ -230,12 +232,12 @@ export class Player implements VeneerComponentInterface {
 			createVeneerPopout(target, {
 				on: {
 					change: ({ detail }) =>
-						writeState(
+						writeStatus(
 							line,
 							detail.active ? 'In a small window on top.' : 'Back on the page.',
 							'secondary',
 						),
-					error: () => writeState(line, 'This browser opened no small window.', 'danger'),
+					error: () => writeStatus(line, 'This browser opened no small window.', 'danger'),
 				},
 			}),
 		)
@@ -246,14 +248,14 @@ export class Player implements VeneerComponentInterface {
 		const name = this.#name(player)
 		// Another player of the figure that starts has the line, and an end reports itself.
 		const others = [...findExample(line).querySelectorAll('audio')]
-		if (active) writeState(line, `${name} plays.`, 'secondary')
+		if (active) writeStatus(line, `${name} plays.`, 'secondary')
 		else if (
 			!media.ended &&
 			media.error === null &&
 			media.networkState !== media.NETWORK_NO_SOURCE &&
 			!others.some((other) => !other.paused)
 		)
-			writeState(
+			writeStatus(
 				line,
 				media.currentTime === 0
 					? `${name} is ready.`

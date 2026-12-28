@@ -1,6 +1,5 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { showPane } from '@src/browser'
-import { writeState } from '../helpers.js'
+import { showPane, writeStatus } from '@src/browser'
 
 /** Runs the steps and timeline specimens from their own controls; nothing starts on load. */
 export class Timeline implements VeneerComponentInterface {
@@ -53,6 +52,6 @@ export class Timeline implements VeneerComponentInterface {
 		const text = undone ? (row.querySelector('ins')?.textContent ?? '') : before
 		value.textContent = text
 		showPane(button.querySelector('.level'), undone ? 0 : 1)
-		writeState(line, undone ? `${name} is ${text}.` : `${name} is ${text} again.`, 'success')
+		writeStatus(line, undone ? `${name} is ${text}.` : `${name} is ${text} again.`, 'success')
 	}
 }

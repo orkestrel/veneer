@@ -10,8 +10,9 @@ import {
 	createBootstrapPopover,
 	createVeneerForm,
 	showPane,
+	writeStatus,
 } from '@src/browser'
-import { delayAnswer, findExample, writeState } from '../helpers.js'
+import { delayAnswer, findExample } from '../helpers.js'
 
 /** Runs the popover specimens from their own controls: the confirmation, the form, the late quote, and the tour. Nothing opens on load. */
 export class Popovers implements VeneerComponentInterface {
@@ -79,13 +80,13 @@ export class Popovers implements VeneerComponentInterface {
 	// Writes the state line of the specimen that holds the element.
 	#say(within: Element, text: string, tone: SpecimenTone = 'secondary'): void {
 		const line = findExample(within).querySelector<HTMLElement>('[data-popovers-line]')
-		if (line) writeState(line, text, tone)
+		if (line) writeStatus(line, text, tone)
 	}
 
 	#lines(): void {
 		for (const line of this.#element.querySelectorAll<HTMLElement>('[data-popovers-line]')) {
 			const text = line.children[1]?.textContent ?? ''
-			this.#resets.push(() => writeState(line, text, 'secondary'))
+			this.#resets.push(() => writeStatus(line, text, 'secondary'))
 		}
 	}
 

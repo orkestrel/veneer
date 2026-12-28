@@ -359,16 +359,24 @@ describe('Sortable', () => {
 				])
 				expect(surface.dataset.vnTone).toBe('danger')
 				spoken.clear()
+				const feedback = requireValue(
+					figure.querySelector<HTMLElement>('[data-vn-feedback="address"]'),
+				)
 				await userEvent.fill(field, 'northline.example')
 				await pressKeys('{Enter}')
-				expect([field.classList.contains('is-invalid'), field.value]).toStrictEqual([
-					true,
-					'northline.example',
-				])
+				expect([
+					field.classList.contains('is-invalid'),
+					field.value,
+					feedback.textContent,
+				]).toStrictEqual([true, 'northline.example', 'Enter a web address.'])
 				expect(field.getAttribute('aria-invalid')).toBe('true')
 				await userEvent.fill(field, ' https://rates.northline.example/gdynia-hull ')
 				await userEvent.click(add)
-				expect([field.classList.contains('is-invalid'), field.value]).toStrictEqual([false, ''])
+				expect([
+					field.classList.contains('is-invalid'),
+					field.value,
+					feedback.querySelector<HTMLElement>('[data-form-feedback]')?.hidden,
+				]).toStrictEqual([false, '', true])
 				expect(field.hasAttribute('aria-invalid')).toBe(false)
 				expect(document.activeElement).toBe(field)
 				expect(line.textContent).toBe('Added rates.northline.example.')
@@ -436,13 +444,16 @@ describe('Sortable', () => {
 		try {
 			expect([sortable.element, sortable.destroyed]).toStrictEqual([root, false])
 			await waitForPaint()
-			expect([root.textContent, line.textContent]).toStrictEqual(words)
+			expect(line.textContent).toBe(words[1])
+			expect(form.getAttribute('aria-busy')).toBe('false')
 			expect(boxes.length).toBeGreaterThan(0)
 			expect(lane.nextElementSibling?.localName).toBe('output')
 			sortable.destroy()
 			sortable.destroy()
 			expect(sortable.destroyed).toBe(true)
 			expect(root.querySelectorAll('output')).toHaveLength(0)
+			expect(form.hasAttribute('aria-busy')).toBe(false)
+			expect(root.textContent).toBe(words[0])
 			field.value = 'https://track.northline.example/parcels'
 			form.addEventListener('submit', (event) => event.preventDefault(), { once: true })
 			form.requestSubmit()

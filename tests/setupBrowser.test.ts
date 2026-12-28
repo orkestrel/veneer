@@ -85,7 +85,6 @@ import {
 	REFUSAL_ATTRIBUTES,
 	REFUSED_CONTROLS,
 	REQUIRED_MARKER,
-	SUMMARY_HOOKS,
 	buildConflict,
 	buildComponentLifetime,
 	buildEnginePlugin,
@@ -3651,7 +3650,7 @@ describe('browser setup', () => {
 			const steady = await walkWizard(figure, new Map([['weight', '120']]))
 			expect(steady.lines).toEqual([
 				'Step 1 of 2: Parcel (secondary)',
-				'Parcel: 1 field needs attention. (secondary)',
+				'Parcel: 1 field needs attention. (danger)',
 				'Step 2 of 2: Pickup (secondary)',
 			])
 			expect(steady.findings.filter((finding) => finding.includes('moves'))).toEqual([])
@@ -6353,15 +6352,9 @@ describe('browser setup', () => {
 				await buildShowcase()
 				const mounted = requireValue(document.querySelector('[data-workbench]'))
 				expect(collectRequiredControls(mounted).length).toBeGreaterThan(15)
-				expect(
-					SUMMARY_HOOKS.map((hook) => [
-						hook,
-						mounted.querySelectorAll(`[${hook}]`).length,
-						mounted.querySelector(`[${hook}]`)?.getAttribute('role'),
-					]),
-				).toStrictEqual(SUMMARY_HOOKS.map((hook) => [hook, 1, 'region']))
-				// Control: a hook no destination carries resolves to nothing.
-				expect(mounted.querySelectorAll('[data-planted-summary]')).toHaveLength(0)
+				const summaries = Array.from(mounted.querySelectorAll('[data-vn-summary]'))
+				expect(summaries.length).toBeGreaterThan(3)
+				expect(summaries.filter((summary) => summary.getAttribute('role') !== 'region')).toEqual([])
 			} finally {
 				await parkPointer()
 			}

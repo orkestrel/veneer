@@ -1,5 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { findExample, writeState } from '../helpers.js'
+import { writeStatus } from '@src/browser'
+import { findExample } from '../helpers.js'
 
 /** Runs the counts on buttons from their own controls; nothing starts on load. */
 export class Badge implements VeneerComponentInterface {
@@ -72,7 +73,7 @@ export class Badge implements VeneerComponentInterface {
 					badge.classList.toggle('invisible', count === 0)
 					button.setAttribute('aria-label', name)
 					button.title = name
-					writeState(
+					writeStatus(
 						line,
 						count === 0 ? 'No filter is on.' : `${phrase} ${count === 1 ? 'is' : 'are'} on.`,
 						'secondary',

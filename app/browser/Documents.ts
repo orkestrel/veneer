@@ -17,10 +17,11 @@ import {
 	createBootstrapModal,
 	createVeneerForm,
 	BOOTSTRAP_MODAL_EVENTS,
+	writeStatus,
 } from '@src/browser'
 import { DOCUMENT_SCHEMA, DOCUMENT_SEEDS } from './constants.js'
 import { createIcon } from './factories.js'
-import { buildElement, resolveUntitledName, writeState } from './helpers.js'
+import { buildElement, resolveUntitledName } from './helpers.js'
 
 /**
  * Composes saved session text, one acknowledged draft, and guarded document actions.
@@ -506,7 +507,7 @@ export class Documents {
 				: blocked && !failed
 					? `${this.#message} ${recovery}`
 					: this.#message
-		writeState(this.#strip, sentence, failed ? 'danger' : 'secondary')
+		writeStatus(this.#strip, sentence, failed ? 'danger' : 'secondary')
 	}
 
 	#renderSearch(): void {

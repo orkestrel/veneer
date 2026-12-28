@@ -1,5 +1,12 @@
 import { requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
-import { pressKeys, readClasses, render } from '@orkestrel/test/browser'
+import {
+	matchesColor,
+	pressKeys,
+	readClasses,
+	readStyle,
+	readToken,
+	render,
+} from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
 import { ListGroup, collectNames } from '@app/browser'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -81,7 +88,7 @@ describe('ListGroup', () => {
 			await resetShowcase(VIEWPORT)
 		})
 
-		it('moves the active class and aria-current to the pressed row and holds every row in place', async () => {
+		it('paints the pressed row from aria-current alone and holds every row in place', async () => {
 			const rows = [
 				...resolveSpecimen('Row list').querySelectorAll<HTMLElement>('button:not(figcaption *)'),
 			]
@@ -96,14 +103,20 @@ describe('ListGroup', () => {
 			] as const) {
 				requireValue(rows[index]).focus()
 				await pressKeys('{Enter}')
-				expect(rows.map((row) => row.classList.contains('active'))).toStrictEqual(
-					rows.map((_, position) => position === index),
-				)
+				expect(rows.every((row) => !row.classList.contains('active'))).toBe(true)
 				expect(rows.map((row) => row.getAttribute('aria-current') === 'true')).toStrictEqual(
 					rows.map((_, position) => position === index),
 				)
 				expect(document.activeElement).toBe(rows[index])
 				await waitForPaint()
+				expect(
+					rows.map((row) =>
+						matchesColor(
+							readStyle(row, 'background-color'),
+							readToken(row, '--bs-list-group-active-bg'),
+						),
+					),
+				).toStrictEqual(rows.map((_, position) => position === index))
 				expect(
 					readPaintedContrast(requireValue(rows[index]?.querySelector('.small'))),
 				).toBeGreaterThan(4.5)
@@ -348,11 +361,12 @@ describe('ListGroup', () => {
 			expect(host.innerHTML).toBe(before)
 			const rows = [...host.querySelectorAll<HTMLElement>('#list-group-row-list button')]
 			requireValue(rows[1]).click()
-			expect(rows.map((row) => row.classList.contains('active'))).toStrictEqual([
-				false,
-				true,
-				false,
+			expect(rows.map((row) => row.getAttribute('aria-current'))).toStrictEqual([
+				null,
+				'true',
+				null,
 			])
+			expect(rows.every((row) => !row.classList.contains('active'))).toBe(true)
 			lists.destroy()
 			lists.destroy()
 			expect(lists.destroyed).toBe(true)

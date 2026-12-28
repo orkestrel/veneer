@@ -1,5 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { findExample, writeState } from '../helpers.js'
+import { writeStatus } from '@src/browser'
+import { findExample } from '../helpers.js'
 
 /** Draws each chart from the table under it, and marks the month a person picks. */
 export class Charts implements VeneerComponentInterface {
@@ -191,7 +192,7 @@ export class Charts implements VeneerComponentInterface {
 			.slice(1)
 			.map((_, at) => `${this.#read(heads, at + 1)} ${this.#read(row, at + 1)}`)
 		range.setAttribute('aria-valuetext', month)
-		writeState(line, `${month}: ${words.join(', ')}.`, 'secondary')
+		writeStatus(line, `${month}: ${words.join(', ')}.`, 'secondary')
 		this.#mark(chart, index)
 	}
 }

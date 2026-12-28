@@ -35,10 +35,11 @@ import {
 	createVeneerForm,
 	returnFocus,
 	showPane,
+	writeStatus,
 } from '@src/browser'
 import { ACCESS_ACCOUNT, MAIL_CONTACTS, MAIL_FOLDERS, MAIL_MESSAGES } from './constants.js'
 import { createIcon } from './factories.js'
-import { buildElement, writeState } from './helpers.js'
+import { buildElement } from './helpers.js'
 
 /**
  * Composes the inbox page: folders, matter labels, search, row flags, bulk actions, a reader with
@@ -96,7 +97,6 @@ export class Mail implements PageInterface {
 	readonly #replyLabel: HTMLLabelElement
 	readonly #replyAdapter: VeneerFormInterface
 	readonly #form: HTMLFormElement
-	readonly #clearButton: HTMLButtonElement
 	readonly #confirm: VeneerConfirmInterface
 	readonly #folders: BootstrapOffcanvasInterface
 	readonly #drawer: BootstrapOffcanvasInterface
@@ -216,9 +216,6 @@ export class Mail implements PageInterface {
 		const contacts = this.#part('[data-mail-contacts]')
 		const notifications = this.#part('[data-mail-notifications]')
 		const cancel = this.#part<HTMLButtonElement>('button[data-mail-cancel]')
-		this.#clearButton = this.#part<HTMLButtonElement>(
-			'[data-mail-searchbar] button[data-mail-clear]',
-		)
 		flagButton.replaceChildren(this.#glyph(), 'Flag')
 		this.#flagControl = createBootstrapButton(flagButton)
 		this.#confirm = createVeneerConfirm(cancel, {
@@ -368,7 +365,7 @@ export class Mail implements PageInterface {
 		this.#toaster.destroy()
 		this.#undo = undefined
 		this.#notification = undefined
-		writeState(this.#status, '')
+		writeStatus(this.#status, '')
 	}
 
 	#part<T extends Element = HTMLElement>(selector: string): T {
@@ -629,7 +626,7 @@ export class Mail implements PageInterface {
 		this.#tally()
 		const query = this.#query.trim()
 		const unread = all.filter((message) => message.unread).length
-		writeState(
+		writeStatus(
 			this.#strip,
 			query === ''
 				? all.length === 0
@@ -642,7 +639,6 @@ export class Mail implements PageInterface {
 					: `${view.length} of ${all.length} ${this.#noun(all.length)} in ${viewTitle} match “${query}”.`,
 			query !== '' && view.length === 0 ? 'warning' : 'secondary',
 		)
-		this.#clearButton.classList.toggle('invisible', this.#query === '')
 		if (query !== '' && view.length === 0) {
 			this.#emptyTitle.textContent = 'No messages match'
 			this.#emptyBody.textContent = 'Clear the search to see the folder.'
@@ -808,7 +804,7 @@ export class Mail implements PageInterface {
 		if (this.#selected === undefined || this.#view().some((entry) => entry.id === this.#selected))
 			return
 		this.#selected = undefined
-		writeState(this.#status, '')
+		writeStatus(this.#status, '')
 		this.#read()
 	}
 
@@ -823,7 +819,7 @@ export class Mail implements PageInterface {
 	}
 
 	#choose(id: string): void {
-		if (id !== this.#selected) writeState(this.#status, '')
+		if (id !== this.#selected) writeStatus(this.#status, '')
 		this.#selected = id
 		this.#update(id, { unread: false })
 		this.#render()
@@ -841,8 +837,8 @@ export class Mail implements PageInterface {
 		this.#read()
 		const total = this.#messages.filter((entry) => entry.flagged).length
 		const sentence = next ? `Flagged. ${total} in Flagged.` : `Flag removed. ${total} in Flagged.`
-		writeState(this.#strip, sentence, 'success')
-		if (source === 'reader' || id === this.#selected) writeState(this.#status, sentence, 'success')
+		writeStatus(this.#strip, sentence, 'success')
+		if (source === 'reader' || id === this.#selected) writeStatus(this.#status, sentence, 'success')
 	}
 
 	#unread(): void {
@@ -851,7 +847,7 @@ export class Mail implements PageInterface {
 		this.#update(message.id, { unread: true })
 		this.#render()
 		this.#read()
-		writeState(this.#status, 'Marked as unread.', 'success')
+		writeStatus(this.#status, 'Marked as unread.', 'success')
 	}
 
 	#move(folder: MailFolder): void {
@@ -868,7 +864,7 @@ export class Mail implements PageInterface {
 			// A closed drawer has shown the neighbour to no one, so it stays unread there.
 			if (nearest !== undefined && !this.#drawn()) this.#update(nearest.id, { unread: false })
 		}
-		writeState(this.#status, '')
+		writeStatus(this.#status, '')
 		this.#render()
 		this.#read()
 		const focused = this.#stage.ownerDocument.activeElement
@@ -898,7 +894,7 @@ export class Mail implements PageInterface {
 		}
 		for (const message of chosen) this.#update(message.id, { folder: 'archive' })
 		this.#drop()
-		writeState(this.#status, '')
+		writeStatus(this.#status, '')
 		this.#render()
 		this.#read()
 		this.#focus()
@@ -912,7 +908,7 @@ export class Mail implements PageInterface {
 		this.#render()
 		this.#read()
 		if (chosen.length > 0)
-			writeState(
+			writeStatus(
 				this.#strip,
 				`${chosen.length} ${this.#noun(chosen.length)} marked as read.`,
 				'success',
@@ -977,8 +973,8 @@ export class Mail implements PageInterface {
 		this.#undo = { action: 'reply', id: entry.id }
 		this.#render()
 		const receipt = `Reply sent to ${message.sender}.`
-		writeState(this.#strip, receipt, 'success')
-		writeState(this.#status, receipt, 'success')
+		writeStatus(this.#strip, receipt, 'success')
+		writeStatus(this.#status, receipt, 'success')
 		this.#notify(receipt, true)
 	}
 
@@ -1004,7 +1000,7 @@ export class Mail implements PageInterface {
 		}
 		for (const item of undo.prior) this.#update(item.id, { folder: item.folder })
 		if (undo.prior.length === 1 && undo.prior[0] !== undefined) this.#selected = undo.prior[0].id
-		writeState(this.#status, '')
+		writeStatus(this.#status, '')
 		this.#render()
 		this.#read()
 		const sole = undo.prior.length === 1 ? undo.prior[0] : undefined

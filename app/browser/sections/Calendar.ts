@@ -3,8 +3,7 @@ import type {
 	VeneerCalendarInterface,
 	VeneerCalendarOptions,
 } from '@src/browser'
-import { createVeneerCalendar, isCalendarDay, showPane } from '@src/browser'
-import { writeState } from '../helpers.js'
+import { createVeneerCalendar, isCalendarDay, showPane, writeStatus } from '@src/browser'
 
 /** Says the day, the range, and the loads a person picks in a month, and the free and the taken times of a day; nothing starts on load. */
 export class Calendar implements VeneerComponentInterface {
@@ -57,7 +56,7 @@ export class Calendar implements VeneerComponentInterface {
 		this.#build(specimen, {
 			on: {
 				change: ({ detail }) => {
-					if (detail.value) writeState(line, `Pickup on ${detail.value.start}.`, 'success')
+					if (detail.value) writeStatus(line, `Pickup on ${detail.value.start}.`, 'success')
 				},
 			},
 		})
@@ -83,13 +82,13 @@ export class Calendar implements VeneerComponentInterface {
 					const count = (Date.parse(value.end) - Date.parse(value.start)) / 86_400_000 + 1
 					specimen.dataset.calendarRange = first === '' ? day : ''
 					clear.ariaDisabled = 'false'
-					if (first === '') writeState(line, `From ${day}. Choose the last day.`, 'secondary')
-					else if (count === 1) writeState(line, `${day}, 1 day.`, 'success')
-					else writeState(line, `${value.start} to ${value.end}, ${count} days.`, 'success')
+					if (first === '') writeStatus(line, `From ${day}. Choose the last day.`, 'secondary')
+					else if (count === 1) writeStatus(line, `${day}, 1 day.`, 'success')
+					else writeStatus(line, `${value.start} to ${value.end}, ${count} days.`, 'success')
 				} else if (button?.ariaDisabled === 'true')
-					writeState(line, `${day} is not free.`, 'warning')
+					writeStatus(line, `${day} is not free.`, 'warning')
 				else
-					writeState(
+					writeStatus(
 						line,
 						`A day ${day < first ? 'after' : 'before'} ${day} is not free.`,
 						'warning',
@@ -103,7 +102,7 @@ export class Calendar implements VeneerComponentInterface {
 				specimen.dataset.calendarRange = ''
 				calendar.clear()
 				clear.ariaDisabled = 'true'
-				writeState(line, 'Choose the first day.', 'secondary')
+				writeStatus(line, 'Choose the first day.', 'secondary')
 			},
 			listenerOptions,
 		)
@@ -125,7 +124,7 @@ export class Calendar implements VeneerComponentInterface {
 					)
 					const count = level.children[index]?.querySelectorAll('time').length ?? 0
 					showPane(level, Math.max(index, 0))
-					writeState(line, `${this.#count(count)} on ${day}.`, 'secondary')
+					writeStatus(line, `${this.#count(count)} on ${day}.`, 'secondary')
 				},
 			},
 		})
@@ -158,11 +157,11 @@ export class Calendar implements VeneerComponentInterface {
 		for (const time of times) this.#mark(time, taken.includes(time.value))
 		const count = times.filter((time) => !time.disabled).length
 		const free = `${count} ${count === 1 ? 'is' : 'are'} free.`
-		if (count === 0) writeState(line, `${day.value} is full. Choose another day.`, 'warning')
-		else if (!chosen) writeState(line, `Choose a time on ${day.value}. ${free}`, 'secondary')
+		if (count === 0) writeStatus(line, `${day.value} is full. Choose another day.`, 'warning')
+		else if (!chosen) writeStatus(line, `Choose a time on ${day.value}. ${free}`, 'secondary')
 		else if (chosen.disabled)
-			writeState(line, `${chosen.value} is taken on ${day.value}. ${free}`, 'warning')
-		else writeState(line, `Pickup on ${day.value} at ${chosen.value}.`, 'success')
+			writeStatus(line, `${chosen.value} is taken on ${day.value}. ${free}`, 'warning')
+		else writeStatus(line, `Pickup on ${day.value} at ${chosen.value}.`, 'success')
 	}
 
 	// A taken time keeps no choice, because a form does not send a disabled radio.

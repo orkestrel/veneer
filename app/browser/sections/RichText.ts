@@ -1,9 +1,14 @@
 import type { VeneerComponentInterface } from '@src/browser'
 import { parseDocument } from '@orkestrel/html'
 import { htmlToMarkdown, renderMarkdown } from '@orkestrel/markdown'
-import { VENEER_EDITOR_EVENTS, createVeneerConfirm, renderEditorMarkup } from '@src/browser'
+import {
+	VENEER_EDITOR_EVENTS,
+	createVeneerConfirm,
+	renderEditorMarkup,
+	writeStatus,
+} from '@src/browser'
 import { MARKDOWN_GRAMMAR } from '../constants.js'
-import { buildElement, readClock, tokenizeText, writeState } from '../helpers.js'
+import { buildElement, readClock, tokenizeText } from '../helpers.js'
 
 /** Writes the Markdown of an edited region beside it at each change that the editor reports, and says whether the note of a form is saved. */
 export class RichText implements VeneerComponentInterface {
@@ -65,7 +70,7 @@ export class RichText implements VeneerComponentInterface {
 				event.preventDefault()
 				// The default value is the saved note, so Reset returns to it.
 				control.defaultValue = control.value
-				writeState(line, `Saved at ${readClock()}`, 'success')
+				writeStatus(line, `Saved at ${readClock()}`, 'success')
 			},
 			{ signal },
 		)
@@ -77,8 +82,8 @@ export class RichText implements VeneerComponentInterface {
 	}
 
 	#compare(control: HTMLTextAreaElement, line: HTMLElement): void {
-		if (control.value === control.defaultValue) writeState(line, 'All changes saved', 'success')
-		else writeState(line, 'Unsaved changes', 'warning')
+		if (control.value === control.defaultValue) writeStatus(line, 'All changes saved', 'success')
+		else writeStatus(line, 'Unsaved changes', 'warning')
 	}
 
 	#write(source: HTMLElement): void {

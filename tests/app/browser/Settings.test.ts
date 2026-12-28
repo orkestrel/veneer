@@ -177,7 +177,7 @@ describe('Settings', () => {
 			const workspaceSection = requireValue(sections[0])
 			const updatesSection = requireValue(sections[1])
 			const summaryFeedback = requireValue(
-				stage.querySelector<HTMLElement>('[data-settings-feedback=summary]'),
+				stage.querySelector<HTMLElement>('[data-vn-feedback=summary]'),
 			)
 			const slotHeight = Math.round(slot.getBoundingClientRect().height)
 			const noteHeight = Math.round(note.getBoundingClientRect().height)
@@ -210,7 +210,7 @@ describe('Settings', () => {
 			const stage = requireValue(document.querySelector<HTMLElement>('#settings'))
 			const email = page.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 			const save = page.getByRole('button', { name: 'Save', exact: true })
-			const summary = requireValue(stage.querySelector<HTMLElement>('[data-settings-summary]'))
+			const summary = requireValue(stage.querySelector<HTMLElement>('[data-vn-summary]'))
 			await email.fill('invalid')
 			await save.click()
 			await waitForCondition(
@@ -238,7 +238,7 @@ describe('Settings', () => {
 			const email = page.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 			const save = page.getByRole('button', { name: 'Save', exact: true })
 			const feedback = requireValue(
-				stage.querySelector<HTMLElement>('[data-settings-feedback=email] [data-form-feedback]'),
+				stage.querySelector<HTMLElement>('[data-vn-feedback=email] [data-form-feedback]'),
 			)
 			const tops: number[] = []
 			expect(save.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
@@ -275,12 +275,12 @@ describe('Settings', () => {
 		const stage = requireValue(document.querySelector<HTMLElement>('#settings'))
 		const email = page.getByRole('textbox', { name: 'Contact email (required)', exact: true })
 		const message = requireValue(
-			stage.querySelector<HTMLElement>('[data-settings-feedback=email] [data-form-feedback]'),
+			stage.querySelector<HTMLElement>('[data-vn-feedback=email] [data-form-feedback]'),
 		)
 		const pairs = [
-			['[data-settings-feedback=name]', '[for=settings-email]'],
-			['[data-settings-feedback=email]', '[for=settings-summary]'],
-			['[data-settings-feedback=cadence]', '[aria-label=Notifications] > legend'],
+			['[data-vn-feedback=name]', '[for=settings-email]'],
+			['[data-vn-feedback=email]', '[for=settings-summary]'],
+			['[data-vn-feedback=cadence]', '[aria-label=Notifications] > legend'],
 		].map((pair) => pair.map((selector) => requireValue(stage.querySelector(selector))))
 		const tops: number[][] = []
 		for (const [text, hidden] of [
@@ -966,7 +966,7 @@ describe('Settings', () => {
 					expect(document.activeElement).toBe(email)
 					expect(email.classList.contains('is-invalid')).toBe(true)
 					const feedback = requireValue(
-						host.querySelector<HTMLElement>('[data-settings-feedback=email] [data-form-feedback]'),
+						host.querySelector<HTMLElement>('[data-vn-feedback=email] [data-form-feedback]'),
 					)
 					expect(feedback.hidden).toBe(false)
 					expect(feedback.scrollHeight).toBeLessThanOrEqual(feedback.clientHeight)
@@ -1083,7 +1083,7 @@ describe('Settings', () => {
 			)
 			const bar = requireValue(host.querySelector('[data-settings-bar]'))
 			const slot = requireValue(host.querySelector('[data-settings-slot]'))
-			const summary = requireValue(host.querySelector<HTMLElement>('[data-settings-summary]'))
+			const summary = requireValue(host.querySelector<HTMLElement>('[data-vn-summary]'))
 			const name = requireValue(host.querySelector('[name=name]'))
 			const fields = requireValue(host.querySelector('[data-settings-fields]'))
 			expect(slot.compareDocumentPosition(fields) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

@@ -181,6 +181,7 @@ describe('Alerts', () => {
 			const fill = requireValue(bar.firstElementChild)
 			const count = requireValue(figure.querySelector<HTMLElement>('[data-alerts-count]'))
 			expect(inputs.map((input) => input.checked)).toStrictEqual([true, false, false, false])
+			expect(fill.getAttribute('data-vn-share')).toBe('25')
 			// Each row toggles one step and names how many steps are done after it.
 			for (const [index, done] of [
 				[0, 0],
@@ -206,7 +207,13 @@ describe('Alerts', () => {
 					count.innerText,
 					bar.getAttribute('aria-valuenow'),
 					bar.getAttribute('aria-valuetext'),
-				]).toStrictEqual([`${done} of 4`, String(done), `${done} of 4 steps done`])
+					fill.getAttribute('data-vn-share'),
+				]).toStrictEqual([
+					`${done} of 4`,
+					String(done),
+					`${done} of 4 steps done`,
+					String(done * 25),
+				])
 			}
 			expect(words.get('Setup checklist')).toStrictEqual([
 				'Add a carrier: open. 4 steps left.',

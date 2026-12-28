@@ -31,7 +31,7 @@ export class Floater implements VeneerComponentInterface {
 		return this.#lifetime.signal.aborted
 	}
 
-	/** Hides the window tools, clears their banner offset, and releases every listener. */
+	/** Hides the window tools and releases every listener. */
 	destroy(): void {
 		this.#lifetime.abort()
 	}
@@ -56,11 +56,6 @@ export class Floater implements VeneerComponentInterface {
 					const shown = toggle.checked
 					host.classList.toggle('d-none', !shown)
 					host.classList.toggle('d-flex', shown)
-					if (shown) host.style.setProperty('--vn-floater-top', 'var(--vn-sticky-size, 0px)')
-					else {
-						host.style.removeProperty('--vn-floater-top')
-						if (host.getAttribute('style') === '') host.removeAttribute('style')
-					}
 				},
 				{ signal: this.#lifetime.signal },
 			)
@@ -82,8 +77,6 @@ export class Floater implements VeneerComponentInterface {
 					toggle.checked = false
 					host.classList.add('d-none')
 					host.classList.remove('d-flex')
-					host.style.removeProperty('--vn-floater-top')
-					if (host.getAttribute('style') === '') host.removeAttribute('style')
 					floater.destroy()
 				},
 				{ once: true },

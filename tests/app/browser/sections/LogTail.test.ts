@@ -12,13 +12,17 @@ describe('LogTail', () => {
 		const count = log.querySelectorAll('article').length
 		const tail = new LogTail(host)
 		expect(log.querySelectorAll('article')).toHaveLength(count)
+		button.focus()
 		button.click()
 		button.click()
-		expect([log.ariaBusy, log.querySelectorAll('article').length]).toStrictEqual([
-			'true',
-			count + 1,
-		])
+		expect([
+			log.ariaBusy,
+			button.disabled,
+			document.activeElement,
+			log.querySelectorAll('article').length,
+		]).toStrictEqual(['true', true, log, count + 1])
 		await waitForCondition('the entry ends', () => log.ariaBusy === null, { budget: 5000 })
+		expect(button.disabled).toBe(false)
 		expect(log.textContent).toContain('ready to depart from the north terminal.')
 		tail.destroy()
 		expect([tail.destroyed, tail.element]).toStrictEqual([true, host])

@@ -1,7 +1,7 @@
 import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { showPane } from '@src/browser'
-import { delayAnswer, writeState } from '../helpers.js'
+import { showPane, writeStatus } from '@src/browser'
+import { delayAnswer } from '../helpers.js'
 
 /** Runs the working line and the page loader from their own controls; nothing starts on load. */
 export class Spinners implements VeneerComponentInterface {
@@ -91,12 +91,12 @@ export class Spinners implements VeneerComponentInterface {
 					content.toggleAttribute('inert', true)
 					layer.classList.remove('d-none')
 					layer.classList.add('show')
-					writeState(line, 'Loading', 'primary', true)
+					writeStatus(line, 'Loading', 'primary', true)
 					delayAnswer(this.#lifetime.signal, () => {
 						page.ariaBusy = 'false'
 						reload.setAttribute('aria-disabled', 'false')
 						content.toggleAttribute('inert', false)
-						writeState(line, 'Loaded', 'success')
+						writeStatus(line, 'Loaded', 'success')
 						void this.#leave(layer)
 					})
 				},
@@ -133,7 +133,7 @@ export class Spinners implements VeneerComponentInterface {
 			else this.#step(step, 'light', 'Waiting')
 		}
 		const current = steps[Math.floor(done / 3)]
-		if (done < limit) writeState(line, current?.dataset.spinnersPhase ?? '', 'primary', true)
+		if (done < limit) writeStatus(line, current?.dataset.spinnersPhase ?? '', 'primary', true)
 		else if (faulty)
 			this.#finish(run, line, 'danger', 'Failed', current?.dataset.spinnersFault ?? '')
 		else this.#finish(run, line, 'success', 'Done', `Done. ${limit} checks passed.`)
@@ -156,7 +156,7 @@ export class Spinners implements VeneerComponentInterface {
 			if (held === 'primary') this.#step(step, tone, word)
 			else if (held === 'light') this.#step(step, 'secondary', 'Skipped')
 		}
-		writeState(line, text, tone)
+		writeStatus(line, text, tone)
 		showPane(run.firstElementChild, 0)
 	}
 

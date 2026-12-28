@@ -1,3 +1,5 @@
+@use '../mixins' as *;
+
 // A ring that fills from its top to the share its bar holds: an `svg` of two circles, whose bar takes the
 // value as its `stroke-dasharray` attribute, because `pathLength="100"` counts its dash in percent. The
 // stroke stays in units of the `viewBox`, so a width utility on the wrapper scales the whole ring.
@@ -35,6 +37,12 @@
 		@media (forced-colors: active) {
 			stroke: Highlight;
 		}
+	}
+
+	.progress-bar[data-vn-share],
+	.progress-stacked > .progress[data-vn-share] {
+		inline-size: calc(attr(data-vn-share type(<number>), 0) * 1%);
+		@include transition(inline-size 0.6s ease);
 	}
 
 	:where(:has(> .progress-scroll)) {

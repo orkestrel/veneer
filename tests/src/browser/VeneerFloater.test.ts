@@ -16,6 +16,7 @@ import {
 	requireValue,
 	scanMatrixCases,
 	waitForCondition,
+	waitForDelay,
 } from '@orkestrel/test'
 import {
 	build,
@@ -31,6 +32,7 @@ import {
 import { isVeneerError } from '@src/core'
 import {
 	VENEER_FLOATER_EVENTS,
+	VENEER_FLOATER_LEAD,
 	VeneerFloater,
 	VeneerRegistry,
 	computeFloaterPress,
@@ -40,6 +42,7 @@ import {
 	createVeneerFloater,
 	createVeneerFloaterPlugin,
 	createVeneerRovePlugin,
+	readFloaterGeometry,
 } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -666,6 +669,61 @@ describe('Floater', () => {
 				land: tiedResults[0] === 'top-end' && tiedResults[1] === 'top-start' ? 'earlier' : 'wrong',
 			},
 		})
+		// The same short travel toward each side lands ahead when the pointer still moves, and goes back after a rest.
+		for (const dir of ['ltr', 'rtl'] as const)
+			for (const [side, places] of [
+				[-1, ['start', 'top', 'end']],
+				[1, ['end', 'top', 'start']],
+			] as const) {
+				const lands: Array<VeneerFloaterPlace | undefined> = []
+				for (const rest of [0, VENEER_FLOATER_LEAD.time + 60]) {
+					const led = renderFloaterFixture({ place: 'top', width: 640, dir })
+					const ledFloater = createVeneerFloater(led.host)
+					const ledGrip = requireValue(led.grip)
+					const room = readFloaterGeometry(led.host).inline
+					try {
+						await dragFloaterPointer(ledGrip, 'mouse', side * 8, 0, {
+							beforeRelease: async (pointerId) => {
+								const box = ledGrip.getBoundingClientRect()
+								const x = box.left + box.width / 2
+								const y = box.top + box.height / 2
+								for (const share of [0.02, 0.1, 0.2])
+									ledGrip.dispatchEvent(
+										createPointerEvent('pointermove', {
+											pointerId,
+											clientX: x + side * share * room,
+											clientY: y,
+											bubbles: true,
+										}),
+									)
+								await (rest === 0 ? undefined : waitForDelay(rest))
+								ledGrip.dispatchEvent(
+									createPointerEvent('pointerup', {
+										pointerId,
+										clientX: x,
+										clientY: y,
+										bubbles: true,
+									}),
+								)
+							},
+						})
+						lands.push(ledFloater.place)
+					} finally {
+						ledFloater.destroy()
+						led.cleanup()
+					}
+				}
+				const ahead = dir === 'ltr' ? places[0] : places[2]
+				cases.push({
+					subject: { form: 'snap', at: 'led' },
+					observed: {
+						land:
+							lands[0] === `top-${ahead}` && lands[1] === 'top'
+								? 'ahead'
+								: `${dir} ${lands.join(' ')}`,
+					},
+				})
+			}
 		// Free release clamped inside [0, 1].
 		const free = renderFloaterFixture({ place: 'bottom-end', free: true })
 		const freeFloater = createVeneerFloater(free.host)
@@ -688,6 +746,28 @@ describe('Floater', () => {
 		}
 		expect(scanMatrixCases(matrix, filterMatrixDistinct(cases))).toStrictEqual([])
 	})
+
+	it.each([
+		{ mode: 'mouse', travel: 6, outcome: 'a drag that ends where it began', place: 'top' },
+		{ mode: 'touch', travel: 6, outcome: 'a press', place: 'top-end' },
+		{ mode: 'touch', travel: 12, outcome: 'a drag that ends where it began', place: 'top' },
+	] as const)(
+		'reads a wobble of $travel px by $mode as $outcome',
+		async ({ mode, travel, place }) => {
+			await stageMedia({ motion: false })
+			const fixture = renderFloaterFixture({ place: 'top', width: 640 })
+			const floater = createVeneerFloater(fixture.host)
+			try {
+				await dragFloaterPointer(requireValue(fixture.grip), mode, travel, 0)
+				await waitForFrame()
+				expect(floater.place).toBe(place)
+				expect(floater.captured).toBe(false)
+			} finally {
+				floater.destroy()
+				fixture.cleanup()
+			}
+		},
+	)
 
 	it('moves by arrow and Home keys in LTR and RTL for snap and free forms as floater.md rules', () => {
 		const matrix = filterMatrixRows(

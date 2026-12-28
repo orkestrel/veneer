@@ -1,6 +1,5 @@
 import type { VeneerComponentInterface, VeneerTimerInterface } from '@src/browser'
-import { createVeneerTimer, showPane } from '@src/browser'
-import { writeState } from '../helpers.js'
+import { createVeneerTimer, showPane, writeStatus } from '@src/browser'
 
 /** Sends a code again after a wait and names the color a set of swatches picks; nothing starts on load. */
 export class Entry implements VeneerComponentInterface {
@@ -47,7 +46,7 @@ export class Entry implements VeneerComponentInterface {
 				on: {
 					end: () => {
 						this.#hold(button, false)
-						writeState(line, 'You can send the code again.', 'secondary')
+						writeStatus(line, 'You can send the code again.', 'secondary')
 					},
 				},
 			})
@@ -57,7 +56,7 @@ export class Entry implements VeneerComponentInterface {
 				() => {
 					if (timer.phase === 'active') return
 					this.#hold(button, true)
-					writeState(line, 'Code sent again. The next send is in 30 s.', 'success')
+					writeStatus(line, 'Code sent again. The next send is in 30 s.', 'success')
 					timer.clear()
 					timer.start()
 				},
@@ -80,7 +79,7 @@ export class Entry implements VeneerComponentInterface {
 				'change',
 				({ target }) => {
 					if (target instanceof HTMLInputElement)
-						writeState(line, `${set.dataset.entrySwatches} ${target.value}.`, 'secondary')
+						writeStatus(line, `${set.dataset.entrySwatches} ${target.value}.`, 'secondary')
 				},
 				{ signal: this.#lifetime.signal },
 			)

@@ -1,5 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { delayAnswer, writeState } from '../helpers.js'
+import { returnFocus, writeStatus } from '@src/browser'
+import { delayAnswer } from '../helpers.js'
 
 /** Runs the list group specimens from their own controls; nothing starts on load. */
 export class ListGroup implements VeneerComponentInterface {
@@ -41,7 +42,6 @@ export class ListGroup implements VeneerComponentInterface {
 					'click',
 					() => {
 						for (const other of rows) {
-							other.classList.toggle('active', other === row)
 							if (other === row) other.setAttribute('aria-current', 'true')
 							else other.removeAttribute('aria-current')
 						}
@@ -81,7 +81,7 @@ export class ListGroup implements VeneerComponentInterface {
 					list.append(
 						...Array.from({ length: 300 }, (_, index) => this.#parcel(list, held + index)),
 					)
-					writeState(line, `The list holds ${held + 300} parcels.`, 'success')
+					writeStatus(line, `The list holds ${held + 300} parcels.`, 'success')
 				},
 				{ signal: this.#lifetime.signal },
 			)
@@ -112,10 +112,10 @@ export class ListGroup implements VeneerComponentInterface {
 						const first = rest.content.querySelector('li')
 						list.append(rest.content)
 						// A person who left the button during the wait keeps the place they went to.
-						if (host.ownerDocument.activeElement === button) first?.focus()
+						if (first) returnFocus(button, undefined, { fallback: [first] })
 						button.setAttribute('aria-busy', 'false')
 						button.classList.add('invisible')
-						writeState(line, `All ${list.children.length} invoices shown.`, 'secondary')
+						writeStatus(line, `All ${list.children.length} invoices shown.`, 'secondary')
 					})
 				},
 				{ signal: this.#lifetime.signal },

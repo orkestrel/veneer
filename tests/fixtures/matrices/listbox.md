@@ -61,6 +61,11 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 | expansion | outcome   | whether the list opens past the gate: shown or refused                                                                                                      |
 | gate      | condition | what stands before an opening: free, disabled, fieldset for a disabled `fieldset` around the field, readonly, or prevented for a prevented `beforetoggle`   |
 | opens     | outcome   | what that opening shows at once: the plain rows, or the loading row alone                                                                                   |
+| role      | condition | ARIA role of the item: menuitemcheckbox, menuitemradio, option, or menuitem                                                                                 |
+| checked   | condition | `aria-checked` state on the item: on (`"true"`), off (`"false"`), or absent                                                                                 |
+| svg       | condition | whether the item contains an application `svg` element                                                                                                      |
+| glyph     | outcome   | whether `::before` draws the check glyph: visible, hidden, or absent                                                                                        |
+| gutter    | outcome   | whether start padding reserves room for the mark: reserved or bootstrap                                                                                     |
 
 ## Lifecycle transitions
 
@@ -281,3 +286,16 @@ Which state `VeneerListbox` holds after each call, typed text, key, press, focus
 | listbox-86 | expansion \| active \| count | one     | The changes of one task report together.                | holds |       |
 | listbox-87 | reverted                     | nothing | A task that ends in the reported state reports nothing. | holds |       |
 | listbox-88 | destroyed                    | nothing | A destroyed listbox drops the report that waits.        | holds |       |
+
+## Check mark
+
+| id          | role                              | checked       | svg   | glyph   | gutter    | why                                                                                                  | state | today |
+| ----------- | --------------------------------- | ------------- | ----- | ------- | --------- | ---------------------------------------------------------------------------------------------------- | ----- | ----- |
+| listbox-141 | menuitemcheckbox \| menuitemradio | on            | false | visible | reserved  | A checked menu checkbox or radio without an svg reveals the check mark in its reserved start space.  | holds |       |
+| listbox-142 | menuitemcheckbox \| menuitemradio | off \| absent | false | hidden  | reserved  | An unchecked menu checkbox or radio without an svg keeps its start space aligned while hiding it.    | holds |       |
+| listbox-143 | option                            | on            | false | visible | reserved  | A checked option without an svg reveals the check mark in its reserved start space.                  | holds |       |
+| listbox-144 | option                            | off           | false | hidden  | reserved  | An unchecked option carrying aria-checked without an svg reserves start space while hiding the mark. | holds |       |
+| listbox-145 | option                            | absent        |       | absent  | bootstrap | A plain option without aria-checked draws no check mark and keeps Bootstrap's start padding.         | holds |       |
+| listbox-146 | menuitem                          |               |       | absent  | bootstrap | A plain menuitem draws no check mark and keeps Bootstrap's start padding.                            | holds |       |
+| listbox-147 | menuitemcheckbox \| menuitemradio |               | true  | absent  | bootstrap | A menu checkbox or radio that carries an application svg is left untouched.                          | holds |       |
+| listbox-148 | option                            | on \| off     | true  | absent  | bootstrap | A checkable option that carries an application svg is left untouched.                                | holds |       |

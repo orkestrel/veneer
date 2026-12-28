@@ -2,8 +2,14 @@ import type { FieldValue } from '@orkestrel/form'
 import type { VeneerComponentInterface, VeneerHoldInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
 
-import { createVeneerCopier, createVeneerForm, showPane, VeneerHold } from '@src/browser'
-import { delayAnswer, findExample, writeState } from '../helpers.js'
+import {
+	createVeneerCopier,
+	createVeneerForm,
+	showPane,
+	VeneerHold,
+	writeStatus,
+} from '@src/browser'
+import { delayAnswer, findExample } from '../helpers.js'
 
 /** Runs the button, toolbar, and close button specimens from their own controls; nothing starts on load. */
 export class Buttons implements VeneerComponentInterface {
@@ -70,7 +76,7 @@ export class Buttons implements VeneerComponentInterface {
 			if (!line) continue
 			button.addEventListener(
 				'click',
-				() => writeState(line, button.dataset.buttonsSay ?? '', this.#tone(button)),
+				() => writeStatus(line, button.dataset.buttonsSay ?? '', this.#tone(button)),
 				{ signal: this.#lifetime.signal },
 			)
 		}
@@ -91,7 +97,7 @@ export class Buttons implements VeneerComponentInterface {
 						this.#paint(peer, false)
 					this.#paint(button, on)
 					const words = on ? button.dataset.buttonsOn : button.dataset.buttonsOff
-					writeState(line, words ?? '', on ? this.#tone(button) : 'secondary')
+					writeStatus(line, words ?? '', on ? this.#tone(button) : 'secondary')
 				},
 				{ signal: this.#lifetime.signal },
 			)
@@ -128,11 +134,11 @@ export class Buttons implements VeneerComponentInterface {
 						const amount = this.#amount(submission.values.pallets)
 						if (submitter?.getAttribute('type') === 'image') {
 							adapter.document.abort(submission)
-							writeState(line, `Label sent for ${amount}.`, 'success')
+							writeStatus(line, `Label sent for ${amount}.`, 'success')
 							return
 						}
 						adapter.document.accept(submission)
-						writeState(line, `Saved ${amount}.`, 'success')
+						writeStatus(line, `Saved ${amount}.`, 'success')
 					},
 				},
 			})
@@ -141,7 +147,7 @@ export class Buttons implements VeneerComponentInterface {
 				'reset',
 				() => {
 					const { pallets } = adapter.document.baseline
-					writeState(line, `Reset to ${this.#amount(pallets)}.`, 'secondary')
+					writeStatus(line, `Reset to ${this.#amount(pallets)}.`, 'secondary')
 				},
 				{ signal: this.#lifetime.signal },
 			)
@@ -150,7 +156,7 @@ export class Buttons implements VeneerComponentInterface {
 				() => {
 					const maximum = Number(field.max)
 					adapter.document.fill('pallets', maximum)
-					writeState(line, `Filled to ${this.#amount(maximum)}.`, 'secondary')
+					writeStatus(line, `Filled to ${this.#amount(maximum)}.`, 'secondary')
 				},
 				{ signal: this.#lifetime.signal },
 			)
@@ -195,7 +201,7 @@ export class Buttons implements VeneerComponentInterface {
 					if (active) {
 						const quarters = Buttons.#quarters.findIndex((name) => bar.classList.contains(name)) + 1
 						active.abort()
-						writeState(line, `Stopped at ${quarters * 25}%.`, 'warning')
+						writeStatus(line, `Stopped at ${quarters * 25}%.`, 'warning')
 						return
 					}
 					const hold = new VeneerHold()
@@ -218,11 +224,11 @@ export class Buttons implements VeneerComponentInterface {
 	): void {
 		if (quarters > Buttons.#quarters.length) {
 			run.abort()
-			writeState(line, 'Manifest uploaded.', 'success')
+			writeStatus(line, 'Manifest uploaded.', 'success')
 			return
 		}
 		this.#fill(bar, hold, quarters)
-		writeState(line, `${quarters * 25}% uploaded.`, 'primary')
+		writeStatus(line, `${quarters * 25}% uploaded.`, 'primary')
 		delayAnswer(run.signal, () => this.#advance(run, hold, bar, line, quarters + 1))
 	}
 
@@ -242,7 +248,7 @@ export class Buttons implements VeneerComponentInterface {
 					}
 					delayAnswer(run.signal, () => {
 						run.abort()
-						writeState(line, 'Manifest saved.', 'success')
+						writeStatus(line, 'Manifest saved.', 'success')
 					})
 				},
 				{ signal: this.#lifetime.signal },
@@ -260,7 +266,7 @@ export class Buttons implements VeneerComponentInterface {
 				duration: 0,
 				on: {
 					result: ({ detail: { error } }) =>
-						writeState(
+						writeStatus(
 							line,
 							error ? 'The link is not copied.' : 'Link copied.',
 							error ? 'danger' : 'success',
@@ -288,7 +294,7 @@ export class Buttons implements VeneerComponentInterface {
 
 	// Writes the answer of a promise the platform owns, which can settle after the teardown.
 	#answer(line: HTMLElement, text: string, tone: SpecimenTone): void {
-		if (!this.destroyed) writeState(line, text, tone)
+		if (!this.destroyed) writeStatus(line, text, tone)
 	}
 
 	#remove(): void {
@@ -351,7 +357,7 @@ export class Buttons implements VeneerComponentInterface {
 					button.focus()
 					undo.classList.add('invisible')
 					showPane(record, 0)
-					writeState(line, `${button.dataset.buttonsRemove} is back.`, 'secondary')
+					writeStatus(line, `${button.dataset.buttonsRemove} is back.`, 'secondary')
 				},
 				{ signal },
 			)
@@ -385,7 +391,7 @@ export class Buttons implements VeneerComponentInterface {
 		const run = this.#runs.get(button)
 		if (!run) return
 		run.abort()
-		writeState(line, 'Hold until the button fills.', 'secondary')
+		writeStatus(line, 'Hold until the button fills.', 'secondary')
 	}
 
 	// The focus stays on the spent button, so a key that is still down cannot press Undo.
@@ -394,7 +400,7 @@ export class Buttons implements VeneerComponentInterface {
 		button.setAttribute('aria-disabled', 'true')
 		undo.classList.remove('invisible')
 		showPane(record, 1)
-		writeState(line, `${button.dataset.buttonsRemove} is deleted.`, 'danger')
+		writeStatus(line, `${button.dataset.buttonsRemove} is deleted.`, 'danger')
 	}
 
 	#close(): void {
@@ -420,7 +426,7 @@ export class Buttons implements VeneerComponentInterface {
 				() => {
 					showPane(level, 0)
 					button.focus()
-					writeState(line, `The ${button.dataset.buttonsClose} is open.`, 'secondary')
+					writeStatus(line, `The ${button.dataset.buttonsClose} is open.`, 'secondary')
 				},
 				{ signal },
 			)
@@ -430,6 +436,6 @@ export class Buttons implements VeneerComponentInterface {
 	#swap(button: HTMLElement, open: HTMLElement, level: Element | null, line: HTMLElement): void {
 		showPane(level, 1)
 		open.focus()
-		writeState(line, `The ${button.dataset.buttonsClose} is closed.`, 'secondary')
+		writeStatus(line, `The ${button.dataset.buttonsClose} is closed.`, 'secondary')
 	}
 }

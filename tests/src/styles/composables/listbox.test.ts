@@ -383,4 +383,108 @@ describe('listbox composables', () => {
 		expect(pad).toBeGreaterThan(inset + size)
 		expect(readStyle(active, 'border-top-color')).toBe('rgba(0, 0, 0, 0)')
 	})
+
+	it('paints a start check mark for menuitemcheckbox, menuitemradio, and checked options, aligns unchecked siblings, leaves plain and svg items alone, mirrors in RTL, and stays visible under forced colors', async () => {
+		teardown.add(() => releaseMedia())
+		for (const text of [bootstrap, styles, partial]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const fixture = render(
+			'<div class="dropdown-menu d-block position-static" role="menu">' +
+				'<button type="button" class="dropdown-item" role="menuitemcheckbox" aria-checked="true" data-case="cb-on">Wrap</button>' +
+				'<button type="button" class="dropdown-item" role="menuitemcheckbox" aria-checked="false" data-case="cb-off">Numbers</button>' +
+				'<button type="button" class="dropdown-item" role="menuitemradio" aria-checked="true" data-case="rd-on">Light</button>' +
+				'<button type="button" class="dropdown-item" role="menuitemradio" aria-checked="false" data-case="rd-off">Dark</button>' +
+				'<button type="button" class="dropdown-item" role="menuitem" data-case="plain-menu">Print</button>' +
+				'<button type="button" class="dropdown-item" role="menuitemcheckbox" aria-checked="true" data-case="svg-menu"><svg width="16" height="16" aria-hidden="true"></svg>Own icon</button>' +
+				'<button type="button" class="dropdown-item" role="menuitemcheckbox" aria-checked="true" disabled data-case="disabled-menu">Locked</button>' +
+				'</div>' +
+				'<div data-vn-palette><div class="list-group" role="listbox">' +
+				'<div class="list-group-item" role="option" aria-checked="true" data-case="opt-on">Grid</div>' +
+				'<div class="list-group-item" role="option" aria-checked="false" data-case="opt-off">List</div>' +
+				'<div class="list-group-item" role="option" aria-checked="true" aria-selected="true" data-case="opt-active">Active</div>' +
+				'<div class="list-group-item" role="option" data-case="opt-plain">Plain</div>' +
+				'<div class="list-group-item" role="option" aria-checked="true" data-case="opt-svg"><svg width="16" height="16" aria-hidden="true"></svg>Own</div>' +
+				'</div></div>' +
+				'<div dir="rtl" class="dropdown-menu d-block position-static" role="menu">' +
+				'<button type="button" class="dropdown-item" role="menuitemcheckbox" aria-checked="true" data-case="rtl-on">RTL</button>' +
+				'</div>',
+		)
+		teardown.add(() => fixture.remove())
+		const items = Object.fromEntries(
+			Array.from(fixture.querySelectorAll<HTMLElement>('[data-case]'), (element) => [
+				requireValue(element.dataset.case),
+				element,
+			]),
+		)
+		const plainMenuPad = Number.parseFloat(
+			readStyle(requireValue(items['plain-menu']), 'padding-inline-start'),
+		)
+		const plainOptPad = Number.parseFloat(
+			readStyle(requireValue(items['opt-plain']), 'padding-inline-start'),
+		)
+		// Checked items show the check2 mask glyph in currentcolor and reserve start space.
+		for (const key of ['cb-on', 'rd-on', 'opt-on', 'opt-active', 'rtl-on'] as const) {
+			const item = requireValue(items[key])
+			const mark = getComputedStyle(item, '::before')
+			expect([
+				key,
+				mark.content,
+				mark.visibility,
+				mark.position,
+				mark.maskImage.startsWith('url("data:image/svg'),
+			]).toEqual([key, '""', 'visible', 'absolute', true])
+			expect(mark.backgroundColor).toBe(readStyle(item, 'color'))
+			expect(Number.parseFloat(readStyle(item, 'padding-inline-start'))).toBeGreaterThan(
+				Number.parseFloat(mark.insetInlineStart) + Number.parseFloat(mark.inlineSize),
+			)
+		}
+		// Unchecked checkable siblings hide the mark while holding the same start padding.
+		for (const [off, on] of [
+			['cb-off', 'cb-on'],
+			['rd-off', 'rd-on'],
+			['opt-off', 'opt-on'],
+		] as const) {
+			const offItem = requireValue(items[off])
+			const onItem = requireValue(items[on])
+			const mark = getComputedStyle(offItem, '::before')
+			expect([off, mark.content, mark.visibility]).toEqual([off, '""', 'hidden'])
+			expect(readStyle(offItem, 'padding-inline-start')).toBe(
+				readStyle(onItem, 'padding-inline-start'),
+			)
+		}
+		// Plain items and items carrying an application svg take no check mark and no extra padding.
+		for (const [key, baseline] of [
+			['plain-menu', plainMenuPad],
+			['svg-menu', plainMenuPad],
+			['opt-plain', plainOptPad],
+			['opt-svg', plainOptPad],
+		] as const) {
+			const item = requireValue(items[key])
+			expect([key, getComputedStyle(item, '::before').content]).toEqual([key, 'none'])
+			expect([key, Number.parseFloat(readStyle(item, 'padding-inline-start'))]).toEqual([
+				key,
+				baseline,
+			])
+		}
+		// RTL places the check at the right edge matching LTR's left edge.
+		expect(getComputedStyle(requireValue(items['rtl-on']), '::before').right).toBe(
+			getComputedStyle(requireValue(items['cb-on']), '::before').left,
+		)
+		// Forced colors keep the check visible in CanvasText, HighlightText, and GrayText.
+		await stageMedia({ forced: true })
+		for (const [key, ink] of [
+			['cb-on', 'CanvasText'],
+			['opt-active', 'HighlightText'],
+			['disabled-menu', 'GrayText'],
+		] as const) {
+			const mark = getComputedStyle(requireValue(items[key]), '::before')
+			expect([key, mark.forcedColorAdjust, parseColor(mark.backgroundColor)]).toEqual([
+				key,
+				'none',
+				parseCSSColor(ink),
+			])
+		}
+	})
 })

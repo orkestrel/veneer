@@ -405,4 +405,53 @@ describe('floater surfaces', () => {
 			hostBox.right + 0.6,
 		)
 	})
+
+	it('adds --vn-sticky-size to the top inset and subtracts it from max-block-size on fixed floaters alone', async () => {
+		const original = { width: innerWidth, height: innerHeight }
+		teardown.add(() => page.viewport(original.width, original.height))
+		await stageMedia({ motion: false })
+		await page.viewport(500, 400)
+		for (const text of [bootstrap, styles, partial]) {
+			const adopted = adoptSheet(text)
+			teardown.add(() => adopted.release())
+		}
+		const rootStyle = document.documentElement.style
+		teardown.add(() => {
+			rootStyle.removeProperty('--vn-sticky-size')
+			rootStyle.removeProperty('--vn-inset-top')
+		})
+		const fixture = render(
+			'<div class="position-relative" data-box style="width: 500px; height: 400px">' +
+				'<div class="position-fixed" data-vn-floater data-vn-place="top-start" style="width: 100px; height: 40px; --vn-floater-gap: 10px; --vn-floater-top: 20px; --vn-floater-bottom: 12px"><button type="button" data-vn-grip aria-label="Move">Move</button></div>' +
+				'<div class="position-fixed" data-vn-floater data-cap data-vn-place="top-start" style="width: 100px; height: 500px; --vn-floater-gap: 10px; --vn-floater-top: 20px; --vn-floater-bottom: 12px"><button type="button" data-vn-grip aria-label="Move">Move</button></div>' +
+				'</div>',
+		)
+		teardown.add(() => fixture.remove())
+		const box = requireValue(fixture.querySelector<HTMLElement>('[data-box]'))
+		const host = requireValue(
+			fixture.querySelector<HTMLElement>('[data-vn-floater]:not([data-cap])'),
+		)
+		const tall = requireValue(fixture.querySelector<HTMLElement>('[data-cap]'))
+		rootStyle.setProperty('--vn-inset-top', '6px')
+		// Without --vn-sticky-size: top = 10 + 20 + 6 = 36, bottom = 10 + 12 = 22, max-block-size = 400 - 36 - 22 = 342.
+		expect(host.getBoundingClientRect().top).toBeCloseTo(36, 0)
+		expect(tall.getBoundingClientRect().height).toBeCloseTo(342, 0)
+		// With --vn-sticky-size: 60px: top = 96, max-block-size = 282.
+		rootStyle.setProperty('--vn-sticky-size', '60px')
+		expect(host.getBoundingClientRect().top).toBeCloseTo(96, 0)
+		expect(tall.getBoundingClientRect().height).toBeCloseTo(282, 0)
+		// At bottom-end, bottom stays at 22px from viewport bottom while max-block-size still accounts for sticky-size.
+		host.setAttribute('data-vn-place', 'bottom-end')
+		tall.setAttribute('data-vn-place', 'bottom-end')
+		expect(innerHeight - host.getBoundingClientRect().bottom).toBeCloseTo(22, 0)
+		expect(tall.getBoundingClientRect().height).toBeCloseTo(282, 0)
+		// An absolute host ignores --vn-sticky-size: top = 10 + 20 = 30, max-block-size = 400 - 30 - 22 = 348.
+		for (const item of [host, tall]) {
+			item.classList.remove('position-fixed')
+			item.classList.add('position-absolute')
+			item.setAttribute('data-vn-place', 'top-start')
+		}
+		expect(host.getBoundingClientRect().top - box.getBoundingClientRect().top).toBeCloseTo(30, 0)
+		expect(tall.getBoundingClientRect().height).toBeCloseTo(348, 0)
+	})
 })

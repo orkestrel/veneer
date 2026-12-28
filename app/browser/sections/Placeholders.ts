@@ -1,6 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { showPane } from '@src/browser'
-import { delayAnswer, findExample, writeState } from '../helpers.js'
+import { showPane, writeStatus } from '@src/browser'
+import { delayAnswer, findExample } from '../helpers.js'
 
 /** Runs the loading block and the loading layouts from their own controls; nothing starts on load. */
 export class Placeholders implements VeneerComponentInterface {
@@ -44,10 +44,10 @@ export class Placeholders implements VeneerComponentInterface {
 				() => {
 					if (reload.ariaDisabled === 'true') return
 					this.#swap(reload, layouts, true)
-					writeState(line, 'Loading', 'primary', true)
+					writeStatus(line, 'Loading', 'primary', true)
 					delayAnswer(this.#lifetime.signal, () => {
 						this.#swap(reload, layouts, false)
-						writeState(line, 'Loaded', 'success')
+						writeStatus(line, 'Loaded', 'success')
 					})
 				},
 				{ signal: this.#lifetime.signal },

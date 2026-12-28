@@ -1,19 +1,27 @@
-import type { VeneerComponentInterface, VeneerConfirmInterface } from '@src/browser'
+import type { FormInterface } from '@orkestrel/form'
+import type {
+	VeneerComponentInterface,
+	VeneerConfirmInterface,
+	VeneerFormInterface,
+} from '@src/browser'
 import type { AnswerState } from '../types.js'
 import {
 	BOOTSTRAP_COLLAPSE_EVENTS,
+	VENEER_FORM_EVENTS,
 	VeneerMarkupPolicy,
 	VeneerRegistry,
 	createBootstrapCollapsePlugin,
 	createVeneerConfirm,
+	createVeneerForm,
+	writeStatus,
 } from '@src/browser'
-import { writeState } from '../helpers.js'
 
 /** Runs the questionnaire specimens from their own controls; nothing starts on load. */
 export class Questionnaire implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #confirms = new Map<Element, VeneerConfirmInterface>()
+	readonly #forms = new Map<Element, VeneerFormInterface>()
 	// Numbers the ids of each driver added, so no id returns after a removal.
 	#serial = 0
 
@@ -41,24 +49,23 @@ export class Questionnaire implements VeneerComponentInterface {
 		return this.#lifetime.signal.aborted
 	}
 
-	/** Releases every listener and every confirmation. */
+	/** Releases every listener, every form, and every confirmation. */
 	destroy(): void {
 		this.#lifetime.abort()
 		for (const confirm of this.#confirms.values()) confirm.destroy()
 		this.#confirms.clear()
+		for (const form of this.#forms.values()) form.destroy()
+		this.#forms.clear()
 	}
 
 	#listen(target: HTMLElement, name: string, execute: (event: Event) => void): void {
 		target.addEventListener(name, execute, { signal: this.#lifetime.signal })
 	}
 
-	// Reads an answer through the field's own constraints and marks the field that fails one.
-	#judge(field: HTMLInputElement | HTMLSelectElement): AnswerState {
-		const valid = field.validity.valid
-		field.classList.toggle('is-invalid', !valid)
-		field.setAttribute('aria-invalid', String(!valid))
-		if (!valid) return 'To check'
-		return field.value === '' ? 'Unanswered' : 'Answered'
+	// Derives a field's progress mark from the form document's errors and values.
+	#state(document: FormInterface, name: string): AnswerState {
+		if (document.errors.some((error) => error.field === name)) return 'To check'
+		return document.values[name] === undefined ? 'Unanswered' : 'Answered'
 	}
 
 	// Writes a state three ways: the tint of the mark, its glyph, and its word. Every glyph takes the
@@ -79,34 +86,63 @@ export class Questionnaire implements VeneerComponentInterface {
 	}
 
 	#questions(): void {
-		for (const row of this.#element.querySelectorAll<HTMLElement>(
-			'[data-questionnaire-question]',
+		for (const form of this.#element.querySelectorAll<HTMLFormElement>(
+			'form[data-questionnaire-fleet]',
 		)) {
-			const field = row.querySelector<HTMLInputElement | HTMLSelectElement>('input, select')
-			if (!field) continue
-			const next = row.nextElementSibling
-			const followup =
-				next instanceof HTMLElement && next.dataset.questionnaireFollowup !== undefined
-					? next
-					: undefined
-			this.#listen(field, 'change', () => {
-				this.#mark(row, this.#judge(field))
-				followup?.classList.toggle('d-none', field.value !== followup.dataset.questionnaireFollowup)
+			const rows = [...form.querySelectorAll<HTMLElement>('[data-questionnaire-question]')].flatMap(
+				(row) => {
+					const field = row.querySelector<HTMLInputElement | HTMLSelectElement>('input, select')
+					const next = row.nextElementSibling
+					const followup =
+						next instanceof HTMLElement && next.dataset.questionnaireFollowup !== undefined
+							? next
+							: undefined
+					return field && field.name !== '' ? [{ row, name: field.name, followup }] : []
+				},
+			)
+			const adapter = createVeneerForm(form, {
+				guarded: false,
+				rules: {
+					trucks: { minimum: 1 },
+					cover: { minimum: 100_000 },
+				},
 			})
+			this.#forms.set(form, adapter)
+			this.#listen(form, VENEER_FORM_EVENTS.render, () =>
+				this.#syncQuestions(rows, adapter.document),
+			)
+			// The specimen opens with question 3 already in the To check state.
+			for (const { field } of adapter.document.errors) adapter.document.touch(field)
+			this.#syncQuestions(rows, adapter.document)
+		}
+	}
+
+	#syncQuestions(
+		rows: ReadonlyArray<{
+			readonly row: HTMLElement
+			readonly name: string
+			readonly followup: HTMLElement | undefined
+		}>,
+		document: FormInterface,
+	): void {
+		for (const { row, name, followup } of rows) {
+			this.#mark(row, this.#state(document, name))
+			if (followup)
+				followup.classList.toggle(
+					'd-none',
+					document.values[name] !== followup.dataset.questionnaireFollowup,
+				)
 		}
 	}
 
 	#tiles(): void {
-		for (const group of this.#element.querySelectorAll<HTMLElement>('[data-questionnaire-tiles]')) {
-			const feedback = group.parentElement?.querySelector('[data-questionnaire-feedback]')
-			this.#listen(group, 'change', () => {
-				for (const radio of group.querySelectorAll('input'))
-					for (const tile of radio.labels ?? []) tile.classList.remove('border-danger')
-				group.removeAttribute('aria-invalid')
-				group.removeAttribute('aria-describedby')
-				// The feedback leaves the page and keeps its line, so nothing under the group moves.
-				feedback?.classList.add('invisible')
-			})
+		for (const form of this.#element.querySelectorAll<HTMLFormElement>(
+			'form[data-questionnaire-lanes]',
+		)) {
+			const adapter = createVeneerForm(form, { guarded: false })
+			this.#forms.set(form, adapter)
+			// The specimen opens with the region group showing its refusal until the first choice.
+			for (const { field } of adapter.document.errors) adapter.document.touch(field)
 		}
 	}
 
@@ -119,6 +155,10 @@ export class Questionnaire implements VeneerComponentInterface {
 		if (!list || !add || !line || !first) return
 		const model = first.outerHTML
 		this.#serial = list.children.length
+		for (const card of list.children) {
+			if (card instanceof HTMLFormElement) this.#bindDriver(card, true)
+			this.#confirm(card, line)
+		}
 		this.#listen(add, 'click', () => {
 			this.#serial += 1
 			list.insertAdjacentHTML(
@@ -128,21 +168,14 @@ export class Questionnaire implements VeneerComponentInterface {
 				),
 			)
 			const card = list.lastElementChild
-			if (!(card instanceof HTMLElement)) return
+			if (!(card instanceof HTMLFormElement)) return
 			for (const field of card.querySelectorAll('input')) field.value = ''
 			for (const field of card.querySelectorAll('select')) field.value = ''
-			this.#describe(card)
+			const adapter = this.#bindDriver(card, false)
+			this.#describe(card, adapter.document)
 			this.#number(list, line)
 			this.#confirm(card, line)
 			card.querySelector('input')?.focus()
-		})
-		for (const card of list.children) this.#confirm(card, line)
-		this.#listen(list, 'input', (event) => {
-			const card =
-				event.target instanceof Element
-					? event.target.closest<HTMLElement>('[data-questionnaire-driver]')
-					: null
-			if (card) this.#describe(card)
 		})
 		this.#listen(list, 'click', (event) => {
 			const button =
@@ -153,6 +186,8 @@ export class Questionnaire implements VeneerComponentInterface {
 				line.querySelector('output')?.htmlFor.remove(button.id)
 			this.#confirms.get(card)?.destroy()
 			this.#confirms.delete(card)
+			this.#forms.get(card)?.destroy()
+			this.#forms.delete(card)
 			const before = card.previousElementSibling?.querySelector<HTMLElement>('h2 button')
 			const panel = card.querySelector<HTMLElement>('.collapse, .collapsing')
 			if (panel)
@@ -163,6 +198,20 @@ export class Questionnaire implements VeneerComponentInterface {
 			this.#number(list, line)
 			;(before ?? add).focus()
 		})
+	}
+
+	#bindDriver(card: HTMLFormElement, reveal: boolean): VeneerFormInterface {
+		const adapter = createVeneerForm(card, {
+			guarded: false,
+			rules: {
+				medical: { minimum: '2027-01-14' },
+			},
+		})
+		this.#forms.set(card, adapter)
+		this.#listen(card, VENEER_FORM_EVENTS.render, () => this.#describe(card, adapter.document))
+		if (reveal) for (const { field } of adapter.document.errors) adapter.document.touch(field)
+		this.#describe(card, adapter.document)
+		return adapter
 	}
 
 	// Holds Remove back until a second press. The button keeps its word and its box, and the line that
@@ -197,17 +246,17 @@ export class Questionnaire implements VeneerComponentInterface {
 			})
 	}
 
-	// Writes the one-line summary and the state of a driver from its fields.
-	#describe(card: HTMLElement): void {
+	// Writes the one-line summary and the state of a driver from its form document.
+	#describe(card: HTMLElement, document: FormInterface): void {
 		const line = card.querySelector('[data-questionnaire-line]')
-		const fields = [...card.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')]
-		const [name, licence, medical] = fields
-		if (!line || !name || !licence || !medical) return
-		const states = fields.map((field) => this.#judge(field))
+		if (!line) return
+		const names = ['name', 'licence', 'medical'] as const
+		const states = names.map((name) => this.#state(document, name))
+		const { name, licence, medical } = document.values
 		const written = [
-			name.value,
-			licence.value === '' ? '' : `licence ${licence.value}`,
-			medical.value === '' ? '' : `medical to ${medical.value}`,
+			typeof name === 'string' ? name : '',
+			typeof licence === 'string' ? `licence ${licence}` : '',
+			typeof medical === 'string' ? `medical to ${medical}` : '',
 		].filter((text) => text !== '')
 		line.textContent = written.length === 0 ? 'No answers' : written.join(', ')
 		this.#mark(
@@ -222,7 +271,7 @@ export class Questionnaire implements VeneerComponentInterface {
 		for (const [index, card] of [...list.children].entries())
 			for (const number of card.querySelectorAll('[data-questionnaire-number]'))
 				number.textContent = String(index + 1)
-		writeState(
+		writeStatus(
 			line,
 			`${count === 0 ? 'No' : count} ${count === 1 ? 'driver' : 'drivers'} listed.`,
 			'secondary',

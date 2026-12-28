@@ -1,4 +1,4 @@
-import type { GridInterface, GridOrder } from '@orkestrel/table'
+import type { GridFilter, GridInterface, GridOrder } from '@orkestrel/table'
 import type {
 	TableBindingInterface,
 	TableBindingOptions,
@@ -13,12 +13,14 @@ import type {
 	VeneerTableOptions,
 	VeneerTableEventMap,
 } from './types.js'
+import { matchesTerms } from '@orkestrel/table'
 import { createTableBinding } from '@orkestrel/table/browser'
 import { attempt, optionalOption, resolveOptions, isRecord } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import { BOOTSTRAP_COLLAPSE_EVENTS, VENEER_TABLE_EVENTS } from './constants.js'
 import {
 	bindEventMap,
+	collectAncestors,
 	emitVeneerEvent,
 	executeCleanup,
 	projectVeneerProperty,
@@ -51,6 +53,13 @@ export class VeneerTable implements VeneerTableInterface {
 	// Holds each element's own projections, so a write scans no other row's.
 	readonly #projections = new Map<HTMLElement, readonly VeneerProjectionEntry[]>()
 	#binding: TableBindingInterface | undefined
+	#view:
+		| {
+				readonly page: number
+				readonly filters: readonly GridFilter[]
+				readonly orders: readonly GridOrder[]
+		  }
+		| undefined
 
 	/** Creates a presentation adapter over an explicit borrowed table document.
 	 * @param element - The native table.
@@ -295,8 +304,68 @@ export class VeneerTable implements VeneerTableInterface {
 
 	#onRender(): void {
 		if (this.destroyed) return
+		const next = {
+			page: this.#document.pagination.page,
+			filters: this.#document.filter.filters(),
+			orders: this.#document.sort.orders(),
+		}
+		const prior = this.#view
+		this.#view = next
 		this.#project()
+		if (!this.destroyed && prior !== undefined && this.#changed(prior, next)) this.#rewind()
 		if (!this.destroyed) emitVeneerEvent(this.#element, VENEER_TABLE_EVENTS.render, null, false)
+	}
+
+	#changed(
+		prior: {
+			readonly page: number
+			readonly filters: readonly GridFilter[]
+			readonly orders: readonly GridOrder[]
+		},
+		next: {
+			readonly page: number
+			readonly filters: readonly GridFilter[]
+			readonly orders: readonly GridOrder[]
+		},
+	): boolean {
+		return (
+			prior.page !== next.page ||
+			!matchesTerms(
+				prior.orders,
+				next.orders,
+				(left, right) => left.direction === right.direction,
+			) ||
+			!matchesTerms(prior.filters, next.filters, (left, right) => {
+				if (left.operator !== right.operator) return false
+				if (left.operator === 'contains' && right.operator === 'contains')
+					return left.text === right.text
+				if (left.operator === 'between' && right.operator === 'between')
+					return left.minimum === right.minimum && left.maximum === right.maximum
+				return (
+					left.operator === 'equals' && right.operator === 'equals' && left.value === right.value
+				)
+			})
+		)
+	}
+
+	#rewind(): void {
+		const owner = this.#element.ownerDocument
+		const view = owner.defaultView
+		if (view === null) return
+		for (const ancestor of collectAncestors(this.#element.parentElement)) {
+			if (
+				!isHTMLElement(ancestor) ||
+				ancestor === owner.documentElement ||
+				ancestor === owner.body ||
+				ancestor === owner.scrollingElement
+			)
+				continue
+			const { overflowY } = view.getComputedStyle(ancestor)
+			if (overflowY !== 'auto' && overflowY !== 'scroll' && overflowY !== 'overlay') continue
+			if (ancestor.scrollHeight <= ancestor.clientHeight && ancestor.scrollTop === 0) continue
+			if (ancestor.scrollTop !== 0) ancestor.scrollTop = 0
+			return
+		}
 	}
 
 	#onSort(request: CustomEvent<readonly GridOrder[]>): void {

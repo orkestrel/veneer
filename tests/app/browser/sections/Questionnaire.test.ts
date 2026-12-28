@@ -221,8 +221,11 @@ describe('Questionnaire', () => {
 				const feedback = requireValue(
 					figure.querySelector<HTMLElement>('[data-questionnaire-feedback]'),
 				)
-				expect(region?.getAttribute('aria-invalid')).toBe('true')
-				expect(four.every((tile) => tile.classList.contains('border-danger'))).toBe(true)
+				const radios = [...requireValue(region).querySelectorAll('input')]
+				expect(radios.every((radio) => radio.getAttribute('aria-invalid') === 'true')).toBe(true)
+				expect(radios.every((radio) => radio.classList.contains('is-invalid'))).toBe(true)
+				expect(feedback.textContent).toBe('Choose one region.')
+				expect(feedback.querySelector<HTMLElement>('[data-form-feedback]')?.hidden).toBe(false)
 				expect(readPaintedContrast(feedback)).toBeGreaterThan(4.5)
 
 				const portal = requireValue(document.getElementById('questionnaire-booking-portal'))
@@ -272,8 +275,9 @@ describe('Questionnaire', () => {
 					expect(new Set(tiles.map((tile) => readStyle(tile, 'font-weight'))).size).toBe(1)
 					for (const tile of tiles) expect(readPaintedContrast(tile)).toBeGreaterThan(4.5)
 				}
-				expect(region?.hasAttribute('aria-invalid')).toBe(false)
-				expect(readStyle(feedback, 'visibility')).toBe('hidden')
+				expect(radios.every((radio) => !radio.hasAttribute('aria-invalid'))).toBe(true)
+				expect(radios.every((radio) => !radio.classList.contains('is-invalid'))).toBe(true)
+				expect(feedback.querySelector<HTMLElement>('[data-form-feedback]')?.hidden).toBe(true)
 
 				await clickAccessible('checkbox', 'Drivers stay overnight')
 				const check = requireValue(figure.querySelector<HTMLInputElement>('.form-check-input'))
@@ -774,15 +778,18 @@ describe('Questionnaire', () => {
 		)
 	})
 
-	it('changes nothing on load and answers no control after destroy', () => {
+	it('binds its forms on load, keeps every other figure unchanged, and answers no control after destroy', () => {
 		const host = document.createElement('div')
 		host.innerHTML = markup
 		document.body.append(host)
-		const before = host.innerHTML
+		const bound = [...host.querySelectorAll('figure:has(form)')]
+		const rest = [...host.querySelectorAll('figure:not(:has(form))')]
+		const before = rest.map((figure) => figure.innerHTML)
 		const questionnaire = new Questionnaire(host)
 		try {
 			expect(questionnaire.element).toBe(host)
-			expect(host.innerHTML).toBe(before)
+			expect(rest.map((figure) => figure.innerHTML)).toStrictEqual(before)
+			expect(bound.every((figure) => figure.querySelector('form[aria-busy]') !== null)).toBe(true)
 			const add = requireValue(host.querySelector<HTMLElement>('[data-questionnaire-add]'))
 			const list = requireValue(host.querySelector('[data-questionnaire-list]'))
 			add.click()
@@ -790,6 +797,7 @@ describe('Questionnaire', () => {
 			questionnaire.destroy()
 			questionnaire.destroy()
 			expect(questionnaire.destroyed).toBe(true)
+			expect(host.querySelectorAll('form[aria-busy]')).toHaveLength(0)
 			add.click()
 			const remove = requireValue(host.querySelector<HTMLElement>('[data-questionnaire-remove]'))
 			remove.click()

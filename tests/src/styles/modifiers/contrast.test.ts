@@ -2,6 +2,8 @@ import upstream from 'bootstrap/dist/css/bootstrap.css?raw'
 import bootstrap from '../../../../dist/src/bootstrap/index.css?raw'
 import styles from '../../../../dist/src/styles/index.css?raw'
 import themes from '../../../../dist/src/onehalf/index.css?raw'
+import liveOneHalf from '../../../../src/onehalf/index.scss?inline'
+import liveHighContrast from '../../../../src/highcontrast/index.scss?inline'
 import partial from '../../../../src/styles/modifiers/_contrast.scss?inline'
 import { createTeardown, requireValue, waitForCondition } from '@orkestrel/test'
 import {
@@ -19,6 +21,7 @@ import {
 	readToken,
 	releaseMedia,
 	releasePointer,
+	render,
 	sendProtocol,
 	stageMedia,
 	waitForAnimations,
@@ -1116,6 +1119,89 @@ describe('contrast modifiers', () => {
 					`${look.name} page ink`,
 				).toBe(false)
 			}
+		},
+	)
+
+	it.each([
+		{ name: 'light', mode: 'light', pack: '' },
+		{ name: 'dark', mode: 'dark', pack: '' },
+		{ name: 'One Half light', mode: 'light', pack: 'onehalf' },
+		{ name: 'One Half dark', mode: 'dark', pack: 'onehalf' },
+		{ name: 'High contrast light', mode: 'light', pack: 'highcontrast' },
+		{ name: 'High contrast dark', mode: 'dark', pack: 'highcontrast' },
+	] as const)(
+		'paints invalid and valid feedback at 4.5:1 on body, tertiary, and page surfaces under contrast-field and prefers-contrast: more, and stops at contrast-none, in $name',
+		async ({ name, mode, pack }) => {
+			for (const text of [bootstrap, styles, partial, liveOneHalf, liveHighContrast]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			teardown.add(async () => {
+				await sendProtocol('Emulation.setEmulatedMedia', { features: [] })
+			})
+			const themeAttr = pack ? ` data-vn-theme="${pack}"` : ''
+			const surfaces = ['bg-body', 'bg-body-tertiary', 'bg-page']
+			const lines = surfaces
+				.map(
+					(surface) =>
+						`<div class="${surface} p-2" data-surface="${surface}"><div class="invalid-feedback d-block" data-kind="invalid">Refused</div><div class="valid-feedback d-block" data-kind="valid">Accepted</div></div>`,
+				)
+				.join('')
+			const fixture = render(
+				`<div data-bs-theme="${mode}"${themeAttr}>` +
+					`<div class="${FIELD}" data-branch="scoped">${lines}<div class="${NONE}" data-branch="bounded">${lines}</div></div>` +
+					`<div data-branch="plain">${lines}</div>` +
+					'</div>',
+			)
+			teardown.add(() => fixture.remove())
+			// Under contrast-field, both feedback lines take emphasis ink and hold 4.5:1 on all 3 surfaces.
+			for (const [kind, token] of [
+				['invalid', '--bs-danger-text-emphasis'],
+				['valid', '--bs-success-text-emphasis'],
+			] as const) {
+				const scopedLines = Array.from(
+					fixture.querySelectorAll<HTMLElement>(
+						`[data-branch="scoped"] > [data-surface] > [data-kind="${kind}"]`,
+					),
+				)
+				expect(scopedLines, `${name} ${kind}`).toHaveLength(3)
+				for (const line of scopedLines) {
+					expect(
+						matchesColor(readStyle(line, 'color'), readToken(line, token)),
+						`${name} ${kind} emphasis`,
+					).toBe(true)
+					expect(readContrast(line), `${name} ${kind} contrast`).toBeGreaterThanOrEqual(4.5)
+				}
+			}
+			// Under contrast-none, feedback lines match an unscoped plain branch.
+			const [scopedColors, boundedColors, plainColors] = ['scoped', 'bounded', 'plain'].map(
+				(branch) =>
+					Array.from(
+						fixture.querySelectorAll<HTMLElement>(
+							`[data-branch="${branch}"] > [data-surface] > [data-kind]`,
+						),
+						(line) => readStyle(line, 'color'),
+					),
+			)
+			expect(boundedColors, `${name} bounded`).toStrictEqual(plainColors)
+			// Under prefers-contrast: more, the plain branch lifts to the scoped colors while contrast-none holds stock.
+			await sendProtocol('Emulation.setEmulatedMedia', {
+				features: [{ name: 'prefers-contrast', value: 'more' }],
+			})
+			await waitForCondition(
+				'the page reads prefers-contrast: more',
+				() => matchMedia('(prefers-contrast: more)').matches,
+			)
+			const [morePlain, moreBounded] = ['plain', 'bounded'].map((branch) =>
+				Array.from(
+					fixture.querySelectorAll<HTMLElement>(
+						`[data-branch="${branch}"] > [data-surface] > [data-kind]`,
+					),
+					(line) => readStyle(line, 'color'),
+				),
+			)
+			expect(morePlain, `${name} more plain`).toStrictEqual(scopedColors)
+			expect(moreBounded, `${name} more bounded`).toStrictEqual(boundedColors)
 		},
 	)
 })

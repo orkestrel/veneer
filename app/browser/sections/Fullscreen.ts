@@ -1,7 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
-import { createVeneerFullscreen } from '@src/browser'
+import { createVeneerFullscreen, writeStatus } from '@src/browser'
 import { FULLSCREEN_STATUS } from '../constants.js'
-import { writeState } from '../helpers.js'
 
 /** Names in words whether the dispatch preview fills the screen. */
 export class Fullscreen implements VeneerComponentInterface {
@@ -39,10 +38,10 @@ export class Fullscreen implements VeneerComponentInterface {
 				on: {
 					change: ({ detail }) =>
 						detail.active
-							? writeState(line, 'Fullscreen', 'success')
-							: writeState(line, 'Windowed', 'secondary'),
+							? writeStatus(line, 'Fullscreen', 'success')
+							: writeStatus(line, 'Windowed', 'secondary'),
 					// A refused request leaves the preview windowed, and the line names the refusal.
-					error: () => writeState(line, FULLSCREEN_STATUS.refused, 'danger'),
+					error: () => writeStatus(line, FULLSCREEN_STATUS.refused, 'danger'),
 				},
 			})
 			this.#lifetime.signal.addEventListener('abort', () => fullscreen.destroy(), { once: true })

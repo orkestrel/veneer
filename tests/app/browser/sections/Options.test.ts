@@ -970,17 +970,31 @@ describe('Options', () => {
 			const refusal = requireValue(figure.querySelector<HTMLElement>('.invalid-feedback'))
 			const state = requireValue(figure.querySelector<HTMLElement>('[data-options-state]'))
 			const book = page.elementLocator(figure).getByRole('button', { name: 'Book', exact: true })
+			const form = requireValue(figure.querySelector('form'))
 			expect([state.innerText, refusal.checkVisibility()]).toStrictEqual(['Not booked.', false])
 			await book.click()
 			expect([
 				state.innerText,
 				refusal.checkVisibility(),
+				refusal.textContent,
+				form.classList.contains('was-validated'),
+				field.getAttribute('aria-invalid'),
 				document.activeElement === field,
-			]).toStrictEqual(['Not booked.', true, true])
+			]).toStrictEqual([
+				'Not booked.',
+				true,
+				'Choose a terminal from the list.',
+				false,
+				'true',
+				true,
+			])
 			await pressKeys('zz')
 			await book.click()
 			expect([state.innerText, field.value]).toStrictEqual(['Not booked.', 'zz'])
-			expect(refusal.checkVisibility()).toBe(true)
+			expect([refusal.checkVisibility(), refusal.textContent]).toStrictEqual([
+				true,
+				'Choose a terminal from the list.',
+			])
 			field.select()
 			await pressKeys('ree{Enter}')
 			await book.click()
@@ -1017,7 +1031,12 @@ describe('Options', () => {
 					true,
 				])
 				await page.elementLocator(modal).getByRole('button', { name: 'Save', exact: true }).click()
-				expect(modal.querySelector('.invalid-feedback')?.checkVisibility()).toBe(true)
+				expect([
+					modal.querySelector('.invalid-feedback')?.checkVisibility(),
+					modal.querySelector('.invalid-feedback')?.textContent,
+					modal.querySelector('form')?.classList.contains('was-validated'),
+					document.activeElement === field,
+				]).toStrictEqual([true, 'Choose a berth from the list.', false, true])
 				expect(state.innerText).toBe('No berth assigned.')
 				await pressKeys('west{Enter}')
 				await page.elementLocator(modal).getByRole('button', { name: 'Save', exact: true }).click()

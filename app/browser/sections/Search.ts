@@ -1,17 +1,25 @@
 import type {
 	VeneerComponentInterface,
 	VeneerAutocompleteInterface,
+	VeneerFormInterface,
 	VeneerPaletteInterface,
 } from '@src/browser'
 import type { FieldTone } from '../types.js'
-import { computeMatch, createVeneerAutocomplete, createVeneerPalette } from '@src/browser'
-import { describeFound, writeState } from '../helpers.js'
+import {
+	computeMatch,
+	createVeneerAutocomplete,
+	createVeneerForm,
+	createVeneerPalette,
+	writeStatus,
+} from '@src/browser'
+import { describeFound } from '../helpers.js'
 
 /** Runs the search specimens from their own controls; nothing starts on load. */
 export class Search implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #fields = new Set<VeneerAutocompleteInterface>()
+	readonly #forms = new Set<VeneerFormInterface>()
 	readonly #palettes = new Set<VeneerPaletteInterface>()
 	// The text of the field when a result is chosen, because the choice empties the field.
 	#query = ''
@@ -46,6 +54,8 @@ export class Search implements VeneerComponentInterface {
 		this.#lifetime.abort()
 		for (const field of this.#fields) field.destroy()
 		this.#fields.clear()
+		for (const form of this.#forms) form.destroy()
+		this.#forms.clear()
 		for (const palette of this.#palettes) palette.destroy()
 		this.#palettes.clear()
 	}
@@ -61,7 +71,7 @@ export class Search implements VeneerComponentInterface {
 	// Writes the state line of a specimen.
 	#say(host: Element, text: string, tone: FieldTone = 'secondary'): void {
 		const line = host.querySelector<HTMLElement>('[data-search-state]')
-		if (line) writeState(line, text, tone)
+		if (line) writeStatus(line, text, tone)
 	}
 
 	// Shows one pane of a level swap, whose cell keeps the size of its largest pane.
@@ -328,39 +338,35 @@ export class Search implements VeneerComponentInterface {
 	#facts(): void {
 		for (const card of this.#hosts('facts')) {
 			const form = card.querySelector('form')
-			const [from, to] = form?.querySelectorAll('select') ?? []
-			const [date, pallets] = form?.querySelectorAll('input') ?? []
-			if (!form || !from || !to || !date || !pallets) continue
-			this.#listen(form, 'submit', (event) => {
-				event.preventDefault()
-				const need = /^\d+$/u.test(pallets.value.trim()) ? Number(pallets.value) : 0
-				const refusals = [
-					{ field: to, refused: from.value === to.value, text: 'Choose two different ports.' },
-					{ field: date, refused: !date.validity.valid, text: 'Choose a pickup date.' },
-					{ field: pallets, refused: need < 1 || need > 33, text: 'Enter 1 to 33 pallets.' },
-				]
-				const first = refusals.find((entry) => entry.refused)
-				for (const { field } of refusals) {
-					field.classList.toggle('border-danger', field === first?.field)
-					field.setAttribute('aria-invalid', String(field === first?.field))
-				}
-				if (first) {
-					this.#say(card, first.text, 'danger')
-					first.field.focus()
-					return
-				}
-				const count = this.#records(card).filter(
-					({ dataset }) =>
-						dataset.searchFrom === from.value &&
-						dataset.searchTo === to.value &&
-						dataset.searchDate === date.value &&
-						Number(dataset.searchRoom) >= need,
-				).length
-				const load = need === 1 ? '1 pallet' : `${need} pallets`
-				if (count === 0) this.#say(card, `No truck has room for ${load}.`, 'warning')
-				else if (count === 1) this.#say(card, `1 truck has room for ${load}.`, 'success')
-				else this.#say(card, `${count} trucks have room for ${load}.`, 'success')
+			if (!form) continue
+			const adapter = createVeneerForm(form, {
+				guarded: false,
+				rules: {
+					to: {
+						custom: (value, values) =>
+							value === undefined || value !== values.from ? true : 'Choose two different ports.',
+					},
+				},
+				on: {
+					submit: ({ detail: { submission } }) => {
+						const { from, to, date, pallets } = submission.values
+						const need = typeof pallets === 'number' ? pallets : 0
+						const count = this.#records(card).filter(
+							({ dataset }) =>
+								dataset.searchFrom === from &&
+								dataset.searchTo === to &&
+								dataset.searchDate === date &&
+								Number(dataset.searchRoom) >= need,
+						).length
+						const load = need === 1 ? '1 pallet' : `${need} pallets`
+						if (count === 0) this.#say(card, `No truck has room for ${load}.`, 'warning')
+						else if (count === 1) this.#say(card, `1 truck has room for ${load}.`, 'success')
+						else this.#say(card, `${count} trucks have room for ${load}.`, 'success')
+						adapter.document.accept(submission)
+					},
+				},
 			})
+			this.#forms.add(adapter)
 		}
 	}
 

@@ -1,6 +1,6 @@
 # Table
 
-How `VeneerTable` opens and closes a detail row through Collapse, what a page press and several panels do to that row, which sort requests it lets through, which rows it marks as selected, and when it shows or hides empty parts.
+How `VeneerTable` opens and closes a detail row through Collapse, what a page press and several panels do to that row, which sort requests it lets through, which rows it marks as selected, when it shows or hides empty parts, and when it rewinds its nearest block scroller.
 
 ## Reading
 
@@ -32,6 +32,15 @@ How `VeneerTable` opens and closes a detail row through Collapse, what a page pr
 | count    | condition | zero, rows, past a view's last page, or destroyed                                                                 |
 | authored | condition | whether `data-vn-empty` opened hidden or shown                                                                    |
 | empty    | outcome   | whether `data-vn-empty` is shown or hidden                                                                        |
+| holder   | condition | which table child carries `data-vn-empty`: tbody, tfoot, or absent                                                |
+| visible  | condition | whether the empty group is visible (lacks `hidden`)                                                               |
+| fold     | outcome   | whether `thead` and data `tbody` hide while the table fills `block-size: 100%`: folded or open                    |
+| caption  | outcome   | whether a table `caption` stays rendered: shown                                                                   |
+| cause    | condition | what produced the render: first, page, filter, order, same, edit, select, or destroy                              |
+| scroller | condition | nearest ancestor on the block axis: block, document, or plain                                                     |
+| block    | outcome   | whether the block scroller resets `scrollTop`: zero or kept                                                       |
+| inline   | outcome   | whether the inline offset stays: kept                                                                             |
+| focus    | outcome   | whether focus stays on its target: kept                                                                           |
 
 ## Detail transitions
 
@@ -97,3 +106,19 @@ How `VeneerTable` opens and closes a detail row through Collapse, what a page pr
 | table-33 | table \| scope             | destroyed    | shown    | shown  | Teardown returns an owned empty part that opened without hidden to shown.     | holds |       |
 | table-34 | apart \| nested \| foreign |              | hidden   | hidden | Unowned parts that opened hidden stay hidden.                                 | holds |       |
 | table-35 | apart \| nested \| foreign |              | shown    | shown  | Unowned parts that opened without hidden stay shown.                          | holds |       |
+
+## Empty fold
+
+| id       | holder         | visible | fold   | caption | why                                                                                                         | state | today |
+| -------- | -------------- | ------- | ------ | ------- | ----------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| table-36 | tbody \| tfoot | true    | folded | shown   | A visible empty tbody or tfoot hides thead and other tbody groups, fills block-size, and keeps any caption. | holds |       |
+| table-37 | tbody \| tfoot | false   | open   | shown   | A hidden empty tbody or tfoot leaves thead, data tbody, and any caption in normal table layout.             | holds |       |
+| table-38 | absent         |         | open   | shown   | A table without data-vn-empty stays in normal table layout with its caption.                                | holds |       |
+
+## Scroll rewind
+
+| id       | cause                                      | scroller          | block | inline | focus | why                                                                                                                              | state | today |
+| -------- | ------------------------------------------ | ----------------- | ----- | ------ | ----- | -------------------------------------------------------------------------------------------------------------------------------- | ----- | ----- |
+| table-39 | page \| filter \| order                    | block             | zero  | kept   | kept  | A changed page, filter, or order rewinds the nearest block scroller while keeping inline offset and focus.                       | holds |       |
+| table-40 | page \| filter \| order                    | document \| plain | kept  | kept   | kept  | A changed view leaves the document scroller and an unscrolled ancestor alone while keeping inline offset and focus.              | holds |       |
+| table-41 | first \| same \| edit \| select \| destroy |                   | kept  | kept   | kept  | First render, equal view values, a row edit, a selection, and a destroyed table rewind nothing and keep inline offset and focus. | holds |       |

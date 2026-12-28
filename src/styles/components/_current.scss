@@ -24,6 +24,11 @@
 		color: var(--bs-navbar-active-color);
 	}
 
+	.dropdown-item#{$current} {
+		color: var(--bs-dropdown-link-active-color);
+		background-color: var(--bs-dropdown-link-active-bg);
+	}
+
 	.page-link#{$current}:not(.disabled > *, .active > *) {
 		z-index: 3;
 		color: var(--bs-pagination-active-color);

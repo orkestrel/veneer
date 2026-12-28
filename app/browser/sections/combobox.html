@@ -245,7 +245,7 @@
 			aria-labelledby="combobox-validation-title"
 		>
 			<div class="card-body">
-				<form class="vstack gap-3" novalidate data-options-form="Booked to">
+				<form class="vstack gap-3" data-options-form="Booked to">
 					<div>
 						<label class="form-label" for="combobox-terminal">Terminal (required)</label>
 						<div data-vn-combobox data-options-nouns="terminal,terminals">
@@ -255,7 +255,6 @@
 								name="terminal"
 								autocomplete="off"
 								required
-								aria-describedby="combobox-terminal-refusal"
 							>
 								<option value="">Choose a terminal</option>
 								<option value="bulk">Bulk</option>
@@ -275,7 +274,7 @@
 								enterkeyhint="done"
 								hidden
 							/>
-							<div class="invalid-feedback" id="combobox-terminal-refusal">
+							<div class="invalid-feedback" data-vn-feedback="terminal">
 								Choose a terminal from the list.
 							</div>
 							<div class="dropdown-menu" popover="manual">
@@ -352,7 +351,7 @@
 					aria-hidden="true"
 				>
 					<div class="modal-dialog">
-						<form class="modal-content" novalidate data-options-form="Assigned to">
+						<form class="modal-content" data-options-form="Assigned to">
 							<div class="modal-header">
 								<h4 id="combobox-dialog-heading" class="modal-title fs-5">Assign a berth</h4>
 								<button
@@ -371,7 +370,6 @@
 										name="berth"
 										autocomplete="off"
 										required
-										aria-describedby="combobox-berth-refusal"
 									>
 										<option value="">Choose a berth</option>
 										<option value="north-1">North quay 1</option>
@@ -393,7 +391,7 @@
 										enterkeyhint="done"
 										hidden
 									/>
-									<div class="invalid-feedback" id="combobox-berth-refusal">
+									<div class="invalid-feedback" data-vn-feedback="berth">
 										Choose a berth from the list.
 									</div>
 									<div class="dropdown-menu" popover="manual">
@@ -525,9 +523,9 @@
 					<dd class="col-12 col-md-8 text-body-secondary">
 						Reads true on the input for the same time.
 					</dd>
-					<dt class="col-12 col-md-4 font-monospace text-break">required, aria-required</dt>
+					<dt class="col-12 col-md-4 font-monospace text-break">aria-required</dt>
 					<dd class="col-12 col-md-8 text-body-secondary mb-0">
-						The engine copies the required state of the select to both.
+						Reads true on the input while the select is required.
 					</dd>
 				</dl>
 			</div>

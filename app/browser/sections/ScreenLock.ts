@@ -1,15 +1,9 @@
 import type { VeneerComponentInterface, VeneerWakeInterface } from '@src/browser'
 import type { WakeRefusal } from '../types.js'
-import { createVeneerWake } from '@src/browser'
+import { createVeneerWake, writeStatus } from '@src/browser'
 import { isFunction, isObject } from '@orkestrel/contract'
 import { WAKE_STATUS } from '../constants.js'
-import {
-	buildElement,
-	describeWakeRefusal,
-	findExample,
-	renderWakeRefusal,
-	writeState,
-} from '../helpers.js'
+import { buildElement, describeWakeRefusal, findExample, renderWakeRefusal } from '../helpers.js'
 
 /** Keeps the screen on at the switch, and states the answer of the browser. */
 export class ScreenLock implements VeneerComponentInterface {
@@ -65,8 +59,8 @@ export class ScreenLock implements VeneerComponentInterface {
 					change: ({ detail: { active } }) => {
 						toggle.checked = wake.requested
 						this.#refusal = undefined
-						if (active) writeState(line, WAKE_STATUS.active, 'success')
-						else writeState(line, WAKE_STATUS.idle, 'secondary')
+						if (active) writeStatus(line, WAKE_STATUS.active, 'success')
+						else writeStatus(line, WAKE_STATUS.idle, 'secondary')
 						detail.classList.add('d-none')
 						detail.open = false
 						facts.replaceChildren()
@@ -75,10 +69,10 @@ export class ScreenLock implements VeneerComponentInterface {
 						toggle.checked = wake.requested
 						const refusal = this.#read(error)
 						if (refusal === undefined) {
-							writeState(line, WAKE_STATUS.release, 'danger')
+							writeStatus(line, WAKE_STATUS.release, 'danger')
 							return
 						}
-						writeState(line, describeWakeRefusal(refusal), 'danger')
+						writeStatus(line, describeWakeRefusal(refusal), 'danger')
 						detail.classList.remove('d-none')
 						this.#explain(facts, refusal)
 					},

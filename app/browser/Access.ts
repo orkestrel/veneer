@@ -567,7 +567,6 @@ export class Access {
 	// A fresh document per composition drops every captured password along with the old one.
 	#compose(kind: AccessForm | 'create', values: FormValues = {}): VeneerFormInterface {
 		const element = kind === 'create' ? this.#enrollment : (this.#elements.get(kind) ?? this.#entry)
-		const hook = kind === 'create' ? 'data-sign-in-create-feedback' : 'data-sign-in-feedback'
 		const document = new Form(this.#schema(kind), {
 			values,
 			messages: {
@@ -577,14 +576,6 @@ export class Access {
 				maximum: 'Use at most {limit} characters.',
 			},
 		})
-		const feedback = new Map<string, HTMLElement>()
-		for (const destination of element.querySelectorAll<HTMLElement>(`[${hook}]`)) {
-			const name = destination.getAttribute(hook)
-			if (name !== null) feedback.set(name, destination)
-		}
-		const summary = element.querySelector<HTMLElement>(
-			kind === 'create' ? '[data-sign-in-create-summary]' : '[data-sign-in-summary]',
-		)
 		try {
 			return createVeneerForm(element, {
 				document,
@@ -592,8 +583,6 @@ export class Access {
 				reserved: true,
 				binding: {
 					defer: true,
-					feedback,
-					...(summary === null ? {} : { summary }),
 					on: {
 						submit: (receipt) =>
 							kind === 'create' ? void this.#enroll(receipt) : this.#receive(kind, receipt),
@@ -822,7 +811,6 @@ export class Access {
 	// A busy button keeps the focus a person gave it, so it is marked disabled rather than made
 	// `:disabled`, and its click listener refuses the activation instead.
 	#busy(button: HTMLButtonElement, busy: boolean): void {
-		button.classList.toggle('disabled', busy)
 		if (busy) button.setAttribute('aria-disabled', 'true')
 		else button.removeAttribute('aria-disabled')
 		const spinner = button.querySelector<HTMLElement>('[data-sign-in-spinner]')

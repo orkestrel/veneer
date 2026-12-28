@@ -1,6 +1,6 @@
 import type { VeneerComponentInterface, VeneerDragTransfer } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { createVeneerDrag } from '@src/browser'
+import { createVeneerDrag, createVeneerForm } from '@src/browser'
 import { writeTreeStatus } from '../helpers.js'
 
 /** Runs the list specimens that hold rules, times, and links: lanes that refuse a load, a route whose rows move, and a shelf that takes a dropped link; nothing starts on load. */
@@ -138,19 +138,29 @@ export class Sortable implements VeneerComponentInterface {
 			},
 			{ signal },
 		)
-		form.addEventListener(
-			'submit',
-			(event) => {
-				event.preventDefault()
-				const taken = this.#take(zone, field.value)
-				field.classList.toggle('is-invalid', !taken)
-				if (taken) field.removeAttribute('aria-invalid')
-				else field.setAttribute('aria-invalid', 'true')
-				if (taken) field.value = ''
-				field.focus({ preventScroll: true })
+		const adapter = createVeneerForm(form, {
+			guarded: false,
+			rules: {
+				address: {
+					custom: (value) => {
+						if (typeof value !== 'string') return true
+						const url = URL.parse(value)
+						if (!url) return true
+						return this.#fault(zone, value, url) ?? true
+					},
+				},
 			},
-			{ signal },
-		)
+			on: {
+				submit: ({ detail: { submission } }) => {
+					const address =
+						typeof submission.values.address === 'string' ? submission.values.address : ''
+					this.#take(zone, address)
+					adapter.document.clear()
+					field.focus({ preventScroll: true })
+				},
+			},
+		})
+		signal.addEventListener('abort', () => adapter.destroy(), { once: true })
 	}
 
 	// The browser sends a drop only where the effect is one the source allows, and a refusal is said at
