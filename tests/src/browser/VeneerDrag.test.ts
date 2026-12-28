@@ -53,6 +53,7 @@ import {
 	readDragListeners,
 	readDragNames,
 	recordWindowErrors,
+	releaseMouse,
 	releaseNativeDrag,
 	releaseTouchDrag,
 	renderDragGroup,
@@ -5801,4 +5802,261 @@ describe('VeneerDrag', () => {
 			soleRoot.remove()
 		}
 	})
+
+	// Proves drag-75.
+	it('marks the trailing edge of the last shown item of an RTL row past a hidden item and drops after both', async () => {
+		const root = render(
+			'<div data-vn-drag style="position:fixed;top:20px;left:20px;width:300px;display:flex;direction:rtl"><div draggable="true" style="width:80px;height:40px">Alpha</div><div draggable="true" style="width:80px;height:40px">Beta</div><div draggable="true" hidden>Gamma</div></div>',
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			await startNativeDrag(requireValue(host.firstElementChild))
+			await moveNativeDrag(host, { x: 60, y: 20 })
+			await waitForCondition(
+				'the hover writes an insertion edge',
+				() => host.querySelector('[data-vn-insert]') !== null,
+			).catch(() => undefined)
+			const marked = host.querySelector('[data-vn-insert]')
+			expect([marked?.textContent, marked?.getAttribute('data-vn-insert')]).toEqual([
+				'Beta',
+				'left',
+			])
+			await releaseMouse(readProtocolPoint(host, { x: 60, y: 20 }))
+			expect(Array.from(host.children, (child) => child.textContent)).toEqual([
+				'Beta',
+				'Gamma',
+				'Alpha',
+			])
+		} finally {
+			await releaseNativeDrag()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	// Proves drag-76.
+	it('marks the last tile that stays in a grid row before a hidden tile and a held one, and drops after it', async () => {
+		const root = render(
+			`<div data-vn-drag data-vn-layout="grid" style="position:fixed;top:20px;left:20px;width:170px;display:flex;flex-wrap:wrap;gap:10px">${['A', 'H', 'B', 'C', 'D'].map((name) => `<div draggable="true"${name === 'H' ? ' hidden' : ''} style="width:80px;height:60px">${name}</div>`).join('')}</div>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const tiles = Array.from(host.querySelectorAll<HTMLElement>('[draggable]'))
+		const held = [requireValue(tiles[2]), requireValue(tiles[4])]
+		const scope = createVeneer(root, {
+			plugins: [createVeneerDragPlugin({ selection: () => held })],
+		})
+		try {
+			await startNativeDrag(requireValue(held[0]))
+			await moveNativeDrag(host, { x: 165, y: 30 })
+			await waitForCondition(
+				'the hover writes an insertion edge',
+				() => host.querySelector('[data-vn-insert]') !== null,
+			).catch(() => undefined)
+			const marked = host.querySelector('[data-vn-insert]')
+			expect([marked?.textContent, marked?.getAttribute('data-vn-insert')]).toEqual(['A', 'right'])
+			await releaseMouse(readProtocolPoint(host, { x: 165, y: 30 }))
+			expect(Array.from(host.children, (child) => child.textContent)).toEqual([
+				'A',
+				'B',
+				'D',
+				'H',
+				'C',
+			])
+		} finally {
+			await releaseNativeDrag()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	// Proves drag-79.
+	it.each([
+		{
+			name: 'a grid tile after a hidden one',
+			layout: 'grid',
+			names: ['A', 'hidden', 'B'],
+			index: 2,
+			held: ['B'],
+			point: { x: 40, y: 30 },
+		},
+		{
+			name: 'a list item before a hidden one',
+			layout: 'linear',
+			names: ['A', 'B', 'hidden'],
+			index: 1,
+			held: ['B'],
+			point: { x: 40, y: 50 },
+		},
+		{
+			name: 'a list item selected with a hidden one',
+			layout: 'linear',
+			names: ['hidden', 'A', 'B'],
+			index: 2,
+			held: ['hidden', 'B'],
+			point: { x: 40, y: 50 },
+		},
+		{
+			name: 'a grid tile selected with a hidden one',
+			layout: 'grid',
+			names: ['hidden', 'A', 'B'],
+			index: 2,
+			held: ['hidden', 'B'],
+			point: { x: 40, y: 30 },
+		},
+	])(
+		'moves nothing and marks nothing for $name dropped in its own place',
+		async ({ layout, names, index, held, point }) => {
+			const root = render(
+				`<div data-vn-drag data-vn-layout="${layout}" style="position:fixed;top:20px;left:20px;width:270px;display:flex;flex-direction:${layout === 'grid' ? 'row' : 'column'}">${names.map((name) => `<div draggable="true" data-vn-key="${name}"${name === 'hidden' ? ' hidden' : ''} style="width:80px;height:60px">${name}</div>`).join('')}</div>`,
+			)
+			const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+			const item = requireValue(host.children[index])
+			const ends = createRecorder<readonly [VeneerDragEventMap['end']]>()
+			const commits = createRecorder<readonly [VeneerDragProposal]>()
+			const scope = createVeneer(root, {
+				plugins: [
+					createVeneerDragPlugin({
+						commit: (proposal) => {
+							commits.handler(proposal)
+							return false
+						},
+						selection: () =>
+							Array.from(host.querySelectorAll<HTMLElement>('[draggable]')).filter((child) =>
+								held.includes(child.textContent),
+							),
+						on: { end: ends.handler },
+					}),
+				],
+			})
+			try {
+				await startNativeDrag(item)
+				await moveNativeDrag(item, point)
+				await waitForCondition('the drag is over the host', () => host.hasAttribute('data-vn-over'))
+				expect(host.querySelector('[data-vn-insert]')).toBeNull()
+				await releaseMouse(readProtocolPoint(item, point))
+				await waitForCondition('the drag ends', () => ends.count > 0)
+				expect(ends.calls.map(([event]) => event.detail.outcome)).toEqual(['unchanged'])
+				expect(commits.count).toBe(0)
+				expect(Array.from(host.children, (child) => child.textContent)).toEqual(names)
+			} finally {
+				await releaseNativeDrag()
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
+
+	// Proves drag-80.
+	it('marks the leading edge of the tile that a drop of two tiles moves past when a hidden tile leads the grid', async () => {
+		const root = render(
+			`<div data-vn-drag data-vn-layout="grid" style="position:fixed;top:20px;left:20px;width:80px">${['hidden', 'X', 'B', 'Y'].map((name) => `<div draggable="true"${name === 'hidden' ? ' hidden' : ''} style="height:60px">${name}</div>`).join('')}</div>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const tiles = Array.from(host.querySelectorAll<HTMLElement>('[draggable]'))
+		const held = [requireValue(tiles[1]), requireValue(tiles[3])]
+		const scope = createVeneer(root, {
+			plugins: [createVeneerDragPlugin({ selection: () => held })],
+		})
+		const point = { x: 40, y: 40 }
+		try {
+			await startNativeDrag(requireValue(held[0]))
+			await moveNativeDrag(host, point)
+			await waitForCondition('the drag is over the host', () => host.hasAttribute('data-vn-over'))
+			const marked = host.querySelector('[data-vn-insert]')
+			expect([marked?.textContent, marked?.getAttribute('data-vn-insert')]).toEqual(['B', 'left'])
+			await releaseMouse(readProtocolPoint(host, point))
+			await waitForCondition('the drag ends', () => !host.hasAttribute('data-vn-over'))
+			expect(Array.from(host.children, (child) => child.textContent)).toEqual([
+				'hidden',
+				'X',
+				'Y',
+				'B',
+			])
+		} finally {
+			await releaseNativeDrag()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	// Proves drag-81.
+	it('moves an item that the page hides while the drag holds it', async () => {
+		const root = render(
+			`<div data-vn-drag style="position:fixed;top:20px;left:20px;width:80px;height:180px">${['A', 'B', 'C'].map((name) => `<div draggable="true" style="height:60px">${name}</div>`).join('')}</div>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const item = requireValue(host.firstElementChild)
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		const point = { x: 40, y: 110 }
+		try {
+			await startNativeDrag(item)
+			await waitForCondition('the drag starts', () => host.hasAttribute('data-vn-over'))
+			item.toggleAttribute('hidden', true)
+			await moveNativeDrag(host, point)
+			await waitForCondition(
+				'the hover writes an insertion edge',
+				() => host.querySelector('[data-vn-insert]') !== null,
+			).catch(() => undefined)
+			expect(host.querySelector('[data-vn-insert]')?.textContent).toBe('C')
+			await releaseMouse(readProtocolPoint(host, point))
+			await waitForCondition('the drag ends', () => !host.hasAttribute('data-vn-over'))
+			expect(Array.from(host.children, (child) => child.textContent)).toEqual(['B', 'C', 'A'])
+		} finally {
+			await releaseNativeDrag()
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	// Proves drag-82.
+	it('steps an item past a hidden one with each key press', async () => {
+		const root = render(
+			`<div data-vn-drag>${['A', 'hidden', 'B'].map((name) => `<div draggable="true" tabindex="0"${name === 'hidden' ? ' hidden' : ''} style="height:40px">${name}</div>`).join('')}</div>`,
+		)
+		const host = requireValue(root.querySelector<HTMLElement>('[data-vn-drag]'))
+		const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+		try {
+			requireValue(host.querySelector<HTMLElement>(':scope > :last-child')).focus()
+			for (const order of [
+				['A', 'B', 'hidden'],
+				['B', 'A', 'hidden'],
+			]) {
+				await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+				expect(Array.from(host.children, (child) => child.textContent)).toEqual(order)
+			}
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+
+	// Proves drag-74 and drag-77.
+	it.each([
+		{ name: 'an RTL row', layout: 'linear', style: 'display:flex;direction:rtl' },
+		{ name: 'a grid', layout: 'grid', style: 'display:flex;flex-wrap:wrap' },
+		{ name: 'an RTL grid', layout: 'grid', style: 'display:flex;flex-wrap:wrap;direction:rtl' },
+	])(
+		'writes no insertion line in $name whose every other item is hidden',
+		async ({ layout, style }) => {
+			const root = render(
+				`<div><div data-vn-drag="shipments" style="position:fixed;top:20px;left:20px;width:300px"><div draggable="true" style="width:80px;height:40px">Alpha</div></div><div data-vn-drag="shipments" data-vn-layout="${layout}" style="position:fixed;top:120px;left:20px;width:300px;height:60px;${style}"><div draggable="true" hidden>Beta</div><div draggable="true" hidden>Gamma</div></div></div>`,
+			)
+			const [source, target] = Array.from(root.querySelectorAll<HTMLElement>('[data-vn-drag]'))
+			const scope = createVeneer(root, { plugins: [createVeneerDragPlugin()] })
+			try {
+				await startNativeDrag(requireValue(source?.firstElementChild))
+				await moveNativeDrag(requireValue(target), { x: 120, y: 30 })
+				await waitForCondition(
+					'the hover reaches the target',
+					() => target?.hasAttribute('data-vn-over') === true,
+				)
+				expect(root.querySelector('[data-vn-insert]')).toBeNull()
+			} finally {
+				await releaseNativeDrag()
+				scope.destroy()
+				root.remove()
+			}
+		},
+	)
 })

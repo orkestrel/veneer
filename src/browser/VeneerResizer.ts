@@ -274,8 +274,15 @@ export class VeneerResizer implements VeneerResizerInterface {
 		by: VeneerResizerChange['by'],
 	): boolean {
 		const to = computeResizerSizes(geometry.sizes, geometry.floors, column, size)
-		if (this.#sizes === undefined && this.#same(to, geometry.sizes)) return false
-		return this.#change(to, by)
+		// A pointer step proposes from the press, so the last measured widths decide what changes. The
+		// tolerance takes in the rounding of a sum of shares.
+		const measured = this.#geometry?.sizes
+		const changed =
+			!to.every((entry, index) => Math.abs(entry - (measured?.[index] ?? 0)) <= 1e-6) &&
+			this.#change(to, by)
+		// A measure can differ from the values that the last change announced.
+		if (!changed && !this.captured) this.#project()
+		return changed
 	}
 
 	#same(first: readonly number[] | undefined, second: readonly number[] | undefined): boolean {

@@ -23,6 +23,7 @@ import {
 	readIntervalMarkup,
 	restoreVeneerProperties,
 } from './helpers.js'
+import { isRealmPointerEvent } from './validators.js'
 
 /**
  * Holds two native range inputs on one track so the low value never passes the high value.
@@ -44,6 +45,12 @@ export class VeneerInterval implements VeneerIntervalInterface {
 	#high: number
 	#committedLow: number
 	#committedHigh: number
+	// Each input from the first `input` of its gesture to its `change`, because a gesture can return to
+	// its first value, can end without a `change`, and can overlap the gesture of the other thumb.
+	#unsettled = new Set<HTMLInputElement>()
+	// Each pointer that is down on an input, because a key or another pointer that arrives before its
+	// release interrupts the gesture and does not end it.
+	#pointers = new Set<number>()
 
 	/**
 	 * Validates the two direct range inputs, resolves `gap`, settles the initial pair, and binds capture listeners.
@@ -98,16 +105,35 @@ export class VeneerInterval implements VeneerIntervalInterface {
 		this.#committedHigh = this.#anatomy.max
 		try {
 			this.#settle()
+			this.#commit()
 			context.own(this)
 			const realm = element.ownerDocument.defaultView ?? window
 			const capture = { capture: true, signal: this.#lifetime.signal }
 			element.addEventListener('input', (event) => this.#receive(event, false), capture)
 			element.addEventListener('change', (event) => this.#receive(event, true), capture)
+			element.addEventListener('pointerdown', (event) => this.#press(event), capture)
+			for (const name of ['pointerup', 'pointercancel'])
+				realm.addEventListener(
+					name,
+					(event) => {
+						if (isRealmPointerEvent(event)) this.#pointers.delete(event.pointerId)
+					},
+					capture,
+				)
+			element.addEventListener(
+				'keydown',
+				(event) => {
+					if (!event.repeat && this.#owns(event.target)) this.#start()
+				},
+				capture,
+			)
 			element.ownerDocument.addEventListener('reset', (event) => this.#reset(event), capture)
 			realm.addEventListener(
 				'pageshow',
 				() => {
-					if (!this.destroyed) this.#settle()
+					if (this.destroyed) return
+					this.#settle()
+					this.#close()
 				},
 				{ signal: this.#lifetime.signal },
 			)
@@ -138,15 +164,12 @@ export class VeneerInterval implements VeneerIntervalInterface {
 	}
 
 	/**
-	 * Reads both range inputs after the application wrote one, settles them so high holds and low yields, preserves any uncommitted prior value from an in-flight input gesture, and repaints the host percents without dispatching an event.
+	 * Reads both range inputs after the application wrote one, settles them so high holds and low yields, keeps the values before an open gesture for its closing `change`, and repaints the host percents without dispatching an event.
 	 */
 	refresh(): void {
 		if (this.destroyed) return
-		const committedLow = this.#low !== this.#committedLow ? this.#committedLow : undefined
-		const committedHigh = this.#high !== this.#committedHigh ? this.#committedHigh : undefined
 		this.#settle()
-		if (committedLow !== undefined) this.#committedLow = committedLow
-		if (committedHigh !== undefined) this.#committedHigh = committedHigh
+		this.#commit()
 	}
 
 	/** Stops holding values, cancels pending reset rereads, restores authored attributes, and releases registry ownership. */
@@ -172,15 +195,40 @@ export class VeneerInterval implements VeneerIntervalInterface {
 		this.#writeInputs(low, high)
 		this.#low = low
 		this.#high = high
-		this.#committedLow = low
-		this.#committedHigh = high
 		this.#project()
+	}
+
+	// Commits the value of every input whose gesture is closed.
+	#commit(): void {
+		if (!this.#unsettled.has(this.#anatomy.low)) this.#committedLow = this.#low
+		if (!this.#unsettled.has(this.#anatomy.high)) this.#committedHigh = this.#high
+	}
+
+	#close(): void {
+		this.#unsettled.clear()
+		this.#commit()
+	}
+
+	#owns(target: EventTarget | null): boolean {
+		return target === this.#anatomy.low || target === this.#anatomy.high
+	}
+
+	#press(event: PointerEvent): void {
+		if (!this.#owns(event.target)) return
+		// A pointer that is down again lost its release, so it holds no gesture.
+		this.#pointers.delete(event.pointerId)
+		this.#start()
+		this.#pointers.add(event.pointerId)
+	}
+
+	#start(): void {
+		if (this.#pointers.size === 0) this.#close()
 	}
 
 	#receive(event: Event, commit: boolean): void {
 		if (this.destroyed) return
 		const target = event.target
-		if (target !== this.#anatomy.low && target !== this.#anatomy.high) return
+		if (!this.#owns(target)) return
 		const isLow = target === this.#anatomy.low
 		const prior = commit
 			? isLow
@@ -200,10 +248,11 @@ export class VeneerInterval implements VeneerIntervalInterface {
 		this.#writeInputs(low, high)
 		this.#low = low
 		this.#high = high
+		const input = isLow ? this.#anatomy.low : this.#anatomy.high
 		if (commit) {
-			this.#committedLow = low
-			this.#committedHigh = high
-		}
+			this.#unsettled.delete(input)
+			this.#commit()
+		} else this.#unsettled.add(input)
 		this.#project()
 		if (held === prior) event.stopImmediatePropagation()
 	}
@@ -220,7 +269,9 @@ export class VeneerInterval implements VeneerIntervalInterface {
 		// Re-read in a macrotask so both native form reset (post-dispatch) and a bound reset (in-event) settle first.
 		const timer = realm.setTimeout(() => {
 			this.#rereads.delete(timer)
-			if (!this.destroyed) this.#settle()
+			if (this.destroyed) return
+			this.#settle()
+			this.#close()
 		}, 0)
 		this.#rereads.add(timer)
 	}
