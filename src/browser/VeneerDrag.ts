@@ -1051,7 +1051,7 @@ export class VeneerDrag implements VeneerDragInterface {
 				? slot.cue
 				: this.#layout === 'grid'
 					? others[slot.edge === (this.#rtl() ? 'right' : 'left') ? slot.index : slot.index - 1]
-					: (others[slot.index] ?? others.at(-1))
+					: (others[slot.index] ?? others.findLast((child) => child.getClientRects().length > 0))
 		if (!slot || !adjacent) {
 			this.#clearIndicator()
 			return

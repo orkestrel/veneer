@@ -761,6 +761,103 @@ describe('Resizer', () => {
 		).toBeUndefined()
 	})
 
+	// Proves resizer-44 and resizer-45.
+	it('grows forward with a hidden last header cell and changes nothing without throwing when every header cell is hidden', async () => {
+		const { host, table, cells, separators } = renderResizerFixture()
+		host.style.paddingLeft = '16px'
+		requireValue(cells.at(-1)).classList.add('d-none')
+		const resizer = createVeneerResizer(table)
+		const hidden = renderResizerFixture()
+		for (const cell of hidden.cells) cell.classList.add('d-none')
+		const hiddenResizer = createVeneerResizer(hidden.table)
+		try {
+			const widths = cells.map(readBoxWidth)
+			const total = widths.reduce((sum, entry) => sum + entry, 0)
+			const initial = (requireValue(widths[0]) * 100) / total
+			requireValue(separators[0]).focus()
+			await userEvent.keyboard('{ArrowRight}')
+			expect(requireValue(resizer.sizes)[0]).toBeGreaterThan(initial)
+			expect(() => hiddenResizer.resize(0, 40)).not.toThrow()
+			expect(hiddenResizer.resize(0, 40)).toBe(false)
+			expect(hiddenResizer.sizes).toBeUndefined()
+			for (const cell of hidden.cells) expect(cell.style.getPropertyValue('width')).toBe('')
+		} finally {
+			hiddenResizer.destroy()
+			hidden.host.remove()
+			resizer.destroy()
+			host.remove()
+		}
+	})
+
+	// Proves resizer-46 and resizer-47.
+	it('trades width across a hidden middle header cell and keeps a column with no rendered partner unchanged', () => {
+		const { host, table, cells } = renderResizerFixture()
+		requireValue(cells[1]).classList.add('d-none')
+		for (const row of table.tBodies[0]?.rows ?? []) row.cells[1]?.classList.add('d-none')
+		const resizer = createVeneerResizer(table)
+		const trailing = renderResizerFixture()
+		requireValue(trailing.cells[3]).classList.add('d-none')
+		for (const row of trailing.table.tBodies[0]?.rows ?? []) row.cells[3]?.classList.add('d-none')
+		const trailingResizer = createVeneerResizer(trailing.table)
+		try {
+			const widths = cells.map(readBoxWidth)
+			const total = widths.reduce((sum, entry) => sum + entry, 0)
+			const first = (requireValue(widths[0]) * 100) / total
+			const third = (requireValue(widths[2]) * 100) / total
+			expect(resizer.resize(0, first + 6)).toBe(true)
+			const sizes = requireValue(resizer.sizes)
+			expect(sizes[0]).toBeGreaterThan(first)
+			expect(sizes[1]).toBe(0)
+			expect(sizes[2]).toBeLessThan(third)
+			expect(sizes.reduce((sum, entry) => sum + entry, 0)).toBeCloseTo(100, 6)
+			expect(trailingResizer.resize(2, 40)).toBe(false)
+			expect(trailingResizer.sizes).toBeUndefined()
+		} finally {
+			trailingResizer.destroy()
+			trailing.host.remove()
+			resizer.destroy()
+			host.remove()
+		}
+	})
+
+	// Proves resizer-48.
+	it('resizes columns of a table whose inline min-width exceeds its container and restores that min-width', () => {
+		const { host, table, cells } = renderResizerFixture()
+		host.style.width = '360px'
+		table.style.setProperty('min-width', '56rem', 'important')
+		const resizer = createVeneerResizer(table)
+		try {
+			const widths = cells.map(readBoxWidth)
+			const total = widths.reduce((sum, entry) => sum + entry, 0)
+			const share = (requireValue(widths[0]) * 100) / total
+			expect(resizer.resize(0, share + 5)).toBe(true)
+			expect(table.style.getPropertyValue('min-width')).toBe('56rem')
+			expect(table.style.getPropertyPriority('min-width')).toBe('important')
+		} finally {
+			resizer.destroy()
+			host.remove()
+		}
+	})
+
+	// Proves resizer-49.
+	it('refuses a header whose earlier row spans into the last row with RESIZER_ANATOMY', () => {
+		const { host, table } = renderResizerFixture()
+		try {
+			const upper = requireValue(table.tHead).insertRow(0)
+			const cell = upper.insertCell()
+			cell.rowSpan = 2
+			expect(() => createVeneerResizer(table)).toThrow(
+				expect.objectContaining({ code: 'RESIZER_ANATOMY' }),
+			)
+			cell.rowSpan = 0
+			expect(() => createVeneerResizer(table)).toThrow(
+				expect.objectContaining({ code: 'RESIZER_ANATOMY' }),
+			)
+		} finally {
+			host.remove()
+		}
+	})
+
 	it.each(lifecycle.CONSTRUCTION_CLEANUP_CASES)(
 		'rolls back resizer hook getters and preserves the original error: cleanup=%s',
 		(throwing) => {
