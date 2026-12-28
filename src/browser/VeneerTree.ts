@@ -28,7 +28,7 @@ import {
 	resolveOptions,
 } from '@orkestrel/contract'
 import { ATTRIBUTE_NAMES, VeneerError } from '@src/core'
-import { VENEER_TREE_EVENTS, VENEER_TREE_PREFIX_DURATION } from './constants.js'
+import { VENEER_FORM_EVENTS, VENEER_TREE_EVENTS, VENEER_TREE_PREFIX_DURATION } from './constants.js'
 import {
 	bindEventMap,
 	buildVeneerError,
@@ -189,11 +189,21 @@ export class VeneerTree implements VeneerTreeInterface {
 				},
 				listenerOptions,
 			)
+			const realm = element.ownerDocument.defaultView ?? window
 			if (this.#check === true) {
 				element.addEventListener('change', (event) => this.#toggle(event), listenerOptions)
 				element.ownerDocument.addEventListener('reset', () => this.#reset(), listenerOptions)
+				// A form binding and a restore of the browser write the checkboxes with no event of their own.
+				element.ownerDocument.addEventListener(
+					VENEER_FORM_EVENTS.render,
+					(event) => {
+						if (this.#entries.some(({ node }) => this.#box(node)?.form === event.target))
+							this.#tally()
+					},
+					listenerOptions,
+				)
+				realm.addEventListener('pageshow', () => this.#tally(), listenerOptions)
 			}
-			const realm = element.ownerDocument.defaultView ?? window
 			this.#observer = new realm.MutationObserver(() => {
 				// A change Tree did not make leaves the last move sentence naming a stale position.
 				this.#announce()
@@ -574,6 +584,14 @@ export class VeneerTree implements VeneerTreeInterface {
 		return isHTMLInputElement(box) ? box : undefined
 	}
 
+	// Lists the checkboxes that a check of their parent writes: a disabled row and a disabled checkbox keep their state.
+	#boxes(nodes: readonly HTMLElement[]): readonly HTMLInputElement[] {
+		return nodes
+			.filter((node) => node.getAttribute('aria-disabled') !== 'true')
+			.flatMap((node) => this.#box(node) ?? [])
+			.filter((box) => !box.matches(':disabled'))
+	}
+
 	// Finds the row whose checkbox the event reached.
 	#owner(event: Event): HTMLElement | undefined {
 		return isHTMLInputElement(event.target)
@@ -613,21 +631,21 @@ export class VeneerTree implements VeneerTreeInterface {
 		const parents = new Set(this.#entries.map(({ parent }) => parent))
 		const leaves = this.#entries.filter((entry) => !parents.has(entry.node))
 		if (parents.has(node)) {
-			const boxes = leaves
-				.filter(
-					(leaf) =>
-						lineage.get(leaf.node)?.includes(node) === true &&
-						leaf.node.getAttribute('aria-disabled') !== 'true',
-				)
-				.flatMap((leaf) => this.#box(leaf.node) ?? [])
-				.filter((box) => !box.matches(':disabled'))
+			const boxes = this.#boxes(
+				leaves
+					.filter((leaf) => lineage.get(leaf.node)?.includes(node) === true)
+					.map((leaf) => leaf.node),
+			)
 			const checked = boxes.some((box) => !box.checked)
+			const changed = boxes.filter((box) => box.checked !== checked)
 			for (const box of boxes) {
 				box.checked = checked
 				box.indeterminate = false
 			}
+			// A listener of the event can write the checkboxes again, so the rows read them after it.
+			this.#tell(changed)
 			this.#tally()
-			if (boxes.length === 0) return
+			if (boxes.length === 0 || this.destroyed) return
 		} else this.#tally()
 		emitVeneerEvent(
 			this.#element,
@@ -640,6 +658,13 @@ export class VeneerTree implements VeneerTreeInterface {
 			}),
 			false,
 		)
+	}
+
+	// Tells the form of the checkboxes that the engine wrote for a person, because the write of a script fires no event. A form reads every checkbox of a name at one event, so a long branch costs one read. A `change` event would read as another press.
+	#tell(boxes: readonly HTMLInputElement[]): void {
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		for (const box of new Map(boxes.map((entry) => [entry.name, entry])).values())
+			box.dispatchEvent(new realm.InputEvent('input', { bubbles: true }))
 	}
 
 	#reset(): void {
@@ -1100,13 +1125,22 @@ export class VeneerTree implements VeneerTreeInterface {
 			for (const child of children) this.#set(child, 'aria-level', String(level + 1))
 			this.#children = [...this.#children, ...children]
 			if (this.#observer?.takeRecords().length) this.#announce()
+			// The check on an unloaded branch covers the rows it loads, and a refresh before they take it reads the branch from them.
+			const box = this.#box(node)
+			const covers = box?.checked === true
 			node.after(...children)
 			// The reconciliation below adopts these rows, so the observer projects them no second time.
 			this.#observer?.takeRecords()
+			// A form binding paints the rows in the microtask that the insertion queued, so a disabled row holds its saved state before the form reads its name.
+			if (covers) await Promise.resolve()
 			if (controller.signal.aborted || this.destroyed) {
 				for (const child of children) if (child.parentElement === this.#element) child.remove()
 				this.#children = this.#children.filter((child) => !children.includes(child))
 				for (const child of children) this.#restore(child)
+				if (covers) {
+					box.checked = true
+					box.indeterminate = false
+				}
 				this.refresh()
 				return
 			}
@@ -1117,12 +1151,11 @@ export class VeneerTree implements VeneerTreeInterface {
 			else this.#captured?.delete(node)
 			this.#requests.delete(node)
 			this.#set(node, 'aria-busy', null)
-			// The check on an unloaded branch covers the rows it loads.
-			if (this.#box(node)?.checked === true)
-				for (const child of children) {
-					const box = this.#box(child)
-					if (box !== undefined && !box.matches(':disabled')) box.checked = true
-				}
+			if (covers) {
+				const boxes = this.#boxes(children)
+				for (const entry of boxes) entry.checked = true
+				this.#tell(boxes)
+			}
 			this.refresh()
 			if (!this.destroyed)
 				emitVeneerEvent(

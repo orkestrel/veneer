@@ -18588,38 +18588,44 @@ export function computeIntervalX(
 }
 
 /**
- * Loads a same-origin iframe containing a two-range form, mutates its low value, reloads it, and records the events Chromium fires during load and form restoration.
- * @returns The ordered event names observed after reload and the low input's restored value.
+ * Loads a same-origin iframe containing a two-range form, mutates its low value, leaves the page and returns to it, and records the events Chromium fires during load and form restoration.
+ * @returns The ordered event names observed after the return and the low input's restored value.
  */
 export async function probeIntervalReload(): Promise<{
 	readonly events: readonly string[]
 	readonly value: string
 }> {
 	const html =
-		'<!doctype html><form><input type="range" name="low" min="0" max="100" value="20"><input type="range" name="high" min="0" max="100" value="80"></form><script>window.__events=[];for(const t of ["input","change","reset"])document.addEventListener(t,()=>window.__events.push(t),true);window.addEventListener("pageshow",()=>window.__events.push("pageshow"));</script>'
+		'<!doctype html><form><input type="range" name="low" min="0" max="100" value="20"><input type="range" name="high" min="0" max="100" value="80"></form><script>window.__events=[];for(const t of ["input","change","reset"])document.addEventListener(t,()=>window.__events.push(t),true);window.addEventListener("pageshow",()=>{window.__events.push("pageshow");document.body.dataset.shown=""});</script>'
 	const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
+	const next = URL.createObjectURL(
+		new Blob(['<!doctype html><body data-shown="">'], { type: 'text/html' }),
+	)
 	const frame = document.createElement('iframe')
 	frame.src = url
 	document.body.append(frame)
 	try {
 		await waitForCondition(
-			'initial iframe load',
-			() => frame.contentDocument?.querySelector('input') !== null,
+			'initial iframe pageshow',
+			() => frame.contentDocument?.querySelectorAll('[data-shown] form').length === 1,
 		)
 		const firstWindow = requireValue(frame.contentWindow)
 		const firstInput = requireValue(
 			frame.contentDocument?.querySelector<HTMLInputElement>('input[name="low"]'),
 		)
 		firstInput.value = '42'
-		firstWindow.location.reload()
-		await waitForCondition('reloaded iframe pageshow', () => {
-			const win = frame.contentWindow
-			if (win === null || frame.contentDocument?.readyState !== 'complete') return false
-			const recorded = Reflect.get(win, '__events')
-			return isArray(recorded) && recorded.includes('pageshow')
-		})
-		const reloaded = requireValue(frame.contentWindow)
-		const recorded = Reflect.get(reloaded, '__events')
+		// A script that reloads a page restores nothing, and a return to it does.
+		firstWindow.location.href = next
+		await waitForCondition(
+			'the next page shows',
+			() => frame.contentDocument?.querySelectorAll('body[data-shown]:empty').length === 1,
+		)
+		frame.contentWindow?.history.back()
+		await waitForCondition(
+			'returned iframe pageshow',
+			() => frame.contentDocument?.querySelectorAll('[data-shown] form').length === 1,
+		)
+		const recorded = Reflect.get(requireValue(frame.contentWindow), '__events')
 		const events = isArray(recorded) ? Array.from(recorded).filter(isString) : []
 		const value = requireValue(
 			frame.contentDocument?.querySelector<HTMLInputElement>('input[name="low"]'),
@@ -18628,6 +18634,7 @@ export async function probeIntervalReload(): Promise<{
 	} finally {
 		frame.remove()
 		URL.revokeObjectURL(url)
+		URL.revokeObjectURL(next)
 	}
 }
 

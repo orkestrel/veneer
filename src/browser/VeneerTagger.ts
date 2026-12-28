@@ -228,6 +228,8 @@ export class VeneerTagger implements VeneerTaggerInterface {
 			)
 			control.addEventListener('focus', () => input.focus(), listenerOptions)
 			control.addEventListener('change', () => this.refresh(), listenerOptions)
+			// The browser restores the select of a page it loads again after this engine is built.
+			realm.addEventListener('pageshow', () => this.refresh(), listenerOptions)
 			document.addEventListener('reset', (event) => this.#reset(event), {
 				...listenerOptions,
 				capture: true,
