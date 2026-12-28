@@ -43,11 +43,13 @@ description: >-
 
 - Resolve each path against the directory of this file.
 - In every file but `screen.md`, `vue.md`, `fields.md`, `surfaces.md`, `notices.md`, `records.md`, and `ways.md`, open one section at a time: the heading that the route or the `Open` cell names.
-- Read `enterprise-bootstrap` at `node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap/SKILL.md`, or at `.agents/skills/enterprise-bootstrap/SKILL.md`. Where neither file stands, name the missing skill in the report.
+- Read `enterprise-bootstrap` at `node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap/SKILL.md`, or at `.agents/skills/enterprise-bootstrap/SKILL.md`.
+- Where neither file stands, skip each step of `fields.md`, `surfaces.md`, `notices.md`, `records.md`, and `ways.md` that reads `BASE` or runs `SCRIPT`, and find the row of `selection.md` by its `Task` cell: no other case lifts the `Never take a row` line of those five files. In that case, write Bootstrap's own markup for an `Open` cell that names no `.md` file, and name the missing skill and each row that you took this way in the report.
 
 ## Install
 
-- Install `@orkestrel/veneer`, with `@orkestrel/form` for `VeneerForm` and `@orkestrel/table` for `VeneerTable`.
+- Install `@orkestrel/veneer`, with `@orkestrel/form` for `VeneerForm`, `@orkestrel/table` for `VeneerTable`, and `@orkestrel/markdown` and `@orkestrel/html` for formatted text and for the `sanitize` option of `VeneerEditor`.
+- Install `@orkestrel/scaffold` as a development dependency: it holds `enterprise-bootstrap`, and the form and table guides of this section.
 - Where the application must run in a browser other than Chromium 153 or later, name it in the report: the browser entry requires that floor.
 - For a field, a rule, or a column that a card leaves out, search `node_modules/@orkestrel/scaffold/dist/host/guides/form.md` or `node_modules/@orkestrel/scaffold/dist/host/guides/table.md` by its name.
 - For code law, follow the workspace's `AGENTS.md` and lint rules.

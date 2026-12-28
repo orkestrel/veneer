@@ -275,12 +275,12 @@ Rules:
 
 ## VeneerResizer
 
-| Field     | Value                                                                                           |
-| --------- | ----------------------------------------------------------------------------------------------- |
-| Take when | Values of a table are cut or wrap, and the reader sets the widths                               |
-| Refuse    | A pointer handler of your own; a separator in the last column; `colspan` in the last header row |
-| Create    | `createVeneerResizer(table, options)`; `createVeneerResizerPlugin(options)`                     |
-| Host      | `data-vn-resizer` on a `table` with a `thead`                                                   |
+| Field     | Value                                                                                                                                                                |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Take when | Values of a table are cut or wrap, and the reader sets the widths                                                                                                    |
+| Refuse    | A pointer handler of your own; a separator in the last column; `colspan` in the last header row; a `rowspan` cell of an earlier header row that reaches the last row |
+| Create    | `createVeneerResizer(table, options)`; `createVeneerResizerPlugin(options)`                                                                                          |
+| Host      | `data-vn-resizer` on a `table` with a `thead`                                                                                                                        |
 
 ```html
 <div class="table-responsive position-relative">
@@ -327,13 +327,13 @@ Rules:
 | `change.vn.resizer` | No         | `{ from, to, by }`    | After each change                                                                                                |
 | `end.vn.resizer`    | No         | `{ column, aborted }` | After a drag; `aborted` reads `true` where the widths went back                                                  |
 
-| Code              | Thrown when                                                                                                                                                                                 |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RESIZER_ANATOMY` | The host is no `table` with `data-vn-resizer` and a header row; the last header row holds no separator; one stands in the last cell, twice in a cell, or in or before a cell with `colspan` |
-| `RESIZER_NAME`    | A separator lacks `aria-label` and `aria-labelledby`                                                                                                                                        |
-| `RESIZER_OPTIONS` | `min` is under `0`, `step` is not over `0` and up to `100`, or an option stands in no `Option` row                                                                                          |
-| `RESIZER_COLUMN`  | `resize()` names a column with no separator                                                                                                                                                 |
-| `RESIZER_SIZE`    | `resize()` receives no finite number                                                                                                                                                        |
+| Code              | Thrown when                                                                                                                                                                                                                                                 |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RESIZER_ANATOMY` | The host is no `table` with `data-vn-resizer` and a header row; the last header row holds no separator; one stands in the last cell, twice in a cell, or in or before a cell with `colspan`; a `rowspan` cell of an earlier header row reaches the last row |
+| `RESIZER_NAME`    | A separator lacks `aria-label` and `aria-labelledby`                                                                                                                                                                                                        |
+| `RESIZER_OPTIONS` | `min` is under `0`, `step` is not over `0` and up to `100`, or an option stands in no `Option` row                                                                                                                                                          |
+| `RESIZER_COLUMN`  | `resize()` names a column with no separator                                                                                                                                                                                                                 |
+| `RESIZER_SIZE`    | `resize()` receives no finite number                                                                                                                                                                                                                        |
 
 After:
 
@@ -843,6 +843,7 @@ Rules:
 - On each cell that `binding.row` appends, write the padding and alignment classes of the `th` over it, and no `data-table-column`. Add a checkbox with `data-table-select` where the reader selects.
 - Expect the same `tr` for a row in every draw, with its `data-table-key` from the engine, and a later call of `binding.row` after a value of the row changed.
 - Change rows from a source by `model.rows.add(row)`, `model.rows.update(row)`, and `model.rows.remove(key)`, and read them by `model.rows.rows()` or one by `model.rows.row(key)`. Change an authored row in its cells.
+- Expect the engine to sort, filter, and page the rows that the model holds, and no other. Where a server sorts, filters, and pages, build the model with no `limit` and no `matchers`, and with `comparators: { COLUMN: () => 0 }` for each column that sorts: the rows keep the order of the server. Leave out `data-table-filter`, `data-table-limit`, `data-table-range`, and `data-table-move`. Read `event.detail.orders` of `sort.vn.table` for the query. Replace the rows by `model.rows.remove()`, then `model.rows.add(rows)`: `remove()` drops the selection. Write the range and the pager from the total of the server, by the row `Move through pages of a list` of `selection.md`.
 - For a detail, pass `binding: { detail: (element, row) => {} }`. Give `element.cells[0]` the class `py-0` and one `div class="collapse"` in the first call, and write the content in that `div` in each call.
 
 ## VeneerTime
