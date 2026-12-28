@@ -13,6 +13,14 @@
 			@include ring;
 		}
 
+		&:is(.is-invalid, :has(> .tags-input[aria-invalid='true'])) {
+			border-color: var(--bs-form-invalid-border-color);
+
+			&:focus-within {
+				box-shadow: 0 0 0 var(--bs-focus-ring-width) var(--vn-form-invalid-focus-ring);
+			}
+		}
+
 		&:has(:disabled) {
 			background-color: var(--bs-secondary-bg);
 		}

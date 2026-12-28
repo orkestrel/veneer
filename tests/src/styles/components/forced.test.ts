@@ -92,8 +92,8 @@ describe('forced components', () => {
 			'.popover-arrow',
 			'.tooltip-arrow',
 			RINGS.map(([selector]) => selector).join(', '),
-			'[class~="btn-check"]:checked + [class~="btn"]',
-			'[class~="btn-check"]:checked:focus-visible + [class~="btn"]',
+			'[class~="btn-check"]:checked + [class~="btn"], [class~="btn"][class~="active"]',
+			'[class~="btn-check"]:checked:focus-visible + [class~="btn"], [class~="btn"][class~="active"]:focus-visible',
 		]
 		expect(readings).toEqual([
 			{
@@ -376,6 +376,69 @@ describe('forced components', () => {
 			expect(requireValue(added)[index + 1]?.[5]).toBe('0px')
 		}
 		expect(readings['rest added']).toStrictEqual(readings['rest alone'])
+	})
+
+	it('fills a pressed .btn.active in Highlight under forced colors, apart from a plain button, with its focus ring apart from the fill, where Bootstrap alone paints both buttons alike, and leaves them as Bootstrap paints them otherwise', async () => {
+		teardown.add(() => releaseMedia())
+		const samples: Record<string, ReadonlyArray<readonly unknown[]>> = {}
+		const systems: Array<readonly unknown[]> = []
+		for (const forced of [true, false]) {
+			await stageMedia({ forced })
+			for (const [arrangement, texts] of ARRANGEMENTS) {
+				const sheets = texts.map((text) => adoptSheet(text))
+				const fixture = render(
+					MODES.map(
+						(mode) =>
+							`<div data-bs-theme="${mode}" class="bg-body text-body"><button type="button" class="btn btn-outline-primary active" aria-pressed="true">Week</button><button type="button" class="btn btn-outline-primary">Month</button></div>`,
+					).join(''),
+				)
+				try {
+					samples[`${forced ? 'forced' : 'rest'} ${arrangement}`] = Array.from(
+						fixture.querySelectorAll('button'),
+						(button) => {
+							button.focus({ focusVisible: true })
+							return [
+								parseColor(readStyle(button, 'color')),
+								parseColor(readStyle(button, 'background-color')),
+								parseColor(readStyle(button, 'border-top-color')),
+								readStyle(button, 'outline-style'),
+								parseColor(readStyle(button, 'outline-color')),
+								readStyle(button, 'outline-offset'),
+							]
+						},
+					)
+					systems.push(
+						['HighlightText', 'Highlight'].map((name) =>
+							requireValue(parseCSSColor(name, requireValue(fixture.firstElementChild))),
+						),
+					)
+				} finally {
+					fixture.remove()
+					for (const adopted of sheets) adopted.release()
+				}
+			}
+		}
+		const [alone, added] = ['forced alone', 'forced added'].map((key) => requireValue(samples[key]))
+		const [ink, fill] = requireValue(systems[1])
+		const pressed = [ink, fill, fill, 'solid', fill, '2px']
+		for (const index of [0, 2]) {
+			// The defect control: Bootstrap alone never fills the pressed button in Highlight.
+			expect(requireValue(alone)[index]?.[1]).not.toStrictEqual(fill)
+			expect(requireValue(added)[index]).toStrictEqual(pressed)
+			expect(requireValue(added)[index + 1]?.slice(0, 3)).toStrictEqual(
+				requireValue(alone)[index + 1]?.slice(0, 3),
+			)
+			expect(requireValue(added)[index + 1]?.[5]).toBe('-2px')
+		}
+		expect(requireValue(samples['rest added']).map((entry) => entry.slice(0, 5))).toStrictEqual(
+			requireValue(samples['rest alone']).map((entry) => entry.slice(0, 5)),
+		)
+		expect(requireValue(samples['rest added']).map((entry) => entry[3])).toStrictEqual([
+			'none',
+			'none',
+			'none',
+			'none',
+		])
 	})
 
 	it('draws a Highlight outline on each Bootstrap focus that rings by shadow under forced colors, reached by Tab, where Bootstrap alone draws none, and leaves the plaintext field as Bootstrap draws it', async () => {

@@ -221,4 +221,36 @@ describe('calendar components', () => {
 			),
 		).toStrictEqual([ink, inverse, ink])
 	})
+
+	it.each(['light', 'dark'])(
+		'sets the focus ring of a chosen calendar day off its Highlight fill under forced colors, in %s',
+		async (mode) => {
+			teardown.add(() => releaseMedia())
+			for (const text of [bootstrap, styles]) {
+				const adopted = adoptSheet(text)
+				teardown.add(() => adopted.release())
+			}
+			const fixture = render(
+				`<div data-bs-theme="${mode}" class="bg-body p-3">${TABLE}<i style="color: Highlight"></i></div>`,
+			)
+			teardown.add(() => fixture.remove())
+			const days = [...fixture.querySelectorAll('button')]
+			const plain = requireValue(days[1])
+			const chosen = requireValue(days[3])
+			await stageMedia({ forced: true })
+			const highlight = readStyle(requireValue(fixture.querySelector('i')), 'color')
+			chosen.focus({ focusVisible: true })
+			expect(chosen.matches(':focus-visible')).toBe(true)
+			expect(readStyle(chosen, 'outline-style')).toBe('solid')
+			expect(readStyle(chosen, 'outline-width')).toBe('2px')
+			expect(readStyle(chosen, 'outline-color')).toBe(highlight)
+			expect(readStyle(chosen, 'outline-offset')).toBe('2px')
+			expect(Number(readStyle(chosen, 'z-index'))).toBeGreaterThan(0)
+			plain.focus({ focusVisible: true })
+			expect(readStyle(plain, 'outline-offset')).toBe('-2px')
+			await stageMedia({ forced: false })
+			chosen.focus({ focusVisible: true })
+			expect(readStyle(chosen, 'outline-offset')).toBe('-2px')
+		},
+	)
 })
