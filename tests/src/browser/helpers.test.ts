@@ -980,6 +980,153 @@ describe('touch workaround ownership', () => {
 			root.remove()
 		}
 	})
+	it('returns focus to the target ahead of a live opener', () => {
+		const root = render(
+			'<button id="opener">Open</button><button id="target">Target</button><button id="fallback">Fallback</button><div id="surface" tabindex="-1"><button id="inside">Inside</button></div>',
+		)
+		document.body.append(root)
+		const surface = requireValue(root.querySelector<HTMLElement>('#surface'))
+		const inside = requireValue(root.querySelector<HTMLButtonElement>('#inside'))
+		const opener = requireValue(root.querySelector<HTMLButtonElement>('#opener'))
+		const target = requireValue(root.querySelector<HTMLButtonElement>('#target'))
+		const fallback = requireValue(root.querySelector<HTMLButtonElement>('#fallback'))
+		try {
+			inside.focus()
+			returnFocus(surface, opener, { target: () => target, fallback: [fallback] })
+			expect(document.activeElement).toBe(target)
+		} finally {
+			root.remove()
+		}
+	})
+	it('tries the opener when the target returns nothing or a refused element', () => {
+		const root = render(
+			'<button id="opener">Open</button><button id="disabled" disabled>Disabled</button><svg id="vector"></svg><button id="hidden" hidden>Hidden</button><div id="plain">Plain</div><button id="fallback">Fallback</button><div id="surface" tabindex="-1"><button id="inside">Inside</button></div>',
+		)
+		document.body.append(root)
+		const surface = requireValue(root.querySelector<HTMLElement>('#surface'))
+		const inside = requireValue(root.querySelector<HTMLButtonElement>('#inside'))
+		const opener = requireValue(root.querySelector<HTMLButtonElement>('#opener'))
+		const disabled = requireValue(root.querySelector<HTMLButtonElement>('#disabled'))
+		const vector = requireValue(root.querySelector('#vector'))
+		const hidden = requireValue(root.querySelector<HTMLButtonElement>('#hidden'))
+		const plain = requireValue(root.querySelector<HTMLElement>('#plain'))
+		const fallback = requireValue(root.querySelector<HTMLButtonElement>('#fallback'))
+		try {
+			for (const candidate of [undefined, null, disabled, vector, hidden, plain, inside]) {
+				inside.focus()
+				returnFocus(surface, opener, { target: () => candidate, fallback: [fallback] })
+				expect(document.activeElement).toBe(opener)
+			}
+			opener.remove()
+			inside.focus()
+			returnFocus(surface, opener, { target: () => undefined, fallback: [fallback] })
+			expect(document.activeElement).toBe(fallback)
+		} finally {
+			root.remove()
+		}
+	})
+	it('reports a throwing target and tries the opener', () => {
+		const root = render(
+			'<button id="opener">Open</button><button id="fallback">Fallback</button><div id="surface" tabindex="-1"><button id="inside">Inside</button></div>',
+		)
+		document.body.append(root)
+		const surface = requireValue(root.querySelector<HTMLElement>('#surface'))
+		const inside = requireValue(root.querySelector<HTMLButtonElement>('#inside'))
+		const opener = requireValue(root.querySelector<HTMLButtonElement>('#opener'))
+		const fallback = requireValue(root.querySelector<HTMLButtonElement>('#fallback'))
+		const fault = new Error('target fault')
+		const errors = createRecorder<readonly [unknown]>()
+		const stopErrors = recordWindowErrors(window, (event) => errors.handler(event.error))
+		try {
+			inside.focus()
+			returnFocus(surface, opener, {
+				target: () => {
+					throw fault
+				},
+				fallback: [fallback],
+			})
+			expect(document.activeElement).toBe(opener)
+			expect(errors.count).toBe(1)
+			expect(errors.calls[0]?.[0]).toBe(fault)
+		} finally {
+			stopErrors()
+			root.remove()
+		}
+	})
+	it('carries a target function through option resolution and drops a target string of the markup', () => {
+		const root = render(
+			'<button id="opener" data-bs-toggle="modal" data-bs-target="#attr-modal">Open</button><button id="target">Target</button><button id="fallback">Fallback</button><div id="config" data-bs-config=\'{"returnFocus":{"target":"#target","fallback":["#fallback"]}}\'></div><div id="attr-modal" class="modal" tabindex="-1" data-bs-backdrop="false" data-bs-return-focus=\'{"target":"#target","fallback":["#fallback"]}\'><div class="modal-dialog"><div class="modal-content"><button id="close" data-bs-dismiss="modal">Close</button></div></div></div>',
+		)
+		document.body.append(root)
+		const opener = requireValue(root.querySelector<HTMLButtonElement>('#opener'))
+		const target = requireValue(root.querySelector<HTMLButtonElement>('#target'))
+		const fallback = requireValue(root.querySelector<HTMLButtonElement>('#fallback'))
+		const fromConfig = requireValue(root.querySelector<HTMLElement>('#config'))
+		const attrModal = requireValue(root.querySelector<HTMLElement>('#attr-modal'))
+		const close = requireValue(root.querySelector<HTMLButtonElement>('#close'))
+		const finder = target.closest.bind(target, '#target')
+		const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+		try {
+			expect(resolveFocusReturn({ target: finder, fallback: ['#fallback'] }, document)).toEqual({
+				target: finder,
+				fallback: [fallback],
+			})
+			expect(resolveFocusReturn({ target: '#target', fallback: ['#fallback'] }, document)).toEqual({
+				fallback: [fallback],
+			})
+			expect(resolveFocusReturn({ target, fallback: ['#fallback'] }, document)).toEqual({
+				fallback: [fallback],
+			})
+			expect(
+				resolveModalOptions(parseBootstrapInput(fromConfig), {}, document).returnFocus,
+			).toEqual({ fallback: [fallback] })
+			expect(resolveModalOptions(parseBootstrapInput(attrModal), {}, document).returnFocus).toEqual(
+				{
+					fallback: [fallback],
+				},
+			)
+			expect(
+				resolveOffcanvasOptions(parseBootstrapInput(attrModal), {}, document).returnFocus,
+			).toEqual({ fallback: [fallback] })
+			expect(
+				resolveDropdownOptions(parseBootstrapInput(attrModal), {}, document).returnFocus,
+			).toEqual({ fallback: [fallback] })
+			opener.focus()
+			opener.click()
+			expect(attrModal.classList.contains('show')).toBe(true)
+			close.focus()
+			close.click()
+			expect(attrModal.classList.contains('show')).toBe(false)
+			expect(document.activeElement).toBe(opener)
+		} finally {
+			scope.destroy()
+			root.remove()
+		}
+	})
+	it('leaves the target uncalled when focus stands outside the closed surface', () => {
+		const root = render(
+			'<button id="opener">Open</button><button id="outside">Outside</button><button id="target">Target</button><div id="surface" tabindex="-1"><button id="inside">Inside</button></div>',
+		)
+		document.body.append(root)
+		const surface = requireValue(root.querySelector<HTMLElement>('#surface'))
+		const opener = requireValue(root.querySelector<HTMLButtonElement>('#opener'))
+		const outside = requireValue(root.querySelector<HTMLButtonElement>('#outside'))
+		const target = requireValue(root.querySelector<HTMLButtonElement>('#target'))
+		const calls = createRecorder<readonly []>()
+		try {
+			outside.focus()
+			returnFocus(surface, opener, {
+				target: () => {
+					calls.handler()
+					return target
+				},
+			})
+			expect(calls.count).toBe(0)
+			expect(document.activeElement).toBe(outside)
+		} finally {
+			root.remove()
+		}
+	})
 	it('calls fallback functions in order, reports thrown errors, and tries later targets', () => {
 		const root = render(
 			'<button id="disabled" disabled>Disabled</button><svg id="vector"></svg><button id="second">Second</button><div id="surface" tabindex="-1"><button id="inside">Inside</button></div>',

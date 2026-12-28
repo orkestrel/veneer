@@ -4,7 +4,6 @@
 
 - Call `copy()`, `enter()`, and `acquire()` in the handler of a press: the browser refuses them anywhere else.
 - Write no `catch` for a member that returns a promise: a refusal arrives in the `error` or the `result` event. Write the refusal of an `error` event in the `output` of the fence.
-- Keep one label on a button with `aria-pressed`.
 
 ## VeneerCopier
 
@@ -162,11 +161,13 @@ Rules:
 | Symbols   | `sun`, `moon-stars`, `circle-half`                                                                                                            |
 
 ```html
-<section class="bg-body text-body p-3" data-vn-mode="system" aria-label="Preview">
+<section class="bg-body text-body p-3" id="preview" data-vn-mode="system" aria-label="Preview">
 	<div class="btn-group btn-group-sm" role="group" aria-label="Color mode">
 		<button
 			class="btn btn-body"
 			type="button"
+			commandfor="preview"
+			command="--mode"
 			value="light"
 			aria-label="Light"
 			title="Light"
@@ -179,6 +180,8 @@ Rules:
 		<button
 			class="btn btn-body"
 			type="button"
+			commandfor="preview"
+			command="--mode"
 			value="dark"
 			aria-label="Dark"
 			title="Dark"
@@ -191,6 +194,8 @@ Rules:
 		<button
 			class="btn btn-body active"
 			type="button"
+			commandfor="preview"
+			command="--mode"
 			value="system"
 			aria-label="System"
 			title="System"
@@ -204,9 +209,12 @@ Rules:
 </section>
 ```
 
-| Part            | On       | Written by | Meaning                                                   |
-| --------------- | -------- | ---------- | --------------------------------------------------------- |
-| `data-bs-theme` | The host | Engine     | The mode that shows; the engine writes no other attribute |
+| Part                     | On                   | Written by | Meaning                                                         |
+| ------------------------ | -------------------- | ---------- | --------------------------------------------------------------- |
+| `data-bs-theme`          | The host             | Engine     | The mode that shows; the engine writes nothing else on the host |
+| `id`                     | The host             | You        | The name that `commandfor` of each button lists                 |
+| `value`                  | Each `--mode` button | You        | `light`, `dark`, or `system`: the choice that a press takes     |
+| `aria-pressed`, `active` | Each `--mode` button | Engine     | The `value` of the button is the choice                         |
 
 | Option   | Attribute            | Default    | Effect                                                                                                               |
 | -------- | -------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -214,11 +222,12 @@ Rules:
 | `print`  | `data-vn-mode-print` | none       | Mode on paper: `light` or `dark`                                                                                     |
 | `on`     | none                 | none       | Listener `change`                                                                                                    |
 
-| Member           | Returns                         | Effect                                          |
-| ---------------- | ------------------------------- | ----------------------------------------------- |
-| `select(choice)` | `boolean`                       | Takes a choice; `false` where it stands already |
-| `choice`         | `'light' \| 'dark' \| 'system'` | The choice; `data-vn-mode` keeps the first one  |
-| `mode`           | `'light' \| 'dark'`             | The mode of the choice                          |
+| Member             | Returns                         | Effect                                          |
+| ------------------ | ------------------------------- | ----------------------------------------------- |
+| `select(choice)`   | `boolean`                       | Takes a choice; `false` where it stands already |
+| `choice`           | `'light' \| 'dark' \| 'system'` | The choice; `data-vn-mode` keeps the first one  |
+| `mode`             | `'light' \| 'dark'`             | The mode of the choice                          |
+| `command="--mode"` | none                            | Runs `select()` with the `value` of the button  |
 
 | Event            | Cancelable | Detail             | Fires                                                                                     |
 | ---------------- | ---------- | ------------------ | ----------------------------------------------------------------------------------------- |
@@ -230,14 +239,17 @@ Rules:
 
 After:
 
-- `destroy()`: `data-bs-theme` is the page's own.
+- `destroy()`: `data-bs-theme`, and `aria-pressed` and `active` of each `--mode` button, are the page's own.
 
 Rules:
 
-- For the page, call `createVeneerMode(document.documentElement, { choice })` in a script of the `head` with `type="module"` and `blocking="render"`, after the import map: the first frame shows the mode. Take the plugin for a part alone: it starts after `load`.
+- For the page, call `createVeneerMode(document.documentElement, { choice })` in a script of the `head` with `type="module"` and `blocking="render"`, after the import map: the first frame shows the mode. Leave a part to the plugin, which starts it after `load`.
 - Store `event.detail.choice` on `change.vn.mode`, and pass it as `choice` at the next load: the engine stores nothing.
-- Read a stored value or a button's `value` by `VENEER_MODE_CHOICES.find((choice) => choice === value) ?? 'system'`, with the list from `@orkestrel/veneer/browser`.
-- Call `select()` in the `click` of each button. Call `createBootstrapButton(button).toggle(button.value === choice)` for each button, at the start and on `change.vn.mode`.
+- Read a stored value by `VENEER_MODE_CHOICES.find((choice) => choice === value) ?? 'system'`, with the list from `@orkestrel/veneer/browser`.
+- Write each button with `command="--mode"`, the `id` of the host in `commandfor`, and its choice in `value`, and add `createVeneerModePlugin()` to the scope, beside a factory call too: the plugin takes the press, and the engine writes `aria-pressed` and `active`. Refuse a `click` listener, a `select()` call, and a `toggle()` call of your own for these buttons.
+- For the page, write an `id` on `html`, and name it in `commandfor`.
+- Write the buttons in the markup before the engine starts: the engine writes a button that arrives later at the next change alone.
+- Expect no `aria-pressed` and no `active` on a `--mode` button of another `role`, such as a palette `option`.
 
 ## VeneerSticky
 

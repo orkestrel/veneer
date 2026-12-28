@@ -14,6 +14,7 @@ import type {
 import type { BoardCard, BoardColumn, SpecimenTone } from './types.js'
 import { Form } from '@orkestrel/form'
 import {
+	VeneerMarkupPolicy,
 	createVeneerConfirm,
 	createVeneerDrag,
 	createVeneerForm,
@@ -94,7 +95,10 @@ export class Board {
 				column.cards.map((card) => Number(card.id.replace(/\D/gu, '')) || 0),
 			),
 		)
-		host.insertAdjacentHTML('beforeend', BOARD_TEMPLATE)
+		host.insertAdjacentHTML(
+			'beforeend',
+			new VeneerMarkupPolicy(host.ownerDocument.defaultView ?? window).trust(BOARD_TEMPLATE),
+		)
 		const document = host.ownerDocument
 		const columns = host.querySelector('[data-board-columns]')
 		const dialog = host.querySelector<HTMLElement>('#board-editor')

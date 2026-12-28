@@ -96,16 +96,30 @@ describe('ToastQueue', () => {
 				COMPONENT_WAIT,
 			)
 
-			const line = requireValue(
-				resolveSpecimen('Receipts with a shared pause').querySelector('[role="status"]'),
+			const figure = resolveSpecimen('Receipts with a shared pause')
+			const strip = requireValue(figure.querySelector<HTMLElement>('[data-toast-queue-line]'))
+			const line = requireValue(figure.querySelector<HTMLOutputElement>('output[role="status"]'))
+			const clear = requireValue(
+				figure.querySelector<HTMLButtonElement>('[data-toast-queue-clear]'),
 			)
 			await clickAccessible('button', 'Clear')
 			await waitForPaint()
-			expect(line.textContent).toBe('Press again to drop every receipt.')
+			expect([clear.textContent.trim(), clear.classList.contains('btn-danger')]).toStrictEqual([
+				'Clear',
+				true,
+			])
+			expect([line.textContent, strip.dataset.vnTone]).toStrictEqual([
+				'Press Clear again to drop every receipt.',
+				'warning',
+			])
 			expect(stack.querySelector('[data-vn-severity="alert"]')).toBe(alert)
-			await clickAccessible('button', 'Confirm')
+			await clickAccessible('button', 'Clear')
 			await waitForCondition('the stack empties', () => stack.querySelector('.toast') === null)
-			expect(line.textContent).toBe('Receipts are admitted.')
+			expect([
+				clear.classList.contains('btn-body'),
+				line.textContent,
+				strip.dataset.vnTone,
+			]).toStrictEqual([true, 'Receipts are admitted.', 'secondary'])
 			expect(stack.textContent).not.toContain('more')
 		})
 

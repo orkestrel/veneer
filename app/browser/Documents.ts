@@ -11,6 +11,7 @@ import template from './sections/workspace.html?raw'
 import { Form } from '@orkestrel/form'
 import { createWorkspace } from '@orkestrel/workspace'
 import {
+	VeneerMarkupPolicy,
 	createBootstrapButton,
 	createVeneerConfirm,
 	createBootstrapModal,
@@ -19,7 +20,7 @@ import {
 } from '@src/browser'
 import { DOCUMENT_NAME_SCHEMA, DOCUMENT_SCHEMA, DOCUMENT_SEEDS } from './constants.js'
 import { createIcon } from './factories.js'
-import { buildElement, resolveUntitledName } from './helpers.js'
+import { buildElement, resolveUntitledName, writeState } from './helpers.js'
 
 /**
  * Composes saved session text, one acknowledged draft, and guarded document actions.
@@ -34,7 +35,7 @@ export class Documents {
 	readonly #textarea: HTMLTextAreaElement
 	readonly #query: HTMLInputElement
 	readonly #list: HTMLElement
-	readonly #status: HTMLElement
+	readonly #strip: HTMLElement
 	readonly #lifetime = new AbortController()
 	readonly #dialogs = new Map<string, BootstrapModalInterface>()
 	readonly #expand: BootstrapButtonInterface
@@ -60,12 +61,14 @@ export class Documents {
 	 */
 	constructor(element: HTMLElement, options: DocumentsOptions = {}) {
 		this.#element = element
-		element.insertAdjacentHTML('beforeend', template)
+		const realm = element.ownerDocument.defaultView ?? window
+		element.insertAdjacentHTML('beforeend', new VeneerMarkupPolicy(realm).trust(template))
 		const content = element.querySelector('[data-documents-content]')
 		const form = content?.querySelector('[data-documents-form]')
 		const textarea = content?.querySelector('#documents-text')
 		const query = content?.querySelector('#documents-query')
 		const list = content?.querySelector('[data-documents-list]')
+		const strip = content?.querySelector('[data-documents-strip]')
 		const status = content?.querySelector('[data-documents-status]')
 		const expand = content?.querySelector('[data-documents-expand]')
 		const remove = content?.querySelector('[data-documents-remove]')
@@ -76,7 +79,8 @@ export class Documents {
 			!(textarea instanceof HTMLTextAreaElement) ||
 			!(query instanceof HTMLInputElement) ||
 			!(list instanceof HTMLElement) ||
-			!(status instanceof HTMLElement) ||
+			!(strip instanceof HTMLElement) ||
+			!(status instanceof HTMLOutputElement) ||
 			!(expand instanceof HTMLButtonElement) ||
 			!(remove instanceof HTMLButtonElement) ||
 			!(discard instanceof HTMLButtonElement)
@@ -89,19 +93,23 @@ export class Documents {
 		this.#textarea = textarea
 		this.#query = query
 		this.#list = list
-		this.#status = status
+		this.#strip = strip
 		this.#handed = options.workspace
 		this.#workspace = options.workspace ?? createWorkspace({ id: 'showcase-documents' })
 		if (options.workspace === undefined) this.#workspace.write(DOCUMENT_SEEDS)
 		const signal = this.#lifetime.signal
-		const media = (element.ownerDocument.defaultView ?? window).matchMedia('(min-width: 992px)')
+		const media = realm.matchMedia('(min-width: 992px)')
 		this.#expand = createBootstrapButton(expand, { on: { toggle: () => this.#layout(media) } })
 		media.addEventListener('change', () => this.#layout(media), { signal })
 		this.#layout(media)
 		// Remove and Discard keep their resting content while armed, because a wider label moves the
 		// neighbor from under a press; Discard is disabled while clean so every press would lose work.
-		this.#confirm = this.#arm(remove, () => this.#warning())
-		this.#discard = this.#arm(discard, () => this.#caution())
+		this.#confirm = createVeneerConfirm(remove, {
+			describe: () => 'Press Remove again. This is permanent.',
+		})
+		this.#discard = createVeneerConfirm(discard, {
+			describe: () => 'Press Discard again to drop your changes.',
+		})
 		const createButton = content.querySelector<HTMLElement>('[data-documents-new]')
 		for (const name of ['new', 'rename']) {
 			const dialog = content.querySelector<HTMLElement>(`#documents-${name}`)
@@ -253,7 +261,7 @@ export class Documents {
 					submit: (receipt) => this.#save(receipt),
 					error: () => {
 						this.#locked = false
-						this.#message = 'Changes could not be saved. Your draft is unchanged. Try Save again.'
+						this.#message = 'Not saved. Your draft stays. Save again.'
 						this.#render()
 					},
 				},
@@ -288,7 +296,7 @@ export class Documents {
 		} catch {
 			if (this.#destroyed) return
 			if (document.pending === receipt) document.abort(receipt)
-			this.#message = 'Changes could not be saved. Your draft is unchanged. Try Save again.'
+			this.#message = 'Not saved. Your draft stays. Save again.'
 		} finally {
 			this.#locked = false
 			this.#render()
@@ -316,23 +324,6 @@ export class Documents {
 		if (button.hasAttribute('data-documents-rename')) this.#open('rename', button)
 		// The confirmation lets only the second press of Remove reach this listener.
 		if (button.hasAttribute('data-documents-remove')) this.#remove()
-	}
-
-	#arm(button: HTMLButtonElement, message: () => string): VeneerConfirmInterface {
-		return createVeneerConfirm(button, {
-			kept: true,
-			on: {
-				arm: () => {
-					this.#message = message()
-					this.#render()
-				},
-				disarm: () => {
-					if (this.#message !== message()) return
-					this.#message = ''
-					this.#render()
-				},
-			},
-		})
 	}
 
 	#open(operation: 'new' | 'rename', opener: HTMLElement): void {
@@ -386,20 +377,6 @@ export class Documents {
 		form.invalidate('name', message, receipt)
 		form.abort(receipt)
 		this.#dialogAdapter?.element.querySelector<HTMLInputElement>('input[name="name"]')?.focus()
-	}
-
-	// Names what the armed Remove would take, so the status line carries the consequence a dialog did.
-	#warning(): string {
-		return this.#selected === undefined
-			? ''
-			: `Press Remove again to remove ${this.#selected} and its saved text from this page session. This cannot be undone.`
-	}
-
-	// Names what the armed Discard would drop, kept apart from Remove's warning.
-	#caution(): string {
-		return this.#selected === undefined
-			? ''
-			: `Press Discard again to drop your changes to ${this.#selected}. Its saved text stays.`
 	}
 
 	#commit(operation: 'new' | 'rename', receipt: FormSubmission): void {
@@ -533,43 +510,22 @@ export class Documents {
 		if ((held === save || held === discard) && held instanceof HTMLButtonElement && held.disabled)
 			this.#textarea.focus()
 		const recovery = dirty
-			? 'Unsaved changes. Save or Discard before choosing, creating, renaming, or removing another document.'
+			? 'Unsaved changes. Save or Discard first.'
 			: busy
-				? 'Finish saving before choosing, creating, renaming, or removing another document.'
+				? 'Save in progress.'
 				: this.#selected === undefined
 					? 'No documents. Choose New to start writing.'
 					: 'No unsaved changes.'
 		// A failed save reports itself alone: its sentence already says the draft is unchanged and
-		// what to do next, so the dirty-state sentence would only repeat it. An armed Discard's warning
-		// also stands alone, because the recovery sentence would offer the Discard it is confirming.
-		const failed =
-			this.#message === 'Changes could not be saved. Your draft is unchanged. Try Save again.'
+		// what to do next, so the dirty-state sentence would only repeat it.
+		const failed = this.#message === 'Not saved. Your draft stays. Save again.'
 		const sentence =
 			this.#message === ''
 				? recovery
-				: blocked && !failed && !this.#discard.armed
+				: blocked && !failed
 					? `${this.#message} ${recovery}`
 					: this.#message
-		// A failure is the one status that takes an alert; every other sentence stays quiet.
-		for (const token of [
-			'alert',
-			'alert-danger',
-			'd-flex',
-			'align-items-center',
-			'gap-2',
-			'py-2',
-			'mb-0',
-		])
-			this.#status.classList.toggle(token, failed)
-		this.#status.classList.toggle('d-block', !failed)
-		this.#status.classList.toggle('text-body-secondary', !failed)
-		if (!failed) {
-			this.#status.textContent = sentence
-			return
-		}
-		const glyph = createIcon(this.#element.ownerDocument, 'exclamation-octagon-fill')
-		glyph.classList.add('flex-shrink-0')
-		this.#status.replaceChildren(glyph, sentence)
+		writeState(this.#strip, sentence, failed ? 'danger' : 'secondary')
 	}
 
 	#renderSearch(): void {

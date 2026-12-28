@@ -6,6 +6,7 @@ import type {
 } from '@src/browser'
 import type { FileTone } from './types.js'
 import {
+	VeneerMarkupPolicy,
 	createVeneerAttach,
 	createVeneerConfirm,
 	createVeneerIntake,
@@ -58,8 +59,9 @@ export class Files {
 	 */
 	constructor(host: HTMLElement) {
 		this.#host = host
+		const realm = host.ownerDocument.defaultView ?? window
 		const previous = host.childNodes.length
-		host.insertAdjacentHTML('beforeend', FILES_TEMPLATE)
+		host.insertAdjacentHTML('beforeend', new VeneerMarkupPolicy(realm).trust(FILES_TEMPLATE))
 		this.#nodes = Array.from(host.childNodes).slice(previous)
 		const list = host.querySelector<HTMLUListElement>(`ul[${ATTRIBUTE_NAMES.veneer.attach.files}]`)
 		const status = host.querySelector<HTMLOutputElement>('output[aria-label="Files status"]')
@@ -83,7 +85,7 @@ export class Files {
 		this.#strip = strip
 		this.#panes = panes
 		this.#primary = primary
-		this.#media = (host.ownerDocument.defaultView ?? window).matchMedia('(min-width: 768px)')
+		this.#media = realm.matchMedia('(min-width: 768px)')
 		this.#intake = createVeneerIntake(intake, {
 			on: {
 				refuse: ({ detail: { issues } }) =>
@@ -111,16 +113,9 @@ export class Files {
 			},
 		})
 		if (this.#media.matches) this.#compose()
-		const warning = 'Press Reset again to remove every held file.'
 		this.#confirm = createVeneerConfirm(reset, {
-			kept: true,
 			when: () => this.#attach.files.length > 0,
-			on: {
-				arm: () => this.#announce(warning, 'warning'),
-				disarm: () => {
-					if (this.#status.value === warning) this.#announce(this.#tally())
-				},
-			},
+			describe: () => 'Press Reset again to remove every held file.',
 		})
 		// The input's box follows visibility and width but never the splitter, so reconciling inside
 		// the observer's own delivery can't resize the observed box.
@@ -393,7 +388,7 @@ export class Files {
 		if (this.#status.hasAttribute('data-files-refused')) this.#announce(this.#tally())
 	}
 
-	// Counts the held files, the sentence a refusal or a disarmed Reset returns to.
+	// Counts the held files, the sentence a refusal settles back to.
 	#tally(): string {
 		const held = this.#attach.files.length
 		return held === 0

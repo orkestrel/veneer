@@ -9,6 +9,7 @@
 							class="vstack gap-3"
 							aria-label="Book a parcel"
 							data-vn-wizard
+							data-vn-form
 						>
 							<ol
 								class="list-group list-group-numbered list-group-horizontal-md steps d-none d-md-flex"
@@ -53,7 +54,7 @@
 								</li>
 							</ol>
 							<div
-								class="d-flex align-items-center gap-2 rounded-2 px-2 py-1"
+								class="d-flex align-items-center gap-2 rounded-2 small px-2 py-1"
 								data-vn-tone="secondary"
 							>
 								<span class="status-dot flex-shrink-0" aria-hidden="true"></span>
@@ -62,16 +63,14 @@
 							<fieldset name="parcel" data-vn-wizard-step>
 								<legend class="h5 mb-3">Parcel</legend>
 								<div class="row g-3">
-									<div class="col-12 col-sm-6" data-wizard-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="form-wizard-booking-contents" class="form-label mb-1"
 												>Contents</label
 											>
-											<span
-												id="form-wizard-booking-contents-need"
-												class="small text-danger-emphasis"
-												data-wizard-need="Enter the contents"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="contents"
+												>Enter the contents.</span
+											>
 										</div>
 										<input
 											id="form-wizard-booking-contents"
@@ -80,20 +79,17 @@
 											name="contents"
 											value="Brake discs"
 											autocomplete="off"
-											aria-describedby="form-wizard-booking-contents-need"
 											required
 										/>
 									</div>
-									<div class="col-12 col-sm-6" data-wizard-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="form-wizard-booking-weight" class="form-label mb-1"
 												>Weight in kg</label
 											>
-											<span
-												id="form-wizard-booking-weight-need"
-												class="small text-danger-emphasis"
-												data-wizard-need="Enter 1 to 900"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="weight"
+												>Enter 1 to 900.</span
+											>
 										</div>
 										<input
 											id="form-wizard-booking-weight"
@@ -104,7 +100,6 @@
 											max="900"
 											inputmode="numeric"
 											autocomplete="off"
-											aria-describedby="form-wizard-booking-weight-need"
 											required
 										/>
 									</div>
@@ -123,14 +118,12 @@
 							<fieldset name="pickup" data-vn-wizard-step>
 								<legend class="h5 mb-3">Pickup</legend>
 								<div class="row g-3">
-									<div class="col-12 col-sm-6" data-wizard-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="form-wizard-booking-origin" class="form-label mb-1">City</label>
-											<span
-												id="form-wizard-booking-origin-need"
-												class="small text-danger-emphasis"
-												data-wizard-need="Enter a city"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="origin"
+												>Enter a city.</span
+											>
 										</div>
 										<input
 											id="form-wizard-booking-origin"
@@ -138,18 +131,15 @@
 											type="text"
 											name="origin"
 											autocomplete="off"
-											aria-describedby="form-wizard-booking-origin-need"
 											required
 										/>
 									</div>
-									<div class="col-12 col-sm-6" data-wizard-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="form-wizard-booking-date" class="form-label mb-1">Date</label>
-											<span
-												id="form-wizard-booking-date-need"
-												class="small text-danger-emphasis"
-												data-wizard-need="Choose a date"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="date"
+												>Choose a date.</span
+											>
 										</div>
 										<input
 											id="form-wizard-booking-date"
@@ -158,7 +148,6 @@
 											name="date"
 											value="2027-01-12"
 											autocomplete="off"
-											aria-describedby="form-wizard-booking-date-need"
 											required
 										/>
 									</div>
@@ -185,16 +174,14 @@
 							<fieldset name="delivery" data-vn-wizard-step>
 								<legend class="h5 mb-3">Delivery</legend>
 								<div class="row g-3">
-									<div class="col-12 col-sm-6" data-wizard-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="form-wizard-booking-destination" class="form-label mb-1"
 												>City</label
 											>
-											<span
-												id="form-wizard-booking-destination-need"
-												class="small text-danger-emphasis"
-												data-wizard-need="Enter a city"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="destination"
+												>Enter a city.</span
+											>
 										</div>
 										<input
 											id="form-wizard-booking-destination"
@@ -203,7 +190,6 @@
 											name="destination"
 											value="Gdańsk"
 											autocomplete="off"
-											aria-describedby="form-wizard-booking-destination-need"
 											required
 										/>
 									</div>
@@ -350,7 +336,7 @@
 			<div class="card-body">
 				<div class="tab-content level">
 					<div class="tab-pane active">
-						<form id="form-wizard-side" aria-label="Book a return" data-vn-wizard>
+						<form id="form-wizard-side" aria-label="Book a return" data-vn-wizard data-vn-form>
 							<div class="row g-4">
 								<div class="col-lg-3 d-none d-lg-block">
 									<ol
@@ -399,7 +385,7 @@
 								<div class="col-12 col-lg-9">
 									<div class="vstack gap-3">
 										<div
-											class="d-flex align-items-center gap-2 rounded-2 px-2 py-1"
+											class="d-flex align-items-center gap-2 rounded-2 small px-2 py-1"
 											data-vn-tone="secondary"
 										>
 											<span class="status-dot flex-shrink-0" aria-hidden="true"></span>
@@ -408,16 +394,14 @@
 										<fieldset name="parcel" data-vn-wizard-step>
 											<legend class="h5 mb-3">Parcel</legend>
 											<div class="row g-3">
-												<div class="col-12 col-sm-6" data-wizard-field>
+												<div class="col-12 col-sm-6">
 													<div class="d-flex align-items-baseline justify-content-between gap-2">
 														<label for="form-wizard-side-contents" class="form-label mb-1"
 															>Contents</label
 														>
-														<span
-															id="form-wizard-side-contents-need"
-															class="small text-danger-emphasis"
-															data-wizard-need="Enter the contents"
-														></span>
+														<span class="invalid-feedback w-auto mt-0" data-vn-feedback="contents"
+															>Enter the contents.</span
+														>
 													</div>
 													<input
 														id="form-wizard-side-contents"
@@ -426,20 +410,17 @@
 														name="contents"
 														value="Empty crates"
 														autocomplete="off"
-														aria-describedby="form-wizard-side-contents-need"
 														required
 													/>
 												</div>
-												<div class="col-12 col-sm-6" data-wizard-field>
+												<div class="col-12 col-sm-6">
 													<div class="d-flex align-items-baseline justify-content-between gap-2">
 														<label for="form-wizard-side-weight" class="form-label mb-1"
 															>Weight in kg</label
 														>
-														<span
-															id="form-wizard-side-weight-need"
-															class="small text-danger-emphasis"
-															data-wizard-need="Enter 1 to 900"
-														></span>
+														<span class="invalid-feedback w-auto mt-0" data-vn-feedback="weight"
+															>Enter 1 to 900.</span
+														>
 													</div>
 													<input
 														id="form-wizard-side-weight"
@@ -450,7 +431,6 @@
 														max="900"
 														inputmode="numeric"
 														autocomplete="off"
-														aria-describedby="form-wizard-side-weight-need"
 														required
 													/>
 												</div>
@@ -469,16 +449,14 @@
 										<fieldset name="pickup" data-vn-wizard-step>
 											<legend class="h5 mb-3">Pickup</legend>
 											<div class="row g-3">
-												<div class="col-12 col-sm-6" data-wizard-field>
+												<div class="col-12 col-sm-6">
 													<div class="d-flex align-items-baseline justify-content-between gap-2">
 														<label for="form-wizard-side-origin" class="form-label mb-1"
 															>City</label
 														>
-														<span
-															id="form-wizard-side-origin-need"
-															class="small text-danger-emphasis"
-															data-wizard-need="Enter a city"
-														></span>
+														<span class="invalid-feedback w-auto mt-0" data-vn-feedback="origin"
+															>Enter a city.</span
+														>
 													</div>
 													<input
 														id="form-wizard-side-origin"
@@ -486,18 +464,15 @@
 														type="text"
 														name="origin"
 														autocomplete="off"
-														aria-describedby="form-wizard-side-origin-need"
 														required
 													/>
 												</div>
-												<div class="col-12 col-sm-6" data-wizard-field>
+												<div class="col-12 col-sm-6">
 													<div class="d-flex align-items-baseline justify-content-between gap-2">
 														<label for="form-wizard-side-date" class="form-label mb-1">Date</label>
-														<span
-															id="form-wizard-side-date-need"
-															class="small text-danger-emphasis"
-															data-wizard-need="Choose a date"
-														></span>
+														<span class="invalid-feedback w-auto mt-0" data-vn-feedback="date"
+															>Choose a date.</span
+														>
 													</div>
 													<input
 														id="form-wizard-side-date"
@@ -506,7 +481,6 @@
 														name="date"
 														value="2027-01-14"
 														autocomplete="off"
-														aria-describedby="form-wizard-side-date-need"
 														required
 													/>
 												</div>
@@ -533,16 +507,16 @@
 										<fieldset name="delivery" data-vn-wizard-step>
 											<legend class="h5 mb-3">Delivery</legend>
 											<div class="row g-3">
-												<div class="col-12 col-sm-6" data-wizard-field>
+												<div class="col-12 col-sm-6">
 													<div class="d-flex align-items-baseline justify-content-between gap-2">
 														<label for="form-wizard-side-destination" class="form-label mb-1"
 															>City</label
 														>
 														<span
-															id="form-wizard-side-destination-need"
-															class="small text-danger-emphasis"
-															data-wizard-need="Enter a city"
-														></span>
+															class="invalid-feedback w-auto mt-0"
+															data-vn-feedback="destination"
+															>Enter a city.</span
+														>
 													</div>
 													<input
 														id="form-wizard-side-destination"
@@ -551,7 +525,6 @@
 														name="destination"
 														value="Bergen"
 														autocomplete="off"
-														aria-describedby="form-wizard-side-destination-need"
 														required
 													/>
 												</div>
@@ -706,6 +679,7 @@
 							class="vstack gap-3"
 							aria-label="Checkout"
 							data-vn-wizard
+							data-vn-form
 						>
 							<ol
 								class="list-group list-group-numbered list-group-horizontal-md steps d-none d-md-flex"
@@ -741,7 +715,7 @@
 								</li>
 							</ol>
 							<div
-								class="d-flex align-items-center gap-2 rounded-2 px-2 py-1"
+								class="d-flex align-items-center gap-2 rounded-2 small px-2 py-1"
 								data-vn-tone="secondary"
 							>
 								<span class="status-dot flex-shrink-0" aria-hidden="true"></span>
@@ -750,14 +724,12 @@
 							<fieldset name="contact" data-vn-wizard-step>
 								<legend class="h5 mb-3">Contact</legend>
 								<div class="row g-3">
-									<div class="col-12 col-sm-6" data-wizard-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="form-wizard-checkout-email" class="form-label mb-1">Email</label>
-											<span
-												id="form-wizard-checkout-email-need"
-												class="small text-danger-emphasis"
-												data-wizard-need="Enter an email"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="email"
+												>Enter an email.</span
+											>
 										</div>
 										<input
 											id="form-wizard-checkout-email"
@@ -766,18 +738,15 @@
 											name="email"
 											value="mara.lind@harbor.example"
 											autocomplete="email"
-											aria-describedby="form-wizard-checkout-email-need"
 											required
 										/>
 									</div>
-									<div class="col-12 col-sm-6" data-wizard-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="form-wizard-checkout-phone" class="form-label mb-1">Phone</label>
-											<span
-												id="form-wizard-checkout-phone-need"
-												class="small text-danger-emphasis"
-												data-wizard-need="Enter a phone number"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="phone"
+												>Enter a phone number.</span
+											>
 										</div>
 										<input
 											id="form-wizard-checkout-phone"
@@ -786,7 +755,6 @@
 											name="phone"
 											value="+47 555 01 42"
 											autocomplete="tel"
-											aria-describedby="form-wizard-checkout-phone-need"
 											required
 										/>
 									</div>
@@ -805,14 +773,12 @@
 							<fieldset name="address" data-vn-wizard-step>
 								<legend class="h5 mb-3">Address</legend>
 								<div class="row g-3">
-									<div class="col-12 col-sm-6" data-wizard-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="form-wizard-checkout-name" class="form-label mb-1">Name</label>
-											<span
-												id="form-wizard-checkout-name-need"
-												class="small text-danger-emphasis"
-												data-wizard-need="Enter a name"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="name"
+												>Enter a name.</span
+											>
 										</div>
 										<input
 											id="form-wizard-checkout-name"
@@ -821,20 +787,17 @@
 											name="name"
 											value="Mara Lind"
 											autocomplete="name"
-											aria-describedby="form-wizard-checkout-name-need"
 											required
 										/>
 									</div>
-									<div class="col-12 col-sm-6" data-wizard-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="form-wizard-checkout-street" class="form-label mb-1"
 												>Street</label
 											>
-											<span
-												id="form-wizard-checkout-street-need"
-												class="small text-danger-emphasis"
-												data-wizard-need="Enter a street"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="street"
+												>Enter a street.</span
+											>
 										</div>
 										<input
 											id="form-wizard-checkout-street"
@@ -843,20 +806,17 @@
 											name="street"
 											value="12 Quay Street"
 											autocomplete="address-line1"
-											aria-describedby="form-wizard-checkout-street-need"
 											required
 										/>
 									</div>
-									<div class="col-12 col-sm-4" data-wizard-field>
+									<div class="col-12 col-sm-4">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="form-wizard-checkout-postcode" class="form-label mb-1"
 												>Postcode</label
 											>
-											<span
-												id="form-wizard-checkout-postcode-need"
-												class="small text-danger-emphasis"
-												data-wizard-need="Enter it"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="postcode"
+												>Enter it.</span
+											>
 										</div>
 										<input
 											id="form-wizard-checkout-postcode"
@@ -865,18 +825,15 @@
 											name="postcode"
 											value="0150"
 											autocomplete="postal-code"
-											aria-describedby="form-wizard-checkout-postcode-need"
 											required
 										/>
 									</div>
-									<div class="col-12 col-sm-4" data-wizard-field>
+									<div class="col-12 col-sm-4">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="form-wizard-checkout-city" class="form-label mb-1">City</label>
-											<span
-												id="form-wizard-checkout-city-need"
-												class="small text-danger-emphasis"
-												data-wizard-need="Enter a city"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="city"
+												>Enter a city.</span
+											>
 										</div>
 										<input
 											id="form-wizard-checkout-city"
@@ -884,7 +841,6 @@
 											type="text"
 											name="city"
 											autocomplete="address-level2"
-											aria-describedby="form-wizard-checkout-city-need"
 											required
 										/>
 									</div>
@@ -927,14 +883,12 @@
 							<fieldset name="payment" data-vn-wizard-step>
 								<legend class="h5 mb-3">Payment</legend>
 								<div class="row g-3">
-									<div class="col-12" data-wizard-field>
+									<div class="col-12">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="form-wizard-checkout-card" class="form-label mb-1">Card</label>
-											<span
-												id="form-wizard-checkout-card-need"
-												class="small text-danger-emphasis"
-												data-wizard-need="Enter 16 digits"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="card"
+												>Enter 16 digits.</span
+											>
 										</div>
 										<input
 											id="form-wizard-checkout-card"
@@ -945,20 +899,17 @@
 											inputmode="numeric"
 											pattern="(\d{4} ?){3}\d{4}"
 											autocomplete="cc-number"
-											aria-describedby="form-wizard-checkout-card-need"
 											required
 										/>
 									</div>
-									<div class="col-12 col-sm-6" data-wizard-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="form-wizard-checkout-expires" class="form-label mb-1"
 												>Expires</label
 											>
-											<span
-												id="form-wizard-checkout-expires-need"
-												class="small text-danger-emphasis"
-												data-wizard-need="Enter MM/YY"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="expires"
+												>Enter MM/YY.</span
+											>
 										</div>
 										<input
 											id="form-wizard-checkout-expires"
@@ -969,18 +920,15 @@
 											inputmode="numeric"
 											pattern="(0[1-9]|1[0-2])/\d{2}"
 											autocomplete="cc-exp"
-											aria-describedby="form-wizard-checkout-expires-need"
 											required
 										/>
 									</div>
-									<div class="col-12 col-sm-6" data-wizard-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="form-wizard-checkout-code" class="form-label mb-1">Code</label>
-											<span
-												id="form-wizard-checkout-code-need"
-												class="small text-danger-emphasis"
-												data-wizard-need="Enter 3 digits"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="code"
+												>Enter 3 digits.</span
+											>
 										</div>
 										<input
 											id="form-wizard-checkout-code"
@@ -991,7 +939,6 @@
 											pattern="\d{3}"
 											maxlength="3"
 											autocomplete="cc-csc"
-											aria-describedby="form-wizard-checkout-code-need"
 											required
 										/>
 									</div>

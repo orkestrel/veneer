@@ -201,6 +201,7 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 - Where buttons of a region look alike, name the object in the accessible name alone: `aria-label="Remove manifest.pdf"`.
 - For a copy, show the icon alone: `engines-platform.md` § VeneerCopier draws the green check and the red x.
 - For a password, show an eye icon alone, a `btn btn-body` in the field's `input-group`, named `Show password`: `engines-forms.md` § VeneerPassword.
+- On a button that carries `aria-pressed`, keep one name in both states: the attribute tells the state.
 
 ## Draw an icon
 

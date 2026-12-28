@@ -9,7 +9,7 @@ import {
 	createVeneerAutocompletePlugin,
 } from '@src/browser'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
-import { adoptSheet, clickAccessible, mount, readName } from '@orkestrel/test/browser'
+import { adoptSheet, clickAccessible, mount, pressKeys, readName } from '@orkestrel/test/browser'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { Documents } from '../../../app/browser/Documents.js'
@@ -339,9 +339,7 @@ describe('Documents', () => {
 			await expect.element(remove).toHaveAccessibleName('Remove')
 			expect(remove.classList.contains('btn-danger')).toBe(true)
 			expect(remove.classList.contains('btn-outline-danger')).toBe(false)
-			expect(status.textContent).toBe(
-				'Press Remove again to remove release-notes.txt and its saved text from this page session. This cannot be undone.',
-			)
+			expect(status.textContent).toBe('Press Remove again. This is permanent.')
 			await userEvent.click(rename)
 			await expect
 				.element(page.getByRole('dialog', { name: 'Rename document', exact: true }))
@@ -430,6 +428,128 @@ describe('Documents', () => {
 					COMPONENT_WAIT,
 				)
 				expect(document.activeElement).toBe(renameButton)
+			}
+		} finally {
+			await page.viewport(VIEWPORT.width, VIEWPORT.height)
+		}
+	})
+
+	it('paints the workspace status with data-vn-tone, status-dot, and output for Remove and Discard across clean, dirty, armed, and failed states', async () => {
+		const root = requireValue(host.value)
+		const composition = requireValue(documents.value)
+		const strip = requireValue(root.querySelector<HTMLElement>('[data-documents-strip]'))
+		const dot = requireValue(strip.firstElementChild)
+		const status = requireValue(root.querySelector<HTMLOutputElement>('[data-documents-status]'))
+		const remove = requireValue(root.querySelector<HTMLButtonElement>('#documents-remove'))
+		const discard = requireValue(root.querySelector<HTMLButtonElement>('#documents-discard'))
+		const editor = page.getByRole('textbox', { name: 'Document text', exact: true })
+		expect([
+			strip.dataset.vnTone,
+			dot.classList.contains('status-dot'),
+			dot.getAttribute('aria-hidden'),
+			status.getAttribute('for'),
+			status.textContent,
+		]).toStrictEqual([
+			'secondary',
+			true,
+			'true',
+			'documents-remove documents-discard',
+			'No unsaved changes.',
+		])
+		await userEvent.click(remove)
+		expect([strip.dataset.vnTone, status.textContent]).toStrictEqual([
+			'warning',
+			'Press Remove again. This is permanent.',
+		])
+		await pressKeys('{Escape}')
+		expect([strip.dataset.vnTone, status.textContent]).toStrictEqual([
+			'secondary',
+			'No unsaved changes.',
+		])
+		await editor.fill('Unsaved draft text')
+		expect([strip.dataset.vnTone, status.textContent]).toStrictEqual([
+			'secondary',
+			'Unsaved changes. Save or Discard first.',
+		])
+		await userEvent.click(discard)
+		expect([
+			strip.dataset.vnTone,
+			status.textContent,
+			discard.classList.contains('btn-danger'),
+		]).toStrictEqual(['warning', 'Press Discard again to drop your changes.', true])
+		await pressKeys('{Escape}')
+		expect([
+			strip.dataset.vnTone,
+			status.textContent,
+			discard.classList.contains('btn-body'),
+		]).toStrictEqual(['secondary', 'Unsaved changes. Save or Discard first.', true])
+		// Removing the open path from the workspace causes Save to fail on the real store.
+		composition.workspace?.remove('release-notes.txt')
+		await clickAccessible('button', 'Save')
+		expect([
+			strip.dataset.vnTone,
+			status.textContent,
+			status.classList.contains('alert'),
+			status.classList.contains('alert-danger'),
+			strip.querySelector('svg'),
+		]).toStrictEqual(['danger', 'Not saved. Your draft stays. Save again.', false, false, null])
+		await userEvent.click(discard)
+		expect(strip.dataset.vnTone).toBe('warning')
+		await pressKeys('{Escape}')
+		expect([strip.dataset.vnTone, status.textContent]).toStrictEqual([
+			'danger',
+			'Not saved. Your draft stays. Save again.',
+		])
+	})
+
+	it('keeps the document editor in place across status sentences at 390 px and 1280 px', async () => {
+		try {
+			const root = requireValue(host.value)
+			const composition = requireValue(documents.value)
+			const form = requireValue(root.querySelector<HTMLFormElement>('[data-documents-form]'))
+			const editorField = requireValue(root.querySelector<HTMLTextAreaElement>('#documents-text'))
+			const remove = requireValue(root.querySelector<HTMLButtonElement>('#documents-remove'))
+			const discard = requireValue(root.querySelector<HTMLButtonElement>('#documents-discard'))
+			const editor = page.getByRole('textbox', { name: 'Document text', exact: true })
+			for (const width of [390, 1280]) {
+				await page.viewport(width, 844)
+				await waitForPaint()
+				const offsets: number[] = []
+				offsets.push(
+					Math.round(editorField.getBoundingClientRect().top - form.getBoundingClientRect().top),
+				)
+				await userEvent.click(remove)
+				offsets.push(
+					Math.round(editorField.getBoundingClientRect().top - form.getBoundingClientRect().top),
+				)
+				await pressKeys('{Escape}')
+				offsets.push(
+					Math.round(editorField.getBoundingClientRect().top - form.getBoundingClientRect().top),
+				)
+				await editor.fill(`Draft at ${width}`)
+				offsets.push(
+					Math.round(editorField.getBoundingClientRect().top - form.getBoundingClientRect().top),
+				)
+				await userEvent.click(discard)
+				offsets.push(
+					Math.round(editorField.getBoundingClientRect().top - form.getBoundingClientRect().top),
+				)
+				await pressKeys('{Escape}')
+				offsets.push(
+					Math.round(editorField.getBoundingClientRect().top - form.getBoundingClientRect().top),
+				)
+				const saved = composition.workspace?.read('release-notes.txt') ?? ''
+				composition.workspace?.remove('release-notes.txt')
+				await clickAccessible('button', 'Save')
+				offsets.push(
+					Math.round(editorField.getBoundingClientRect().top - form.getBoundingClientRect().top),
+				)
+				composition.workspace?.write('release-notes.txt', saved)
+				await clickAccessible('button', 'Save')
+				offsets.push(
+					Math.round(editorField.getBoundingClientRect().top - form.getBoundingClientRect().top),
+				)
+				expect(offsets).toStrictEqual(offsets.map(() => offsets[0]))
 			}
 		} finally {
 			await page.viewport(VIEWPORT.width, VIEWPORT.height)

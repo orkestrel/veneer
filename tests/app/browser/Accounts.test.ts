@@ -1,4 +1,4 @@
-import { requireValue, waitForCondition } from '@orkestrel/test'
+import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { readPerception, readStyle, readText } from '@orkestrel/test/browser'
 import { VeneerRegistry, createBootstrapModalPlugin, createVeneerToaster } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -509,5 +509,73 @@ describe('Accounts', () => {
 			)
 			.toBeVisible()
 		expect(modal.phase).toBe('shown')
+	})
+
+	it('focuses Find account when Clear runs inline at 1280 px and returns to Filters after reopening at 390 px', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		const search = page.getByRole('searchbox', { name: 'Find account', exact: true })
+		const clear = requireValue(
+			document.querySelector<HTMLButtonElement>('[data-accounts-filters] [data-accounts-clear]'),
+		)
+		await page.getByRole('combobox', { name: 'Owner', exact: true }).selectOptions('Alex Morgan')
+		await userEvent.click(clear)
+		await expect.element(search).toHaveFocus()
+		await page.viewport(390, 844)
+		await waitForPaint()
+		const filters = page.getByRole('button', { name: 'Filters', exact: true })
+		await filters.click()
+		await expect.element(page.getByRole('dialog', { name: 'Filters', exact: true })).toBeVisible()
+		await page.getByRole('combobox', { name: 'Owner', exact: true }).selectOptions('Alex Morgan')
+		await userEvent.click(clear)
+		await waitForCondition(
+			'Clear closes Filters and focuses Find account at 390 px',
+			() => document.activeElement === search.element(),
+			COMPONENT_WAIT,
+		)
+		await filters.click()
+		await expect.element(page.getByRole('dialog', { name: 'Filters', exact: true })).toBeVisible()
+		await page.getByRole('button', { name: 'Close filters', exact: true }).click()
+		await waitForCondition(
+			'closing Filters after Clear returns focus to Filters at 390 px',
+			() => document.activeElement === filters.element(),
+			COMPONENT_WAIT,
+		)
+	})
+
+	it('focuses the saved row after the editor closes when editing sorts the account to another page', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		const dialog = requireValue(document.querySelector<HTMLElement>('[data-accounts-modal]'))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
+		const seen = createRecorder<readonly [Element | null]>()
+		dialog.addEventListener('hidden.bs.modal', () => {
+			seen.handler(document.querySelector('input[aria-label="Select Northline Freight"]'))
+		})
+		await page.getByRole('button', { name: 'Value', exact: true }).click()
+		await page.getByRole('button', { name: 'Open Northline Freight', exact: true }).click()
+		await expect
+			.element(page.getByRole('dialog', { name: 'Northline Freight', exact: true }))
+			.toBeVisible()
+		await page.getByRole('button', { name: 'Edit Northline Freight', exact: true }).click()
+		await waitForCondition('editor opens for Edit', () => modal.phase === 'shown', COMPONENT_WAIT)
+		await page
+			.getByRole('spinbutton', { name: 'Annual value (required)', exact: true })
+			.fill('200000')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition(
+			'editor closes after sort',
+			() => modal.phase === 'hidden',
+			COMPONENT_WAIT,
+		)
+		const box = requireValue(document.querySelector('input[aria-label="Select Northline Freight"]'))
+		expect(readPerception('Accounts status')).toBe('Account saved. It is on page 3.')
+		expect(seen.count).toBe(1)
+		expect(seen.calls[0]?.[0]).toBe(box)
+		expect(document.activeElement).toBe(box)
 	})
 })

@@ -2085,6 +2085,48 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		).toStrictEqual(['regain-21'])
 	})
 
+	it('proves return.md focus order, seats, targets, openers, and planted faults', () => {
+		const matrix = readMatrix(MATRIX_ROOT, 'return')
+		const order = filterMatrixRows(matrix, (row) => row.section === 'Order')
+		const seats = ['inside', 'elsewhere']
+		const targets = ['found', 'empty', 'refused', 'throws', 'absent']
+		const openers = ['stands', 'gone']
+		const subjects = [
+			...buildMatrixSubjects({ seat: ['inside'], target: targets, opener: ['stands'] }),
+			{ seat: 'inside', target: 'empty', opener: 'gone' },
+			...buildMatrixSubjects({ seat: ['elsewhere'], target: ['found'], opener: openers }),
+		]
+		expect(order.rows).toHaveLength(6)
+		expect(scanMatrixUnlisted(order, 'seat', seats)).toStrictEqual([])
+		expect(scanMatrixUnlisted(order, 'target', targets)).toStrictEqual([])
+		expect(scanMatrixUnlisted(order, 'opener', openers)).toStrictEqual([])
+		for (const key of ['lands', 'error'])
+			expect(scanMatrixSilent(order, subjects, key)).toStrictEqual([])
+		expect(scanMatrixIdle(order, subjects)).toStrictEqual([])
+		const spoken: Parameters<typeof scanMatrixSpoken>[1] = [
+			[/\bgone opener\b/iu, ['opener']],
+			[/\bthrows\b/iu, ['target']],
+			[/\boutside the surface\b/iu, ['seat']],
+		]
+		expect(scanMatrixSpoken(matrix, spoken)).toStrictEqual([])
+
+		expect(scanMatrixSilent(dropMatrixRow(order, 'return-3'), subjects, 'lands')).toHaveLength(1)
+		expect(
+			scanMatrix(appendMatrixConflict(order, 'return-1', 'lands', 'opener')).map(
+				({ rule }) => rule,
+			),
+		).toContain('conflict')
+		expect(
+			scanMatrixUnlisted(order, 'target', [...targets, 'phantom']).map(({ id }) => id),
+		).toStrictEqual(['phantom'])
+		expect(
+			scanMatrixIdle(
+				order,
+				subjects.filter(({ seat }) => seat !== 'elsewhere'),
+			).map(({ id }) => id),
+		).toStrictEqual(['return-6'])
+	})
+
 	it('proves form.md feedback, summary, render order, reserved line, dirtiness transitions, departure, impossible pairs, document source, and planted faults', () => {
 		const matrix = readMatrix(MATRIX_ROOT, 'form')
 		const feedback = filterMatrixRows(matrix, (row) => row.section === 'Feedback')

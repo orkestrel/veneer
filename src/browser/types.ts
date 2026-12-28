@@ -887,7 +887,7 @@ export interface BootstrapAlertInterface extends BootstrapComponentInterface {
  * @example
  * ```ts
  * function press(button: BootstrapButtonInterface): void {
- * 	if (!button.isActive()) button.toggle()
+ * 	button.toggle(true)
  * }
  * ```
  */
@@ -959,11 +959,11 @@ export interface BootstrapCollapseInterface extends BootstrapComponentInterface 
 	isShown(): boolean
 	/** Reports the panel's transition phase. */
 	readonly phase: VisibilityPhase
-	/** Expands the panel and collapses its open siblings under the configured parent. */
+	/** Expands the panel and collapses its open siblings under the configured parent; does nothing while the panel moves. */
 	show(): void
-	/** Collapses the panel. */
+	/** Collapses the panel; does nothing while the panel moves. */
 	hide(): void
-	/** Collapses an expanded panel and expands a collapsed one. */
+	/** Collapses an expanded panel and expands a collapsed one; does nothing while the panel moves. */
 	toggle(): void
 }
 
@@ -1287,7 +1287,7 @@ export interface BootstrapTipSanitizeOptions {
  */
 export interface BootstrapAlertOptions {
 	/** Returns focus to an ordered fallback after `closed.bs.alert` when the alert held focus before removal; leaves focus alone when focus stood outside or on `body`. Default: off. */
-	readonly returnFocus?: FocusReturnOptions
+	readonly returnFocus?: Omit<FocusReturnOptions, 'target'>
 	/** Lists the hooks the factory binds to the alert's wire events. */
 	readonly on?: ComponentHooks<BootstrapAlertEventMap>
 }
@@ -1456,11 +1456,13 @@ export interface BootstrapDropdownOptions {
 export type FocusReturnHandler = () => Element | null | undefined
 
 /**
- * Configures ordered focus destinations when an overlay's opener is unavailable or an alert closes.
+ * Configures the ordered focus destinations of an overlay or alert that closes.
  * @example
  * const options: FocusReturnOptions = { fallback: [document.body] }
  */
 export interface FocusReturnOptions {
+	/** Names the target tried before the opener. The function runs at the return; when it returns nothing or an element that takes no focus, the opener is tried, then `fallback`. Markup carries no function. */
+	readonly target?: FocusReturnHandler
 	/** Lists fallback targets in priority order after the opener. A selector, the form markup gives, names its first match in the host's document, and a function runs at the return. */
 	readonly fallback?: ReadonlyArray<string | HTMLElement | FocusReturnHandler>
 	/** If `true`, passes `{ preventScroll: true }` to `focus()`; if `false`, lets the browser scroll the target into view. Default: `false`. */

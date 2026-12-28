@@ -84,10 +84,7 @@ export class ToastQueue implements VeneerComponentInterface {
 			: createVeneerConfirm(clear, {
 					// With no toast in the stack the press drops nothing, so it needs no second one.
 					when: () => (stack ? (this.#toasters.get(stack)?.toasts.size ?? 0) : 0) > 0,
-					on: {
-						arm: () => this.#write('Press again to drop every receipt.', 'warning'),
-						disarm: () => this.#rest(),
-					},
+					describe: () => 'Press Clear again to drop every receipt.',
 				})
 	}
 

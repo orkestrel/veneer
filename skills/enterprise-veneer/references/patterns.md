@@ -26,7 +26,7 @@
 
 - Report each result in one place.
 - Keep the `output` and the `status` line in the page from the start, and change their words alone.
-- On a line that must stand out, write `rounded-2 small px-2 py-1` from the start and change `data-vn-tone` with the words: the attribute paints the words, the fill, and a `status-dot` with no key inside the line, and `secondary` leaves the fill out. Refuse `bg-KEY-subtle`, `text-KEY-emphasis`, and `status-dot-KEY` on that line.
+- On a line that must stand out, write `rounded-2 small px-2 py-1` from the start and change `data-vn-tone` with the words, by its row of `classes.md` § Modifiers.
 - Write a result as a sentence with its object: `3 shipments delivered.` Name what was left out: `2 are locked and stay open.`
 - Write a failure as one line with what failed, what stands, and the next step: `The rates did not save. Your changes are still here. Try again.`
 - At the next edit, clear the words of the last result.
@@ -42,7 +42,7 @@
 
 - Refuse a dialog where two presses or an `Undo` serve.
 - Where a button stands beside the gated one, write `data-vn-confirm-kept` on the gated one: the armed word then moves no neighbor.
-- Under `data-vn-confirm-kept`, write an `id` on the button, put its `status` line in an `output` whose `for` names that `id`, paint the line by § Report a result, and pass the sentence in `describe`: `describe: () => 'Press Discard again to drop your changes.'` The engine then puts `btn-danger` in the place of the variant class of the button, writes the sentence in the `output` and `warning` in the `data-vn-tone` around it, and puts all three back before `disarm.vn.confirm` and before the second press acts. Refuse a class swap, and a write of that sentence or that tone, in `arm.vn.confirm` and `disarm.vn.confirm`. Write the result of the action in the `click` of the button, which runs after the engine put the line back.
+- Under `data-vn-confirm-kept`, write an `id` on the button, put its `status` line in an `output` whose `for` names that `id`, paint the line by § Report a result, and pass the sentence in `describe`: `describe: () => 'Press Discard again to drop your changes.'` Leave the armed look and its return to the engine, by `engines-components.md` § VeneerConfirm. Write the result of the action in the `click` of the button, which runs after the engine put the line back.
 - Where the action can have nothing to lose, pass `when`: `when: () => model.dirty`.
 - For a question, put the button and the question in the two `tab-pane` of one `tab-content level`. Write `role="alertdialog"` and `aria-labelledby` on the question, with the verb and `Cancel` as its buttons. Move `active` to it, focus `Cancel`, take Escape as `Cancel`, and return the focus to the button.
 - After a removal, focus the next row, then the row before it, then the button that adds one.

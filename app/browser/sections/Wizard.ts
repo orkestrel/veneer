@@ -1,11 +1,15 @@
-import type { VeneerComponentInterface, VeneerWizardInterface } from '@src/browser'
-import { isFormControl } from '@orkestrel/form/browser'
-import { VENEER_WIZARD_EVENTS, createVeneerWizard, showPane } from '@src/browser'
+import type {
+	VeneerComponentInterface,
+	VeneerFormInterface,
+	VeneerWizardInterface,
+} from '@src/browser'
+import { VENEER_WIZARD_EVENTS, createVeneerForm, createVeneerWizard, showPane } from '@src/browser'
 
-/** Words the refusals of each form in steps, fills its review, and shows its result; nothing moves on load. */
+/** Runs the form in steps specimens, fills each review from its form document, and shows its result; nothing moves on load. */
 export class Wizard implements VeneerComponentInterface {
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
+	readonly #forms: readonly VeneerFormInterface[]
 	readonly #wizards: readonly VeneerWizardInterface[]
 
 	/** Starts every form in steps inside the host.
@@ -13,12 +17,29 @@ export class Wizard implements VeneerComponentInterface {
 	 */
 	constructor(element: HTMLElement) {
 		this.#element = element
-		this.#wizards = [...element.querySelectorAll<HTMLFormElement>('form[data-vn-wizard]')].map(
-			(form) => createVeneerWizard(form),
+		const entries = [...element.querySelectorAll<HTMLFormElement>('form[data-vn-wizard]')].map(
+			(form) => {
+				const adapter: VeneerFormInterface = createVeneerForm(form, {
+					guarded: false,
+					binding: {
+						on: {
+							submit: (receipt) => {
+								const level = form.closest('.level')
+								showPane(level, 1)
+								level?.querySelector<HTMLElement>('[data-wizard-result]')?.focus()
+								adapter.document.abort(receipt)
+							},
+						},
+					},
+				})
+				return { form: adapter, wizard: createVeneerWizard(form) }
+			},
 		)
-		for (const wizard of this.#wizards) {
+		this.#forms = entries.map(({ form }) => form)
+		this.#wizards = entries.map(({ wizard }) => wizard)
+		for (const { form, wizard } of entries) {
 			this.#refuse(wizard)
-			this.#review(wizard)
+			this.#review(wizard, form)
 			this.#finish(wizard)
 		}
 	}
@@ -33,9 +54,10 @@ export class Wizard implements VeneerComponentInterface {
 		return this.#lifetime.signal.aborted
 	}
 
-	/** Releases every listener and ends every wizard, so each form shows all of its steps. */
+	/** Releases every listener, form adapter, and wizard, so each form shows all of its steps. */
 	destroy(): void {
 		this.#lifetime.abort()
+		for (const form of this.#forms) form.destroy()
 		for (const wizard of this.#wizards) wizard.destroy()
 	}
 
@@ -45,45 +67,36 @@ export class Wizard implements VeneerComponentInterface {
 		const listenerOptions = { signal: this.#lifetime.signal, capture: true }
 		form.addEventListener(
 			'invalid',
-			({ target }) => {
-				line.dataset.vnTone = 'danger'
-				this.#need(target)
-			},
-			listenerOptions,
-		)
-		form.addEventListener('input', ({ target }) => this.#need(target), listenerOptions)
-		form.addEventListener(
-			VENEER_WIZARD_EVENTS.change,
 			() => {
-				line.dataset.vnTone = 'secondary'
-				for (const need of form.querySelectorAll('[data-wizard-need]')) need.textContent = ''
+				line.dataset.vnTone = 'danger'
 			},
 			listenerOptions,
 		)
+		for (const name of [VENEER_WIZARD_EVENTS.change, 'reset'])
+			form.addEventListener(
+				name,
+				() => {
+					line.dataset.vnTone = 'secondary'
+				},
+				listenerOptions,
+			)
 	}
 
-	// Says what a refused field needs at the end of its label, and only a check adds the words.
-	#need(field: EventTarget | null): void {
-		if (!(field instanceof Element) || !isFormControl(field)) return
-		const need = field
-			.closest('[data-wizard-field]')
-			?.querySelector<HTMLElement>('[data-wizard-need]')
-		if (!need) return
-		const marked = field.closest('.was-validated') !== null
-		need.textContent = marked && !field.validity.valid ? (need.dataset.wizardNeed ?? '') : ''
-	}
-
-	#review(wizard: VeneerWizardInterface): void {
+	#review(wizard: VeneerWizardInterface, adapter: VeneerFormInterface): void {
 		const form = wizard.element
 		const listenerOptions = { signal: this.#lifetime.signal }
 		form.addEventListener(
 			VENEER_WIZARD_EVENTS.change,
 			() => {
 				for (const answer of wizard.step.querySelectorAll<HTMLElement>('[data-wizard-answer]')) {
-					const field = form.elements.namedItem(answer.dataset.wizardAnswer ?? '')
-					if (field instanceof HTMLSelectElement)
-						answer.textContent = field.selectedOptions[0]?.text ?? ''
-					else if (field instanceof HTMLInputElement) answer.textContent = field.value
+					const name = answer.dataset.wizardAnswer ?? ''
+					const raw = adapter.document.values[name]
+					const field = adapter.document.field(name)
+					const choice =
+						field?.control === 'select'
+							? field.choices.find((option) => option.value === raw)
+							: undefined
+					answer.textContent = choice?.label ?? (raw === undefined ? '' : String(raw))
 				}
 			},
 			listenerOptions,
@@ -104,15 +117,6 @@ export class Wizard implements VeneerComponentInterface {
 		const level = form.closest('.level')
 		const first = wizard.step
 		const listenerOptions = { signal: this.#lifetime.signal }
-		form.addEventListener(
-			'submit',
-			(event) => {
-				event.preventDefault()
-				showPane(level, 1)
-				level?.querySelector<HTMLElement>('[data-wizard-result]')?.focus()
-			},
-			listenerOptions,
-		)
 		level?.querySelector('[data-wizard-restart]')?.addEventListener(
 			'click',
 			() => {

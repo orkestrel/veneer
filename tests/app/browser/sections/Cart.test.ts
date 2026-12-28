@@ -1,3 +1,4 @@
+import type { FormSubmission } from '@orkestrel/form'
 import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import {
 	pressKeys,
@@ -11,6 +12,7 @@ import {
 	sendTouch,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
+import { createVeneerForm } from '@src/browser'
 import { Cart, collectNames } from '@app/browser'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -196,8 +198,8 @@ describe('Cart specimens', () => {
 			const form = requireValue(resolveSpecimen('One-page checkout').querySelector('form'))
 			requireValue(form.querySelector<HTMLElement>('[type="submit"]')).click()
 			await waitForPaint()
-			const need = requireValue(form.querySelector<HTMLElement>('#cart-code-need'))
-			expect(need.innerText).toBe('Enter 3 digits')
+			const need = requireValue(form.querySelector<HTMLElement>('[data-vn-feedback="code"]'))
+			expect(need.innerText).toBe('Enter 3 digits.')
 			expect(readPaintedContrast(need)).toBeGreaterThan(4.5)
 			form.reset()
 		}, 60_000)
@@ -419,15 +421,19 @@ describe('Cart specimens', () => {
 			expect(readRing(link)).toBeDefined()
 		}, 60_000)
 
-		it('refuses a checkout with an open field, reviews the answers before Pay, asks again after a change, and pays once', async () => {
+		it('refuses a checkout with an open field, locks fields during Review without moving the baseline, returns on Edit, and pays once', async () => {
 			const figure = resolveSpecimen('One-page checkout')
 			const form = requireValue(figure.querySelector('form'))
+			const adapter = createVeneerForm(form)
 			const line = requireValue(figure.querySelector('[role="status"]'))
 			const email = requireValue(form.querySelector<HTMLInputElement>('[name="email"]'))
 			const city = requireValue(form.querySelector<HTMLInputElement>('[name="city"]'))
 			const code = requireValue(form.querySelector<HTMLInputElement>('[name="code"]'))
 			const review = requireValue(form.querySelector('[type="submit"]'))
+			const fieldsets = [...form.querySelectorAll('fieldset')]
 			const steps = [...form.querySelectorAll('.level > .tab-pane')]
+			const submitted = createRecorder<readonly [FormSubmission, HTMLElement | undefined]>()
+			adapter.binding.emitter.on('submit', submitted.handler)
 			const framed = form.querySelectorAll(
 				'fieldset, input, select, .level, [role="status"], button',
 			)
@@ -456,7 +462,7 @@ describe('Cart specimens', () => {
 				document.activeElement,
 				line.textContent,
 			]).toStrictEqual([0, code, '1 field needs an answer.'])
-			await expect.element(code).toHaveAccessibleDescription('Enter 3 digits')
+			await expect.element(code).toHaveAccessibleDescription('Enter 3 digits.')
 			await userEvent.fill(email, 'mara')
 			await userEvent.click(review)
 			expect([document.activeElement, line.textContent]).toStrictEqual([
@@ -468,9 +474,32 @@ describe('Cart specimens', () => {
 			await userEvent.fill(code, '204')
 			expect(form.querySelectorAll('.is-invalid')).toHaveLength(0)
 			await userEvent.click(review)
+			await waitForPaint()
 			expect(steps.findIndex((step) => step.matches('.active'))).toBe(1)
 			expect(document.activeElement?.textContent.trim()).toBe('Review')
 			expect(line.textContent).toBe('Check the details, then pay.')
+			expect(fieldsets.every((set) => set.disabled)).toBe(true)
+			expect(submitted.calls[0]?.[0].values).toStrictEqual({
+				email: 'mara@harbor.example',
+				phone: '+47 555 01 42',
+				name: 'Mara Lind',
+				street: '12 Quay Street',
+				postcode: '0150',
+				city: 'Oslo',
+				country: 'NO',
+				card: '4111 1111 1111 1111',
+				expires: '09/28',
+				code: '204',
+			})
+			adapter.binding.emitter.off('submit', submitted.handler)
+			expect([
+				adapter.document.pending,
+				adapter.document.errors,
+				adapter.document.baseline.email,
+				adapter.document.baseline.code,
+				form.querySelectorAll('.is-invalid, [aria-invalid="true"]').length,
+				form.querySelectorAll('[data-vn-feedback].d-block').length,
+			]).toStrictEqual([undefined, [], 'mara.lind@harbor.example', undefined, 0, 0])
 			expect(
 				Object.fromEntries(
 					[...form.querySelectorAll<HTMLElement>('[data-cart-entry]')].map((entry) => [
@@ -488,19 +517,17 @@ describe('Cart specimens', () => {
 				card: '1111',
 			})
 			expect(readOffsetBoxes(framed, form)).toStrictEqual(boxes)
-			await userEvent.fill(city, 'Bergen')
-			expect([
-				steps.findIndex((step) => step.matches('.active')),
-				document.activeElement,
-				line.textContent,
-			]).toStrictEqual([0, city, 'A detail changed. Review again.'])
-			await userEvent.click(review)
 			await userEvent.click(requireValue(form.querySelector('[data-cart-edit]')))
 			expect([
 				steps.findIndex((step) => step.matches('.active')),
 				document.activeElement,
-			]).toStrictEqual([0, email])
+				line.textContent,
+				fieldsets.every((set) => !set.disabled),
+			]).toStrictEqual([0, email, rest, true])
+			await userEvent.fill(city, 'Bergen')
 			await userEvent.click(review)
+			expect(form.querySelector('[data-cart-entry="city"]')?.textContent).toBe('Bergen')
+			expect(fieldsets.every((set) => set.disabled)).toBe(true)
 			await userEvent.click(requireValue(form.querySelector('[data-cart-pay]')))
 			expect([steps.findIndex((step) => step.matches('.active')), line.textContent]).toStrictEqual([
 				2,
@@ -516,9 +543,35 @@ describe('Cart specimens', () => {
 				line.textContent,
 			]).toStrictEqual([0, email, rest])
 			expect([city.value, code.value]).toStrictEqual(['Oslo', ''])
+			await userEvent.click(review)
+			expect([document.activeElement, line.textContent]).toStrictEqual([
+				code,
+				'1 field needs an answer.',
+			])
+			form.reset()
 			await page.viewport(1280, 844)
 			await waitForPaint()
 			expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
+		}, 60_000)
+
+		it('keeps every checkout field box in place at 320 px when every field refuses', async () => {
+			await page.viewport(320, 844)
+			await waitForPaint()
+			const figure = resolveSpecimen('One-page checkout')
+			const form = requireValue(figure.querySelector('form'))
+			const line = requireValue(figure.querySelector('[role="status"]'))
+			const inputs = [...form.querySelectorAll<HTMLInputElement>('input')]
+			const controls = [...form.querySelectorAll('input, select')]
+			for (const input of inputs) await userEvent.clear(input)
+			await waitForPaint()
+			const before = readOffsetBoxes(controls, form)
+			await userEvent.click(requireValue(form.querySelector('[type="submit"]')))
+			await waitForPaint()
+			const feedbacks = [...form.querySelectorAll<HTMLElement>('[data-vn-feedback]')]
+			expect(line.textContent).toBe(`${inputs.length} fields need an answer.`)
+			expect(feedbacks.every((entry) => entry.classList.contains('d-block'))).toBe(true)
+			expect(readOffsetBoxes(controls, form)).toStrictEqual(before)
+			form.reset()
 		}, 60_000)
 
 		it('takes the amounts of the cart to the checkout and opens a paid one again', async () => {
@@ -601,17 +654,22 @@ describe('Cart', () => {
 	it('changes nothing on load, and answers no control after destroy', () => {
 		const fixture = render(markup)
 		const host = requireValue(fixture.querySelector<HTMLElement>('[data-cart]'))
-		const before = host.innerHTML
+		const baskets = [...host.querySelectorAll('[data-cart-basket]')]
+		const form = requireValue(host.querySelector<HTMLFormElement>('[data-cart-form]'))
+		const basketsBefore = baskets.map((basket) => basket.innerHTML)
+		const formBefore = form.outerHTML
 		const cart = new Cart(host)
 		try {
 			expect(cart.element).toBe(host)
-			expect(host.innerHTML).toBe(before)
+			expect(baskets.map((basket) => basket.innerHTML)).toStrictEqual(basketsBefore)
+			expect(form.querySelectorAll('.is-invalid')).toHaveLength(0)
 			readLabelledButton(host, 'More Ratchet strap').click()
-			expect(host.innerHTML).not.toBe(before)
+			expect(baskets[0]?.innerHTML).not.toBe(basketsBefore[0])
 			expect(cart.destroyed).toBe(false)
 			cart.destroy()
 			cart.destroy()
 			expect(cart.destroyed).toBe(true)
+			expect(form.outerHTML).toBe(formBefore)
 			const after = host.innerHTML
 			for (const control of host.querySelectorAll<HTMLElement>(
 				'[data-cart-step], [data-cart-remove], [data-cart-undo], [data-cart-edit], [data-cart-pay], [data-cart-restart]',

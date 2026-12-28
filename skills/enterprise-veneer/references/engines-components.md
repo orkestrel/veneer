@@ -112,19 +112,25 @@ Rules:
 <button class="btn btn-body" type="button" data-vn-confirm>Delete</button>
 ```
 
-| Part                               | On                                    | Written by | Meaning                                                                                                                   |
-| ---------------------------------- | ------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `data-vn-armed`                    | The host                              | Engine     | Waits for the second press                                                                                                |
-| A warning glyph and the armed word | The host, in the place of its content | Engine     | The armed label; the button keeps its width, takes the focus, and takes the word as its `aria-label` where it carries one |
+| Part                               | On                                                                                         | Written by | Meaning                                                                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `data-vn-armed`                    | The host                                                                                   | Engine     | Waits for the second press                                                                                                |
+| A warning glyph and the armed word | The host without `kept`, in the place of its content                                       | Engine     | The armed label; the button keeps its width, takes the focus, and takes the word as its `aria-label` where it carries one |
+| `id`                               | The host, under `kept`                                                                     | You        | The name that `for` of each `output` lists                                                                                |
+| `for`                              | An `output`, under `kept`                                                                  | You        | The `id` of the host; receives the sentence of `describe`                                                                 |
+| `data-vn-tone`                     | That `output`, or an element around it                                                     | You        | The tone of the line at rest: `classes.md` § Modifiers                                                                    |
+| `btn-danger`                       | The host, under `kept`                                                                     | Engine     | Stands in the place of the variant class while armed                                                                      |
+| The sentence of `describe`         | Each `output` whose `for` lists the `id` of the host                                       | Engine     | Stands in the place of the child nodes while armed                                                                        |
+| `data-vn-tone="warning"`           | Each such `output` where it carries `data-vn-tone`, or else its nearest ancestor that does | Engine     | Stands in the place of the tone at rest while armed                                                                       |
 
-| Option     | Attribute                              | Default     | Effect                                                                                                                                         |
-| ---------- | -------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `describe` | none                                   | `'Confirm'` | Armed word, from `(button)`; under `kept`, the sentence for each `output` whose `for` names the button                                         |
-| `duration` | none                                   | `5000`      | Milliseconds that it stays armed; `0` waits for the second press, Escape, or lost focus                                                        |
-| `guarded`  | `data-vn-confirm-guarded`, by presence | `false`     | On a button with `data-bs-dismiss`, refuses every other close of its `modal` or `offcanvas` and arms the button, unless `when` returns `false` |
-| `kept`     | `data-vn-confirm-kept`, by presence    | `false`     | Keeps the button's own content and name while armed, and puts `btn-danger` in the place of its variant class                                   |
-| `when`     | none                                   | none        | Lets a press act at once on `false`, from `(button)`                                                                                           |
-| `on`       | none                                   | none        | Listeners `arm`, `disarm`                                                                                                                      |
+| Option     | Attribute                              | Default     | Effect                                                                                                                                                                       |
+| ---------- | -------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `describe` | none                                   | `'Confirm'` | Armed word, from `(button)`; under `kept`, the sentence for each `output` whose `for` lists the `id` of the button, and no sentence without the option or from an empty text |
+| `duration` | none                                   | `5000`      | Milliseconds that it stays armed; `0` waits for the second press, Escape, or lost focus                                                                                      |
+| `guarded`  | `data-vn-confirm-guarded`, by presence | `false`     | On a button with `data-bs-dismiss`, refuses every other close of its `modal` or `offcanvas` and arms the button, unless `when` returns `false`                               |
+| `kept`     | `data-vn-confirm-kept`, by presence    | `false`     | Keeps the button's own content and name while armed, and puts `btn-danger` in the place of its variant class                                                                 |
+| `when`     | none                                   | none        | Lets a press act at once on `false`, from `(button)`                                                                                                                         |
+| `on`       | none                                   | none        | Listeners `arm`, `disarm`                                                                                                                                                    |
 
 | Member           | Returns                            | Effect                                      |
 | ---------------- | ---------------------------------- | ------------------------------------------- |
@@ -144,6 +150,7 @@ Rules:
 
 After:
 
+- A disarm, by the second press, Escape, lost focus, or the end of `duration`: under `kept`, the variant class, the tone, and the same child nodes of each `output` are back, before `disarm.vn.confirm` fires and before the second press acts.
 - `destroy()`: the resting content, name, and class are back, the `output` and its tone stand as before, and the close guard is gone, with no event.
 
 Rules:
@@ -152,6 +159,8 @@ Rules:
 - Confirm by two separate presses: the engine holds back the second click of a double click.
 - Name the loss in `describe`, as in `() => 'Delete 3 files'`. Write no glyph in it.
 - Under `kept`, pass the sentence in `describe` and write its `output` by `patterns.md` § Confirm a destructive action: the engine shows the armed state itself.
+- Under `kept`, refuse a class swap, a copy of the `output`, and a write of the sentence or of the tone in `arm.vn.confirm` and `disarm.vn.confirm`: the engine writes all three, and returns the variant class, the former tone, and the same child nodes with their listeners.
+- Expect a write of yours while armed to stay: the engine returns a part only while it holds the engine's own write, which is the sentence alone in the `output`, `warning` in the tone, and `btn-danger` with no other variant class on the button.
 - For a `modal` or an `offcanvas` that holds a draft, write `data-bs-dismiss`, `data-vn-confirm`, `data-vn-confirm-kept`, and `data-vn-confirm-guarded` on its `Cancel`, and pass `when`, which returns `true` while the draft holds a change. Refuse a `hide` listener of your own: the engine refuses Escape, a press on the backdrop, every other dismiss button, and `hide()`, arms `Cancel`, and lets the second press of `Cancel` close. Before your own `hide()` after a save, make `when` return `false`.
 
 ## VeneerDrag
@@ -401,8 +410,12 @@ Rules:
 
 ```html
 <div class="btn-toolbar gap-2" role="toolbar" aria-label="Label text" data-vn-rove>
-	<button class="btn btn-body active" type="button" aria-pressed="true">Bold</button>
-	<button class="btn btn-body" type="button" aria-pressed="false">Italic</button>
+	<button class="btn btn-body active" type="button" data-bs-toggle="button" aria-pressed="true">
+		Bold
+	</button>
+	<button class="btn btn-body" type="button" data-bs-toggle="button" aria-pressed="false">
+		Italic
+	</button>
 </div>
 ```
 

@@ -455,7 +455,7 @@ export class Mail implements PageInterface {
 		flag.title = `Flag: ${message.subject}`
 		flag.append(this.#glyph())
 		const control = createBootstrapButton(flag)
-		this.#sync(control, message.flagged)
+		control.toggle(message.flagged)
 		this.#items.set(message.id, row)
 		this.#flags.set(message.id, control)
 		this.#times.set(message.id, time)
@@ -552,14 +552,10 @@ export class Mail implements PageInterface {
 		if (badges.childElementCount > 0) middle.append(badges)
 		const flag = this.#flags.get(message.id)
 		if (flag !== undefined) {
-			this.#sync(flag, message.flagged)
+			flag.toggle(message.flagged)
 			row.replaceChildren(check, middle, flag.element)
 		} else row.replaceChildren(check, middle)
 		return row
-	}
-
-	#sync(control: BootstrapButtonInterface, flagged: boolean): void {
-		if (control.isActive() !== flagged) control.toggle()
 	}
 
 	// Draws the initials of a sender, whose name always stands beside them.
@@ -775,7 +771,7 @@ export class Mail implements PageInterface {
 		this.#attachment.hidden = message.attachment === undefined
 		this.#file.textContent = message.attachment ?? ''
 		this.#actions.hidden = false
-		this.#sync(this.#flagControl, message.flagged)
+		this.#flagControl.toggle(message.flagged)
 		this.#archiveButton.hidden = message.folder === 'archive'
 		const entries: Array<readonly [action: string, label: string]> = [['unread', 'Mark unread']]
 		if (message.folder !== 'inbox') entries.push(['inbox', 'To Inbox'])

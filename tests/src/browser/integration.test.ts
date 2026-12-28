@@ -9,6 +9,7 @@ import type {
 	BootstrapOffcanvasInterface,
 	BootstrapPopoverInterface,
 	BootstrapTooltipInterface,
+	FocusReturnOptions,
 	VeneerComponentInterface,
 	VeneerAttachEventMap,
 	VeneerAttachInterface,
@@ -133,6 +134,7 @@ import {
 	describeListboxCount,
 	describeTaggerNotice,
 	readListboxAnatomy,
+	returnFocus,
 	createBootstrapAlert,
 	createBootstrapPlugins,
 	createBootstrapTooltipPlugin,
@@ -227,6 +229,7 @@ import pressedMatrix from '../../fixtures/matrices/pressed.md?raw'
 import regainMatrix from '../../fixtures/matrices/regain.md?raw'
 import resetMatrix from '../../fixtures/matrices/reset.md?raw'
 import resizerMatrix from '../../fixtures/matrices/resizer.md?raw'
+import returnMatrix from '../../fixtures/matrices/return.md?raw'
 import roveMatrix from '../../fixtures/matrices/rove.md?raw'
 import overflowMatrix from '../../fixtures/matrices/overflow.md?raw'
 import splitterMatrix from '../../fixtures/matrices/splitter.md?raw'
@@ -9549,6 +9552,118 @@ describe('decision matrix parity', () => {
 		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
 		expect(
 			scanMatrixCases(replaceMatrixOutcome(matrix, 'regain-1', 'lands', 'body'), cases).length,
+		).toBeGreaterThan(0)
+	})
+
+	it('returns focus in the order return.md rules for every seat, target, and opener', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('return', returnMatrix),
+			(row) => row.section === 'Order',
+		)
+		const subjects = [
+			...buildMatrixSubjects({
+				seat: ['inside'],
+				target: ['found', 'empty', 'refused', 'throws', 'absent'],
+				opener: ['stands'],
+			}),
+			{ seat: 'inside', target: 'empty', opener: 'gone' },
+			...buildMatrixSubjects({
+				seat: ['elsewhere'],
+				target: ['found'],
+				opener: ['stands', 'gone'],
+			}),
+		]
+		const cases: MatrixCase[] = []
+		for (const subject of subjects) {
+			const root = render(
+				'<button id="opener" type="button">Open</button><button id="outside" type="button">Outside</button><button id="target" type="button">Target</button><button id="refused" type="button" disabled>Refused</button><button id="fallback" type="button">Fallback</button><div id="surface" tabindex="-1"><button id="inside" type="button">Inside</button></div>',
+			)
+			document.body.append(root)
+			const surface = requireValue(root.querySelector<HTMLElement>('#surface'))
+			const inside = requireValue(root.querySelector<HTMLButtonElement>('#inside'))
+			const opener = requireValue(root.querySelector<HTMLButtonElement>('#opener'))
+			const outside = requireValue(root.querySelector<HTMLButtonElement>('#outside'))
+			const target = requireValue(root.querySelector<HTMLButtonElement>('#target'))
+			const refused = requireValue(root.querySelector<HTMLButtonElement>('#refused'))
+			const fallback = requireValue(root.querySelector<HTMLButtonElement>('#fallback'))
+			const calls = createRecorder<readonly []>()
+			const errors = createRecorder<readonly [unknown]>()
+			const stopErrors = recordWindowErrors(window, (event) => errors.handler(event.error))
+			const fault = new Error('return target fault')
+			const options = new Map<string, FocusReturnOptions>([
+				[
+					'found',
+					{
+						target: () => {
+							calls.handler()
+							return target
+						},
+						fallback: [fallback],
+					},
+				],
+				[
+					'empty',
+					{
+						target: () => {
+							calls.handler()
+							return undefined
+						},
+						fallback: [fallback],
+					},
+				],
+				[
+					'refused',
+					{
+						target: () => {
+							calls.handler()
+							return refused
+						},
+						fallback: [fallback],
+					},
+				],
+				[
+					'throws',
+					{
+						target: () => {
+							calls.handler()
+							throw fault
+						},
+						fallback: [fallback],
+					},
+				],
+				['absent', { fallback: [fallback] }],
+			])
+			try {
+				for (const element of subject.opener === 'gone' ? [opener] : []) element.remove()
+				requireValue(
+					new Map<string, HTMLElement>([
+						['inside', inside],
+						['elsewhere', outside],
+					]).get(String(subject.seat)),
+				).focus()
+				returnFocus(surface, opener, requireValue(options.get(String(subject.target))))
+				const active = document.activeElement
+				const readings = new Map<Element | null, string>([
+					[target, 'target'],
+					[opener, 'opener'],
+					[fallback, 'fallback'],
+					[outside, calls.count === 0 ? 'kept, target uncalled' : 'kept, target called'],
+				])
+				cases.push({
+					subject,
+					observed: {
+						lands: requireValue(readings.get(active)),
+						error: errors.count > 0 ? 'reported' : 'nothing',
+					},
+				})
+			} finally {
+				stopErrors()
+				root.remove()
+			}
+		}
+		expect(scanMatrixCases(matrix, cases)).toStrictEqual([])
+		expect(
+			scanMatrixCases(replaceMatrixOutcome(matrix, 'return-1', 'lands', 'opener'), cases).length,
 		).toBeGreaterThan(0)
 	})
 

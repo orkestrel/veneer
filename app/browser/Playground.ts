@@ -6,7 +6,7 @@ import type {
 	PlaygroundToken,
 } from './types.js'
 import { attempt } from '@orkestrel/contract'
-import { createVeneer, destroyComponent, VeneerRegistry } from '@src/browser'
+import { createVeneer, destroyComponent, VeneerMarkupPolicy, VeneerRegistry } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
 import {
 	FRAGMENTS,
@@ -93,7 +93,9 @@ export class Playground {
 			const figures = collectFigures(section).filter((figure) => !this.#examples.has(figure))
 			if (figures.length === 0) continue
 			const template = root.ownerDocument.createElement('template')
-			template.innerHTML = markup
+			template.innerHTML = new VeneerMarkupPolicy(root.ownerDocument.defaultView ?? window).trust(
+				markup,
+			)
 			for (const figure of figures) this.#equip(figure, template.content)
 		}
 	}
@@ -367,7 +369,9 @@ export class Playground {
 
 	#parse({ editor, source }: PlaygroundExample, text: string): DocumentFragment {
 		const template = editor.ownerDocument.createElement('template')
-		template.innerHTML = expandSource(text, source.folds)
+		template.innerHTML = new VeneerMarkupPolicy(editor.ownerDocument.defaultView ?? window).trust(
+			expandSource(text, source.folds),
+		)
 		return template.content
 	}
 

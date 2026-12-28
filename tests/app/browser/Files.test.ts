@@ -315,10 +315,13 @@ describe('Files', () => {
 		expect([...reset.element().classList]).toContain('btn-danger')
 		expect([...reset.element().classList]).not.toContain('btn-body')
 		await pressKeys('{Escape}')
-		expect(strip.dataset.vnTone).toBe('secondary')
+		expect(strip.dataset.vnTone).toBe('danger')
+		expect(readPerception('Files status')).toBe(
+			'No files added. first.exe must be PDF, PNG, JPEG, or plain text.',
+		)
 		expect(dot.classList.contains('status-dot')).toBe(true)
 		expect(strip.className.match(tints)).toBeNull()
-		expect(readStyle(strip, 'background-color')).toBe('rgba(0, 0, 0, 0)')
+		expect(readStyle(strip, 'background-color')).not.toBe('rgba(0, 0, 0, 0)')
 		expect([...reset.element().classList]).toContain('btn-body')
 		expect([...reset.element().classList]).not.toContain('btn-danger')
 		await reset.click()
@@ -677,5 +680,65 @@ describe('Files', () => {
 		expect(document.activeElement).toBe(removeThird)
 		await page.getByRole('button', { name: 'Remove third.txt, 5 bytes', exact: true }).click()
 		expect(document.activeElement).toBe(input)
+	})
+
+	it('restores a multi-file refusal list as the same list element when an armed Reset disarms', async () => {
+		await buildShowcase()
+		await enterExample('Files')
+		const input = requireValue(document.querySelector<HTMLInputElement>('#files-input'))
+		const strip = requireValue(document.querySelector<HTMLElement>('[data-files-strip]'))
+		const status = page.getByRole('status', { name: 'Files status', exact: true }).element()
+		const reset = page.getByRole('button', { name: 'Reset', exact: true })
+		const secondRefused = new File(['0'], 'second.exe', { type: 'application/octet-stream' })
+		dispatchIntakeSelection(input, [NOTE])
+		dispatchIntakeSelection(input, [REFUSED, secondRefused])
+		const list = requireValue(status.querySelector('ul'))
+		expect(Array.from(list.querySelectorAll('li'), (row) => row.textContent)).toStrictEqual([
+			'first.exe: must be PDF, PNG, JPEG, or plain text.',
+			'second.exe: must be PDF, PNG, JPEG, or plain text.',
+		])
+		await reset.click()
+		expect([status.textContent, strip.dataset.vnTone]).toStrictEqual([
+			'Press Reset again to remove every held file.',
+			'warning',
+		])
+		expect(status.querySelector('ul')).toBeNull()
+		await pressKeys('{Escape}')
+		expect(status.querySelector('ul')).toBe(list)
+		expect(strip.dataset.vnTone).toBe('danger')
+		expect(Array.from(list.querySelectorAll('li'), (row) => row.textContent)).toStrictEqual([
+			'first.exe: must be PDF, PNG, JPEG, or plain text.',
+			'second.exe: must be PDF, PNG, JPEG, or plain text.',
+		])
+	})
+
+	it('keeps a later refused drop written while Reset is armed after Escape disarms Reset', async () => {
+		await buildShowcase()
+		await enterExample('Files')
+		const input = requireValue(document.querySelector<HTMLInputElement>('#files-input'))
+		const intake = requireValue(input.closest<HTMLElement>('[data-vn-intake]'))
+		const strip = requireValue(document.querySelector<HTMLElement>('[data-files-strip]'))
+		const status = page.getByRole('status', { name: 'Files status', exact: true }).element()
+		const reset = page.getByRole('button', { name: 'Reset', exact: true })
+		const secondRefused = new File(['0'], 'second.exe', { type: 'application/octet-stream' })
+		const thirdRefused = new File(['0'], 'third.exe', { type: 'application/octet-stream' })
+		dispatchIntakeSelection(input, [NOTE])
+		dispatchIntakeSelection(input, [REFUSED, secondRefused])
+		await reset.click()
+		expect([status.textContent, strip.dataset.vnTone]).toStrictEqual([
+			'Press Reset again to remove every held file.',
+			'warning',
+		])
+		dispatchFilesDrop(intake, [secondRefused, thirdRefused])
+		const later = requireValue(status.querySelector('ul'))
+		expect(strip.dataset.vnTone).toBe('danger')
+		await pressKeys('{Escape}')
+		expect(status.querySelector('ul')).toBe(later)
+		expect(strip.dataset.vnTone).toBe('danger')
+		expect([...reset.element().classList]).toContain('btn-body')
+		expect(Array.from(later.querySelectorAll('li'), (row) => row.textContent)).toStrictEqual([
+			'second.exe: must be PDF, PNG, JPEG, or plain text.',
+			'third.exe: must be PDF, PNG, JPEG, or plain text.',
+		])
 	})
 })

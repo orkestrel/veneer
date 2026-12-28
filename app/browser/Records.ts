@@ -6,7 +6,13 @@ import type {
 } from '@src/browser'
 import type { SpecimenTone } from './types.js'
 import { createGrid } from '@orkestrel/table'
-import { createVeneerConfirm, createVeneerResizer, createVeneerTable, showPane } from '@src/browser'
+import {
+	VeneerMarkupPolicy,
+	createVeneerConfirm,
+	createVeneerResizer,
+	createVeneerTable,
+	showPane,
+} from '@src/browser'
 import { RECORD_ROWS, RECORD_SCHEMA } from './constants.js'
 import {
 	buildElement,
@@ -42,7 +48,10 @@ export class Records {
 	 */
 	constructor(host: HTMLElement) {
 		this.#host = host
-		host.insertAdjacentHTML('beforeend', RECORDS_TEMPLATE)
+		host.insertAdjacentHTML(
+			'beforeend',
+			new VeneerMarkupPolicy(host.ownerDocument.defaultView ?? window).trust(RECORDS_TEMPLATE),
+		)
 		const table = host.querySelector('table')
 		const reset = host.querySelector<HTMLButtonElement>('button[data-record-reset]')
 		const state = host.querySelector<HTMLElement>('[data-record-state]')

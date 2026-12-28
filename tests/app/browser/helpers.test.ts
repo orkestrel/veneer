@@ -2,9 +2,10 @@ import type { VeneerInterface } from '@src/browser'
 import type { WakeRefusal } from '../../../app/browser/types.js'
 import { auditSchema, evaluateField, Form } from '@orkestrel/form'
 import { createGrid } from '@orkestrel/table'
-import { createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
+import { captureError, createRecorder, requireValue, waitForCondition } from '@orkestrel/test'
 import { render, waitForFrame } from '@orkestrel/test/browser'
 import {
+	TRUSTED_MARKUP_POLICY,
 	createBootstrapPlugins,
 	createBootstrapTooltipPlugin,
 	createVeneerToaster,
@@ -23,6 +24,7 @@ import {
 	PRICE_MESSAGES,
 	PRICE_ROWS,
 	PRICE_SCHEMA,
+	RECORD_ROWS,
 	RECORD_TONES,
 	SECTIONS,
 } from '../../../app/browser/constants.js'
@@ -2469,5 +2471,80 @@ describe('executeScript', () => {
 			for (const scope of scopes) scope.destroy()
 			stage.remove()
 		}
+	})
+})
+
+describe('markup policy', () => {
+	it('writes record and price row markup through VeneerMarkupPolicy under require-trusted-types-for script', async () => {
+		const root = render(
+			`<iframe title="Trusted" srcdoc="<meta http-equiv='Content-Security-Policy' content=&quot;require-trusted-types-for 'script'; trusted-types ${TRUSTED_MARKUP_POLICY}&quot;><main><table><tbody><tr data-record></tr><tr data-price></tr></tbody></table></main>"></iframe>`,
+		)
+		const frame = requireValue(root.querySelector('iframe'))
+		try {
+			await waitForCondition('the strict page loads', () =>
+				Boolean(frame.contentDocument?.querySelector('tr[data-price]')),
+			)
+			const strictDoc = requireValue(frame.contentDocument)
+			const probe = strictDoc.createElement('div')
+			const refused = captureError(() => {
+				probe.innerHTML = '<span>raw</span>'
+			})
+			expect(String(refused)).toContain('TrustedHTML')
+			const recordRow = requireValue(
+				strictDoc.querySelector<HTMLTableRowElement>('tr[data-record]'),
+			)
+			const priceRow = requireValue(strictDoc.querySelector<HTMLTableRowElement>('tr[data-price]'))
+			renderRecordRow(recordRow, requireValue(RECORD_ROWS[0]))
+			renderPriceRow(priceRow, requireValue(PRICE_ROWS[0]))
+			expect(recordRow.cells.length).toBeGreaterThan(0)
+			expect(recordRow.querySelector('[data-record-cell="title"]')?.textContent).toBe(
+				requireValue(RECORD_ROWS[0]).title,
+			)
+			expect(priceRow.cells.length).toBeGreaterThan(0)
+			expect(priceRow.querySelector('[data-price-sku]')?.textContent).toBe(
+				requireValue(PRICE_ROWS[0]).sku,
+			)
+		} finally {
+			root.remove()
+		}
+	})
+
+	it('passes every innerHTML and insertAdjacentHTML write in the owned app browser files through VeneerMarkupPolicy', () => {
+		const files = Object.entries(
+			import.meta.glob<string>(
+				[
+					'../../../app/browser/Board.ts',
+					'../../../app/browser/Documents.ts',
+					'../../../app/browser/Files.ts',
+					'../../../app/browser/Prices.ts',
+					'../../../app/browser/Records.ts',
+					'../../../app/browser/Settings.ts',
+					'../../../app/browser/Playground.ts',
+					'../../../app/browser/factories.ts',
+					'../../../app/browser/helpers.ts',
+					'../../../app/browser/sections/Questionnaire.ts',
+				],
+				{ query: '?raw', import: 'default', eager: true },
+			),
+		)
+		expect(files).toHaveLength(10)
+		const writePattern = /\.(?:innerHTML\s*=|insertAdjacentHTML\s*\()[\s\S]{0,200}/gu
+		const trustedPattern = /new VeneerMarkupPolicy\([^)]*\)\.trust\(/u
+		const matches = files.flatMap(([file, source]) =>
+			Array.from(
+				source.replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*$/gmu, '').matchAll(writePattern),
+				([snippet]) => ({
+					file,
+					trusted: trustedPattern.test(snippet),
+				}),
+			),
+		)
+		expect(matches).toHaveLength(16)
+		expect(matches.filter(({ trusted }) => !trusted)).toStrictEqual([])
+		// Control: an untrusted write fails the same pattern.
+		const planted = Array.from('host.innerHTML = rawMarkup'.matchAll(writePattern), ([snippet]) =>
+			trustedPattern.test(snippet),
+		)
+		expect(planted).toStrictEqual([false])
 	})
 })

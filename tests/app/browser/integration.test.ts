@@ -745,7 +745,7 @@ describe('showcase transport', () => {
 				await waitForText(
 					'Workspace refuses the contended save',
 					() => readPerception('Workspace status'),
-					'Changes could not be saved. Your draft is unchanged. Try Save again.',
+					'Not saved. Your draft stays. Save again.',
 					{ exact: true },
 				)
 				expect(readControlValue('textbox', 'Document text')).toBe('Retry this text')
@@ -2168,7 +2168,7 @@ describe('showcase journeys', () => {
 			await waitForText(
 				'dirty document recovery',
 				() => readText(status),
-				'Unsaved changes. Save or Discard before choosing, creating, renaming, or removing another document.',
+				'Unsaved changes. Save or Discard first.',
 				{ exact: true },
 			)
 			for (const name of ['accessibility-checklist.txt', 'handoff.txt', 'New', 'Rename', 'Remove'])
@@ -2224,9 +2224,7 @@ describe('showcase journeys', () => {
 				.getByRole('button', { name: 'Discard', exact: true })
 				.click()
 			expect(readControlValue('textbox', 'Document text')).toBe('Discard this later draft')
-			expect(readText(status)).toBe(
-				'Press Discard again to drop your changes to release-notes.txt. Its saved text stays.',
-			)
+			expect(readText(status)).toBe('Press Discard again to drop your changes.')
 			await page
 				.getByRole('region', { name: 'Write session documents', exact: true })
 				.getByRole('button', { name: 'Discard', exact: true })

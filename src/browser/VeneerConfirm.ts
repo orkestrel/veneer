@@ -31,7 +31,6 @@ import {
 	matchesDisabledElement,
 	matchesVisibleElement,
 	resolveDismissTarget,
-	writeText,
 	buildVeneerError,
 } from './helpers.js'
 import { VeneerHold } from './VeneerHold.js'
@@ -57,12 +56,28 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 	static #passes = new WeakMap<HTMLElement, Event>()
 	static #outputs = new WeakMap<
 		HTMLOutputElement,
-		{ readonly owner: VeneerConfirm; readonly rest: string; readonly written: string }
+		{
+			readonly owner: VeneerConfirm
+			readonly rest: readonly Node[]
+			readonly written: Text
+			readonly sentence: string
+		}
 	>()
 	static #tones = new WeakMap<
 		HTMLElement,
 		{ readonly owner: VeneerConfirm; readonly rest: string | null; readonly written: string }
 	>()
+
+	static #holds(
+		output: HTMLOutputElement,
+		entry: { readonly written: Text; readonly sentence: string },
+	): boolean {
+		return (
+			output.childNodes.length === 1 &&
+			output.firstChild === entry.written &&
+			entry.written.data === entry.sentence
+		)
+	}
 
 	#element: HTMLButtonElement
 	#context: ComponentContext<VeneerConfirmInterface>
@@ -278,9 +293,12 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 		for (const output of outputs) {
 			const last = VeneerConfirm.#outputs.get(output)
 			const rest =
-				last !== undefined && output.textContent === last.written ? last.rest : output.textContent
-			VeneerConfirm.#outputs.set(output, { owner: this, rest, written: sentence })
-			writeText(output, sentence)
+				last !== undefined && VeneerConfirm.#holds(output, last)
+					? last.rest
+					: Array.from(output.childNodes)
+			const written = output.ownerDocument.createTextNode(sentence)
+			VeneerConfirm.#outputs.set(output, { owner: this, rest, written, sentence })
+			output.replaceChildren(written)
 			const carrier = output.closest(`[${toneAttribute}]`)
 			if (isHTMLElement(carrier) && !tones.includes(carrier)) tones.push(carrier)
 		}
@@ -380,7 +398,7 @@ export class VeneerConfirm implements VeneerConfirmInterface {
 			const entry = VeneerConfirm.#outputs.get(output)
 			if (entry?.owner !== this) continue
 			VeneerConfirm.#outputs.delete(output)
-			if (output.textContent === entry.written) writeText(output, entry.rest)
+			if (VeneerConfirm.#holds(output, entry)) output.replaceChildren(...entry.rest)
 		}
 		const toneAttribute = ATTRIBUTE_NAMES.veneer.tone
 		for (const carrier of gate.tones) {

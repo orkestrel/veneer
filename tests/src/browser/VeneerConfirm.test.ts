@@ -3,14 +3,18 @@ import type { VeneerConfirmEventMap } from '@src/browser'
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
 import {
+	buildMatrixSubjects,
 	captureError,
 	createRecorder,
+	dropMatrixRow,
 	filterMatrixRows,
 	parseMatrix,
 	replaceMatrixOutcome,
 	requireValue,
+	scanMatrix,
 	scanMatrixCases,
 	scanMatrixIdle,
+	scanMatrixSilent,
 	waitForCondition,
 	waitForDelay,
 } from '@orkestrel/test'
@@ -1795,5 +1799,233 @@ describe('Confirm', () => {
 			scope.destroy()
 			root.remove()
 		}
+	})
+
+	it('restores kept output child nodes, order, and listeners in one write across every disarm and teardown', async () => {
+		const ends = ['press', 'elapse', 'leave', 'escape', 'destroy'] as const
+		for (const end of ends) {
+			const root = render(`
+				<div data-vn-tone="secondary">
+					<button id="nodes-btn" type="button" class="btn btn-body" data-vn-confirm-kept>Reset</button>
+					<button id="nodes-elsewhere" type="button">Other</button>
+					<output id="nodes-one" for="nodes-btn"><span class="badge">Hold</span> ready <ul><li><button type="button" class="nodes-item">File</button></li></ul></output>
+					<output id="nodes-two" for="nodes-btn"><strong>Count</strong> 2</output>
+				</div>
+			`)
+			document.body.append(root)
+			const strip = requireValue(root.querySelector<HTMLElement>('[data-vn-tone]'))
+			const button = requireValue(root.querySelector<HTMLButtonElement>('#nodes-btn'))
+			const elsewhere = requireValue(root.querySelector<HTMLButtonElement>('#nodes-elsewhere'))
+			const first = requireValue(root.querySelector<HTMLOutputElement>('#nodes-one'))
+			const second = requireValue(root.querySelector<HTMLOutputElement>('#nodes-two'))
+			const itemButton = requireValue(first.querySelector<HTMLButtonElement>('.nodes-item'))
+			const firstNodes = Array.from(first.childNodes)
+			const secondNodes = Array.from(second.childNodes)
+			const itemClicks = createRecorder<readonly [Event]>()
+			itemButton.addEventListener('click', itemClicks.handler)
+			const records: MutationRecord[] = []
+			const observer = new MutationObserver((list) => void records.push(...list))
+			observer.observe(first, { childList: true, subtree: true, characterData: true })
+			const confirm = createVeneerConfirm(button, {
+				duration: end === 'elapse' ? 30 : 0,
+				describe: () => 'Press Reset again to clear.',
+			})
+			try {
+				button.click()
+				const armRecords = observer.takeRecords()
+				expect(armRecords).toHaveLength(1)
+				expect([
+					first.textContent,
+					first.childNodes.length,
+					second.textContent,
+					strip.dataset.vnTone,
+				]).toStrictEqual([
+					'Press Reset again to clear.',
+					1,
+					'Press Reset again to clear.',
+					'warning',
+				])
+				await new Map<(typeof ends)[number], () => Promise<void> | void>([
+					[
+						'press',
+						() => {
+							button.click()
+						},
+					],
+					[
+						'elapse',
+						async () => {
+							await waitForCondition('kept nodes timer disarms', () => !confirm.armed)
+						},
+					],
+					[
+						'leave',
+						() => {
+							elsewhere.focus()
+						},
+					],
+					[
+						'escape',
+						() => {
+							button.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+						},
+					],
+					[
+						'destroy',
+						() => {
+							confirm.destroy()
+						},
+					],
+				]).get(end)?.()
+				expect([...records, ...observer.takeRecords()]).toHaveLength(1)
+				expect(Array.from(first.childNodes)).toStrictEqual(firstNodes)
+				expect(Array.from(second.childNodes)).toStrictEqual(secondNodes)
+				expect(strip.dataset.vnTone).toBe('secondary')
+				itemButton.click()
+				expect(itemClicks.count).toBe(1)
+			} finally {
+				observer.disconnect()
+				itemButton.removeEventListener('click', itemClicks.handler)
+				confirm.destroy()
+				root.remove()
+			}
+		}
+	})
+
+	it('keeps page text written into a kept output holding elements while armed', () => {
+		const root = render(`
+			<div data-vn-tone="secondary">
+				<button id="nodes-text-btn" type="button" class="btn btn-body" data-vn-confirm-kept>Reset</button>
+				<output for="nodes-text-btn"><span class="badge">Hold</span><ul><li>One</li></ul></output>
+			</div>
+		`)
+		document.body.append(root)
+		const button = requireValue(root.querySelector<HTMLButtonElement>('#nodes-text-btn'))
+		const output = requireValue(root.querySelector<HTMLOutputElement>('output'))
+		const confirm = createVeneerConfirm(button, {
+			duration: 0,
+			describe: () => 'Press Reset again to clear.',
+		})
+		try {
+			button.click()
+			expect(output.textContent).toBe('Press Reset again to clear.')
+			output.textContent = 'Page update.'
+			button.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(output.textContent).toBe('Page update.')
+			expect(output.querySelector('ul')).toBeNull()
+			button.click()
+			output.textContent = 'Press Reset again to clear.'
+			button.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(output.textContent).toBe('Press Reset again to clear.')
+		} finally {
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps page nodes written into a kept output while armed', () => {
+		const root = render(`
+			<div data-vn-tone="secondary">
+				<button id="nodes-replace-btn" type="button" class="btn btn-body" data-vn-confirm-kept>Reset</button>
+				<output for="nodes-replace-btn"><span>First</span><ul><li>Old</li></ul></output>
+			</div>
+		`)
+		document.body.append(root)
+		const button = requireValue(root.querySelector<HTMLButtonElement>('#nodes-replace-btn'))
+		const output = requireValue(root.querySelector<HTMLOutputElement>('output'))
+		const confirm = createVeneerConfirm(button, {
+			duration: 0,
+			describe: () => 'Press Reset again to clear.',
+		})
+		try {
+			button.click()
+			const lead = document.createElement('span')
+			lead.textContent = 'No files added.'
+			const list = document.createElement('ul')
+			const item = document.createElement('li')
+			item.textContent = 'second.exe is refused.'
+			list.append(item)
+			output.replaceChildren(lead, list)
+			button.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(Array.from(output.childNodes)).toStrictEqual([lead, list])
+		} finally {
+			confirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('passes resting output nodes to a second kept host arming over the same output', () => {
+		const root = render(`
+			<div data-vn-tone="secondary">
+				<button id="nodes-share-a" type="button" class="btn btn-body" data-vn-confirm-kept>Delete</button>
+				<button id="nodes-share-b" type="button" class="btn btn-outline-secondary" data-vn-confirm-kept>Archive</button>
+				<output for="nodes-share-a nodes-share-b"><span>Hold</span><ul><li><button type="button" class="share-item">Entry</button></li></ul></output>
+			</div>
+		`)
+		document.body.append(root)
+		const first = requireValue(root.querySelector<HTMLButtonElement>('#nodes-share-a'))
+		const second = requireValue(root.querySelector<HTMLButtonElement>('#nodes-share-b'))
+		const output = requireValue(root.querySelector<HTMLOutputElement>('output'))
+		const itemButton = requireValue(output.querySelector<HTMLButtonElement>('.share-item'))
+		const restNodes = Array.from(output.childNodes)
+		const clicks = createRecorder<readonly [Event]>()
+		itemButton.addEventListener('click', clicks.handler)
+		const firstConfirm = createVeneerConfirm(first, {
+			duration: 0,
+			describe: () => 'Press Delete again.',
+		})
+		const secondConfirm = createVeneerConfirm(second, {
+			duration: 0,
+			describe: () => 'Press Archive again.',
+		})
+		try {
+			first.click()
+			second.click()
+			expect(output.textContent).toBe('Press Archive again.')
+			second.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(Array.from(output.childNodes)).toStrictEqual(restNodes)
+			itemButton.click()
+			expect(clicks.count).toBe(1)
+
+			first.click()
+			output.textContent = 'Page text note.'
+			second.click()
+			second.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(output.textContent).toBe('Page text note.')
+
+			first.click()
+			const replacementLead = document.createElement('span')
+			replacementLead.textContent = 'Updated.'
+			const replacementList = document.createElement('ul')
+			output.replaceChildren(replacementLead, replacementList)
+			second.click()
+			second.dispatchEvent(createKeyboardEvent('keydown', { key: 'Escape' }))
+			expect(Array.from(output.childNodes)).toStrictEqual([replacementLead, replacementList])
+		} finally {
+			itemButton.removeEventListener('click', clicks.handler)
+			firstConfirm.destroy()
+			secondConfirm.destroy()
+			root.remove()
+		}
+	})
+
+	it('proves confirm.md kept output nodes rules without silent or idle rows', () => {
+		const matrix = filterMatrixRows(
+			parseMatrix('confirm', confirmMatrix),
+			(row) => row.section === 'Kept output nodes',
+		)
+		const subjects = buildMatrixSubjects({
+			held: ['elements'],
+			output: ['one', 'several', 'shared-click'],
+			'page-write': ['nothing', 'text', 'nodes'],
+			ending: ['press', 'elapse', 'leave', 'escape', 'destroy'],
+		})
+		expect(scanMatrix(matrix)).toStrictEqual([])
+		expect(scanMatrixIdle(matrix, subjects)).toStrictEqual([])
+		for (const key of ['nodes-armed', 'nodes-after', 'proof'])
+			expect(scanMatrixSilent(matrix, subjects, key)).toStrictEqual([])
+		expect(
+			scanMatrixSilent(dropMatrixRow(matrix, 'confirm-66'), subjects, 'nodes-after').length,
+		).toBeGreaterThan(0)
 	})
 })

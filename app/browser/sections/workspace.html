@@ -87,6 +87,7 @@
 								class="btn btn-outline-danger d-inline-flex align-items-center gap-1"
 								id="documents-remove"
 								data-vn-confirm
+								data-vn-confirm-kept
 								data-documents-remove
 							>
 								<span data-workbench-icon="x-lg"></span>Remove
@@ -100,16 +101,31 @@
 					aria-labelledby="documents-active"
 					data-documents-form
 				>
-					<div class="d-flex flex-wrap align-items-center gap-2 px-3 pt-3">
-						<output
-							class="col-12 col-lg small text-break text-body-secondary"
-							aria-label="Workspace status"
-							data-documents-status
-						></output>
+					<div class="d-flex flex-wrap align-items-start gap-2 px-3 pt-3">
+						<div
+							class="d-flex align-items-start gap-2 small py-2 col-12 col-lg min-w-0"
+							data-vn-tone="secondary"
+							data-documents-strip
+						>
+							<span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span>
+							<output
+								for="documents-remove documents-discard"
+								class="d-block flex-grow-1 min-w-0 text-break"
+								aria-label="Workspace status"
+								data-documents-status
+							></output>
+						</div>
 						<div class="ms-auto" data-documents-editor>
 							<div class="d-flex gap-2">
 								<button type="submit" class="btn btn-primary" data-documents-save>Save</button>
-								<button type="reset" class="btn btn-body" data-vn-confirm data-documents-discard>
+								<button
+									id="documents-discard"
+									type="reset"
+									class="btn btn-body"
+									data-vn-confirm
+									data-vn-confirm-kept
+									data-documents-discard
+								>
 									Discard
 								</button>
 							</div>

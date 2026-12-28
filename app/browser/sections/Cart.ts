@@ -1,6 +1,13 @@
-import type { VeneerComponentInterface } from '@src/browser'
+import type { FormSubmission } from '@orkestrel/form'
+import type { VeneerComponentInterface, VeneerFormInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { BOOTSTRAP_OFFCANVAS_EVENTS, createBootstrapOffcanvas, showPane } from '@src/browser'
+import { isFormControl } from '@orkestrel/form/browser'
+import {
+	BOOTSTRAP_OFFCANVAS_EVENTS,
+	createBootstrapOffcanvas,
+	createVeneerForm,
+	showPane,
+} from '@src/browser'
 import { writeState } from '../helpers.js'
 
 /** Computes each cart and its summary in cents, and runs the checkout that takes an order over; nothing starts on load and nothing is sent. */
@@ -8,6 +15,7 @@ export class Cart implements VeneerComponentInterface {
 	readonly #money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' })
 	readonly #element: HTMLElement
 	readonly #lifetime = new AbortController()
+	readonly #adapters = new Map<HTMLFormElement, AbortController>()
 
 	/**
 	 * Binds every cart and every checkout form inside the host.
@@ -31,9 +39,11 @@ export class Cart implements VeneerComponentInterface {
 		return this.#lifetime.signal.aborted
 	}
 
-	/** Releases every listener and leaves each specimen as it stands. */
+	/** Releases every listener and checkout form adapter. */
 	destroy(): void {
 		this.#lifetime.abort()
+		for (const lifetime of this.#adapters.values()) lifetime.abort()
+		this.#adapters.clear()
 	}
 
 	#listen(target: EventTarget, name: string, execute: (event: Event) => void): void {
@@ -221,31 +231,16 @@ export class Cart implements VeneerComponentInterface {
 	#checkout(form: HTMLFormElement): void {
 		const rest = form.querySelector('[role="status"]')?.textContent ?? ''
 		const level = form.querySelector('.level')
-		this.#listen(form, 'submit', (event) => {
-			event.preventDefault()
-			this.#review(form)
-		})
-		this.#listen(form, 'change', ({ target }) => {
-			const field = this.#field(target)
-			if (field !== undefined && field.value !== '') this.#check(field)
-		})
-		this.#listen(form, 'input', ({ target }) => {
-			const field = this.#field(target)
-			if (field?.ariaInvalid === 'true') this.#check(field)
-			// Pay takes reviewed details alone, so a change asks for another review.
-			if (level?.children[1]?.classList.contains('active') !== true) return
-			showPane(level, 0)
-			this.#say(form, 'A detail changed. Review again.', 'warning')
-		})
+		this.#bind(form)
 		this.#press(form, '[data-cart-edit]', () => {
+			for (const set of form.querySelectorAll('fieldset')) set.disabled = false
 			showPane(level, 0)
-			this.#fields(form)[0]?.focus()
+			form.querySelector<HTMLElement>('input, select')?.focus()
 			this.#say(form, rest)
 		})
 		this.#press(form, '[data-cart-pay]', (_button, event) => {
 			// The second press of a double tap on Review lands on Pay, and it pays nothing.
 			if (event instanceof MouseEvent && event.detail > 1) return
-			for (const set of form.querySelectorAll('fieldset')) set.disabled = true
 			this.#turn(form, 2)
 			this.#say(
 				form,
@@ -255,59 +250,59 @@ export class Cart implements VeneerComponentInterface {
 		})
 		this.#press(form, '[data-cart-restart]', () => {
 			this.#open(form)
-			this.#fields(form)[0]?.focus()
+			form.querySelector<HTMLElement>('input, select')?.focus()
 			this.#say(form, rest)
 		})
 	}
 
-	#fields(form: HTMLFormElement): ReadonlyArray<HTMLInputElement | HTMLSelectElement> {
-		return [...form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')]
+	#bind(form: HTMLFormElement): void {
+		const adapter: VeneerFormInterface = createVeneerForm(form, {
+			guarded: false,
+			binding: { on: { submit: (receipt) => this.#review(form, adapter, receipt) } },
+		})
+		const lifetime = new AbortController()
+		this.#adapters.set(form, lifetime)
+		lifetime.signal.addEventListener('abort', () => adapter.destroy(), { once: true })
+		// Runs after the form binding, so each refused control already carries aria-invalid.
+		form.addEventListener(
+			'submit',
+			() => {
+				const names = new Set(
+					[...form.elements]
+						.filter(isFormControl)
+						.filter(
+							(control) => control.getAttribute('aria-invalid') === 'true' && control.name !== '',
+						)
+						.map((control) => control.name),
+				)
+				if (names.size === 0) return
+				this.#say(
+					form,
+					names.size === 1 ? '1 field needs an answer.' : `${names.size} fields need an answer.`,
+					'danger',
+				)
+			},
+			{ signal: lifetime.signal },
+		)
 	}
 
-	#field(target: EventTarget | null): HTMLInputElement | HTMLSelectElement | undefined {
-		return target instanceof HTMLInputElement || target instanceof HTMLSelectElement
-			? target
-			: undefined
-	}
-
-	// Marks a field by its native validity and writes what it needs at the end of its label.
-	#check(field: HTMLInputElement | HTMLSelectElement): boolean {
-		const { valid } = field.validity
-		const need = field.closest('[data-cart-field]')?.querySelector<HTMLElement>('[data-cart-need]')
-		field.classList.toggle('is-invalid', !valid)
-		field.setAttribute('aria-invalid', String(!valid))
-		if (need) need.textContent = valid ? '' : (need.dataset.cartNeed ?? '')
-		return valid
-	}
-
-	#review(form: HTMLFormElement): void {
-		const refused = this.#fields(form).filter((field) => !this.#check(field))
-		const [first] = refused
-		if (first !== undefined) {
-			showPane(form.querySelector('.level'), 0)
-			this.#say(
-				form,
-				refused.length === 1
-					? '1 field needs an answer.'
-					: `${refused.length} fields need an answer.`,
-				'danger',
-			)
-			first.focus()
-			return
-		}
+	#review(form: HTMLFormElement, adapter: VeneerFormInterface, receipt: FormSubmission): void {
 		for (const entry of form.querySelectorAll<HTMLElement>('[data-cart-entry]'))
-			entry.textContent = this.#answer(form, entry.dataset.cartEntry ?? '')
+			entry.textContent = this.#answer(adapter, receipt, entry.dataset.cartEntry ?? '')
+		for (const set of form.querySelectorAll('fieldset')) set.disabled = true
 		this.#turn(form, 1)
 		this.#say(form, 'Check the details, then pay.')
+		adapter.document.abort(receipt)
 	}
 
 	// Returns an answer as the review shows it: the name of a choice, and the last digits of a card.
-	#answer(form: HTMLFormElement, name: string): string {
-		const field = this.#fields(form).find((entry) => entry.name === name)
-		if (field instanceof HTMLSelectElement) return field.selectedOptions[0]?.text ?? ''
-		return name === 'card'
-			? (field?.value ?? '').replaceAll(/\D/gu, '').slice(-4)
-			: (field?.value.trim() ?? '')
+	#answer(adapter: VeneerFormInterface, receipt: FormSubmission, name: string): string {
+		const raw = receipt.values[name]
+		const field = adapter.document.field(name)
+		if (field?.control === 'select')
+			return field.choices.find((choice) => choice.value === raw)?.label ?? ''
+		const text = typeof raw === 'string' ? raw : ''
+		return name === 'card' ? text.replaceAll(/\D/gu, '').slice(-4) : text.trim()
 	}
 
 	// Shows a step and moves the focus to its heading, because the pressed button leaves with its step.
@@ -319,13 +314,11 @@ export class Cart implements VeneerComponentInterface {
 
 	// Returns the form to its sample answers and its first step.
 	#open(form: HTMLFormElement): void {
+		this.#adapters.get(form)?.abort()
+		this.#adapters.delete(form)
 		for (const set of form.querySelectorAll('fieldset')) set.disabled = false
 		form.reset()
-		for (const field of this.#fields(form)) {
-			field.classList.remove('is-invalid')
-			field.setAttribute('aria-invalid', 'false')
-		}
-		for (const need of form.querySelectorAll('[data-cart-need]')) need.textContent = ''
+		this.#bind(form)
 		showPane(form.querySelector('.level'), 0)
 	}
 }

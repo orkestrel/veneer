@@ -31,7 +31,14 @@
 					>
 						Dialog
 					</button>
-					<button type="button" class="btn btn-body" data-vn-confirm data-toast-queue-clear>
+					<button
+						id="toast-queue-clear"
+						type="button"
+						class="btn btn-body"
+						data-vn-confirm
+						data-vn-confirm-kept
+						data-toast-queue-clear
+					>
 						Clear
 					</button>
 				</div>
@@ -45,8 +52,12 @@
 					data-toast-queue-line
 				>
 					<span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span>
-					<span class="d-block flex-grow-1 min-w-0" role="status" aria-label="Admission"
-						>Receipts are admitted.</span
+					<output
+						for="toast-queue-clear"
+						class="d-block flex-grow-1 min-w-0"
+						role="status"
+						aria-label="Admission"
+						>Receipts are admitted.</output
 					>
 				</div>
 				<p class="small text-body-secondary mb-0">

@@ -267,24 +267,24 @@
 </form>
 ```
 
-| Part                          | On                             | Written by | Meaning                                                                                                  |
-| ----------------------------- | ------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------- |
+| Part                          | On                                                             | Written by | Meaning                                                                                                                                                       |
+| ----------------------------- | -------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data-vn-feedback="NAME"`     | An element with `invalid-feedback`, empty or with one sentence | You        | Receives the message of the field `NAME`; its sentence words every rule of that field; without the element, the message follows the last control of the field |
-| `data-vn-summary`             | One empty element              | You        | Receives the list of every message after a refused submit                                                |
-| `data-vn-changed`             | A control                      | Engine     | Its value differs from the saved one; `form-control-flush` alone paints it                               |
-| `is-invalid`                  | A control                      | Engine     | The reader left the field, or submitted, with a refused value                                            |
-| `invalid-feedback`, `d-block` | The element of each message    | Engine     | Holds the message of its field                                                                           |
-| `alert alert-danger`          | The element of the summary     | Engine     | Stands from a refused submit until its list empties                                                      |
+| `data-vn-summary`             | One empty element                                              | You        | Receives the list of every message after a refused submit                                                                                                     |
+| `data-vn-changed`             | A control                                                      | Engine     | Its value differs from the saved one; `form-control-flush` alone paints it                                                                                    |
+| `is-invalid`                  | A control                                                      | Engine     | The reader left the field, or submitted, with a refused value                                                                                                 |
+| `invalid-feedback`, `d-block` | The element of each message                                    | Engine     | Holds the message of its field                                                                                                                                |
+| `alert alert-danger`          | The element of the summary                                     | Engine     | Stands from a refused submit until its list empties                                                                                                           |
 
-| Option     | Attribute                       | Default | Effect                                                                                                   |
-| ---------- | ------------------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
-| `document` | none                            | none    | A document of `createForm`, or `(form) => document`; without one the engine reads the markup             |
-| `rules`    | none                            | none    | `{ NAME: rule }` over the field that the engine read under `NAME`; no effect on a document that you pass |
+| Option     | Attribute                       | Default | Effect                                                                                                        |
+| ---------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `document` | none                            | none    | A document of `createForm`, or `(form) => document`; without one the engine reads the markup                  |
+| `rules`    | none                            | none    | `{ NAME: rule }` over the field that the engine read under `NAME`; no effect on a document that you pass      |
 | `messages` | none                            | none    | `{ RULE: words }` for each named rule of a document that the engine read; the sentence of a field outranks it |
-| `binding`  | none                            | none    | `{ feedback, summary, defer, reveal, presentations, on, error }` of `@orkestrel/form`                    |
-| `guarded`  | none                            | `true`  | Asks before the page unloads with unsaved changes                                                        |
-| `reserved` | `data-vn-reserved`, by presence | `false` | Keeps one line free in each `data-vn-feedback` host for its message                                      |
-| `on`       | none                            | none    | Listeners `submit`, `dirty`, `clean`, `render`, `error`                                                  |
+| `binding`  | none                            | none    | `{ feedback, summary, defer, reveal, presentations, on, error }` of `@orkestrel/form`                         |
+| `guarded`  | none                            | `true`  | Asks before the page unloads with unsaved changes                                                             |
+| `reserved` | `data-vn-reserved`, by presence | `false` | Keeps one line free in each `data-vn-feedback` host for its message                                           |
+| `on`       | none                            | none    | Listeners `submit`, `dirty`, `clean`, `render`, `error`                                                       |
 
 | Member     | Returns                | Effect                                                                  |
 | ---------- | ---------------------- | ----------------------------------------------------------------------- |
@@ -298,12 +298,12 @@
 | `render.vn.form`                 | No         | none                        | After the engine wrote the fields, the start included                                                                       |
 | `error.vn.form`                  | No         | `{ error }`                 | After the binding failed to read or to write a field, or a control arrived under a name that the markup lacked at the start |
 
-| Code            | Thrown when                                                                                                                                                                                    |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FORM_HOST`     | The plugin meets a host that is no `form`                                                                                                                                                      |
-| `FORM_BINDING`  | `binding` is read before the factory returns                                                                                                                                                   |
-| `FORM_DOCUMENT` | `document` names another document than the live engine of the form holds                                                                                                                       |
-| `FORM_MARKUP`   | The engine reads a form with no named control, a `month` or `week` input, two controls of one name that form no set of radios or of checkboxes, or a constraint on a control with no `name`, or a `data-vn-feedback` element with a sentence that names no control |
+| Code            | Thrown when                                                                                                                                                                                                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FORM_HOST`     | The plugin meets a host that is no `form`                                                                                                                                                                                                                                     |
+| `FORM_BINDING`  | `binding` is read before the factory returns                                                                                                                                                                                                                                  |
+| `FORM_DOCUMENT` | `document` names another document than the live engine of the form holds                                                                                                                                                                                                      |
+| `FORM_MARKUP`   | The engine reads a form with no named control, a `month` or `week` input, two controls of one name that form no set of radios or of checkboxes, or a constraint on a control with no `name`, or a `data-vn-feedback` element with a sentence that names no control            |
 | `FORM_OPTIONS`  | An option stands in no `Option` row, or its value is of another form than its row states; a key of `rules` names no field of the markup; `document` returns neither a document nor `undefined`; a `data-vn-feedback` element holds a sentence beside a document that you pass |
 
 - Write the form in markup alone: `data-vn-form` on the form, a `name` on each control, and each rule in an attribute of its control. The plugin starts it, and no script of yours builds a document.
@@ -493,10 +493,10 @@ window.addEventListener('pageshow', write)
 | ------ | ------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
 | `gap`  | `data-vn-gap` | `0`     | Least distance between the two values, in units of the value: a multiple of `step`, at most `max` less `min` |
 
-| Member        | Returns  | Effect                                                                                                                                    |
-| ------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `low`, `high` | `number` | The value that the first input holds; the value that the second holds                                                                     |
-| `refresh()`   | `void`   | Reads both inputs after your script wrote one, keeps the high value, lowers a low value that passes it, and draws the fill, with no event |
+| Member        | Returns  | Effect                                                                                                                                                                                                     |
+| ------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `low`, `high` | `number` | The value that the first input holds; the value that the second holds                                                                                                                                      |
+| `refresh()`   | `void`   | Reads both inputs after your script wrote one or both, keeps the high value, raised to `min` plus the gap where it stands under that, lowers a low value that passes it, and draws the fill, with no event |
 
 | Code               | Thrown when                                                                                                                                                                                                                                                            |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -511,7 +511,7 @@ window.addEventListener('pageshow', write)
 - Refuse a capture listener on an ancestor of the host: it runs before the engine holds the value.
 - Expect no `input` and no `change` event while the reader pushes a thumb that stands at its limit.
 - Write the `value` of the first input at most the `value` of the second less the gap: at the start the engine keeps the high value and lowers the low one, with no event.
-- After your script writes the `value` of an input, call `refresh()`. Before you write the second input, raise the value to `low` plus the gap: `refresh()` keeps the second input and lowers the first.
+- After your script writes the `value` of one input or of both, call `refresh()` one time, after the last write: the engine reads both inputs at that call. Write the `value` of the second input at least the `value` of the first plus the gap: `refresh()` keeps the second input and lowers the first.
 - For a number field beside the track, write `low` or `high` in it at each `input` event of the host. At `change` of the field, write its value in the range, call `refresh()`, and write both fields again.
 - In a form of `VeneerForm` that takes a document of yours, give each input a `number` field of the document, keep `min`, `max`, and `step` on the inputs, and call `refresh()` after `createVeneerForm` returns: the document writes both values with no event.
 - After a form reset, call nothing: the engine reads both inputs one task after the `reset` event.
@@ -606,7 +606,6 @@ window.addEventListener('pageshow', write)
 | `PASSWORD_OPTIONS` | An option stands in no `Option` row, or its value is of another form than its row states                                                       |
 
 - At a sign-in, leave out the rules, `aria-describedby`, and `minlength`, and write `autocomplete="current-password"`.
-- Keep the button's name `Show password` while the text shows: `aria-pressed` says the rest.
 - Put a second password in a host of its own, with a `match` rule whose `data-vn-password-field` names the first input.
 - With `data-vn-password-required`, leave `novalidate` off the form.
 - In a form of `VeneerForm`, leave `data-vn-password-required` out and write the rule in `rules`, or in the document that you pass.

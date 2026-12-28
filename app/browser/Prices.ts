@@ -12,6 +12,7 @@ import type { PriceNotice } from './types.js'
 import { extractChanges, Form } from '@orkestrel/form'
 import { createGrid, isGridError } from '@orkestrel/table'
 import {
+	VeneerMarkupPolicy,
 	createVeneerConfirm,
 	createVeneerForm,
 	createVeneerInterval,
@@ -83,7 +84,10 @@ export class Prices {
 	 */
 	constructor(host: HTMLElement) {
 		this.#host = host
-		host.insertAdjacentHTML('beforeend', PRICES_TEMPLATE)
+		host.insertAdjacentHTML(
+			'beforeend',
+			new VeneerMarkupPolicy(host.ownerDocument.defaultView ?? window).trust(PRICES_TEMPLATE),
+		)
 		const form = host.querySelector<HTMLFormElement>('form[data-price-form]')
 		const table = host.querySelector('table')
 		const region = host.querySelector<HTMLElement>('[role="region"]')

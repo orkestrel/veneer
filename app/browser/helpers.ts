@@ -41,6 +41,7 @@ import {
 	describeListboxCount,
 	isRealmElement,
 	VeneerForm,
+	VeneerMarkupPolicy,
 	VeneerTable,
 } from '@src/browser'
 import { CLASS_NAMES } from '@src/core'
@@ -221,7 +222,9 @@ export function selectSettingsPane(
  */
 export function renderRecordRow(element: HTMLTableRowElement, row: GridRow): void {
 	if (element.cells.length === 0) {
-		element.innerHTML = RECORD_ROW_TEMPLATE
+		element.innerHTML = new VeneerMarkupPolicy(element.ownerDocument.defaultView ?? window).trust(
+			RECORD_ROW_TEMPLATE,
+		)
 		for (const cell of element.cells) cell.classList.add('border-top', 'border-bottom-0')
 	}
 	for (const cell of element.querySelectorAll<HTMLElement>('[data-record-cell]')) {
@@ -488,7 +491,9 @@ export function describePriceChanges(
 export function renderPriceRow(element: HTMLTableRowElement, row: GridRow): void {
 	const sku = String(row[PRICE_SCHEMA.key] ?? '')
 	if (element.cells.length === 0) {
-		element.innerHTML = PRICE_ROW_TEMPLATE
+		element.innerHTML = new VeneerMarkupPolicy(element.ownerDocument.defaultView ?? window).trust(
+			PRICE_ROW_TEMPLATE,
+		)
 		for (const cell of element.cells) cell.classList.add('border-top', 'border-bottom-0')
 		element
 			.querySelector('select')
@@ -1723,7 +1728,9 @@ export function findStrayTag(text: string): string | undefined {
 		},
 	)
 	const template = document.createElement('template')
-	template.innerHTML = `<div>${stamped}</div>`
+	template.innerHTML = new VeneerMarkupPolicy(template.ownerDocument.defaultView ?? window).trust(
+		`<div>${stamped}</div>`,
+	)
 	const found = new Map<number, number | undefined>()
 	const queue: Array<readonly [root: ParentNode, host: number | undefined]> = [
 		[template.content, undefined],

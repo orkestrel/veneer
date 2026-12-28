@@ -1,7 +1,9 @@
-import { readPerception } from '@orkestrel/test/browser'
-import { requireValue, waitForCondition } from '@orkestrel/test'
+import { readPerception, render } from '@orkestrel/test/browser'
+import { captureError, requireValue, waitForCondition } from '@orkestrel/test'
+import { TRUSTED_MARKUP_POLICY } from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import { Records } from '../../../app/browser/Records.js'
 import {
 	applyTheme,
 	buildShowcase,
@@ -198,5 +200,34 @@ describe('Records', () => {
 		expect(
 			page.getByRole('checkbox', { name: 'Select Navigation labels', exact: true }).element(),
 		).toHaveProperty('checked', false)
+	})
+
+	it('mounts Records inside a document enforcing require-trusted-types-for script', async () => {
+		const root = render(
+			`<iframe title="Records trusted" srcdoc="<meta http-equiv='Content-Security-Policy' content=&quot;require-trusted-types-for 'script'; trusted-types ${TRUSTED_MARKUP_POLICY}&quot;><main></main>"></iframe>`,
+		)
+		const frame = requireValue(root.querySelector('iframe'))
+		try {
+			await waitForCondition('the strict records page loads', () =>
+				Boolean(frame.contentDocument?.querySelector('main')),
+			)
+			const strictDoc = requireValue(frame.contentDocument)
+			const host = requireValue(strictDoc.querySelector<HTMLElement>('main'))
+			const refused = captureError(() => {
+				host.innerHTML = '<p>raw</p>'
+			})
+			expect(String(refused)).toContain('TrustedHTML')
+			const records = new Records(host)
+			try {
+				expect(host.querySelectorAll('tbody tr')).toHaveLength(5)
+				expect(host.querySelector('[data-record-cell="title"]')?.textContent).toBe(
+					'Navigation labels',
+				)
+			} finally {
+				records.destroy()
+			}
+		} finally {
+			root.remove()
+		}
 	})
 })

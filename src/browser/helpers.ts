@@ -1416,10 +1416,10 @@ export function scheduleFormReset(
 	})
 }
 
-/** Resolves the opt-in focus policy, its fallback targets, and its scroll option.
- * @param input - Boolean, or an object with an ordered list of selectors, elements, or functions and an optional `preventScroll` flag.
+/** Resolves the opt-in focus policy, its target function, its fallback targets, and its scroll option.
+ * @param input - Boolean, or an object with an optional target function, an ordered list of selectors, elements, or functions, and an optional `preventScroll` flag.
  * @param root - Document containing fallback targets.
- * @returns Disabled policy or resolved fallback targets and scroll option.
+ * @returns Disabled policy or resolved target, fallback targets, and scroll option.
  * @example
  * resolveFocusReturn(true, document)
  */
@@ -1427,6 +1427,7 @@ export function resolveFocusReturn(input: unknown, root: Document): boolean | Fo
 	if (isBoolean(input)) return input
 	if (!isInputRecord(input)) return false
 	return {
+		...(isComponentHandler<FocusReturnHandler>(input.target) ? { target: input.target } : {}),
 		fallback: isArray(input.fallback)
 			? input.fallback
 					.map((target) =>
@@ -1458,10 +1459,10 @@ export function findOpener(element: HTMLElement, related?: Element): HTMLElement
 		: undefined
 }
 
-/** Returns abandoned focus to an available opener or ordered fallback.
+/** Returns abandoned focus to a target, an available opener, or an ordered fallback.
  * @param element - Closed surface whose focus may be returned.
  * @param opener - Previously focused trigger.
- * @param options - Optional fallback elements, selectors, or functions, tried after the opener, and optional `preventScroll`.
+ * @param options - Optional target function tried before the opener, fallback elements, selectors, or functions tried after the opener, and optional `preventScroll`.
  * @example
  * returnFocus(document.body, document.querySelector('button') ?? undefined)
  */
@@ -1474,7 +1475,12 @@ export function returnFocus(
 	const focused = root.activeElement
 	if (focused !== null && focused !== root.body && !element.contains(focused)) return
 	const focusOptions: FocusOptions = { preventScroll: options.preventScroll === true }
-	for (const value of [opener, ...(options.fallback ?? [])]) {
+	const candidates = [
+		...(isComponentHandler<FocusReturnHandler>(options.target) ? [options.target] : []),
+		opener,
+		...(options.fallback ?? []),
+	]
+	for (const value of candidates) {
 		const outcome = isComponentHandler<FocusReturnHandler>(value) ? attempt(value) : undefined
 		if (outcome && !outcome.success) {
 			;(root.defaultView ?? window).reportError(outcome.error)

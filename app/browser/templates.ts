@@ -476,11 +476,11 @@ export const FILES_TEMPLATE = `
  <div class="btn-toolbar gap-2 px-3 py-2 border-bottom flex-shrink-0" role="group" aria-label="List pane">
   <button type="button" class="btn btn-sm btn-body" data-files-collapse aria-controls="files-primary" aria-expanded="true">Hide</button>
   <div class="btn-group btn-group-sm d-none d-md-inline-flex"><button type="button" class="btn btn-body" data-files-smaller>Smaller</button><button type="button" class="btn btn-body" data-files-larger>Larger</button></div>
-  <button type="button" class="btn btn-sm btn-body ms-auto" data-vn-confirm data-files-reset>Reset</button>
+  <button id="files-reset" type="button" class="btn btn-sm btn-body ms-auto" data-vn-confirm data-vn-confirm-kept data-files-reset>Reset</button>
  </div>
  <div class="d-flex align-items-center gap-2 small px-3 py-2 border-bottom flex-shrink-0" data-vn-tone="secondary" data-files-strip>
   <span class="status-dot" aria-hidden="true"></span>
-  <output aria-label="Files status" class="flex-grow-1 min-w-0 text-break" aria-live="polite">No files added.</output>
+  <output for="files-reset" aria-label="Files status" class="flex-grow-1 min-w-0 text-break" aria-live="polite">No files added.</output>
  </div>
  <div class="flex-grow-1 min-h-0 d-flex flex-column" data-files-frame><div class="d-flex flex-grow-1 min-h-0 flex-column flex-md-row" data-files-panes>
   <div id="files-primary" data-vn-pane="primary"><section class="h-100 overflow-auto p-3 text-break d-flex flex-column" aria-label="File list">

@@ -1326,6 +1326,7 @@ export const MATRIX_SCOPES = Object.freeze([
 	'regain',
 	'reset',
 	'resizer',
+	'return',
 	'rove',
 	'scope',
 	'script',

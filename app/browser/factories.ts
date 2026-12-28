@@ -14,6 +14,7 @@ import type {
 	Template,
 	Theme,
 } from './types.js'
+import { VeneerMarkupPolicy } from '@src/browser'
 import { ATTRIBUTE_NAMES, CLASS_NAMES } from '@src/core'
 import {
 	BEHAVIORS,
@@ -75,7 +76,7 @@ export function createIcon(document: Document, name: string): SVGSVGElement {
 	const markup = ICONS[name]
 	if (markup === undefined) throw new Error(`The showcase ships no icon named ${name}`)
 	const template = document.createElement('template')
-	template.innerHTML = markup
+	template.innerHTML = new VeneerMarkupPolicy(document.defaultView ?? window).trust(markup)
 	const icon = template.content.firstElementChild
 	if (!(icon instanceof SVGSVGElement)) throw new Error(`The icon ${name} is not one svg element`)
 	for (const node of [...icon.childNodes])
@@ -1014,7 +1015,7 @@ export function createSection(
 	const markup = FRAGMENTS[section.id]
 	if (markup !== undefined) {
 		const template = document.createElement('template')
-		template.innerHTML = markup
+		template.innerHTML = new VeneerMarkupPolicy(document.defaultView ?? window).trust(markup)
 		const captions = template.content.querySelectorAll(
 			'figure.card > figcaption.card-footer, figure.flex-fill:not(.card) > figcaption',
 		)
@@ -2483,7 +2484,7 @@ export function createShell(document: Document, theme: Theme, pack?: Pack): HTML
 	absent.setAttribute('data-workbench-screen', 'missing')
 	absent.setAttribute('data-workbench-title', 'Destination not found')
 	absent.hidden = true
-	absent.innerHTML = FALLBACK_TEMPLATE
+	absent.innerHTML = new VeneerMarkupPolicy(document.defaultView ?? window).trust(FALLBACK_TEMPLATE)
 	main.append(absent)
 	row.append(contents, main)
 	body.append(row)
@@ -2503,7 +2504,9 @@ export function createPage(document: Document, page: PageSection): HTMLElement {
 	const stage = createExample(document, page)
 	const frame = buildElement(document, 'div', 'border rounded-3 shadow-sm bg-body')
 	frame.setAttribute('data-workbench-frame', '')
-	frame.innerHTML = PAGE_FRAGMENTS[page.id] ?? ''
+	frame.innerHTML = new VeneerMarkupPolicy(document.defaultView ?? window).trust(
+		PAGE_FRAGMENTS[page.id] ?? '',
+	)
 	for (const slot of frame.querySelectorAll<HTMLElement>('[data-workbench-icon]'))
 		slot.replaceWith(createIcon(document, slot.dataset.workbenchIcon ?? ''))
 	stage.append(frame)

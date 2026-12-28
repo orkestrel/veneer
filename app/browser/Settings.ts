@@ -9,7 +9,7 @@ import type {
 } from './types.js'
 import template from './sections/settings.html?raw'
 import { Form } from '@orkestrel/form'
-import { createVeneerConfirm, createVeneerForm, showPane } from '@src/browser'
+import { VeneerMarkupPolicy, createVeneerConfirm, createVeneerForm, showPane } from '@src/browser'
 import { PREFERENCES_ID, PREFERENCES_SCHEMA, SETTINGS_PANES } from './constants.js'
 import { PreferenceError } from './errors.js'
 import { createIcon } from './factories.js'
@@ -62,7 +62,10 @@ export class Settings {
 	 */
 	constructor(element: HTMLElement, options: SettingsOptions = {}) {
 		this.#element = element
-		element.insertAdjacentHTML('beforeend', template)
+		element.insertAdjacentHTML(
+			'beforeend',
+			new VeneerMarkupPolicy(element.ownerDocument.defaultView ?? window).trust(template),
+		)
 		const content = element.querySelector('[data-settings-content]')
 		const form = content?.querySelector('form')
 		const fields = content?.querySelector('[data-settings-fields]')

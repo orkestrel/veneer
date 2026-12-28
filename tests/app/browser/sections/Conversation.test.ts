@@ -638,8 +638,18 @@ describe('Conversation', () => {
 				)
 				expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth)
 
+				const anchorPanel = requireValue(
+					initial[2]?.querySelector<HTMLElement>('.accordion-collapse'),
+				)
 				approve.focus()
 				await pressKeys('{Enter}')
+				await waitForCondition(
+					'the anchor folds on approve',
+					() =>
+						!anchorPanel.classList.contains('show') &&
+						!anchorPanel.classList.contains('collapsing'),
+					COMPONENT_WAIT,
+				)
 				await waitForPaint()
 				const approved = [...turns.querySelectorAll<HTMLElement>(':scope > .accordion-item')]
 				expect(approved).toHaveLength(5)
@@ -659,6 +669,12 @@ describe('Conversation', () => {
 				expect([confirm.offsetWidth, confirm.offsetHeight]).toStrictEqual(confirmBox)
 
 				await pressKeys('{Enter}')
+				await waitForCondition(
+					'the anchor reopens on undo after approve',
+					() =>
+						anchorPanel.classList.contains('show') && !anchorPanel.classList.contains('collapsing'),
+					COMPONENT_WAIT,
+				)
 				await waitForPaint()
 				expect(turns.querySelectorAll(':scope > .accordion-item')).toHaveLength(3)
 				expect(initial[2]?.querySelector('button')?.getAttribute('aria-expanded')).toBe('true')
@@ -667,6 +683,13 @@ describe('Conversation', () => {
 
 				decline.focus()
 				await pressKeys('{Enter}')
+				await waitForCondition(
+					'the anchor folds on decline',
+					() =>
+						!anchorPanel.classList.contains('show') &&
+						!anchorPanel.classList.contains('collapsing'),
+					COMPONENT_WAIT,
+				)
 				await waitForPaint()
 				const declined = [...turns.querySelectorAll<HTMLElement>(':scope > .accordion-item')]
 				expect(declined).toHaveLength(4)
@@ -681,6 +704,12 @@ describe('Conversation', () => {
 				expect([confirm.offsetWidth, confirm.offsetHeight]).toStrictEqual(confirmBox)
 
 				await pressKeys('{Enter}')
+				await waitForCondition(
+					'the anchor reopens on undo after decline',
+					() =>
+						anchorPanel.classList.contains('show') && !anchorPanel.classList.contains('collapsing'),
+					COMPONENT_WAIT,
+				)
 				await waitForPaint()
 				expect(turns.querySelectorAll(':scope > .accordion-item')).toHaveLength(3)
 				expect(document.activeElement).toBe(approve)
@@ -693,11 +722,24 @@ describe('Conversation', () => {
 				)
 				approve.focus()
 				await pressKeys('{Enter}')
+				await waitForCondition(
+					'the anchor folds on second approve',
+					() =>
+						!anchorPanel.classList.contains('show') &&
+						!anchorPanel.classList.contains('collapsing'),
+					COMPONENT_WAIT,
+				)
 				await waitForPaint()
 				expect(
 					turns.lastElementChild?.querySelector('[data-conversation-summary]')?.textContent,
 				).toBe('Done. HL-24072 sails on 2027-01-25.')
 				await pressKeys('{Enter}')
+				await waitForCondition(
+					'the anchor reopens on second undo',
+					() =>
+						anchorPanel.classList.contains('show') && !anchorPanel.classList.contains('collapsing'),
+					COMPONENT_WAIT,
+				)
 				await waitForPaint()
 				expect([...requireValue(boxes.get('Agent thread'))]).toHaveLength(1)
 

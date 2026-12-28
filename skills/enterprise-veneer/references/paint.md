@@ -62,15 +62,14 @@
 - For a value that differs by mode, write a second rule under `[data-bs-theme='dark'] [data-depot]`.
 - For a part of the scope with a mode of its own, write the color again under `[data-depot] [data-bs-theme]`: the part takes the colors of its mode afresh.
 - For the fill and the buttons of a role, set together `--bs-KEY`, `--bs-KEY-rgb`, `--vn-btn-KEY-hover-bg`, `--vn-btn-KEY-hover-border`, `--vn-btn-KEY-active-bg`, `--vn-btn-KEY-active-border`, `--vn-btn-KEY-focus-rgb`, `--vn-btn-outline-KEY-ink`, and `--vn-btn-outline-KEY-focus-rgb`. Pick a fill that holds the ink of `text-bg-KEY`, which stays.
-- Refuse a write of a token that an engine's card marks `Engine`.
+- Refuse a write of a token that `classes.md` § Tokens a class reads gives to an engine.
 
-| To change                   | Set                                                                                                                        | On                                                                        |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| The corners                 | `--bs-border-radius`, `--bs-border-radius-sm`, `--bs-border-radius-lg`                                                     | The scope                                                                 |
-| The size of a heading level | `--vn-heading-1-size` to `--vn-heading-6-size`                                                                             | The scope                                                                 |
-| The color behind the cards  | `--vn-page-bg`                                                                                                             | The element that wears `bg-page`                                          |
-| One component               | Its own tokens, as `--bs-card-bg` and `--bs-btn-padding-x`                                                                 | The element that wears the class: a value on its parent does not reach it |
-| A palette color             | The token and its `-rgb` twin, as `--bs-tertiary-bg` and `--bs-tertiary-bg-rgb`: `bg-*`, `text-*`, and links read the twin | The scope                                                                 |
+| To change                  | Set                                                                                                                        | On                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| The corners                | `--bs-border-radius`, `--bs-border-radius-sm`, `--bs-border-radius-lg`                                                     | The scope                                                                 |
+| The look of a Veneer class | Its token, from `classes.md` § Tokens a class reads                                                                        | The scope that the `Set on` cell of its row names                         |
+| One component              | Its own tokens, as `--bs-card-bg` and `--bs-btn-padding-x`                                                                 | The element that wears the class: a value on its parent does not reach it |
+| A palette color            | The token and its `-rgb` twin, as `--bs-tertiary-bg` and `--bs-tertiary-bg-rgb`: `bg-*`, `text-*`, and links read the twin | The scope                                                                 |
 
 Write a token from a script only for a value that is known at run time:
 
@@ -137,7 +136,7 @@ Take the bars from `enterprise-bootstrap` § Contrast bars and pattern rules, an
 | `status-dot-sm`        | A plain disc of half the size       | The color of a label |
 
 - Write `status-dot-live` or `status-dot-sm` beside `status-dot` and `status-dot-KEY`. Neither draws the sign of the key, so write a word beside it.
-- Refuse a `spinner-grow` for a thing that stays in progress: take `status-dot-live`, whose ring stops within five seconds.
+- Refuse a `spinner-grow` for a thing that stays in progress: take `status-dot-live`, whose ring stops within 5 seconds.
 - Refuse `status-dot-sm` with `info` or `warning` on a light surface: take a key that reads over 3:1.
 
 | Mark                                                       | Ink                                                                                                 |
@@ -167,7 +166,7 @@ Take the bars from `enterprise-bootstrap` § Contrast bars and pattern rules, an
 - Give each `btn` a variant class, `btn-body` for a neutral one: a bare `btn` draws no ring.
 - Refuse `shadow`, `shadow-sm`, `shadow-lg`, and `shadow-none` on a control: each one hides its ring.
 - To change every ring together, set `--bs-focus-ring-width` on a scope. Leave its color to the pack.
-- Mark the one current item by `active`, with `aria-current` on a link and `aria-selected` on a tab. Where an engine owns the item, let the engine write both.
+- Mark the one current item by the `active` row of `classes.md` § Composables.
 - Refuse a tint, an edge mark, and a font weight of your own for a current item.
 - Take `text-body-secondary` and `text-KEY-emphasis` off the words inside an active item.
 - Mark a checked item among many by the check of its own control. Where the whole item answers the press, add `border-primary bg-primary-subtle` to its `card` or its tile.

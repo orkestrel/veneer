@@ -35,7 +35,6 @@ import {
 	createBootstrapTab,
 	createVeneerTime,
 	createVeneerToaster,
-	returnFocus,
 	createVeneerForm,
 	createVeneerTable,
 	BOOTSTRAP_MODAL_EVENTS,
@@ -99,6 +98,7 @@ export class Accounts {
 	#opener: HTMLElement | undefined
 	#restore: GridKey | undefined
 	#handoff = false
+	#cleared = false
 	#sequence = 0
 	#undo: AccountChange | undefined
 	#origin: HTMLElement | undefined
@@ -264,8 +264,29 @@ export class Accounts {
 		})
 		this.#resizer = createVeneerResizer(table)
 		this.#drawer = createBootstrapOffcanvas(detail, { returnFocus: { fallback: [region] } })
-		this.#filters = createBootstrapOffcanvas(filters, { returnFocus: { fallback: [search] } })
-		this.#dialog = createBootstrapModal(editor, { returnFocus: { fallback: [region] } })
+		this.#filters = createBootstrapOffcanvas(filters, {
+			returnFocus: {
+				target: () => (this.#cleared ? search : undefined),
+				fallback: [search],
+			},
+			on: {
+				show: () => {
+					this.#cleared = false
+				},
+			},
+		})
+		this.#dialog = createBootstrapModal(editor, {
+			returnFocus: {
+				target: () =>
+					this.#restore === undefined
+						? undefined
+						: this.#host
+								.querySelector(`[data-accounts-open="${CSS.escape(this.#restore)}"]`)
+								?.closest('tr')
+								?.querySelector<HTMLElement>('input'),
+				fallback: [region],
+			},
+		})
 		this.#toaster = createVeneerToaster(notifications, {
 			overlay: true,
 			on: {
@@ -302,7 +323,7 @@ export class Accounts {
 			{ signal },
 		)
 		detail.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.hidden, () => this.#close(), { signal })
-		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidden, () => this.#dismiss(), { signal })
+		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidden, () => this.#release(), { signal })
 		this.#render()
 		this.#announce(this.#describe())
 	}
@@ -354,15 +375,7 @@ export class Accounts {
 			this.#segment = ''
 			this.#filter()
 			if (this.#filters.isShown()) {
-				// The drawer returns the focus to its opener first, so the search takes it after that.
-				this.#filters.element.addEventListener(
-					BOOTSTRAP_OFFCANVAS_EVENTS.hidden,
-					() => this.#search.focus(),
-					{
-						once: true,
-						signal: this.#lifetime.signal,
-					},
-				)
+				this.#cleared = true
 				this.#filters.hide()
 			} else this.#search.focus()
 		} else if (button.hasAttribute('data-accounts-assign')) {
@@ -1040,27 +1053,6 @@ export class Accounts {
 			`Account ${created ? 'created' : 'saved'}.${moved ? ` It is on page ${page}.` : ''}`,
 			'success',
 		)
-	}
-
-	// Aborts an unsaved receipt, releases the editor document, and redirects focus after a save ahead of a live opener.
-	#dismiss(): void {
-		this.#release()
-		const key = this.#restore
-		this.#restore = undefined
-		if (key !== undefined)
-			returnFocus(this.#dialog.element, undefined, {
-				fallback: [
-					// The selection box stands at the row's start, so a wide table keeps the saved name in view.
-					() =>
-						this.#host
-							.querySelector(`[data-accounts-open="${CSS.escape(key)}"]`)
-							?.closest('tr')
-							?.querySelector<HTMLElement>('input'),
-					() => this.#host.querySelector('[data-accounts-clear]'),
-					() => this.#host.querySelector('[data-accounts-filters-trigger]'),
-					this.#region,
-				],
-			})
 	}
 
 	#release(): void {

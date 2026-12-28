@@ -15,6 +15,7 @@ import {
 	findWizardButton,
 	findWizardField,
 	findWizardStep,
+	readOffsetBoxes,
 	readWizard,
 	resetShowcase,
 	resolveSpecimen,
@@ -65,6 +66,23 @@ const ANSWERS: ReadonlyMap<string, string> = new Map([
 	['weight', '120'],
 	['origin', 'Oslo'],
 	['city', 'Oslo'],
+	['code', '305'],
+])
+// One valid answer for every required field across the three wizard specimens.
+const ALL_ANSWERS: ReadonlyMap<string, string> = new Map([
+	['contents', 'Brake discs'],
+	['weight', '120'],
+	['origin', 'Oslo'],
+	['date', '2027-01-12'],
+	['destination', 'Gdańsk'],
+	['email', 'mara.lind@harbor.example'],
+	['phone', '+47 555 01 42'],
+	['name', 'Mara Lind'],
+	['street', '12 Quay Street'],
+	['postcode', '0150'],
+	['city', 'Oslo'],
+	['card', '4111 1111 1111 1111'],
+	['expires', '09/28'],
 	['code', '305'],
 ])
 const START = { shown: ['parcel'], line: 'Step 1 of 4: Parcel', current: 0, open: [] }
@@ -167,7 +185,9 @@ describe('Wizard specimens', () => {
 				document.activeElement,
 				(await readAccessibilityNode(weight)).name,
 				need?.innerText,
-			]).toStrictEqual([weight, 'Weight in kg', 'Enter 1 to 900'])
+				weight.classList.contains('is-invalid'),
+				findWizardStep(form, 'parcel').classList.contains('was-validated'),
+			]).toStrictEqual([weight, 'Weight in kg', 'Enter 1 to 900.', true, false])
 			await pressKeys('120')
 			expect(need?.innerText).toBe('')
 			await pressKeys('{Enter}')
@@ -248,6 +268,41 @@ describe('Wizard specimens', () => {
 			await userEvent.click(requireValue(figure.querySelector('[data-wizard-restart]')))
 			expect(readWizard(form).shown).toStrictEqual(['contact'])
 		}, 60_000)
+
+		it('keeps every field box of every wizard step in place at 320 px when every field refuses', async () => {
+			await page.viewport(320, 844)
+			await waitForPaint()
+			for (const [title] of SPECIMENS) {
+				const figure = resolveSpecimen(title)
+				const form = requireValue(figure.querySelector('form'))
+				for (const step of form.querySelectorAll('fieldset')) {
+					const inputs = [...step.querySelectorAll<HTMLInputElement>('input[required]')]
+					const controls = [...step.querySelectorAll('input, select')]
+					for (const input of inputs) {
+						input.value = ''
+						input.dispatchEvent(new Event('input', { bubbles: true }))
+					}
+					await waitForPaint()
+					const before = readOffsetBoxes(controls, step)
+					const forward = requireValue(step.querySelector<HTMLElement>('button.ms-auto'))
+					for (const _ of inputs.length > 0 ? [0] : []) {
+						forward.click()
+						await waitForPaint()
+						const feedbacks = [...step.querySelectorAll<HTMLElement>('[data-vn-feedback]')]
+						expect(feedbacks.every((entry) => entry.classList.contains('d-block'))).toBe(true)
+						expect(readOffsetBoxes(controls, step), `${title} ${step.name}`).toStrictEqual(before)
+						for (const input of inputs) {
+							input.value = requireValue(ALL_ANSWERS.get(input.name))
+							input.dispatchEvent(new Event('input', { bubbles: true }))
+						}
+					}
+					forward.click()
+					await waitForPaint()
+				}
+				requireValue(figure.querySelector<HTMLElement>('[data-wizard-restart]')).click()
+				await waitForPaint()
+			}
+		}, 120_000)
 	})
 })
 

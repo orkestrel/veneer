@@ -885,8 +885,8 @@
 				<form
 					class="border rounded bg-body p-3"
 					aria-labelledby="cart-checkout-heading"
-					novalidate
 					data-cart-form
+					data-vn-form
 				>
 					<h3 id="cart-checkout-heading" class="h5 mb-3" tabindex="-1">Checkout</h3>
 					<div class="row g-4">
@@ -894,14 +894,12 @@
 							<fieldset class="mb-4">
 								<legend class="h6 mb-2">Contact</legend>
 								<div class="row g-3">
-									<div class="col-12 col-sm-6" data-cart-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="cart-email" class="form-label mb-1">Email</label>
-											<span
-												id="cart-email-need"
-												class="small text-danger-emphasis"
-												data-cart-need="Enter an email"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="email"
+												>Enter an email.</span
+											>
 										</div>
 										<input
 											id="cart-email"
@@ -910,18 +908,15 @@
 											name="email"
 											value="mara.lind@harbor.example"
 											autocomplete="email"
-											aria-describedby="cart-email-need"
 											required
 										/>
 									</div>
-									<div class="col-12 col-sm-6" data-cart-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="cart-phone" class="form-label mb-1">Phone</label>
-											<span
-												id="cart-phone-need"
-												class="small text-danger-emphasis"
-												data-cart-need="Enter a phone number"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="phone"
+												>Enter a phone number.</span
+											>
 										</div>
 										<input
 											id="cart-phone"
@@ -930,7 +925,6 @@
 											name="phone"
 											value="+47 555 01 42"
 											autocomplete="tel"
-											aria-describedby="cart-phone-need"
 											required
 										/>
 									</div>
@@ -939,14 +933,12 @@
 							<fieldset class="mb-4">
 								<legend class="h6 mb-2">Address</legend>
 								<div class="row g-3">
-									<div class="col-12" data-cart-field>
+									<div class="col-12">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="cart-name" class="form-label mb-1">Name</label>
-											<span
-												id="cart-name-need"
-												class="small text-danger-emphasis"
-												data-cart-need="Enter a name"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="name"
+												>Enter a name.</span
+											>
 										</div>
 										<input
 											id="cart-name"
@@ -955,18 +947,15 @@
 											name="name"
 											value="Mara Lind"
 											autocomplete="name"
-											aria-describedby="cart-name-need"
 											required
 										/>
 									</div>
-									<div class="col-12" data-cart-field>
+									<div class="col-12">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="cart-street" class="form-label mb-1">Street</label>
-											<span
-												id="cart-street-need"
-												class="small text-danger-emphasis"
-												data-cart-need="Enter a street"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="street"
+												>Enter a street.</span
+											>
 										</div>
 										<input
 											id="cart-street"
@@ -975,18 +964,15 @@
 											name="street"
 											value="12 Quay Street"
 											autocomplete="address-line1"
-											aria-describedby="cart-street-need"
 											required
 										/>
 									</div>
-									<div class="col-12 col-sm-6" data-cart-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="cart-postcode" class="form-label mb-1">Postcode</label>
-											<span
-												id="cart-postcode-need"
-												class="small text-danger-emphasis"
-												data-cart-need="Enter a postcode"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="postcode"
+												>Enter a postcode.</span
+											>
 										</div>
 										<input
 											id="cart-postcode"
@@ -995,18 +981,15 @@
 											name="postcode"
 											value="0150"
 											autocomplete="postal-code"
-											aria-describedby="cart-postcode-need"
 											required
 										/>
 									</div>
-									<div class="col-12 col-sm-6" data-cart-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="cart-city" class="form-label mb-1">City</label>
-											<span
-												id="cart-city-need"
-												class="small text-danger-emphasis"
-												data-cart-need="Enter a city"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="city"
+												>Enter a city.</span
+											>
 										</div>
 										<input
 											id="cart-city"
@@ -1015,11 +998,10 @@
 											name="city"
 											value="Oslo"
 											autocomplete="address-level2"
-											aria-describedby="cart-city-need"
 											required
 										/>
 									</div>
-									<div class="col-12" data-cart-field>
+									<div class="col-12">
 										<label for="cart-country" class="form-label mb-1">Country</label>
 										<select
 											id="cart-country"
@@ -1038,14 +1020,12 @@
 							<fieldset>
 								<legend class="h6 mb-2">Payment</legend>
 								<div class="row g-3">
-									<div class="col-12" data-cart-field>
+									<div class="col-12">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="cart-card" class="form-label mb-1">Card</label>
-											<span
-												id="cart-card-need"
-												class="small text-danger-emphasis"
-												data-cart-need="Enter 16 digits"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="card"
+												>Enter 16 digits.</span
+											>
 										</div>
 										<input
 											id="cart-card"
@@ -1056,18 +1036,15 @@
 											inputmode="numeric"
 											pattern="(\d{4} ?){3}\d{4}"
 											autocomplete="cc-number"
-											aria-describedby="cart-card-need"
 											required
 										/>
 									</div>
-									<div class="col-12 col-sm-6" data-cart-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="cart-expires" class="form-label mb-1">Expires</label>
-											<span
-												id="cart-expires-need"
-												class="small text-danger-emphasis"
-												data-cart-need="Enter MM/YY"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="expires"
+												>Enter MM/YY.</span
+											>
 										</div>
 										<input
 											id="cart-expires"
@@ -1078,18 +1055,15 @@
 											inputmode="numeric"
 											pattern="(0[1-9]|1[0-2])/\d{2}"
 											autocomplete="cc-exp"
-											aria-describedby="cart-expires-need"
 											required
 										/>
 									</div>
-									<div class="col-12 col-sm-6" data-cart-field>
+									<div class="col-12 col-sm-6">
 										<div class="d-flex align-items-baseline justify-content-between gap-2">
 											<label for="cart-code" class="form-label mb-1">Code</label>
-											<span
-												id="cart-code-need"
-												class="small text-danger-emphasis"
-												data-cart-need="Enter 3 digits"
-											></span>
+											<span class="invalid-feedback w-auto mt-0" data-vn-feedback="code"
+												>Enter 3 digits.</span
+											>
 										</div>
 										<input
 											id="cart-code"
@@ -1100,7 +1074,6 @@
 											pattern="\d{3}"
 											maxlength="3"
 											autocomplete="cc-csc"
-											aria-describedby="cart-code-need"
 											required
 										/>
 									</div>
@@ -1111,7 +1084,7 @@
 							<div class="card shadow-sm">
 								<div class="card-body vstack gap-3">
 									<div class="tab-content level">
-										<div class="tab-pane active">
+										<div class="tab-pane active d-flex flex-column">
 											<h4 class="card-title h6 mb-3">Summary</h4>
 											<dl class="vstack gap-2 mb-3">
 												<div class="d-flex justify-content-between gap-2">
@@ -1135,11 +1108,11 @@
 													<dd class="font-monospace mb-0" data-cart-sum="total">€100.56</dd>
 												</div>
 											</dl>
-											<button type="submit" class="btn btn-body lh-lg py-2 py-md-1 w-100">
+											<button type="submit" class="btn btn-body lh-lg py-2 py-md-1 w-100 mt-auto">
 												Review
 											</button>
 										</div>
-										<div class="tab-pane">
+										<div class="tab-pane d-flex flex-column">
 											<h4 class="card-title h6 mb-3" tabindex="-1">Review</h4>
 											<dl class="vstack gap-2 mb-3">
 												<div class="d-flex justify-content-between gap-2">
@@ -1174,7 +1147,7 @@
 													<dd class="font-monospace mb-0" data-cart-sum="total">€100.56</dd>
 												</div>
 											</dl>
-											<div class="d-flex gap-2">
+											<div class="d-flex gap-2 mt-auto">
 												<button
 													type="button"
 													class="btn btn-primary lh-lg py-2 py-md-1 flex-fill"
@@ -1191,7 +1164,7 @@
 												</button>
 											</div>
 										</div>
-										<div class="tab-pane">
+										<div class="tab-pane d-flex flex-column">
 											<h4 class="card-title h6 mb-3" tabindex="-1">
 												<span class="d-inline-flex align-items-center gap-2"
 													><svg
@@ -1212,7 +1185,7 @@
 											</p>
 											<button
 												type="button"
-												class="btn btn-body lh-lg py-2 py-md-1 w-100"
+												class="btn btn-body lh-lg py-2 py-md-1 w-100 mt-auto"
 												data-cart-restart
 											>
 												Restart
@@ -1224,7 +1197,7 @@
 										data-vn-tone="secondary"
 									>
 										<span class="status-dot flex-shrink-0 mt-1" aria-hidden="true"></span>
-										<span class="d-block flex-grow-1 min-w-0 min-lh-2" role="status"
+										<span class="d-block flex-grow-1 min-w-0" role="status"
 											>This sample charges no card.</span
 										>
 									</div>
@@ -1241,8 +1214,8 @@
 					>form-label form-control form-select tab-content tab-pane level</code
 				>
 				<span class="d-block text-body-secondary"
-					>Review moves to the first field that needs an answer. When every field holds, it shows
-					the answers beside Pay, and a later change asks for another review.</span
+					>Review moves to the first field that needs an answer. When every field holds, it locks
+					the fields and shows the answers beside Pay and Edit.</span
 				>
 			</figcaption>
 		</figure>

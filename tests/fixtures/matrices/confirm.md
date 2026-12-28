@@ -8,6 +8,7 @@ Which label `VeneerConfirm` shows after each press, key, and interruption, and w
 - Blank condition cells impose no restriction on that column.
 - `holds` rows describe implemented behavior verified against `'ruled'` and `'today'`.
 - `owed <unit>` rows record target behavior not yet delivered; `out` rows are retired.
+- `proof` holds the title of the test case that drives the row.
 
 ## Axes
 
@@ -53,6 +54,11 @@ Which label `VeneerConfirm` shows after each press, key, and interruption, and w
 | host-after   | outcome   | guarded host state after a non-host close request: `armed`, `resting`, or `destroyed`                                               |
 | press-closes | outcome   | whether the surface closes on a guarded host press: `yes` or `no`                                                                   |
 | press-host   | outcome   | guarded host state after a guarded host press: `armed` or `resting`                                                                 |
+| held         | condition | what the output held at rest: `elements`                                                                                            |
+| page-write   | condition | what the page wrote to the output while armed: `nothing`, `text`, or `nodes`                                                        |
+| nodes-armed  | outcome   | output content on arm: `sentence`                                                                                                   |
+| nodes-after  | outcome   | output content after disarm or teardown: `same-nodes`, `page-text`, or `page-nodes`                                                 |
+| proof        | outcome   | the title of the test case                                                                                                          |
 
 ## Lifecycle transitions
 
@@ -130,6 +136,17 @@ Which label `VeneerConfirm` shows after each press, key, and interruption, and w
 | confirm-40 | option \| markup | one \| several \| shared-click | off              | sentence                  | true    | press \| elapse \| leave \| escape \| destroy | sentence     | untouched  | page         | untouched  | A page write to the output while armed survives disarm.                                                       | holds |       |
 | confirm-41 | option \| markup | one \| several \| shared-click | ancestor \| self | sentence                  | false   | press \| elapse \| leave \| escape \| destroy | sentence     | warning    | resting      | resting    | Under kept, Confirm sets data-vn-tone to warning on the nearest toned ancestor-or-self and restores it.       | holds |       |
 | confirm-42 | option \| markup | one \| several \| shared-click | ancestor \| self | sentence                  | true    | press \| elapse \| leave \| escape \| destroy | sentence     | warning    | page         | page       | Page writes to the output text or tone while armed survive disarm.                                            | holds |       |
+
+## Kept output nodes
+
+| id         | held     | output         | page-write | ending                                        | nodes-armed | nodes-after | proof                                                                                                | why                                                                                                                | state | today |
+| ---------- | -------- | -------------- | ---------- | --------------------------------------------- | ----------- | ----------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----- | ----- |
+| confirm-66 | elements | one \| several | nothing    | press \| elapse \| leave \| escape \| destroy | sentence    | same-nodes  | restores kept output child nodes, order, and listeners in one write across every disarm and teardown | Arming swaps the child nodes for the sentence, and every disarm or teardown puts the same nodes back in one write. | holds |       |
+| confirm-67 | elements | one \| several | text       | press \| elapse \| leave \| escape \| destroy | sentence    | page-text   | keeps page text written into a kept output holding elements while armed                              | Plain text written by the page while armed stays after disarm instead of restoring the earlier elements.           | holds |       |
+| confirm-68 | elements | one \| several | nodes      | press \| elapse \| leave \| escape \| destroy | sentence    | page-nodes  | keeps page nodes written into a kept output while armed                                              | Replacement nodes written by the page while armed stay after disarm instead of restoring earlier nodes.            | holds |       |
+| confirm-69 | elements | shared-click   | nothing    | press \| elapse \| leave \| escape \| destroy | sentence    | same-nodes  | passes resting output nodes to a second kept host arming over the same output                        | A second kept host taking over an armed output inherits the earlier resting nodes and puts them back on disarm.    | holds |       |
+| confirm-70 | elements | shared-click   | text       | press \| elapse \| leave \| escape \| destroy | sentence    | page-text   | passes resting output nodes to a second kept host arming over the same output                        | Plain text written while the first host was armed becomes the resting content the second host restores.            | holds |       |
+| confirm-71 | elements | shared-click   | nodes      | press \| elapse \| leave \| escape \| destroy | sentence    | page-nodes  | passes resting output nodes to a second kept host arming over the same output                        | Replacement nodes written while the first host was armed become the resting nodes the second host restores.        | holds |       |
 
 ## Guarded close
 

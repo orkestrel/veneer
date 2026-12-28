@@ -655,10 +655,9 @@ export class Conversation implements VeneerComponentInterface {
 	}
 
 	#toggle(item: Element, open: boolean): void {
-		const panel = this.#part(item, '.accordion-collapse')
-		const active = createBootstrapCollapse(panel, { toggle: false })
-		if (active.phase === (open ? 'hiding' : 'showing')) active.dispose()
-		const collapse = createBootstrapCollapse(panel, { toggle: false })
+		const collapse = createBootstrapCollapse(this.#part(item, '.accordion-collapse'), {
+			toggle: false,
+		})
 		if (open) collapse.show()
 		else collapse.hide()
 	}

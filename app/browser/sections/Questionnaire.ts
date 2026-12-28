@@ -2,6 +2,7 @@ import type { VeneerComponentInterface, VeneerConfirmInterface } from '@src/brow
 import type { AnswerState } from '../types.js'
 import {
 	BOOTSTRAP_COLLAPSE_EVENTS,
+	VeneerMarkupPolicy,
 	VeneerRegistry,
 	createBootstrapCollapsePlugin,
 	createVeneerConfirm,
@@ -120,7 +121,12 @@ export class Questionnaire implements VeneerComponentInterface {
 		this.#serial = list.children.length
 		this.#listen(add, 'click', () => {
 			this.#serial += 1
-			list.insertAdjacentHTML('beforeend', model.replaceAll('driver-1', `driver-${this.#serial}`))
+			list.insertAdjacentHTML(
+				'beforeend',
+				new VeneerMarkupPolicy(list.ownerDocument.defaultView ?? window).trust(
+					model.replaceAll('driver-1', `driver-${this.#serial}`),
+				),
+			)
 			const card = list.lastElementChild
 			if (!(card instanceof HTMLElement)) return
 			for (const field of card.querySelectorAll('input')) field.value = ''
