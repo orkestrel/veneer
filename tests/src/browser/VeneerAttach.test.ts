@@ -1,8 +1,10 @@
 import type { VeneerAttachChange, VeneerAttachRefusal } from '@src/browser'
 import * as engines from '@src/browser'
 import * as lifecycle from '../../setupBrowser.js'
+import { LIST_LIMIT } from '@orkestrel/form'
 import { createRecorder, requireValue, waitForCondition, waitForDelay } from '@orkestrel/test'
 import {
+	VENEER_ATTACH_EVENTS,
 	VENEER_INTAKE_EVENTS,
 	createVeneer,
 	createVeneerAttach,
@@ -13,7 +15,7 @@ import {
 	VeneerAttach,
 	VeneerRegistry,
 } from '@src/browser'
-import { readProtocolPoint, sendProtocol } from '@orkestrel/test/browser'
+import { readProtocolNode, readProtocolPoint, sendProtocol } from '@orkestrel/test/browser'
 import { commands, server, userEvent } from 'vitest/browser'
 import { describe, expect, it } from 'vitest'
 import {
@@ -1261,6 +1263,172 @@ describe('Attach', () => {
 		} finally {
 			attach.destroy()
 			form.remove()
+		}
+	})
+
+	it('reports an emptied list one time where an input listener clears it again', () => {
+		const { form, host, input, list } = renderAttachFixture()
+		const changes: Array<readonly string[]> = []
+		const attach = createVeneerAttach(host, {
+			on: { change: ({ detail }) => changes.push(detail.files.map(({ name }) => name)) },
+		})
+		const clears = createRecorder<readonly [Event]>()
+		const alpha = new File(['alpha'], 'alpha.txt', { type: 'text/plain' })
+		try {
+			input.addEventListener('input', (event) => {
+				for (const _ of input.files?.length === 0 ? [event] : []) {
+					clears.handler(event)
+					attach.clear()
+				}
+			})
+			dispatchFilesDrop(host, [alpha])
+			attach.clear()
+			dispatchFilesDrop(host, [alpha])
+			attach.remove(alpha)
+			dispatchFilesDrop(host, [alpha])
+			requireValue(list.querySelector('button')).click()
+			expect(changes).toStrictEqual([['alpha.txt'], [], ['alpha.txt'], [], ['alpha.txt'], []])
+			expect([clears.count, attach.files.length]).toStrictEqual([3, 0])
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
+	it('keeps the held file in the input and in a bound form where a person picks a file that is refused and the page writes a line', async () => {
+		for (const [name, reason] of [
+			['refused.pdf', 'format'],
+			['late.txt', 'limit'],
+		] as const) {
+			await commands.writeFile(`tmp/drag/attach/pick/${name}`, 'four')
+			const { form, host, input, list } = renderAttachFixture()
+			input.accept = '.txt'
+			const line = document.createElement('p')
+			form.append(line)
+			const adapter = createVeneerForm(form, { guarded: false })
+			const reasons: string[] = []
+			const changes = createRecorder<readonly [Event]>()
+			const accepts = createRecorder<readonly [Event]>()
+			const inputs: Array<readonly string[]> = []
+			const intake = createVeneerIntake(host, {
+				on: { refuse: ({ detail }) => reasons.push(...detail.issues.map((issue) => issue.reason)) },
+			})
+			const attach = createVeneerAttach(host, {
+				limit: 1,
+				on: { refuse: ({ detail }) => reasons.push(detail.reason) },
+			})
+			const held = new File(['held'], 'held.txt', { type: 'text/plain' })
+			try {
+				dispatchFilesDrop(host, [held])
+				await waitForDelay(0)
+				form.addEventListener('change', () => {
+					line.textContent = 'Unsaved changes'
+				})
+				input.addEventListener('input', () =>
+					inputs.push(Array.from(input.files ?? [], (file) => file.name)),
+				)
+				host.addEventListener(VENEER_INTAKE_EVENTS.accept, accepts.handler)
+				host.addEventListener(VENEER_ATTACH_EVENTS.change, changes.handler)
+				await sendProtocol('DOM.setFileInputFiles', {
+					nodeId: await readProtocolNode(input),
+					files: [`${server.config.root}/tmp/drag/attach/pick/${name}`],
+				})
+				await waitForCondition('the pick is refused', () => reasons.length > 0)
+				await waitForDelay(0)
+				expect([reasons, line.textContent]).toStrictEqual([[reason], 'Unsaved changes'])
+				expect([
+					Array.from(input.files ?? [], (file) => file.name),
+					attach.files,
+					Array.from(list.children, (row) => row.textContent),
+					adapter.document.values.attachments,
+				]).toStrictEqual([['held.txt'], [held], ['held.txt'], ['held.txt']])
+				// The event of the browser and the one of the engine start one admission and report no change.
+				expect(inputs).toStrictEqual([[name], ['held.txt']])
+				expect([accepts.count, changes.count]).toStrictEqual([name === 'late.txt' ? 1 : 0, 0])
+			} finally {
+				attach.destroy()
+				intake.destroy()
+				adapter.destroy()
+				form.remove()
+			}
+		}
+	})
+
+	it('dispatches one input event for the files it writes back after a refused pick, and none for a refused drop or paste', () => {
+		const { form, host, input } = renderAttachFixture()
+		const attach = createVeneerAttach(host, { limit: 1 })
+		const inputs = createRecorder<readonly [Event]>()
+		const late = new File(['late'], 'late.txt', { type: 'text/plain' })
+		const clipboard = new DataTransfer()
+		clipboard.items.add(late)
+		try {
+			dispatchFilesDrop(host, [new File(['held'], 'held.txt', { type: 'text/plain' })])
+			input.addEventListener('input', inputs.handler)
+			dispatchFilesDrop(host, [late])
+			host.dispatchEvent(
+				new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: clipboard }),
+			)
+			expect(inputs.count).toBe(0)
+			dispatchIntakeSelection(input, [late])
+			expect(inputs.count).toBe(1)
+			expect(attach.files.map(({ name }) => name)).toStrictEqual(['held.txt'])
+		} finally {
+			attach.destroy()
+			form.remove()
+		}
+	})
+
+	it('keeps every file of a folder in the input, the list, and a bound form without multiple', async () => {
+		const { form, host, input } = renderAttachFixture(false)
+		input.webkitdirectory = true
+		const faults = createRecorder<readonly [Event]>()
+		const adapter = createVeneerForm(form, { guarded: false, on: { error: faults.handler } })
+		const attach = createVeneerAttach(host)
+		const files = ['alpha.txt', 'beta.txt'].map((name) => new File([name], name))
+		try {
+			dispatchIntakeSelection(input, files)
+			await waitForDelay(0)
+			expect(attach.files).toStrictEqual(files)
+			expect([
+				Array.from(input.files ?? [], ({ name }) => name),
+				adapter.document.values.attachments,
+				faults.count,
+				input.multiple,
+			]).toStrictEqual([['alpha.txt', 'beta.txt'], ['alpha.txt', 'beta.txt'], 0, false])
+		} finally {
+			attach.destroy()
+			adapter.destroy()
+			form.remove()
+		}
+	})
+
+	it('holds a folder up to the list limit of a form document in a bound form, and leaves the document an error for one file more', async () => {
+		for (const [size, held, reported] of [
+			[LIST_LIMIT, LIST_LIMIT, false],
+			[LIST_LIMIT + 1, 0, true],
+		] as const) {
+			const { form, host, input } = renderAttachFixture(false)
+			input.webkitdirectory = true
+			const faults = createRecorder<readonly [Event]>()
+			const adapter = createVeneerForm(form, { guarded: false, on: { error: faults.handler } })
+			const attach = createVeneerAttach(host)
+			try {
+				dispatchIntakeSelection(
+					input,
+					Array.from({ length: size }, (_, index) => new File(['load'], `${index}.txt`)),
+				)
+				await waitForDelay(0)
+				const names = adapter.document.values.attachments
+				expect([
+					input.files?.length,
+					Array.isArray(names) ? names.length : 0,
+					faults.count > 0,
+				]).toStrictEqual([held, held, reported])
+			} finally {
+				attach.destroy()
+				adapter.destroy()
+				form.remove()
+			}
 		}
 	})
 })

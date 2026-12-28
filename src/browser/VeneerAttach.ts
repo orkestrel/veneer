@@ -352,7 +352,10 @@ export class VeneerAttach implements VeneerAttachInterface {
 			return undefined
 		}
 		const written = attempt(() => writeAttachFiles(input, files))
-		if (written.success && written.value) return undefined
+		if (written.success && written.value) {
+			this.#notify()
+			return undefined
+		}
 		this.#store(Object.freeze(Array.from(input.files ?? [])))
 		return Object.freeze(
 			written.success
@@ -366,15 +369,19 @@ export class VeneerAttach implements VeneerAttachInterface {
 		const changed =
 			files.length !== this.#files.length ||
 			files.some((file, index) => file !== this.#files[index])
-		this.#files = files
+		// The held list names the last change, so a nested call that changes nothing leaves the outer report.
+		if (changed) this.#files = files
 		this.#render()
-		if (notify && !this.destroyed) {
-			// A form binding reads file inputs on `input` before its document observer repaints them.
-			const realm = this.#element.ownerDocument.defaultView ?? window
-			this.#intake.input.dispatchEvent(new realm.Event('input', { bubbles: true }))
-		}
+		if (notify) this.#notify()
 		if (changed && this.#files === files && !this.destroyed)
 			emitVeneerEvent(this.#element, VENEER_ATTACH_EVENTS.change, { files }, false)
+	}
+
+	// A form binding reads file inputs on `input` before its document observer repaints them.
+	#notify(): void {
+		if (this.destroyed) return
+		const realm = this.#element.ownerDocument.defaultView ?? window
+		this.#intake.input.dispatchEvent(new realm.Event('input', { bubbles: true }))
 	}
 
 	#render(): void {

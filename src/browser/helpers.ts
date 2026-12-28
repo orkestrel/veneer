@@ -1,4 +1,10 @@
-import type { FieldRule, FieldRuleName, FormInterface, FormSchema } from '@orkestrel/form'
+import type {
+	FieldRule,
+	FieldRuleName,
+	FormField,
+	FormInterface,
+	FormSchema,
+} from '@orkestrel/form'
 import type {
 	ComponentContext,
 	VeneerCollaborator,
@@ -105,8 +111,14 @@ import type {
 	VeneerModeOptions,
 } from './types.js'
 
-import { createForm } from '@orkestrel/form'
-import { readForm, readLabelText } from '@orkestrel/form/browser'
+import { auditSchema, createForm } from '@orkestrel/form'
+import {
+	collectFormControls,
+	FormBindingError,
+	readFormControls,
+	readFormField,
+	readLabelText,
+} from '@orkestrel/form/browser'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import {
 	BOOTSTRAP_CAROUSEL_DEFAULTS,
@@ -5967,7 +5979,34 @@ export function readFormDocument(
 	}> = {},
 ): FormInterface {
 	const { rules, messages, feedback = readFormFeedback(element) } = options
-	const projected = attempt(() => readForm(element))
+	// The readForm function refuses a folder field that holds several files, so each field reads here.
+	const projected = attempt(() => {
+		const groups = collectFormControls(element)
+		const fields = Array.from(groups, ([name, controls]): FormField => {
+			const field = readFormField(name, controls)
+			return field.control === 'file' &&
+				controls.some((control) => isHTMLInputElement(control) && control.webkitdirectory)
+				? { ...field, multiple: true }
+				: field
+		})
+		const problems = auditSchema({ fields })
+		if (problems.length > 0)
+			throw new FormBindingError(
+				'CONTROL',
+				`${problems[0]}; fix the form markup before reading it.`,
+				{ problems },
+			)
+		const values = Object.fromEntries(
+			fields.flatMap((field) => {
+				const controls = groups.get(field.name) ?? []
+				const value = controls.some((control) => control.validity.badInput)
+					? undefined
+					: readFormControls(field, controls)
+				return value === undefined ? [] : [[field.name, value]]
+			}),
+		)
+		return { schema: { fields }, values }
+	})
 	if (!projected.success)
 		throw new VeneerError('The form markup could not be read', {
 			code: 'FORM_MARKUP',

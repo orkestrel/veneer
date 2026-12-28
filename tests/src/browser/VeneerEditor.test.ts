@@ -708,8 +708,49 @@ const PATHS: Readonly<
 			await userEvent.keyboard('s')
 			form.reset()
 			await waitForDelay(0)
+			return adapter.document.dirty ? 'dirty' : 'clean'
 		} finally {
 			adapter.destroy()
+		}
+	},
+	discarded: async (_editor, control) => {
+		const form = requireValue(control.form)
+		const model = createForm({
+			fields: [{ name: 'note', control: 'editor', default: '<p>One</p>' }],
+		})
+		const binding = createFormBinding(form, model)
+		try {
+			await userEvent.keyboard('s')
+			model.clear()
+			form.reset()
+			await waitForDelay(0)
+			return model.dirty ? 'dirty' : 'clean'
+		} finally {
+			binding.destroy()
+			model.destroy()
+		}
+	},
+	untouched: async (_editor, control) => {
+		const form = requireValue(control.form)
+		const title = document.createElement('input')
+		title.name = 'title'
+		form.append(title)
+		const model = createForm({
+			fields: [
+				{ name: 'note', control: 'editor', default: '<div>One</div>' },
+				{ name: 'title', control: 'text' },
+			],
+		})
+		const binding = createFormBinding(form, model)
+		try {
+			form.reset()
+			await waitForDelay(0)
+			// A binding reads every field at the event of one.
+			title.dispatchEvent(new InputEvent('input', { bubbles: true }))
+			return model.dirty ? 'dirty' : 'clean'
+		} finally {
+			binding.destroy()
+			model.destroy()
 		}
 	},
 	prevented: async (_editor, control) => {
@@ -722,6 +763,13 @@ const PATHS: Readonly<
 		control.value = '<div>One</div>'
 		editor.refresh()
 	},
+}
+// The value that a path of the Control table leaves where the value of the editor alone does not prove it.
+const LEFT: Readonly<Record<string, string>> = {
+	bound: '<p>One</p>',
+	discarded: '<p>One</p>',
+	untouched: '<p>One</p>',
+	prevented: '<p>Ones</p>',
 }
 
 describe('VeneerEditor', () => {
@@ -1369,16 +1417,20 @@ describe('VeneerEditor', () => {
 				region.focus()
 				selectText(region, 3, 3)
 				await waitForFrame()
-				await step(editor, control)
+				const state = await step(editor, control)
 				await waitForDelay(0)
-				const kind = ['reset', 'bound', 'write'].includes(path) ? 'lawful' : 'region'
-				const expected =
-					path === 'bound' ? '<p>One</p>' : path === 'prevented' ? '<p>Ones</p>' : editor.value
+				const untouched = path === 'untouched'
+				const lawful = ['reset', 'bound', 'discarded', 'write'].includes(path)
+				const kind = untouched ? 'saved' : lawful ? 'lawful' : 'region'
+				const held = untouched ? '<div>One</div>' : editor.value
 				cases.push({
 					subject: { path },
 					observed: {
 						control:
-							control.value === editor.value && editor.value === expected ? kind : control.value,
+							control.value === held && editor.value === (LEFT[path] ?? editor.value)
+								? kind
+								: control.value,
+						document: state === 'clean' || state === 'dirty' ? state : 'absent',
 					},
 				})
 				// A listener of the change reads the same value in the control.
@@ -2005,6 +2057,136 @@ describe('VeneerEditor', () => {
 				model.values.note,
 				model.dirty,
 			]).toStrictEqual(['<p>One</p>', '<p>One</p>', '<p>One</p>', '<p>One</p>', false])
+		} finally {
+			binding.destroy()
+			model.destroy()
+			editor.destroy()
+			root.remove()
+		}
+	})
+
+	it('returns to the value of the control where the form document discarded the text before a reset, whether the page cancels it or not', async () => {
+		for (const canceled of [false, true]) {
+			const { root, editor, region, form, control } = renderEditor('<p>One</p>')
+			const model = createForm({
+				fields: [{ name: 'note', control: 'editor', default: '<p>One</p>' }],
+			})
+			const stop = new AbortController()
+			for (const signal of canceled ? [stop.signal] : [])
+				form.addEventListener('reset', (event) => event.preventDefault(), { signal })
+			const binding = createFormBinding(form, model)
+			try {
+				region.focus()
+				selectText(region, 3, 3)
+				await userEvent.keyboard('s')
+				model.clear()
+				expect([region.innerHTML, control.value]).toStrictEqual(['<p>Ones</p>', '<p>One</p>'])
+				form.reset()
+				await waitForDelay(0)
+				expect([
+					region.innerHTML,
+					editor.value,
+					control.value,
+					model.values.note,
+					model.dirty,
+				]).toStrictEqual(['<p>One</p>', '<p>One</p>', '<p>One</p>', '<p>One</p>', false])
+			} finally {
+				stop.abort()
+				binding.destroy()
+				model.destroy()
+				editor.destroy()
+				root.remove()
+			}
+		}
+	})
+
+	it('leaves the form document clean after a reset and a letter in another field where the saved value stands outside the markup law', async () => {
+		for (const [presented, canceled, keys] of [
+			[true, true, ''],
+			[true, false, ''],
+			[false, true, ''],
+			[false, false, ''],
+			[true, false, 's'],
+			[false, false, 's'],
+		] as const) {
+			const { root, editor, region, form, control } = renderEditor('<p><b>One</b></p>')
+			const title = document.createElement('input')
+			title.name = 'title'
+			form.append(title)
+			const inputs = createRecorder<readonly [Event]>()
+			const model = createForm({
+				fields: [
+					{ name: 'note', control: 'editor', default: '<p><b>One</b></p>' },
+					{ name: 'title', control: 'text' },
+				],
+			})
+			const stop = new AbortController()
+			for (const signal of canceled ? [stop.signal] : [])
+				form.addEventListener('reset', (event) => event.preventDefault(), { signal })
+			const adapter = presented
+				? createVeneerForm(form, { document: model, guarded: false })
+				: createFormBinding(form, model)
+			try {
+				region.focus()
+				selectText(region, 3, 3)
+				for (const key of keys) await userEvent.keyboard(key)
+				expect(editor.value).toBe(`<p><strong>One${keys}</strong></p>`)
+				control.addEventListener('input', inputs.handler)
+				// The focus moves first, because a repaint of the binding for the move hides a late write of the editor.
+				title.focus()
+				await waitForDelay(0)
+				form.reset()
+				await waitForDelay(0)
+				await userEvent.keyboard('x{Backspace}')
+				expect([
+					region.innerHTML,
+					editor.value,
+					control.value,
+					model.values.note,
+					model.dirty,
+					inputs.count,
+				]).toStrictEqual([
+					'<p><strong>One</strong></p>',
+					'<p><strong>One</strong></p>',
+					'<p><b>One</b></p>',
+					'<p><b>One</b></p>',
+					false,
+					0,
+				])
+			} finally {
+				stop.abort()
+				adapter.destroy()
+				model.destroy()
+				editor.destroy()
+				root.remove()
+			}
+		}
+	})
+
+	it('keeps the invalid mark after a bare binding reset and a refresh while the control fails, and drops it at a refresh that loads words', async () => {
+		const { root, editor, region, form, control } = renderEditor('')
+		control.required = true
+		const model = createForm({ fields: [{ name: 'note', control: 'editor', default: '' }] })
+		const binding = createFormBinding(form, model)
+		try {
+			expect(form.checkValidity()).toBe(false)
+			form.reset()
+			await waitForDelay(0)
+			expect([region.ariaInvalid, region.classList.contains('is-invalid')]).toStrictEqual([
+				'true',
+				true,
+			])
+			editor.refresh()
+			expect([region.ariaInvalid, region.classList.contains('is-invalid')]).toStrictEqual([
+				'true',
+				true,
+			])
+			model.fill('note', '<p>One</p>')
+			editor.refresh()
+			expect([region.ariaInvalid, region.classList.contains('is-invalid')]).toStrictEqual([
+				null,
+				false,
+			])
 		} finally {
 			binding.destroy()
 			model.destroy()

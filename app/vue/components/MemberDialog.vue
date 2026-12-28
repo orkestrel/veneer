@@ -24,6 +24,8 @@ const props = defineProps<{
 const dialog = useTemplateRef<HTMLDivElement>('dialog')
 const fields = useTemplateRef<HTMLFormElement>('fields')
 
+// The prop moves to the next free card after the first save.
+const issued = props.card
 const refused = shallowRef(false)
 const finished = shallowRef(false)
 const model = createForm(MEMBER_FORM, {
@@ -48,7 +50,7 @@ const form = useEngine(fields, (element) =>
 			defer: true,
 			on: {
 				submit: (receipt) => {
-					props.save(buildMember(props.card, receipt.values))
+					if (!finished.value) props.save(buildMember(issued, receipt.values))
 					model.accept(receipt)
 					finish()
 				},
@@ -83,6 +85,7 @@ function guard(event: Event): void {
 	if (!model.dirty) return
 	event.preventDefault()
 	refused.value = true
+	finished.value = false
 }
 
 // The modal ignores a call to hide while it opens, so the shown value asks again.
