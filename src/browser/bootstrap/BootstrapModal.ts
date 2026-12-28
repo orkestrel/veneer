@@ -276,7 +276,12 @@ export class BootstrapModal implements BootstrapModalInterface {
 	dispose(): void {
 		if (this.isDisposed()) return
 		// A modal at rest holds none of the writes of an opening, so its markup and the body stay as the page wrote them.
-		const idle = !this.isShown() && this.#waits.size === 0 && this.#bounces.size === 0
+		// The lock tells an open modal whose class another writer replaced.
+		const idle =
+			!this.isShown() &&
+			!this.#lock.isActive() &&
+			this.#waits.size === 0 &&
+			this.#bounces.size === 0
 		this.#lifetime.abort()
 		this.#press?.abort()
 		for (const transition of this.#waits.keys()) transition.abort()

@@ -2455,4 +2455,68 @@ describe('Veneer constructor rollback', () => {
 			root.remove()
 		}
 	})
+	it('removes the first capture listener when the document refuses the second listener, and routes one time for a later scope', () => {
+		const subdocument = document.implementation.createHTMLDocument('rollback')
+		const button = subdocument.body.appendChild(subdocument.createElement('button'))
+		button.setAttribute('data-notice', '')
+		const failure = new Error('Second listener refused')
+		const added = createRecorder<readonly [string, EventListenerOrEventListenerObject, unknown]>()
+		const removed = createRecorder<readonly [string, EventListenerOrEventListenerObject, unknown]>()
+		Object.defineProperty(subdocument, 'addEventListener', {
+			configurable: true,
+			value: (
+				type: string,
+				listener: EventListenerOrEventListenerObject,
+				options?: boolean | AddEventListenerOptions,
+			) => {
+				if (type === 'keydown') throw failure
+				added.handler(type, listener, options)
+				Document.prototype.addEventListener.call(subdocument, type, listener, options)
+			},
+		})
+		Object.defineProperty(subdocument, 'removeEventListener', {
+			configurable: true,
+			value: (
+				type: string,
+				listener: EventListenerOrEventListenerObject,
+				options?: boolean | EventListenerOptions,
+			) => {
+				removed.handler(type, listener, options)
+				Document.prototype.removeEventListener.call(subdocument, type, listener, options)
+			},
+		})
+		const first = buildEnginePlugin({
+			routes: [
+				{ event: 'click', selector: '[data-notice]' },
+				{ event: 'keydown', selector: '[data-notice]' },
+			],
+		})
+		const routed = createRecorder<readonly [Element]>()
+		const second = buildEnginePlugin({
+			routes: [
+				{
+					event: 'click',
+					selector: '[data-notice]',
+					execute: (_component, { trigger }) => routed.handler(trigger),
+				},
+			],
+		})
+		try {
+			expect(() => new Veneer(subdocument, { plugins: [first.plugin] })).toThrow(failure)
+			expect(added.count).toBe(1)
+			expect(removed.calls).toStrictEqual(added.calls)
+			Reflect.deleteProperty(subdocument, 'addEventListener')
+			Reflect.deleteProperty(subdocument, 'removeEventListener')
+			const later = new Veneer(subdocument, { plugins: [second.plugin] })
+			try {
+				button.click()
+				expect(routed.calls).toStrictEqual([[button]])
+			} finally {
+				later.destroy()
+			}
+		} finally {
+			Reflect.deleteProperty(subdocument, 'addEventListener')
+			Reflect.deleteProperty(subdocument, 'removeEventListener')
+		}
+	})
 })

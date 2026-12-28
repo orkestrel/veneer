@@ -1381,6 +1381,27 @@ describe('modal', () => {
 		},
 	)
 
+	it('releases the body and the backdrop when another writer replaced the class of an open modal', async () => {
+		const { element } = buildModal({})
+		document.body.append(element)
+		const modal = createBootstrapModal(element)
+		try {
+			modal.show()
+			await waitForCondition('the modal shows', () => modal.phase === 'shown')
+			element.className = 'modal'
+			modal.dispose()
+			expect({
+				open: document.body.classList.contains('modal-open'),
+				backdrop: document.querySelector('.modal-backdrop'),
+				display: element.style.display,
+				modal: element.getAttribute('aria-modal'),
+			}).toStrictEqual({ open: false, backdrop: null, display: 'none', modal: null })
+		} finally {
+			modal.dispose()
+			element.remove()
+		}
+	})
+
 	it('releases the body lock when a hiding modal is destroyed beside a frozen specimen, and keeps it for another shown modal', async () => {
 		const fixture = buildModal({ fade: true })
 		const second = buildModal({ fade: true })

@@ -8290,6 +8290,7 @@ event on the engine's host. Both composables follow these rules:
 - Call each composable in `setup`, before the first `await`.
 - Pass every option in `create`. It runs one time for each element, and no reactive value that it
   reads builds the engine again. To build an engine with other options, change the `key` of the host.
+  `create` never unmounts its component. `create` never writes its host.
 - Read each ref as `undefined` while no engine lives: before Vue renders the host, while a `v-if`
   keeps the host out, and after the component unmounts.
 - Write to neither ref. Both are readonly at run time, and a write leaves the value as it was.
@@ -8298,7 +8299,8 @@ event on the engine's host. Both composables follow these rules:
   so the value ref keeps its last value.
 - Expect an engine to end with its host while a `Suspense` waits for another branch: a modal that
   shows then leaves no backdrop, no body style, and no focus trap, and a host that returns after the
-  `Suspense` turns back builds another engine.
+  `Suspense` turns back builds another engine. A component of `KeepAlive` inside a `Suspense` that
+  waits keeps its engine until the wait ends, so put `KeepAlive` around the `Suspense`.
 - Expect no `hidden` event from an engine that ends while it is shown. `useEngine` releases the
   backdrop, the scroll lock, and the focus trap. To close with the motion, call `hide()` and remove
   the host in the `hidden` hook.
@@ -8449,8 +8451,7 @@ A factory in `create` without options returns the engine that the scope built on
 factory with options ends that engine and builds another; in either case `useEngine` ends it with
 the host while the scope lives on. `useEngine` follows a host inside a `Teleport` and keeps its
 engine when the target changes; an engine that writes a sibling (`VeneerDrag`, `VeneerTagger`,
-`VeneerTree`, `BootstrapModal`, or `BootstrapOffcanvas`) needs one element around the host in the
-`Teleport`. Call `useEngine` one time for each host, and pass the ref to every other component that
+`VeneerTree`, or `BootstrapOffcanvas`) needs one element around the host in the `Teleport`. Call `useEngine` one time for each host, and pass the ref to every other component that
 reads the engine: two calls on one host hold one engine, and the first component that leaves ends it
 for both. The
 `builds a scope whose plugins answer on the root, and ends the scope with the engines it built`,

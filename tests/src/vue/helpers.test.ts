@@ -584,9 +584,53 @@ describe('useEngine', () => {
 		expect(scanMatrixIdle(matrix, subjects)).toStrictEqual([])
 		expect(
 			matrix.rows.filter(
-				({ id }) => scanMatrixSilent(dropMatrixRow(matrix, id), subjects, 'shows').length === 0,
+				({ id, state }) =>
+					state !== 'out' &&
+					scanMatrixSilent(dropMatrixRow(matrix, id), subjects, 'shows').length === 0,
 			),
 		).toStrictEqual([])
+	})
+
+	it('keeps the static class and erases engine classes when a bound class beside it empties', async () => {
+		const bound = shallowRef<string | null | undefined>('wide')
+		const { composed, errors, unmount } = mountVue(
+			() =>
+				useEngine(useTemplateRef<HTMLElement>('host'), (element) => createBootstrapModal(element)),
+			() => h('div', { ref: 'host', class: ['modal', bound.value] }),
+		)
+		try {
+			await nextTick()
+			const modal = requireValue(composed.value)
+			modal.show()
+			await waitForCondition('the modal shows', () => modal.phase === 'shown')
+			expect([
+				modal.element.classList.contains('modal'),
+				modal.element.classList.contains('wide'),
+				modal.element.classList.contains('show'),
+			]).toStrictEqual([true, true, true])
+			bound.value = null
+			await nextTick()
+			expect([
+				modal.element.classList.contains('modal'),
+				modal.element.classList.contains('wide'),
+				modal.element.classList.contains('show'),
+			]).toStrictEqual([true, false, false])
+			modal.element.classList.add('show')
+			bound.value = 'wide'
+			await nextTick()
+			modal.element.classList.add('show')
+			bound.value = undefined
+			await nextTick()
+			expect([
+				modal.element.classList.contains('modal'),
+				modal.element.classList.contains('wide'),
+				modal.element.classList.contains('show'),
+			]).toStrictEqual([true, false, false])
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			unmount()
+		}
+		expect(document.body.classList.contains('modal-open')).toBe(false)
 	})
 
 	it('puts the children of a native template on the element, and fills its content fragment through v-html', async () => {
@@ -1059,6 +1103,192 @@ describe('useEngine', () => {
 			collapse.dispose()
 			modalHost.remove()
 			collapseHost.remove()
+			unmount()
+		}
+	})
+
+	it('ends the second engine and clears the ref when a useEngineValue reading closes a replaced keyed host', async () => {
+		const open = shallowRef(true)
+		const key = shallowRef(0)
+		const built = createRecorder<readonly [ReturnType<typeof createBootstrapCollapse>]>()
+		const { root, composed, errors, unmount } = mountVue(
+			() => {
+				const host = useTemplateRef<HTMLElement>('host')
+				const collapse = useEngine(
+					() => (open.value ? host.value : undefined),
+					(element) => {
+						const instance = createBootstrapCollapse(element, { toggle: false })
+						built.handler(instance)
+						return instance
+					},
+				)
+				const label = useEngineValue(collapse, [], (engine) => {
+					if (key.value === 1) open.value = false
+					return engine.element.id
+				})
+				return Object.freeze({ collapse, label })
+			},
+			() =>
+				open.value
+					? h('div', { ref: 'host', key: key.value, id: `berth-${key.value}`, class: 'collapse' })
+					: null,
+		)
+		try {
+			await nextTick()
+			const [first] = requireValue(built.calls[0])
+			expect([first.isDisposed(), composed.collapse.value, composed.label.value]).toStrictEqual([
+				false,
+				first,
+				'berth-0',
+			])
+			expect(root.querySelector('#berth-0')).toBe(first.element)
+			key.value = 1
+			await nextTick()
+			const [second] = requireValue(built.calls[1])
+			expect([
+				first.isDisposed(),
+				second.isDisposed(),
+				composed.collapse.value,
+				composed.label.value,
+			]).toStrictEqual([true, true, undefined, undefined])
+			expect(root.querySelector('.collapse')).toBeNull()
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			unmount()
+		}
+	})
+
+	it('ends the second engine and clears the ref when a useEngineValue reading unmounts a replaced keyed host', async () => {
+		const key = shallowRef(0)
+		const built = createRecorder<readonly [ReturnType<typeof createBootstrapCollapse>]>()
+		const errors = createRecorder<readonly [unknown]>()
+		const held =
+			createRecorder<
+				readonly [
+					Readonly<ShallowRef<ReturnType<typeof createBootstrapCollapse> | undefined>>,
+					Readonly<ShallowRef<string | undefined>>,
+				]
+			>()
+		const root = document.body.appendChild(document.createElement('main'))
+		const app = createApp(
+			defineComponent({
+				setup: () => {
+					const collapse = useEngine(useTemplateRef<HTMLElement>('host'), (element) => {
+						const instance = createBootstrapCollapse(element, { toggle: false })
+						built.handler(instance)
+						return instance
+					})
+					const label = useEngineValue(collapse, [], (engine) => {
+						if (key.value === 1) app.unmount()
+						return engine.element.id
+					})
+					held.handler(collapse, label)
+					return () =>
+						h('div', { ref: 'host', key: key.value, id: `berth-${key.value}`, class: 'collapse' })
+				},
+			}),
+		)
+		app.config.errorHandler = errors.handler
+		app.mount(root)
+		try {
+			await nextTick()
+			const [collapse, label] = requireValue(held.calls[0])
+			const [first] = requireValue(built.calls[0])
+			expect([first.isDisposed(), collapse.value, label.value]).toStrictEqual([
+				false,
+				first,
+				'berth-0',
+			])
+			expect(root.querySelector('#berth-0')).toBe(first.element)
+			key.value = 1
+			await nextTick()
+			const [second] = requireValue(built.calls[1])
+			expect([first.isDisposed(), second.isDisposed(), collapse.value, label.value]).toStrictEqual([
+				true,
+				true,
+				undefined,
+				undefined,
+			])
+			expect(root.querySelector('.collapse')).toBeNull()
+			expect(errors.calls).toStrictEqual([])
+		} finally {
+			app.unmount()
+			root.remove()
+		}
+	})
+
+	it('calls create no second time for an element after create throws and a getter host throws', async () => {
+		const fault = shallowRef(false)
+		const createFailure = new Error('Create failed')
+		const hostFailure = new Error('Host failed')
+		const builds = createRecorder<readonly [HTMLElement]>()
+		const { root, composed, errors, unmount } = mountVue(
+			() => {
+				const host = useTemplateRef<HTMLElement>('host')
+				return useEngine(
+					() => {
+						if (fault.value) throw hostFailure
+						return host.value
+					},
+					(element) => {
+						builds.handler(element)
+						throw createFailure
+					},
+				)
+			},
+			() => h('div', { ref: 'host', class: 'collapse' }),
+		)
+		try {
+			await nextTick()
+			const element = requireValue(root.querySelector<HTMLElement>('.collapse'))
+			expect(builds.calls).toStrictEqual([[element]])
+			expect(composed.value).toBeUndefined()
+			expect(errors.calls.map(([error]) => error)).toStrictEqual([createFailure])
+			fault.value = true
+			await nextTick()
+			expect(builds.calls).toStrictEqual([[element]])
+			expect(composed.value).toBeUndefined()
+			expect(root.querySelector('.collapse')).toBe(element)
+			expect(errors.calls.map(([error]) => error)).toStrictEqual([createFailure, hostFailure])
+		} finally {
+			unmount()
+		}
+	})
+
+	it('calls create no second time for an element after create throws and a guard turns a leave back before the render', async () => {
+		const open = shallowRef(true)
+		const createFailure = new Error('Create failed')
+		const builds = createRecorder<readonly [HTMLElement]>()
+		const { root, composed, errors, unmount } = mountVue(
+			() => {
+				const host = useTemplateRef<HTMLElement>('host')
+				const collapse = useEngine(
+					() => (open.value ? host.value : undefined),
+					(element) => {
+						builds.handler(element)
+						throw createFailure
+					},
+				)
+				watch(open, (value) => {
+					if (!value) open.value = true
+				})
+				return collapse
+			},
+			() => (open.value ? h('div', { ref: 'host', class: 'collapse' }) : null),
+		)
+		try {
+			await nextTick()
+			const element = requireValue(root.querySelector<HTMLElement>('.collapse'))
+			expect(builds.calls).toStrictEqual([[element]])
+			expect(composed.value).toBeUndefined()
+			expect(errors.calls.map(([error]) => error)).toStrictEqual([createFailure])
+			open.value = false
+			await nextTick()
+			expect(builds.calls).toStrictEqual([[element]])
+			expect(composed.value).toBeUndefined()
+			expect(root.querySelector('.collapse')).toBe(element)
+			expect(errors.calls.map(([error]) => error)).toStrictEqual([createFailure])
+		} finally {
 			unmount()
 		}
 	})

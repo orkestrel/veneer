@@ -1,24 +1,32 @@
-// Traces: src/vue/helpers.ts:45-80
+// Traces: src/vue/helpers.ts:46-94
 interface VueState {
 	phase: 'created' | 'mounted' | 'unmounted'
 	active: boolean
+	node: 'none' | 'first' | 'second'
 	host: 'none' | 'first' | 'second'
+	refQueued: boolean
+	held: 'none' | 'first' | 'second'
 	suspense: boolean
 	leaveQueued: boolean
 	enterQueued: boolean
 	live: { first: boolean; second: boolean }
 	ref: 'none' | 'first' | 'second'
+	calls: number
 }
 
 const state: VueState = {
 	phase: 'created',
 	active: false,
+	node: 'none',
 	host: 'none',
+	refQueued: false,
+	held: 'none',
 	suspense: false,
 	leaveQueued: false,
 	enterQueued: false,
 	live: { first: false, second: false },
 	ref: 'none',
+	calls: 0,
 }
 
 function end(): void {
@@ -26,23 +34,48 @@ function end(): void {
 	state.ref = 'none'
 }
 
-export function render(host: 'none' | 'first' | 'second'): void {
+function drop(): void {
+	if (state.held === 'none') return
+	state.held = 'none'
+	end()
+	state.enterQueued = true
+}
+
+export function render(node: 'none' | 'first' | 'second'): void {
+	if (state.phase === 'unmounted' || node === state.node) return
+	if (state.node !== 'none') {
+		state.host = 'none'
+		state.calls = 0
+		state.leaveQueued = true
+		state.enterQueued = true
+	}
+	state.node = node
+	state.refQueued = node !== 'none'
+}
+
+export function flushRef(): void {
+	if (!state.refQueued || state.suspense) return
+	state.refQueued = false
 	if (state.phase === 'unmounted') return
-	state.host = host
+	state.host = state.node
+	state.calls = 0
 	state.leaveQueued = true
 	state.enterQueued = true
 }
 
 export function mount(): void {
-	if (state.phase !== 'created') return
+	if (state.phase !== 'created' || state.refQueued) return
 	state.phase = 'mounted'
 	state.active = true
+	state.calls = 0
+	state.leaveQueued = true
 	state.enterQueued = true
 }
 
 export function toggle(active: boolean): void {
-	if (state.phase !== 'mounted') return
+	if (state.phase !== 'mounted' || state.active === active) return
 	state.active = active
+	state.calls = 0
 	state.leaveQueued = true
 	state.enterQueued = true
 }
@@ -55,7 +88,10 @@ export function suspend(held: boolean, discard: boolean): void {
 	}
 	if (!state.suspense) return
 	state.suspense = false
-	if (discard) state.enterQueued = false
+	if (discard) {
+		state.refQueued = false
+		state.enterQueued = false
+	}
 }
 
 export function flushLeave(): void {
@@ -63,15 +99,22 @@ export function flushLeave(): void {
 	state.leaveQueued = false
 	if (state.phase === 'unmounted') return
 	const next = state.active ? state.host : 'none'
-	if (state.ref !== 'none' && next !== state.ref) end()
+	if (state.held !== 'none' && next !== state.held) drop()
 }
 
-export function flushEnter(create: 'returns' | 'throws'): void {
-	if (!state.enterQueued || state.suspense) return
+export function flushEnter(outcome: 'returns' | 'throws'): void {
+	if (!state.enterQueued || state.suspense || state.refQueued) return
 	state.enterQueued = false
 	if (state.phase === 'unmounted') return
 	const next = state.active ? state.host : 'none'
-	if (next === 'none' || state.ref !== 'none' || create === 'throws') return
+	if (next === 'none') return
+	if (state.held === next) return
+	if (state.held !== 'none' && state.held !== next) return
+	state.held = next
+	state.leaveQueued = true
+	state.enterQueued = true
+	if (state.calls < 2) state.calls += 1
+	if (outcome === 'throws') return
 	state.live[next] = true
 	state.ref = next
 }
@@ -79,7 +122,8 @@ export function flushEnter(create: 'returns' | 'throws'): void {
 export function unmount(): void {
 	if (state.phase !== 'mounted') return
 	state.phase = 'unmounted'
-	end()
+	if (state.held !== 'none') end()
+	state.held = 'none'
 }
 
 export function holdsOneEngine(): boolean {
@@ -101,4 +145,8 @@ export function servesPresentHost(): boolean {
 
 export function namesLiveEngine(): boolean {
 	return state.ref === 'none' || state.live[state.ref]
+}
+
+export function callsOneTime(): boolean {
+	return state.calls <= 1
 }
