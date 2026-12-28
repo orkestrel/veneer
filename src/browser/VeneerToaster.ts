@@ -59,8 +59,10 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#seen = new WeakSet<HTMLElement>()
 	#sources = new WeakMap<HTMLElement, HTMLTemplateElement>()
 	#keys = new WeakMap<HTMLElement, string>()
-	#handoffs = new WeakSet<HTMLElement>()
+	// Each toast that held the focus when its hide began, with the origin of that moment.
+	#handoffs = new WeakMap<HTMLElement, HTMLElement | undefined>()
 	#delays = new WeakMap<HTMLElement, number>()
+	// The element the focus entered the stack from, held until the focus leaves the stack.
 	#origin: HTMLElement | undefined
 	#hold: VeneerHoldInterface = new VeneerHold()
 	#room: VeneerHoldInterface = new VeneerHold()
@@ -414,6 +416,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 		if (!entry || !source) return
 		const names = ATTRIBUTE_NAMES.veneer.toaster
 		const focused = node.contains(node.ownerDocument.activeElement)
+		// The change of the toast can take the focus out, and the stack then moves it on its own.
+		const origin = this.#origin
 		const kept = this.#sources.get(node) === source
 		const { toast } = ATTRIBUTE_NAMES.bootstrap
 		for (const name of kept
@@ -444,7 +448,8 @@ export class VeneerToaster implements VeneerToasterInterface {
 		const arrivals = entry.arrivals + 1
 		const slot = node.querySelector(`[${names.arrivals}]`)
 		if (slot) slot.textContent = String(arrivals)
-		window.clearTimeout(entry.timer)
+		// A change that takes the focus out of a paused stack starts a timer that `entry` does not hold.
+		window.clearTimeout(this.#entries.get(node)?.timer)
 		this.#entries.set(node, {
 			...entry,
 			arrivals,
@@ -454,6 +459,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		})
 		this.#draw(node, 0)
 		if (focused && !node.contains(node.ownerDocument.activeElement)) {
+			this.#origin = origin
 			const control = collectFocusable(node)[0]
 			if (control) control.focus()
 			else this.#handoff(node)
@@ -471,6 +477,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			this.#discard(entry)
 			this.#entries.delete(node)
 			this.#seen.delete(node)
+			this.#forget()
 		}
 		for (const node of Array.from(this.#element.children)) {
 			if (!isHTMLElement(node) || !this.#matches(node) || this.#seen.has(node)) continue
@@ -849,7 +856,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 		if (!isHTMLElement(node) || !this.#entries.has(node)) return
 		// Focus is read when the hide begins, because it can leave for the body during the fade; the
 		// release reads focus that entered since.
-		if (node.contains(node.ownerDocument.activeElement)) this.#handoffs.add(node)
+		if (node.contains(node.ownerDocument.activeElement)) this.#handoffs.set(node, this.#origin)
 		else this.#handoffs.delete(node)
 	}
 
@@ -885,11 +892,15 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#release(node: HTMLElement, reason?: VeneerToasterReason): void {
 		const entry = this.#entries.get(node)
 		if (!entry) return
+		const origin = this.#origin ?? this.#handoffs.get(node)
 		const focused = this.#handoffs.delete(node) || node.contains(node.ownerDocument.activeElement)
 		this.#entries.delete(node)
 		this.#discard(entry)
 		this.#conceal(node)
-		if (focused) this.#handoff(node)
+		if (focused) {
+			this.#origin = origin
+			this.#handoff(node)
+		}
 		if (entry.cloned) node.remove()
 		emitVeneerEvent(
 			this.#element,
@@ -930,6 +941,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 			this.#focus = false
 		} finally {
 			this.#locked = locked
+			this.#forget()
 		}
 	}
 
@@ -968,7 +980,7 @@ export class VeneerToaster implements VeneerToasterInterface {
 
 	#enter(event: FocusEvent): void {
 		const related = event.relatedTarget
-		if (!isRealmNode(related) || !this.#element.contains(related))
+		if (isRealmNode(related) && !this.#element.contains(related))
 			this.#origin = isHTMLElement(related) ? related : undefined
 		this.#focus = this.#focused()
 		this.#refresh()
@@ -977,8 +989,15 @@ export class VeneerToaster implements VeneerToasterInterface {
 	#exit(event: FocusEvent): void {
 		const related = event.relatedTarget
 		if (isRealmNode(related) && this.#element.contains(related)) return
+		this.#forget()
 		this.#focus = false
 		this.#refresh()
+	}
+
+	// Drops the origin where the document has the focus outside the stack. A window that loses the
+	// focus keeps the active element of its document, so a switch of windows drops nothing.
+	#forget(): void {
+		if (!this.#element.contains(this.#element.ownerDocument.activeElement)) this.#origin = undefined
 	}
 
 	#point(event: PointerEvent): void {

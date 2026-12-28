@@ -1025,6 +1025,8 @@ export interface BootstrapModalInterface extends BootstrapComponentInterface {
 	readonly lock: BootstrapLockInterface
 	/** Returns the watch on the platform's close requests, present from construction and active while the modal is shown. The parent owns its lifetime and retains the disposed controller after teardown. */
 	readonly closer: BootstrapCloserInterface
+	/** Returns the signal that `dispose` aborts. */
+	readonly signal: AbortSignal
 	/** Reports whether the component owns conditional focus return. */
 	returnsFocus(): boolean
 	/** If `true`, the modal is shown or showing; if `false`, it is hidden or hiding. */
@@ -1068,6 +1070,8 @@ export interface BootstrapOffcanvasInterface extends BootstrapComponentInterface
 	readonly lock: BootstrapLockInterface
 	/** Returns the watch on the platform's close requests, present from construction and active while the panel is shown. The parent owns its lifetime and retains the disposed controller after teardown. */
 	readonly closer: BootstrapCloserInterface
+	/** Returns the signal that `dispose` aborts. */
+	readonly signal: AbortSignal
 	/** Reports whether the component owns conditional focus return. */
 	returnsFocus(): boolean
 	/** If `true`, the panel is shown or showing; if `false`, it is hidden or hiding. */

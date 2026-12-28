@@ -272,6 +272,8 @@ Rules:
 - Offer a host other than a `video` only on a page that stands in no frame.
 - Reach a part of the host by `host.querySelector()`, and hear its events by `on`, never by `document`: the host leaves the page's document.
 - Leave a `data-bs-toggle` part and a `--copy` button out of the host: the scope hears no press in the small window.
+- For a `data-vn-confirm` button that you render after `enter.vn.popout`, while the window opens or stands open, call `createVeneerConfirm(button)`: without it, the first press acts. The plugin gates every earlier one inside the host where the root of its scope is the host or stands around it.
+- In a scope whose root stands inside the host, call `createVeneerConfirm(button)` for each `data-vn-confirm` button that you render after boot.
 
 ## VeneerResizer
 

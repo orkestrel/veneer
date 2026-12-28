@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { readDepartures } from '../../../setup.js'
 import {
+	readEventListeners,
 	readTargetEvents,
 	recordWindowErrors,
 	DepartureLedger,
@@ -846,7 +847,45 @@ describe('modal', () => {
 			document.body.toggleAttribute('style', originalStyle !== null)
 		}
 	})
-	it('consumes stale focus restoration without focusing the destroyed opener', async () => {
+	it.each([
+		{ state: 'opened', phases: ['shown'], left: [0, 0, 0, 1, 0] },
+		{ state: 'opened and closed', phases: ['shown', 'hidden'], left: [1, 0, 0, 0, 0] },
+	])(
+		'leaves no listener of a modal its toggler $state on the host after its scope ends',
+		async ({ phases, left }) => {
+			const names = ['show', 'shown', 'hide', 'hidden', 'hidePrevented'].map(
+				(name) => `${name}.bs.modal`,
+			)
+			const body = new VeneerHold()
+			body.attributes.acquire(document.body, 'class')
+			body.attributes.acquire(document.body, 'style')
+			const root = render(
+				'<button data-bs-toggle="modal" data-bs-target="#listener-modal">Open</button><div id="listener-modal" class="modal fade" tabindex="-1"><div class="modal-dialog"></div></div>',
+			)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const host = requireValue(root.querySelector<HTMLElement>('#listener-modal'))
+			try {
+				for (const phase of phases) {
+					requireValue(root.querySelector('button')).click()
+					await waitForCondition(
+						`the modal is ${phase}`,
+						() => createBootstrapModal(host).phase === phase,
+					)
+				}
+				expect(await readEventListeners(host, names)).toStrictEqual(left)
+				scope.destroy()
+				expect(
+					await readEventListeners(host, [...names, 'keydown', 'mousedown', 'click']),
+				).toStrictEqual([0, 0, 0, 0, 0, 0, 0, 0])
+			} finally {
+				scope.destroy()
+				root.remove()
+				body.release()
+			}
+		},
+	)
+
+	it('focuses no opener on a completion event after the modal is disposed', async () => {
 		const originalClass = document.body.getAttribute('class')
 		const originalStyle = document.body.getAttribute('style')
 		const root = render(

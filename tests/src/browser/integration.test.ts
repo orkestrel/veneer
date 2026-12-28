@@ -1433,6 +1433,10 @@ const DRAG_EVENTS: Readonly<
 		drag.destroy()
 		return undefined
 	},
+	remove: (_drag, grip) => {
+		grip.closest('li')?.remove()
+		return undefined
+	},
 }
 
 const DRAG_STATES: Readonly<Record<string, readonly string[]>> = {
@@ -8014,7 +8018,7 @@ describe('decision matrix parity', () => {
 		).toStrictEqual([])
 	})
 
-	it('moves the drag host between the states drag.md rules for every event', () => {
+	it('moves the drag host between the states drag.md rules for every event', async () => {
 		const matrix = filterMatrixRows(
 			parseMatrix('drag', dragMatrix),
 			(row) => row.section === 'Lifecycle transitions',
@@ -8038,11 +8042,14 @@ describe('decision matrix parity', () => {
 				]) {
 					const event = requireValue(DRAG_EVENTS[step])(drag, grip)
 					for (const each of event ? [event] : []) grip.dispatchEvent(each)
+					// The host reads a removal of its item in the microtask that follows it.
+					await Promise.resolve()
 				}
 				const held = item.hasAttribute('data-vn-grabbed')
 				for (const each of held ? [drag] : []) each.abort(true)
+				// The document hears the finger, whose item can stand outside it.
 				for (const event of held ? [] : [DRAG_EVENTS.slide?.(drag, grip)])
-					grip.dispatchEvent(requireValue(event))
+					host.dispatchEvent(requireValue(event))
 				states.push(held ? 'held' : 'free', String(item.hasAttribute('data-vn-grabbed')))
 				cases.push({
 					subject,

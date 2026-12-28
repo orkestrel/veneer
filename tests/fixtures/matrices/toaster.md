@@ -50,6 +50,8 @@ Which toasts `VeneerToaster` admits, which of them leave on a timer, what holds 
 | origin      | condition | whether the control focus came from is still connected                                                                                                   |
 | seat        | condition | shown, waiting, or host, where the key is pressed                                                                                                        |
 | guard       | condition | nothing, composing, prevented, or vetoed through `hide.bs.toast`                                                                                         |
+| entry       | condition | control, body, window for a window that lost and regained the focus, or stack for the stack's own move, where the focus comes from                       |
+| remembers   | outcome   | what the stack returns the focus to afterwards: the control it was entered from, nothing, or the one kept from before                                    |
 | toast       | outcome   | shown, waiting, hidden, or removed                                                                                                                       |
 | asked       | outcome   | whether `admit.vn.toaster` is sent: yes or no                                                                                                            |
 | leaves      | outcome   | whether a timer hides the toast: elapses or stays                                                                                                        |
@@ -192,6 +194,15 @@ Which toasts `VeneerToaster` admits, which of them leave on a timer, what holds 
 | toaster-59 | stack |         |       | back    | Pressed again, it returns the focus.                   | holds |       |
 | toaster-60 | page  | false   |       | nowhere | With no toast to reach, the key passes through.        | holds |       |
 | toaster-61 | page  |         | true  | nowhere | An open modal keeps the focus.                         | holds |       |
+
+## Return target
+
+| id         | entry   | remembers | why                                                                                  | state | today |
+| ---------- | ------- | --------- | ------------------------------------------------------------------------------------ | ----- | ----- |
+| toaster-70 | control | entered   | The focus returns to the control it came from.                                       | holds |       |
+| toaster-71 | body    | nothing   | An entry from the page itself leaves nothing to return to.                           | holds |       |
+| toaster-72 | window  | kept      | A window that regains the focus gives it back to the stack, and no entry took place. | holds |       |
+| toaster-73 | stack   | kept      | The stack moves the focus from a toast it changed, and no entry took place.          | holds |       |
 
 ## Room
 

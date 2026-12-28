@@ -109,6 +109,8 @@ export class VeneerDrag implements VeneerDragInterface {
 	#unbind: (() => void) | undefined
 	#output: HTMLOutputElement
 	#observer: MutationObserver | undefined
+	// Watches the document while a session lasts, because a list can leave the page with its rows.
+	#departure: MutationObserver | undefined
 	#announced: readonly Element[] | undefined
 	#indicator: Element | undefined
 	#hover: VeneerDrag | undefined
@@ -176,6 +178,7 @@ export class VeneerDrag implements VeneerDragInterface {
 			const realm = element.ownerDocument.defaultView ?? window
 			this.#observer = new realm.MutationObserver(() => this.#expire())
 			this.#observer.observe(element, { childList: true })
+			this.#departure = new realm.MutationObserver(() => this.#expire())
 			if (this.#availability) {
 				this.#connection = new realm.MutationObserver(() => this.#connect())
 				this.#connection.observe(element.ownerDocument, { childList: true, subtree: true })
@@ -373,17 +376,16 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#output.classList.add(CLASS_NAMES.bootstrap.components.visually.hidden.base)
 	}
 
-	// A sentence counts the children the engine left behind; a later change to them it did not make
-	// leaves the sentence naming a position the list no longer holds.
+	// A held row that the page took out, alone or with its list, hears no drop, and its `dragend`
+	// reaches no document, so the session ends here. A sentence counts the children the engine left
+	// behind; a later change to them it did not make leaves the sentence naming a position the list no
+	// longer holds.
 	#expire(): void {
+		if (this.destroyed || this.#phase !== 'idle') return
+		const anchor = this.#session?.anchor
+		if (anchor && (!anchor.isConnected || anchor.parentElement !== this.#element)) this.abort()
 		const announced = this.#announced
-		if (
-			this.destroyed ||
-			this.#phase !== 'idle' ||
-			announced === undefined ||
-			this.#matches(announced)
-		)
-			return
+		if (this.destroyed || announced === undefined || this.#matches(announced)) return
 		this.#announced = undefined
 		this.#empty()
 	}
@@ -555,6 +557,7 @@ export class VeneerDrag implements VeneerDragInterface {
 		this.#session = session
 		this.#shown = shown
 		this.#reason = undefined
+		this.#departure?.observe(this.#element.ownerDocument, { childList: true, subtree: true })
 		for (const member of session.members) {
 			if (this.#session !== session || this.destroyed) return false
 			member.setAttribute(ATTRIBUTE_NAMES.veneer.drag.grabbed, '')
@@ -967,6 +970,11 @@ export class VeneerDrag implements VeneerDragInterface {
 			event.preventDefault()
 			return
 		}
+		// The page can take the source out of the held row, and its `dragend` then reaches no document.
+		event.target?.addEventListener('dragend', () => this.abort(true), {
+			once: true,
+			signal: this.#lifetime.signal,
+		})
 		if (event.dataTransfer) {
 			event.dataTransfer.effectAllowed = 'move'
 			event.dataTransfer.dropEffect = 'move'
@@ -1651,6 +1659,7 @@ export class VeneerDrag implements VeneerDragInterface {
 	}
 
 	#release(): void {
+		this.#departure?.disconnect()
 		const touch = this.#touch
 		this.#touch = undefined
 		touch?.lifetime.abort()

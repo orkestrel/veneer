@@ -184,6 +184,11 @@ export class BootstrapModal implements BootstrapModalInterface {
 		return this.#closer
 	}
 
+	/** Returns the signal that `dispose` aborts. */
+	get signal(): AbortSignal {
+		return this.#lifetime.signal
+	}
+
 	/** Returns the modal host. */
 	get element(): HTMLElement {
 		return this.#element

@@ -1,7 +1,9 @@
+import type { BootstrapOffcanvasInterface, VeneerInterface } from '@src/browser'
 import type { OracleStep, TranscriptCheckpoint } from '../../../setupBrowser.js'
 import {
 	createBootstrapPlugins,
 	createBootstrapOffcanvasPlugin,
+	VeneerHold,
 	VeneerRegistry,
 	createVeneer,
 	createBootstrapOffcanvas,
@@ -27,6 +29,7 @@ import { page } from 'vitest/browser'
 import { readDepartures } from '../../../setup.js'
 import {
 	buildOverlayHolds,
+	readEventListeners,
 	readOverlayHolds,
 	readTargetEvents,
 	DepartureLedger,
@@ -717,7 +720,45 @@ describe('offcanvas', () => {
 			}
 		},
 	)
-	it('consumes stale focus restoration without focusing the destroyed opener', async () => {
+	it.each<
+		readonly [
+			name: string,
+			execute: (scope: VeneerInterface, component: BootstrapOffcanvasInterface) => void,
+		]
+	>([
+		['its own teardown', (_scope, component) => component.dispose()],
+		['the end of its scope', (scope) => scope.destroy()],
+	])(
+		'leaves no listener of a panel its toggler opened on the host after %s',
+		async (_name, execute) => {
+			const names = ['show', 'shown', 'hide', 'hidden', 'hidePrevented'].map(
+				(name) => `${name}.bs.offcanvas`,
+			)
+			const body = new VeneerHold()
+			body.attributes.acquire(document.body, 'style')
+			const root = render(
+				'<button data-bs-toggle="offcanvas" data-bs-target="#listener-panel">Open</button><div id="listener-panel" class="offcanvas" tabindex="-1">Panel</div>',
+			)
+			const scope = createVeneer(root, { plugins: createBootstrapPlugins() })
+			const host = requireValue(root.querySelector<HTMLElement>('#listener-panel'))
+			try {
+				requireValue(root.querySelector('button')).click()
+				const component = createBootstrapOffcanvas(host)
+				await waitForCondition('offcanvas open', () => component.phase === 'shown')
+				expect(await readEventListeners(host, names)).toStrictEqual([0, 0, 0, 1, 0])
+				execute(scope, component)
+				expect(await readEventListeners(host, [...names, 'keydown'])).toStrictEqual([
+					0, 0, 0, 0, 0, 0,
+				])
+			} finally {
+				scope.destroy()
+				root.remove()
+				body.release()
+			}
+		},
+	)
+
+	it('focuses no opener on a completion event after the panel is disposed', async () => {
 		const originalClass = document.body.getAttribute('class')
 		const originalStyle = document.body.getAttribute('style')
 		const root = render(
