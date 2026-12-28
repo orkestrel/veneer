@@ -1,4 +1,5 @@
 import sheet from '../../../dist/src/highcontrast/index.css?raw'
+import onehalfSheet from '../../../dist/src/onehalf/index.css?raw'
 import themes from '../../../dist/src/styles/themes/index.css?raw'
 import styles from '../../../dist/src/styles/index.css?raw'
 import stock from '../../../dist/src/bootstrap/index.css?raw'
@@ -74,6 +75,16 @@ const SURFACES = ['bg-body', 'bg-body-tertiary', 'bg-body-secondary']
 	.map((fill) => `<div class="${fill}" data-surface="${fill}">${NAVBAR}</div>`)
 	.join('')
 const NAVBAR_LOOKS = `<div data-vn-theme="highcontrast" data-bs-theme="light" data-look="light">${SURFACES}<div data-bs-theme="dark" data-look="dark island">${SURFACES}</div></div><div data-vn-theme="highcontrast" data-bs-theme="dark" data-look="dark">${SURFACES}<div data-bs-theme="light" data-look="light island">${SURFACES}</div></div>`
+const NESTED_PROBE =
+	'<div class="text-body border" data-part="card">Harbor</div><button type="button" class="btn btn-primary" data-part="action">Book</button>'
+const NESTED_CASES = Object.freeze(
+	(
+		[
+			{ outer: 'onehalf', outerSheet: onehalfSheet },
+			{ outer: 'default', outerSheet: themes },
+		] as const
+	).flatMap((pack) => (['light', 'dark'] as const).map((mode) => Object.freeze({ ...pack, mode }))),
+)
 
 describe('High contrast pack', () => {
 	afterEach(() => teardown.destroy())
@@ -714,4 +725,65 @@ describe('High contrast pack', () => {
 		expect(painted.filter(({ ratio }) => ratio < 7)).toEqual([])
 		expect(controlled.filter(({ ratio }) => ratio < 7).length).toBeGreaterThan(0)
 	})
+
+	it.for(NESTED_CASES)(
+		'equals standalone High contrast text, border, primary button, and token values inside $outer in $mode across sheet orders',
+		({ outer, outerSheet, mode }) => {
+			const tokens = Object.keys(FIXTURE.light)
+			for (const texts of [
+				[stock, styles, outerSheet, sheet],
+				[stock, styles, sheet, outerSheet],
+			]) {
+				const adopted = texts.map((text) => adoptSheet(text))
+				const fixture = render(`
+					<div data-vn-theme="highcontrast" data-bs-theme="${mode}" data-sample="alone">${NESTED_PROBE}</div>
+					<div data-vn-theme="${outer}" data-bs-theme="light" data-outer="light">${NESTED_PROBE}<div data-vn-theme="highcontrast" data-bs-theme="${mode}" data-sample="nested">${NESTED_PROBE}</div></div>
+					<div data-vn-theme="${outer}" data-bs-theme="dark" data-outer="dark">${NESTED_PROBE}<div data-vn-theme="highcontrast" data-bs-theme="${mode}" data-sample="nested">${NESTED_PROBE}</div></div>
+				`)
+				try {
+					const alone = requireValue(fixture.querySelector('[data-sample="alone"]'))
+					const aloneCard = requireValue(alone.querySelector('[data-part="card"]'))
+					const aloneAction = requireValue(alone.querySelector('[data-part="action"]'))
+					const aloneColors = [
+						readStyle(aloneCard, 'color'),
+						readStyle(aloneCard, 'border-top-color'),
+						readStyle(aloneAction, 'background-color'),
+						readStyle(aloneAction, 'color'),
+					]
+					for (const frame of fixture.querySelectorAll('[data-outer]')) {
+						const outerCard = requireValue(frame.querySelector(':scope > [data-part="card"]'))
+						const outerAction = requireValue(frame.querySelector(':scope > [data-part="action"]'))
+						const nested = requireValue(frame.querySelector('[data-sample="nested"]'))
+						const nestedCard = requireValue(nested.querySelector('[data-part="card"]'))
+						const nestedAction = requireValue(nested.querySelector('[data-part="action"]'))
+						const outerColors = [
+							readStyle(outerCard, 'color'),
+							readStyle(outerCard, 'border-top-color'),
+							readStyle(outerAction, 'background-color'),
+							readStyle(outerAction, 'color'),
+						]
+						const nestedColors = [
+							readStyle(nestedCard, 'color'),
+							readStyle(nestedCard, 'border-top-color'),
+							readStyle(nestedAction, 'background-color'),
+							readStyle(nestedAction, 'color'),
+						]
+						expect(outerColors, `${outer} ${frame.getAttribute('data-outer')}`).not.toStrictEqual(
+							aloneColors,
+						)
+						expect(nestedColors, `${outer} ${frame.getAttribute('data-outer')}`).toStrictEqual(
+							aloneColors,
+						)
+						expect(
+							tokens.filter((name) => readStyle(nested, name) !== readStyle(alone, name)),
+							`${outer} ${frame.getAttribute('data-outer')} token leaks`,
+						).toEqual([])
+					}
+				} finally {
+					fixture.remove()
+					for (const entry of adopted) entry.release()
+				}
+			}
+		},
+	)
 })

@@ -44,7 +44,7 @@ index 1da42a4c..876359e3 100644
  ## Report a gap
  
 diff --git a/skills/enterprise-veneer/references/classes.md b/skills/enterprise-veneer/references/classes.md
-index fd32a10b..41af2847 100644
+index fd32a10b..16dcd706 100644
 --- a/skills/enterprise-veneer/references/classes.md
 +++ b/skills/enterprise-veneer/references/classes.md
 @@ -28,7 +28,7 @@ People, notes, and states:
@@ -76,7 +76,7 @@ index fd32a10b..41af2847 100644
  | `list-group-rows`                    | Each row is one button                                                          | `ul` with `list-group`; one `list-group-item` button in each `li`                                                                | `list-group-numbered`, `list-group-horizontal`; a `button` in an `a`                                                             |
  | `offcanvas-titled`                   | A drawer keeps its title where it stands in the page                            | `offcanvas-BREAKPOINT`: `layout.md` § Open a drawer under a breakpoint                                                           | `offcanvas`, a drawer at each width                                                                                              |
  | `popover-KEY`, `tooltip-KEY`         | A panel must carry the color of a role                                          | `data-bs-custom-class` on the trigger, or the root of its `template`                                                             | Color as the one sign of the role                                                                                                |
-@@ -307,51 +307,54 @@ For a Bootstrap class of the following table, take the markup from `enterprise-b
+@@ -307,54 +307,57 @@ For a Bootstrap class of the following table, take the markup from `enterprise-b
  | `form-control`, `form-select`, `form-floating`, `form-range`, `input-group-text`                                                                        | Refuse a `placeholder` in the place of a `label`                                                                                |
  | `form-check`, `form-check-input`, `form-check-label`                                                                                                    | Refuse a `div` with a `click` handler                                                                                           |
  | `is-valid`, `is-invalid`, `was-validated`                                                                                                               | Write `aria-invalid` with them, or leave all to `engines-forms.md` § VeneerForm. Refuse `was-validated` before the first submit |
@@ -156,7 +156,11 @@ index fd32a10b..41af2847 100644
 +| `sticky-target`                           | A `#` link leads to a part that a banner would cover   | As `sticky-below`; an element with an `id`                                                                       | An empty anchor before the heading               |
  
  - Where a `sticky-below` part can outgrow the window, add `overflow-y-auto` to it.
- - Where a status line must wear the emphasis ink and the subtle fill of a role, write `data-vn-tone="KEY"` on it, with a bare `status-dot` before its words, which takes the ink and the glyph of the key. At rest write `secondary`, which paints no fill: `patterns.md` § Report a result. Refuse `bg-KEY-subtle`, `text-KEY-emphasis`, or `status-dot-KEY` on that line, and a value outside `KEY`, which paints nothing.
+-- Where a status line must wear the emphasis ink and the subtle fill of a role, write `data-vn-tone="KEY"` on it, with a bare `status-dot` before its words, which takes the ink and the glyph of the key. At rest write `secondary`, which paints no fill: `patterns.md` § Report a result. Refuse `bg-KEY-subtle`, `text-KEY-emphasis`, or `status-dot-KEY` on that line, and a value outside `KEY`, which paints nothing.
++- Where a status line must wear the emphasis ink and the subtle fill of a role, write `data-vn-tone="KEY"` on the element around it, with a bare `status-dot` before the line, which takes the ink and the glyph of the key. At rest write `secondary`, which paints no fill: `patterns.md` § Report a result. Refuse `bg-KEY-subtle`, `text-KEY-emphasis`, or `status-dot-KEY` on that line, and a value outside `KEY`, which paints nothing.
+ 
+ ## Utilities
+ 
 diff --git a/skills/enterprise-veneer/references/engines-components.md b/skills/enterprise-veneer/references/engines-components.md
 index 64e985ae..9c0e8ced 100644
 --- a/skills/enterprise-veneer/references/engines-components.md
@@ -228,10 +232,80 @@ index d8868367..3c52c0c8 100644
  - Hold the content to the width of a phone, with an icon alone on each tool: the host is as wide as its content, up to its bounds less the gap at each side.
  - Write the tools in `btn-group` parts that are direct children of the toolbar: the engine stands no other part upright.
 diff --git a/skills/enterprise-veneer/references/engines-forms.md b/skills/enterprise-veneer/references/engines-forms.md
-index 7e43742c..5263808a 100644
+index 7e43742c..0a78a233 100644
 --- a/skills/enterprise-veneer/references/engines-forms.md
 +++ b/skills/enterprise-veneer/references/engines-forms.md
-@@ -436,7 +436,7 @@
+@@ -64,7 +64,7 @@
+ 
+ - Give the input a `name` and `multiple`, and the form `method="post" enctype="multipart/form-data"`.
+ - Where your script sends the form, read `new FormData(form)`.
+-- Set the types, the size, and the count of one pick by § VeneerIntake: its attributes, events, commands, and codes hold on this host, and the engine starts that intake itself.
++- Set the types, the size, and the count of one pick by § VeneerIntake: its attributes, events, commands, codes, and rules for a paste hold on this host, and the engine starts that intake itself.
+ - For each `refuse.vn.intake` and each `refuse.vn.attach`, write the refusal in the `output`.
+ - For an action in a row, put a `button` in the `Node` that `render` returns: the engine removes on its own remove button alone and writes `disabled` on that button alone, so your `button` keeps its press, its keys, and its `disabled`. Give the returned element `flex-grow-1 text-break`, as the stock name carries, and write a later change into it yourself: the engine calls `render` one time for each row.
+ - After a removal, move no focus: the engine focuses the next remove button. After the last row, it focuses the input where the input takes focus, else the first enabled `button` with `command="--browse"` for the host.
+@@ -228,6 +228,7 @@
+ - Expect the Undo and Redo buttons to rest while the last change of the page stands in another field.
+ - Expect a paste to bring its words with their marks, lists, tasks, `start`, and code language, and no style; expect one paragraph for each cell of a table, and no picture.
+ - Expect plain text from every paste in a fence or in `code`, and from a page of several blocks in a list item or a quote.
++- Expect a paste of files without words to write nothing. To take those files, write the editor inside the host of § VeneerIntake.
+ - To drop each element that Markdown lacks with its words, pass `sanitize: (html) => renderHTML(createHTML(html).sanitize({ elements: MARKDOWN_ELEMENTS, attributes: MARKDOWN_ATTRIBUTES }).document)`, with `createHTML` and `renderHTML` of `@orkestrel/html` and both lists of `@orkestrel/markdown`: the engine calls it on the `textarea`, on the region at the start, and on each paste, before its own markup law.
+ - Where your server takes the value, sanitize the markup again.
+ - Store the value as Markdown by `patterns.md` § Show formatted text.
+@@ -356,12 +357,12 @@
+ 
+ ## VeneerIntake
+ 
+-| Field     | Value                                                                                                                                  |
+-| --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+-| Take when | A type, size, or count rule, or a drop target                                                                                          |
+-| Refuse    | A `dragover` handler of your own; a plain pick of any file: take `form-control`; a form that posts the files: take `VeneerAttach`      |
+-| Create    | `createVeneerIntake(host, options)`; `createVeneerIntakePlugin(options)`                                                               |
+-| Host      | `data-vn-intake`, which holds the id of the input, on a `div` that wraps the input, or on one that wraps the page, without `drop-zone` |
++| Field     | Value                                                                                                                                                                                                   |
++| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| Take when | A type, size, or count rule, a drop target, or a paste of files                                                                                                                                         |
++| Refuse    | A `dragover` handler of your own; a `paste` listener of your own for files, on the host or on the page; a plain pick of any file: take `form-control`; a form that posts the files: take `VeneerAttach` |
++| Create    | `createVeneerIntake(host, options)`; `createVeneerIntakePlugin(options)`                                                                                                                                |
++| Host      | `data-vn-intake`, which holds the id of the input, on a `div` that wraps the input, or on one that wraps the page, without `drop-zone`                                                                  |
+ 
+ ```html
+ <div class="drop-zone rounded-3 p-3" data-vn-intake="papers" data-vn-limit-size="5242880">
+@@ -402,11 +403,11 @@
+ | `over`               | `boolean`          | Files are dragged over the host                                            |
+ | `command="--browse"` | none               | Opens the file chooser of the input; nothing while the input is `disabled` |
+ 
+-| Event              | Cancelable | Detail                  | Fires                                                                                     |
+-| ------------------ | ---------- | ----------------------- | ----------------------------------------------------------------------------------------- |
+-| `intake.vn.intake` | Yes        | `{ files, by }`         | Before a valid batch is delivered; prevented, nothing follows; `by` is `picker` or `drop` |
+-| `accept.vn.intake` | No         | `{ files, by }`         | With each valid batch                                                                     |
+-| `refuse.vn.intake` | No         | `{ files, by, issues }` | With a batch refused whole; each entry of `issues` holds `{ reason, index, file }`        |
++| Event              | Cancelable | Detail                  | Fires                                                                                               |
++| ------------------ | ---------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
++| `intake.vn.intake` | Yes        | `{ files, by }`         | Before a valid batch is delivered; prevented, nothing follows; `by` is `picker`, `drop`, or `paste` |
++| `accept.vn.intake` | No         | `{ files, by }`         | With each valid batch                                                                               |
++| `refuse.vn.intake` | No         | `{ files, by, issues }` | With a batch refused whole; each entry of `issues` holds `{ reason, index, file }`                  |
+ 
+ | Code             | Thrown when                                                                                                                                                                                             |
+ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+@@ -417,11 +418,14 @@
+ - Take the files from `accept.vn.intake` and send them yourself: the engine empties the input and keeps no file.
+ - List extensions and types in `accept`, as in `.png,image/png`. Write no wildcard but `image/*`, `audio/*`, and `video/*`: any other refuses every batch.
+ - For each `reason`, write one sentence in the `output`: `format`, `size`, `count`, or `unreadable`, an entry that the browser cannot read.
+-- Name the `file` of a `format` or a `size` issue in its sentence. Refuse `files[index]`: `index` counts every dropped entry, and `files` holds the readable ones alone.
++- Name the `file` of a `format` or a `size` issue in its sentence. Refuse `files[index]`: `index` counts every dropped or pasted entry, and `files` holds the readable ones alone.
+ - For a button of your own that opens the file chooser, write `type="button"`, `command="--browse"`, and the `id` of the host in `commandfor`. Refuse a script that calls `click()` on the file input.
+ - Where that button stands in the place of the input, write `d-none` and `tabindex="-1"` on the input, and keep its `label`.
+ - For folders, write `webkitdirectory` on the input: an input without it refuses a dropped folder.
+-- To refuse files, write `disabled` on the input. To refuse drops alone, write `aria-disabled="true"` on the host.
++- To refuse files, write `disabled` on the input. To refuse drops and pastes alone, write `aria-disabled="true"` on the host.
++- Expect a paste of files to pass as a drop does, with `paste` in `by`, only while the focus stands inside the host.
++- In a text field, a `textarea`, or an editable region inside the host, expect a paste with plain text to stay with that field, and a paste of files without plain text, such as a picture copied from a page, to reach the host.
++- Expect no event from a paste that a listener prevented, or under `disabled` or `aria-disabled="true"`: the engine leaves that paste to the browser.
+ - To follow a drag, observe `data-vn-over` on the host: no event reports it.
+ - After `destroy()`, expect `data-vn-over` gone and the selection of the input kept.
+ 
+@@ -436,7 +440,7 @@
  
  ```html
  <fieldset>
@@ -240,7 +314,7 @@ index 7e43742c..5263808a 100644
  	<div id="rate" data-vn-interval data-vn-gap="5">
  		<input
  			class="form-range"
-@@ -743,6 +743,8 @@ window.addEventListener('pageshow', write)
+@@ -743,6 +747,8 @@ window.addEventListener('pageshow', write)
  - Name each step unlike every field, as `step-cost` beside the field `cost`: `form.elements` reads both names.
  - To take the messages of § VeneerForm, add `data-vn-form` to the same form and name the field of each `invalid-feedback` in `data-vn-feedback`.
  - Under `md`, hide the markers and keep the status line: `screen.md` § Mark the current step.
@@ -251,7 +325,7 @@ index 7e43742c..5263808a 100644
  - After a form reset, call no `show()`: the engine shows the first step and takes the refusal marks off every step.
 diff --git a/skills/enterprise-veneer/references/fields.md b/skills/enterprise-veneer/references/fields.md
 new file mode 100644
-index 00000000..806d0b39
+index 00000000..7af942e3
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/fields.md
 @@ -0,0 +1,111 @@
@@ -299,22 +373,22 @@ index 00000000..806d0b39
 +
 +## Axes
 +
-+| column   | part      | from                                                                                              |
-+| -------- | --------- | ------------------------------------------------------------------------------------------------- |
-+| control  | condition | the `control` that the Inputs matrix returned                                                     |
-+| answer   | condition | the `answer` given to the Inputs matrix                                                           |
-+| count    | condition | the `count` given to the Inputs matrix                                                            |
-+| multiple | condition | the `multiple` given to the Inputs matrix                                                         |
-+| fetched  | condition | the `fetched` given to the Inputs matrix                                                          |
-+| place    | condition | the `place` given to the Inputs matrix                                                            |
-+| rough    | condition | the `rough` given to the Inputs matrix                                                            |
-+| fresh    | condition | the `fresh` given to the Inputs matrix                                                            |
-+| reveal   | condition | boolean: the person can show the secret                                                           |
-+| marked   | condition | boolean: days carry marks, some days are closed, or the month must stay in view                   |
-+| screened | condition | boolean: the task names a drop target, or a rule on the type, the size, or the count of the files |
-+| repeated | condition | boolean: one form posts the files of more than one pick                                           |
-+| mark     | condition | what stands for each option: word, star for a rating, or color for a color of a listed set        |
-+| task     | outcome   | the `Task` cell of one row of `selection.md`, byte for byte, in a code span                       |
++| column   | part      | from                                                                                                                |
++| -------- | --------- | ------------------------------------------------------------------------------------------------------------------- |
++| control  | condition | the `control` that the Inputs matrix returned                                                                       |
++| answer   | condition | the `answer` given to the Inputs matrix                                                                             |
++| count    | condition | the `count` given to the Inputs matrix                                                                              |
++| multiple | condition | the `multiple` given to the Inputs matrix                                                                           |
++| fetched  | condition | the `fetched` given to the Inputs matrix                                                                            |
++| place    | condition | the `place` given to the Inputs matrix                                                                              |
++| rough    | condition | the `rough` given to the Inputs matrix                                                                              |
++| fresh    | condition | the `fresh` given to the Inputs matrix                                                                              |
++| reveal   | condition | boolean: the person can show the secret                                                                             |
++| marked   | condition | boolean: days carry marks, some days are closed, or the month must stay in view                                     |
++| screened | condition | boolean: the task names a drop target, a paste of files, or a rule on the type, the size, or the count of the files |
++| repeated | condition | boolean: one form posts the files of more than one pick                                                             |
++| mark     | condition | what stands for each option: word, star for a rating, or color for a color of a listed set                          |
++| task     | outcome   | the `Task` cell of one row of `selection.md`, byte for byte, in a code span                                         |
 +
 +## Defaults
 +
@@ -542,7 +616,7 @@ index a30f4b73..3a33eaa7 100644
  - Take `text-body-secondary` and `text-KEY-emphasis` off the words inside an active item.
  - Mark a checked item among many by the check of its own control. Where the whole item answers the press, add `border-primary bg-primary-subtle` to its `card` or its tile.
 diff --git a/skills/enterprise-veneer/references/patterns.md b/skills/enterprise-veneer/references/patterns.md
-index 5a6cd0fc..5a6fbf9d 100644
+index 5a6cd0fc..5d18825b 100644
 --- a/skills/enterprise-veneer/references/patterns.md
 +++ b/skills/enterprise-veneer/references/patterns.md
 @@ -11,36 +11,19 @@
@@ -572,11 +646,11 @@ index 5a6cd0fc..5a6fbf9d 100644
  
 -## Confirm a destructive action
 +- For `Report a result beside its control` after a press, write an `output` in the row of the button: `screen.md` § Report without a jump. After a filter, a sort, or a bulk action, write one `role="status"` line in the region that changed.
-+- Where that line must stand out, write `rounded-2 small px-2 py-1` on it from the start, with a `status-dot` before the words. Write `data-vn-tone="KEY"` while it speaks and `secondary` at rest, and change `data-vn-tone` with the words, by its line of `classes.md` § Modifiers.
++- Where that line must stand out, write `rounded-2 small px-2 py-1` and `data-vn-tone="secondary"` from the start on an element around it, with a `status-dot` before the line in that element, as the fence of § Run a live board does. Write that line by `writeStatus(line, text, tone, busy)` of `@orkestrel/veneer/browser` alone, with the element in `line`: the call writes the words, `data-vn-tone`, and a spinner in the place of the dot while `busy` is `true`. Pass a `KEY` in `tone` while the line speaks and `secondary` at rest, by its line of `classes.md` § Modifiers.
 +- For `Show a button at work or unavailable`, write `aria-busy="true"` and a `spinner-border spinner-border-sm` in the button, and what runs in the `status` line of the button.
 +- For `Say that a place holds no record`, write in the place of the rows an `h2 class="h6"`, one sentence, and one button: `Clear` where no row matches. In a table of `VeneerTable`, write the part by `engines-content.md` § VeneerTable.
 +- For a button that copies a value, write no message: the button says the result, by `engines-platform.md` § VeneerCopier.
-+- For a change that the reader can take back, take the task from `surfaces.md` § Resolve each surface. For a refused field, take § Save a form.
++- For a change that the reader can take back, take § Confirm a destructive action. For a refused field, take § Save a form.
  
 -| Loss                                                    | Take                                                                             |
 -| ------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -592,6 +666,15 @@ index 5a6cd0fc..5a6fbf9d 100644
  - Where a button stands beside the gated one, write `data-vn-confirm-kept` on the gated one: the armed word then moves no neighbor.
  - Under `data-vn-confirm-kept`, write an `id` on the button, put its `status` line in an `output` whose `for` names that `id`, paint the line by § Report a result, and pass the sentence in `describe`: `describe: () => 'Press Discard again to drop your changes.'` Leave the armed look and its return to the engine, by `engines-components.md` § VeneerConfirm. Write the result of the action in the `click` of the button, which runs after the engine put the line back.
  - Where the action can have nothing to lose, pass `when`: `when: () => model.dirty`.
+@@ -286,7 +269,7 @@ export function bindRates(
+ - Clone one `li` of a `template` for each slot and for each item that waits. Write the subject of each button in its `visually-hidden` span: `Depart KLM-418`.
+ - For each taken slot, call `createVeneerTimer(host, { deadline, on: { end } })` on its `data-vn-timer` element, with a `Date` in `deadline`. Call `destroy()` on that timer before its row leaves.
+ - In `end`, take `hidden` off the `badge`, write `hidden` on the countdown, and write `status-dot-danger` on the dot in the place of `status-dot-primary`.
+-- Write every sentence of the board in the one status line, by `writeStatus(line, text, tone)` of `@orkestrel/veneer/browser`: the count that waits and the free slot in `secondary`, a refusal in `warning`, a late slot in `danger`. Name every late slot in one sentence: `Docks 1 and 2 are late.`
++- Write every sentence of the board in the one status line, by `writeStatus` of § Report a result: the count that waits and the free slot in `secondary`, a refusal in `warning`, a late slot in `danger`. Name every late slot in one sentence: `Docks 1 and 2 are late.`
+ - Where no slot is free, write the refusal in the status line and leave the focus on the button. Refuse `disabled` on that button.
+ - Before a row with the focus leaves, call `returnFocus(button, undefined, { fallback })`, with the next button of its kind, then the first button of the other list, then the `h2` of the list in `fallback`.
+ - After a departure, call `push({ text })` on the toaster, and keep the slot and its item until `release.vn.toaster` names that toast.
 diff --git a/skills/enterprise-veneer/references/proof.md b/skills/enterprise-veneer/references/proof.md
 index a96fb2a1..9b0d9a23 100644
 --- a/skills/enterprise-veneer/references/proof.md
@@ -704,7 +787,7 @@ index 00000000..5c2cb1d2
 +| records-22 | details     | 1     |         |          | false  | true  |          |         | `Show many levels of folders`          | `VeneerTree` moves a branch, and a `details` moves none.                                   | holds |       |
 +| records-23 | details     | >= 2  |         |          |        |       |          |         | `Show many levels of folders`          | `VeneerTree` gives each row its `aria-level` and the arrow keys.                           | holds |       |
 diff --git a/skills/enterprise-veneer/references/screen.md b/skills/enterprise-veneer/references/screen.md
-index ef7cf35b..4424d7d7 100644
+index ef7cf35b..500c7c42 100644
 --- a/skills/enterprise-veneer/references/screen.md
 +++ b/skills/enterprise-veneer/references/screen.md
 @@ -83,7 +83,7 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
@@ -716,8 +799,18 @@ index ef7cf35b..4424d7d7 100644
  								aria-current="page"
  								href="/parcels"
  								><svg width="1em" height="1.5em" fill="currentColor" aria-hidden="true">
+@@ -191,7 +191,8 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
+ - Start each `id` of a group title with `nav-`, as `nav-freight` does, so that no field of a screen takes the same one.
+ - For a banner over every screen, put it before the frame, write `sticky-offset` on the frame, and write `sticky-lg-below` in the place of `sticky-lg-top` on the sidebar. Keep `svh-lg-100`. Take the banner from `layout.md` § Clear a fixed banner.
+ - Where the reader chooses the color mode, put the `btn-group` of `engines-platform.md` § VeneerMode in the `header`, after the `h1`: it shows at every width, with the sidebar closed.
+-- Where the product has no account page, write a `div` in the place of the `Person` `nav`, with `d-flex align-items-center gap-2 px-3 pt-3 mt-auto border-top`: an `avatar` with `aria-hidden="true"`, then the name in `flex-grow-1 min-w-0 text-truncate`. Where the person has actions, such as `Sign out`, keep the classes of the `nav` on the `div`, and make the `avatar` and the name the `nav-link dropdown-toggle d-flex align-items-center gap-2 w-100 text-start` button of a `nav-item dropup` in it, with the menu of `layout.md` § Open a drawer under a breakpoint.
++- Where the task names no signed-in person, leave out the `Person` `nav`.
++- Where the task names a signed-in person and no account page, write a `div` in the place of the `Person` `nav`, with `d-flex align-items-center gap-2 px-3 pt-3 mt-auto border-top`: an `avatar` with `aria-hidden="true"`, then the name of that person in `flex-grow-1 min-w-0 text-truncate`. Where the task names actions of that person, such as `Sign out`, keep the classes of the `nav` on the `div`, and make the `avatar` and the name the `nav-link dropdown-toggle d-flex align-items-center gap-2 w-100 text-start` button of a `nav-item dropup` in it, with the menu of `layout.md` § Open a drawer under a breakpoint.
+ 
+ ## Write a button
+ 
 diff --git a/skills/enterprise-veneer/references/selection.md b/skills/enterprise-veneer/references/selection.md
-index c32e3fc7..a1121489 100644
+index c32e3fc7..210ee59e 100644
 --- a/skills/enterprise-veneer/references/selection.md
 +++ b/skills/enterprise-veneer/references/selection.md
 @@ -21,6 +21,8 @@
@@ -1019,7 +1112,7 @@ index c32e3fc7..a1121489 100644
  | Take an email address                 | `input-group` with `type="email"`             | bootstrap | Bootstrap deep § Layout & labels           |
  | Say that a page opens later           | `createVeneerTime`                            | engine    | `engines-content.md` § VeneerTime          |
  | Say that a page failed                | `h1`, `btn btn-primary`, `command="--copy"`   | bootstrap | `patterns.md` § Write copy                 |
-@@ -284,6 +319,8 @@
+@@ -284,13 +319,15 @@
  
  ## Screens
  
@@ -1028,6 +1121,14 @@ index c32e3fc7..a1121489 100644
  | Task                                             | Take                                                             | Layer  | Open                                      |
  | ------------------------------------------------ | ---------------------------------------------------------------- | ------ | ----------------------------------------- |
  | Move cards through stages                        | `createVeneerDrag`, `modal`                                      | engine | `engines-components.md` § VeneerDrag      |
+ | Change preferences                               | `createVeneerForm`, `tab-content level`                          | engine | `patterns.md` § Compose a screen          |
+ | Work through records                             | `createVeneerTable`, `createVeneerResizer`                       | engine | `patterns.md` § Compose a screen          |
+ | Edit rows in place                               | `createVeneerTable`, `form-control-flush`                        | engine | `patterns.md` § Edit rows in place        |
+-| Browse files beside a preview                    | `createVeneerSplitter`, `createVeneerIntake`                     | engine | `patterns.md` § Compose a screen          |
++| Browse files beside a preview                    | `createVeneerSplitter`, `createVeneerAttach`                     | engine | `patterns.md` § Compose a screen          |
+ | Write and keep documents                         | `createVeneerForm`, `modal`                                      | engine | `patterns.md` § Compose a screen          |
+ | Show the figures and the work of a day           | `offcanvas-lg`, `createVeneerTable`, `timeline`                  | engine | `patterns.md` § Compose a screen          |
+ | Assign a queue to slots on a live board          | `createVeneerTimer`, `createVeneerWake`, `createVeneerToaster`   | engine | `patterns.md` § Run a live board          |
 diff --git a/skills/enterprise-veneer/references/surfaces.md b/skills/enterprise-veneer/references/surfaces.md
 new file mode 100644
 index 00000000..181456e4

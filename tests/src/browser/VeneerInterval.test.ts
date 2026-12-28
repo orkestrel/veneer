@@ -9,7 +9,7 @@ import {
 	waitForCondition,
 	waitForDelay,
 } from '@orkestrel/test'
-import { adoptSheet, releasePointer, render } from '@orkestrel/test/browser'
+import { adoptSheet, readStyle, readToken, releasePointer, render } from '@orkestrel/test/browser'
 import {
 	VeneerInterval,
 	createVeneer,
@@ -327,6 +327,65 @@ describe('VeneerInterval', () => {
 		// Calling refresh after destroy does nothing and writes no attributes.
 		interval.refresh()
 		expect(host.hasAttribute(ATTRIBUTE_NAMES.veneer.interval.start)).toBe(false)
+	})
+
+	it('leaves no engine property on the host before boot or after destroy, and paints the fill from the two values while live', () => {
+		for (const text of [bootstrap, styles]) teardown.add(adoptSheet(text).release)
+		const { root, host } = renderIntervalFixture({
+			min: 0,
+			max: 100,
+			low: 20,
+			high: 80,
+			width: 400,
+		})
+		teardown.add(() => root.remove())
+		const names = ATTRIBUTE_NAMES.veneer.interval
+		const width = host.getBoundingClientRect().width
+		const restLeft = readStyle(host, 'left', '::after')
+		const restRight = readStyle(host, 'right', '::after')
+		expect([
+			host.hasAttribute(names.start),
+			host.hasAttribute(names.end),
+			host.style.getPropertyValue('--vn-interval-start'),
+			host.style.getPropertyValue('--vn-interval-end'),
+		]).toStrictEqual([false, false, '', ''])
+		expect([
+			readToken(host, '--vn-interval-start'),
+			readToken(host, '--vn-interval-end'),
+		]).toStrictEqual(['0', '100'])
+		expect([restLeft, restRight]).toStrictEqual(['8px', '8px'])
+
+		const interval = createVeneerInterval(host)
+		teardown.add(() => interval.destroy())
+		const liveLeft = Number.parseFloat(readStyle(host, 'left', '::after'))
+		const liveRight = Number.parseFloat(readStyle(host, 'right', '::after'))
+		expect([host.getAttribute(names.start), host.getAttribute(names.end)]).toStrictEqual([
+			'20',
+			'80',
+		])
+		expect([
+			readToken(host, '--vn-interval-start'),
+			readToken(host, '--vn-interval-end'),
+		]).toStrictEqual(['20', '80'])
+		expect(liveLeft).toBeCloseTo(8 + ((width - 16) * 20) / 100, 1)
+		expect(liveRight).toBeCloseTo(8 + ((width - 16) * 20) / 100, 1)
+		expect(liveLeft).toBeGreaterThan(Number.parseFloat(restLeft))
+		expect(liveRight).toBeGreaterThan(Number.parseFloat(restRight))
+
+		interval.destroy()
+		expect([
+			host.hasAttribute(names.start),
+			host.hasAttribute(names.end),
+			host.style.getPropertyValue('--vn-interval-start'),
+			host.style.getPropertyValue('--vn-interval-end'),
+		]).toStrictEqual([false, false, '', ''])
+		expect([
+			readToken(host, '--vn-interval-start'),
+			readToken(host, '--vn-interval-end'),
+		]).toStrictEqual(['0', '100'])
+		expect([readStyle(host, 'left', '::after'), readStyle(host, 'right', '::after')]).toStrictEqual(
+			[restLeft, restRight],
+		)
 	})
 
 	// Proves interval-9.

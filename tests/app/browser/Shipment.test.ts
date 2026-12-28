@@ -304,6 +304,71 @@ describe('Shipment', () => {
 		expect(readText(windowOutput)).toBe('15 to 16 March 2027.')
 	})
 
+	it('holds a partial collection range open after one day press, refuses Next until the last day is chosen, and advances once it closes', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Shipment')
+		await page.getByRole('combobox', { name: 'Account (required)', exact: true }).click()
+		await page.getByRole('option', { name: 'Northwind Ceramics', exact: true }).click()
+		await page.getByRole('combobox', { name: 'Collect from (required)', exact: true }).fill('Oslo')
+		await page.getByRole('combobox', { name: 'Deliver to (required)', exact: true }).fill('Bergen')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		await page.getByRole('spinbutton', { name: 'Pallets (required)', exact: true }).fill('4')
+		await page.getByRole('spinbutton', { name: 'Weight (required)', exact: true }).fill('1200')
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+
+		const collectionStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment fieldset[name="step-collection"]'),
+		)
+		const reviewStep = requireValue(
+			document.querySelector<HTMLFieldSetElement>('#shipment fieldset[name="step-review"]'),
+		)
+		const status = requireValue(
+			document.querySelector<HTMLElement>('#shipment [data-vn-wizard-status]'),
+		)
+		const windowInput = requireValue(
+			document.querySelector<HTMLInputElement>('#shipment input[name="window"]'),
+		)
+		const windowOutput = requireValue(
+			document.querySelector<HTMLOutputElement>('#shipment [data-shipment-window]'),
+		)
+		const calendar = requireValue(document.querySelector<HTMLElement>('#shipment-calendar'))
+
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-15"])'),
+				),
+			)
+			.click()
+		expect(windowInput.value).toBe('')
+		expect(readText(windowOutput)).toBe('15 March 2027. Choose the last day.')
+
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		expect([collectionStep.hidden, reviewStep.hidden]).toStrictEqual([false, true])
+		expect(readText(status)).toContain('1')
+		expect(readText(windowOutput)).toBe('Choose a first and a last day.')
+		expect(calendar.contains(document.activeElement)).toBe(true)
+
+		await page
+			.elementLocator(
+				requireValue(
+					calendar.querySelector<HTMLButtonElement>('button:has(time[datetime="2027-03-16"])'),
+				),
+			)
+			.click()
+		expect(windowInput.value).toBe('2027-03-15/2027-03-16')
+		expect(readText(windowOutput)).toBe('15 to 16 March 2027.')
+
+		await page.getByRole('button', { name: 'Next', exact: true }).click()
+		expect([collectionStep.hidden, reviewStep.hidden]).toStrictEqual([true, false])
+		expect(
+			readText(
+				requireValue(document.querySelector('#shipment [data-shipment-review="collection"]')),
+			),
+		).toBe('15 to 16 March 2027.')
+	})
+
 	it('edits review groups, holds Book and Back during submission, recovers from desk failure, and returns to Collection on a 24 to 25 March refusal', async () => {
 		await page.viewport(1280, 900)
 		await buildShowcase()

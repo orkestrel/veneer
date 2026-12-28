@@ -17,6 +17,7 @@ import {
 	BOOTSTRAP_COLLAPSE_EVENTS,
 	Veneer,
 	VeneerRegistry,
+	VeneerSticky,
 	createBootstrapCollapse,
 	createBootstrapCollapsePlugin,
 	createBootstrapModal,
@@ -25,6 +26,8 @@ import {
 	createVeneerCombobox,
 	createVeneerDrag,
 	createVeneerEditor,
+	createVeneerSticky,
+	createVeneerStickyPlugin,
 	createVeneerToaster,
 } from '@src/browser'
 import { useEngine, useEngineValue } from '@src/vue'
@@ -213,6 +216,64 @@ describe('useEngine', () => {
 				undefined,
 			])
 			expect(errors.calls).toStrictEqual([])
+		} finally {
+			unmount()
+		}
+	})
+
+	it('shares one engine across two useEngine calls on one host ref, runs destroy once, and frees the host on unmount', async () => {
+		const plugin = createVeneerStickyPlugin()
+		const releases = createRecorder<readonly [ReturnType<typeof createVeneerSticky>]>()
+		const { root, composed, errors, unmount } = mountVue(
+			() => {
+				const host = useTemplateRef<HTMLElement>('host')
+				return [
+					useEngine(host, (element) => {
+						const registry = new VeneerRegistry(element.ownerDocument)
+						return registry.settle(
+							plugin,
+							element,
+							{},
+							(context) =>
+								new VeneerSticky(element, {
+									...context,
+									release: (component) => {
+										releases.handler(component)
+										context.release(component)
+									},
+								}),
+						)
+					}),
+					useEngine(host, (element) => createVeneerSticky(element)),
+				] as const
+			},
+			() => h('header', { ref: 'host' }, 'Berth 7'),
+		)
+		try {
+			await nextTick()
+			const [first, second] = composed
+			const element = requireValue(root.querySelector<HTMLElement>('header'))
+			const sticky = requireValue(first.value)
+			const registry = new VeneerRegistry(document)
+			expect(second.value).toBe(sticky)
+			expect(registry.component(plugin, element)).toBe(sticky)
+			expect(errors.calls).toStrictEqual([])
+			unmount()
+			expect([first.value, second.value, sticky.destroyed]).toStrictEqual([
+				undefined,
+				undefined,
+				true,
+			])
+			expect(releases.calls).toStrictEqual([[sticky]])
+			expect(registry.component(plugin, element)).toBeUndefined()
+			const fresh = createVeneerSticky(element)
+			try {
+				expect(fresh).not.toBe(sticky)
+				expect(fresh.destroyed).toBe(false)
+				expect(registry.component(plugin, element)).toBe(fresh)
+			} finally {
+				fresh.destroy()
+			}
 		} finally {
 			unmount()
 		}
