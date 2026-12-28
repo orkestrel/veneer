@@ -13,7 +13,7 @@ What each Orkestrel package still owes a fix, a merge, or a publish, by the user
 
 | Package | Owes                     | Waits for                                                                                    |
 | ------- | ------------------------ | -------------------------------------------------------------------------------------------- |
-| veneer  | 0.0.1, the first publish | The end of all work on veneer, by the user's ruling of 2026-12-27, then the user's approval |
+| veneer  | 0.0.1, the first publish | The end of the publishing wave that the user runs elsewhere (told on 2026-12-28), the adoption of its versions, then the user's approval |
 | scaffold | The catalog row of Veneer, and the 60 s limit of the whole-tree case in `tests/policy.test.ts`, which veneer holds as drift | The first publish of veneer, then the user's approval |
 
 Veneer 0.0.1 keeps `@orkestrel/contract` 0.0.33, the version that `form` 0.0.35 and `table` 0.0.28 depend on. Adopt `contract` 0.0.34, `html` 0.0.33, and `indexeddb` 0.0.29 in the visit that follows the releases of `form` and `table` on `contract` 0.0.34. Read on 2026-12-28.

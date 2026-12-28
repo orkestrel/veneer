@@ -14639,7 +14639,7 @@ bottom toasts while open drawers and dialogs stack over the floater. The
 `hides chrome without style attributes, announces Mail, ignores Escape, restores every class and attribute on close, and resets on reload`,
 `moves across toolbar controls by VeneerRove arrows and across top-and-bottom places by the Move grip at 390 px and 1280 px`,
 `zeros sticky size when the banner hides so Article sticky elements stand at the top edge after scrolling`,
-`fits the floater row inside 320 px minus both floater gaps without wrapping or clipping`, and
+`fits the floater row inside 320 px minus both floater gaps without wrapping or clipping, with tools of one height under a $pointer`, and
 `clears bottom toasts, leaves room below the last control at end of scroll, and stacks beneath open drawers and dialogs`
 cases prove it; see the [PageView proofs](../tests/app/browser/PageView.test.ts).
 

@@ -324,7 +324,8 @@
 | ------------------------------------------------------------------- | -------------------------------------------- |
 | An `input` for text, an email, a url, a tel, or a search            | `text`                                       |
 | A `textarea`                                                        | `editor`                                     |
-| A `select`, or a set of radios                                      | `select`, with `choices: [{ value, label }]` |
+| A `select` without `multiple`, or a set of radios                   | `select`, with `choices: [{ value, label }]` |
+| A `select` with `multiple`                                          | `list`                                       |
 | One checkbox                                                        | `confirm`                                    |
 | Several checkboxes of one name                                      | `checkbox`, with `choices`                   |
 | An `input` of the type `datetime-local`                             | `datetime`                                   |
@@ -332,10 +333,11 @@
 
 - While you write a form, construct it by the factory: each refusal throws there. At boot, the plugin reports `FORM_MARKUP` and `FORM_OPTIONS` one time for a form in a window `error` event, leaves the form unbound, and reports no wrong pair of element and `control`.
 - In `rule` of a document and in `rules`, name a rule `required`, `minimum`, `maximum`, `step`, `pattern`, `email`, `url`, `integer`, or `alphanumeric`. Under a document of your own, write no rule in an attribute of the element.
-- Read `minimum` and `maximum` as a count of characters for text, and as the value for a number.
+- Read `minimum` and `maximum` as a count of characters for text, as the value for a number, and as a count of the chosen values for a `checkbox` or `list` field.
 - Word each rule in `messages` by its name: `messages: { required: 'Enter a vessel.' }`.
 - To read another field, write `custom`, return `true` or the message, and pass a blank field: `custom: (value, values) => value === undefined || value === values.port || 'Choose the same port.'`.
-- Under a `select` with `multiple`, as in `engines-lists.md` § VeneerTagger, and under checkboxes of one name, read `value` in `custom` as the list of the chosen values, empty where none is chosen. Test its length, not `value === undefined`: `custom: (value) => (Array.isArray(value) && value.length > 0) || 'Choose a carrier.'`.
+- Under a `select` with `multiple`, as in `engines-lists.md` § VeneerTagger, and under checkboxes of one name, read `value` in `custom` as the list of the chosen values, empty where none is chosen.
+- Expect `required` in `rule` or `rules` to refuse an empty `list` field, and to pass an empty `checkbox` field and an unticked `confirm` field. To require a choice in a `checkbox` field, write `minimum: 1`, and word the rule `minimum`: its default reads "Must be at least 1". To require the tick of a `confirm` field, write `custom: (value) => value === true || 'Accept the terms.'`.
 - Pass `rules` and `binding` in a factory call: a plugin gives one of each to every form, and a key of `rules` that a form lacks stops that form with `FORM_OPTIONS`.
 - For a message element outside the form, or one that your script draws, pass `binding: { feedback: new Map([['vessel', element]]) }` in a factory call, and the element of the list as `summary`: there both win over the attributes.
 - Under `reserved`, give each field a message element: the engine keeps no line for a message that it places after the control.

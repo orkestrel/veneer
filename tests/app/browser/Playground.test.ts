@@ -99,6 +99,7 @@ import {
 	runScope,
 	readLabelFindings,
 	readSpecimen,
+	waitForPaint,
 } from '../../setupBrowser.js'
 import { Playground } from '../../../app/browser/Playground.js'
 import playgroundMatrix from '../../fixtures/matrices/playground.md?raw'
@@ -1011,7 +1012,7 @@ describe('Playground', () => {
 		}
 	})
 
-	it('updates the longest authored example with all finders under a human-visible pause', async () => {
+	it('updates the longest authored example with all finders in no task longer than its pause', async () => {
 		const entries = Object.entries(FRAGMENTS).flatMap(([section, markup]) => {
 			const template = document.createElement('template')
 			template.innerHTML = markup
@@ -1039,7 +1040,10 @@ describe('Playground', () => {
 		const plugins = SCRIPT_PLUGINS
 		const scope = createVeneer(section, { plugins })
 		const playground = new Playground({ plugins })
-		const marks: number[] = []
+		const tasks: number[] = []
+		const observer = new PerformanceObserver((list) =>
+			tasks.push(...list.getEntries().map((entry) => entry.duration)),
+		)
 		try {
 			playground.reveal(document.body)
 			const figure = requireValue(
@@ -1049,17 +1053,18 @@ describe('Playground', () => {
 			const editor = requireValue(figure.querySelector('textarea'))
 			const state = requireValue(figure.querySelector('output[for$="-editor"]'))
 			const authored = editor.value
+			await waitForPaint()
+			observer.observe({ type: 'longtask' })
 			editor.value = `${authored} `
 			editor.dispatchEvent(new Event('input'))
-			const queued = performance.now()
-			window.setTimeout(() => marks.push(performance.now()), PLAYGROUND_PAUSE)
-			await waitForCondition(
-				'the longest update finishes',
-				() => marks.length === 1 && state.textContent.startsWith('Updated.'),
+			await waitForCondition('the longest update finishes', () =>
+				state.textContent.startsWith('Updated.'),
 			)
-			const elapsed = Number((requireValue(marks[0]) - queued - PLAYGROUND_PAUSE).toFixed(2))
-			expect(elapsed).toBeLessThan(100)
+			await waitForPaint()
+			tasks.push(...observer.takeRecords().map((entry) => entry.duration))
+			expect(Math.max(0, ...tasks)).toBeLessThan(PLAYGROUND_PAUSE)
 		} finally {
+			observer.disconnect()
 			playground.destroy()
 			scope.destroy()
 			section.remove()

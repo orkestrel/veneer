@@ -72,7 +72,7 @@ import { CLASS_NAMES } from '@src/core'
  * Names the classes the engine reads or writes that no rule of Bootstrap's bundled sheet declares, keyed by hyphen segments.
  *
  * @remarks
- * `tests/fixtures/bootstrap/engine.json` marks each written member `declared: false`: Bootstrap 5.3.8 adds `modal-open` to `document.body` while a modal shows (`node_modules/bootstrap/js/src/modal.js:116`) and adds `hide` to a hidden toast (`node_modules/bootstrap/js/src/toast.js:114`, deprecated in that source). The engine reads `slide` on a carousel host, and a slide waits for its item transition only when the host carries it (`node_modules/bootstrap/js/src/carousel.js:372`). Read every class a sheet rule declares from `CLASS_NAMES.bootstrap`, never from this group. Every group is frozen.
+ * Bootstrap 5.3.8 adds `modal-open` to `document.body` while a modal shows (`node_modules/bootstrap/js/src/modal.js:116`) and adds `hide` to a hidden toast (`node_modules/bootstrap/js/src/toast.js:114`, deprecated in that source). The engine reads `slide` on a carousel host, and a slide waits for its item transition only when the host carries it (`node_modules/bootstrap/js/src/carousel.js:372`). Read every class a sheet rule declares from `CLASS_NAMES.bootstrap`, never from this group. Every group is frozen.
  *
  * @example
  * ```ts

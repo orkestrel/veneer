@@ -1,6 +1,6 @@
 @layer reset, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
 
-// Literal One Half Light declarations, checked against the contrast bars in tests/src/onehalf/index.test.ts.
+// Literal One Half Light declarations.
 $light: (
 	'color-scheme': 'light',
 	'--bs-blue': '#0184bc',
@@ -220,7 +220,7 @@ $light: (
 	'--vn-syntax-punctuation': '#383a42',
 );
 
-// Literal One Half Dark declarations, checked against the contrast bars in tests/src/onehalf/index.test.ts.
+// Literal One Half Dark declarations.
 $dark: (
 	'color-scheme': 'dark',
 	'--bs-blue': '#61afef',

@@ -1,6 +1,6 @@
 @layer reset, bootstrap, theme, elements, components, surfaces, composables, modifiers, utilities;
 
-// Literal High contrast Light declarations, checked against the contrast bars in tests/src/highcontrast/index.test.ts.
+// Literal High contrast Light declarations.
 $light: (
 	'color-scheme': 'light',
 	'--bs-blue': '#1144aa',
@@ -220,7 +220,7 @@ $light: (
 	'--vn-syntax-punctuation': '#1a1a1a',
 );
 
-// Literal High contrast Dark declarations, checked against the contrast bars in tests/src/highcontrast/index.test.ts.
+// Literal High contrast Dark declarations.
 $dark: (
 	'color-scheme': 'dark',
 	'--bs-blue': '#88aaff',
