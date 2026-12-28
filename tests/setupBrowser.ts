@@ -14490,8 +14490,11 @@ export async function driveSpecimen(host: Element, count?: number): Promise<Spec
 			control.dispatchEvent(new CustomEvent(VENEER_TIME_EVENTS.change, { bubbles: true }))
 		await waitForDelay(250)
 		const answered = readSpecimen(host).join('\n') !== rest
-		if (index === controls.length - 1 || (count === undefined && answered))
+		if (index === controls.length - 1 || (count === undefined && answered)) {
+			// A field checks itself when a person leaves it, so each copy is left the same way.
+			control.blur()
 			return { answered, presses: index + 1 }
+		}
 	}
 	return { answered: false, presses: 0 }
 }

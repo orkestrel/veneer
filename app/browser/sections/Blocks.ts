@@ -1,5 +1,7 @@
 import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
+
+import { createVeneerForm } from '@src/browser'
 import { findExample, writeState } from '../helpers.js'
 
 /** Names the page that each link of a page block opens and answers its sign-up form; nothing starts on load. */
@@ -18,8 +20,17 @@ export class Blocks implements VeneerComponentInterface {
 		for (const form of element.querySelectorAll<HTMLFormElement>('[data-blocks-form]')) {
 			const field = form.querySelector('input')
 			if (!field) continue
-			form.addEventListener('submit', (event) => this.#answer(event, field), { signal })
-			field.addEventListener('input', () => this.#mark(field, false), { signal })
+			const adapter = createVeneerForm(form, {
+				guarded: false,
+				on: {
+					submit: ({ detail: { submission } }) => {
+						adapter.document.accept(submission)
+						this.#say(field, `Rates go to ${submission.values.email}`, 'success')
+						field.focus()
+					},
+				},
+			})
+			signal.addEventListener('abort', () => adapter.destroy(), { once: true })
 		}
 	}
 
@@ -42,24 +53,6 @@ export class Blocks implements VeneerComponentInterface {
 	#open(event: Event, link: HTMLElement): void {
 		event.preventDefault()
 		this.#say(link, `Page: ${link.dataset.blocksPage ?? ''}`, 'secondary')
-	}
-
-	#answer(event: Event, field: HTMLInputElement): void {
-		event.preventDefault()
-		const valid = field.checkValidity()
-		this.#mark(field, !valid)
-		this.#say(
-			field,
-			valid ? `Rates go to ${field.value}` : 'Enter a work email',
-			valid ? 'success' : 'danger',
-		)
-		field.focus()
-	}
-
-	#mark(field: HTMLInputElement, invalid: boolean): void {
-		field.classList.toggle('is-invalid', invalid)
-		if (invalid) field.setAttribute('aria-invalid', 'true')
-		else field.removeAttribute('aria-invalid')
 	}
 
 	#say(part: Element, text: string, tone: SpecimenTone): void {

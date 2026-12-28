@@ -443,7 +443,7 @@
 					<div class="popover">
 						<div class="popover-arrow"></div>
 						<h3 class="popover-header">Rename the berth</h3>
-						<form class="popover-body" novalidate data-popovers-form>
+						<form class="popover-body" data-popovers-form>
 							<label class="form-label" for="popovers-form-name">Name</label>
 							<input
 								id="popovers-form-name"
@@ -454,9 +454,9 @@
 								maxlength="40"
 								autocomplete="off"
 								autofocus
-								aria-describedby="popovers-form-feedback"
+								required
 							/>
-							<div id="popovers-form-feedback" class="invalid-feedback">Type a name.</div>
+							<div class="invalid-feedback" data-vn-feedback="name">Type a name.</div>
 							<div class="d-flex justify-content-end gap-2 mt-3">
 								<button type="button" class="btn btn-body btn-sm" data-bs-dismiss="popover">
 									Cancel

@@ -279,8 +279,8 @@ export const BOARD_TEMPLATE = `
  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
   <div class="modal-header"><h2 class="modal-title h5" id="board-editor-title">Edit card</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close editor" title="Close editor"></button></div>
   <div class="modal-body">
-   <form id="board-editor-form" aria-label="Card editor" novalidate>
-    <div class="mb-3"><label class="form-label" for="board-card-title">Card title (required)</label><input class="form-control" id="board-card-title" name="title" autofocus autocomplete="off" maxlength="120" aria-required="true"><div class="text-break" data-board-feedback="title"></div></div>
+   <form id="board-editor-form" aria-label="Card editor">
+    <div class="mb-3"><label class="form-label" for="board-card-title">Card title (required)</label><input class="form-control" id="board-card-title" name="title" autofocus autocomplete="off" maxlength="120" aria-required="true"><div class="invalid-feedback text-break" data-vn-feedback="title"></div></div>
     <div class="row g-3 mb-3">
      <div class="col-sm-6"><label class="form-label" for="board-tag">Label</label><select class="form-select" id="board-tag" name="tag" autocomplete="off"><option value="Content">Content</option><option value="Accessibility">Accessibility</option><option value="Release">Release</option><option value="Quality">Quality</option></select></div>
      <div class="col-sm-6"><label class="form-label" for="board-due">Due</label><input class="form-control" id="board-due" name="due" type="date" autocomplete="off"></div>

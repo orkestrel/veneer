@@ -480,9 +480,13 @@ describe('Mail', () => {
 		const send = page.getByRole('button', { name: 'Send', exact: true })
 		await send.click()
 		await expect.element(page.getByText('Write a reply first.', { exact: true })).toBeVisible()
-		expect(field.element().getAttribute('aria-invalid')).toBe('true')
+		expect([
+			field.element().classList.contains('is-invalid'),
+			field.element().getAttribute('aria-invalid'),
+		]).toStrictEqual([true, 'true'])
 		const oneLine = field.element().getBoundingClientRect().height
 		await field.fill('Line 1\nLine 2\nLine 3\nLine 4')
+		expect(field.element().classList.contains('is-invalid')).toBe(false)
 		await waitForPaint()
 		const grown = field.element().getBoundingClientRect().height
 		expect(grown).toBeGreaterThan(oneLine)

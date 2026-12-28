@@ -181,12 +181,26 @@ describe('Popovers', () => {
 			await userEvent.click(trigger)
 			const panel = await waitForTip('Rename the berth')
 			const field = requireValue(panel.querySelector('input'))
+			const feedback = requireValue(panel.querySelector<HTMLElement>('[data-vn-feedback="name"]'))
+			const message = requireValue(feedback.querySelector<HTMLElement>('[data-form-feedback]'))
 			expect(readActiveElement()).toBe(field)
 			await userEvent.clear(field)
 			await pressKeys('{Enter}')
-			expect(field.matches('.is-invalid')).toBe(true)
-			expect(readActiveElement()).toBe(field)
-			expect(panel.innerText).toContain('Type a name.')
+			expect([
+				field.matches('.is-invalid'),
+				field.getAttribute('aria-invalid'),
+				message.hidden,
+				message.textContent,
+				field.getAttribute('aria-describedby')?.split(' ').includes(message.id) ?? false,
+				readActiveElement() === field,
+			]).toStrictEqual([true, 'true', false, 'Type a name.', true, true])
+			await userEvent.type(field, '   {Enter}')
+			expect([
+				field.matches('.is-invalid'),
+				message.hidden,
+				readActiveElement() === field,
+			]).toStrictEqual([true, false, true])
+			await userEvent.clear(field)
 			await userEvent.type(field, 'Quay 7{Enter}')
 			await waitForNoTip()
 			expect(line.textContent).toBe('The berth is named Quay 7.')
@@ -195,6 +209,31 @@ describe('Popovers', () => {
 			const again = await waitForTip('Rename the berth')
 			expect(again.querySelector('input')?.value).toBe('Quay 7')
 		})
+
+		it.each([
+			[844, 'center'],
+			[420, 'end'],
+		] as const)(
+			'keeps the form popover inside a 390 px view of height %i after a refusal',
+			async (height, block) => {
+				await page.viewport(390, height)
+				const figure = resolveSpecimen('Form')
+				const trigger = requireValue(figure.querySelector('button'))
+				trigger.scrollIntoView({ block, behavior: 'instant' })
+				await userEvent.click(trigger)
+				const panel = await waitForTip('Rename the berth')
+				expect(readTipFit(trigger, panel)).toStrictEqual(FITS)
+				const field = requireValue(panel.querySelector('input'))
+				await userEvent.clear(field)
+				await pressKeys('{Enter}')
+				await waitForPaint()
+				expect([
+					field.matches('.is-invalid'),
+					panel.innerText.includes('Type a name.'),
+				]).toStrictEqual([true, true])
+				expect(readTipFit(trigger, panel)).toStrictEqual(FITS)
+			},
+		)
 
 		it('opens the person card on hover and on focus, and holds it while the pointer or the focus is inside', async () => {
 			const trigger = requireValue(resolveSpecimen('Person card').querySelector('button'))

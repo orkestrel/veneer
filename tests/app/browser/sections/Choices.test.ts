@@ -490,12 +490,9 @@ describe('Choices', () => {
 				await enterShowcaseRegion('Form layout')
 				const figure = resolveSpecimen(title)
 				const fields = [
-					...figure.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-						'[data-choices-feedback]',
-					),
+					...figure.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[required]'),
 				]
 				const submit = page.elementLocator(requireValue(figure.querySelector('[type="submit"]')))
-				const rest = figure.querySelector('[role="status"]')?.textContent
 				await submit.click()
 				const first = requireValue(fields[0])
 				expect(document.activeElement).toBe(first)
@@ -505,6 +502,7 @@ describe('Choices', () => {
 					const message = requireValue(
 						document.getElementById(field.getAttribute('aria-describedby') ?? ''),
 					)
+					expect(message.hidden).toBe(false)
 					expect(readStyle(message, 'visibility')).toBe('visible')
 					expect(readPaintedContrast(message)).toBeGreaterThan(4.5)
 				}
@@ -517,7 +515,7 @@ describe('Choices', () => {
 				expect(figure.querySelectorAll('.is-invalid, [aria-invalid="true"]')).toHaveLength(0)
 				await submit.click()
 				await waitForPaint()
-				expect(words.get(title)).toStrictEqual(['Not sent. Fill in the marked fields.', rest, sent])
+				expect(words.get(title)).toStrictEqual([sent])
 				expect([...requireValue(boxes.get(title))]).toHaveLength(1)
 			},
 			60_000,
@@ -582,25 +580,31 @@ describe('Choices', () => {
 	)
 
 	it.each([
-		['checks-radios', choices, '#checks-radios-favorite', 'Baltic Haul is a favorite.'],
-		['form-layout', layouts, '#form-layout-alerts', 'Saved. Arrival alerts: Off.'],
+		['checks-radios', choices, '#checks-radios-favorite', 'Baltic Haul is a favorite.', 0],
+		['form-layout', layouts, '#form-layout-alerts', 'Saved. Arrival alerts: Off.', 3],
 	] as const)(
-		'starts nothing in %s until a press and answers no control after destroy',
-		(_id, text, selector, spoken) => {
+		'binds its forms alone in %s until a press, and releases them and answers no control after destroy',
+		(_id, text, selector, spoken, bound) => {
 			const fixture = render(text)
 			const host = requireValue(fixture.querySelector<HTMLElement>('[data-choices]'))
-			const before = host.innerHTML
+			const rest = [...host.querySelectorAll('[role="status"]')].map((line) => line.textContent)
 			const component = new Choices(host)
 			try {
-				expect(component.element).toBe(host)
-				expect(host.innerHTML).toBe(before)
+				expect([
+					component.element,
+					host.querySelectorAll('form[aria-busy="false"]').length,
+					[...host.querySelectorAll('[role="status"]')].map((line) => line.textContent),
+				]).toStrictEqual([host, bound, rest])
 				const control = requireValue(host.querySelector<HTMLInputElement>(selector))
 				const line = requireValue(control.closest('figure')?.querySelector('[role="status"]'))
 				control.click()
 				expect(line.textContent).toBe(spoken)
 				component.destroy()
 				component.destroy()
-				expect(component.destroyed).toBe(true)
+				expect([
+					component.destroyed,
+					host.querySelectorAll('form[aria-busy]').length,
+				]).toStrictEqual([true, 0])
 				const after = host.innerHTML
 				for (const input of host.querySelectorAll('input')) input.click()
 				expect(host.innerHTML).toBe(after)

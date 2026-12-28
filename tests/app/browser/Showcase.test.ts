@@ -99,6 +99,7 @@ import {
 	typeContents,
 	readPaintedContrast,
 	COMPONENT_WAIT,
+	OVERLAID_CONTROLS,
 	PACK_LABEL,
 	PAGE_BACKGROUNDS,
 	applyPack,
@@ -1131,7 +1132,8 @@ describe('Showcase', () => {
 							() => document.title === `${destination.title} · ${TITLE}`,
 							COMPONENT_WAIT,
 						)
-						const readings = await readShowcaseRings()
+						// `paint.test.ts` reads the ring of a slider's thumb, whose style Chromium computes for no script.
+						const readings = await readShowcaseRings(`${OVERLAID_CONTROLS}, .form-range`)
 						const targets = await readShowcaseTargets()
 						expect(readings.length, `${look} ${destination.id}`).toBeGreaterThan(5)
 						expect(targets.length, `${look} ${destination.id} targets`).toBeGreaterThan(0)

@@ -236,6 +236,58 @@ describe('FormState', () => {
 		expect([...readClasses(host)].filter((name) => !registry.has(name))).toStrictEqual([])
 	})
 
+	it('shows one sentence when empty, when native email and core email both refuse a value, and when core email alone refuses it', () => {
+		const fixture = render(markup)
+		const host = requireValue(fixture.querySelector<HTMLElement>('[data-form-state]'))
+		const form = requireValue(host.querySelector<HTMLFormElement>('form[data-form-validation]'))
+		const email = requireValue(form.querySelector<HTMLInputElement>('input[name="email"]'))
+		const feedback = requireValue(form.querySelector<HTMLElement>('[data-vn-feedback="email"]'))
+		const output = requireValue(form.querySelector('output'))
+		const forms = new FormState(host)
+		try {
+			expect(output.value).toBe('Rendered 1 time')
+			expect(feedback.querySelector<HTMLElement>('[data-form-feedback]')?.hidden).toBe(true)
+
+			form.requestSubmit()
+			expect([
+				email.classList.contains('is-invalid'),
+				email.getAttribute('aria-invalid'),
+				feedback.textContent,
+			]).toStrictEqual([true, 'true', 'Enter a full email address.'])
+
+			typeInput(email, 'not-an-email')
+			form.requestSubmit()
+			expect([
+				email.validity.typeMismatch,
+				email.classList.contains('is-invalid'),
+				feedback.textContent,
+			]).toStrictEqual([true, true, 'Enter a full email address.'])
+
+			typeInput(email, 'user@localhost')
+			form.requestSubmit()
+			expect([
+				email.validity.typeMismatch,
+				email.classList.contains('is-invalid'),
+				feedback.textContent,
+			]).toStrictEqual([false, true, 'Enter a full email address.'])
+
+			typeInput(email, 'user@example.com')
+			expect([
+				email.classList.contains('is-invalid'),
+				feedback.querySelector<HTMLElement>('[data-form-feedback]')?.hidden,
+			]).toStrictEqual([false, true])
+
+			forms.destroy()
+			expect([feedback.querySelector('[data-form-feedback]'), feedback.textContent]).toStrictEqual([
+				null,
+				'Enter a full email address.',
+			])
+		} finally {
+			forms.destroy()
+			fixture.remove()
+		}
+	})
+
 	it('starts the two bound forms alone until a press, and on destroy drops the save in progress and the bound forms', async () => {
 		const host = document.createElement('div')
 		host.innerHTML = markup

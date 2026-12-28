@@ -23,19 +23,21 @@
 						<div class="col-lg-7">
 							<div class="tab-content level">
 								<div class="tab-pane active">
-									<form novalidate data-offers-form>
+									<form data-offers-form data-vn-reserved>
 										<label class="form-label" for="newsletter-bar-email">Email</label>
 										<div class="input-group input-group-lg">
 											<input
 												id="newsletter-bar-email"
+												name="email"
 												class="form-control min-w-0"
 												type="email"
 												autocomplete="off"
 												required
-												aria-describedby="newsletter-bar-state"
-												data-offers-refusal="Enter an email address"
 											/>
 											<button type="submit" class="btn btn-primary">Join</button>
+										</div>
+										<div class="invalid-feedback" data-vn-feedback="email">
+											Enter a full email address.
 										</div>
 									</form>
 								</div>
@@ -108,30 +110,36 @@
 							</p>
 							<div class="tab-content level">
 								<div class="tab-pane active">
-									<form class="vstack gap-2" novalidate data-offers-form>
-										<label class="form-label mb-0" for="newsletter-card-email">Email</label>
-										<input
-											id="newsletter-card-email"
-											class="form-control form-control-lg"
-											type="email"
-											autocomplete="off"
-											required
-											aria-describedby="newsletter-card-state"
-											data-offers-refusal="Enter an email address"
-										/>
+									<form class="vstack gap-2" data-offers-form data-vn-reserved>
+										<div>
+											<label class="form-label" for="newsletter-card-email">Email</label>
+											<input
+												id="newsletter-card-email"
+												name="email"
+												class="form-control form-control-lg"
+												type="email"
+												autocomplete="off"
+												required
+											/>
+											<div class="invalid-feedback" data-vn-feedback="email">
+												Enter a full email address.
+											</div>
+										</div>
 										<div class="form-check my-1">
 											<input
 												id="newsletter-card-consent"
+												name="consent"
 												class="form-check-input"
 												type="checkbox"
 												autocomplete="off"
 												required
-												aria-describedby="newsletter-card-state"
-												data-offers-refusal="Check the consent box"
 											/>
 											<label class="form-check-label" for="newsletter-card-consent"
 												>Northline Freight can write to this address until I leave the list.</label
 											>
+											<div class="invalid-feedback" data-vn-feedback="consent">
+												Check the consent box.
+											</div>
 										</div>
 										<button type="submit" class="btn btn-primary btn-lg">Join</button>
 									</form>
@@ -203,64 +211,69 @@
 					<h2 class="h4">Pick what you read</h2>
 					<div class="tab-content level">
 						<div class="tab-pane active">
-							<form class="vstack gap-2" novalidate data-offers-form>
-								<fieldset data-offers-refusal="Choose a topic">
+							<form class="vstack gap-2" data-offers-form data-vn-reserved>
+								<fieldset>
 									<legend class="fs-6 text-body-secondary">Topics</legend>
 									<div class="list-group">
 										<label class="list-group-item d-flex gap-2 py-3">
 											<input
 												class="form-check-input flex-shrink-0"
+												name="topics"
 												type="checkbox"
 												autocomplete="off"
 												value="Lane rates"
-												aria-describedby="newsletter-topics-state"
 											/>
 											Lane rates
 										</label>
 										<label class="list-group-item d-flex gap-2 py-3">
 											<input
 												class="form-check-input flex-shrink-0"
+												name="topics"
 												type="checkbox"
 												autocomplete="off"
 												value="Strikes and closures"
-												aria-describedby="newsletter-topics-state"
 											/>
 											Strikes and closures
 										</label>
 										<label class="list-group-item d-flex gap-2 py-3">
 											<input
 												class="form-check-input flex-shrink-0"
+												name="topics"
 												type="checkbox"
 												autocomplete="off"
 												value="Customs rules"
-												aria-describedby="newsletter-topics-state"
 											/>
 											Customs rules
 										</label>
 										<label class="list-group-item d-flex gap-2 py-3">
 											<input
 												class="form-check-input flex-shrink-0"
+												name="topics"
 												type="checkbox"
 												autocomplete="off"
 												value="Fuel prices"
-												aria-describedby="newsletter-topics-state"
 											/>
 											Fuel prices
 										</label>
 									</div>
+									<div class="invalid-feedback" data-vn-feedback="topics">Choose a topic.</div>
 								</fieldset>
-								<label class="form-label mb-0 mt-2" for="newsletter-topics-email">Email</label>
-								<div class="input-group input-group-lg">
-									<input
-										id="newsletter-topics-email"
-										class="form-control min-w-0"
-										type="email"
-										autocomplete="off"
-										required
-										aria-describedby="newsletter-topics-state"
-										data-offers-refusal="Enter an email address"
-									/>
-									<button type="submit" class="btn btn-primary">Join</button>
+								<div>
+									<label class="form-label" for="newsletter-topics-email">Email</label>
+									<div class="input-group input-group-lg">
+										<input
+											id="newsletter-topics-email"
+											name="email"
+											class="form-control min-w-0"
+											type="email"
+											autocomplete="off"
+											required
+										/>
+										<button type="submit" class="btn btn-primary">Join</button>
+									</div>
+									<div class="invalid-feedback" data-vn-feedback="email">
+										Enter a full email address.
+									</div>
 								</div>
 							</form>
 						</div>
@@ -351,24 +364,21 @@
 										data-offers-close
 									></button>
 								</div>
-								<form
-									class="vstack gap-2"
-									novalidate
-									aria-labelledby="newsletter-prompt-label"
-									data-offers-form
-								>
-									<label class="form-label mb-0" for="newsletter-prompt-email">Email</label>
+								<form aria-labelledby="newsletter-prompt-label" data-offers-form data-vn-reserved>
+									<label class="form-label" for="newsletter-prompt-email">Email</label>
 									<div class="input-group input-group-lg">
 										<input
 											id="newsletter-prompt-email"
+											name="email"
 											class="form-control min-w-0"
 											type="email"
 											autocomplete="off"
 											required
-											aria-describedby="newsletter-prompt-state"
-											data-offers-refusal="Enter an email address"
 										/>
 										<button type="submit" class="btn btn-primary">Join</button>
+									</div>
+									<div class="invalid-feedback text-danger-emphasis" data-vn-feedback="email">
+										Enter a full email address.
 									</div>
 								</form>
 							</div>

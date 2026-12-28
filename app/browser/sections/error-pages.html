@@ -47,19 +47,22 @@
 							<p class="lead mb-0">No page stands at this address.</p>
 						</div>
 						<div class="col-lg-6">
-							<form role="search" novalidate data-offers-search>
+							<form role="search" data-offers-search data-vn-reserved>
 								<label class="form-label" for="error-pages-missing-search">Search this site</label>
-								<div class="input-group input-group-lg mb-3">
+								<div class="input-group input-group-lg">
 									<input
 										id="error-pages-missing-search"
+										name="query"
 										class="form-control min-w-0"
 										type="search"
 										autocomplete="off"
 										maxlength="20"
 										required
-										aria-describedby="error-pages-missing-state"
 									/>
 									<button type="submit" class="btn btn-primary">Search</button>
+								</div>
+								<div class="invalid-feedback mb-3" data-vn-feedback="query">
+									Enter a word to search for.
 								</div>
 							</form>
 							<a class="btn btn-body btn-lg" href="#" data-offers-page="Home">Home</a>

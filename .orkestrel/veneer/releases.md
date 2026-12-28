@@ -12,5 +12,5 @@ What each Orkestrel package still owes a fix, a merge, or a publish, by the user
 
 | Package | Owes                     | Waits for                                                                                    |
 | ------- | ------------------------ | -------------------------------------------------------------------------------------------- |
-| form    | 0.0.34, `message` on a field (gap 102) | The build and its review, then the user's approval in the window of the first veneer publish |
+| form    | 0.0.34, `message` on a field (gap 102) | The user's approval and one-time code, first asked on 2026-12-28; build, tests, and review are complete |
 | veneer  | 0.0.1, the first publish | The end of all work on veneer, by the user's ruling of 2026-12-27, then the user's approval |

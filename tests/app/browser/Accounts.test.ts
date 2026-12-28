@@ -578,4 +578,43 @@ describe('Accounts', () => {
 		expect(seen.calls[0]?.[0]).toBe(box)
 		expect(document.activeElement).toBe(box)
 	})
+
+	it('words each account refusal with one sentence on name and value, and accepts zero annual value', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		const dialog = requireValue(document.querySelector<HTMLElement>('[data-accounts-modal]'))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
+		await page.getByRole('button', { name: 'New', exact: true }).click()
+		await waitForCondition(
+			'editor opens for validation',
+			() => modal.phase === 'shown',
+			COMPONENT_WAIT,
+		)
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		expect(readPerception('Check the account')).toContain('Enter a name for the account.')
+		expect(readPerception('Check the account')).toContain(
+			'Enter a whole number of dollars, 0 or more.',
+		)
+		await page.getByRole('textbox', { name: 'Name (required)', exact: true }).fill('Fjord Lines')
+		const value = page.getByRole('spinbutton', { name: 'Annual value (required)', exact: true })
+		const valueFeedback = requireValue(
+			dialog.querySelector<HTMLElement>('[data-vn-feedback="value"]'),
+		)
+		for (const refused of ['-5', '12.5']) {
+			await value.fill(refused)
+			await page.getByRole('button', { name: 'Save', exact: true }).click()
+			expect(valueFeedback.textContent).toBe('Enter a whole number of dollars, 0 or more.')
+		}
+		await value.fill('0')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition(
+			'editor closes after accepting zero annual value',
+			() => modal.phase === 'hidden',
+			COMPONENT_WAIT,
+		)
+		expect(readPerception('Accounts status')).toBe('Account created. It is on page 3.')
+	})
 })

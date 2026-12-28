@@ -61,19 +61,21 @@
 					<p class="lead text-body-secondary mb-4">
 						One message lists the rates of your lanes for the week ahead.
 					</p>
-					<form class="vstack gap-2" novalidate data-blocks-form>
+					<form class="vstack gap-2" data-blocks-form data-vn-reserved>
 						<label class="form-label mb-0" for="heroes-sign-up-email">Work email</label>
 						<div class="d-flex gap-2">
 							<input
 								id="heroes-sign-up-email"
+								name="email"
 								class="form-control form-control-lg flex-grow-1 min-w-0"
 								type="email"
 								autocomplete="off"
 								required
-								aria-describedby="heroes-sign-up-terms heroes-sign-up-state"
+								aria-describedby="heroes-sign-up-terms"
 							/>
 							<button type="submit" class="btn btn-primary btn-lg flex-shrink-0">Join</button>
 						</div>
+						<div class="invalid-feedback mt-0" data-vn-feedback="email">Enter a work email.</div>
 						<p id="heroes-sign-up-terms" class="small text-body-secondary mb-0">
 							No card and no call. Every message holds a link that stops it.
 						</p>

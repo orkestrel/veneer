@@ -81,7 +81,7 @@
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="form-state-feedback-title">
 			<div class="card-body">
-				<form data-form-validation novalidate aria-label="Contact details">
+				<form data-form-validation aria-label="Contact details">
 					<div class="mb-3">
 						<label class="form-label" for="form-state-email">Contact email (required)</label>
 						<input
@@ -90,9 +90,10 @@
 							name="email"
 							type="email"
 							autocomplete="off"
+							maxlength="254"
 							required
 						/>
-						<div data-form-feedback="email"></div>
+						<div class="invalid-feedback" data-vn-feedback="email">Enter a full email address.</div>
 					</div>
 					<output
 						class="d-block rounded-2 small px-2 py-1 text-secondary-emphasis"

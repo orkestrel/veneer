@@ -18,7 +18,7 @@ import {
 	createVeneerForm,
 	BOOTSTRAP_MODAL_EVENTS,
 } from '@src/browser'
-import { DOCUMENT_NAME_SCHEMA, DOCUMENT_SCHEMA, DOCUMENT_SEEDS } from './constants.js'
+import { DOCUMENT_SCHEMA, DOCUMENT_SEEDS } from './constants.js'
 import { createIcon } from './factories.js'
 import { buildElement, resolveUntitledName, writeState } from './helpers.js'
 
@@ -45,7 +45,6 @@ export class Documents {
 	#workspace: WorkspaceInterface | undefined
 	#document: FormInterface | undefined
 	#adapter: VeneerFormInterface | undefined
-	#dialogForm: FormInterface | undefined
 	#dialogAdapter: VeneerFormInterface | undefined
 	#selected: string | undefined
 	#source: string | undefined
@@ -330,47 +329,29 @@ export class Documents {
 		if (this.#blocked() || (operation === 'rename' && this.#selected === undefined)) return
 		const dialog = this.#dialogs.get(operation)
 		const formElement = dialog?.element.querySelector<HTMLFormElement>('form')
-		const feedback = formElement?.querySelector<HTMLElement>('[data-documents-feedback="name"]')
-		if (!dialog || dialog.phase !== 'hidden' || !formElement || !feedback) return
+		const input = formElement?.querySelector<HTMLInputElement>('input[name="name"]')
+		if (!dialog || dialog.phase !== 'hidden' || !formElement || !input) return
 		this.#release()
 		this.#created = false
 		this.#source = operation === 'rename' ? this.#selected : undefined
-		const value =
+		input.value =
 			operation === 'new'
 				? resolveUntitledName((name) => this.#workspace?.has(name) === true)
 				: (this.#selected ?? '')
-		const form = new Form(DOCUMENT_NAME_SCHEMA, {
-			values: { name: value },
-			messages: {
-				required: 'Enter a name without slash or backslash.',
-				pattern: 'Enter a name without slash or backslash.',
+		this.#dialogAdapter = createVeneerForm(formElement, {
+			binding: {
+				defer: true,
+				on: { submit: (receipt) => this.#commit(operation, receipt) },
 			},
 		})
-		this.#dialogForm = form
-		try {
-			this.#dialogAdapter = createVeneerForm(formElement, {
-				document: form,
-				binding: {
-					defer: true,
-					feedback: new Map([['name', feedback]]),
-					on: { submit: (receipt) => this.#commit(operation, receipt) },
-				},
-			})
-		} catch (error) {
-			form.destroy()
-			this.#dialogForm = undefined
-			throw error
-		}
 		dialog.show(opener)
 	}
 
 	#release(): void {
-		const form = this.#dialogForm
+		const form = this.#dialogAdapter?.document
 		if (form?.pending !== undefined) form.abort(form.pending)
 		this.#dialogAdapter?.destroy()
-		form?.destroy()
 		this.#dialogAdapter = undefined
-		this.#dialogForm = undefined
 	}
 
 	#refuse(form: FormInterface, receipt: FormSubmission, message: string): void {
@@ -380,7 +361,7 @@ export class Documents {
 	}
 
 	#commit(operation: 'new' | 'rename', receipt: FormSubmission): void {
-		const form = this.#dialogForm
+		const form = this.#dialogAdapter?.document
 		const workspace = this.#workspace
 		if (
 			this.#blocked() ||

@@ -255,6 +255,10 @@ describe('Buttons', () => {
 			await enterShowcaseRegion('Buttons')
 			const figure = resolveSpecimen('Input elements as buttons')
 			const field = requireValue(figure.querySelector<HTMLInputElement>('input[type="number"]'))
+			const feedback = requireValue(
+				figure.querySelector<HTMLElement>('[data-vn-feedback="pallets"]'),
+			)
+			const message = requireValue(feedback.querySelector<HTMLElement>('[data-form-feedback]'))
 			const [save, reset, fill, print] = ['submit', 'reset', 'button', 'image'].map((type) =>
 				requireValue(figure.querySelector<HTMLInputElement>(`input[type="${type}"]`)),
 			)
@@ -275,11 +279,29 @@ describe('Buttons', () => {
 			field.focus()
 			field.select()
 			await pressKeys('30{Enter}')
-			expect(field.getAttribute('aria-invalid')).toBe('true')
-			expect(document.activeElement).toBe(field)
+			expect([
+				field.getAttribute('aria-invalid'),
+				field.matches('.is-invalid'),
+				message.hidden,
+				message.textContent,
+				field.getAttribute('aria-describedby')?.split(' ').includes(message.id) ?? false,
+				document.activeElement === field,
+			]).toStrictEqual(['true', true, false, 'Enter 1 to 24 pallets.', true, true])
+			expect(readPaintedContrast(feedback)).toBeGreaterThanOrEqual(4.5)
+			await userEvent.click(fill)
+			expect([
+				field.value,
+				field.hasAttribute('aria-invalid'),
+				field.matches('.is-invalid'),
+				message.hidden,
+			]).toStrictEqual(['24', false, false, true])
+			field.focus()
 			field.select()
 			await pressKeys('18{Enter}')
-			expect(field.getAttribute('aria-invalid')).toBe('false')
+			expect([field.hasAttribute('aria-invalid'), field.matches('.is-invalid')]).toStrictEqual([
+				false,
+				false,
+			])
 			expect(
 				page.elementLocator(figure).getByRole('button', { name: 'Print', exact: true }).element(),
 			).toBe(print)
@@ -289,13 +311,21 @@ describe('Buttons', () => {
 			expect(readRing(print)).toBeDefined()
 			await pressKeys('{Enter}')
 			expect(document.activeElement).toBe(print)
+			// A printed label leaves the saved value where it stands.
+			await userEvent.click(fill)
+			await userEvent.click(print)
+			await userEvent.click(reset)
+			expect(field.value).toBe('18')
 			await waitForPaint()
 			expect(words.get('Input elements as buttons')).toStrictEqual([
 				'Filled to 24 pallets.',
 				'Reset to 12 pallets.',
-				'Enter 1 to 24 pallets.',
+				'Filled to 24 pallets.',
 				'Saved 18 pallets.',
 				'Label sent for 18 pallets.',
+				'Filled to 24 pallets.',
+				'Label sent for 24 pallets.',
+				'Reset to 18 pallets.',
 			])
 			expect([...requireValue(boxes.get('Input elements as buttons'))]).toHaveLength(1)
 		}, 60_000)
@@ -730,19 +760,22 @@ describe('Buttons', () => {
 	)
 
 	it.each([
-		['buttons', markup, 'Pickup booked.'],
-		['button-group', toolbars, 'Bold is on.'],
-		['close-button', closers, 'The notice is closed.'],
+		['buttons', markup, 'Pickup booked.', 1],
+		['button-group', toolbars, 'Bold is on.', 0],
+		['close-button', closers, 'The notice is closed.', 0],
 	] as const)(
-		'starts nothing in %s until a press and answers no control after destroy',
-		(_id, text, spoken) => {
+		'binds its count form alone in %s until a press, and releases it and answers no control after destroy',
+		(_id, text, spoken, bound) => {
 			const fixture = render(text)
 			const host = requireValue(fixture.querySelector<HTMLElement>('[data-buttons]'))
-			const before = host.innerHTML
+			const rest = [...host.querySelectorAll('[role="status"]')].map((line) => line.textContent)
 			const actions = new Buttons(host)
 			try {
-				expect(actions.element).toBe(host)
-				expect(host.innerHTML).toBe(before)
+				expect([
+					actions.element,
+					host.querySelectorAll('form[aria-busy="false"]').length,
+					[...host.querySelectorAll('[role="status"]')].map((line) => line.textContent),
+				]).toStrictEqual([host, bound, rest])
 				const control = requireValue(
 					host.querySelector<HTMLElement>(
 						'[data-buttons-say], [data-buttons-mark], [data-buttons-close]',
@@ -755,7 +788,10 @@ describe('Buttons', () => {
 				expect(line.textContent).toBe(spoken)
 				actions.destroy()
 				actions.destroy()
-				expect(actions.destroyed).toBe(true)
+				expect([actions.destroyed, host.querySelectorAll('form[aria-busy]').length]).toStrictEqual([
+					true,
+					0,
+				])
 				const after = host.innerHTML
 				for (const button of host.querySelectorAll<HTMLElement>('button')) button.click()
 				expect(host.innerHTML).toBe(after)

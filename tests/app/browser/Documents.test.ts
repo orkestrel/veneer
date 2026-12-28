@@ -287,6 +287,60 @@ describe('Documents', () => {
 		expect(requireValue(documents.value).selected).toBe('revised-note.txt')
 	})
 
+	it('keeps the name sentence for empty and slash refusals after invalidate reports a taken name and after reopening', async () => {
+		const root = requireValue(host.value)
+		const create = page.getByRole('button', { name: 'New', exact: true })
+		const createDialog = page.getByRole('dialog', { name: 'New document', exact: true })
+		const createInput = requireValue(root.querySelector<HTMLInputElement>('#documents-new-name'))
+		await create.click()
+		await waitForCondition(
+			'New dialog opens with focus on its name field',
+			() => document.activeElement === createInput,
+			COMPONENT_WAIT,
+		)
+		await page.elementLocator(createInput).fill('release-notes.txt')
+		await createDialog.getByRole('button', { name: 'Create', exact: true }).click()
+		const feedback = requireValue(
+			createDialog.element().querySelector<HTMLElement>('[data-form-feedback="name"]'),
+		)
+		expect(feedback.textContent).toBe(
+			'A document with this name already exists. Choose another name.',
+		)
+		await page.elementLocator(createInput).fill('')
+		await createDialog.getByRole('button', { name: 'Create', exact: true }).click()
+		expect([feedback.hidden, feedback.textContent]).toStrictEqual([
+			false,
+			'Enter a name without slash or backslash.',
+		])
+		await page.elementLocator(createInput).fill('bad\\name.txt')
+		await createDialog.getByRole('button', { name: 'Create', exact: true }).click()
+		expect([feedback.hidden, feedback.textContent]).toStrictEqual([
+			false,
+			'Enter a name without slash or backslash.',
+		])
+		await createDialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+		await waitForCondition(
+			'Cancel closes New dialog',
+			() => page.getByRole('dialog').elements().length === 0,
+			COMPONENT_WAIT,
+		)
+		await create.click()
+		await waitForCondition(
+			'reopened New dialog focuses its name field',
+			() => document.activeElement === createInput,
+			COMPONENT_WAIT,
+		)
+		await page.elementLocator(createInput).fill('bad/name.txt')
+		await createDialog.getByRole('button', { name: 'Create', exact: true }).click()
+		const reopened = requireValue(
+			createDialog.element().querySelector<HTMLElement>('[data-form-feedback="name"]'),
+		)
+		expect([reopened.hidden, reopened.textContent]).toStrictEqual([
+			false,
+			'Enter a name without slash or backslash.',
+		])
+	})
+
 	it('acknowledges exact receipts repeatedly and discards to the accepted baseline, including empty text', async () => {
 		const composition = requireValue(documents.value)
 		const form = requireValue(composition.document)

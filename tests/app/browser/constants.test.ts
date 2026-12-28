@@ -24,9 +24,6 @@ import {
 	MAIL_MESSAGES,
 	ACCOUNT_ROWS,
 	LAUNCH_PLANS,
-	LAUNCH_QUOTES,
-	LAUNCH_QUESTIONS,
-	ARTICLE_SECTIONS,
 	FILE_LIMITS,
 	FILE_PANES,
 	ENGINE_ROWS,
@@ -350,15 +347,7 @@ describe('page metadata', () => {
 			['dispatch', 't1-absent'].filter((id) => SECTIONS.some((section) => section.id === id)),
 		).toEqual([])
 		expect('t1AbsentEngine' in veneer).toBe(false)
-		for (const rows of [
-			DISPATCH_SHIPMENTS,
-			MAIL_MESSAGES,
-			ACCOUNT_ROWS,
-			LAUNCH_PLANS,
-			LAUNCH_QUOTES,
-			LAUNCH_QUESTIONS,
-			ARTICLE_SECTIONS,
-		]) {
+		for (const rows of [DISPATCH_SHIPMENTS, MAIL_MESSAGES, ACCOUNT_ROWS, LAUNCH_PLANS]) {
 			expect(Object.isFrozen(rows)).toBe(true)
 			for (const row of rows) expect(Object.isFrozen(row)).toBe(true)
 		}

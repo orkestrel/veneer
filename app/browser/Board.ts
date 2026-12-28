@@ -49,6 +49,7 @@ export class Board {
 	readonly #lifetime = new AbortController()
 	readonly #refuse: VeneerDragRefuseHandler = this.#hold.bind(this)
 	readonly #controllers: VeneerDragInterface[] = []
+	readonly #quicks: VeneerFormInterface[] = []
 	readonly #menus: BootstrapDropdownInterface[] = []
 	readonly #nodes = new Map<string, HTMLElement>()
 	readonly #lists = new Map<string, HTMLElement>()
@@ -170,7 +171,6 @@ export class Board {
 			body.append(list)
 			const foot = buildElement(document, 'div', 'card-footer bg-transparent p-2')
 			const form = buildElement(document, 'form')
-			form.noValidate = true
 			form.setAttribute('data-board-quick', column.id)
 			const row = buildElement(document, 'div', 'd-flex gap-2 align-items-start')
 			const field = buildElement(document, 'div', 'flex-grow-1 min-w-0')
@@ -184,9 +184,9 @@ export class Board {
 			input.autocomplete = 'off'
 			input.maxLength = 120
 			input.required = true
-			input.setAttribute('aria-describedby', `board-quick-${column.id}-error`)
 			const feedback = buildElement(document, 'div', 'invalid-feedback', 'Enter a card title.')
 			feedback.id = `board-quick-${column.id}-error`
+			feedback.setAttribute('data-vn-feedback', 'title')
 			field.append(caption, input, feedback)
 			const add = buildElement(document, 'button', 'btn btn-sm btn-body flex-shrink-0')
 			add.type = 'submit'
@@ -195,19 +195,13 @@ export class Board {
 			add.append(createIcon(document, 'plus-lg'))
 			row.append(field, add)
 			form.append(row)
-			form.addEventListener('submit', (event) => this.#quick(event, column.id, input), {
-				signal: this.#lifetime.signal,
-			})
-			input.addEventListener(
-				'input',
-				() => {
-					if (input.value.trim() !== '') {
-						input.classList.remove('is-invalid')
-						input.removeAttribute('aria-invalid')
-					}
+			const quick = createVeneerForm(form, {
+				guarded: false,
+				binding: {
+					on: { submit: (receipt) => this.#quick(column.id, receipt, input, quick) },
 				},
-				{ signal: this.#lifetime.signal },
-			)
+			})
+			this.#quicks.push(quick)
 			foot.append(form)
 			panel.append(header, body, foot)
 			frame.append(panel)
@@ -300,6 +294,8 @@ export class Board {
 		this.#confirm.destroy()
 		this.#release()
 		for (const controller of this.#controllers) controller.destroy()
+		for (const quick of this.#quicks) quick.destroy()
+		this.#quicks.length = 0
 		for (const menu of this.#menus) menu.dispose()
 		this.#dialog.dispose()
 		this.#selected = []
@@ -390,17 +386,20 @@ export class Board {
 		)
 	}
 
-	#quick(event: Event, columnId: string, input: HTMLInputElement): void {
-		event.preventDefault()
-		const title = input.value.trim()
-		if (title === '') {
-			input.classList.add('is-invalid')
-			input.setAttribute('aria-invalid', 'true')
-			input.focus()
+	#quick(
+		columnId: string,
+		receipt: FormSubmission,
+		input: HTMLInputElement,
+		quick: VeneerFormInterface,
+	): void {
+		const document = quick.document
+		const title = String(receipt.values.title ?? '').trim()
+		if (document.pending !== receipt || receipt.signal.aborted || title === '') {
+			if (document.pending === receipt) document.abort(receipt)
 			return
 		}
-		input.classList.remove('is-invalid')
-		input.removeAttribute('aria-invalid')
+		document.abort(receipt)
+		document.clear()
 		const id = `RB-${++this.#sequence}`
 		const card: BoardCard = {
 			id,
@@ -411,7 +410,6 @@ export class Board {
 		this.#columns = this.#columns.map((column) =>
 			column.id === columnId ? { ...column, cards: [...column.cards, card] } : column,
 		)
-		input.value = ''
 		this.#render()
 		input.focus({ preventScroll: true })
 		const lane = this.#columns.find((column) => column.id === columnId)
@@ -781,19 +779,15 @@ export class Board {
 		const document = new Form(this.#schema(candidates), {
 			values,
 			messages: {
-				required: 'Enter a card title.',
 				maximum: 'Use {limit} characters or fewer.',
 			},
 		})
-		const titleFeedback = this.#form.querySelector<HTMLElement>('[data-board-feedback="title"]')
-		const feedback = titleFeedback === null ? undefined : new Map([['title', titleFeedback]])
 		this.#document = document
 		try {
 			this.#adapter = createVeneerForm(this.#form, {
 				document,
 				binding: {
 					defer: true,
-					...(feedback === undefined ? {} : { feedback }),
 					on: { submit: (receipt) => this.#save(receipt) },
 				},
 			})
@@ -831,6 +825,7 @@ export class Board {
 					control: 'text',
 					name: 'title',
 					label: 'Card title',
+					message: 'Enter a card title.',
 					rule: { required: true, maximum: 120 },
 				},
 				{

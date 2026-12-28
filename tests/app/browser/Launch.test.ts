@@ -29,12 +29,23 @@ describe('Launch', () => {
 		await expect.element(dialog).toBeVisible()
 		await waitForAnimations(dialog.element())
 		await page.getByRole('button', { name: 'Send', exact: true }).click()
-		expect(readPerception('Check your request')).toContain('Enter a value for this field.')
+		expect(readPerception('Check your request')).toContain('Enter your name.')
+		expect(readPerception('Check your request')).toContain('Enter a valid email address.')
 		await expect
 			.element(page.getByRole('textbox', { name: 'Name (required)', exact: true }))
 			.toHaveAttribute('aria-invalid', 'true')
 		expect(dialog.getByRole('status').elements()).toHaveLength(0)
 		await page.getByRole('textbox', { name: 'Name (required)', exact: true }).fill('Dana Ortiz')
+		await page
+			.getByRole('textbox', { name: 'Work email (required)', exact: true })
+			.fill('not-an-email')
+		await page.getByRole('button', { name: 'Send', exact: true }).click()
+		expect(readPerception('Check your request')).toContain('Enter a valid email address.')
+		expect(
+			['name', 'email', 'company', 'message'].map((field) =>
+				dialog.element().querySelector(`[name="${field}"]`)?.getAttribute('maxlength'),
+			),
+		).toStrictEqual(['80', '254', '80', '800'])
 		await page
 			.getByRole('textbox', { name: 'Work email (required)', exact: true })
 			.fill('dana@harborline.test')

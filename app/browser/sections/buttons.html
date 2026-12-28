@@ -201,20 +201,21 @@
 	<div class="col d-flex">
 		<figure class="card flex-fill mb-0" aria-labelledby="buttons-inputs-title">
 			<div class="card-body">
-				<form class="vstack gap-3" novalidate data-buttons-count>
+				<form class="vstack gap-3" data-buttons-count data-vn-reserved>
 					<div>
 						<label class="form-label" for="buttons-inputs-count">Pallet count</label>
 						<input
 							id="buttons-inputs-count"
+							name="pallets"
 							class="form-control font-monospace"
 							type="number"
 							min="1"
 							max="24"
 							required
 							value="12"
-							aria-invalid="false"
 							aria-describedby="buttons-inputs-help"
 						/>
+						<div class="invalid-feedback" data-vn-feedback="pallets">Enter 1 to 24 pallets.</div>
 						<div id="buttons-inputs-help" class="form-text">
 							A trailer holds <span class="font-monospace">24</span> pallets.
 						</div>

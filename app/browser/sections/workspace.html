@@ -97,7 +97,6 @@
 				</div>
 				<form
 					class="d-flex flex-column flex-grow-1 min-h-0"
-					novalidate
 					aria-labelledby="documents-active"
 					data-documents-form
 				>
@@ -179,7 +178,7 @@
 	>
 		<div class="modal-dialog modal-dialog-scrollable">
 			<div class="modal-content">
-				<form novalidate>
+				<form>
 					<div class="modal-header">
 						<h2 class="modal-title fs-5" id="documents-new-title">New document</h2>
 						<button
@@ -198,10 +197,13 @@
 							autofocus
 							autocomplete="off"
 							spellcheck="false"
-							aria-required="true"
+							required
+							pattern="[^\/\\]+"
 							aria-describedby="documents-new-help"
 						/>
-						<div class="text-break" data-documents-feedback="name"></div>
+						<div class="invalid-feedback text-break" data-vn-feedback="name">
+							Enter a name without slash or backslash.
+						</div>
 						<p class="form-text" id="documents-new-help">
 							Use a unique name without slash or backslash. Names are case-sensitive.
 						</p>
@@ -223,7 +225,7 @@
 	>
 		<div class="modal-dialog modal-dialog-scrollable">
 			<div class="modal-content">
-				<form novalidate>
+				<form>
 					<div class="modal-header">
 						<h2 class="modal-title fs-5" id="documents-rename-title">Rename document</h2>
 						<button
@@ -242,10 +244,13 @@
 							autofocus
 							autocomplete="off"
 							spellcheck="false"
-							aria-required="true"
+							required
+							pattern="[^\/\\]+"
 							aria-describedby="documents-rename-help"
 						/>
-						<div class="text-break" data-documents-feedback="name"></div>
+						<div class="invalid-feedback text-break" data-vn-feedback="name">
+							Enter a name without slash or backslash.
+						</div>
 						<p class="form-text" id="documents-rename-help">
 							Use a unique name without slash or backslash. Existing documents are never replaced.
 						</p>

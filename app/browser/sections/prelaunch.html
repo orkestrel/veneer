@@ -32,19 +32,22 @@
 					</p>
 					<div class="tab-content level">
 						<div class="tab-pane active">
-							<form novalidate data-offers-form>
+							<form data-offers-form data-vn-reserved>
 								<label class="form-label" for="prelaunch-launch-email">Email</label>
 								<div class="input-group input-group-lg">
 									<input
 										id="prelaunch-launch-email"
+										name="email"
 										class="form-control min-w-0"
 										type="email"
 										autocomplete="off"
 										required
-										aria-describedby="prelaunch-launch-terms prelaunch-launch-state"
-										data-offers-refusal="Enter an email address"
+										aria-describedby="prelaunch-launch-terms"
 									/>
 									<button type="submit" class="btn btn-primary">Join</button>
+								</div>
+								<div class="invalid-feedback" data-vn-feedback="email">
+									Enter a full email address.
 								</div>
 								<p id="prelaunch-launch-terms" class="small text-body-secondary mt-2 mb-0">
 									One message on the day the lane opens.

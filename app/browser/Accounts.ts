@@ -64,8 +64,7 @@ export class Accounts {
 	readonly #toaster: VeneerToasterInterface
 	readonly #tab: BootstrapTabInterface
 	readonly #form: HTMLFormElement
-	readonly #entryForm: HTMLFormElement
-	readonly #entry: HTMLTextAreaElement
+	readonly #entryAdapter: VeneerFormInterface
 	readonly #search: HTMLInputElement
 	readonly #owner: HTMLSelectElement
 	readonly #wipe: HTMLButtonElement
@@ -152,8 +151,6 @@ export class Accounts {
 				'Accounts fragment is incomplete: table, drawer, editor, toast, and toolbar hooks are required',
 			)
 		this.#form = form
-		this.#entryForm = entryForm
-		this.#entry = field
 		this.#search = search
 		this.#owner = owner
 		this.#wipe = wipe
@@ -299,6 +296,12 @@ export class Accounts {
 			},
 		})
 		this.#tab = createBootstrapTab(tab)
+		this.#entryAdapter = createVeneerForm(entryForm, {
+			guarded: false,
+			binding: {
+				on: { submit: (receipt) => this.#submitEntry(receipt) },
+			},
+		})
 		const signal = this.#lifetime.signal
 		stage.addEventListener('click', (event) => this.#act(event), { signal })
 		stage.addEventListener(
@@ -311,17 +314,6 @@ export class Accounts {
 		)
 		search.addEventListener('compositionend', () => this.#filter(), { signal })
 		owner.addEventListener('change', () => this.#filter(), { signal })
-		entryForm.addEventListener('submit', (event) => this.#submitEntry(event), { signal })
-		field.addEventListener(
-			'input',
-			() => {
-				if (field.value.trim() !== '') {
-					entryForm.classList.remove('was-validated')
-					field.removeAttribute('aria-invalid')
-				}
-			},
-			{ signal },
-		)
 		detail.addEventListener(BOOTSTRAP_OFFCANVAS_EVENTS.hidden, () => this.#close(), { signal })
 		editor.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidden, () => this.#release(), { signal })
 		this.#render()
@@ -339,6 +331,7 @@ export class Accounts {
 		if (this.#lifetime.signal.aborted) return
 		this.#lifetime.abort()
 		this.#confirm.destroy()
+		this.#entryAdapter.destroy()
 		this.#release()
 		for (const time of this.#times) time.destroy()
 		this.#times = []
@@ -727,9 +720,7 @@ export class Accounts {
 						})),
 			)
 		}
-		this.#entry.value = ''
-		this.#entryForm.classList.remove('was-validated')
-		this.#entry.removeAttribute('aria-invalid')
+		this.#entryAdapter.document.clear()
 		this.#renderActivity(key)
 		const edit = this.#host.querySelector<HTMLButtonElement>('[data-accounts-edit]')
 		if (edit !== null) {
@@ -813,23 +804,23 @@ export class Accounts {
 		)
 	}
 
-	#submitEntry(event: SubmitEvent): void {
-		event.preventDefault()
+	#submitEntry(receipt: FormSubmission): void {
+		const document = this.#entryAdapter.document
 		const key = this.#opened
-		if (key === undefined) return
-		const row = this.#table.rows.row(key)
-		if (row === undefined) return
-		const text = this.#entry.value.trim()
-		if (text === '') {
-			this.#entry.value = ''
-			this.#entryForm.classList.add('was-validated')
-			this.#entry.setAttribute('aria-invalid', 'true')
-			this.#entry.focus()
+		const row = key === undefined ? undefined : this.#table.rows.row(key)
+		const text = String(receipt.values.entry ?? '').trim()
+		if (
+			key === undefined ||
+			row === undefined ||
+			document.pending !== receipt ||
+			receipt.signal.aborted ||
+			text === ''
+		) {
+			if (document.pending === receipt) document.abort(receipt)
 			return
 		}
-		this.#entryForm.classList.remove('was-validated')
-		this.#entry.removeAttribute('aria-invalid')
-		this.#entry.value = ''
+		document.abort(receipt)
+		document.clear()
 		this.#activity.set(key, [
 			{
 				id: `${key}-${Date.now()}`,
@@ -878,28 +869,15 @@ export class Accounts {
 		const document = new Form(this.#schema(), {
 			values,
 			messages: {
-				required: 'Enter a name for the account.',
 				maximum: 'Use {limit} characters or fewer.',
-				minimum: 'Enter 0 or more dollars.',
-				integer: 'Enter a whole number of dollars.',
 			},
 		})
-		const feedback = new Map<string, HTMLElement>()
-		for (const destination of this.#form.querySelectorAll<HTMLElement>(
-			'[data-accounts-feedback]',
-		)) {
-			const name = destination.getAttribute('data-accounts-feedback')
-			if (name !== null) feedback.set(name, destination)
-		}
-		const summary = this.#form.querySelector<HTMLElement>('[data-accounts-summary]')
 		this.#document = document
 		try {
 			this.#adapter = createVeneerForm(this.#form, {
 				document,
 				binding: {
 					defer: true,
-					feedback,
-					...(summary === null ? {} : { summary }),
 					on: { submit: (receipt) => this.#save(receipt) },
 				},
 			})
@@ -919,6 +897,7 @@ export class Accounts {
 					control: 'text',
 					name: 'name',
 					label: 'Name',
+					message: 'Enter a name for the account.',
 					rule: {
 						required: true,
 						maximum: 80,
@@ -949,12 +928,11 @@ export class Accounts {
 					control: 'number',
 					name: 'value',
 					label: 'Annual value',
+					message: 'Enter a whole number of dollars, 0 or more.',
 					rule: {
+						required: true,
 						minimum: 0,
 						integer: true,
-						// Form messages are keyed by rule, so value presence keeps its own sentence.
-						custom: (value) =>
-							typeof value === 'number' ? true : 'Enter a whole number of dollars, 0 or more.',
 					},
 				},
 				{ control: 'editor', name: 'notes', label: 'Notes', rule: { maximum: 500 } },

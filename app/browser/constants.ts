@@ -22,13 +22,10 @@ import type {
 	MailMessage,
 	AccountRow,
 	LaunchPlan,
-	LaunchQuote,
-	LaunchQuestion,
 	AccessParameters,
 	AccessAccount,
 	AccessEntry,
 	AccessForm,
-	ArticleSection,
 	BoardColumn,
 	BoardMovement,
 	Breakpoint,
@@ -373,12 +370,6 @@ export const PAGE_SECTIONS: readonly PageSection[] = Object.freeze([
 				label: 'Form fields and feedback',
 				source: 'veneer',
 				role: 'Contact fields and feedback.',
-			}),
-			Object.freeze({
-				name: 'Form',
-				label: 'Form validation',
-				source: 'form',
-				role: 'Contact validation.',
 			}),
 		]),
 		links: Object.freeze([
@@ -1467,61 +1458,6 @@ export const LAUNCH_PLANS: readonly LaunchPlan[] = Object.freeze([
 	}),
 ])
 
-/** Records the sample quotations printed in the Launch fragment. */
-export const LAUNCH_QUOTES: readonly LaunchQuote[] = Object.freeze([
-	Object.freeze({
-		id: 'handover',
-		text: 'Our next shift can read the whole shipment story in one place.',
-		name: 'Leah Chen',
-		company: 'Northline Freight',
-	}),
-	Object.freeze({
-		id: 'arrival',
-		text: 'We spend less time asking which arrival update is the right one.',
-		name: 'Sofia Lind',
-		company: 'Baltic Reefer Lines',
-	}),
-	Object.freeze({
-		id: 'timeline',
-		text: 'A shared timeline makes the morning dispatch meeting shorter.',
-		name: 'Tomas Weber',
-		company: 'Kestrel Produce',
-	}),
-])
-
-/** Records the sample questions printed in the Launch fragment. */
-export const LAUNCH_QUESTIONS: readonly LaunchQuestion[] = Object.freeze([
-	Object.freeze({
-		id: 'carriers',
-		question: 'Which carriers can I follow?',
-		answer:
-			'This sample describes a shared timeline for carrier events. It connects to no carrier service.',
-	}),
-	Object.freeze({
-		id: 'annual',
-		question: 'How does annual billing work?',
-		answer:
-			'The sample annual price charges ten monthly payments for twelve months. Displayed monthly equivalents are rounded.',
-	}),
-	Object.freeze({
-		id: 'change',
-		question: 'Can I change plans?',
-		answer:
-			'The sample plans describe different workspace needs. No subscription is created on this page.',
-	}),
-	Object.freeze({
-		id: 'setup',
-		question: 'What does setup involve?',
-		answer:
-			'Choose the routes and handovers your team needs to follow. These examples use fictional Harborline records.',
-	}),
-	Object.freeze({
-		id: 'contact',
-		question: 'Will sales contact me?',
-		answer: 'No. Contact requests stay in this page session and are sent to nobody.',
-	}),
-])
-
 /** Pins the Web Crypto PBKDF2 inputs for the sample credential. */
 export const ACCESS_PARAMETERS: AccessParameters = Object.freeze({
 	salt: 'harborline-showcase-2026',
@@ -1592,26 +1528,6 @@ export const MAIL_CONTACTS: ReadonlyArray<Pick<MailMessage, 'sender' | 'email'>>
 	).map((message) => Object.freeze({ sender: message.sender, email: message.email })),
 )
 
-/** Names the article headings for both contents views and scrollspy. */
-export const ARTICLE_SECTIONS: readonly ArticleSection[] = Object.freeze([
-	Object.freeze({
-		id: 'article-intake',
-		title: 'Intake',
-	}),
-	Object.freeze({
-		id: 'article-timeline',
-		title: 'Timeline',
-	}),
-	Object.freeze({
-		id: 'article-handover',
-		title: 'Handover',
-	}),
-	Object.freeze({
-		id: 'article-lessons',
-		title: 'Lessons',
-	}),
-])
-
 /** Maps page ids to their bundled full-page fragments. */
 export const PAGE_FRAGMENTS: Readonly<Record<string, string>> = Object.freeze(
 	Object.fromEntries(
@@ -1652,25 +1568,6 @@ export const DISPATCH_SCHEMA = Object.freeze<FormSchema>({
 })
 
 /**
- * Owns the contact email field and its validation the Form state reference shows.
- *
- * @example
- * ```ts
- * CONTACT_SCHEMA.fields[0]?.name // 'email'
- * ```
- */
-export const CONTACT_SCHEMA = Object.freeze<FormSchema>({
-	fields: [
-		{
-			control: 'text',
-			name: 'email',
-			label: 'Contact email',
-			rule: { required: true, email: true, maximum: 254 },
-		},
-	],
-})
-
-/**
  * Declares the saved berth reference and loading window the Flush controls reference marks when they change.
  *
  * @example
@@ -1692,12 +1589,6 @@ export const BERTH_SCHEMA = Object.freeze<FormSchema>({
 			],
 		},
 	],
-})
-
-/** Words the contact field's refusals for the Form state reference. */
-export const CONTACT_MESSAGES = Object.freeze({
-	required: 'Enter an email address.',
-	email: 'Enter a full email address.',
 })
 
 /**
@@ -1999,18 +1890,6 @@ export const VERSIONS = Object.freeze({ bootstrap: '5.3.8', icons: '1.13.2' })
 /** Declares the active document's text draft without imposing a content requirement. */
 export const DOCUMENT_SCHEMA = Object.freeze<FormSchema>({
 	fields: [{ name: 'text', control: 'editor', label: 'Document text' }],
-})
-
-/** Declares the document name field shared by the New and Rename dialogs. */
-export const DOCUMENT_NAME_SCHEMA: FormSchema = cloneFormSchema({
-	fields: [
-		{
-			name: 'name',
-			control: 'text',
-			label: 'Document name',
-			rule: { required: true, pattern: '^[^/\\\\]+$' },
-		},
-	],
 })
 
 /** Supplies useful saved text for the page-session documents. */

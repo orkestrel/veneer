@@ -413,20 +413,21 @@ describe('Blocks specimens', () => {
 			await enterShowcaseRegion('Heroes')
 			const figure = resolveSpecimen('Hero with sign-up')
 			const field = requireValue(figure.querySelector('input'))
+			const feedback = requireValue(figure.querySelector<HTMLElement>('[data-vn-feedback="email"]'))
+			const message = requireValue(feedback.querySelector<HTMLElement>('[data-form-feedback]'))
 			const line = requireValue(figure.querySelector('[role="status"]'))
 			const surface = requireValue(line.closest<HTMLElement>('[data-vn-tone]'))
 			const height = figure.getBoundingClientRect().height
 			const node = await readAccessibilityNode(field)
 			expect([node.role, node.name]).toStrictEqual(['textbox', 'Work email'])
-			expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(line.id)
 			expect([line.textContent.trim(), surface.dataset.vnTone]).toStrictEqual([
 				'No address sent',
 				'secondary',
 			])
 			field.focus()
-			for (const [text, invalid, words, tone] of [
-				['', true, 'Enter a work email', 'danger'],
-				['ines@', true, 'Enter a work email', 'danger'],
+			for (const [text, invalid, status, tone] of [
+				['', true, 'No address sent', 'secondary'],
+				['ines@', true, 'No address sent', 'secondary'],
 				['ines@example.com', false, 'Rates go to ines@example.com', 'success'],
 			] as const) {
 				field.select()
@@ -434,17 +435,31 @@ describe('Blocks specimens', () => {
 				await pressKeys('{Enter}')
 				expect([
 					line.textContent,
+					surface.dataset.vnTone,
+					message.hidden,
+					message.textContent,
+					field.getAttribute('aria-describedby')?.split(' ').includes(message.id) ?? false,
 					field.classList.contains('is-invalid'),
 					field.getAttribute('aria-invalid'),
-					surface.dataset.vnTone,
-				]).toStrictEqual([words, invalid, invalid ? 'true' : null, tone])
+				]).toStrictEqual([
+					status,
+					tone,
+					!invalid,
+					invalid ? 'Enter a work email.' : '',
+					invalid,
+					invalid,
+					invalid ? 'true' : null,
+				])
 				expect(document.activeElement).toBe(field)
 				expect(readRing(field)).toBeDefined()
 				expect(figure.getBoundingClientRect().height).toBe(height)
 			}
 			field.setCustomValidity('Refused')
 			await pressKeys('{Enter}')
-			expect(field.classList.contains('is-invalid')).toBe(true)
+			expect([field.classList.contains('is-invalid'), message.textContent]).toStrictEqual([
+				true,
+				'Refused',
+			])
 			field.setCustomValidity('')
 			await pressKeys('n')
 			expect([
@@ -465,18 +480,19 @@ describe('Blocks specimens', () => {
 			await enterShowcaseRegion('Heroes')
 			const figure = resolveSpecimen('Hero with sign-up')
 			const field = requireValue(figure.querySelector('input'))
+			const feedback = requireValue(figure.querySelector<HTMLElement>('[data-vn-feedback="email"]'))
 			const line = requireValue(figure.querySelector('[role="status"]'))
 			const surface = requireValue(line.closest<HTMLElement>('[data-vn-tone]'))
-			for (const [text, tone] of [
-				['ines@', 'danger'],
-				['ines@example.com', 'success'],
-			] as const) {
-				await userEvent.fill(field, text)
-				await pressKeys('{Enter}')
-				await waitForPaint()
-				expect(surface.dataset.vnTone).toBe(tone)
-				expect(readPaintedContrast(line)).toBeGreaterThanOrEqual(4.5)
-			}
+			await userEvent.fill(field, 'ines@')
+			await pressKeys('{Enter}')
+			await waitForPaint()
+			expect(feedback.querySelector<HTMLElement>('[data-form-feedback]')?.hidden).toBe(false)
+			expect(readPaintedContrast(feedback)).toBeGreaterThanOrEqual(4.5)
+			await userEvent.fill(field, 'ines@example.com')
+			await pressKeys('{Enter}')
+			await waitForPaint()
+			expect(surface.dataset.vnTone).toBe('success')
+			expect(readPaintedContrast(line)).toBeGreaterThanOrEqual(4.5)
 		})
 	})
 })
@@ -502,14 +518,15 @@ describe('Blocks', () => {
 	it('writes nothing on load, and leaves a link to the browser after destroy', () => {
 		const host = render(heroes)
 		const root = requireValue(host.querySelector<HTMLElement>('[data-blocks]'))
-		const markup = root.outerHTML
+		const rest = [...root.querySelectorAll('[role="status"]')].map((line) => line.textContent)
 		const blocks = new Blocks(root)
 		try {
-			expect([blocks.element, blocks.destroyed, root.outerHTML]).toStrictEqual([
-				root,
-				false,
-				markup,
-			])
+			expect([
+				blocks.element,
+				blocks.destroyed,
+				root.querySelectorAll('form[aria-busy="false"]').length,
+				[...root.querySelectorAll('[role="status"]')].map((line) => line.textContent),
+			]).toStrictEqual([root, false, 1, rest])
 			const link = requireValue(root.querySelector<HTMLElement>('[data-blocks-page]'))
 			const line = requireValue(link.closest('figure')?.querySelector('[role="status"]'))
 			const answered: boolean[] = []
@@ -522,7 +539,10 @@ describe('Blocks', () => {
 			expect(line.textContent).toBe('Page: Bookings')
 			line.textContent = 'Page: Home'
 			blocks.destroy()
-			expect(blocks.destroyed).toBe(true)
+			expect([blocks.destroyed, root.querySelectorAll('form[aria-busy]').length]).toStrictEqual([
+				true,
+				0,
+			])
 			link.click()
 			expect(line.textContent).toBe('Page: Home')
 			expect(answered).toStrictEqual([true, false])

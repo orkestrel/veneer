@@ -200,21 +200,6 @@ export interface LaunchPlan {
 	readonly terms: string
 }
 
-/** Describes a sample customer quotation also printed in the page fragment. */
-export interface LaunchQuote {
-	readonly id: string
-	readonly text: string
-	readonly name: string
-	readonly company: string
-}
-
-/** Describes a sample product question also printed in the page fragment. */
-export interface LaunchQuestion {
-	readonly id: string
-	readonly question: string
-	readonly answer: string
-}
-
 /** Carries a sample session identity, its phone number where it has one, and its hexadecimal password digest. */
 export interface AccessAccount {
 	readonly name: string
@@ -251,12 +236,6 @@ export interface AccessParameters {
 	readonly iterations: number
 	readonly hash: 'SHA-256'
 	readonly length: number
-}
-
-/** Describes an article heading shared by its inline contents and scrollspy. */
-export interface ArticleSection {
-	readonly id: string
-	readonly title: string
 }
 
 /** Names the subtle tint and the glyph the Files status takes. */

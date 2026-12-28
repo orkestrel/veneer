@@ -1,7 +1,7 @@
 import type { VeneerComponentInterface } from '@src/browser'
 import { createVeneerConfirm, createVeneerForm, showPane } from '@src/browser'
 import { createForm } from '@orkestrel/form'
-import { CONTACT_MESSAGES, CONTACT_SCHEMA, DISPATCH_SCHEMA } from '../constants.js'
+import { DISPATCH_SCHEMA } from '../constants.js'
 import { delayAnswer, findExample, holdButton, readClock, writeState } from '../helpers.js'
 
 /** Runs the guarded preferences, the field with feedback, the save state in words, and the settled clash from their own controls. */
@@ -98,14 +98,9 @@ export class FormState implements VeneerComponentInterface {
 			'form[data-form-validation]',
 		)) {
 			const output = host.querySelector('output')
-			const lines = host.querySelectorAll<HTMLElement>('[data-form-feedback]')
-			const model = createForm(CONTACT_SCHEMA, { messages: CONTACT_MESSAGES })
 			// The feedback line is reserved, so the count under the field keeps its place.
 			const form = createVeneerForm(host, {
-				document: model,
-				binding: {
-					feedback: new Map([...lines].map((line) => [line.dataset.formFeedback ?? '', line])),
-				},
+				rules: { email: { email: true } },
 				reserved: true,
 				on: {
 					render: () => {
@@ -115,14 +110,7 @@ export class FormState implements VeneerComponentInterface {
 					},
 				},
 			})
-			this.#lifetime.signal.addEventListener(
-				'abort',
-				() => {
-					form.destroy()
-					model.destroy()
-				},
-				{ once: true },
-			)
+			this.#lifetime.signal.addEventListener('abort', () => form.destroy(), { once: true })
 		}
 	}
 

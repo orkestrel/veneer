@@ -184,9 +184,9 @@
 			<div class="card-body">
 				<form
 					class="vstack row-gap-1"
-					novalidate
 					aria-labelledby="form-layout-contact-name"
 					data-choices-form="Message sent to the dispatch desk."
+					data-vn-reserved
 				>
 					<h4
 						id="form-layout-contact-name"
@@ -198,57 +198,51 @@
 						<label for="form-layout-person" class="form-label">Name (required)</label>
 						<input
 							type="text"
+							name="person"
 							class="form-control"
 							id="form-layout-person"
 							autocomplete="off"
 							required
-							data-choices-feedback="form-layout-person-feedback"
 						/>
-						<div id="form-layout-person-feedback" class="invalid-feedback d-block invisible">
-							Enter your name.
-						</div>
+						<div class="invalid-feedback" data-vn-feedback="person">Enter your name.</div>
 					</div>
 					<div>
 						<label for="form-layout-email" class="form-label">Email (required)</label>
 						<input
 							type="email"
+							name="email"
 							class="form-control"
 							id="form-layout-email"
 							autocomplete="off"
 							required
-							data-choices-feedback="form-layout-email-feedback"
 						/>
-						<div id="form-layout-email-feedback" class="invalid-feedback d-block invisible">
-							Enter an email address.
-						</div>
+						<div class="invalid-feedback" data-vn-feedback="email">Enter a full email address.</div>
 					</div>
 					<div>
 						<label for="form-layout-message" class="form-label">Message (required)</label>
 						<textarea
+							name="message"
 							class="form-control"
 							id="form-layout-message"
 							rows="3"
 							autocomplete="off"
 							required
-							data-choices-feedback="form-layout-message-feedback"
 						></textarea>
-						<div id="form-layout-message-feedback" class="invalid-feedback d-block invisible">
-							Enter your question.
-						</div>
+						<div class="invalid-feedback" data-vn-feedback="message">Enter your question.</div>
 					</div>
 					<div class="form-check">
 						<input
+							name="consent"
 							class="form-check-input"
 							type="checkbox"
 							id="form-layout-consent"
 							autocomplete="off"
 							required
-							data-choices-feedback="form-layout-consent-feedback"
 						/>
 						<label class="form-check-label" for="form-layout-consent"
 							>Northline Freight can store my message to answer it (required)</label
 						>
-						<div id="form-layout-consent-feedback" class="invalid-feedback d-block invisible">
+						<div class="invalid-feedback" data-vn-feedback="consent">
 							Check this box to send the message.
 						</div>
 					</div>
@@ -275,7 +269,7 @@
 				>
 				<span class="badge text-bg-secondary">Veneer</span>
 				<code class="text-body-secondary"
-					>form-label form-control form-check invalid-feedback invisible</code
+					>form-label form-control form-check invalid-feedback data-vn-reserved</code
 				>
 				<span class="d-block text-body-secondary"
 					>The message goes out after the writer checks the consent box. Each field holds a line for
@@ -293,27 +287,25 @@
 			<div class="card-body">
 				<form
 					class="vstack row-gap-1"
-					novalidate
 					aria-label="Rate letter"
 					data-choices-form="A confirmation is on its way."
+					data-vn-reserved
 				>
 					<div>
 						<label for="form-layout-letter" class="form-label">Weekly rates by email</label>
 						<div class="input-group has-validation">
 							<input
 								type="email"
+								name="email"
 								class="form-control"
 								id="form-layout-letter"
 								autocomplete="off"
 								placeholder="ines@quayside.example"
 								required
-								data-choices-feedback="form-layout-letter-feedback"
 							/>
 							<button type="submit" class="btn btn-primary">Join</button>
 						</div>
-						<div id="form-layout-letter-feedback" class="invalid-feedback d-block invisible">
-							Enter an email address.
-						</div>
+						<div class="invalid-feedback" data-vn-feedback="email">Enter a full email address.</div>
 					</div>
 					<div
 						class="d-flex align-items-start gap-2 rounded-2 small px-2 py-1"
@@ -442,9 +434,9 @@
 			<div class="card-body">
 				<form
 					class="vstack row-gap-3"
-					novalidate
 					aria-label="Carrier day registration"
 					data-choices-form="Registered for the carrier day."
+					data-vn-reserved
 				>
 					<fieldset>
 						<legend
@@ -457,13 +449,13 @@
 								<label for="form-layout-company" class="form-label">Company name (required)</label>
 								<input
 									type="text"
+									name="company"
 									class="form-control"
 									id="form-layout-company"
 									autocomplete="off"
 									required
-									data-choices-feedback="form-layout-company-feedback"
 								/>
-								<div id="form-layout-company-feedback" class="invalid-feedback d-block invisible">
+								<div class="invalid-feedback" data-vn-feedback="company">
 									Enter the company name.
 								</div>
 							</div>
@@ -471,14 +463,14 @@
 								<label for="form-layout-work" class="form-label">Work email (required)</label>
 								<input
 									type="email"
+									name="email"
 									class="form-control"
 									id="form-layout-work"
 									autocomplete="off"
 									required
-									data-choices-feedback="form-layout-work-feedback"
 								/>
-								<div id="form-layout-work-feedback" class="invalid-feedback d-block invisible">
-									Enter an email address.
+								<div class="invalid-feedback" data-vn-feedback="email">
+									Enter a full email address.
 								</div>
 							</div>
 						</div>
@@ -492,7 +484,7 @@
 						<div class="row gx-3 gy-2">
 							<div class="col-md-6">
 								<label for="form-layout-booth" class="form-label">Booth size</label>
-								<select class="form-select" id="form-layout-booth" autocomplete="off">
+								<select class="form-select" name="booth" id="form-layout-booth" autocomplete="off">
 									<option selected>3 m</option>
 									<option>6 m</option>
 								</select>
@@ -501,6 +493,7 @@
 								<label for="form-layout-badges" class="form-label">Badges (required)</label>
 								<input
 									type="number"
+									name="badges"
 									class="form-control font-monospace"
 									id="form-layout-badges"
 									autocomplete="off"
@@ -508,11 +501,8 @@
 									max="8"
 									value="2"
 									required
-									data-choices-feedback="form-layout-badges-feedback"
 								/>
-								<div id="form-layout-badges-feedback" class="invalid-feedback d-block invisible">
-									Enter 1 to 8 badges.
-								</div>
+								<div class="invalid-feedback" data-vn-feedback="badges">Enter 1 to 8 badges.</div>
 							</div>
 						</div>
 					</fieldset>
@@ -525,7 +515,12 @@
 						<div class="row gx-3 gy-2 align-items-end">
 							<div class="col-md-6">
 								<label for="form-layout-day" class="form-label">Setup day</label>
-								<select class="form-select font-monospace" id="form-layout-day" autocomplete="off">
+								<select
+									class="form-select font-monospace"
+									name="day"
+									id="form-layout-day"
+									autocomplete="off"
+								>
 									<option selected>2027-03-09</option>
 									<option>2027-03-10</option>
 								</select>
@@ -533,6 +528,7 @@
 							<div class="col-md-6">
 								<div class="form-check mb-md-2">
 									<input
+										name="trailer"
 										class="form-check-input"
 										type="checkbox"
 										id="form-layout-trailer"

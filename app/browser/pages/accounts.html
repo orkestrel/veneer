@@ -354,7 +354,7 @@
 				aria-labelledby="accounts-activity-tab"
 				tabindex="0"
 			>
-				<form class="mb-3" novalidate data-accounts-entry-form>
+				<form class="mb-3" data-accounts-entry-form>
 					<div class="mb-2">
 						<label class="form-label" for="accounts-entry">Entry</label>
 						<textarea
@@ -365,10 +365,9 @@
 							maxlength="500"
 							autocomplete="off"
 							required
-							aria-describedby="accounts-entry-feedback"
 							data-accounts-entry
 						></textarea>
-						<div class="invalid-feedback" id="accounts-entry-feedback">Write an entry first.</div>
+						<div class="invalid-feedback" data-vn-feedback="entry">Write an entry first.</div>
 					</div>
 					<button
 						class="btn btn-sm btn-primary d-inline-flex align-items-center gap-2"
@@ -400,12 +399,7 @@
 	data-accounts-modal
 >
 	<div class="modal-dialog modal-dialog-scrollable">
-		<form
-			class="modal-content"
-			aria-labelledby="accounts-editor-title"
-			novalidate
-			data-accounts-form
-		>
+		<form class="modal-content" aria-labelledby="accounts-editor-title" data-accounts-form>
 			<div class="modal-header">
 				<h2 class="modal-title h5" id="accounts-editor-title" data-accounts-heading>
 					Edit account
@@ -430,7 +424,7 @@
 					tabindex="-1"
 					role="region"
 					aria-label="Check the account"
-					data-accounts-summary
+					data-vn-summary
 				>
 					<h2 class="alert-heading fs-6 d-flex align-items-center gap-2 d-none">
 						<span data-workbench-icon="exclamation-octagon"></span>Check the account
@@ -450,7 +444,7 @@
 							maxlength="80"
 							aria-describedby="accounts-editor-name-help"
 						/>
-						<div class="text-break" data-accounts-feedback="name"></div>
+						<div class="invalid-feedback text-break" data-vn-feedback="name"></div>
 						<div class="form-text" id="accounts-editor-name-help">Up to 80 characters.</div>
 					</div>
 					<div class="col-12 col-sm-6">
@@ -461,7 +455,7 @@
 							name="region"
 							autocomplete="off"
 						></select>
-						<div class="text-break" data-accounts-feedback="region"></div>
+						<div class="invalid-feedback text-break" data-vn-feedback="region"></div>
 					</div>
 					<div class="col-12 col-sm-6">
 						<label class="form-label" for="accounts-editor-stage">Stage</label
@@ -471,7 +465,7 @@
 							name="stage"
 							autocomplete="off"
 						></select>
-						<div class="text-break" data-accounts-feedback="stage"></div>
+						<div class="invalid-feedback text-break" data-vn-feedback="stage"></div>
 					</div>
 					<div class="col-12 col-sm-6">
 						<label class="form-label" for="accounts-editor-owner">Owner</label
@@ -481,7 +475,7 @@
 							name="owner"
 							autocomplete="off"
 						></select>
-						<div class="text-break" data-accounts-feedback="owner"></div>
+						<div class="invalid-feedback text-break" data-vn-feedback="owner"></div>
 					</div>
 					<div class="col-12 col-sm-6">
 						<label class="form-label" for="accounts-editor-value">Annual value (required)</label>
@@ -499,7 +493,7 @@
 								aria-describedby="accounts-editor-value-help"
 							/>
 						</div>
-						<div class="text-break" data-accounts-feedback="value"></div>
+						<div class="invalid-feedback text-break" data-vn-feedback="value"></div>
 						<div class="form-text" id="accounts-editor-value-help">
 							Whole US dollars, 0 or more.
 						</div>
@@ -516,7 +510,7 @@
 							maxlength="500"
 							aria-describedby="accounts-editor-notes-help"
 						></textarea>
-						<div class="text-break" data-accounts-feedback="notes"></div>
+						<div class="invalid-feedback text-break" data-vn-feedback="notes"></div>
 						<div class="form-text" id="accounts-editor-notes-help">Up to 500 characters.</div>
 					</div>
 				</div>

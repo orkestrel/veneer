@@ -9,6 +9,7 @@ import {
 	render,
 } from '@orkestrel/test/browser'
 import { CLASS_NAMES } from '@src/core'
+import { VeneerRegistry, createVeneerFormPlugin } from '@src/browser'
 import { Offers, collectNames } from '@app/browser'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -333,8 +334,8 @@ describe('Offers specimens', () => {
 				'Newsletter',
 				'Sign-up bar',
 				[
-					['{Enter}', 'Enter an email address', 'email'],
-					['ines@{Enter}', 'Enter an email address', 'email'],
+					['{Enter}', 'Enter a full email address.', 'email', 'email'],
+					['ines@{Enter}', 'Enter a full email address.', 'email', 'email'],
 				],
 				'example.com{Enter}',
 			],
@@ -342,8 +343,8 @@ describe('Offers specimens', () => {
 				'Newsletter',
 				'Sign-up card',
 				[
-					['{Enter}', 'Enter an email address', 'email'],
-					['ines@example.com{Enter}', 'Check the consent box', 'checkbox'],
+					['{Enter}', 'Enter a full email address.', 'email', 'email'],
+					['ines@example.com{Enter}', 'Check the consent box.', 'checkbox', 'consent'],
 				],
 				'[Space]{Enter}',
 			],
@@ -351,8 +352,8 @@ describe('Offers specimens', () => {
 				'Newsletter',
 				'Topic picker',
 				[
-					['{Enter}', 'Choose a topic', 'checkbox'],
-					['[Space]{Enter}', 'Enter an email address', 'email'],
+					['{Enter}', 'Choose a topic.', 'checkbox', 'topics'],
+					['[Space]{Enter}', 'Enter a full email address.', 'email', 'email'],
 				],
 				'ines@example.com{Enter}',
 			],
@@ -360,8 +361,8 @@ describe('Offers specimens', () => {
 				'Newsletter',
 				'Sign-up prompt',
 				[
-					['{Enter}', 'Enter an email address', 'email'],
-					['ines@{Enter}', 'Enter an email address', 'email'],
+					['{Enter}', 'Enter a full email address.', 'email', 'email'],
+					['ines@{Enter}', 'Enter a full email address.', 'email', 'email'],
 				],
 				'example.com{Enter}',
 			],
@@ -369,8 +370,8 @@ describe('Offers specimens', () => {
 				'Prelaunch',
 				'Launch page',
 				[
-					['{Enter}', 'Enter an email address', 'email'],
-					['ines@{Enter}', 'Enter an email address', 'email'],
+					['{Enter}', 'Enter a full email address.', 'email', 'email'],
+					['ines@{Enter}', 'Enter a full email address.', 'email', 'email'],
 				],
 				'example.com{Enter}',
 			],
@@ -386,23 +387,39 @@ describe('Offers specimens', () => {
 				const held = [figure, form, line, ...figure.querySelectorAll('.border, figcaption')]
 				const boxes = readOffsetBoxes(held, figure)
 				expect((await readAccessibilityNode(field)).name).toBe('Email')
-				expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(line.id)
 				expect([line.textContent.trim(), surface.dataset.vnTone]).toStrictEqual([
 					'No address sent',
 					'secondary',
 				])
 				field.focus()
-				for (const [keys, words, kind] of refusals) {
+				for (const [keys, words, kind, name] of refusals) {
 					await pressKeys(keys)
 					const focused = requireValue(document.activeElement)
+					const feedback = requireValue(
+						form.querySelector<HTMLElement>(`[data-vn-feedback="${name}"]`),
+					)
+					const message = requireValue(feedback.querySelector<HTMLElement>('[data-form-feedback]'))
 					expect([
 						line.textContent,
 						surface.dataset.vnTone,
+						message.hidden,
+						message.textContent,
+						focused.getAttribute('aria-describedby')?.split(' ').includes(message.id),
 						focused.getAttribute('type'),
 						focused.getAttribute('aria-invalid'),
 						focused.matches('.is-invalid'),
 						form.contains(focused),
-					]).toStrictEqual([words, 'danger', kind, 'true', true, true])
+					]).toStrictEqual([
+						'No address sent',
+						'secondary',
+						false,
+						words,
+						true,
+						kind,
+						'true',
+						true,
+						true,
+					])
 					expect(readRing(focused)).toBeDefined()
 					expect(readOffsetBoxes(held, figure)).toStrictEqual(boxes)
 				}
@@ -436,12 +453,20 @@ describe('Offers specimens', () => {
 		it('repeats the chosen topics in the confirmation of the picker', async () => {
 			await enterShowcaseRegion('Newsletter')
 			const figure = resolveSpecimen('Topic picker')
+			const form = requireValue(figure.querySelector('form'))
+			const adapter = requireValue(
+				new VeneerRegistry(document).component(createVeneerFormPlugin(), form),
+			)
 			const topics = [...figure.querySelectorAll<HTMLInputElement>('[type="checkbox"]')]
 			const field = requireValue(figure.querySelector<HTMLInputElement>('[type="email"]'))
 			for (const [index, topic] of topics.entries()) topic.checked = index !== 1
 			field.value = 'ines@example.com'
 			field.focus()
 			await pressKeys('{Enter}')
+			expect([
+				adapter.document.field('topics')?.control,
+				adapter.document.values.topics,
+			]).toStrictEqual(['checkbox', ['Lane rates', 'Customs rules', 'Fuel prices']])
 			expect(
 				[...figure.querySelectorAll('[data-offers-topics]')].map((part) => part.textContent),
 			).toStrictEqual(['Lane rates, Customs rules, and Fuel prices'])
@@ -573,25 +598,42 @@ describe('Offers specimens', () => {
 			30_000,
 		)
 
-		it('searches from the missing page, and refuses an empty search in the same line', async () => {
+		it('searches from the missing page, and refuses an empty or blank search beside the field', async () => {
 			await enterShowcaseRegion('Error pages')
 			const figure = resolveSpecimen('Missing page')
 			const field = requireValue(figure.querySelector('input'))
+			const feedback = requireValue(figure.querySelector<HTMLElement>('[data-vn-feedback="query"]'))
+			const message = requireValue(feedback.querySelector<HTMLElement>('[data-form-feedback]'))
 			const line = requireValue(figure.querySelector('[role="status"]'))
+			const before = line.textContent
 			const height = figure.getBoundingClientRect().height
 			expect((await readAccessibilityNode(field)).name).toBe('Search this site')
 			field.focus()
-			for (const [keys, words, invalid] of [
-				['{Enter}', 'Enter a word to search for', 'true'],
-				['invoice{Enter}', 'Page: Search for invoice', null],
+			for (const [keys, status, refused, invalid] of [
+				['{Enter}', before, true, 'true'],
+				['   {Enter}', before, true, 'true'],
+				['{Control>}a{/Control}invoice{Enter}', 'Page: Search for invoice', false, null],
 			] as const) {
 				await pressKeys(keys)
 				expect([
 					line.textContent,
+					message.hidden,
+					message.textContent,
 					field.getAttribute('aria-invalid'),
+					field.matches('.is-invalid'),
+					field.getAttribute('aria-describedby')?.split(' ').includes(message.id) ?? false,
 					document.activeElement,
 					figure.getBoundingClientRect().height,
-				]).toStrictEqual([words, invalid, field, height])
+				]).toStrictEqual([
+					status,
+					!refused,
+					refused ? 'Enter a word to search for.' : '',
+					invalid,
+					refused,
+					refused,
+					field,
+					height,
+				])
 			}
 		})
 
@@ -669,6 +711,9 @@ describe('Offers specimens', () => {
 				await enterShowcaseRegion(section)
 				const figure = resolveSpecimen(title)
 				const field = requireValue(figure.querySelector<HTMLInputElement>('[type="email"]'))
+				const feedback = requireValue(
+					figure.querySelector<HTMLElement>('[data-vn-feedback="email"]'),
+				)
 				const line = requireValue(figure.querySelector('[role="status"]'))
 				const surface = requireValue(line.closest<HTMLElement>('[data-vn-tone]'))
 				const taken = requireValue(figure.querySelector('[data-offers-address]'))
@@ -676,16 +721,19 @@ describe('Offers specimens', () => {
 				for (const box of figure.querySelectorAll<HTMLInputElement>('[type="checkbox"]'))
 					box.checked = true
 				field.focus()
-				for (const [address, tone] of [
-					['ines@', 'danger'],
-					['ines@example.com', 'success'],
-				] as const) {
-					field.value = address
-					await pressKeys('{Enter}')
-					await waitForPaint()
-					expect(surface.dataset.vnTone).toBe(tone)
-					expect(readPaintedContrast(line)).toBeGreaterThanOrEqual(4.5)
-				}
+				field.value = 'ines@'
+				await pressKeys('{Enter}')
+				await waitForPaint()
+				expect([
+					surface.dataset.vnTone,
+					feedback.querySelector<HTMLElement>('[data-form-feedback]')?.hidden,
+					readPaintedContrast(feedback) >= 4.5,
+				]).toStrictEqual(['secondary', false, true])
+				field.value = 'ines@example.com'
+				await pressKeys('{Enter}')
+				await waitForPaint()
+				expect(surface.dataset.vnTone).toBe('success')
+				expect(readPaintedContrast(line)).toBeGreaterThanOrEqual(4.5)
 				const parts = [...pane.querySelectorAll('*')].filter(
 					(part) => part.textContent.trim() !== '' && part.checkVisibility(),
 				)
@@ -740,30 +788,34 @@ describe('Offers', () => {
 	})
 
 	it.each([
-		['pricing', pricing, '[data-offers-billing][value="annual"]'],
-		['newsletter', newsletter, '[data-offers-close]'],
-		['error-pages', errorPages, '[data-offers-retry]'],
+		['pricing', pricing, '[data-offers-billing][value="annual"]', 0],
+		['newsletter', newsletter, '[data-offers-close]', 4],
+		['error-pages', errorPages, '[data-offers-retry]', 1],
 	])(
 		'writes nothing on load in the section %s, and answers nothing after destroy',
-		(_id, markup, control) => {
+		(_id, markup, control, bound) => {
 			const host = render(markup)
 			const root = requireValue(host.querySelector<HTMLElement>('[data-offers]'))
-			const rest = root.outerHTML
+			const rest = [...root.querySelectorAll('[role="status"]')].map((line) => line.textContent)
 			const offers = new Offers(root)
 			try {
-				expect([offers.element, offers.destroyed, root.outerHTML]).toStrictEqual([
-					root,
-					false,
-					rest,
-				])
+				expect([
+					offers.element,
+					offers.destroyed,
+					root.querySelectorAll('form[aria-busy="false"]').length,
+					[...root.querySelectorAll('[role="status"]')].map((line) => line.textContent),
+				]).toStrictEqual([root, false, bound, rest])
 				const button = requireValue(root.querySelector<HTMLElement>(control))
 				button.click()
 				const answered = root.outerHTML
-				expect(answered).not.toBe(rest)
 				offers.destroy()
-				expect(offers.destroyed).toBe(true)
+				expect([offers.destroyed, root.querySelectorAll('form[aria-busy]').length]).toStrictEqual([
+					true,
+					0,
+				])
+				const released = root.outerHTML
 				button.click()
-				expect(root.outerHTML).toBe(answered)
+				expect([answered === released, root.outerHTML]).toStrictEqual([bound === 0, released])
 			} finally {
 				offers.destroy()
 				host.remove()

@@ -291,7 +291,6 @@
 				<form
 					class="border-top p-2 d-flex gap-2 align-items-end"
 					aria-label="Quick reply"
-					novalidate
 					data-mail-quickreply
 				>
 					<div class="flex-grow-1 min-w-0">
@@ -305,10 +304,8 @@
 							maxlength="2000"
 							autocomplete="off"
 							placeholder="Write a reply"
-							aria-describedby="mail-reply-error"
-							data-mail-replyinput
 						></textarea>
-						<div class="invalid-feedback" id="mail-reply-error">Write a reply first.</div>
+						<div class="invalid-feedback" data-vn-feedback="reply">Write a reply first.</div>
 					</div>
 					<button
 						class="btn btn-primary d-inline-flex align-items-center gap-2 flex-shrink-0"
@@ -341,7 +338,7 @@
 				></button>
 			</div>
 			<div class="modal-body">
-				<form id="mail-compose-form" aria-label="Compose message" novalidate data-mail-form>
+				<form id="mail-compose-form" aria-label="Compose message" data-mail-form>
 					<div
 						class="text-break"
 						tabindex="-1"

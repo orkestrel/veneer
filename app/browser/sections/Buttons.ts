@@ -1,6 +1,8 @@
+import type { FieldValue } from '@orkestrel/form'
 import type { VeneerComponentInterface, VeneerHoldInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { createVeneerCopier, showPane, VeneerHold } from '@src/browser'
+
+import { createVeneerCopier, createVeneerForm, showPane, VeneerHold } from '@src/browser'
 import { delayAnswer, findExample, writeState } from '../helpers.js'
 
 /** Runs the button, toolbar, and close button specimens from their own controls; nothing starts on load. */
@@ -119,54 +121,44 @@ export class Buttons implements VeneerComponentInterface {
 			const fill = form.querySelector<HTMLInputElement>('input[type="button"]')
 			const line = this.#line(form)
 			if (!field || !fill || !line) continue
-			form.addEventListener(
-				'submit',
-				(event) => {
-					event.preventDefault()
-					const refused = !field.checkValidity()
-					this.#refuse(field, refused)
-					if (refused) {
-						field.focus()
-						writeState(line, `Enter ${field.min} to ${field.max} pallets.`, 'danger')
-						return
-					}
-					const amount = this.#amount(field.value)
-					if (event.submitter?.getAttribute('type') === 'image') {
-						writeState(line, `Label sent for ${amount}.`, 'success')
-						return
-					}
-					field.defaultValue = field.value
-					writeState(line, `Saved ${amount}.`, 'success')
+			const adapter = createVeneerForm(form, {
+				guarded: false,
+				on: {
+					submit: ({ detail: { submission, submitter } }) => {
+						const amount = this.#amount(submission.values.pallets)
+						if (submitter?.getAttribute('type') === 'image') {
+							adapter.document.abort(submission)
+							writeState(line, `Label sent for ${amount}.`, 'success')
+							return
+						}
+						adapter.document.accept(submission)
+						writeState(line, `Saved ${amount}.`, 'success')
+					},
 				},
-				{ signal: this.#lifetime.signal },
-			)
+			})
+			this.#lifetime.signal.addEventListener('abort', () => adapter.destroy(), { once: true })
 			form.addEventListener(
 				'reset',
 				() => {
-					this.#refuse(field, false)
-					writeState(line, `Reset to ${this.#amount(field.defaultValue)}.`, 'secondary')
+					const { pallets } = adapter.document.baseline
+					writeState(line, `Reset to ${this.#amount(pallets)}.`, 'secondary')
 				},
 				{ signal: this.#lifetime.signal },
 			)
 			fill.addEventListener(
 				'click',
 				() => {
-					field.value = field.max
-					this.#refuse(field, false)
-					writeState(line, `Filled to ${this.#amount(field.max)}.`, 'secondary')
+					const maximum = Number(field.max)
+					adapter.document.fill('pallets', maximum)
+					writeState(line, `Filled to ${this.#amount(maximum)}.`, 'secondary')
 				},
 				{ signal: this.#lifetime.signal },
 			)
 		}
 	}
 
-	#refuse(field: HTMLInputElement, refused: boolean): void {
-		field.classList.toggle('is-invalid', refused)
-		field.setAttribute('aria-invalid', String(refused))
-	}
-
-	#amount(value: string): string {
-		return Number(value) === 1 ? '1 pallet' : `${Number(value)} pallets`
+	#amount(value: FieldValue = 0): string {
+		return value === 1 ? '1 pallet' : `${value} pallets`
 	}
 
 	// A run is the work one press starts; its abort returns the button to rest.

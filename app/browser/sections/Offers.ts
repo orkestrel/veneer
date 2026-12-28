@@ -1,6 +1,8 @@
-import type { VeneerComponentInterface } from '@src/browser'
+import type { FormSubmission } from '@orkestrel/form'
+import type { VeneerComponentInterface, VeneerFormInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
-import { showPane } from '@src/browser'
+import { isArray } from '@orkestrel/contract'
+import { createVeneerForm, showPane } from '@src/browser'
 import { delayAnswer, findExample, readClock, writeState } from '../helpers.js'
 
 /** Runs the pricing, newsletter, prelaunch, and error page specimens from their own controls; nothing starts on load. */
@@ -21,8 +23,8 @@ export class Offers implements VeneerComponentInterface {
 		for (const button of this.#collect(element, '[data-offers-choose]'))
 			this.#listen(button, 'click', () => this.#choose(button))
 		for (const host of this.#collect(element, '[data-offers-signup]')) this.#enlist(host)
-		for (const form of this.#collect(element, '[data-offers-search]'))
-			this.#listen(form, 'submit', (event) => this.#search(event, form))
+		for (const form of this.#collect(element, 'form[data-offers-search]'))
+			if (form instanceof HTMLFormElement) this.#search(form)
 		for (const button of this.#collect(element, '[data-offers-retry]'))
 			this.#listen(button, 'click', () => this.#retry(button))
 	}
@@ -97,12 +99,16 @@ export class Offers implements VeneerComponentInterface {
 	#enlist(host: HTMLElement): void {
 		const field = host.querySelector<HTMLInputElement>('[type="email"]')
 		if (!field) return
-		for (const form of this.#collect(host, '[data-offers-form]')) {
-			this.#listen(form, 'submit', (event) => this.#answer(event, host, field))
-			this.#listen(form, 'input', ({ target }) => {
-				for (const part of this.#collect(form, '[data-offers-refusal]'))
-					if (target instanceof Node && part.contains(target)) this.#mark(part, false)
+		for (const form of host.querySelectorAll<HTMLFormElement>('form[data-offers-form]')) {
+			const topics = form.querySelector('[name="topics"]') !== null
+			const adapter = createVeneerForm(form, {
+				guarded: false,
+				...(topics ? { rules: { topics: { minimum: 1 } } } : {}),
+				on: {
+					submit: ({ detail: { submission } }) => this.#answer(host, adapter, submission),
+				},
 			})
+			this.#lifetime.signal.addEventListener('abort', () => adapter.destroy(), { once: true })
 		}
 		for (const button of this.#collect(host, '[data-offers-edit]'))
 			this.#listen(button, 'click', () => {
@@ -125,64 +131,36 @@ export class Offers implements VeneerComponentInterface {
 		field.focus()
 	}
 
-	#answer(event: Event, host: HTMLElement, field: HTMLInputElement): void {
-		event.preventDefault()
-		const refused = this.#collect(host, '[data-offers-refusal]').filter((part) => {
-			const invalid = this.#refuse(part)
-			this.#mark(part, invalid)
-			return invalid
-		})
-		const [first] = refused
-		if (first) {
-			this.#say(host, first.dataset.offersRefusal ?? '', 'danger')
-			this.#inputs(first)[0]?.focus()
-			return
-		}
-		this.#write(host, '[data-offers-address]', field.value)
+	#answer(host: HTMLElement, adapter: VeneerFormInterface, submission: FormSubmission): void {
+		const { email = '', topics } = submission.values
+		this.#write(host, '[data-offers-address]', String(email))
 		this.#write(
 			host,
 			'[data-offers-topics]',
-			new Intl.ListFormat('en').format(
-				this.#collect(host, 'fieldset :checked').map((topic) => topic.getAttribute('value') ?? ''),
-			),
+			new Intl.ListFormat('en').format(isArray(topics) ? topics : []),
 		)
+		adapter.document.accept(submission)
 		showPane(host.querySelector('.level'), 1)
 		this.#say(host, 'Address taken', 'success')
 		// The form leaves with its button, so the focus moves to the one control of the confirmation.
 		host.querySelector<HTMLElement>('[data-offers-edit]')?.focus()
 	}
 
-	#inputs(part: HTMLElement): readonly HTMLInputElement[] {
-		return part instanceof HTMLInputElement ? [part] : [...part.querySelectorAll('input')]
-	}
-
-	// No native rule asks a group of boxes for one choice, so the group reads its own boxes.
-	#refuse(part: HTMLElement): boolean {
-		return part instanceof HTMLInputElement
-			? !part.checkValidity()
-			: this.#inputs(part).every((box) => !box.checked)
-	}
-
-	#mark(part: HTMLElement, invalid: boolean): void {
-		for (const input of this.#inputs(part)) {
-			input.classList.toggle('is-invalid', invalid)
-			if (invalid) input.setAttribute('aria-invalid', 'true')
-			else input.removeAttribute('aria-invalid')
-		}
-	}
-
-	#search(event: Event, form: HTMLElement): void {
-		event.preventDefault()
+	#search(form: HTMLFormElement): void {
 		const field = form.querySelector('input')
 		if (!field) return
-		const words = field.value.trim()
-		this.#mark(field, words === '')
-		this.#say(
-			form,
-			words === '' ? 'Enter a word to search for' : `Page: Search for ${words}`,
-			words === '' ? 'danger' : 'secondary',
-		)
-		field.focus()
+		const adapter = createVeneerForm(form, {
+			guarded: false,
+			on: {
+				submit: ({ detail: { submission } }) => {
+					const words = String(submission.values.query ?? '').trim()
+					adapter.document.accept(submission)
+					this.#say(form, `Page: Search for ${words}`, 'secondary')
+					field.focus()
+				},
+			},
+		})
+		this.#lifetime.signal.addEventListener('abort', () => adapter.destroy(), { once: true })
 	}
 
 	#retry(button: HTMLElement): void {

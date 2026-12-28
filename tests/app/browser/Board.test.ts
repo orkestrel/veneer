@@ -413,11 +413,9 @@ describe('Board', () => {
 		await page.getByRole('button', { name: 'Add to Planned', exact: true }).click()
 		expect(planned.element().classList.contains('is-invalid')).toBe(true)
 		expect(planned.element().getAttribute('aria-invalid')).toBe('true')
-		expect(
-			requireValue(
-				board.querySelector<HTMLElement>('#board-quick-planned-error'),
-			).checkVisibility(),
-		).toBe(true)
+		const quickError = requireValue(board.querySelector<HTMLElement>('#board-quick-planned-error'))
+		expect(quickError.checkVisibility()).toBe(true)
+		expect(quickError.textContent).toBe('Enter a card title.')
 		expect(document.activeElement).toBe(planned.element())
 		await planned.fill('Verify port schedule')
 		await pressKeys('{Enter}')

@@ -1,6 +1,16 @@
-import type { BootstrapPopoverInterface, VeneerComponentInterface } from '@src/browser'
-import { BOOTSTRAP_POPOVER_EVENTS, createBootstrapPopover, showPane } from '@src/browser'
+import type {
+	BootstrapPopoverInterface,
+	VeneerComponentInterface,
+	VeneerFormInterface,
+} from '@src/browser'
 import type { SpecimenTone } from '../types.js'
+
+import {
+	BOOTSTRAP_POPOVER_EVENTS,
+	createBootstrapPopover,
+	createVeneerForm,
+	showPane,
+} from '@src/browser'
 import { delayAnswer, findExample, writeState } from '../helpers.js'
 
 /** Runs the popover specimens from their own controls: the confirmation, the form, the late quote, and the tour. Nothing opens on load. */
@@ -13,6 +23,8 @@ export class Popovers implements VeneerComponentInterface {
 	readonly #resets: Array<() => void> = []
 	// The quote in progress, which closing its popover stops.
 	#work: AbortController | undefined
+	// The form bound inside the open rename popover.
+	#form: VeneerFormInterface | undefined
 	// The name the last save gave the berth.
 	#name: string | undefined
 
@@ -42,6 +54,8 @@ export class Popovers implements VeneerComponentInterface {
 	destroy(): void {
 		if (this.destroyed) return
 		this.#lifetime.abort()
+		this.#form?.destroy()
+		this.#form = undefined
 		for (const popover of this.#popovers.values()) popover.dispose()
 		for (const reset of this.#resets) reset()
 		this.#popovers.clear()
@@ -106,26 +120,30 @@ export class Popovers implements VeneerComponentInterface {
 		const trigger = this.#trigger('rename')
 		if (!trigger) return
 		this.#listen(trigger, BOOTSTRAP_POPOVER_EVENTS.inserted, () => {
-			const field = this.#popover(trigger).tip?.querySelector('input')
-			if (field && this.#name !== undefined) field.value = this.#name
-		})
-		this.#listen(this.#element, 'submit', (event) => {
-			const form = event.target
-			if (!(form instanceof HTMLFormElement) || !form.matches('[data-popovers-form]')) return
-			event.preventDefault()
-			const field = form.querySelector('input')
-			const name = field?.value.trim() ?? ''
-			field?.classList.toggle('is-invalid', name === '')
-			field?.setAttribute('aria-invalid', String(name === ''))
 			const popover = this.#popover(trigger)
-			if (name === '') {
-				popover.update()
-				field?.focus()
-				return
-			}
-			this.#name = name
-			popover.hide()
-			this.#say(trigger, `The berth is named ${name}.`, 'success')
+			const form = popover.tip?.querySelector<HTMLFormElement>('form[data-popovers-form]')
+			const field = form?.querySelector('input')
+			if (!form || !field) return
+			if (this.#name !== undefined) field.value = this.#name
+			this.#form?.destroy()
+			const adapter = createVeneerForm(form, {
+				guarded: false,
+				on: {
+					render: () => popover.update(),
+					submit: ({ detail: { submission } }) => {
+						const name = String(submission.values.name ?? '').trim()
+						adapter.document.accept(submission)
+						this.#name = name
+						popover.hide()
+						this.#say(trigger, `The berth is named ${name}.`, 'success')
+					},
+				},
+			})
+			this.#form = adapter
+		})
+		this.#listen(trigger, BOOTSTRAP_POPOVER_EVENTS.hidden, () => {
+			this.#form?.destroy()
+			this.#form = undefined
 		})
 	}
 

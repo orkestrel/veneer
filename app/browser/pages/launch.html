@@ -577,7 +577,7 @@
 					title="Close form"
 				></button>
 			</div>
-			<form aria-label="Contact sales" novalidate data-launch-form>
+			<form aria-label="Contact sales" data-launch-form>
 				<div class="modal-body">
 					<div
 						class="d-flex gap-2 rounded px-2 py-2 bg-success-subtle text-success-emphasis d-none"
@@ -598,7 +598,7 @@
 							tabindex="-1"
 							role="region"
 							aria-label="Check your request"
-							data-launch-summary
+							data-vn-summary
 						>
 							<h2 class="alert-heading fs-6 d-flex align-items-center gap-2 d-none">
 								<span data-workbench-icon="exclamation-octagon"></span>Check your request
@@ -611,11 +611,12 @@
 								id="launch-contact-name"
 								name="name"
 								type="text"
+								maxlength="80"
 								autocomplete="off"
 								autofocus
 								required
 							/>
-							<div data-launch-feedback="name"></div>
+							<div class="invalid-feedback" data-vn-feedback="name">Enter your name.</div>
 						</div>
 						<div class="mb-3">
 							<label class="form-label" for="launch-contact-email">Work email (required)</label
@@ -624,10 +625,13 @@
 								id="launch-contact-email"
 								name="email"
 								type="email"
+								maxlength="254"
 								autocomplete="off"
 								required
 							/>
-							<div data-launch-feedback="email"></div>
+							<div class="invalid-feedback" data-vn-feedback="email">
+								Enter a valid email address.
+							</div>
 						</div>
 						<div class="mb-3">
 							<label class="form-label" for="launch-contact-company"
@@ -637,9 +641,12 @@
 								id="launch-contact-company"
 								name="company"
 								type="text"
+								maxlength="80"
 								autocomplete="off"
 							/>
-							<div data-launch-feedback="company"></div>
+							<div class="invalid-feedback" data-vn-feedback="company">
+								Use 80 characters or fewer.
+							</div>
 						</div>
 						<div class="mb-3">
 							<label class="form-label" for="launch-contact-fleet">Fleet size</label
@@ -653,7 +660,7 @@
 								<option value="medium">21 to 200 vehicles</option>
 								<option value="large">More than 200 vehicles</option>
 							</select>
-							<div data-launch-feedback="fleet"></div>
+							<div class="invalid-feedback" data-vn-feedback="fleet"></div>
 						</div>
 						<div>
 							<label class="form-label" for="launch-contact-message"
@@ -671,7 +678,9 @@
 								></textarea>
 							</div>
 							<div class="form-text" id="launch-contact-message-help">Up to 800 characters.</div>
-							<div data-launch-feedback="message"></div>
+							<div class="invalid-feedback" data-vn-feedback="message">
+								Use 800 characters or fewer.
+							</div>
 						</div>
 					</div>
 				</div>

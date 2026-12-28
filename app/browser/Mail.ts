@@ -93,9 +93,8 @@ export class Mail implements PageInterface {
 	readonly #menu: HTMLElement
 	readonly #status: HTMLElement
 	readonly #replyFoot: HTMLElement
-	readonly #replyForm: HTMLFormElement
 	readonly #replyLabel: HTMLLabelElement
-	readonly #replyInput: HTMLTextAreaElement
+	readonly #replyAdapter: VeneerFormInterface
 	readonly #form: HTMLFormElement
 	readonly #clearButton: HTMLButtonElement
 	readonly #confirm: VeneerConfirmInterface
@@ -209,9 +208,8 @@ export class Mail implements PageInterface {
 		this.#menu = this.#part('[data-mail-menu]')
 		this.#status = this.#part('[data-mail-note]')
 		this.#replyFoot = this.#part('[data-mail-replyfoot]')
-		this.#replyForm = this.#part<HTMLFormElement>('form[data-mail-quickreply]')
+		const replyForm = this.#part<HTMLFormElement>('form[data-mail-quickreply]')
 		this.#replyLabel = this.#part<HTMLLabelElement>('label[data-mail-replylabel]')
-		this.#replyInput = this.#part<HTMLTextAreaElement>('textarea[data-mail-replyinput]')
 		const dialog = this.#part('[data-mail-modal]')
 		this.#form = this.#part<HTMLFormElement>('form[data-mail-form]')
 		const recipient = this.#part('[data-mail-recipient]')
@@ -284,6 +282,12 @@ export class Mail implements PageInterface {
 				},
 			},
 		})
+		this.#replyAdapter = createVeneerForm(replyForm, {
+			guarded: false,
+			binding: {
+				on: { submit: (submission) => this.#reply(submission) },
+			},
+		})
 		const listenerOptions = { signal: this.#lifetime.signal }
 		stage.addEventListener(
 			BOOTSTRAP_BUTTON_EVENTS.toggle,
@@ -319,21 +323,6 @@ export class Mail implements PageInterface {
 		stage
 			.querySelector('[data-mail-searchbar]')
 			?.addEventListener('submit', (event) => event.preventDefault(), listenerOptions)
-		this.#replyForm.addEventListener(
-			'submit',
-			(event) => {
-				event.preventDefault()
-				this.#reply()
-			},
-			listenerOptions,
-		)
-		this.#replyInput.addEventListener(
-			'input',
-			() => {
-				if (this.#replyInput.value.trim() !== '') this.#reset()
-			},
-			listenerOptions,
-		)
 		dialog.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidden, () => this.#release(), listenerOptions)
 		// The stage hears a submit after the form's own binding has refused or prepared it.
 		stage.addEventListener(
@@ -363,6 +352,7 @@ export class Mail implements PageInterface {
 		if (this.#lifetime.signal.aborted) return
 		this.#lifetime.abort()
 		this.#confirm.destroy()
+		this.#replyAdapter.destroy()
 		this.#forget()
 		for (const clock of this.#clocks.values()) clock.destroy()
 		this.#clocks.clear()
@@ -693,12 +683,6 @@ export class Mail implements PageInterface {
 		return notice.count === 1 ? '1 contact' : `${notice.count} contacts`
 	}
 
-	#reset(): void {
-		this.#replyForm.classList.remove('was-validated')
-		this.#replyInput.classList.remove('is-invalid')
-		this.#replyInput.removeAttribute('aria-invalid')
-	}
-
 	#read(): void {
 		const document = this.#stage.ownerDocument
 		const message = this.#messages.find((entry) => entry.id === this.#selected)
@@ -708,8 +692,7 @@ export class Mail implements PageInterface {
 			this.#shown = message?.id
 			this.#reader.scrollTop = 0
 			this.#body.scrollTop = 0
-			this.#replyInput.value = ''
-			this.#reset()
+			this.#replyAdapter.document.clear()
 		}
 		this.#clock?.destroy()
 		this.#clock = undefined
@@ -957,20 +940,21 @@ export class Mail implements PageInterface {
 		else this.#title.focus()
 	}
 
-	#reply(): void {
+	#reply(submission: FormSubmission): void {
+		const document = this.#replyAdapter.document
 		const message = this.#messages.find((entry) => entry.id === this.#selected)
-		if (message === undefined) return
-		const text = this.#replyInput.value.trim()
-		if (text === '') {
-			this.#replyInput.value = ''
-			this.#replyInput.classList.add('is-invalid')
-			this.#replyInput.setAttribute('aria-invalid', 'true')
-			this.#replyForm.classList.add('was-validated')
-			this.#replyInput.focus()
+		const text = String(submission.values.reply ?? '').trim()
+		if (
+			message === undefined ||
+			document.pending !== submission ||
+			submission.signal.aborted ||
+			text === ''
+		) {
+			if (document.pending === submission) document.abort(submission)
 			return
 		}
-		this.#reset()
-		this.#replyInput.value = ''
+		document.abort(submission)
+		document.clear()
 		this.#sequence += 1
 		const entry: MailMessage = {
 			id: `mail-sent-${this.#sequence}`,

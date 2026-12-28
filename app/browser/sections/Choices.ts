@@ -1,5 +1,6 @@
 import type { VeneerComponentInterface } from '@src/browser'
 import type { SpecimenTone } from '../types.js'
+import { createVeneerForm } from '@src/browser'
 import { delayAnswer, findExample, writeState } from '../helpers.js'
 
 /** Runs the choice controls and the form blocks from their own controls; nothing starts on load. */
@@ -145,39 +146,18 @@ export class Choices implements VeneerComponentInterface {
 		}
 	}
 
-	// Marks a field refused or accepted, and shows or hides the line its message holds.
-	#judge(field: HTMLInputElement | HTMLTextAreaElement): boolean {
-		const refused = !field.validity.valid
-		const message = field.dataset.choicesFeedback ?? ''
-		field.classList.toggle('is-invalid', refused)
-		field.setAttribute('aria-invalid', String(refused))
-		if (refused) field.setAttribute('aria-describedby', message)
-		else field.removeAttribute('aria-describedby')
-		field.ownerDocument.getElementById(message)?.classList.toggle('invisible', !refused)
-		return refused
-	}
-
 	#forms(): void {
-		for (const form of this.#find('form')) {
-			const fields = [
-				...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-choices-feedback]'),
-			]
-			const rest = form.querySelector('[role="status"]')?.textContent ?? ''
-			this.#listen(form, 'submit', (event) => {
-				event.preventDefault()
-				const refused = fields.filter((field) => this.#judge(field))
-				if (refused.length > 0) {
-					refused[0]?.focus()
-					this.#say(form, 'Not sent. Fill in the marked fields.', 'danger')
-				} else this.#say(form, form.dataset.choicesForm ?? '', 'success')
+		for (const form of this.#element.querySelectorAll<HTMLFormElement>('form[data-choices-form]')) {
+			const adapter = createVeneerForm(form, {
+				guarded: false,
+				on: {
+					submit: ({ detail: { submission } }) => {
+						adapter.document.accept(submission)
+						this.#say(form, form.dataset.choicesForm ?? '', 'success')
+					},
+				},
 			})
-			// A refused field answers each edit, and the last repair returns the line to rest.
-			this.#listen(form, 'input', ({ target }) => {
-				const field = fields.find((entry) => entry === target)
-				if (field?.getAttribute('aria-invalid') === 'true') this.#judge(field)
-				if (!fields.some((entry) => entry.getAttribute('aria-invalid') === 'true'))
-					this.#say(form, rest, 'secondary')
-			})
+			this.#lifetime.signal.addEventListener('abort', () => adapter.destroy(), { once: true })
 		}
 	}
 

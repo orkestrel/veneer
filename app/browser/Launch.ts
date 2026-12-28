@@ -1,7 +1,6 @@
-import type { FormInterface, FormSubmission } from '@orkestrel/form'
+import type { FormSubmission } from '@orkestrel/form'
 import type { BootstrapModalInterface, VeneerFormInterface } from '@src/browser'
 import type { PageInterface } from './types.js'
-import { Form } from '@orkestrel/form'
 import {
 	BOOTSTRAP_COLLAPSE_EVENTS,
 	createBootstrapCollapsePlugin,
@@ -25,7 +24,6 @@ export class Launch implements PageInterface {
 	readonly #send: HTMLElement
 	readonly #annual: HTMLInputElement
 	readonly #billing: HTMLElement
-	#contact: FormInterface | undefined
 	#adapter: VeneerFormInterface | undefined
 	#thanked = false
 	#destroyed = false
@@ -88,15 +86,13 @@ export class Launch implements PageInterface {
 		if (!this.#destroyed) this.#price()
 	}
 
-	/** Releases the dialog, the contact form binding and document, and every listener. */
+	/** Releases the dialog, the contact form binding, and every listener. */
 	destroy(): void {
 		if (this.#destroyed) return
 		this.#destroyed = true
 		this.#lifetime.abort()
 		this.#adapter?.destroy()
-		this.#contact?.destroy()
 		this.#adapter = undefined
-		this.#contact = undefined
 		this.#modal.dispose()
 	}
 
@@ -146,79 +142,22 @@ export class Launch implements PageInterface {
 			: 'Billed each month.'
 	}
 
-	// Rebuilds the contact document and its binding over a native form reset to its authored state.
+	// Rebuilds the contact form over a native form reset to its authored state.
 	#compose(): void {
 		this.#adapter?.destroy()
-		this.#contact?.destroy()
 		this.#adapter = undefined
-		this.#contact = undefined
 		this.#form.reset()
-		const contact = new Form(
-			{
-				label: 'Contact sales',
-				fields: [
-					{
-						control: 'text',
-						name: 'name',
-						label: 'Name',
-						rule: { required: true, maximum: 80 },
-					},
-					{
-						control: 'text',
-						name: 'email',
-						label: 'Work email',
-						rule: { required: true, email: true, maximum: 254 },
-					},
-					{ control: 'text', name: 'company', label: 'Company', rule: { maximum: 80 } },
-					{
-						control: 'select',
-						name: 'fleet',
-						label: 'Fleet size',
-						default: 'small',
-						choices: [
-							{ value: 'small', label: 'Up to 20 vehicles' },
-							{ value: 'medium', label: '21 to 200 vehicles' },
-							{ value: 'large', label: 'More than 200 vehicles' },
-						],
-					},
-					{ control: 'editor', name: 'message', label: 'Message', rule: { maximum: 800 } },
-				],
+		this.#adapter = createVeneerForm(this.#form, {
+			binding: {
+				defer: true,
+				on: { submit: (receipt) => this.#accept(receipt) },
 			},
-			{
-				messages: {
-					required: 'Enter a value for this field.',
-					email: 'Enter a valid email address.',
-					maximum: 'Use {limit} characters or fewer.',
-				},
-			},
-		)
-		this.#contact = contact
-		const feedback = new Map<string, HTMLElement>()
-		for (const destination of this.#stage.querySelectorAll<HTMLElement>('[data-launch-feedback]')) {
-			const name = destination.dataset.launchFeedback
-			if (name !== undefined) feedback.set(name, destination)
-		}
-		const summary = this.#stage.querySelector<HTMLElement>('[data-launch-summary]')
-		try {
-			this.#adapter = createVeneerForm(this.#form, {
-				document: contact,
-				binding: {
-					defer: true,
-					feedback,
-					...(summary === null ? {} : { summary }),
-					on: { submit: (receipt) => this.#accept(receipt) },
-				},
-			})
-		} catch (error) {
-			contact.destroy()
-			this.#contact = undefined
-			throw error
-		}
+		})
 	}
 
 	// Thanks the sender only after the contact document accepts the request, then starts a fresh form.
 	#accept(receipt: FormSubmission): void {
-		const contact = this.#contact
+		const contact = this.#adapter?.document
 		if (
 			this.#destroyed ||
 			contact === undefined ||

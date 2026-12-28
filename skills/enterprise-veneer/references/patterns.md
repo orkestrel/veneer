@@ -26,7 +26,7 @@
 
 - Report each result in one place.
 - Keep the `output` and the `status` line in the page from the start, and change their words alone.
-- On a line that must stand out, write `rounded-2 small px-2 py-1` from the start and change `data-vn-tone` with the words, by its row of `classes.md` § Modifiers.
+- On a line that must stand out, write `rounded-2 small px-2 py-1` from the start and change `data-vn-tone` with the words, by its line of `classes.md` § Modifiers.
 - Write a result as a sentence with its object: `3 shipments delivered.` Name what was left out: `2 are locked and stay open.`
 - Write a failure as one line with what failed, what stands, and the next step: `The rates did not save. Your changes are still here. Try again.`
 - At the next edit, clear the words of the last result.
