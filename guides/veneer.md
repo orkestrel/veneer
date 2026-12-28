@@ -3751,19 +3751,22 @@ cases read each rule.
 
 Use `createVeneerResizer(table, options)` with a `table[data-vn-resizer]` whose last header row holds the
 separators. A separator is a direct child of a header cell, carries `data-vn-separator` and an
-authored `aria-label` or `aria-labelledby`, and resizes its cell's column against the next cell's
-column, so its cell has a next cell and neither cell spans columns. The
+authored `aria-label` or `aria-labelledby`, and resizes its cell's column against the next rendered
+column. Its cell has a next cell, neither cell spans columns, and no cell of an earlier header row
+spans into the last one. The
 `createVeneerResizerPlugin(options)` factory boots the same anatomy. A hidden table can be constructed,
 and operations become available when the table is connected and visible. Table or separator
 `aria-disabled` refuses operations.
 
 The table keeps its authored layout until the first change. A change writes every header cell's
 width as an important percentage of the header row, so a width utility such as `w-100` yields to
-the chosen widths, and the row keeps its width: the column takes exactly what the next column gives.
+the chosen widths, and the row keeps its width: the column takes exactly what the next rendered
+column gives.
 The `clear()` method drops every width and the authored layout returns. A column never narrows past
 the larger of `min` and its content minimum, the width the table's automatic layout gives it at zero
 table width, so no content overflows its cell and a table that fits its container still fits after
-any change. A column whose next column sits at its content minimum has no width to take. Each
+any change. A column has no width to take when the next rendered column sits at its content
+minimum, and when no rendered column follows it. Each
 operation reads the rendered columns again, so a page of wider content that moved a column starts
 the next trade from what renders.
 
@@ -3787,7 +3790,7 @@ cancellation, and lost capture in the capture phase, so a separator removed mid-
 gesture, and a separator that turns `aria-disabled` mid-drag commits no further width. Cancelable
 start and resize events precede writes; noncancelable change follows the writes, and end follows
 capture cleanup. Only a captured pointer gesture emits start and end; every change, from any source,
-moves the next column too. Transition
+moves the next rendered column too. Transition
 records carry `from` and `to` percentage lists, absent for the authored layout, and `by`, whose
 value is pointer, keyboard, api, or restore. While a pointer resizes, the table and the separator
 carry `data-vn-captured`.
@@ -5973,8 +5976,8 @@ and adjacent physical edge. An empty `sources` array includes every target recta
 cross-host move. Duplicate, fractional, and out-of-range source indexes return `undefined`; the
 helper does not decide no-ops. Drag compares the complete projected order and suppresses the
 indicator for an unchanged order.
-The indicator marks the leading edge of the next item, or the trailing edge of the last item
-at the end; in grid layout, a slot that ends a rendered row marks the trailing edge of that row's
+The indicator marks the leading edge of the next item, or the trailing edge of the last shown
+item at the end; in grid layout, a slot that ends a rendered row marks the trailing edge of that row's
 last item. The attribute changes only when the adjacent item or edge changes.
 A leave across a nested child keeps the insertion state. A leave out of the host clears the
 indicator and the host's over state. A drop outside requests no move. A refused move performs
@@ -8865,10 +8868,10 @@ returns a heading to Bootstrap's own size, as § Heading sizes states, one rule 
 `components/_paint.scss` turns the caret of an open inline submenu, as § Submenus states, one rule
 of `modifiers/_sticky.scss` resets `--vn-sticky-size` to `0px` on direct children of scroll
 containers, as § Sticky offset states, and two rules
-of `components/_forced.scss` paint the label of a checked `btn-check` in `Highlight` under forced colors
-and stand its focus ring off that fill, as the
+of `components/_forced.scss` paint the label of a checked `btn-check` and a pressed `btn` that carries `active` in `Highlight` under forced colors
+and stand the focus ring off that fill, as the
 `fills the label of a checked btn-check in Highlight under forced colors, apart from an unchecked one, with its focus ring apart from the fill, where Bootstrap alone paints both labels alike, and leaves them as Bootstrap paints them otherwise`
-case reads; see the [forced colors proofs](../tests/src/styles/components/forced.test.ts).
+case reads for the label; see the [forced colors proofs](../tests/src/styles/components/forced.test.ts).
 
 `./styles` writes a rule on Bootstrap classes alone only under one of these admissions:
 
@@ -9290,7 +9293,7 @@ The sheet holds the following partials:
 | `components/_keycap.scss`      | `components`  | The `kbd.keycap` key surface and its nested key combinations                                                                                                                                                                                                                                                                              |
 | `components/_placeholder.scss` | `components`  | Placeholder glow and wave stopped under reduced motion                                                                                                                                                                                                                                                                                    |
 | `components/_chip.scss`        | `components`  | The `chip` token and its `chip-remove` button geometry                                                                                                                                                                                                                                                                                    |
-| `components/_tags.scss`        | `components`  | The `tags` token field, its focus-within border, and its `tags-input` field                                                                                                                                                                                                                                                               |
+| `components/_tags.scss`        | `components`  | The `tags` token field, its focus-within border, its invalid border and ring, and its `tags-input` field                                                                                                                                                                                                                                  |
 | `components/_zone.scss`        | `components`  | The `drop-zone` dashed outline, a secondary-color rest boundary for a drop target                                                                                                                                                                                                                                                         |
 | `components/_titled.scss`      | `components`  | The `offcanvas-titled` header of a responsive panel from its breakpoint                                                                                                                                                                                                                                                                   |
 | `components/_rows.scss`        | `components`  | The `list-group-rows` sibling, edge, active, current, and flush rules through each row's `li`                                                                                                                                                                                                                                             |
@@ -9308,11 +9311,11 @@ The sheet holds the following partials:
 | `components/_range.scss`       | `components`  | The `range-vertical` upright `form-range`, native `progress`, and native `meter`, with the lowest value at the foot                                                                                                                                                                                                                       |
 | `components/_table.scss`       | `components`  | The `table-sticky` header row and the `table-sticky-start` first column that stay in the region that scrolls, with the line each one draws                                                                                                                                                                                                |
 | `components/_schedule.scss`    | `components`  | The `table-schedule` table of half hours: equal columns after the hours, each cell as tall as the half hours its `rowspan` counts, and a row that a mark of the present time can span                                                                                                                                                     |
-| `components/_calendar.scss`    | `components`  | The `calendar` table of seven equal columns and its `calendar-day` buttons: the ends and the middle of a range, a day outside the month, a mark, the present day, and a refused one, each apart under forced colors                                                                                                                       |
+| `components/_calendar.scss`    | `components`  | The `calendar` table of seven equal columns and its `calendar-day` buttons: the ends and the middle of a range, a day outside the month, a mark, the present day, and a refused one, each apart under forced colors, with the focus ring of a chosen day off its fill                                                                     |
 | `components/_popover.scss`     | `components`  | The `popover-ROLE` surfaces, the `popover-sm` and `popover-lg` widths, and the `popover-scrollable` body that scrolls inside the panel's room                                                                                                                                                                                             |
 | `components/_touch.scss`       | `components`  | The `form-touch` size of small fields where a finger points                                                                                                                                                                                                                                                                               |
 | `components/_tooltip.scss`     | `components`  | The `tooltip-ROLE` surfaces, opaque on the role's subtle fill                                                                                                                                                                                                                                                                             |
-| `components/_forced.scss`      | `components`  | The placeholder, grow spinner, and vertical rule fills, the vertical rule's opacity, the popover and tooltip arrows, Bootstrap's shadow focus rings, and the label of a checked `btn-check`, restored under forced colors                                                                                                                 |
+| `components/_forced.scss`      | `components`  | The placeholder, grow spinner, and vertical rule fills, the vertical rule's opacity, the popover and tooltip arrows, Bootstrap's shadow focus rings, the label of a checked `btn-check`, and a pressed `btn` with `active`, restored under forced colors                                                                                  |
 | `surfaces/_drag.scss`          | `surfaces`    | The sortable handle's cursor, touch action, and selection, and an empty grouped host's `--vn-drag-empty` drop area                                                                                                                                                                                                                        |
 | `surfaces/_floater.scss`       | `surfaces`    | The floater host's fraction placement, safe-area and keyboard insets, size cap, toolbar turn, glide transition, and grip cursor and touch target                                                                                                                                                                                          |
 | `surfaces/_follow.scss`        | `surfaces`    | The follow log host's smooth scroll, scroll anchoring, and end sentinel                                                                                                                                                                                                                                                                   |
@@ -9891,11 +9894,12 @@ Add `contrast-outline` to a container to lift its `btn-outline-secondary`, `btn-
 `btn-outline-success`, and `btn-outline-danger` descendants; a `data-vn-copier-copied` button keeps its
 success surface, and a `data-vn-copier-failed` button keeps its danger surface. Secondary ink and borders use `--bs-emphasis-color`;
 primary, success, and danger mix their text-emphasis color equally with that emphasis color. Hover mixes
-92% body background with emphasis color, and active buttons pair the body background as ink with the resting ink
-as their fill. Keyboard focus keeps Bootstrap's own button shadow. Disabled
+92% body background with emphasis color, and an active button, a checked toggle, and the
+toggle of an open menu pair the body background as ink with the resting ink as their fill. Keyboard focus keeps Bootstrap's own button shadow. Disabled
 buttons, whether disabled by attribute or class, `aria-disabled`, or `aria-busy`, use secondary ink
 and Bootstrap's disabled opacity, which a container that also carries
-`contrast-disabled` raises to full opacity. Tokens resolve on each button,
+`contrast-disabled` raises to full opacity; a checked toggle that is disabled keeps the inverted
+pair, with secondary ink as its fill. A refused outline tile keeps its invalid border. Tokens resolve on each button,
 including inside a nested color mode. Outside the scope, Bootstrap's outline treatment stays
 unchanged. The `CLASS_NAMES.veneer.modifiers.contrast.outline` leaf names the scope. The
 `lifts scoped outline ink and borders in every look and distinguishes interactive and disabled states`
@@ -9934,8 +9938,8 @@ Inside a `contrast-field` scope the rule paints `border-color` from `--bs-second
 surface outside the field and the fill inside it. The rule skips each field that draws its own
 border: `form-control-flush`, which draws a secondary underline, a disabled
 field and a host that holds a disabled input, select, text area, or button, whose dropped boundary
-tells it from a field at rest, `is-valid`, `is-invalid`, and a valid or invalid field inside
-`was-validated`. A read-only field keeps the boundary, and so does a select whose placeholder
+tells it from a field at rest, `is-valid`, `is-invalid`, a valid or invalid field inside
+`was-validated`, and a `tags` host whose `tags-input` carries `aria-invalid="true"`. A read-only field keeps the boundary, and so does a select whose placeholder
 option is disabled. A field with the focus, and a Tagger host with the focus inside it, draw the edge
 in `--bs-link-color`, because the pale tint that Bootstrap paints there reads 2.06:1 on the light
 body; the ring stays the ring of the pack. The rule lifts the edge of a `btn-body` with the fields, at rest, under the
@@ -9976,7 +9980,9 @@ the check input keeps Bootstrap's own dimming. A disabled text control, select, 
 list item, and navbar link keep Bootstrap's paint, which already reads 4.5:1 or more or, for a navbar
 link, shows on no page. In a `btn-group`, a `btn-group-vertical`, and an `input-group`, neighbors share
 one edge, so inside `contrast-outline`, `contrast-field`, and `contrast-disabled` an enabled control
-paints over a disabled button and keeps its whole edge. A `btn-group` without a `dropdown-menu` holds
+paints over a disabled button or field beside it and keeps its whole edge. The rule covers an addon, a
+`form-floating` wrapper, and a nested group. A validated field keeps the layer that Bootstrap gives it,
+and a focused button keeps its ring in front while it is `aria-disabled` or `aria-busy`. A `btn-group` without a `dropdown-menu` holds
 these layers inside itself through `isolation`, so no button covers a stuck header. The
 `keeps the edge that an enabled control shares with a disabled button, in a row, in a column, and beside a field, in %s`
 case reads each pair by pixel, and the
@@ -11090,7 +11096,8 @@ a visible control keeps its control's own check and draws no `::before` mark. Un
 checked button tiles keep `Highlight` and `HighlightText` with an unadjusted check, bare checked
 tiles draw their check in `CanvasText`, and checked card tiles draw a `Highlight` border. Under
 contrast scopes, `contrast-field` lifts unchecked `btn-body` borders while leaving checked tiles
-primary, `contrast-outline` inverts checked outline toggles, and `contrast-disabled` inverts checked
+primary, `contrast-outline` inverts checked outline toggles, a disabled one at Bootstrap's disabled
+opacity, and leaves a refused tile its invalid border, and `contrast-disabled` inverts checked
 disabled toggles at full opacity.
 
 The `CLASS_NAMES.veneer.modifiers.tile` leaf names the class beside `level`. The

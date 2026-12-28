@@ -2130,8 +2130,8 @@ export function createFooter(document: Document): HTMLElement {
  * @returns A detached `div` holding the page.
  *
  * @remarks
- * The header holds the brand link with its `bi-layers-half` mark, the Bootstrap pin from `lg`, the
- * Primary navigation, which takes a second row below `md`, the Color mode group from `createChoices`,
+ * The header holds the brand link with its `bi-layers-half` mark, the Bootstrap pin from `xl`, the
+ * Primary navigation, which takes a second row below `lg`, the Color mode group from `createChoices`,
  * the Theme dropdown menu, the Go to button from `md`, the Contents button below `xl`, and the status
  * line that reads `describeState(theme, pack)`. Its only `.btn` elements are the Light, Dark, and
  * System buttons, the Theme menu toggle, Go to, and Contents. Each theme menu item points at a
