@@ -277,7 +277,7 @@
 | `binding`  | none                            | none    | `{ feedback, summary, defer, reveal, presentations, on, error }` of `@orkestrel/form`                         |
 | `guarded`  | none                            | `true`  | Asks before the page unloads with unsaved changes                                                             |
 | `reserved` | `data-vn-reserved`, by presence | `false` | Keeps one line free in each `data-vn-feedback` host for its message                                           |
-| `on`       | none                            | none    | Listeners `submit`, `dirty`, `clean`, `render`, `error`                                                       |
+| `on`       | none                            | none    | Listeners `submit`, `refuse`, `dirty`, `clean`, `render`, `error`                                             |
 
 | Member     | Returns                | Effect                                                                  |
 | ---------- | ---------------------- | ----------------------------------------------------------------------- |

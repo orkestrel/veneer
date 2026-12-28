@@ -185,7 +185,7 @@ createVeneer(document, { plugins: [...createBootstrapPlugins(), createVeneerCopi
 </body>
 ```
 
-- On every screen of an application, write this frame. Change only the `h1`, the content of `main`, and the link with `active` and `aria-current="page"`.
+- On every screen of an application, write this frame. Change only the `h1`, the content of `main`, and the link with `aria-current="page"`.
 - For each group of links, write one `nav` with a title. Put a count in a link with `ms-auto`.
 - Refuse a second sidebar or a second list of links for the phone.
 - Start each `id` of a group title with `nav-`, as `nav-freight` does, so that no field of a screen takes the same one.

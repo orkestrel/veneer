@@ -2491,9 +2491,9 @@ export function readSkill(root: string): Readonly<Record<string, string>> {
 }
 
 /**
- * Collects each icon that the cards and the fences of the skill name.
+ * Collects each icon that the cards, the tables, and the fences of the skill name.
  * @param skill - The files of the skill, as {@link readSkill} returns them.
- * @returns The names in the `Symbols` rows and in each `use`, each one time, in alphabetical order.
+ * @returns The names in the `Symbols` rows, in the cells of each `Icon` column, and in each `use`, each one time, in alphabetical order.
  * @example
  * collectSkillSymbols({ 'references/engines.md': '| Symbols | `eye`, `copy` |' }) // ['copy', 'eye']
  */
@@ -2502,6 +2502,9 @@ export function collectSkillSymbols(skill: Readonly<Record<string, string>>): re
 		...[...text.matchAll(/^\| Symbols .*$/gmu)].flatMap(([row]) =>
 			[...row.matchAll(/`([^`]+)`/gu)].map(([, name = '']) => name),
 		),
+		...readSkillTables(text)
+			.flat()
+			.flatMap(({ Icon = '' }) => [...Icon.matchAll(/`([^`]+)`/gu)].map(([, name = '']) => name)),
 		...[...text.matchAll(/<use href="#([a-z0-9-]+)"/gu)].map(([, name = '']) => name),
 	])
 	return [...new Set(names)].toSorted()
