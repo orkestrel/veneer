@@ -188,7 +188,7 @@ index fd32a10b..de8e4848 100644
  	></textarea>
  </div>
 diff --git a/skills/enterprise-veneer/references/engines-components.md b/skills/enterprise-veneer/references/engines-components.md
-index 64e985ae..2d558167 100644
+index 64e985ae..3c514aa2 100644
 --- a/skills/enterprise-veneer/references/engines-components.md
 +++ b/skills/enterprise-veneer/references/engines-components.md
 @@ -351,7 +351,7 @@ Rules:
@@ -200,14 +200,16 @@ index 64e985ae..2d558167 100644
  	<a class="nav-link" href="#claims">Claims</a>
  	<div class="dropdown" data-vn-overflow-more hidden>
  		<button
-@@ -536,6 +536,7 @@ Rules:
+@@ -536,7 +536,8 @@ Rules:
  - Author one stack for the page, with one template for each look, and a second one only inside a dialog that raises results of its own. Write `data-vn-overlay` where the page opens a `modal` or an `offcanvas`.
  - Pass `autohide: false` to keep a toast until it is dismissed. Pass `delay` to end an alert, or a toast that holds a control beside its close button.
  - Pass one `key` to turn work that waits into its result in the same toast.
+-- Commit an Undo toast's work on `release.vn.toaster`, for each toast that your Undo handler did not record.
 +- For `Undo`, write one more `template` with a `button` beside `data-vn-toast-text`, push it by `template` with a `delay`, and hear the `click` of that button on the element that `push` returns.
- - Commit an Undo toast's work on `release.vn.toaster`, for each toast that your Undo handler did not record.
++- Where the page can put the thing back, run the action at the press, and put the thing back in the `click` of `Undo`. Where a server or a send cannot take the action back, hold that call until `release.vn.toaster` names the toast, and make it only where your `Undo` handler recorded no press for that toast.
  - Put `data-vn-toast-text` on a `span` beside a button or a glyph, never around it. Give an alert a glyph.
  - Phone: write no width. Under `sm`, a `position-fixed` stack and its toasts take the full width.
+ 
 @@ -560,7 +561,7 @@ Rules:
  		Projects
  	</div>
@@ -415,7 +417,7 @@ index d8868367..ba93c3ca 100644
  
  ## VeneerTime
 diff --git a/skills/enterprise-veneer/references/engines-forms.md b/skills/enterprise-veneer/references/engines-forms.md
-index 7e43742c..8ad50e5b 100644
+index 7e43742c..ef03ad94 100644
 --- a/skills/enterprise-veneer/references/engines-forms.md
 +++ b/skills/enterprise-veneer/references/engines-forms.md
 @@ -4,7 +4,7 @@
@@ -462,7 +464,15 @@ index 7e43742c..8ad50e5b 100644
  - To drop each element that Markdown lacks with its words, pass `sanitize: (html) => renderHTML(createHTML(html).sanitize({ elements: MARKDOWN_ELEMENTS, attributes: MARKDOWN_ATTRIBUTES }).document)`, with `createHTML` and `renderHTML` of `@orkestrel/html` and both lists of `@orkestrel/markdown`: the engine calls it on the `textarea`, on the region at the start, and on each paste, before its own markup law.
  - Where your server takes the value, sanitize the markup again.
  - Store the value as Markdown by `patterns.md` § Show formatted text.
-@@ -246,15 +247,7 @@
+@@ -239,22 +240,14 @@
+ | --------- | --------------------------------------------------------------------------------------------------------------------- |
+ | Take when | A rule can refuse a field, or the reader can leave with edits                                                         |
+ | Refuse    | `is-invalid` writes of your own; a copy of the values that you compare; a document where the markup states every rule |
+-| Create    | `createVeneerForm(form, options)`; `createVeneerFormPlugin(options)`                                                  |
++| Create    | `createVeneerFormPlugin(options)`; `createVeneerForm(form, options)` in its place by `scope.md` § Resolve options     |
+ | Host      | `data-vn-form` on a `form`                                                                                            |
+ 
+ ```html
  <form class="card shadow-sm" data-vn-form aria-label="Vessel">
  	<div class="card-body">
  		<label class="form-label" for="vessel">Vessel (required)</label>
@@ -488,7 +498,15 @@ index 7e43742c..8ad50e5b 100644
  - Beside a document that you pass, leave each `data-vn-feedback` element empty and write the sentence as `message` of the field: `{ control: 'text', name: 'vessel', message: 'Enter the name of the vessel.' }`.
  - After `destroy()`, expect each element to hold the sentence that you wrote.
  - For a rule that no attribute states, pass `rules`, keyed by the `name` of the control: `rules: { port: { custom } }`.
-@@ -356,12 +349,12 @@
+@@ -341,6 +334,7 @@
+ - Read `minimum` and `maximum` as a count of characters for text, and as the value for a number.
+ - Word each rule in `messages` by its name: `messages: { required: 'Enter a vessel.' }`.
+ - To read another field, write `custom`, return `true` or the message, and pass a blank field: `custom: (value, values) => value === undefined || value === values.port || 'Choose the same port.'`.
++- Under a `select` with `multiple`, as in `engines-lists.md` § VeneerTagger, and under checkboxes of one name, read `value` in `custom` as the list of the chosen values, empty where none is chosen. Test its length, not `value === undefined`: `custom: (value) => (Array.isArray(value) && value.length > 0) || 'Choose a carrier.'`.
+ - Pass `rules` and `binding` in a factory call: a plugin gives one of each to every form, and a key of `rules` that a form lacks stops that form with `FORM_OPTIONS`.
+ - For a message element outside the form, or one that your script draws, pass `binding: { feedback: new Map([['vessel', element]]) }` in a factory call, and the element of the list as `summary`: there both win over the attributes.
+ - Under `reserved`, give each field a message element: the engine keeps no line for a message that it places after the control.
+@@ -356,12 +350,12 @@
  
  ## VeneerIntake
  
@@ -507,7 +525,7 @@ index 7e43742c..8ad50e5b 100644
  
  ```html
  <div class="drop-zone rounded-3 p-3" data-vn-intake="papers" data-vn-limit-size="5242880">
-@@ -402,11 +395,11 @@
+@@ -402,11 +396,11 @@
  | `over`               | `boolean`          | Files are dragged over the host                                            |
  | `command="--browse"` | none               | Opens the file chooser of the input; nothing while the input is `disabled` |
  
@@ -524,7 +542,7 @@ index 7e43742c..8ad50e5b 100644
  
  | Code             | Thrown when                                                                                                                                                                                             |
  | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-@@ -417,11 +410,14 @@
+@@ -417,11 +411,14 @@
  - Take the files from `accept.vn.intake` and send them yourself: the engine empties the input and keeps no file.
  - List extensions and types in `accept`, as in `.png,image/png`. Write no wildcard but `image/*`, `audio/*`, and `video/*`: any other refuses every batch.
  - For each `reason`, write one sentence in the `output`: `format`, `size`, `count`, or `unreadable`, an entry that the browser cannot read.
@@ -541,7 +559,7 @@ index 7e43742c..8ad50e5b 100644
  - To follow a drag, observe `data-vn-over` on the host: no event reports it.
  - After `destroy()`, expect `data-vn-over` gone and the selection of the input kept.
  
-@@ -436,7 +432,7 @@
+@@ -436,7 +433,7 @@
  
  ```html
  <fieldset>
@@ -550,7 +568,7 @@ index 7e43742c..8ad50e5b 100644
  	<div id="rate" data-vn-interval data-vn-gap="5">
  		<input
  			class="form-range"
-@@ -668,7 +664,6 @@ window.addEventListener('pageshow', write)
+@@ -668,7 +665,6 @@ window.addEventListener('pageshow', write)
  				type="number"
  				min="1"
  				max="900"
@@ -558,7 +576,7 @@ index 7e43742c..8ad50e5b 100644
  				autocomplete="off"
  				required
  				aria-describedby="weight-refusal"
-@@ -688,7 +683,6 @@ window.addEventListener('pageshow', write)
+@@ -688,7 +684,6 @@ window.addEventListener('pageshow', write)
  				id="city"
  				name="city"
  				type="text"
@@ -566,7 +584,7 @@ index 7e43742c..8ad50e5b 100644
  				autocomplete="off"
  				required
  				aria-describedby="city-refusal"
-@@ -743,6 +737,8 @@ window.addEventListener('pageshow', write)
+@@ -743,6 +738,8 @@ window.addEventListener('pageshow', write)
  - Name each step unlike every field, as `step-cost` beside the field `cost`: `form.elements` reads both names.
  - To take the messages of § VeneerForm, add `data-vn-form` to the same form and name the field of each `invalid-feedback` in `data-vn-feedback`.
  - Under `md`, hide the markers and keep the status line: `screen.md` § Mark the current step.
@@ -824,7 +842,7 @@ index efbd0d60..8b43ba2e 100644
  				><span>Parcels</span></a
 diff --git a/skills/enterprise-veneer/references/notices.md b/skills/enterprise-veneer/references/notices.md
 new file mode 100644
-index 00000000..cd763b72
+index 00000000..942bfc1e
 --- /dev/null
 +++ b/skills/enterprise-veneer/references/notices.md
 @@ -0,0 +1,79 @@
@@ -843,7 +861,7 @@ index 00000000..cd763b72
 +| `node_modules/@orkestrel/` | `node_modules/@orkestrel/scaffold/dist/host/agents/skills/enterprise-bootstrap/references/signals.md` | `node_modules/@orkestrel/scaffold/dist/agents/skills/enterprise-bootstrap/scripts/resolve.js` |
 +| `.agents/skills/`          | `.agents/skills/enterprise-bootstrap/references/signals.md`                                           | `.agents/skills/enterprise-bootstrap/scripts/resolve.ts`                                      |
 +
-+2. List and split the messages, and read their facts, as the steps under the heading Resolve each message of `BASE` state. Read each fact of this file by the `from` cell of its row under § Axes. Leave out a fact that the task does not state.
++2. List and split the messages, and read their facts, as the steps under the heading Resolve each message of `BASE` state. Leave out what the paragraph that precedes that heading refuses as a message. Resolve a result that the reader can take back by `surfaces.md` § Resolve each surface alone, and write no notice for it. Read each fact of this file by the `from` cell of its row under § Axes. Leave out a fact that the task does not state.
 +3. Run `SCRIPT` with `BASE`, then `NOTICES`, then one `--fact NAME=VALUE` for each fact that you read. Take its flags and its exit codes from `enterprise-bootstrap` § Resolve form controls.
 +4. When the script names an absent fact, a fact of this file included, follow the step of `BASE` for an absent fact: ask where a person can answer, and otherwise pass the value that the task supports best and list the fact in the report as assumed. Run the script again.
 +5. When the script refuses a fact or finds no row, follow the step of `BASE` for that case.
@@ -930,7 +948,7 @@ index a30f4b73..3a33eaa7 100644
  - Take `text-body-secondary` and `text-KEY-emphasis` off the words inside an active item.
  - Mark a checked item among many by the check of its own control. Where the whole item answers the press, add `border-primary bg-primary-subtle` to its `card` or its tile.
 diff --git a/skills/enterprise-veneer/references/patterns.md b/skills/enterprise-veneer/references/patterns.md
-index 5a6cd0fc..e41c4d95 100644
+index 5a6cd0fc..686c8731 100644
 --- a/skills/enterprise-veneer/references/patterns.md
 +++ b/skills/enterprise-veneer/references/patterns.md
 @@ -11,40 +11,24 @@
@@ -981,7 +999,7 @@ index 5a6cd0fc..e41c4d95 100644
  - Under `data-vn-confirm-kept`, write an `id` on the button, put its `status` line in an `output` whose `for` names that `id`, paint the line by § Report a result, and pass the sentence in `describe`: `describe: () => 'Press Discard again to drop your changes.'` Leave the armed look and its return to the engine, by `engines-components.md` § VeneerConfirm. Write the result of the action in the `click` of the button, which runs after the engine put the line back.
  - Where the action can have nothing to lose, pass `when`: `when: () => model.dirty`.
  - For a question, put the button and the question in the two `tab-pane` of one `tab-content level`. Write `role="alertdialog"` and `aria-labelledby` on the question, with the verb and `Cancel` as its buttons. Move `active` to it, focus `Cancel`, take Escape as `Cancel`, and return the focus to the button.
-+- Where the task asks that no slip runs an action and also that the reader can take it back, write both parts: two presses on the button by `engines-components.md` § VeneerConfirm, then, in its `click`, the action and the `Undo` toast of `engines-components.md` § VeneerToaster, pushed with the `delay` that the task states, or else `5000`. Before a removal, read the index of the record. On `Undo`, put the record back at that index, in a grid by `model.rows.add(row)` then `model.rows.move(key, index)`, and focus it.
++- Where the task asks that no slip runs an action and also that the reader can take it back, write both parts: two presses on the button by `engines-components.md` § VeneerConfirm, then, in its `click`, the `Undo` toast of `engines-components.md` § VeneerToaster, pushed with the `delay` that the task states, or else `5000`. Run the action at the press, or hold it until the toast leaves, by the rules of that card. Before a removal, read the index of the record. On `Undo`, put the record back at that index, in a grid by `model.rows.add(row)` then `model.rows.move(key, index)`, and focus it.
  - After a removal, focus the next row, then the row before it, then the button that adds one.
  
  ## Save a form
@@ -1003,15 +1021,17 @@ index 5a6cd0fc..e41c4d95 100644
  | Files                    | A `card` as the host of `createVeneerAttach`; `drop-zone` around the input; a `button` that opens the file, from `render`, in each row; `createVeneerSplitter` over the list and the details; `active` on the open file                                                                                                                            | Stack the list over the details by `screen.md` § Stack on a phone                                                                                                                                             |
  | Workspace of documents   | A list with a search; one draft under `createVeneerForm`; a `modal` for a name; `createVeneerConfirm` on `Remove`                                                                                                                                                                                                                                  | Put the list before the draft, each at its own height                                                                                                                                                         |
  | Dispatch                 | `offcanvas-lg offcanvas-start` with the views as `nav-pills`; the figures by § Show a figure with its trend; `createVeneerTable`; a `timeline` of events; `createVeneerConfirm` on `Resolve`; `createVeneerToaster` with `Undo`                                                                                                                    | Write the compared period one time, beside the heading, and rewrite the figures in place when the period changes                                                                                              |
-@@ -229,7 +213,6 @@ export function bindRates(
+@@ -229,8 +213,8 @@ export function bindRates(
  
  - Draw one element for a phone and a desktop. Refuse a second copy under `d-lg-none` or `d-md-none`.
  - Write `btn btn-link p-0 fw-bold link-body-emphasis text-decoration-none` on a sort button, with `text-start`, or with `text-end` over a column of figures.
 -- Write `position-relative` on a `table-responsive` whose table holds a `visually-hidden` label.
  - Put a check box on `bg-body`, and refuse `bg-body-tertiary` under it.
++- Over a table, put the search and one control in a `d-flex gap-2` bar, with `flex-grow-1 min-w-0` on the search. For two controls or more, write `d-flex flex-wrap gap-2` on the bar and `col-12 col-md` on the search: the controls wrap under it until `md`.
  - Say in words what a filter did to a selection: `3 selected, 1 hidden by the filter`.
  - Answer a refused sign-in with one sentence for both fields, empty the password, and focus it.
-@@ -286,7 +269,7 @@ export function bindRates(
+ 
+@@ -286,7 +270,7 @@ export function bindRates(
  - Clone one `li` of a `template` for each slot and for each item that waits. Write the subject of each button in its `visually-hidden` span: `Depart KLM-418`.
  - For each taken slot, call `createVeneerTimer(host, { deadline, on: { end } })` on its `data-vn-timer` element, with a `Date` in `deadline`. Call `destroy()` on that timer before its row leaves.
  - In `end`, take `hidden` off the `badge`, write `hidden` on the countdown, and write `status-dot-danger` on the dot in the place of `status-dot-primary`.
