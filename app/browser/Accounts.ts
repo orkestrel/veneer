@@ -97,7 +97,7 @@ export class Accounts {
 	#opened: GridKey | undefined
 	#editKey: GridKey | undefined
 	#opener: HTMLElement | undefined
-	#restore: HTMLElement | undefined
+	#restore: GridKey | undefined
 	#handoff = false
 	#sequence = 0
 	#undo: AccountChange | undefined
@@ -264,7 +264,7 @@ export class Accounts {
 		})
 		this.#resizer = createVeneerResizer(table)
 		this.#drawer = createBootstrapOffcanvas(detail, { returnFocus: { fallback: [region] } })
-		this.#filters = createBootstrapOffcanvas(filters)
+		this.#filters = createBootstrapOffcanvas(filters, { returnFocus: { fallback: [search] } })
 		this.#dialog = createBootstrapModal(editor, { returnFocus: { fallback: [region] } })
 		this.#toaster = createVeneerToaster(notifications, {
 			overlay: true,
@@ -354,6 +354,7 @@ export class Accounts {
 			this.#segment = ''
 			this.#filter()
 			if (this.#filters.isShown()) {
+				// The drawer returns the focus to its opener first, so the search takes it after that.
 				this.#filters.element.addEventListener(
 					BOOTSTRAP_OFFCANVAS_EVENTS.hidden,
 					() => this.#search.focus(),
@@ -971,7 +972,6 @@ export class Accounts {
 				receipt,
 			)
 			document.abort(receipt)
-			this.#form.querySelector<HTMLInputElement>('input[name="name"]')?.focus()
 			return
 		}
 		const row: Record<string, GridCell> = {
@@ -1016,7 +1016,7 @@ export class Accounts {
 		this.#dialog.hide()
 	}
 
-	// Chooses where focus lands after the editor closes and reports a row the filters or sort moved.
+	// Records the saved account key for focus return and reports a row the filters or sort moved.
 	#locate(key: GridKey, created: boolean): void {
 		const table = this.#table
 		const filters = table.filter.filters()
@@ -1024,11 +1024,8 @@ export class Accounts {
 		const index = sortGridRows(table.schema, matched, table.sort.orders()).findIndex(
 			(row) => row.id === key,
 		)
-		const clear = this.#host.querySelector<HTMLButtonElement>('[data-accounts-clear]')
+		this.#restore = key
 		if (index < 0) {
-			this.#restore = clear?.checkVisibility()
-				? clear
-				: (this.#host.querySelector<HTMLElement>('[data-accounts-filters-trigger]') ?? this.#region)
 			this.#announce(
 				`Account ${created ? 'created' : 'saved'}, hidden by these filters.`,
 				'warning',
@@ -1043,23 +1040,27 @@ export class Accounts {
 			`Account ${created ? 'created' : 'saved'}.${moved ? ` It is on page ${page}.` : ''}`,
 			'success',
 		)
-		// The binding renders on a later task; render now so the row's controls exist to focus. The
-		// row's selection box takes focus because it sits at the table start: where the table scrolls
-		// sideways, focusing Open would carry the saved name out of view.
-		this.#binding.binding.refresh()
-		this.#restore =
-			this.#host
-				.querySelector(`[data-accounts-open="${CSS.escape(key)}"]`)
-				?.closest('tr')
-				?.querySelector<HTMLElement>('input') ?? undefined
 	}
 
-	// Aborts an unsaved receipt, releases the editor document, and restores focus.
+	// Aborts an unsaved receipt, releases the editor document, and redirects focus after a save ahead of a live opener.
 	#dismiss(): void {
 		this.#release()
-		if (this.#restore !== undefined)
-			returnFocus(this.#dialog.element, this.#restore, { fallback: [this.#region] })
+		const key = this.#restore
 		this.#restore = undefined
+		if (key !== undefined)
+			returnFocus(this.#dialog.element, undefined, {
+				fallback: [
+					// The selection box stands at the row's start, so a wide table keeps the saved name in view.
+					() =>
+						this.#host
+							.querySelector(`[data-accounts-open="${CSS.escape(key)}"]`)
+							?.closest('tr')
+							?.querySelector<HTMLElement>('input'),
+					() => this.#host.querySelector('[data-accounts-clear]'),
+					() => this.#host.querySelector('[data-accounts-filters-trigger]'),
+					this.#region,
+				],
+			})
 	}
 
 	#release(): void {

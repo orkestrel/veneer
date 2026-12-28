@@ -2095,6 +2095,34 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 		const departure = filterMatrixRows(matrix, (row) => row.section === 'Departure')
 		const impossible = filterMatrixRows(matrix, (row) => row.section === 'Impossible pairs')
 		const ownership = filterMatrixRows(matrix, (row) => row.section === 'Document source')
+		const sentence = filterMatrixRows(matrix, (row) => row.section === 'Feedback host sentence')
+		const refusals = [
+			...['idle', 'rule', 'native', 'rule-and-native'],
+			...['custom-or-invalidate', 'rule-plus-custom', 'custom-validity'],
+		]
+		const sentences = [
+			...buildMatrixSubjects({
+				host: ['sentence'],
+				engine: ['live'],
+				document: ['read'],
+				field: refusals,
+			}),
+			...buildMatrixSubjects({
+				host: ['empty'],
+				engine: ['live'],
+				document: ['read', 'passed'],
+				field: refusals.filter((name) => name !== 'idle'),
+			}),
+			...buildMatrixSubjects({
+				host: ['empty'],
+				engine: ['live'],
+				document: ['passed-message'],
+				field: ['rule', 'native', 'rule-and-native'],
+			}),
+			{ host: 'sentence', engine: 'absent', document: 'absent', field: 'idle' },
+			{ host: 'sentence', engine: 'live', document: 'passed', field: 'idle' },
+			{ host: 'sentence', engine: 'ended', document: 'read', field: 'idle' },
+		]
 		const flags = [true, false]
 		const last = ['nothing', 'type', 'blur', 'submit', 'reset']
 		const faults = ['nothing', 'rule', 'native', 'external']
@@ -2169,8 +2197,14 @@ describe('decision matrices under tests/fixtures/matrices', () => {
 			options,
 			path: paths,
 		})
-		expect(matrix.rows).toHaveLength(45)
+		expect(matrix.rows).toHaveLength(57)
 		expect(scanMatrix(matrix)).toStrictEqual([])
+		expect(scanMatrixUnlisted(sentence, 'host', ['sentence', 'empty'])).toStrictEqual([])
+		expect(scanMatrixUnlisted(sentence, 'engine', ['absent', 'live', 'ended'])).toStrictEqual([])
+		expect(scanMatrixUnlisted(sentence, 'field', refusals)).toStrictEqual([])
+		for (const key of ['holds', 'words'])
+			expect(scanMatrixSilent(sentence, sentences, key)).toStrictEqual([])
+		expect(scanMatrixIdle(sentence, sentences)).toStrictEqual([])
 		expect(scanMatrixTransitions(dirtiness, chart)).toStrictEqual([])
 		expect(scanMatrixUnlisted(dirtiness, 'from', states)).toStrictEqual([])
 		expect(scanMatrixUnlisted(dirtiness, 'event', events)).toStrictEqual([])

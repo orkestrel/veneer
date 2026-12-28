@@ -2646,4 +2646,467 @@ describe('VeneerForm', () => {
 			root.remove()
 		}
 	})
+
+	it("takes the sentence a feedback host holds as its field's message for rule and native refusals, over a rule message", async () => {
+		const root = render(
+			'<form>' +
+				'<div data-vn-summary hidden></div>' +
+				'<input name="vessel" required minlength="4">' +
+				'<div class="invalid-feedback" data-vn-feedback="vessel">\n  Enter the name   of the vessel.\n</div>' +
+				'<input name="email" type="email" required>' +
+				'<div class="invalid-feedback" data-vn-feedback="email">Enter a full email address.</div>' +
+				'<input name="code" pattern="[A-Z]{2}-[0-9]{2}">' +
+				'<div class="invalid-feedback" data-vn-feedback="code">Enter a code like AB-12.</div>' +
+				'<input name="count" type="number" min="1" max="5">' +
+				'<div class="invalid-feedback" data-vn-feedback="count">Enter a count from 1 to 5.</div>' +
+				'<input name="note" required>' +
+				'<div class="invalid-feedback" data-vn-feedback="note">   </div>' +
+				'<input name="port" required>' +
+				'<div class="invalid-feedback" data-vn-feedback="port"></div>' +
+				'<button type="submit">Save</button>' +
+				'</form>',
+		)
+		const externalPort = document.createElement('div')
+		externalPort.textContent = 'Choose a port.'
+		root.append(externalPort)
+		document.body.append(root)
+		const form = requireValue(root.querySelector('form'))
+		const vessel = requireValue(form.querySelector<HTMLInputElement>('input[name="vessel"]'))
+		const email = requireValue(form.querySelector<HTMLInputElement>('input[name="email"]'))
+		const code = requireValue(form.querySelector<HTMLInputElement>('input[name="code"]'))
+		const count = requireValue(form.querySelector<HTMLInputElement>('input[name="count"]'))
+		const vesselHost = requireValue(form.querySelector<HTMLElement>('[data-vn-feedback="vessel"]'))
+		const emailHost = requireValue(form.querySelector<HTMLElement>('[data-vn-feedback="email"]'))
+		const codeHost = requireValue(form.querySelector<HTMLElement>('[data-vn-feedback="code"]'))
+		const countHost = requireValue(form.querySelector<HTMLElement>('[data-vn-feedback="count"]'))
+		const noteHost = requireValue(form.querySelector<HTMLElement>('[data-vn-feedback="note"]'))
+		const summary = requireValue(form.querySelector<HTMLElement>('[data-vn-summary]'))
+		const adapter = createVeneerForm(form, {
+			guarded: false,
+			rules: { vessel: { minimum: 4 } },
+			messages: { required: 'Rule message.' },
+			binding: { feedback: new Map([['port', externalPort]]) },
+		})
+		try {
+			expect([
+				adapter.document.field('vessel')?.message,
+				adapter.document.field('email')?.message,
+				adapter.document.field('code')?.message,
+				adapter.document.field('count')?.message,
+				adapter.document.field('note')?.message,
+				adapter.document.field('port')?.message,
+			]).toStrictEqual([
+				'Enter the name of the vessel.',
+				'Enter a full email address.',
+				'Enter a code like AB-12.',
+				'Enter a count from 1 to 5.',
+				undefined,
+				'Choose a port.',
+			])
+
+			form.requestSubmit()
+			expect([
+				vesselHost.textContent,
+				emailHost.textContent,
+				noteHost.querySelector('[data-form-feedback]')?.textContent,
+				externalPort.textContent,
+				summary.querySelectorAll('[data-form-summary] li').length,
+			]).toStrictEqual([
+				'Enter the name of the vessel.',
+				'Enter a full email address.',
+				'Rule message.',
+				'Choose a port.',
+				4,
+			])
+
+			// Rule + native refusal together on vessel, and native-only refusals on email, code, and count.
+			await userEvent.fill(vessel, 'ab')
+			await userEvent.fill(email, 'not-an-email')
+			await userEvent.fill(code, 'bad')
+			await userEvent.fill(count, '99')
+			form.requestSubmit()
+			expect([
+				vesselHost.textContent,
+				emailHost.textContent,
+				codeHost.textContent,
+				countHost.textContent,
+			]).toStrictEqual([
+				'Enter the name of the vessel.',
+				'Enter a full email address.',
+				'Enter a code like AB-12.',
+				'Enter a count from 1 to 5.',
+			])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('empties a feedback host that holds a sentence while the form lives and returns its authored nodes on teardown', () => {
+		const root = render(
+			'<form id="live-form" data-vn-reserved>' +
+				'<input name="code" required>' +
+				'<div class="invalid-feedback" data-vn-feedback="code">Enter a code like <code>NP-12</code>.</div>' +
+				'<button type="submit">Save</button>' +
+				'</form>' +
+				'<form id="throw-form">' +
+				'<input name="title" required>' +
+				'<div class="invalid-feedback" data-vn-feedback="title">Enter a <code>title</code>.</div>' +
+				'</form>' +
+				'<form id="reentrant-form">' +
+				'<input name="name" required>' +
+				'<div class="invalid-feedback" data-vn-feedback="name">Enter a <code>name</code>.</div>' +
+				'</form>' +
+				'<form id="ended-form">' +
+				'<input name="port" required>' +
+				'<div class="invalid-feedback" data-vn-feedback="port">Enter a <code>port</code>.</div>' +
+				'</form>',
+		)
+		document.body.append(root)
+		const liveForm = requireValue(root.querySelector<HTMLFormElement>('#live-form'))
+		const liveHost = requireValue(liveForm.querySelector<HTMLElement>('[data-vn-feedback="code"]'))
+		const liveCode = requireValue(liveHost.querySelector('code'))
+		const liveAuthored = [...liveHost.childNodes]
+		const adapter = createVeneerForm(liveForm, { guarded: false })
+		try {
+			// While live and untouched, the reserved host holds only the hidden binding span and no visible text.
+			const liveSpan = requireValue(liveHost.querySelector<HTMLElement>('[data-form-feedback]'))
+			expect([
+				liveHost.childNodes.length,
+				liveHost.firstElementChild === liveSpan,
+				liveSpan.hidden,
+				liveHost.innerText,
+				liveHost.classList.contains('d-block'),
+				liveHost.classList.contains('min-lh-1'),
+				liveCode.isConnected,
+			]).toStrictEqual([1, true, true, '', true, true, false])
+
+			liveForm.requestSubmit()
+			expect([liveSpan.hidden, liveHost.textContent]).toStrictEqual([
+				false,
+				'Enter a code like NP-12.',
+			])
+
+			adapter.destroy()
+			expect([...liveHost.childNodes]).toStrictEqual(liveAuthored)
+			expect([
+				liveHost.querySelector('code') === liveCode,
+				liveHost.className,
+				liveHost.querySelector('[data-form-feedback]'),
+			]).toStrictEqual([true, 'invalid-feedback', null])
+
+			// Restore exact nodes after a construction throw that runs after hosts are emptied.
+			const throwForm = requireValue(root.querySelector<HTMLFormElement>('#throw-form'))
+			const throwHost = requireValue(
+				throwForm.querySelector<HTMLElement>('[data-vn-feedback="title"]'),
+			)
+			const throwAuthored = [...throwHost.childNodes]
+			const emptiedBeforeThrow: number[] = []
+			const thrown = attempt(() =>
+				createVeneerForm(throwForm, {
+					guarded: false,
+					on: Object.defineProperty({}, 'render', {
+						enumerable: true,
+						get: () => {
+							emptiedBeforeThrow.push(throwHost.childNodes.length)
+							throw new Error('hook boom')
+						},
+					}),
+				}),
+			)
+			expect([thrown.success, emptiedBeforeThrow]).toStrictEqual([false, [0]])
+			expect([...throwHost.childNodes]).toStrictEqual(throwAuthored)
+
+			// Restore exact nodes after reentrant destroy inside initial binding render.
+			const reentrantForm = requireValue(root.querySelector<HTMLFormElement>('#reentrant-form'))
+			const reentrantHost = requireValue(
+				reentrantForm.querySelector<HTMLElement>('[data-vn-feedback="name"]'),
+			)
+			const reentrantAuthored = [...reentrantHost.childNodes]
+			const registry = new VeneerRegistry(document)
+			const plugin = createVeneerFormPlugin()
+			const reentrant = createVeneerForm(reentrantForm, {
+				guarded: false,
+				binding: { on: { render: () => registry.component(plugin, reentrantForm)?.destroy() } },
+			})
+			expect([
+				reentrant.destroyed,
+				reentrantHost.querySelector('[data-form-feedback]'),
+			]).toStrictEqual([true, null])
+			expect([...reentrantHost.childNodes]).toStrictEqual(reentrantAuthored)
+
+			// Restore exact nodes after a hook ends the adapter and then fails its construction.
+			const endedForm = requireValue(root.querySelector<HTMLFormElement>('#ended-form'))
+			const endedHost = requireValue(
+				endedForm.querySelector<HTMLElement>('[data-vn-feedback="port"]'),
+			)
+			const endedAuthored = [...endedHost.childNodes]
+			const emptiedAtEnd: number[] = []
+			const ended = attempt(() =>
+				createVeneerForm(endedForm, {
+					guarded: false,
+					binding: {
+						on: {
+							get render(): () => void {
+								const live = registry.component(plugin, endedForm)
+								for (const component of live === undefined ? [] : [live]) {
+									emptiedAtEnd.push(endedHost.childNodes.length)
+									component.destroy()
+									throw new Error('ended')
+								}
+								return () => undefined
+							},
+						},
+					},
+				}),
+			)
+			expect([ended.success, emptiedAtEnd]).toStrictEqual([false, [0]])
+			expect([...endedHost.childNodes]).toStrictEqual(endedAuthored)
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('refuses a sentence beside a borrowed document with FORM_OPTIONS and a sentence that names no field with FORM_MARKUP', () => {
+		const root = render(
+			'<form id="borrowed">' +
+				'<input name="title" required>' +
+				'<div class="invalid-feedback" data-vn-feedback="title">Enter a title.</div>' +
+				'</form>' +
+				'<form id="borrowed-empty">' +
+				'<input name="title" required>' +
+				'<div class="invalid-feedback" data-vn-feedback="title">   </div>' +
+				'</form>' +
+				'<form id="unknown-text">' +
+				'<input name="title" required>' +
+				'<div class="invalid-feedback" data-vn-feedback="ghost">Missing field.</div>' +
+				'</form>' +
+				'<form id="unknown-blank">' +
+				'<input name="title" required>' +
+				'<div class="invalid-feedback" data-vn-feedback="ghost">   </div>' +
+				'</form>',
+		)
+		const external = document.createElement('div')
+		external.textContent = 'External sentence.'
+		root.append(external)
+		document.body.append(root)
+		const borrowed = requireValue(root.querySelector<HTMLFormElement>('#borrowed'))
+		const borrowedHost = requireValue(
+			borrowed.querySelector<HTMLElement>('[data-vn-feedback="title"]'),
+		)
+		const borrowedNodes = [...borrowedHost.childNodes]
+		const borrowedEmpty = requireValue(root.querySelector<HTMLFormElement>('#borrowed-empty'))
+		const unknownText = requireValue(root.querySelector<HTMLFormElement>('#unknown-text'))
+		const unknownHost = requireValue(
+			unknownText.querySelector<HTMLElement>('[data-vn-feedback="ghost"]'),
+		)
+		const unknownNodes = [...unknownHost.childNodes]
+		const unknownBlank = requireValue(root.querySelector<HTMLFormElement>('#unknown-blank'))
+		const model = createAdapterFormDocument()
+		const blankBorrowed = createVeneerForm(borrowedEmpty, { document: model, guarded: false })
+		const blankUnknown = createVeneerForm(unknownBlank, { guarded: false })
+		try {
+			const direct = attempt(() => createVeneerForm(borrowed, { document: model, guarded: false }))
+			expect([
+				direct.success,
+				!direct.success && isVeneerError(direct.error) ? direct.error.code : undefined,
+				!direct.success && isVeneerError(direct.error)
+					? direct.error.message.includes('title')
+					: false,
+				!direct.success && isVeneerError(direct.error) ? direct.error.context?.field : undefined,
+				model.status,
+			]).toStrictEqual([false, 'FORM_OPTIONS', true, 'title', 'editing'])
+			expect([...borrowedHost.childNodes]).toStrictEqual(borrowedNodes)
+
+			const resolved = attempt(() =>
+				createVeneerForm(borrowedEmpty, {
+					document: () => model,
+					binding: { feedback: new Map([['title', external]]) },
+					guarded: false,
+				}),
+			)
+			blankBorrowed.destroy()
+			const resolvedFresh = attempt(() =>
+				createVeneerForm(borrowedEmpty, {
+					document: () => model,
+					binding: { feedback: new Map([['title', external]]) },
+					guarded: false,
+				}),
+			)
+			expect([
+				resolved.success,
+				resolvedFresh.success,
+				!resolvedFresh.success && isVeneerError(resolvedFresh.error)
+					? resolvedFresh.error.code
+					: undefined,
+				!resolvedFresh.success && isVeneerError(resolvedFresh.error)
+					? resolvedFresh.error.message.includes('title')
+					: false,
+				external.textContent,
+			]).toStrictEqual([true, false, 'FORM_OPTIONS', true, 'External sentence.'])
+
+			const unknown = attempt(() => createVeneerForm(unknownText, { guarded: false }))
+			expect([
+				unknown.success,
+				!unknown.success && isVeneerError(unknown.error) ? unknown.error.code : undefined,
+				!unknown.success && isVeneerError(unknown.error) ? unknown.error.context?.field : undefined,
+			]).toStrictEqual([false, 'FORM_MARKUP', 'ghost'])
+			expect([...unknownHost.childNodes]).toStrictEqual(unknownNodes)
+
+			expect(blankUnknown.document.field('title')?.rule?.required).toBe(true)
+		} finally {
+			blankBorrowed.destroy()
+			blankUnknown.destroy()
+			model.destroy()
+			root.remove()
+		}
+	})
+
+	it('keeps the words of a custom rule and of an invalidation beside an authored sentence', async () => {
+		const root = render(
+			'<form>' +
+				'<input name="vessel" required>' +
+				'<div class="invalid-feedback" data-vn-feedback="vessel">Enter a vessel.</div>' +
+				'<input name="port" required>' +
+				'<div class="invalid-feedback" data-vn-feedback="port">Enter a port.</div>' +
+				'<input name="code">' +
+				'<div class="invalid-feedback" data-vn-feedback="code">Enter a code.</div>' +
+				'<button type="submit">Save</button>' +
+				'</form>',
+		)
+		document.body.append(root)
+		const form = requireValue(root.querySelector('form'))
+		const vessel = requireValue(form.querySelector<HTMLInputElement>('input[name="vessel"]'))
+		const code = requireValue(form.querySelector<HTMLInputElement>('input[name="code"]'))
+		const vesselHost = requireValue(form.querySelector<HTMLElement>('[data-vn-feedback="vessel"]'))
+		const portHost = requireValue(form.querySelector<HTMLElement>('[data-vn-feedback="port"]'))
+		const codeHost = requireValue(form.querySelector<HTMLElement>('[data-vn-feedback="code"]'))
+		const adapter = createVeneerForm(form, {
+			guarded: false,
+			rules: {
+				vessel: {
+					custom: (value) => (value === 'Blocked' ? 'Vessel is blocked.' : true),
+				},
+				port: {
+					custom: () => 'Port is closed.',
+				},
+			},
+		})
+		try {
+			// Custom rule alone on vessel; named rule plus custom on port.
+			await userEvent.fill(vessel, 'Blocked')
+			form.requestSubmit()
+			expect([vesselHost.textContent, portHost.textContent]).toStrictEqual([
+				'Vessel is blocked.',
+				'Enter a port.\nPort is closed.',
+			])
+
+			// External invalidation alone on code, and named rule plus invalidation on vessel.
+			await userEvent.clear(vessel)
+			await userEvent.fill(code, 'NP-12')
+			adapter.document.invalidate('code', 'Code already taken.')
+			form.requestSubmit()
+			adapter.document.invalidate('vessel', 'Server refused vessel.')
+			expect([codeHost.textContent, vesselHost.textContent]).toStrictEqual([
+				'Code already taken.',
+				'Enter a vessel.\nServer refused vessel.',
+			])
+
+			// Authored setCustomValidity keeps its own text.
+			adapter.document.clear()
+			code.setCustomValidity('Browser custom check.')
+			form.requestSubmit()
+			expect(codeHost.textContent).toBe('Browser custom check.')
+			code.setCustomValidity('')
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('reads feedback host sentences at construction alone and ignores a host added or changed later', async () => {
+		const root = render(
+			'<form>' +
+				'<input name="title" required>' +
+				'<input name="note" required>' +
+				'<div class="invalid-feedback" data-vn-feedback="title">Enter a title.</div>' +
+				'<button type="submit">Save</button>' +
+				'</form>',
+		)
+		document.body.append(root)
+		const form = requireValue(root.querySelector('form'))
+		const errors = createRecorder<readonly [unknown]>()
+		const adapter = createVeneerForm(form, {
+			guarded: false,
+			on: { error: ({ detail }) => errors.handler(detail.error) },
+		})
+		try {
+			const lateNote = document.createElement('div')
+			lateNote.setAttribute('data-vn-feedback', 'note')
+			lateNote.textContent = 'Late note sentence.'
+			const lateGhost = document.createElement('div')
+			lateGhost.setAttribute('data-vn-feedback', 'ghost')
+			lateGhost.textContent = 'Late ghost sentence.'
+			form.append(lateNote, lateGhost)
+			await waitForDelay(15)
+
+			expect([
+				adapter.document.field('title')?.message,
+				adapter.document.field('note')?.message,
+				errors.count,
+			]).toStrictEqual(['Enter a title.', undefined, 0])
+
+			form.requestSubmit()
+			expect([
+				requireValue(form.querySelector<HTMLElement>('[data-vn-feedback="title"]')).textContent,
+				lateNote.textContent,
+			]).toStrictEqual(['Enter a title.', 'Late note sentence.'])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
+
+	it('takes the sentence from the first feedback host in document order when two hosts name one field', () => {
+		const root = render(
+			'<form>' +
+				'<input name="title" required>' +
+				'<div id="first" class="invalid-feedback" data-vn-feedback="title">First sentence.</div>' +
+				'<div id="second" class="invalid-feedback" data-vn-feedback="title">Second sentence.</div>' +
+				'<button type="submit">Save</button>' +
+				'</form>',
+		)
+		document.body.append(root)
+		const form = requireValue(root.querySelector('form'))
+		const first = requireValue(form.querySelector<HTMLElement>('#first'))
+		const second = requireValue(form.querySelector<HTMLElement>('#second'))
+		const adapter = createVeneerForm(form, { guarded: false })
+		try {
+			const firstSpan = requireValue(first.querySelector<HTMLElement>('[data-form-feedback]'))
+			expect([
+				adapter.document.field('title')?.message,
+				first.childNodes.length,
+				first.firstElementChild === firstSpan,
+				firstSpan.hidden,
+				first.innerText,
+				second.textContent,
+			]).toStrictEqual(['First sentence.', 1, true, true, '', 'Second sentence.'])
+
+			form.requestSubmit()
+			expect([first.textContent, second.textContent]).toStrictEqual([
+				'First sentence.',
+				'Second sentence.',
+			])
+
+			adapter.destroy()
+			expect([first.textContent, second.textContent]).toStrictEqual([
+				'First sentence.',
+				'Second sentence.',
+			])
+		} finally {
+			adapter.destroy()
+			root.remove()
+		}
+	})
 })

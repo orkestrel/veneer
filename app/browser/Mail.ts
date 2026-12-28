@@ -1,6 +1,7 @@
 import type { FormInterface, FormSchema, FormSubmission, FormValues } from '@orkestrel/form'
 import type {
 	BootstrapButtonInterface,
+	FocusReturnOptions,
 	VeneerConfirmInterface,
 	VeneerTaggerInterface,
 	VeneerTaggerNotice,
@@ -23,7 +24,6 @@ import { arrayOf, isString } from '@orkestrel/contract'
 import {
 	BOOTSTRAP_BUTTON_EVENTS,
 	BOOTSTRAP_MODAL_EVENTS,
-	BOOTSTRAP_OFFCANVAS_EVENTS,
 	createBootstrapButton,
 	createVeneerConfirm,
 	createVeneerTagger,
@@ -33,6 +33,7 @@ import {
 	createVeneerTime,
 	createVeneerToaster,
 	createVeneerForm,
+	returnFocus,
 	showPane,
 } from '@src/browser'
 import { ACCESS_ACCOUNT, MAIL_CONTACTS, MAIL_FOLDERS, MAIL_MESSAGES } from './constants.js'
@@ -112,6 +113,12 @@ export class Mail implements PageInterface {
 	readonly #items = new Map<string, HTMLLIElement>()
 	readonly #flags = new Map<string, BootstrapButtonInterface>()
 	readonly #openers = new Map<string, HTMLButtonElement>()
+	readonly #focusReturn: FocusReturnOptions = {
+		fallback: [
+			() => (this.#selected === undefined ? undefined : this.#openers.get(this.#selected)),
+			() => this.#title,
+		],
+	}
 	readonly #times = new Map<string, HTMLTimeElement>()
 	readonly #clocks = new Map<string, VeneerTimeInterface>()
 	readonly #checked = new Set<string>()
@@ -262,8 +269,8 @@ export class Mail implements PageInterface {
 			this.#labelList.append(item)
 		}
 		this.#folders = createBootstrapOffcanvas(folders)
-		this.#drawer = createBootstrapOffcanvas(this.#reader)
-		this.#modal = createBootstrapModal(dialog, { returnFocus: { fallback: [this.#title] } })
+		this.#drawer = createBootstrapOffcanvas(this.#reader, { returnFocus: this.#focusReturn })
+		this.#modal = createBootstrapModal(dialog, { returnFocus: this.#focusReturn })
 		contacts.replaceChildren(...MAIL_CONTACTS.map((contact) => this.#contact(contact)))
 		this.#recipient = createVeneerTagger(recipient, {
 			describe: (notice) => this.#describe(notice),
@@ -325,11 +332,6 @@ export class Mail implements PageInterface {
 			() => {
 				if (this.#replyInput.value.trim() !== '') this.#reset()
 			},
-			listenerOptions,
-		)
-		this.#reader.addEventListener(
-			BOOTSTRAP_OFFCANVAS_EVENTS.hidden,
-			() => this.#return(),
 			listenerOptions,
 		)
 		dialog.addEventListener(BOOTSTRAP_MODAL_EVENTS.hidden, () => this.#release(), listenerOptions)
@@ -1049,14 +1051,7 @@ export class Mail implements PageInterface {
 	// Focus returns to the chosen message, or to the list heading when no message remains in view.
 	#return(): void {
 		if (this.#lifetime.signal.aborted || this.#modal.phase !== 'hidden') return
-		const opener = this.#selected === undefined ? undefined : this.#openers.get(this.#selected)
-		if (
-			opener !== undefined &&
-			opener.isConnected &&
-			opener.checkVisibility({ visibilityProperty: true })
-		)
-			opener.focus()
-		else this.#title.focus()
+		returnFocus(this.#reader, undefined, this.#focusReturn)
 	}
 
 	#write(id: string | undefined, opener: HTMLElement): void {

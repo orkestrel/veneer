@@ -3087,7 +3087,7 @@ export interface VeneerFormInterface extends VeneerComponentInterface {
 	readonly element: HTMLFormElement
 	readonly document: FormInterface
 	readonly binding: FormBindingInterface
-	/** Releases presentation and binding resources, destroying a document read from markup after the binding and retaining a borrowed one. */
+	/** Releases presentation and binding resources, returns each feedback host its authored content, and destroys a document read from markup after the binding; a borrowed one stays. */
 	destroy(): void
 }
 
@@ -3110,9 +3110,9 @@ export interface VeneerFormEventMap {
 
 /** Configures a form document, markup-read rules and messages, native form binding, departure protection, feedback reservation, and DOM hooks. */
 export interface VeneerFormOptions {
-	/** Supplies a borrowed form document, or a resolver returning one per form. Default: a document read from the markup, owned and destroyed by the adapter; the read document holds the answers (so a returning control takes the document's answer) and the adapter owns the `disabled` state of a field whose control is absent. */
+	/** Supplies a borrowed form document, or a resolver returning one per form. Default: a document read from the markup, owned and destroyed by the adapter; the read document holds the answers (so a returning control takes the document's answer) and the adapter owns the `disabled` state of a field whose control is absent. A feedback host that holds text beside a borrowed document throws `FORM_OPTIONS`. */
 	readonly document?: FormInterface | VeneerFormDocumentHandler
-	/** Replaces rule failure words for a document the adapter reads from markup, keyed by rule name. */
+	/** Replaces rule failure words for a document the adapter reads from markup, keyed by rule name. A sentence authored in a field's feedback host outranks it for that field. */
 	readonly messages?: Readonly<Partial<Record<FieldRuleName, string>>>
 	/** Lays additional rules over fields read from markup, keyed by field name and merged per leaf. */
 	readonly rules?: Readonly<Record<string, FieldRule>>

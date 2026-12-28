@@ -1217,4 +1217,54 @@ describe('VeneerWizard', () => {
 			root.remove()
 		}
 	})
+
+	it('shows the authored feedback host sentence on a refused Next when VeneerForm shares the form', async () => {
+		const root = render(`
+			<form id="sentence-wizard" data-vn-wizard data-vn-form>
+				<fieldset name="parcel" data-vn-wizard-step>
+					<legend>Parcel</legend>
+					<input name="weight" aria-label="Weight" pattern="[0-9]+" required>
+					<div class="invalid-feedback" data-vn-feedback="weight">Enter a weight in kilograms.</div>
+					<button type="button" commandfor="sentence-wizard" command="--next">Next</button>
+				</fieldset>
+				<fieldset name="done" data-vn-wizard-step>
+					<legend>Done</legend>
+					<button type="submit">Send</button>
+				</fieldset>
+			</form>
+		`)
+		const form = requireValue(root.querySelector('form'))
+		const [parcelStep, doneStep] = form.querySelectorAll('fieldset')
+		const weight = requireValue(form.querySelector<HTMLInputElement>('input[name="weight"]'))
+		const feedback = requireValue(form.querySelector<HTMLElement>('[data-vn-feedback="weight"]'))
+		const next = requireValue(form.querySelector<HTMLButtonElement>('button[command="--next"]'))
+		const adapter = createVeneerForm(form, { guarded: false })
+		const wizard = createVeneerWizard(form)
+		try {
+			await userEvent.click(next)
+			expect([
+				wizard.step,
+				document.activeElement,
+				weight.classList.contains('is-invalid'),
+				feedback.classList.contains('d-block'),
+				feedback.textContent,
+			]).toStrictEqual([parcelStep, weight, true, true, 'Enter a weight in kilograms.'])
+
+			await userEvent.fill(weight, 'abc')
+			await userEvent.click(next)
+			expect([
+				wizard.step,
+				feedback.classList.contains('d-block'),
+				feedback.textContent,
+			]).toStrictEqual([parcelStep, true, 'Enter a weight in kilograms.'])
+
+			await userEvent.fill(weight, '42')
+			await userEvent.click(next)
+			expect(wizard.step).toBe(doneStep)
+		} finally {
+			wizard.destroy()
+			adapter.destroy()
+			root.remove()
+		}
+	})
 })

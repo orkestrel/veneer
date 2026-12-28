@@ -7,7 +7,12 @@ import {
 	readText,
 	typeAccessible,
 } from '@orkestrel/test/browser'
-import { VeneerRegistry, createBootstrapModalPlugin, createVeneerToaster } from '@src/browser'
+import {
+	BOOTSTRAP_MODAL_EVENTS,
+	VeneerRegistry,
+	createBootstrapModalPlugin,
+	createVeneerToaster,
+} from '@src/browser'
 import { afterEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
@@ -857,6 +862,72 @@ describe('Mail compose recipient', () => {
 			.click()
 		expect(requireValue(document.querySelector('[data-mail-content]')).textContent).toContain(
 			'To harbor@newclient.test',
+		)
+	})
+
+	it('returns focus from compose to the rebuilt row when the list renders before the return, and to the list heading when none is chosen', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Mail')
+		await page.getByRole('button', { name: /Marta Nowak.*Customs documents for Hamburg/u }).click()
+		const before = requireValue(
+			document.querySelector<HTMLButtonElement>('button[data-mail-message="mail-message-1"]'),
+		)
+		const compose = requireValue(document.querySelector<HTMLButtonElement>('[data-mail-compose]'))
+		const dialog = requireValue(document.querySelector<HTMLElement>('[data-mail-modal]'))
+		const search = requireValue(document.querySelector<HTMLInputElement>('[data-mail-search]'))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
+		await userEvent.click(compose)
+		await waitForCondition(
+			'compose opens with a chosen row',
+			() => modal.phase === 'shown',
+			COMPONENT_WAIT,
+		)
+		compose.disabled = true
+		dialog.addEventListener(
+			BOOTSTRAP_MODAL_EVENTS.hidden,
+			() => {
+				search.value = 'customs'
+				search.dispatchEvent(new Event('input', { bubbles: true }))
+			},
+			{ once: true },
+		)
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+		await waitForCondition(
+			'compose closes and focuses the rebuilt row',
+			() =>
+				modal.phase === 'hidden' &&
+				document.activeElement ===
+					document.querySelector('button[data-mail-message="mail-message-1"]'),
+			COMPONENT_WAIT,
+		)
+		const after = requireValue(
+			document.querySelector<HTMLButtonElement>('button[data-mail-message="mail-message-1"]'),
+		)
+		expect(before.isConnected).toBe(false)
+		expect(after).not.toBe(before)
+		expect(document.activeElement).toBe(after)
+		compose.disabled = false
+		await userEvent.click(compose)
+		await waitForCondition('compose reopens', () => modal.phase === 'shown', COMPONENT_WAIT)
+		compose.disabled = true
+		dialog.addEventListener(
+			BOOTSTRAP_MODAL_EVENTS.hidden,
+			() => {
+				search.value = 'absent-mail'
+				search.dispatchEvent(new Event('input', { bubbles: true }))
+			},
+			{ once: true },
+		)
+		await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+		await waitForCondition(
+			'compose closes and focuses the list heading',
+			() =>
+				modal.phase === 'hidden' &&
+				document.activeElement === document.querySelector('#mail-list-title'),
+			COMPONENT_WAIT,
 		)
 	})
 })

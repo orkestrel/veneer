@@ -7162,4 +7162,73 @@ describe('readFormDocument', () => {
 			root.remove()
 		}
 	})
+
+	it('reads feedback host sentences into each field message, collapses whitespace, ignores blank hosts, and refuses an unknown host with text using FORM_MARKUP', () => {
+		const root = render(
+			'<form id="hosts">' +
+				'<input name="title" required>' +
+				'<input name="note">' +
+				'<div data-vn-feedback="title">\n  Enter   a title.\n</div>' +
+				'<div data-vn-feedback="title">Second title.</div>' +
+				'<div data-vn-feedback="note">   </div>' +
+				'</form>' +
+				'<form id="unknown">' +
+				'<input name="title" required>' +
+				'<div data-vn-feedback="ghost">Missing field.</div>' +
+				'</form>',
+		)
+		const form = requireValue(root.querySelector<HTMLFormElement>('#hosts'))
+		const firstHost = requireValue(form.querySelector<HTMLElement>('[data-vn-feedback="title"]'))
+		const unknownForm = requireValue(root.querySelector<HTMLFormElement>('#unknown'))
+		const override = document.createElement('div')
+		override.textContent = 'Override   title.'
+		const blankGhost = document.createElement('div')
+		blankGhost.textContent = '   '
+		const textGhost = document.createElement('div')
+		textGhost.textContent = 'Ghost text.'
+		const fromMarkup = readFormDocument(form)
+		const fromOption = readFormDocument(form, {
+			feedback: new Map([
+				['title', override],
+				['ghost', blankGhost],
+			]),
+		})
+		try {
+			expect([
+				fromMarkup.field('title')?.message,
+				fromMarkup.field('note')?.message,
+				firstHost.textContent?.includes('Enter'),
+				fromOption.field('title')?.message,
+				fromOption.field('note')?.message,
+			]).toStrictEqual(['Enter a title.', undefined, true, 'Override title.', undefined])
+
+			const badMarkupHost = attempt(() => readFormDocument(unknownForm))
+			expect([
+				badMarkupHost.success,
+				!badMarkupHost.success && isVeneerError(badMarkupHost.error)
+					? badMarkupHost.error.code
+					: undefined,
+				!badMarkupHost.success && isVeneerError(badMarkupHost.error)
+					? badMarkupHost.error.context?.field
+					: undefined,
+			]).toStrictEqual([false, 'FORM_MARKUP', 'ghost'])
+
+			const badOptionHost = attempt(() =>
+				readFormDocument(form, { feedback: new Map([['ghost', textGhost]]) }),
+			)
+			expect([
+				badOptionHost.success,
+				!badOptionHost.success && isVeneerError(badOptionHost.error)
+					? badOptionHost.error.code
+					: undefined,
+				!badOptionHost.success && isVeneerError(badOptionHost.error)
+					? badOptionHost.error.context?.field
+					: undefined,
+			]).toStrictEqual([false, 'FORM_MARKUP', 'ghost'])
+		} finally {
+			fromMarkup.destroy()
+			fromOption.destroy()
+			root.remove()
+		}
+	})
 })

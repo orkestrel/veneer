@@ -433,4 +433,81 @@ describe('Accounts', () => {
 			COMPONENT_WAIT,
 		)
 	})
+
+	it('focuses the saved account row after the editor closes when the account lands on another page', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		const dialog = requireValue(document.querySelector<HTMLElement>('[data-accounts-modal]'))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
+		await page.getByRole('button', { name: 'New', exact: true }).click()
+		await waitForCondition('editor opens for New', () => modal.phase === 'shown', COMPONENT_WAIT)
+		await page.getByRole('textbox', { name: 'Name (required)', exact: true }).fill('Baltic Timber')
+		await page
+			.getByRole('spinbutton', { name: 'Annual value (required)', exact: true })
+			.fill('10000')
+		await page.getByRole('button', { name: 'Save', exact: true }).click()
+		await waitForCondition(
+			'editor closes and focuses Baltic Timber on page 3',
+			() =>
+				modal.phase === 'hidden' &&
+				document.activeElement ===
+					document.querySelector('input[aria-label="Select Baltic Timber"]'),
+			COMPONENT_WAIT,
+		)
+		expect(readPerception('Accounts status')).toBe('Account created. It is on page 3.')
+		expect(requireValue(document.querySelector('input[aria-label="Select Baltic Timber"]'))).toBe(
+			document.activeElement,
+		)
+	})
+
+	it('focuses the refused name field through the form binding when Save is disabled while the save runs', async () => {
+		await page.viewport(1280, 900)
+		await buildShowcase()
+		await enterPage('Accounts')
+		const dialog = requireValue(document.querySelector<HTMLElement>('[data-accounts-modal]'))
+		const modal = requireValue(
+			new VeneerRegistry(document).component(createBootstrapModalPlugin(), dialog),
+		)
+		const form = requireValue(dialog.querySelector<HTMLFormElement>('form[data-accounts-form]'))
+		const save = requireValue(form.querySelector<HTMLButtonElement>('button[type="submit"]'))
+		const name = requireValue(form.querySelector<HTMLInputElement>('#accounts-editor-name'))
+		await page.getByRole('button', { name: 'New', exact: true }).click()
+		await waitForCondition(
+			'editor opens for refusal',
+			() => modal.phase === 'shown',
+			COMPONENT_WAIT,
+		)
+		await page
+			.getByRole('textbox', { name: 'Name (required)', exact: true })
+			.fill('Northline Freight')
+		await page
+			.getByRole('spinbutton', { name: 'Annual value (required)', exact: true })
+			.fill('10000')
+		form.addEventListener(
+			'submit',
+			() => {
+				save.disabled = true
+			},
+			{ once: true },
+		)
+		await userEvent.click(save)
+		expect(save.disabled).toBe(true)
+		await waitForCondition(
+			'refused name field takes focus',
+			() => document.activeElement === name,
+			COMPONENT_WAIT,
+		)
+		await expect
+			.element(
+				page.getByText(
+					'Another account is already named Northline Freight. Choose a different name.',
+					{ exact: true },
+				),
+			)
+			.toBeVisible()
+		expect(modal.phase).toBe('shown')
+	})
 })

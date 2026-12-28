@@ -255,7 +255,7 @@
 			autocomplete="off"
 			required
 		/>
-		<div data-vn-feedback="vessel"></div>
+		<div class="invalid-feedback" data-vn-feedback="vessel">Enter the name of the vessel.</div>
 	</div>
 	<div class="card-footer d-flex align-items-center gap-2">
 		<button class="btn btn-primary" type="submit">Save</button>
@@ -269,7 +269,7 @@
 
 | Part                          | On                             | Written by | Meaning                                                                                                  |
 | ----------------------------- | ------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------- |
-| `data-vn-feedback="NAME"`     | An empty element with no class | You        | Receives the message of the field `NAME`; without one, the message follows the last control of the field |
+| `data-vn-feedback="NAME"`     | An element with `invalid-feedback`, empty or with one sentence | You        | Receives the message of the field `NAME`; its sentence words every rule of that field; without the element, the message follows the last control of the field |
 | `data-vn-summary`             | One empty element              | You        | Receives the list of every message after a refused submit                                                |
 | `data-vn-changed`             | A control                      | Engine     | Its value differs from the saved one; `form-control-flush` alone paints it                               |
 | `is-invalid`                  | A control                      | Engine     | The reader left the field, or submitted, with a refused value                                            |
@@ -280,7 +280,7 @@
 | ---------- | ------------------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
 | `document` | none                            | none    | A document of `createForm`, or `(form) => document`; without one the engine reads the markup             |
 | `rules`    | none                            | none    | `{ NAME: rule }` over the field that the engine read under `NAME`; no effect on a document that you pass |
-| `messages` | none                            | none    | `{ RULE: words }` for each named rule of a document that the engine read                                 |
+| `messages` | none                            | none    | `{ RULE: words }` for each named rule of a document that the engine read; the sentence of a field outranks it |
 | `binding`  | none                            | none    | `{ feedback, summary, defer, reveal, presentations, on, error }` of `@orkestrel/form`                    |
 | `guarded`  | none                            | `true`  | Asks before the page unloads with unsaved changes                                                        |
 | `reserved` | `data-vn-reserved`, by presence | `false` | Keeps one line free in each `data-vn-feedback` host for its message                                      |
@@ -303,14 +303,20 @@
 | `FORM_HOST`     | The plugin meets a host that is no `form`                                                                                                                                                      |
 | `FORM_BINDING`  | `binding` is read before the factory returns                                                                                                                                                   |
 | `FORM_DOCUMENT` | `document` names another document than the live engine of the form holds                                                                                                                       |
-| `FORM_MARKUP`   | The engine reads a form with no named control, a `month` or `week` input, two controls of one name that form no set of radios or of checkboxes, or a constraint on a control with no `name`    |
-| `FORM_OPTIONS`  | An option stands in no `Option` row, or its value is of another form than its row states; a key of `rules` names no field of the markup; `document` returns neither a document nor `undefined` |
+| `FORM_MARKUP`   | The engine reads a form with no named control, a `month` or `week` input, two controls of one name that form no set of radios or of checkboxes, or a constraint on a control with no `name`, or a `data-vn-feedback` element with a sentence that names no control |
+| `FORM_OPTIONS`  | An option stands in no `Option` row, or its value is of another form than its row states; a key of `rules` names no field of the markup; `document` returns neither a document nor `undefined`; a `data-vn-feedback` element holds a sentence beside a document that you pass |
 
 - Write the form in markup alone: `data-vn-form` on the form, a `name` on each control, and each rule in an attribute of its control. The plugin starts it, and no script of yours builds a document.
 - State a rule by `required`, `minlength`, `maxlength`, `min`, `max`, `step`, `pattern`, or the `type` of an `input`, as `email` or `url`.
 - Leave `novalidate` off the form: the engine sets it while it lives, and a form that the plugin refused keeps the browser's checks.
 - Write the saved value of each field in its control before the engine starts: the engine takes the values that the controls hold as the saved ones, and a reset returns to them.
-- Expect the browser's own words for each refusal but that of `required`, which the engine reads as a rule. To word another refusal, state its rule in `rules` as well.
+- Write the refusal of a field as one sentence in its `data-vn-feedback` element, with the class `invalid-feedback` on the element: the sentence stays hidden until the engine starts, and the engine shows it for every rule of that field, the browser's own checks included.
+- Write the sentence as what a valid answer is, as "Enter a full email address.", so that it reads true for an empty field and for a malformed one.
+- Where one field needs two sentences, leave its element empty and word each rule in `messages`; the sentences of the other fields outrank `messages`.
+- Expect a `custom` rule and `document.invalidate()` to keep their own words beside the sentence.
+- Write no `aria-describedby` for the element: the engine names the message on the control while it shows.
+- Beside a document that you pass, leave each `data-vn-feedback` element empty and write the sentence as `message` of the field: `{ control: 'text', name: 'vessel', message: 'Enter the name of the vessel.' }`.
+- After `destroy()`, expect each element to hold the sentence that you wrote.
 - For a rule that no attribute states, pass `rules`, keyed by the `name` of the control: `rules: { port: { custom } }`.
 - Under a document that the engine read, add no control under a name that the form lacked at the start: the engine reports `FORM_MARKUP` in `error.vn.form` and checks no such field. Expect a field with no control on the page to leave the check until a control of its name returns.
 - Pass a document in `document` where a field must stay in the check while its control is off the page, where your script adds a control under another name later, or where the values must outlast the form. For every other form, let the engine read the markup.
@@ -730,7 +736,7 @@ window.addEventListener('pageshow', write)
 - To save an unfinished form, add a button with `formnovalidate` after the submit button.
 - Fill a review step in `change.vn.wizard`, where `event.detail.to.name` names the step. Call `show(step)` from its Edit buttons.
 - Name each step unlike every field, as `step-cost` beside the field `cost`: `form.elements` reads both names.
-- To take the messages of § VeneerForm, add `data-vn-form` to the same form and leave out each `invalid-feedback`.
+- To take the messages of § VeneerForm, add `data-vn-form` to the same form and name the field of each `invalid-feedback` in `data-vn-feedback`.
 - Under `md`, hide the markers and keep the status line: `screen.md` § Mark the current step.
 - After a refused step, move no focus: the engine focuses the first refused field. The check reads each field of the step, the `select` of a `VeneerCombobox` included.
 - In `refuse`, return each element inside the step that your own check refuses, a field or a part such as the host of a calendar: the engine counts it in the status line and focuses the first refused element of the step, or the first tab stop inside it. On a returned `input`, `select`, or `textarea` the engine writes `is-invalid`, so write its `invalid-feedback` after it; on any other element the engine writes no class, so show the fault yourself. Expect a call of `refuse` at each move forward, for each step at a submit, and at each `input` and `change` of a field that wears that `is-invalid`: the engine takes the class off after `refuse` leaves the field out.

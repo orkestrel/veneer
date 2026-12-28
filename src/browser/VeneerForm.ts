@@ -10,7 +10,7 @@ import type {
 	VeneerFormEventMap,
 } from './types.js'
 import { extractChanges } from '@orkestrel/form'
-import { createFormBinding, isFormControl } from '@orkestrel/form/browser'
+import { createFormBinding, isFormControl, readLabelText } from '@orkestrel/form/browser'
 import {
 	attempt,
 	optionalOption,
@@ -50,7 +50,8 @@ export class VeneerForm implements VeneerFormInterface {
 	readonly #context: ComponentContext<VeneerFormInterface>
 	readonly #comboboxes: ComponentContext<VeneerComboboxInterface>
 	readonly #options: typeof VENEER_FORM_DEFAULTS & VeneerFormOptions
-	readonly #feedback: ReadonlyMap<string, HTMLElement> = new Map()
+	readonly #feedback: ReadonlyMap<string, HTMLElement>
+	readonly #authored = new Map<HTMLElement, readonly Node[]>()
 	readonly #summary: HTMLElement | undefined
 	readonly #lifetime = new AbortController()
 	readonly #unbind: (() => void) | undefined
@@ -119,27 +120,39 @@ export class VeneerForm implements VeneerFormInterface {
 			throw new VeneerError('The form document resolver must return a form document or undefined', {
 				code: 'FORM_OPTIONS',
 			})
+		this.#feedback = new Map([
+			...readFormFeedback(element),
+			...(this.#options.binding?.feedback ?? []),
+		])
+		const hosts = [...this.#feedback].filter(([, host]) => readLabelText(host) !== undefined)
+		const [authored] = hosts
+		if (supplied !== undefined && authored !== undefined)
+			throw new VeneerError(
+				`Feedback host "${authored[0]}" cannot hold text beside a borrowed form document`,
+				{ code: 'FORM_OPTIONS', context: { field: authored[0] } },
+			)
 		const document =
 			supplied === undefined
 				? readFormDocument(element, {
 						...(this.#options.rules === undefined ? {} : { rules: this.#options.rules }),
 						...(this.#options.messages === undefined ? {} : { messages: this.#options.messages }),
+						feedback: this.#feedback,
 					})
 				: supplied
 		this.#document = document
 		this.#owned = supplied === undefined
 		this.#observed = false
 		try {
-			this.#feedback = new Map([
-				...readFormFeedback(element),
-				...(this.#options.binding?.feedback ?? []),
-			])
 			this.#summary =
 				this.#options.binding?.summary ??
 				element.querySelector<HTMLElement>(`[${ATTRIBUTE_NAMES.veneer.form.summary}]`) ??
 				undefined
 			this.#observed = document.dirty
 			context.own(this)
+			for (const host of new Set(hosts.map(([, target]) => target))) {
+				this.#authored.set(host, [...host.childNodes])
+				host.replaceChildren()
+			}
 			this.#unbind = bindEventMap(element, VENEER_FORM_EVENTS, this.#options.on)
 			// Track submit attempts and server refusals before the binding's own listeners run.
 			element.addEventListener(
@@ -166,6 +179,7 @@ export class VeneerForm implements VeneerFormInterface {
 				try {
 					this.#binding.destroy()
 				} finally {
+					attempt(() => this.#restore())
 					this.#release()
 				}
 				return
@@ -202,6 +216,7 @@ export class VeneerForm implements VeneerFormInterface {
 			this.#onRender()
 		} catch (error) {
 			attempt(() => this.destroy())
+			attempt(() => this.#restore())
 			attempt(() => this.#release())
 			throw error
 		}
@@ -222,7 +237,7 @@ export class VeneerForm implements VeneerFormInterface {
 		return this.#lifetime.signal.aborted
 	}
 
-	/** Releases presentation and binding resources, destroying a document read from markup after the binding and retaining a borrowed one. */
+	/** Releases presentation and binding resources, returns each feedback host its authored content, and destroys a document read from markup after the binding; a borrowed one stays. */
 	destroy(): void {
 		if (this.destroyed) return
 		executeCleanup([
@@ -238,12 +253,20 @@ export class VeneerForm implements VeneerFormInterface {
 			() => this.#document.emitter.off('clear', this.#reset),
 			() => this.#document.emitter.off('clear', this.#clear),
 			() => this.#binding?.destroy(),
+			() => this.#restore(),
 			() => this.#release(),
 			() => restoreVeneerProperties(Array.from(this.#projections.values()).flat()),
 			() => this.#projections.clear(),
 			() => this.#unbind?.(),
 			() => this.#context.release(this),
 		])
+	}
+
+	#restore(): void {
+		if (this.#setup || this.#authored.size === 0) return
+		const entries = [...this.#authored]
+		this.#authored.clear()
+		for (const [host, nodes] of entries) host.append(...nodes)
 	}
 
 	#release(): void {

@@ -102,7 +102,7 @@ import type {
 } from './types.js'
 
 import { createForm } from '@orkestrel/form'
-import { readForm } from '@orkestrel/form/browser'
+import { readForm, readLabelText } from '@orkestrel/form/browser'
 import { ATTRIBUTE_NAMES, CLASS_NAMES, VeneerError } from '@src/core'
 import {
 	BOOTSTRAP_CAROUSEL_DEFAULTS,
@@ -5745,11 +5745,12 @@ export function readFormFeedback(element: HTMLFormElement): ReadonlyMap<string, 
 }
 
 /**
- * Reads a native form's markup into a form document, merging any per-field rules and rule messages.
+ * Reads a native form's markup into a form document, merging any per-field rules, rule messages, and feedback host sentences.
  * @param element - Native form whose controls declare the schema and initial baseline values.
- * @param options - Optional per-field rules merged per leaf over read fields and replacement messages per rule name.
+ * @param options - Optional per-field rules merged per leaf over read fields, replacement messages per rule name, and feedback hosts whose text becomes each field's `message`. Default hosts: `readFormFeedback(element)`.
  * @returns A fresh form document seeded with the controls' live values at the time of the read.
  * @throws Thrown when the markup cannot be read: VeneerError with code FORM_MARKUP.
+ * @throws Thrown when a feedback host that holds text names no read field: VeneerError with code FORM_MARKUP.
  * @throws Thrown when a `rules` key names no read field or produces an invalid schema: VeneerError with code FORM_OPTIONS.
  * @example
  * const form = document.createElement('form')
@@ -5761,9 +5762,10 @@ export function readFormDocument(
 	options: Readonly<{
 		readonly rules?: Readonly<Record<string, FieldRule>>
 		readonly messages?: Readonly<Partial<Record<FieldRuleName, string>>>
+		readonly feedback?: ReadonlyMap<string, HTMLElement>
 	}> = {},
 ): FormInterface {
-	const { rules, messages } = options
+	const { rules, messages, feedback = readFormFeedback(element) } = options
 	const projected = attempt(() => readForm(element))
 	if (!projected.success)
 		throw new VeneerError('The form markup could not be read', {
@@ -5771,8 +5773,8 @@ export function readFormDocument(
 			context: { cause: projected.error },
 		})
 	const { schema: read, values } = projected.value
+	const declared = new Set(read.fields.map((field) => field.name))
 	if (rules !== undefined) {
-		const declared = new Set(read.fields.map((field) => field.name))
 		const unknown = Object.keys(rules).find((name) => !declared.has(name))
 		if (unknown !== undefined)
 			throw new VeneerError(`Unknown form rule field "${unknown}"`, {
@@ -5780,12 +5782,29 @@ export function readFormDocument(
 				context: { field: unknown },
 			})
 	}
+	const sentences = new Map<string, string>()
+	for (const [name, host] of feedback) {
+		const text = readLabelText(host)
+		if (text === undefined) continue
+		if (!declared.has(name))
+			throw new VeneerError(`Unknown form feedback field "${name}"`, {
+				code: 'FORM_MARKUP',
+				context: { field: name },
+			})
+		sentences.set(name, text)
+	}
 	const fields =
-		rules === undefined
+		rules === undefined && sentences.size === 0
 			? read.fields
 			: read.fields.map((field) => {
-					const extra = rules[field.name]
-					return extra === undefined ? field : { ...field, rule: { ...field.rule, ...extra } }
+					const extra = rules?.[field.name]
+					const sentence = sentences.get(field.name)
+					if (extra === undefined && sentence === undefined) return field
+					return {
+						...field,
+						...(extra === undefined ? {} : { rule: { ...field.rule, ...extra } }),
+						...(sentence === undefined ? {} : { message: sentence }),
+					}
 				})
 	const schema: FormSchema = { ...read, fields }
 	const created = attempt(() =>

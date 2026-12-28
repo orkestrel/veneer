@@ -644,7 +644,7 @@ Import native surfaces from `@orkestrel/veneer/browser`; compose each plugin exp
 | `isFormRules`                    | function  | `(value: unknown) => value is Readonly<Record<string, FieldRule>>`                                                                                                                                                                                                            | Checks whether a value maps field names to valid form field rules.                                                                                                           |
 | `isFormBindingOptions`           | function  | `(value: unknown) => value is FormBindingOptions`                                                                                                                                                                                                                             | Checks whether a value conforms to the `FormBindingOptions` contract leaf by leaf.                                                                                           |
 | `readFormFeedback`               | function  | `(element: HTMLFormElement) => ReadonlyMap<string, HTMLElement>`                                                                                                                                                                                                              | Reads the feedback hosts that a form's markup names, keyed by field.                                                                                                         |
-| `readFormDocument`               | function  | `(element: HTMLFormElement, options?: Readonly<{ readonly rules?: Readonly<Record<string, FieldRule>>; readonly messages?: Readonly<Partial<Record<FieldRuleName, string>>>; }>) => FormInterface`                                                                            | Reads a native form's markup into a form document, merging any per-field rules and rule messages.                                                                            |
+| `readFormDocument`               | function  | `(element: HTMLFormElement, options?: Readonly<{ readonly rules?: Readonly<Record<string, FieldRule>>; readonly messages?: Readonly<Partial<Record<FieldRuleName, string>>>; readonly feedback?: ReadonlyMap<string, HTMLElement>; }>) => FormInterface`                      | Reads a native form's markup into a form document, merging any per-field rules, rule messages, and feedback host sentences.                                                  |
 | `VeneerTable`                    | class     | `new (element: HTMLTableElement, document: GridInterface, context: ComponentContext<VeneerTableInterface>, collapses: ComponentContext<BootstrapCollapseInterface>, options?: VeneerTableOptions) => VeneerTableInterface`                                                    | Presents a native table binding with Bootstrap selection, opening detail panels, and cancelable sort notifications.                                                          |
 | `VeneerTableInterface`           | interface | `{ collapses, element, document, binding, destroy() }`                                                                                                                                                                                                                        | Presents a borrowed table document through its native binding, Bootstrap selection, opening detail panels, and empty parts.                                                  |
 | `VeneerTableEventMap`            | interface | `{ sort, render, error }`                                                                                                                                                                                                                                                     | Maps native sort requests, rendered selection, and failures to DOM notifications.                                                                                            |
@@ -1381,9 +1381,9 @@ change in text, as Prices does with its status count. Teardown removes a
 projected mark and restores an authored one; see the
 [adapter proofs](../tests/src/browser/VeneerForm.test.ts).
 
-| Method    | Returns | Summary                                                                                                                             |
-| --------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `destroy` | `void`  | Releases presentation and binding resources, destroying a document read from markup after the binding and retaining a borrowed one. |
+| Method    | Returns | Summary                                                                                                                                                                              |
+| --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `destroy` | `void`  | Releases presentation and binding resources, returns each feedback host its authored content, destroying a document read from markup after the binding and retaining a borrowed one. |
 
 #### `VeneerFullscreenInterface`
 
@@ -4762,7 +4762,18 @@ for field feedback and `[data-vn-summary]` for the summary — are discovered au
 entries in `binding.feedback` and `binding.summary` win over markup on direct calls. The presence of
 `data-vn-reserved` on the form turns `reserved` on unless the caller sets `reserved` explicitly.
 Supplied and discovered feedback hosts receive `invalid-feedback` and visible feedback receives
-`d-block`. Each bare `span[data-form-feedback]` placed by the native binding beside a control of this
+`d-block`. A feedback host that holds text gives that text, with its whitespace collapsed, to a
+document read from markup as the field's `message`, which words every named rule and every native
+refusal of the field one time and outranks `messages`, as the
+`takes the sentence a feedback host holds as its field's message for rule and native refusals, over a rule message`
+case pins. While the adapter lives the host holds the binding's span alone, and `destroy()` returns
+its authored nodes, as the
+`empties a feedback host that holds a sentence while the form lives and returns its authored nodes on teardown`
+case pins. A `custom` rule and `document.invalidate()` keep their own words. A host that holds text
+beside a borrowed document throws `FORM_OPTIONS`, and one that names no read field throws
+`FORM_MARKUP`, as the
+`refuses a sentence beside a borrowed document with FORM_OPTIONS and a sentence that names no field with FORM_MARKUP`
+case pins. Each bare `span[data-form-feedback]` placed by the native binding beside a control of this
 form (or directly after the form itself) also receives `invalid-feedback`, and `d-block` while
 visible, for every form, including an externally associated control inside another form, as the
 `paints the binding span placed beside a control and keeps its paint and place through a second refusal in a wizard, a combobox, and a tagger`
